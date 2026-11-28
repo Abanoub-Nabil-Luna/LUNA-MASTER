@@ -3,7 +3,7 @@ from pathlib import Path
 
 # Project modules are grouped by responsibility; preserve the existing absolute imports.
 _MODULES_ROOT = Path(__file__).resolve().parent / 'modules'
-for _module_group in ('core', 'study'):
+for _module_group in ('core', 'study', 'learning', 'ui'):
     _module_path = _MODULES_ROOT / _module_group
     if str(_module_path) not in sys.path:
         sys.path.insert(0, str(_module_path))

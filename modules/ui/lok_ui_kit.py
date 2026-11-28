@@ -655,7 +655,7 @@ def _chat_avatar_html(kind, size=42):
         return ''
     filename = 'user_avatar.png' if kind == 'user' else 'loky_avatar.png'
     custom = _AVATAR_OVERRIDE.get(kind)
-    path = Path(custom) if custom else Path(__file__).resolve().parent / 'assets' / 'chat_avatars' / filename
+    path = Path(custom) if custom else Path(__file__).resolve().parents[2] / 'assets' / 'chat_avatars' / filename
     try:
         return (f"<img src='{_avatar_data_uri(path)}' width='{size}' height='{size}' "
                 f"style='width:{size}px;height:{size}px;border-radius:{size//2}px;'/>")

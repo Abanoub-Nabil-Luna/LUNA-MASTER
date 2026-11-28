@@ -3,7 +3,7 @@
 
 a = Analysis(
     ['main.py'],
-    pathex=['modules/core', 'modules/study'],
+    pathex=['modules/core', 'modules/study', 'modules/learning', 'modules/ui'],
     binaries=[],
     datas=[('assets/branding/LUNA_icon.ico', '.'), ('assets/branding/LUNA_icon.png', '.')],
     hiddenimports=[],
