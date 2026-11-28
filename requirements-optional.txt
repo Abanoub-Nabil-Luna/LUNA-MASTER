@@ -1,0 +1,19 @@
+# Optional document reading and OCR
+pypdf>=4.0
+python-docx>=1.1
+openpyxl>=3.1
+python-pptx>=0.6.23
+xlrd>=2.0
+Pillow>=10.0
+pytesseract>=0.3.10
+pypdfium2>=4.0
+
+# Optional desktop/media automation
+opencv-python>=4.9
+pyautogui>=0.9.54
+mss>=9.0
+
+# Static Python linting for the VS Code assistant
+ruff>=0.8
+sympy>=1.12
+qrcode[pil]>=7.4
