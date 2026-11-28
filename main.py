@@ -1,10 +1,12 @@
 import sys, os, html, json, re, uuid, psutil, subprocess, asyncio, tempfile, threading, time
 from pathlib import Path
 
-# Core modules are grouped under modules/core; keep their legacy absolute imports working.
-_MODULES_DIR = Path(__file__).resolve().parent / 'modules' / 'core'
-if str(_MODULES_DIR) not in sys.path:
-    sys.path.insert(0, str(_MODULES_DIR))
+# Project modules are grouped by responsibility; preserve the existing absolute imports.
+_MODULES_ROOT = Path(__file__).resolve().parent / 'modules'
+for _module_group in ('core', 'study'):
+    _module_path = _MODULES_ROOT / _module_group
+    if str(_module_path) not in sys.path:
+        sys.path.insert(0, str(_module_path))
 from datetime import datetime, timedelta
 from urllib.parse import quote, unquote
 
