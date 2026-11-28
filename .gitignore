@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+memory.json
+chat_history.json
+user_profile.json
+lok_config.json
+audit_log.jsonl*
+tasks.json
+lok_data/
+*.corrupt-*
+provider_selection.json

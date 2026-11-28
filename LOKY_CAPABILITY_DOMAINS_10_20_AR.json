@@ -1,0 +1,244 @@
+{
+  "note": "هذا تتبع إضافي لمجالات القدرات 10–20 داخل الأنظمة الـ11 القائمة، ولا ينشئ أنظمة رئيسية جديدة ولا يغيّر عدّ العناصر الـ226 الأصلية.",
+  "domains": [
+    {
+      "id": "10_voice_intelligence",
+      "name": "الذكاء الصوتي",
+      "primary_system": "multimodal_perception",
+      "supporting_systems": [
+        "experience_layer",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "status": "partial",
+      "implemented": [
+        "تفريغ الكلام محليًا عبر Whisper",
+        "كلمة تنشيط محلية عند تفعيلها",
+        "إخراج صوتي عبر Edge TTS",
+        "إيقاف إخراج الصوت",
+        "فلاتر صمت ومستوى صوت أولية"
+      ],
+      "pending": [
+        "بث صوتي مباشر كامل",
+        "تمييز المتحدثين diarization",
+        "إلغاء ضوضاء متقدم",
+        "قياس زمن الاستجابة ومقاطعة موحدة أثناء التوليد"
+      ]
+    },
+    {
+      "id": "11_multilingual_intelligence",
+      "name": "الذكاء متعدد اللغات",
+      "primary_system": "cognitive_core",
+      "supporting_systems": [
+        "multimodal_perception",
+        "knowledge_truth",
+        "experience_layer"
+      ],
+      "status": "partial",
+      "implemented": [
+        "إرسال واستقبال نصوص متعددة اللغات عبر النموذج الحالي",
+        "إعداد اللغة العربية والصوت المصري في الواجهة"
+      ],
+      "pending": [
+        "كشف لغة مستقل موثوق",
+        "طبقة Arabizi واللهجات",
+        "تصحيح لغوي واختبارات متعددة اللغات",
+        "اختبارات تبديل اللغات داخل الطلب"
+      ]
+    },
+    {
+      "id": "12_writing_creativity",
+      "name": "الكتابة والإبداع",
+      "primary_system": "cognitive_core",
+      "supporting_systems": [
+        "experience_layer",
+        "knowledge_truth"
+      ],
+      "status": "partial",
+      "implemented": [
+        "الكتابة وإعادة الصياغة والتلخيص عبر مسار المحادثة",
+        "قراءة أنواع متعددة من الملفات"
+      ],
+      "pending": [
+        "قوالب مستندات وتقارير قابلة للتحرير",
+        "تقييم جودة الكتابة حسب الجمهور والغرض"
+      ]
+    },
+    {
+      "id": "13_data_math",
+      "name": "تحليل البيانات والرياضيات",
+      "primary_system": "action_tool_layer",
+      "supporting_systems": [
+        "cognitive_core",
+        "reliability_recovery",
+        "runtime_resource"
+      ],
+      "status": "partial",
+      "implemented": [
+        "حسابات آمنة",
+        "أدوات Python وفحص الكود",
+        "قراءة وتحويل ملفات وجداول"
+      ],
+      "pending": [
+        "بيئة تحليل بيانات متكاملة مع عزل موارد",
+        "تحليل إحصائي وتنبؤ واختبارات صحة المخرجات"
+      ]
+    },
+    {
+      "id": "14_continuous_learning",
+      "name": "التعلم والتحسين المستمر",
+      "primary_system": "unified_memory",
+      "supporting_systems": [
+        "cognitive_core",
+        "reliability_recovery",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "status": "partial",
+      "implemented": [
+        "ذاكرة المستخدم وتحديث حقائقها",
+        "محرك تعلم ذاتي واقتراحات تطوير",
+        "مختبر نسخ احتياطي/تراجع لبعض التعديلات",
+        "ذاكرة تكيّف يومية مدمجة في سياق الرد؛ تفصل الملاحظات والأهداف حسب التاريخ",
+        "التعلم من تصحيحات الأسلوب عبر إشارات عامة مؤقتة دون حفظ نصوص الرسائل الخام",
+        "أوامر صريحة لحفظ وحذف التفضيلات وإيقاف/تشغيل الذاكرة اليومية وتقرير التقدم"
+      ],
+      "pending": [
+        "قياس أثر التغييرات بصورة آلية شاملة",
+        "تدريب Fine-Tuning وLoRA وQLoRA؛ تحتاج بيانات وGPU وبيئة تدريب خارجية",
+        "تقييم دوري آلي منضبط للأثر مع اختبارات A/B وموافقة قبل اعتماد تغييرات السلوك"
+      ]
+    },
+    {
+      "id": "15_multi_model_providers",
+      "name": "تعدد النماذج ومزودي الذكاء الاصطناعي",
+      "primary_system": "cognitive_core",
+      "supporting_systems": [
+        "runtime_resource",
+        "extensibility_platform",
+        "security_governance"
+      ],
+      "status": "integrated_text_router",
+      "implemented": [
+        "موجه نصي موحد Groq/OpenAI/Anthropic/Gemini/Ollama",
+        "المحافظة على Groq والنموذج openai/gpt-oss-20b افتراضيًا",
+        "اختيار مزود بحسب الغرض عبر LOKY_TASK_PROVIDER_MAP",
+        "تحويل احتياطي اختياري لا يعمل افتراضيًا",
+        "مفاتيح من متغيرات البيئة فقط",
+        "تحويل احتياطي تلقائي من Groq إلى Gemini عند فشل الطلب إذا كان مفتاح Gemini مضبوطًا",
+        "توضيح المزود الاحتياطي المستخدم في ردود المحادثة وعدم طباعة المفاتيح"
+      ],
+      "pending": [
+        "مزودات رؤية/صوت عبر الموجه نفسه",
+        "تقييم تلقائي لجودة المزود قبل التحويل",
+        "تكامل اختيار تلقائي حسب التكلفة والكمون",
+        "موازنة آلية بين التكلفة والكمون وجودة الإجابة واختيار نموذج مستقل لكل نوع وسائط"
+      ]
+    },
+    {
+      "id": "16_hybrid_local_cloud",
+      "name": "التشغيل المحلي والسحابي",
+      "primary_system": "runtime_resource",
+      "supporting_systems": [
+        "security_governance",
+        "action_tool_layer",
+        "cognitive_core"
+      ],
+      "status": "partial",
+      "implemented": [
+        "Ollama محلي مع مزودات سحابية",
+        "إمكانية تقييد التحويل الاحتياطي صراحةً"
+      ],
+      "pending": [
+        "توجيه واعٍ بذاكرة الجهاز والمعالج/GPU",
+        "سياسة خصوصية وتكلفة وسرعة ديناميكية",
+        "إدارة طوابير وتنفيذ غير متزامن ومخزن استجابات موحد"
+      ]
+    },
+    {
+      "id": "17_autonomy_tasks",
+      "name": "الاستقلالية وتنفيذ المهام",
+      "primary_system": "agent_orchestrator",
+      "supporting_systems": [
+        "action_tool_layer",
+        "security_governance",
+        "unified_memory"
+      ],
+      "status": "partial",
+      "implemented": [
+        "منسق مهام وأدوات مسجلة",
+        "خطط متعددة الخطوات لبعض الإجراءات",
+        "بوابة موافقة للأفعال الحساسة"
+      ],
+      "pending": [
+        "استئناف المهام المتوقفة تلقائيًا",
+        "متابعة أهداف طويلة المدى مع حدود زمنية",
+        "مساعدة استباقية مع سجل موافقات واضح"
+      ]
+    },
+    {
+      "id": "18_quality_reliability",
+      "name": "الجودة والموثوقية",
+      "primary_system": "reliability_recovery",
+      "supporting_systems": [
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "status": "partial",
+      "implemented": [
+        "اختبارات آلية عديدة",
+        "سجل تدقيق وتنقيح بعض الأسرار",
+        "نسخ احتياطية وتعافٍ من بعض الأخطاء",
+        "اختبارات تحويل Groq إلى Gemini وحماية حالة غياب مفتاح المزود الاحتياطي واختبارات الذاكرة اليومية"
+      ],
+      "pending": [
+        "مدقق مستقل للحقائق والأكواد لكل رد",
+        "تحقق متعدد المصادر واكتشاف هلوسة قابل للقياس",
+        "تقرير اكتمال موحد لكل مهمة"
+      ]
+    },
+    {
+      "id": "19_intelligence_benchmark_lab",
+      "name": "مختبر قياس الذكاء والأداء",
+      "primary_system": "reliability_recovery",
+      "supporting_systems": [
+        "runtime_resource",
+        "extensibility_platform"
+      ],
+      "status": "planned",
+      "implemented": [],
+      "pending": [
+        "مجموعة اختبارات ثابتة قابلة لإعادة الإنتاج",
+        "مقارنة نماذج ومزودات في التفكير والبرمجة والبحث والصوت والملفات",
+        "قياس الزمن والذاكرة والتكلفة والدقة"
+      ]
+    },
+    {
+      "id": "20_supporting_technologies",
+      "name": "التقنيات الداعمة",
+      "primary_system": "extensibility_platform",
+      "supporting_systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "knowledge_truth",
+        "reliability_recovery"
+      ],
+      "status": "partial",
+      "implemented": [
+        "RAG محلي أساسي",
+        "Tool Registry/Calling محلي للمهام",
+        "تقارير منظمة JSON في عدة وحدات",
+        "هندسة سياق للذاكرة والمحادثات"
+      ],
+      "pending": [
+        "Self-Consistency وMulti-Agent Debate مُقيّمان",
+        "Knowledge Graph كامل",
+        "Digital Twin وRisk Prediction",
+        "Evaluation Loops وPrompt Optimization شاملان"
+      ]
+    }
+  ]
+}

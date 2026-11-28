@@ -1,0 +1,1579 @@
+{
+  "version": "0.2.0-dev",
+  "python_files": 159,
+  "compileall_passed": true,
+  "desktop_tests_passed": 493,
+  "desktop_tests_skipped_due_to_optional_arabic_pdf_dependencies": true,
+  "files": [
+    {
+      "path": ".env.example",
+      "bytes": 1756,
+      "sha256": "d4570ce0c474d4d68fb650883ba48b54990bfbc021aa51f76daeae6dffd714c3"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 169,
+      "sha256": "f789c8a15095a9c234fbd7de842e7d30708b8b55909b9086ae969fa18e129502"
+    },
+    {
+      "path": ".pytest_cache/.gitignore",
+      "bytes": 37,
+      "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd"
+    },
+    {
+      "path": ".pytest_cache/CACHEDIR.TAG",
+      "bytes": 191,
+      "sha256": "37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4"
+    },
+    {
+      "path": ".pytest_cache/README.md",
+      "bytes": 302,
+      "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad"
+    },
+    {
+      "path": ".pytest_cache/v/cache/lastfailed",
+      "bytes": 3291,
+      "sha256": "b96922b538aea224de61d6a7c431ed1a38e5d2b5581cc4e0719b923bac3e7465"
+    },
+    {
+      "path": ".pytest_cache/v/cache/nodeids",
+      "bytes": 61880,
+      "sha256": "5d9d70ad10ad9733bf60e6fab8df8e8c07b6b0bd23641b603a80aae6785cf0a8"
+    },
+    {
+      "path": "BUILD_MANIFEST.json",
+      "bytes": 50259,
+      "sha256": "dec5b2fb2aeba62283669a04c7d96a275753d705e0b46f3afef1479670a759f1"
+    },
+    {
+      "path": "BUILD_REPORT_AR.md",
+      "bytes": 2494,
+      "sha256": "7ae49b85fec1a8777750bb1efbd05e2991eafec9a44369d066ca998999746575"
+    },
+    {
+      "path": "CAPABILITY_STATUS_AR.json",
+      "bytes": 14855,
+      "sha256": "bca8a280f4210e9f9c31ee08fdbdc9d5887ac01f986e58b5ffd2b8ac4a64e81f"
+    },
+    {
+      "path": "CHAT_AVATARS_UPDATE_AR.md",
+      "bytes": 652,
+      "sha256": "bcb97f2d24565ee45db9e3ede0397bdf9e5f3efdad4025445e10fd59f0444d6a"
+    },
+    {
+      "path": "CHAT_HISTORY_UI_UPDATE_AR.md",
+      "bytes": 2008,
+      "sha256": "1b5bc426480bd8a645e83979edf48cd7f410e673de813d92199b1bff9f42f01f"
+    },
+    {
+      "path": "CHAT_IMPROVEMENTS_2026-11-04_AR.md",
+      "bytes": 2490,
+      "sha256": "634787bdccee765f4fe272257fe7242020f1cb22512af94b10034d7b17d6979c"
+    },
+    {
+      "path": "CHECK_LOKY.bat",
+      "bytes": 66,
+      "sha256": "678842ba6f54be885253592c467a0a10fc8492b2c263394f33d8b5c680d13758"
+    },
+    {
+      "path": "DAILY_ADAPTATION_GUIDE_AR.md",
+      "bytes": 3584,
+      "sha256": "20697570e7a710404470486ee43e83c8b476838d6263d16362b5931e53a52c3b"
+    },
+    {
+      "path": "FINAL_RELEASE_REPORT_AR.md",
+      "bytes": 5926,
+      "sha256": "d13354f23b367010d32881274dbf7286218d8c21cfd60141313f306a9db6b97f"
+    },
+    {
+      "path": "FROST_REDESIGN_REPORT_AR.md",
+      "bytes": 5575,
+      "sha256": "bc518a17bd0631e8f5205ebfe1b5ef06efe1f6f2cd4e2ad3605f3011de3251ba"
+    },
+    {
+      "path": "GROQ_EMPTY_RESPONSE_FIX_AR.md",
+      "bytes": 2322,
+      "sha256": "fccfe9cc2a5aa4da707d776bf74e48ed81a1d0cb7d1cb2ab7f826a7a6e80d8eb"
+    },
+    {
+      "path": "GROUP_01_IMPLEMENTATION_AR.md",
+      "bytes": 3721,
+      "sha256": "352de6c21a06e64a87167b7241a399d47484f2683e7f8971cdc6ecbaa450a439"
+    },
+    {
+      "path": "GROUP_02_IMPLEMENTATION_AR.md",
+      "bytes": 3883,
+      "sha256": "c44529207ed13fc61d46b016c07ed33bf29c37377c6d7048e3d83ba200ed84fd"
+    },
+    {
+      "path": "GROUP_03_IMPLEMENTATION_AR.md",
+      "bytes": 5416,
+      "sha256": "4474dce85a0600dc7541907bac83f0968235003cd7b4d4b9fad6e49dd67bdb2e"
+    },
+    {
+      "path": "GROUP_04_IMPLEMENTATION_AR.md",
+      "bytes": 3387,
+      "sha256": "bd1be483d592f134559f2f9ccc95f74c358b6dae7e8c429819f3db5e3eaf7eff"
+    },
+    {
+      "path": "IMAGE_COMMAND_FIX_AR.md",
+      "bytes": 1992,
+      "sha256": "bbd2c200b6600348d6049bbca3e5ce198e781f4eba31a26fe0a66f50734a263e"
+    },
+    {
+      "path": "IMAGE_FIX_REPORT_2026-11-09_AR.md",
+      "bytes": 4557,
+      "sha256": "ad81af0c8df58fa90b805045715c1c194fe7024e39a6f840e72e6c527899960d"
+    },
+    {
+      "path": "IMAGE_STUDIO_UPGRADE_AR.md",
+      "bytes": 2703,
+      "sha256": "9f09c9cf731de494bd5c7edd31f85383b69e1734727c907e043b1f28b3555f1e"
+    },
+    {
+      "path": "IMPLEMENTATION_PROGRESS_AR.md",
+      "bytes": 3732,
+      "sha256": "4320bc67c9ab1588caf1e621509a9ddb5ed77ec1f09ae0d8cd9d40dccf5bdbb7"
+    },
+    {
+      "path": "INTEGRATION_STATUS_AR.md",
+      "bytes": 7160,
+      "sha256": "8bde1c1dd5d27c40d2d2e1261b5557eac3a4b8fcd2923ff9f0ee172826a3c48f"
+    },
+    {
+      "path": "LOK/.env.example",
+      "bytes": 275,
+      "sha256": "ebd43bb7ad9fca04a256ddbda8e946a3396acaaa68d73f457622d31d4126003e"
+    },
+    {
+      "path": "LOK/.gitignore",
+      "bytes": 145,
+      "sha256": "bac659cf43cfd908dd27aff7bd6cbd8990fb5167bd75e42d3e6f3dcf94a3a224"
+    },
+    {
+      "path": "LOK/BUILD_REPORT_AR.md",
+      "bytes": 2494,
+      "sha256": "7ae49b85fec1a8777750bb1efbd05e2991eafec9a44369d066ca998999746575"
+    },
+    {
+      "path": "LOK/CAPABILITY_STATUS_AR.json",
+      "bytes": 12270,
+      "sha256": "0b093b749c1b11d6b3527be24884fd07b9c4216c4585f4473577d054345927df"
+    },
+    {
+      "path": "LOK/CHAT_HISTORY_UI_UPDATE_AR.md",
+      "bytes": 2008,
+      "sha256": "1b5bc426480bd8a645e83979edf48cd7f410e673de813d92199b1bff9f42f01f"
+    },
+    {
+      "path": "LOK/INTEGRATION_STATUS_AR.md",
+      "bytes": 5961,
+      "sha256": "d6f46b5f62d824e3f7e2586f728e14db70f4348982147242b49c96a1a58d2589"
+    },
+    {
+      "path": "LOK/LOK.spec",
+      "bytes": 804,
+      "sha256": "480d46961011f99a4ede1661a84b1eeebdf7ed182eb9097b8a111808fdea755a"
+    },
+    {
+      "path": "LOK/LOKY_160_FEATURE_CATALOG_AR.md",
+      "bytes": 32552,
+      "sha256": "5cd0d6761a4acd13e6b657187f84b13da912a04f13b6d69a5ec5289e3635825c"
+    },
+    {
+      "path": "LOK/LOKY_ARCHITECTURE_MANIFEST_AR.json",
+      "bytes": 114616,
+      "sha256": "e0361640b27b51191b3aab5dcf583e3c62defc7c16cf47c5c2c08ab4b723614c"
+    },
+    {
+      "path": "LOK/LOK_icon.ico",
+      "bytes": 161689,
+      "sha256": "eab25ef9d015850179cc9daac153a1f0437232fd739e796b3a274f096ad68b35"
+    },
+    {
+      "path": "LOK/PHASE_1_FIX_REPORT_AR.md",
+      "bytes": 1383,
+      "sha256": "c96bd3c1d7eae17b96d132c7226e432b8590340607ff53ef5b87643debedaaab"
+    },
+    {
+      "path": "LOK/README_AR.md",
+      "bytes": 27548,
+      "sha256": "85cc9e77a213af3bfe1ac7284faea2576a4fdc54a526e1bb0c208c1e5d49a452"
+    },
+    {
+      "path": "LOK/REVIEW_2026-11-04_AR.md",
+      "bytes": 7927,
+      "sha256": "1a6966dc0ae4ea32f906d8f770636103e3ea4786cfb38bf41b40f88136a877dc"
+    },
+    {
+      "path": "LOK/UI_REDESIGN_NOTES_AR.md",
+      "bytes": 2908,
+      "sha256": "3856ad4ab54807581ea187e2da439750e0fbf28ee74fdfecae0a59f4fb43e95b"
+    },
+    {
+      "path": "LOK/autonomous_learning.py",
+      "bytes": 18634,
+      "sha256": "0c07c2367a9218b8f9e08f32696991cec28408dfb3d9c2d99ff37eb346f6c75d"
+    },
+    {
+      "path": "LOK/computer_control.py",
+      "bytes": 15953,
+      "sha256": "964401d71d1ffe8cc9f02cc3ee418f4f8d07e5204bcb068cc5eb46b0081d28ef"
+    },
+    {
+      "path": "LOK/diagnose_lok.bat",
+      "bytes": 175,
+      "sha256": "217f7d6c4b0c4702f6b166e6b3787ddc5c861182b8caf529188b62a2ad3d02af"
+    },
+    {
+      "path": "LOK/diagnose_lok.py",
+      "bytes": 3843,
+      "sha256": "55e8b6c0f321091e14244bc8b21260277a41108f923095785106ae5819aab514"
+    },
+    {
+      "path": "LOK/install_all.bat",
+      "bytes": 972,
+      "sha256": "39d2509189b4b0db759c22dce4ad620bd3f4505c28c403a18c0dc068c51826dd"
+    },
+    {
+      "path": "LOK/install_optional.bat",
+      "bytes": 153,
+      "sha256": "e0efc539e37c7876ddcbf2c341e22990a68628f29e197107747748405ac4311c"
+    },
+    {
+      "path": "LOK/learning_engine.py",
+      "bytes": 4425,
+      "sha256": "9ab18f53a85ab223070add4e19e1a0186223dfe56e591a8a1e05702ef01d635e"
+    },
+    {
+      "path": "LOK/legacy_docs/legacy_document_1.md",
+      "bytes": 11266,
+      "sha256": "fbcdc746d5743fb53adf1e1f1a393669460bd2ff44d85245c2b1f652909ae7d5"
+    },
+    {
+      "path": "LOK/legacy_docs/legacy_document_2.md",
+      "bytes": 832,
+      "sha256": "891ca1c0b96c37c03d1a2d0b4962e2db6770ae588ed154b839395ea5127ee9fb"
+    },
+    {
+      "path": "LOK/legacy_docs/legacy_document_3.txt",
+      "bytes": 1420,
+      "sha256": "76a5f8ef5d9fbe5b43603bceab147c7697c9dc54bc076d4d94a36ab2ee3a96d1"
+    },
+    {
+      "path": "LOK/legacy_docs/legacy_document_4.txt",
+      "bytes": 873,
+      "sha256": "f70b78dfeed95859db42f1ea8ad54bf43bd7b96b449f6cebbe602d4e97c82401"
+    },
+    {
+      "path": "LOK/legacy_docs/legacy_document_5.txt",
+      "bytes": 1884,
+      "sha256": "78bfc782654f13133770ffdfe8f698cc834e759d12d5e6e6d626d6d518505465"
+    },
+    {
+      "path": "LOK/lok_assistant_profiles.py",
+      "bytes": 8943,
+      "sha256": "abad28e00ab3a2e51e6a9a0aaacd680cd6e1ce87559232befbbcfb89a6bed971"
+    },
+    {
+      "path": "LOK/lok_capabilities.py",
+      "bytes": 40366,
+      "sha256": "909d1feac540363255b0e3a79dbc35cecb1fd9a12c07bb437d54530e3ea6eb99"
+    },
+    {
+      "path": "LOK/lok_core.py",
+      "bytes": 9807,
+      "sha256": "ee610c3fba9ad5e438d4acee1b73ac472633360cb07158040f10b08cba95aca6"
+    },
+    {
+      "path": "LOK/lok_partial_features.py",
+      "bytes": 86668,
+      "sha256": "b82be1d3621b864de32f8e5151ba4509faade7e0f95de1622ef2aa48f54e4a71"
+    },
+    {
+      "path": "LOK/lok_visual_avatar.py",
+      "bytes": 37122,
+      "sha256": "0e64e69029b86489454f8a6f031e1acfe19b66cb841a9bc27d863a28547386d4"
+    },
+    {
+      "path": "LOK/lok_wake_word.py",
+      "bytes": 2693,
+      "sha256": "e600a4b340fe2c8be894b2ee16a2fa6124c5d6017986e0d6dc2b7b6a89db495f"
+    },
+    {
+      "path": "LOK/loky_foundation.py",
+      "bytes": 35909,
+      "sha256": "6781d4a31f0d4d1deb8e2567257fd6173df5005b0668c79e976b221ef135a54b"
+    },
+    {
+      "path": "LOK/main.py",
+      "bytes": 137745,
+      "sha256": "fdf8c381bfb12fe921d3f0ad0aa0f7fe1084e4a9e5a60341e7c5d5a0ce1b612c"
+    },
+    {
+      "path": "LOK/proactive_engine.py",
+      "bytes": 9884,
+      "sha256": "d5114189499934371e54001752ddd62ec5f2ba2a4dcd49472c83e7edd1167a91"
+    },
+    {
+      "path": "LOK/requirements-all.txt",
+      "bytes": 49,
+      "sha256": "60e64b6c77dbe9e8ec407e926b607c7ce0e0e0baefcdde854e0ec7824aa93a66"
+    },
+    {
+      "path": "LOK/requirements-dev.txt",
+      "bytes": 71,
+      "sha256": "1c6055b7fadada0d4f6a7e17d8cff51d2ca0db56a64719c2659540043590dfa6"
+    },
+    {
+      "path": "LOK/requirements-optional.txt",
+      "bytes": 300,
+      "sha256": "062dd8ffe41b262a683807f968e30ef0301136d3118cbd0df7509a179f557957"
+    },
+    {
+      "path": "LOK/requirements.txt",
+      "bytes": 168,
+      "sha256": "38ec9ed2934e88c9fb2a656b621f0d52354381c474092b8600bd78b97628bab1"
+    },
+    {
+      "path": "LOK/run_lok.bat",
+      "bytes": 133,
+      "sha256": "35793b44a7d75bc09120c0b5d72d107e1b9cc7a425628cb7bb7311e5c548bf74"
+    },
+    {
+      "path": "LOK/self_improvement.py",
+      "bytes": 37165,
+      "sha256": "0bba399c84194d4c463e56c29819bff490947bc829855c33ec03883535aaab7e"
+    },
+    {
+      "path": "LOK/test_voice.py",
+      "bytes": 831,
+      "sha256": "8fc44ffbe368e20a6eadd0345d0cad14351917c39aed95c68ade68390a7429f6"
+    },
+    {
+      "path": "LOK/tests/test_capabilities.py",
+      "bytes": 5629,
+      "sha256": "ec8a82dd4a9eb20d74e7a81fb25d73b9c9d11bff557cbbfa08127f647601bc82"
+    },
+    {
+      "path": "LOK/tests/test_chat_history_ui_source.py",
+      "bytes": 792,
+      "sha256": "5a2e99308737c988743c6cad1d5885b4b325453e1c6af07c0ca14a480461aee3"
+    },
+    {
+      "path": "LOK/tests/test_continuous_voice_source.py",
+      "bytes": 2115,
+      "sha256": "d2bb2cb3c074703e5adcbc735eaa52e8821de35892fd8161bbfa5df5231a62d4"
+    },
+    {
+      "path": "LOK/tests/test_format_converter.py",
+      "bytes": 4196,
+      "sha256": "bfc76c63c8d27af3ac49871f21282b56838bc63c4e4172795f803c4c2c6e1ab6"
+    },
+    {
+      "path": "LOK/tests/test_hardening_2026_11_04.py",
+      "bytes": 3055,
+      "sha256": "7550c665415c56e337de2ec629ad382fd05b9fec8b294813d079f65b4ab530e0"
+    },
+    {
+      "path": "LOK/tests/test_installed_app_launcher.py",
+      "bytes": 2592,
+      "sha256": "13ed337b00d7a88b4cc85282b9fd5a0ca0c4f1d2f1a64982274ece3a9a2ae64f"
+    },
+    {
+      "path": "LOK/tests/test_loky_foundation.py",
+      "bytes": 5754,
+      "sha256": "78931b746787bc63710e1e682e5a0bd5ba46c71d2c609040b775bd86f167dfa2"
+    },
+    {
+      "path": "LOK/tests/test_partial_features.py",
+      "bytes": 19027,
+      "sha256": "448464833cbda99dd5971799c137c4ca494bae2208cddc818a44d39886e07b58"
+    },
+    {
+      "path": "LOK/tests/test_self_improvement_guards.py",
+      "bytes": 3764,
+      "sha256": "911d0b76fc9d0a74318ec7836a67dfb2c80749e374684564e2a6559ce367430e"
+    },
+    {
+      "path": "LOK/tests/test_visual_avatar_source.py",
+      "bytes": 704,
+      "sha256": "5b2cbb5c05444c60368b19b8d31ea656296e4eceb8bd485ba5b766222d42f325"
+    },
+    {
+      "path": "LOK/tests/test_voice_interruption_source.py",
+      "bytes": 2094,
+      "sha256": "91bd16a21831c48340f58479cce6800159f8b438a2b4d88b2a4232c7b566671a"
+    },
+    {
+      "path": "LOK/tests/test_wake_word_source.py",
+      "bytes": 2730,
+      "sha256": "11be43d233efa91b8bfa82dcb5defa0f5c18046e2e780d861bf3993891cdb1b1"
+    },
+    {
+      "path": "LOK/user_profile.example.json",
+      "bytes": 292,
+      "sha256": "860e79937129cc53caeb8fc615e0f7a434949baa4794bb90bcbb88daa985b9ef"
+    },
+    {
+      "path": "LOK.spec",
+      "bytes": 808,
+      "sha256": "62b023eabf0b15bdb5c0ec85d75e2443262ba9cd25579d23091807adcd0dc6be"
+    },
+    {
+      "path": "LOKY_160_FEATURE_CATALOG_AR.md",
+      "bytes": 32552,
+      "sha256": "5cd0d6761a4acd13e6b657187f84b13da912a04f13b6d69a5ec5289e3635825c"
+    },
+    {
+      "path": "LOKY_ARCHITECTURE_MANIFEST_AR.json",
+      "bytes": 114616,
+      "sha256": "e0361640b27b51191b3aab5dcf583e3c62defc7c16cf47c5c2c08ab4b723614c"
+    },
+    {
+      "path": "LOKY_CAPABILITY_DOMAINS_10_20_AR.json",
+      "bytes": 10187,
+      "sha256": "88e0bad729c7b73a051f9ab9b99e6166b22a797d15f303d907a7baab1553b28f"
+    },
+    {
+      "path": "LOKY_FIX_REPORT_AR.md",
+      "bytes": 5290,
+      "sha256": "4657c68bd549b8f2b85cf2c96bffe400bf77fabae4dd4436be907f1d53158289"
+    },
+    {
+      "path": "LOKY_PHASES_1_2_3_REPORT_AR.md",
+      "bytes": 2907,
+      "sha256": "7c00c06c33714f8900201834ce9a24040c42938c4c6636e6386d5f629178298f"
+    },
+    {
+      "path": "LOKY_PROVIDER_SPEED_FIX_AR.md",
+      "bytes": 1655,
+      "sha256": "1b464845e33ba77ea91fac64cee4b0492307d5ff335698018ee8ca39740adceb"
+    },
+    {
+      "path": "LOKY_ROADMAP_AR.md",
+      "bytes": 15879,
+      "sha256": "3bf14cd85b8aa64c59d7ade692386a326932322914d95ba957ca0119a4ec13c1"
+    },
+    {
+      "path": "LOKY_SYSTEMS_60_CATALOG_AR.json",
+      "bytes": 24775,
+      "sha256": "2ad2a4542df1145c08a2998715278c2025d0e4db97143fea004186f287155270"
+    },
+    {
+      "path": "LOKY_UNIFIED_226_MAP_AR.json",
+      "bytes": 114071,
+      "sha256": "f4fac3306f9ce59a798699c835906056822c2e1bcd1d7d6f1076cb856f5d620e"
+    },
+    {
+      "path": "LOKY_V5_AUTOMATION_IMPLEMENTATION_AR.md",
+      "bytes": 2599,
+      "sha256": "8193d018a0ca8f8a7a9c86f9b7029462f8b019d7fe2a736d3088012c0718b35f"
+    },
+    {
+      "path": "LOKY_V5_CAPABILITIES_100.json",
+      "bytes": 67328,
+      "sha256": "f3ce6a8631335e42dcdbb0e0efec1f06ef019bdd898686fd1e1611d64c87112e"
+    },
+    {
+      "path": "LOKY_V5_CAPABILITIES_80.json",
+      "bytes": 52796,
+      "sha256": "2192fb9388244869954449201d5b6f865ca7152395c3f8ce80383ce1fe3cdaa0"
+    },
+    {
+      "path": "LOKY_V5_FILE_PROVENANCE.json",
+      "bytes": 17754,
+      "sha256": "7153a3fa4b3c78b55d8a31038a31177ee125207df2bfa2701d8f1f791aa7f36c"
+    },
+    {
+      "path": "LOKY_V5_FINAL_AUDIT_AR.md",
+      "bytes": 5741,
+      "sha256": "547e616f614749bbcd00e39eecf8d276e86f7b806457828632380491ebf15670"
+    },
+    {
+      "path": "LOKY_V5_MERGE_REPORT_AR.md",
+      "bytes": 5268,
+      "sha256": "b9ebad69565e30f68ec8bf3df5e88863ed66a787348834361ec6fe16024e96ef"
+    },
+    {
+      "path": "LOKY_V5_REPAIR_AUDIT_2026-11-10_AR.md",
+      "bytes": 4690,
+      "sha256": "70eb25388e1be22ec5f323b2984254e8bb78905a9c2973efc81b50ce3781276e"
+    },
+    {
+      "path": "LOK_icon.ico",
+      "bytes": 161689,
+      "sha256": "eab25ef9d015850179cc9daac153a1f0437232fd739e796b3a274f096ad68b35"
+    },
+    {
+      "path": "LUNA.spec",
+      "bytes": 808,
+      "sha256": "62b023eabf0b15bdb5c0ec85d75e2443262ba9cd25579d23091807adcd0dc6be"
+    },
+    {
+      "path": "LUNA_MASTER_REVIEW_AR.md",
+      "bytes": 2974,
+      "sha256": "c3ecea0f70a6e5e643925b6be76b93c35d3a27ad83e7235296ac7ae175348a5e"
+    },
+    {
+      "path": "LUNA_icon.ico",
+      "bytes": 118144,
+      "sha256": "95d37737d5618dba09fdd662987d56a0f9eea10f152f2a5a53cb677bc5490545"
+    },
+    {
+      "path": "LUNA_icon.png",
+      "bytes": 242605,
+      "sha256": "3f42185e38f86db91000e8e017acbb48543091a0ddb6bf2f7d0e9970ccc6d310"
+    },
+    {
+      "path": "MEDIA_STUDY_TOOLS_AR.md",
+      "bytes": 6641,
+      "sha256": "91787914b2609baf447eff9c7bbb9607503e365a823644362d85ee4efaa7fc69"
+    },
+    {
+      "path": "PHASE_1_FIX_REPORT_AR.md",
+      "bytes": 1383,
+      "sha256": "c96bd3c1d7eae17b96d132c7226e432b8590340607ff53ef5b87643debedaaab"
+    },
+    {
+      "path": "PHASE_2_PROVIDER_FIX_AR.md",
+      "bytes": 3437,
+      "sha256": "475096d30bebb3924084520cfd1a843779f3b015c6e747594f851f54a54e7638"
+    },
+    {
+      "path": "PHASE_3_STATUS_AR.md",
+      "bytes": 4155,
+      "sha256": "3c7416fb4046fd9bd3069798eb211f789bba3dce291b9ca91d09198b29aa607b"
+    },
+    {
+      "path": "README_AR.md",
+      "bytes": 39747,
+      "sha256": "313163850b5d445521a135786c9a3ea0be2cf6ab63399b4d90e0c710ebbd5cec"
+    },
+    {
+      "path": "README_LUNA_FROST_START_AR.md",
+      "bytes": 1248,
+      "sha256": "a183455fa323cd74ce38339f68559452d7fc7b390853f247850df0e00d24679b"
+    },
+    {
+      "path": "README_LUNA_MASTER_AR.md",
+      "bytes": 563,
+      "sha256": "2e73fe3c7564242fc326fa0c16e42f0aafdc933c9754f83bc47f9c640a77a698"
+    },
+    {
+      "path": "REPAIR_REPORT_2026-11-07_AR.md",
+      "bytes": 3868,
+      "sha256": "e03b077d8009b22359b68030a7dae1cccc26a372a7e6a8afb2d80e56dafa5b17"
+    },
+    {
+      "path": "REVIEW_2026-11-04_AR.md",
+      "bytes": 7927,
+      "sha256": "1a6966dc0ae4ea32f906d8f770636103e3ea4786cfb38bf41b40f88136a877dc"
+    },
+    {
+      "path": "START_HERE_2026-11-06_AR.md",
+      "bytes": 1156,
+      "sha256": "32ec35fc839710d02018ea5b9d371b9ee29edd89828896d6cbd28545e1cf3e60"
+    },
+    {
+      "path": "START_HERE_LOKY3_AR.md",
+      "bytes": 2390,
+      "sha256": "80f7f3c71a9fb8147e0f2162f198b3d500cfbc7eaf1e0bec1d40b8549b4390ff"
+    },
+    {
+      "path": "START_LOKY3_AR.md",
+      "bytes": 2095,
+      "sha256": "982f25d1a55b7f4f8890ded37d4c006af4f8dada1a5f9fb634e2a47fed299e78"
+    },
+    {
+      "path": "STUDY_CENTER_QUICKSTART_AR.md",
+      "bytes": 1756,
+      "sha256": "1434432823fdc817d61fc1ba637150526b374af46d6b889149441446291b0b73"
+    },
+    {
+      "path": "STUDY_CENTER_UPDATE_REPORT_AR.md",
+      "bytes": 3354,
+      "sha256": "0c93b0e002bc4ac7f171c25c4428b4a08f872eda0ad7dfd372e6dbbf8ffe2b28"
+    },
+    {
+      "path": "STUDY_FIX_REPORT_AR.md",
+      "bytes": 4974,
+      "sha256": "de2fb00ae24e02afc26d78eb5f74590cda5e7177bac2c6b023267a8e005b5c54"
+    },
+    {
+      "path": "STUDY_TOOLKIT_CATALOG_AR.md",
+      "bytes": 6646,
+      "sha256": "ceb60f6d9205d9a790b70f08e33662e8ff045dd28847ab74505b5831f4cff6f0"
+    },
+    {
+      "path": "UI_COMMON_AI_PATTERNS_AR.md",
+      "bytes": 3650,
+      "sha256": "37cd5b685d65d80363ed9b7dfe25bd93e6616906a2e5f72f3f1acdde8deb53b6"
+    },
+    {
+      "path": "UI_ONLY_REDESIGN_NOTE_AR.md",
+      "bytes": 1677,
+      "sha256": "dafcec7780d9c808488d691b5f13aa26201218b8afe86ed558d573bc8d9109dc"
+    },
+    {
+      "path": "UI_REDESIGN_NOTES_AR.md",
+      "bytes": 2908,
+      "sha256": "3856ad4ab54807581ea187e2da439750e0fbf28ee74fdfecae0a59f4fb43e95b"
+    },
+    {
+      "path": "UNIFIED_ARCHITECTURE_226_AR.md",
+      "bytes": 5094,
+      "sha256": "49d900c09c973edb8f038c5c1543c7af2d5bc913136452e13068795a26c59703"
+    },
+    {
+      "path": "UNIFIED_ARCHITECTURE_AR.md",
+      "bytes": 5198,
+      "sha256": "155d29667f937aac3e9c78e2cf519010ed1261f70a884f8702ba3c1732719ace"
+    },
+    {
+      "path": "UPDATE_2026-11-04_AR.md",
+      "bytes": 2537,
+      "sha256": "10dce516376e740753da1e4f68ddec52f840d23c0fed9480dd1e1a250b225b64"
+    },
+    {
+      "path": "UPDATE_NOTIFICATIONS_CHAT_AUDIT_AR.md",
+      "bytes": 2938,
+      "sha256": "53d42df3c17b3a88d6cfb80a9e5a508efcae15dbe69415b6f40fe1a834203c97"
+    },
+    {
+      "path": "UPDATE_REPORT_2026-11-06_AR.md",
+      "bytes": 6526,
+      "sha256": "e98028b0181bf9abe8f0e4ef339693d5f0be4c1cee7d63224595219c40dbcc87"
+    },
+    {
+      "path": "UPGRADE_NOTES_AR.md",
+      "bytes": 5684,
+      "sha256": "80ea130e8d97fa32c06abbedf515ce51943fc74cfc0a4ebf4872d4694a154f45"
+    },
+    {
+      "path": "VERSION_INFO_AR.txt",
+      "bytes": 79,
+      "sha256": "28a56becc426bbab51194111a0308cbf698084d4c0ee1495d4bccf2104a54ddf"
+    },
+    {
+      "path": "WEB_INTELLIGENCE_AR.md",
+      "bytes": 4960,
+      "sha256": "592d4762882b0099e66a88549b6170ce1326272bb501bfae519ab2825b76bdf9"
+    },
+    {
+      "path": "assets/chat_avatars/loky_avatar.png",
+      "bytes": 30938,
+      "sha256": "5959140c9084027067ab097ac14f7b8917bff7a9ad867f4aa57e05593865de5f"
+    },
+    {
+      "path": "assets/chat_avatars/user_avatar.png",
+      "bytes": 23846,
+      "sha256": "ff6c4e05ffac737113d2fa601abe183986ea1a233334ed43b803b275d5be44de"
+    },
+    {
+      "path": "assets/gemini.svg",
+      "bytes": 548,
+      "sha256": "487761485c3283a478ae7d05e73cd3393eaccb2bfa08f440aff1a75e7e4a2b1c"
+    },
+    {
+      "path": "autonomous_learning.py",
+      "bytes": 18634,
+      "sha256": "0c07c2367a9218b8f9e08f32696991cec28408dfb3d9c2d99ff37eb346f6c75d"
+    },
+    {
+      "path": "build_luna.bat",
+      "bytes": 898,
+      "sha256": "e9a3e01a93da2345352da9b55a05772dd56e47e1339105e5e3e85ab7db81b05d"
+    },
+    {
+      "path": "computer_control.py",
+      "bytes": 15953,
+      "sha256": "964401d71d1ffe8cc9f02cc3ee418f4f8d07e5204bcb068cc5eb46b0081d28ef"
+    },
+    {
+      "path": "diagnose_lok.bat",
+      "bytes": 176,
+      "sha256": "9e9fe9ae0187b0cb63e6f7bd024acb85b00015bde0fe2dbbf14bf293a83bbaab"
+    },
+    {
+      "path": "diagnose_lok.py",
+      "bytes": 3843,
+      "sha256": "55e8b6c0f321091e14244bc8b21260277a41108f923095785106ae5819aab514"
+    },
+    {
+      "path": "diagnose_loky_setup.py",
+      "bytes": 1456,
+      "sha256": "ad101f1fe3744371e54a452e75711f75f2125236c127f512cee5dd295314d46a"
+    },
+    {
+      "path": "group_features.json",
+      "bytes": 1640,
+      "sha256": "28042bc0e693f1f113770e49fa7a99f812046d37b50c5c6bf68f7b9fad9de3f0"
+    },
+    {
+      "path": "improvement_suggestions.json",
+      "bytes": 19,
+      "sha256": "8b04685f9aa082fb693dc2c04bb566ad81a117be365d4e4e4d2f2c10f19a6a05"
+    },
+    {
+      "path": "install_all.bat",
+      "bytes": 976,
+      "sha256": "37c10ec043f603c0a1363964d727f54911d8ff1086c243c9704364550f5883eb"
+    },
+    {
+      "path": "install_optional.bat",
+      "bytes": 153,
+      "sha256": "e0efc539e37c7876ddcbf2c341e22990a68628f29e197107747748405ac4311c"
+    },
+    {
+      "path": "learning_engine.py",
+      "bytes": 4425,
+      "sha256": "9ab18f53a85ab223070add4e19e1a0186223dfe56e591a8a1e05702ef01d635e"
+    },
+    {
+      "path": "legacy_docs/legacy_document_1.md",
+      "bytes": 11266,
+      "sha256": "fbcdc746d5743fb53adf1e1f1a393669460bd2ff44d85245c2b1f652909ae7d5"
+    },
+    {
+      "path": "legacy_docs/legacy_document_2.md",
+      "bytes": 832,
+      "sha256": "891ca1c0b96c37c03d1a2d0b4962e2db6770ae588ed154b839395ea5127ee9fb"
+    },
+    {
+      "path": "legacy_docs/legacy_document_3.txt",
+      "bytes": 1420,
+      "sha256": "76a5f8ef5d9fbe5b43603bceab147c7697c9dc54bc076d4d94a36ab2ee3a96d1"
+    },
+    {
+      "path": "legacy_docs/legacy_document_4.txt",
+      "bytes": 873,
+      "sha256": "f70b78dfeed95859db42f1ea8ad54bf43bd7b96b449f6cebbe602d4e97c82401"
+    },
+    {
+      "path": "legacy_docs/legacy_document_5.txt",
+      "bytes": 1884,
+      "sha256": "78bfc782654f13133770ffdfe8f698cc834e759d12d5e6e6d626d6d518505465"
+    },
+    {
+      "path": "lok_assistant_profiles.py",
+      "bytes": 8943,
+      "sha256": "abad28e00ab3a2e51e6a9a0aaacd680cd6e1ce87559232befbbcfb89a6bed971"
+    },
+    {
+      "path": "lok_avatars.py",
+      "bytes": 6637,
+      "sha256": "3fcf532a41554618801d91464d88529fa32cff66c06ac6e830ca9617d64fd57e"
+    },
+    {
+      "path": "lok_brand.py",
+      "bytes": 1525,
+      "sha256": "60c3a9a8aa6dddc09bfee819bb030e047cf18239dead98d1c03b299d5b988929"
+    },
+    {
+      "path": "lok_capabilities.py",
+      "bytes": 43571,
+      "sha256": "b551e6f1049eb71d751379146e9bb81fa30f96b7f0afe33b67ba6e5ef7af1730"
+    },
+    {
+      "path": "lok_core.py",
+      "bytes": 9807,
+      "sha256": "ee610c3fba9ad5e438d4acee1b73ac472633360cb07158040f10b08cba95aca6"
+    },
+    {
+      "path": "lok_data/attachment_memory.json",
+      "bytes": 44495,
+      "sha256": "2aed96119dc8c2ffafa2e8407473de4ec794ecead86bdc754d3d7b664345b9bd"
+    },
+    {
+      "path": "lok_data/daily_adaptive_memory.json",
+      "bytes": 1287,
+      "sha256": "6975f7ec391dbf06dce9491216705c5e79827cc17cb6f3c4b7a5cc4e4b188899"
+    },
+    {
+      "path": "lok_data/link_devices.json",
+      "bytes": 1314,
+      "sha256": "eecf52467c3cff11438f0d4c953d3e05d8f092a67f47fba43c9a8e03dea7caa3"
+    },
+    {
+      "path": "lok_data/link_qr.png",
+      "bytes": 1185,
+      "sha256": "8e5309b67a656cff38b79e7a3284df3d4def2a3085ec5252b144e331627229de"
+    },
+    {
+      "path": "lok_data/link_settings.json",
+      "bytes": 63,
+      "sha256": "c5cd8bebef7494e6eb41a585a0d60a00c29f610332c774145d34a57a50d5164a"
+    },
+    {
+      "path": "lok_data/mobile_chat.json",
+      "bytes": 68917,
+      "sha256": "76e29f8d2e7aa4db120e421b7f183ef77b432e063fff69f2d662f9c50dbaa0c7"
+    },
+    {
+      "path": "lok_data/partial_features.json",
+      "bytes": 991,
+      "sha256": "1c7551f6ff595d596bd535c2a6fbba462919b80a38e7d971707639098542eee6"
+    },
+    {
+      "path": "lok_data/semantic_memory.json",
+      "bytes": 784,
+      "sha256": "3ce325e764a41de2dafe0a69d4c693faa80f3a0d5036f9be9408c5c37efa5336"
+    },
+    {
+      "path": "lok_data/social_settings.json",
+      "bytes": 273,
+      "sha256": "93bb45838c0d2c7083769de381b5cf8a0364a115bf2035b5549f58744623d4fc"
+    },
+    {
+      "path": "lok_data/web_history.json",
+      "bytes": 901,
+      "sha256": "4b6bc1a7c9c750395d6d1c3258c7b8749f1395f59912e04a9502f9a63d304b08"
+    },
+    {
+      "path": "lok_feature_catalog.py",
+      "bytes": 2861,
+      "sha256": "6416ddbf979e1a90f4ffc931fccc192b4a5640b3324192a2f7dfe1bd79901f8b"
+    },
+    {
+      "path": "lok_model_router.py",
+      "bytes": 34525,
+      "sha256": "78b83815d92441d461c7a0831bd153f8c3d7ff9a3c9b14cbdc4c24a78b2a79e7"
+    },
+    {
+      "path": "lok_partial_features.py",
+      "bytes": 87691,
+      "sha256": "5fd1f1e21aabb7d232035091d8c1e8897589d440e91492002edd829655258149"
+    },
+    {
+      "path": "lok_ui_kit.py",
+      "bytes": 36580,
+      "sha256": "3f2714f4dc2b7b9df254f18756e966604114e1dd6fccef3681ccf9327c197854"
+    },
+    {
+      "path": "lok_visual_avatar.py",
+      "bytes": 37122,
+      "sha256": "0e64e69029b86489454f8a6f031e1acfe19b66cb841a9bc27d863a28547386d4"
+    },
+    {
+      "path": "lok_wake_word.py",
+      "bytes": 3325,
+      "sha256": "16db17fdcd1bb6d2996c7ff56734cd55dc2110eb488e5e84fcc473feb22fcd94"
+    },
+    {
+      "path": "lok_web.py",
+      "bytes": 63795,
+      "sha256": "edcc04ce18fb6f9935c2bc388bacb3d30780a89d6ec1d96191ff849ddcb3206f"
+    },
+    {
+      "path": "loky_agent_loop.py",
+      "bytes": 21106,
+      "sha256": "02089c759499e5aac104a65666ec0590c9d2bd877150658c95e48a271764a795"
+    },
+    {
+      "path": "loky_agents.py",
+      "bytes": 10457,
+      "sha256": "99f242a2ac03cf86d7b1d2a7e9f4bcdae9b55e0bd5f9f24441438017cffe2ac9"
+    },
+    {
+      "path": "loky_chat_audit.py",
+      "bytes": 5513,
+      "sha256": "464c36991cc4e999d5f538e82d19b8194e8eb2d133e587bfe5ae5461e1f56f45"
+    },
+    {
+      "path": "loky_cognition.py",
+      "bytes": 12380,
+      "sha256": "d45f539355a9b6ea12fb5cf8942845935a884e4017c7b10ec0493a9b6477abd9"
+    },
+    {
+      "path": "loky_computer_agent.py",
+      "bytes": 22457,
+      "sha256": "a4f1d292292112044e6adba0154eb6bf62a02f3d361421522cc694b125f8b7db"
+    },
+    {
+      "path": "loky_context.py",
+      "bytes": 8284,
+      "sha256": "dde8787a2b4ba0c59e6ad1343933509ddbc932abb41b5ae494cb589c06342e10"
+    },
+    {
+      "path": "loky_daily_memory.py",
+      "bytes": 14901,
+      "sha256": "32f79f615fdf09131c396cba6ff1f459655d8dc60cf4f14bb0399328f9d15f8d"
+    },
+    {
+      "path": "loky_dialog_memory.py",
+      "bytes": 7098,
+      "sha256": "b35aca8123ab45e0ba7a08bf731d811d69c2818c6587261a453ee29fe81146a0"
+    },
+    {
+      "path": "loky_document_tools.py",
+      "bytes": 8014,
+      "sha256": "6acfafe58241c2f244eb0ad613a139bae968363117d9b80b96c2bc3ebf7cb291"
+    },
+    {
+      "path": "loky_emotional_intelligence.py",
+      "bytes": 7799,
+      "sha256": "ea5face30a3be0b0cbf6a0ebf4022450bca9c46112f64e7c87a3123f8c3f0c11"
+    },
+    {
+      "path": "loky_error_log.py",
+      "bytes": 2516,
+      "sha256": "d2594a04fc18e8f9605e56571787b260fe1e84bfd74fc3802f2a1317e7519665"
+    },
+    {
+      "path": "loky_eval.py",
+      "bytes": 7997,
+      "sha256": "e92364d2287fac36ddaf1a339de30f7013ed36f7ef7a942b21cf72dfa537b0f7"
+    },
+    {
+      "path": "loky_extras.py",
+      "bytes": 24696,
+      "sha256": "42c48af94478cd20cb52576f230f9defe4d922344abbe197ed5b6ac1233d23e1"
+    },
+    {
+      "path": "loky_finetuning.py",
+      "bytes": 10314,
+      "sha256": "7f8528b78acb646d62697ef855e0cdebd45b913a2a1ac8fd5d853c9996f2b771"
+    },
+    {
+      "path": "loky_foundation.py",
+      "bytes": 35908,
+      "sha256": "d7c828bc9354c2c3a9efc069583179df3dd840867c1b061d354423c172d5f4aa"
+    },
+    {
+      "path": "loky_friend.py",
+      "bytes": 14665,
+      "sha256": "db340dd095e51c050a1f8f89c5acb96ce851698ff4737029c9078979e4116c5f"
+    },
+    {
+      "path": "loky_group1.py",
+      "bytes": 13427,
+      "sha256": "9675755c604a79918631ea1fbf5c371e2a2e385ec95b6034790a761117b8df3b"
+    },
+    {
+      "path": "loky_group2.py",
+      "bytes": 12931,
+      "sha256": "d66b7989e8061dbefea0753d6b80fc7a91eff1dad52f50b8140dffd1edf6fc7d"
+    },
+    {
+      "path": "loky_group3.py",
+      "bytes": 18600,
+      "sha256": "2d7ada9c2522e2e9cc27b6489c95e52bbd2984194de1922856b68eaf842dc9a9"
+    },
+    {
+      "path": "loky_group4.py",
+      "bytes": 8933,
+      "sha256": "02d270cfb2901e706e5de4054fcc57863cc82c59959c323fa4aef8e1e724da4a"
+    },
+    {
+      "path": "loky_hub.py",
+      "bytes": 14437,
+      "sha256": "4f373754db9c2afffc3d126594abbb886771e3968891609cec99b13bb452b73a"
+    },
+    {
+      "path": "loky_hybrid_runtime.py",
+      "bytes": 4370,
+      "sha256": "10b9ce5b4294381837bb1e05e45c4d34d235acfde0cc32839ed55f09c7ab6961"
+    },
+    {
+      "path": "loky_legacy_agent_loop.py",
+      "bytes": 7262,
+      "sha256": "7a8460d7ff3671b70f4d5489ea652a0a279566c4da1c40f74a4c6965e4288200"
+    },
+    {
+      "path": "loky_link.py",
+      "bytes": 24650,
+      "sha256": "6a65bb7a015ad92a0dce400f15ad13300cb9a1ebf32ff9f483b35a734c3b4d90"
+    },
+    {
+      "path": "loky_media_study_tools.py",
+      "bytes": 97231,
+      "sha256": "556eb01506bacc5a3e329556171a69436f2140f4923435648fb38ebd6e6a164d"
+    },
+    {
+      "path": "loky_memory_plus.py",
+      "bytes": 11603,
+      "sha256": "2434073de9fd683b72743abcff3d0f58585947463c15d086c27e762c616a240c"
+    },
+    {
+      "path": "loky_notify.py",
+      "bytes": 8526,
+      "sha256": "9c0f1483b0bb2a0c5277a10c3c961cd1f1a80f904e7e58bd18c9514dad79a790"
+    },
+    {
+      "path": "loky_pc_remote.py",
+      "bytes": 31420,
+      "sha256": "488a600a0d163576e20e64d8a179c8196691cdfb1831810ba68697dae4bd705b"
+    },
+    {
+      "path": "loky_persona.py",
+      "bytes": 3623,
+      "sha256": "efa7c8b72e1343ebf8d1ba050b4529ab92c4f2940794ec1d6a9686a13c213d60"
+    },
+    {
+      "path": "loky_providers.py",
+      "bytes": 11401,
+      "sha256": "bac0718ce95ed451c07bff10d2aa2fb2b42878c98a03571c5c2dc9be489a6c65"
+    },
+    {
+      "path": "loky_quality_lab.py",
+      "bytes": 8596,
+      "sha256": "09e8d87997918bdfbd282d104792040af4fdc57b2f9a68cec7d8c814f88905be"
+    },
+    {
+      "path": "loky_safety_net.py",
+      "bytes": 3415,
+      "sha256": "75f23722e1d77a84782ed097818677cb1e9ae0e46520ad251de1ed3ba06b0a26"
+    },
+    {
+      "path": "loky_social_engine.py",
+      "bytes": 27373,
+      "sha256": "6cf95063d6420b4f90f34117f9456afc2ccfa272806dd3684f381f9a72855374"
+    },
+    {
+      "path": "loky_speech.py",
+      "bytes": 15324,
+      "sha256": "6443d81db4d618bd8cd6a9af55d94f857f7bebdbe660e44085f80cc9d6cc0a57"
+    },
+    {
+      "path": "loky_streak.py",
+      "bytes": 3038,
+      "sha256": "0d6249080aa125d528d7f3666dcd2e8ad9fb4bbf760574bb73a976c0de627d79"
+    },
+    {
+      "path": "loky_study_local.py",
+      "bytes": 21530,
+      "sha256": "6402e994aa727522c7a85898cee547dbe66ab1a659ce4f2e238c368a62177aef"
+    },
+    {
+      "path": "loky_study_prompt.py",
+      "bytes": 4829,
+      "sha256": "d5edee74b36032eab8b613ebc53d36b6c0eede0ba75ad41fc2720a0c33aa24ec"
+    },
+    {
+      "path": "loky_study_suite.py",
+      "bytes": 61158,
+      "sha256": "c0066445f16f80167b5003a3a3492199047fdd407823554050c7facc03c602bf"
+    },
+    {
+      "path": "loky_system_registry.py",
+      "bytes": 23927,
+      "sha256": "9cf9e0243b6ec6d6d87bef07e9ff5ecfc88a79e0721188aaf0985ce176934344"
+    },
+    {
+      "path": "loky_unified.py",
+      "bytes": 19218,
+      "sha256": "605b82b30f1a6daa402584922d2655321dc285ad35a386374dcc8565b7d0d6a0"
+    },
+    {
+      "path": "loky_unified_architecture.py",
+      "bytes": 7240,
+      "sha256": "d1518722bb844dd8c3aebd9c3c67e90d4acdae49899197bc19cda92ce4dfdb09"
+    },
+    {
+      "path": "loky_v5_auto_router.py",
+      "bytes": 1823,
+      "sha256": "2a29f4ca52c76a227370d7b2a9a0ce064c020d3ae0e1123397a9002e742e3ac3"
+    },
+    {
+      "path": "loky_v5_capabilities.py",
+      "bytes": 3581,
+      "sha256": "dc197fed1e5139abe8dd3768f967e6cbd16ad21ec750bac1471eb78fd56f71b5"
+    },
+    {
+      "path": "luna_company/__init__.py",
+      "bytes": 42,
+      "sha256": "0f22324d546fb308227233c12f2cd6b966b1bad9a045dcc4ca162bab10ab0fb2"
+    },
+    {
+      "path": "luna_company/governance.py",
+      "bytes": 2566,
+      "sha256": "e34db5181b6b695de178b0a1c64d54ef0dd838313b3b17443f3a09c421141f1d"
+    },
+    {
+      "path": "main.py",
+      "bytes": 391105,
+      "sha256": "c5dbf844cba059749c6ce703c3321fbbda2f6376b66f3e553bea12172f8d63ad"
+    },
+    {
+      "path": "memory.json.example",
+      "bytes": 18,
+      "sha256": "dd2283a550e9ff83260ecb2b5904f68f7bfde44f83fe15fede816ca608718d79"
+    },
+    {
+      "path": "proactive_engine.py",
+      "bytes": 9884,
+      "sha256": "d5114189499934371e54001752ddd62ec5f2ba2a4dcd49472c83e7edd1167a91"
+    },
+    {
+      "path": "pytest.ini",
+      "bytes": 299,
+      "sha256": "c34d7151b71393af243aa58964930f2b43189362b9f4c3769b98cb0d2dd0d9a6"
+    },
+    {
+      "path": "requirements-all.txt",
+      "bytes": 49,
+      "sha256": "60e64b6c77dbe9e8ec407e926b607c7ce0e0e0baefcdde854e0ec7824aa93a66"
+    },
+    {
+      "path": "requirements-dev.txt",
+      "bytes": 71,
+      "sha256": "1c6055b7fadada0d4f6a7e17d8cff51d2ca0db56a64719c2659540043590dfa6"
+    },
+    {
+      "path": "requirements-optional.txt",
+      "bytes": 329,
+      "sha256": "9947a70b0c6d517b6e9eacc113e71ad09cdde1444af272ef63c03b9a85808e72"
+    },
+    {
+      "path": "requirements.txt",
+      "bytes": 324,
+      "sha256": "6f308a1e61fb46f88c40a41c51836cdfbc87b9c3f247f42a3248f4795df48a48"
+    },
+    {
+      "path": "run_lok.bat",
+      "bytes": 51,
+      "sha256": "09cc456c58199b587428add054e5b86186079b9dbe1082391cd63ce975ae3823"
+    },
+    {
+      "path": "run_luna.bat",
+      "bytes": 443,
+      "sha256": "2f6cb4f680a5aea667ee5fd77a7a37da7347c5047c305bc063780742962c37f3"
+    },
+    {
+      "path": "self_improvement.py",
+      "bytes": 37165,
+      "sha256": "0bba399c84194d4c463e56c29819bff490947bc829855c33ec03883535aaab7e"
+    },
+    {
+      "path": "self_improvement_data/history.json",
+      "bytes": 496573,
+      "sha256": "7ddd337b7699d3454ccea652769ba0e33c3214bac6876e690eab0f4baa71e23f"
+    },
+    {
+      "path": "self_improvement_data/reports/report_20261101_165054.json",
+      "bytes": 42557,
+      "sha256": "1f8777307aa39da4143d07599880527419d8c0ffbc66a902fd1b398b45483f2e"
+    },
+    {
+      "path": "self_improvement_data/reports/report_20261101_165254.json",
+      "bytes": 42557,
+      "sha256": "68b7893d8a64b11c6da92d42d18f8f2e8044f87661de9fa8c5b90ab3ba88c886"
+    },
+    {
+      "path": "self_improvement_data/reports/report_20261101_165310.json",
+      "bytes": 42557,
+      "sha256": "5a8cab98bb85b658b69ee05ad719b533d9ffdb3b9363a828039110ff18a920ac"
+    },
+    {
+      "path": "self_improvement_data/reports/report_20261101_193324.json",
+      "bytes": 49731,
+      "sha256": "d792453123b7fe8abc433e29645d46d2edd8faef8da37f03ad66dff326d2983d"
+    },
+    {
+      "path": "self_improvement_data/reports/report_20261101_193337.json",
+      "bytes": 49731,
+      "sha256": "ea176159ae9fc7a577dc167dcc5a4e49ebfc02b9e513d3c7a44cf5bc49b204f9"
+    },
+    {
+      "path": "self_improvement_data/reports/report_20261101_211703.json",
+      "bytes": 62469,
+      "sha256": "075caf6862e768ffa69801043f751a7c09d4e45356b73ff301bbf800228de762"
+    },
+    {
+      "path": "self_improvement_data/suggestions.json",
+      "bytes": 217646,
+      "sha256": "877e66083b6d512e6b69d55fd9e7824e27b9caebee64d9e031afef696e974437"
+    },
+    {
+      "path": "study_data/flashcards.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "study_data/guided_sessions.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "study_data/learning_gaps.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "study_data/notebooks.json",
+      "bytes": 231,
+      "sha256": "b7a2bbb05971d5023f01b5d831e9796f09023fafad07f554b8ba239db6c81c64"
+    },
+    {
+      "path": "study_data/notes.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "study_data/plans.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "study_data/quizzes.json",
+      "bytes": 20862,
+      "sha256": "c58cde71247ba8c77aef41f21c55cad9d2cd1d3fe8cb55c7f868965b8e2c64d6"
+    },
+    {
+      "path": "study_data/reports.json",
+      "bytes": 26185,
+      "sha256": "84ddae24897f0fe8f736c6bcc8562932ba38962fad6c75b5463263c413402dbf"
+    },
+    {
+      "path": "study_data/sessions.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "study_data/sources.json",
+      "bytes": 11189,
+      "sha256": "0236d64cd2b3c9a841c33b1b0d2396a5dac5ead482d2609c62bbc00d6e9ae0e9"
+    },
+    {
+      "path": "test_agent_loop.py",
+      "bytes": 6706,
+      "sha256": "2d3246356d91d7755d6e65acd7231f7fef4917fdf6d7df713ad04e818cfde80f"
+    },
+    {
+      "path": "test_command_routing.py",
+      "bytes": 7263,
+      "sha256": "83b610406bef71615c830b47c3afc101f850d2bdad39cbbc4038bc2970086919"
+    },
+    {
+      "path": "test_extras.py",
+      "bytes": 16099,
+      "sha256": "2a57089be0ad255792373097305ceccd3a5307f865543eb7a2f0f2d189a87e58"
+    },
+    {
+      "path": "test_free_fallback.py",
+      "bytes": 5167,
+      "sha256": "7a5f27cb5bf603748c830c3c68a7eca7c1c4bb3cebde7646175a67836c1d0b46"
+    },
+    {
+      "path": "test_friend.py",
+      "bytes": 2712,
+      "sha256": "4f577fa7ce03782a15c2f2b5b5aee7748f5ec9e15a3526b610ae77cd612caa30"
+    },
+    {
+      "path": "test_media_study_tools.py",
+      "bytes": 6541,
+      "sha256": "27c4f9c973828862c4ddc23626a09d7b13cc231195d42ff067c700416780c62d"
+    },
+    {
+      "path": "test_persona_eval.py",
+      "bytes": 5036,
+      "sha256": "4e4de2834f583592d16fbe7aaac5185b85cca5f1e1fc71765f6aecc91b57316e"
+    },
+    {
+      "path": "test_safety_and_pdf_layout.py",
+      "bytes": 8894,
+      "sha256": "2c20c225032c2412113284cd617ec4d3b707da2d9656fcce87c0daf8c5c7abaa"
+    },
+    {
+      "path": "test_social_engine.py",
+      "bytes": 1257,
+      "sha256": "ca73a286356a212d5c170c8a42935480e28cd994e07252152b968b8a0f91fc38"
+    },
+    {
+      "path": "test_speech.py",
+      "bytes": 3530,
+      "sha256": "2a91e5809de3eec8462143e4818cb067ae9b9745a87a97b81a067fdc392a0b70"
+    },
+    {
+      "path": "test_voice.py",
+      "bytes": 831,
+      "sha256": "8fc44ffbe368e20a6eadd0345d0cad14351917c39aed95c68ade68390a7429f6"
+    },
+    {
+      "path": "tests/study_harness.py",
+      "bytes": 7314,
+      "sha256": "ab6cc6c259ee2f50649798f011f08d0269b1cc695bc6c570b3743d151a2d7ebf"
+    },
+    {
+      "path": "tests/test_agent_loop.py",
+      "bytes": 2564,
+      "sha256": "7bd1e871087d6ed4a77fbe274eb8d93a0201b45af542770d9a708fd3027650ea"
+    },
+    {
+      "path": "tests/test_backup_manager.py",
+      "bytes": 1389,
+      "sha256": "850caeb435854ff9ad6b17ee58d20ac9134606fe7f760a78ec1adb0503c882dc"
+    },
+    {
+      "path": "tests/test_capabilities.py",
+      "bytes": 5629,
+      "sha256": "091c9bae63740ee6b507ec4e7e61d5fd7a4388a8b11796b5e70dab714ec34c56"
+    },
+    {
+      "path": "tests/test_chat_audit.py",
+      "bytes": 1401,
+      "sha256": "fc27fa6169902926c24082774f0f951152d8f8b106f34a2edbb6d82ddcdac76a"
+    },
+    {
+      "path": "tests/test_chat_avatars_rendering.py",
+      "bytes": 659,
+      "sha256": "cb943845da4bb9b8f286bdef9cfe59e3dbfb342f924502d671af9f2e0e9e6fa3"
+    },
+    {
+      "path": "tests/test_chat_history_ui_source.py",
+      "bytes": 792,
+      "sha256": "5a2e99308737c988743c6cad1d5885b4b325453e1c6af07c0ca14a480461aee3"
+    },
+    {
+      "path": "tests/test_chat_scroll_behavior.py",
+      "bytes": 941,
+      "sha256": "fad604c035b9e1aacc1d1217091b951d6f5469b0e4c8460d7b64b5f103ed800c"
+    },
+    {
+      "path": "tests/test_chat_session_ui.py",
+      "bytes": 2091,
+      "sha256": "a5ab3b568debca81c94c1e86fe5868f984dc69c65d932351ef6570ecc639f42d"
+    },
+    {
+      "path": "tests/test_company_governance.py",
+      "bytes": 721,
+      "sha256": "bc89cd0eb222dd4f2d82cf8f194cd1378a02477880b30dbc9a27eaddd6af3abf"
+    },
+    {
+      "path": "tests/test_continuous_voice_source.py",
+      "bytes": 2394,
+      "sha256": "24f350dfb6982654a6242de01e6ded1fe92d9dc87c95a9f593d4c13e56e38466"
+    },
+    {
+      "path": "tests/test_daily_memory.py",
+      "bytes": 3451,
+      "sha256": "dd8b7600bb841212eb82f334ce0256edd0ea6b695f13f4b617711c0854e762f1"
+    },
+    {
+      "path": "tests/test_dialog_memory.py",
+      "bytes": 5792,
+      "sha256": "1ff77b2d608491236951274d0f9885e6adb08155ffdd0802c4a30b1d3103afeb"
+    },
+    {
+      "path": "tests/test_document_tools_exports.py",
+      "bytes": 2196,
+      "sha256": "b997238346dd9700eddfb713fe10aa6529a13540545aaf9917d4ab5f8673bd24"
+    },
+    {
+      "path": "tests/test_error_log.py",
+      "bytes": 768,
+      "sha256": "04266a253aa01100e1f4cb1f9573475b25113f95437701ba153ff148ad54d556"
+    },
+    {
+      "path": "tests/test_feature_catalog.py",
+      "bytes": 1046,
+      "sha256": "aad5041c650070bde250012c4213be01888006627a8eb552263436822ef1ea72"
+    },
+    {
+      "path": "tests/test_format_converter.py",
+      "bytes": 4196,
+      "sha256": "bfc76c63c8d27af3ac49871f21282b56838bc63c4e4172795f803c4c2c6e1ab6"
+    },
+    {
+      "path": "tests/test_frost_desktop_ui.py",
+      "bytes": 2291,
+      "sha256": "eb011e3ed8a283f8659b5936d6051f012ddea78a37b302bda0e2e4e377b4d706"
+    },
+    {
+      "path": "tests/test_gemini_vision_auth.py",
+      "bytes": 772,
+      "sha256": "4a48b4c023a489f65211ed686557ccf8af53ed9b0c3dac212785a5e2598a076f"
+    },
+    {
+      "path": "tests/test_group_four.py",
+      "bytes": 1622,
+      "sha256": "3aa536fd2e69a3b9ee0594bcc57d3370e4259d6d594a3b59ccaf3ad012b60b2a"
+    },
+    {
+      "path": "tests/test_group_one.py",
+      "bytes": 4368,
+      "sha256": "fe9169fe68651f894389c1b7ca7331f2ead32638a7c3ebc326d30b0b600c3f7d"
+    },
+    {
+      "path": "tests/test_group_three.py",
+      "bytes": 2540,
+      "sha256": "1d415d9d78fe52f3f76110dcd9f5231c1f7804b6331ed53f04d141359a09aab5"
+    },
+    {
+      "path": "tests/test_group_two.py",
+      "bytes": 2846,
+      "sha256": "69ae7751584d77c59de9d4b7d6779ff2c716796c27c2602a33fbc3084bf2e556"
+    },
+    {
+      "path": "tests/test_hardening_2026_11_04.py",
+      "bytes": 3055,
+      "sha256": "7550c665415c56e337de2ec629ad382fd05b9fec8b294813d079f65b4ab530e0"
+    },
+    {
+      "path": "tests/test_image_defaults_and_batch.py",
+      "bytes": 6117,
+      "sha256": "5a1918ffb147cc377e199c6b391656332c42a5febc0c2f04abf0713eb3a012fe"
+    },
+    {
+      "path": "tests/test_image_generation_routing.py",
+      "bytes": 4294,
+      "sha256": "7d4eea71629aea210eae5f91827b8121b8e371427e1460e729789296117b45b6"
+    },
+    {
+      "path": "tests/test_image_http_roundtrip.py",
+      "bytes": 6122,
+      "sha256": "2b66c6ea959baf36b2d3abe0cefce71c1343ca7be0a33876ef989ec865c1c8d3"
+    },
+    {
+      "path": "tests/test_image_pipeline.py",
+      "bytes": 13707,
+      "sha256": "c874ac55e348009d087b0d3eae9bd6eddc5e02689adc023a6a6d62bb26e2c651"
+    },
+    {
+      "path": "tests/test_image_provider_reliability.py",
+      "bytes": 2322,
+      "sha256": "d19ff411481ba8751c2fc42556b7933f7166c5d22be8a26cfb74074e86ba16e5"
+    },
+    {
+      "path": "tests/test_image_request_dispatch.py",
+      "bytes": 2511,
+      "sha256": "e4afd6f30a4a5891d305b8cf08a804c1ccce54fcb70e327db7d3f9db43f665b9"
+    },
+    {
+      "path": "tests/test_installed_app_launcher.py",
+      "bytes": 2592,
+      "sha256": "13ed337b00d7a88b4cc85282b9fd5a0ca0c4f1d2f1a64982274ece3a9a2ae64f"
+    },
+    {
+      "path": "tests/test_latency.py",
+      "bytes": 11580,
+      "sha256": "def1a269bc8b4b5723aad7b5e514ea6da3ff5f7fa8fa451e6350022c8503115e"
+    },
+    {
+      "path": "tests/test_loky_foundation.py",
+      "bytes": 5754,
+      "sha256": "78931b746787bc63710e1e682e5a0bd5ba46c71d2c609040b775bd86f167dfa2"
+    },
+    {
+      "path": "tests/test_loky_v5_capabilities.py",
+      "bytes": 848,
+      "sha256": "9525af52b39fa4eeaf83e79e5322259028aa6c76d6b3a1d7975840e96bcb42b9"
+    },
+    {
+      "path": "tests/test_loky_v5_runtime_routing.py",
+      "bytes": 1527,
+      "sha256": "fb226de0166c5f524f211e52a40be251d5bf7cf5a36fa23c18ff611180469a5b"
+    },
+    {
+      "path": "tests/test_model_router.py",
+      "bytes": 8552,
+      "sha256": "385386cfd27a6f525130d1e07ca537b26aaca7d4042d406f06c03a09cb0804d9"
+    },
+    {
+      "path": "tests/test_partial_features.py",
+      "bytes": 19027,
+      "sha256": "448464833cbda99dd5971799c137c4ca494bae2208cddc818a44d39886e07b58"
+    },
+    {
+      "path": "tests/test_pc_remote.py",
+      "bytes": 5466,
+      "sha256": "1fcb998bd1fa1e0fff2bdee913cfbea32f4613d071affbdb8562db5d99a021cd"
+    },
+    {
+      "path": "tests/test_pc_remote_v10.py",
+      "bytes": 8660,
+      "sha256": "821f0b4a31d0053bfe38b3b103ae885c88a14ce40ec0bfd5b783b71a0be42127"
+    },
+    {
+      "path": "tests/test_phase1_core.py",
+      "bytes": 15487,
+      "sha256": "e55043d915ae7750aa5a732fcc17d250a2a4137376487758521556ec8aaa1461"
+    },
+    {
+      "path": "tests/test_phase1_integration_source.py",
+      "bytes": 1080,
+      "sha256": "cfeba68f0cab836a94cbe347ba8066d17978943554392f31da39a5384646ae24"
+    },
+    {
+      "path": "tests/test_router_images.py",
+      "bytes": 1880,
+      "sha256": "6b26c833f846d351773a85ff1f3caed8d008bea4d2e1af1689fd42d9efc1f31a"
+    },
+    {
+      "path": "tests/test_self_improvement_guards.py",
+      "bytes": 3764,
+      "sha256": "911d0b76fc9d0a74318ec7836a67dfb2c80749e374684564e2a6559ce367430e"
+    },
+    {
+      "path": "tests/test_social_notify_avatars.py",
+      "bytes": 10178,
+      "sha256": "f3bb6a3ab80f55c556f1ff07ffdcc3d2ba016d115b8d7a25d7508a8c0dfaba83"
+    },
+    {
+      "path": "tests/test_study_center_plus.py",
+      "bytes": 10890,
+      "sha256": "4a4953fd3a1005dfbe49fc0bb729a0248e6da097ff55108fffc58820c50e5e69"
+    },
+    {
+      "path": "tests/test_study_options_end_to_end.py",
+      "bytes": 27131,
+      "sha256": "be3c91df96f36e3f8d1fd538ab1a6628551743aee0288d31f56106a2d2f02481"
+    },
+    {
+      "path": "tests/test_system_registry.py",
+      "bytes": 1145,
+      "sha256": "ca6343af41f06ee16731bc8498fbd79b2f1d57571dea955479e1b40b549b1b56"
+    },
+    {
+      "path": "tests/test_ui_kit.py",
+      "bytes": 8178,
+      "sha256": "8d6fe57741881b4ea57f2fd262cc1a7c52f1f7cf6be75c7ff423382d96cf1a39"
+    },
+    {
+      "path": "tests/test_unified_architecture.py",
+      "bytes": 10170,
+      "sha256": "c245d441d9d278095fd0934c267e392707dcbbf8b567f69ce36b0353d2dda1c9"
+    },
+    {
+      "path": "tests/test_visual_avatar_source.py",
+      "bytes": 704,
+      "sha256": "5b2cbb5c05444c60368b19b8d31ea656296e4eceb8bd485ba5b766222d42f325"
+    },
+    {
+      "path": "tests/test_voice_interruption_source.py",
+      "bytes": 2094,
+      "sha256": "91bd16a21831c48340f58479cce6800159f8b438a2b4d88b2a4232c7b566671a"
+    },
+    {
+      "path": "tests/test_wake_word_source.py",
+      "bytes": 2827,
+      "sha256": "c7f06a834ecef0ebddec046260abb9bcd8bcfb0e93dd9d6df0b17b9c24b8a5aa"
+    },
+    {
+      "path": "tests/test_web_budget.py",
+      "bytes": 1293,
+      "sha256": "c387075a6a9c6e987726caf1d7eefc700bae18202da44902b898ff2ea28b6483"
+    },
+    {
+      "path": "tests/test_web_intelligence.py",
+      "bytes": 16740,
+      "sha256": "3bf547854f390b51ff63b1d441388d3859af320088e353a79eee5ed79ad50581"
+    },
+    {
+      "path": "tests/test_wol_and_remote.py",
+      "bytes": 2694,
+      "sha256": "82378d55c9b07715d470579329d0390616c20ac6c4d3a91600c941220209d77a"
+    },
+    {
+      "path": "tools/loky_wol_relay.py",
+      "bytes": 3053,
+      "sha256": "a21d9a2af1d91d5030f500ed67f0360998da450cbe1674ec7e88c13166694ff5"
+    },
+    {
+      "path": "user_profile.example.json",
+      "bytes": 292,
+      "sha256": "860e79937129cc53caeb8fc615e0f7a434949baa4794bb90bcbb88daa985b9ef"
+    }
+  ]
+}
