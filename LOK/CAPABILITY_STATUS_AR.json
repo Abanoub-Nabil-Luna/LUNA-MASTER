@@ -1,0 +1,406 @@
+{
+  "total": 66,
+  "counts": {
+    "ready": 58,
+    "needs_setup": 4,
+    "partial": 4
+  },
+  "features": [
+    {
+      "key": "adaptive_personas",
+      "label": "شخصيات وأساليب تفاعل قابلة للتبديل",
+      "group": "الشخصية والتفاعل",
+      "state": "ready"
+    },
+    {
+      "key": "multi_perspective_reasoning",
+      "label": "مراجعة القرارات من زوايا متعددة",
+      "group": "الذكاء والتحليل",
+      "state": "ready"
+    },
+    {
+      "key": "mission_briefings",
+      "label": "ملخص حالة ومهام على هيئة إحاطة",
+      "group": "الذكاء والتحليل",
+      "state": "ready"
+    },
+    {
+      "key": "explainable_actions",
+      "label": "شرح سبب وخطوات الإجراءات",
+      "group": "الأمان والتحكم",
+      "state": "ready"
+    },
+    {
+      "key": "proactive_context",
+      "label": "اقتراح المساعدة حسب سياق العمل",
+      "group": "الاستقلالية والمبادرة",
+      "state": "ready"
+    },
+    {
+      "key": "visual_avatar",
+      "label": "شخصية مرئية متحركة داخل الواجهة",
+      "group": "الشخصية والتفاعل",
+      "state": "ready"
+    },
+    {
+      "key": "spatial_hologram",
+      "label": "عرض هولوجرام أو واقع معزز",
+      "group": "الشخصية والتفاعل",
+      "state": "needs_setup"
+    },
+    {
+      "key": "voice_interruption",
+      "label": "مقاطعة كلام LOKY عند بدء المستخدم الحديث أثناء الرد الصوتي",
+      "group": "الصوت والتواصل",
+      "state": "ready"
+    },
+    {
+      "key": "decision_simulation",
+      "label": "مقارنة سيناريوهات ونتائج محتملة",
+      "group": "الذكاء والتحليل",
+      "state": "ready"
+    },
+    {
+      "key": "device_health_briefing",
+      "label": "إحاطة بصحة الجهاز وأدائه",
+      "group": "التحكم بالكمبيوتر",
+      "state": "ready"
+    },
+    {
+      "key": "personal_learning_paths",
+      "label": "خطط تعلم تتكيف مع التقدم",
+      "group": "التعلم والتطوير",
+      "state": "ready"
+    },
+    {
+      "key": "privacy_modes",
+      "label": "أوضاع خصوصية واضحة وتحكم سريع",
+      "group": "الأمان والتحكم",
+      "state": "ready"
+    },
+    {
+      "key": "long_term_memory",
+      "label": "الذاكرة طويلة المدى",
+      "group": "الذكاء والذاكرة",
+      "state": "ready"
+    },
+    {
+      "key": "short_term_memory",
+      "label": "ذاكرة سياق المحادثة",
+      "group": "الذكاء والذاكرة",
+      "state": "ready"
+    },
+    {
+      "key": "user_preferences",
+      "label": "ملف شخصية وتفضيلات المستخدم",
+      "group": "الذكاء والذاكرة",
+      "state": "ready"
+    },
+    {
+      "key": "conversation_learning",
+      "label": "التعلم من المحادثات",
+      "group": "الذكاء والذاكرة",
+      "state": "ready"
+    },
+    {
+      "key": "context_awareness",
+      "label": "السياق والنافذة النشطة",
+      "group": "الذكاء والذاكرة",
+      "state": "ready"
+    },
+    {
+      "key": "multi_step_planning",
+      "label": "التخطيط متعدد الخطوات",
+      "group": "الذكاء والذاكرة",
+      "state": "ready"
+    },
+    {
+      "key": "answer_review",
+      "label": "مراجعة الإجابات واكتشاف الأخطاء",
+      "group": "الذكاء والذاكرة",
+      "state": "ready"
+    },
+    {
+      "key": "voice_input",
+      "label": "تحويل الكلام إلى نص",
+      "group": "الصوت والتواصل",
+      "state": "ready"
+    },
+    {
+      "key": "voice_output",
+      "label": "تحويل النص إلى كلام",
+      "group": "الصوت والتواصل",
+      "state": "ready"
+    },
+    {
+      "key": "wake_word_listener",
+      "label": "كلمة التنشيط «لوك» عبر التعرف الصوتي المحلي",
+      "group": "الصوت والتواصل",
+      "state": "ready"
+    },
+    {
+      "key": "continuous_voice",
+      "label": "الاستماع الصوتي المستمر داخل الواجهة",
+      "group": "الصوت والتواصل",
+      "state": "ready"
+    },
+    {
+      "key": "voice_personas",
+      "label": "الأصوات والشخصيات وسرعة الكلام",
+      "group": "الصوت والتواصل",
+      "state": "ready"
+    },
+    {
+      "key": "speaker_recognition",
+      "label": "تمييز المتحدثين",
+      "group": "الصوت والتواصل",
+      "state": "needs_setup"
+    },
+    {
+      "key": "background_voice",
+      "label": "التحدث دون فتح الواجهة",
+      "group": "الصوت والتواصل",
+      "state": "needs_setup"
+    },
+    {
+      "key": "computer_control",
+      "label": "فهرسة وفتح التطبيقات المثبتة والمواقع والمجلدات",
+      "group": "التحكم بالكمبيوتر",
+      "state": "ready"
+    },
+    {
+      "key": "mouse_keyboard",
+      "label": "التحكم بالماوس والكيبورد",
+      "group": "التحكم بالكمبيوتر",
+      "state": "partial"
+    },
+    {
+      "key": "screen_understanding",
+      "label": "التقاط الشاشة وقراءة النصوص",
+      "group": "التحكم بالكمبيوتر",
+      "state": "ready"
+    },
+    {
+      "key": "window_management",
+      "label": "إدارة النوافذ",
+      "group": "التحكم بالكمبيوتر",
+      "state": "ready"
+    },
+    {
+      "key": "workflow_automation",
+      "label": "تنفيذ سير عمل متعدد الخطوات",
+      "group": "التحكم بالكمبيوتر",
+      "state": "ready"
+    },
+    {
+      "key": "system_monitor",
+      "label": "مراقبة موارد الجهاز",
+      "group": "التحكم بالكمبيوتر",
+      "state": "ready"
+    },
+    {
+      "key": "file_reading",
+      "label": "قراءة المستندات والملفات",
+      "group": "الملفات والمحتوى",
+      "state": "ready"
+    },
+    {
+      "key": "ocr",
+      "label": "OCR للصور وملفات PDF الممسوحة",
+      "group": "الملفات والمحتوى",
+      "state": "partial"
+    },
+    {
+      "key": "project_analysis",
+      "label": "تحليل المشروعات والأكواد",
+      "group": "الملفات والمحتوى",
+      "state": "ready"
+    },
+    {
+      "key": "local_file_search",
+      "label": "البحث المحلي عن الملفات",
+      "group": "الملفات والمحتوى",
+      "state": "ready"
+    },
+    {
+      "key": "file_creation",
+      "label": "إنشاء وتعديل الملفات",
+      "group": "الملفات والمحتوى",
+      "state": "ready"
+    },
+    {
+      "key": "format_conversion",
+      "label": "تحويل صيغ الملفات",
+      "group": "الملفات والمحتوى",
+      "state": "partial"
+    },
+    {
+      "key": "image_video_analysis",
+      "label": "تحليل الصور والفيديو",
+      "group": "الملفات والمحتوى",
+      "state": "ready"
+    },
+    {
+      "key": "reminders",
+      "label": "التذكيرات والتنبيهات",
+      "group": "الاستقلالية والمبادرة",
+      "state": "ready"
+    },
+    {
+      "key": "task_planning",
+      "label": "إدارة المهام والمشروعات",
+      "group": "الاستقلالية والمبادرة",
+      "state": "ready"
+    },
+    {
+      "key": "proactive_suggestions",
+      "label": "المساعدة الاستباقية",
+      "group": "الاستقلالية والمبادرة",
+      "state": "ready"
+    },
+    {
+      "key": "background_jobs",
+      "label": "مهام الخلفية",
+      "group": "الاستقلالية والمبادرة",
+      "state": "ready"
+    },
+    {
+      "key": "download_monitor",
+      "label": "متابعة التنزيلات وفحص ملفات التثبيت محليًا",
+      "group": "الاستقلالية والمبادرة",
+      "state": "ready"
+    },
+    {
+      "key": "audit_log",
+      "label": "سجل العمليات",
+      "group": "الحماية والأمان",
+      "state": "ready"
+    },
+    {
+      "key": "emergency_stop",
+      "label": "إيقاف الطوارئ",
+      "group": "الحماية والأمان",
+      "state": "ready"
+    },
+    {
+      "key": "permission_gates",
+      "label": "صلاحيات وموافقات منفصلة",
+      "group": "الحماية والأمان",
+      "state": "ready"
+    },
+    {
+      "key": "suspicious_process_detection",
+      "label": "مؤشرات العمليات المشبوهة",
+      "group": "الحماية والأمان",
+      "state": "ready"
+    },
+    {
+      "key": "file_safety_scan",
+      "label": "فحص أولي للملفات",
+      "group": "الحماية والأمان",
+      "state": "ready"
+    },
+    {
+      "key": "vscode_integration",
+      "label": "مساعد VS Code",
+      "group": "البرمجة والتطوير",
+      "state": "ready"
+    },
+    {
+      "key": "code_diagnostics",
+      "label": "فحص أخطاء Python",
+      "group": "البرمجة والتطوير",
+      "state": "ready"
+    },
+    {
+      "key": "self_improvement",
+      "label": "اقتراحات التطوير الذاتي",
+      "group": "البرمجة والتطوير",
+      "state": "ready"
+    },
+    {
+      "key": "sandbox_tests",
+      "label": "اختبار التعديلات ونسخ احتياطي",
+      "group": "البرمجة والتطوير",
+      "state": "ready"
+    },
+    {
+      "key": "plugin_system",
+      "label": "نظام الإضافات والمهارات",
+      "group": "البرمجة والتطوير",
+      "state": "ready"
+    },
+    {
+      "key": "web_learning",
+      "label": "البحث والتعلم من الإنترنت",
+      "group": "الإنترنت والمعرفة",
+      "state": "ready"
+    },
+    {
+      "key": "source_verification",
+      "label": "تسجيل المصادر ومراجعتها",
+      "group": "الإنترنت والمعرفة",
+      "state": "ready"
+    },
+    {
+      "key": "local_knowledge_base",
+      "label": "قاعدة معرفة محلية",
+      "group": "الإنترنت والمعرفة",
+      "state": "ready"
+    },
+    {
+      "key": "offline_tasks",
+      "label": "المهام المحلية دون إنترنت",
+      "group": "الإنترنت والمعرفة",
+      "state": "ready"
+    },
+    {
+      "key": "themes",
+      "label": "الثيمات وتخصيص الواجهة",
+      "group": "التخصيص والترفيه",
+      "state": "ready"
+    },
+    {
+      "key": "media_control",
+      "label": "التحكم الأساسي بالوسائط",
+      "group": "التخصيص والترفيه",
+      "state": "ready"
+    },
+    {
+      "key": "utilities",
+      "label": "الآلة الحاسبة والمؤقت",
+      "group": "التخصيص والترفيه",
+      "state": "ready"
+    },
+    {
+      "key": "translation_writing",
+      "label": "الترجمة والكتابة والتلخيص",
+      "group": "التخصيص والترفيه",
+      "state": "ready"
+    },
+    {
+      "key": "meeting_notes",
+      "label": "ملاحظات الاجتماعات بموافقة المشاركين",
+      "group": "التخصيص والترفيه",
+      "state": "needs_setup"
+    },
+    {
+      "key": "camera_recognition",
+      "label": "الكاميرا والتعرف على الأشياء",
+      "group": "مستقبلية",
+      "state": "partial"
+    },
+    {
+      "key": "usage_analytics",
+      "label": "إحصائيات استخدام الكمبيوتر",
+      "group": "مستقبلية",
+      "state": "ready"
+    },
+    {
+      "key": "backup_restore",
+      "label": "النسخ الاحتياطي والاستعادة",
+      "group": "مستقبلية",
+      "state": "ready"
+    }
+  ]
+}

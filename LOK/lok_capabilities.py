@@ -1,0 +1,712 @@
+"""Optional, permission-aware capability services for LOK.
+
+The module is local-first. Optional integrations are detected at runtime and
+remain disabled until the user enables/configures them. It never runs uploaded
+code or arbitrary shell commands.
+"""
+from __future__ import annotations
+
+import ast
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path, PurePosixPath
+from typing import Any, Iterable
+
+
+FEATURES: dict[str, dict[str, str]] = {
+    # Fiction-inspired unified assistant layer
+    "adaptive_personas": {"label": "شخصيات وأساليب تفاعل قابلة للتبديل", "group": "الشخصية والتفاعل", "state": "ready"},
+    "multi_perspective_reasoning": {"label": "مراجعة القرارات من زوايا متعددة", "group": "الذكاء والتحليل", "state": "ready"},
+    "mission_briefings": {"label": "ملخص حالة ومهام على هيئة إحاطة", "group": "الذكاء والتحليل", "state": "ready"},
+    "explainable_actions": {"label": "شرح سبب وخطوات الإجراءات", "group": "الأمان والتحكم", "state": "ready"},
+    "proactive_context": {"label": "اقتراح المساعدة حسب سياق العمل", "group": "الاستقلالية والمبادرة", "state": "ready"},
+    "visual_avatar": {"label": "شخصية مرئية متحركة داخل الواجهة", "group": "الشخصية والتفاعل", "state": "ready"},
+    "spatial_hologram": {"label": "عرض هولوجرام أو واقع معزز", "group": "الشخصية والتفاعل", "state": "needs_setup"},
+    "voice_interruption": {"label": "مقاطعة كلام LOKY عند بدء المستخدم الحديث أثناء الرد الصوتي", "group": "الصوت والتواصل", "state": "ready"},
+    "decision_simulation": {"label": "مقارنة سيناريوهات ونتائج محتملة", "group": "الذكاء والتحليل", "state": "ready"},
+    "device_health_briefing": {"label": "إحاطة بصحة الجهاز وأدائه", "group": "التحكم بالكمبيوتر", "state": "ready"},
+    "personal_learning_paths": {"label": "خطط تعلم تتكيف مع التقدم", "group": "التعلم والتطوير", "state": "ready"},
+    "privacy_modes": {"label": "أوضاع خصوصية واضحة وتحكم سريع", "group": "الأمان والتحكم", "state": "ready"},
+    # Core intelligence and memory
+    "long_term_memory": {"label": "الذاكرة طويلة المدى", "group": "الذكاء والذاكرة", "state": "ready"},
+    "short_term_memory": {"label": "ذاكرة سياق المحادثة", "group": "الذكاء والذاكرة", "state": "ready"},
+    "user_preferences": {"label": "ملف شخصية وتفضيلات المستخدم", "group": "الذكاء والذاكرة", "state": "ready"},
+    "conversation_learning": {"label": "التعلم من المحادثات", "group": "الذكاء والذاكرة", "state": "ready"},
+    "context_awareness": {"label": "السياق والنافذة النشطة", "group": "الذكاء والذاكرة", "state": "ready"},
+    "multi_step_planning": {"label": "التخطيط متعدد الخطوات", "group": "الذكاء والذاكرة", "state": "ready"},
+    "answer_review": {"label": "مراجعة الإجابات واكتشاف الأخطاء", "group": "الذكاء والذاكرة", "state": "ready"},
+    # Voice
+    "voice_input": {"label": "تحويل الكلام إلى نص", "group": "الصوت والتواصل", "state": "ready"},
+    "voice_output": {"label": "تحويل النص إلى كلام", "group": "الصوت والتواصل", "state": "ready"},
+    "wake_word_listener": {"label": "كلمة التنشيط لوك عبر التعرف الصوتي المحلي", "group": "الصوت والتواصل", "state": "ready"},
+    "continuous_voice": {"label": "الاستماع الصوتي المستمر داخل الواجهة", "group": "الصوت والتواصل", "state": "ready"},
+    "voice_personas": {"label": "الأصوات والشخصيات وسرعة الكلام", "group": "الصوت والتواصل", "state": "ready"},
+    "speaker_recognition": {"label": "تمييز المتحدثين", "group": "الصوت والتواصل", "state": "needs_setup"},
+    "background_voice": {"label": "التحدث دون فتح الواجهة", "group": "الصوت والتواصل", "state": "needs_setup"},
+    # Computer
+    "computer_control": {"label": "فتح البرامج والمواقع والمجلدات", "group": "التحكم بالكمبيوتر", "state": "ready"},
+    "mouse_keyboard": {"label": "التحكم بالماوس والكيبورد", "group": "التحكم بالكمبيوتر", "state": "partial"},
+    "screen_understanding": {"label": "التقاط الشاشة وقراءة النصوص", "group": "التحكم بالكمبيوتر", "state": "ready"},
+    "window_management": {"label": "إدارة النوافذ", "group": "التحكم بالكمبيوتر", "state": "ready"},
+    "workflow_automation": {"label": "تنفيذ سير عمل متعدد الخطوات", "group": "التحكم بالكمبيوتر", "state": "ready"},
+    "system_monitor": {"label": "مراقبة موارد الجهاز", "group": "التحكم بالكمبيوتر", "state": "ready"},
+    # Files
+    "file_reading": {"label": "قراءة المستندات والملفات", "group": "الملفات والمحتوى", "state": "ready"},
+    "ocr": {"label": "OCR للصور وملفات PDF الممسوحة", "group": "الملفات والمحتوى", "state": "partial"},
+    "project_analysis": {"label": "تحليل المشروعات والأكواد", "group": "الملفات والمحتوى", "state": "ready"},
+    "local_file_search": {"label": "البحث المحلي عن الملفات", "group": "الملفات والمحتوى", "state": "ready"},
+    "file_creation": {"label": "إنشاء وتعديل الملفات", "group": "الملفات والمحتوى", "state": "ready"},
+    "format_conversion": {"label": "تحويل صيغ الملفات", "group": "الملفات والمحتوى", "state": "partial"},
+    "image_video_analysis": {"label": "تحليل الصور والفيديو", "group": "الملفات والمحتوى", "state": "ready"},
+    # Proactive
+    "reminders": {"label": "التذكيرات والتنبيهات", "group": "الاستقلالية والمبادرة", "state": "ready"},
+    "task_planning": {"label": "إدارة المهام والمشروعات", "group": "الاستقلالية والمبادرة", "state": "ready"},
+    "proactive_suggestions": {"label": "المساعدة الاستباقية", "group": "الاستقلالية والمبادرة", "state": "ready"},
+    "background_jobs": {"label": "مهام الخلفية", "group": "الاستقلالية والمبادرة", "state": "ready"},
+    "download_monitor": {"label": "متابعة التنزيلات وفحص ملفات التثبيت محليًا", "group": "الاستقلالية والمبادرة", "state": "ready"},
+    # Safety
+    "audit_log": {"label": "سجل العمليات", "group": "الحماية والأمان", "state": "ready"},
+    "emergency_stop": {"label": "إيقاف الطوارئ", "group": "الحماية والأمان", "state": "ready"},
+    "permission_gates": {"label": "صلاحيات وموافقات منفصلة", "group": "الحماية والأمان", "state": "ready"},
+    "suspicious_process_detection": {"label": "مؤشرات العمليات المشبوهة", "group": "الحماية والأمان", "state": "ready"},
+    "file_safety_scan": {"label": "فحص أولي للملفات", "group": "الحماية والأمان", "state": "ready"},
+    # Development
+    "vscode_integration": {"label": "مساعد VS Code", "group": "البرمجة والتطوير", "state": "ready"},
+    "code_diagnostics": {"label": "فحص أخطاء Python", "group": "البرمجة والتطوير", "state": "ready"},
+    "self_improvement": {"label": "اقتراحات التطوير الذاتي", "group": "البرمجة والتطوير", "state": "ready"},
+    "sandbox_tests": {"label": "اختبار التعديلات ونسخ احتياطي", "group": "البرمجة والتطوير", "state": "ready"},
+    "plugin_system": {"label": "نظام الإضافات والمهارات", "group": "البرمجة والتطوير", "state": "ready"},
+    # Knowledge and offline
+    "web_learning": {"label": "البحث والتعلم من الإنترنت", "group": "الإنترنت والمعرفة", "state": "ready"},
+    "source_verification": {"label": "تسجيل المصادر ومراجعتها", "group": "الإنترنت والمعرفة", "state": "ready"},
+    "local_knowledge_base": {"label": "قاعدة معرفة محلية", "group": "الإنترنت والمعرفة", "state": "ready"},
+    "offline_tasks": {"label": "المهام المحلية دون إنترنت", "group": "الإنترنت والمعرفة", "state": "ready"},
+    # Devices
+    # Personalization and extras
+    "themes": {"label": "الثيمات وتخصيص الواجهة", "group": "التخصيص والترفيه", "state": "ready"},
+    "media_control": {"label": "التحكم الأساسي بالوسائط", "group": "التخصيص والترفيه", "state": "ready"},
+    "utilities": {"label": "الآلة الحاسبة والمؤقت", "group": "التخصيص والترفيه", "state": "ready"},
+    "translation_writing": {"label": "الترجمة والكتابة والتلخيص", "group": "التخصيص والترفيه", "state": "ready"},
+    "meeting_notes": {"label": "ملاحظات الاجتماعات بموافقة المشاركين", "group": "التخصيص والترفيه", "state": "needs_setup"},
+    "camera_recognition": {"label": "الكاميرا والتعرف على الأشياء", "group": "مستقبلية", "state": "partial"},
+    "usage_analytics": {"label": "إحصائيات استخدام الكمبيوتر", "group": "مستقبلية", "state": "ready"},
+    "backup_restore": {"label": "النسخ الاحتياطي والاستعادة", "group": "مستقبلية", "state": "ready"},
+}
+
+STATE_LABELS = {"ready": "متاحة", "partial": "متاحة جزئيًا", "needs_setup": "تحتاج إعدادًا"}
+
+
+class CapabilityRegistry:
+    """Persistent feature switches and truthful implementation status."""
+    def __init__(self, project_dir: str | Path):
+        self.project_dir = Path(project_dir).resolve()
+        self.config_path = self.project_dir / "lok_config.json"
+        self.data = self._read_config()
+        feature_flags = self.data.setdefault("features", {})
+        # Purge legacy phone-only switches so they cannot linger as active settings.
+        for obsolete_key in ("phone_integration", "phone_notifications", "smart_devices", "device_sync"):
+            feature_flags.pop(obsolete_key, None)
+        for key in FEATURES:
+            feature_flags.setdefault(key, FEATURES[key]["state"] == "ready")
+        self._write_config()
+
+    def _read_config(self) -> dict[str, Any]:
+        try:
+            data = json.loads(self.config_path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError, TypeError):
+            return {}
+
+    def _write_config(self) -> None:
+        self.config_path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix="lok_config_", suffix=".tmp", dir=str(self.project_dir))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(self.data, stream, ensure_ascii=False, indent=2)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(tmp, self.config_path)
+        finally:
+            try: os.unlink(tmp)
+            except OSError: pass
+
+    def enabled(self, key: str) -> bool:
+        return bool(self.data.get("features", {}).get(key, False))
+
+    def set_enabled(self, key: str, enabled: bool) -> None:
+        if key not in FEATURES:
+            raise KeyError(key)
+        self.data.setdefault("features", {})[key] = bool(enabled)
+        self._write_config()
+
+    def set_all_enabled(self, enabled: bool = True) -> int:
+        """Toggle every in-scope feature; sensitive actions still use separate permission gates."""
+        flags = self.data.setdefault("features", {})
+        for key in FEATURES:
+            flags[key] = bool(enabled)
+        self._write_config()
+        return len(FEATURES)
+
+    def rows(self) -> list[dict[str, str | bool]]:
+        return [{"key": key, **meta, "enabled": self.enabled(key),
+                 "status": STATE_LABELS.get(meta["state"], "غير معروف")}
+                for key, meta in FEATURES.items()]
+
+    def summary(self) -> str:
+        rows = self.rows()
+        ready = sum(1 for row in rows if row["state"] == "ready")
+        partial = sum(1 for row in rows if row["state"] == "partial")
+        setup = sum(1 for row in rows if row["state"] == "needs_setup")
+        return f"إجمالي المهارات: {len(rows)} | متاحة: {ready} | جزئية: {partial} | تحتاج إعدادًا: {setup}"
+
+
+class DocumentReader:
+    """Extract text from common office formats and images without executing them."""
+    MAX_BYTES = 30 * 1024 * 1024
+    MAX_CHARS = 120_000
+
+    @classmethod
+    def read(cls, file_path: str | Path, ocr_enabled: bool = True) -> str:
+        path = Path(file_path).expanduser().resolve()
+        if not path.is_file():
+            raise FileNotFoundError(f"الملف غير موجود: {path}")
+        if path.stat().st_size > cls.MAX_BYTES:
+            raise ValueError("حجم الملف أكبر من الحد الآمن (30 ميجابايت).")
+        ext = path.suffix.lower()
+        if ext in {".txt", ".md", ".py", ".js", ".json", ".html", ".css", ".xml", ".csv", ".log", ".ini", ".yaml", ".yml", ".sql", ".bat", ".cmd", ".java", ".cpp", ".c", ".h", ".cs", ".php", ".rb", ".go", ".rs", ".sh", ".toml"}:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        elif ext == ".pdf":
+            try:
+                text = cls._read_pdf(path)
+            except ImportError:
+                if not ocr_enabled:
+                    raise
+                text = cls._ocr_pdf(path)
+            if not text.strip() and ocr_enabled:
+                text = cls._ocr_pdf(path)
+        elif ext == ".docx":
+            from docx import Document
+            doc = Document(str(path))
+            chunks = [p.text for p in doc.paragraphs if p.text.strip()]
+            for table in doc.tables:
+                for row in table.rows:
+                    chunks.append(" | ".join(cell.text for cell in row.cells))
+            text = "\n".join(chunks)
+        elif ext in {".xlsx", ".xlsm"}:
+            from openpyxl import load_workbook
+            workbook = load_workbook(str(path), read_only=True, data_only=True)
+            chunks = []
+            try:
+                for sheet in workbook.worksheets:
+                    chunks.append(f"[ورقة: {sheet.title}]")
+                    for row in sheet.iter_rows(values_only=True):
+                        values = [str(v) for v in row if v is not None]
+                        if values: chunks.append("\t".join(values))
+            finally:
+                workbook.close()
+            text = "\n".join(chunks)
+        elif ext == ".xls":
+            import xlrd
+            book = xlrd.open_workbook(str(path), on_demand=True)
+            chunks = []
+            for sheet in book.sheets():
+                chunks.append(f"[ورقة: {sheet.name}]")
+                for row in range(sheet.nrows):
+                    values = [str(v) for v in sheet.row_values(row) if str(v).strip()]
+                    if values: chunks.append("\t".join(values))
+            text = "\n".join(chunks)
+        elif ext == ".pptx":
+            from pptx import Presentation
+            prs = Presentation(str(path))
+            chunks = []
+            for index, slide in enumerate(prs.slides, 1):
+                chunks.append(f"[الشريحة {index}]")
+                for shape in slide.shapes:
+                    if getattr(shape, "has_text_frame", False) and shape.text.strip():
+                        chunks.append(shape.text)
+                    if getattr(shape, "has_table", False):
+                        for row in shape.table.rows:
+                            chunks.append(" | ".join(cell.text for cell in row.cells))
+            text = "\n".join(chunks)
+        elif ext in {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}:
+            if not ocr_enabled:
+                raise RuntimeError("ميزة OCR معطلة من مركز المهارات.")
+            text = cls._ocr_image(path)
+        else:
+            raise ValueError(f"نوع الملف {ext or 'غير معروف'} غير مدعوم لاستخراج النص.")
+        text = str(text or "").strip()
+        if not text and ext == ".pdf":
+            return "لم أتمكن من استخراج نص من PDF. قد يكون ممسوحًا ضوئيًا؛ ثبّت Tesseract وpypdfium2 لتفعيل OCR."
+        if not text:
+            return "لم يتم العثور على نص قابل للاستخراج داخل الملف."
+        return text[:cls.MAX_CHARS]
+
+    @staticmethod
+    def _read_pdf(path: Path) -> str:
+        from pypdf import PdfReader
+        reader = PdfReader(str(path), strict=False)
+        return "\n\n".join(page.extract_text() or "" for page in reader.pages)
+
+    @staticmethod
+    def _configure_tesseract(pytesseract) -> None:
+        executable = shutil.which("tesseract")
+        if not executable and os.name == "nt":
+            candidates = [
+                Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Tesseract-OCR" / "tesseract.exe",
+                Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Tesseract-OCR" / "tesseract.exe",
+            ]
+            executable = next((str(path) for path in candidates if path.is_file()), None)
+        if executable:
+            pytesseract.pytesseract.tesseract_cmd = executable
+        else:
+            raise RuntimeError("لم يتم العثور على Tesseract OCR. ثبّت البرنامج وأضفه إلى PATH.")
+
+    @staticmethod
+    def _ocr_image(path: Path) -> str:
+        from PIL import Image
+        import pytesseract
+        DocumentReader._configure_tesseract(pytesseract)
+        with Image.open(path) as image:
+            return pytesseract.image_to_string(image, lang="ara+eng")
+
+    @staticmethod
+    def _ocr_pdf(path: Path) -> str:
+        import pypdfium2 as pdfium
+        import pytesseract
+        from PIL import Image
+        DocumentReader._configure_tesseract(pytesseract)
+        pdf = pdfium.PdfDocument(str(path))
+        chunks = []
+        page_count = len(pdf)
+        try:
+            for index in range(min(page_count, 40)):
+                page = pdf[index]
+                bitmap = page.render(scale=1.6)
+                image = bitmap.to_pil()
+                try:
+                    extracted = pytesseract.image_to_string(image, lang="ara+eng")
+                finally:
+                    try:
+                        image.close()
+                    except Exception:
+                        pass
+                    try:
+                        bitmap.close()
+                    except Exception:
+                        pass
+                    try:
+                        page.close()
+                    except Exception:
+                        pass
+                chunks.append(f"[صفحة {index + 1}]\n{extracted.strip()}")
+        finally:
+            pdf.close()
+        if page_count > 40:
+            chunks.append(f"[ملاحظة] تمت قراءة أول 40 صفحة من أصل {page_count} صفحة في هذه العملية لتقليل استهلاك الذاكرة.")
+        return "\n\n".join(chunks)
+
+
+class BackupManager:
+    """Create and restore explicit project archives; never includes credentials."""
+    EXCLUDED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".pytest_cache"}
+    EXCLUDED_NAMES = {".env", ".env.local", ".env.development", ".env.production", "audit_log.jsonl", "credentials.json", "token.json"}
+
+    def __init__(self, project_dir: str | Path):
+        self.project_dir = Path(project_dir).resolve()
+        self.backup_dir = self.project_dir / "backups"
+
+    def create_backup(self, label: str = "manual") -> Path:
+        self.backup_dir.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        safe_label = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(label))[:30] or "manual"
+        target = self.backup_dir / f"LOK_backup_{stamp}_{safe_label}.zip"
+        with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+            for current, dirs, files in os.walk(self.project_dir):
+                dirs[:] = [d for d in dirs if d not in self.EXCLUDED_DIRS and d != "backups"]
+                for name in files:
+                    if (name in self.EXCLUDED_NAMES or name.startswith(".env.")
+                            or name.endswith((".pyc", ".tmp", ".pem", ".key"))):
+                        continue
+                    path = Path(current) / name
+                    try:
+                        archive.write(path, path.relative_to(self.project_dir))
+                    except OSError:
+                        continue
+        return target
+
+    def restore_backup(self, archive_path: str | Path, confirm: bool = False) -> str:
+        if not confirm:
+            raise PermissionError("الاستعادة تستبدل ملفات المشروع؛ يلزم تأكيد صريح.")
+        archive = Path(archive_path).resolve()
+        with zipfile.ZipFile(archive, "r") as zf:
+            for member in zf.infolist():
+                target = (self.project_dir / member.filename).resolve()
+                if self.project_dir not in target.parents and target != self.project_dir:
+                    raise ValueError("الأرشيف يحتوي على مسار غير آمن.")
+            zf.extractall(self.project_dir)
+        return f"تمت استعادة النسخة من {archive.name}."
+
+
+class PluginRegistry:
+    """Simple local skill registry; plugins are metadata, never auto-executed."""
+    def __init__(self, project_dir: str | Path):
+        self.path = Path(project_dir) / "plugins.json"
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            self.plugins = data if isinstance(data, list) else []
+        except (OSError, ValueError, TypeError):
+            self.plugins = []
+
+    def list_plugins(self) -> list[dict[str, Any]]:
+        return list(self.plugins)
+
+    def register(self, name: str, description: str, entrypoint: str = "") -> dict[str, Any]:
+        name = str(name or "").strip()[:100]
+        if not name: raise ValueError("اسم الإضافة مطلوب.")
+        if any(x.get("name", "").casefold() == name.casefold() for x in self.plugins):
+            raise ValueError("الإضافة مسجلة بالفعل.")
+        item = {"name": name, "description": str(description or "")[:500],
+                "entrypoint": str(entrypoint or "")[:300], "enabled": False,
+                "trusted": False, "created_at": datetime.now().astimezone().isoformat()}
+        self.plugins.append(item)
+        self._save()
+        return item
+
+    def _save(self) -> None:
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.plugins, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, self.path)
+
+
+class LocalKnowledgeBase:
+    """Small offline text index for user-approved folders."""
+    SUPPORTED = {".txt", ".md", ".py", ".json", ".csv", ".log", ".yaml", ".yml"}
+
+    def __init__(self, project_dir: str | Path):
+        self.project_dir = Path(project_dir).resolve()
+        self.index_path = self.project_dir / "knowledge_index.json"
+
+    def index_folder(self, folder: str | Path, max_files: int = 500) -> dict[str, int]:
+        root = Path(folder).expanduser().resolve()
+        if not root.is_dir(): raise NotADirectoryError(str(root))
+        records = []
+        ignored = {".git", ".venv", "venv", "node_modules", "__pycache__", "backups"}
+        for current, dirs, files in os.walk(root):
+            dirs[:] = [d for d in dirs if d not in ignored]
+            for name in files:
+                path = Path(current) / name
+                if path.suffix.lower() not in self.SUPPORTED: continue
+                try:
+                    if path.stat().st_size > 2 * 1024 * 1024: continue
+                    body = path.read_text(encoding="utf-8", errors="replace")[:50000]
+                except OSError:
+                    continue
+                records.append({"path": str(path), "name": name, "text": body})
+                if len(records) >= max(1, min(max_files, 1000)): break
+            if len(records) >= max(1, min(max_files, 1000)): break
+        tmp = self.index_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, self.index_path)
+        return {"files": len(records), "characters": sum(len(x["text"]) for x in records)}
+
+    def search(self, query: str, limit: int = 10) -> list[dict[str, str]]:
+        try: records = json.loads(self.index_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError): return []
+        terms = [x.casefold() for x in re.findall(r"\w+", query) if len(x) > 1]
+        ranked = []
+        for item in records:
+            hay = (item.get("name", "") + " " + item.get("text", "")).casefold()
+            score = sum(hay.count(term) for term in terms)
+            if score:
+                pos = min((hay.find(term) for term in terms if hay.find(term) >= 0), default=0)
+                excerpt = item.get("text", "")[max(0, pos - 180):pos + 600]
+                ranked.append((score, {"path": item.get("path", ""), "excerpt": excerpt}))
+        ranked.sort(key=lambda x: x[0], reverse=True)
+        return [x[1] for x in ranked[:max(1, min(limit, 50))]]
+
+
+class VSCodeTools:
+    """Safe VS Code launcher and static Python diagnostics."""
+    @staticmethod
+    def open_workspace(path: str | Path) -> tuple[bool, str]:
+        folder = Path(path).expanduser().resolve()
+        if not folder.is_dir(): return False, "مجلد المشروع غير موجود."
+        executable = shutil.which("code")
+        if not executable: return False, "أمر code غير موجود. ثبّت VS Code وأضفه إلى PATH."
+        try:
+            subprocess.Popen([executable, str(folder)], shell=False, close_fds=True)
+            return True, "تم فتح المشروع في VS Code."
+        except OSError as exc:
+            return False, f"تعذر فتح VS Code: {exc}"
+
+    @staticmethod
+    def check_python(path: str | Path) -> list[str]:
+        file = Path(path).expanduser().resolve()
+        if not file.is_file() or file.suffix.lower() != ".py":
+            raise ValueError("حدد ملف Python موجودًا.")
+        try:
+            ast.parse(file.read_text(encoding="utf-8", errors="replace"), filename=str(file))
+        except SyntaxError as exc:
+            return [f"SyntaxError في السطر {exc.lineno}: {exc.msg}"]
+        # Add real static lint diagnostics when Ruff is installed; never execute the file.
+        executable = shutil.which("ruff")
+        if not executable:
+            return []
+        try:
+            result = subprocess.run(
+                [executable, "check", "--output-format", "concise", str(file)],
+                capture_output=True, text=True, timeout=20, check=False, shell=False
+            )
+            output = (result.stdout or result.stderr or "").strip()
+            return [line[:500] for line in output.splitlines()[:80] if line.strip()]
+        except Exception as exc:
+            return [f"تعذر تشغيل Ruff: {exc}"]
+
+
+class MediaController:
+    """Best-effort media keys using optional pyautogui; no arbitrary scripts."""
+    KEYS = {"play_pause": "playpause", "next": "nexttrack", "previous": "prevtrack", "stop": "stop"}
+
+    @classmethod
+    def send_key(cls, action: str) -> tuple[bool, str]:
+        key = cls.KEYS.get(action)
+        if not key: return False, "أمر الوسائط غير معروف."
+        try:
+            import pyautogui
+            pyautogui.press(key)
+            return True, "تم إرسال أمر الوسائط."
+        except ImportError:
+            return False, "ميزة الوسائط تحتاج تثبيت pyautogui."
+        except Exception as exc:
+            return False, f"تعذر التحكم بالوسائط: {exc}"
+
+
+class ScreenReader:
+    """One-shot, user-invoked screen OCR. No background screenshots."""
+    @staticmethod
+    def capture_text() -> str:
+        import mss
+        import pytesseract
+        from PIL import Image
+        DocumentReader._configure_tesseract(pytesseract)
+        with mss.mss() as capture:
+            monitor = capture.monitors[1]
+            shot = capture.grab(monitor)
+            image = Image.frombytes("RGB", shot.size, shot.rgb)
+        return pytesseract.image_to_string(image, lang="ara+eng")[:30_000]
+
+
+class FormatConverter:
+    """Local LibreOffice conversion with an allowlist and collision-safe publishing."""
+    FORMATS = {
+        "pdf": "pdf",
+        "docx": "docx",
+        "odt": "odt",
+        "rtf": "rtf",
+        "txt": "txt:Text",
+        "html": "html:XHTML Writer File",
+        "xlsx": "xlsx",
+        "ods": "ods",
+        "csv": "csv:Text - txt - csv (StarCalc)",
+        "pptx": "pptx",
+        "odp": "odp",
+    }
+
+    @classmethod
+    def supported_formats(cls) -> tuple[str, ...]:
+        return tuple(cls.FORMATS)
+
+    @classmethod
+    def convert(cls, source: str | Path, target_format: str) -> tuple[bool, str]:
+        path = Path(source).expanduser().resolve()
+        target_format = str(target_format).strip().lower().lstrip(".")
+        if target_format not in cls.FORMATS:
+            return False, "الصيغة المطلوبة غير مدعومة. الصيغ المتاحة: " + ", ".join(cls.supported_formats())
+        if not path.is_file():
+            return False, "الملف غير موجود."
+        if path.suffix.lower().lstrip(".") == target_format:
+            return False, f"الملف بالفعل بصيغة {target_format.upper()}."
+        executable = shutil.which("soffice") or shutil.which("libreoffice")
+        if not executable:
+            return False, "تحويل الصيغ يحتاج تثبيت LibreOffice وإضافة soffice إلى PATH."
+        output = path.with_suffix("." + target_format)
+        if output.exists():
+            return False, f"ملف الوجهة موجود بالفعل ولن أستبدله: {output}"
+        try:
+            with tempfile.TemporaryDirectory(prefix="loky_convert_", dir=str(path.parent)) as temp_dir:
+                result = subprocess.run(
+                    [executable, "--headless", "--convert-to", cls.FORMATS[target_format], "--outdir", temp_dir, str(path)],
+                    capture_output=True, text=True, timeout=120, check=False, shell=False
+                )
+                generated = Path(temp_dir) / (path.stem + "." + target_format)
+                if result.returncode != 0 or not generated.is_file() or generated.stat().st_size == 0:
+                    detail = (result.stderr or result.stdout or "لم يُنشئ LibreOffice ملفًا صالحًا.").strip()
+                    return False, detail[:1000]
+                try:
+                    os.link(generated, output)
+                except FileExistsError:
+                    return False, f"ملف الوجهة ظهر أثناء التحويل ولن أستبدله: {output}"
+                except OSError:
+                    try:
+                        fd = os.open(str(output), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                    except FileExistsError:
+                        return False, f"ملف الوجهة موجود بالفعل ولن أستبدله: {output}"
+                    try:
+                        with os.fdopen(fd, "wb") as target, generated.open("rb") as source_stream:
+                            shutil.copyfileobj(source_stream, target)
+                            target.flush()
+                            os.fsync(target.fileno())
+                    except Exception:
+                        try: output.unlink(missing_ok=True)
+                        except OSError: pass
+                        raise
+            return True, f"تم إنشاء: {output}"
+        except subprocess.TimeoutExpired:
+            return False, "انتهت مهلة التحويل بعد 120 ثانية."
+        except Exception as exc:
+            return False, f"تعذر التحويل: {type(exc).__name__}: {exc}"
+
+    @classmethod
+    def convert_to_pdf(cls, source: str | Path) -> tuple[bool, str]:
+        return cls.convert(source, "pdf")
+
+
+class ProcessMonitor:
+    """Read-only process inventory; reports metrics, not malware verdicts."""
+    @staticmethod
+    def top_processes(limit: int = 12) -> list[dict[str, Any]]:
+        try:
+            import psutil
+        except ImportError:
+            return []
+        rows = []
+        for process in psutil.process_iter(["pid", "name", "cpu_percent", "memory_percent", "exe"]):
+            try:
+                info = process.info
+                rows.append({
+                    "pid": info.get("pid"), "name": info.get("name") or "unknown",
+                    "cpu": round(float(info.get("cpu_percent") or 0), 1),
+                    "memory": round(float(info.get("memory_percent") or 0), 2),
+                    "path": info.get("exe") or "",
+                })
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+                continue
+        rows.sort(key=lambda item: (item["cpu"], item["memory"]), reverse=True)
+        return rows[:max(1, min(int(limit), 30))]
+
+    @staticmethod
+    def suspicious_indicators(limit: int = 30) -> list[dict[str, Any]]:
+        """Heuristic indicators only; these are not malware detections."""
+        rows = ProcessMonitor.top_processes(100)
+        flagged = []
+        script_hosts = {"powershell.exe", "wscript.exe", "cscript.exe", "mshta.exe", "rundll32.exe"}
+        for row in rows:
+            name = str(row.get("name", "")).lower()
+            path = str(row.get("path", "")).lower().replace("/", "\\")
+            reasons = []
+            if name in script_hosts:
+                reasons.append("أداة نظام يمكن إساءة استخدامها؛ تحقق من سبب تشغيلها.")
+            if "\\temp\\" in path or "\\appdata\\roaming\\" in path:
+                reasons.append("البرنامج يعمل من مجلد مؤقت أو Roaming.")
+            if reasons:
+                flagged.append({**row, "reasons": reasons})
+        return flagged[:max(1, min(int(limit), 30))]
+
+
+def safe_calculate(expression: str) -> float | int:
+    """Evaluate only basic arithmetic AST nodes; never eval user text."""
+    text = str(expression)
+    if len(text) > 200:
+        raise ValueError("التعبير طويل جدًا.")
+    try:
+        tree = ast.parse(text, mode="eval")
+    except (SyntaxError, RecursionError, MemoryError) as exc:
+        raise ValueError("صيغة العملية الحسابية غير صالحة.") from exc
+    allowed_bin = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow)
+    allowed_unary = (ast.UAdd, ast.USub)
+
+    def visit(node):
+        if isinstance(node, ast.Expression): return visit(node.body)
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+            if abs(node.value) > 10**12: raise ValueError("الرقم أكبر من الحد المسموح.")
+            return node.value
+        if isinstance(node, ast.BinOp) and isinstance(node.op, allowed_bin):
+            left, right = visit(node.left), visit(node.right)
+            if isinstance(node.op, ast.Pow) and abs(right) > 8: raise ValueError("الأس كبير جدًا.")
+            if isinstance(node.op, (ast.Div, ast.FloorDiv, ast.Mod)) and right == 0:
+                raise ValueError("لا يمكن القسمة على صفر.")
+            return {ast.Add: lambda: left + right, ast.Sub: lambda: left - right,
+                    ast.Mult: lambda: left * right, ast.Div: lambda: left / right,
+                    ast.FloorDiv: lambda: left // right, ast.Mod: lambda: left % right,
+                    ast.Pow: lambda: left ** right}[type(node.op)]()
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, allowed_unary):
+            value = visit(node.operand)
+            return value if isinstance(node.op, ast.UAdd) else -value
+        raise ValueError("التعبير يحتوي على عملية غير مسموح بها.")
+
+    result = visit(tree)
+    if isinstance(result, (int, float)) and abs(result) > 10**18:
+        raise ValueError("نتيجة الحساب أكبر من الحد المسموح.")
+    return result
+
+
+class FileSafetyInspector:
+    """Static file triage: hashes, risky extensions and archive path checks only."""
+    RISKY_EXTENSIONS = {".exe", ".dll", ".scr", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".hta", ".jar", ".com"}
+
+    @classmethod
+    def inspect(cls, file_path: str | Path) -> dict[str, Any]:
+        import hashlib
+        path = Path(file_path).expanduser().resolve()
+        if not path.is_file(): raise FileNotFoundError(str(path))
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        flags = []
+        if path.suffix.lower() in cls.RISKY_EXTENSIONS:
+            flags.append("امتداد قابل للتنفيذ أو تشغيل أوامر؛ لا تشغّله قبل التحقق من المصدر.")
+        if path.suffix.lower() in {".xlsm", ".docm", ".pptm"}:
+            flags.append("مستند قد يحتوي على وحدات ماكرو.")
+        if zipfile.is_zipfile(path):
+            try:
+                with zipfile.ZipFile(path) as archive:
+                    for name in archive.namelist()[:5000]:
+                        member = PurePosixPath(name)
+                        if member.is_absolute() or ".." in member.parts:
+                            flags.append("الأرشيف يحتوي على مسار داخلي غير آمن.")
+                            break
+            except (OSError, zipfile.BadZipFile):
+                flags.append("تعذر فحص بنية الأرشيف بالكامل.")
+        return {"name": path.name, "size": path.stat().st_size,
+                "sha256": digest.hexdigest(), "flags": flags,
+                "verdict": "يحتاج مراجعة" if flags else "لم تظهر مؤشرات بنيوية واضحة"}
+
+
+class UsageAnalytics:
+    """Aggregate local audit event counts; does not inspect document contents."""
+    def __init__(self, project_dir: str | Path):
+        self.path = Path(project_dir) / "audit_log.jsonl"
+
+    def summary(self, limit: int = 12) -> list[tuple[str, int]]:
+        counts: dict[str, int] = {}
+        try:
+            with self.path.open("r", encoding="utf-8") as stream:
+                for line in stream:
+                    try:
+                        record = json.loads(line)
+                        event = str(record.get("event", "unknown"))
+                        counts[event] = counts.get(event, 0) + 1
+                    except (ValueError, TypeError):
+                        continue
+        except OSError:
+            return []
+        return sorted(counts.items(), key=lambda item: item[1], reverse=True)[:max(1, min(limit, 30))]
