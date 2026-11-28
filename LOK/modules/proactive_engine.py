@@ -18,7 +18,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QMessageBox
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 REMINDERS_PATH = BASE_DIR / "reminders.json"
 CHECK_INTERVAL_MS = 15_000
 MAX_REMINDER_TEXT = 2_000

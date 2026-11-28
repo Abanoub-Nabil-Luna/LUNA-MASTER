@@ -7,9 +7,9 @@ class WakeWordSourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = Path(__file__).resolve().parents[1]
-        cls.worker = (cls.root / 'lok_wake_word.py').read_text(encoding='utf-8')
+        cls.worker = (cls.root / 'modules' / 'lok_wake_word.py').read_text(encoding='utf-8')
         cls.main = (cls.root / 'main.py').read_text(encoding='utf-8')
-        cls.registry = (cls.root / 'lok_capabilities.py').read_text(encoding='utf-8')
+        cls.registry = (cls.root / 'modules' / 'lok_capabilities.py').read_text(encoding='utf-8')
         cls.status = json.loads((cls.root / 'CAPABILITY_STATUS_AR.json').read_text(encoding='utf-8'))
 
     def test_local_worker_uses_compact_cpu_model_and_arabic(self):

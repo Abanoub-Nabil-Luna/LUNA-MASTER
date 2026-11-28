@@ -3,6 +3,10 @@ import json
 import unittest
 import zipfile
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "modules"))
 
 from lok_assistant_profiles import AssistantProfileManager, PROFILES
 from lok_capabilities import (

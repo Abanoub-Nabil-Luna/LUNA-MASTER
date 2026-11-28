@@ -15,7 +15,7 @@ from html.parser import HTMLParser
 from PySide6.QtCore import QThread, Signal
 from groq import Groq
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 KNOWLEDGE_PATH = BASE_DIR / "knowledge.json"
 SOURCES_PATH = BASE_DIR / "learning_sources.json"
 SUGGESTIONS_PATH = BASE_DIR / "improvement_suggestions.json"

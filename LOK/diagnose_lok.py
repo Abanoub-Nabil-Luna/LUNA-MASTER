@@ -19,9 +19,10 @@ MODULES = {
     "pytesseract": "pytesseract", "xlrd": "xlrd", "OpenCV": "cv2",
 }
 FILES = [
-    "main.py", "lok_core.py", "lok_capabilities.py", "lok_assistant_profiles.py",
-    "computer_control.py", "proactive_engine.py", "autonomous_learning.py",
-    "self_improvement.py", "requirements.txt",
+    "main.py", "modules/lok_core.py", "modules/lok_capabilities.py", "modules/lok_assistant_profiles.py",
+    "modules/computer_control.py", "modules/proactive_engine.py", "modules/autonomous_learning.py",
+    "modules/self_improvement.py", "modules/lok_partial_features.py", "modules/lok_visual_avatar.py",
+    "modules/lok_wake_word.py", "modules/loky_foundation.py", "requirements.txt",
     "requirements-optional.txt", "run_lok.bat",
 ]
 TOOLS = {"Tesseract OCR": "tesseract", "FFmpeg": "ffmpeg", "FFprobe": "ffprobe", "VS Code": "code", "LibreOffice": "soffice"}
@@ -54,7 +55,7 @@ def main() -> int:
 
     print("\n[3] فحص Syntax")
     syntax_errors = []
-    for path in sorted(ROOT.glob("*.py")):
+    for path in sorted([*ROOT.glob("*.py"), *(ROOT / "modules").glob("*.py")]):
         try:
             ast.parse(path.read_text(encoding="utf-8-sig"), filename=path.name)
             print("OK      " + path.name)

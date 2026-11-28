@@ -1,5 +1,11 @@
 import sys, os, html, json, re, uuid, psutil, subprocess, asyncio, tempfile, threading, time
 from pathlib import Path
+
+# Keep the legacy LOK app self-contained while grouping its source modules.
+APP_DIR = Path(__file__).resolve().parent
+MODULES_DIR = APP_DIR / "modules"
+if str(MODULES_DIR) not in sys.path:
+    sys.path.insert(0, str(MODULES_DIR))
 from datetime import datetime, timedelta
 from urllib.parse import quote, unquote
 
