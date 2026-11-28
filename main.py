@@ -1417,7 +1417,7 @@ app = QApplication(sys.argv)
 app.setApplicationName('LUNA')
 # Inter قريب من خط واجهة تطبيقات Windows الحديثة، مع بدائل مناسبة لو لم يكن مثبتًا.
 app.setFont(QFont('Segoe UI Variable', 10))
-_ICON_PATH = BASE_DIR / 'LUNA_icon.ico'
+_ICON_PATH = BASE_DIR / 'assets' / 'branding' / 'LUNA_icon.ico'
 _LUNA_ICON = QIcon(str(_ICON_PATH)) if _ICON_PATH.is_file() else QIcon()
 if not _LUNA_ICON.isNull():
     app.setWindowIcon(_LUNA_ICON)

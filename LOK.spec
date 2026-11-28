@@ -5,7 +5,7 @@ a = Analysis(
     ['main.py'],
     pathex=['modules/core', 'modules/study'],
     binaries=[],
-    datas=[('LUNA_icon.ico', '.'), ('LUNA_icon.png', '.')],
+    datas=[('assets/branding/LUNA_icon.ico', '.'), ('assets/branding/LUNA_icon.png', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -32,7 +32,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['LUNA_icon.ico'],
+    icon=['assets/branding/LUNA_icon.ico'],
 )
 coll = COLLECT(
     exe,
