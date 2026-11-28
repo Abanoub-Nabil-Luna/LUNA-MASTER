@@ -1,5 +1,10 @@
 import sys, os, html, json, re, uuid, psutil, subprocess, asyncio, tempfile, threading, time
 from pathlib import Path
+
+# Core modules are grouped under modules/core; keep their legacy absolute imports working.
+_MODULES_DIR = Path(__file__).resolve().parent / 'modules' / 'core'
+if str(_MODULES_DIR) not in sys.path:
+    sys.path.insert(0, str(_MODULES_DIR))
 from datetime import datetime, timedelta
 from urllib.parse import quote, unquote
 
