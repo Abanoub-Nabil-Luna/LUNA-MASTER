@@ -1,3 +1,34 @@
 # Core application modules
 
-This directory contains framework-independent orchestration, cognition, memory helpers, feature groups, and evaluation modules used by the root LUNA desktop application. The root entry point and pytest configuration add this directory to Python's module search path to preserve existing imports.
+This directory contains the desktop application's shared Python modules. It is intentionally kept as a **flat import directory** for now: the maintained entry point, tests, and PyInstaller spec add `modules/core` to the module search path, and modules import one another by their existing top-level names (for example, `from lok_capabilities import ...`). Moving files into nested packages requires a coordinated import migration and packaging tests; do not move files based on filenames alone.
+
+## Module groups
+
+- **Runtime and orchestration:** `lok_core.py`, `loky_foundation.py`, `loky_hub.py`, `loky_hybrid_runtime.py`, `loky_unified.py`, `loky_unified_architecture.py`.
+- **Agents and reasoning:** `loky_agent_loop.py`, `loky_legacy_agent_loop.py`, `loky_agents.py`, `loky_cognition.py`, `loky_context.py`, `loky_persona.py`, `loky_friend.py`, `loky_eval.py`.
+- **Capabilities and device integration:** `lok_capabilities.py`, `lok_partial_features.py`, `computer_control.py`, `loky_computer_agent.py`, `loky_pc_remote.py`, `loky_link.py`, `loky_group1.py` through `loky_group4.py`.
+- **Memory and adaptation:** `loky_daily_memory.py`, `loky_dialog_memory.py`, `loky_memory_plus.py`, `loky_social_engine.py`.
+- **Models, providers, and web:** `lok_model_router.py`, `loky_providers.py`, `lok_web.py`, `loky_v5_auto_router.py`, `loky_v5_capabilities.py`, `loky_system_registry.py`.
+- **Desktop presentation and interaction:** `lok_visual_avatar.py`, `lok_avatars.py`, `lok_brand.py`, `loky_speech.py`, `loky_notify.py`.
+- **Documents, diagnostics, and evaluation support:** `loky_document_tools.py`, `loky_extras.py`, `loky_chat_audit.py`, `loky_error_log.py`, `loky_finetuning.py`, `loky_quality_lab.py`, `lok_feature_catalog.py`.
+
+These labels describe the main responsibility, not exclusive dependencies. Some modules bridge multiple groups.
+
+## Import and runtime contracts
+
+- The root `main.py` adds `modules/core`, `modules/study`, `modules/learning`, and `modules/ui` to `sys.path` before importing application modules.
+- `pytest.ini` and `LUNA.spec` maintain corresponding module search paths. Update all three locations, plus affected tests, whenever a module is moved or renamed.
+- Several core modules import modules from other source groups (notably the study export helpers). Keep the existing search-path setup unless imports are migrated as one tested change.
+- Runtime files and user data belong under the project directory supplied to each service, not beside the source module. In particular, memory, settings, logs, and study data must not start writing under `modules/core`.
+- The codebase is **not entirely framework-independent**. Most services are plain Python, while desktop-facing pieces use Qt and other integrations load platform-specific or optional libraries conditionally.
+- Optional integrations (for example, image, document, speech, computer-control, and fine-tuning libraries) should remain optional where the code already guards their imports. Do not add them to unconditional imports without checking installation and startup behavior.
+
+## Safe maintenance checklist
+
+1. Search all imports and dynamic module-loading references before moving or removing a module.
+2. Inspect the relevant tests and the root entry point.
+3. Update `main.py`, `pytest.ini`, and `LUNA.spec` together when the import path changes.
+4. Preserve project-root data paths and the independent `LOK/` application.
+5. Run the relevant tests and a PyInstaller build in a suitable Windows environment before declaring a runtime or packaging change verified.
+
+The legacy `LOK/` application has its own source tree and remains separate from these maintained root-application modules.
