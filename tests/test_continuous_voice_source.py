@@ -1,0 +1,45 @@
+from pathlib import Path
+import json
+import unittest
+
+
+class ContinuousVoiceSourceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.root = Path(__file__).resolve().parents[1]
+        cls.main = (cls.root / "main.py").read_text(encoding="utf-8")
+        cls.registry = (cls.root / "lok_capabilities.py").read_text(encoding="utf-8")
+        cls.status = json.loads((cls.root / "CAPABILITY_STATUS_AR.json").read_text(encoding="utf-8"))
+
+    def test_worker_has_start_stop_pause_and_resume_controls(self):
+        self.assertIn("class ContinuousVoiceWorker(QThread)", self.main)
+        for token in ("def pause(self)", "def resume(self)", "def cancel(self)", "record_utterance(self._stop_event, wait_start_s=1.0, max_s=25.0)"):
+            self.assertIn(token, self.main)
+        self.assertIn("self._resume_event.wait(0.2)", self.main)
+
+    def test_menu_action_state_is_synchronized_without_recursive_toggle(self):
+        self.assertIn("def sync_continuous_voice_action(checked)", self.main)
+        self.assertIn("continuous_voice_action.blockSignals(True)", self.main)
+        self.assertIn("continuous_voice_action.toggled.connect", self.main)
+
+    def test_listener_uses_local_arabic_whisper_and_skips_silence(self):
+        speech = (self.root / "loky_speech.py").read_text(encoding="utf-8")
+        self.assertIn("get_whisper()", self.main)
+        self.assertIn("WhisperModel(name, device='cpu', compute_type='int8')", speech)
+        self.assertIn("def transcribe(samples, language='ar')", speech)
+        self.assertIn("reduce_background_noise(boost_level(samples))", speech)
+
+    def test_listener_is_stopped_for_privacy_and_emergency(self):
+        self.assertIn("stop_continuous_voice()", self.main)
+        self.assertIn("PARTIAL_FEATURES.state.get('privacy_mode') != 'private'", self.main)
+        self.assertIn("not LOK.emergency_stopped", self.main)
+
+    def test_continuous_voice_is_ready_and_phone_features_remain_absent(self):
+        row = next(x for x in self.status["features"] if x["key"] == "continuous_voice")
+        self.assertEqual(row["state"], "ready")
+        self.assertNotIn("phone_integration", {x["key"] for x in self.status["features"]})
+        self.assertIn('"continuous_voice": {"label": "الاستماع الصوتي المستمر داخل الواجهة"', self.registry)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,203 @@
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lok_model_router import ModelRouter, ModelRouterError
+
+
+def test_default_preserves_existing_groq_model(monkeypatch):
+    monkeypatch.delenv("LOKY_PROVIDER", raising=False)
+    monkeypatch.setenv("LOKY_CHAT_MODEL", "openai/gpt-oss-20b")
+    router = ModelRouter.from_env()
+    assert router.provider == "groq"
+    assert router.model == "openai/gpt-oss-20b"
+    assert router.endpoint == "https://api.groq.com/openai/v1"
+
+
+def test_provider_aliases_and_local_ollama_needs_no_api_key(monkeypatch):
+    for key in ("GROQ_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    router = ModelRouter("google")
+    assert router.provider == "gemini"
+    local = ModelRouter("ollama", model="llama3.2")
+    assert local.is_ready()
+    assert local.model == "llama3.2"
+
+
+def test_missing_cloud_key_fails_before_network(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    router = ModelRouter("openai", model="gpt-test")
+    with patch.object(router, "_request") as request:
+        try:
+            router.complete([{"role": "user", "content": "hi"}])
+            assert False, "expected missing-key error"
+        except ModelRouterError as exc:
+            assert "OPENAI_API_KEY" in str(exc)
+        request.assert_not_called()
+
+
+def test_openai_compatible_provider_request(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "test-secret")
+    router = ModelRouter("groq")
+    captured = {}
+    def fake_post(url, payload, headers):
+        captured.update(url=url, payload=payload, headers=headers)
+        return {"choices": [{"message": {"content": "تمام"}}]}
+    monkeypatch.setattr(router, "_post_json", fake_post)
+    answer = router.complete([{"role": "user", "content": "مرحبا"}], max_tokens=77)
+    assert answer == "تمام"
+    assert captured["url"].endswith("/chat/completions")
+    assert captured["payload"]["model"] == "openai/gpt-oss-20b"
+    assert captured["payload"]["max_completion_tokens"] == 77
+    assert captured["payload"]["include_reasoning"] is False
+    assert captured["headers"]["Authorization"] == "Bearer test-secret"
+
+
+def test_task_routing_is_opt_in_and_respects_selected_default(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "g")
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("LOKY_TASK_PROVIDER_MAP", '{"research":"gemini"}')
+    router = ModelRouter("groq")
+    assert router.is_ready("research")
+    assert router.is_ready("chat")
+    calls = []
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls.append((provider, model))
+        return "ok"
+    monkeypatch.setattr(router, "_request", fake_request)
+    assert router.complete([{"role": "user", "content": "hi"}], purpose="research") == "ok"
+    assert calls[0][0] == "gemini"
+    calls.clear()
+    router.complete([{"role": "user", "content": "hi"}], purpose="chat")
+    assert calls[0] == ("groq", "openai/gpt-oss-20b")
+
+
+def test_invalid_optional_fallback_is_ignored_and_endpoint_is_validated(monkeypatch):
+    monkeypatch.setenv("LOKY_PROVIDER_FALLBACKS", "made-up-provider,ollama")
+    router = ModelRouter.from_env()
+    assert router.fallbacks == ["ollama"]
+    try:
+        ModelRouter("openai", endpoint="file:///secret")
+        assert False, "invalid endpoint should be rejected"
+    except ValueError:
+        pass
+
+
+def test_groq_429_uses_gemini_backup_when_key_is_available(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "groq-secret")
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
+    monkeypatch.delenv("LOKY_PROVIDER_FALLBACKS", raising=False)
+    monkeypatch.setenv("LOKY_PROVIDER", "groq")
+    router = ModelRouter.from_env()
+    assert router.fallbacks == ["gemini"]
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls.append(provider)
+        if provider == "groq":
+            raise ModelRouterError('HTTP 429: rate_limit_exceeded')
+        assert provider == "gemini"
+        assert key == "gemini-secret"
+        return "تم الرد من Gemini"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    result = router.complete_with_info([{"role": "user", "content": "اختبار"}])
+    assert result["text"] == "تم الرد من Gemini"
+    assert result["provider"] == "gemini"
+    assert result["fallback_used"] is True
+    assert calls == ["groq", "gemini"]
+    assert "secret" not in repr(result)
+
+
+def test_gemini_backup_is_skipped_without_key(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "groq-secret")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("LOKY_PROVIDER_FALLBACKS", raising=False)
+    router = ModelRouter.from_env()
+    calls = []
+
+    def fake_request(provider, *args, **kwargs):
+        calls.append(provider)
+        raise ModelRouterError("HTTP 429: rate_limit_exceeded")
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    try:
+        router.complete([{"role": "user", "content": "اختبار"}])
+        assert False, "expected provider error"
+    except ModelRouterError as exc:
+        assert "GEMINI_API_KEY" in str(exc)
+    assert calls == ["groq"]
+
+
+def test_fallback_can_be_disabled_explicitly(monkeypatch):
+    monkeypatch.setenv("LOKY_PROVIDER", "groq")
+    monkeypatch.setenv("LOKY_PROVIDER_FALLBACKS", "none")
+    router = ModelRouter.from_env()
+    assert router.fallbacks == []
+
+
+def test_gpt_oss_groq_uses_completion_budget_and_hides_reasoning(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    monkeypatch.setenv("LOKY_GROQ_REASONING_EFFORT", "low")
+    router = ModelRouter("groq", model="openai/gpt-oss-20b")
+    captured = {}
+
+    def fake_post(url, payload, headers):
+        captured.update(url=url, payload=payload, headers=headers)
+        return {"choices": [{"message": {"content": "إجابة واضحة"}, "finish_reason": "stop"}]}
+
+    monkeypatch.setattr(router, "_post_json", fake_post)
+    result = router.complete([{"role": "user", "content": "اختبار"}], max_tokens=1536)
+    assert result == "إجابة واضحة"
+    assert captured["payload"]["max_completion_tokens"] == 1536
+    assert "max_tokens" not in captured["payload"]
+    assert captured["payload"]["include_reasoning"] is False
+    assert captured["payload"]["reasoning_effort"] == "low"
+
+
+def test_gpt_oss_groq_empty_response_has_actionable_error(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    router = ModelRouter("groq", model="openai/gpt-oss-20b")
+    monkeypatch.setattr(router, "_post_json", lambda *a, **k: {
+        "choices": [{"message": {"content": None}, "finish_reason": "length"}]
+    })
+    try:
+        router.complete([{"role": "user", "content": "اختبار"}])
+        assert False, "expected an actionable empty-output error"
+    except ModelRouterError as exc:
+        assert "انتهت ميزانية التوليد" in str(exc)
+
+
+def test_groq_empty_response_falls_back_to_configured_ollama(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    monkeypatch.setenv("LOKY_PROVIDER", "groq")
+    monkeypatch.setenv("LOKY_PROVIDER_FALLBACKS", "ollama")
+    router = ModelRouter.from_env()
+    calls = []
+
+    def fake_post(url, payload, headers):
+        calls.append(url)
+        if url.endswith("/chat/completions"):
+            return {"choices": [{"message": {"content": ""}, "finish_reason": "stop"}]}
+        return {"message": {"content": "رد محلي احتياطي"}}
+
+    monkeypatch.setattr(router, "_post_json", fake_post)
+    result = router.complete_with_info([{"role": "user", "content": "اختبار"}])
+    assert result["text"] == "رد محلي احتياطي"
+    assert result["provider"] == "ollama"
+    assert result["fallback_used"] is True
+    assert len(calls) == 2
+
+
+def test_groq_content_part_array_is_joined(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    router = ModelRouter("groq", model="llama-compatible")
+    monkeypatch.setattr(router, "_post_json", lambda *a, **k: {
+        "choices": [{"message": {"content": [
+            {"type": "text", "text": "جزء أول"},
+            {"type": "text", "text": " وجزء ثانٍ"},
+        ]}, "finish_reason": "stop"}]
+    })
+    assert router.complete([{"role": "user", "content": "اختبار"}]) == "جزء أول وجزء ثانٍ"
