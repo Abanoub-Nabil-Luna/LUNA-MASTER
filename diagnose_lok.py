@@ -19,9 +19,9 @@ MODULES = {
     "pytesseract": "pytesseract", "xlrd": "xlrd", "OpenCV": "cv2",
 }
 FILES = [
-    "main.py", "lok_core.py", "lok_capabilities.py", "lok_assistant_profiles.py",
-    "computer_control.py", "proactive_engine.py", "autonomous_learning.py",
-    "self_improvement.py", "requirements.txt",
+    "main.py", "modules/core/lok_core.py", "modules/core/lok_capabilities.py",
+    "modules/core/lok_assistant_profiles.py", "modules/core/computer_control.py",
+    "proactive_engine.py", "autonomous_learning.py", "self_improvement.py", "requirements.txt",
     "requirements-optional.txt", "run_lok.bat",
 ]
 TOOLS = {"Tesseract OCR": "tesseract", "FFmpeg": "ffmpeg", "FFprobe": "ffprobe", "VS Code": "code", "LibreOffice": "soffice"}
@@ -54,13 +54,17 @@ def main() -> int:
 
     print("\n[3] فحص Syntax")
     syntax_errors = []
-    for path in sorted(ROOT.glob("*.py")):
+    python_files = list(ROOT.glob("*.py"))
+    for group in (ROOT / "modules" / "core", ROOT / "modules" / "study"):
+        if group.is_dir():
+            python_files.extend(group.glob("*.py"))
+    for path in sorted(set(p.resolve() for p in python_files)):
         try:
-            ast.parse(path.read_text(encoding="utf-8-sig"), filename=path.name)
-            print("OK      " + path.name)
+            ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path.relative_to(ROOT)))
+            print("OK      " + str(path.relative_to(ROOT)))
         except (SyntaxError, UnicodeError, OSError) as exc:
-            syntax_errors.append((path.name, str(exc)))
-            print("ERROR   " + path.name + ": " + str(exc))
+            syntax_errors.append((str(path.relative_to(ROOT)), str(exc)))
+            print("ERROR   " + str(path.relative_to(ROOT)) + ": " + str(exc))
 
     print("\n[4] البرامج الخارجية")
     absent_tools = []
