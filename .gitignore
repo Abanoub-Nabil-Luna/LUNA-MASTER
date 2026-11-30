@@ -24,3 +24,6 @@ dist/
 
 # Local Windows release package
 LUNA-Windows-x64.zip
+
+# Local packaging diagnostics
+LUNA-startup-smoke.txt
