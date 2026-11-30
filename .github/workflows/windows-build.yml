@@ -28,6 +28,16 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Guard against tracked runtime state
+        shell: pwsh
+        run: |
+          $tracked = @(git ls-files -- lok_data study_data self_improvement_data)
+          if ($LASTEXITCODE -ne 0) { throw "Could not inspect tracked runtime-state paths." }
+          if ($tracked.Count -gt 0) {
+            $tracked | ForEach-Object { Write-Error "Runtime state must not be committed: $_" }
+            throw "Tracked runtime-state files were found. Keep them local and restore only from a private backup."
+          }
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
