@@ -73,6 +73,7 @@ def test_image_status_reports_last_failure(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "x")
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setenv("LOKY_IMAGE_PROVIDER", "gemini")
+    monkeypatch.setenv("LOKY_FREE_IMAGE_FALLBACK", "0")
     tools = MediaStudyTools(tmp_path, llm=None)
 
     def post(url, body, headers):
