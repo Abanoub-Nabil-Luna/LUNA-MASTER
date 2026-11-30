@@ -1,9 +1,25 @@
-# LUNA MASTER — Windows Desktop 0.2.0
+# LUNA MASTER — دليل المطور
 
-1. فك ضغط المجلد كاملًا.
-2. استخدم Python 3.10+ (يفضل 3.11/3.12) على Windows.
-3. انسخ `.env.example` إلى `.env` وأضف مفاتيح الخدمات التي تختار استخدامها فقط. لا تشارك `.env`.
-4. شغّل `install_all.bat` ثم `run_luna.bat`.
-5. اختبر الوظائف محليًا قبل الاستخدام الفعلي.
+## البيئة
+- Windows 10/11 x64.
+- Python 3.11.
+- ثبّت الاعتماديات من `requirements-dev.txt` أو شغّل `install_all.bat`.
 
-هذه حزمة تطويرية وليست إصدارًا تجاريًا نهائيًا. لا توجد مفاتيح API مضمنة.
+## أوامر التطوير
+```bat
+python -m pytest -q
+python tools/diagnostics/diagnose_lok.py
+python tools/diagnostics/diagnose_loky_setup.py
+```
+
+## بناء Windows
+```bat
+python -m pip install pyinstaller
+python -m PyInstaller --clean --noconfirm LUNA.spec
+powershell -NoProfile -ExecutionPolicy Bypass -File packaging/windows/smoke_test.ps1 -PackageDirectory dist/LUNA -TimeoutSeconds 30
+```
+
+## قبل التعديل
+راجع [نظام العمل](../team/TEAM_OPERATING_MODEL_AR.md)، و[معايير اكتمال المهمة](../team/DEFINITION_OF_DONE_AR.md)، و[حالة جاهزية الوصول](../team/ACCESS_READINESS_AR.md).
+
+لا تضع أسرارًا أو بيانات مستخدمين في GitHub. نجاح CI لا يعوض اختبار الأجهزة والخدمات الحقيقية.
