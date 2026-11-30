@@ -56,6 +56,7 @@ def test_transcript_fallback_summary():
 def test_missing_image_provider_is_reported(monkeypatch, tmp_path):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("LOKY_FREE_IMAGE_FALLBACK", "0")
     tools = MediaStudyTools(tmp_path)
     try:
         tools.generate_image("A simple educational diagram")
