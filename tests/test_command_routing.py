@@ -3,11 +3,12 @@
 import ast, builtins, re, sys
 from unittest.mock import MagicMock
 from pathlib import Path as _P
-sys.path.insert(0, str(_P(__file__).resolve().parent))
+ROOT = _P(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 import loky_extras as ex
 from loky_media_study_tools import clean_reply_for_pdf, parse_image_request, parse_image_generation_request
 
-src = (_P(__file__).resolve().parent / 'main.py').read_text(encoding='utf-8')
+src = (ROOT / 'main.py').read_text(encoding='utf-8')
 tree = ast.parse(src)
 funcs = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
 need = ['handle_media_study_command', 'normalize_arabic_numbers']

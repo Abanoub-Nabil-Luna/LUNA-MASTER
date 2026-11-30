@@ -3,7 +3,9 @@ import socket
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "remote"))
+sys.path.insert(0, str(ROOT / "modules" / "core"))
 import loky_wol_relay as R  # noqa: E402
 import loky_link as L  # noqa: E402
 import loky_pc_remote as P  # noqa: E402
