@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
-"""فحص شامل وآمن لمتطلبات وملفات LOK دون تشغيل الواجهة أو الأجهزة."""
+"""فحص آمن لمتطلبات LUNA ومسارات الوحدات دون تشغيل الواجهة أو الأجهزة."""
 from __future__ import annotations
-
 import ast
 import importlib.util
 import os
@@ -9,7 +8,7 @@ import shutil
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 MODULES = {
     "PySide6": "PySide6", "psutil": "psutil", "sounddevice": "sounddevice",
     "edge-tts": "edge_tts", "python-dotenv": "dotenv", "groq": "groq",
@@ -19,17 +18,33 @@ MODULES = {
     "pytesseract": "pytesseract", "xlrd": "xlrd", "OpenCV": "cv2",
 }
 FILES = [
-    "main.py", "modules/core/lok_core.py", "modules/core/lok_capabilities.py",
-    "modules/core/lok_assistant_profiles.py", "modules/core/computer_control.py",
-    "proactive_engine.py", "autonomous_learning.py", "self_improvement.py", "requirements.txt",
-    "requirements-optional.txt", "run_lok.bat",
+    "main.py",
+    "modules/core/lok_core.py",
+    "modules/core/lok_capabilities.py",
+    "modules/core/lok_assistant_profiles.py",
+    "modules/core/computer_control.py",
+    "modules/core/loky_foundation.py",
+    "modules/core/loky_v5_capabilities.py",
+    "modules/study/loky_study_suite.py",
+    "modules/study/loky_media_study_tools.py",
+    "modules/learning/proactive_engine.py",
+    "modules/learning/autonomous_learning.py",
+    "modules/learning/self_improvement.py",
+    "modules/ui/lok_ui_kit.py",
+    "modules/company/luna_company/governance.py",
+    "data/catalogs/LOKY_V5_CAPABILITIES_100.json",
+    "LUNA.spec", "pytest.ini", "requirements.txt",
+    "requirements-optional.txt", "run_luna.bat",
 ]
-TOOLS = {"Tesseract OCR": "tesseract", "FFmpeg": "ffmpeg", "FFprobe": "ffprobe", "VS Code": "code", "LibreOffice": "soffice"}
+TOOLS = {
+    "Tesseract OCR": "tesseract", "FFmpeg": "ffmpeg",
+    "FFprobe": "ffprobe", "VS Code": "code", "LibreOffice": "soffice",
+}
 
 
 def main() -> int:
     print("=" * 58)
-    print("LOK — فحص شامل للمشروع")
+    print("LUNA Frost — فحص شامل للمشروع")
     print("Python:", sys.version.split()[0], "|", sys.executable)
     print("=" * 58)
 
@@ -54,11 +69,11 @@ def main() -> int:
 
     print("\n[3] فحص Syntax")
     syntax_errors = []
-    python_files = list(ROOT.glob("*.py"))
-    for group in (ROOT / "modules" / "core", ROOT / "modules" / "study"):
-        if group.is_dir():
-            python_files.extend(group.glob("*.py"))
-    for path in sorted(set(p.resolve() for p in python_files)):
+    python_files = [ROOT / "main.py"]
+    for source_root in (ROOT / "modules", ROOT / "tests", ROOT / "tools"):
+        if source_root.is_dir():
+            python_files.extend(source_root.rglob("*.py"))
+    for path in sorted(set(p.resolve() for p in python_files if p.is_file())):
         try:
             ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path.relative_to(ROOT)))
             print("OK      " + str(path.relative_to(ROOT)))
@@ -74,24 +89,26 @@ def main() -> int:
         if not path:
             absent_tools.append(label)
 
+    print("\n[5] إعداد الذكاء الاصطناعي")
+    configured = set()
     env_file = ROOT / ".env"
-    api_configured = False
     if env_file.is_file():
         try:
-            api_configured = any(
-                line.strip().startswith("GROQ_API_KEY=") and
-                line.split("=", 1)[1].strip() and
-                line.split("=", 1)[1].strip() != "ضع_مفتاحك_هنا"
-                for line in env_file.read_text(encoding="utf-8").splitlines()
-            )
+            for line in env_file.read_text(encoding="utf-8-sig").splitlines():
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#") or "=" not in stripped:
+                    continue
+                key, value = stripped.split("=", 1)
+                if key.strip() in {"GEMINI_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY"} and value.strip().strip("'\""):
+                    configured.add(key.strip())
         except OSError:
             pass
-    print("\n[5] إعداد الذكاء الاصطناعي")
-    print("GROQ_API_KEY: " + ("موجود (لم يتم عرض قيمته)" if api_configured else "غير مضبوط في .env"))
+    configured.update(key for key in ("GEMINI_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY") if os.getenv(key, "").strip())
+    print("مزود مضبوط: " + (", ".join(sorted(configured)) + " (لم يتم عرض المفاتيح)" if configured else "لم يتم العثور على مفتاح في .env أو البيئة"))
 
     print("\n[6] ملخص")
     print(f"مكتبات ناقصة: {len(missing)} | ملفات ناقصة: {len(missing_files)} | أخطاء Syntax: {len(syntax_errors)} | أدوات خارجية غير موجودة: {len(absent_tools)}")
-    print("تنبيه: هذا فحص ملفات واعتماديات؛ لا يختبر الميكروفون أو السماعات أو اتصال API أو تفاعل الواجهة فعليًا.")
+    print("هذا فحص ثابت للملفات والاعتماديات؛ لا يختبر الأجهزة أو الاتصال بمزود الذكاء الاصطناعي أو تفاعل الواجهة.")
     return 1 if missing_files or syntax_errors else 0
 
 

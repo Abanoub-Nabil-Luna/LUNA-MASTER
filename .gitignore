@@ -11,3 +11,13 @@ tasks.json
 lok_data/
 *.corrupt-*
 provider_selection.json
+# Generated application state and build output
+study_data/
+self_improvement_data/
+logs/
+generated_media/
+.loky_backups/
+.pytest_cache/
+build/
+dist/
+*.log

@@ -20,7 +20,7 @@ class CapabilityTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_status_registry_matches_ready_partial_setup_counts(self):
-        status = json.loads((Path(__file__).resolve().parents[1] / 'CAPABILITY_STATUS_AR.json').read_text(encoding='utf-8'))
+        status = json.loads((Path(__file__).resolve().parents[1] / 'data' / 'catalogs' / 'CAPABILITY_STATUS_AR.json').read_text(encoding='utf-8'))
         counts = status['counts']
         derived = {}
         for row in status['features']:
@@ -108,7 +108,7 @@ class CapabilityTests(unittest.TestCase):
         self.assertEqual(summary['task_created'], 1)
 
     def test_diagnostic_manifest_does_not_require_user_runtime_config(self):
-        import diagnose_lok
+        from tools.diagnostics import diagnose_lok
         self.assertNotIn('lok_config.json', diagnose_lok.FILES)
         self.assertIn('OpenCV', diagnose_lok.MODULES)
         self.assertIn('FFprobe', diagnose_lok.TOOLS)

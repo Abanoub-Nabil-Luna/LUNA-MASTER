@@ -27,5 +27,5 @@ def test_task_requests_route_automatically_but_chat_does_not():
     assert not should_route_to_agent('ما هو الذكاء الاصطناعي؟')
 
 def test_sensitive_files_are_not_in_capability_catalog():
-    data=json.loads((ROOT/'LOKY_V5_CAPABILITIES_100.json').read_text(encoding='utf-8'))
+    data=json.loads((ROOT/'data'/'catalogs'/'LOKY_V5_CAPABILITIES_100.json').read_text(encoding='utf-8'))
     assert len(data['capabilities']) == 100

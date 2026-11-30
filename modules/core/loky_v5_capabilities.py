@@ -7,7 +7,11 @@ from typing import Any
 class LOKYV5CapabilityRegistry:
     def __init__(self, project_dir: str | Path):
         self.project_dir = Path(project_dir).resolve()
-        self.path = self.project_dir / 'LOKY_V5_CAPABILITIES_100.json'
+        self.path = self.project_dir / 'data' / 'catalogs' / 'LOKY_V5_CAPABILITIES_100.json'
+        # Backward compatibility for older project folders that still keep the catalog in the root.
+        legacy_path = self.project_dir / 'LOKY_V5_CAPABILITIES_100.json'
+        if not self.path.is_file() and legacy_path.is_file():
+            self.path = legacy_path
         self.data: dict[str, Any] = {}
         self.capabilities: list[dict[str, Any]] = []
         self.reload()
