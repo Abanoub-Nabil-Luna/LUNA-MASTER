@@ -23,13 +23,19 @@ if not exist "dist\LUNA\LUNA.exe" (
   echo لم يتم العثور على dist\LUNA\LUNA.exe بعد البناء.
   goto failed
 )
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Compress-Archive -Path 'dist\LUNA\*' -DestinationPath 'LUNA-Windows-x64.zip' -Force"
+echo.
+echo اختبار إقلاع نسخة Windows المجمعة لمدة 30 ثانية...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0packaging\windows\smoke_test.ps1" -PackageDirectory "%~dp0dist\LUNA" -TimeoutSeconds 30
+if errorlevel 1 goto failed
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Compress-Archive -Path 'dist\LUNA\*' -DestinationPath 'LUNA-Windows-x64.zip' -Force"
 if errorlevel 1 goto failed
 echo.
-echo اكتمل البناء. الملف التنفيذي المتوقع: dist\LUNA\LUNA.exe
+echo اكتمل البناء واختبار الإقلاع.
+echo الملف التنفيذي: dist\LUNA\LUNA.exe
+echo الحزمة: LUNA-Windows-x64.zip
 pause
 exit /b 0
 :failed
-echo فشل البناء. راجع رسالة الخطأ أعلاه.
+echo فشل البناء أو اختبار الإقلاع. راجع السجل أعلاه وملف LUNA-startup-smoke.txt.
 pause
 exit /b 1
