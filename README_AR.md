@@ -1,3 +1,30 @@
+# LUNA MASTER — Windows Desktop
+
+<badge>آخر بناء آلي ناجح — 30 نوفمبر 2026</badge>
+
+**التحقق:** 657 اختبارًا ناجحًا على Windows، بناء PyInstaller ناجح، واختبار إقلاع بقي فيه `LUNA.exe` يعمل 30.1 ثانية. هذا لا يغني عن اختبار الواجهة والأجهزة على جهازك.
+
+- [حالة البناء والقبول](docs/project/PROJECT_STATUS_AR.md)
+- [نظام العمل وتوزيع المسؤوليات](docs/team/TEAM_OPERATING_MODEL_AR.md)
+- [خطة تقسيم المهمات](docs/team/WORK_BREAKDOWN_AR.md)
+- [معايير اكتمال كل مهمة](docs/team/DEFINITION_OF_DONE_AR.md)
+- [تحذير جاهزية الوصول والبيانات](docs/team/ACCESS_READINESS_AR.md)
+
+## تشغيل نسخة Windows الجاهزة
+نزّل Artifact `LUNA-Windows-x64` من [تشغيل GitHub Actions الناجح](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/46409254544)، وفك ضغط مجلد `LUNA` بالكامل، ثم شغّل `Start_LUNA.bat`. أول تشغيل ينشئ `.env` من القالب ويفتحه لإضافة مفاتيحك محليًا. لا تشارك `.env` ولا تنقل `LUNA.exe` وحده.
+
+## تشغيل نسخة المصدر
+على Windows مع Python 3.11: شغّل `install_all.bat` ثم انسخ `.env.example` إلى `.env` وأضف مفاتيح الخدمات محليًا، وبعدها شغّل `run_luna.bat`. لبناء الحزمة استخدم `build_luna.bat`.
+
+## خريطة المشروع
+`main.py` نقطة التشغيل؛ `modules/core/` للمحركات الأساسية، `modules/study/` للدراسة، `modules/learning/` للتعلم، `modules/ui/` للواجهة المشتركة، `modules/company/` لحوكمة الشركة، `tests/` للاختبارات، و`packaging/windows/` للبناء والتشغيل.
+
+**قاعدة التوزيع:** لا تعديل متزامن على `main.py` من موظفين مختلفين. كل مهمة تبدأ بـIssue وفرع مستقل وتنتهي بـPull Request وCI ناجح ومراجعة الوحدة.
+
+---
+
+## الوثائق السابقة والملاحظات التفصيلية
+
 # LOK — النسخة الموسعة
 
 ## ما الذي تغير؟
