@@ -7,6 +7,7 @@
 - [خطة تقسيم المهمات](team/WORK_BREAKDOWN_AR.md)
 - [معايير اكتمال المهمة](team/DEFINITION_OF_DONE_AR.md)
 - [جاهزية الوصول للمستودع](team/ACCESS_READINESS_AR.md)
+- [طلب GitHub Support لتنظيف الكائنات القديمة](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/issues/10)
 
 ## الأدلة التشغيلية
 - [دليل البداية لـ LUNA Frost](guides/README_LUNA_FROST_START_AR.md)
