@@ -28,23 +28,6 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Create short-lived runtime-state safety backup
-        shell: pwsh
-        run: |
-          $paths = @("lok_data", "study_data", "self_improvement_data")
-          foreach ($path in $paths) {
-            if (-not (Test-Path $path)) { throw "Expected runtime data directory is missing: $path" }
-          }
-          Compress-Archive -Path $paths -DestinationPath "LUNA-private-runtime-state-backup.zip" -Force
-
-      - name: Upload short-lived runtime-state backup
-        uses: actions/upload-artifact@v4
-        with:
-          name: LUNA-private-runtime-state-backup
-          path: LUNA-private-runtime-state-backup.zip
-          if-no-files-found: error
-          retention-days: 1
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
