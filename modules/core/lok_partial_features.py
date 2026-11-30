@@ -858,7 +858,7 @@ class PartialFeatureSuite:
             from lok_capabilities import ProcessMonitor
             rows = ProcessMonitor.suspicious_indicators()
             if not rows: return 'لم تظهر مؤشرات شائعة في قائمة العمليات الحالية. هذا لا يثبت خلو الجهاز من البرمجيات الضارة.'
-            return 'عمليات تستحق المراجعة (ليست حكمًا بأنها برمجيات ضارة):\n' + '\n'.join(
+            return 'مؤشرات عمليات تستحق المراجعة (ليست حكمًا بأنها برمجيات ضارة):\n' + '\n'.join(
                 f"• {x['name']} (PID {x['pid']}) — {'؛ '.join(x['reasons'])}" for x in rows)
         except Exception as exc:
             return f'تعذر فحص مؤشرات العمليات: {exc}'

@@ -84,7 +84,9 @@ def test_study_suite_cards_plans_and_progress(tmp_path):
     assert suite.list_flashcards(due_only=True)
     reviewed = suite.review_flashcard(cards[0]["id"], 4)
     assert reviewed["reviews"] == 1
-    plan = suite.create_study_plan("Physics", ["Newton laws", "Force calculations"], "2026-11-12", 45)
+    from datetime import date, timedelta
+    exam_date = (date.today() + timedelta(days=10)).isoformat()
+    plan = suite.create_study_plan("Physics", ["Newton laws", "Force calculations"], exam_date, 45)
     assert plan["schedule"]
     suite.record_study_session("Physics", 45, "Reviewed Newton's laws")
     progress = suite.progress()

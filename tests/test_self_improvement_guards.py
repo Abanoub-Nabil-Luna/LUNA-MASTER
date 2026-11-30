@@ -58,7 +58,7 @@ def test_more_of_an_existing_risk_is_rejected():
 
 
 def _engine(tmp_path):
-    engine = object.__new__(si.SelfImprovementEngine)
+    engine = si.SelfImprovementEngine.__new__(si.SelfImprovementEngine)
     engine.project_dir = tmp_path.resolve()
     engine.max_file_size = 1024 * 1024
     engine.excluded_dirs = {".git", "self_improvement_data"}
@@ -98,7 +98,7 @@ def test_learning_json_corrupt_is_preserved(tmp_path):
 
 
 def test_suggestion_ids_unique_in_tight_loop():
-    engine = object.__new__(al.AutonomousLearningEngine)
+    engine = al.AutonomousLearningEngine.__new__(al.AutonomousLearningEngine)
     engine.suggestions = {"items": []}
     ids = []
     for _ in range(5):

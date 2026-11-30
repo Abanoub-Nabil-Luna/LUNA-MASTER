@@ -8,8 +8,8 @@ class ContinuousVoiceSourceTests(unittest.TestCase):
     def setUpClass(cls):
         cls.root = Path(__file__).resolve().parents[1]
         cls.main = (cls.root / "main.py").read_text(encoding="utf-8")
-        cls.registry = (cls.root / "lok_capabilities.py").read_text(encoding="utf-8")
-        cls.status = json.loads((cls.root / "CAPABILITY_STATUS_AR.json").read_text(encoding="utf-8"))
+        cls.registry = (cls.root / "modules" / "core" / "lok_capabilities.py").read_text(encoding="utf-8")
+        cls.status = json.loads((cls.root / "data" / "catalogs" / "CAPABILITY_STATUS_AR.json").read_text(encoding="utf-8"))
 
     def test_worker_has_start_stop_pause_and_resume_controls(self):
         self.assertIn("class ContinuousVoiceWorker(QThread)", self.main)
@@ -23,7 +23,7 @@ class ContinuousVoiceSourceTests(unittest.TestCase):
         self.assertIn("continuous_voice_action.toggled.connect", self.main)
 
     def test_listener_uses_local_arabic_whisper_and_skips_silence(self):
-        speech = (self.root / "loky_speech.py").read_text(encoding="utf-8")
+        speech = (self.root / "modules" / "core" / "loky_speech.py").read_text(encoding="utf-8")
         self.assertIn("get_whisper()", self.main)
         self.assertIn("WhisperModel(name, device='cpu', compute_type='int8')", speech)
         self.assertIn("def transcribe(samples, language='ar')", speech)

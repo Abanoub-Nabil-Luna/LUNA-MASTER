@@ -8,8 +8,8 @@ class VoiceInterruptionSourceTests(unittest.TestCase):
     def setUpClass(cls):
         cls.root = Path(__file__).resolve().parents[1]
         cls.main = (cls.root / 'main.py').read_text(encoding='utf-8')
-        cls.registry = (cls.root / 'lok_capabilities.py').read_text(encoding='utf-8')
-        cls.status = json.loads((cls.root / 'CAPABILITY_STATUS_AR.json').read_text(encoding='utf-8'))
+        cls.registry = (cls.root / 'modules' / 'core' / 'lok_capabilities.py').read_text(encoding='utf-8')
+        cls.status = json.loads((cls.root / 'data' / 'catalogs' / 'CAPABILITY_STATUS_AR.json').read_text(encoding='utf-8'))
 
     def test_monitor_uses_short_frames_and_sustained_speech_gate(self):
         self.assertIn('class SpeechInterruptMonitor(QThread)', self.main)

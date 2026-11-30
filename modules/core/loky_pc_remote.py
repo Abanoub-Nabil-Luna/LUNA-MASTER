@@ -320,10 +320,14 @@ class PcRemote:
             rp = p.resolve()
         except OSError as exc:
             raise ValueError("المسار مش صالح.") from exc
-        if not any(rp == r or r in rp.parents for r in self.roots):
+        allowed_root = next((root for root in self.roots if rp == root or root in rp.parents), None)
+        if allowed_root is None:
             raise ValueError("المسار ده برّه الأماكن المسموح بيها (مجلد المستخدم).")
-        low = [x.lower() for x in rp.parts]
-        if any(x in BLOCKED_PARTS for x in low) or rp.name.lower() in BLOCKED_NAMES or rp.suffix.lower() in BLOCKED_EXT or rp.name.lower().startswith("link_"):
+        # Evaluate blocked folders only below the caller-approved root. Ancestors
+        # such as Windows AppData\\Local\\Temp are environment paths, not requested files.
+        relative_parts = rp.relative_to(allowed_root).parts
+        low = [part.lower() for part in relative_parts]
+        if any(part in BLOCKED_PARTS for part in low) or rp.name.lower() in BLOCKED_NAMES or rp.suffix.lower() in BLOCKED_EXT or rp.name.lower().startswith("link_"):
             raise ValueError("المسار ده محمي ومش متاح من الموبايل.")
         if must_exist and not rp.exists():
             raise ValueError("المسار مش موجود.")

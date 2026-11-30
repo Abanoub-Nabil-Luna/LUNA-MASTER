@@ -596,7 +596,10 @@ class LOKYFoundation:
         self.extensions=ExtensionRegistry(self.data_dir/"extensions.json")
         self.reliability=ReliabilityMonitor(self.project_dir)
         self.cognitive=CognitiveCoordinator(self.events,self.runtime)
-        manifest_path=self.project_dir/"LOKY_ARCHITECTURE_MANIFEST_AR.json"
+        manifest_path=self.project_dir/"data"/"catalogs"/"LOKY_ARCHITECTURE_MANIFEST_AR.json"
+        legacy_manifest_path=self.project_dir/"LOKY_ARCHITECTURE_MANIFEST_AR.json"
+        if not manifest_path.is_file() and legacy_manifest_path.is_file():
+            manifest_path=legacy_manifest_path
         try:
             manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
         except (OSError,ValueError,TypeError):
