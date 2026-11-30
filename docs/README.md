@@ -1,5 +1,8 @@
 # فهرس التوثيق
 
+## الدعم الأمني
+- [نموذج طلب GitHub Support لمسح Git objects القديمة](support/GITHUB_SUPPORT_REQUEST_AR.md)
+
 ## تسليم المشروع والفريق
 - [حالة البناء والقبول](project/PROJECT_STATUS_AR.md)
 - [نظام العمل وتوزيع المسؤوليات](team/TEAM_OPERATING_MODEL_AR.md)
