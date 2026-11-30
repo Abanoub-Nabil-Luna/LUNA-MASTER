@@ -36,9 +36,10 @@ SOON = (date.today() + timedelta(days=30)).isoformat()
 def links(text):
     from urllib.parse import unquote
     paths = []
-    for raw in re.findall(r"file://(/[^\\]]+)\\]\\]", text):
+    # Capture links embedded as [[LOKY_LINK|label|file:///...]].
+    for raw in re.findall(r"file://(.*?)\]\]", text):
         decoded = unquote(raw)
-        # file:///C:/... contains an extra URI slash before the Windows drive.
+        # file:///C:/... contains one URI slash before the Windows drive.
         if sys.platform == "win32" and re.match(r"^/[A-Za-z]:/", decoded):
             decoded = decoded[1:]
         paths.append(Path(decoded))
