@@ -77,6 +77,20 @@ jobs:
             }
           }
 
+      - name: Smoke-test packaged Windows application startup
+        shell: pwsh
+        run: |
+          & (Join-Path $PWD "packaging/windows/smoke_test.ps1") -PackageDirectory (Join-Path $PWD "dist/LUNA") -TimeoutSeconds 30
+
+      - name: Upload Windows startup smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUNA-startup-smoke-report
+          path: LUNA-startup-smoke.txt
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Create Windows x64 ZIP package
         run: python -c "import shutil; shutil.make_archive('LUNA-Windows-x64', 'zip', root_dir='dist', base_dir='LUNA')"
 
