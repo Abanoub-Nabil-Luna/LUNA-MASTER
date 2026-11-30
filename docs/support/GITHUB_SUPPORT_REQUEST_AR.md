@@ -10,7 +10,8 @@
 
 - Repository: `Abanoub-Nabil-Luna/LUNA-MASTER`
 - Visibility: Private
-- Current sanitized branch: `main`
+- Branch currently published: `main`
+- First commit created immediately after the history rewrite: `6adad4b37933628163af45fd29613577a437cf15` (subsequent commits only update documentation)
 - First affected commit for `study_data/` and `self_improvement_data/`: `e1db2ad7a3c48ee7266f1e3d8ac4ae861d86537d`
 - First affected commit for `lok_data/`: `30f3030a5aac1183cc2356c7b03b85e9fd9e7464`
 - Affected paths: `lok_data/`, `study_data/`, `self_improvement_data/`
