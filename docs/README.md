@@ -3,6 +3,7 @@
 ## تسليم المشروع والفريق
 - [حالة البناء والقبول](project/PROJECT_STATUS_AR.md)
 - [نظام العمل وتوزيع المسؤوليات](team/TEAM_OPERATING_MODEL_AR.md)
+- [استقبال الموظفين وصلاحيات الوصول](team/EMPLOYEE_ONBOARDING_AR.md)
 - [خطة تقسيم المهمات](team/WORK_BREAKDOWN_AR.md)
 - [معايير اكتمال المهمة](team/DEFINITION_OF_DONE_AR.md)
 - [جاهزية الوصول للمستودع](team/ACCESS_READINESS_AR.md)
