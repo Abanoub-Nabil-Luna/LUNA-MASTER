@@ -1,0 +1,64 @@
+name: "مهمة تطوير"
+description: "طلب تطوير أو تحسين محدد في LUNA"
+title: "[AREA] "
+body:
+  - type: markdown
+    attributes:
+      value: "مهمة واحدة قابلة للتسليم، بنطاق ومالك ومعايير قبول واضحة."
+  - type: input
+    id: owner_role
+    attributes:
+      label: الدور الوظيفي المالك
+      placeholder: Core / Study / UI / QA / Security / Release
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: المشكلة الحالية
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: النتيجة المطلوبة
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: معايير القبول القابلة للاختبار
+    validations:
+      required: true
+  - type: input
+    id: paths
+    attributes:
+      label: مسارات الملفات المتوقعة
+      placeholder: modules/core/...
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: الأولوية
+      options:
+        - P0 — حاجز أمان أو إصدار
+        - P1 — مهم
+        - P2 — تحسين
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: الاعتماديات والمخاطر
+    validations:
+      required: false
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: تأكيد الضوابط
+      options:
+        - label: لن أضيف أسرارًا أو بيانات مستخدمين حقيقية.
+          required: true
+        - label: لن أعدّل main.py بالتوازي دون تنسيق Integration Lead.
+          required: true
