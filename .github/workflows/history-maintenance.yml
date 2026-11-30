@@ -1,0 +1,113 @@
+name: One-time LUNA Git history maintenance
+
+on:
+  push:
+    branches:
+      - maintenance/history-backup
+      - maintenance/history-rewrite
+
+permissions:
+  actions: write
+  contents: write
+
+concurrency:
+  group: luna-history-maintenance
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/maintenance/history-backup'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create and verify a full Git bundle
+        shell: bash
+        run: |
+          git bundle create "$RUNNER_TEMP/LUNA-MASTER-pre-cleanup.bundle" --all
+          git bundle verify "$RUNNER_TEMP/LUNA-MASTER-pre-cleanup.bundle"
+          sha256sum "$RUNNER_TEMP/LUNA-MASTER-pre-cleanup.bundle" | tee "$RUNNER_TEMP/LUNA-MASTER-pre-cleanup.bundle.sha256"
+      - name: Upload one-day private history backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUNA-MASTER-HISTORY-BACKUP
+          path: |
+            ${{ runner.temp }}/LUNA-MASTER-pre-cleanup.bundle
+            ${{ runner.temp }}/LUNA-MASTER-pre-cleanup.bundle.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  rewrite:
+    if: github.ref == 'refs/heads/maintenance/history-rewrite'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Record original main ref and configure Git
+        id: before
+        shell: bash
+        run: |
+          OLD_MAIN_SHA="$(git rev-parse refs/remotes/origin/main)"
+          echo "old_main_sha=$OLD_MAIN_SHA" >> "$GITHUB_OUTPUT"
+          git config user.name "LUNA Repository Maintenance"
+          git config user.email "luna-repository-maintenance@users.noreply.github.com"
+
+      - name: Install git-filter-repo
+        run: python -m pip install --disable-pip-version-check git-filter-repo
+
+      - name: Remove local runtime data from every reachable commit
+        shell: bash
+        run: |
+          git switch --create main --track origin/main
+          git filter-repo --force --path lok_data --path study_data --path self_improvement_data --invert-paths
+          if git rev-list --objects main | grep -E '(^|/)(lok_data|study_data|self_improvement_data)/'; then
+            echo "Runtime-state paths are still reachable from rewritten main."
+            exit 1
+          fi
+          echo "History filter check passed."
+
+      - name: Remove one-time maintenance workflow from the rewritten repository
+        shell: bash
+        run: |
+          if [ -f .github/workflows/history-maintenance.yml ]; then
+            git rm .github/workflows/history-maintenance.yml
+            git commit -m "chore: remove one-time Git history maintenance workflow"
+          fi
+
+      - name: Force-push sanitized main with a lease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_MAIN_SHA: ${{ steps.before.outputs.old_main_sha }}
+        shell: bash
+        run: |
+          git remote remove origin || true
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push origin main:refs/heads/main --force-with-lease="refs/heads/main:${EXPECTED_MAIN_SHA}"
+
+      - name: Delete temporary maintenance branches
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          git push origin --delete maintenance/history-rewrite || true
+          git push origin --delete maintenance/history-backup || true
+
+      - name: Delete downloaded history backup artifact from GitHub
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          ARTIFACTS="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100")"
+          echo "$ARTIFACTS" | jq -r '.artifacts[] | select(.name == "LUNA-MASTER-HISTORY-BACKUP" and .expired == false) | .id' | while read -r artifact_id; do
+            [ -n "$artifact_id" ] || continue
+            curl -fsSL -X DELETE -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}"
+            echo "Deleted private history backup artifact ${artifact_id} after local verification."
+          done
