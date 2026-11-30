@@ -19,7 +19,7 @@ if not exist ".env" (
   echo تم إنشاء ملف .env وفتحه في المفكرة.
   echo أضف مفاتيح الخدمات التي تستخدمها فقط، ثم احفظ الملف.
   echo بعد إغلاق المفكرة شغّل Start_LUNA.bat مرة أخرى.
-  start "" notepad.exe ".env"
+  start /wait "" notepad.exe ".env"
   pause
   exit /b 0
 )
