@@ -198,7 +198,11 @@ class UnifiedArchitecture:
 
     @classmethod
     def from_project(cls, project_dir: str | Path, capability_features: dict[str, dict[str, Any]]):
-        path = Path(project_dir) / 'LOKY_ARCHITECTURE_MANIFEST_AR.json'
+        project_root = Path(project_dir)
+        path = project_root / 'data' / 'catalogs' / 'LOKY_ARCHITECTURE_MANIFEST_AR.json'
+        legacy_path = project_root / 'LOKY_ARCHITECTURE_MANIFEST_AR.json'
+        if not path.is_file() and legacy_path.is_file():
+            path = legacy_path
         try:
             manifest = json.loads(path.read_text(encoding='utf-8'))
         except (OSError, ValueError):

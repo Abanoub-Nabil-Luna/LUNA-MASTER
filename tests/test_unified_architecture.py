@@ -35,7 +35,9 @@ class FakeSafety:
 
 @pytest.fixture()
 def hub(tmp_path, arch):
-    shutil.copy(ROOT / 'LOKY_ARCHITECTURE_MANIFEST_AR.json', tmp_path)
+    catalog_dir = tmp_path / 'data' / 'catalogs'
+    catalog_dir.mkdir(parents=True)
+    shutil.copy(ROOT / 'data' / 'catalogs' / 'LOKY_ARCHITECTURE_MANIFEST_AR.json', catalog_dir)
     safety = FakeSafety()
     foundation = LOKYFoundation(tmp_path, safety_core=safety)
     ran = []
@@ -82,9 +84,9 @@ def test_validate_catches_a_broken_map():
 
 
 def test_merge_does_not_modify_existing_inventories(arch):
-    before = json.loads((ROOT / 'LOKY_ARCHITECTURE_MANIFEST_AR.json').read_text(encoding='utf-8'))
+    before = json.loads((ROOT / 'data' / 'catalogs' / 'LOKY_ARCHITECTURE_MANIFEST_AR.json').read_text(encoding='utf-8'))
     arch.export()
-    after = json.loads((ROOT / 'LOKY_ARCHITECTURE_MANIFEST_AR.json').read_text(encoding='utf-8'))
+    after = json.loads((ROOT / 'data' / 'catalogs' / 'LOKY_ARCHITECTURE_MANIFEST_AR.json').read_text(encoding='utf-8'))
     assert before == after and len(caps.FEATURES) == 78
 
 
@@ -109,7 +111,7 @@ def test_export_is_json_serialisable_and_complete(arch):
 
 
 def test_committed_registry_file_is_current(arch):
-    path = ROOT / 'LOKY_UNIFIED_226_MAP_AR.json'
+    path = ROOT / 'data' / 'catalogs' / 'LOKY_UNIFIED_226_MAP_AR.json'
     if path.exists():
         assert json.loads(path.read_text(encoding='utf-8')) == json.loads(json.dumps(arch.export(), ensure_ascii=False))
 

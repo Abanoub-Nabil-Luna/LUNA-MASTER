@@ -22,7 +22,9 @@ def test_catalog_search_and_group_filter():
 
 
 def test_catalog_rejects_incomplete_manifest(tmp_path):
-    (tmp_path / 'LOKY_ARCHITECTURE_MANIFEST_AR.json').write_text(
+    catalog_dir = tmp_path / 'data' / 'catalogs'
+    catalog_dir.mkdir(parents=True)
+    (catalog_dir / 'LOKY_ARCHITECTURE_MANIFEST_AR.json').write_text(
         json.dumps({'features': [], 'groups': []}), encoding='utf-8')
     try:
         FeatureCatalog(tmp_path)

@@ -1,0 +1,74 @@
+name: LUNA Windows validation and build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Full tests and Windows x64 package
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+      QT_QPA_PLATFORM: offscreen
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-optional.txt
+            requirements-dev.txt
+
+      - name: Upgrade packaging tools
+        run: python -m pip install --upgrade pip setuptools wheel
+
+      - name: Install complete test dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run the complete test suite
+        run: python -m pytest -q
+
+      - name: Install Windows packager
+        run: python -m pip install "pyinstaller>=6.0"
+
+      - name: Build Windows application
+        run: python -m PyInstaller --clean --noconfirm LUNA.spec
+
+      - name: Verify packaged application files
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "dist/LUNA/LUNA.exe"
+          $catalog = Join-Path $PWD "dist/LUNA/data/catalogs/LOKY_ARCHITECTURE_MANIFEST_AR.json"
+          $starter = Join-Path $PWD "dist/LUNA/Start_LUNA.bat"
+          $envTemplate = Join-Path $PWD "dist/LUNA/.env.example"
+          foreach ($path in @($exe, $catalog, $starter, $envTemplate)) {
+            if (-not (Test-Path $path -PathType Leaf)) {
+              throw "Required packaged file is missing: $path"
+            }
+          }
+
+      - name: Create Windows x64 ZIP package
+        run: python -c "import shutil; shutil.make_archive('LUNA-Windows-x64', 'zip', root_dir='dist', base_dir='LUNA')"
+
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUNA-Windows-x64
+          path: LUNA-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14

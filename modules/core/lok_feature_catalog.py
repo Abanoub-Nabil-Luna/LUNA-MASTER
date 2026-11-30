@@ -12,7 +12,10 @@ from typing import Any
 class FeatureCatalog:
     def __init__(self, project_dir: str | Path):
         self.project_dir = Path(project_dir).resolve()
-        self.path = self.project_dir / "LOKY_ARCHITECTURE_MANIFEST_AR.json"
+        self.path = self.project_dir / "data" / "catalogs" / "LOKY_ARCHITECTURE_MANIFEST_AR.json"
+        legacy_path = self.project_dir / "LOKY_ARCHITECTURE_MANIFEST_AR.json"
+        if not self.path.is_file() and legacy_path.is_file():
+            self.path = legacy_path
         self.data: dict[str, Any] = {}
         self.reload()
 

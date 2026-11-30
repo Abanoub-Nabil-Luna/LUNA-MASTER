@@ -1,11 +1,39 @@
 # -*- mode: python ; coding: utf-8 -*-
+from pathlib import Path
 
+PROJECT_ROOT = Path(SPECPATH).resolve()
+MODULE_PATHS = [
+    PROJECT_ROOT / "modules" / "core",
+    PROJECT_ROOT / "modules" / "study",
+    PROJECT_ROOT / "modules" / "learning",
+    PROJECT_ROOT / "modules" / "ui",
+    PROJECT_ROOT / "modules" / "company",
+]
+CATALOG_DIR = PROJECT_ROOT / "data" / "catalogs"
+ASSETS_DIR = PROJECT_ROOT / "assets"
+catalog_datas = [
+    (str(path), "data/catalogs")
+    for path in CATALOG_DIR.glob("*")
+    if path.is_file()
+]
+asset_datas = [
+    (str(path), str(path.parent.relative_to(PROJECT_ROOT)))
+    for path in ASSETS_DIR.rglob("*")
+    if path.is_file()
+]
+datas = [
+    (str(PROJECT_ROOT / ".env.example"), "."),
+    (str(PROJECT_ROOT / "packaging" / "windows" / "Start_LUNA.bat"), "."),
+    (str(PROJECT_ROOT / "packaging" / "windows" / "README_FIRST_AR.txt"), "."),
+    *catalog_datas,
+    *asset_datas,
+]
 
 a = Analysis(
-    ['main.py'],
-    pathex=['modules/core', 'modules/study', 'modules/learning', 'modules/ui'],
+    [str(PROJECT_ROOT / "main.py")],
+    pathex=[str(path) for path in MODULE_PATHS],
     binaries=[],
-    datas=[('assets/branding/LUNA_icon.ico', '.'), ('assets/branding/LUNA_icon.png', '.')],
+    datas=datas,
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -21,7 +49,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='LUNA',
+    name="LUNA",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -32,7 +60,9 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['assets/branding/LUNA_icon.ico'],
+    icon=str(PROJECT_ROOT / "assets" / "branding" / "LUNA_icon.ico"),
+    # Keep user data, .env, assets and bundled catalogs beside LUNA.exe.
+    contents_directory=".",
 )
 coll = COLLECT(
     exe,
@@ -41,5 +71,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name='LUNA',
+    name="LUNA",
 )

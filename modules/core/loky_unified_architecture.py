@@ -35,7 +35,10 @@ class UnifiedArchitectureRegistry:
     def __init__(self, project_dir: str | Path, capabilities: Any):
         self.project_dir = Path(project_dir).resolve()
         self.capabilities = capabilities
-        self.manifest_path = self.project_dir / "LOKY_ARCHITECTURE_MANIFEST_AR.json"
+        self.manifest_path = self.project_dir / "data" / "catalogs" / "LOKY_ARCHITECTURE_MANIFEST_AR.json"
+        legacy_path = self.project_dir / "LOKY_ARCHITECTURE_MANIFEST_AR.json"
+        if not self.manifest_path.is_file() and legacy_path.is_file():
+            self.manifest_path = legacy_path
         self.manifest: dict[str, Any] = {}
         self.records: list[dict[str, Any]] = []
         self.systems: list[dict[str, Any]] = []

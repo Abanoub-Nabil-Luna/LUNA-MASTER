@@ -19,6 +19,12 @@ if errorlevel 1 (
 )
 python -m PyInstaller --clean --noconfirm LUNA.spec
 if errorlevel 1 goto failed
+if not exist "dist\LUNA\LUNA.exe" (
+  echo لم يتم العثور على dist\LUNA\LUNA.exe بعد البناء.
+  goto failed
+)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Compress-Archive -Path 'dist\LUNA\*' -DestinationPath 'LUNA-Windows-x64.zip' -Force"
+if errorlevel 1 goto failed
 echo.
 echo اكتمل البناء. الملف التنفيذي المتوقع: dist\LUNA\LUNA.exe
 pause
