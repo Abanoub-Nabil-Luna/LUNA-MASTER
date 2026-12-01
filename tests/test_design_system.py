@@ -100,3 +100,42 @@ def test_qss_is_structurally_valid():
                         prop, value = decl.split(':', 1)
                         assert prop.strip(), f'empty property in: {decl!r}'
                         assert value.strip(), f'empty value in: {decl!r}'
+
+
+def test_wcag_contrast_math():
+    from luna_design.tokens import contrast_ratio, relative_luminance
+    assert abs(contrast_ratio('#000000', '#ffffff') - 21.0) < 0.01
+    assert relative_luminance('#000000') == 0.0
+    assert relative_luminance('#ffffff') == 1.0
+    assert contrast_ratio('#0c121d', '#0c121d') == 1.0
+
+
+def test_body_text_meets_wcag_aa():
+    """Primary and secondary text keep >= 4.5:1 contrast in every theme."""
+    from luna_design.tokens import contrast_ratio
+    for theme in ('dark', 'light'):
+        for accent in D.ACCENT_PRESETS:
+            t = D.build_theme(theme, accent)
+            for fg, bg in (('text', 'bg'), ('text', 'surface'), ('text', 'surface_alt'),
+                           ('text_secondary', 'bg'), ('text_secondary', 'surface')):
+                assert contrast_ratio(t[fg], t[bg]) >= 4.5, (
+                    f'{theme}/{accent}: {fg} on {bg} = {contrast_ratio(t[fg], t[bg]):.2f}')
+
+
+def test_on_accent_meets_wcag_aa():
+    """Button labels on accent fills keep >= 4.5:1 in every theme x accent."""
+    from luna_design.tokens import contrast_ratio
+    for theme in ('dark', 'light'):
+        for accent in D.ACCENT_PRESETS:
+            t = D.build_theme(theme, accent)
+            ratio = contrast_ratio(t['on_accent'], t['accent'])
+            assert ratio >= 4.5, f'{theme}/{accent}: on_accent = {ratio:.2f}'
+
+
+def test_motion_stays_snappy():
+    """UI motion tokens follow the <300ms interaction rule."""
+    for key, value in D.tokens.MOTION.items():
+        assert value <= 300, f'motion {key}={value}ms exceeds 300ms'
+    assert D.tokens.EASINGS['enter'] == 'OutCubic'
+    assert UI.MOTION == dict(D.tokens.MOTION)
+    assert UI.EASINGS == dict(D.tokens.EASINGS)

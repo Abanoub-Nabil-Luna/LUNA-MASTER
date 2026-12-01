@@ -6,6 +6,21 @@ must never hard-code colours, sizes or radii.
 """
 
 # ---- colour primitives ------------------------------------------------
+def relative_luminance(color: str) -> float:
+    """WCAG 2.x relative luminance of a #rrggbb colour (0.0 - 1.0)."""
+    rgb = color.lstrip('#')
+    r, g, b = (int(rgb[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    lin = tuple(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b))
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def contrast_ratio(a: str, b: str) -> float:
+    """WCAG contrast ratio between two #rrggbb colours (1.0 - 21.0)."""
+    la, lb = relative_luminance(a), relative_luminance(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+
+
 def mix_hex(base: str, blend: str, ratio: float) -> str:
     """Blend two #rrggbb colours; ratio=0 returns base, ratio=1 returns blend."""
     base = base.lstrip('#')
@@ -19,11 +34,8 @@ def mix_hex(base: str, blend: str, ratio: float) -> str:
 
 
 def readable_text(background: str, dark_text: str, light_text: str) -> str:
-    """Pick the text colour with better contrast against `background`."""
-    bg = background.lstrip('#')
-    r, g, b = (int(bg[i:i + 2], 16) for i in (0, 2, 4))
-    luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-    return dark_text if luminance > 140 else light_text
+    """Pick the text colour with the higher WCAG contrast against `background`."""
+    return dark_text if contrast_ratio(background, dark_text) >= contrast_ratio(background, light_text) else light_text
 
 
 # ---- spacing scale (px) -----------------------------------------------
@@ -61,14 +73,22 @@ FONT_SIZES = {
 FONT_FAMILY = "'Segoe UI Variable', 'Segoe UI', 'Cairo', 'Noto Kufi Arabic', sans-serif"
 
 # ---- motion language (ms) ---------------------------------------------
+# UI animations stay under 300ms; enter eases out (instant feedback),
+# on-screen movement eases in-out, exits finish faster than entrances.
 MOTION = {
+    'press': 120,
     'fast': 120,
     'base': 180,
     'slow': 260,
-    'page': 320,
+    'page': 280,
 }
 
-EASING = 'OutCubic'
+EASINGS = {
+    'enter': 'OutCubic',
+    'move': 'InOutCubic',
+    'exit': 'OutQuad',
+}
+EASING = EASINGS['enter']
 
 # ---- semantic role names shared by every theme -------------------------
 COLOR_ROLES = (

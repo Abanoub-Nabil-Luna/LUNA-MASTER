@@ -1615,10 +1615,10 @@ def apply_luna_theme(mode=None, accent=None):
             pass
     if os.environ.get('LUNA_REDUCE_MOTION') != '1':
         _fade = QPropertyAnimation(window, b'windowOpacity', window)
-        _fade.setDuration(180)
+        _fade.setDuration(getattr(UI, 'MOTION', {}).get('base', 180))
         _fade.setStartValue(0.78)
         _fade.setEndValue(1.0)
-        _fade.setEasingCurve(QEasingCurve.Type.OutCubic)
+        _fade.setEasingCurve(getattr(QEasingCurve.Type, getattr(UI, 'EASINGS', {}).get('enter', 'OutCubic'), QEasingCurve.Type.OutCubic))
         _fade.start(QAbstractAnimation.DeletionPolicy.DeleteWhenStopped)
 
 for _name, _action in _theme_mode_actions.items():

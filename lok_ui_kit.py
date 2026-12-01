@@ -22,6 +22,8 @@ THEME_LABELS = dict(THEME_PRESETS)
 ACCENT_LABELS = dict(_design.ACCENT_LABELS)
 DEFAULT_THEME = _design.DEFAULT_THEME
 DEFAULT_ACCENT = _design.DEFAULT_ACCENT
+MOTION = dict(_design.tokens.MOTION)
+EASINGS = dict(_design.tokens.EASINGS)
 
 PALETTE = _design.palette()
 WINDOW_QSS = ''

@@ -4,7 +4,7 @@ Dark and light are designed separately (the light theme is not an inversion);
 each exposes the full role set from tokens.COLOR_ROLES. Accent presets replace
 the accent family only, so brand identity stays coherent across themes.
 """
-from .tokens import mix_hex, readable_text
+from .tokens import contrast_ratio, mix_hex, readable_text
 
 # ---- accent presets ----------------------------------------------------
 ACCENT_PRESETS = {
@@ -72,16 +72,19 @@ def build_theme(name: str = DEFAULT_THEME, accent: str = DEFAULT_ACCENT) -> dict
     theme = dict(base)
 
     dark = name != 'light'
+    ink = DARK['bg'] if dark else LIGHT['text']
     if dark:
         theme['accent'] = accent_def['base']
         theme['accent_strong'] = accent_def['strong']
         theme['accent_dim'] = accent_def['dim_bg']
-        theme['on_accent'] = '#ffffff' if accent != 'amber' else '#1c1405'
     else:
         theme['accent'] = mix_hex(accent_def['base'], '#000000', 0.12)
         theme['accent_strong'] = accent_def['strong']
         theme['accent_dim'] = mix_hex(accent_def['dim_bg'], '#ffffff', 0.82)
-        theme['on_accent'] = '#ffffff'
+    theme['on_accent'] = readable_text(theme['accent'], ink, '#ffffff')
+    if contrast_ratio(theme['accent'], theme['on_accent']) < 4.5:
+        theme['accent'] = mix_hex(theme['accent'], '#000000', 0.18 if not dark else 0.10)
+        theme['on_accent'] = readable_text(theme['accent'], ink, '#ffffff')
 
     theme['link'] = theme['accent']
     return theme
