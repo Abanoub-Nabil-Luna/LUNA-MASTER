@@ -24,6 +24,9 @@ DEFAULT_THEME = _design.DEFAULT_THEME
 DEFAULT_ACCENT = _design.DEFAULT_ACCENT
 MOTION = dict(_design.tokens.MOTION)
 EASINGS = dict(_design.tokens.EASINGS)
+clamp_font_scale = _design.clamp_font_scale
+FONT_SCALE_MIN = _design.FONT_SCALE_MIN
+FONT_SCALE_MAX = _design.FONT_SCALE_MAX
 
 PALETTE = _design.palette()
 WINDOW_QSS = ''
@@ -51,17 +54,18 @@ _SENDER_COLORS = {
 system_theme_name = staticmethod(_design.system_theme_name)
 
 
-def set_theme(name=DEFAULT_THEME, accent=None):
-    'Switch the desktop theme and accent; returns the full window stylesheet.'
+def set_theme(name=DEFAULT_THEME, accent=None, font_scale=None):
+    'Switch the desktop theme, accent and text-size scale; returns the full window stylesheet.'
     global PALETTE, WINDOW_QSS, MENU_QSS
-    WINDOW_QSS = _design.set_theme(name, accent)
+    WINDOW_QSS = _design.set_theme(name, accent, font_scale)
     PALETTE = _design.palette()
-    MENU_QSS = _design.menu_qss(_design.theme_name(), _design.accent_name())
+    MENU_QSS = _design.menu_qss(_design.theme_name(), _design.accent_name(), _design.font_scale())
     return WINDOW_QSS
 
 
 def composer_qss(focused=False):
-    return _design.composer_qss(focused, _design.theme_name(), _design.accent_name())
+    return _design.composer_qss(focused, _design.theme_name(), _design.accent_name(),
+                                _design.font_scale())
 
 
 # ------------------------------------------------------------------

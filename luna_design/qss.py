@@ -3,15 +3,44 @@
 Covers every widget/objectName used across the desktop app so theme switching
 never leaves stale colours behind. Pure string building; no Qt imports.
 """
+import re
+
 from .themes import build_theme
 from .tokens import FONT_FAMILY, FONT_SIZES, RADIUS, SPACING
+
+FONT_SCALE_MIN = 0.8
+FONT_SCALE_MAX = 1.6
+_FONT_SIZE_RE = re.compile(r'font-size: (\d+)px')
+
+
+def clamp_font_scale(value) -> float:
+    """تقييد مقياس الخط لمدى آمن حتى لا ينكسر التخطيط بأي قيمة مخزنة."""
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        value = 1.0
+    return round(max(FONT_SCALE_MIN, min(value, FONT_SCALE_MAX)), 2)
+
+
+def _apply_font_scale(css: str, font_scale: float) -> str:
+    """تكبير كل أحجام الخط في الـstylesheet بالنسبة نفسها (1.0 = بلا تغيير)."""
+    scale = clamp_font_scale(font_scale)
+    if scale == 1.0:
+        return css
+    return _FONT_SIZE_RE.sub(
+        lambda m: f"font-size: {max(9, round(int(m.group(1)) * scale))}px", css)
 
 _BASE_SELECTORS = (
     "QWidget", "QDialog", "QMainWindow",
 )
 
 
-def window_qss(name: str = 'dark', accent: str | None = None) -> str:
+def window_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0) -> str:
+    css = _window_qss(name, accent)
+    return _apply_font_scale(css, font_scale)
+
+
+def _window_qss(name: str = 'dark', accent: str | None = None) -> str:
     t = build_theme(name, accent or 'azure')
     r = RADIUS
     sp = SPACING
@@ -269,11 +298,11 @@ QGroupBox::title {{ subcontrol-origin: margin; right: {sp['lg']}px; padding: 0 {
 """.strip() + "\n"
 
 
-def menu_qss(name: str = 'dark', accent: str | None = None) -> str:
+def menu_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0) -> str:
     """Standalone stylesheet for context menus (uses elevated surfaces)."""
     t = build_theme(name, accent or 'azure')
     r = RADIUS
-    return f"""
+    qss = f"""
 QMenu {{
     background-color: {t['bg_elevated']};
     color: {t['text']};
@@ -286,14 +315,17 @@ QMenu::item:selected {{ background-color: {t['selected']}; }}
 QMenu::item:disabled {{ color: {t['muted']}; }}
 QMenu::separator {{ height: 1px; background: {t['border']}; margin: 4px 8px; }}
 """.strip() + "\n"
+    return _apply_font_scale(qss, font_scale)
 
 
-def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None = None) -> str:
+def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None = None,
+                 font_scale: float = 1.0) -> str:
     """Inline style for the rounded composer frame; border lights up while typing."""
     t = build_theme(name, accent or 'azure')
     border = t['accent'] if focused else t['border']
-    return (
+    return _apply_font_scale(
         f"QFrame#composer {{ background-color: {t['surface']};"
         f" border: 1px solid {border};"
-        f" border-radius: {RADIUS['xl']}px; }}"
+        f" border-radius: {RADIUS['xl']}px; }}",
+        font_scale,
     )
