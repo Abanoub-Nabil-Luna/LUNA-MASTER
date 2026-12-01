@@ -1,0 +1,360 @@
+{
+ "0db7986cbbaa4370b6c4b6b9e700d32b": [
+  {
+   "n": 1,
+   "name": "..jpg",
+   "kind": "file",
+   "path": "C:/Users/abano/Pictures/خلفيات الكمبيوتر/..jpg",
+   "summary": "ملف: ..jpg | النوع: file | الحجم: 337.0 ك.ب\nملف ثنائي (مش نص)، معنديش قارئ مخصص للامتداد ده، فمعروفلي بياناته بس.",
+   "at": "2026-11-06T05:08:22"
+  }
+ ],
+ "b055c1fbf37a4684a92f6334ae2cdf75": [
+  {
+   "n": 1,
+   "name": "LOKY2.zip",
+   "kind": "archive",
+   "path": "D:/LOKY/LOKY2.zip",
+   "summary": "ملف: LOKY2.zip | النوع: archive | الحجم: 2.6 م.ب\nأرشيف ZIP فيه 315 ملف. الملفات الأساسية:\nLOKY2/.env\nLOKY2/.env.example\nLOKY2/.gitignore\nLOKY2/1\nLOKY2/1]\nLOKY2/2\nLOKY2/audit_log.jsonl\nLOKY2/autonomous_learning.py\nLOKY2/BUILD_REPORT_AR.md\nLOKY2/CAPABILITY_STATUS_AR.json\nLOKY2/chat_history.json\nLOKY2/chat_history.tmp\nLOKY2/CHAT_HISTORY_UI_UPDATE_AR.md\nLOKY2/CHAT_IMPROVEMENTS_2026-11-04_AR.md\nLOKY2/computer_control.py\nLOKY2/diagnose_lok.bat\nLOKY2/diagnose_lok.py\nLOKY2/GROUP_01_IMPLEMENTATION_AR.md\nLOKY2/GROUP_02_IMPLEMENTATION_AR.md\nLOKY2/GROUP_03_IMPLEMENTATION_AR.md\nLOKY2/GROUP_04_IMPLEMENTATION_AR.md\nLOKY2/group_features.json\nLOKY2/IMPLEMENTATION_PROGRESS_AR.md\nLOKY2/improvement_suggestions.json\nLOKY2/install_all.bat\nLOKY2/install_optional.bat\nLOKY2/INTEGRATION_STATUS_AR.md\nLOKY2/knowledge.json\nLOKY2/learning_engine.py\nLOKY2/learning_sources.json\nLOKY2/legacy_docs/legacy_document_1.md\nLO",
+   "at": "2026-11-06T05:13:35"
+  }
+ ],
+ "d2a351d92c8843c89fa9d6e1d176ab99": [
+  {
+   "n": 31,
+   "name": "LOKY_ARCHITECTURE_MANIFEST_AR.json",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/LOKY_ARCHITECTURE_MANIFEST_AR.json",
+   "summary": "{\n  \"schema_version\": \"1.0\",\n  \"project\": \"LOKY\",\n  \"release\": \"integrated-foundation-2026-11-03\",\n  \"created_at\": \"2026-11-03T19:54:41.067482+00:00\",\n  \"counts\": {\n    \"approved_features\": 160,\n    \"core_systems\": 11,\n    \"groups\": 15\n  },\n  \"principle\": \"كل القدرات المتخصصة تعمل فوق طبقات أساسية مشتركة؛ لا تُحذف المواصفات المتداخلة بل تُدمج تطبيقاتها.\",\n  \"core_systems\": [\n    {\n      \"id\": \"cognitive_core\",\n      \"name\": \"العقل المركزي\",\n      \"role\": \"فهم الطلبات والتفكير والتخطيط وتنسيق النماذج والوكلاء\",\n      \"state\": \"foundation_layer_added\"\n    },\n    {\n      \"id\": \"unified_memory\",\n      \"name\": \"الذاكرة والمعرفة الموحدة\",\n      \"role\": \"ذاكرة قصيرة وطويلة المدى، ذاكرة زمنية، ربط المشاريع والمصادر\",\n      \"state\": \"foundation_layer_added\"\n    },\n    {\n      \"id\": \"agent_orchestrator\",\n      \"name\": \"محرك الوكلاء وتنفيذ المهام\",\n      \"role\": \"تخطيط المهام والاعتماديات واستمراري",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "loky_emotional_intelligence.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/loky_emotional_intelligence.py",
+   "summary": "﻿\"\"\"\nLOKY Emotional Intelligence Engine\n----------------------------------\nمحرك مبدئي لفهم الحالة العاطفية من النص وتحديد أسلوب الرد\nوإشارات تعبير مجردة يمكن لنظام الافتار الحالي استخدامها.\n\nلا يشخّص حالات نفسية.\nالنتائج تقديرية وليست حقائق مؤكدة.\nلا يحلل الصوت الخام.\nلا يغيّر الواجهة أو الافتار أو الأنيميشن أو الذاكرة.\n\"\"\"\n\nfrom dataclasses import dataclass, asdict\nfrom typing import Dict, List, Optional\nimport re\nimport unicodedata\n\n\n@dataclass\nclass EmotionResult:\n    emotion: str\n    confidence: float\n    scores: Dict[str, float]\n    response_style: str\n    avatar_cue: str\n    evidence: List[str]\n\n    def to_dict(self):\n        return asdict(self)\n\n\nclass LOKYEmotionalIntelligenceEngine:\n\n    EMOTIONS = {\n        \"happy\": [\n            \"فرحان\", \"مبسوط\", \"سعيد\", \"فرحة\",\n            \"رائع\", \"جميل\", \"ممتاز\", \"happy\",\n            \"glad\", \"great\", \"awesome\"\n        ],\n        \"excited\": [",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "loky_foundation.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/loky_foundation.py",
+   "summary": "\"\"\"LOKY foundation architecture.\n\nLocal-first orchestration primitives. This module deliberately does not load\nexternal plugins, execute arbitrary shell/code, access sensors, or upload data.\nConcrete capabilities must register trusted adapters and pass permission gates.\n\"\"\"\nfrom __future__ import annotations\n\nimport ast\nimport json\nimport os\nimport re\nimport tempfile\nimport threading\nimport time\nimport uuid\nfrom dataclasses import dataclass, asdict\nfrom datetime import datetime, timezone\nfrom pathlib import Path\nfrom typing import Any, Callable\n\ntry:\n    import psutil\nexcept Exception:\n    psutil = None\n\n\nCORE_SYSTEMS = [\n    {\"id\":\"cognitive_core\",\"name\":\"العقل المركزي\",\"description\":\"الفهم والتخطيط والتنسيق ومراجعة النتائج\"},\n    {\"id\":\"unified_memory\",\"name\":\"الذاكرة والمعرفة الموحدة\",\"description\":\"الذاكرة الزمنية وربط المعلومات والمشاريع\"},\n    {\"id\":\"agent_orchestrator\",\"name\":\"محر",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "loky_friend.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/loky_friend.py",
+   "summary": "\"\"\"loky_friend.py — شخصية \"الصاحب\" + ذاكرة المرفقات + فهم المقصود (بدون Qt).\n\nالفكرة:\n1) FRIEND_PERSONA: تعليمات للنموذج يتكلم زي صاحب، ويفهم المغزى مش الحرف، ويربط الكلام ببعضه.\n2) AttachmentMemory: بتفتكر كل ملف/صورة اتبعتت في كل محادثة (اسم + نوع + ملخص/مقتطف)\n   فلو سألت بعد ٢٠ رسالة \"الصورة اللي فاتت\" أو \"الملف التاني\" لوكي يعرف تقصد إيه.\n3) clean_facts: بتمنع الذاكرة من تخزين كلام عن النموذج نفسه (\"أنا نموذج لغوي...\")\n   لأن ده كان بيخلي لوكي يقول \"مش أقدر أشوف صور\" رغم إنه بيشوفها.\n4) describe_any_file: أي امتداد غريب (zip, صوت, فيديو, ملف مجهول) بياخد وصف مفيد بدل \"تعذر القراءة\".\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport re\nimport threading\nimport zipfile\nfrom datetime import datetime\nfrom pathlib import Path\n\nIMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp', '.tif', '.tiff', '.gif'}\nVIDEO_EXTS = {'.mp4', '.mkv', '.mov', '.avi', '.webm'}\nAUDIO_EXTS = {'.mp3",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "loky_group1.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/loky_group1.py",
+   "summary": "\"\"\"Operational services for LOKY feature group 1 (8 foundational features).\n\nAll extension and skill entries are metadata/allow-list based. No arbitrary\nPython entrypoints are imported or executed by this module.\n\"\"\"\nfrom __future__ import annotations\nimport json, os, re, uuid\nfrom datetime import datetime, timezone\nfrom pathlib import Path\nfrom typing import Any, Callable\n\ntry:\n    import psutil\nexcept Exception:\n    psutil = None\n\n\nclass GroupOneServices:\n    GROUP_NAME = \"الأساسيات\"\n    FEATURES = [\n        \"مدير الموديلات والمزودين\", \"تنفيذ المهام المركبة\", \"تسجيل المهارات وإعادة تشغيلها\",\n        \"مركز مراقبة الكمبيوتر\", \"التراجع واستعادة الملفات\", \"فريق المساعدين المتخصصين\",\n        \"خريطة المعرفة المترابطة\", \"مصنع المهارات والإضافات\"\n    ]\n    SAFE_SKILL_ACTIONS = {\"memory.search\", \"knowledge.search\", \"system.status\", \"runtime.snapshot\"}\n\n    def __init__(self, project_dir: str | ",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "loky_group2.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/loky_group2.py",
+   "summary": "\"\"\"المجموعة الثانية من LOKY: أدوات ذكاء متقدم محلية وآمنة.\nالميزات التي تحتاج كاميرا أو نموذجًا خارجيًا تُعلن حدودها بوضوح ولا تدّعي التنفيذ.\n\"\"\"\nfrom __future__ import annotations\nimport json, os, re, subprocess, sys\nfrom pathlib import Path\nfrom datetime import datetime, timezone\n\nFEATURES = [\n (9, 'محاكاة القرارات قبل التنفيذ', 'decision_simulation'),\n (10, 'الذكاء الاستباقي', 'proactive_intelligence'),\n (11, 'فهم البيئة ثلاثي الأبعاد بالكاميرا', 'spatial_camera'),\n (12, 'مهندس الاختبارات التلقائية', 'automatic_test_engineer'),\n (13, 'فهم أسلوب الحديث والنبرة', 'tone_adaptation'),\n (14, 'البحث الدلالي الشامل', 'semantic_search'),\n (15, 'مدير مساحة العمل', 'workspace_manager'),\n (16, 'الحارس الأمني', 'security_guard'),\n (17, 'المدرس الشخصي', 'personal_tutor'),\n (18, 'استوديو الإنتاج الإبداعي', 'creative_studio'),\n (19, 'وضع العمل دون إنترنت', 'offline_mode'),\n (20, 'مدير المشاريع المست",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "loky_group3.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/loky_group3.py",
+   "summary": "\"\"\"Operational local-first services for LOKY feature group 3 (21-35).\nSensitive actions are previewed first; no arbitrary code or extensions are executed.\n\"\"\"\nfrom __future__ import annotations\nimport hashlib, json, os, re, shutil, subprocess, sys, webbrowser\nfrom datetime import datetime, timedelta, timezone\nfrom pathlib import Path\nfrom typing import Any\n\nFEATURES = [\n (21, 'ذاكرة الأحداث الزمنية', 'temporal_event_memory'),\n (22, 'وضع الوكيل المستقل', 'autonomous_agent_mode'),\n (23, 'المحادثة الصوتية الطبيعية المستمرة', 'continuous_voice_conversation'),\n (24, 'الهندسة العكسية للبرامج', 'software_reverse_engineering'),\n (25, 'تنظيم الملفات التلقائي', 'automatic_file_organizer'),\n (26, 'تطوير شخصية الأفاتار', 'avatar_personality'),\n (27, 'مدير الوقت الذكي', 'smart_time_manager'),\n (28, 'الباحث المتقدم على الإنترنت', 'advanced_web_researcher'),\n (29, 'تمييز المتحدثين', 'speaker_diarizatio",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "loky_group4.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/loky_group4.py",
+   "summary": "\"\"\"Local-first services for LOKY group 4 (JARVIS extensions).\nAll automation is explicit, inspectable and confirmation-gated; no hidden background execution.\n\"\"\"\nfrom __future__ import annotations\nimport json, os, uuid, hashlib\nfrom datetime import datetime, timezone\nfrom pathlib import Path\nfrom typing import Any\n\nFEATURES = [\n (36, 'مركز القيادة الموحد', 'unified_command_center'),\n (37, 'الإدراك السياقي المترابط', 'connected_context_awareness'),\n (38, 'محرك الأتمتة القائم على الأحداث', 'event_driven_automation'),\n (39, 'استمرارية المهام واستعادتها بعد التعطل', 'task_continuity_recovery'),\n (40, 'التشخيص السببي للأعطال', 'causal_failure_diagnostics'),\n (41, 'طبقة تحكم موحدة بالتطبيقات', 'unified_app_control'),\n (42, 'HUD عائمة على سطح المكتب', 'desktop_floating_hud'),\n (43, 'إدارة أولويات وموارد المهام لحظيًا', 'realtime_task_priorities'),\n]\n\nclass GroupFourServices:\n    def __init__(se",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "loky_hub.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/loky_hub.py",
+   "summary": "\"\"\"LOKY hub: the six working domains wired into the existing foundation.\n\nDomains: agents, reasoning, memory, search, coding, computer control.\n\nNothing here replaces an existing component. The hub only *connects* them:\n  * registers explicit tools in the foundation's ActionToolRegistry\n    (which was empty), each behind the existing SecurityPolicy;\n  * registers matching handlers in the TaskOrchestrator, so an agent task\n    can use those tools (`tool.<name>` actions) with the same approval gate;\n  * offers one `route()` that tells which domains and core systems a\n    request touches, and one `search()` across memory, local knowledge and\n    recorded sources.\n\nThe chat model and the existing chat-driven flows are not touched.\n\"\"\"\nfrom __future__ import annotations\n\nfrom pathlib import Path\nfrom typing import Any, Callable\n\nDOMAIN_KEYWORDS: dict[str, tuple[str, ...]] = {\n    'agents': ('",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "loky_speech.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/loky_speech.py",
+   "summary": "\"\"\"loky_speech.py — تحسين الصوت (إدخال/إخراج) والكتابة. منطق نقي قدر الإمكان وقابل للاختبار.\n\nالإدخال الصوتي:\n  * UtteranceSegmenter: بيكتشف بداية ونهاية الجملة بالطاقة الصوتية (بدل تسجيل ثابت 5-7 ثواني).\n  * record_utterance: بيسجّل لحد ما تسكت، مش أكتر ولا أقل.\n  * transcribe: Whisper بإعدادات أحسن للعامية المصرية + فلتر هلوسة + ضبط مستوى الصوت.\nالإخراج الصوتي:\n  * clean_for_speech: بيشيل الماركداون والكود واللينكات والإيموجي قبل ما الصوت يقرا الرد.\nالكتابة:\n  * InputHistory: سهم فوق/تحت لاسترجاع رسائلك القديمة (مع حفظ المسودة).\n\"\"\"\nfrom __future__ import annotations\n\nimport os\nimport queue\nimport re\nimport threading\nimport time\nfrom collections import deque\n\nSAMPLE_RATE = 16000\nFRAME = 320  # 20ms\n\n# ------------------------------------------------------------------ تقسيم الكلام\nclass UtteranceSegmenter:\n    \"\"\"يستقبل فريمات 20ms ويحدد: ساكت / بيتكلم / خلّص الكلام / ضوضاء قصيرة تتهمل.",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "loky_unified.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/loky_unified.py",
+   "summary": "\"\"\"LOKY unified architecture: 226 items inside the 11 core systems.\n\nThe project tracks two inventories that never met:\n  * 160 approved catalogue features  (LOKY_ARCHITECTURE_MANIFEST_AR.json)\n  * 66 capabilities/skills           (lok_capabilities.FEATURES)\nTogether they are the 226 items. This module places every one of them\ninside the 11 core systems instead of treating them as 226 separate\nfeatures: each item has one *owner* system (where it lives in the tree) and\nthe other systems it *participates* in.\n\nPure Python, read-only: it never changes the manifest or the capability\nregistry, so nothing existing is removed or rewritten.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nfrom pathlib import Path\nfrom typing import Any\n\nSYSTEM_IDS = (\n    'cognitive_core', 'unified_memory', 'agent_orchestrator', 'action_tool_layer',\n    'multimodal_perception', 'knowledge_truth', 'security_go",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "LOKY_UNIFIED_226_MAP_AR.json",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/LOKY_UNIFIED_226_MAP_AR.json",
+   "summary": "{\n  \"counts\": {\n    \"total\": 226,\n    \"catalog\": 160,\n    \"capabilities\": 66,\n    \"systems\": 11\n  },\n  \"systems\": {\n    \"cognitive_core\": {\n      \"name\": \"العقل المركزي\",\n      \"owned\": [\n        \"LOKY-001\",\n        \"LOKY-009\",\n        \"LOKY-010\",\n        \"LOKY-015\",\n        \"LOKY-018\",\n        \"LOKY-019\",\n        \"LOKY-036\",\n        \"LOKY-040\",\n        \"LOKY-042\",\n        \"LOKY-045\",\n        \"LOKY-048\",\n        \"LOKY-053\",\n        \"LOKY-070\",\n        \"LOKY-078\",\n        \"LOKY-081\",\n        \"LOKY-084\",\n        \"LOKY-088\",\n        \"LOKY-089\",\n        \"LOKY-091\",\n        \"LOKY-093\",\n        \"LOKY-094\",\n        \"LOKY-095\",\n        \"LOKY-096\",\n        \"LOKY-097\",\n        \"LOKY-098\",\n        \"LOKY-099\",\n        \"LOKY-101\",\n        \"LOKY-102\",\n        \"LOKY-103\",\n        \"LOKY-108\",\n        \"LOKY-110\",\n        \"LOKY-112\",\n        \"LOKY-135\",\n        \"LOKY-149\",\n        \"LOKY-156\",\n        \"CAP",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "main.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/main.py",
+   "summary": "import sys, os, html, json, re, uuid, psutil, subprocess, asyncio, tempfile, threading, time\nfrom pathlib import Path\nfrom datetime import datetime, timedelta\nfrom urllib.parse import quote, unquote\n\nimport sounddevice as sd\nimport edge_tts\nfrom dotenv import load_dotenv\nfrom groq import Groq\nfrom faster_whisper import WhisperModel\nfrom computer_control import execute_command\nfrom proactive_engine import ProactiveEngine\nfrom autonomous_learning import AutonomousLearningEngine\nfrom self_improvement import SelfImprovementEngine\nfrom lok_core import LOKCore\nfrom lok_assistant_profiles import AssistantProfileManager\nfrom lok_visual_avatar import VisualAvatar\nfrom lok_wake_word import WakeWordWorker\nfrom loky_foundation import LOKYFoundation\nfrom loky_group1 import GroupOneServices\nfrom loky_group2 import GroupTwoServices, FEATURES as GROUP_TWO_FEATURES\nfrom loky_group3 import GroupThreeServi",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "main.pynotepad main.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/main.pynotepad main.py",
+   "summary": "import sys\nimport psutil\nfrom PySide6.QtWidgets import QApplication, QWidget, QLabel, QVBoxLayout\nfrom PySide6.QtCore import Qt, QTimer\n\napp = QApplication(sys.argv)\n\nwindow = QWidget()\nwindow.setWindowTitle(\"LOK - مساعدك الشخصي\")\nwindow.resize(700, 450)\nwindow.setStyleSheet(\"background:#101820;color:white;\")\n\nlayout = QVBoxLayout(window)\n\ntitle = QLabel(\"LOK\")\ntitle.setAlignment(Qt.AlignCenter)\ntitle.setStyleSheet(\"font-size:48px;color:#00d9ff;font-weight:bold;\")\n\nstatus = QLabel(\"أنا جاهز يا أبانوب\")\nstatus.setAlignment(Qt.AlignCenter)\n\ncpu = QLabel()\nram = QLabel()\n\nfor label in (status, cpu, ram):\n    label.setAlignment(Qt.AlignCenter)\n    label.setStyleSheet(\"font-size:20px;padding:12px;\")\n\nlayout.addWidget(title)\nlayout.addWidget(status)\nlayout.addWidget(cpu)\nlayout.addWidget(ram)\n\ndef update_stats():\n    \"\"\"Update the CPU and RAM usage labels with current system statistics.\"\"\"\n   ",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "main.txt",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/main.txt",
+   "summary": ")\n\nsidebar_layout.addWidget(\n    new_chat_button\n)\n\nhistory_label = QLabel(\n    \"المحادثات السابقة\"\n)\n\nhistory_label.setStyleSheet(\n    \"color: #999999; padding: 12px 5px;\"\n)\n\nsidebar_layout.addWidget(\n    history_label\n)\n\nsidebar_list = QListWidget()\n\nsidebar_list.currentItemChanged.connect(\n    lambda current, previous:\n    set_session(\n        current.data(Qt.ItemDataRole.UserRole)\n    )\n    if current else None\n)\n\nsidebar_layout.addWidget(\n    sidebar_list,\n    1\n)\n\nlearning_button = QPushButton(\n    \"🧠 التعلم المستمر: تشغيل\"\n)\n\nsidebar_layout.addWidget(\n    learning_button\n)\n\nimprovement_button = QPushButton(\n    \"مركز التطوير الذاتي\"\n)\n\nsidebar_layout.addWidget(\n    improvement_button\n)\n\n\n# ==========================================\n# مساحة المحادثة\n# ==========================================\n\nmain_area = QFrame()\n\nmain_layout = QVBoxLayout(\n    main_area\n)\n\nmain_layout.setContent",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "memory.json",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/memory.json",
+   "summary": "{\n  \"facts\": [\n    \"The user requested a summary of the first lesson in geology for 3rd year secondary 2026.\",\n    \"The user greeted with 'ازيك'.\"\n  ]\n}",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "PHASE_1_FIX_REPORT_AR.md",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/PHASE_1_FIX_REPORT_AR.md",
+   "summary": "# تقرير إصلاح المرحلة الأولى — LOKY\n\nالتاريخ: 2026-11-03\n\n## ما تم تغييره\n- تصحيح `CAPABILITY_STATUS_AR.json` ليطابق الحالات الفعلية المسجلة في قائمة الميزات وسجل `lok_capabilities.py`.\n- الأعداد الصحيحة الآن: 58 متاحة، 4 جزئية، 4 تحتاج إعدادًا، بإجمالي 66.\n- تحديث فقرة حالة المهارات في `README_AR.md`.\n- تقوية `tests/test_capabilities.py` بحيث يحسب الاختبار الأعداد من عناصر القائمة ويتأكد من تطابق الملخص معها، بدل الاعتماد على أرقام غير متوافقة.\n\n## التحقق\n- `pytest -q`: نجح — 101 اختبار.\n- لم يتم تعديل منطق الميزات أو حذف أي وظيفة.\n- تم العمل على نسخة منفصلة من الإصدار؛ ملفات المصدر الأصلية لم تُستبدل.\n\n## حدود هذه المرحلة\nهذا إصلاح لتناسق سجل الحالة والاختبارات والتوثيق، وليس اعتمادًا نهائيًا لكل قدرات LOKY. ما زال يلزم اختبار تشغيل فعلي على Windows للأجهزة والواجهة والصوت والكاميرا، ومراجعة أمان مستقلة قبل الاستخدام الواسع.",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "proactive_engine.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/proactive_engine.py",
+   "summary": "\"\"\"محرك التذكيرات والإشعارات الاستباقية الخاص بـ LOK.\n\nواجهة متوافقة مع main.py: ProactiveEngine, add_reminder,\nlist_reminders, cancel_reminder, send_notification, shutdown.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\nimport tempfile\nimport threading\nimport uuid\nfrom datetime import datetime, timedelta, timezone\nfrom pathlib import Path\nfrom typing import Any, Optional\n\nfrom PySide6.QtCore import QObject, QTimer, Signal\nfrom PySide6.QtWidgets import QApplication, QSystemTrayIcon, QMessageBox\n\n\nBASE_DIR = Path(__file__).resolve().parent\nREMINDERS_PATH = BASE_DIR / \"reminders.json\"\nCHECK_INTERVAL_MS = 15_000\nMAX_REMINDER_TEXT = 2_000\n\n\nclass ProactiveEngine(QObject):\n    \"\"\"إدارة تذكيرات محفوظة محليًا وفحصها دوريًا داخل خيط واجهة Qt.\"\"\"\n\n    notification = Signal(str, str)\n    reminder_due = Signal(str)\n    reminders_changed = Signal(list)\n    error_occurred = Signal(str)",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "README_AR.md",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/README_AR.md",
+   "summary": "# LOK — النسخة الموسعة\n\n## ما الذي تغير؟\n\nهذه الحزمة مبنية على أحدث `main.py` محفوظ للمشروع، مع الاحتفاظ بالواجهة الحالية ومحركات LOK الموجودة. أضيفت طبقة مهارات مستقلة في `lok_capabilities.py` ومركز مهارات داخل الواجهة لإظهار حالة 66 مهارة وحفظ تشغيلها/إيقافها في `lok_config.json`.\n\n### طبقة المساعد الموحدة المستوحاة من الأفلام والألعاب والأنمي\nأضيف الملف `lok_assistant_profiles.py` لدمج الأفكار العملية المتشابهة بدل تكرارها، مع الحفاظ على هوية LOK الأصلية وعدم نسخ حوار أو شخصية محمية حرفيًا. تشمل مصادر الإلهام الوظيفية أنماطًا مثل JARVIS/FRIDAY وLYLA وCortana وEDI وOracle وTARS وKITT وMAGI وYui.\n\n- ستة أنماط قابلة للتبديل: متوازن، تقني، محلل، رفيق، باحث، مختصر.\n- توجيه المحادثة لشرح الخطط والافتراضات والمخاطر والنتائج والتحقق من التنفيذ.\n- إحاطة مختصرة بالمهام المسجلة.\n- إضافة 12 قدرة مستوحاة إلى مركز المهارات، مع تمييز الجاهز والجزئي وما يحتاج إعدادًا.\n- ميزات الشخصية المرئية والهولوج",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "reminders.json",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/reminders.json",
+   "summary": "[]",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "requirements.txt",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/requirements.txt",
+   "summary": "PySide6>=6.6\npsutil>=5.9\nsounddevice>=0.4\nedge-tts>=6.1\npython-dotenv>=1.0\ngroq>=0.11\nfaster-whisper>=1.0\npypdf>=4.0\npython-docx>=1.1\nopenpyxl>=3.1\npython-pptx>=0.6.23",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "requirements-all.txt",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/requirements-all.txt",
+   "summary": "-r requirements.txt\n-r requirements-optional.txt",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "requirements-dev.txt",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/requirements-dev.txt",
+   "summary": "-r requirements.txt\n-r requirements-optional.txt\npytest>=8.0\nruff>=0.8",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "requirements-optional.txt",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/requirements-optional.txt",
+   "summary": "# Optional document reading and OCR\npypdf>=4.0\npython-docx>=1.1\nopenpyxl>=3.1\npython-pptx>=0.6.23\nxlrd>=2.0\nPillow>=10.0\npytesseract>=0.3.10\npypdfium2>=4.0\n\n# Optional desktop/media automation\nopencv-python>=4.9\npyautogui>=0.9.54\nmss>=9.0\n\n# Static Python linting for the VS Code assistant\nruff>=0.8",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "REVIEW_2026-11-04_AR.md",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/REVIEW_2026-11-04_AR.md",
+   "summary": "# مراجعة LOKY — 4 نوفمبر 2026\n\n## ما تم فحصه فعليًا\nقرأت الكود الفعلي لـ: `lok_core.py`، `computer_control.py`، `lok_capabilities.safe_calculate`، وبداية `main.py` ومسار `send_message` (الصلاحيات والأوامر)، وملفات حالة القدرات والتوثيق.\n**لم أقرأ سطرًا بسطر:** باقي `main.py` (2400 سطر)، `lok_partial_features.py`، `self_improvement.py`، `autonomous_learning.py`، `loky_foundation.py`. لم أستطع تشغيل الواجهة (PySide6 غير متاح) ولا اختبار الميكروفون/الكاميرا.\n\n## إصلاحات تمت (كلها مغطاة باختبارات جديدة)\n| # | المشكلة | الأثر | الإصلاح |\n|---|---|---|---|\n| 1 | `find_app` كان يستخدم تطابقًا تقريبيًا 0.72 | «افتح word» كان يفتح **WordPad** | تطابق على 3 مستويات (اسم كامل ← كلمات كاملة ← تقريبي 0.85) والغموض يرجّع رسالة توضيح بدل تشغيل برنامج خاطئ |\n| 2 | `load_json` يبتلع أي خطأ ويرجّع قيمة فارغة | ملف `memory.json` أو `chat_history.json` تالف يُستبدل بفارغ عند أول حفظ = **فقدان بيانات** | الم",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "run_lok.bat",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/run_lok.bat",
+   "summary": "@echo off\ncd /d \"%~dp0\"\nif exist \".venv\\Scripts\\activate.bat\" call \".venv\\Scripts\\activate.bat\"\npython main.py\nif errorlevel 1 pause",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "self_improvement.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/self_improvement.py",
+   "summary": "import ast\nimport difflib\nimport json\nimport os\nimport shutil\nimport hashlib\nimport tempfile\nfrom collections import Counter\nfrom pathlib import Path\nfrom datetime import datetime\n\nfrom PySide6.QtCore import QThread, Signal\n\ntry:\n    from dotenv import load_dotenv\n    from groq import Groq\nexcept Exception:\n    load_dotenv = None\n    Groq = None\n\n\n# ---------------------------------------------------------------------------\n# حماية التعديل الذاتي\n# ---------------------------------------------------------------------------\n# ملفات الأمان والصلاحيات: لا يعدّلها الذكاء الاصطناعي تلقائيًا أبدًا.\n# (التعديل اليدوي من المستخدم يظل ممكنًا.)\nPROTECTED_FILES = frozenset({\n    \"lok_core.py\",            # بوابة الصلاحيات وإيقاف الطوارئ وسجل التدقيق\n    \"self_improvement.py\",    # هذا المحرك نفسه\n    \"computer_control.py\",    # تشغيل البرامج\n    \"lok_capabilities.py\",    # الحاسبة الآمنة وفاحص المل",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "shaker_test.wav",
+   "kind": "audio",
+   "path": "D:/LOKY/LOKY2/shaker_test.wav",
+   "summary": "ملف: shaker_test.wav | النوع: audio | الحجم: 200.7 ك.ب\nده ملف صوت. أقدر أعرف بياناته بس؛ تحويل الكلام اللي جواه لنص محتاج تشغيل ميزة الكلام-لنص (faster-whisper)، ولسه مسمعتوش.",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "test.mp3",
+   "kind": "audio",
+   "path": "D:/LOKY/LOKY2/test.mp3",
+   "summary": "ملف: test.mp3 | النوع: audio | الحجم: 22.1 ك.ب\nده ملف صوت. أقدر أعرف بياناته بس؛ تحويل الكلام اللي جواه لنص محتاج تشغيل ميزة الكلام-لنص (faster-whisper)، ولسه مسمعتوش.",
+   "at": "2026-11-06T05:17:34"
+  },
+  {
+   "n": 31,
+   "name": "test_friend.py",
+   "kind": "file",
+   "path": "D:/LOKY/LOKY2/test_friend.py",
+   "summary": "import json, zipfile\nfrom pathlib import Path\nfrom loky_friend import (AttachmentMemory, clean_facts, is_self_referential_fact, classify_attachment,\n                         describe_any_file, recent_dialog_digest, vision_system_prompt, FRIEND_PERSONA)\n\ndef test_self_facts_filtered():\n    bad = [\"I am a language model trained on data up to 2023.\", \"The model is GPT‑4, released in March 2023.\",\n           \"The assistant cannot provide images directly; it can only describe.\", \"أنا نموذج لغوي\", \"لا أستطيع رؤية الشاشة\"]\n    good = [\"المستخدم اسمه أحمد\", \"بيذاكر جيولوجيا تالتة ثانوي\", \"User likes football\"]\n    assert all(is_self_referential_fact(x) for x in bad)\n    assert clean_facts(bad + good) == good\n\ndef test_real_memory_file():\n    mem = json.loads(Path('memory.json').read_text(encoding='utf-8'))['facts']\n    assert not any(is_self_referential_fact(x) for x in mem)\n\ndef test_attachment",
+   "at": "2026-11-06T05:17:34"
+  }
+ ],
+ "2eb59c5e48574e058821ecd1745bd217": [
+  {
+   "n": 1,
+   "name": "سبورة الدرس الأول.pdf",
+   "kind": "document",
+   "path": "C:/Users/abano/Downloads/Documents/سبورة الدرس الأول.pdf",
+   "summary": "تعذر قراءة سبورة الدرس الأول.pdf: لم يتم العثور على Tesseract OCR. ثبّت البرنامج وأضفه إلى PATH.",
+   "at": "2026-11-06T19:55:20"
+  }
+ ],
+ "cba45c8b9561406d87082fd19063759c": [
+  {
+   "n": 1,
+   "name": "سبورة الدرس الأول.pdf",
+   "kind": "document",
+   "path": "C:/Users/abano/Downloads/Documents/سبورة الدرس الأول.pdf",
+   "summary": "تعذر قراءة سبورة الدرس الأول.pdf: لم يتم العثور على Tesseract OCR. ثبّت البرنامج وأضفه إلى PATH.",
+   "at": "2026-11-07T22:16:48",
+   "updated_at": "2026-11-07T22:31:46"
+  }
+ ],
+ "59b3dc6875eb423ba5067223881eef14": [
+  {
+   "n": 1,
+   "name": "عصير الكتب 🍋‍🟩.pdf",
+   "kind": "document",
+   "path": "C:/Users/abano/Downloads/Documents/عصير الكتب 🍋‍🟩.pdf",
+   "summary": "2-كل الاشكال البيانية التالية تعبر عن تفاعل كيميائى انعكاسى يصل الى الاتزان فى لحظة ما ماعدا........ (التفوق)  \n\n\n3- في تفاعلين مختلفين لحمض الكبريتيك ، كان معدل استهلاكه فى التفاعل الأول𝟎.𝟔𝒎𝒐𝒍/𝒎𝒊𝒏،\nوكان معدل استهلاكه فى التفاعل الثاني 𝟎.𝟎𝟎𝟓𝒎𝒐𝒍/𝒔𝒆𝒄فهذا يعنى أن...   (افوجادرو)\n(أ) معدل استهلاكه فى التفاعل الأول يساوى معدل استهلاكه في التفاعل الثاني\n( ب ) معدل استهلاكه في التفاعل الأول ضعف معدل استهلاكه في التفاعل الثاني\n(ج) معدل استهلاكه في التفاعل الثانى ضعف معدل استهلاكه في التفاعل الأول\n(د) معدل استهلاكه في التفاعل الثانى ربع معدل استهلاكه في التفاعل الأول\n\n4- الشكل المقابل يعبر عن التفاعل الكيميائى...........    ( افوجادرو)\n(أ)𝑨⟶𝑪+𝑩 \n ( ب) 𝑨→𝟐𝑪+𝑩 \n(ج)𝟐𝑪+𝑩⇌𝑨 \n(د)𝟐𝑨⟶𝟐𝑪+𝑩 \n\n6- تتأكسد الأمونيا طبقاً للمعادلة:   𝟒𝑵𝑯𝟑(𝒈)+𝟑𝑶𝟐(𝒈)⟶𝟐𝑵𝟐 𝒈 +𝟔𝑯𝟐𝑶(𝒈)\n إذا كانت سرعة تكوين غاز𝑵𝟐 𝒈 عند حرارة معينة تساوى𝟑 𝒎𝒐𝒍.𝑳−𝟏𝑺−𝟏,ما سرعة إختفاء غاز الأكسجين\nبوحدة 𝒎𝒐𝒍.𝑳−𝟏𝑺−𝟏,     ؟(الايزو)\n(أ) 3\n(ب) 2\n(ج) 9\n ( د) 4.5",
+   "at": "2026-11-07T22:59:36",
+   "updated_at": "2026-11-07T23:02:56"
+  }
+ ],
+ "ab9401cc0c1042a48474c21a47f533be": [
+  {
+   "n": 1,
+   "name": "عصير الكتب 🍋‍🟩.pdf",
+   "kind": "document",
+   "path": "C:/Users/abano/Downloads/Documents/عصير الكتب 🍋‍🟩.pdf",
+   "summary": "2-كل الاشكال البيانية التالية تعبر عن تفاعل كيميائى انعكاسى يصل الى الاتزان فى لحظة ما ماعدا........ (التفوق)  \n\n\n3- في تفاعلين مختلفين لحمض الكبريتيك ، كان معدل استهلاكه فى التفاعل الأول𝟎.𝟔𝒎𝒐𝒍/𝒎𝒊𝒏،\nوكان معدل استهلاكه فى التفاعل الثاني 𝟎.𝟎𝟎𝟓𝒎𝒐𝒍/𝒔𝒆𝒄فهذا يعنى أن...   (افوجادرو)\n(أ) معدل استهلاكه فى التفاعل الأول يساوى معدل استهلاكه في التفاعل الثاني\n( ب ) معدل استهلاكه في التفاعل الأول ضعف معدل استهلاكه في التفاعل الثاني\n(ج) معدل استهلاكه في التفاعل الثانى ضعف معدل استهلاكه في التفاعل الأول\n(د) معدل استهلاكه في التفاعل الثانى ربع معدل استهلاكه في التفاعل الأول\n\n4- الشكل المقابل يعبر عن التفاعل الكيميائى...........    ( افوجادرو)\n(أ)𝑨⟶𝑪+𝑩 \n ( ب) 𝑨→𝟐𝑪+𝑩 \n(ج)𝟐𝑪+𝑩⇌𝑨 \n(د)𝟐𝑨⟶𝟐𝑪+𝑩 \n\n6- تتأكسد الأمونيا طبقاً للمعادلة:   𝟒𝑵𝑯𝟑(𝒈)+𝟑𝑶𝟐(𝒈)⟶𝟐𝑵𝟐 𝒈 +𝟔𝑯𝟐𝑶(𝒈)\n إذا كانت سرعة تكوين غاز𝑵𝟐 𝒈 عند حرارة معينة تساوى𝟑 𝒎𝒐𝒍.𝑳−𝟏𝑺−𝟏,ما سرعة إختفاء غاز الأكسجين\nبوحدة 𝒎𝒐𝒍.𝑳−𝟏𝑺−𝟏,     ؟(الايزو)\n(أ) 3\n(ب) 2\n(ج) 9\n ( د) 4.5",
+   "at": "2026-11-07T23:19:55"
+  },
+  {
+   "n": 2,
+   "name": "GEUBKTuwyMZ5pw7TPD5CTExJkTVC87gNUASMgYGo.pdf",
+   "kind": "document",
+   "path": "C:/Users/abano/Downloads/Documents/GEUBKTuwyMZ5pw7TPD5CTExJkTVC87gNUASMgYGo.pdf",
+   "summary": "تعذر قراءة GEUBKTuwyMZ5pw7TPD5CTExJkTVC87gNUASMgYGo.pdf: لم يتم العثور على Tesseract OCR. ثبّت البرنامج وأضفه إلى PATH.",
+   "at": "2026-11-07T23:20:54"
+  }
+ ],
+ "34b73509bdeb4d989196d54c492a4844": [
+  {
+   "n": 1,
+   "name": "عصير الكتب 🍋‍🟩.pdf",
+   "kind": "document",
+   "path": "C:/Users/abano/Downloads/Documents/عصير الكتب 🍋‍🟩.pdf",
+   "summary": "2-كل الاشكال البيانية التالية تعبر عن تفاعل كيميائى انعكاسى يصل الى الاتزان فى لحظة ما ماعدا........ (التفوق)  \n\n\n3- في تفاعلين مختلفين لحمض الكبريتيك ، كان معدل استهلاكه فى التفاعل الأول𝟎.𝟔𝒎𝒐𝒍/𝒎𝒊𝒏،\nوكان معدل استهلاكه فى التفاعل الثاني 𝟎.𝟎𝟎𝟓𝒎𝒐𝒍/𝒔𝒆𝒄فهذا يعنى أن...   (افوجادرو)\n(أ) معدل استهلاكه فى التفاعل الأول يساوى معدل استهلاكه في التفاعل الثاني\n( ب ) معدل استهلاكه في التفاعل الأول ضعف معدل استهلاكه في التفاعل الثاني\n(ج) معدل استهلاكه في التفاعل الثانى ضعف معدل استهلاكه في التفاعل الأول\n(د) معدل استهلاكه في التفاعل الثانى ربع معدل استهلاكه في التفاعل الأول\n\n4- الشكل المقابل يعبر عن التفاعل الكيميائى...........    ( افوجادرو)\n(أ)𝑨⟶𝑪+𝑩 \n ( ب) 𝑨→𝟐𝑪+𝑩 \n(ج)𝟐𝑪+𝑩⇌𝑨 \n(د)𝟐𝑨⟶𝟐𝑪+𝑩 \n\n6- تتأكسد الأمونيا طبقاً للمعادلة:   𝟒𝑵𝑯𝟑(𝒈)+𝟑𝑶𝟐(𝒈)⟶𝟐𝑵𝟐 𝒈 +𝟔𝑯𝟐𝑶(𝒈)\n إذا كانت سرعة تكوين غاز𝑵𝟐 𝒈 عند حرارة معينة تساوى𝟑 𝒎𝒐𝒍.𝑳−𝟏𝑺−𝟏,ما سرعة إختفاء غاز الأكسجين\nبوحدة 𝒎𝒐𝒍.𝑳−𝟏𝑺−𝟏,     ؟(الايزو)\n(أ) 3\n(ب) 2\n(ج) 9\n ( د) 4.5",
+   "at": "2026-11-08T09:49:01"
+  },
+  {
+   "n": 2,
+   "name": "حل كتاب الامتحان (اختر).pdf",
+   "kind": "document",
+   "path": "C:/Users/abano/Downloads/Documents/حل كتاب الامتحان (اختر).pdf",
+   "summary": "تعذر قراءة حل كتاب الامتحان (اختر).pdf: لم يتم العثور على Tesseract OCR. ثبّت البرنامج وأضفه إلى PATH.",
+   "at": "2026-11-08T09:49:49"
+  }
+ ],
+ "26bbbd4b044647bbbd6c97b30005ae25": [
+  {
+   "n": 1,
+   "name": "عصير الكتب 🍋‍🟩.pdf",
+   "kind": "document",
+   "path": "C:/Users/abano/Downloads/Documents/عصير الكتب 🍋‍🟩.pdf",
+   "summary": "2-كل الاشكال البيانية التالية تعبر عن تفاعل كيميائى انعكاسى يصل الى الاتزان فى لحظة ما ماعدا........ (التفوق)  \n\n\n3- في تفاعلين مختلفين لحمض الكبريتيك ، كان معدل استهلاكه فى التفاعل الأول𝟎.𝟔𝒎𝒐𝒍/𝒎𝒊𝒏،\nوكان معدل استهلاكه فى التفاعل الثاني 𝟎.𝟎𝟎𝟓𝒎𝒐𝒍/𝒔𝒆𝒄فهذا يعنى أن...   (افوجادرو)\n(أ) معدل استهلاكه فى التفاعل الأول يساوى معدل استهلاكه في التفاعل الثاني\n( ب ) معدل استهلاكه في التفاعل الأول ضعف معدل استهلاكه في التفاعل الثاني\n(ج) معدل استهلاكه في التفاعل الثانى ضعف معدل استهلاكه في التفاعل الأول\n(د) معدل استهلاكه في التفاعل الثانى ربع معدل استهلاكه في التفاعل الأول\n\n4- الشكل المقابل يعبر عن التفاعل الكيميائى...........    ( افوجادرو)\n(أ)𝑨⟶𝑪+𝑩 \n ( ب) 𝑨→𝟐𝑪+𝑩 \n(ج)𝟐𝑪+𝑩⇌𝑨 \n(د)𝟐𝑨⟶𝟐𝑪+𝑩 \n\n6- تتأكسد الأمونيا طبقاً للمعادلة:   𝟒𝑵𝑯𝟑(𝒈)+𝟑𝑶𝟐(𝒈)⟶𝟐𝑵𝟐 𝒈 +𝟔𝑯𝟐𝑶(𝒈)\n إذا كانت سرعة تكوين غاز𝑵𝟐 𝒈 عند حرارة معينة تساوى𝟑 𝒎𝒐𝒍.𝑳−𝟏𝑺−𝟏,ما سرعة إختفاء غاز الأكسجين\nبوحدة 𝒎𝒐𝒍.𝑳−𝟏𝑺−𝟏,     ؟(الايزو)\n(أ) 3\n(ب) 2\n(ج) 9\n ( د) 4.5",
+   "at": "2026-11-08T09:55:50"
+  }
+ ],
+ "330ec698830b48ac9aec521eaef49840": [
+  {
+   "n": 1,
+   "name": "ملخص_صغير_عن_الكواكب.pdf",
+   "kind": "document",
+   "path": "D:/GAMES/downloded/ملخص_صغير_عن_الكواكب.pdf",
+   "summary": "بكاوك نيب ةريصق ةلحر\nةيسمشلا ةعومجملا \n .هزّيمت تافص بكوك لكلو ،سمشلا لوح بكاوك ةينامث رودت\n.اهيلع فّرعتلل طّسبم صخلم اذهو \n سمشلا نم بيترتلاب بكاوكلا\n .يرخصو ريغص وهو ،سمشلا ىلإ بكاوكلا برقأ :دراطع\n .فيثك يوج فالغ هلو ،ةرارحلا ديدش بكوك :ةرهزلا\n .ةفورعم ةايحو ةلئاس هايم اهحطس ىلع دجوتو ،اننطوم :ضرألا\n ةّينغلا هتبرت نول ببسب رمحألا بكوكلاب فرعُي :خيرملا\n.ديدحلا ديساكأب \n فصاوع هلو ،ةيسمشلا ةعومجملا بكاوك ربكأ :يرتشملا\n.ةمخض \n روخصلاو ديلجلا نم ةنّوكملا ةعساولا هتاقلحب رهتشي :لحز\n.رابغلاو \n ءانثأ ةدشب هروحم ليميو ،رضخم قرزأ يديلج قالمع :سوناروأ\n.هنارود \n.اًدج ةعيرس حايرب زّيمتيو ،سمشلا نع بكاوكلا دعبأ :نوتبن\n ناتمهم ناتمولعم\n فّنصُي لب ؛ةينامثلا بكاوكلا نم اًدحاو وتولب ّدعُي ال •\n.اًمزق اًبكوك \n،ةرارحلا ةجردو بيكرتلاو مجحلا يف بكاوكلا فلتخت •\n.سمشلا لوح ةرود لامكإل ةفلتخم ةنمزأ ىلإ جاتحتو \n ؟ملعت له\n\n\n وحن قرغتسي سمشلا ءوض8 و قئاقد20 ىلإ لصيل ةيناث\n.ضرألا",
+   "at": "2026-11-08T09:59:00"
+  },
+  {
+   "n": 2,
+   "name": "ملخص_صغير_عن_الكواكب_نسخة_مصححة.pdf",
+   "kind": "document",
+   "path": "D:/GAMES/downloded/ملخص_صغير_عن_الكواكب_نسخة_مصححة.pdf",
+   "summary": "تعذر قراءة ملخص_صغير_عن_الكواكب_نسخة_مصححة.pdf: لم يتم العثور على Tesseract OCR. ثبّت البرنامج وأضفه إلى PATH.",
+   "at": "2026-11-08T10:01:36"
+  }
+ ]
+}

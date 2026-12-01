@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "settings": {
+    "enabled": true,
+    "learn_explicit_preferences": true
+  },
+  "preferences": [],
+  "days": {
+    "2026-11-06": {
+      "messages": 31,
+      "corrections": 0,
+      "positive_feedback": 0,
+      "topics": {},
+      "goals": [],
+      "achievements": [],
+      "notes": [],
+      "feedback": {}
+    },
+    "2026-11-07": {
+      "messages": 16,
+      "corrections": 0,
+      "positive_feedback": 0,
+      "topics": {},
+      "goals": [],
+      "achievements": [],
+      "notes": [],
+      "feedback": {}
+    },
+    "2026-11-08": {
+      "messages": 17,
+      "corrections": 0,
+      "positive_feedback": 0,
+      "topics": {},
+      "goals": [],
+      "achievements": [],
+      "notes": [],
+      "feedback": {}
+    },
+    "2026-11-09": {
+      "messages": 19,
+      "corrections": 0,
+      "positive_feedback": 0,
+      "topics": {},
+      "goals": [],
+      "achievements": [],
+      "notes": [],
+      "feedback": {}
+    },
+    "2026-11-17": {
+      "messages": 3,
+      "corrections": 0,
+      "positive_feedback": 0,
+      "topics": {},
+      "goals": [],
+      "achievements": [],
+      "notes": [],
+      "feedback": {}
+    },
+    "2026-12-01": {
+      "messages": 10,
+      "corrections": 0,
+      "positive_feedback": 0,
+      "topics": {},
+      "goals": [],
+      "achievements": [],
+      "notes": [],
+      "feedback": {}
+    }
+  },
+  "updated_at": "2026-12-01T16:43:24+02:00"
+}

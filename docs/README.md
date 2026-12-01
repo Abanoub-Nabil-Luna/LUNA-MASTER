@@ -1,16 +1,6 @@
 # فهرس التوثيق
 
-## الدعم الأمني
-- [نموذج طلب GitHub Support لمسح Git objects القديمة](support/GITHUB_SUPPORT_REQUEST_AR.md)
-
-## تسليم المشروع والفريق
-- [حالة البناء والقبول](project/PROJECT_STATUS_AR.md)
-- [نظام العمل وتوزيع المسؤوليات](team/TEAM_OPERATING_MODEL_AR.md)
-- [استقبال الموظفين وصلاحيات الوصول](team/EMPLOYEE_ONBOARDING_AR.md)
-- [خطة تقسيم المهمات](team/WORK_BREAKDOWN_AR.md)
-- [معايير اكتمال المهمة](team/DEFINITION_OF_DONE_AR.md)
-- [جاهزية الوصول للمستودع](team/ACCESS_READINESS_AR.md)
-- [طلب GitHub Support لتنظيف الكائنات القديمة](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/issues/10)
+تم تنظيم وثائق المشروع حسب الغرض:
 
 ## الأدلة التشغيلية
 - [دليل البداية لـ LUNA Frost](guides/README_LUNA_FROST_START_AR.md)
@@ -23,12 +13,11 @@
 ## كتالوجات البيانات المرجعية
 - [كتالوجات القدرات والأنظمة وحالة التنفيذ](../data/catalogs/README.md)
 
-## التقارير والأرشيف
-- تقارير التنفيذ والإصلاح والمراجعات في [reports/](reports/).
-- الوثائق التاريخية في [archive/](archive/).
+## التقارير
+تقارير التنفيذ والإصلاح والمراجعات وسجلات التحديث موجودة في [reports/](reports/).
+
+## الأرشيف
+الملاحظات والتقارير التاريخية القديمة محفوظة في [archive/](archive/)، وليست جزءًا من مسار التشغيل. ويشمل ذلك [بيان البناء السابق لإعادة التنظيم](archive/BUILD_MANIFEST_PRE_REORGANIZATION.json) وملف اقتراحات التحسين القديم الفارغ، وهي لقطات تاريخية لا تصف حالة التشغيل الحالية.
 
 ## الاختبارات
-اختبارات المشروع في [tests/](../tests/).
-
-## مرجع تاريخي
-- [README القديم لـ LOK](archive/README_LEGACY_LOK_AR.md) محفوظ للمراجعة التاريخية فقط، وليس دليل تشغيل النسخة الحالية.
+اختبارات المشروع موجودة في [tests/](../tests/).
