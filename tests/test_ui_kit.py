@@ -172,10 +172,11 @@ def test_suggestions_are_well_formed():
 
 
 def test_frost_theme_is_default_and_all_presets_rebuild_stylesheets():
+    ui.set_theme('frost')  # LUNA Eclipse is now the default; Frost stays selectable
     assert ui.PALETTE['bg'] == '#071521'
     assert ui.PALETTE['accent'] == '#53DDF5'
     assert ui.PALETTE['text'] == '#E8F8FF'
-    for preset in ('frost', 'dark', 'blue', 'light'):
+    for preset in ('luna', 'frost', 'dark', 'blue', 'light'):
         sheet = ui.set_theme(preset)
         assert '@' not in sheet
         assert sheet.count('{') == sheet.count('}')

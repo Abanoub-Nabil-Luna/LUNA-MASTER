@@ -14,7 +14,10 @@ import sounddevice as sd
 import edge_tts
 from dotenv import load_dotenv
 from groq import Groq
-from faster_whisper import WhisperModel
+try:
+    from faster_whisper import WhisperModel  # اختياري: بدونه يعمل التطبيق ويتعطل التفريغ الصوتي فقط
+except Exception:
+    WhisperModel = None
 from computer_control import execute_command, launch_app as _cc_launch_app
 from loky_computer_agent import ComputerAgent, GeminiVision, PyAutoGuiDriver, AgentError
 from loky_agent_loop import ToolAgent, Tool, math_tool_spec
@@ -42,6 +45,8 @@ from lok_capabilities import (
 )
 from lok_partial_features import PartialFeatureSuite, is_image_attachment
 import lok_ui_kit as UI  # ألوان وعرض الرسائل والترتيب بالتاريخ (بدون Qt)
+from luna_design import components as D  # نظام التصميم: بطاقات وصفحات وظلال وحركة موحدة
+from luna_design.colors import mix as _mix_color
 from loky_unified import UnifiedArchitecture  # دمج 226 عنصرًا في الأنظمة الـ11
 from loky_hub import UnifiedHub  # ربط الوكلاء والتفكير والذاكرة والبحث والبرمجة والتحكم
 from loky_friend import (FRIEND_PERSONA, AttachmentMemory, clean_facts, classify_attachment,
@@ -72,8 +77,8 @@ from PySide6.QtWidgets import (
     QListWidgetItem, QTextBrowser, QCheckBox, QSplitter, QMessageBox, QMenu, QTabWidget, QInputDialog,
     QGridLayout, QToolButton, QGraphicsDropShadowEffect
 )
-from PySide6.QtCore import Qt, QTimer, QThread, Signal, QUrl, QPointF, QRectF
-from PySide6.QtGui import QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon, QPainter, QRadialGradient, QPen
+from PySide6.QtCore import Qt, QTimer, QThread, Signal, QUrl, QPointF, QRectF, QObject
+from PySide6.QtGui import QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon, QPainter, QPainterPath, QRadialGradient, QPen
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 
 # ============================================================
@@ -120,6 +125,8 @@ CHAT_HISTORY_PATH = BASE_DIR / 'chat_history.json'
 PROVIDER_SELECTION_PATH = BASE_DIR / 'provider_selection.json'  # اختيار الموديل الظاهر في الشات
 DAILY_MEMORY = DailyAdaptiveMemory(BASE_DIR)
 load_dotenv(BASE_DIR / '.env')
+from luna_integrations import IntegrationHub, IntegrationError  # GitHub + خوادم MCP (Context7, Graphify, ...)
+INTEGRATIONS = IntegrationHub(custom_path=BASE_DIR / 'integrations.json')  # لا اتصال شبكي قبل الاستخدام
 API_KEY = os.getenv('GROQ_API_KEY')  # يبقى للخدمات القديمة التي تعتمد على Groq، مثل تحليل الصور.
 try:
     MODEL_ROUTER = ModelRouter.from_env()
@@ -1335,11 +1342,16 @@ class FrostOrbButton(QPushButton):
         active = self.isChecked()
         hover = self.underMouse()
 
-        # Wide, very soft cyan bloom around the glass sphere.
+        pal = UI.PALETTE
+        accent, strong, dim = pal['accent'], pal['accent_strong'], pal['accent_dim']
+        c_accent = QColor(accent)
+        accent_dark = QColor(dim)
+
+        # Wide, very soft bloom around the glass sphere (follows the theme accent).
         bloom = QRadialGradient(QPointF(cx, cy), side * 0.49)
-        bloom.setColorAt(0.00, QColor(56, 204, 220, 74 if active else 54))
-        bloom.setColorAt(0.48, QColor(98, 220, 230, 34))
-        bloom.setColorAt(1.00, QColor(98, 220, 230, 0))
+        bloom.setColorAt(0.00, QColor(c_accent.red(), c_accent.green(), c_accent.blue(), 74 if active else 54))
+        bloom.setColorAt(0.48, QColor(c_accent.red(), c_accent.green(), c_accent.blue(), 30))
+        bloom.setColorAt(1.00, QColor(c_accent.red(), c_accent.green(), c_accent.blue(), 0))
         painter.setPen(Qt.NoPen)
         painter.setBrush(bloom)
         painter.drawEllipse(QRectF(0, 0, side, side))
@@ -1349,66 +1361,55 @@ class FrostOrbButton(QPushButton):
 
         # Fine outer orbit and inner glass rim.
         painter.setBrush(Qt.NoBrush)
-        painter.setPen(QPen(QColor(84, 198, 211, 78), 1.15))
+        painter.setPen(QPen(QColor(c_accent.red(), c_accent.green(), c_accent.blue(), 90), 1.15))
         painter.drawEllipse(QRectF(cx - radius * 1.22, cy - radius * 1.22,
                                    radius * 2.44, radius * 2.44))
 
-        sphere = QRadialGradient(QPointF(cx - radius * 0.34, cy - radius * 0.43), radius * 1.72)
+        # LUNA moon: a crescent while idle, a full pearl moon while listening.
+        white = '#FFFFFF'
+        disc = QPainterPath(); disc.addEllipse(sphere_rect)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(255, 255, 255, 22))      # earthshine on the unlit side
+        painter.drawPath(disc)
         if active:
-            sphere.setColorAt(0.00, QColor('#FFFFFF'))
-            sphere.setColorAt(0.25, QColor('#DDFBFD'))
-            sphere.setColorAt(0.66, QColor('#75DCE7'))
-            sphere.setColorAt(1.00, QColor('#25B6CA'))
+            lit = disc
         else:
-            sphere.setColorAt(0.00, QColor('#FFFFFF'))
-            sphere.setColorAt(0.27, QColor('#E8FCFD'))
-            sphere.setColorAt(0.70, QColor('#A2EAF0'))
-            sphere.setColorAt(1.00, QColor('#49C7D7'))
-        if hover and not active:
-            sphere.setColorAt(0.70, QColor('#B5F1F5'))
-
-        painter.setPen(Qt.NoPen)
-        painter.setBrush(sphere)
-        painter.drawEllipse(sphere_rect)
-
+            shade = QPainterPath()
+            shade.addEllipse(sphere_rect.translated(radius * (0.50 if hover else 0.62), -radius * 0.14))
+            lit = disc.subtracted(shade)
+        moon_fill = QRadialGradient(QPointF(cx - radius * 0.30, cy - radius * 0.38), radius * 1.75)
+        moon_fill.setColorAt(0.00, QColor(white))
+        moon_fill.setColorAt(0.30, QColor(_mix_color(white, strong, 0.45)))
+        moon_fill.setColorAt(0.75, QColor(_mix_color(strong, accent, 0.55)))
+        moon_fill.setColorAt(1.00, QColor(accent))
+        painter.setBrush(moon_fill)
+        painter.drawPath(lit)
+        if active:  # soft maria on the full moon
+            painter.setBrush(QColor(accent_dark.red(), accent_dark.green(), accent_dark.blue(), 46))
+            for dx, dy, r in ((-0.30, -0.18, 0.17), (0.22, 0.10, 0.22), (-0.08, 0.34, 0.11)):
+                painter.drawEllipse(QPointF(cx + radius * dx, cy + radius * dy), radius * r, radius * r)
         painter.setBrush(Qt.NoBrush)
-        painter.setPen(QPen(QColor(255, 255, 255, 238), 3.0))
-        painter.drawEllipse(sphere_rect.adjusted(1.5, 1.5, -1.5, -1.5))
-        painter.setPen(QPen(QColor(255, 255, 255, 108), 1.0))
-        painter.drawEllipse(sphere_rect.adjusted(8, 8, -8, -8))
-
-        # A crisp LUNA sparkle mark instead of a generic text glyph.
-        painter.setPen(QPen(QColor('#FFFFFF'), 2.0 if active else 1.7,
-                            Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-        painter.drawLine(QPointF(cx, cy - radius * 0.31), QPointF(cx, cy + radius * 0.31))
-        painter.drawLine(QPointF(cx - radius * 0.31, cy), QPointF(cx + radius * 0.31, cy))
-        painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(255, 255, 255, 238))
-        painter.drawEllipse(QPointF(cx, cy), radius * 0.075, radius * 0.075)
+        painter.setPen(QPen(QColor(255, 255, 255, 70), 1.0))
+        painter.drawPath(disc)
 
         if active:
             painter.setPen(QPen(QColor('#FFFFFF'), 2.2))
             painter.setBrush(Qt.NoBrush)
             painter.drawEllipse(QRectF(cx + radius * 0.56, cy + radius * 0.48, 10, 10))
             painter.setPen(Qt.NoPen)
-            painter.setBrush(QColor('#35BFA8'))
+            painter.setBrush(QColor(pal['ok']))
             painter.drawEllipse(QRectF(cx + radius * 0.56, cy + radius * 0.48, 10, 10))
 
         if self.hasFocus():
             painter.setBrush(Qt.NoBrush)
-            painter.setPen(QPen(QColor('#169EB3'), 1.4, Qt.DashLine))
+            painter.setPen(QPen(QColor(strong), 1.4, Qt.DashLine))
             painter.drawEllipse(QRectF(2, 2, side - 4, side - 4))
         painter.end()
 
 
 def apply_frost_shadow(widget, blur=28, offset_y=8, alpha=22):
-    """Attach a restrained cyan-grey shadow to a glass surface."""
-    effect = QGraphicsDropShadowEffect(widget)
-    effect.setBlurRadius(blur)
-    effect.setOffset(0, offset_y)
-    effect.setColor(QColor(47, 126, 139, alpha))
-    widget.setGraphicsEffect(effect)
-    return effect
+    """Soft elevation shadow; colour follows the active theme (see luna_design.components)."""
+    return D.elevate(widget, 2, blur=blur, offset_y=offset_y, alpha=alpha)
 
 # ============================================================
 # التطبيق والستايل
@@ -1421,15 +1422,14 @@ _ICON_PATH = BASE_DIR / 'assets' / 'branding' / 'LUNA_icon.ico'
 _LUNA_ICON = QIcon(str(_ICON_PATH)) if _ICON_PATH.is_file() else QIcon()
 if not _LUNA_ICON.isNull():
     app.setWindowIcon(_LUNA_ICON)
-window = QWidget()
+window = QWidget(); window.setObjectName('appWindow')
 window.setWindowTitle('LUNA — مساعدك الذكي')
 if not _LUNA_ICON.isNull():
     window.setWindowIcon(_LUNA_ICON)
 window.resize(1480, 920)
 window.setMinimumSize(1040, 700)
-UI.set_theme(PARTIAL_FEATURES.state.get('theme', 'frost'))
-app.setStyleSheet(UI.WINDOW_QSS)
-window.setStyleSheet(UI.WINDOW_QSS)
+UI.set_theme(PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME))
+app.setStyleSheet(UI.WINDOW_QSS)  # ستايل واحد على مستوى التطبيق (يشمل القوائم والنوافذ)
 
 # الصوت
 audio_output = QAudioOutput()
@@ -1477,6 +1477,7 @@ hamburger_menu.addSeparator()
 features_action = hamburger_menu.addAction('المهارات والميزات')
 feature_help_action = hamburger_menu.addAction('أوامر الميزات')
 improvement_action = hamburger_menu.addAction('مركز التطوير الذاتي')
+integrations_action = hamburger_menu.addAction('التكاملات (GitHub / MCP)')
 learning_action = hamburger_menu.addAction('▶ تشغيل التعلم')
 emergency_action = hamburger_menu.addAction('⛔ إيقاف طوارئ')
 privacy_menu = hamburger_menu.addMenu('وضع الخصوصية')
@@ -1501,10 +1502,10 @@ hamburger_menu.addSeparator()
 show_history_action = hamburger_menu.addAction('إظهار / إخفاء سجل المحادثات')
 theme_menu = hamburger_menu.addMenu('المظهر والألوان')
 theme_actions = {}
-for _theme_name, _theme_label in (('frost', 'LUNA Frost — Midnight Glass'), ('blue', 'Blue — أزرق هادئ'), ('light', 'Light — فاتح بسيط')):
+for _theme_name, _theme_label in UI.THEME_LABELS.items():
     _theme_action = theme_menu.addAction(_theme_label)
     _theme_action.setCheckable(True)
-    _theme_action.setChecked(_theme_name == PARTIAL_FEATURES.state.get('theme', 'frost'))
+    _theme_action.setChecked(_theme_name == PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME))
     theme_actions[_theme_name] = _theme_action
 hamburger_button.setMenu(hamburger_menu)
 header.addWidget(hamburger_button)
@@ -1514,7 +1515,7 @@ root.addWidget(topbar)
 for _control in (features_button, learning_toggle, emergency_button, brain_button):
     _control.hide()
 
-pages = QStackedWidget()
+pages = QStackedWidget(); pages.setObjectName('appPages')
 workspace = QWidget(); workspace.setObjectName('appWorkspace')
 workspace_layout = QHBoxLayout(workspace)
 workspace_layout.setContentsMargins(16, 12, 16, 12)
@@ -1531,7 +1532,7 @@ dashboard_root.setContentsMargins(18, 16, 18, 16); dashboard_root.setSpacing(15)
 # Slim icon rail similar to the reference app's left-side navigation.
 dashboard_rail = QFrame(); dashboard_rail.setObjectName('dashboardRail'); dashboard_rail.setFixedWidth(68)
 rail_layout = QVBoxLayout(dashboard_rail); rail_layout.setContentsMargins(8, 13, 8, 13); rail_layout.setSpacing(9)
-rail_logo = QLabel('L'); rail_logo.setAlignment(Qt.AlignCenter); rail_logo.setObjectName('railLogo')
+rail_logo = QLabel('☾'); rail_logo.setAlignment(Qt.AlignCenter); rail_logo.setObjectName('railLogo')
 rail_logo.setFixedSize(48, 48)
 rail_layout.addWidget(rail_logo)
 rail_layout.addSpacing(8)
@@ -1539,7 +1540,7 @@ rail_layout.addSpacing(8)
 def make_rail_button(glyph, tooltip):
     button = QToolButton(); button.setObjectName('railButton'); button.setText(glyph)
     button.setToolTip(tooltip); button.setCursor(Qt.PointingHandCursor); button.setCheckable(True)
-    button.setFixedSize(48, 46)
+    button.setFixedSize(48, 46); button.setAccessibleName(tooltip)
     rail_layout.addWidget(button)
     return button
 
@@ -1585,7 +1586,7 @@ def sync_dashboard_api_status():
     dash_online.style().polish(dash_online)
 
 sync_dashboard_api_status()
-dash_brand_wrap = QWidget(); dash_brand_wrap.setStyleSheet('background:transparent;border:0;')
+dash_brand_wrap = QWidget(); dash_brand_wrap.setObjectName('transparentBody')
 dash_brand_wrap_layout = QVBoxLayout(dash_brand_wrap); dash_brand_wrap_layout.setContentsMargins(0, 0, 0, 0); dash_brand_wrap_layout.setSpacing(0)
 dash_brand = QLabel('LUNA'); dash_brand.setObjectName('dashboardBrand'); dash_brand.setAlignment(Qt.AlignCenter)
 dash_tagline = QLabel('PERSONAL AI DESKTOP'); dash_tagline.setObjectName('dashboardEyebrow'); dash_tagline.setAlignment(Qt.AlignCenter)
@@ -1689,7 +1690,7 @@ for _card in (privacy_card, context_card, suggestions_card):
 apply_frost_shadow(hero_orb_button, blur=30, offset_y=5, alpha=30)
 pages.addWidget(dashboard_page)
 
-chat_page = QWidget(); chat_layout = QHBoxLayout(chat_page)
+chat_page = QWidget(); chat_page.setObjectName('chatPage'); chat_layout = QHBoxLayout(chat_page)
 chat_layout.setContentsMargins(0, 0, 0, 0); chat_layout.setSpacing(0)
 splitter = QSplitter(Qt.Horizontal); splitter.setHandleWidth(1); splitter.setChildrenCollapsible(False)
 
@@ -1740,7 +1741,7 @@ empty_layout.addStretch(3)
 
 chat = QTextBrowser(); chat.setOpenLinks(False); chat.setOpenExternalLinks(False)
 chat.setLayoutDirection(Qt.LeftToRight)
-chat.setStyleSheet("QTextBrowser{background:transparent;padding:6px 4px;font-family:'Inter','Segoe UI',Arial;font-size:15px;border:0;}")
+chat.setObjectName('chatView')
 chat.setMinimumHeight(250)
 conversation_stack.addWidget(empty_page); conversation_stack.addWidget(chat)
 chat.verticalScrollBar().valueChanged.connect(lambda _v: update_chat_follow_button())
@@ -1806,7 +1807,6 @@ def refresh_provider_selector():
     provider_selector.setText(provider_labels.get(provider, '✨ Gemini'))
     provider_selector.setIcon(QIcon())
     provider_selector.setToolTip(f"المزود الحالي: {provider_labels.get(provider, provider)} — اضغط للتغيير")
-    provider_selector.setStyleSheet('')
     sync_dashboard_api_status()
 
 
@@ -1839,7 +1839,7 @@ refresh_provider_selector()
 
 
 def sync_theme_action_states(theme_name=None):
-    active = theme_name or PARTIAL_FEATURES.state.get('theme', 'frost')
+    active = theme_name or PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME)
     for name, action in theme_actions.items():
         action.blockSignals(True)
         action.setChecked(name == active)
@@ -1848,13 +1848,14 @@ def sync_theme_action_states(theme_name=None):
 
 def apply_luna_theme(theme_name):
     """Apply and persist a desktop appearance preset without touching mobile files."""
-    theme_name = theme_name if theme_name in UI.THEME_PRESETS else 'frost'
+    theme_name = theme_name if theme_name in UI.THEME_PRESETS else UI.DEFAULT_THEME
     PARTIAL_FEATURES.state['theme'] = theme_name
     PARTIAL_FEATURES._save()
     app.setStyleSheet(UI.set_theme(theme_name))
-    window.setStyleSheet(UI.WINDOW_QSS)
     hamburger_menu.setStyleSheet(UI.MENU_QSS)
     input_frame.setStyleSheet(UI.composer_qss(message_input.hasFocus()))
+    D.refresh_elevations()
+    hero_orb_button.update()
     sync_theme_action_states(theme_name)
     if 'render_active_session' in globals():
         try:
@@ -1883,25 +1884,28 @@ pages.addWidget(chat_page)
 # ============================================================
 # مركز التطوير الذاتي (الوظائف الأصلية)
 # ============================================================
-improvement_page = QWidget(); imp_layout = QVBoxLayout(improvement_page)
-imp_layout.setContentsMargins(18, 10, 18, 10)
-imp_header = QHBoxLayout(); back_button = QPushButton('← رجوع')
-imp_title = QLabel('مركز التطوير الذاتي'); imp_title.setStyleSheet(f'font-size:21px;font-weight:800;color:{UI.PALETTE["accent"]};padding:4px 2px;')
-imp_header.addWidget(back_button); imp_header.addStretch(); imp_header.addWidget(imp_title); imp_layout.addLayout(imp_header)
-improvement_description = QLabel('راجع اقتراحات LUNA وقرر ما الذي تريد تطويره.')
-improvement_description.setStyleSheet(f'color:{UI.PALETTE["muted"]};'); imp_layout.addWidget(improvement_description)
-improvement_status = QLabel('محرك التطوير الذاتي جاهز.'); improvement_status.setStyleSheet(f'color:{UI.PALETTE["ok"]};'); imp_layout.addWidget(improvement_status)
-tools_row = QHBoxLayout(); scan_button = QPushButton('🔍 فحص المشروع'); sandbox_button = QPushButton('🧪 إنشاء مختبر'); refresh_suggestions_button = QPushButton('↻ تحديث'); accept_all_button = QPushButton('✓ قبول الكل')
+# الصفحة تستخدم نفس هيكل صفحات مساحة العمل (عنوان + إجراءات + جسم قابل للتمرير).
+_imp_parts = D.build_page('مركز التطوير الذاتي', 'راجع اقتراحات LUNA وقرر ما الذي تريد تطويره.', object_name='improvementPage')
+improvement_page = _imp_parts.page
+back_button = QPushButton('← رجوع'); back_button.setProperty('role', 'ghost'); back_button.setCursor(Qt.PointingHandCursor)
+_imp_parts.actions.addWidget(back_button)
+imp_layout = _imp_parts.body
+improvement_description = QLabel('راجع اقتراحات LUNA وقرر ما الذي تريد تطويره.'); improvement_description.setObjectName('workspaceSubtitle'); improvement_description.hide()
+improvement_status = QLabel('محرك التطوير الذاتي جاهز.'); improvement_status.setObjectName('statusOk'); imp_layout.addWidget(improvement_status)
+tools_row = QHBoxLayout(); tools_row.setSpacing(8)
+scan_button = QPushButton('🔍 فحص المشروع'); sandbox_button = QPushButton('🧪 إنشاء مختبر'); refresh_suggestions_button = QPushButton('↻ تحديث'); accept_all_button = QPushButton('✓ قبول الكل')
+accept_all_button.setProperty('role', 'primary')
 accept_all_button.setToolTip('قبول كل الاقتراحات المعلّقة وتطبيقها بالتتابع')
-for b in (scan_button, sandbox_button, refresh_suggestions_button, accept_all_button): tools_row.addWidget(b)
+for b in (scan_button, sandbox_button, refresh_suggestions_button, accept_all_button): b.setCursor(Qt.PointingHandCursor); tools_row.addWidget(b)
+tools_row.addStretch()
 imp_layout.addLayout(tools_row)
 filter_row = QHBoxLayout(); filter_row.addWidget(QLabel('عرض الاقتراحات:'))
 suggestion_filter = QComboBox()
 for label, value in [('الكل','all'),('المعلّقة','pending'),('المقبولة','accepted'),('المرفوضة','rejected')]: suggestion_filter.addItem(label, value)
 filter_row.addWidget(suggestion_filter); filter_row.addStretch(); imp_layout.addLayout(filter_row)
-suggestions_scroll = QScrollArea(); suggestions_scroll.setWidgetResizable(True)
-suggestions_container = QWidget(); suggestions_layout = QVBoxLayout(suggestions_container); suggestions_layout.setAlignment(Qt.AlignTop)
-suggestions_scroll.setWidget(suggestions_container); imp_layout.addWidget(suggestions_scroll, 1)
+suggestions_container = QWidget(); suggestions_container.setObjectName('transparentBody')
+suggestions_layout = QVBoxLayout(suggestions_container); suggestions_layout.setAlignment(Qt.AlignTop); suggestions_layout.setContentsMargins(0, 0, 0, 0); suggestions_layout.setSpacing(10)
+imp_layout.addWidget(suggestions_container, 1)
 pages.addWidget(improvement_page)
 
 # مراقبة الجهاز
@@ -2459,7 +2463,7 @@ def clear_suggestions_cards():
 def info_label(caption, value):
     label = QLabel(f"<b>{html.escape(str(caption))}</b><br>{html.escape(str(value))}")
     label.setWordWrap(True); label.setAlignment(Qt.AlignRight); label.setTextFormat(Qt.RichText)
-    label.setStyleSheet('font-size:12px;padding:3px;')
+    label.setObjectName('infoText')
     return label
 
 
@@ -2587,7 +2591,7 @@ def refresh_suggestions():
         for item in reversed(visible):
             if isinstance(item, dict): suggestions_layout.addWidget(make_suggestion_card(item))
         if not visible:
-            empty = QLabel('لا توجد اقتراحات في هذا القسم حالياً.'); empty.setAlignment(Qt.AlignCenter); empty.setStyleSheet(f'color:{UI.PALETTE["muted"]};padding:25px;'); suggestions_layout.addWidget(empty)
+            empty = QLabel('لا توجد اقتراحات في هذا القسم حالياً.'); empty.setAlignment(Qt.AlignCenter); empty.setObjectName('emptyNote'); suggestions_layout.addWidget(empty)
         counts = {k: sum(1 for x in all_items if x.get('status') == k) for k in ('pending','accepted','rejected')}
         improvement_description.setText(f"معلّقة: {counts['pending']} | مقبولة: {counts['accepted']} | مرفوضة: {counts['rejected']}")
     except Exception as e:
@@ -2644,6 +2648,65 @@ suggestion_filter.currentIndexChanged.connect(refresh_suggestions)
 brain_button.clicked.connect(lambda: (pages.setCurrentWidget(improvement_page), refresh_suggestions()))
 
 
+class _IntegrationTestBridge(QObject):
+    """ينقل نتيجة اختبار الاتصال من خيط الشبكة إلى الواجهة بأمان."""
+    finished = Signal(str, bool, str)
+
+
+_integration_bridge = _IntegrationTestBridge()
+
+
+def open_integrations_center():
+    dialog = QDialog(window)
+    dialog.setWindowTitle('التكاملات')
+    dialog.resize(640, 560)
+    dialog.setLayoutDirection(Qt.RightToLeft)
+    outer = QVBoxLayout(dialog)
+    intro = D.label('اربط LUNA بالخدمات الخارجية. المفاتيح تُقرأ من ملف .env فقط ولا تُحفظ في المشروع. '
+                    'أدوات GitHub للقراءة فقط، وأي استدعاء لخادم MCP يطلب موافقتك قبل التنفيذ.', 'workspaceCardHint', wrap=True)
+    outer.addWidget(intro)
+    rows = {}
+    for item in INTEGRATIONS.status():
+        card, layout = D.build_card(outer, item['label'], item['detail'], level=0)
+        pill = D.StatusPill({'ready': 'جاهز', 'missing_key': 'يحتاج مفتاحاً', 'unsupported': 'غير مدعوم'}.get(item['state'], item['state']),
+                            'ok' if item['state'] == 'ready' else 'idle')
+        result = D.label('', 'workspaceCardHint', wrap=True)
+        test_button = QPushButton('اختبار الاتصال'); test_button.setCursor(Qt.PointingHandCursor)
+        test_button.setEnabled(item['state'] == 'ready')
+        top = QHBoxLayout(); top.addWidget(pill); top.addStretch(); top.addWidget(test_button)
+        layout.addLayout(top); layout.addWidget(result)
+        rows[item['name']] = (test_button, result)
+
+        def run_test(_checked=False, name=item['name']):
+            button, label_widget = rows[name]
+            button.setEnabled(False); label_widget.setText('جارٍ الاختبار...')
+
+            def worker():
+                try:
+                    _integration_bridge.finished.emit(name, True, INTEGRATIONS.test(name))
+                except IntegrationError as exc:
+                    _integration_bridge.finished.emit(name, False, str(exc))
+                except Exception as exc:  # لا نترك الخيط يفشل بصمت
+                    _integration_bridge.finished.emit(name, False, 'خطأ غير متوقع: ' + type(exc).__name__)
+            threading.Thread(target=worker, daemon=True).start()
+        test_button.clicked.connect(run_test)
+
+    def show_result(name, ok, text):
+        if name in rows:
+            try:
+                button, label_widget = rows[name]
+                label_widget.setObjectName('statusOk' if ok else 'statusError'); D.repolish(label_widget)
+                label_widget.setText(text); button.setEnabled(True)
+            except RuntimeError:  # أُغلقت النافذة قبل وصول النتيجة
+                pass
+    _integration_bridge.finished.connect(show_result)
+    dialog.finished.connect(lambda _code: _integration_bridge.finished.disconnect(show_result))
+    outer.addStretch()
+    close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
+    outer.addWidget(close_button)
+    dialog.exec()
+
+
 def open_features_center():
     dialog = QDialog(window)
     dialog.setWindowTitle('مركز مهارات LUNA')
@@ -2688,7 +2751,7 @@ def open_features_center():
     outer.addLayout(group_switches)
     skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
     skills_note.setWordWrap(True)
-    skills_note.setStyleSheet(f'color:{UI.PALETTE["muted"]};padding:5px 2px;')
+    skills_note.setObjectName('workspaceCardHint')
     outer.addWidget(skills_note)
     scroll = QScrollArea(); scroll.setWidgetResizable(True)
     body = QWidget(); body_layout = QVBoxLayout(body)
@@ -2697,7 +2760,7 @@ def open_features_center():
         group = row['group']
         if group not in groups:
             heading = QLabel(group)
-            heading.setStyleSheet(f'font-size:15px;font-weight:800;color:{UI.PALETTE["accent"]};padding-top:10px;')
+            heading.setObjectName('sectionTitle')
             body_layout.addWidget(heading)
             groups[group] = True
         line = QHBoxLayout()
@@ -2705,7 +2768,7 @@ def open_features_center():
         check.setChecked(bool(row['enabled']))
         check.toggled.connect(lambda value, key=row['key']: set_capability(key, value))
         status = QLabel(f"{row['status']}  ·  {'مفعّلة' if row['enabled'] else 'متوقفة'}")
-        status.setStyleSheet(f'color:{UI.PALETTE["muted"]};font-size:11px;')
+        status.setObjectName('workspaceCardHint')
         check.toggled.connect(lambda value, label=status, state=row['status']: label.setText(f"{state}  ·  {'مفعّلة' if value else 'متوقفة'}"))
         line.addWidget(check, 1); line.addWidget(status)
         body_layout.addLayout(line)
@@ -3222,7 +3285,7 @@ def toggle_emergency_stop():
                 pass
         emergency_button.setText('▶ استئناف LOKY')
         ev_state.setText('EMERGENCY STOP  •  EXTERNAL ACTIONS PAUSED')
-        ev_state.setStyleSheet('color:#FF8194;font-size:10px;letter-spacing:1px;')
+        ev_state.setProperty('state', 'danger'); D.repolish(ev_state)
         ev_avatar.set_state('offline')
         emergency_button.setToolTip('الإجراءات الخارجية متوقفة. اضغط للاستئناف.')
         add_chat_message('نظام الأمان', 'تم تفعيل إيقاف الطوارئ: أوقفت الصوت وطلبت إيقاف التعلم ومنعت أوامر الكمبيوتر الجديدة.', '#ff7777')
@@ -3230,7 +3293,7 @@ def toggle_emergency_stop():
         LOK.resume()
         emergency_button.setText('⛔ إيقاف طوارئ')
         ev_state.setText('SYSTEM ONLINE  •  READY TO ASSIST')
-        ev_state.setStyleSheet('')  # يعود لتنسيق الشريط العلوي
+        ev_state.setProperty('state', ''); D.repolish(ev_state)  # يعود لتنسيق الشريط العلوي
         ev_avatar.set_state('ready')
         emergency_button.setToolTip('إيقاف الإجراءات الخارجية والتعلم والصوت مؤقتًا')
         QTimer.singleShot(500, start_wake_word_listener)
@@ -3243,6 +3306,7 @@ new_chat_action.triggered.connect(lambda checked=False: new_chat_button.click())
 features_action.triggered.connect(lambda checked=False: features_button.click())
 feature_help_action.triggered.connect(lambda checked=False: (message_input.setPlainText('اعرض أوامر الميزات'), send_message()))
 improvement_action.triggered.connect(lambda checked=False: brain_button.click())
+integrations_action.triggered.connect(lambda checked=False: open_integrations_center())
 learning_action.triggered.connect(lambda checked=False: learning_toggle.click())
 emergency_action.triggered.connect(lambda checked=False: emergency_button.click())
 privacy_normal_action.triggered.connect(lambda checked=False: (message_input.setPlainText('الخصوصية عادي'), send_message()))
@@ -3894,6 +3958,10 @@ def _build_agent_tools(privacy_local):
         Tool('write_project_file', 'Write or update a project source/document file. A backup is made before replacing an existing file.', {'path': 'relative project path', 'content': 'complete new file content'}, write_project_file, risk='write', always_confirm=True),
         Tool('run_project_tests', 'Run pytest for a project test file or test folder. This executes project test code and requires approval.', {'target': 'relative test file or folder, default tests'}, run_project_tests, risk='write', always_confirm=True),
     ])
+    if not privacy_local:  # التكاملات تتصل بالإنترنت، فلا تُعرض للوكيل في وضع الخصوصية
+        for spec in INTEGRATIONS.tool_specs():
+            tools.append(Tool(spec['name'], spec['description'], spec['params'], spec['fn'],
+                              risk=spec['risk'], always_confirm=spec['always_confirm']))
     return tools
 
 
@@ -4773,11 +4841,12 @@ def send_message():
             voice_reply_checkbox.setChecked(restore_voice)
         sync_dashboard_privacy()
         # Apply a selected palette immediately; persisted in lok_data/partial_features.json.
-        selected_theme = PARTIAL_FEATURES.state.get('theme', 'frost')
+        selected_theme = PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME)
         app.setStyleSheet(UI.set_theme(selected_theme))
-        window.setStyleSheet(UI.WINDOW_QSS)
         hamburger_menu.setStyleSheet(UI.MENU_QSS)
         input_frame.setStyleSheet(UI.composer_qss(message_input.hasFocus()))
+        D.refresh_elevations()
+        hero_orb_button.update()
         sync_theme_action_states(selected_theme)
         add_chat_message('LOKY', extended_answer, '#00d9ff'); speak_text(extended_answer); finish_attached_files(); return
     # Image attachments must be sent as image payloads to the vision model;
@@ -5095,10 +5164,10 @@ def show_study_focus_timer(minutes=25):
     layout = QVBoxLayout(dialog)
     title = QLabel('وقت تركيز بدون مقاطعة')
     title.setAlignment(Qt.AlignCenter)
-    title.setStyleSheet('font-size:18px;font-weight:700;padding:8px;')
+    title.setObjectName('focusTitle')
     clock = QLabel(f'{int(minutes):02d}:00')
     clock.setAlignment(Qt.AlignCenter)
-    clock.setStyleSheet('font-size:42px;font-weight:800;color:#19BBD0;padding:12px;')
+    clock.setObjectName('focusClock')
     status = QLabel('اضغط بدء لبدء جلسة التركيز.')
     status.setAlignment(Qt.AlignCenter)
     buttons = QHBoxLayout()
@@ -5444,7 +5513,7 @@ def stop_continuous_voice(show_message=False):
     continuous_voice_worker = None
     continuous_button.setText('∞')
     continuous_button.setChecked(False) if hasattr(continuous_button, 'setChecked') else None
-    continuous_button.setStyleSheet('')
+    continuous_button.setProperty('active', False); D.repolish(continuous_button)
     sync_continuous_voice_action(False)
     mic_button.setEnabled(True)
     if show_message:
@@ -5478,10 +5547,7 @@ def start_continuous_voice():
     continuous_voice_worker.status_ready.connect(ev_state.setText)
     continuous_voice_worker.finished.connect(continuous_voice_finished)
     continuous_button.setText('■')
-    continuous_button.setStyleSheet(
-        f'QPushButton{{background:{UI.PALETTE["selection"]};color:{UI.PALETTE["accent"]};'
-        f'border:1px solid {UI.PALETTE["accent_dim"]};border-radius:18px;}}'
-    )
+    continuous_button.setProperty('active', True); D.repolish(continuous_button)
     sync_continuous_voice_action(True)
     mic_button.setEnabled(False)
     ev_avatar.set_state('listening')
@@ -5496,7 +5562,7 @@ def continuous_voice_finished():
     global continuous_voice_worker
     continuous_voice_worker = None
     continuous_button.setText('∞')
-    continuous_button.setStyleSheet('')
+    continuous_button.setProperty('active', False); D.repolish(continuous_button)
     sync_continuous_voice_action(False)
     mic_button.setEnabled(True)
     if not LOK.emergency_stopped:
@@ -5748,37 +5814,12 @@ app.aboutToQuit.connect(lambda: PARTIAL_FEATURES._save())
 # LUNA Frost workspace pages — real views connected to existing services.
 # ============================================================
 def _make_workspace_page(title_text, subtitle_text):
-    page = QWidget(); page.setObjectName('workspacePage')
-    page.setLayoutDirection(Qt.RightToLeft)
-    outer = QVBoxLayout(page); outer.setContentsMargins(2, 2, 2, 2); outer.setSpacing(0)
-    canvas = QFrame(); canvas.setObjectName('workspaceCanvas')
-    canvas_layout = QVBoxLayout(canvas); canvas_layout.setContentsMargins(30, 24, 30, 24); canvas_layout.setSpacing(16)
-    heading = QVBoxLayout(); heading.setSpacing(5)
-    title_label = QLabel(title_text); title_label.setObjectName('workspaceTitle')
-    subtitle_label = QLabel(subtitle_text); subtitle_label.setObjectName('workspaceSubtitle'); subtitle_label.setWordWrap(True)
-    heading.addWidget(title_label); heading.addWidget(subtitle_label)
-    canvas_layout.addLayout(heading)
-    scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setFrameShape(QFrame.NoFrame)
-    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-    body = QWidget(); body.setStyleSheet('background:transparent;border:0;')
-    body_layout = QVBoxLayout(body); body_layout.setContentsMargins(2, 8, 2, 8); body_layout.setSpacing(14)
-    body_layout.setAlignment(Qt.AlignTop)
-    scroll.setWidget(body); canvas_layout.addWidget(scroll, 1)
-    outer.addWidget(canvas, 1)
-    apply_frost_shadow(canvas, blur=30, offset_y=7, alpha=21)
-    return page, body_layout
+    parts = D.build_page(title_text, subtitle_text)
+    return parts.page, parts.body
 
 
 def _workspace_card(parent_layout, title_text, hint_text=''):
-    card = QFrame(); card.setObjectName('workspaceCard')
-    layout = QVBoxLayout(card); layout.setContentsMargins(20, 18, 20, 18); layout.setSpacing(11)
-    title_label = QLabel(title_text); title_label.setObjectName('workspaceCardTitle')
-    layout.addWidget(title_label)
-    if hint_text:
-        hint = QLabel(hint_text); hint.setObjectName('workspaceCardHint'); hint.setWordWrap(True)
-        layout.addWidget(hint)
-    parent_layout.addWidget(card)
-    return card, layout
+    return D.build_card(parent_layout, title_text, hint_text)
 
 
 def _workspace_button(text, tooltip=''):
@@ -6084,10 +6125,9 @@ settings_page, settings_page_layout = _make_workspace_page(
 settings_appearance_card, settings_appearance_layout = _workspace_card(settings_page_layout, 'المظهر')
 settings_theme_row = QHBoxLayout(); settings_theme_row.addWidget(QLabel('ثيم التطبيق'))
 settings_theme_combo = QComboBox()
-settings_theme_combo.addItem('LUNA Frost — Midnight Glass', 'frost')
-settings_theme_combo.addItem('Blue — أزرق هادئ', 'blue')
-settings_theme_combo.addItem('Light — فاتح بسيط', 'light')
-settings_theme_combo.setCurrentIndex(max(0, settings_theme_combo.findData(PARTIAL_FEATURES.state.get('theme', 'frost'))))
+for _theme_key, _theme_text in UI.THEME_LABELS.items():
+    settings_theme_combo.addItem(_theme_text, _theme_key)
+settings_theme_combo.setCurrentIndex(max(0, settings_theme_combo.findData(PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME))))
 settings_theme_row.addWidget(settings_theme_combo, 1); settings_appearance_layout.addLayout(settings_theme_row)
 settings_ai_card, settings_ai_layout = _workspace_card(settings_page_layout, 'مزود الذكاء الاصطناعي', 'يتم استخدام ModelRouter الحالي؛ لا تظهر مفاتيح API في الواجهة.')
 settings_provider_row = QHBoxLayout(); settings_provider_row.addWidget(QLabel('المزود'))
@@ -6181,6 +6221,22 @@ workspace_sync_timer.timeout.connect(_sync_workspace_controls); workspace_sync_t
 _sync_workspace_controls()
 
 refresh_suggestions()
+D.install_page_transitions(pages)  # تلاشي قصير عند التنقل بين الصفحات (LUNA_REDUCE_MOTION=1 يعطّله)
+
+# أداة تصميم اختيارية: عند ضبط LUNA_SCREENSHOT_DIR تُلتقط لقطات لكل صفحة وبكل ثيم ثم يُغلق التطبيق.
+_shot_dir = os.environ.get('LUNA_SCREENSHOT_DIR', '').strip()
+if _shot_dir:
+    def _capture_design_screenshots():
+        os.makedirs(_shot_dir, exist_ok=True)
+        os.environ['LUNA_REDUCE_MOTION'] = '1'
+        for _name in list(UI.THEME_LABELS):
+            app.setStyleSheet(UI.set_theme(_name)); D.refresh_elevations(); hero_orb_button.update()
+            for _i in range(pages.count()):
+                pages.setCurrentIndex(_i); app.processEvents()
+                window.grab().save(os.path.join(_shot_dir, f'{_name}_page{_i:02d}.png'))
+        app.quit()
+    QTimer.singleShot(1800, _capture_design_screenshots)
+
 # افتح LUNA مكبّرة حتى تشغل مساحة العمل أكبر مساحة ممكنة وتظهر الرسائل بوضوح.
 window.showMaximized()
 if PARTIAL_FEATURES.state.get('wake_word_enabled', False):

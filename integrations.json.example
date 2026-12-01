@@ -1,0 +1,12 @@
+{
+  "servers": [
+    {
+      "name": "mydocs",
+      "label": "My docs server",
+      "url": "https://example.com/mcp",
+      "key_env": "MYDOCS_API_KEY",
+      "key_header": "Authorization",
+      "key_prefix": "Bearer "
+    }
+  ]
+}

@@ -2,7 +2,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / 'main.py').read_text(encoding='utf-8')
-UI = (ROOT / 'modules' / 'ui' / 'lok_ui_kit.py').read_text(encoding='utf-8')
+# The style-sheet templates moved into the luna_design package; message HTML stays in lok_ui_kit.
+UI = (ROOT / 'modules' / 'ui' / 'lok_ui_kit.py').read_text(encoding='utf-8') + '\n' + (
+    ROOT / 'modules' / 'ui' / 'luna_design' / 'qss.py').read_text(encoding='utf-8')
 
 
 def test_home_has_custom_luna_listening_orb_not_a_text_placeholder():

@@ -18,9 +18,7 @@ if not exist ".venv\Scripts\python.exe" (
 call ".venv\Scripts\activate.bat"
 python -m pip install --upgrade pip
 if errorlevel 1 goto failed
-python -m pip install -r requirements.txt
-if errorlevel 1 goto failed
-python -m pip install -r requirements-optional.txt
+python tools\install_requirements.py
 if errorlevel 1 goto failed
 echo.
 echo اكتمل تثبيت المكتبات. شغّل diagnose_lok.bat لفحص LUNA.
