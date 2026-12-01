@@ -1,21 +1,11 @@
-"""LUNA Frost UI kit: pure-Python helpers for the desktop chat front end.
+"""LUNA UI kit: pure-Python helpers for the desktop chat front end.
 
 Nothing in this module imports Qt, so everything here can be unit-tested
-without a display. main.py owns the widgets; this file owns the *look*:
-palette, style sheets, message HTML, simple Markdown, greeting text and
-the date-grouped sidebar model.
+without a display. main.py owns the widgets; this file owns message HTML,
+simple Markdown, greeting text and the date-grouped sidebar model.
 
-The design follows what the major AI chat apps (ChatGPT, Claude, Gemini,
-Copilot) have in common:
-  * bright ice-glass surfaces with pale cyan bloom and soft turquoise highlights
-  * chat workspace: new chat, search, history grouped by date, pinned first
-  * one centred conversation column with a rounded composer
-  * empty state: greeting + suggestion chips
-  * frosted user and assistant message cards with clear hierarchy
-  * action row under replies (copy / listen / regenerate)
-  * code blocks with a header bar and a copy button
-  * Markdown in replies, per-paragraph RTL/LTR direction
-  * a typing indicator while waiting for the model
+The appearance layer (themes, palettes, style sheets) has been removed;
+the application uses the native Qt look with a single neutral palette.
 """
 from lok_brand import brandify
 import html
@@ -25,20 +15,22 @@ import re
 from datetime import datetime
 from urllib.parse import quote
 
-# The look itself now lives in the ``luna_design`` package (tokens, themes,
-# style-sheet sections). This module keeps the long-standing public API
-# (THEME_PRESETS, PALETTE, set_theme, WINDOW_QSS, MENU_QSS, composer_qss) so
-# main.py, saved settings and the tests keep working unchanged.
-import luna_design as _design
-from luna_design import themes as _themes
+THEME_PRESETS = {}
+THEME_LABELS = {}
+DEFAULT_THEME = 'plain'
 
-# Legacy-shaped presets: every theme still exposes the original colour keys.
-THEME_PRESETS = {name: _themes.legacy_preset(name) for name in _themes.ALL_THEME_KEYS}
-THEME_LABELS = {name: _themes.theme_label(name) for name in _themes.THEME_NAMES}
-# Public default used by main.py and persisted settings as a safe fallback.
-DEFAULT_THEME = _themes.DEFAULT_THEME
-
-PALETTE = _design.palette()
+PALETTE = {
+    'text': '#1f2933',
+    'muted': '#5b6b79',
+    'accent': '#3b82f6',
+    'accent_strong': '#2563eb',
+    'accent_dim': '#93c5fd',
+    'surface': '#ffffff',
+    'surface_alt': '#f8fafc',
+    'border': '#d1d5db',
+    'code_bg': '#f3f4f6',
+    'code_head': '#e5e7eb',
+}
 WINDOW_QSS = ''
 MENU_QSS = ''
 USER_SENDERS = ('أنت', 'أنت (صوت)')
@@ -49,7 +41,7 @@ EMPTY_TITLE = 'محادثة جديدة'
 SUGGESTIONS = [
     ('📋  إحاطة بمهامي', 'إحاطة'),
     ('🧰  اعرض أوامر الميزات', 'اعرض أوامر الميزات'),
-    ('⏰  ذكّرني بموعد', 'ذكرني أراجع المهام الساعة 8'),
+    ('⏰  ذكّرني بموعد', 'اذكر أرجع المهام الساعة 8'),
     ('💻  ساعدني في كود', 'ساعدني أكتب كود بايثون '),
 ]
 
@@ -61,21 +53,13 @@ _SENDER_COLORS = {
 }
 
 
-def set_theme(name=_themes.DEFAULT_THEME):
-    'Switch the complete desktop UI palette while preserving all widgets.'
-    global PALETTE, WINDOW_QSS, MENU_QSS
-    WINDOW_QSS = _design.set_theme(name)
-    PALETTE = _design.palette()
-    MENU_QSS = _design.menu_qss()
+def set_theme(name=DEFAULT_THEME):
+    'No-op kept for API compatibility; the appearance layer was removed.'
     return WINDOW_QSS
 
 
-set_theme(_themes.DEFAULT_THEME)
-
-
 def composer_qss(focused=False):
-    """Rounded composer frame; the border lights up while typing."""
-    return _design.composer_qss(focused)
+    return ''
 
 
 # ------------------------------------------------------------------
@@ -455,7 +439,7 @@ def _chat_avatar_html(kind, size=42):
         return ''
     filename = 'user_avatar.png' if kind == 'user' else 'loky_avatar.png'
     custom = _AVATAR_OVERRIDE.get(kind)
-    path = Path(custom) if custom else Path(__file__).resolve().parents[2] / 'assets' / 'chat_avatars' / filename
+    path = Path(custom) if custom else Path(__file__).resolve().parent / 'assets' / 'chat_avatars' / filename
     try:
         return (f"<img src='{_avatar_data_uri(path)}' width='{size}' height='{size}' "
                 f"style='width:{size}px;height:{size}px;border-radius:{size//2}px;'/>")

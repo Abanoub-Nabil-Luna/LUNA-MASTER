@@ -85,7 +85,6 @@ CAPABILITY_SYSTEMS: dict[str, tuple[str, ...]] = {
     'source_verification': ('knowledge_truth',),
     'local_knowledge_base': ('knowledge_truth', 'unified_memory'),
     'offline_tasks': ('runtime_resource', 'agent_orchestrator'),
-    'themes': ('experience_layer',),
     'media_control': ('action_tool_layer', 'experience_layer'),
     'utilities': ('action_tool_layer', 'experience_layer'),
     'translation_writing': ('cognitive_core', 'experience_layer'),

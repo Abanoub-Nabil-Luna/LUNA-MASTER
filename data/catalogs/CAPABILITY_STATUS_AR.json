@@ -1,7 +1,7 @@
 {
-  "total": 78,
+  "total": 77,
   "counts": {
-    "ready": 66,
+    "ready": 65,
     "partial": 7,
     "needs_setup": 5
   },
@@ -352,12 +352,6 @@
       "key": "offline_tasks",
       "label": "المهام المحلية دون إنترنت",
       "group": "الإنترنت والمعرفة",
-      "state": "ready"
-    },
-    {
-      "key": "themes",
-      "label": "الثيمات وتخصيص الواجهة",
-      "group": "التخصيص والترفيه",
       "state": "ready"
     },
     {

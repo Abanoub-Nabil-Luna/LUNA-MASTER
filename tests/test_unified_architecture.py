@@ -1,4 +1,4 @@
-"""238 tracked items inside the 11 core systems; the 226-item baseline stays traceable."""
+"""237 tracked items inside the 11 core systems; the 226-item baseline stays traceable."""
 import json
 import shutil
 import sys
@@ -51,7 +51,7 @@ def hub(tmp_path, arch):
 
 # ---- the merge --------------------------------------------------------
 def test_238_tracked_items_in_11_systems_without_problems(arch):
-    assert arch.counts() == {'total': 238, 'catalog': 160, 'capabilities': 78, 'systems': 11}
+    assert arch.counts() == {'total': 237, 'catalog': 160, 'capabilities': 77, 'systems': 11}
     assert arch.validate() == []
 
 
@@ -65,12 +65,12 @@ def test_each_system_owns_something_and_ownership_is_a_partition(arch):
     tree = arch.by_owner()
     assert set(tree) == set(SYSTEM_IDS)
     assert all(tree[s] for s in SYSTEM_IDS)
-    assert sum(len(v) for v in tree.values()) == 238
+    assert sum(len(v) for v in tree.values()) == 237
 
 
 def test_capability_map_matches_the_registry_exactly():
     assert set(CAPABILITY_SYSTEMS) == set(caps.FEATURES)
-    assert len(CAPABILITY_SYSTEMS) == 78
+    assert len(CAPABILITY_SYSTEMS) == 77
 
 
 def test_validate_catches_a_broken_map():
@@ -87,7 +87,7 @@ def test_merge_does_not_modify_existing_inventories(arch):
     before = json.loads((ROOT / 'data' / 'catalogs' / 'LOKY_ARCHITECTURE_MANIFEST_AR.json').read_text(encoding='utf-8'))
     arch.export()
     after = json.loads((ROOT / 'data' / 'catalogs' / 'LOKY_ARCHITECTURE_MANIFEST_AR.json').read_text(encoding='utf-8'))
-    assert before == after and len(caps.FEATURES) == 78
+    assert before == after and len(caps.FEATURES) == 77
 
 
 def test_owner_override_wins(arch):
@@ -98,7 +98,7 @@ def test_owner_override_wins(arch):
 
 
 def test_reports_and_name_resolution(arch):
-    assert '238 عنصرًا داخل 11 نظامًا' in arch.report()
+    assert '237 عنصرًا داخل 11 نظامًا' in arch.report()
     assert arch.resolve_system('الذاكرة') == 'unified_memory'
     assert arch.resolve_system('security_governance') == 'security_governance'
     assert 'الذاكرة والمعرفة الموحدة' in arch.report('الذاكرة')
@@ -107,7 +107,7 @@ def test_reports_and_name_resolution(arch):
 
 def test_export_is_json_serialisable_and_complete(arch):
     data = json.loads(json.dumps(arch.export(), ensure_ascii=False))
-    assert len(data['items']) == 238 and sum(len(v['owned']) for v in data['systems'].values()) == 238
+    assert len(data['items']) == 237 and sum(len(v['owned']) for v in data['systems'].values()) == 237
 
 
 def test_committed_registry_file_is_current(arch):

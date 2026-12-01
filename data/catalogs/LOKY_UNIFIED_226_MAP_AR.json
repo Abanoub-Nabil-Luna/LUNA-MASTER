@@ -1,8 +1,8 @@
 {
   "counts": {
-    "total": 238,
+    "total": 237,
     "catalog": 160,
-    "capabilities": 78,
+    "capabilities": 77,
     "systems": 11
   },
   "systems": {
@@ -280,7 +280,6 @@
         "CAP-mission_briefings",
         "CAP-visual_avatar",
         "CAP-voice_personas",
-        "CAP-themes",
         "CAP-study_workspace",
         "CAP-video_lecture_summary",
         "CAP-source_based_exams"
@@ -3542,17 +3541,6 @@
         "agent_orchestrator"
       ],
       "owner": "runtime_resource",
-      "state": "ready"
-    },
-    {
-      "id": "CAP-themes",
-      "source": "capability",
-      "name": "الثيمات وتخصيص الواجهة",
-      "group": "التخصيص والترفيه",
-      "systems": [
-        "experience_layer"
-      ],
-      "owner": "experience_layer",
       "state": "ready"
     },
     {

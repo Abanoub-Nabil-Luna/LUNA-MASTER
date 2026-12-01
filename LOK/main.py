@@ -1937,14 +1937,6 @@ def send_message():
             restore_voice = bool(PARTIAL_FEATURES.state.pop('voice_reply_before_private', True))
             PARTIAL_FEATURES._save()
             voice_reply_checkbox.setChecked(restore_voice)
-        # Apply a selected palette immediately; persisted in lok_data/partial_features.json.
-        selected_theme = PARTIAL_FEATURES.state.get('theme', 'dark')
-        if selected_theme == 'light':
-            app.setStyleSheet('QWidget{background:#f4f6f8;color:#17212b;} QTextBrowser{background:#ffffff;color:#17212b;}')
-        elif selected_theme == 'blue':
-            app.setStyleSheet('QWidget{background:#101c29;color:#eaf6ff;} QTextBrowser{background:#09131f;color:#eaf6ff;}')
-        else:
-            app.setStyleSheet('')
         add_chat_message('LOKY', extended_answer, '#00d9ff'); speak_text(extended_answer); finish_attached_files(); return
     # Image attachments must be sent as image payloads to the vision model;
     # OCR text extraction alone is not visual understanding.

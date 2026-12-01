@@ -28,7 +28,7 @@ class CapabilityTests(unittest.TestCase):
         # The summary must always equal what the detailed rows actually say.
         self.assertEqual(counts, {k: derived.get(k, 0) for k in ('ready', 'partial', 'needs_setup')})
         self.assertEqual(status['total'], len(status['features']))
-        self.assertEqual(status['total'], 78)
+        self.assertEqual(status['total'], 77)
         self.assertNotIn('phone_integration', {row['key'] for row in status['features']})
         self.assertNotIn('phone_notifications', {row['key'] for row in status['features']})
 
@@ -41,7 +41,7 @@ class CapabilityTests(unittest.TestCase):
     def test_accept_all_enables_every_in_scope_feature_but_not_phone(self):
         registry = CapabilityRegistry(self.root)
         count = registry.set_all_enabled(True)
-        self.assertEqual(count, 78)
+        self.assertEqual(count, 77)
         self.assertTrue(all(row["enabled"] for row in registry.rows()))
         self.assertFalse(registry.enabled("phone_integration"))
         self.assertFalse(registry.enabled("phone_notifications"))

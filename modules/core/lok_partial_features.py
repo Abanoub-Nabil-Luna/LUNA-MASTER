@@ -463,14 +463,6 @@ class PartialFeatureSuite:
         except OSError: pass
         return 'إحصائيات الاستخدام المحلية (أعداد الأحداث فقط):\n'+('\n'.join(f'• {k}: {v}' for k,v in sorted(counts.items(),key=lambda x:-x[1])[:15]) if counts else 'لا توجد بيانات كافية بعد.')
 
-    def theme(self, name: str | None = None) -> str:
-        themes={'فروست':'frost','سماوي':'frost','داكن':'frost','أزرق':'blue','فاتح':'light'}; current=self.state.get('theme','frost')
-        if name:
-            val=themes.get(name.strip())
-            if not val:return 'الثيمات المتاحة: فروست، أزرق، فاتح.'
-            self.state['theme']=val; self._save(); current=val
-        return f'تم حفظ الثيم {current} وتطبيقه على الواجهة الحالية.'
-
     def _reason_with_model(self, subject: str, mode: str, api_key: str | None) -> str | None:
         if not api_key: return None
         try:
@@ -1215,8 +1207,6 @@ class PartialFeatureSuite:
         if m:return self.learning_progress(int(m.group(1)),m.group(2),False)
         if s in ('إحاطة','احاطة','ملخص مهامي','تقرير الحالة'):return self.mission(tasks)
         if s in ('احصائيات الاستخدام','إحصائيات الاستخدام','تحليل الاستخدام'):return self.analytics()
-        m=re.match(r'^(?:غيّر الثيم|غير الثيم|الثيم)\s*(فروست|سماوي|داكن|أزرق|فاتح)?$',s)
-        if m:return self.theme(m.group(1))
         m=re.match(r'^(?:حلل من زوايا متعددة|راجع القرار)\s+(.+)$',s)
         if m:return self.multi_view(m.group(1),api_key)
         m=re.match(r'^(?:حاكي القرار|قارن السيناريوهات)\s+(.+)$',s)

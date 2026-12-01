@@ -6,7 +6,6 @@ MODULE_PATHS = [
     PROJECT_ROOT / "modules" / "core",
     PROJECT_ROOT / "modules" / "study",
     PROJECT_ROOT / "modules" / "learning",
-    PROJECT_ROOT / "modules" / "ui",
     PROJECT_ROOT / "modules" / "company",
 ]
 CATALOG_DIR = PROJECT_ROOT / "data" / "catalogs"

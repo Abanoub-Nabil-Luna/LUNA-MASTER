@@ -463,14 +463,6 @@ class PartialFeatureSuite:
         except OSError: pass
         return 'إحصائيات الاستخدام المحلية (أعداد الأحداث فقط):\n'+('\n'.join(f'• {k}: {v}' for k,v in sorted(counts.items(),key=lambda x:-x[1])[:15]) if counts else 'لا توجد بيانات كافية بعد.')
 
-    def theme(self, name: str | None = None) -> str:
-        themes={'داكن':'dark','أزرق':'blue','فاتح':'light'}; current=self.state.get('theme','dark')
-        if name:
-            val=themes.get(name.strip())
-            if not val:return 'الثيمات المتاحة: داكن، أزرق، فاتح.'
-            self.state['theme']=val; self._save(); current=val
-        return f'تم حفظ الثيم {current} وتطبيقه على الواجهة الحالية.'
-
     def _reason_with_model(self, subject: str, mode: str, api_key: str | None) -> str | None:
         if not api_key: return None
         try:
@@ -1152,7 +1144,6 @@ class PartialFeatureSuite:
 • احسب [عملية رياضية]
 • شغل مؤقت 5 دقائق / حالة المؤقت / الغ المؤقت
 • شغل أو وقف الموسيقى / التالي / السابق
-• غير الثيم داكن / أزرق / فاتح
 • أنشئ خطة تعلم [هدف] ثم أكملت خطة 1 خطوة [اسم الخطوة]
 • شخصية لوكي متوازن / تقني / محلل / رفيق / باحث / مختصر
 • اختر صوت بودي / اختر صوت سلمى
@@ -1201,8 +1192,6 @@ class PartialFeatureSuite:
         if m:return self.learning_progress(int(m.group(1)),m.group(2),False)
         if s in ('إحاطة','احاطة','ملخص مهامي','تقرير الحالة'):return self.mission(tasks)
         if s in ('احصائيات الاستخدام','إحصائيات الاستخدام','تحليل الاستخدام'):return self.analytics()
-        m=re.match(r'^(?:غيّر الثيم|غير الثيم|الثيم)\s*(داكن|أزرق|فاتح)?$',s)
-        if m:return self.theme(m.group(1))
         m=re.match(r'^(?:حلل من زوايا متعددة|راجع القرار)\s+(.+)$',s)
         if m:return self.multi_view(m.group(1),api_key)
         m=re.match(r'^(?:حاكي القرار|قارن السيناريوهات)\s+(.+)$',s)

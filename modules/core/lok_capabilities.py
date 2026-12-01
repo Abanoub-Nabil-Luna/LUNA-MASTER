@@ -90,7 +90,6 @@ FEATURES: dict[str, dict[str, str]] = {
     "offline_tasks": {"label": "المهام المحلية دون إنترنت", "group": "الإنترنت والمعرفة", "state": "ready"},
     # Devices
     # Personalization and extras
-    "themes": {"label": "الثيمات وتخصيص الواجهة", "group": "التخصيص والترفيه", "state": "ready"},
     "media_control": {"label": "التحكم الأساسي بالوسائط", "group": "التخصيص والترفيه", "state": "ready"},
     "utilities": {"label": "الآلة الحاسبة والمؤقت", "group": "التخصيص والترفيه", "state": "ready"},
     "translation_writing": {"label": "الترجمة والكتابة والتلخيص", "group": "التخصيص والترفيه", "state": "ready"},
