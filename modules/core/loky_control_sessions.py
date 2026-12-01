@@ -1,0 +1,248 @@
+"""Review and safe replay of computer-control sessions.
+
+Every visual computer-agent run writes a JSONL log under ``agent_logs/``.
+This module turns that log into something the user can inspect and, with an
+explicit confirmation, re-run safely: only non-sensitive steps are replayed.
+Anything that types text, presses keys, runs shell, drags, or touches a
+sensitive target is skipped by design — replay is never a way around the
+confirmation gates.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+import webbrowser
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable
+
+from loky_computer_agent import SENSITIVE, SECRET_TEXT
+
+SAFE_ACTIONS = {"click", "double_click", "right_click", "move", "scroll", "wait", "open_app", "open_url"}
+META_ACTIONS = {"done", "fail", "ask_user"}
+
+
+def list_sessions(log_dir: str | Path, limit: int = 10) -> list[dict]:
+    """Return recorded agent sessions, newest first, with quick step counts."""
+    root = Path(log_dir)
+    if not root.is_dir():
+        return []
+    sessions: list[dict] = []
+    for path in sorted(root.glob("agent_*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True):
+        entries = _load_entries(path)
+        actions = [e for e in entries if isinstance(e.get("action"), dict)]
+        finished = next((e for e in entries if "finished" in e), None)
+        sessions.append({
+            "name": path.name,
+            "path": str(path),
+            "steps": len(actions),
+            "ok": bool(finished.get("ok")) if isinstance(finished, dict) else None,
+            "mtime": path.stat().st_mtime,
+        })
+        if len(sessions) >= max(1, int(limit)):
+            break
+    return sessions
+
+
+def _load_entries(path: Path) -> list[dict]:
+    entries: list[dict] = []
+    try:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                data = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(data, dict):
+                entries.append(data)
+    except OSError:
+        return []
+    return entries
+
+
+def load_session(path: str | Path) -> list[dict]:
+    """Parse one session log; corrupt lines are skipped, not fatal."""
+    return _load_entries(Path(path))
+
+
+def classify_action(act: dict) -> str:
+    """Return 'safe' when the action may be re-run without a live confirmation.
+
+    Anything involving text input, keyboard presses, shell, drag, or a
+    sensitive keyword is classified 'sensitive' and never replayed.
+    """
+    if not isinstance(act, dict):
+        return "sensitive"
+    name = str(act.get("action", ""))
+    if not name or name in META_ACTIONS:
+        return "sensitive"
+    if str(act.get("risk", "")).lower() == "high":
+        return "sensitive"
+    if name not in SAFE_ACTIONS:
+        return "sensitive"
+    haystack = " ".join(str(act.get(k, "")) for k in ("target", "name", "url", "thought"))
+    if SENSITIVE.search(haystack):
+        return "sensitive"
+    if name == "type" and SECRET_TEXT.search(str(act.get("text", ""))):
+        return "sensitive"
+    if name == "open_url" and not re.match(r"^https?://", str(act.get("url", "")), re.I):
+        return "sensitive"
+    return "safe"
+
+
+def classify_entry(entry: dict) -> str:
+    """Classify a raw log entry: only decided-action entries carry a class."""
+    action = entry.get("action")
+    if not isinstance(action, dict):
+        return "meta"
+    return classify_action(action)
+
+
+def build_replay_plan(entries: list[dict]) -> dict:
+    """Extract the safe, replayable action list plus honest skip counts."""
+    actions: list[dict] = []
+    replayable = skipped = 0
+    for entry in entries:
+        action = entry.get("action")
+        if not isinstance(action, dict):
+            continue
+        if classify_action(action) == "safe":
+            actions.append(action)
+            replayable += 1
+        else:
+            skipped += 1
+    return {"actions": actions, "replayable": replayable, "skipped": skipped,
+            "total": replayable + skipped}
+
+
+def describe_action(act: dict) -> str:
+    name = str(act.get("action", "?"))
+    extra = {"type": "text", "key": "keys", "shell": "command", "open_app": "name", "open_url": "url"}.get(name)
+    detail = str(act.get(extra, ""))[:60] if extra else ""
+    target = str(act.get("target", ""))[:60]
+    return " ".join(part for part in (name, target, detail) if part)
+
+
+def summarize_session(path: str | Path, max_lines: int = 12) -> str:
+    """Arabic human-readable review of one recorded session."""
+    entries = load_session(path)
+    actions = [e for e in entries if isinstance(e.get("action"), dict)]
+    if not actions:
+        return "الجلسة دي مفيهاش خطوات مسجّلة قابلة للمراجعة."
+    plan = build_replay_plan(entries)
+    finished = next((e for e in entries if "finished" in e), None)
+    outcome = "?"
+    if isinstance(finished, dict):
+        outcome = "اكتملت ✅" if finished.get("ok") else "لم تكتمل ⚠️"
+    lines = [
+        f"الجلسة: {Path(path).name}",
+        f"النتيجة: {outcome} • خطوات مُنفَّذة: {len(actions)}",
+        f"آمنة قابلة لإعادة التشغيل: {plan['replayable']} • حساسة (هتتخطى دايمًا): {plan['skipped']}",
+        "",
+        "تسلسل الخطوات:",
+    ]
+    for index, entry in enumerate(actions[: max(1, int(max_lines))], start=1):
+        marker = "🟢" if classify_entry(entry) == "safe" else "🔒"
+        lines.append(f"{index}. {marker} {describe_action(entry['action'])}")
+    if len(actions) > max_lines:
+        lines.append(f"… و{len(actions) - max_lines} خطوة أخرى.")
+    return "\n".join(lines)
+
+
+class SessionReplayer:
+    """Re-run the safe subset of a recorded session, step by step.
+
+    Driver needs: ``size()``, ``click``, ``move``, ``scroll``. App opening goes
+    through the same allow-listed launcher the agent uses. Every step and the
+    final outcome are appended to a replay JSONL log.
+    """
+
+    def __init__(self, driver: Any, plan_actions: list[dict],
+                 launch_app: Callable[[str], tuple[bool, str]] | None = None,
+                 progress: Callable[[str], None] = lambda s: None,
+                 should_stop: Callable[[], bool] = lambda: False,
+                 log_dir: str | Path | None = None, step_delay: float = 0.7) -> None:
+        self.driver = driver
+        self.actions = [a for a in plan_actions if classify_action(a) == "safe"]
+        self.launch_app = launch_app
+        self.progress = progress
+        self.should_stop = should_stop
+        self.step_delay = step_delay
+        self.log_path: Path | None = None
+        if log_dir:
+            Path(log_dir).mkdir(parents=True, exist_ok=True)
+            self.log_path = Path(log_dir) / f"replay_{datetime.now():%Y%m%d_%H%M%S}.jsonl"
+
+    def _log(self, entry: dict) -> None:
+        if not self.log_path:
+            return
+        record = {"time": datetime.now().isoformat(timespec="seconds"), **entry}
+        try:
+            with self.log_path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+
+    def _to_px(self, x: Any, y: Any) -> tuple[int, int]:
+        w, h = self.driver.size()
+        fx = max(0.0, min(1000.0, float(x)))
+        fy = max(0.0, min(1000.0, float(y)))
+        return (max(2, min(w - 3, round(fx / 1000 * (w - 1)))),
+                max(2, min(h - 3, round(fy / 1000 * (h - 1)))))
+
+    def _execute(self, act: dict) -> str:
+        name = act["action"]
+        d = self.driver
+        if name in ("click", "double_click", "right_click", "move"):
+            x, y = self._to_px(act["x"], act["y"])
+            if name == "move":
+                d.move(x, y)
+            else:
+                d.click(x, y, button="right" if name == "right_click" else "left",
+                        clicks=2 if name == "double_click" else 1)
+            return f"{name} at ({x},{y})"
+        if name == "scroll":
+            x, y = self._to_px(act.get("x", 500), act.get("y", 500))
+            d.scroll(x, y, max(-20, min(20, int(act.get("dy", 3)))))
+            return "scrolled"
+        if name == "wait":
+            time.sleep(max(0.5, min(10.0, float(act.get("seconds", 2)))))
+            return "waited"
+        if name == "open_app":
+            if not self.launch_app:
+                return "refused: app launcher unavailable"
+            ok, msg = self.launch_app(str(act.get("name", "")))
+            return ("opened: " if ok else "failed: ") + str(msg)[:120]
+        if name == "open_url":
+            url = str(act.get("url", ""))
+            if not re.match(r"^https?://", url, re.I):
+                return "refused: only http/https"
+            webbrowser.open(url)
+            return "opened url"
+        return f"refused: {name} is not replayable"
+
+    def run(self) -> str:
+        total = len(self.actions)
+        if not total:
+            return "مفيش خطوات آمنة لإعادة التشغيل في الجلسة دي."
+        executed = 0
+        for index, act in enumerate(self.actions, start=1):
+            if self.should_stop():
+                self._log({"stopped": True, "executed": executed, "total": total})
+                return f"⏹️ توقفت إعادة التشغيل بعد {executed} من {total} خطوة (بناءً على طلبك)."
+            self.progress(f"إعادة خطوة {index}/{total}: {describe_action(act)}")
+            self._log({"step": index, "action": act})
+            try:
+                result = self._execute(act)
+            except Exception as exc:
+                result = f"error {type(exc).__name__}: {str(exc)[:150]}"
+            self._log({"step": index, "result": result})
+            executed += 1
+            if index < total and self.step_delay > 0:
+                time.sleep(self.step_delay)
+        summary = (f"✅ اتعادت تنفيذ {executed} خطوة آمنة."
+                   + (f"\nالسجل: {self.log_path.name}" if self.log_path else ""))
+        return summary

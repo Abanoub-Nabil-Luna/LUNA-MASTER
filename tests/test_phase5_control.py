@@ -1,0 +1,215 @@
+"""Phase 5 (computer control): session review + safe replay + window close.
+
+Pure-Python tests: the replayer runs against a fake driver, session logs are
+synthetic JSONL in tmp_path, and main.py is verified with source guards
+(the sandbox cannot load Qt).
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "modules" / "core"))
+
+import loky_control_sessions as sessions
+import lok_partial_features
+
+
+def _write_log(path: Path, entries: list[dict]) -> Path:
+    path.write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in entries) + "\n", encoding="utf-8")
+    return path
+
+
+def _sample_entries():
+    return [
+        {"step": 1, "action": {"action": "click", "x": 500, "y": 300, "target": "زر الفتح", "risk": "low"}},
+        {"step": 1, "result": "click at (960,540)"},
+        {"step": 2, "action": {"action": "type", "text": "hello", "target": "حقل البحث", "risk": "low"}},
+        {"step": 2, "result": "typed 5 chars"},
+        {"step": 3, "action": {"action": "open_url", "url": "https://example.com", "target": "موقع", "risk": "low"}},
+        {"step": 4, "action": {"action": "shell", "command": "dir", "risk": "low"}},
+        {"step": 5, "action": {"action": "open_url", "url": "https://pay.example.com/checkout", "target": "دفع", "risk": "low"}},
+        {"step": 6, "action": {"action": "done", "summary": "تم", "evidence": "الصفحة ظهرت", "risk": "low"}},
+        {"finished": "تمت المهمة", "steps": 6, "ok": True},
+    ]
+
+
+# ---------------------------------------------------------------- classification
+
+def test_classification_safe_vs_sensitive():
+    assert sessions.classify_action({"action": "click", "x": 10, "y": 20}) == "safe"
+    assert sessions.classify_action({"action": "scroll", "x": 5, "y": 5, "dy": 3}) == "safe"
+    assert sessions.classify_action({"action": "wait", "seconds": 2}) == "safe"
+    assert sessions.classify_action({"action": "type", "text": "hello"}) == "sensitive"
+    assert sessions.classify_action({"action": "key", "keys": "ctrl+s"}) == "sensitive"
+    assert sessions.classify_action({"action": "shell", "command": "dir"}) == "sensitive"
+    assert sessions.classify_action({"action": "drag", "x": 1, "y": 2, "to_x": 3, "to_y": 4}) == "sensitive"
+    assert sessions.classify_action({"action": "done", "summary": "x"}) == "sensitive"
+
+
+def test_classification_risk_and_sensitive_words_and_urls():
+    assert sessions.classify_action({"action": "click", "x": 1, "y": 2, "risk": "high"}) == "sensitive"
+    assert sessions.classify_action({"action": "click", "x": 1, "y": 2, "target": "زر الحذف"}) == "sensitive"
+    assert sessions.classify_action({"action": "open_url", "url": "ftp://x.com"}) == "sensitive"
+    assert sessions.classify_action({"action": "open_url", "url": "https://example.com"}) == "safe"
+    assert sessions.classify_action({"action": "open_app", "name": "المفكرة"}) == "safe"
+    assert sessions.classify_action({"action": "open_app", "name": "حذف البرنامج"}) == "sensitive"
+    assert sessions.classify_action("not a dict") == "sensitive"
+
+
+def test_build_replay_plan_counts_and_skips():
+    plan = sessions.build_replay_plan(_sample_entries())
+    names = [a["action"] for a in plan["actions"]]
+    assert names == ["click", "open_url"]
+    assert plan["replayable"] == 2
+    assert plan["skipped"] == 4
+    assert plan["total"] == 6
+
+
+def test_classify_entry_meta_for_non_action_entries():
+    assert sessions.classify_entry({"step": 1, "result": "clicked"}) == "meta"
+    assert sessions.classify_entry({"finished": "x", "ok": True}) == "meta"
+    assert sessions.classify_entry({"step": 2, "action": {"action": "move", "x": 1, "y": 1}}) == "safe"
+
+
+# ---------------------------------------------------------------- listing + summary
+
+def test_list_sessions_newest_first_with_counts(tmp_path):
+    old = _write_log(tmp_path / "agent_20260101_000000.jsonl", _sample_entries())
+    import os
+    os.utime(old, (1_000_000, 1_000_000))
+    new = _write_log(tmp_path / "agent_20260102_000000.jsonl", [
+        {"step": 1, "action": {"action": "click", "x": 1, "y": 1}},
+        {"finished": "ok", "steps": 1, "ok": True},
+    ])
+    rows = sessions.list_sessions(tmp_path)
+    assert [r["name"] for r in rows] == [new.name, old.name]
+    assert rows[0]["steps"] == 1 and rows[0]["ok"] is True
+    assert rows[1]["steps"] == 6 and rows[1]["ok"] is True
+    assert sessions.list_sessions(tmp_path / "missing") == []
+
+
+def test_load_session_skips_corrupt_lines(tmp_path):
+    path = tmp_path / "agent_bad.jsonl"
+    path.write_text('{"step": 1, "action": {"action": "click", "x": 1, "y": 2}}\n{broken json\n\n', encoding="utf-8")
+    entries = sessions.load_session(path)
+    assert len(entries) == 1
+
+
+def test_summarize_session_renders_review(tmp_path):
+    path = _write_log(tmp_path / "agent_review.jsonl", _sample_entries())
+    text = sessions.summarize_session(path)
+    assert path.name in text
+    assert "اكتملت" in text
+    assert "آمنة قابلة لإعادة التشغيل: 2" in text
+    assert "حساسة" in text and "3" in text
+    assert "🟢" in text and "🔒" in text
+
+
+def test_summarize_session_empty(tmp_path):
+    path = _write_log(tmp_path / "agent_empty.jsonl", [{"finished": "لا شيء", "steps": 0, "ok": False}])
+    assert "مفيهاش خطوات" in sessions.summarize_session(path)
+
+
+# ---------------------------------------------------------------- replayer
+
+class FakeDriver:
+    def __init__(self):
+        self.calls = []
+
+    def size(self):
+        return (1920, 1080)
+
+    def click(self, x, y, button="left", clicks=1):
+        self.calls.append(("click", x, y, button, clicks))
+
+    def move(self, x, y):
+        self.calls.append(("move", x, y))
+
+    def scroll(self, x, y, notches):
+        self.calls.append(("scroll", x, y, notches))
+
+
+def test_replayer_executes_safe_plan_with_scaling(tmp_path):
+    driver = FakeDriver()
+    plan = sessions.build_replay_plan(_sample_entries())
+    replayer = sessions.SessionReplayer(
+        driver=driver, plan_actions=plan["actions"], step_delay=0,
+        log_dir=tmp_path, progress=lambda s: None,
+    )
+    result = replayer.run()
+    assert "2 خطوة آمنة" in result
+    # 0-1000 coordinates scale to real pixels with the same 2px inset as the agent
+    click = next(c for c in driver.calls if c[0] == "click")
+    assert click[1] == round(500 / 1000 * 1919) and click[2] == round(300 / 1000 * 1079)
+    replay_logs = list(tmp_path.glob("replay_*.jsonl"))
+    assert len(replay_logs) == 1
+    logged = [json.loads(line) for line in replay_logs[0].read_text(encoding="utf-8").splitlines()]
+    assert any("result" in e for e in logged) and any("action" in e for e in logged)
+
+
+def test_replayer_refuses_non_safe_actions(tmp_path):
+    replayer = sessions.SessionReplayer(driver=FakeDriver(), step_delay=0,
+                                        plan_actions=[{"action": "type", "text": "hi"}])
+    assert "مفيش خطوات آمنة" in replayer.run()
+
+
+def test_replayer_respects_stop_flag(tmp_path):
+    replayer = sessions.SessionReplayer(
+        driver=FakeDriver(), step_delay=0, log_dir=tmp_path,
+        plan_actions=sessions.build_replay_plan(_sample_entries())["actions"],
+        should_stop=lambda: True,
+    )
+    result = replayer.run()
+    assert "توقفت" in result
+
+
+def test_replayer_open_app_uses_launcher(tmp_path):
+    driver = FakeDriver()
+    launches = []
+
+    def launcher(name):
+        launches.append(name)
+        return True, f"تم فتح {name}"
+
+    replayer = sessions.SessionReplayer(
+        driver=driver, step_delay=0, launch_app=launcher,
+        plan_actions=[{"action": "open_app", "name": "المفكرة", "target": "محرر نصوص"}],
+    )
+    assert "1 خطوة آمنة" in replayer.run()
+    assert launches == ["المفكرة"]
+
+
+# ---------------------------------------------------------------- window close (source level)
+
+def test_window_action_supports_close_and_graceful_wm_close():
+    source = Path(lok_partial_features.__file__).read_text(encoding="utf-8")
+    region = source.split("def window_action")[1].split("def readiness_report")[0]
+    assert "'close'" in region
+    assert "0x0010" in region
+    assert "PostMessageW" in region
+    assert not re.search(r"DestroyWindow\s*\(", source)
+
+
+def test_window_close_command_routed_in_command_handler():
+    source = Path(lok_partial_features.__file__).read_text(encoding="utf-8")
+    assert "اقفل نافذة" in source and "window_action('close'" in source
+
+
+# ---------------------------------------------------------------- main.py wiring (source guards)
+
+def test_main_wires_replay_worker_and_commands():
+    source = Path(__file__).resolve().parent.parent.joinpath("main.py").read_text(encoding="utf-8")
+    assert "from loky_control_sessions import" in source
+    assert "class ControlReplayWorker(QThread)" in source
+    assert "def _launch_session_replay()" in source
+    assert "control_replay_worker = None" in source
+    assert "سجل جلسات التحكم" in source
+    assert "راجع آخر جلسة تحكم" in source
+    assert "أعد تشغيل" in source and "جلسة" in source
+    assert "build_control_replay_plan" in source
+    assert "ControlSessionReplayer(" in source
+    assert "should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested())" in source
+    assert "اقفل نافذة" in source
