@@ -22,6 +22,88 @@ from loky_computer_agent import SENSITIVE, SECRET_TEXT
 SAFE_ACTIONS = {"click", "double_click", "right_click", "move", "scroll", "wait", "open_app", "open_url"}
 META_ACTIONS = {"done", "fail", "ask_user"}
 
+DIAGNOSIS_SYSTEM_PROMPT = (
+    "You are a calm Windows automation supervisor. You receive the JSONL timeline of a failed "
+    "computer-agent session and, when available, the CURRENT screenshot. Answer in Arabic: "
+    "1) what the agent was trying to do, 2) where it got stuck and the most likely cause "
+    "(use the timeline and, if present, what is visible on screen), 3) 2-3 concrete next steps "
+    "the user can take (rephrase the task, do one step manually, close a blocking dialog...). "
+    "Never invent steps that are not in the timeline. Under 150 words."
+)
+
+
+def last_failed_session(log_dir: str | Path) -> dict | None:
+    """Newest recorded session that finished without success, or None."""
+    for session in list_sessions(log_dir, limit=25):
+        if session.get("ok") is False:
+            return session
+    return None
+
+
+def build_failure_context(path: str | Path, max_entries: int = 10) -> str:
+    """Compact timeline (decisions + results + outcome) for a diagnosis prompt."""
+    entries = load_session(path)
+    pairs: list[dict] = []
+    pending: dict | None = None
+    for entry in entries:
+        if isinstance(entry.get("action"), dict):
+            if pending is not None:
+                pairs.append(pending)
+            pending = {"step": entry.get("step"), "action": entry["action"], "result": ""}
+        elif isinstance(entry.get("result"), str) and pending is not None:
+            pending["result"] = entry["result"]
+            pairs.append(pending)
+            pending = None
+    if pending is not None:
+        pairs.append(pending)
+    finished = next((e for e in entries if "finished" in e), None)
+    lines = [f"{p.get('step', '?')}. {describe_action(p['action'])}"
+             + (f" -> {str(p['result'])[:120]}" if p.get("result") else "")
+             for p in pairs[-max(1, int(max_entries)):]]
+    if isinstance(finished, dict):
+        lines.append(f"OUTCOME: {finished.get('finished', '')} (ok={finished.get('ok')})")
+    return "\n".join(lines) or "(empty timeline)"
+
+
+def capture_screen_jpeg(max_side: int = 1280, quality: int = 80) -> bytes:
+    """One screenshot as JPEG bytes; ImportError means the optional stack is missing."""
+    import io
+    import mss
+    from PIL import Image
+    with mss.mss() as capture:
+        monitor = capture.monitors[1]
+        shot = capture.grab(monitor)
+        image = Image.frombytes("RGB", shot.size, shot.rgb)
+    image.thumbnail((max_side, max_side))
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=quality)
+    return buffer.getvalue()
+
+
+def diagnose_failure(path: str | Path, vision: Callable[[str, str, bytes], str],
+                     screenshot: Callable[[], bytes] | None = capture_screen_jpeg) -> str:
+    """Explain why a control session failed, from its timeline and optionally the live screen.
+
+    ``screenshot`` is injectable: passing None runs log-only (used in privacy mode,
+    when the optional capture stack is missing, and in tests).
+    """
+    context = build_failure_context(path)
+    screen_note = ""
+    jpeg: bytes | None = None
+    if screenshot is None:
+        screen_note = "\n\n(No screenshot available; diagnose from the timeline only.)"
+    else:
+        try:
+            jpeg = screenshot()
+            screen_note = "\n\nThe current screenshot is attached; use it if it clarifies the failure."
+        except ImportError:
+            screen_note = "\n\n(No screenshot available; diagnose from the timeline only.)"
+    prompt = ("FAILED SESSION TIMELINE:\n" + context + screen_note
+              + "\n\nExplain the failure and the next steps in Arabic.")
+    if jpeg is not None:
+        return vision(DIAGNOSIS_SYSTEM_PROMPT, prompt, jpeg)
+    return vision(DIAGNOSIS_SYSTEM_PROMPT, prompt, b"")
+
 
 def list_sessions(log_dir: str | Path, limit: int = 10) -> list[dict]:
     """Return recorded agent sessions, newest first, with quick step counts."""
