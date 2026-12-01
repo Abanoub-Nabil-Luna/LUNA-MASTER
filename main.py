@@ -106,6 +106,7 @@ def _plain_build_page(title_text, subtitle_text='', object_name=''):
     return _WorkspaceParts(page, actions, body)
 from loky_unified import UnifiedArchitecture  # دمج 226 عنصرًا في الأنظمة الـ11
 from loky_hub import UnifiedHub  # ربط الوكلاء والتفكير والذاكرة والبحث والبرمجة والتحكم
+from loky_cognition import ThinkingEngine, classify as classify_request, format_result as format_thinking
 from loky_friend import (FRIEND_PERSONA, AttachmentMemory, clean_facts, classify_attachment,
                          describe_any_file, is_visual_attachment, recent_dialog_digest, vision_system_prompt)
 from loky_speech import (record_utterance, transcribe as whisper_transcribe, get_whisper, clean_for_speech,
@@ -194,7 +195,23 @@ except Exception as _router_config_error:
     LOK.audit('model_router_config_fallback', {'error': str(_router_config_error)[:300]})
 MODEL = MODEL_ROUTER.model
 
-# استعادة آخر مزود اختاره المستخدم من سجل الموديلات، دون حفظ أي مفتاح سري.
+# المحرك المركزي للتفكير: مسودة → نقد مستقل → تصحيح للطلبات المتوسطة/المعقدة فقط؛
+# الردود البسيطة تبقى نداء واحدًا فلا ترتفع كلفة أو زمن كل رسالة.
+THINKING_ENABLED = bool(PARTIAL_FEATURES.state.get('thinking_engine', True))
+
+def _thinking_llm(messages, task='reasoning'):
+    return MODEL_ROUTER.complete(messages, temperature=0.2 if task == 'reasoning' else 0.7,
+                                 max_tokens=1536, purpose='chat')
+
+THINKING = ThinkingEngine(_thinking_llm)
+
+# استرجاع هجين اختياري للذاكرة: بلا مفتاح Gemini/OpenAI يبقى البحث معجميًا بحتًا.
+from loky_embeddings import embedder_from_env
+_MEMORY_EMBEDDER = embedder_from_env()
+if _MEMORY_EMBEDDER is not None:
+    from loky_embeddings import HybridRetriever
+    FOUNDATION.memory.hybrid = HybridRetriever(_MEMORY_EMBEDDER)
+    LOK.audit('hybrid_memory_embedder', {'provider': type(_MEMORY_EMBEDDER).__name__})
 try:
     _active_model = next((x for x in GROUP_ONE.list_models() if x.get('active')), None)
     if _active_model:
@@ -473,15 +490,37 @@ class AIWorker(QThread):
                 if web_block:  # السياق يُضاف لنسخة الطلب فقط ولا يُحفظ في سجل المحادثة
                     messages = list(self.messages)
                     messages[-1] = {**messages[-1], 'content': str(messages[-1]['content']) + '\n\n' + web_block}
-            completion = MODEL_ROUTER.complete_with_info(
-                messages, temperature=0.7, max_tokens=1536, purpose='chat')
-            answer = completion['text']
-            if completion.get('fallback_used'):
-                provider_names = {'gemini': 'Gemini', 'openai': 'OpenAI', 'anthropic': 'Anthropic', 'ollama': 'Ollama', 'groq': 'Groq'}
-                provider_label = provider_names.get(completion.get('provider'), completion.get('provider'))
-                answer = f'↪️ تعذّر استخدام {provider_names.get(completion.get("primary_provider"), completion.get("primary_provider"))}؛ أكملت الرد تلقائيًا عبر {provider_label}.\n\n' + answer
-            if web_sources:
-                answer += '\n\n🌐 مصادر من الإنترنت:\n' + '\n'.join(web_sources[:4])
+
+            def _single_shot() -> str:
+                completion = MODEL_ROUTER.complete_with_info(
+                    messages, temperature=0.7, max_tokens=1536, purpose='chat')
+                single = completion['text']
+                if completion.get('fallback_used'):
+                    provider_names = {'gemini': 'Gemini', 'openai': 'OpenAI', 'anthropic': 'Anthropic', 'ollama': 'Ollama', 'groq': 'Groq'}
+                    provider_label = provider_names.get(completion.get('provider'), completion.get('provider'))
+                    single = f'↪️ تعذّر استخدام {provider_names.get(completion.get("primary_provider"), completion.get("primary_provider"))}؛ أكملت الرد تلقائيًا عبر {provider_label}.\n\n' + single
+                if web_sources:
+                    single += '\n\n🌐 مصادر من الإنترنت:\n' + '\n'.join(web_sources[:4])
+                return single
+
+            answer = None
+            if THINKING_ENABLED and str(self.user_message or '').strip():
+                _cls = classify_request(self.user_message)
+                if _cls.complexity in ('moderate', 'complex'):
+                    try:
+                        _system_context = str(messages[0].get('content', '')) if messages and isinstance(messages[0], dict) else ''
+                        _result = THINKING.think(self.user_message, context=_system_context,
+                                                 sources=[str(s) for s in web_sources])
+                        answer = format_thinking(_result)
+                        if web_sources:
+                            answer += '\n\n🌐 مصادر من الإنترنت:\n' + '\n'.join(web_sources[:4])
+                        LOK.audit('thinking_used', {'complexity': _cls.complexity, 'kind': _cls.kind,
+                                                    'calls': _result.calls, 'confidence': _result.confidence})
+                    except Exception as _thinking_error:
+                        LOK.audit('thinking_fallback', {'error': str(_thinking_error)[:200]})
+                        answer = None
+            if answer is None:
+                answer = _single_shot()
             # Memory extraction used to make a second full model request after every
             # answer, noticeably delaying the chat. Run it only on explicit remember requests.
             remember_intent = any(token in self.user_message.lower() for token in (

@@ -117,9 +117,13 @@ class EventBus:
 
 class UnifiedMemoryStore:
     """Explicit local memory with project scope, tags, timestamps and simple lexical search."""
-    def __init__(self, path: str | Path, max_items: int = 5000):
+    def __init__(self, path: str | Path, max_items: int = 5000, embedder: Any | None = None):
         self.store = AtomicJSONStore(path, lambda: {"version":1,"items":[]})
         self.max_items = max(100, min(int(max_items), 20000))
+        self.hybrid = None  # HybridRetriever اختياري؛ بلا مزود embeddings يبقى البحث معجميًا.
+        if embedder is not None:
+            from loky_embeddings import HybridRetriever
+            self.hybrid = HybridRetriever(embedder)
 
     def add(self, text: str, *, kind: str = "fact", project_id: str = "personal",
             source: str = "user", tags: list[str] | None = None) -> dict[str, Any]:
@@ -159,7 +163,22 @@ class UnifiedMemoryStore:
             if score:
                 ranked.append((score, item))
         ranked.sort(key=lambda pair:(pair[0], pair[1].get("updated_at","")), reverse=True)
-        return [dict(item, relevance=score) for score,item in ranked[:max(1,min(int(limit),20))]]
+        results = [dict(item, relevance=score) for score,item in ranked[:max(1,min(int(limit),20))]]
+        retriever = getattr(self, "hybrid", None)
+        if retriever is None or not results:
+            return results
+        # إعادة ترتيب هجينة على مرشحين أوسع من الطلب النهائي حتى لا يضيع تطابق دلالي خارج القص.
+        wide = [dict(item, relevance=score) for score, item in ranked[:60]]
+        try:
+            fused, method = retriever.rerank(str(query), wide, limit=max(1, min(int(limit), 20)))
+        except Exception:
+            return results
+        if method == "lexical":
+            return results
+        for item in fused:
+            item.setdefault("relevance", 0)
+            item["retrieval_method"] = method
+        return fused
 
     def count(self) -> int:
         data = self.store.read()
