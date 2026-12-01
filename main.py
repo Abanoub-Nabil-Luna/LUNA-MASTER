@@ -32,7 +32,7 @@ from lok_core import LOKCore
 from lok_assistant_profiles import AssistantProfileManager
 from lok_visual_avatar import VisualAvatar
 from lok_wake_word import WakeWordWorker
-from loky_foundation import LOKYFoundation
+from loky_foundation import LOKYFoundation, AutonomyPolicy
 from loky_group1 import GroupOneServices
 from loky_group2 import GroupTwoServices, FEATURES as GROUP_TWO_FEATURES
 from loky_group3 import GroupThreeServices, FEATURES as GROUP_THREE_FEATURES
@@ -167,6 +167,16 @@ except Exception as _avatar_error:  # الصور تحسين شكلي؛ فشله�
 PROFILE_MANAGER = AssistantProfileManager(BASE_DIR)
 ATTACH_MEMORY = AttachmentMemory(BASE_DIR)  # بتفتكر الصور والملفات اللي اتبعتت في كل محادثة
 FOUNDATION = LOKYFoundation(BASE_DIR, safety_core=LOK, capabilities=CAPABILITIES, knowledge_base=KNOWLEDGE, plugin_registry=PLUGINS)
+try:
+    FOUNDATION.orchestrator.autonomy = AutonomyPolicy(PARTIAL_FEATURES.state.get('autonomy_level', 'approval_required'))
+except Exception as _autonomy_error:
+    LOK.audit('autonomy_policy_fallback', {'error': str(_autonomy_error)[:200]})
+try:
+    from loky_memory_plus import SemanticMemory
+    MEMORY_PLUS = SemanticMemory(BASE_DIR)
+except Exception as _memory_plus_error:
+    MEMORY_PLUS = None
+    LOK.audit('memory_plus_init_failed', {'error': str(_memory_plus_error)[:250]})
 GROUP_ONE = GroupOneServices(BASE_DIR, FOUNDATION, BACKUPS, PROFILE_MANAGER)
 GROUP_TWO = GroupTwoServices(BASE_DIR, KNOWLEDGE, FOUNDATION, PROFILE_MANAGER)
 GROUP_THREE = GroupThreeServices(BASE_DIR, KNOWLEDGE, FOUNDATION, PROFILE_MANAGER)
@@ -204,6 +214,9 @@ def _thinking_llm(messages, task='reasoning'):
                                  max_tokens=1536, purpose='chat')
 
 THINKING = ThinkingEngine(_thinking_llm)
+
+from loky_agents import Orchestrator as _AgentOrchestrator, route as _agent_route
+AGENT_ORCHESTRATOR = _AgentOrchestrator(_thinking_llm)
 
 # استرجاع هجين اختياري للذاكرة: بلا مفتاح Gemini/OpenAI يبقى البحث معجميًا بحتًا.
 from loky_embeddings import embedder_from_env
@@ -953,6 +966,52 @@ class EvalWorker(QThread):
             self.result_ready.emit(format_eval_report(report, history))
         except Exception as exc:
             self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+
+
+def _format_council_result(result: dict) -> str:
+    agents_map = _agent_route.__globals__['AGENTS']
+    answers = result.get('answers', {})
+    out = [f"مجلس المراجعة ({len(answers)} وكلاء: {', '.join(result.get('roles', []))})"]
+    for key, text in answers.items():
+        label = agents_map[key].label if key in agents_map else key
+        snippet = ' '.join(str(text).split())[:400]
+        out.append(f"• {label}: {snippet}")
+    conflicts = result.get('conflicts', [])
+    if conflicts:
+        out.append('تعارضات مكتشفة:')
+        out.extend(f"- {c}" for c in conflicts)
+    final = str(result.get('final', '')).strip()
+    if final:
+        out.append(f"الإجابة الموحّدة بعد المراجعة:\n{final}")
+    return '\n'.join(out).strip() or 'لم يصل رد من مجلس المراجعة.'
+
+
+class CouncilWorker(QThread):
+    """مجلس المراجعة متعدد الوكلاء: أكثر من وكيل متخصص يجيب، مراجع يكشف التعارض،
+    ثم إجابة موحّدة. استشاري فقط: لا ينفّذ أدوات ولا يلمس الملفات."""
+    result_ready = Signal(str)
+    error_ready = Signal(str)
+    progress_ready = Signal(str)
+
+    def __init__(self, task: str, context: str):
+        super().__init__()
+        self.task, self.context = task, context
+        self._cancelled = False
+
+    def cancel(self):
+        self._cancelled = True
+        self.requestInterruption()
+
+    def run(self):
+        try:
+            self.progress_ready.emit('شغّلت مجلس المراجعة: أكثر من وكيل متخصص بيراجعوا طلبك…')
+            result = AGENT_ORCHESTRATOR.council(self.task, self.context)
+            if self._cancelled:
+                return
+            self.result_ready.emit(_format_council_result(result))
+        except Exception as exc:
+            if not self._cancelled:
+                self.error_ready.emit(f'{type(exc).__name__}: {str(exc)[:300]}')
 
 
 class ToolAgentWorker(QThread):
@@ -3959,6 +4018,7 @@ def _launch_computer_agent(task):
 
 
 tool_agent_worker = None
+council_worker = None
 AGENT_LEVEL_NAMES = {'قراءة': 'read', 'سؤال': 'ask', 'تلقائي': 'auto'}
 AGENT_LEVEL_HELP = {'read': 'قراءة فقط: أستخدم أدوات القراءة (حساب، بحث، ملفاتك) ولا أغيّر أي شيء.',
                     'ask': 'سؤال (الافتراضي): أسألك قبل أي أداة تكتب ملفات أو تغيّر بيانات.',
@@ -4097,6 +4157,33 @@ def _build_agent_tools(privacy_local):
             tools.append(Tool(spec['name'], spec['description'], spec['params'], spec['fn'],
                               risk=spec['risk'], always_confirm=spec['always_confirm']))
     return tools
+
+
+COUNCIL_HINT_RE = re.compile(
+    r'(?:حلّل|حلل|راجع|قارن|اشرح|قيّم|قيّم|اخترع|خطّط|خطط|'
+    r'الف خطة|اعمل خطة|رأي|مقارنة|تحليل|تقييم|'
+    r'analyze|compare|evaluate|review|explain|plan for|design a)', re.I)
+
+
+def _launch_council(task):
+    global council_worker
+    if council_worker is not None and council_worker.isRunning():
+        add_chat_message('LOKY', 'فيه مجلس مراجعة شغّال بالفعل.', '#ffcc66')
+        return False
+    if not MODEL_ROUTER.is_ready():
+        return False
+    context = '\n'.join(f"{m.get('role')}: {str(m.get('content', ''))[:400]}" for m in conversation[-6:]
+                        if m.get('role') in ('user', 'assistant'))
+    worker = CouncilWorker(task, context)
+    council_worker = worker
+    worker.progress_ready.connect(lambda t: add_chat_message('LOKY', str(t), '#8fd3ff', save=False))
+    worker.result_ready.connect(lambda t: add_chat_message('LOKY', str(t), '#00d9ff'))
+    worker.error_ready.connect(lambda t: add_chat_message('خطأ', 'تعذّر تشغيل مجلس المراجعة: ' + str(t), '#ff7777'))
+    worker.finished.connect(lambda: set_busy(False))
+    add_chat_message('LOKY', 'بشغّل مجلس المراجعة متعدد الوكلاء (استشاري بلا تنفيذ أدوات).', '#00d9ff', save=False)
+    set_busy(True)
+    worker.start()
+    return True
 
 
 def _launch_tool_agent(task):
@@ -5238,6 +5325,14 @@ def send_message():
             add_chat_message('LOKY', 'وضع الخصوصية الخاص يمنع تشغيل الوكيل السحابي. أقدر أنفّذ الأوامر المحلية المتاحة فقط.', '#ffcc66')
             finish_attached_files()
             return
+        if PARTIAL_FEATURES.state.get('agent_council', True):
+            try:
+                _complexity = classify_request(message).complexity
+            except Exception:
+                _complexity = None
+            if _complexity == 'complex' and COUNCIL_HINT_RE.search(message) and _launch_council(full_message):
+                finish_attached_files()
+                return
         _launch_tool_agent(full_message)
         finish_attached_files()
         return
@@ -5245,6 +5340,11 @@ def send_message():
     if PARTIAL_FEATURES.state.get('privacy_mode') != 'private' and message.strip():
         try:
             memory_context = HUB.context_for(message, limit=3)
+            if MEMORY_PLUS is not None:
+                _plus_context = MEMORY_PLUS.context_block(message, limit=3)
+                if _plus_context:
+                    memory_context = (memory_context + '\n' + _plus_context).strip() if memory_context else _plus_context
+                MEMORY_PLUS.observe(message, source='chat')
             if memory_context:
                 full_message += '\n\n' + memory_context
         except Exception as memory_error:
