@@ -1,0 +1,6953 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-01T17:42:54.135117+00:00",
+  "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
+  "allowed_states_ar": {
+    "verified_complete": "تنفيذ واختبار موثقان",
+    "implemented_needs_device_test": "التنفيذ موجود ويحتاج اختبارًا حقيقيًا على الجهاز",
+    "partial": "تنفيذ جزئي",
+    "needs_setup": "يتطلب مفتاحًا أو مكتبة أو جهازًا خارجيًا",
+    "specification_only": "مواصفة لم يتم تنفيذها",
+    "blocked": "يوجد مانع حقيقي موضح",
+    "deprecated": "أُوقفت بقرار موثق مع بديل"
+  },
+  "counts": {
+    "partial": 49,
+    "needs_setup": 7,
+    "specification_only": 116,
+    "implemented_needs_device_test": 65
+  },
+  "total": 237,
+  "items": [
+    {
+      "id": "LOKY-001",
+      "source": "catalog",
+      "name": "مدير الموديلات والمزودين",
+      "group": "المجموعة الأولى: الأساسيات",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "unified_memory",
+        "runtime_resource",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group1.py"
+        ],
+        "code_matched_needle": [
+          "مدير الموديلات والمزودين"
+        ],
+        "test_files": [
+          "tests/test_unified_architecture.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-001"
+        ],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-002",
+      "source": "catalog",
+      "name": "تنفيذ المهام المركبة",
+      "group": "المجموعة الأولى: الأساسيات",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "unified_memory",
+        "runtime_resource",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group1.py"
+        ],
+        "code_matched_needle": [
+          "تنفيذ المهام المركبة"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-003",
+      "source": "catalog",
+      "name": "تسجيل المهارات وإعادة تشغيلها",
+      "group": "المجموعة الأولى: الأساسيات",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "unified_memory",
+        "runtime_resource",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "owner": "extensibility_platform",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group1.py"
+        ],
+        "code_matched_needle": [
+          "تسجيل المهارات وإعادة تشغيلها"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-004",
+      "source": "catalog",
+      "name": "مركز مراقبة الكمبيوتر",
+      "group": "المجموعة الأولى: الأساسيات",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "unified_memory",
+        "runtime_resource",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group1.py"
+        ],
+        "code_matched_needle": [
+          "مركز مراقبة الكمبيوتر"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-005",
+      "source": "catalog",
+      "name": "التراجع واستعادة الملفات",
+      "group": "المجموعة الأولى: الأساسيات",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "unified_memory",
+        "runtime_resource",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group1.py"
+        ],
+        "code_matched_needle": [
+          "التراجع واستعادة الملفات"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-006",
+      "source": "catalog",
+      "name": "فريق المساعدين المتخصصين",
+      "group": "المجموعة الأولى: الأساسيات",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "unified_memory",
+        "runtime_resource",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group1.py"
+        ],
+        "code_matched_needle": [
+          "فريق المساعدين المتخصصين"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-007",
+      "source": "catalog",
+      "name": "خريطة المعرفة المترابطة",
+      "group": "المجموعة الأولى: الأساسيات",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "unified_memory",
+        "runtime_resource",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "owner": "unified_memory",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group1.py"
+        ],
+        "code_matched_needle": [
+          "خريطة المعرفة المترابطة"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-008",
+      "source": "catalog",
+      "name": "مصنع المهارات والإضافات",
+      "group": "المجموعة الأولى: الأساسيات",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "unified_memory",
+        "runtime_resource",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "owner": "extensibility_platform",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group1.py"
+        ],
+        "code_matched_needle": [
+          "مصنع المهارات والإضافات"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-009",
+      "source": "catalog",
+      "name": "محاكاة القرارات قبل التنفيذ",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "محاكاة القرارات قبل التنفيذ"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-010",
+      "source": "catalog",
+      "name": "الذكاء الاستباقي",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "الذكاء الاستباقي",
+          "الذكاء الاستباقي"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-011",
+      "source": "catalog",
+      "name": "فهم البيئة ثلاثي الأبعاد بالكاميرا",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "needs_setup",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "فهم البيئة ثلاثي الأبعاد بالكاميرا"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-012",
+      "source": "catalog",
+      "name": "مهندس الاختبارات التلقائية",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "reliability_recovery",
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "مهندس الاختبارات التلقائية"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-013",
+      "source": "catalog",
+      "name": "فهم أسلوب الحديث والنبرة",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "فهم أسلوب الحديث والنبرة"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-014",
+      "source": "catalog",
+      "name": "البحث الدلالي الشامل",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "البحث الدلالي الشامل"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-015",
+      "source": "catalog",
+      "name": "مدير مساحة العمل",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "مدير مساحة العمل",
+          "مدير مساحة العمل"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-016",
+      "source": "catalog",
+      "name": "الحارس الأمني",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "الحارس الأمني",
+          "الحارس الأمني"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-017",
+      "source": "catalog",
+      "name": "المدرس الشخصي",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "experience_layer",
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "المدرس الشخصي",
+          "المدرس الشخصي"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-018",
+      "source": "catalog",
+      "name": "استوديو الإنتاج الإبداعي",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "استوديو الإنتاج الإبداعي",
+          "استوديو الإنتاج الإبداعي"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-019",
+      "source": "catalog",
+      "name": "وضع العمل دون إنترنت",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "وضع العمل دون إنترنت",
+          "وضع العمل دون إنترنت"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-020",
+      "source": "catalog",
+      "name": "مدير المشاريع المستقل",
+      "group": "المجموعة الثانية: الذكاء المتقدم",
+      "systems": [
+        "agent_orchestrator",
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group2.py"
+        ],
+        "code_matched_needle": [
+          "مدير المشاريع المستقل",
+          "مدير المشاريع المستقل"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-021",
+      "source": "catalog",
+      "name": "ذاكرة الأحداث الزمنية",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "unified_memory",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "ذاكرة الأحداث الزمنية",
+          "ذاكرة الأحداث الزمنية"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-022",
+      "source": "catalog",
+      "name": "وضع الوكيل المستقل",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "وضع الوكيل المستقل",
+          "وضع الوكيل المستقل"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-023",
+      "source": "catalog",
+      "name": "المحادثة الصوتية الطبيعية المستمرة",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "multimodal_perception",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "needs_setup",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "المحادثة الصوتية الطبيعية المستمرة"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-024",
+      "source": "catalog",
+      "name": "الهندسة العكسية للبرامج",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "الهندسة العكسية للبرامج",
+          "الهندسة العكسية للبرامج"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-025",
+      "source": "catalog",
+      "name": "تنظيم الملفات التلقائي",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "تنظيم الملفات التلقائي",
+          "تنظيم الملفات التلقائي"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-026",
+      "source": "catalog",
+      "name": "تطوير شخصية الأفاتار",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "تطوير شخصية الأفاتار",
+          "تطوير شخصية الأفاتار"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-027",
+      "source": "catalog",
+      "name": "مدير الوقت الذكي",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "مدير الوقت الذكي",
+          "مدير الوقت الذكي"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-028",
+      "source": "catalog",
+      "name": "الباحث المتقدم على الإنترنت",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "الباحث المتقدم على الإنترنت",
+          "الباحث المتقدم على الإنترنت"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-029",
+      "source": "catalog",
+      "name": "تمييز المتحدثين",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "multimodal_perception",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "تمييز المتحدثين",
+          "تمييز المتحدثين",
+          "تمييز المتحدثين"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-030",
+      "source": "catalog",
+      "name": "منشئ البرامج الشخصي",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "منشئ البرامج الشخصي",
+          "منشئ البرامج الشخصي"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-031",
+      "source": "catalog",
+      "name": "تحسين أداء الكمبيوتر",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "runtime_resource",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "تحسين أداء الكمبيوتر",
+          "تحسين أداء الكمبيوتر"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-032",
+      "source": "catalog",
+      "name": "فهم المستندات المتقدم",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "unified_memory",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "فهم المستندات المتقدم",
+          "فهم المستندات المتقدم"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-033",
+      "source": "catalog",
+      "name": "بيئة العمل الشخصية",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "بيئة العمل الشخصية",
+          "بيئة العمل الشخصية"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-034",
+      "source": "catalog",
+      "name": "المراجع الذاتي",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "reliability_recovery",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "المراجع الذاتي",
+          "المراجع الذاتي"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-035",
+      "source": "catalog",
+      "name": "نظام التوسع المفتوح",
+      "group": "المجموعة الثالثة: قدرات التوسع والتعلم",
+      "systems": [
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "knowledge_truth",
+        "extensibility_platform"
+      ],
+      "owner": "extensibility_platform",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group3.py"
+        ],
+        "code_matched_needle": [
+          "نظام التوسع المفتوح",
+          "نظام التوسع المفتوح"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-036",
+      "source": "catalog",
+      "name": "مركز القيادة الموحد",
+      "group": "المجموعة الرابعة: إضافات JARVIS",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "runtime_resource"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group4.py"
+        ],
+        "code_matched_needle": [
+          "مركز القيادة الموحد",
+          "مركز القيادة الموحد"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-037",
+      "source": "catalog",
+      "name": "الإدراك السياقي المترابط",
+      "group": "المجموعة الرابعة: إضافات JARVIS",
+      "systems": [
+        "unified_memory",
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "runtime_resource"
+      ],
+      "owner": "unified_memory",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group4.py"
+        ],
+        "code_matched_needle": [
+          "الإدراك السياقي المترابط",
+          "الإدراك السياقي المترابط"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-038",
+      "source": "catalog",
+      "name": "محرك الأتمتة القائم على الأحداث",
+      "group": "المجموعة الرابعة: إضافات JARVIS",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "runtime_resource"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group4.py"
+        ],
+        "code_matched_needle": [
+          "محرك الأتمتة القائم على الأحداث",
+          "محرك الأتمتة القائم على الأحداث"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-039",
+      "source": "catalog",
+      "name": "استمرارية المهام واستعادتها بعد التعطل",
+      "group": "المجموعة الرابعة: إضافات JARVIS",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "runtime_resource"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group4.py"
+        ],
+        "code_matched_needle": [
+          "استمرارية المهام واستعادتها بعد التعطل"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-040",
+      "source": "catalog",
+      "name": "التشخيص السببي للأعطال",
+      "group": "المجموعة الرابعة: إضافات JARVIS",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "runtime_resource"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group4.py"
+        ],
+        "code_matched_needle": [
+          "التشخيص السببي للأعطال",
+          "التشخيص السببي للأعطال"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-041",
+      "source": "catalog",
+      "name": "طبقة تحكم موحدة بالتطبيقات",
+      "group": "المجموعة الرابعة: إضافات JARVIS",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "runtime_resource"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group4.py"
+        ],
+        "code_matched_needle": [
+          "طبقة تحكم موحدة بالتطبيقات"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-042",
+      "source": "catalog",
+      "name": "HUD عائمة على سطح المكتب",
+      "group": "المجموعة الرابعة: إضافات JARVIS",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "runtime_resource"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group4.py"
+        ],
+        "code_matched_needle": [
+          "HUD عائمة على سطح المكتب",
+          "HUD عائمة على سطح المكتب"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-043",
+      "source": "catalog",
+      "name": "إدارة أولويات وموارد المهام لحظيًا",
+      "group": "المجموعة الرابعة: إضافات JARVIS",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "runtime_resource"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_group4.py"
+        ],
+        "code_matched_needle": [
+          "إدارة أولويات وموارد المهام لحظيًا"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-044",
+      "source": "catalog",
+      "name": "التنبؤ بالمشكلات والمخاطر",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-045",
+      "source": "catalog",
+      "name": "الوعي بتغير النشاط",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "cognitive_core",
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-046",
+      "source": "catalog",
+      "name": "التحكم بإيماءات اليد",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-047",
+      "source": "catalog",
+      "name": "الأرشيف الذكي",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-048",
+      "source": "catalog",
+      "name": "مجلس الخبراء",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "cognitive_core",
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-049",
+      "source": "catalog",
+      "name": "التوأم الرقمي للكمبيوتر",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-050",
+      "source": "catalog",
+      "name": "البحث الطبيعي عن الملفات",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-051",
+      "source": "catalog",
+      "name": "حارس جودة الكود",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "reliability_recovery",
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-052",
+      "source": "catalog",
+      "name": "المترجم الفوري الشامل",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "experience_layer",
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-053",
+      "source": "catalog",
+      "name": "مختبر المحاكاة العلمية",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "cognitive_core",
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-054",
+      "source": "catalog",
+      "name": "مدير النسخ الاحتياطي الذكي",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "reliability_recovery",
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-055",
+      "source": "catalog",
+      "name": "الواجهة المتكيفة",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "experience_layer",
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-056",
+      "source": "catalog",
+      "name": "مختبر البحث والاكتشاف",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-057",
+      "source": "catalog",
+      "name": "مدير الحقوق والمصادر",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-058",
+      "source": "catalog",
+      "name": "خريطة تطور LOKY",
+      "group": "المجموعة الخامسة: الذكاء والتحليل",
+      "systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "multimodal_perception",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-059",
+      "source": "catalog",
+      "name": "الحماية الحرارية",
+      "group": "المجموعة السادسة: الاستقرار والحماية",
+      "systems": [
+        "runtime_resource",
+        "reliability_recovery",
+        "unified_memory",
+        "security_governance"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-060",
+      "source": "catalog",
+      "name": "مدير استهلاك الموارد",
+      "group": "المجموعة السادسة: الاستقرار والحماية",
+      "systems": [
+        "runtime_resource",
+        "reliability_recovery",
+        "unified_memory",
+        "security_governance"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-061",
+      "source": "catalog",
+      "name": "التعلم من تصحيحات المستخدم",
+      "group": "المجموعة السادسة: الاستقرار والحماية",
+      "systems": [
+        "runtime_resource",
+        "reliability_recovery",
+        "unified_memory",
+        "security_governance"
+      ],
+      "owner": "unified_memory",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-062",
+      "source": "catalog",
+      "name": "مختبر توافق البرامج",
+      "group": "المجموعة السادسة: الاستقرار والحماية",
+      "systems": [
+        "action_tool_layer",
+        "runtime_resource",
+        "reliability_recovery",
+        "unified_memory",
+        "security_governance"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-063",
+      "source": "catalog",
+      "name": "مركز الإشعارات الذكي",
+      "group": "المجموعة السادسة: الاستقرار والحماية",
+      "systems": [
+        "runtime_resource",
+        "reliability_recovery",
+        "unified_memory",
+        "security_governance"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-064",
+      "source": "catalog",
+      "name": "التعافي الذاتي",
+      "group": "المجموعة السادسة: الاستقرار والحماية",
+      "systems": [
+        "runtime_resource",
+        "reliability_recovery",
+        "unified_memory",
+        "security_governance"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-065",
+      "source": "catalog",
+      "name": "نظام الصلاحيات الذكي",
+      "group": "المجموعة السادسة: الاستقرار والحماية",
+      "systems": [
+        "runtime_resource",
+        "reliability_recovery",
+        "unified_memory",
+        "security_governance"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-066",
+      "source": "catalog",
+      "name": "التفاعل مع عناصر الشاشة",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-067",
+      "source": "catalog",
+      "name": "منشئ الأتمتة المرئي",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "agent_orchestrator",
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-068",
+      "source": "catalog",
+      "name": "تسجيل جلسات التحكم ومراجعتها وإعادة تشغيلها",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-069",
+      "source": "catalog",
+      "name": "التحكم المكاني بالنوافذ",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-070",
+      "source": "catalog",
+      "name": "تتبع أسباب القرارات",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-071",
+      "source": "catalog",
+      "name": "الحلول المتوازية",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "agent_orchestrator",
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-072",
+      "source": "catalog",
+      "name": "مقياس الثقة والشك",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "knowledge_truth",
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-073",
+      "source": "catalog",
+      "name": "اكتشاف الاعتماديات الخفية",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "knowledge_truth",
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-074",
+      "source": "catalog",
+      "name": "بيئة تجارب معزولة",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-075",
+      "source": "catalog",
+      "name": "إدارة فروع التجارب",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-076",
+      "source": "catalog",
+      "name": "إثبات إنجاز المهام بالأدلة",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "agent_orchestrator",
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-077",
+      "source": "catalog",
+      "name": "مدير التحديثات الذكي",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-078",
+      "source": "catalog",
+      "name": "الوعي بتعدد الشاشات",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-079",
+      "source": "catalog",
+      "name": "سجل تجارب المستخدم",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-080",
+      "source": "catalog",
+      "name": "وضع المراقب الهادئ",
+      "group": "المجموعة السابعة: التحكم المتقدم",
+      "systems": [
+        "action_tool_layer",
+        "security_governance",
+        "reliability_recovery",
+        "experience_layer"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-081",
+      "source": "catalog",
+      "name": "الإدراك الزمني والتنبؤ بسير العمل",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-082",
+      "source": "catalog",
+      "name": "الأوامر المركبة الطبيعية",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-083",
+      "source": "catalog",
+      "name": "ذاكرة العلاقات بين الملفات",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-084",
+      "source": "catalog",
+      "name": "مدير جلسات العمل",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-085",
+      "source": "catalog",
+      "name": "وضع القيادة الصوتية الكامل",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "multimodal_perception",
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-086",
+      "source": "catalog",
+      "name": "مولّد الواجهات التفاعلية الفورية",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-087",
+      "source": "catalog",
+      "name": "فهم الأخطاء من الصور",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "multimodal_perception",
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-088",
+      "source": "catalog",
+      "name": "العمل الجماعي المحلي",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-089",
+      "source": "catalog",
+      "name": "التوثيق التلقائي",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-090",
+      "source": "catalog",
+      "name": "التنبؤ بنتائج الأوامر",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-091",
+      "source": "catalog",
+      "name": "مدير الأجهزة الطرفية",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-092",
+      "source": "catalog",
+      "name": "الاستقلال التدريجي",
+      "group": "المجموعة الثامنة: التفاعل والاستقلال",
+      "systems": [
+        "cognitive_core",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "experience_layer",
+        "unified_memory"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-093",
+      "source": "catalog",
+      "name": "العقل المعرفي الموحد",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-094",
+      "source": "catalog",
+      "name": "التفكير متعدد الطبقات",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-095",
+      "source": "catalog",
+      "name": "نموذج العالم الرقمي",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-096",
+      "source": "catalog",
+      "name": "الوعي المعرفي الذاتي",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-097",
+      "source": "catalog",
+      "name": "الاستنتاج عبر الخبرات",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-098",
+      "source": "catalog",
+      "name": "مدير أهداف طويل المدى",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-099",
+      "source": "catalog",
+      "name": "مختبر تطوير الذات",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-100",
+      "source": "catalog",
+      "name": "محرك الاكتشاف المستقل",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-101",
+      "source": "catalog",
+      "name": "مجتمع العقول المتخصصة",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-102",
+      "source": "catalog",
+      "name": "التطور القائم على النتائج",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-103",
+      "source": "catalog",
+      "name": "الإدراك المكاني المتقدم",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-104",
+      "source": "catalog",
+      "name": "دمج الحواس",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-105",
+      "source": "catalog",
+      "name": "التفاعل الطبيعي بالإشارات والصوت",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-106",
+      "source": "catalog",
+      "name": "فهم السياق الخفي",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "unified_memory",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-107",
+      "source": "catalog",
+      "name": "الشخصية الديناميكية المتطورة",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "experience_layer",
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-108",
+      "source": "catalog",
+      "name": "التواصل التعبيري المتكامل",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-109",
+      "source": "catalog",
+      "name": "الاستمرارية الشخصية",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "experience_layer",
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-110",
+      "source": "catalog",
+      "name": "محرك السيناريوهات المستقبلية",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-111",
+      "source": "catalog",
+      "name": "مولّد الفرضيات واختبارها",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "reliability_recovery",
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-112",
+      "source": "catalog",
+      "name": "مركز القيادة الشامل",
+      "group": "المجموعة التاسعة: العقل المعرفي المتقدم",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-113",
+      "source": "catalog",
+      "name": "محرك التحقق من الحقيقة",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-114",
+      "source": "catalog",
+      "name": "الذاكرة الزمنية للمعرفة",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-115",
+      "source": "catalog",
+      "name": "كاشف الفجوات المعرفية",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-116",
+      "source": "catalog",
+      "name": "فهم المعاني متعدد اللغات",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-117",
+      "source": "catalog",
+      "name": "استخراج المعرفة من الخبرات والملفات",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-118",
+      "source": "catalog",
+      "name": "استوديو الصوت الذكي",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-119",
+      "source": "catalog",
+      "name": "فهم الكلام المتداخل",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-120",
+      "source": "catalog",
+      "name": "مختبر جودة النطق",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-121",
+      "source": "catalog",
+      "name": "إدارة الحوار حسب الموقف",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-122",
+      "source": "catalog",
+      "name": "الإخراج الصوتي السينمائي",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-123",
+      "source": "catalog",
+      "name": "مهندس التصميم ثلاثي الأبعاد",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "action_tool_layer",
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-123"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-124",
+      "source": "catalog",
+      "name": "مختبر الإلكترونيات والدوائر",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "action_tool_layer",
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-125",
+      "source": "catalog",
+      "name": "استوديو تطوير الألعاب",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "action_tool_layer",
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-126",
+      "source": "catalog",
+      "name": "مختبر المؤثرات الصوتية",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-127",
+      "source": "catalog",
+      "name": "مخرج الفيديو الذكي",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-128",
+      "source": "catalog",
+      "name": "كشف التهديدات المتقدمة",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-129",
+      "source": "catalog",
+      "name": "مختبر التحقيق الرقمي",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-130",
+      "source": "catalog",
+      "name": "حارس سلسلة التوريد البرمجية",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-131",
+      "source": "catalog",
+      "name": "حوكمة البيانات والخصوصية",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-132",
+      "source": "catalog",
+      "name": "استمرارية العمل بعد الكوارث",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "reliability_recovery",
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-133",
+      "source": "catalog",
+      "name": "مدير الحياة الرقمية على الكمبيوتر",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-134",
+      "source": "catalog",
+      "name": "التدريس التكيفي",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-135",
+      "source": "catalog",
+      "name": "سجل القرارات والنتائج الشخصية",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "cognitive_core",
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-136",
+      "source": "catalog",
+      "name": "مدير محفظة المشاريع",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "agent_orchestrator",
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-137",
+      "source": "catalog",
+      "name": "مدرب تطوير المهارات",
+      "group": "المجموعة العاشرة: القدرات الاحترافية",
+      "systems": [
+        "extensibility_platform",
+        "knowledge_truth",
+        "multimodal_perception",
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "extensibility_platform",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-138",
+      "source": "catalog",
+      "name": "مختبر قياس الذكاء والأداء",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-139",
+      "source": "catalog",
+      "name": "مهندس التثبيت والتجهيز الذاتي",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-140",
+      "source": "catalog",
+      "name": "مدير الإصدارات الاحترافي",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-141",
+      "source": "catalog",
+      "name": "مختبر الإضافات المعزول",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-142",
+      "source": "catalog",
+      "name": "مركز التحكم الكامل في البيانات",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "action_tool_layer",
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-143",
+      "source": "catalog",
+      "name": "نظام سهولة الوصول والتفاعل",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "experience_layer",
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-144",
+      "source": "catalog",
+      "name": "مختبر تطوير إضافات LOKY",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "extensibility_platform",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-145",
+      "source": "catalog",
+      "name": "كاشف التراجع في الذكاء",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-146",
+      "source": "catalog",
+      "name": "محرك الاختبار العدائي",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-147",
+      "source": "catalog",
+      "name": "مركز تفسير الأداء",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-148",
+      "source": "catalog",
+      "name": "مدير الموافقات الذكي",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-149",
+      "source": "catalog",
+      "name": "مختبر المحاكاة طويلة المدى",
+      "group": "المجموعة الحادية عشرة: الإضافات الاحترافية",
+      "systems": [
+        "cognitive_core",
+        "reliability_recovery",
+        "runtime_resource",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-150",
+      "source": "catalog",
+      "name": "LOKY Intelligence & Skills Assessment",
+      "group": "المجموعة الثانية عشرة: التقييم",
+      "systems": [
+        "reliability_recovery",
+        "cognitive_core"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-151",
+      "source": "catalog",
+      "name": "LOKY Browser Agent",
+      "group": "المجموعة الثالثة عشرة: الوكلاء المتقدمون",
+      "systems": [
+        "action_tool_layer",
+        "agent_orchestrator",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-152",
+      "source": "catalog",
+      "name": "LOKY Cloud Task Execution",
+      "group": "المجموعة الثالثة عشرة: الوكلاء المتقدمون",
+      "systems": [
+        "action_tool_layer",
+        "agent_orchestrator",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-153",
+      "source": "catalog",
+      "name": "LOKY Image Generation Studio",
+      "group": "المجموعة الرابعة عشرة: الصور",
+      "systems": [
+        "multimodal_perception",
+        "extensibility_platform",
+        "security_governance"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-154",
+      "source": "catalog",
+      "name": "LOKY Knowledge Notebook",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "systems": [
+        "knowledge_truth",
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-155",
+      "source": "catalog",
+      "name": "LOKY AI Podcast & Video Overview",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "systems": [
+        "experience_layer",
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-156",
+      "source": "catalog",
+      "name": "LOKY Social Intelligence",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-157",
+      "source": "catalog",
+      "name": "LOKY Live Multimodal Session",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "systems": [
+        "multimodal_perception",
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-158",
+      "source": "catalog",
+      "name": "LOKY Universal MCP Ecosystem",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "extensibility_platform",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-159",
+      "source": "catalog",
+      "name": "LOKY Collaborative Workspace",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "systems": [
+        "experience_layer",
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-160",
+      "source": "catalog",
+      "name": "LOKY Autonomous Software Engineer",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "agent_orchestrator",
+        "action_tool_layer",
+        "security_governance",
+        "extensibility_platform"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "requires_feature_level_audit",
+      "status": "specification_only",
+      "evidence": {
+        "code_files": [],
+        "code_matched_needle": [],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-adaptive_personas",
+      "source": "capability",
+      "name": "شخصيات وأساليب تفاعل قابلة للتبديل",
+      "group": "الشخصية والتفاعل",
+      "systems": [
+        "experience_layer",
+        "cognitive_core"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "adaptive_personas",
+          "adaptive_personas",
+          "adaptive_personas"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "شخصيات وأساليب تفاعل قابلة للتبديل"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-multi_perspective_reasoning",
+      "source": "capability",
+      "name": "مراجعة القرارات من زوايا متعددة",
+      "group": "الذكاء والتحليل",
+      "systems": [
+        "cognitive_core",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "multi_perspective_reasoning",
+          "multi_perspective_reasoning",
+          "multi_perspective_reasoning"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "مراجعة القرارات من زوايا متعددة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-mission_briefings",
+      "source": "capability",
+      "name": "ملخص حالة ومهام على هيئة إحاطة",
+      "group": "الذكاء والتحليل",
+      "systems": [
+        "experience_layer",
+        "agent_orchestrator"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "mission_briefings",
+          "mission_briefings",
+          "mission_briefings"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "ملخص حالة ومهام على هيئة إحاطة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-explainable_actions",
+      "source": "capability",
+      "name": "شرح سبب وخطوات الإجراءات",
+      "group": "الأمان والتحكم",
+      "systems": [
+        "security_governance",
+        "cognitive_core"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "explainable_actions",
+          "explainable_actions",
+          "explainable_actions"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "شرح سبب وخطوات الإجراءات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-proactive_context",
+      "source": "capability",
+      "name": "اقتراح المساعدة حسب سياق العمل",
+      "group": "الاستقلالية والمبادرة",
+      "systems": [
+        "cognitive_core",
+        "unified_memory",
+        "multimodal_perception"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "proactive_context",
+          "proactive_context",
+          "proactive_context",
+          "proactive_context"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "اقتراح المساعدة حسب سياق العمل"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-visual_avatar",
+      "source": "capability",
+      "name": "شخصية مرئية متحركة داخل الواجهة",
+      "group": "الشخصية والتفاعل",
+      "systems": [
+        "experience_layer",
+        "multimodal_perception"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_visual_avatar.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "visual_avatar",
+          "visual_avatar",
+          "visual_avatar",
+          "visual_avatar",
+          "visual_avatar"
+        ],
+        "test_files": [
+          "tests/test_visual_avatar_source.py"
+        ],
+        "test_matched_needle": [
+          "visual_avatar"
+        ],
+        "capability_label": "شخصية مرئية متحركة داخل الواجهة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-spatial_hologram",
+      "source": "capability",
+      "name": "عرض هولوجرام أو واقع معزز",
+      "group": "الشخصية والتفاعل",
+      "systems": [
+        "multimodal_perception",
+        "experience_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "needs_setup",
+      "status": "needs_setup",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "spatial_hologram",
+          "spatial_hologram",
+          "spatial_hologram"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "عرض هولوجرام أو واقع معزز"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-voice_interruption",
+      "source": "capability",
+      "name": "مقاطعة كلام LOKY عند بدء المستخدم الحديث أثناء الرد الصوتي",
+      "group": "الصوت والتواصل",
+      "systems": [
+        "multimodal_perception",
+        "experience_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "voice_interruption",
+          "voice_interruption",
+          "voice_interruption",
+          "voice_interruption"
+        ],
+        "test_files": [
+          "tests/test_voice_interruption_source.py"
+        ],
+        "test_matched_needle": [
+          "voice_interruption"
+        ],
+        "capability_label": "مقاطعة كلام LOKY عند بدء المستخدم الحديث أثناء الرد الصوتي"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-decision_simulation",
+      "source": "capability",
+      "name": "مقارنة سيناريوهات ونتائج محتملة",
+      "group": "الذكاء والتحليل",
+      "systems": [
+        "cognitive_core",
+        "knowledge_truth"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_group2.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "decision_simulation",
+          "decision_simulation",
+          "decision_simulation",
+          "decision_simulation",
+          "decision_simulation"
+        ],
+        "test_files": [
+          "tests/test_group_two.py"
+        ],
+        "test_matched_needle": [
+          "decision_simulation"
+        ],
+        "capability_label": "مقارنة سيناريوهات ونتائج محتملة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-device_health_briefing",
+      "source": "capability",
+      "name": "إحاطة بصحة الجهاز وأدائه",
+      "group": "التحكم بالكمبيوتر",
+      "systems": [
+        "runtime_resource",
+        "experience_layer"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "device_health_briefing",
+          "device_health_briefing",
+          "device_health_briefing"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "إحاطة بصحة الجهاز وأدائه"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-personal_learning_paths",
+      "source": "capability",
+      "name": "خطط تعلم تتكيف مع التقدم",
+      "group": "التعلم والتطوير",
+      "systems": [
+        "unified_memory",
+        "experience_layer",
+        "agent_orchestrator"
+      ],
+      "owner": "unified_memory",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "personal_learning_paths",
+          "personal_learning_paths",
+          "personal_learning_paths"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "خطط تعلم تتكيف مع التقدم"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-privacy_modes",
+      "source": "capability",
+      "name": "أوضاع خصوصية واضحة وتحكم سريع",
+      "group": "الأمان والتحكم",
+      "systems": [
+        "security_governance",
+        "experience_layer"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_assistant_profiles.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "privacy_modes",
+          "privacy_modes",
+          "privacy_modes"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "أوضاع خصوصية واضحة وتحكم سريع"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-long_term_memory",
+      "source": "capability",
+      "name": "الذاكرة طويلة المدى",
+      "group": "الذكاء والذاكرة",
+      "systems": [
+        "unified_memory"
+      ],
+      "owner": "unified_memory",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "long_term_memory",
+          "long_term_memory"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "الذاكرة طويلة المدى"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-short_term_memory",
+      "source": "capability",
+      "name": "ذاكرة سياق المحادثة",
+      "group": "الذكاء والذاكرة",
+      "systems": [
+        "unified_memory",
+        "cognitive_core"
+      ],
+      "owner": "unified_memory",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "short_term_memory",
+          "short_term_memory"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "ذاكرة سياق المحادثة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-user_preferences",
+      "source": "capability",
+      "name": "ملف شخصية وتفضيلات المستخدم",
+      "group": "الذكاء والذاكرة",
+      "systems": [
+        "unified_memory",
+        "experience_layer"
+      ],
+      "owner": "unified_memory",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "user_preferences",
+          "user_preferences"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "ملف شخصية وتفضيلات المستخدم"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-conversation_learning",
+      "source": "capability",
+      "name": "التعلم من المحادثات",
+      "group": "الذكاء والذاكرة",
+      "systems": [
+        "unified_memory",
+        "knowledge_truth"
+      ],
+      "owner": "unified_memory",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "conversation_learning",
+          "conversation_learning"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "التعلم من المحادثات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-context_awareness",
+      "source": "capability",
+      "name": "السياق والنافذة النشطة",
+      "group": "الذكاء والذاكرة",
+      "systems": [
+        "cognitive_core",
+        "multimodal_perception"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_group4.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "context_awareness",
+          "context_awareness",
+          "context_awareness",
+          "context_awareness"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "السياق والنافذة النشطة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-multi_step_planning",
+      "source": "capability",
+      "name": "التخطيط متعدد الخطوات",
+      "group": "الذكاء والذاكرة",
+      "systems": [
+        "agent_orchestrator",
+        "cognitive_core"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "multi_step_planning",
+          "multi_step_planning"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "التخطيط متعدد الخطوات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-answer_review",
+      "source": "capability",
+      "name": "مراجعة الإجابات واكتشاف الأخطاء",
+      "group": "الذكاء والذاكرة",
+      "systems": [
+        "knowledge_truth",
+        "reliability_recovery"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "answer_review",
+          "answer_review"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "مراجعة الإجابات واكتشاف الأخطاء"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-voice_input",
+      "source": "capability",
+      "name": "تحويل الكلام إلى نص",
+      "group": "الصوت والتواصل",
+      "systems": [
+        "multimodal_perception"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "voice_input",
+          "voice_input",
+          "voice_input"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "تحويل الكلام إلى نص"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-voice_output",
+      "source": "capability",
+      "name": "تحويل النص إلى كلام",
+      "group": "الصوت والتواصل",
+      "systems": [
+        "multimodal_perception",
+        "experience_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "voice_output",
+          "voice_output",
+          "voice_output"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "تحويل النص إلى كلام"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-wake_word_listener",
+      "source": "capability",
+      "name": "كلمة التنشيط لوك عبر التعرف الصوتي المحلي",
+      "group": "الصوت والتواصل",
+      "systems": [
+        "multimodal_perception",
+        "security_governance"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "wake_word_listener",
+          "wake_word_listener",
+          "wake_word_listener",
+          "wake_word_listener"
+        ],
+        "test_files": [
+          "tests/test_wake_word_source.py"
+        ],
+        "test_matched_needle": [
+          "wake_word_listener"
+        ],
+        "capability_label": "كلمة التنشيط لوك عبر التعرف الصوتي المحلي"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-continuous_voice",
+      "source": "capability",
+      "name": "الاستماع الصوتي المستمر داخل الواجهة",
+      "group": "الصوت والتواصل",
+      "systems": [
+        "multimodal_perception",
+        "experience_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_group3.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "continuous_voice",
+          "continuous_voice",
+          "continuous_voice",
+          "continuous_voice",
+          "continuous_voice"
+        ],
+        "test_files": [
+          "tests/test_continuous_voice_source.py",
+          "tests/test_voice_interruption_source.py",
+          "tests/test_wake_word_source.py"
+        ],
+        "test_matched_needle": [
+          "continuous_voice",
+          "continuous_voice",
+          "continuous_voice"
+        ],
+        "capability_label": "الاستماع الصوتي المستمر داخل الواجهة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-voice_personas",
+      "source": "capability",
+      "name": "الأصوات والشخصيات وسرعة الكلام",
+      "group": "الصوت والتواصل",
+      "systems": [
+        "experience_layer",
+        "multimodal_perception"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "voice_personas",
+          "voice_personas",
+          "voice_personas"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "الأصوات والشخصيات وسرعة الكلام"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-speaker_recognition",
+      "source": "capability",
+      "name": "تمييز المتحدثين",
+      "group": "الصوت والتواصل",
+      "systems": [
+        "multimodal_perception",
+        "security_governance"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "needs_setup",
+      "status": "needs_setup",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_group3.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "تمييز المتحدثين",
+          "speaker_recognition",
+          "speaker_recognition",
+          "تمييز المتحدثين",
+          "speaker_recognition"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "تمييز المتحدثين"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-background_voice",
+      "source": "capability",
+      "name": "التحدث دون فتح الواجهة",
+      "group": "الصوت والتواصل",
+      "systems": [
+        "multimodal_perception",
+        "runtime_resource"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "needs_setup",
+      "status": "needs_setup",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "background_voice",
+          "background_voice"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "التحدث دون فتح الواجهة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-computer_control",
+      "source": "capability",
+      "name": "فتح البرامج والمواقع والمجلدات",
+      "group": "التحكم بالكمبيوتر",
+      "systems": [
+        "action_tool_layer",
+        "security_governance"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/computer_control.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_hub.py",
+          "modules/core/loky_pc_remote.py",
+          "modules/core/loky_system_registry.py",
+          "modules/core/loky_unified.py",
+          "modules/learning/self_improvement.py"
+        ],
+        "code_matched_needle": [
+          "computer_control",
+          "فتح البرامج والمواقع والمجلدات",
+          "computer_control",
+          "computer_control",
+          "computer_control",
+          "computer_control",
+          "computer_control",
+          "computer_control",
+          "computer_control"
+        ],
+        "test_files": [
+          "tests/test_hardening_2026_11_04.py",
+          "tests/test_installed_app_launcher.py",
+          "tests/test_self_improvement_guards.py",
+          "tests/test_unified_architecture.py"
+        ],
+        "test_matched_needle": [
+          "computer_control",
+          "computer_control",
+          "computer_control",
+          "computer_control"
+        ],
+        "capability_label": "فتح البرامج والمواقع والمجلدات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-mouse_keyboard",
+      "source": "capability",
+      "name": "التحكم بالماوس والكيبورد",
+      "group": "التحكم بالكمبيوتر",
+      "systems": [
+        "action_tool_layer",
+        "security_governance"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "partial",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_partial_features.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "mouse_keyboard",
+          "mouse_keyboard",
+          "mouse_keyboard",
+          "mouse_keyboard"
+        ],
+        "test_files": [
+          "tests/test_partial_features.py"
+        ],
+        "test_matched_needle": [
+          "mouse_keyboard"
+        ],
+        "capability_label": "التحكم بالماوس والكيبورد"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-screen_understanding",
+      "source": "capability",
+      "name": "التقاط الشاشة وقراءة النصوص",
+      "group": "التحكم بالكمبيوتر",
+      "systems": [
+        "multimodal_perception",
+        "action_tool_layer"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "screen_understanding",
+          "screen_understanding",
+          "screen_understanding",
+          "screen_understanding"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "التقاط الشاشة وقراءة النصوص"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-window_management",
+      "source": "capability",
+      "name": "إدارة النوافذ",
+      "group": "التحكم بالكمبيوتر",
+      "systems": [
+        "action_tool_layer"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_partial_features.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "window_management",
+          "إدارة النوافذ",
+          "window_management"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "إدارة النوافذ"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-workflow_automation",
+      "source": "capability",
+      "name": "تنفيذ سير عمل متعدد الخطوات",
+      "group": "التحكم بالكمبيوتر",
+      "systems": [
+        "agent_orchestrator",
+        "action_tool_layer"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_partial_features.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "workflow_automation",
+          "workflow_automation",
+          "workflow_automation",
+          "workflow_automation"
+        ],
+        "test_files": [
+          "tests/test_partial_features.py"
+        ],
+        "test_matched_needle": [
+          "workflow_automation"
+        ],
+        "capability_label": "تنفيذ سير عمل متعدد الخطوات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-system_monitor",
+      "source": "capability",
+      "name": "مراقبة موارد الجهاز",
+      "group": "التحكم بالكمبيوتر",
+      "systems": [
+        "runtime_resource"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_group1.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "system_monitor",
+          "system_monitor",
+          "مراقبة موارد الجهاز",
+          "system_monitor"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "مراقبة موارد الجهاز"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-file_reading",
+      "source": "capability",
+      "name": "قراءة المستندات والملفات",
+      "group": "الملفات والمحتوى",
+      "systems": [
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "file_reading",
+          "file_reading"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "قراءة المستندات والملفات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-ocr",
+      "source": "capability",
+      "name": "OCR للصور وملفات PDF الممسوحة",
+      "group": "الملفات والمحتوى",
+      "systems": [
+        "multimodal_perception"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "partial",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_partial_features.py",
+          "modules/core/loky_group3.py",
+          "modules/core/loky_unified.py",
+          "modules/study/loky_media_study_tools.py"
+        ],
+        "code_matched_needle": [
+          "ocr",
+          "ocr",
+          "ocr",
+          "ocr",
+          "ocr",
+          "ocr"
+        ],
+        "test_files": [
+          "tests/test_capabilities.py",
+          "tests/test_media_study_tools.py",
+          "tests/test_partial_features.py",
+          "tests/test_unified_architecture.py"
+        ],
+        "test_matched_needle": [
+          "ocr",
+          "ocr",
+          "ocr",
+          "ocr"
+        ],
+        "capability_label": "OCR للصور وملفات PDF الممسوحة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-project_analysis",
+      "source": "capability",
+      "name": "تحليل المشروعات والأكواد",
+      "group": "الملفات والمحتوى",
+      "systems": [
+        "knowledge_truth",
+        "reliability_recovery"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "project_analysis",
+          "project_analysis"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "تحليل المشروعات والأكواد"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-local_file_search",
+      "source": "capability",
+      "name": "البحث المحلي عن الملفات",
+      "group": "الملفات والمحتوى",
+      "systems": [
+        "knowledge_truth",
+        "action_tool_layer"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "local_file_search",
+          "local_file_search",
+          "local_file_search"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "البحث المحلي عن الملفات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-file_creation",
+      "source": "capability",
+      "name": "إنشاء وتعديل الملفات",
+      "group": "الملفات والمحتوى",
+      "systems": [
+        "action_tool_layer",
+        "security_governance"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "file_creation",
+          "file_creation",
+          "file_creation"
+        ],
+        "test_files": [
+          "tests/test_partial_features.py"
+        ],
+        "test_matched_needle": [
+          "file_creation"
+        ],
+        "capability_label": "إنشاء وتعديل الملفات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-format_conversion",
+      "source": "capability",
+      "name": "تحويل صيغ الملفات",
+      "group": "الملفات والمحتوى",
+      "systems": [
+        "action_tool_layer"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "partial",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "format_conversion",
+          "format_conversion",
+          "format_conversion"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "تحويل صيغ الملفات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-image_video_analysis",
+      "source": "capability",
+      "name": "تحليل الصور والفيديو",
+      "group": "الملفات والمحتوى",
+      "systems": [
+        "multimodal_perception"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "image_video_analysis",
+          "image_video_analysis"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "تحليل الصور والفيديو"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-reminders",
+      "source": "capability",
+      "name": "التذكيرات والتنبيهات",
+      "group": "الاستقلالية والمبادرة",
+      "systems": [
+        "agent_orchestrator",
+        "experience_layer"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "lok_ui_kit.py",
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/lok_partial_features.py",
+          "modules/core/loky_extras.py",
+          "modules/core/loky_group3.py",
+          "modules/core/loky_group4.py",
+          "modules/core/loky_unified.py",
+          "modules/learning/proactive_engine.py",
+          "modules/learning/self_improvement.py"
+        ],
+        "code_matched_needle": [
+          "reminders",
+          "reminders",
+          "reminders",
+          "reminders",
+          "reminders",
+          "reminders",
+          "reminders",
+          "reminders",
+          "reminders",
+          "reminders",
+          "reminders"
+        ],
+        "test_files": [
+          "tests/test_command_routing.py",
+          "tests/test_extras.py"
+        ],
+        "test_matched_needle": [
+          "reminders",
+          "reminders"
+        ],
+        "capability_label": "التذكيرات والتنبيهات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-task_planning",
+      "source": "capability",
+      "name": "إدارة المهام والمشروعات",
+      "group": "الاستقلالية والمبادرة",
+      "systems": [
+        "agent_orchestrator"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "task_planning",
+          "task_planning"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "إدارة المهام والمشروعات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-proactive_suggestions",
+      "source": "capability",
+      "name": "المساعدة الاستباقية",
+      "group": "الاستقلالية والمبادرة",
+      "systems": [
+        "cognitive_core",
+        "experience_layer"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "proactive_suggestions",
+          "proactive_suggestions"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "المساعدة الاستباقية"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-background_jobs",
+      "source": "capability",
+      "name": "مهام الخلفية",
+      "group": "الاستقلالية والمبادرة",
+      "systems": [
+        "agent_orchestrator",
+        "runtime_resource"
+      ],
+      "owner": "agent_orchestrator",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_partial_features.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "background_jobs",
+          "background_jobs",
+          "background_jobs",
+          "background_jobs"
+        ],
+        "test_files": [
+          "tests/test_partial_features.py"
+        ],
+        "test_matched_needle": [
+          "background_jobs"
+        ],
+        "capability_label": "مهام الخلفية"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-download_monitor",
+      "source": "capability",
+      "name": "متابعة التنزيلات وفحص ملفات التثبيت محليًا",
+      "group": "الاستقلالية والمبادرة",
+      "systems": [
+        "runtime_resource",
+        "security_governance"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_partial_features.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "download_monitor",
+          "download_monitor",
+          "download_monitor",
+          "download_monitor"
+        ],
+        "test_files": [
+          "tests/test_partial_features.py"
+        ],
+        "test_matched_needle": [
+          "download_monitor"
+        ],
+        "capability_label": "متابعة التنزيلات وفحص ملفات التثبيت محليًا"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-audit_log",
+      "source": "capability",
+      "name": "سجل العمليات",
+      "group": "الحماية والأمان",
+      "systems": [
+        "security_governance"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/lok_partial_features.py",
+          "modules/core/loky_unified.py",
+          "modules/learning/self_improvement.py"
+        ],
+        "code_matched_needle": [
+          "audit_log",
+          "audit_log",
+          "audit_log",
+          "audit_log",
+          "سجل العمليات"
+        ],
+        "test_files": [
+          "tests/test_capabilities.py",
+          "tests/test_hardening_2026_11_04.py"
+        ],
+        "test_matched_needle": [
+          "audit_log",
+          "audit_log"
+        ],
+        "capability_label": "سجل العمليات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-emergency_stop",
+      "source": "capability",
+      "name": "إيقاف الطوارئ",
+      "group": "الحماية والأمان",
+      "systems": [
+        "security_governance"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_foundation.py",
+          "modules/core/loky_unified.py",
+          "modules/learning/self_improvement.py"
+        ],
+        "code_matched_needle": [
+          "emergency_stop",
+          "emergency_stop",
+          "emergency_stop",
+          "emergency_stop",
+          "emergency_stop",
+          "إيقاف الطوارئ"
+        ],
+        "test_files": [
+          "tests/test_continuous_voice_source.py",
+          "tests/test_unified_architecture.py",
+          "tests/test_voice_interruption_source.py",
+          "tests/test_wake_word_source.py",
+          "tests/test_web_intelligence.py"
+        ],
+        "test_matched_needle": [
+          "emergency_stop",
+          "emergency_stop",
+          "emergency_stop",
+          "emergency_stop",
+          "emergency_stop"
+        ],
+        "capability_label": "إيقاف الطوارئ"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-permission_gates",
+      "source": "capability",
+      "name": "صلاحيات وموافقات منفصلة",
+      "group": "الحماية والأمان",
+      "systems": [
+        "security_governance"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_partial_features.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "permission_gates",
+          "permission_gates",
+          "permission_gates",
+          "permission_gates"
+        ],
+        "test_files": [
+          "tests/test_partial_features.py",
+          "tests/test_web_intelligence.py"
+        ],
+        "test_matched_needle": [
+          "permission_gates",
+          "permission_gates"
+        ],
+        "capability_label": "صلاحيات وموافقات منفصلة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-suspicious_process_detection",
+      "source": "capability",
+      "name": "مؤشرات العمليات المشبوهة",
+      "group": "الحماية والأمان",
+      "systems": [
+        "security_governance",
+        "runtime_resource"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "suspicious_process_detection",
+          "suspicious_process_detection",
+          "suspicious_process_detection"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "مؤشرات العمليات المشبوهة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-file_safety_scan",
+      "source": "capability",
+      "name": "فحص أولي للملفات",
+      "group": "الحماية والأمان",
+      "systems": [
+        "security_governance"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "file_safety_scan",
+          "file_safety_scan",
+          "file_safety_scan"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "فحص أولي للملفات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-vscode_integration",
+      "source": "capability",
+      "name": "مساعد VS Code",
+      "group": "البرمجة والتطوير",
+      "systems": [
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "vscode_integration",
+          "vscode_integration",
+          "vscode_integration",
+          "vscode_integration"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "مساعد VS Code"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-code_diagnostics",
+      "source": "capability",
+      "name": "فحص أخطاء Python",
+      "group": "البرمجة والتطوير",
+      "systems": [
+        "reliability_recovery",
+        "action_tool_layer"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "code_diagnostics",
+          "code_diagnostics"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "فحص أخطاء Python"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-self_improvement",
+      "source": "capability",
+      "name": "اقتراحات التطوير الذاتي",
+      "group": "البرمجة والتطوير",
+      "systems": [
+        "reliability_recovery",
+        "extensibility_platform",
+        "cognitive_core"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_unified.py",
+          "modules/learning/self_improvement.py"
+        ],
+        "code_matched_needle": [
+          "self_improvement",
+          "self_improvement",
+          "self_improvement",
+          "self_improvement",
+          "self_improvement"
+        ],
+        "test_files": [
+          "tests/test_self_improvement_guards.py"
+        ],
+        "test_matched_needle": [
+          "self_improvement"
+        ],
+        "capability_label": "اقتراحات التطوير الذاتي"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-sandbox_tests",
+      "source": "capability",
+      "name": "اختبار التعديلات ونسخ احتياطي",
+      "group": "البرمجة والتطوير",
+      "systems": [
+        "reliability_recovery"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "sandbox_tests",
+          "sandbox_tests"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "اختبار التعديلات ونسخ احتياطي"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-plugin_system",
+      "source": "capability",
+      "name": "نظام الإضافات والمهارات",
+      "group": "البرمجة والتطوير",
+      "systems": [
+        "extensibility_platform"
+      ],
+      "owner": "extensibility_platform",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "plugin_system",
+          "plugin_system"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "نظام الإضافات والمهارات"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-web_learning",
+      "source": "capability",
+      "name": "البحث والتعلم من الإنترنت",
+      "group": "الإنترنت والمعرفة",
+      "systems": [
+        "knowledge_truth",
+        "unified_memory"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "web_learning",
+          "web_learning"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "البحث والتعلم من الإنترنت"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-source_verification",
+      "source": "capability",
+      "name": "تسجيل المصادر ومراجعتها",
+      "group": "الإنترنت والمعرفة",
+      "systems": [
+        "knowledge_truth"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "source_verification",
+          "source_verification"
+        ],
+        "test_files": [
+          "tests/test_partial_features.py"
+        ],
+        "test_matched_needle": [
+          "source_verification"
+        ],
+        "capability_label": "تسجيل المصادر ومراجعتها"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-local_knowledge_base",
+      "source": "capability",
+      "name": "قاعدة معرفة محلية",
+      "group": "الإنترنت والمعرفة",
+      "systems": [
+        "knowledge_truth",
+        "unified_memory"
+      ],
+      "owner": "knowledge_truth",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "local_knowledge_base",
+          "local_knowledge_base",
+          "local_knowledge_base"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "قاعدة معرفة محلية"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-offline_tasks",
+      "source": "capability",
+      "name": "المهام المحلية دون إنترنت",
+      "group": "الإنترنت والمعرفة",
+      "systems": [
+        "runtime_resource",
+        "agent_orchestrator"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "offline_tasks",
+          "offline_tasks"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "المهام المحلية دون إنترنت"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-media_control",
+      "source": "capability",
+      "name": "التحكم الأساسي بالوسائط",
+      "group": "التخصيص والترفيه",
+      "systems": [
+        "action_tool_layer",
+        "experience_layer"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "media_control",
+          "media_control",
+          "media_control",
+          "media_control"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "التحكم الأساسي بالوسائط"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-utilities",
+      "source": "capability",
+      "name": "الآلة الحاسبة والمؤقت",
+      "group": "التخصيص والترفيه",
+      "systems": [
+        "action_tool_layer",
+        "experience_layer"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "utilities",
+          "utilities",
+          "utilities"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "الآلة الحاسبة والمؤقت"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-translation_writing",
+      "source": "capability",
+      "name": "الترجمة والكتابة والتلخيص",
+      "group": "التخصيص والترفيه",
+      "systems": [
+        "cognitive_core",
+        "experience_layer"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "translation_writing",
+          "translation_writing"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "الترجمة والكتابة والتلخيص"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-meeting_notes",
+      "source": "capability",
+      "name": "ملاحظات الاجتماعات بموافقة المشاركين",
+      "group": "التخصيص والترفيه",
+      "systems": [
+        "multimodal_perception",
+        "unified_memory",
+        "security_governance"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "needs_setup",
+      "status": "needs_setup",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "meeting_notes",
+          "meeting_notes"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "ملاحظات الاجتماعات بموافقة المشاركين"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-camera_recognition",
+      "source": "capability",
+      "name": "الكاميرا والتعرف على الأشياء",
+      "group": "مستقبلية",
+      "systems": [
+        "multimodal_perception"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "partial",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/lok_core.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "camera_recognition",
+          "camera_recognition",
+          "camera_recognition",
+          "camera_recognition"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "الكاميرا والتعرف على الأشياء"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-usage_analytics",
+      "source": "capability",
+      "name": "إحصائيات استخدام الكمبيوتر",
+      "group": "مستقبلية",
+      "systems": [
+        "runtime_resource",
+        "unified_memory"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "usage_analytics",
+          "usage_analytics",
+          "usage_analytics"
+        ],
+        "test_files": [
+          "tests/test_capabilities.py"
+        ],
+        "test_matched_needle": [
+          "usage_analytics"
+        ],
+        "capability_label": "إحصائيات استخدام الكمبيوتر"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-backup_restore",
+      "source": "capability",
+      "name": "النسخ الاحتياطي والاستعادة",
+      "group": "مستقبلية",
+      "systems": [
+        "reliability_recovery"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_group1.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "backup_restore",
+          "backup_restore",
+          "backup_restore",
+          "backup_restore"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "النسخ الاحتياطي والاستعادة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-study_workspace",
+      "source": "capability",
+      "name": "مركز الدراسة: مصادر ومذكرات وبطاقات واختبارات وخطط",
+      "group": "التعلم والدراسة",
+      "systems": [
+        "experience_layer",
+        "unified_memory",
+        "knowledge_truth",
+        "agent_orchestrator"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "study_workspace",
+          "study_workspace"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "مركز الدراسة: مصادر ومذكرات وبطاقات واختبارات وخطط"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-lecture_transcription",
+      "source": "capability",
+      "name": "تفريغ الفيديوهات والمحاضرات إلى نص مع طوابع زمنية",
+      "group": "التعلم والدراسة",
+      "systems": [
+        "multimodal_perception",
+        "knowledge_truth",
+        "unified_memory"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "lecture_transcription",
+          "lecture_transcription"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "تفريغ الفيديوهات والمحاضرات إلى نص مع طوابع زمنية"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-video_lecture_summary",
+      "source": "capability",
+      "name": "تلخيص الفيديوهات والمحاضرات وإنشاء مذكرة PDF",
+      "group": "التعلم والدراسة",
+      "systems": [
+        "experience_layer",
+        "cognitive_core",
+        "multimodal_perception",
+        "knowledge_truth"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "video_lecture_summary",
+          "video_lecture_summary"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "تلخيص الفيديوهات والمحاضرات وإنشاء مذكرة PDF"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-source_based_exams",
+      "source": "capability",
+      "name": "إنشاء امتحانات من PDF والمستندات مع مفتاح إجابة",
+      "group": "التعلم والدراسة",
+      "systems": [
+        "experience_layer",
+        "knowledge_truth",
+        "agent_orchestrator"
+      ],
+      "owner": "experience_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "source_based_exams",
+          "source_based_exams"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "إنشاء امتحانات من PDF والمستندات مع مفتاح إجابة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-quiz_auto_grading",
+      "source": "capability",
+      "name": "تصحيح اختبارات الاختيار من متعدد وإظهار التفسير",
+      "group": "التعلم والدراسة",
+      "systems": [
+        "reliability_recovery",
+        "experience_layer",
+        "knowledge_truth"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "quiz_auto_grading",
+          "quiz_auto_grading"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "تصحيح اختبارات الاختيار من متعدد وإظهار التفسير"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-pdf_authoring_images",
+      "source": "capability",
+      "name": "إنشاء مستندات PDF عربية وإدراج صور محلية",
+      "group": "الملفات والمحتوى",
+      "systems": [
+        "action_tool_layer",
+        "experience_layer",
+        "multimodal_perception"
+      ],
+      "owner": "action_tool_layer",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "pdf_authoring_images",
+          "pdf_authoring_images"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "إنشاء مستندات PDF عربية وإدراج صور محلية"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-image_generation",
+      "source": "capability",
+      "name": "إنشاء صور عبر مزود صور خارجي بعد إعداد المفتاح",
+      "group": "الوسائط والإبداع",
+      "systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py",
+          "modules/study/loky_media_study_tools.py"
+        ],
+        "code_matched_needle": [
+          "image_generation",
+          "image_generation",
+          "image_generation",
+          "image_generation"
+        ],
+        "test_files": [
+          "tests/study_harness.py",
+          "tests/test_command_routing.py",
+          "tests/test_image_generation_routing.py",
+          "tests/test_phase1_integration_source.py"
+        ],
+        "test_matched_needle": [
+          "image_generation",
+          "image_generation",
+          "image_generation",
+          "image_generation"
+        ],
+        "capability_label": "إنشاء صور عبر مزود صور خارجي بعد إعداد المفتاح"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-answer_quality_lab",
+      "source": "capability",
+      "name": "مدقق جودة الإجابات ومؤشرات الهلوسة",
+      "group": "الجودة والموثوقية",
+      "systems": [
+        "reliability_recovery",
+        "knowledge_truth",
+        "cognitive_core"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "partial",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "answer_quality_lab",
+          "answer_quality_lab"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "مدقق جودة الإجابات ومؤشرات الهلوسة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-model_evaluation_lab",
+      "source": "capability",
+      "name": "مختبر قياس التفكير والبرمجة واللغة والسرعة",
+      "group": "الجودة والموثوقية",
+      "systems": [
+        "reliability_recovery",
+        "runtime_resource",
+        "cognitive_core"
+      ],
+      "owner": "reliability_recovery",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "model_evaluation_lab",
+          "model_evaluation_lab"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "مختبر قياس التفكير والبرمجة واللغة والسرعة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-model_finetuning",
+      "source": "capability",
+      "name": "تهيئة Fine-Tuning وLoRA وQLoRA للنماذج المفتوحة",
+      "group": "التعلم والتطوير",
+      "systems": [
+        "extensibility_platform",
+        "runtime_resource",
+        "reliability_recovery"
+      ],
+      "owner": "extensibility_platform",
+      "catalog_state": "needs_setup",
+      "status": "needs_setup",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "model_finetuning",
+          "model_finetuning"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "تهيئة Fine-Tuning وLoRA وQLoRA للنماذج المفتوحة"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-hybrid_runtime",
+      "source": "capability",
+      "name": "توزيع واعٍ بالموارد بين المحلي والسحابي",
+      "group": "التشغيل والأداء",
+      "systems": [
+        "runtime_resource",
+        "agent_orchestrator",
+        "security_governance"
+      ],
+      "owner": "runtime_resource",
+      "catalog_state": "partial",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "hybrid_runtime",
+          "hybrid_runtime"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "توزيع واعٍ بالموارد بين المحلي والسحابي"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "CAP-audio_denoising",
+      "source": "capability",
+      "name": "تقليل ضوضاء الصوت قبل التعرف على الكلام",
+      "group": "الصوت والتواصل",
+      "systems": [
+        "multimodal_perception",
+        "runtime_resource"
+      ],
+      "owner": "multimodal_perception",
+      "catalog_state": "partial",
+      "status": "partial",
+      "evidence": {
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "audio_denoising",
+          "audio_denoising"
+        ],
+        "test_files": [],
+        "test_matched_needle": [],
+        "capability_label": "تقليل ضوضاء الصوت قبل التعرف على الكلام"
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    }
+  ]
+}
