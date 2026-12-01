@@ -1,0 +1,371 @@
+"""LUNA integrations: GitHub (REST, read-only) and MCP servers (Context7, Graphify, Figma, custom).
+
+Pure Python (needs only ``requests``); no Qt. Nothing here runs at start-up and
+nothing touches the network until a method is called, so a missing key or an
+offline machine never blocks LUNA.
+
+Safety rules (enforced in code):
+  * credentials come only from environment variables / .env, never from files in the repo;
+  * tokens are never printed, logged or returned in error text;
+  * GitHub access is read-only; MCP calls are exposed as *costly* agent tools, which always need a live yes/no;
+  * remote servers must use https (http is accepted only for localhost, for tests);
+  * everything a remote service returns is treated as DATA by the agent loop, and is size-limited.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+from pathlib import Path
+from typing import Any, Callable
+from urllib.parse import quote, urlparse
+
+MAX_OUTPUT_CHARS = 6000
+MCP_PROTOCOL_VERSION = '2025-03-26'
+REPO_RE = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')
+GITHUB_API = 'https://api.github.com'
+
+
+class IntegrationError(RuntimeError):
+    """User-facing integration failure (never contains credentials)."""
+
+
+def _clip(text: str, limit: int = MAX_OUTPUT_CHARS) -> str:
+    text = str(text)
+    return text if len(text) <= limit else text[:limit] + '\n[... تم اقتطاع الناتج ...]'
+
+
+def _scrub(text: str, secrets: list[str]) -> str:
+    for secret in secrets:
+        if secret:
+            text = text.replace(secret, '***')
+    return text
+
+
+def _default_session():
+    import requests  # imported lazily: only needed when a call is actually made
+    return requests.Session()
+
+
+# --------------------------------------------------------------------------- GitHub
+class GitHubClient:
+    """Small read-only GitHub REST client."""
+
+    def __init__(self, token: str = '', session=None, timeout: int = 20, api: str = GITHUB_API):
+        self.token = (token or '').strip()
+        self.session = session
+        self.timeout = timeout
+        self.api = api.rstrip('/')
+
+    def _headers(self) -> dict:
+        headers = {'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
+                   'User-Agent': 'LUNA-Assistant'}
+        if self.token:
+            headers['Authorization'] = 'Bearer ' + self.token
+        return headers
+
+    def _get(self, path: str, params: dict | None = None) -> Any:
+        if self.session is None:
+            self.session = _default_session()
+        try:
+            response = self.session.get(self.api + path, headers=self._headers(), params=params or {}, timeout=self.timeout)
+        except Exception as exc:  # network errors
+            raise IntegrationError(_scrub('تعذر الاتصال بـ GitHub: %s' % type(exc).__name__, [self.token])) from None
+        status = getattr(response, 'status_code', 0)
+        if status == 401:
+            raise IntegrationError('GitHub رفض المفتاح (401). تحقق من GITHUB_TOKEN في ملف .env.')
+        if status == 403:
+            raise IntegrationError('GitHub رفض الطلب (403): صلاحية غير كافية أو تجاوز حد الطلبات.')
+        if status == 404:
+            raise IntegrationError('غير موجود على GitHub (404): تأكد من اسم المستودع أو المسار، وأن المفتاح يملك صلاحية الوصول.')
+        if status >= 400:
+            raise IntegrationError('خطأ من GitHub (%s).' % status)
+        return response.json()
+
+    @staticmethod
+    def check_repo(repo: str) -> str:
+        repo = (repo or '').strip()
+        if not REPO_RE.match(repo) or any(part in ('.', '..') for part in repo.split('/')):
+            raise IntegrationError('اسم المستودع يجب أن يكون بالشكل owner/name.')
+        return repo
+
+    def whoami(self) -> str:
+        return str(self._get('/user').get('login', ''))
+
+    def list_repos(self, limit: int = 20) -> list[dict]:
+        data = self._get('/user/repos', {'per_page': max(1, min(int(limit), 50)), 'sort': 'updated'})
+        return [{'full_name': r.get('full_name'), 'private': r.get('private'),
+                 'description': r.get('description') or '', 'updated': r.get('updated_at')} for r in data]
+
+    def repo_info(self, repo: str) -> dict:
+        r = self._get('/repos/' + self.check_repo(repo))
+        return {'full_name': r.get('full_name'), 'description': r.get('description') or '',
+                'default_branch': r.get('default_branch'), 'language': r.get('language'),
+                'stars': r.get('stargazers_count'), 'open_issues': r.get('open_issues_count'),
+                'private': r.get('private'), 'updated': r.get('updated_at')}
+
+    def list_issues(self, repo: str, state: str = 'open', limit: int = 15) -> list[dict]:
+        state = state if state in ('open', 'closed', 'all') else 'open'
+        data = self._get('/repos/%s/issues' % self.check_repo(repo), {'state': state, 'per_page': max(1, min(int(limit), 50))})
+        return [{'number': i.get('number'), 'title': i.get('title'), 'state': i.get('state'),
+                 'is_pull_request': 'pull_request' in i, 'author': (i.get('user') or {}).get('login'),
+                 'url': i.get('html_url')} for i in data]
+
+    def list_dir(self, repo: str, path: str = '', ref: str = '') -> list[dict]:
+        data = self._get('/repos/%s/contents/%s' % (self.check_repo(repo), quote(path.strip('/'))), {'ref': ref} if ref else None)
+        if isinstance(data, dict):
+            data = [data]
+        return [{'name': e.get('name'), 'type': e.get('type'), 'size': e.get('size'), 'path': e.get('path')} for e in data]
+
+    def read_file(self, repo: str, path: str, ref: str = '') -> str:
+        if not path or '..' in path.split('/'):
+            raise IntegrationError('مسار الملف غير صالح.')
+        data = self._get('/repos/%s/contents/%s' % (self.check_repo(repo), quote(path.strip('/'))), {'ref': ref} if ref else None)
+        if isinstance(data, list):
+            raise IntegrationError('المسار مجلد وليس ملفاً؛ استخدم عرض المجلد.')
+        if data.get('encoding') != 'base64' or 'content' not in data:
+            raise IntegrationError('تعذر قراءة محتوى هذا الملف (كبير جداً أو غير نصي).')
+        raw = base64.b64decode(data['content'])
+        if b'\x00' in raw[:2000]:
+            raise IntegrationError('الملف ثنائي وليس نصاً.')
+        return raw.decode('utf-8', errors='replace')
+
+
+# --------------------------------------------------------------------------- MCP
+class MCPClient:
+    """Minimal MCP client over Streamable HTTP (JSON-RPC 2.0 via POST)."""
+
+    def __init__(self, url: str, headers: dict | None = None, session=None, timeout: int = 25, secrets: list[str] | None = None):
+        parsed = urlparse(url)
+        local = parsed.hostname in ('localhost', '127.0.0.1', '::1')
+        if parsed.scheme != 'https' and not (parsed.scheme == 'http' and local):
+            raise IntegrationError('عنوان خادم MCP يجب أن يبدأ بـ https://.')
+        self.url = url
+        self.headers = dict(headers or {})
+        self.session = session
+        self.timeout = timeout
+        self.secrets = [s for s in (secrets or []) if s]
+        self._id = 0
+        self._session_id = ''
+        self._ready = False
+
+    def _post(self, payload: dict, expect_reply: bool = True):
+        if self.session is None:
+            self.session = _default_session()
+        headers = {'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream', **self.headers}
+        if self._session_id:
+            headers['Mcp-Session-Id'] = self._session_id
+        try:
+            response = self.session.post(self.url, data=json.dumps(payload), headers=headers, timeout=self.timeout)
+        except Exception as exc:
+            raise IntegrationError(_scrub('تعذر الاتصال بخادم MCP: %s' % type(exc).__name__, self.secrets)) from None
+        status = getattr(response, 'status_code', 0)
+        if status in (401, 403):
+            raise IntegrationError('خادم MCP رفض الوصول (%s). تحقق من المفتاح أو أن الخدمة تتطلب تسجيل دخول OAuth.' % status)
+        if status >= 400:
+            raise IntegrationError('خطأ من خادم MCP (%s).' % status)
+        sid = getattr(response, 'headers', {}).get('Mcp-Session-Id') or getattr(response, 'headers', {}).get('mcp-session-id')
+        if sid:
+            self._session_id = sid
+        if not expect_reply:
+            return None
+        return self._parse(response, payload.get('id'))
+
+    @staticmethod
+    def _parse(response, request_id):
+        ctype = (getattr(response, 'headers', {}).get('Content-Type') or '').lower()
+        text = response.text
+        messages = []
+        if 'text/event-stream' in ctype:
+            for block in text.split('\n\n'):
+                data = '\n'.join(line[5:].strip() for line in block.splitlines() if line.startswith('data:'))
+                if data:
+                    try:
+                        messages.append(json.loads(data))
+                    except ValueError:
+                        continue
+        else:
+            try:
+                body = json.loads(text)
+            except ValueError:
+                raise IntegrationError('رد غير مفهوم من خادم MCP.') from None
+            messages = body if isinstance(body, list) else [body]
+        for message in messages:
+            if isinstance(message, dict) and message.get('id') == request_id:
+                if 'error' in message:
+                    raise IntegrationError('خطأ MCP: %s' % str((message['error'] or {}).get('message', 'غير معروف'))[:300])
+                return message.get('result')
+        raise IntegrationError('لم يصل رد MCP المطلوب.')
+
+    def _rpc(self, method: str, params: dict | None = None):
+        self._id += 1
+        return self._post({'jsonrpc': '2.0', 'id': self._id, 'method': method, 'params': params or {}})
+
+    def initialize(self) -> dict:
+        result = self._rpc('initialize', {'protocolVersion': MCP_PROTOCOL_VERSION, 'capabilities': {},
+                                          'clientInfo': {'name': 'LUNA', 'version': '1.0'}})
+        self._post({'jsonrpc': '2.0', 'method': 'notifications/initialized'}, expect_reply=False)
+        self._ready = True
+        return result or {}
+
+    def list_tools(self) -> list[dict]:
+        if not self._ready:
+            self.initialize()
+        return (self._rpc('tools/list') or {}).get('tools', [])
+
+    def call_tool(self, name: str, arguments: dict | None = None) -> str:
+        if not self._ready:
+            self.initialize()
+        result = self._rpc('tools/call', {'name': name, 'arguments': arguments or {}}) or {}
+        parts = [c.get('text', '') for c in result.get('content', []) if isinstance(c, dict) and c.get('type') == 'text']
+        text = '\n'.join(p for p in parts if p) or json.dumps(result.get('structuredContent', result), ensure_ascii=False)
+        if result.get('isError'):
+            raise IntegrationError('أداة MCP أعادت خطأ: ' + _clip(text, 400))
+        return _clip(text)
+
+
+# --------------------------------------------------------------------------- registry
+PRESETS = {
+    'github': {'label': 'GitHub', 'kind': 'github', 'key_env': 'GITHUB_TOKEN',
+               'help': 'ضع GITHUB_TOKEN في ملف .env (صلاحية قراءة فقط تكفي).'},
+    'context7': {'label': 'Context7 (توثيق المكتبات)', 'kind': 'mcp', 'url': 'https://mcp.context7.com/mcp',
+                 'key_env': 'CONTEXT7_API_KEY', 'key_header': 'CONTEXT7_API_KEY', 'key_optional': True,
+                 'help': 'يعمل بدون مفتاح بحد طلبات منخفض؛ ضع CONTEXT7_API_KEY لرفع الحد.'},
+    'graphify': {'label': 'Graphify (علاقات الكود)', 'kind': 'mcp', 'url': 'https://api.graphify.com/mcp',
+                 'key_env': 'GRAPHIFY_API_KEY', 'key_header': 'Authorization', 'key_prefix': 'Bearer ',
+                 'help': 'ضع GRAPHIFY_API_KEY في ملف .env.'},
+    'figma': {'label': 'Figma', 'kind': 'mcp', 'url': 'https://mcp.figma.com/mcp', 'oauth': True,
+              'help': 'خادم Figma يتطلب تسجيل دخول OAuth، وهذا غير مدعوم داخل LUNA حالياً.'},
+}
+
+
+def load_custom_servers(path: Path | str) -> dict:
+    """Optional ``integrations.json``: {"servers":[{"name","url","key_env","key_header","key_prefix"}]}."""
+    try:
+        data = json.loads(Path(path).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for item in data.get('servers', []) if isinstance(data, dict) else []:
+        name = re.sub(r'[^a-z0-9_]', '', str(item.get('name', '')).lower())
+        url = str(item.get('url', ''))
+        if name and url.startswith(('https://', 'http://localhost', 'http://127.0.0.1')) and name not in PRESETS:
+            out[name] = {'label': str(item.get('label') or name), 'kind': 'mcp', 'url': url,
+                         'key_env': str(item.get('key_env', '')), 'key_header': str(item.get('key_header', 'Authorization')),
+                         'key_prefix': str(item.get('key_prefix', 'Bearer ')), 'key_optional': not item.get('key_env'),
+                         'help': 'خادم MCP مخصص من integrations.json.'}
+    return out
+
+
+class IntegrationHub:
+    """Single entry point used by the UI and the agent."""
+
+    def __init__(self, env=None, session=None, custom_path: Path | str | None = None):
+        self.env = os.environ if env is None else env
+        self.session = session
+        self.specs = dict(PRESETS)
+        if custom_path:
+            self.specs.update(load_custom_servers(custom_path))
+        self._mcp: dict[str, MCPClient] = {}
+
+    def _key(self, name: str) -> str:
+        return (self.env.get(self.specs[name].get('key_env', ''), '') or '').strip()
+
+    def status(self) -> list[dict]:
+        rows = []
+        for name, spec in self.specs.items():
+            if spec.get('oauth'):
+                state, detail = 'unsupported', spec['help']
+            elif self._key(name) or spec.get('key_optional'):
+                state, detail = 'ready', 'جاهز للاستخدام' + ('' if self._key(name) else ' (بدون مفتاح)')
+            else:
+                state, detail = 'missing_key', spec['help']
+            rows.append({'name': name, 'label': spec['label'], 'kind': spec['kind'], 'state': state, 'detail': detail})
+        return rows
+
+    def github(self) -> GitHubClient:
+        if not self._key('github'):
+            raise IntegrationError(self.specs['github']['help'])
+        return GitHubClient(self._key('github'), self.session)
+
+    def mcp(self, name: str) -> MCPClient:
+        spec = self.specs.get(name)
+        if not spec or spec['kind'] != 'mcp':
+            raise IntegrationError('خادم MCP غير معروف: %s' % name)
+        if spec.get('oauth'):
+            raise IntegrationError(spec['help'])
+        if name not in self._mcp:
+            key = self._key(name)
+            if not key and not spec.get('key_optional'):
+                raise IntegrationError(spec['help'])
+            headers = {spec['key_header']: spec.get('key_prefix', '') + key} if key and spec.get('key_header') else {}
+            self._mcp[name] = MCPClient(spec['url'], headers, self.session, secrets=[key])
+        return self._mcp[name]
+
+    def test(self, name: str) -> str:
+        """Live connection test used by the UI's "test" button."""
+        spec = self.specs.get(name)
+        if not spec:
+            raise IntegrationError('تكامل غير معروف.')
+        if spec['kind'] == 'github':
+            return 'متصل بحساب GitHub: ' + self.github().whoami()
+        tools = self.mcp(name).list_tools()
+        return 'متصل. عدد الأدوات المتاحة: %d' % len(tools)
+
+    # ---------------------------------------------------------------- agent tools
+    def tool_specs(self) -> list[dict]:
+        """Plain dicts (name, description, params, fn, risk, always_confirm) the app wraps into agent Tools."""
+        def guarded(fn: Callable[[dict], str]) -> Callable[[dict], str]:
+            def run(args: dict) -> str:
+                try:
+                    return _clip(fn(args))
+                except IntegrationError as exc:
+                    return 'تعذر التنفيذ: %s' % exc
+            return run
+
+        specs: list[dict] = []
+        if self._key('github'):
+            specs += [
+                {'name': 'github_repo', 'description': 'GitHub: info about one repository (read-only).',
+                 'params': {'repo': 'owner/name'}, 'risk': 'read', 'always_confirm': False,
+                 'fn': guarded(lambda a: json.dumps(self.github().repo_info(str(a.get('repo', ''))), ensure_ascii=False, indent=1))},
+                {'name': 'github_issues', 'description': 'GitHub: list issues and pull requests of a repository (read-only).',
+                 'params': {'repo': 'owner/name', 'state': 'open|closed|all'}, 'risk': 'read', 'always_confirm': False,
+                 'fn': guarded(lambda a: json.dumps(self.github().list_issues(str(a.get('repo', '')), str(a.get('state', 'open'))), ensure_ascii=False, indent=1))},
+                {'name': 'github_list_dir', 'description': 'GitHub: list files of a folder in a repository (read-only).',
+                 'params': {'repo': 'owner/name', 'path': 'folder, default root'}, 'risk': 'read', 'always_confirm': False,
+                 'fn': guarded(lambda a: json.dumps(self.github().list_dir(str(a.get('repo', '')), str(a.get('path', ''))), ensure_ascii=False, indent=1))},
+                {'name': 'github_read_file', 'description': 'GitHub: read one text file from a repository (read-only).',
+                 'params': {'repo': 'owner/name', 'path': 'file path', 'ref': 'optional branch or tag'}, 'risk': 'read', 'always_confirm': False,
+                 'fn': guarded(lambda a: self.github().read_file(str(a.get('repo', '')), str(a.get('path', '')), str(a.get('ref', ''))))},
+            ]
+        usable = [n for n, s in self.specs.items()
+                  if s['kind'] == 'mcp' and not s.get('oauth') and (self._key(n) or s.get('key_optional'))]
+        if usable:
+            names = ', '.join(usable)
+            specs += [
+                {'name': 'mcp_list_tools', 'description': 'MCP: list the tools of a server with their input schemas. Servers: ' + names,
+                 'params': {'server': 'server name'}, 'risk': 'read', 'always_confirm': False,
+                 'fn': guarded(lambda a: json.dumps([{'name': t.get('name'), 'description': (t.get('description') or '')[:200],
+                                                       'input': t.get('inputSchema', {}).get('properties', {})}
+                                                      for t in self.mcp(str(a.get('server', ''))).list_tools()], ensure_ascii=False))},
+                {'name': 'mcp_call', 'description': 'MCP: call one tool of a server. Use mcp_list_tools first to see its arguments. Servers: ' + names,
+                 'params': {'server': 'server name', 'tool': 'tool name', 'arguments': 'JSON object text'}, 'risk': 'costly', 'always_confirm': True,
+                 'fn': guarded(lambda a: self.mcp(str(a.get('server', ''))).call_tool(str(a.get('tool', '')), _json_args(a.get('arguments'))))},
+            ]
+        return specs
+
+
+def _json_args(value) -> dict:
+    if isinstance(value, dict):
+        return value
+    if not value:
+        return {}
+    try:
+        parsed = json.loads(str(value))
+    except ValueError:
+        raise IntegrationError('arguments يجب أن يكون JSON صالحاً.') from None
+    if not isinstance(parsed, dict):
+        raise IntegrationError('arguments يجب أن يكون كائن JSON.')
+    return parsed
