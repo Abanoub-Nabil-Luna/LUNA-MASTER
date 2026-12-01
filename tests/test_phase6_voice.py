@@ -169,7 +169,7 @@ def test_main_imports_podcast_studio():
 def test_main_podcast_mode_branch():
     assert "elif self.mode == 'podcast':" in MAIN_PY
     assert "study_suite.summarize(source['id']" in MAIN_PY
-    assert "synthesize_podcast(pack['turns'], media_tools.output_dir, title=source['name'])" in MAIN_PY
+    assert "synthesize_podcast(pack['turns'], media_tools.output_dir, title=source['name']" in MAIN_PY
     assert "describe_podcast(pack, audio_pack)" in MAIN_PY
 
 
