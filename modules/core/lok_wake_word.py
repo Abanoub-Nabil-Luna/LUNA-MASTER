@@ -4,7 +4,10 @@ import threading
 import numpy as np
 import sounddevice as sd
 from PySide6.QtCore import QThread, Signal
-from faster_whisper import WhisperModel
+try:
+    from faster_whisper import WhisperModel  # اختياري
+except Exception:
+    WhisperModel = None
 
 class WakeWordWorker(QThread):
     activated = Signal()
@@ -40,6 +43,8 @@ class WakeWordWorker(QThread):
         try:
             self.status_ready.emit("WAKE WORD ACTIVE  •  SAY LUNA")
             # Lazy-loaded only after explicit user opt-in; compact CPU/int8 model.
+            if WhisperModel is None:
+                raise RuntimeError('مكتبة faster-whisper غير مثبّتة؛ ثبّتها لتفعيل كلمة التنشيط.')
             model = WhisperModel("base", device="cpu", compute_type="int8")
             # نوافذ متداخلة: كل ثانية نسمع آخر ~2 ثانية، فالاسم ميتقطعش بين نافذتين.
             tail = np.zeros(0, dtype="float32")
