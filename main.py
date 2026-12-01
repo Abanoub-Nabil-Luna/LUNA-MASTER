@@ -27,7 +27,15 @@ from loky_control_sessions import (list_sessions as list_control_sessions,
                                    SessionReplayer as ControlSessionReplayer,
                                    last_failed_session as last_failed_control_session,
                                    diagnose_failure as diagnose_control_failure,
-                                   capture_screen_jpeg as capture_control_screen)
+                                   capture_screen_jpeg as capture_control_screen,
+                                   observe_last_session as observe_control_session,
+                                   summarize_observation as summarize_control_observation)
+from lok_automations import (save_automation as save_control_automation,
+                             list_automations as list_control_automations,
+                             load_automation as load_control_automation,
+                             delete_automation as delete_control_automation,
+                             describe_automation as describe_control_automation,
+                             normalize_name as normalize_automation_name)
 from loky_agent_loop import ToolAgent, Tool, math_tool_spec
 from loky_persona import persona_guidance, handle_command as persona_command
 from loky_extras import (export_office, parse_export_request, parse_office_request, build_office_prompt,
@@ -1110,6 +1118,36 @@ class ComputerAgentWorker(QThread):
             self.error_ready.emit(str(exc))
         except Exception as exc:
             self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+
+
+class ControlHud(QDialog):
+    """HUD عائمة صغيرة أعلى سطح المكتب تعرض تقدّم إعادة تشغيل جلسة التحكم بدون مقاطعتك."""
+
+    def __init__(self, title: str):
+        super().__init__(None)
+        self.setObjectName('controlHud')
+        self.setWindowTitle('LUNA — جلسة التحكم')
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
+        self.setAttribute(Qt.WA_TranslucentBackground, False)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 12, 16, 12)
+        self.hud_title = QLabel(title); self.hud_title.setObjectName('controlHudTitle')
+        self.hud_title.setWordWrap(True)
+        self.hud_line = QLabel('جاري التحضير…'); self.hud_line.setObjectName('controlHudLine')
+        self.hud_line.setWordWrap(True)
+        layout.addWidget(self.hud_title)
+        layout.addWidget(self.hud_line)
+        self.resize(340, 96)
+        if window is not None:
+            anchor = window.geometry()
+            self.move(anchor.right() - self.width() - 28, anchor.bottom() - self.height() - 28)
+
+    def update_progress(self, text: str):
+        self.hud_line.setText(str(text))
+
+    def finish(self, text: str):
+        self.hud_line.setText(str(text))
+        QTimer.singleShot(6000, self.close)
 
 
 class ControlReplayWorker(QThread):
@@ -3945,7 +3983,7 @@ def handle_extended_feature_command(message):
     """Route the consolidated local feature suite and return a user-facing answer."""
     text = message.strip()
     if LOK.emergency_stopped and re.match(
-        r'^(?:تحقق من ادعاء|تحقق من الادعاء|تحقق من المصدر|افحص الرابط|حلل محتوى الصورة|حلل الفيديو|حلل الوسائط|حلل الشاشة بصريًا|حلل الشاشة بصريا|راجع القرار|حاكي القرار|قارن السيناريوهات|صغر نافذة|صغّر نافذة|استعد نافذة|اظهر نافذة|ركز على نافذة|انتقل لنافذة|اقفل نافذة|أغلق نافذة|اغلق نافذة|شخّص آخر فشل تحكم|شخص آخر فشل تحكم|اعتمد التعديل)\s+', text
+        r'^(?:تحقق من ادعاء|تحقق من الادعاء|تحقق من المصدر|افحص الرابط|حلل محتوى الصورة|حلل الفيديو|حلل الوسائط|حلل الشاشة بصريًا|حلل الشاشة بصريا|راجع القرار|حاكي القرار|قارن السيناريوهات|صغر نافذة|صغّر نافذة|استعد نافذة|اظهر نافذة|ركز على نافذة|انتقل لنافذة|اقفل نافذة|أغلق نافذة|اغلق نافذة|شخّص آخر فشل تحكم|شخص آخر فشل تحكم|شغّل أتمتة|شغل أتمتة|تشغيل أتمتة|احذف أتمتة|حذف أتمتة|امسح أتمتة|اعتمد التعديل)\s+', text
     ):
         return 'إيقاف الطوارئ مفعّل؛ لم أنفذ هذا الإجراء الخارجي أو التغيير على الملفات.'
     camera_command = re.match(r'^(?:حلل بالكاميرا|افحص بالكاميرا)(?:\s*[|｜].*)?$', text, re.S)
@@ -4062,6 +4100,8 @@ def on_media_study_reply(text):
 computer_agent_worker = None
 control_replay_worker = None
 control_diagnosis_worker = None
+control_automation_worker = None
+control_hud = None
 
 
 def _confirm_dialog(question):
@@ -4145,9 +4185,18 @@ def _launch_session_replay():
     if not _confirm_dialog(question):
         add_chat_message('LOKY', 'تم إلغاء إعادة التشغيل بناءً على طلبك.', '#00d9ff'); return True
     LOK.audit('control_session_replay', {'session': latest['name'], 'steps': plan['replayable'], 'skipped': plan['skipped']})
-    global control_replay_worker
+    global control_replay_worker, control_hud
     worker = ControlReplayWorker(plan['actions'])
     control_replay_worker = worker
+    try:
+        hud = ControlHud(f"إعادة تشغيل «{latest['name']}» — {plan['replayable']} خطوة آمنة")
+        hud.show()
+        control_hud = hud
+        worker.progress_ready.connect(hud.update_progress)
+        worker.result_ready.connect(lambda _t: control_hud and control_hud.finish('تمت إعادة التشغيل ✅'))
+        worker.error_ready.connect(lambda _t: control_hud and control_hud.finish('توقفت بفشل ⚠️'))
+    except Exception:
+        pass
     worker.progress_ready.connect(lambda t: add_chat_message('LOKY', '▶️ ' + str(t), '#8fd3ff', save=False))
     worker.result_ready.connect(_on_agent_reply)
     worker.error_ready.connect(lambda t: add_chat_message('خطأ', 'تعذّرت إعادة تشغيل الجلسة: ' + str(t), '#ff7777'))
@@ -4178,6 +4227,97 @@ def _launch_failure_diagnosis():
     add_chat_message('LOKY', 'بشخّص فشل جلسة «' + session['name'] + '»…', '#8fd3ff', save=False)
     worker.start()
     return True
+def _launch_automation_save(name: str) -> bool:
+    """منشئ الأتمتة: يحفظ الخطوات الآمنة لآخر جلسة تحكم كأتمتة باسم يختاره المستخدم."""
+    if not str(name or '').strip():
+        add_chat_message('LOKY', 'اكتب اسم الأتمتة كده: «احفظ آخر جلسة كأتمتة <الاسم>».', '#00d9ff'); return True
+    sessions = list_control_sessions(BASE_DIR / 'agent_logs')
+    if not sessions:
+        add_chat_message('LOKY', 'مفيش جلسات تحكم مسجَّلة لسه — شغّل وكيل الجهاز بصريًا الأول.', '#00d9ff'); return True
+    latest = sessions[0]
+    try:
+        automation = save_control_automation(BASE_DIR / 'automations', name,
+                                             load_control_session(latest['path']),
+                                             source=latest['name'])
+    except FileExistsError as exc:
+        add_chat_message('LOKY', str(exc), '#ff7777'); return True
+    except ValueError as exc:
+        add_chat_message('LOKY', str(exc), '#ff7777'); return True
+    LOK.audit('automation_save', {'name': automation['name'], 'steps': automation['count'],
+                                  'skipped_sensitive': automation['skipped_sensitive']})
+    add_chat_message('LOKY', '💾 اتخزنت الأتمتة:\n\n' + describe_control_automation(automation), '#00d9ff')
+    return True
+
+
+def _launch_automation_run(name: str) -> bool:
+    """تشغيل أتمتة محفوظة: نفس بوابات إعادة التشغيل (طوارئ → صلاحية → pyautogui → تأكيد فوري)."""
+    if LOK.emergency_stopped:
+        add_chat_message('نظام الأمان', LOK.action_allowed('computer_control')[1], '#ff7777'); return True
+    allowed, reason = LOK.action_allowed('computer_control')
+    if not allowed:
+        add_chat_message('نظام الأمان', reason, '#ff7777'); return True
+    try:
+        import pyautogui  # noqa: F401
+    except ImportError:
+        add_chat_message('LOKY', 'محتاج تثبّت pyautogui الأول:  pip install pyautogui', '#ff7777'); return True
+    try:
+        clean_name = normalize_automation_name(name)
+    except ValueError as exc:
+        add_chat_message('LOKY', str(exc), '#ff7777'); return True
+    automation = load_control_automation(BASE_DIR / 'automations', clean_name)
+    if not automation:
+        saved = list_control_automations(BASE_DIR / 'automations')
+        hint = (' الأتمتات المحفوظة: ' + '، '.join('«' + a['name'] + '»' for a in saved)) if saved else ' — ومفيش أتمتات محفوظة أصلاً.'
+        add_chat_message('LOKY', 'مفيش أتمتة باسم «' + clean_name + '»' + hint, '#00d9ff'); return True
+    if not automation['actions']:
+        add_chat_message('LOKY', 'الأتمتة «' + clean_name + '» مفيهاش خطوات تنفيذية.', '#00d9ff'); return True
+    if not _confirm_dialog(f"هينفّذ «{clean_name}» {len(automation['actions'])} خطوة آمنة على الشاشة. تكملة؟"):
+        add_chat_message('LOKY', 'تم إلغاء تشغيل الأتمتة بناءً على طلبك.', '#00d9ff'); return True
+    LOK.audit('automation_run', {'name': clean_name, 'steps': len(automation['actions'])})
+    global control_automation_worker, control_hud
+    worker = ControlReplayWorker(automation['actions'])
+    control_automation_worker = worker
+    try:
+        hud = ControlHud(f"أتمتة «{clean_name}» — {len(automation['actions'])} خطوة آمنة")
+        hud.show()
+        control_hud = hud
+        worker.progress_ready.connect(hud.update_progress)
+        worker.result_ready.connect(lambda _t: control_hud and control_hud.finish('خلصت الأتمتة ✅'))
+        worker.error_ready.connect(lambda _t: control_hud and control_hud.finish('توقفت بفشل ⚠️'))
+    except Exception:
+        pass
+    worker.progress_ready.connect(lambda t: add_chat_message('LOKY', '▶️ ' + str(t), '#8fd3ff', save=False))
+    worker.result_ready.connect(_on_agent_reply)
+    worker.error_ready.connect(lambda t: add_chat_message('خطأ', 'تعذّر تشغيل الأتمتة: ' + str(t), '#ff7777'))
+    set_busy(True)
+    worker.start()
+    return True
+
+
+def _launch_automation_delete(name: str) -> bool:
+    try:
+        clean_name = normalize_automation_name(name)
+    except ValueError as exc:
+        add_chat_message('LOKY', str(exc), '#ff7777'); return True
+    automation = load_control_automation(BASE_DIR / 'automations', clean_name)
+    if not automation:
+        add_chat_message('LOKY', 'مفيش أتمتة باسم «' + clean_name + '».', '#00d9ff'); return True
+    if not _confirm_dialog(f"تحب تحذف الأتمتة «{clean_name}» ({automation.get('count', '?')} خطوة)؟"):
+        add_chat_message('LOKY', 'تم إلغاء الحذف.', '#00d9ff'); return True
+    ok = delete_control_automation(BASE_DIR / 'automations', clean_name)
+    LOK.audit('automation_delete', {'name': clean_name, 'ok': ok})
+    add_chat_message('LOKY', f"🗑️ اتحذفت الأتمتة «{clean_name}»." if ok else 'تعذّر حذف الأتمتة.', '#00d9ff')
+    return True
+
+
+def _launch_observer_status() -> bool:
+    """وضع المراقب الهادئ: ملخص صامت لحالة أحدث جلسة تحكم — بلا أي تدخل."""
+    observation = observe_control_session(BASE_DIR / 'agent_logs')
+    LOK.audit('control_session_observe', {'session': observation['name'] if observation else None})
+    add_chat_message('LOKY', summarize_control_observation(observation), '#00d9ff')
+    return True
+
+
 AGENT_LEVEL_NAMES = {'قراءة': 'read', 'سؤال': 'ask', 'تلقائي': 'auto'}
 AGENT_LEVEL_HELP = {'read': 'قراءة فقط: أستخدم أدوات القراءة (حساب، بحث، ملفاتك) ولا أغيّر أي شيء.',
                     'ask': 'سؤال (الافتراضي): أسألك قبل أي أداة تكتب ملفات أو تغيّر بيانات.',
@@ -5391,6 +5531,26 @@ def send_message():
         _launch_session_replay(); finish_attached_files(); return
     if message.strip() in ('شخّص آخر فشل تحكم', 'شخص آخر فشل تحكم', 'شخّص فشل الجلسة'):
         _launch_failure_diagnosis(); finish_attached_files(); return
+    if message.strip() in ('وضع المراقب الهادئ', 'وضع المراقب', 'حالة جلسة التحكم', 'المراقب الهادئ'):
+        _launch_observer_status(); finish_attached_files(); return
+    if message.strip() in ('قائمة الأتمتة', 'قائمة الأتمتات', 'الأتمتات'):
+        saved = list_control_automations(BASE_DIR / 'automations')
+        if saved:
+            answer = ('الأتمتات المحفوظة:\n' + '\n'.join(
+                f"• {a['name']} — {a['count']} خطوة آمنة" for a in saved)
+                + '\n\nللتشغيل: «شغّل أتمتة <الاسم>» • للحذف: «احذف أتمتة <الاسم>».')
+        else:
+            answer = 'مفيش أتمتات محفوظة لسه. بعد ما تشغّل وكيل الجهاز، اكتب: «احفظ آخر جلسة كأتمتة <الاسم>».'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    automation_save_match = re.match(r'^(?:احفظ|حفظ|أنشئ|انشئ)\s+آخر\s+جلسة\s+كأتمتة\s+(.+)$', message.strip())
+    if automation_save_match:
+        _launch_automation_save(automation_save_match.group(1)); finish_attached_files(); return
+    automation_run_match = re.match(r'^(?:شغّل|شغل|تشغيل)\s+(?:ال)?أتمتة\s+(.+)$', message.strip())
+    if automation_run_match:
+        _launch_automation_run(automation_run_match.group(1)); finish_attached_files(); return
+    automation_delete_match = re.match(r'^(?:احذف|حذف|امسح)\s+(?:ال)?أتمتة\s+(.+)$', message.strip())
+    if automation_delete_match:
+        _launch_automation_delete(automation_delete_match.group(1)); finish_attached_files(); return
     if message.strip() in ('اعرض العمليات', 'أعلى العمليات استهلاكًا', 'راقب العمليات'):
         rows = ProcessMonitor.top_processes()
         answer = '\n'.join(f"{row['name']} (PID {row['pid']}) — CPU {row['cpu']}% / RAM {row['memory']}%" for row in rows) if rows else 'تعذر قراءة العمليات أو مكتبة psutil غير متاحة.'
