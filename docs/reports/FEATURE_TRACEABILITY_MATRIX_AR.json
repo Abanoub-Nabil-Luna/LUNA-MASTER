@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-01T19:59:24.789818+00:00",
+  "generated_at_utc": "2026-12-01T20:31:22.676555+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,9 +12,9 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "partial": 49,
+    "partial": 50,
     "needs_setup": 7,
-    "specification_only": 116,
+    "specification_only": 115,
     "implemented_needs_device_test": 65
   },
   "total": 237,
@@ -2334,12 +2334,24 @@
       ],
       "owner": "action_tool_layer",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
-        "test_files": [],
-        "test_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/lok_partial_features.py",
+          "modules/core/loky_control_sessions.py"
+        ],
+        "code_matched_needle": [
+          "وضع المراقب الهادئ",
+          "وضع المراقب الهادئ",
+          "وضع المراقب الهادئ"
+        ],
+        "test_files": [
+          "tests/test_phase5_automations.py"
+        ],
+        "test_matched_needle": [
+          "وضع المراقب الهادئ"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -5290,10 +5302,12 @@
         "test_files": [
           "tests/test_hardening_2026_11_04.py",
           "tests/test_installed_app_launcher.py",
+          "tests/test_phase5_automations.py",
           "tests/test_self_improvement_guards.py",
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
@@ -5956,6 +5970,7 @@
         ],
         "test_files": [
           "tests/test_continuous_voice_source.py",
+          "tests/test_phase5_automations.py",
           "tests/test_phase5_control.py",
           "tests/test_unified_architecture.py",
           "tests/test_voice_interruption_source.py",
@@ -5963,6 +5978,7 @@
           "tests/test_web_intelligence.py"
         ],
         "test_matched_needle": [
+          "emergency_stop",
           "emergency_stop",
           "emergency_stop",
           "emergency_stop",

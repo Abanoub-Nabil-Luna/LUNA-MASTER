@@ -111,7 +111,7 @@ def list_sessions(log_dir: str | Path, limit: int = 10) -> list[dict]:
     if not root.is_dir():
         return []
     sessions: list[dict] = []
-    for path in sorted(root.glob("agent_*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True):
+    for path in sorted(root.glob("agent_*.jsonl"), key=lambda p: (p.stat().st_mtime, p.name), reverse=True):
         entries = _load_entries(path)
         actions = [e for e in entries if isinstance(e.get("action"), dict)]
         finished = next((e for e in entries if "finished" in e), None)
@@ -125,6 +125,46 @@ def list_sessions(log_dir: str | Path, limit: int = 10) -> list[dict]:
         if len(sessions) >= max(1, int(limit)):
             break
     return sessions
+
+
+def observe_last_session(log_dir: str | Path) -> dict | None:
+    """وضع المراقب الهادئ: حالة أحدث جلسة تحكم (حتى لو لسه شغّالة) بلا أي تدخل."""
+    sessions = list_sessions(log_dir, limit=1)
+    if not sessions:
+        return None
+    latest = sessions[0]
+    entries = _load_entries(Path(latest["path"]))
+    actions = [e["action"] for e in entries if isinstance(e.get("action"), dict)]
+    results = {e.get("step"): e.get("result") for e in entries if isinstance(e.get("result"), str)}
+    last_action = actions[-1] if actions else None
+    last_result = next((results.get(e.get("step")) for e in reversed(entries)
+                        if isinstance(e.get("action"), dict) and results.get(e.get("step"))), None)
+    return {
+        "name": latest["name"],
+        "path": latest["path"],
+        "steps_done": latest["steps"],
+        "running": latest["ok"] is None,
+        "ok": latest["ok"],
+        "last_action": last_action,
+        "last_result": last_result,
+    }
+
+
+def summarize_observation(observation: dict) -> str:
+    """ملخص عربي هادئ لحالة الجلسة — يُقرأ في الشات بدون مقاطعة المستخدم."""
+    if not observation:
+        return "مفيش جلسات تحكم شغّالة أو مسجّلة لسه."
+    state = ("جلسة شغّالة دلوقتي" if observation.get("running")
+             else "جلسة اكتملت بنجاح" if observation.get("ok")
+             else "جلسة متوقفة بفشل")
+    lines = [f"👁️ {state}: «{observation.get('name', '؟')}» — {observation.get('steps_done', 0)} خطوة حتى الآن."]
+    if observation.get("last_action") is not None:
+        last = describe_action(observation["last_action"])
+        mark = "🔒" if classify_action(observation["last_action"]) == "sensitive" else "🟢"
+        lines.append(f"آخر إجراء {mark}: {last}")
+        if observation.get("last_result"):
+            lines.append(f"النتيجة: {str(observation['last_result'])[:120]}")
+    return "\n".join(lines)
 
 
 def _load_entries(path: Path) -> list[dict]:
