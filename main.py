@@ -20,6 +20,11 @@ except Exception:
     WhisperModel = None
 from computer_control import execute_command, launch_app as _cc_launch_app
 from loky_computer_agent import ComputerAgent, GeminiVision, PyAutoGuiDriver, AgentError
+from loky_control_sessions import (list_sessions as list_control_sessions,
+                                   load_session as load_control_session,
+                                   build_replay_plan as build_control_replay_plan,
+                                   summarize_session as summarize_control_session,
+                                   SessionReplayer as ControlSessionReplayer)
 from loky_agent_loop import ToolAgent, Tool, math_tool_spec
 from loky_persona import persona_guidance, handle_command as persona_command
 from loky_extras import (export_office, parse_export_request, parse_office_request, build_office_prompt,
@@ -1100,6 +1105,31 @@ class ComputerAgentWorker(QThread):
             self.result_ready.emit(agent.run(self.task))
         except AgentError as exc:
             self.error_ready.emit(str(exc))
+        except Exception as exc:
+            self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+
+
+class ControlReplayWorker(QThread):
+    """إعادة تشغيل الخطوات الآمنة لجلسة تحكم مسجّلة — بدون رؤية ولا خطوات حساسة."""
+    result_ready = Signal(str)
+    error_ready = Signal(str)
+    progress_ready = Signal(str)
+
+    def __init__(self, actions: list):
+        super().__init__()
+        self.actions = actions
+
+    def run(self):
+        try:
+            replayer = ControlSessionReplayer(
+                driver=PyAutoGuiDriver(),
+                plan_actions=self.actions,
+                launch_app=_cc_launch_app,
+                progress=self.progress_ready.emit,
+                should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
+                log_dir=BASE_DIR / 'agent_logs',
+            )
+            self.result_ready.emit(replayer.run())
         except Exception as exc:
             self.error_ready.emit(f'{type(exc).__name__}: {exc}')
 
@@ -3890,7 +3920,7 @@ def handle_extended_feature_command(message):
     """Route the consolidated local feature suite and return a user-facing answer."""
     text = message.strip()
     if LOK.emergency_stopped and re.match(
-        r'^(?:تحقق من ادعاء|تحقق من الادعاء|تحقق من المصدر|افحص الرابط|حلل محتوى الصورة|حلل الفيديو|حلل الوسائط|حلل الشاشة بصريًا|حلل الشاشة بصريا|راجع القرار|حاكي القرار|قارن السيناريوهات|صغر نافذة|صغّر نافذة|استعد نافذة|اظهر نافذة|ركز على نافذة|انتقل لنافذة|اعتمد التعديل)\s+', text
+        r'^(?:تحقق من ادعاء|تحقق من الادعاء|تحقق من المصدر|افحص الرابط|حلل محتوى الصورة|حلل الفيديو|حلل الوسائط|حلل الشاشة بصريًا|حلل الشاشة بصريا|راجع القرار|حاكي القرار|قارن السيناريوهات|صغر نافذة|صغّر نافذة|استعد نافذة|اظهر نافذة|ركز على نافذة|انتقل لنافذة|اقفل نافذة|أغلق نافذة|اغلق نافذة|اعتمد التعديل)\s+', text
     ):
         return 'إيقاف الطوارئ مفعّل؛ لم أنفذ هذا الإجراء الخارجي أو التغيير على الملفات.'
     camera_command = re.match(r'^(?:حلل بالكاميرا|افحص بالكاميرا)(?:\s*[|｜].*)?$', text, re.S)
@@ -4005,6 +4035,7 @@ def on_media_study_reply(text):
 
 
 computer_agent_worker = None
+control_replay_worker = None
 
 
 def _confirm_dialog(question):
@@ -4062,6 +4093,41 @@ def _launch_computer_agent(task):
 
 tool_agent_worker = None
 council_worker = None
+
+
+def _launch_session_replay():
+    """إعادة تشغيل الخطوات الآمنة لآخر جلسة تحكم، بعد تأكيد فوري من المستخدم."""
+    if LOK.emergency_stopped:
+        add_chat_message('نظام الأمان', LOK.action_allowed('computer_control')[1], '#ff7777'); return True
+    allowed, reason = LOK.action_allowed('computer_control')
+    if not allowed:
+        add_chat_message('نظام الأمان', reason, '#ff7777'); return True
+    try:
+        import pyautogui  # noqa: F401
+    except ImportError:
+        add_chat_message('LOKY', 'محتاج تثبّت pyautogui الأول:  pip install pyautogui', '#ff7777'); return True
+    sessions = list_control_sessions(BASE_DIR / 'agent_logs')
+    if not sessions:
+        add_chat_message('LOKY', 'مفيش جلسات تحكم مسجّلة لسه. شغّل وكيل الجهاز بصريًا («نفّذ على الجهاز: <المهمة>») وهيتبنى السجل تلقائيًا.', '#00d9ff'); return True
+    latest = sessions[0]
+    plan = build_control_replay_plan(load_control_session(latest['path']))
+    if not plan['actions']:
+        add_chat_message('LOKY', f"آخر جلسة («{latest['name']}») مفيهاش خطوات آمنة قابلة لإعادة التشغيل "
+                         f"({plan['skipped']} خطوة حساسة تتخطى بالتصميم — الكتابة والكيبورد والأوامر مش بتُعاد أبدًا).", '#00d9ff'); return True
+    question = (f"هعيد تنفيذ {plan['replayable']} خطوة آمنة من جلسة «{latest['name']}» "
+                f"(هيتخطى {plan['skipped']} خطوة حساسة — الكتابة والكيبورد والأوامر مش بتتعاد أبدًا). تكملة؟")
+    if not _confirm_dialog(question):
+        add_chat_message('LOKY', 'تم إلغاء إعادة التشغيل بناءً على طلبك.', '#00d9ff'); return True
+    LOK.audit('control_session_replay', {'session': latest['name'], 'steps': plan['replayable'], 'skipped': plan['skipped']})
+    global control_replay_worker
+    worker = ControlReplayWorker(plan['actions'])
+    control_replay_worker = worker
+    worker.progress_ready.connect(lambda t: add_chat_message('LOKY', '▶️ ' + str(t), '#8fd3ff', save=False))
+    worker.result_ready.connect(_on_agent_reply)
+    worker.error_ready.connect(lambda t: add_chat_message('خطأ', 'تعذّرت إعادة تشغيل الجلسة: ' + str(t), '#ff7777'))
+    set_busy(True)
+    worker.start()
+    return True
 AGENT_LEVEL_NAMES = {'قراءة': 'read', 'سؤال': 'ask', 'تلقائي': 'auto'}
 AGENT_LEVEL_HELP = {'read': 'قراءة فقط: أستخدم أدوات القراءة (حساب، بحث، ملفاتك) ولا أغيّر أي شيء.',
                     'ask': 'سؤال (الافتراضي): أسألك قبل أي أداة تكتب ملفات أو تغيّر بيانات.',
@@ -5255,6 +5321,24 @@ def send_message():
             except Exception as error:
                 answer = f'تعذر تحليل الشاشة: {error}'
         add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('سجل جلسات التحكم', 'جلسات التحكم'):
+        sessions = list_control_sessions(BASE_DIR / 'agent_logs')
+        if sessions:
+            def _session_row(item):
+                state = ' • اكتملت ✅' if item['ok'] else ' • لم تكتمل ⚠️' if item['ok'] is False else ''
+                return f"• {item['name']} — {item['steps']} خطوة{state}"
+            answer = ('جلسات التحكم المسجّلة (الأحدث أولًا):\n' + '\n'.join(_session_row(s) for s in sessions)
+                      + '\n\nللمراجعة: «راجع آخر جلسة تحكم» • لإعادة الخطوات الآمنة: «أعد تشغيل آخر جلسة».')
+        else:
+            answer = 'مفيش جلسات تحكم مسجّلة لسه. شغّل وكيل الجهاز بصريًا («نفّذ على الجهاز: <المهمة>») وهيتبنى السجل تلقائيًا.'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('راجع آخر جلسة تحكم', 'راجع جلسة التحكم'):
+        sessions = list_control_sessions(BASE_DIR / 'agent_logs')
+        answer = summarize_control_session(sessions[0]['path']) if sessions else 'مفيش جلسات تحكم مسجّلة لسه.'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    replay_match = re.match(r'^(?:أعد تشغيل|اعيد تشغيل|أعيد تشغيل)\s+(?:آخر\s+)?(?:ال)?جلسة(?:\s+الآمنة)?(?:\s+التحكم)?$', message.strip())
+    if replay_match:
+        _launch_session_replay(); finish_attached_files(); return
     if message.strip() in ('اعرض العمليات', 'أعلى العمليات استهلاكًا', 'راقب العمليات'):
         rows = ProcessMonitor.top_processes()
         answer = '\n'.join(f"{row['name']} (PID {row['pid']}) — CPU {row['cpu']}% / RAM {row['memory']}%" for row in rows) if rows else 'تعذر قراءة العمليات أو مكتبة psutil غير متاحة.'

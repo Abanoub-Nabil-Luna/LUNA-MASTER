@@ -1002,7 +1002,7 @@ class PartialFeatureSuite:
         if not self.state.setdefault('permission_gates', {}).get('window_automation', False):
             return 'أتمتة النوافذ ممنوعة افتراضيًا. اسمح بها باستخدام: الصلاحية أتمتة النوافذ سماح.'
         if os.name != 'nt': return 'التحكم في النوافذ مدعوم على Windows فقط.'
-        if action not in {'minimize', 'restore', 'focus'}: return 'الأوامر المتاحة: تصغير، استعادة، تركيز.'
+        if action not in {'minimize', 'restore', 'focus', 'close'}: return 'الأوامر المتاحة: تصغير، استعادة، تركيز، إغلاق.'
         try:
             import ctypes
             from ctypes import wintypes
@@ -1023,6 +1023,11 @@ class PartialFeatureSuite:
             hwnd, title = matches[0]
             if action == 'minimize': user32.ShowWindow(hwnd, 6)
             elif action == 'restore': user32.ShowWindow(hwnd, 9)
+            elif action == 'close':
+                # WM_CLOSE (0x0010) is the graceful close: the app can still
+                # prompt to save unsaved work. Never use DestroyWindow here.
+                user32.PostMessageW(hwnd, 0x0010, 0, 0)
+                return f'تم إرسال طلب إغلاق النافذة: {title}'
             else:
                 user32.ShowWindow(hwnd, 9); user32.SetForegroundWindow(hwnd)
             return f"تم تنفيذ {'تصغير' if action == 'minimize' else 'استعادة' if action == 'restore' else 'تركيز'} النافذة: {title}"
@@ -1143,6 +1148,7 @@ class PartialFeatureSuite:
 • صغر نافذة [جزء من عنوانها]
 • استعد نافذة [جزء من عنوانها]
 • ركز على نافذة [جزء من عنوانها]
+• اقفل نافذة [جزء من عنوانها] (إغلاق رشيق مع فرصة الحفظ)
 • اقرأ الشاشة / حلل الشاشة بصريًا
 • حلل بالكاميرا | [السؤال] (لقطة واحدة عند الطلب)
 
@@ -1266,4 +1272,6 @@ class PartialFeatureSuite:
         if m:return self.window_action('restore',m.group(1))
         m=re.match(r'^(?:ركز على نافذة|انتقل لنافذة)\s+(.+)$',s)
         if m:return self.window_action('focus',m.group(1))
+        m=re.match(r'^(?:اقفل نافذة|أغلق نافذة|اغلق نافذة)\s+(.+)$',s)
+        if m:return self.window_action('close',m.group(1))
         return None
