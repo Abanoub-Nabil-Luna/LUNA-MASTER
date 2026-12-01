@@ -132,6 +132,8 @@ from lok_model_router import ModelRouter, ModelRouterError  # توجيه اخت�
 from loky_study_suite import StudySuite, StudySuiteError
 from loky_media_study_tools import (MediaStudyTools, MediaStudyError, parse_mcq_answers, clean_reply_for_pdf,
                                     parse_image_request, parse_image_generation_request)
+from lok_podcast_studio import (build_podcast_script, synthesize_podcast, describe_podcast,
+                                script_text, PODCAST_SYSTEM_PROMPT)  # استوديو البودكاست الحواري
 from loky_dialog_memory import build_model_context  # ذاكرة المحادثة: كل الكلام السابق يفضل في السياق
 from loky_social_engine import SocialPersonalityEngine  # شخصية اجتماعية (محاكاة) + مبادرة بإذن
 import loky_notify as NOTIFY  # إعدادات الإشعارات وساعات الهدوء
@@ -892,6 +894,22 @@ class MediaStudyWorker(QThread):
                 txt = media_tools.output_dir / f"audio_script_{datetime.now():%Y%m%d_%H%M%S}.txt"
                 txt.write_text(script, encoding='utf-8')
                 result = '## المراجعة الصوتية جاهزة: ' + source['name'] + '\n🔊 ' + self._link(audio, 'تشغيل الملخص الصوتي') + '\n📝 ' + self._link(txt, 'قراءة نص الملخص')
+            elif self.mode == 'podcast':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                summary = study_suite.summarize(source['id'], style='استخراج النقاط الأساسية لتحويلها إلى حوار بودكاست')
+                pack = build_podcast_script(source['name'], summary,
+                                            llm=lambda prompt: study_suite._call_llm(
+                                                PODCAST_SYSTEM_PROMPT, prompt, purpose='podcast', max_tokens=2400))
+                audio_pack = synthesize_podcast(pack['turns'], media_tools.output_dir, title=source['name'])
+                txt = media_tools.output_dir / f"podcast_script_{datetime.now():%Y%m%d_%H%M%S}.txt"
+                txt.write_text(script_text(pack), encoding='utf-8')
+                if audio_pack.get('stitched'):
+                    audio_links = '🔊 ' + self._link(audio_pack['audio'], 'تشغيل البودكاست الكامل')
+                else:
+                    audio_links = '\n'.join('🔊 ' + self._link(seg, f'تشغيل المقطع {i + 1}')
+                                             for i, seg in enumerate(audio_pack.get('segments', [])[:12]))
+                result = (f"## البودكاست جاهز: {source['name']}\n" + describe_podcast(pack, audio_pack)
+                          + '\n' + audio_links + '\n📝 ' + self._link(txt, 'قراءة نص السكريبت'))
             elif self.mode == 'adaptive_lesson':
                 source = self._ensure_source(study_suite, media_tools, self.payload)
                 lesson = study_suite.generate_adaptive_lesson(source['id'], level=self.payload.get('level', 'مبسط'))
@@ -4070,6 +4088,35 @@ def handle_extended_feature_command(message):
         PARTIAL_FEATURES.state['voice_rate'] = VOICE_RATE
         PARTIAL_FEATURES._save()
         return f"تم ضبط سرعة الصوت على {voice_rate_match.group(1)} للردود القادمة."
+    # ملفات الأصوات: حفظ الصوت والسرعة الحاليان باسم، وتطبيقها لاحقًا.
+    voice_profile_save = re.match(r'^(?:احفظ|سمِّ|سمّ)\s+الصوت\s+الحالي\s+باسم\s+(.+)$', text)
+    if voice_profile_save:
+        profile_name = voice_profile_save.group(1).strip()[:40]
+        profiles = PARTIAL_FEATURES.state.setdefault('voice_profiles', {})
+        profiles[profile_name] = {'voice': voice_selector.currentData(), 'rate': VOICE_RATE}
+        PARTIAL_FEATURES._save()
+        return f"تم حفظ ملف الصوت «{profile_name}» (الصوت والسرعة الحاليان). استخدمه بكتابة: بدّل الصوت إلى {profile_name}"
+    voice_profile_use = re.match(r'^(?:بدّل|بدل|استخدم|استعمل)\s+الصوت\s+إلى\s+(.+)$', text)
+    if voice_profile_use:
+        profile_name = voice_profile_use.group(1).strip()[:40]
+        saved_profile = PARTIAL_FEATURES.state.get('voice_profiles', {}).get(profile_name)
+        if not saved_profile:
+            saved_names = '، '.join(PARTIAL_FEATURES.state.get('voice_profiles', {}).keys()) or 'لا توجد ملفات محفوظة'
+            return f"لا يوجد ملف صوت باسم «{profile_name}». الملفات المحفوظة: {saved_names}"
+        for _i in range(voice_selector.count()):
+            if voice_selector.itemData(_i) == saved_profile.get('voice'):
+                voice_selector.setCurrentIndex(_i)
+                break
+        VOICE_RATE = saved_profile.get('rate', VOICE_RATE)
+        PARTIAL_FEATURES.state['voice_rate'] = VOICE_RATE
+        PARTIAL_FEATURES._save()
+        return f"تم تطبيق ملف الصوت «{profile_name}» على الردود الصوتية القادمة."
+    if re.match(r'^(?:قائمة\s+)?الأصوات\s+المحفوظة$', text):
+        profiles = PARTIAL_FEATURES.state.get('voice_profiles', {})
+        if not profiles:
+            return 'لا توجد ملفات أصوات محفوظة. احفظ الصوت الحالي بكتابة: سمِّ الصوت الحالي باسم الاسم'
+        return '## ملفات الأصوات المحفوظة\n' + '\n'.join(
+            f"• {name}: {prof.get('voice', '')} — سرعة {prof.get('rate', '')}" for name, prof in profiles.items())
     # Voice selection uses the existing UI control.
     voice_match = re.match(r'^(?:صوت لوكي|اختار صوت|اختر صوت)\s+(بودي|سلمى)$', text)
     if voice_match:
@@ -5067,6 +5114,10 @@ def handle_media_study_command(message):
 
     if re.match(r'^(?:اعمل|أنشئ|انشئ|جهز)?\s*(?:ملخص صوتي|مراجعة صوتية|audio overview)$', text, re.I):
         _launch_media_study('audio_overview', study_payload)
+        return True
+
+    if re.match(r'^(?:اعمل|أنشئ|انشئ|جهز)?\s*(?:بودكاست(?:\s+دراسي)?(?:\s+من\s+(?:المادة|الدرس|الملف))?|podcast)$', text, re.I):
+        _launch_media_study('podcast', study_payload)
         return True
 
     if re.match(r'^(?:اعمل|أنشئ|انشئ|جهز)?\s*(?:اختبار تشخيصي|تقييم مستوايا|اختبر مستوايا)$', text, re.I):
