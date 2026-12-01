@@ -110,6 +110,7 @@ def test_observe_last_session_running_and_completed(tmp_path):
     ])
     done = observe_last_session(tmp_path)
     assert done["running"] is False and done["ok"] is False
+    assert done["name"].endswith("agent_20260102_000000.jsonl")
 
 
 def test_summarize_observation_arabic_and_sensitive_mark(tmp_path):

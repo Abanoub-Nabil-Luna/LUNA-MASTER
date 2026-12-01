@@ -111,7 +111,7 @@ def list_sessions(log_dir: str | Path, limit: int = 10) -> list[dict]:
     if not root.is_dir():
         return []
     sessions: list[dict] = []
-    for path in sorted(root.glob("agent_*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True):
+    for path in sorted(root.glob("agent_*.jsonl"), key=lambda p: (p.stat().st_mtime, p.name), reverse=True):
         entries = _load_entries(path)
         actions = [e for e in entries if isinstance(e.get("action"), dict)]
         finished = next((e for e in entries if "finished" in e), None)
