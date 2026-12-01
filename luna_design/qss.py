@@ -25,7 +25,7 @@ QWidget, QDialog, QMainWindow {{
     font-family: {FONT_FAMILY};
     font-size: {fs['body']}px;
 }}
-QDialog QFrame[frameShape="4"], QFrame#card, QFrame#frostCard {{
+QDialog QFrame[frameShape="4"], QFrame#card {{
     background-color: {t['surface']};
     border: 1px solid {t['border']};
     border-radius: {r['lg']}px;

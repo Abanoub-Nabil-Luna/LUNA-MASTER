@@ -1374,7 +1374,7 @@ class MessageInput(QTextEdit):
         super().keyPressEvent(event)
 
 
-class FrostOrbButton(QPushButton):
+class HeroOrbButton(QPushButton):
     """A lightweight, custom-painted listening orb for the LUNA home screen."""
 
     def __init__(self, parent=None):
@@ -1465,7 +1465,13 @@ class FrostOrbButton(QPushButton):
         painter.end()
 
 
-def apply_frost_shadow(widget, blur=28, offset_y=8, alpha=22):
+def apply_card_shadow(widget, blur=28, offset_y=8, alpha=22):
+    """Soft elevation shadow from the design system's motion/elevation language."""
+    shadow = QGraphicsDropShadowEffect(widget)
+    shadow.setBlurRadius(blur)
+    shadow.setOffset(0, offset_y)
+    shadow.setColor(QColor(0, 0, 0, int(alpha * 2.55)))
+    widget.setGraphicsEffect(shadow)
     return widget
 
 # ============================================================
@@ -1641,7 +1647,7 @@ workspace_layout.setContentsMargins(16, 12, 16, 12)
 workspace_layout.setSpacing(14)
 
 # ============================================================
-# LUNA Frost dashboard — a real landing screen inspired by the supplied AYO Frost reference.
+# LUNA dashboard — the landing screen; every control is wired to a real feature.
 # The controls below are connected to existing LUNA features; no fake feature switches.
 # ============================================================
 dashboard_page = QWidget(); dashboard_page.setObjectName('dashboardPage')
@@ -1683,7 +1689,7 @@ workspace_layout.addWidget(dashboard_rail)
 workspace_layout.addWidget(pages, 1)
 root.addWidget(workspace, 1)
 
-# Main landing canvas: a dark medium-glass panel using LUNA Frost navy/cyan materials.
+# Main landing canvas: an elevated panel styled by the active luna_design theme.
 dashboard_content = QFrame(); dashboard_content.setObjectName('dashboardCanvas')
 dashboard_content_layout = QVBoxLayout(dashboard_content)
 dashboard_content_layout.setContentsMargins(34, 25, 34, 22); dashboard_content_layout.setSpacing(11)
@@ -1734,7 +1740,7 @@ dashboard_content_layout.addWidget(hero_subtitle)
 dashboard_content_layout.addSpacing(18)
 
 orb_row = QHBoxLayout(); orb_row.addStretch(1)
-hero_orb_button = FrostOrbButton()
+hero_orb_button = HeroOrbButton()
 orb_row.addWidget(hero_orb_button); orb_row.addStretch(1)
 dashboard_content_layout.addLayout(orb_row)
 
@@ -1747,7 +1753,7 @@ dashboard_content_layout.addLayout(wake_button_row)
 dashboard_content_layout.addStretch(1)
 
 # Card 1 — Incognito Mode is tied to LUNA's existing privacy command.
-def build_frost_card_header(layout, icon_text, eyebrow_text, title_text, state_text, state_name='cardState'):
+def build_card_header(layout, icon_text, eyebrow_text, title_text, state_text, state_name='cardState'):
     header_row = QHBoxLayout(); header_row.setSpacing(11)
     icon_tile = QLabel(icon_text); icon_tile.setObjectName('cardIcon'); icon_tile.setAlignment(Qt.AlignCenter)
     icon_tile.setFixedSize(40, 40)
@@ -1762,9 +1768,9 @@ def build_frost_card_header(layout, icon_text, eyebrow_text, title_text, state_t
     return eyebrow, title, state
 
 # Card 1 — Incognito Mode is tied to LUNA's existing privacy command.
-privacy_card = QFrame(); privacy_card.setObjectName('frostCard')
+privacy_card = QFrame(); privacy_card.setObjectName('card')
 privacy_card_layout = QVBoxLayout(privacy_card); privacy_card_layout.setContentsMargins(19, 17, 19, 17); privacy_card_layout.setSpacing(11)
-privacy_eyebrow, privacy_card_title, privacy_state_badge = build_frost_card_header(
+privacy_eyebrow, privacy_card_title, privacy_state_badge = build_card_header(
     privacy_card_layout, '◈', 'PRIVACY MODE', 'وضع التصفح المتخفي',
     'PRIVATE' if PARTIAL_FEATURES.state.get('privacy_mode') == 'private' else 'OFF')
 privacy_card_desc = QLabel('أوقف إرسال المحادثات والمرفقات إلى خدمات الذكاء الاصطناعي السحابية.'); privacy_card_desc.setObjectName('cardDescription'); privacy_card_desc.setWordWrap(True)
@@ -1773,9 +1779,9 @@ incognito_toggle.setChecked(PARTIAL_FEATURES.state.get('privacy_mode') == 'priva
 privacy_card_layout.addWidget(privacy_card_desc); privacy_card_layout.addStretch(1); privacy_card_layout.addWidget(incognito_toggle)
 
 # Card 2 — active-window context is only included when the user asks for help; it is not continuous screen capture.
-context_card = QFrame(); context_card.setObjectName('frostCard')
+context_card = QFrame(); context_card.setObjectName('card')
 context_card_layout = QVBoxLayout(context_card); context_card_layout.setContentsMargins(19, 17, 19, 17); context_card_layout.setSpacing(11)
-context_eyebrow, context_card_title, context_state_badge = build_frost_card_header(
+context_eyebrow, context_card_title, context_state_badge = build_card_header(
     context_card_layout, '⌗', 'SCREEN CONTEXT', 'سياق النافذة النشطة',
     'ON' if CAPABILITIES.enabled('proactive_context') else 'OFF')
 context_card_desc = QLabel('يسمح بإضافة اسم النافذة النشطة إلى طلبك عند الاستعانة بـ LUNA؛ لا توجد مراقبة مستمرة للشاشة.'); context_card_desc.setObjectName('cardDescription'); context_card_desc.setWordWrap(True)
@@ -1784,9 +1790,9 @@ context_toggle.setChecked(CAPABILITIES.enabled('proactive_context'))
 context_card_layout.addWidget(context_card_desc); context_card_layout.addStretch(1); context_card_layout.addWidget(context_toggle)
 
 # Card 3 — opens the existing improvement center rather than pretending to run a separate proactive service.
-suggestions_card = QFrame(); suggestions_card.setObjectName('frostCard')
+suggestions_card = QFrame(); suggestions_card.setObjectName('card')
 suggestions_card_layout = QVBoxLayout(suggestions_card); suggestions_card_layout.setContentsMargins(19, 17, 19, 17); suggestions_card_layout.setSpacing(11)
-suggestions_eyebrow, suggestions_title, suggestions_state_badge = build_frost_card_header(
+suggestions_eyebrow, suggestions_title, suggestions_state_badge = build_card_header(
     suggestions_card_layout, '✧', 'SMART SUGGESTIONS', 'اقتراحات LUNA', 'READY')
 suggestions_desc = QLabel('راجع اقتراحات تحسين LUNA، واختر بنفسك ما تريد تطبيقه.'); suggestions_desc.setObjectName('cardDescription'); suggestions_desc.setWordWrap(True)
 open_suggestions_button = QPushButton('فتح الاقتراحات  ←'); open_suggestions_button.setObjectName('cardAction'); open_suggestions_button.setCursor(Qt.PointingHandCursor)
@@ -1802,11 +1808,11 @@ dashboard_footer.setObjectName('dashboardFooter'); dashboard_footer.setAlignment
 dashboard_content_layout.addWidget(dashboard_footer)
 
 dashboard_root.addWidget(dashboard_content, 1)
-apply_frost_shadow(dashboard_rail, blur=26, offset_y=7, alpha=17)
-apply_frost_shadow(dashboard_content, blur=34, offset_y=9, alpha=24)
+apply_card_shadow(dashboard_rail, blur=26, offset_y=7, alpha=17)
+apply_card_shadow(dashboard_content, blur=34, offset_y=9, alpha=24)
 for _card in (privacy_card, context_card, suggestions_card):
-    apply_frost_shadow(_card, blur=20, offset_y=5, alpha=13)
-apply_frost_shadow(hero_orb_button, blur=30, offset_y=5, alpha=30)
+    apply_card_shadow(_card, blur=20, offset_y=5, alpha=13)
+apply_card_shadow(hero_orb_button, blur=30, offset_y=5, alpha=30)
 pages.addWidget(dashboard_page)
 
 chat_page = QWidget(); chat_page.setObjectName('chatPage'); chat_layout = QHBoxLayout(chat_page)
@@ -1872,7 +1878,7 @@ chat_follow_button = QPushButton('↓ أحدث رسالة')
 chat_follow_button.setObjectName('chatFollowButton')
 chat_follow_button.setCursor(Qt.PointingHandCursor)
 chat_follow_button.setToolTip('الانتقال إلى أحدث رسالة في المحادثة')
-chat_follow_button.setProperty('frostAction', True)
+chat_follow_button.setProperty('role', 'ghost')
 chat_follow_button.hide()
 chat_follow_button.clicked.connect(lambda: scroll_chat_to_end())
 column_layout.addWidget(chat_follow_button, 0, Qt.AlignRight)
@@ -2011,7 +2017,7 @@ pages.setCurrentWidget(dashboard_page)
 # عرض الرسائل + صناديق أكواد قابلة للنسخ
 # ============================================================
 def render_message_html(sender, message, index=None, can_regen=False):
-    """عرض رسالة واحدة. المنطق كله في lok_ui_kit: رسائل المستخدم وردود LUNA بتنسيق Frost مع Markdown وأزرار إجراءات."""
+    """عرض رسالة واحدة. المنطق كله في lok_ui_kit: رسائل المستخدم وردود LUNA بتنسيق الثيم مع Markdown وأزرار إجراءات."""
     return UI.render_message_html(sender, message, index, can_regen)
 
 

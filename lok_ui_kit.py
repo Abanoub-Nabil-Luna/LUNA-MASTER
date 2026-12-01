@@ -452,7 +452,7 @@ def _chat_avatar_html(kind, size=42):
 def render_message_html(sender, message, index=None, can_regen=False):
     """HTML for one chat message.
 
-    User: shaded block on the right. Assistant (LUNA): a Frost glass card across the
+    User: shaded block on the right. Assistant (LUNA): a themed glass card across the
     column with an action row. Other senders (errors, safety notices,
     reminders): same as assistant plus a small coloured label.
     """

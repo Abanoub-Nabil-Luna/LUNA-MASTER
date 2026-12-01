@@ -30,7 +30,7 @@ FILES = [
     "modules/learning/proactive_engine.py",
     "modules/learning/autonomous_learning.py",
     "modules/learning/self_improvement.py",
-    "modules/ui/lok_ui_kit.py",
+    "lok_ui_kit.py",
     "modules/company/luna_company/governance.py",
     "data/catalogs/LOKY_V5_CAPABILITIES_100.json",
     "LUNA.spec", "pytest.ini", "requirements.txt",
@@ -44,7 +44,7 @@ TOOLS = {
 
 def main() -> int:
     print("=" * 58)
-    print("LUNA Frost — فحص شامل للمشروع")
+    print("LUNA — فحص شامل للمشروع")
     print("Python:", sys.version.split()[0], "|", sys.executable)
     print("=" * 58)
 
