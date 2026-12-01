@@ -15,8 +15,9 @@ for _p in (str(Path(__file__).resolve().parent.parent / "modules" / "study"),
         sys.path.insert(0, _p)
 
 import lok_audio_studio as studio
-from lok_audio_studio import (AudioStudioError, change_speed, change_volume, describe_audio_result,
-                              probe_audio, trim_audio)
+from lok_audio_studio import (AudioStudioError, change_speed, change_volume, concat_wav,
+                              describe_audio_result, normalize_volume, probe_audio, save_srt,
+                              transcript_to_srt, trim_audio)
 
 MAIN_PY = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
 
@@ -147,6 +148,88 @@ def test_non_wav_decodes_via_ffmpeg_then_processes(tmp_path, monkeypatch):
     assert done['output'].is_file()
 
 
+# ---------- normalize ----------
+
+def test_normalize_amplifies_quiet_file(tmp_path):
+    wav = _write_tone_wav(tmp_path / "quiet.wav", seconds=0.5, amplitude=800)
+    done = normalize_volume(wav, tmp_path)
+    with wave.open(str(done['output']), 'rb') as handle:
+        samples = array.array('h')
+        samples.frombytes(handle.readframes(handle.getnframes()))
+    peak = max(abs(x) for x in samples)
+    assert peak > 800 and peak <= 32768
+    assert 'معامل التطبيع' in done['note']
+
+
+def test_normalize_leaves_silence_untouched(tmp_path):
+    path = tmp_path / "silence.wav"
+    with wave.open(str(path), 'wb') as out:
+        out.setnchannels(1); out.setsampwidth(2); out.setframerate(8000)
+        out.writeframes(b"\x00\x00" * 8000)
+    done = normalize_volume(path, tmp_path)
+    assert 'صامت' in done['note']
+
+
+def test_normalize_rejects_bad_target(tmp_path):
+    wav = _write_tone_wav(tmp_path / "tone.wav", seconds=0.2)
+    with pytest.raises(AudioStudioError):
+        normalize_volume(wav, tmp_path, target_rms=5.0)
+
+
+# ---------- concat ----------
+
+def test_concat_wav_joins_files(tmp_path):
+    a = _write_tone_wav(tmp_path / "a.wav", seconds=0.5)
+    b = _write_tone_wav(tmp_path / "b.wav", seconds=0.5)
+    done = concat_wav([a, b], tmp_path)
+    assert abs(done['duration_s'] - 1.0) < 0.05 and done['count'] == 2
+    with wave.open(str(done['output']), 'rb') as handle:
+        assert handle.getnframes() == 8000
+
+
+def test_concat_rejects_single_file(tmp_path):
+    a = _write_tone_wav(tmp_path / "a.wav", seconds=0.2)
+    with pytest.raises(AudioStudioError):
+        concat_wav([a], tmp_path)
+
+
+def test_concat_rejects_mismatched_params(tmp_path):
+    a = _write_tone_wav(tmp_path / "a.wav", seconds=0.2, rate=8000)
+    b = _write_tone_wav(tmp_path / "b.wav", seconds=0.2, rate=16000)
+    with pytest.raises(AudioStudioError):
+        concat_wav([a, b], tmp_path)
+
+
+def test_concat_rejects_non_wav_without_ffmpeg(tmp_path):
+    a = _write_tone_wav(tmp_path / "a.wav", seconds=0.2)
+    mp3 = tmp_path / "b.mp3"; mp3.write_bytes(b"fake")
+    with pytest.raises(AudioStudioError) as err:
+        concat_wav([a, mp3], tmp_path)
+    assert 'WAV' in str(err.value)
+
+
+# ---------- srt ----------
+
+def test_transcript_to_srt_builds_blocks():
+    transcript = "[00:00:05] أهلًا بكم\n[00:00:12] اليوم نتحدث عن الذاكرة"
+    srt = transcript_to_srt(transcript)
+    assert "1\n00:00:05,000 --> 00:00:12,000" in srt
+    assert "2\n00:00:12,000 --> 00:00:16,000" in srt
+    assert "اليوم نتحدث عن الذاكرة" in srt
+
+
+def test_transcript_to_srt_rejects_lines_without_stamps():
+    with pytest.raises(AudioStudioError):
+        transcript_to_srt("نص بلا طوابع زمنية إطلاقًا")
+
+
+def test_save_srt_writes_file(tmp_path):
+    path = save_srt("[00:01:02] سطر تجريبي", tmp_path, title="محاضرة: تجربة")
+    assert path.is_file() and path.suffix == '.srt'
+    content = path.read_text(encoding='utf-8')
+    assert "00:01:02,000" in content
+
+
 # ---------- describe ----------
 
 def test_describe_audio_result_arabic():
@@ -184,6 +267,19 @@ def test_main_podcast_uses_saved_voices():
     assert "podcast_voices" in MAIN_PY
     assert "voices=saved_podcast_voices" in MAIN_PY
     assert "صوت\\s+مذيع\\s+البودكاست" in MAIN_PY and "صوت\\s+خبير\\s+البودكاست" in MAIN_PY
+
+
+def test_main_normalize_and_merge_wiring():
+    assert "elif self.mode == 'audio_normalize':" in MAIN_PY
+    assert "elif self.mode == 'audio_merge':" in MAIN_PY
+    assert r'طبّع|طبع|وازن' in MAIN_PY and r'ادمج|امسح\s+معا' in MAIN_PY
+    assert "normalize_volume(src_path, media_tools.output_dir" in MAIN_PY
+    assert "concat_wav(paths_list, media_tools.output_dir)" in MAIN_PY
+
+
+def test_main_srt_auto_export_in_video_summary():
+    assert "srt_path = save_srt(transcript, media_tools.output_dir, title=f'subtitles_{title}')" in MAIN_PY
+    assert "فتح ملف الترجمة SRT" in MAIN_PY
 
 
 def test_main_mic_check_command():

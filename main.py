@@ -135,7 +135,8 @@ from loky_media_study_tools import (MediaStudyTools, MediaStudyError, parse_mcq_
 from lok_podcast_studio import (build_podcast_script, synthesize_podcast, describe_podcast,
                                 script_text, PODCAST_SYSTEM_PROMPT)  # استوديو البودكاست الحواري
 from lok_audio_studio import (AudioStudioError, probe_audio, trim_audio, change_volume, change_speed,
-                              describe_audio_result)  # استوديو المؤثرات الصوتية
+                              normalize_volume, concat_wav, save_srt,
+                              describe_audio_result)  # استوديو المؤثرات الصوتية والترجمات
 from loky_dialog_memory import build_model_context  # ذاكرة المحادثة: كل الكلام السابق يفضل في السياق
 from loky_social_engine import SocialPersonalityEngine  # شخصية اجتماعية (محاكاة) + مبادرة بإذن
 import loky_notify as NOTIFY  # إعدادات الإشعارات وساعات الهدوء
@@ -685,9 +686,15 @@ class MediaStudyWorker(QThread):
                 transcript_path = media_tools.output_dir / f'transcript_{stamp}.txt'
                 transcript_path.write_text(transcript, encoding='utf-8')
                 pdf = media_tools.create_content_pdf(f'ملخص_{title}', summary + '\n\nاللغة المكتشفة: ' + language)
+                srt_line = ''
+                try:
+                    srt_path = save_srt(transcript, media_tools.output_dir, title=f'subtitles_{title}')
+                    srt_line = '\n🎬 ' + self._link(srt_path, 'فتح ملف الترجمة SRT')
+                except AudioStudioError:
+                    srt_line = ''
                 result = ('## ملخص المحاضرة\n' + summary + '\n\n' +
                           '📄 ' + self._link(pdf, 'فتح ملخص PDF') + '\n' +
-                          '📝 ' + self._link(transcript_path, 'فتح التفريغ النصي الكامل'))
+                          '📝 ' + self._link(transcript_path, 'فتح التفريغ النصي الكامل') + srt_line)
             elif self.mode == 'exam':
                 source_name = self.payload.get('name') or 'مادة دراسية'
                 source_text = str(self.payload.get('text', '')).strip()
@@ -927,6 +934,14 @@ class MediaStudyWorker(QThread):
                 src_path = Path(str(self.payload.get('path') or ''))
                 done = change_speed(src_path, media_tools.output_dir, float(self.payload.get('factor', 1.25)))
                 result = describe_audio_result('speed', done) + '\n🔊 ' + self._link(done['output'], 'تشغيل الملف الناتج')
+            elif self.mode == 'audio_normalize':
+                src_path = Path(str(self.payload.get('path') or ''))
+                done = normalize_volume(src_path, media_tools.output_dir, float(self.payload.get('target', 0.15)))
+                result = describe_audio_result('normalize', done) + '\n🔊 ' + self._link(done['output'], 'تشغيل الملف الناتج')
+            elif self.mode == 'audio_merge':
+                paths_list = [str(x) for x in (self.payload.get('paths') or [])]
+                done = concat_wav(paths_list, media_tools.output_dir)
+                result = describe_audio_result('merge', done) + '\n🔊 ' + self._link(done['output'], 'تشغيل الملف المدموج')
             elif self.mode == 'adaptive_lesson':
                 source = self._ensure_source(study_suite, media_tools, self.payload)
                 lesson = study_suite.generate_adaptive_lesson(source['id'], level=self.payload.get('level', 'مبسط'))
@@ -5177,6 +5192,17 @@ def handle_media_study_command(message):
             add_chat_message('LOKY', 'أرفق ملفًا صوتيًا أولًا (زر 📎) ثم أعد الأمر.', '#ffcc66'); return True
         factor = float(audio_slow_down.group(1)) if audio_slow_down.group(1) else 0.8
         _launch_media_study('audio_speed', {**audio_payload, 'factor': max(0.25, min(factor, 4.0))})
+        return True
+    if re.match(r'^(?:طبّع|طبع|وازن)\s+الصوت(?:\s+المستوى)?$', text):
+        if 'path' not in audio_payload:
+            add_chat_message('LOKY', 'أرفق ملفًا صوتيًا أولًا (زر 📎) ثم أعد الأمر.', '#ffcc66'); return True
+        _launch_media_study('audio_normalize', audio_payload)
+        return True
+    if re.match(r'^(?:ادمج|امسح\s+معا)\s+(?:ال)?أصوات(?:\s+المرفقة)?$', text):
+        audio_paths = [str(x.get('path') or '') for x in attached_files if x.get('kind') == 'audio']
+        if len(audio_paths) < 2:
+            add_chat_message('LOKY', 'أرفق ملفين صوتيين على الأقل (WAV وبنفس المواصفات) ثم أعد الأمر.', '#ffcc66'); return True
+        _launch_media_study('audio_merge', {'privacy_local_only': privacy_local, 'paths': audio_paths})
         return True
 
     # أصوات البودكاست المخصصة من الأصوات المثبتة.
