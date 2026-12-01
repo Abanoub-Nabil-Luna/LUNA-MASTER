@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-01T20:31:22.676555+00:00",
+  "generated_at_utc": "2026-12-01T20:52:55.809569+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -4842,8 +4842,12 @@
           "long_term_memory",
           "long_term_memory"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_phase6_voice.py"
+        ],
+        "test_matched_needle": [
+          "الذاكرة طويلة المدى"
+        ],
         "capability_label": "الذاكرة طويلة المدى"
       },
       "verified_complete": false,
