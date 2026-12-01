@@ -288,17 +288,46 @@ class SecurityPolicy:
         return False, "لا توجد موافقة صالحة مطابقة لهذا الإجراء."
 
 
+@dataclass(frozen=True)
+class AutonomyPolicy:
+    """مستويات استقلالية محدودة: القراءة، التخطيط، التنفيذ بعد موافقة (الافتراضي)،
+    والتنفيذ التلقائي المحدود للأفعال منخفضة المخاطر فقط. الخطوات medium فأعلى
+    تبقى دائمًا خلف بوابة الموافقات بغضّ النظر عن المستوى."""
+    level: str = "approval_required"
+    LEVELS = ("read_only", "plan_only", "approval_required", "auto_low_risk")
+
+    def __post_init__(self) -> None:
+        if self.level not in self.LEVELS:
+            raise ValueError("مستوى استقلالية غير معروف.")
+
+    @property
+    def execution_allowed(self) -> tuple[bool, str]:
+        if self.level == "read_only":
+            return False, "الاستقلالية الحالية: قراءة وتحليل فقط؛ التنفيذ معطّل حتى تغيّر المستوى."
+        if self.level == "plan_only":
+            return False, "الاستقلالية الحالية: تخطيط واقتراح فقط؛ التنفيذ يحتاج موافقتك أولًا."
+        return True, ""
+
+    @property
+    def auto_run_allowed(self) -> bool:
+        """التنفيذ الدفعي التلقائي متاح فقط للأفعال منخفضة المخاطر وفي auto_low_risk."""
+        return self.level == "auto_low_risk"
+
+
 class TaskOrchestrator:
     """Persistent task DAG. Handlers are explicit registrations; nothing auto-runs."""
     VALID_STATES = {"pending","waiting_approval","running","completed","failed","cancelled"}
+    TERMINAL_STATES = {"completed","failed","cancelled"}
 
     def __init__(self, project_dir: str | Path, policy: SecurityPolicy, events: EventBus,
-                 audit_callback: Callable[[str, Any], Any] | None = None):
+                 audit_callback: Callable[[str, Any], Any] | None = None,
+                 autonomy: AutonomyPolicy | None = None):
         self.store = AtomicJSONStore(Path(project_dir)/"lok_data"/"foundation"/"tasks.json",
                                      lambda: {"version":1,"tasks":[]})
         self.policy = policy
         self.events = events
         self.audit_callback = audit_callback
+        self.autonomy = autonomy or AutonomyPolicy()
         self.handlers: dict[str, Callable[[dict[str, Any]], Any]] = {}
         self._lock = threading.RLock()
 
@@ -330,11 +359,16 @@ class TaskOrchestrator:
         for node in ids:
             visit(node)
 
-    def create_task(self, title: str, steps: list[dict[str, Any]], project_id: str = "default") -> dict[str, Any]:
+    def create_task(self, title: str, steps: list[dict[str, Any]], project_id: str = "default",
+                    priority: int = 0) -> dict[str, Any]:
         title = str(title or "").strip()
         if not title or len(title) > 300 or not isinstance(steps,list) or len(steps)>100:
             raise ValueError("عنوان المهمة أو عدد الخطوات غير صالح.")
         self._validate_dag(steps)
+        try:
+            priority = max(-100, min(int(priority), 100))
+        except (TypeError, ValueError):
+            priority = 0
         clean_steps = []
         for step in steps:
             risk = step.get("risk","medium")
@@ -347,7 +381,8 @@ class TaskOrchestrator:
                 "risk":risk,"status":"pending","result":None,"error":None
             })
         task = {"id":uuid.uuid4().hex,"title":title,"project_id":str(project_id)[:120],
-                "status":"pending","steps":clean_steps,"created_at":_now(),"updated_at":_now()}
+                "status":"pending","steps":clean_steps,"priority":priority,
+                "created_at":_now(),"updated_at":_now()}
         data = self.store.read()
         data.setdefault("tasks",[]).append(task)
         self.store.write(data)
@@ -360,6 +395,96 @@ class TaskOrchestrator:
         data = self.store.read()
         rows = data.get("tasks",[]) if isinstance(data,dict) else []
         return list(rows[-max(1,min(int(limit),100)):]) if isinstance(rows,list) else []
+
+    def _find_task(self, task_id: str) -> dict[str, Any] | None:
+        data = self.store.read()
+        return next((x for x in data.get("tasks",[]) if x.get("id")==task_id),None)
+
+    def queued_tasks(self, limit: int = 20) -> list[dict[str, Any]]:
+        """المهام غير المنتهية مرتّبة بالأولوية (الأعلى أولًا) ثم الأقدم."""
+        rows = [x for x in self.list_tasks(1000) if x.get("status") not in self.TERMINAL_STATES]
+        rows.sort(key=lambda x: (-int(x.get("priority",0) or 0), str(x.get("created_at",""))))
+        return rows[:max(1,min(int(limit),100))]
+
+    def cancel_task(self, task_id: str, reason: str = "") -> bool:
+        """إلغاء مهمة جارية أو منتظرة: كل الخطوات غير المنتهية تصبح cancelled."""
+        with self._lock:
+            data = self.store.read()
+            task = next((x for x in data.get("tasks",[]) if x.get("id")==task_id),None)
+            if not task or task.get("status") in self.TERMINAL_STATES:
+                return False
+            task["status"] = "cancelled"
+            task["cancel_reason"] = str(reason or "")[:300]
+            task["updated_at"] = _now()
+            for step in task.get("steps",[]):
+                if step.get("status") not in {"completed","failed","cancelled"}:
+                    step["status"] = "cancelled"
+                    step.pop("approval_token",None)
+            self.store.write(data)
+            self.events.emit("task.cancelled",{"task_id":task_id,"reason":str(reason or "")[:200]})
+            if self.audit_callback:
+                self.audit_callback("foundation_task_cancelled",{"task_id":task_id})
+            return True
+
+    def recover_stale_tasks(self) -> int:
+        """استرداد بعد أعطال/إغلاق مفاجئ: الخطوات running والمهام running تعود pending."""
+        recovered = 0
+        with self._lock:
+            data = self.store.read()
+            changed = False
+            for task in data.get("tasks",[]):
+                if task.get("status") == "running":
+                    task["status"] = "pending"
+                    task["updated_at"] = _now()
+                    changed = True
+                for step in task.get("steps",[]):
+                    if step.get("status") == "running":
+                        step["status"] = "pending"
+                        step["recovered"] = True
+                        step["recovered_at"] = _now()
+                        recovered += 1
+                        changed = True
+            if changed:
+                self.store.write(data)
+        if recovered:
+            self.events.emit("task.recovered",{"count":recovered})
+            if self.audit_callback:
+                self.audit_callback("foundation_stale_tasks_recovered",{"steps":recovered})
+        return recovered
+
+    def task_progress(self, task_id: str) -> dict[str, Any]:
+        """تقرير تقدم حقيقي مبني على حالة الخطوات المخزّنة، لا تقديرات."""
+        task = self._find_task(task_id)
+        if not task:
+            return {"found":False}
+        counts = {"pending":0,"waiting_approval":0,"running":0,"completed":0,"failed":0,"cancelled":0}
+        for step in task.get("steps",[]):
+            state = step.get("status","pending")
+            counts[state] = counts.get(state,0) + 1
+        total = len(task.get("steps",[]))
+        done = counts["completed"]
+        return {"found":True,"task_id":task_id,"title":task.get("title",""),"status":task.get("status"),
+                "priority":int(task.get("priority",0) or 0),"total":total,"completed":done,
+                "percent":round(done*100.0/total,1) if total else 0.0,"steps":counts}
+
+    def run_auto_steps(self, task_id: str, limit: int = 10) -> dict[str, Any]:
+        """في مستوى auto_low_risk فقط: تنفيذ الخطوات الجاهزة منخفضة المخاطر تلقائيًا.
+        أي خطوة medium فأعلى تبقى خلف بوابة الموافقة كالمعتاد."""
+        if not self.autonomy.auto_run_allowed:
+            return {"executed":[],"pending_approval":[],
+                    "blocked":"التنفيذ التلقائي متاح في مستوى الاستقلالية auto_low_risk فقط."}
+        executed, skipped = [], []
+        for _ in range(max(1,min(int(limit),50))):
+            ready = self.ready_steps(task_id)
+            low = next((s for s in ready if s.get("risk")=="low"),None)
+            if low is None:
+                skipped = [s["id"] for s in ready if s.get("risk")!="low"]
+                break
+            outcome = self.execute_step(task_id, low["id"])
+            if outcome.get("status") != "completed":
+                break
+            executed.append(low["id"])
+        return {"executed":executed,"pending_approval":skipped}
 
     def ready_steps(self, task_id: str) -> list[dict[str, Any]]:
         task = next((x for x in self.list_tasks(1000) if x.get("id")==task_id),None)
@@ -375,6 +500,9 @@ class TaskOrchestrator:
         return result
 
     def execute_step(self, task_id: str, step_id: str, approval_token: str | None = None) -> dict[str, Any]:
+        allowed, autonomy_reason = self.autonomy.execution_allowed
+        if not allowed:
+            return {"status":"blocked","message":autonomy_reason}
         with self._lock:
             data = self.store.read()
             task = next((x for x in data.get("tasks",[]) if x.get("id")==task_id),None)

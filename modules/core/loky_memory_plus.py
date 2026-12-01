@@ -147,6 +147,20 @@ class SemanticMemory:
                 return name, m.group(1).strip()
         return None
 
+    _OBSERVE_EXPLICIT = re.compile(r'^(?:احفظ|افتكر|فاتكر|فاتكري|خلّي بالك من|خلي بالك من|تذكّر|تذكر)\b')
+
+    def observe(self, text: str, source: str = 'chat') -> dict[str, Any] | None:
+        """يلتقط الحقائق الشخصية (اسم/شغل/مدينة/دراسة/عمر) وأوامر الحفظ الصريحة فقط؛
+        مش كل رسالة شات. الأسرار تترفض داخليًا في add."""
+        t = re.sub(r'\s+', ' ', str(text or '')).strip()
+        if not (8 <= len(t) <= 400):
+            return None
+        slot = self._slot_of(t)
+        explicit = bool(self._OBSERVE_EXPLICIT.match(t))
+        if not slot and not explicit:
+            return None
+        return self.add(t, kind='user' if slot else 'episodic', source=source)
+
     def learn_from_correction(self, wrong: str, right: str, project: str = 'personal') -> dict[str, Any]:
         """تصحيح من المستخدم → ذاكرة إجرائية: «لو اتسألت عن X متقولش Y، الصح Z»."""
         return self.add(f'تصحيح من المستخدم: بدل "{wrong.strip()[:150]}" الصح "{right.strip()[:250]}"',
