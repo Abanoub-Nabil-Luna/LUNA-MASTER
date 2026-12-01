@@ -24,7 +24,10 @@ from loky_control_sessions import (list_sessions as list_control_sessions,
                                    load_session as load_control_session,
                                    build_replay_plan as build_control_replay_plan,
                                    summarize_session as summarize_control_session,
-                                   SessionReplayer as ControlSessionReplayer)
+                                   SessionReplayer as ControlSessionReplayer,
+                                   last_failed_session as last_failed_control_session,
+                                   diagnose_failure as diagnose_control_failure,
+                                   capture_screen_jpeg as capture_control_screen)
 from loky_agent_loop import ToolAgent, Tool, math_tool_spec
 from loky_persona import persona_guidance, handle_command as persona_command
 from loky_extras import (export_office, parse_export_request, parse_office_request, build_office_prompt,
@@ -1130,6 +1133,28 @@ class ControlReplayWorker(QThread):
                 log_dir=BASE_DIR / 'agent_logs',
             )
             self.result_ready.emit(replayer.run())
+        except Exception as exc:
+            self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+
+
+class ControlDiagnosisWorker(QThread):
+    """تشخيص سبب فشل آخر جلسة تحكم — من السجل ولقطة الشاشة (إن سمحت الخصوصية)."""
+    result_ready = Signal(str)
+    error_ready = Signal(str)
+
+    def __init__(self, session_path: str, api_key: str, include_screen: bool):
+        super().__init__()
+        self.session_path = session_path
+        self.api_key = api_key
+        self.include_screen = include_screen
+
+    def run(self):
+        try:
+            vision = GeminiVision(self.api_key)
+            screenshot = capture_control_screen if self.include_screen else None
+            self.result_ready.emit(diagnose_control_failure(self.session_path, vision, screenshot))
+        except AgentError as exc:
+            self.error_ready.emit(str(exc))
         except Exception as exc:
             self.error_ready.emit(f'{type(exc).__name__}: {exc}')
 
@@ -3920,7 +3945,7 @@ def handle_extended_feature_command(message):
     """Route the consolidated local feature suite and return a user-facing answer."""
     text = message.strip()
     if LOK.emergency_stopped and re.match(
-        r'^(?:تحقق من ادعاء|تحقق من الادعاء|تحقق من المصدر|افحص الرابط|حلل محتوى الصورة|حلل الفيديو|حلل الوسائط|حلل الشاشة بصريًا|حلل الشاشة بصريا|راجع القرار|حاكي القرار|قارن السيناريوهات|صغر نافذة|صغّر نافذة|استعد نافذة|اظهر نافذة|ركز على نافذة|انتقل لنافذة|اقفل نافذة|أغلق نافذة|اغلق نافذة|اعتمد التعديل)\s+', text
+        r'^(?:تحقق من ادعاء|تحقق من الادعاء|تحقق من المصدر|افحص الرابط|حلل محتوى الصورة|حلل الفيديو|حلل الوسائط|حلل الشاشة بصريًا|حلل الشاشة بصريا|راجع القرار|حاكي القرار|قارن السيناريوهات|صغر نافذة|صغّر نافذة|استعد نافذة|اظهر نافذة|ركز على نافذة|انتقل لنافذة|اقفل نافذة|أغلق نافذة|اغلق نافذة|شخّص آخر فشل تحكم|شخص آخر فشل تحكم|اعتمد التعديل)\s+', text
     ):
         return 'إيقاف الطوارئ مفعّل؛ لم أنفذ هذا الإجراء الخارجي أو التغيير على الملفات.'
     camera_command = re.match(r'^(?:حلل بالكاميرا|افحص بالكاميرا)(?:\s*[|｜].*)?$', text, re.S)
@@ -4036,6 +4061,7 @@ def on_media_study_reply(text):
 
 computer_agent_worker = None
 control_replay_worker = None
+control_diagnosis_worker = None
 
 
 def _confirm_dialog(question):
@@ -4126,6 +4152,30 @@ def _launch_session_replay():
     worker.result_ready.connect(_on_agent_reply)
     worker.error_ready.connect(lambda t: add_chat_message('خطأ', 'تعذّرت إعادة تشغيل الجلسة: ' + str(t), '#ff7777'))
     set_busy(True)
+    worker.start()
+    return True
+
+
+def _launch_failure_diagnosis():
+    """تشخيص سبب فشل آخر جلسة تحكم: من السجل دائمًا، ومن لقطة الشاشة إن سمحت الخصوصية."""
+    session = last_failed_control_session(BASE_DIR / 'agent_logs')
+    if not session:
+        add_chat_message('LOKY', 'مفيش جلسة تحكم فاشلة في السجل — كل الجلسات المسجّلة اكتملت أو مفيش جلسات أصلًا.', '#00d9ff'); return True
+    api_key = os.getenv('GEMINI_API_KEY', '').strip()
+    if not api_key:
+        add_chat_message('LOKY', 'التشخيص بالرؤية محتاج GEMINI_API_KEY في ملف .env. تقدر تراجع الجلسة نفسها بدون مفتاح بأمر «راجع آخر جلسة تحكم».', '#ff7777'); return True
+    privacy_private = PARTIAL_FEATURES.state.get('privacy_mode') == 'private'
+    include_screen = not privacy_private and CAPABILITIES.enabled('screen_understanding')
+    note = ('وضع الخصوصية الخاص يمنع رفع لقطة الشاشة — التشخيص من السجل فقط.' if privacy_private
+            else 'اترفعت لقطة شاشة واحدة لخدمة الرؤية للتشخيص.')
+    LOK.audit('control_session_diagnosis', {'session': session['name'], 'with_screen': include_screen})
+    global control_diagnosis_worker
+    worker = ControlDiagnosisWorker(session['path'], api_key, include_screen)
+    control_diagnosis_worker = worker
+    worker.result_ready.connect(lambda t: (add_chat_message('LOKY', '🩺 ' + note + '\n\n' + str(t), '#00d9ff'),
+                                           notify_if_background('LUNA — تم التشخيص', 'راجع النتيجة في المحادثة.')))
+    worker.error_ready.connect(lambda t: add_chat_message('خطأ', 'تعذّر التشخيص: ' + str(t), '#ff7777'))
+    add_chat_message('LOKY', 'بشخّص فشل جلسة «' + session['name'] + '»…', '#8fd3ff', save=False)
     worker.start()
     return True
 AGENT_LEVEL_NAMES = {'قراءة': 'read', 'سؤال': 'ask', 'تلقائي': 'auto'}
@@ -5339,6 +5389,8 @@ def send_message():
     replay_match = re.match(r'^(?:أعد تشغيل|اعيد تشغيل|أعيد تشغيل)\s+(?:آخر\s+)?(?:ال)?جلسة(?:\s+الآمنة)?(?:\s+التحكم)?$', message.strip())
     if replay_match:
         _launch_session_replay(); finish_attached_files(); return
+    if message.strip() in ('شخّص آخر فشل تحكم', 'شخص آخر فشل تحكم', 'شخّص فشل الجلسة'):
+        _launch_failure_diagnosis(); finish_attached_files(); return
     if message.strip() in ('اعرض العمليات', 'أعلى العمليات استهلاكًا', 'راقب العمليات'):
         rows = ProcessMonitor.top_processes()
         answer = '\n'.join(f"{row['name']} (PID {row['pid']}) — CPU {row['cpu']}% / RAM {row['memory']}%" for row in rows) if rows else 'تعذر قراءة العمليات أو مكتبة psutil غير متاحة.'

@@ -198,6 +198,77 @@ def test_window_close_command_routed_in_command_handler():
     assert "اقفل نافذة" in source and "window_action('close'" in source
 
 
+# ---------------------------------------------------------------- failure diagnosis
+
+def test_last_failed_session_picks_newest_failure(tmp_path):
+    ok_log = _write_log(tmp_path / "agent_ok.jsonl", _sample_entries())
+    bad_log = _write_log(tmp_path / "agent_bad.jsonl", [
+        {"step": 1, "action": {"action": "click", "x": 1, "y": 2}},
+        {"finished": "وصلت للحد الأقصى", "steps": 1, "ok": False},
+    ])
+    import os
+    os.utime(ok_log, (1_000_000, 1_000_000))
+    assert sessions.last_failed_session(tmp_path)["name"] == bad_log.name
+    assert sessions.last_failed_session(tmp_path / "nope") is None
+
+
+def test_last_failed_session_ignores_success_and_unknown(tmp_path):
+    _write_log(tmp_path / "agent_ok.jsonl", [{"finished": "تم", "steps": 1, "ok": True}])
+    _write_log(tmp_path / "agent_unknown.jsonl", [{"step": 1, "action": {"action": "click", "x": 1, "y": 1}}])
+    assert sessions.last_failed_session(tmp_path) is None
+
+
+def test_build_failure_context_pairs_actions_with_results(tmp_path):
+    path = _write_log(tmp_path / "agent_ctx.jsonl", _sample_entries())
+    context = sessions.build_failure_context(path)
+    assert "click زر الفتح -> click at" in context
+    assert "OUTCOME" in context and "ok=True" in context
+    assert "shell" in context
+
+
+def test_diagnose_failure_log_only_without_screenshot(tmp_path):
+    path = _write_log(tmp_path / "agent_bad.jsonl", [
+        {"step": 1, "action": {"action": "click", "x": 5, "y": 5, "target": "زر"}},
+        {"step": 1, "result": "click at (9,5)"},
+        {"finished": "الشاشة لا تتغير", "steps": 1, "ok": False},
+    ])
+    captured = {}
+
+    def fake_vision(system, text, jpeg):
+        captured["system"], captured["text"], captured["jpeg"] = system, text, jpeg
+        return "التشخيص: الزر مش موجود."
+
+    result = sessions.diagnose_failure(path, fake_vision, screenshot=None)
+    assert result == "التشخيص: الزر مش موجود."
+    assert "click" in captured["text"] and "OUTCOME" in captured["text"]
+    assert "timeline only" in captured["text"]
+    assert captured["jpeg"] == b""
+
+
+def test_diagnose_failure_uses_screenshot_and_handles_import_error(tmp_path):
+    path = _write_log(tmp_path / "agent_bad.jsonl", [{"finished": "فشل", "steps": 1, "ok": False}])
+
+    def fake_shot():
+        return b"jpeg-bytes"
+
+    seen = {}
+    def fake_vision(system, text, jpeg):
+        seen["jpeg"] = jpeg
+        return "تم"
+    sessions.diagnose_failure(path, fake_vision, screenshot=fake_shot)
+    assert seen["jpeg"] == b"jpeg-bytes"
+
+    def missing_stack():
+        raise ImportError("mss")
+
+    notes = {}
+    def vision_note(system, text, jpeg):
+        notes["note"] = text
+        return "تم"
+    sessions.diagnose_failure(path, vision_note, screenshot=missing_stack)
+    assert "No screenshot available" in notes["note"]
+
+
 # ---------------------------------------------------------------- main.py wiring (source guards)
 
 def test_main_wires_replay_worker_and_commands():
@@ -213,3 +284,15 @@ def test_main_wires_replay_worker_and_commands():
     assert "ControlSessionReplayer(" in source
     assert "should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested())" in source
     assert "اقفل نافذة" in source
+
+
+def test_main_wires_failure_diagnosis():
+    source = Path(__file__).resolve().parent.parent.joinpath("main.py").read_text(encoding="utf-8")
+    assert "class ControlDiagnosisWorker(QThread)" in source
+    assert "def _launch_failure_diagnosis()" in source
+    assert "last_failed_control_session" in source
+    assert "diagnose_control_failure" in source
+    assert "capture_control_screen" in source
+    assert "شخّص آخر فشل تحكم" in source
+    assert "privacy_mode') == 'private'" in source
+    assert "control_session_diagnosis" in source
