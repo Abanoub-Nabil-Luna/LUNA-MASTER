@@ -7,13 +7,14 @@ Public API used by main.py and lok_ui_kit:
   THEME_NAMES, THEME_LABELS, ACCENT_LABELS, DEFAULT_THEME, system_theme_name
 """
 from . import tokens
-from .qss import composer_qss, menu_qss, window_qss
+from .qss import (FONT_SCALE_MAX, FONT_SCALE_MIN, clamp_font_scale,
+                  composer_qss, menu_qss, window_qss)
 from .themes import (ACCENT_LABELS, ACCENT_PRESETS, ALL_THEME_KEYS,
                      DEFAULT_ACCENT, DEFAULT_THEME, THEME_LABELS, THEME_NAMES)
 from .themes import build_theme, palette as _theme_palette
 from .themes import system_theme_name  # re-exported convenience
 
-_active = {'name': DEFAULT_THEME, 'accent': DEFAULT_ACCENT}
+_active = {'name': DEFAULT_THEME, 'accent': DEFAULT_ACCENT, 'font_scale': 1.0}
 _PALETTE = build_theme(_active['name'], _active['accent'])
 WINDOW_QSS = ''
 MENU_QSS = ''
@@ -22,16 +23,22 @@ MENU_QSS = ''
 def _refresh() -> None:
     global _PALETTE, WINDOW_QSS, MENU_QSS
     _PALETTE = build_theme(_active['name'], _active['accent'])
-    WINDOW_QSS = window_qss(_active['name'], _active['accent'])
-    MENU_QSS = menu_qss(_active['name'], _active['accent'])
+    WINDOW_QSS = window_qss(_active['name'], _active['accent'], _active['font_scale'])
+    MENU_QSS = menu_qss(_active['name'], _active['accent'], _active['font_scale'])
 
 
-def set_theme(name: str = DEFAULT_THEME, accent: str | None = None) -> str:
-    """Switch the active theme (system resolves to dark/light) and return the window QSS."""
+def set_theme(name: str = DEFAULT_THEME, accent: str | None = None,
+              font_scale: float | None = None) -> str:
+    """Switch the active theme (system resolves to dark/light) and return the window QSS.
+
+    `font_scale=None` keeps the current text-size scale (1.0 = default size).
+    """
     if name not in THEME_NAMES:
         name = DEFAULT_THEME
     if accent not in ACCENT_PRESETS:
         accent = DEFAULT_ACCENT
+    if font_scale is not None:
+        _active['font_scale'] = clamp_font_scale(font_scale)
     _active['name'] = name
     _active['accent'] = accent
     _refresh()
@@ -49,3 +56,8 @@ def theme_name() -> str:
 
 def accent_name() -> str:
     return _active['accent']
+
+
+def font_scale() -> float:
+    """Current text-size scale (1.0 = default)."""
+    return _active['font_scale']

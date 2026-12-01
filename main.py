@@ -137,7 +137,8 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import (Qt, QTimer, QThread, Signal, QUrl, QPointF, QRectF, QObject,
                             QPropertyAnimation, QEasingCurve, QAbstractAnimation)
-from PySide6.QtGui import QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon, QPainter, QPainterPath, QRadialGradient, QPen
+from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon,
+                           QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 
 # ============================================================
@@ -1592,7 +1593,8 @@ window.setMinimumSize(1040, 700)
 
 # الثيم والمظهر — نظام تصميم مركزي (luna_design) مع حفظ اختيار المستخدم.
 UI.set_theme(PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME),
-             PARTIAL_FEATURES.state.get('accent', getattr(UI, 'DEFAULT_ACCENT', None)))
+             PARTIAL_FEATURES.state.get('accent', getattr(UI, 'DEFAULT_ACCENT', None)),
+             PARTIAL_FEATURES.state.get('font_scale', 1.0))
 app.setStyleSheet(UI.WINDOW_QSS)
 
 # الصوت
@@ -1683,6 +1685,47 @@ def _active_theme_mode():
 
 def _active_accent_name():
     return PARTIAL_FEATURES.state.get('accent', getattr(UI, 'DEFAULT_ACCENT', None))
+
+
+def _active_font_scale():
+    return UI.clamp_font_scale(PARTIAL_FEATURES.state.get('font_scale', 1.0))
+
+
+def apply_font_scale(value):
+    """تكبير/تصغير خط التطبيق بالكامل من مصدر الحقيقة الواحد (luna_design)، مع الحفظ."""
+    scale = UI.clamp_font_scale(value)
+    PARTIAL_FEATURES.state['font_scale'] = scale
+    PARTIAL_FEATURES._save()
+    UI.set_theme(_resolve_theme_name(), _active_accent_name(), scale)
+    app.setStyleSheet(UI.WINDOW_QSS)
+    hamburger_menu.setStyleSheet(UI.MENU_QSS)
+    input_frame.setStyleSheet(UI.composer_qss(message_input.hasFocus()))
+    hero_orb_button.update()
+    if 'render_active_session' in globals():
+        try:
+            render_active_session()
+        except Exception:
+            pass
+    try:
+        settings_font_combo.blockSignals(True)
+        settings_font_combo.setCurrentIndex(FONT_SCALE_STEPS.index(scale))
+        settings_font_combo.blockSignals(False)
+    except Exception:
+        pass
+    return scale
+
+
+def bump_font_scale(direction):
+    """خطوة تكبير (+1) أو تصغير (-1) أو إعادة افتراضي (0) في سلّم محدود."""
+    if direction == 0:
+        return apply_font_scale(1.0)
+    steps = FONT_SCALE_STEPS
+    current = _active_font_scale()
+    idx = min(range(len(steps)), key=lambda i: abs(steps[i] - current))
+    return apply_font_scale(steps[max(0, min(len(steps) - 1, idx + (1 if direction > 0 else -1)))])
+
+
+FONT_SCALE_STEPS = (0.9, 1.0, 1.15, 1.3)
 
 def _resolve_theme_name():
     mode = _active_theme_mode()
@@ -6361,6 +6404,16 @@ for _accent_key, _accent_label in UI.ACCENT_LABELS.items():
     settings_accent_combo.addItem(_accent_label, _accent_key)
 settings_accent_combo.setCurrentIndex(max(0, settings_accent_combo.findData(_active_accent_name())))
 settings_accent_row.addWidget(settings_accent_combo, 1); settings_appearance_layout.addLayout(settings_accent_row)
+settings_font_row = QHBoxLayout(); settings_font_row.addWidget(QLabel('حجم الخط'))
+settings_font_combo = QComboBox()
+for _font_label in ('صغير', 'عادي', 'كبير', 'أكبر'):
+    settings_font_combo.addItem(_font_label)
+settings_font_combo.setCurrentIndex(FONT_SCALE_STEPS.index(_active_font_scale()))
+settings_font_row.addWidget(settings_font_combo, 1); settings_appearance_layout.addLayout(settings_font_row)
+
+def settings_font_changed(_index):
+    if 0 <= _index < len(FONT_SCALE_STEPS):
+        apply_font_scale(FONT_SCALE_STEPS[_index])
 
 def settings_theme_changed(_index):
     mode = settings_theme_combo.currentData()
@@ -6425,6 +6478,7 @@ def settings_voice_reply_changed(enabled):
 
 settings_theme_combo.currentIndexChanged.connect(settings_theme_changed)
 settings_accent_combo.currentIndexChanged.connect(settings_accent_changed)
+settings_font_combo.currentIndexChanged.connect(settings_font_changed)
 settings_privacy_combo.currentIndexChanged.connect(settings_privacy_changed)
 settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
@@ -6459,6 +6513,39 @@ def _sync_workspace_controls():
 workspace_sync_timer = QTimer(window); workspace_sync_timer.setInterval(900)
 workspace_sync_timer.timeout.connect(_sync_workspace_controls); workspace_sync_timer.start()
 _sync_workspace_controls()
+
+
+def _install_shortcuts():
+    """اختصارات لوحة المفاتيح: تنقّل سريع وبحث وتكبير خط وإيقاف — كلها فوق النافذة فقط."""
+    def _shortcut(key, callback):
+        sc = QShortcut(QKeySequence(key), window)
+        sc.setContext(Qt.WindowShortcut)
+        sc.activated.connect(callback)
+        return sc
+
+    _shortcut('Ctrl+N', lambda: (pages.setCurrentWidget(chat_page), new_chat()))
+    _shortcut('Ctrl+F', lambda: (pages.setCurrentWidget(chat_page), chat_search.setFocus(), chat_search.selectAll()))
+    _shortcut('Ctrl+L', lambda: (pages.setCurrentWidget(chat_page), message_input.setFocus()))
+    _shortcut('Ctrl+,', lambda: pages.setCurrentWidget(settings_page))
+    _shortcut('Ctrl+=', lambda: bump_font_scale(+1))
+    _shortcut('Ctrl+-', lambda: bump_font_scale(-1))
+    _shortcut('Ctrl+0', lambda: bump_font_scale(0))
+
+    def _escape_pressed():
+        try:
+            stop_audio()
+        except Exception:
+            pass
+        try:
+            if message_input.hasFocus():
+                message_input.clearFocus()
+        except Exception:
+            pass
+
+    _shortcut('Esc', _escape_pressed)
+
+
+_install_shortcuts()
 
 refresh_suggestions()
 
