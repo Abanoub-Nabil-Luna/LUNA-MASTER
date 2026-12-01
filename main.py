@@ -134,6 +134,8 @@ from loky_media_study_tools import (MediaStudyTools, MediaStudyError, parse_mcq_
                                     parse_image_request, parse_image_generation_request)
 from lok_podcast_studio import (build_podcast_script, synthesize_podcast, describe_podcast,
                                 script_text, PODCAST_SYSTEM_PROMPT)  # استوديو البودكاست الحواري
+from lok_audio_studio import (AudioStudioError, probe_audio, trim_audio, change_volume, change_speed,
+                              describe_audio_result)  # استوديو المؤثرات الصوتية
 from loky_dialog_memory import build_model_context  # ذاكرة المحادثة: كل الكلام السابق يفضل في السياق
 from loky_social_engine import SocialPersonalityEngine  # شخصية اجتماعية (محاكاة) + مبادرة بإذن
 import loky_notify as NOTIFY  # إعدادات الإشعارات وساعات الهدوء
@@ -900,7 +902,9 @@ class MediaStudyWorker(QThread):
                 pack = build_podcast_script(source['name'], summary,
                                             llm=lambda prompt: study_suite._call_llm(
                                                 PODCAST_SYSTEM_PROMPT, prompt, purpose='podcast', max_tokens=2400))
-                audio_pack = synthesize_podcast(pack['turns'], media_tools.output_dir, title=source['name'])
+                saved_podcast_voices = PARTIAL_FEATURES.state.get('podcast_voices') or None
+                audio_pack = synthesize_podcast(pack['turns'], media_tools.output_dir, title=source['name'],
+                                                voices=saved_podcast_voices)
                 txt = media_tools.output_dir / f"podcast_script_{datetime.now():%Y%m%d_%H%M%S}.txt"
                 txt.write_text(script_text(pack), encoding='utf-8')
                 if audio_pack.get('stitched'):
@@ -910,6 +914,19 @@ class MediaStudyWorker(QThread):
                                              for i, seg in enumerate(audio_pack.get('segments', [])[:12]))
                 result = (f"## البودكاست جاهز: {source['name']}\n" + describe_podcast(pack, audio_pack)
                           + '\n' + audio_links + '\n📝 ' + self._link(txt, 'قراءة نص السكريبت'))
+            elif self.mode == 'audio_trim':
+                src_path = Path(str(self.payload.get('path') or ''))
+                done = trim_audio(src_path, media_tools.output_dir,
+                                  float(self.payload.get('start', 0)), float(self.payload.get('end', 0)))
+                result = describe_audio_result('trim', done) + '\n🔊 ' + self._link(done['output'], 'تشغيل الملف الناتج')
+            elif self.mode == 'audio_volume':
+                src_path = Path(str(self.payload.get('path') or ''))
+                done = change_volume(src_path, media_tools.output_dir, float(self.payload.get('factor', 1.5)))
+                result = describe_audio_result('volume', done) + '\n🔊 ' + self._link(done['output'], 'تشغيل الملف الناتج')
+            elif self.mode == 'audio_speed':
+                src_path = Path(str(self.payload.get('path') or ''))
+                done = change_speed(src_path, media_tools.output_dir, float(self.payload.get('factor', 1.25)))
+                result = describe_audio_result('speed', done) + '\n🔊 ' + self._link(done['output'], 'تشغيل الملف الناتج')
             elif self.mode == 'adaptive_lesson':
                 source = self._ensure_source(study_suite, media_tools, self.payload)
                 lesson = study_suite.generate_adaptive_lesson(source['id'], level=self.payload.get('level', 'مبسط'))
@@ -5046,6 +5063,11 @@ def handle_media_study_command(message):
     # Local-first study commands: summary, Cornell notes, flashcards, retrieval, planning and progress.
     study_docs = [x for x in attached_files if x.get('kind') not in ('video',)]
     study_payload = {'privacy_local_only': privacy_local}
+    audio_docs = [x for x in attached_files if x.get('kind') == 'audio']
+    audio_payload = {'privacy_local_only': privacy_local}
+    if audio_docs:
+        audio_payload['path'] = str(audio_docs[0].get('path') or '')
+        audio_payload['name'] = Path(audio_docs[0].get('name') or 'audio').stem
     if study_docs:
         parts = []
         for item in study_docs:
@@ -5119,6 +5141,75 @@ def handle_media_study_command(message):
     if re.match(r'^(?:اعمل|أنشئ|انشئ|جهز)?\s*(?:بودكاست(?:\s+دراسي)?(?:\s+من\s+(?:المادة|الدرس|الملف))?|podcast)$', text, re.I):
         _launch_media_study('podcast', study_payload)
         return True
+
+    # استوديو الصوت: قص/مستوى/سرعة على أول مرفق صوتي.
+    audio_trim_match = re.match(r'^(?:اقص|قص)\s+الصوت\s+من\s+(\d+(?:\.\d+)?)\s+إلى\s+(\d+(?:\.\d+)?)\s*(?:ثانية|ث)?$', text)
+    if audio_trim_match:
+        if 'path' not in audio_payload:
+            add_chat_message('LOKY', 'أرفق ملفًا صوتيًا أولًا (زر 📎) ثم أعد الأمر.', '#ffcc66'); return True
+        _launch_media_study('audio_trim', {**audio_payload, 'start': float(audio_trim_match.group(1)),
+                                           'end': float(audio_trim_match.group(2))})
+        return True
+    audio_volume_up = re.match(r'^ارفع\s+الصوت(?:\s+بنسبة\s+(\d{1,3})\s*%)?$', text)
+    if audio_volume_up:
+        if 'path' not in audio_payload:
+            add_chat_message('LOKY', 'أرفق ملفًا صوتيًا أولًا (زر 📎) ثم أعد الأمر.', '#ffcc66'); return True
+        factor = 1.0 + (int(audio_volume_up.group(1)) / 100.0 if audio_volume_up.group(1) else 0.5)
+        _launch_media_study('audio_volume', {**audio_payload, 'factor': min(factor, 4.0)})
+        return True
+    audio_volume_down = re.match(r'^(?:خفّف|خفف)\s+الصوت(?:\s+بنسبة\s+(\d{1,3})\s*%)?$', text)
+    if audio_volume_down:
+        if 'path' not in audio_payload:
+            add_chat_message('LOKY', 'أرفق ملفًا صوتيًا أولًا (زر 📎) ثم أعد الأمر.', '#ffcc66'); return True
+        factor = 1.0 - (int(audio_volume_down.group(1)) / 100.0 if audio_volume_down.group(1) else 0.3)
+        _launch_media_study('audio_volume', {**audio_payload, 'factor': max(factor, 0.1)})
+        return True
+    audio_speed_up = re.match(r'^(?:سرّع|سرع)\s+الصوت(?:\s+إلى\s+(\d(?:\.\d+)?)\s*x)?$', text)
+    if audio_speed_up:
+        if 'path' not in audio_payload:
+            add_chat_message('LOKY', 'أرفق ملفًا صوتيًا أولًا (زر 📎) ثم أعد الأمر.', '#ffcc66'); return True
+        factor = float(audio_speed_up.group(1)) if audio_speed_up.group(1) else 1.25
+        _launch_media_study('audio_speed', {**audio_payload, 'factor': max(0.25, min(factor, 4.0))})
+        return True
+    audio_slow_down = re.match(r'^(?:بطّئ|بطئ)\s+الصوت(?:\s+إلى\s+(\d(?:\.\d+)?)\s*x)?$', text)
+    if audio_slow_down:
+        if 'path' not in audio_payload:
+            add_chat_message('LOKY', 'أرفق ملفًا صوتيًا أولًا (زر 📎) ثم أعد الأمر.', '#ffcc66'); return True
+        factor = float(audio_slow_down.group(1)) if audio_slow_down.group(1) else 0.8
+        _launch_media_study('audio_speed', {**audio_payload, 'factor': max(0.25, min(factor, 4.0))})
+        return True
+
+    # أصوات البودكاست المخصصة من الأصوات المثبتة.
+    podcast_host_voice = re.match(r'^صوت\s+مذيع\s+البودكاست\s+(بودي|سلمى)$', text)
+    if podcast_host_voice:
+        voices = PARTIAL_FEATURES.state.setdefault('podcast_voices', {})
+        voices['host'] = 'ar-EG-ShakirNeural' if podcast_host_voice.group(1) == 'بودي' else 'ar-EG-SalmaNeural'
+        PARTIAL_FEATURES._save()
+        return f"تم تثبيت صوت المذيع للبودكاست على {podcast_host_voice.group(1)}."
+    podcast_expert_voice = re.match(r'^صوت\s+خبير\s+البودكاست\s+(بودي|سلمى)$', text)
+    if podcast_expert_voice:
+        voices = PARTIAL_FEATURES.state.setdefault('podcast_voices', {})
+        voices['expert'] = 'ar-EG-ShakirNeural' if podcast_expert_voice.group(1) == 'بودي' else 'ar-EG-SalmaNeural'
+        PARTIAL_FEATURES._save()
+        return f"تم تثبيت صوت الخبير للبودكاست على {podcast_expert_voice.group(1)}."
+
+    # فحص الميكروفون: محلي وواضح.
+    if re.match(r'^(?:افحص|فحص)\s+الميكروفون$', text):
+        try:
+            import sounddevice as sd
+            default_input = sd.default.device[0] if sd.default.device else None
+            if default_input is None or int(default_input) < 0:
+                return 'لا يوجد ميكروفون افتراضي على هذا الجهاز. راجع إعدادات Windows > الصوت.'
+            info = sd.query_devices(default_input)
+            max_channels = int(info.get('max_input_channels', 0))
+            if max_channels <= 0:
+                return f"الجهاز الافتراضي «{info.get('name', '')}» لا يقبل إدخال صوت (مداخل: 0)."
+            return (f"الميكروفون جاهز: «{info.get('name', '')}» — {max_channels} قناة إدخال، "
+                    f"معدل افتراضي {int(info.get('default_samplerate', 0))} هرتز. (الفعلية تحتاج اختبار تسجيل حقيقي.)")
+        except ImportError:
+            return 'فحص الميكروفون يحتاج مكتبة sounddevice:  pip install sounddevice'
+        except Exception as error:
+            return f'تعذّر فحص الميكروفون: {error}'
 
     if re.match(r'^(?:اعمل|أنشئ|انشئ|جهز)?\s*(?:اختبار تشخيصي|تقييم مستوايا|اختبر مستوايا)$', text, re.I):
         _launch_media_study('exam', {**study_payload, 'count': 12, 'difficulty': 'متوسط',
