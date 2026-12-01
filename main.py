@@ -45,6 +45,19 @@ from lok_capabilities import (
 )
 from lok_partial_features import PartialFeatureSuite, is_image_attachment
 import lok_ui_kit as UI  # ألوان وعرض الرسائل والترتيب بالتاريخ (بدون Qt)
+
+# Backward-compatible default for UI kits that do not export DEFAULT_THEME.
+if not hasattr(UI, "DEFAULT_THEME"):
+    _design_default_theme = getattr(getattr(UI, "_themes", None), "DEFAULT_THEME", None)
+    _ui_theme_presets = getattr(UI, "THEME_PRESETS", {})
+    if _design_default_theme:
+        UI.DEFAULT_THEME = _design_default_theme
+    elif "luna" in _ui_theme_presets:
+        UI.DEFAULT_THEME = "luna"
+    elif "frost" in _ui_theme_presets:
+        UI.DEFAULT_THEME = "frost"
+    else:
+        UI.DEFAULT_THEME = next(iter(_ui_theme_presets), "dark")
 from luna_design import components as D  # نظام التصميم: بطاقات وصفحات وظلال وحركة موحدة
 from luna_design.colors import mix as _mix_color
 from loky_unified import UnifiedArchitecture  # دمج 226 عنصرًا في الأنظمة الـ11
