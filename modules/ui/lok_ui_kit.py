@@ -72,7 +72,7 @@ THEME_PRESETS = {
 }
 
 PALETTE = dict(THEME_PRESETS['frost'])
-USER_SENDERS = ('أنت', 'أنت (صوت)')
+# Public default theme for callers such as main.py; keep it aligned with this UI kit.\nDEFAULT_THEME = 'frost' if 'frost' in THEME_PRESETS else next(iter(THEME_PRESETS), 'dark')\nUSER_SENDERS = ('أنت', 'أنت (صوت)')
 DEFAULT_HINT = 'قد تخطئ LUNA أحياناً. راجع النتائج المهمة.'
 EMPTY_TITLE = 'محادثة جديدة'
 
