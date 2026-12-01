@@ -4,8 +4,8 @@ Nothing in this module imports Qt, so everything here can be unit-tested
 without a display. main.py owns the widgets; this file owns message HTML,
 simple Markdown, greeting text and the date-grouped sidebar model.
 
-The appearance layer (themes, palettes, style sheets) has been removed;
-the application uses the native Qt look with a single neutral palette.
+Theming delegates to the ``luna_design`` package (tokens, themes, stylesheets);
+this module keeps the long-standing public API used by main.py and the tests.
 """
 from lok_brand import brandify
 import html
@@ -15,22 +15,15 @@ import re
 from datetime import datetime
 from urllib.parse import quote
 
-THEME_PRESETS = {}
-THEME_LABELS = {}
-DEFAULT_THEME = 'plain'
+import luna_design as _design
 
-PALETTE = {
-    'text': '#1f2933',
-    'muted': '#5b6b79',
-    'accent': '#3b82f6',
-    'accent_strong': '#2563eb',
-    'accent_dim': '#93c5fd',
-    'surface': '#ffffff',
-    'surface_alt': '#f8fafc',
-    'border': '#d1d5db',
-    'code_bg': '#f3f4f6',
-    'code_head': '#e5e7eb',
-}
+THEME_PRESETS = {'dark': 'داكن', 'light': 'فاتح', 'system': 'حسب النظام'}
+THEME_LABELS = dict(THEME_PRESETS)
+ACCENT_LABELS = dict(_design.ACCENT_LABELS)
+DEFAULT_THEME = _design.DEFAULT_THEME
+DEFAULT_ACCENT = _design.DEFAULT_ACCENT
+
+PALETTE = _design.palette()
 WINDOW_QSS = ''
 MENU_QSS = ''
 USER_SENDERS = ('أنت', 'أنت (صوت)')
@@ -53,13 +46,20 @@ _SENDER_COLORS = {
 }
 
 
-def set_theme(name=DEFAULT_THEME):
-    'No-op kept for API compatibility; the appearance layer was removed.'
+system_theme_name = staticmethod(_design.system_theme_name)
+
+
+def set_theme(name=DEFAULT_THEME, accent=None):
+    'Switch the desktop theme and accent; returns the full window stylesheet.'
+    global PALETTE, WINDOW_QSS, MENU_QSS
+    WINDOW_QSS = _design.set_theme(name, accent)
+    PALETTE = _design.palette()
+    MENU_QSS = _design.menu_qss(_design.theme_name(), _design.accent_name())
     return WINDOW_QSS
 
 
 def composer_qss(focused=False):
-    return ''
+    return _design.composer_qss(focused, _design.theme_name(), _design.accent_name())
 
 
 # ------------------------------------------------------------------

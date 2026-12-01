@@ -1,0 +1,80 @@
+"""LUNA design tokens — single source of truth for the visual language.
+
+Pure Python: no Qt imports, so tokens can be unit-tested without a display.
+Every theme and every stylesheet is derived from these primitives; components
+must never hard-code colours, sizes or radii.
+"""
+
+# ---- colour primitives ------------------------------------------------
+def mix_hex(base: str, blend: str, ratio: float) -> str:
+    """Blend two #rrggbb colours; ratio=0 returns base, ratio=1 returns blend."""
+    base = base.lstrip('#')
+    blend = blend.lstrip('#')
+    r1, g1, b1 = (int(base[i:i + 2], 16) for i in (0, 2, 4))
+    r2, g2, b2 = (int(blend[i:i + 2], 16) for i in (0, 2, 4))
+    r = round(r1 + (r2 - r1) * ratio)
+    g = round(g1 + (g2 - g1) * ratio)
+    b = round(b1 + (b2 - b1) * ratio)
+    return f'#{r:02x}{g:02x}{b:02x}'
+
+
+def readable_text(background: str, dark_text: str, light_text: str) -> str:
+    """Pick the text colour with better contrast against `background`."""
+    bg = background.lstrip('#')
+    r, g, b = (int(bg[i:i + 2], 16) for i in (0, 2, 4))
+    luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return dark_text if luminance > 140 else light_text
+
+
+# ---- spacing scale (px) -----------------------------------------------
+SPACING = {
+    'xs': 4,
+    'sm': 8,
+    'md': 12,
+    'lg': 16,
+    'xl': 24,
+    'xxl': 32,
+}
+
+# ---- radius scale (px) -------------------------------------------------
+RADIUS = {
+    'sm': 6,
+    'md': 10,
+    'lg': 14,
+    'xl': 18,
+    'pill': 17,
+    'full': 22,
+}
+
+# ---- typography scale (px) --------------------------------------------
+FONT_SIZES = {
+    'caption': 12,
+    'body-sm': 13,
+    'body': 14,
+    'body-lg': 15,
+    'title-sm': 17,
+    'title': 20,
+    'title-lg': 24,
+    'display': 30,
+}
+
+FONT_FAMILY = "'Segoe UI Variable', 'Segoe UI', 'Cairo', 'Noto Kufi Arabic', sans-serif"
+
+# ---- motion language (ms) ---------------------------------------------
+MOTION = {
+    'fast': 120,
+    'base': 180,
+    'slow': 260,
+    'page': 320,
+}
+
+EASING = 'OutCubic'
+
+# ---- semantic role names shared by every theme -------------------------
+COLOR_ROLES = (
+    'bg', 'bg_elevated', 'surface', 'surface_alt', 'border', 'border_strong',
+    'text', 'text_secondary', 'muted',
+    'accent', 'accent_strong', 'accent_dim', 'on_accent',
+    'success', 'success_dim', 'warn', 'warn_dim', 'danger', 'danger_dim',
+    'code_bg', 'code_head', 'hover', 'selected',
+)

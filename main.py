@@ -134,7 +134,8 @@ from PySide6.QtWidgets import (
     QListWidgetItem, QTextBrowser, QCheckBox, QSplitter, QMessageBox, QMenu, QTabWidget, QInputDialog,
     QGridLayout, QToolButton, QGraphicsDropShadowEffect
 )
-from PySide6.QtCore import Qt, QTimer, QThread, Signal, QUrl, QPointF, QRectF, QObject
+from PySide6.QtCore import (Qt, QTimer, QThread, Signal, QUrl, QPointF, QRectF, QObject,
+                            QPropertyAnimation, QEasingCurve, QAbstractAnimation)
 from PySide6.QtGui import QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon, QPainter, QPainterPath, QRadialGradient, QPen
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 
@@ -1484,6 +1485,12 @@ if not _LUNA_ICON.isNull():
     window.setWindowIcon(_LUNA_ICON)
 window.resize(1480, 920)
 window.setMinimumSize(1040, 700)
+
+# الثيم والمظهر — نظام تصميم مركزي (luna_design) مع حفظ اختيار المستخدم.
+UI.set_theme(PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME),
+             PARTIAL_FEATURES.state.get('accent', getattr(UI, 'DEFAULT_ACCENT', None)))
+app.setStyleSheet(UI.WINDOW_QSS)
+
 # الصوت
 audio_output = QAudioOutput()
 player = QMediaPlayer()
@@ -1524,6 +1531,7 @@ hamburger_button.setCursor(Qt.PointingHandCursor)
 hamburger_button.setToolTip('القائمة الرئيسية والخيارات')
 hamburger_menu = QMenu(window)
 hamburger_menu.setLayoutDirection(Qt.RightToLeft)
+hamburger_menu.setStyleSheet(UI.MENU_QSS)
 new_chat_action = hamburger_menu.addAction('＋ محادثة جديدة')
 hamburger_menu.addSeparator()
 features_action = hamburger_menu.addAction('المهارات والميزات')
@@ -1552,6 +1560,72 @@ wake_word_action.setCheckable(True)
 wake_word_action.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
 hamburger_menu.addSeparator()
 show_history_action = hamburger_menu.addAction('إظهار / إخفاء سجل المحادثات')
+appearance_menu = hamburger_menu.addMenu('المظهر')
+_theme_mode_actions = {}
+for _theme_key in ('dark', 'light', 'system'):
+    _mode_action = appearance_menu.addAction(UI.THEME_LABELS[_theme_key])
+    _mode_action.setCheckable(True)
+    _theme_mode_actions[_theme_key] = _mode_action
+appearance_menu.addSeparator()
+_accent_menu = appearance_menu.addMenu('لون التمييز')
+_accent_actions = {}
+for _accent_key, _accent_label in UI.ACCENT_LABELS.items():
+    _accent_action = _accent_menu.addAction(_accent_label)
+    _accent_action.setCheckable(True)
+    _accent_actions[_accent_key] = _accent_action
+
+def _active_theme_mode():
+    return PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME)
+
+def _active_accent_name():
+    return PARTIAL_FEATURES.state.get('accent', getattr(UI, 'DEFAULT_ACCENT', None))
+
+def _resolve_theme_name():
+    mode = _active_theme_mode()
+    return UI.system_theme_name(app) if mode == 'system' else mode
+
+def sync_theme_action_states():
+    mode = _active_theme_mode()
+    accent = _active_accent_name()
+    for name, action in _theme_mode_actions.items():
+        action.blockSignals(True); action.setChecked(name == mode); action.blockSignals(False)
+    for name, action in _accent_actions.items():
+        action.blockSignals(True); action.setChecked(name == accent); action.blockSignals(False)
+
+def apply_luna_theme(mode=None, accent=None):
+    """Apply and persist the appearance (theme + accent) with a soft transition."""
+    changed = False
+    if mode and mode != _active_theme_mode():
+        PARTIAL_FEATURES.state['theme'] = mode; changed = True
+    if accent and accent != _active_accent_name():
+        PARTIAL_FEATURES.state['accent'] = accent; changed = True
+    if not changed and mode is None and accent is None:
+        return
+    PARTIAL_FEATURES._save()
+    UI.set_theme(_resolve_theme_name(), _active_accent_name())
+    app.setStyleSheet(UI.WINDOW_QSS)
+    hamburger_menu.setStyleSheet(UI.MENU_QSS)
+    input_frame.setStyleSheet(UI.composer_qss(message_input.hasFocus()))
+    sync_theme_action_states()
+    hero_orb_button.update()
+    if 'render_active_session' in globals():
+        try:
+            render_active_session()
+        except Exception:
+            pass
+    if os.environ.get('LUNA_REDUCE_MOTION') != '1':
+        _fade = QPropertyAnimation(window, b'windowOpacity', window)
+        _fade.setDuration(180)
+        _fade.setStartValue(0.78)
+        _fade.setEndValue(1.0)
+        _fade.setEasingCurve(QEasingCurve.Type.OutCubic)
+        _fade.start(QAbstractAnimation.DeletionPolicy.DeleteWhenStopped)
+
+for _name, _action in _theme_mode_actions.items():
+    _action.triggered.connect(lambda checked=False, name=_name: apply_luna_theme(mode=name))
+for _name, _action in _accent_actions.items():
+    _action.triggered.connect(lambda checked=False, name=_name: apply_luna_theme(accent=name))
+sync_theme_action_states()
 hamburger_button.setMenu(hamburger_menu)
 header.addWidget(hamburger_button)
 root.addWidget(topbar)
@@ -6129,6 +6203,30 @@ pages.addWidget(files_page)
 settings_page, settings_page_layout = _make_workspace_page(
     'الإعدادات', 'إدارة المظهر والصوت والخصوصية والصلاحيات من واجهة موحدة.'
 )
+settings_appearance_card, settings_appearance_layout = _workspace_card(settings_page_layout, 'المظهر', 'الوضع ولون التمييز يُحفظان تلقائياً.')
+settings_theme_row = QHBoxLayout(); settings_theme_row.addWidget(QLabel('الوضع'))
+settings_theme_combo = QComboBox()
+for _theme_key in ('dark', 'light', 'system'):
+    settings_theme_combo.addItem(UI.THEME_LABELS[_theme_key], _theme_key)
+settings_theme_combo.setCurrentIndex(max(0, settings_theme_combo.findData(_active_theme_mode())))
+settings_theme_row.addWidget(settings_theme_combo, 1); settings_appearance_layout.addLayout(settings_theme_row)
+settings_accent_row = QHBoxLayout(); settings_accent_row.addWidget(QLabel('لون التمييز'))
+settings_accent_combo = QComboBox()
+for _accent_key, _accent_label in UI.ACCENT_LABELS.items():
+    settings_accent_combo.addItem(_accent_label, _accent_key)
+settings_accent_combo.setCurrentIndex(max(0, settings_accent_combo.findData(_active_accent_name())))
+settings_accent_row.addWidget(settings_accent_combo, 1); settings_appearance_layout.addLayout(settings_accent_row)
+
+def settings_theme_changed(_index):
+    mode = settings_theme_combo.currentData()
+    if _theme_mode_actions[mode].isChecked() is False:
+        _theme_mode_actions[mode].setChecked(True)
+    apply_luna_theme(mode=mode)
+
+def settings_accent_changed(_index):
+    accent = settings_accent_combo.currentData()
+    apply_luna_theme(accent=accent)
+
 settings_ai_card, settings_ai_layout = _workspace_card(settings_page_layout, 'مزود الذكاء الاصطناعي', 'يتم استخدام ModelRouter الحالي؛ لا تظهر مفاتيح API في الواجهة.')
 settings_provider_row = QHBoxLayout(); settings_provider_row.addWidget(QLabel('المزود'))
 settings_provider_combo = QComboBox(); settings_provider_combo.addItem('Gemini', 'gemini'); settings_provider_combo.addItem('OpenAI', 'openai')
@@ -6180,6 +6278,8 @@ def settings_wake_changed(enabled):
 def settings_voice_reply_changed(enabled):
     voice_reply_checkbox.setChecked(bool(enabled))
 
+settings_theme_combo.currentIndexChanged.connect(settings_theme_changed)
+settings_accent_combo.currentIndexChanged.connect(settings_accent_changed)
 settings_privacy_combo.currentIndexChanged.connect(settings_privacy_changed)
 settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)

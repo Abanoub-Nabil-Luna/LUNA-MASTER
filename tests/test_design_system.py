@@ -1,0 +1,102 @@
+"""Design system tests: themes, tokens and stylesheet generation."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'modules' / 'core'))
+
+import luna_design as D  # noqa: E402
+import lok_ui_kit as UI  # noqa: E402
+from luna_design import qss  # noqa: E402
+from luna_design.tokens import COLOR_ROLES, mix_hex, readable_text  # noqa: E402
+
+
+def test_tokens_are_complete():
+    for key in ('dark', 'light'):
+        theme = D.build_theme(key)
+        missing = [role for role in COLOR_ROLES if role not in theme]
+        assert not missing, f'{key} theme missing roles: {missing}'
+
+
+def test_light_theme_is_designed_not_inverted():
+    dark, light = D.build_theme('dark'), D.build_theme('light')
+    assert dark['bg'] != light['bg']
+    assert light['surface'] == '#ffffff'
+    assert int(dark['text'][-2:], 16) > int(light['text'][-2:], 16)
+
+
+def test_accents_change_only_accent_family():
+    azure = D.build_theme('dark', 'azure')
+    rose = D.build_theme('dark', 'rose')
+    assert azure['accent'] != rose['accent']
+    assert azure['bg'] == rose['bg']
+    assert azure['surface'] == rose['surface']
+
+
+def test_unknown_theme_and_accent_fall_back_safely():
+    theme = D.build_theme('nonsense', 'nonsense')
+    expected = D.build_theme(D.DEFAULT_THEME, D.DEFAULT_ACCENT)
+    assert theme['accent'] == expected['accent']
+
+
+def test_window_qss_covers_core_selectors():
+    qss_text = D.window_qss('dark')
+    for selector in ('QMenu', 'QScrollBar', 'QComboBox', 'QToolTip',
+                     '#composer', '#topbar', '#chatView', '#welcomeTitle',
+                     '#card', '#sidebar', 'QPushButton#send'):
+        assert selector in qss_text, f'missing selector: {selector}'
+
+
+def test_set_theme_updates_palette_and_qss():
+    qss_dark = UI.set_theme('dark', 'azure')
+    dark_accent = UI.PALETTE['accent']
+    qss_light = UI.set_theme('light', 'teal')
+    assert UI.PALETTE['accent'] != dark_accent
+    assert qss_dark != qss_light
+    assert '#ffffff' in qss_light
+    UI.set_theme('dark')
+
+
+def test_composer_qss_reflects_focus():
+    focused = UI.composer_qss(True)
+    idle = UI.composer_qss(False)
+    assert focused != idle
+    assert UI.PALETTE['accent'] in focused
+
+
+def test_system_theme_name_falls_back_without_qt():
+    assert UI.system_theme_name(None) in ('dark', 'light')
+
+
+def test_mix_hex_and_readable_text():
+    assert mix_hex('#000000', '#ffffff', 0.5) == '#808080'
+    assert mix_hex('#000000', '#ffffff', 0.0) == '#000000'
+    assert readable_text('#f5f7fa', '#16212d', '#e9eff7') == '#16212d'
+    assert readable_text('#0c121d', '#16212d', '#e9eff7') == '#e9eff7'
+
+
+def test_qss_module_functions_match_design_module():
+    assert qss.window_qss('dark') == D.window_qss('dark')
+    assert qss.menu_qss('light') == D.menu_qss('light')
+
+
+def test_qss_is_structurally_valid():
+    """Declaration sanity check inside every rule block of each stylesheet."""
+    for theme in D.THEME_NAMES:
+        for accent in D.ACCENT_PRESETS:
+            for sheet in (D.window_qss(theme, accent), D.menu_qss(theme, accent),
+                          D.composer_qss(True, theme, accent), D.composer_qss(False, theme, accent)):
+                assert sheet.count('{') == sheet.count('}'), 'unbalanced braces'
+                for block in sheet.split('{')[1:]:
+                    body = block.split('}')[0].strip()
+                    if not body:
+                        continue
+                    for decl in body.split(';'):
+                        decl = decl.strip()
+                        if not decl:
+                            continue
+                        assert ':' in decl, f'declaration missing property: {decl!r}'
+                        prop, value = decl.split(':', 1)
+                        assert prop.strip(), f'empty property in: {decl!r}'
+                        assert value.strip(), f'empty value in: {decl!r}'
