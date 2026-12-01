@@ -97,7 +97,7 @@ class _Sig:
 class _Widget:
     def __init__(self, *a, **k): self.text = a[0] if a and isinstance(a[0], str) else ''; self.enabled = True
     def __getattr__(self, name):
-        if name in ('setStyleSheet', 'setAlignment', 'setMinimumWidth', 'setWindowTitle', 'addWidget', 'addLayout'):
+        if name.startswith(('set', 'add', 'insert', 'install')):
             return lambda *a, **k: None
         raise AttributeError(name)
     def setText(self, t): self.text = t
