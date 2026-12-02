@@ -386,6 +386,50 @@ QMenu::separator {{ height: 1px; background: {t['border']}; margin: 4px 8px; }}
     return _apply_font_scale(qss, font_scale)
 
 
+def command_palette_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0,
+                        direction: str | None = None) -> str:
+    """Stylesheet for the quick command palette (Ctrl+K) — elevated surfaces, menus-like."""
+    t = build_theme(name, accent)
+    r = RADIUS
+    sp = SPACING
+    fs = FONT_SIZES
+    side = 'right' if (direction or 'rtl') != 'ltr' else 'left'
+    row_padding = '6px 24px 6px 16px' if side == 'right' else '6px 16px 6px 24px'
+    qss = f"""
+QDialog#commandPalette {{
+    background-color: {t['bg_elevated']};
+    color: {t['text']};
+    border: 1px solid {t['border_strong']};
+    border-radius: {r['lg']}px;
+}}
+QLineEdit#commandPaletteInput {{
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid {t['border']};
+    border-radius: 0px;
+    color: {t['text']};
+    font-family: {FONT_FAMILY};
+    font-size: {fs['body-lg']}px;
+    padding: 12px 16px 10px 16px;
+    selection-background-color: {t['selected']};
+}}
+QListWidget#commandPaletteList {{
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 4px 6px 8px 6px;
+}}
+QListWidget#commandPaletteList::item {{ padding: {row_padding}; border-radius: {r['sm']}px; color: {t['text']}; }}
+QListWidget#commandPaletteList::item:selected {{ background-color: {t['selected']}; color: {t['text']}; }}
+QListWidget#commandPaletteList::item:hover {{ background-color: {t['hover']}; }}
+QLabel#commandRowLabel {{ background: transparent; color: {t['text']}; font-family: {FONT_FAMILY}; font-size: {fs['body']}px; }}
+QLabel#commandRowHint {{ background: transparent; color: {t['muted']}; font-family: {FONT_FAMILY_MONO}; font-size: {fs['caption']}px; }}
+QLabel#commandSectionLabel {{ background: transparent; color: {t['muted']}; font-family: {FONT_FAMILY}; font-size: {fs['caption']}px; font-weight: 700; padding: 8px 16px 2px 16px; }}
+QLabel#commandPaletteEmpty {{ background: transparent; color: {t['muted']}; font-family: {FONT_FAMILY}; font-size: {fs['body']}px; padding: 18px 16px; }}
+""".strip() + "\n"
+    return _apply_font_scale(qss, font_scale)
+
+
 def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None = None,
                  font_scale: float = 1.0) -> str:
     """Inline style for the floating composer; strong edge, accent while typing."""
