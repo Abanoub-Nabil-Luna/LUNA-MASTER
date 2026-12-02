@@ -155,3 +155,12 @@ def test_main_registers_placement_commands():
     assert "grade_placement(answers)" in MAIN_SRC
     assert "placement_result_text" in MAIN_SRC
     assert "تقييم المستوى" in MAIN_SRC
+
+
+def test_study_menu_and_center_list_new_tools():
+    assert "('تقييم المستوى', 'تقييم المستوى')" in MAIN_SRC
+    assert "('حصاد اليوم الدراسي', 'حصاد اليوم')" in MAIN_SRC
+    assert "('تحدي اليوم', 'تحدي اليوم')" in MAIN_SRC
+    assert "('إجابات التحدي', 'إجابات التحدي')" in MAIN_SRC
+    assert "إجابات التقييم: أ1؛ أ2; ..." in MAIN_SRC
+    assert "حصاد اليوم` — نشاط دراستك النهاردة بالأرقام" in MAIN_SRC
