@@ -22,8 +22,11 @@ asset_datas = [
 ]
 datas = [
     (str(PROJECT_ROOT / ".env.example"), "."),
+    (str(PROJECT_ROOT / "VERSION"), "."),
+    (str(PROJECT_ROOT / "VERSION_INFO_AR.txt"), "."),
     (str(PROJECT_ROOT / "packaging" / "windows" / "Start_LUNA.bat"), "."),
     (str(PROJECT_ROOT / "packaging" / "windows" / "README_FIRST_AR.txt"), "."),
+    (str(PROJECT_ROOT / "packaging" / "windows" / "check_device_requirements.ps1"), "."),
     *catalog_datas,
     *asset_datas,
 ]
