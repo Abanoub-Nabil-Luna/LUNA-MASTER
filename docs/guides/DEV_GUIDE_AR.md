@@ -60,6 +60,15 @@ python -m pytest tests/ -q  # كل الاختبارات (يجب أن تكون خ
 - **أوامر المحادثة:** regex عربية مع `add_chat_message('LOKY', ..., '#00d9ff'); finish_attached_files(); return True`.
 - **متجر بيانات الدراسة:** `StudySuite` عبر `_rows()/_save_rows()` في `self.paths` — JSON قابل للنسخ الاحتياطي.
 
+## الهوية البصرية — Alabaster والثيمات وFrosted Glass وStateBanner
+
+- **مصدر الحقيقة الوحيد:** `luna_design/` — `tokens.py` (مسافات/زوايا/خطوط/أحجام)، `themes.py` (لوحات الأدوار + accents)، `qss.py` (توليد QSS)، `banner.py` (بانرات الحالة)، `glass.py` (الزجاج المصنفر).
+- **الثيمات:** `dark` / `light` / `system` / `alabaster` (ألباستر ورقي — Concept 2) عبر `UI.set_theme(name, accent)`؛ الـaccent الافتراضي لألباستر «تيراكوتا». اختيار المستخدم محفوظ في `PARTIAL_FEATURES.state`.
+- **الخطوط:** 13 خطًا في `assets/fonts/` تُسجَّل عبر `QFontDatabase.addApplicationFont` عند الإقلاع وتُحزم تلقائيًا عبر `LUNA.spec`.
+- **Frosted Glass:** يُطبَّق تلقائيًا عند الإقلاع — acrylic على Windows 11 (build ≥ 22000)، blur-behind على Windows 10 (build ≥ 10240)، ولا شيء خارجهما. للتعطيل: `LUNA_GLASS=0`. عند نجاحه تُطبع `[LUNA] Frosted Glass: <mode>`. فعله الحقيقي (شكل الـblur والأداء) يحتاج اختبارًا على جهاز Windows — غير قابل للتحقق في CI.
+- **StateBanner:** `show_state_banner(state, title, message, timeout_ms)` — حالات `loading/empty/error/success/confirm`، QSS مولَّد من `banner_qss` داخل `window_qss` فيتبع الثيم تلقائيًا. حالياً مربوط بـ`flash_hint` وأخطاء المحادثة وتبديل الاستماع النشط؛ حالة `loading` متاحة في الواجهة البرمجية ولم تُربط بمؤشر «يفكر» الموجود (typing_label) تجنبًا للتكرار.
+- **RTL:** الواجهة عربية أولًا بـ`setLayoutDirection(Qt.RightToLeft)` صريح لكل مسار؛ قواعد QSS في `luna_design` خالية من الخصائص الفيزيائية أحادية الجانب (padding-left/right) — استخدم قيمًا متماثلة أو منطقية.
+
 ## CI والإصدار
 
 - GitHub Actions: «Full tests and Windows x64 package» لكل PR — pytest كامل + بناء حزمة Windows + تحقق ملفات الحزمة (بما فيها VERSION) + اختبار سلامة ZIP (فك ضغط والتحقق من LUNA.exe) + بصمة SHA256 تُرفع مع الحزمة.

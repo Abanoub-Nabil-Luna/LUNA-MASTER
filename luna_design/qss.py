@@ -37,7 +37,8 @@ _BASE_SELECTORS = (
 
 
 def window_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0) -> str:
-    css = _window_qss(name, accent)
+    from .banner import banner_qss
+    css = _window_qss(name, accent) + "\n" + banner_qss(name, accent)
     return _apply_font_scale(css, font_scale)
 
 
@@ -224,7 +225,7 @@ QMenu::item {{ padding: 7px {sp['xl']}px 7px {sp['lg']}px; border-radius: {r['sm
 QMenu::item:selected {{ background-color: {t['selected']}; }}
 QMenu::item:disabled {{ color: {t['muted']}; }}
 QMenu::separator {{ height: 1px; background: {t['border']}; margin: {sp['xs']}px {sp['sm']}px; }}
-QMenu::icon {{ padding-left: {sp['sm']}px; }}
+QMenu::icon {{ padding: 0 {sp['sm']}px; }}
 
 # Lists / sidebar ------------------------------------------------------------
 QListWidget, QListView, QTreeWidget, QTableWidget {{
