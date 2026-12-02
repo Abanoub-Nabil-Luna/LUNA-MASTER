@@ -106,4 +106,4 @@ def test_main_registers_bundled_fonts_and_theme_choices():
     assert "QFontDatabase.addApplicationFont" in source
     assert "BUNDLED_FONTS" in source
     for _ in range(2):
-        assert "('dark', 'light', 'system', 'alabaster')" in source
+        assert "('dark', 'light', 'system', 'alabaster', 'dark_atelier')" in source

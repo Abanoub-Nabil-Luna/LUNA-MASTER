@@ -1832,7 +1832,7 @@ hamburger_menu.addSeparator()
 show_history_action = hamburger_menu.addAction('إظهار / إخفاء سجل المحادثات')
 appearance_menu = hamburger_menu.addMenu('المظهر')
 _theme_mode_actions = {}
-for _theme_key in ('dark', 'light', 'system', 'alabaster'):
+for _theme_key in ('dark', 'light', 'system', 'alabaster', 'dark_atelier'):
     _mode_action = appearance_menu.addAction(UI.THEME_LABELS[_theme_key])
     _mode_action.setCheckable(True)
     _theme_mode_actions[_theme_key] = _mode_action
@@ -6987,7 +6987,7 @@ settings_page, settings_page_layout = _make_workspace_page(
 settings_appearance_card, settings_appearance_layout = _workspace_card(settings_page_layout, 'المظهر', 'الوضع ولون التمييز يُحفظان تلقائياً.')
 settings_theme_row = QHBoxLayout(); settings_theme_row.addWidget(QLabel('الوضع'))
 settings_theme_combo = QComboBox()
-for _theme_key in ('dark', 'light', 'system', 'alabaster'):
+for _theme_key in ('dark', 'light', 'system', 'alabaster', 'dark_atelier'):
     settings_theme_combo.addItem(UI.THEME_LABELS[_theme_key], _theme_key)
 settings_theme_combo.setCurrentIndex(max(0, settings_theme_combo.findData(_active_theme_mode())))
 settings_theme_row.addWidget(settings_theme_combo, 1); settings_appearance_layout.addLayout(settings_theme_row)

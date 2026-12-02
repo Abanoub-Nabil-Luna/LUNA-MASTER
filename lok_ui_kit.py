@@ -20,7 +20,7 @@ from luna_design.tokens import FONT_FAMILY_MONO as _MONO_STACK
 from luna_design.tokens import FONT_FAMILY_SERIF as _SERIF_STACK
 
 THEME_PRESETS = {'dark': 'داكن', 'light': 'فاتح', 'system': 'حسب النظام',
-                 'alabaster': 'ألباستر ورقي'}
+                 'alabaster': 'ألباستر ورقي', 'dark_atelier': 'أتيليه داكن'}
 THEME_LABELS = dict(THEME_PRESETS)
 ACCENT_LABELS = dict(_design.ACCENT_LABELS)
 DEFAULT_THEME = _design.DEFAULT_THEME
