@@ -133,6 +133,20 @@ QLabel#sourcesBody {{
 }}
 QLabel#sourcesBody a {{ color: {t['accent']}; }}
 
+# Semantic state badges (Stitch: Sage/Ochre/Crimson) ------------------------
+QLabel#stateBadge {{
+    border: 1px solid {t['border']};
+    border-radius: {r['pill']}px;
+    padding: 3px {sp['md']}px;
+    font-family: {FONT_FAMILY_MONO};
+    font-size: {fs['caption']}px;
+    color: {t['text_secondary']};
+    background: {t['surface']};
+}}
+QLabel#stateBadge[tone="success"] {{ color: {t['success']}; border-color: {t['success']}; background: {t['success_dim']}; }}
+QLabel#stateBadge[tone="warn"] {{ color: {t['warn']}; border-color: {t['warn']}; background: {t['warn_dim']}; }}
+QLabel#stateBadge[tone="danger"] {{ color: {t['danger']}; border-color: {t['danger']}; background: {t['danger_dim']}; }}
+
 # Buttons ----------------------------------------------------------------
 QPushButton {{
     background-color: {t['surface_alt']};
