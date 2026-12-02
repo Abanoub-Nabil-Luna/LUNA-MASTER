@@ -17,7 +17,8 @@ from urllib.parse import quote
 
 import luna_design as _design
 
-THEME_PRESETS = {'dark': 'داكن', 'light': 'فاتح', 'system': 'حسب النظام'}
+THEME_PRESETS = {'dark': 'داكن', 'light': 'فاتح', 'system': 'حسب النظام',
+                 'alabaster': 'ألباستر ورقي'}
 THEME_LABELS = dict(THEME_PRESETS)
 ACCENT_LABELS = dict(_design.ACCENT_LABELS)
 DEFAULT_THEME = _design.DEFAULT_THEME

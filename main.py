@@ -159,7 +159,8 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import (Qt, QTimer, QThread, Signal, QUrl, QPointF, QRectF, QObject,
                             QPropertyAnimation, QEasingCurve, QAbstractAnimation)
 from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon,
-                           QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence)
+                           QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence,
+                           QFontDatabase)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 
 # ============================================================
@@ -1721,7 +1722,19 @@ def apply_card_shadow(widget, blur=28, offset_y=8, alpha=22):
 # ============================================================
 app = QApplication(sys.argv)
 app.setApplicationName('LUNA')
+# خطوط الهوية التحريرية (Concept 2) تُحمّل من assets/fonts مع بقاء خطوط النظام
+# كبديل آمن لو فشل التحميل.
+from luna_design.tokens import BUNDLED_FONTS
+for _family, _files in BUNDLED_FONTS.items():
+    for _font_file in _files:
+        _font_path = BASE_DIR / 'assets' / 'fonts' / _font_file
+        if _font_path.is_file():
+            try:
+                QFontDatabase.addApplicationFont(str(_font_path))
+            except Exception:
+                pass
 # Inter قريب من خط واجهة تطبيقات Windows الحديثة، مع بدائل مناسبة لو لم يكن مثبتًا.
+app.setFont(QFont('Plus Jakarta Sans', 10))
 app.setFont(QFont('Segoe UI Variable', 10))
 _ICON_PATH = BASE_DIR / 'assets' / 'branding' / 'LUNA_icon.ico'
 _LUNA_ICON = QIcon(str(_ICON_PATH)) if _ICON_PATH.is_file() else QIcon()
@@ -1811,7 +1824,7 @@ hamburger_menu.addSeparator()
 show_history_action = hamburger_menu.addAction('إظهار / إخفاء سجل المحادثات')
 appearance_menu = hamburger_menu.addMenu('المظهر')
 _theme_mode_actions = {}
-for _theme_key in ('dark', 'light', 'system'):
+for _theme_key in ('dark', 'light', 'system', 'alabaster'):
     _mode_action = appearance_menu.addAction(UI.THEME_LABELS[_theme_key])
     _mode_action.setCheckable(True)
     _theme_mode_actions[_theme_key] = _mode_action
@@ -6895,7 +6908,7 @@ settings_page, settings_page_layout = _make_workspace_page(
 settings_appearance_card, settings_appearance_layout = _workspace_card(settings_page_layout, 'المظهر', 'الوضع ولون التمييز يُحفظان تلقائياً.')
 settings_theme_row = QHBoxLayout(); settings_theme_row.addWidget(QLabel('الوضع'))
 settings_theme_combo = QComboBox()
-for _theme_key in ('dark', 'light', 'system'):
+for _theme_key in ('dark', 'light', 'system', 'alabaster'):
     settings_theme_combo.addItem(UI.THEME_LABELS[_theme_key], _theme_key)
 settings_theme_combo.setCurrentIndex(max(0, settings_theme_combo.findData(_active_theme_mode())))
 settings_theme_row.addWidget(settings_theme_combo, 1); settings_appearance_layout.addLayout(settings_theme_row)
