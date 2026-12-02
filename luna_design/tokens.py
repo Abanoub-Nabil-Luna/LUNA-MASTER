@@ -70,7 +70,33 @@ FONT_SIZES = {
     'display': 30,
 }
 
-FONT_FAMILY = "'Segoe UI Variable', 'Segoe UI', 'Cairo', 'Noto Kufi Arabic', sans-serif"
+# Editorial font stack (Concept 2). Bundled fonts are registered at startup
+# from assets/fonts; system fonts act as graceful fallbacks when missing.
+FONT_FAMILY = ("'Plus Jakarta Sans', 'IBM Plex Sans Arabic', 'Segoe UI Variable', "
+               "'Segoe UI', 'Cairo', 'Noto Kufi Arabic', sans-serif")
+FONT_FAMILY_SERIF = ("'Newsreader', 'IBM Plex Sans Arabic', 'Cairo', "
+                     "'Noto Kufi Arabic', serif")
+FONT_FAMILY_MONO = "'JetBrains Mono', Consolas, 'Cascadia Mono', monospace"
+
+# Families registered from assets/fonts (name -> expected files). Kept in
+# tokens so tests can verify the bundle without Qt.
+BUNDLED_FONTS = {
+    'Plus Jakarta Sans': (
+        'PlusJakartaSans-Regular.ttf', 'PlusJakartaSans-Medium.ttf',
+        'PlusJakartaSans-SemiBold.ttf', 'PlusJakartaSans-Bold.ttf',
+    ),
+    'IBM Plex Sans Arabic': (
+        'IBMPlexSansArabic-Regular.ttf', 'IBMPlexSansArabic-Medium.ttf',
+        'IBMPlexSansArabic-SemiBold.ttf', 'IBMPlexSansArabic-Bold.ttf',
+    ),
+    'Newsreader': (
+        'Newsreader-Medium.ttf', 'Newsreader-SemiBold.ttf',
+        'Newsreader-MediumItalic.ttf',
+    ),
+    'JetBrains Mono': (
+        'JetBrainsMono-Regular.ttf', 'JetBrainsMono-Medium.ttf',
+    ),
+}
 
 # ---- motion language (ms) ---------------------------------------------
 # UI animations stay under 300ms; enter eases out (instant feedback),

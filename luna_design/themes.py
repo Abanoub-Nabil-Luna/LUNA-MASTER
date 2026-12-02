@@ -13,6 +13,7 @@ ACCENT_PRESETS = {
     'violet': {'base': '#8b7cf6', 'strong': '#6f5fd6', 'dim_bg': '#211a3d'},
     'rose':  {'base': '#e85577', 'strong': '#c23d5d', 'dim_bg': '#331521'},
     'amber': {'base': '#d99a2b', 'strong': '#b37c1c', 'dim_bg': '#33260f'},
+    'terra': {'base': '#a8431f', 'strong': '#8f3517', 'dim_bg': '#33150a'},
 }
 
 DEFAULT_ACCENT = 'azure'
@@ -56,10 +57,33 @@ LIGHT = {
     'code_head': '#e2e8ef',
 }
 
-THEME_NAMES = ('dark', 'light', 'system')
-THEME_LABELS = {'dark': 'داكن', 'light': 'فاتح', 'system': 'حسب النظام'}
+# Alabaster Editorial Atelier (Concept 2): warm paper surfaces with espresso
+# ink. Designed independently — not a tint of the cool light theme. The atelier
+# accent family (terracotta) is the default brand voice of this theme.
+ALABASTER = {
+    'bg': '#f8f6f1',
+    'bg_elevated': '#ffffff',
+    'surface': '#ffffff',
+    'surface_alt': '#f1eee6',
+    'border': '#dfd9cc',
+    'border_strong': '#cbc3b2',
+    'text': '#1c1917',
+    'text_secondary': '#44403c',
+    'muted': '#57534e',
+    'hover': '#e6e1d6',
+    'selected': '#f3e2d8',
+    'success': '#2d6a4f', 'success_dim': '#e6f2ec',
+    'warn': '#92400e', 'warn_dim': '#fef3c7',
+    'danger': '#b91c1c', 'danger_dim': '#fee2e2',
+    'code_bg': '#f1eee6',
+    'code_head': '#e6e1d6',
+}
+
+THEME_NAMES = ('dark', 'light', 'system', 'alabaster')
+THEME_LABELS = {'dark': 'داكن', 'light': 'فاتح', 'system': 'حسب النظام',
+                'alabaster': 'ألباستر ورقي'}
 ACCENT_LABELS = {'azure': 'أزرق ليلي', 'teal': 'فيروزي', 'violet': 'بنفسجي',
-                 'rose': 'وردي', 'amber': 'عنبري'}
+                 'rose': 'وردي', 'amber': 'عنبري', 'terra': 'تيراكوتا'}
 
 DEFAULT_THEME = 'dark'
 ALL_THEME_KEYS = THEME_NAMES
@@ -67,11 +91,20 @@ ALL_THEME_KEYS = THEME_NAMES
 
 def build_theme(name: str = DEFAULT_THEME, accent: str = DEFAULT_ACCENT) -> dict:
     """Materialise a full role palette for `name` (system resolves elsewhere) and `accent`."""
-    base = DARK if name != 'light' else LIGHT
-    accent_def = ACCENT_PRESETS.get(accent, ACCENT_PRESETS[DEFAULT_ACCENT])
+    if name == 'alabaster':
+        base = ALABASTER
+    else:
+        base = DARK if name != 'light' else LIGHT
+    # The alabaster editorial identity speaks terracotta by default; other
+    # accents stay opt-in so brand identity remains coherent.
+    if accent not in ACCENT_PRESETS:
+        accent = 'terra' if name == 'alabaster' else DEFAULT_ACCENT
+    elif name == 'alabaster' and accent == DEFAULT_ACCENT:
+        accent = 'terra'
+    accent_def = ACCENT_PRESETS[accent]
     theme = dict(base)
 
-    dark = name != 'light'
+    dark = name not in ('light', 'alabaster')
     ink = DARK['bg'] if dark else LIGHT['text']
     if dark:
         theme['accent'] = accent_def['base']
