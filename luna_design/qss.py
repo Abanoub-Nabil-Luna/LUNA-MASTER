@@ -45,7 +45,7 @@ def window_qss(name: str = 'dark', accent: str | None = None, font_scale: float 
 
 def _window_qss(name: str = 'dark', accent: str | None = None,
                 direction: str | None = None) -> str:
-    t = build_theme(name, accent or 'azure')
+    t = build_theme(name, accent)
     r = RADIUS
     sp = SPACING
     fs = FONT_SIZES
@@ -74,10 +74,10 @@ QFrame#topbar {{
 }}
 QLabel#brand {{
     color: {t['text']};
-    font-family: {FONT_FAMILY_SERIF};
+    font-family: {FONT_FAMILY};
     font-size: {fs['title']}px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
 }}
 QLabel#modelChip {{
     background-color: {t['surface_alt']};
@@ -89,11 +89,11 @@ QLabel#modelChip {{
     font-size: {fs['caption']}px;
 }}
 QLabel#eyebrow {{
-    color: {t['accent']};
-    font-family: {FONT_FAMILY_MONO};
+    color: {t['muted']};
+    font-family: {FONT_FAMILY};
     font-size: {fs['caption']}px;
-    font-weight: 500;
-    letter-spacing: 1px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
 }}
 QLabel#status {{ color: {t['muted']}; font-size: {fs['caption']}px; }}
 QLabel#statusOk {{ color: {t['success']}; }}
@@ -306,16 +306,17 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 QTextBrowser#chatView, QTextBrowser#monitor {{ background: transparent; border: none; }}
 QLabel#hint {{ color: {t['muted']}; font-size: {fs['caption']}px; }}
 QLabel#typing {{ color: {t['muted']}; font-size: {fs['body-sm']}px; }}
-QLabel#welcomeTitle {{ color: {t['text']}; font-family: {FONT_FAMILY_SERIF}; font-size: {fs['display']}px; font-weight: 600; }}
+QLabel#welcomeTitle {{ color: {t['text']}; font-family: {FONT_FAMILY}; font-size: {fs['display']}px; font-weight: 700; letter-spacing: -0.3px; }}
 QLabel#welcomeSub {{ color: {t['muted']}; font-size: {fs['body-lg']}px; }}
 
 # Workspace pages ----------------------------------------------------------------
-QLabel#pageTitle {{ color: {t['text']}; font-family: {FONT_FAMILY_SERIF}; font-size: {fs['title-lg']}px; font-weight: 600; }}
-QLabel#sectionTitle, QLabel#focusTitle, QLabel#dashboardWelcome {{ color: {t['text']}; font-family: {FONT_FAMILY_SERIF}; font-size: {fs['title']}px; font-weight: 600; }}
+QLabel#pageTitle {{ color: {t['text']}; font-family: {FONT_FAMILY}; font-size: {fs['title-lg']}px; font-weight: 700; letter-spacing: -0.2px; }}
+QLabel#sectionTitle, QLabel#focusTitle, QLabel#dashboardWelcome {{ color: {t['text']}; font-family: {FONT_FAMILY}; font-size: {fs['title']}px; font-weight: 700; }}
 QLabel#dashboardSubtitle, QLabel#workspaceSubtitle {{ color: {t['muted']}; font-size: {fs['body']}px; }}
-QLabel#dashboardEyebrow {{ color: {t['accent']}; font-family: {FONT_FAMILY_MONO}; font-size: {fs['caption']}px; font-weight: 500; letter-spacing: 1px; }}
+QLabel#dashboardEyebrow {{ color: {t['muted']}; font-family: {FONT_FAMILY}; font-size: {fs['caption']}px; font-weight: 600; letter-spacing: 0.3px; }}
+QLabel#dashboardBrand {{ color: {t['text']}; font-family: {FONT_FAMILY}; font-size: {fs['display']}px; font-weight: 700; letter-spacing: -0.3px; }}
 QLabel#cardDescription, QLabel#workspaceCardHint, QLabel#infoText, QLabel#sideNote {{ color: {t['muted']}; font-size: {fs['body-sm']}px; }}
-QLabel#cardTitle, QLabel#emptyNote {{ color: {t['text']}; font-family: {FONT_FAMILY_SERIF}; font-weight: 600; }}
+QLabel#cardTitle, QLabel#emptyNote {{ color: {t['text']}; font-family: {FONT_FAMILY}; font-weight: 700; }}
 QLabel#focusClock {{ color: {t['accent']}; font-family: {FONT_FAMILY_MONO}; font-size: {fs['display']}px; font-weight: 500; }}
 QLabel#railLogo {{ color: {t['accent']}; font-size: {fs['title-lg']}px; }}
 QLabel#dashboardProvider {{ color: {t['muted']}; font-size: {fs['caption']}px; }}
@@ -365,7 +366,7 @@ QGroupBox::title {{ subcontrol-origin: margin; {side}: {sp['lg']}px; padding: 0 
 def menu_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0,
              direction: str | None = None) -> str:
     """Standalone stylesheet for context menus (uses elevated surfaces)."""
-    t = build_theme(name, accent or 'azure')
+    t = build_theme(name, accent)
     r = RADIUS
     side = 'right' if (direction or 'rtl') != 'ltr' else 'left'
     item_padding = '7px 24px 7px 16px' if side == 'right' else '7px 16px 7px 24px'
@@ -388,7 +389,7 @@ QMenu::separator {{ height: 1px; background: {t['border']}; margin: 4px 8px; }}
 def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None = None,
                  font_scale: float = 1.0) -> str:
     """Inline style for the floating composer; strong edge, accent while typing."""
-    t = build_theme(name, accent or 'azure')
+    t = build_theme(name, accent)
     border = t['accent'] if focused else t['border_strong']
     return _apply_font_scale(
         f"QFrame#composer {{ background-color: {t['surface']};"

@@ -1,8 +1,8 @@
-"""Soft state banners — editorial Alabaster styling for status feedback.
+"""Soft state banners — status feedback styled from the LUNA Jade palette.
 
 States: loading / empty / error / success / confirm. Pure QSS generation on
-top of the design-system palette, so every theme (dark/light/system/alabaster)
-restyles banners automatically with no duplicated colours.
+top of the design-system palette, so every theme (dark/light/system) restyles
+banners automatically with no duplicated colours.
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def state_roles(state, t) -> tuple:
 
 def banner_qss(name: str = 'dark', accent: str | None = None) -> str:
     from .themes import build_theme
-    t = build_theme(name, accent or 'azure')
+    t = build_theme(name, accent)
     r, sp, fs = RADIUS, SPACING, FONT_SIZES
     rules = [
         f"QFrame#stateBanner {{ border-radius: {r['lg']}px; }}",

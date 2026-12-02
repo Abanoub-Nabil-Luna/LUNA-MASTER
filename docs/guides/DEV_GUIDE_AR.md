@@ -60,10 +60,10 @@ python -m pytest tests/ -q  # كل الاختبارات (يجب أن تكون خ
 - **أوامر المحادثة:** regex عربية مع `add_chat_message('LOKY', ..., '#00d9ff'); finish_attached_files(); return True`.
 - **متجر بيانات الدراسة:** `StudySuite` عبر `_rows()/_save_rows()` في `self.paths` — JSON قابل للنسخ الاحتياطي.
 
-## الهوية البصرية — Alabaster والثيمات وFrosted Glass وStateBanner
+## الهوية البصرية — LUNA Jade والثيمات وFrosted Glass وStateBanner
 
 - **مصدر الحقيقة الوحيد:** `luna_design/` — `tokens.py` (مسافات/زوايا/خطوط/أحجام)، `themes.py` (لوحات الأدوار + accents)، `qss.py` (توليد QSS)، `banner.py` (بانرات الحالة)، `glass.py` (الزجاج المصنفر).
-- **الثيمات:** `dark` / `light` / `system` / `alabaster` (ألباستر ورقي — Concept 2) / `dark_atelier` (أتيليه داكن — النسخة الليلية للهوية التحريرية) عبر `UI.set_theme(name, accent)`؛ الـaccent الافتراضي لعائلة الأتيليه (alabaster/dark_atelier) «تيراكوتا». اختيار المستخدم محفوظ في `PARTIAL_FEATURES.state`.
+- **الثيمات:** `dark` / `light` / `system` عبر `UI.set_theme(name, accent)`؛ الثيم الفاتح والداكن مصممان مستقلان في هوية «LUNA Jade» (خلفيات أرضية فيروزاتية هادئة `#eef2f1`/`#0f1312` وأسطح نقية، أمال الحالات خضري/كهرباني/أحمر من tokens موحدة)؛ `system` يُراد النمط من النظام ويتبع تغيّره. الـaccent الافتراضي «ياقوتي» (`jade`) مع بدائل أزرق ليلي/بنفسجي/وردي/عنبي، واختيار المستخدم محفوظ في `PARTIAL_FEATURES.state`.
 - **الخطوط:** 13 خطًا في `assets/fonts/` تُسجَّل عبر `QFontDatabase.addApplicationFont` عند الإقلاع وتُحزم تلقائيًا عبر `LUNA.spec`.
 - **Frosted Glass:** يُطبَّق تلقائيًا عند الإقلاع — acrylic على Windows 11 (build ≥ 22000)، blur-behind على Windows 10 (build ≥ 10240)، ولا شيء خارجهما. للتعطيل: `LUNA_GLASS=0`. عند نجاحه تُطبع `[LUNA] Frosted Glass: <mode>`. فعله الحقيقي (شكل الـblur والأداء) يحتاج اختبارًا على جهاز Windows — غير قابل للتحقق في CI.
 - **StateBanner:** `show_state_banner(state, title, message, timeout_ms)` — حالات `loading/empty/error/success/confirm`، QSS مولَّد من `banner_qss` داخل `window_qss` فيتبع الثيم تلقائيًا. حالياً مربوط بـ`flash_hint` وأخطاء المحادثة وتبديل الاستماع النشط؛ حالة `loading` متاحة في الواجهة البرمجية ولم تُربط بمؤشر «يفكر» الموجود (typing_label) تجنبًا للتكرار.

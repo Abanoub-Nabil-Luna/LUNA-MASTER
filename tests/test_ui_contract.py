@@ -37,8 +37,8 @@ def test_theme_name_and_palette_are_callable():
 
 def test_theme_name_and_palette_follow_set_theme():
     kit = _kit()
-    kit.set_theme("dark_atelier")
-    assert kit.theme_name() == "dark_atelier"
+    kit.set_theme("light")
+    assert kit.theme_name() == "light"
     palette = kit.palette()
     assert isinstance(palette, dict) and "bg" in palette
     kit.set_theme("dark")
