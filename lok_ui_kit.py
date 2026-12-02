@@ -16,6 +16,8 @@ from datetime import datetime
 from urllib.parse import quote
 
 import luna_design as _design
+from luna_design.tokens import FONT_FAMILY_MONO as _MONO_STACK
+from luna_design.tokens import FONT_FAMILY_SERIF as _SERIF_STACK
 
 THEME_PRESETS = {'dark': 'داكن', 'light': 'فاتح', 'system': 'حسب النظام',
                  'alabaster': 'ألباستر ورقي'}
@@ -241,7 +243,7 @@ def inline_markdown(raw):
     for i, part in enumerate(_INLINE_CODE.split(escaped)):
         if i % 2 == 1:
             out.append(
-                "<span style=\"font-family:Consolas,'Cascadia Mono',monospace;"
+                f"<span style=\"font-family:{_MONO_STACK};"
                 f"background-color:{PALETTE['code_head']};color:{PALETTE['text']};\">&nbsp;{part[1:-1]}&nbsp;</span>"
             )
         else:
@@ -267,7 +269,7 @@ def _heading(level, raw):
     d = text_direction(raw)
     size = _HEADING_SIZES.get(level, 15)
     return (f"<p dir='{d}' align='{_align(d)}' style='margin:16px 0 4px 0;font-size:{size}px;"
-            f"font-weight:750;color:{PALETTE['text']};'>{inline_markdown(raw)}</p>")
+            f"font-family:{_SERIF_STACK};font-weight:600;color:{PALETTE['text']};'>{inline_markdown(raw)}</p>")
 
 
 def _list(kind, items):
@@ -351,11 +353,11 @@ def code_block_html(language, code):
     return (
         "<table width='100%' dir='ltr' cellspacing='0' cellpadding='9' style='margin:10px 0;'>"
         f"<tr><td bgcolor='{PALETTE['code_head']}'>"
-        f"<span style='color:{PALETTE['muted']};font-size:12px;'>{lang}</span>"
+        f"<span style='color:{PALETTE['muted']};font-family:{_MONO_STACK};font-size:11px;'>{lang}</span>"
         f"&nbsp;&nbsp;&nbsp;<a href='copy://code/{encoded}' "
-        f"style='color:{PALETTE['accent']};text-decoration:none;font-size:12px;'>⧉ نسخ الكود</a></td></tr>"
+        f"style='color:{PALETTE['accent']};text-decoration:none;font-family:{_MONO_STACK};font-size:11px;'>⧉ نسخ الكود</a></td></tr>"
         f"<tr><td bgcolor='{PALETTE['code_bg']}'>"
-        f"<pre style=\"margin:0;white-space:pre-wrap;color:{PALETTE['text']};font-family:Consolas,'Cascadia Mono',monospace;"
+        f"<pre style=\"margin:0;white-space:pre-wrap;color:{PALETTE['text']};font-family:{_MONO_STACK};"
         f"font-size:13px;\">{html.escape(code)}</pre></td></tr></table>"
     )
 
@@ -412,7 +414,7 @@ def actions_html(index, direction, can_regen):
     if can_regen:
         links.append((f'act://regen/{index}', '↻ إعادة التوليد'))
     inner = ' &nbsp;&nbsp;·&nbsp;&nbsp; '.join(
-        f"<a href='{href}' style='color:{PALETTE['muted']};text-decoration:none;font-size:12px;'>{label}</a>"
+        f"<a href='{href}' style='color:{PALETTE['muted']};text-decoration:none;font-family:{_MONO_STACK};font-size:11px;'>{label}</a>"
         for href, label in links
     )
     return f"<p dir='{direction}' align='{_align(direction)}' style='margin:0 0 16px 0;'>{inner}</p>"
@@ -473,8 +475,8 @@ def render_message_html(sender, message, index=None, can_regen=False):
         return (
             "<table width='100%' dir='ltr' cellspacing='0' cellpadding='0' style='margin-top:16px;margin-bottom:10px;'><tr>"
             "<td width='12%'>&nbsp;</td><td align='right' valign='top'>"
-            f"<table dir='ltr' align='right' cellspacing='0' cellpadding='13' bgcolor='{PALETTE['surface']}' border='1' bordercolor='{PALETTE['accent_dim']}'>"
-            f"<tr><td bgcolor='{PALETTE['surface']}'>"
+            f"<table dir='ltr' align='right' cellspacing='0' cellpadding='13' bgcolor='{PALETTE['surface_alt']}' border='1' bordercolor='{PALETTE['border']}'>"
+            f"<tr><td bgcolor='{PALETTE['surface_alt']}'>"
             f"<div dir='{direction}' align='{_align(direction)}' style='line-height:160%;font-size:15px;color:{PALETTE['text']};'>"
             f"{content}</div></td></tr></table></td>"
             f"<td width='50' align='right' valign='top' style='padding-left:8px;'>{avatar}</td>"
@@ -483,8 +485,9 @@ def render_message_html(sender, message, index=None, can_regen=False):
 
     label = ''
     if sender == 'LOKY':
-        label = (f"<p dir='ltr' align='left' style='margin:0 0 9px 0;font-size:11px;font-weight:800;"
-                 f"letter-spacing:1.5px;color:{PALETTE['accent']};'>✧ LUNA</p>")
+        label = (f"<p dir='ltr' align='left' style='margin:0 0 9px 0;font-size:13px;"
+                 f"font-family:{_SERIF_STACK};font-style:italic;color:{PALETTE['text']};"
+                 f"'>Luna <span style='color:{PALETTE['accent']};'>✦</span></p>")
     else:
         color = PALETTE[_SENDER_COLORS.get(sender, 'muted')]
         label = (f"<p dir='rtl' align='right' style='margin:0 0 7px 0;font-size:12px;font-weight:700;"
@@ -494,9 +497,9 @@ def render_message_html(sender, message, index=None, can_regen=False):
     bottom = 2 if actions else 18
     avatar = _chat_avatar_html('loky')
     content_block = (
-        f"<table width='100%' cellspacing='0' cellpadding='14' bgcolor='{PALETTE['surface_alt']}' "
+        f"<table width='100%' cellspacing='0' cellpadding='14' bgcolor='{PALETTE['surface']}' "
         f"border='1' bordercolor='{PALETTE['border']}' style='margin-top:10px;margin-bottom:{bottom}px;'>"
-        f"<tr><td bgcolor='{PALETTE['surface_alt']}'>{label}{body}</td></tr></table>{actions}"
+        f"<tr><td bgcolor='{PALETTE['surface']}'>{label}{body}</td></tr></table>{actions}"
     )
     return (
         "<table width='100%' dir='ltr' cellspacing='0' cellpadding='0' style='margin-top:4px;margin-bottom:8px;'><tr>"
