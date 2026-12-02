@@ -1776,15 +1776,17 @@ root.setSpacing(0)
 # شريط علوي نحيف كما في تطبيقات الذكاء الاصطناعي: زر السجل + الاسم + النموذج ... الحالة + القائمة.
 topbar = QFrame(); topbar.setObjectName('topbar')
 header = QHBoxLayout(topbar)
-header.setContentsMargins(12, 8, 14, 6); header.setSpacing(10)
+topbar.setFixedHeight(48)  # Stitch: h-12
+header.setContentsMargins(12, 0, 14, 0); header.setSpacing(10)
 sidebar_toggle = QPushButton('☰'); sidebar_toggle.setObjectName('topIcon')
 sidebar_toggle.setToolTip('إظهار / إخفاء سجل المحادثات'); sidebar_toggle.setCursor(Qt.PointingHandCursor)
 title = QLabel('LUNA'); title.setObjectName('brand')
+atelier_label = QLabel('ATELIER'); atelier_label.setObjectName('eyebrow')
 model_chip = QLabel(str(MODEL).split('/')[-1]); model_chip.setObjectName('modelChip')
 model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL}')
 subtitle = QLabel(''); subtitle.setObjectName('status')  # يعرض حالة التعلم المستقل عند تشغيله
 ev_state = QLabel('SYSTEM ONLINE  •  READY TO ASSIST'); ev_state.setObjectName('status')
-header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(model_chip); header.addWidget(subtitle)
+header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(atelier_label); header.addWidget(model_chip); header.addWidget(subtitle)
 header.addStretch(); header.addWidget(ev_state)
 learning_toggle = QPushButton('⏸ إيقاف التعلم')
 emergency_button = QPushButton('⛔ إيقاف طوارئ')
@@ -2129,7 +2131,7 @@ chat_layout.setContentsMargins(0, 0, 0, 0); chat_layout.setSpacing(0)
 splitter = QSplitter(Qt.Horizontal); splitter.setHandleWidth(1); splitter.setChildrenCollapsible(False)
 
 # ---- الشريط الجانبي: محادثة جديدة + بحث + سجل مجمّع بالتاريخ (المثبتة أولاً) ----
-sidebar = QFrame(); sidebar.setObjectName('sidebar'); sidebar.setMinimumWidth(230); sidebar.setMaximumWidth(320)
+sidebar = QFrame(); sidebar.setObjectName('sidebar'); sidebar.setFixedWidth(256)  # Stitch: w-64
 side_layout = QVBoxLayout(sidebar); side_layout.setContentsMargins(10, 10, 10, 10); side_layout.setSpacing(8)
 new_chat_button = QPushButton('＋  محادثة جديدة'); new_chat_button.setObjectName('newChat')
 new_chat_button.setCursor(Qt.PointingHandCursor)
@@ -2146,7 +2148,7 @@ side_layout.addWidget(side_note)
 # ---- منطقة المحادثة: عمود واحد في المنتصف بعرض أقصى ثابت ----
 main_chat = QWidget(); main_layout = QHBoxLayout(main_chat)
 main_layout.setContentsMargins(0, 0, 0, 0); main_layout.setSpacing(0)
-chat_column = QWidget(); chat_column.setMaximumWidth(880)
+chat_column = QWidget(); chat_column.setMaximumWidth(672)  # Stitch: max-w-2xl
 column_layout = QVBoxLayout(chat_column); column_layout.setContentsMargins(18, 0, 18, 10); column_layout.setSpacing(6)
 main_layout.addStretch(1); main_layout.addWidget(chat_column, 100); main_layout.addStretch(1)
 

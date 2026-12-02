@@ -337,6 +337,6 @@ def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None =
     return _apply_font_scale(
         f"QFrame#composer {{ background-color: {t['surface']};"
         f" border: 1px solid {border};"
-        f" border-radius: {RADIUS['xl']}px; }}",
+        f" border-radius: {RADIUS['pill']}px; }}",
         font_scale,
     )

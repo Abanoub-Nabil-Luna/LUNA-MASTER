@@ -7,6 +7,13 @@
 
 ## [غير مُصدر]
 
+### Stitch — Alabaster Editorial Atelier: دفعة 1 (نظام التصميم + أساس التخطيط)
+- محاذاة ALABASTER إلى قيم Paper الدقيقة من مرجع Stitch: Paper Sidebar `#EFECE4` (كانت `#f1eee6`) وTerra Soft `#FAEAE4` كخلفية التحديد.
+- مقياس الطباعة: إضافة `card-title: 18px` وفق مقياس Stitch (عنوان الصفحة 24 موجود، النصوص الأساسية كما هي).
+- أساس التخطيط في `main.py`: Header بارتفاع ثابت 48px مع هوية «LUNA + ATELIER» (serif + mono)، القائمة الجانبية بعرض ثابت 256px قابلة للإخفاء، عمود المحادثة بأقصى عرض 672px.
+- Composer: نصف قطر Pill حسب المرجع.
+- اختبار حارس `tests/test_stitch_layout.py` (6 اختبارات) يثبّت المقاييس والألوان في الكود — **869 اختبارًا ناجحًا**.
+
 ### إصلاح عاجل — انهيار إقلاع الحزمة المعبأة
 - إضافة `theme_name()` و`palette()` إلى `lok_ui_kit` — كان `main.py` يستدعيهما منذ دفعة Frosted Glass بينهما غير موجودين، فكان `LUNA.exe` ينهار عند الإقلاع بـ`AttributeError: module 'lok_ui_kit' has no attribute 'theme_name'` (لم يكتشفها الـsmoke test لأن `console=False` يجعل رسالة الخطأ ديالوجًا يُبقي العملية حية).
 - اختبار حارس جديد `tests/test_ui_contract.py`: كل `UI.<attr>` مستخدم في main.py يجب أن يوجد في lok_ui_kit (3 اختبارات) — **863 اختبارًا ناجحًا**.
