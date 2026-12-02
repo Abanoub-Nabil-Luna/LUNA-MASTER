@@ -8,6 +8,7 @@ stated honestly in the result description.
 """
 from __future__ import annotations
 import array
+import re
 import shutil
 import subprocess
 import wave
@@ -194,8 +195,108 @@ def change_speed(src: str | Path, out_dir: str | Path, factor: float) -> dict:
     return _apply_effect(src, transform, out_dir, 'audio_speed')
 
 
+def normalize_volume(src: str | Path, out_dir: str | Path, target_rms: float = 0.15) -> dict:
+    """Loudness normalization: scale so the RMS amplitude matches target (0..1 full scale)."""
+    target_rms = float(target_rms)
+    if not (0.01 <= target_rms <= 0.5):
+        raise AudioStudioError('مستوى التطبيع يجب أن يكون بين 0.01 و 0.5.')
+
+    def transform(handle, samples):
+        if not len(samples):
+            return samples, ''
+        rms = (sum(x * x for x in samples) / len(samples)) ** 0.5 / 32768.0
+        if rms < 1e-6:
+            return samples, 'الملف شبه صامت؛ لم يُطبَّق أي تغيير.'
+        factor = max(0.1, min(target_rms / rms, 4.0))
+        scaled = array.array('h', (_clamp16(x * factor) for x in samples))
+        return scaled, f'معامل التطبيع المطبَّق: {factor:.2f}x'
+
+    return _apply_effect(src, transform, out_dir, 'audio_normalize')
+
+
+def concat_wav(paths: list, out_dir: str | Path, label: str = 'audio_merge') -> dict:
+    """Concatenate WAV files with identical parameters (native, no ffmpeg)."""
+    clean = [Path(p) for p in (paths or []) if Path(str(p)).is_file()]
+    if len(clean) < 2:
+        raise AudioStudioError('الدمج يحتاج ملفين صوتيين على الأقل.')
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    handles = []
+    try:
+        for path in clean:
+            if path.suffix.lower() != '.wav':
+                raise AudioStudioError(f'الدمج المحلي يدعم WAV فقط ({path.name}). '
+                                       'لصيغ أخرى ثبّت ffmpeg وحوّلها أولًا.')
+            handle, _ = _read_wav(path)
+            handles.append(handle)
+        first = handles[0]
+        params = (first.getnchannels(), first.getsampwidth(), first.getframerate())
+        for handle in handles[1:]:
+            other = (handle.getnchannels(), handle.getsampwidth(), handle.getframerate())
+            if other != params:
+                raise AudioStudioError('لا يمكن الدمج: الملفات تختلف في القنوات أو معدل العينات. '
+                                       'وحّدها أولًا (معدل ' + str(params[2]) + ' هرتز).')
+        merged = array.array('h')
+        for handle in handles:
+            handle.rewind()
+            merged.frombytes(handle.readframes(handle.getnframes()))
+        stamp = f'{datetime.now():%Y%m%d_%H%M%S}'
+        target = out_dir / f'{label}_{stamp}.wav'
+        with wave.open(str(target), 'wb') as out:
+            out.setnchannels(params[0])
+            out.setsampwidth(params[1])
+            out.setframerate(params[2])
+            out.writeframes(merged.tobytes())
+        return {'output': target, 'duration_s': len(merged) // params[0] / params[2],
+                'note': f'تم دمج {len(clean)} ملفات بالترتيب المُعطى.', 'count': len(clean)}
+    finally:
+        for handle in handles:
+            handle.close()
+
+
+# ---------- subtitles ----------
+
+_STAMP_RE = re.compile(r'^\[(\d{1,2}):(\d{2}):(\d{2})\]\s*(.+)$')
+
+
+def _srt_stamp(seconds: float) -> str:
+    seconds = max(0, int(seconds))
+    return f"{seconds // 3600:02d}:{(seconds % 3600) // 60:02d}:{seconds % 60:02d},000"
+
+
+def transcript_to_srt(transcript: str, tail_seconds: float = 4.0) -> str:
+    """Convert «[HH:MM:SS] text» transcript lines into SRT subtitle format."""
+    entries: list[tuple[float, str]] = []
+    for line in str(transcript or '').splitlines():
+        match = _STAMP_RE.match(line.strip())
+        if not match:
+            continue
+        h, m, s = int(match.group(1)), int(match.group(2)), int(match.group(3))
+        text = match.group(4).strip()
+        if text:
+            entries.append((h * 3600 + m * 60 + s, text))
+    if not entries:
+        raise AudioStudioError('لا توجد طوابع زمنية بصيغة [HH:MM:SS] في هذا التفريغ.')
+    blocks: list[str] = []
+    for index, (start, text) in enumerate(entries):
+        end = entries[index + 1][0] if index + 1 < len(entries) else start + tail_seconds
+        blocks.append(f"{index + 1}\n{_srt_stamp(start)} --> {_srt_stamp(end)}\n{text}\n")
+    return '\n'.join(blocks)
+
+
+def save_srt(transcript: str, out_dir: str | Path, title: str = 'transcript') -> Path:
+    srt_text = transcript_to_srt(transcript)
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    safe = re.sub(r'[\\/:*?"<>|]+', '_', str(title))[:60] or 'transcript'
+    target = out_dir / f'{safe}_{datetime.now():%Y%m%d_%H%M%S}.srt'
+    target.write_text(srt_text, encoding='utf-8')
+    return target
+
+
 def describe_audio_result(op: str, result: dict) -> str:
-    name = {'trim': 'قص', 'volume': 'مستوى الصوت', 'speed': 'السرعة'}.get(op, op)
+    name = {'trim': 'قص', 'volume': 'مستوى الصوت', 'speed': 'السرعة',
+            'normalize': 'تطبيع مستوى الصوت', 'merge': 'الدمج'}.get(op, op)
     lines = [f"تم تنفيذ عملية «{name}» — المدة الناتجة {result['duration_s']:.1f} ثانية."]
     if result.get('note'):
         lines.append(result['note'])
