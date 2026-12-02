@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "modules" / "study"))
 
-from loky_study_suite import StudySuite
+from loky_study_suite import StudySuite, StudySuiteError
 
 MAIN_SRC = (ROOT / "main.py").read_text(encoding="utf-8")
 
@@ -85,3 +85,73 @@ def test_main_registers_digest_and_challenge_fallback_commands():
     assert "weak_topics(limit=1)" in MAIN_SRC
     assert "list_sources()" in MAIN_SRC
     assert "حصاد اليوم" in MAIN_SRC
+
+
+def seed_cards(suite, source_id, source_name="rock.pdf"):
+    cards = suite._rows("flashcards")
+    data = (("ايه هي الصخور الرسوبية", "رواسب متراكمة"),
+            ("امتى تتكون", "ملايين السنين"),
+            ("ايه الرواسب", "رواسب"),
+            ("مين اكتشفها", "جيولوجيون"))
+    for q, a in data:
+        cards.append({"id": f"c{len(cards) + 1}", "source_id": source_id, "source_name": source_name,
+                      "question": q, "answer": a, "repetitions": 0, "interval_days": 0, "ease": 2.5,
+                      "due_at": "2020-01-01T00:00:00+00:00", "last_reviewed_at": None, "reviews": 0,
+                      "created_at": "2020-01-01T00:00:00+00:00"})
+    suite._save_rows("flashcards", cards)
+
+
+def test_placement_quiz_needs_cards(tmp_path):
+    suite, _ = make_suite(tmp_path)
+    try:
+        suite.placement_quiz()
+        raise AssertionError("expected StudySuiteError")
+    except StudySuiteError as exc:
+        assert "3 بطاقات" in str(exc)
+
+
+def test_placement_quiz_picks_due_first(tmp_path):
+    suite, source = make_suite(tmp_path)
+    seed_cards(suite, source["id"])
+    placement = suite.placement_quiz(count=3)
+    assert placement["status"] == "pending"
+    assert len(placement["items"]) == 3
+    assert placement["result"] is None
+    text = suite.placement_text(placement)
+    assert "تقييم المستوى" in text and "إجابات التقييم" in text
+
+
+def test_grade_placement_scores_and_levels(tmp_path):
+    suite, source = make_suite(tmp_path)
+    seed_cards(suite, source["id"])
+    suite.placement_quiz(count=4)
+    graded = suite.grade_placement(["رواسب متراكمة", "", "رواسب", "لا اعرف"])
+    result = graded["result"]
+    assert result["score"] == 2 and result["total"] == 4
+    assert result["percent"] == 50.0 and result["level"] == "متوسط"
+    assert result["per_source"][0]["source_name"] == "rock.pdf"
+    assert "rock.pdf" in result["review_suggestions"]
+    assert suite.placement_result_text(graded).startswith("🎯")
+    try:
+        suite.grade_placement(["x"])
+        raise AssertionError("expected StudySuiteError")
+    except StudySuiteError:
+        pass
+
+
+def test_grade_placement_excellent_level(tmp_path):
+    suite, source = make_suite(tmp_path)
+    seed_cards(suite, source["id"])
+    suite.placement_quiz(count=4)
+    graded = suite.grade_placement(["رواسب متراكمة", "ملايين السنين", "رواسب", "جيولوجيون"])
+    assert graded["result"]["level"] == "ممتاز"
+    assert graded["status"] == "graded"
+    assert graded["graded_at"]
+
+
+def test_main_registers_placement_commands():
+    assert re.search(r"تقييم\\s\+المستوى", MAIN_SRC)
+    assert "placement_quiz()" in MAIN_SRC
+    assert "grade_placement(answers)" in MAIN_SRC
+    assert "placement_result_text" in MAIN_SRC
+    assert "تقييم المستوى" in MAIN_SRC

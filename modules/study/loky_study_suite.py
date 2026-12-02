@@ -74,6 +74,7 @@ class StudySuite:
             "notebooks": self.root / "notebooks.json",
             "learning_gaps": self.root / "learning_gaps.json",
             "guided_sessions": self.root / "guided_sessions.json",
+            "placements": self.root / "placements.json",
             "reports": self.root / "reports.json",
         }
         for path in self.paths.values():
@@ -1029,6 +1030,104 @@ class StudySuite:
                         + ("" if streak.get("studied_today") else " (راجع النهارده عشان تحافظ عليها)"))
         if not (d["study_minutes"] or d["cards_reviewed"] or d["quiz_attempts"]):
             rows.append("لسه مفيش نشاط دراسي مسجّل النهاردة — ابدأ بمراجعة أو جلسة تركيز.")
+        return "\n".join(rows)
+
+    _PLACEMENT_LEVELS = ((85, "ممتاز"), (70, "جيد"), (50, "متوسط"), (0, "مبتدئ"))
+
+    def placement_quiz(self, count: int = 8) -> dict[str, Any]:
+        """Build a placement check from the learner's own flashcards (due cards first)."""
+        count = max(3, min(int(count), 12))
+        cards = self.list_flashcards()
+        if len(cards) < 3:
+            raise StudySuiteError("محتاج 3 بطاقات على الأقل عشان تقييم المستوى — ولّد بطاقات من مادة دراسية الأول.")
+        now = datetime.now().astimezone()
+        due = [c for c in cards if _parse_dt(c.get("due_at")) <= now]
+        others = [c for c in cards if _parse_dt(c.get("due_at")) > now]
+        picked = (due + others)[:count]
+        items = [{"card_id": str(c.get("id", "")), "question": str(c.get("question", "")),
+                  "answer": str(c.get("answer", "")), "source_name": str(c.get("source_name", ""))}
+                 for c in picked]
+        row = {"id": uuid.uuid4().hex[:12], "status": "pending", "items": items, "answers": [],
+               "created_at": now.isoformat(timespec="seconds"), "graded_at": None, "result": None}
+        rows = self._rows("placements") + [row]
+        self._save_rows("placements", rows[-20:])
+        return row
+
+    @staticmethod
+    def _placement_correct(user_answer: str, expected: str) -> bool:
+        got = _norm(user_answer)
+        want = _norm(expected)
+        if not got or not want:
+            return False
+        if got == want:
+            return True
+        if len(want) >= 3 and want in got:
+            return True
+        return len(got) >= 3 and got in want
+
+    def grade_placement(self, answers: list[str], placement_id: str | None = None) -> dict[str, Any]:
+        rows = self._rows("placements")
+        pending = [i for i, r in enumerate(rows) if r.get("status") == "pending"]
+        if placement_id:
+            index = next((i for i in pending if rows[i].get("id") == placement_id), None)
+            if index is None:
+                raise StudySuiteError("التقييم المطلوب مش موجود أو تم تصحيحه بالفعل.")
+        elif pending:
+            index = pending[-1]
+        else:
+            raise StudySuiteError("مفيش تقييم شغّال — اكتب «تقييم المستوى» الأول.")
+        row = rows[index]
+        clean = [str(a).strip() for a in (answers or [])]
+        correct = 0
+        per_source: dict[str, dict[str, int]] = {}
+        wrong_sources: list[str] = []
+        for i, item in enumerate(row.get("items", [])):
+            answer = clean[i] if i < len(clean) else ""
+            hit = self._placement_correct(answer, item.get("answer", ""))
+            correct += 1 if hit else 0
+            bucket = per_source.setdefault(item.get("source_name") or "عام", {"correct": 0, "total": 0})
+            bucket["total"] += 1
+            if hit:
+                bucket["correct"] += 1
+            elif item.get("source_name") and item["source_name"] not in wrong_sources:
+                wrong_sources.append(item["source_name"])
+        total = len(row.get("items", []))
+        percent = round(100.0 * correct / total, 1) if total else 0.0
+        level = next(label for floor, label in self._PLACEMENT_LEVELS if percent >= floor)
+        result = {"score": correct, "total": total, "percent": percent, "level": level,
+                  "per_source": [{"source_name": name, "correct": b["correct"], "total": b["total"]}
+                                 for name, b in per_source.items()],
+                  "review_suggestions": wrong_sources[:5]}
+        row["status"] = "graded"
+        row["answers"] = clean
+        row["result"] = result
+        row["graded_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        rows[index] = row
+        self._save_rows("placements", rows)
+        return row
+
+    def placement_text(self, placement: dict[str, Any]) -> str:
+        items = placement.get("items", [])
+        rows = [f"🎯 تقييم المستوى — {len(items)} أسئلة من بطاقاتك (المستحقة أولاً):"]
+        for i, item in enumerate(items, 1):
+            rows.append(f"{i}. {item['question']}")
+        rows.append("\nاكتب الإجابات كلها في سطر: «إجابات التقييم: الأولى؛ الثانية; ...» ولو مش عارف سؤال خليه فاضي.")
+        rows.append("ℹ️ التصحيح مطابقة نصّية تقريبية مجاورة — مش تصحيح نموذجي.")
+        return "\n".join(rows)
+
+    def placement_result_text(self, placement: dict[str, Any]) -> str:
+        r = placement.get("result") or {}
+        rows = [f"🎯 نتيجة تقييم المستوى: {r.get('score', 0)}/{r.get('total', 0)} ({r.get('percent', 0)}%) — المستوى: {r.get('level', '')}"]
+        by_source = r.get("per_source") or []
+        if by_source:
+            rows.append("حسب المصدر:")
+            for b in by_source:
+                rows.append(f"  • {b['source_name']}: {b['correct']}/{b['total']}")
+        suggestions = r.get("review_suggestions") or []
+        if suggestions:
+            rows.append("حاول مراجعة: " + "، ".join(suggestions))
+        if r.get("percent", 0) >= 85:
+            rows.append("🔥 مستواك ممتاز — كمّل باختبار أو جلسة تركيز عشان ثبّت الحافظة.")
         return "\n".join(rows)
 
 

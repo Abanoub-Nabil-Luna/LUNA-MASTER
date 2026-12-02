@@ -4648,7 +4648,7 @@ NEW_FEATURES_HELP = """الأوامر الجديدة:
 • اشرح الشاشة / ايه الخطأ ده — يبص على شاشتك (بعد: الصلاحية رؤية الشاشة سماح)
 • حوّل الرد إلى وورد / باوربوينت / اكسل • اعمل عرض تقديمي عن <موضوع> • اعمل وورد عن … • اعمل جدول اكسل عن …
 • اعملي 3 صور <وصف> (2 إلى 4 نسخ) • عدّل الصورة <التعديل> (مع صورة مرفقة) • معرض الصور • كرر الصورة رقم N • تكلفة الصور
-• سلسلتي • تحدي اليوم • إجابات التحدي • ملخص اليوم • حصاد اليوم • اشرح <موضوع> لمستوى ابتدائي/إعدادي/ثانوي/جامعي/متخصص
+• سلسلتي • تحدي اليوم • إجابات التحدي • ملخص اليوم • حصاد اليوم • تقييم المستوى ثم «إجابات التقييم: ...» • اشرح <موضوع> لمستوى ابتدائي/إعدادي/ثانوي/جامعي/متخصص
 • الشخصية مرح 80 (مرح/صراحة/تفصيل/رسمية) • اختبر ذكاءك • حالة مزودي الذكاء • اعرض سجل الأخطاء"""
 
 
@@ -4886,6 +4886,25 @@ def handle_media_study_command(message):
         add_chat_message('LOKY', STUDY_SUITE.streak.text(), '#00d9ff'); finish_attached_files(); return True
     if re.match(r'^(?:حصاد\s+اليوم|ملخص\s+يومي\s+دراسي)$', text):
         add_chat_message('LOKY', STUDY_SUITE.daily_digest_text(), '#00d9ff'); finish_attached_files(); return True
+    if re.match(r'^تقييم\s+المستوى$', text):
+        try:
+            placement = STUDY_SUITE.placement_quiz()
+            reply = STUDY_SUITE.placement_text(placement)
+        except StudySuiteError as e:
+            reply = str(e)
+        add_chat_message('LOKY', reply, '#00d9ff'); finish_attached_files(); return True
+    placement_answer_match = re.match(r'^[إا]جابات\s+التقييم\s*[:：]\s*(.+)$', text, re.S)
+    if placement_answer_match:
+        answers = []
+        for part in re.split(r'[;؛\n]', placement_answer_match.group(1)):
+            part = re.sub(r'^\s*\d{1,2}\s*[:=\-]\s*', '', part.strip())
+            answers.append(part)
+        try:
+            graded = STUDY_SUITE.grade_placement(answers)
+            reply = STUDY_SUITE.placement_result_text(graded)
+        except StudySuiteError as e:
+            reply = str(e)
+        add_chat_message('LOKY', reply, '#00d9ff'); finish_attached_files(); return True
     if re.match(r'^تحدي\s+اليوم$', text):
         ch = make_challenge(STUDY_SUITE.root, STUDY_SUITE.list_flashcards())
         msg = challenge_text(ch)
