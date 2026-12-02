@@ -61,6 +61,7 @@ from lok_capabilities import (
 )
 from lok_partial_features import PartialFeatureSuite, is_image_attachment
 import lok_ui_kit as UI
+from command_palette import CommandPalette
 from luna_design import glass as _glass
 
 def _mix_color(base, blend, ratio):
@@ -1791,6 +1792,9 @@ model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج ال�
 subtitle = QLabel(''); subtitle.setObjectName('status')  # يعرض حالة التعلم المستقل عند تشغيله
 ev_state = QLabel('SYSTEM ONLINE  •  READY TO ASSIST'); ev_state.setObjectName('status')
 header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(model_chip)
+palette_button = QPushButton('⌘K'); palette_button.setObjectName('topIcon')
+palette_button.setToolTip('لوحة الأوامر السريعة (Ctrl+K)'); palette_button.setCursor(Qt.PointingHandCursor)
+header.addWidget(palette_button)
 header.addStretch(1)
 # Stitch: central navigation for the primary modes; extra pages stay reachable via the overflow menu.
 header_nav = QWidget(); header_nav.setObjectName('headerNav')
@@ -2848,6 +2852,7 @@ chat_search.textChanged.connect(refresh_chat_list)
 new_chat_button.clicked.connect(new_chat)
 chat_list.itemClicked.connect(load_chat_session)
 sidebar_toggle.clicked.connect(lambda checked=False: sidebar.setVisible(not sidebar.isVisible()))
+palette_button.clicked.connect(lambda checked=False: _open_command_palette())
 for _chip in suggestion_buttons:
     _chip.clicked.connect(lambda checked=False, text=_chip.property('prompt'): use_suggestion(text))
 render_active_session()
@@ -7287,6 +7292,57 @@ workspace_sync_timer.timeout.connect(_sync_workspace_controls); workspace_sync_t
 _sync_workspace_controls()
 
 
+def _build_palette_commands():
+    """أوامر لوحة Ctrl+K — كل مدخل يربط وظيفة موجودة فعليًا في التطبيق."""
+    commands = [
+        dict(section='التنقل', label='الرئيسية', hint='لوحة البدء',
+             run=lambda: pages.setCurrentWidget(dashboard_page)),
+        dict(section='التنقل', label='المحادثة', hint='Ctrl+L للكتابة',
+             run=lambda: pages.setCurrentWidget(chat_page)),
+        dict(section='التنقل', label='مركز التطوير الذاتي',
+             run=lambda: pages.setCurrentWidget(improvement_page)),
+        dict(section='التنقل', label='الصوت', run=lambda: pages.setCurrentWidget(voice_page)),
+        dict(section='التنقل', label='الذاكرة', run=lambda: pages.setCurrentWidget(memory_page)),
+        dict(section='التنقل', label='الرؤية والصور', run=lambda: pages.setCurrentWidget(vision_page)),
+        dict(section='التنقل', label='الوكيل والمهام', run=lambda: pages.setCurrentWidget(agent_page)),
+        dict(section='التنقل', label='الدراسة', run=lambda: pages.setCurrentWidget(study_page)),
+        dict(section='التنقل', label='الملفات', run=lambda: pages.setCurrentWidget(files_page)),
+        dict(section='التنقل', label='الإعدادات', hint='Ctrl+,', run=lambda: pages.setCurrentWidget(settings_page)),
+        dict(section='أوامر', label='محادثة جديدة', hint='Ctrl+N', run=new_chat),
+        dict(section='أوامر', label='البحث في المحادثات', hint='Ctrl+F',
+             run=lambda: (pages.setCurrentWidget(chat_page), chat_search.setFocus(), chat_search.selectAll())),
+        dict(section='أوامر', label='التركيز على صندوق الكتابة', hint='Ctrl+L',
+             run=lambda: (pages.setCurrentWidget(chat_page), message_input.setFocus())),
+        dict(section='أوامر', label='إظهار / إخفاء سجل المحادثات',
+             run=lambda: sidebar.setVisible(not sidebar.isVisible())),
+        dict(section='أوامر', label='إظهار / إخفاء هامش المصادر', run=_toggle_sources_panel),
+        dict(section='أوامر', label='تكبير الخط', hint='Ctrl+=', run=lambda: bump_font_scale(+1)),
+        dict(section='أوامر', label='تصغير الخط', hint='Ctrl+-', run=lambda: bump_font_scale(-1)),
+        dict(section='أوامر', label='إعادة حجم الخط الافتراضي', hint='Ctrl+0', run=lambda: bump_font_scale(0)),
+        dict(section='المظهر', label='الثيم الداكن', run=lambda: apply_luna_theme(mode='dark')),
+        dict(section='المظهر', label='الثيم الفاتح', run=lambda: apply_luna_theme(mode='light')),
+        dict(section='المظهر', label='حسب النظام', run=lambda: apply_luna_theme(mode='system')),
+        dict(section='المظهر', label='تبديل الاتجاه RTL/EN', run=lambda: apply_layout_direction()),
+    ]
+    for _accent_key, _accent_label in UI.ACCENT_LABELS.items():
+        commands.append(dict(section='المظهر', label='لون التمييز: ' + _accent_label,
+                             keywords='accent ' + _accent_key,
+                             run=lambda k=_accent_key: apply_luna_theme(accent=k)))
+    return commands
+
+
+command_palette = None
+
+def _open_command_palette():
+    global command_palette
+    if command_palette is None:
+        command_palette = CommandPalette(window, _build_palette_commands(), UI.command_palette_qss)
+    else:
+        command_palette.update_commands(_build_palette_commands())
+    command_palette.show_palette()
+
+
+
 def _install_shortcuts():
     """اختصارات لوحة المفاتيح: تنقّل سريع وبحث وتكبير خط وإيقاف — كلها فوق النافذة فقط."""
     def _shortcut(key, callback):
@@ -7295,6 +7351,7 @@ def _install_shortcuts():
         sc.activated.connect(callback)
         return sc
 
+    _shortcut('Ctrl+K', _open_command_palette)
     _shortcut('Ctrl+N', lambda: (pages.setCurrentWidget(chat_page), new_chat()))
     _shortcut('Ctrl+F', lambda: (pages.setCurrentWidget(chat_page), chat_search.setFocus(), chat_search.selectAll()))
     _shortcut('Ctrl+L', lambda: (pages.setCurrentWidget(chat_page), message_input.setFocus()))
