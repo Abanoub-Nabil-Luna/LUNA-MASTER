@@ -158,7 +158,7 @@ from PySide6.QtWidgets import (
     QGridLayout, QToolButton, QGraphicsDropShadowEffect
 )
 from PySide6.QtCore import (Qt, QTimer, QThread, Signal, QUrl, QPointF, QRectF, QObject,
-                            QPropertyAnimation, QEasingCurve, QAbstractAnimation)
+                            QPropertyAnimation, QEasingCurve, QAbstractAnimation, QEvent)
 from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon,
                            QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence,
                            QFontDatabase)
@@ -1786,8 +1786,38 @@ model_chip = QLabel(str(MODEL).split('/')[-1]); model_chip.setObjectName('modelC
 model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL}')
 subtitle = QLabel(''); subtitle.setObjectName('status')  # يعرض حالة التعلم المستقل عند تشغيله
 ev_state = QLabel('SYSTEM ONLINE  •  READY TO ASSIST'); ev_state.setObjectName('status')
-header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(atelier_label); header.addWidget(model_chip); header.addWidget(subtitle)
-header.addStretch(); header.addWidget(ev_state)
+header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(atelier_label); header.addWidget(model_chip)
+header.addStretch(1)
+# Stitch: central navigation for the primary modes; extra pages stay reachable via the overflow menu.
+header_nav = QWidget(); header_nav.setObjectName('headerNav')
+header_nav_row = QHBoxLayout(header_nav)
+header_nav_row.setContentsMargins(0, 0, 0, 0); header_nav_row.setSpacing(2)
+
+def make_header_nav_button(label, tooltip):
+    button = QPushButton(label); button.setObjectName('headerNavLink'); button.setCheckable(True)
+    button.setToolTip(tooltip); button.setCursor(Qt.PointingHandCursor); button.setFixedHeight(30)
+    button.setAccessibleName(tooltip)
+    header_nav_row.addWidget(button)
+    return button
+
+nav_chat_button = make_header_nav_button('المحادثة', 'المحادثة وسجلها')
+nav_agent_button = make_header_nav_button('الوكلاء', 'الوكلاء وتنفيذ المهام')
+nav_memory_button = make_header_nav_button('الذاكرة', 'الذاكرة وإدارتها')
+nav_study_button = make_header_nav_button('الدراسة', 'مركز الدراسة والتعلم')
+nav_voice_button = make_header_nav_button('الصوت', 'الصوت والمحادثة الصوتية')
+nav_files_button = make_header_nav_button('الملفات', 'الملفات والمرفقات')
+nav_settings_button = make_header_nav_button('الإعدادات', 'الإعدادات')
+header.addWidget(header_nav)
+header.addStretch(1)
+header.addWidget(subtitle); header.addWidget(ev_state)
+lang_toggle = QPushButton('EN'); lang_toggle.setObjectName('langToggle')
+lang_toggle.setToolTip('تبديل اتجاه الواجهة بين العربية والإنجليزية')
+lang_toggle.setCursor(Qt.PointingHandCursor); lang_toggle.setFixedHeight(30); lang_toggle.setFixedWidth(46)
+header.addWidget(lang_toggle)
+nav_more_button = QPushButton('المزيد'); nav_more_button.setObjectName('headerNavLink')
+nav_more_button.setToolTip('صفحات إضافية: الرئيسية، الرؤية، مركز التطوير الذاتي')
+nav_more_button.setCursor(Qt.PointingHandCursor); nav_more_button.setFixedHeight(30)
+header.addWidget(nav_more_button)
 learning_toggle = QPushButton('⏸ إيقاف التعلم')
 emergency_button = QPushButton('⛔ إيقاف طوارئ')
 emergency_button.setToolTip('إيقاف الإجراءات الخارجية والتعلم والصوت مؤقتًا')
@@ -1943,6 +1973,23 @@ for _name, _action in _theme_mode_actions.items():
 for _name, _action in _accent_actions.items():
     _action.triggered.connect(lambda checked=False, name=_name: apply_luna_theme(accent=name))
 sync_theme_action_states()
+_active_layout_direction = lambda: PARTIAL_FEATURES.state.get('layout_direction', 'rtl')
+
+
+def apply_layout_direction(direction=None):
+    """تبديل اتجاه الواجهة RTL/LTR مع الحفظ — كل الصفحات والمكونات ترث الاتجاه الجديد."""
+    direction = direction or ('ltr' if _active_layout_direction() == 'rtl' else 'rtl')
+    PARTIAL_FEATURES.state['layout_direction'] = direction
+    PARTIAL_FEATURES._save()
+    app.setLayoutDirection(Qt.RightToLeft if direction == 'rtl' else Qt.LeftToRight)
+    lang_toggle.setText('EN' if direction == 'rtl' else 'ع')
+    lang_toggle.setToolTip('التبديل إلى الإنجليزية LTR' if direction == 'rtl' else 'التبديل إلى العربية RTL')
+    return direction
+
+
+lang_toggle.clicked.connect(lambda: apply_layout_direction())
+apply_layout_direction(_active_layout_direction())
+
 hamburger_button.setMenu(hamburger_menu)
 header.addWidget(hamburger_button)
 root.addWidget(topbar)
@@ -2347,6 +2394,84 @@ chat_hint.setAlignment(Qt.AlignCenter)
 column_layout.addWidget(chat_hint)
 splitter.addWidget(sidebar); splitter.addWidget(main_chat); splitter.setStretchFactor(0, 0); splitter.setStretchFactor(1, 1); splitter.setSizes([270, 1330])
 chat_layout.addWidget(splitter)
+# Stitch: right sources margin (w-72) — real citations only, hidden below 1280px window width.
+sources_panel = QFrame(); sources_panel.setObjectName('sourcesPanel'); sources_panel.setFixedWidth(288)
+sources_layout = QVBoxLayout(sources_panel)
+sources_layout.setContentsMargins(14, 12, 14, 12); sources_layout.setSpacing(8)
+sources_head = QHBoxLayout(); sources_head.setSpacing(6)
+sources_eyebrow = QLabel('SOURCES'); sources_eyebrow.setObjectName('eyebrow')
+sources_hide_button = QPushButton('×'); sources_hide_button.setObjectName('topIcon')
+sources_hide_button.setToolTip('إخفاء هامش المصادر'); sources_hide_button.setCursor(Qt.PointingHandCursor)
+sources_hide_button.setFixedSize(28, 26)
+sources_head.addWidget(sources_eyebrow); sources_head.addStretch(1); sources_head.addWidget(sources_hide_button)
+sources_layout.addLayout(sources_head)
+sources_body = QLabel(); sources_body.setObjectName('sourcesBody')
+sources_body.setWordWrap(True)
+sources_body.setTextInteractionFlags(Qt.TextBrowserInteraction)
+sources_body.setOpenExternalLinks(True)
+sources_body.setAlignment(Qt.AlignTop)
+sources_layout.addWidget(sources_body, 1)
+sources_note = QLabel('مصادر بحث الإنترنت الفعلية المستخدمة في هذه المحادثة فقط')
+sources_note.setObjectName('sideNote'); sources_note.setWordWrap(True)
+sources_layout.addWidget(sources_note)
+chat_layout.addWidget(sources_panel)
+sources_panel.hide()
+sources_panel_user_hidden = False
+_SOURCES_MARKER = '🌐 مصادر من الإنترنت:'
+_SOURCES_URL_RE = re.compile(r'''https?://[^\s<>"']+''')
+
+
+def extract_message_sources(text):
+    """روابط حقيقية فقط — ما سجّله LUNA تحت عنوان مصادر الإنترنت في ردّه."""
+    block = str(text).partition(_SOURCES_MARKER)[2]
+    urls, seen = [], set()
+    for match in _SOURCES_URL_RE.findall(block):
+        url = match.rstrip('.,;:،')
+        if url not in seen:
+            seen.add(url); urls.append(url)
+    return urls[:6]
+
+
+def collect_session_sources():
+    urls, seen = [], set()
+    for item in active_session().get('messages', []):
+        if item.get('sender') in UI.USER_SENDERS:
+            continue
+        for url in extract_message_sources(item.get('message', '')):
+            if url not in seen:
+                seen.add(url); urls.append(url)
+    return urls[:8]
+
+
+def refresh_sources_panel(reset_hidden=False):
+    global sources_panel_user_hidden
+    if reset_hidden:
+        sources_panel_user_hidden = False
+    urls = collect_session_sources()
+    if not urls or sources_panel_user_hidden or window.width() < 1280:
+        sources_panel.hide(); return
+    links = '<br>'.join(f'{i + 1}. <a href="{html.escape(url)}">{html.escape(url)}</a>'
+                        for i, url in enumerate(urls))
+    sources_body.setText(links)
+    sources_panel.show()
+
+
+def _toggle_sources_panel():
+    global sources_panel_user_hidden
+    sources_panel_user_hidden = True
+    sources_panel.hide()
+
+
+class _SourcesVisibilityFilter(QObject):
+    """يعيد حساب ظهور هامش المصادر عند تغيّر حجم النافذة (عتبة 1280px)."""
+    def eventFilter(self, obj, event):
+        if event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
+            refresh_sources_panel()
+        return super().eventFilter(obj, event)
+
+
+sources_hide_button.clicked.connect(_toggle_sources_panel)
+window.installEventFilter(_SourcesVisibilityFilter(window))
 pages.addWidget(chat_page)
 
 # ============================================================
@@ -2493,6 +2618,7 @@ def add_chat_message(sender, message, color='#eeeeee', save=True, ai=False):
     if sender == '\u062e\u0637\u0623':
         show_state_banner('error', '\u062d\u062f\u062b \u062e\u0637\u0623', str(message)[:160], timeout_ms=6000)
     update_empty_state()
+    refresh_sources_panel()
 
 
 def flash_hint(text):
@@ -2624,6 +2750,7 @@ def render_active_session():
                                         can_regen=(i == last and bool(item.get('ai')))))
     scroll_chat_to_end()
     rebuild_conversation(); refresh_chat_list(); update_empty_state()
+    refresh_sources_panel(reset_hidden=True)
 
 
 def set_chat_switching_enabled(enabled):
@@ -6340,7 +6467,18 @@ def sync_dashboard_navigation(index=None):
         previous = button.blockSignals(True)
         button.setChecked(active)
         button.blockSignals(previous)
-    topbar.setVisible(current is not dashboard_page)
+    for button_name, page_name in (
+        ('nav_chat_button', 'chat_page'), ('nav_agent_button', 'agent_page'),
+        ('nav_memory_button', 'memory_page'), ('nav_study_button', 'study_page'),
+        ('nav_voice_button', 'voice_page'), ('nav_files_button', 'files_page'),
+        ('nav_settings_button', 'settings_page'),
+    ):
+        button = globals().get(button_name)
+        target = globals().get(page_name)
+        if button is not None:
+            previous = button.blockSignals(True)
+            button.setChecked(target is not None and current is target)
+            button.blockSignals(previous)
     monitor.setVisible(current is not dashboard_page)
 
 pages.currentChanged.connect(sync_dashboard_navigation)
@@ -6354,6 +6492,21 @@ learning_nav_button.clicked.connect(lambda: brain_button.click())
 memory_nav_button.clicked.connect(lambda: pages.setCurrentWidget(memory_page) if 'memory_page' in globals() else None)
 settings_nav_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else (dashboard_menu_button.click() if pages.currentWidget() is dashboard_page else hamburger_button.click()))
 open_suggestions_button.clicked.connect(lambda: brain_button.click())
+# Stitch: header navigation targets the same real pages as the rail — nothing removed.
+nav_chat_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+nav_agent_button.clicked.connect(lambda: pages.setCurrentWidget(agent_page) if 'agent_page' in globals() else None)
+nav_memory_button.clicked.connect(lambda: pages.setCurrentWidget(memory_page) if 'memory_page' in globals() else None)
+nav_study_button.clicked.connect(lambda: pages.setCurrentWidget(study_page) if 'study_page' in globals() else pages.setCurrentWidget(chat_page))
+nav_voice_button.clicked.connect(lambda: pages.setCurrentWidget(voice_page) if 'voice_page' in globals() else None)
+nav_files_button.clicked.connect(lambda: pages.setCurrentWidget(files_page) if 'files_page' in globals() else None)
+nav_settings_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else None)
+nav_more_menu = QMenu(window)
+nav_more_menu.setLayoutDirection(Qt.RightToLeft)
+nav_more_menu.setStyleSheet(UI.MENU_QSS)
+nav_more_menu.addAction('الرئيسية', lambda: pages.setCurrentWidget(dashboard_page))
+nav_more_menu.addAction('الرؤية والصور', lambda: pages.setCurrentWidget(vision_page) if 'vision_page' in globals() else None)
+nav_more_menu.addAction('مركز التطوير الذاتي', lambda: brain_button.click())
+nav_more_button.setMenu(nav_more_menu)
 
 
 def resume_continuous_voice():

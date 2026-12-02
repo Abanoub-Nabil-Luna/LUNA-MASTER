@@ -97,6 +97,42 @@ QLabel#statusOk {{ color: {t['success']}; }}
 QLabel#statusError {{ color: {t['danger']}; }}
 QLabel#dashboardOnline {{ color: {t['success']}; font-weight: 600; }}
 
+# Header central navigation (Stitch) ---------------------------------------
+QFrame#headerNav {{ background: transparent; border: none; }}
+QPushButton#headerNavLink {{
+    background: transparent;
+    border: none;
+    border-radius: {r['md']}px;
+    color: {t['text_secondary']};
+    padding: 4px {sp['sm']}px;
+    font-size: {fs['caption']}px;
+}}
+QPushButton#headerNavLink:hover {{ background-color: {t['hover']}; color: {t['text']}; }}
+QPushButton#headerNavLink:checked {{ background-color: {t['selected']}; color: {t['accent']}; font-weight: 700; }}
+QPushButton#langToggle {{
+    background-color: {t['surface_alt']};
+    border: 1px solid {t['border']};
+    border-radius: {r['md']}px;
+    color: {t['text_secondary']};
+    font-family: {FONT_FAMILY_MONO};
+    font-size: {fs['caption']}px;
+    padding: 2px {sp['sm']}px;
+}}
+QPushButton#langToggle:hover {{ background-color: {t['hover']}; border-color: {t['border_strong']}; }}
+
+# Sources margin (Stitch w-72) ---------------------------------------------
+QFrame#sourcesPanel {{
+    background-color: {t['surface_alt']};
+    border: 1px solid {t['border']};
+    border-radius: {r['lg']}px;
+}}
+QLabel#sourcesBody {{
+    color: {t['text_secondary']};
+    font-family: {FONT_FAMILY_MONO};
+    font-size: {fs['caption']}px;
+}}
+QLabel#sourcesBody a {{ color: {t['accent']}; }}
+
 # Buttons ----------------------------------------------------------------
 QPushButton {{
     background-color: {t['surface_alt']};
