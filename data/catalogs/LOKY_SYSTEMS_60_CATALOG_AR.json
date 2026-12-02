@@ -21,7 +21,7 @@
       "name_ar": "العقل والتفكير",
       "category": "أساسي",
       "description": "الاستدلال والتخطيط والنقد الذاتي واتخاذ القرار.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -32,7 +32,7 @@
       "name_ar": "الوكلاء المستقلون",
       "category": "أساسي",
       "description": "تنسيق الوكلاء والمهام ومراجعة النتائج.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -43,7 +43,7 @@
       "name_ar": "التحكم بالكمبيوتر",
       "category": "أساسي",
       "description": "التفاعل المصرح به مع النوافذ والتطبيقات وأدوات سطح المكتب.",
-      "implementation_state": "specification_only",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false
     },
@@ -54,7 +54,7 @@
       "name_ar": "الملفات والبيانات",
       "category": "أساسي",
       "description": "قراءة الملفات وتنظيمها واستخراج البيانات ومعالجتها.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -65,7 +65,7 @@
       "name_ar": "الأمان",
       "category": "أساسي",
       "description": "حماية البيانات والصلاحيات والموافقات وسجلات التدقيق.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -76,7 +76,7 @@
       "name_ar": "الإنترنت والبحث",
       "category": "أساسي",
       "description": "البحث وجمع المصادر والتحقق من المعلومات.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -87,7 +87,7 @@
       "name_ar": "الدراسة",
       "category": "أساسي",
       "description": "تحليل المواد التعليمية والتلخيص والاختبارات والتعلم.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -98,7 +98,7 @@
       "name_ar": "الوسائط",
       "category": "أساسي",
       "description": "التعامل مع الصور والصوت والفيديو والعروض.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -109,7 +109,7 @@
       "name_ar": "التطور والتخصيص",
       "category": "أساسي",
       "description": "التكيف والتخصيص والتعلم من التصحيحات بإشراف المستخدم.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -120,7 +120,7 @@
       "name_ar": "إدارة ويندوز",
       "category": "توسعة سابقة",
       "description": "إدارة إعدادات النظام والعمليات والخدمات المسموح بها.",
-      "implementation_state": "specification_only",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false
     },
@@ -197,7 +197,7 @@
       "name_ar": "منشئ سير العمل المرئي",
       "category": "توسعة سابقة",
       "description": "بناء تدفقات عمل مرئية قابلة للمراجعة.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -230,7 +230,7 @@
       "name_ar": "إدارة التواصل",
       "category": "توسعة سابقة",
       "description": "تنظيم قنوات التواصل والرسائل والإشعارات.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -241,7 +241,7 @@
       "name_ar": "العقل الرقمي الثاني",
       "category": "توسعة سابقة",
       "description": "ربط الملاحظات والمعرفة واسترجاعها.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -263,7 +263,7 @@
       "name_ar": "مراقبة الأنظمة",
       "category": "توسعة سابقة",
       "description": "السجلات والمقاييس والتتبع واكتشاف الأعطال.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -274,7 +274,7 @@
       "name_ar": "متجر الإضافات",
       "category": "توسعة سابقة",
       "description": "اكتشاف الإضافات والتحقق من توافقها وإدارتها.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -285,7 +285,7 @@
       "name_ar": "ذكاء النماذج",
       "category": "توسعة سابقة",
       "description": "اختيار النماذج وتوجيه الطلبات ومقارنة الأداء والتكلفة.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -296,7 +296,7 @@
       "name_ar": "الرؤية الحاسوبية",
       "category": "توسعة سابقة",
       "description": "فهم الصور والمشاهد والمستندات بصريًا.",
-      "implementation_state": "specification_only",
+      "implementation_state": "needs_setup",
       "runtime_connected": false,
       "verified": false
     },
@@ -307,7 +307,7 @@
       "name_ar": "بنية الذكاء المحلي",
       "category": "توسعة سابقة",
       "description": "إدارة النماذج المحلية والموارد والتشغيل دون اتصال.",
-      "implementation_state": "specification_only",
+      "implementation_state": "needs_setup",
       "runtime_connected": false,
       "verified": false
     },
@@ -318,7 +318,7 @@
       "name_ar": "ذكاء تجربة المستخدم",
       "category": "توسعة سابقة",
       "description": "تحسين الواجهة وسهولة الاستخدام وإمكانية الوصول.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -329,7 +329,7 @@
       "name_ar": "ضمان الجودة",
       "category": "توسعة سابقة",
       "description": "اختبارات الانحدار والتوافق والجودة ومراجعة الإصدارات.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -351,7 +351,7 @@
       "name_ar": "الذكاء الاجتماعي",
       "category": "أنظمة جديدة",
       "description": "فهم المواقف الاجتماعية وسياق المحادثات.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -538,7 +538,7 @@
       "name_ar": "الأرشيف الرقمي",
       "category": "أنظمة جديدة",
       "description": "أرشفة المشاريع والوثائق مع فهرسة واسترجاع.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -571,7 +571,7 @@
       "name_ar": "مركز قيادة لوكي",
       "category": "أنظمة متقدمة",
       "description": "لوحة موحدة لحالة الأنظمة والمهام والصلاحيات.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -659,7 +659,7 @@
       "name_ar": "لوحة الوعي الذاتي",
       "category": "أنظمة متقدمة",
       "description": "عرض حالة القدرات والقيود والأخطاء والاختبارات.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     }
