@@ -106,11 +106,18 @@ jobs:
           $catalog = Join-Path $PWD "dist/LUNA/data/catalogs/LOKY_ARCHITECTURE_MANIFEST_AR.json"
           $starter = Join-Path $PWD "dist/LUNA/Start_LUNA.bat"
           $envTemplate = Join-Path $PWD "dist/LUNA/.env.example"
-          foreach ($path in @($exe, $catalog, $starter, $envTemplate)) {
+          $version = Join-Path $PWD "dist/LUNA/VERSION"
+          foreach ($path in @($exe, $catalog, $starter, $envTemplate, $version)) {
             if (-not (Test-Path $path -PathType Leaf)) {
               throw "Required packaged file is missing: $path"
             }
           }
+          $packagedVersion = (Get-Content $version -Raw).Trim()
+          $sourceVersion = (Get-Content (Join-Path $PWD "VERSION") -Raw).Trim()
+          if ($packagedVersion -ne $sourceVersion) {
+            throw "VERSION mismatch: package=$packagedVersion source=$sourceVersion"
+          }
+          Write-Host "Packaged LUNA version: $packagedVersion"
 
       - name: Smoke-test packaged Windows application startup
         shell: pwsh
@@ -129,10 +136,32 @@ jobs:
       - name: Create Windows x64 ZIP package
         run: python -c "import shutil; shutil.make_archive('LUNA-Windows-x64', 'zip', root_dir='dist', base_dir='LUNA')"
 
+      - name: Verify ZIP package integrity
+        shell: pwsh
+        run: |
+          $zip = Join-Path $PWD "LUNA-Windows-x64.zip"
+          $temp = Join-Path $env:RUNNER_TEMP "luna-zip-verify"
+          if (Test-Path $temp) { Remove-Item $temp -Recurse -Force }
+          Expand-Archive -LiteralPath $zip -DestinationPath $temp
+          if (-not (Test-Path (Join-Path $temp "LUNA/LUNA.exe") -PathType Leaf)) {
+            throw "ZIP integrity check failed: LUNA.exe missing after extraction."
+          }
+          Write-Host "ZIP integrity verified: archive extracts cleanly and contains LUNA/LUNA.exe."
+
+      - name: Generate SHA256 checksum
+        shell: pwsh
+        run: |
+          $zip = Join-Path $PWD "LUNA-Windows-x64.zip"
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+          "$hash  LUNA-Windows-x64.zip" | Set-Content -LiteralPath "LUNA-Windows-x64.zip.sha256" -Encoding ASCII
+          Write-Host "SHA256: $hash"
+
       - name: Upload Windows application
         uses: actions/upload-artifact@v4
         with:
           name: LUNA-Windows-x64
-          path: LUNA-Windows-x64.zip
+          path: |
+            LUNA-Windows-x64.zip
+            LUNA-Windows-x64.zip.sha256
           if-no-files-found: error
           retention-days: 14

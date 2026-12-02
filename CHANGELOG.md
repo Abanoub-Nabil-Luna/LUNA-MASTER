@@ -52,6 +52,10 @@
 ### المرحلة 10 — الجودة والإصدار
 - سجل تغييرات موحد (هذا الملف)، README جذر، ودليل مطور.
 - Smoke test لحزمة Windows موجود في `packaging/windows/smoke_test.ps1` ويُبنى في CI.
+- **دفعة 2 — تقوية الحزم:** بصمة إصدار وحيدة في `VERSION` (`0.2.0-dev`) محزومة مع الحزمة عبر `LUNA.spec` ويُتحقق من مطابقتها في CI.
+- تحقق سلامة حزمة ZIP في CI (فك الضغط والتحقق من `LUNA/LUNA.exe`) + بصمة SHA256 مرفقة (`LUNA-Windows-x64.zip.sha256`).
+- سكربت فحص متطلبات الجهاز `packaging/windows/check_device_requirements.ps1` (Windows 10+، ذاكرة 4 GB، مساحة 2 GB) مع تعليمات سلامة الحزمة في `README_FIRST_AR.txt`.
+- اختبارات حرس إصدار جديدة في `tests/test_release_integrity.py`.
 
 ### قيود معروفة
 - 65 قدرة «جاهزة» تحتاج اختبار GUI/صوت/كاميرا حقيقيًا على Windows (W-02/W-03).
