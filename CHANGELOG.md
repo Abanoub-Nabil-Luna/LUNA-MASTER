@@ -7,6 +7,19 @@
 
 ## [غير مُصدر]
 
+(لا شيء بعد.)
+
+- **دفعة 1:** ثيم «ألباستر ورقي» (`alabaster`) بجانب dark/light/system دون استبدال، accent «تيراكوتا» افتراضي للثيم، و13 خطًا محزومًا (IBM Plex Sans Arabic، Plus Jakarta Sans، Newsreader، JetBrains Mono) بتراخيص OFL تُسجَّل عند الإقلاع وتُحزم تلقائيًا.
+- **دفعة 2:** طباعة تحريرية — serif للعناوين، mono للكود والقِيَم التقنية، حواف وزوايا من tokens، وظل Composer.
+- **دفعة 3:** ظهور المحادثة التحريري — فقاعة مستخدم ورقية، بطاقة LUNA بيضاء، توقيع serif مائل، وكود برواية mono.
+- **دفعة 4:** Frosted Glass حقيقي (`luna_design/glass.py`) — acrylic عبر DWM على Windows 11، blur-behind عبر SetWindowCompositionAttribute على Windows 10، no-op آمن خارجهما، مزامنة مع الثيم، وتعطيل اختياري بـ`LUNA_GLASS=0`.
+- **دفعة 5:** مكوّن `StateBanner` موحد (loading/empty/error/success/confirm) بأسلوب Alabaster مولَّد من نظام التصميم (`luna_design/banner.py`)، مربوط بنقاط التغذية الراجعة الموجودة: `flash_hint` (نسخ/تنبيهات)، أخطاء المحادثة (`add_chat_message('خطأ', ...)`)، وتبديل الاستماع النشط (Wake Word) — مع تدقيق RTL لقواعد QSS الفيزيائية.
+- **Dark Atelier:** الثيم الداكن الرسمي للهوية التحريرية (`dark_atelier` — «أتيليه داكن») بجانب الثيمات الأربعة دون استبدال: أرضيات إسبريسو دافئة (`#171310`) بحبر ورقي كريمي، تيراكوتا كافتراضي، كل الأدوار والبانرات والزجاج يتبعونه تلقائيًا، ومصمم مستقلًا (ليس عكسًا للفاتح ولا صبغة للثيم الداكن البارد) بمقاييس WCAG AA موثقة بالاختبارات.
+
+## [0.2.0] — 2026-12-02
+
+الإصدار الرسمي الأول بعد رحلة التطوير الكاملة (المراحل 0–10 + الهوية البصرية Alabaster Editorial Atelier). حزمة Windows x64 تُبنى في GitHub Actions مع تحقق VERSION وسلامة ZIP وبصمة SHA256.
+
 ### الهوية البصرية — Alabaster Editorial Atelier (PRs #32–#36)
 - **دفعة 1:** ثيم «ألباستر ورقي» (`alabaster`) بجانب dark/light/system دون استبدال، accent «تيراكوتا» افتراضي للثيم، و13 خطًا محزومًا (IBM Plex Sans Arabic، Plus Jakarta Sans، Newsreader، JetBrains Mono) بتراخيص OFL تُسجَّل عند الإقلاع وتُحزم تلقائيًا.
 - **دفعة 2:** طباعة تحريرية — serif للعناوين، mono للكود والقِيَم التقنية، حواف وزوايا من tokens، وظل Composer.
@@ -15,9 +28,7 @@
 - **دفعة 5:** مكوّن `StateBanner` موحد (loading/empty/error/success/confirm) بأسلوب Alabaster مولَّد من نظام التصميم (`luna_design/banner.py`)، مربوط بنقاط التغذية الراجعة الموجودة: `flash_hint` (نسخ/تنبيهات)، أخطاء المحادثة (`add_chat_message('خطأ', ...)`)، وتبديل الاستماع النشط (Wake Word) — مع تدقيق RTL لقواعد QSS الفيزيائية.
 - **Dark Atelier:** الثيم الداكن الرسمي للهوية التحريرية (`dark_atelier` — «أتيليه داكن») بجانب الثيمات الأربعة دون استبدال: أرضيات إسبريسو دافئة (`#171310`) بحبر ورقي كريمي، تيراكوتا كافتراضي، كل الأدوار والبانرات والزجاج يتبعونه تلقائيًا، ومصمم مستقلًا (ليس عكسًا للفاتح ولا صبغة للثيم الداكن البارد) بمقاييس WCAG AA موثقة بالاختبارات.
 
-## [0.2.0-dev] — نسخة دمج تطويرية
-
-الإصدار التطويري الحالي (انظر `VERSION_INFO_AR.txt`). حزمة Windows x64 تُبنى تلقائيًا في GitHub Actions عند كل PR.
+### مراحل التطوير الأساسية
 
 ### المرحلة 0 — الاكتشاف والمصفوفة (PR #17)
 - مصفوفة تتبع الميزات (`FEATURE_TRACEABILITY_MATRIX_AR.json`) مشتقة من أدلة قابلة للفحص: 237 سجلًا (قدرات + مواصفات) بمفردات حالات صارمة.
@@ -74,6 +85,6 @@
 - المشروع الأساسي: مساعد شخصي بـ Python/PySide6، مزود Groq افتراضي، محادثة، ملفات، دراسة أولية، نظام تصميم أولي.
 - توثيق التسليم في `docs/reports/FINAL_RELEASE_REPORT_AR.md`.
 
-[غير مُصدر]: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/compare/0.1.0...HEAD
-[0.2.0-dev]: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/compare/0.1.0...HEAD
+[غير مُصدر]: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/compare/0.1.0...v0.2.0
 [0.1.0]: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/releases/tag/v0.1.0

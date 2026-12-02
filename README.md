@@ -8,7 +8,7 @@ LUNA مساعد ذكاء اصطناعي شخصي لتطبيق Windows Desktop م
 
 | المؤشر | القيمة |
 |---|---|
-| الإصدار | 0.2.0-dev (انظر `VERSION_INFO_AR.txt` و[CHANGELOG.md](CHANGELOG.md)) |
+| الإصدار | 0.2.0 (انظر `VERSION_INFO_AR.txt` و[CHANGELOG.md](CHANGELOG.md)) |
 | الاختبارات | 801+ ناجح في CI (`pytest tests/`) |
 | حزمة Windows | تُبنى تلقائيًا في GitHub Actions لكل PR |
 | المصفوفة | [docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json](docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json) — 237 سجلًا بأدلة |
