@@ -1,4 +1,4 @@
-"""LUNA themes — two independently designed themes plus accent presets.
+"""LUNA themes — independently designed themes plus accent presets.
 
 Dark and light are designed separately (the light theme is not an inversion);
 each exposes the full role set from tokens.COLOR_ROLES. Accent presets replace
@@ -79,9 +79,32 @@ ALABASTER = {
     'code_head': '#e6e1d6',
 }
 
-THEME_NAMES = ('dark', 'light', 'system', 'alabaster')
+# Dark Atelier: the nocturnal voice of the Alabaster Editorial Atelier.
+# Warm espresso grounds with paper-cream ink — independently designed, not an
+# inversion of the light atelier or a tint of the cool dark theme. Terracotta
+# remains the default accent so the brand voice carries over in the dark.
+ATELIER_DARK = {
+    'bg': '#171310',
+    'bg_elevated': '#1f1a15',
+    'surface': '#231d17',
+    'surface_alt': '#2b241d',
+    'border': '#3a3128',
+    'border_strong': '#4b4034',
+    'text': '#f1eae0',
+    'text_secondary': '#cbbfb0',
+    'muted': '#9d9083',
+    'hover': '#2f2820',
+    'selected': '#3d2f25',
+    'success': '#6fbe95', 'success_dim': '#1d2f24',
+    'warn': '#d9a648', 'warn_dim': '#332a12',
+    'danger': '#e0705f', 'danger_dim': '#391d17',
+    'code_bg': '#2b241d',
+    'code_head': '#332b23',
+}
+
+THEME_NAMES = ('dark', 'light', 'system', 'alabaster', 'dark_atelier')
 THEME_LABELS = {'dark': 'داكن', 'light': 'فاتح', 'system': 'حسب النظام',
-                'alabaster': 'ألباستر ورقي'}
+                'alabaster': 'ألباستر ورقي', 'dark_atelier': 'أتيليه داكن'}
 ACCENT_LABELS = {'azure': 'أزرق ليلي', 'teal': 'فيروزي', 'violet': 'بنفسجي',
                  'rose': 'وردي', 'amber': 'عنبري', 'terra': 'تيراكوتا'}
 
@@ -93,13 +116,15 @@ def build_theme(name: str = DEFAULT_THEME, accent: str = DEFAULT_ACCENT) -> dict
     """Materialise a full role palette for `name` (system resolves elsewhere) and `accent`."""
     if name == 'alabaster':
         base = ALABASTER
+    elif name == 'dark_atelier':
+        base = ATELIER_DARK
     else:
         base = DARK if name != 'light' else LIGHT
     # The alabaster editorial identity speaks terracotta by default; other
     # accents stay opt-in so brand identity remains coherent.
     if accent not in ACCENT_PRESETS:
-        accent = 'terra' if name == 'alabaster' else DEFAULT_ACCENT
-    elif name == 'alabaster' and accent == DEFAULT_ACCENT:
+        accent = 'terra' if name in ('alabaster', 'dark_atelier') else DEFAULT_ACCENT
+    elif name in ('alabaster', 'dark_atelier') and accent == DEFAULT_ACCENT:
         accent = 'terra'
     accent_def = ACCENT_PRESETS[accent]
     theme = dict(base)
