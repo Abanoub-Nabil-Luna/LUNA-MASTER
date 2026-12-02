@@ -66,6 +66,7 @@ FONT_SIZES = {
     'body-sm': 13,
     'body': 14,
     'body-lg': 15,
+    'card-title': 18,
     'title-sm': 17,
     'title': 20,
     'title-lg': 24,
