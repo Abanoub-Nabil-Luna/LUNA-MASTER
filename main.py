@@ -2196,6 +2196,66 @@ column_layout.addWidget(chat_follow_button, 0, Qt.AlignRight)
 typing_label = QLabel(''); typing_label.setObjectName('typing'); typing_label.hide()
 column_layout.addWidget(typing_label)
 
+
+class StateBanner(QFrame):
+    """Soft non-blocking status banner (loading/empty/error/success/confirm)."""
+
+    STATES = ('loading', 'empty', 'error', 'success', 'confirm')
+    _GLYPHS = {'loading': '\u25cc', 'empty': '\u2726', 'error': '\u2715', 'success': '\u2713', 'confirm': '?'}
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName('stateBanner')
+        self.setProperty('bannerState', 'empty')
+        row = QHBoxLayout(self); row.setContentsMargins(14, 9, 10, 9); row.setSpacing(10)
+        self._icon = QLabel('\u2726'); self._icon.setObjectName('stateBannerIcon')
+        self._title = QLabel(''); self._title.setObjectName('stateBannerTitle')
+        self._message = QLabel(''); self._message.setObjectName('stateBannerMessage'); self._message.setWordWrap(True)
+        close_button = QToolButton(); close_button.setObjectName('stateBannerClose'); close_button.setText('\u2715')
+        close_button.setFixedSize(24, 24); close_button.setCursor(Qt.PointingHandCursor)
+        close_button.setToolTip('\u0625\u062e\u0641\u0627\u0621')
+        close_button.clicked.connect(self.dismiss)
+        for widget in (self._icon, self._title, self._message):
+            row.addWidget(widget)
+        row.addStretch(1)
+        row.addWidget(close_button)
+        self.hide()
+        self._timer = QTimer(self); self._timer.setSingleShot(True); self._timer.timeout.connect(self.dismiss)
+        self._reveal = None
+
+    def show_state(self, state, title, message='', timeout_ms=None):
+        state = state if state in self.STATES else 'empty'
+        self.setProperty('bannerState', state)
+        self._icon.setText(self._GLYPHS[state])
+        self._title.setText(str(title))
+        self._message.setText(str(message)); self._message.setVisible(bool(message))
+        for widget in (self, self._icon, self._title, self._message):
+            widget.style().unpolish(widget); widget.style().polish(widget)
+        self._timer.stop()
+        if timeout_ms:
+            self._timer.start(int(timeout_ms))
+        if not self.isVisible() and os.environ.get('LUNA_REDUCE_MOTION') != '1':
+            self.setMaximumHeight(0); self.show()
+            self._reveal = QPropertyAnimation(self, b'maximumHeight', self)
+            self._reveal.setDuration(160); self._reveal.setStartValue(0)
+            self._reveal.setEndValue(max(1, self.sizeHint().height()))
+            self._reveal.setEasingCurve(QEasingCurve.Type.OutCubic)
+            self._reveal.start(QAbstractAnimation.DeletionPolicy.DeleteWhenStopped)
+        else:
+            self.show(); self.setMaximumHeight(16777215)
+
+    def dismiss(self):
+        self._timer.stop(); self.hide()
+
+
+state_banner = StateBanner()
+column_layout.addWidget(state_banner)
+
+
+def show_state_banner(state, title, message='', timeout_ms=None):
+    """Unified soft status feedback surface for the whole window."""
+    state_banner.show_state(state, title, message, timeout_ms)
+
 # المرفقات ومربع الإدخال
 attached_files = []
 attachment_bar = QHBoxLayout()
@@ -2428,11 +2488,14 @@ def add_chat_message(sender, message, color='#eeeeee', save=True, ai=False):
         if is_user_message and session.get('title') == UI.EMPTY_TITLE:
             session['title'] = make_conversation_title(message)
         persist_chats(); refresh_chat_list()
+    if sender == '\u062e\u0637\u0623':
+        show_state_banner('error', '\u062d\u062f\u062b \u062e\u0637\u0623', str(message)[:160], timeout_ms=6000)
     update_empty_state()
 
 
 def flash_hint(text):
     chat_hint.setText(text)
+    show_state_banner('success' if str(text).startswith('\u062a\u0645') else 'empty', str(text), timeout_ms=2600)
     QTimer.singleShot(2200, lambda: chat_hint.setText(UI.DEFAULT_HINT))
 
 
@@ -6202,6 +6265,9 @@ def sync_home_wake_state(enabled):
         button.blockSignals(previous)
     home_wake_button.setText('إيقاف الاستماع' if enabled else 'بدء الاستماع')
     wake_status_label.setText('LUNA تستمع الآن إلى كلمة التنشيط' if enabled else 'LISTEN FOR  “LUNA”  ·  جاهزة للاستماع')
+    show_state_banner('confirm' if enabled else 'empty',
+                      'LUNA تستمع لكلمة التنشيط «LUNA»' if enabled
+                      else 'توقف الاستماع النشط', timeout_ms=3000)
 
 def dashboard_wake_toggled(enabled):
     if wake_word_action.isChecked() != bool(enabled):

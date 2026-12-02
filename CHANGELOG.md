@@ -7,6 +7,13 @@
 
 ## [غير مُصدر]
 
+### الهوية البصرية — Alabaster Editorial Atelier (PRs #32–#36)
+- **دفعة 1:** ثيم «ألباستر ورقي» (`alabaster`) بجانب dark/light/system دون استبدال، accent «تيراكوتا» افتراضي للثيم، و13 خطًا محزومًا (IBM Plex Sans Arabic، Plus Jakarta Sans، Newsreader، JetBrains Mono) بتراخيص OFL تُسجَّل عند الإقلاع وتُحزم تلقائيًا.
+- **دفعة 2:** طباعة تحريرية — serif للعناوين، mono للكود والقِيَم التقنية، حواف وزوايا من tokens، وظل Composer.
+- **دفعة 3:** ظهور المحادثة التحريري — فقاعة مستخدم ورقية، بطاقة LUNA بيضاء، توقيع serif مائل، وكود برواية mono.
+- **دفعة 4:** Frosted Glass حقيقي (`luna_design/glass.py`) — acrylic عبر DWM على Windows 11، blur-behind عبر SetWindowCompositionAttribute على Windows 10، no-op آمن خارجهما، مزامنة مع الثيم، وتعطيل اختياري بـ`LUNA_GLASS=0`.
+- **دفعة 5:** مكوّن `StateBanner` موحد (loading/empty/error/success/confirm) بأسلوب Alabaster مولَّد من نظام التصميم (`luna_design/banner.py`)، مربوط بنقاط التغذية الراجعة الموجودة: `flash_hint` (نسخ/تنبيهات)، أخطاء المحادثة (`add_chat_message('خطأ', ...)`)، وتبديل الاستماع النشط (Wake Word) — مع تدقيق RTL لقواعد QSS الفيزيائية.
+
 ## [0.2.0-dev] — نسخة دمج تطويرية
 
 الإصدار التطويري الحالي (انظر `VERSION_INFO_AR.txt`). حزمة Windows x64 تُبنى تلقائيًا في GitHub Actions عند كل PR.
