@@ -4648,7 +4648,7 @@ NEW_FEATURES_HELP = """الأوامر الجديدة:
 • اشرح الشاشة / ايه الخطأ ده — يبص على شاشتك (بعد: الصلاحية رؤية الشاشة سماح)
 • حوّل الرد إلى وورد / باوربوينت / اكسل • اعمل عرض تقديمي عن <موضوع> • اعمل وورد عن … • اعمل جدول اكسل عن …
 • اعملي 3 صور <وصف> (2 إلى 4 نسخ) • عدّل الصورة <التعديل> (مع صورة مرفقة) • معرض الصور • كرر الصورة رقم N • تكلفة الصور
-• سلسلتي • تحدي اليوم • إجابات التحدي • ملخص اليوم • اشرح <موضوع> لمستوى ابتدائي/إعدادي/ثانوي/جامعي/متخصص
+• سلسلتي • تحدي اليوم • إجابات التحدي • ملخص اليوم • حصاد اليوم • تقييم المستوى ثم «إجابات التقييم: ...» • اشرح <موضوع> لمستوى ابتدائي/إعدادي/ثانوي/جامعي/متخصص
 • الشخصية مرح 80 (مرح/صراحة/تفصيل/رسمية) • اختبر ذكاءك • حالة مزودي الذكاء • اعرض سجل الأخطاء"""
 
 
@@ -4884,8 +4884,40 @@ def handle_media_study_command(message):
         return True
     if re.match(r'^(?:سلسلتي|سلسلة\s+المذاكرة|سلسلة\s+الدراسة)$', text):
         add_chat_message('LOKY', STUDY_SUITE.streak.text(), '#00d9ff'); finish_attached_files(); return True
+    if re.match(r'^(?:حصاد\s+اليوم|ملخص\s+يومي\s+دراسي)$', text):
+        add_chat_message('LOKY', STUDY_SUITE.daily_digest_text(), '#00d9ff'); finish_attached_files(); return True
+    if re.match(r'^تقييم\s+المستوى$', text):
+        try:
+            placement = STUDY_SUITE.placement_quiz()
+            reply = STUDY_SUITE.placement_text(placement)
+        except StudySuiteError as e:
+            reply = str(e)
+        add_chat_message('LOKY', reply, '#00d9ff'); finish_attached_files(); return True
+    placement_answer_match = re.match(r'^[إا]جابات\s+التقييم\s*[:：]\s*(.+)$', text, re.S)
+    if placement_answer_match:
+        answers = []
+        for part in re.split(r'[;؛\n]', placement_answer_match.group(1)):
+            part = re.sub(r'^\s*\d{1,2}\s*[:=\-]\s*', '', part.strip())
+            answers.append(part)
+        try:
+            graded = STUDY_SUITE.grade_placement(answers)
+            reply = STUDY_SUITE.placement_result_text(graded)
+        except StudySuiteError as e:
+            reply = str(e)
+        add_chat_message('LOKY', reply, '#00d9ff'); finish_attached_files(); return True
     if re.match(r'^تحدي\s+اليوم$', text):
-        add_chat_message('LOKY', challenge_text(make_challenge(STUDY_SUITE.root, STUDY_SUITE.list_flashcards())), '#00d9ff')
+        ch = make_challenge(STUDY_SUITE.root, STUDY_SUITE.list_flashcards())
+        msg = challenge_text(ch)
+        if not ch.get('items'):
+            weak = STUDY_SUITE.weak_topics(limit=1)
+            if weak:
+                msg += '\n\n📌 مفيش بطاقات لسه — ابدأ بنقطة الضعف دي: ' + str(weak[0].get('topic', ''))
+            else:
+                sources = STUDY_SUITE.list_sources()
+                if sources:
+                    msg += ('\n\n📌 مفيش بطاقات لسه — اقرأ واختصر مقطع من «'
+                            + str(sources[0].get('name', '')) + '» ولّد بطاقات منه.')
+        add_chat_message('LOKY', msg, '#00d9ff')
         finish_attached_files(); return True
     if re.match(r'^[إا]جابات\s+التحدي$', text):
         add_chat_message('LOKY', challenge_text(make_challenge(STUDY_SUITE.root, STUDY_SUITE.list_flashcards()), reveal=True), '#00d9ff')
@@ -4948,13 +4980,16 @@ def handle_media_study_command(message):
             "• `اعمل امتحان سريع 5 سؤال` — مراجعة قصيرة.\n"
             "• `اعمل بطاقات مراجعة 20` ثم `راجع بطاقاتي` — بطاقات وتكرار متباعد.\n"
             "• `ابدأ التعلم الموجه` ثم `إجابة الدرس: ...` — درس تفاعلي خطوة بخطوة.\n"
-            "• `اعمل درس علاجي` — يركز على الأخطاء والموضوعات الضعيفة.\n\n"
+            "• `اعمل درس علاجي` — يركز على الأخطاء والموضوعات الضعيفة.\n"
+            "• `تقييم المستوى` ثم `إجابات التقييم: أ1؛ أ2; ...` — تحديد مستواك من بطاقاتك.\n"
+            "• `تحدي اليوم` ثم `إجابات التحدي` — 5 بطاقات يوميًا.\n\n"
             "### التخطيط والمتابعة\n"
             "• `دفتر دراسة: اسم الدفتر` ثم `أضف المصدر إلى الدفتر <ID>`.\n"
             "• `اسأل الدفتر <ID>: سؤالك` — لا يستخدم إلا مصادر الدفتر المحدد.\n"
             "• `خطة مذاكرة: المادة | موضوع 1، موضوع 2 | YYYY-MM-DD | 60`.\n"
             "• `خطة اليوم` ثم `أنجزت <معرّف الخطة> <رقم البند>` — متابعة المهام وتسجيل المنجز.\n"
-            "• `سجل جلسة مذاكرة: المادة | 25`، `تقدمي الدراسي`، `مؤقت مذاكرة 25`.\n\n"
+            "• `سجل جلسة مذاكرة: المادة | 25`، `تقدمي الدراسي`، `مؤقت مذاكرة 25`.\n"
+            "• `حصاد اليوم` — نشاط دراستك النهاردة بالأرقام: جلسات، بطاقات، اختبارات، سلسلة.\n\n"
             "مهم: هذه وظائف LOKY المستقلة والمستوحاة من أساليب أدوات الدراسة الحديثة؛ ليست اتصالًا بخدمات Gemini أو NotebookLM الخاصة. بعض الوظائف تحتاج مزودًا نصيًا أو اتصال إنترنت/حزمًا إضافية.")
         add_chat_message('LOKY', menu, '#00d9ff')
         return True
@@ -6032,12 +6067,14 @@ def show_study_tools_menu():
         ('اختبار تشخيصي', 'اعمل اختبار تشخيصي'), ('امتحان متنوع 15 سؤال', 'اعمل امتحان متنوع 15 سؤال'),
         ('امتحان سريع 5 أسئلة', 'اعمل امتحان سريع 5 سؤال'), ('إنشاء 20 بطاقة مراجعة', 'اعمل بطاقات مراجعة 20'),
         ('مراجعة البطاقات المستحقة', 'راجع بطاقاتي'), ('درس علاجي حسب أخطائي', 'اعمل درس علاجي'),
-        ('تعلم موجّه سؤالًا بسؤال', 'ابدأ التعلم الموجه')])
+        ('تعلم موجّه سؤالًا بسؤال', 'ابدأ التعلم الموجه'), ('تقييم المستوى', 'تقييم المستوى'),
+        ('تحدي اليوم', 'تحدي اليوم'), ('إجابات التحدي', 'إجابات التحدي')])
     add_group('📅 التخطيط والمتابعة', [
         ('إنشاء دفتر دراسة', '__notebook_create__'), ('إضافة الملف إلى دفتر', '__notebook_add__'),
         ('عرض دفاتر الدراسة', 'اعرض دفاتر الدراسة'), ('خطة مذاكرة جديدة', '__plan__'),
         ('مهام خطة اليوم', 'خطة اليوم'),
-        ('تقرير التقدم الدراسي', 'تقدمي الدراسي'), ('مؤقت تركيز 25 دقيقة', '__focus_timer__')])
+        ('تقرير التقدم الدراسي', 'تقدمي الدراسي'), ('حصاد اليوم الدراسي', 'حصاد اليوم'),
+        ('مؤقت تركيز 25 دقيقة', '__focus_timer__')])
     menu.exec(anchor.mapToGlobal(anchor.rect().bottomLeft()))
 
 study_tools_button.clicked.connect(show_study_tools_menu)
