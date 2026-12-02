@@ -1,0 +1,68 @@
+# دليل المطور — LUNA-MASTER
+
+هذا الدليل لمن يطور داخل المشروع. دليل المستخدم في [README_LUNA_FROST_START_AR.md](README_LUNA_FROST_START_AR.md).
+
+## بنية المشروع
+
+```
+main.py                     نقطة التشغيل (توجيه الأوامر والواجهة — تفكيك تدريجي جارٍ)
+lok_ui_kit.py               أدوات واجهة PySide6 مشتركة
+luna_design/                نظام التصميم Frost: tokens.py (رموز)، themes.py (ثيمات)، qss.py (أنماط)
+modules/core/               العقل والذاكرة والوكلاء والأمان والموجه والقدرات والسجلات
+modules/study/              مركز الدراسة والوسائط (StudySuite، PDF، صوت، بودكاست)
+modules/learning/           التطور والتخصيص (تحسين ذاتي، تعلم مستقل، محرك استباقي)
+modules/company/            حوكمة فريق LUNA الداخلي
+data/catalogs/              كتالوجات القدرات والأنظمة (مصادر الحقيقة الموثقة)
+tests/                      pytest — كل اختبارات الوحدات والمراحل وE2E للدراسة
+packaging/windows/          ملفات الحزمة: Start_LUNA.bat، smoke_test.ps1، تعليمات
+tools/                      مولدات ومدققون (build_feature_matrix.py، sync_systems_states.py)
+docs/                       فهرس التوثيق (guides/، team/، reports/، archive/)
+```
+
+## التشغيل والتطوير
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env        # أضف مفتاح مزود واحد على الأقل — لا ترفع .env أبدًا
+python main.py              # تشغيل التطبيق
+python -m pytest tests/ -q  # كل الاختبارات (يجب أن تكون خضراء قبل أي PR)
+```
+
+## قواعد التطوير الصارمة
+
+1. **مصدر حقيقة واحد لكل حالة:**
+   - حالة الميزات → `docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json` (تُولَّد فقط عبر `tools/build_feature_matrix.py` — لا تعديل يدوي).
+   - حالة الأنظمة الستين → `data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json` ثم المزامنة عبر `tools/sync_systems_states.py` (تُحدّث الكتالوج و`loky_system_registry.py` معًا).
+   - بعد تشغيل pytest تتغير الطوابع الزمنية في `docs/reports/` — `git checkout -- docs/reports/` قبل الكوميت ما لم تكن التغييرات مقصودة.
+
+2. **مفردات الحالات المسموحة (سبع فقط):** `verified_complete`، `implemented_needs_device_test`، `partial`، `needs_setup`، `specification_only`، `blocked`، `deprecated`. لا تصنّف ميزة جاهزة لوجود اسمها أو ملفها.
+
+3. **`runtime_connected` و`verified`** في سجل الأنظمة لا يصيران `true` إلا بعد ربط تشغيلي صريح من كود التطبيق واختبار حقيقي موثق على Windows.
+
+4. **لا تكرار وظائف:** عند وجود نسختين استخرج الأفضل من كلتيهما في تنفيذ ثالث محسّن. الأنظمة المتداخلة في كتالوج الستين تُوحَّد عبر الربط في المصفوفة قبل أي تنفيذ مستقل.
+
+5. **الاختبارات تحمي السلوك:** لا تعدّل اختبارًا ليخفي فشلًا. إن كان الاختبار نفسه خاطئًا، أصلحه مع الحفاظ على اختبار السلوك الفعلي.
+
+6. **Git:** فروع من آخر `main`، PR واحد لكل دفعة بقالب `.github/pull_request_template.md`، لا force push ولا تعديل main مباشرة، لا `.env` أو مفاتيح أو بيانات مستخدم.
+
+## إضافة وحدة جديدة
+
+1. ضعها في الحزمة المناسبة (`modules/core` للأنظمة المشتركة، `modules/study` للدراسة والوسائط...).
+2. أضفها إلى `pythonpath` في `pytest.ini` إن كانت حزمة استيراد مباشر جديدة.
+3. اكتب اختبار وحدة في `tests/` يغطي الحالة الطبيعية والحدية والخطأ.
+4. إن كانت وظيفة جديدة مرئية للمستخدم: أضف مدخلها في أوامر المحادثة بـ `main.py` مع رسالة أوفلاين آمنة (نمط `_try_llm` يرجع None بلا نموذج).
+5. حدّث حالة الوظيفة في الكتالوجات المناسبة عبر الأدوات (لا يدويًا).
+
+## الأنماط الثابتة في الكود
+
+- **أوفرلين آمن:** دوال LLM تستخدم `_try_llm` وتُرجع بديلًا محليًا مفيدًا عند غياب النموذج — لا استثناءات للمستخدم بسبب غياب مفتاح.
+- **تطبيع عربي:** استخدم `_norm()` للمطابقة النصية العربية.
+- **أوامر المحادثة:** regex عربية مع `add_chat_message('LOKY', ..., '#00d9ff'); finish_attached_files(); return True`.
+- **متجر بيانات الدراسة:** `StudySuite` عبر `_rows()/_save_rows()` في `self.paths` — JSON قابل للنسخ الاحتياطي.
+
+## CI والإصدار
+
+- GitHub Actions: «Full tests and Windows x64 package» لكل PR — pytest كامل + بناء حزمة Windows كـ artifact.
+- Smoke test للحزمة: `packaging/windows/smoke_test.ps1 -PackageDirectory <مسار>` (يقيس بدء تشغيل LUNA.exe).
+- الإصدارات موثقة في [CHANGELOG.md](../../CHANGELOG.md)؛ حدّثه مع كل دفعة مدمجة.
+- ما لم يُختبر على Windows حقيقيًا يُذكر صراحة في الـPR (قسم «ما لم يتم اختباره»).
