@@ -1989,6 +1989,9 @@ def apply_layout_direction(direction=None):
     PARTIAL_FEATURES.state['layout_direction'] = direction
     PARTIAL_FEATURES._save()
     app.setLayoutDirection(Qt.RightToLeft if direction == 'rtl' else Qt.LeftToRight)
+    UI.set_layout_direction(direction)
+    app.setStyleSheet(UI.WINDOW_QSS)
+    hamburger_menu.setStyleSheet(UI.MENU_QSS)
     lang_toggle.setText('EN' if direction == 'rtl' else 'ع')
     lang_toggle.setToolTip('التبديل إلى الإنجليزية LTR' if direction == 'rtl' else 'التبديل إلى العربية RTL')
     return direction

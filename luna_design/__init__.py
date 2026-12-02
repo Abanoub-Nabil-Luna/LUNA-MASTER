@@ -14,7 +14,8 @@ from .themes import (ACCENT_LABELS, ACCENT_PRESETS, ALL_THEME_KEYS,
 from .themes import build_theme, palette as _theme_palette
 from .themes import system_theme_name  # re-exported convenience
 
-_active = {'name': DEFAULT_THEME, 'accent': DEFAULT_ACCENT, 'font_scale': 1.0}
+_active = {'name': DEFAULT_THEME, 'accent': DEFAULT_ACCENT, 'font_scale': 1.0,
+           'direction': 'rtl'}
 _PALETTE = build_theme(_active['name'], _active['accent'])
 WINDOW_QSS = ''
 MENU_QSS = ''
@@ -23,8 +24,21 @@ MENU_QSS = ''
 def _refresh() -> None:
     global _PALETTE, WINDOW_QSS, MENU_QSS
     _PALETTE = build_theme(_active['name'], _active['accent'])
-    WINDOW_QSS = window_qss(_active['name'], _active['accent'], _active['font_scale'])
-    MENU_QSS = menu_qss(_active['name'], _active['accent'], _active['font_scale'])
+    WINDOW_QSS = window_qss(_active['name'], _active['accent'], _active['font_scale'],
+                            _active['direction'])
+    MENU_QSS = menu_qss(_active['name'], _active['accent'], _active['font_scale'],
+                        _active['direction'])
+
+
+def set_layout_direction(direction: str = 'rtl') -> str:
+    """Set the app-wide text/layout direction ('rtl' or 'ltr') and rebuild stylesheets."""
+    _active['direction'] = 'ltr' if direction == 'ltr' else 'rtl'
+    _refresh()
+    return WINDOW_QSS
+
+
+def layout_direction() -> str:
+    return _active['direction']
 
 
 def set_theme(name: str = DEFAULT_THEME, accent: str | None = None,
