@@ -6,7 +6,8 @@ never leaves stale colours behind. Pure string building; no Qt imports.
 import re
 
 from .themes import build_theme
-from .tokens import FONT_FAMILY, FONT_SIZES, RADIUS, SPACING
+from .tokens import (FONT_FAMILY, FONT_FAMILY_MONO, FONT_FAMILY_SERIF,
+                     FONT_SIZES, RADIUS, SPACING)
 
 FONT_SCALE_MIN = 0.8
 FONT_SCALE_MAX = 1.6
@@ -69,9 +70,10 @@ QFrame#topbar {{
 }}
 QLabel#brand {{
     color: {t['text']};
-    font-size: {fs['title-sm']}px;
-    font-weight: 800;
-    letter-spacing: 1px;
+    font-family: {FONT_FAMILY_SERIF};
+    font-size: {fs['title']}px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
 }}
 QLabel#modelChip {{
     background-color: {t['surface_alt']};
@@ -79,7 +81,15 @@ QLabel#modelChip {{
     border: 1px solid {t['border']};
     border-radius: {r['pill']}px;
     padding: 2px {sp['md']}px;
+    font-family: {FONT_FAMILY_MONO};
     font-size: {fs['caption']}px;
+}}
+QLabel#eyebrow {{
+    color: {t['accent']};
+    font-family: {FONT_FAMILY_MONO};
+    font-size: {fs['caption']}px;
+    font-weight: 500;
+    letter-spacing: 1px;
 }}
 QLabel#status {{ color: {t['muted']}; font-size: {fs['caption']}px; }}
 QLabel#statusOk {{ color: {t['success']}; }}
@@ -123,7 +133,7 @@ QPushButton#topIcon:checked, QPushButton#iconBtn:checked {{ background-color: {t
 QPushButton#chip {{
     background-color: {t['surface']};
     border: 1px solid {t['border']};
-    border-radius: {r['lg']}px;
+    border-radius: {r['md']}px;
     padding: 10px {sp['lg']}px;
     color: {t['text_secondary']};
     text-align: right;
@@ -163,7 +173,7 @@ QPlainTextEdit#composerInput {{
 }}
 QFrame#composer {{
     background-color: {t['surface']};
-    border: 1px solid {t['border']};
+    border: 1px solid {t['border_strong']};
     border-radius: {r['xl']}px;
 }}
 QFrame#composer[focused="true"] {{ border-color: {t['accent']}; }}
@@ -242,18 +252,18 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 QTextBrowser#chatView, QTextBrowser#monitor {{ background: transparent; border: none; }}
 QLabel#hint {{ color: {t['muted']}; font-size: {fs['caption']}px; }}
 QLabel#typing {{ color: {t['muted']}; font-size: {fs['body-sm']}px; }}
-QLabel#welcomeTitle {{ color: {t['text']}; font-size: {fs['display']}px; font-weight: 800; }}
+QLabel#welcomeTitle {{ color: {t['text']}; font-family: {FONT_FAMILY_SERIF}; font-size: {fs['display']}px; font-weight: 600; }}
 QLabel#welcomeSub {{ color: {t['muted']}; font-size: {fs['body-lg']}px; }}
 
 # Workspace pages ----------------------------------------------------------------
-QLabel#pageTitle {{ color: {t['text']}; font-size: {fs['title-lg']}px; font-weight: 800; }}
-QLabel#sectionTitle, QLabel#focusTitle, QLabel#dashboardWelcome {{ color: {t['text']}; font-size: {fs['title']}px; font-weight: 700; }}
+QLabel#pageTitle {{ color: {t['text']}; font-family: {FONT_FAMILY_SERIF}; font-size: {fs['title-lg']}px; font-weight: 600; }}
+QLabel#sectionTitle, QLabel#focusTitle, QLabel#dashboardWelcome {{ color: {t['text']}; font-family: {FONT_FAMILY_SERIF}; font-size: {fs['title']}px; font-weight: 600; }}
 QLabel#dashboardSubtitle, QLabel#workspaceSubtitle {{ color: {t['muted']}; font-size: {fs['body']}px; }}
-QLabel#dashboardEyebrow {{ color: {t['accent']}; font-size: {fs['caption']}px; font-weight: 700; letter-spacing: 1px; }}
+QLabel#dashboardEyebrow {{ color: {t['accent']}; font-family: {FONT_FAMILY_MONO}; font-size: {fs['caption']}px; font-weight: 500; letter-spacing: 1px; }}
 QLabel#cardDescription, QLabel#workspaceCardHint, QLabel#infoText, QLabel#sideNote {{ color: {t['muted']}; font-size: {fs['body-sm']}px; }}
-QLabel#cardTitle, QLabel#emptyNote {{ color: {t['text']}; font-weight: 700; }}
-QLabel#focusClock {{ color: {t['accent']}; font-size: {fs['display']}px; font-weight: 800; }}
-QLabel#railLogo {{ color: {t['accent']}; font-weight: 800; }}
+QLabel#cardTitle, QLabel#emptyNote {{ color: {t['text']}; font-family: {FONT_FAMILY_SERIF}; font-weight: 600; }}
+QLabel#focusClock {{ color: {t['accent']}; font-family: {FONT_FAMILY_MONO}; font-size: {fs['display']}px; font-weight: 500; }}
+QLabel#railLogo {{ color: {t['accent']}; font-size: {fs['title-lg']}px; }}
 QLabel#dashboardProvider {{ color: {t['muted']}; font-size: {fs['caption']}px; }}
 QFrame#dashboardRail {{ background-color: {t['bg_elevated']}; border: 1px solid {t['border']}; border-radius: {r['xl']}px; }}
 QFrame#dashboardPage {{ background: transparent; border: none; }}
@@ -320,9 +330,9 @@ QMenu::separator {{ height: 1px; background: {t['border']}; margin: 4px 8px; }}
 
 def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None = None,
                  font_scale: float = 1.0) -> str:
-    """Inline style for the rounded composer frame; border lights up while typing."""
+    """Inline style for the floating composer; strong edge, accent while typing."""
     t = build_theme(name, accent or 'azure')
-    border = t['accent'] if focused else t['border']
+    border = t['accent'] if focused else t['border_strong']
     return _apply_font_scale(
         f"QFrame#composer {{ background-color: {t['surface']};"
         f" border: 1px solid {border};"

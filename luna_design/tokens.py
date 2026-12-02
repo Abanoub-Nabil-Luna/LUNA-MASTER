@@ -49,11 +49,13 @@ SPACING = {
 }
 
 # ---- radius scale (px) -------------------------------------------------
+# Editorial scale (Concept 2): soft cards (16), floating composer (20),
+# comfortable controls (12) and subtle chips (8).
 RADIUS = {
-    'sm': 6,
-    'md': 10,
-    'lg': 14,
-    'xl': 18,
+    'sm': 8,
+    'md': 12,
+    'lg': 16,
+    'xl': 20,
     'pill': 17,
     'full': 22,
 }
