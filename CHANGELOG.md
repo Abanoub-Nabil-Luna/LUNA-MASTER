@@ -7,6 +7,10 @@
 
 ## [غير مُصدر]
 
+### Stitch — Alabaster Editorial Atelier: دفعة 4 (التحقق النهائي — RTL/LTR والثيمات)
+- **QSS واعٍ بالاتجاه:** القواعد الاتجاهية الأربع أصبحت تُولَّد حسب الاتجاه الفعال بدل الثبات — حد القائمة الجانبية (`QFrame#sidebar`)، محاذاة الشرائح (`QPushButton#chip`)، موضع عنوان الـGroup، وpadding عناصر قوائم السياق (`QMenu::item`) تنعكس صحيحًا عند التبديل بين RTL/LTR من زر RTL/EN.
+- **حالة الاتجاه مخزونة في مصدر واحد:** `luna_design.set_layout_direction()/layout_direction()` ومرآة في `lok_ui_kit`، و`apply_layout_direction` في `main.py` يُعيد بناء الـWindow/Menu stylesheets مع كل تبديل فلا يبقى أي جزء بتنسيق اتجاه قديم.
+- **حراسة نهائية من الرجوع للتصميم القديم:** `tests/test_stitch_validation.py` (10 اختبارات) — كل ثيم يعرّف كل أدوار الألوان المستخدمة في الـQSS، منع ألوان حرفية خارج Tokens، وجود مكونات Stitch السبعة في كل ثيم، وانعكاس الـQSS بين RTL/LTR.
 ### Stitch — Alabaster Editorial Atelier: دفعة 3 (الصفحات)
 - **ترويسة تحريرية موحدة لكل صفحات العمل** من مرجع Stitch: Eyebrow بأسلوب Mono (VOICE / MEMORY / VISION / AGENTS / STUDY / FILES / SETTINGS / IMPROVEMENT CENTER) فوق عنوان Serif بحجم 24px — مطبقة من منشئ الصفحات الواحد (`_plain_build_page`) دون تكرار أو لمس أي منطق.
 - **عرض المحتوى الأقصى حسب المرجع:** الصوت والإعدادات 672px، والذاكرة والوكلاء والرؤية والدراسة والملفات ومركز التطوير 768px — بدل تمديد البطاقات على كامل الشاشة.

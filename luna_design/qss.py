@@ -36,17 +36,20 @@ _BASE_SELECTORS = (
 )
 
 
-def window_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0) -> str:
+def window_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0,
+               direction: str | None = None) -> str:
     from .banner import banner_qss
-    css = _window_qss(name, accent) + "\n" + banner_qss(name, accent)
+    css = _window_qss(name, accent, direction) + "\n" + banner_qss(name, accent)
     return _apply_font_scale(css, font_scale)
 
 
-def _window_qss(name: str = 'dark', accent: str | None = None) -> str:
+def _window_qss(name: str = 'dark', accent: str | None = None,
+                direction: str | None = None) -> str:
     t = build_theme(name, accent or 'azure')
     r = RADIUS
     sp = SPACING
     fs = FONT_SIZES
+    side = 'right' if (direction or 'rtl') != 'ltr' else 'left'
 
     return f"""
 # Base ------------------------------------------------------------------
@@ -187,7 +190,7 @@ QPushButton#chip {{
     border-radius: {r['md']}px;
     padding: 10px {sp['lg']}px;
     color: {t['text_secondary']};
-    text-align: right;
+    text-align: {side};
 }}
 QPushButton#chip:hover {{ border-color: {t['accent']}; color: {t['text']}; background-color: {t['surface_alt']}; }}
 QPushButton#newChat, QPushButton#heroListen {{
@@ -287,7 +290,7 @@ QListWidget, QListView, QTreeWidget, QTableWidget {{
 QListWidget::item {{ border-radius: {r['md']}px; padding: 8px {sp['md']}px; margin: 1px {sp['xs']}px; color: {t['text_secondary']}; }}
 QListWidget::item:hover {{ background-color: {t['hover']}; }}
 QListWidget::item:selected {{ background-color: {t['selected']}; color: {t['text']}; }}
-QFrame#sidebar {{ background-color: {t['bg']}; border-right: 1px solid {t['border']}; }}
+QFrame#sidebar {{ background-color: {t['bg']}; border-{side}: 1px solid {t['border']}; }}
 
 # Scrollbars ------------------------------------------------------------------
 QScrollBar:vertical {{ background: transparent; width: 9px; margin: 2px; }}
@@ -355,14 +358,17 @@ QGroupBox {{
     margin-top: {sp['lg']}px;
     color: {t['text_secondary']};
 }}
-QGroupBox::title {{ subcontrol-origin: margin; right: {sp['lg']}px; padding: 0 {sp['xs']}px; }}
+QGroupBox::title {{ subcontrol-origin: margin; {side}: {sp['lg']}px; padding: 0 {sp['xs']}px; }}
 """.strip() + "\n"
 
 
-def menu_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0) -> str:
+def menu_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0,
+             direction: str | None = None) -> str:
     """Standalone stylesheet for context menus (uses elevated surfaces)."""
     t = build_theme(name, accent or 'azure')
     r = RADIUS
+    side = 'right' if (direction or 'rtl') != 'ltr' else 'left'
+    item_padding = '7px 24px 7px 16px' if side == 'right' else '7px 16px 7px 24px'
     qss = f"""
 QMenu {{
     background-color: {t['bg_elevated']};
@@ -371,7 +377,7 @@ QMenu {{
     border-radius: {r['lg']}px;
     padding: 4px;
 }}
-QMenu::item {{ padding: 7px 24px 7px 16px; border-radius: {r['sm']}px; }}
+QMenu::item {{ padding: {item_padding}; border-radius: {r['sm']}px; }}
 QMenu::item:selected {{ background-color: {t['selected']}; }}
 QMenu::item:disabled {{ color: {t['muted']}; }}
 QMenu::separator {{ height: 1px; background: {t['border']}; margin: 4px 8px; }}

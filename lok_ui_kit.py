@@ -71,6 +71,19 @@ def composer_qss(focused=False):
                                 _design.font_scale())
 
 
+def set_layout_direction(direction='rtl'):
+    'Switch RTL/LTR app-wide and rebuild both stylesheets; returns the window stylesheet.'
+    global WINDOW_QSS, MENU_QSS
+    WINDOW_QSS = _design.set_layout_direction(direction)
+    MENU_QSS = _design.MENU_QSS
+    return WINDOW_QSS
+
+
+def layout_direction():
+    'Current layout direction (delegates to luna_design).'
+    return _design.layout_direction()
+
+
 def theme_name():
     'Name of the currently active theme (delegates to luna_design).'
     return _design.theme_name()
