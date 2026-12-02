@@ -1,0 +1,689 @@
+{
+  "version": 1,
+  "title_ar": "تدقيق الأنظمة المتخصصة الستين — مبني على أدلة",
+  "method_ar": "لكل نظام: حالة مشتقة من أدلة قابلة للفحص (ملفات تنفيذ موجودة فعلًا + اختبارات موجودة فعلًا). لا يُرقّى أي نظام من specification_only إلا بوجود ملفات تنفيذ حقيقية واختبارات، ولا يُعد أي نظام مكتملًا لوجود اسمه أو سجله. الحالة للنظام ككل: partial تعني تنفيذًا جزئيًا موثقًا، وimplemented_needs_device_test تعني تنفيذًا قائمًا يلزم اختباره على جهاز Windows حقيقي، وneeds_setup تعني أن التنفيذ موجود لكنه يتطلب مفتاحًا أو مكتبة أو عتادًا خارجيًا.",
+  "allowed_states_ar": {
+    "verified_complete": "تنفيذ واختبار موثقان",
+    "implemented_needs_device_test": "التنفيذ موجود ويحتاج اختبارًا حقيقيًا على الجهاز",
+    "partial": "تنفيذ جزئي",
+    "needs_setup": "يتطلب مفتاحًا أو مكتبة أو جهازًا خارجيًا",
+    "specification_only": "مواصفة لم يتم تنفيذها",
+    "blocked": "يوجد مانع حقيقي موضح",
+    "deprecated": "أُوقفت بقرار موثق مع بديل"
+  },
+  "runtime_policy_ar": "runtime_connected يبقى false حتى تُسجَّل عملية ربط تشغيل صريحة من كود التطبيق ويُتحقق منها على الجهاز المستهدف، وverified يبقى false حتى اجتياز اختبار حقيقي موثق على Windows.",
+  "systems": [
+    {
+      "id": "software_engineer",
+      "number": 1,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار نطاق: وكيل برمجة داخل منسق الوكلاء (3) بدل نظام مستقل، ثم تنفيذ الأوامر وربط الاختبارات.",
+      "notes_ar": "لا يوجد تنفيذ مستقل بأدلة؛ الأوامر البرمجية السطحية في main.py لا تغطي وصف النظام."
+    },
+    {
+      "id": "cognitive_core",
+      "number": 2,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_cognition.py"],
+        "test_files": ["tests/test_phase2_mind.py", "tests/test_unified_architecture.py"]
+      },
+      "next_step_ar": "ربط ThinkingEngine بمسار المحادثة الافتراضي (لا للأوامر الصريحة فقط) وتوثيق تحقق الإجابات في سجل التدقيق.",
+      "notes_ar": "محرك تفكير فعلي: تصنيف نية، تعدد عينات، أغلبية، كشف grounding، مخاطر. المواصفة الكاملة (تخطيط متعدد الخطوات موسع) غير مستوفاة."
+    },
+    {
+      "id": "agent_orchestrator",
+      "number": 3,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_agents.py", "modules/core/loky_agent_loop.py"],
+        "test_files": ["tests/test_agent_loop.py", "tests/test_agent_loop_legacy.py", "tests/test_phase3_agents.py"]
+      },
+      "next_step_ar": "استئناف المهام بعد التعطل وطوابير الأولويات، ثم مستويات استقلالية مع بوابة موافقات موحدة من safety_net.",
+      "notes_ar": "حلقة وكلاء فعالة باختبارات؛ التعاون متعدد الوكلاء والمراجعة المستقلة جزئيان."
+    },
+    {
+      "id": "computer_control",
+      "number": 4,
+      "implementation_state": "implemented_needs_device_test",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/computer_control.py", "modules/core/loky_computer_agent.py", "modules/core/loky_control_sessions.py"],
+        "test_files": ["tests/test_phase5_control.py", "tests/test_installed_app_launcher.py", "tests/test_wol_and_remote.py"]
+      },
+      "next_step_ar": "اختبار حقيقي على Windows (تشغيل تطبيقات، نوافذ، لقطات شاشة) وتسجيل جلسات التحكم ومراجعتها، ثم ربط بيئة تجارب معزولة للأوامر الخطرة.",
+      "notes_ar": "طبقة تحكم ووكيل كمبيوتر وجلسات مسجلة باختبارات محلية؛ التحقق النهائي يتطلب جهازًا حقيقيًا."
+    },
+    {
+      "id": "files_data",
+      "number": 5,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_document_tools.py", "modules/core/lok_capabilities.py"],
+        "test_files": ["tests/test_document_tools_exports.py", "tests/test_format_converter.py", "tests/test_backup_manager.py"]
+      },
+      "next_step_ar": "فهرسة الملفات المحلية واسترجاع أجزاء المستندات مع حدود مسارات (منع Path Traversal) موثقة بالاختبارات.",
+      "notes_ar": "أدوات مستندات وتحويل صيغ ونسخ احتياطي موجودة؛ التنظيم التلقائي وإدارة التنزيلات غير منفذة."
+    },
+    {
+      "id": "security_governance",
+      "number": 6,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_safety_net.py", "modules/core/loky_chat_audit.py"],
+        "test_files": ["tests/test_safety_and_pdf_layout.py", "tests/test_chat_audit.py", "tests/test_hardening_2026_11_04.py"]
+      },
+      "next_step_ar": "بوابة موافقات موحدة تُلزم كل نظام جديد، وتخزين آمن للمفاتيح على Windows، وفحص إضافات قبل التحميل.",
+      "notes_ar": "شبكة أمان وتدقيق محادثة واختبارات تحصين موجودة؛ الحوكمة الشاملة (تصنيف مخاطر لكل أداة) غير مستوفاة."
+    },
+    {
+      "id": "internet_research",
+      "number": 7,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/lok_web.py"],
+        "test_files": ["tests/test_web_intelligence.py", "tests/test_web_budget.py"]
+      },
+      "next_step_ar": "اختبار شبكة حقيقي على الجهاز، وفصل بوضوح بين المصدر المفتوح فعليًا واستنتاج النموذج، وفهرس مصادر محفوظ.",
+      "notes_ar": "محرك بحث وقراءة صفحات بميزانية طلبات واختبارات؛ التحقق من صحة المعلومات وتاريخ النشر غير منفذين."
+    },
+    {
+      "id": "study_center",
+      "number": 8,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/study/loky_study_suite.py", "modules/study/loky_study_local.py", "modules/study/loky_streak.py", "modules/study/loky_media_study_tools.py"],
+        "test_files": ["tests/test_phase7_study.py", "tests/test_study_options_end_to_end.py", "tests/test_study_center_plus.py"]
+      },
+      "next_step_ar": "استكمال بنود المواصفة المتبقية: قراءة Word/PPT، حل مسائل خطوة بخطوة مع تحقق حسابي، خطط مذاكرة، وملفات تعريف طلاب.",
+      "notes_ar": "أوسع نظام منفذ: بطاقات ومراجعة متباعدة وامتحانات ومفاتيح إجابة وCornell واستشهاد صفحات وتقييم مستوى وسلسلة أيام؛ اختبر محليًا وE2E من مسارات الواجهة."
+    },
+    {
+      "id": "media_studio",
+      "number": 9,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/study/lok_audio_studio.py", "modules/study/lok_podcast_studio.py", "modules/study/loky_media_study_tools.py"],
+        "test_files": ["tests/test_media_study_tools.py", "tests/test_image_pipeline.py", "tests/test_phase6_audio.py", "tests/test_image_provider_reliability.py"]
+      },
+      "next_step_ar": "استوديو فيديو (تحليل مقاطع) وتحويل صيغ موسع مع رسائل واضحة عند نقص FFmpeg/LibreOffice.",
+      "notes_ar": "خط صور متعدد المزودين واستوديو صوت وبودكاست وترجمات SRT باختبارات؛ الفيديو التحليلي غير منفذ."
+    },
+    {
+      "id": "evolution_personalization",
+      "number": 10,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/learning/self_improvement.py", "modules/learning/autonomous_learning.py", "modules/learning/proactive_engine.py", "modules/core/loky_persona.py"],
+        "test_files": ["tests/test_self_improvement_guards.py", "tests/test_persona_eval.py"]
+      },
+      "next_step_ar": "تعلم من تصحيحات المستخدم بحراسة (لا تخزين أسرار) وربط الملف الشخصي بالذاكرة المشروعة بالمشروع.",
+      "notes_ar": "تحسين ذاتي بوابة معتمدة وشخصية قابلة للتقييم؛ التكيف اليومي الآلي غير منفذ."
+    },
+    {
+      "id": "windows_manager",
+      "number": 11,
+      "implementation_state": "implemented_needs_device_test",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_pc_remote.py", "modules/core/loky_control_sessions.py"],
+        "test_files": ["tests/test_pc_remote.py", "tests/test_pc_remote_v10.py", "tests/test_wol_and_remote.py"]
+      },
+      "next_step_ar": "اختبار أوامر النظام المسموح بها على Windows حقيقي (خدمات، عمليات، شبكة) وتثبيت صلاحيات كل نوع عمل.",
+      "notes_ar": "تحكم بعيد بنسختين محسنتين (v10) وWake-on-LAN واختبارات؛ يلزم جهاز Windows للتحقق."
+    },
+    {
+      "id": "hardware_intelligence",
+      "number": 12,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قراءة مواصفات الجهاز عبر psutil عند توفرها كخطوة أولى قابلة للاختبار محليًا.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "network_intelligence",
+      "number": 13,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "تشخيص اتصال أساسي (ping/DNS) كأدوات آمنة مسجلة في سجل الأدوات قبل أي توسع.",
+      "notes_ar": "لا تنفيذ مستقل؛ تشخيص جزئي داخل pc_remote لا يغطي وصف النظام."
+    },
+    {
+      "id": "software_lifecycle",
+      "number": 14,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "مرتبط بالمرحلة 10 (EXE/تحديث آمن/استعادة إصدار) — يُنفذ ضمن خطة الإصدار بقرار المالك.",
+      "notes_ar": "حزم windows موجودة في packaging/ لكنها لا تغطي وصف النظام (تثبيت/تحديث/إزالة للتطبيقات)."
+    },
+    {
+      "id": "3d_creation",
+      "number": 15,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار تكامل خارجي (مزود 3D) قبل أي تنفيذ — لا مكتبات محلية متاحة حاليًا.",
+      "notes_ar": "لا تنفيذ ولا تقنيات متاحة."
+    },
+    {
+      "id": "data_science",
+      "number": 16,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "تحليل CSV إحصائي محلي (stdlib أو pandas اختياري) كخطوة أولى قابلة للاختبار.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "scientific_research",
+      "number": 17,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار نطاق: يعتمد على نظام البحث (7) وتحليل مستندات (5) — يُربط بهما بعد استكمالهما.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "workflow_builder",
+      "number": 18,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/lok_automations.py"],
+        "test_files": ["tests/test_phase5_automations.py"]
+      },
+      "next_step_ar": "منشئ سير عمل مرئي فوق محرك الأتمتة الموجود مع معاينة الخطوات قبل التنفيذ.",
+      "notes_ar": "أتمتات نصية مجدولة فعالة باختبارات؛ الواجهة المرئية غير منفذة."
+    },
+    {
+      "id": "project_management",
+      "number": 19,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار نطاق: مهام ومشاريع داخل Life OS (31) أم نظام مستقل.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "finance_management",
+      "number": 20,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار مالك قبل أي تنفيذ — بيانات مالية حساسة تتطلب خصوصية معزولة محليًا.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "communication_manager",
+      "number": 21,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_notify.py"],
+        "test_files": ["tests/test_social_notify_avatars.py"]
+      },
+      "next_step_ar": "توسيع قنوات الإشعارات (نظام/صوت) مع ضوابط خصوصية؛ قنوات الرسائل تتطلب تكاملات خارجية بقرار مالك.",
+      "notes_ar": "إشعارات فعالة باختبارات؛ الرسائل والقنوات الخارجية غير منفذة."
+    },
+    {
+      "id": "digital_second_brain",
+      "number": 22,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_memory_plus.py", "modules/core/loky_dialog_memory.py", "modules/core/loky_daily_memory.py", "modules/core/loky_embeddings.py"],
+        "test_files": ["tests/test_daily_memory.py", "tests/test_dialog_memory.py", "tests/test_phase2_mind.py"]
+      },
+      "next_step_ar": "استرجاع هجين (BM25 + متجهات) موحد ومخطط معرفة لا يخترع علاقات غير مثبتة بالبيانات.",
+      "notes_ar": "ذاكرة حوارية ويومية وتضمينات باختبارات؛ المعالجة الذكية للتعارضات ودمج التكرارات جزئية."
+    },
+    {
+      "id": "digital_simulation",
+      "number": 23,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار نطاق: محاكاة نصية للسيناريوهات عبر النموذج أم محاكاة عددية حقيقية.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "observability",
+      "number": 24,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_error_log.py", "modules/core/loky_eval.py"],
+        "test_files": ["tests/test_error_log.py", "tests/test_latency.py"]
+      },
+      "next_step_ar": "قياسات أداء موحدة (بدء تشغيل، زمن صفحة، استهلاك موارد) تُغذي لوحة الحالة (60).",
+      "notes_ar": "سجل أخطاء وقياس زمن باختبارات؛ المقاييس الشاملة واكتشاف الأعطال غير منفذين."
+    },
+    {
+      "id": "extension_marketplace",
+      "number": 25,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/luna_integrations.py"],
+        "test_files": ["tests/test_integrations.py"]
+      },
+      "next_step_ar": "حراسة إضافات قبل التحميل (فحص صلاحيات وأصل الحزمة) ثم اكتشاف إضافات محلي.",
+      "notes_ar": "تكاملات أساسية فعالة باختبارات؛ المتجر والاكتشاف غير منفيذين."
+    },
+    {
+      "id": "ai_model_intelligence",
+      "number": 26,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/lok_model_router.py", "modules/core/loky_v5_auto_router.py", "modules/core/loky_providers.py"],
+        "test_files": ["tests/test_model_router.py", "tests/test_loky_v5_runtime_routing.py", "tests/test_router_images.py", "tests/test_image_generation_routing.py"]
+      },
+      "next_step_ar": "Failover مضبوط لكل رموز الأخطاء (401/403/429/500) وإظهار المزود والنموذج وزمن كل محاولة في الواجهة.",
+      "notes_ar": "موجه نماذج وتوجيه تلقائي ومزودون باختبارات واسعة؛ مقارنة التكلفة والجودة غير منفذة."
+    },
+    {
+      "id": "computer_vision",
+      "number": 27,
+      "implementation_state": "needs_setup",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["main.py"],
+        "test_files": ["tests/test_gemini_vision_auth.py"]
+      },
+      "next_step_ar": "تحليل صور محلي احتياطي عند غياب المفتاح، وقراءة كاميرا بطلب صريح فقط.",
+      "notes_ar": "تحليل صور عبر مزود خارجي بمصادقة مختبرة؛ يتطلب مفتاح مزود رؤية، والكاميرا تتطلب عتادًا."
+    },
+    {
+      "id": "local_ai_infrastructure",
+      "number": 28,
+      "implementation_state": "needs_setup",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_hybrid_runtime.py", "modules/core/lok_wake_word.py", "modules/core/loky_speech.py"],
+        "test_files": ["tests/test_phase6_voice.py", "tests/test_wake_word_source.py"]
+      },
+      "next_step_ar": "تثبيت نماذج محلية اختيارية (faster-whisper/Ollama) على الجهاز ثم اختبار صوت حقيقي.",
+      "notes_ar": "تشغيل هجين محلي/سحابي وWake word وspeech بمعالجة ضوضاء؛ يعمل بلا نماذج محلية بأوفرلين آمن."
+    },
+    {
+      "id": "ux_intelligence",
+      "number": 29,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["lok_ui_kit.py", "luna_design/tokens.py", "luna_design/themes.py", "luna_design/qss.py"],
+        "test_files": ["tests/test_design_system.py", "tests/test_phase4_ui.py"]
+      },
+      "next_step_ar": "استكمال Frost UI على كل الصفحات (لا الرئيسية فقط) واختبار RTL/إنجليزي وأحجام شاشات على Windows.",
+      "notes_ar": "نظام تصميم وثيمات (داكن/فاتح/نظام) ورموز تصميم باختبارات؛ تغطية كل الصفحات غير مكتملة."
+    },
+    {
+      "id": "quality_assurance",
+      "number": 30,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_quality_lab.py", "modules/core/loky_eval.py"],
+        "test_files": ["tests/test_persona_eval.py", "tests/test_latency.py"]
+      },
+      "next_step_ar": "مختبر قياس واختبار عدائي واكتشاف تراجع الذكاء بعد التحديثات بمقارنات موثقة.",
+      "notes_ar": "فاحص جودة إجابات ومراجع مستقل ومختبر تقييم؛ اختبارات A/B والانحدار الذاتي غير منفذة."
+    },
+    {
+      "id": "life_os",
+      "number": 31,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "أهداف وروتين يومي فوق الذاكرة اليومية (22) — يُنفذ بعد تثبيت واجهتها.",
+      "notes_ar": "مواصفة فقط."
+    },
+    {
+      "id": "social_intelligence",
+      "number": 32,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_social_engine.py", "modules/core/loky_emotional_intelligence.py"],
+        "test_files": ["tests/test_social_engine.py", "tests/test_social_notify_avatars.py"]
+      },
+      "next_step_ar": "ربط تحليل المواقف بالسياق الفعلي للمحادثة بدل النص وحده.",
+      "notes_ar": "محرك اجتماعي وذكاء عاطفي باختبارات؛ الفهم السكاني والسياقي الواسع غير منفذ."
+    },
+    {
+      "id": "creative_intelligence",
+      "number": 33,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار نطاق: توليد أفكار نصي عبر النموذج مع تنويع استراتيجيات — تنفيذ صغير قابل للاختبار.",
+      "notes_ar": "لا تنفيذ مستقل."
+    },
+    {
+      "id": "business_intelligence",
+      "number": 34,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار نطاق وربط بعلم البيانات (16) — لا تنفيذ قبل ذلك.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "digital_security_center",
+      "number": 35,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "توحيد مع security_governance (6) عبر المصفوفة الموحدة قبل أي تنفيذ — لا تكرار وظائف.",
+      "notes_ar": "تداخل مباشر مع النظام 6؛ أي تنفيذ مستقل سيكرر الوظائف."
+    },
+    {
+      "id": "smart_home",
+      "number": 36,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار تكامل خارجي (بروتوكول منزلي ذكي) — لا عتاد ولا بروتوكول مدعوم في بيئة التطوير.",
+      "notes_ar": "لا تنفيذ؛ التنفيذ الوهمي ممنوع بدون أجهزة فعلية."
+    },
+    {
+      "id": "knowledge_universe",
+      "number": 37,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "التوحيد مع digital_second_brain (22) والبحث الدلالي — لا نظام معرفة منفصل.",
+      "notes_ar": "تداخل مع الذاكرة وRAG الموجودين جزئيًا."
+    },
+    {
+      "id": "time_intelligence",
+      "number": 38,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "بناء على مكونات زمنية موجودة (جلسات تركيز وسلسلة دراسية) دون نظام مستقل مكرر.",
+      "notes_ar": "لا تنفيذ مستقل."
+    },
+    {
+      "id": "decision_simulator",
+      "number": 39,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "تقييم المخاطر موجود في cognition (2)؛ المحاكاة المقارنة للسيناريوهات تحتاج تنفيذًا جديدًا فوقه.",
+      "notes_ar": "لا تنفيذ مستقل."
+    },
+    {
+      "id": "digital_communication_hub",
+      "number": 40,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "التوحيد مع communication_manager (21) — الإشعارات فقط موجودة هناك.",
+      "notes_ar": "تداخل مع النظام 21."
+    },
+    {
+      "id": "language_intelligence",
+      "number": 41,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "الترجمة الحالية مقتصرة على SRT في الوسائط (9)؛ نظام لغوي مستقل يتطلب قرار نطاق.",
+      "notes_ar": "لا تنفيذ مستقل."
+    },
+    {
+      "id": "scientific_discovery",
+      "number": 42,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار نطاق بعد البحث العلمي (17).",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "world_monitor",
+      "number": 43,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "يعتمد على بحث إنترنت موثوق (7) ومصادر مؤرخة — يُنفذ بعد استكمال التحقق هناك.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "personal_coach",
+      "number": 44,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "loky_friend رفيق محادثة وليس مدرّبًا؛ التدريب على مهارات يحتاج تنفيذًا فوق Life OS (31).",
+      "notes_ar": "لا تنفيذ مستقل."
+    },
+    {
+      "id": "digital_identity",
+      "number": 45,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار مالك — بيانات هوية حساسة جدًا وتتطلب خصوصية معزولة.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "accessibility_assistant",
+      "number": 46,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "أقل بنود إمكانية الوصول في الواجهة (29) تكبير خط وتباين، ثم أدوات مساعدة صوتية.",
+      "notes_ar": "لا تنفيذ مستقل."
+    },
+    {
+      "id": "smart_environment",
+      "number": 47,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار تكامل خارجي — نفس مانع smart_home (36).",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "knowledge_teaching",
+      "number": 48,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "توحيد مع study_center (8) — دوال تعليمية موجودة هناك؛ لا تكرار.",
+      "notes_ar": "تداخل مع النظام 8."
+    },
+    {
+      "id": "digital_archive",
+      "number": 49,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/lok_capabilities.py"],
+        "test_files": ["tests/test_backup_manager.py"]
+      },
+      "next_step_ar": "أرشفة مستندات مفهرسة قابلة للبحث فوق BackupManager مع سياسة احتفاظ موثقة.",
+      "notes_ar": "نسخ احتياطي يومي باختبارات (يستبعد .env)؛ الأرشفة القابلة للبحث غير منفذة."
+    },
+    {
+      "id": "future_prediction",
+      "number": 50,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار نطاق — لا تنفيذ توقعات دون بيانات حقيقية.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "reality_engine",
+      "number": 51,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "مواصفة معمارية فقط — قرار نطاق قبل أي تنفيذ.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "command_center",
+      "number": 52,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/loky_group4.py"],
+        "test_files": ["tests/test_group_four.py"]
+      },
+      "next_step_ar": "ربط أوامر المجموعة الرابعة بسجل الأدوات الموحد وبوابة الموافقات.",
+      "notes_ar": "مجموعة أوامر مركزية باختبارات؛ لوحة قيادة بصرية غير منفذة."
+    },
+    {
+      "id": "autonomous_lab",
+      "number": 53,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "بيئة تجارب معزولة مطلوبة أولًا (ضمن التحكم بالكمبيوتر 4) — لا تنفيذ قبلها.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "digital_world",
+      "number": 54,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "مواصفة معمارية فقط — قرار نطاق قبل أي تنفيذ.",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "knowledge_fusion",
+      "number": 55,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "التوحيد مع digital_second_brain (22) — دمج التكرارات جزئي هناك.",
+      "notes_ar": "تداخل مع النظام 22."
+    },
+    {
+      "id": "personalization_core",
+      "number": 56,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "التوحيد مع evolution_personalization (10) — لا تكرار وظائف التخصيص.",
+      "notes_ar": "تداخل مع النظام 10."
+    },
+    {
+      "id": "crisis_manager",
+      "number": 57,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار نطاق — إيقاف طوارئ موجود في الأمان (6)؛ إدارة أزمات كاملة تحتاج تنفيذًا جديدًا.",
+      "notes_ar": "لا تنفيذ مستقل."
+    },
+    {
+      "id": "collaboration_engine",
+      "number": 58,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "التعاون متعدد الوكلاء داخل agent_orchestrator (3) — لا نظام تعاون مستقل.",
+      "notes_ar": "تداخل مع النظام 3."
+    },
+    {
+      "id": "innovation_engine",
+      "number": 59,
+      "implementation_state": "specification_only",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {"code_files": [], "test_files": []},
+      "next_step_ar": "قرار نطاق مع creative_intelligence (33).",
+      "notes_ar": "لا تنفيذ."
+    },
+    {
+      "id": "self_awareness_dashboard",
+      "number": 60,
+      "implementation_state": "partial",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": ["modules/core/lok_capabilities.py", "modules/core/loky_v5_capabilities.py"],
+        "test_files": ["tests/test_capabilities.py", "tests/test_loky_v5_capabilities.py"]
+      },
+      "next_step_ar": "ربط لوحة القدرات بحالة التشغيل الحية (وقت تشغيل، آخر أخطاء من observability 24).",
+      "notes_ar": "سجل قدرات ولوحة حالة باختبارات؛ الانعكاس الحي للأداء غير منفذ."
+    }
+  ]
+}
