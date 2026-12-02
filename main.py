@@ -61,6 +61,7 @@ from lok_capabilities import (
 )
 from lok_partial_features import PartialFeatureSuite, is_image_attachment
 import lok_ui_kit as UI
+from luna_design import glass as _glass
 
 def _mix_color(base, blend, ratio):
     c1, c2 = QColor(base), QColor(blend)
@@ -1753,6 +1754,13 @@ UI.set_theme(PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME),
              PARTIAL_FEATURES.state.get('font_scale', 1.0))
 app.setStyleSheet(UI.WINDOW_QSS)
 
+# Frosted Glass — acrylic/blur حقيقي على Windows (يتوقف بـ LUNA_GLASS=0).
+GLASS_DARK = UI.theme_name() not in ('light', 'alabaster')
+GLASS_MODE = _glass.apply(window, GLASS_DARK, UI.palette()['bg'])
+if GLASS_MODE:
+    window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], GLASS_DARK))
+    print(f"[LUNA] Frosted Glass: {GLASS_MODE} — LUNA_GLASS=0 to disable")
+
 # الصوت
 audio_output = QAudioOutput()
 player = QMediaPlayer()
@@ -1907,6 +1915,10 @@ def apply_luna_theme(mode=None, accent=None):
     PARTIAL_FEATURES._save()
     UI.set_theme(_resolve_theme_name(), _active_accent_name())
     app.setStyleSheet(UI.WINDOW_QSS)
+    if GLASS_MODE:
+        _glass_dark = UI.theme_name() not in ('light', 'alabaster')
+        window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], _glass_dark))
+        _glass.refresh(window, _glass_dark, UI.palette()['bg'])
     hamburger_menu.setStyleSheet(UI.MENU_QSS)
     input_frame.setStyleSheet(UI.composer_qss(message_input.hasFocus()))
     sync_theme_action_states()
