@@ -13,7 +13,7 @@ def test_banner_states_and_glyphs_are_complete():
 
 
 def test_state_roles_map_every_state_to_palette_roles():
-    t = build_theme('alabaster')
+    t = build_theme('light')
     for state in banner.BANNER_STATES:
         ink, dim, edge = banner.state_roles(state, t)
         assert ink in t.values()
@@ -25,19 +25,19 @@ def test_state_roles_map_every_state_to_palette_roles():
 
 
 def test_banner_qss_covers_all_states_and_object_names():
-    css = banner.banner_qss('alabaster')
+    css = banner.banner_qss('light')
     for state in banner.BANNER_STATES:
         assert f'QFrame#stateBanner[bannerState="{state}"]' in css
     for object_name in ('stateBannerIcon', 'stateBannerTitle', 'stateBannerMessage', 'stateBannerClose'):
         assert object_name in css
-    t = build_theme('alabaster')
+    t = build_theme('light')
     assert t['success'] in css
     assert t['danger'] in css
     assert '#a8431f' in css or t['accent'] in css
 
 
 def test_window_qss_includes_banner_rules_for_every_theme():
-    for name in ('dark', 'light', 'alabaster'):
+    for name in ('dark', 'light', 'system'):
         css = window_qss(name)
         assert 'QFrame#stateBanner' in css, name
         assert 'bannerState="success"' in css, name

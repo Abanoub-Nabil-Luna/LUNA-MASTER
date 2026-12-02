@@ -1,112 +1,69 @@
-"""LUNA themes — independently designed themes plus accent presets.
+"""LUNA themes — the Jade identity plus accent presets.
 
 Dark and light are designed separately (the light theme is not an inversion);
 each exposes the full role set from tokens.COLOR_ROLES. Accent presets replace
 the accent family only, so brand identity stays coherent across themes.
+
+Identity — LUNA Jade: a calm nocturnal workspace. Cool graphite surfaces with
+a faint green undertone in the dark, a cool mist ground in the light, and a
+single jade signal colour. No paper, no editorial serif, no warm-clay accents.
 """
 from .tokens import contrast_ratio, mix_hex, readable_text
 
 # ---- accent presets ----------------------------------------------------
 ACCENT_PRESETS = {
+    'jade': {'base': '#2ebd94', 'strong': '#26a37f', 'dim_bg': '#0f2b22'},
     'azure': {'base': '#3d8bff', 'strong': '#2f74dd', 'dim_bg': '#12233c'},
-    'teal':  {'base': '#22b8a8', 'strong': '#17958a', 'dim_bg': '#0e2a28'},
     'violet': {'base': '#8b7cf6', 'strong': '#6f5fd6', 'dim_bg': '#211a3d'},
-    'rose':  {'base': '#e85577', 'strong': '#c23d5d', 'dim_bg': '#331521'},
+    'rose': {'base': '#e85577', 'strong': '#c23d5d', 'dim_bg': '#331521'},
     'amber': {'base': '#d99a2b', 'strong': '#b37c1c', 'dim_bg': '#33260f'},
-    'terra': {'base': '#a8431f', 'strong': '#8f3517', 'dim_bg': '#33150a'},
 }
 
-DEFAULT_ACCENT = 'azure'
+DEFAULT_ACCENT = 'jade'
 
 # ---- theme presets ------------------------------------------------------
 DARK = {
-    'bg': '#0c121d',
-    'bg_elevated': '#111a29',
-    'surface': '#16202f',
-    'surface_alt': '#1b2739',
-    'border': '#253449',
-    'border_strong': '#32445f',
-    'text': '#e9eff7',
-    'text_secondary': '#c2cfdd',
-    'muted': '#8b9cb1',
-    'hover': '#1d2a3d',
-    'selected': '#223147',
-    'success': '#3ddc97', 'success_dim': '#12301f',
-    'warn': '#f5c34b', 'warn_dim': '#33290f',
-    'danger': '#f87171', 'danger_dim': '#371a1a',
-    'code_bg': '#0f1826',
-    'code_head': '#1a2536',
+    'bg': '#0f1312',
+    'bg_elevated': '#131917',
+    'surface': '#19211e',
+    'surface_alt': '#202a26',
+    'border': '#2b3631',
+    'border_strong': '#3b4842',
+    'text': '#e9edeb',
+    'text_secondary': '#b3bfba',
+    'muted': '#7d8c85',
+    'hover': '#242f2a',
+    'selected': '#1d332b',
+    'success': '#3fd69b', 'success_dim': '#0e2c20',
+    'warn': '#e8b44c', 'warn_dim': '#30270e',
+    'danger': '#f0796f', 'danger_dim': '#381b17',
+    'code_bg': '#161d1a',
+    'code_head': '#202a26',
 }
 
 LIGHT = {
-    'bg': '#f5f7fa',
+    'bg': '#f1f4f3',
     'bg_elevated': '#ffffff',
     'surface': '#ffffff',
-    'surface_alt': '#edf1f6',
-    'border': '#d9e0e9',
-    'border_strong': '#c2cddb',
-    'text': '#16212d',
-    'text_secondary': '#3b4a5a',
-    'muted': '#5f6f80',
-    'hover': '#e8edf3',
-    'selected': '#dde7f3',
-    'success': '#128f62', 'success_dim': '#ddf3e9',
-    'warn': '#a8700e', 'warn_dim': '#fdf0d7',
-    'danger': '#d23b3b', 'danger_dim': '#fce3e3',
-    'code_bg': '#eef2f6',
-    'code_head': '#e2e8ef',
+    'surface_alt': '#e7ece9',
+    'border': '#d7ded9',
+    'border_strong': '#c1ccc5',
+    'text': '#151b18',
+    'text_secondary': '#3e4a44',
+    'muted': '#67766e',
+    'hover': '#e2e9e5',
+    'selected': '#d3e9df',
+    'success': '#157f54', 'success_dim': '#dcf2e6',
+    'warn': '#96660a', 'warn_dim': '#faf0d6',
+    'danger': '#c23b33', 'danger_dim': '#fae2e0',
+    'code_bg': '#edf1ef',
+    'code_head': '#e1e8e4',
 }
 
-# Alabaster Editorial Atelier (Concept 2): warm paper surfaces with espresso
-# ink. Designed independently — not a tint of the cool light theme. The atelier
-# accent family (terracotta) is the default brand voice of this theme.
-ALABASTER = {
-    'bg': '#f8f6f1',
-    'bg_elevated': '#ffffff',
-    'surface': '#ffffff',
-    'surface_alt': '#efece4',
-    'border': '#dfd9cc',
-    'border_strong': '#cbc3b2',
-    'text': '#1c1917',
-    'text_secondary': '#44403c',
-    'muted': '#57534e',
-    'hover': '#e6e1d6',
-    'selected': '#faeae4',
-    'success': '#2d6a4f', 'success_dim': '#e6f2ec',
-    'warn': '#92400e', 'warn_dim': '#fef3c7',
-    'danger': '#b91c1c', 'danger_dim': '#fee2e2',
-    'code_bg': '#f1eee6',
-    'code_head': '#e6e1d6',
-}
-
-# Dark Atelier: the nocturnal voice of the Alabaster Editorial Atelier.
-# Warm espresso grounds with paper-cream ink — independently designed, not an
-# inversion of the light atelier or a tint of the cool dark theme. Terracotta
-# remains the default accent so the brand voice carries over in the dark.
-ATELIER_DARK = {
-    'bg': '#171310',
-    'bg_elevated': '#1f1a15',
-    'surface': '#231d17',
-    'surface_alt': '#2b241d',
-    'border': '#3a3128',
-    'border_strong': '#4b4034',
-    'text': '#f1eae0',
-    'text_secondary': '#cbbfb0',
-    'muted': '#9d9083',
-    'hover': '#2f2820',
-    'selected': '#3d2f25',
-    'success': '#6fbe95', 'success_dim': '#1d2f24',
-    'warn': '#d9a648', 'warn_dim': '#332a12',
-    'danger': '#e0705f', 'danger_dim': '#391d17',
-    'code_bg': '#2b241d',
-    'code_head': '#332b23',
-}
-
-THEME_NAMES = ('dark', 'light', 'system', 'alabaster', 'dark_atelier')
-THEME_LABELS = {'dark': 'داكن', 'light': 'فاتح', 'system': 'حسب النظام',
-                'alabaster': 'ألباستر ورقي', 'dark_atelier': 'أتيليه داكن'}
-ACCENT_LABELS = {'azure': 'أزرق ليلي', 'teal': 'فيروزي', 'violet': 'بنفسجي',
-                 'rose': 'وردي', 'amber': 'عنبري', 'terra': 'تيراكوتا'}
+THEME_NAMES = ('dark', 'light', 'system')
+THEME_LABELS = {'dark': 'داكن', 'light': 'فاتح', 'system': 'حسب النظام'}
+ACCENT_LABELS = {'jade': 'ياقوتي', 'azure': 'أزرق ليلي', 'violet': 'بنفسجي',
+                 'rose': 'وردي', 'amber': 'عنبري'}
 
 DEFAULT_THEME = 'dark'
 ALL_THEME_KEYS = THEME_NAMES
@@ -114,22 +71,13 @@ ALL_THEME_KEYS = THEME_NAMES
 
 def build_theme(name: str = DEFAULT_THEME, accent: str = DEFAULT_ACCENT) -> dict:
     """Materialise a full role palette for `name` (system resolves elsewhere) and `accent`."""
-    if name == 'alabaster':
-        base = ALABASTER
-    elif name == 'dark_atelier':
-        base = ATELIER_DARK
-    else:
-        base = DARK if name != 'light' else LIGHT
-    # The alabaster editorial identity speaks terracotta by default; other
-    # accents stay opt-in so brand identity remains coherent.
+    base = LIGHT if name == 'light' else DARK
     if accent not in ACCENT_PRESETS:
-        accent = 'terra' if name in ('alabaster', 'dark_atelier') else DEFAULT_ACCENT
-    elif name in ('alabaster', 'dark_atelier') and accent == DEFAULT_ACCENT:
-        accent = 'terra'
+        accent = DEFAULT_ACCENT
     accent_def = ACCENT_PRESETS[accent]
     theme = dict(base)
 
-    dark = name not in ('light', 'alabaster')
+    dark = name != 'light'
     ink = DARK['bg'] if dark else LIGHT['text']
     if dark:
         theme['accent'] = accent_def['base']

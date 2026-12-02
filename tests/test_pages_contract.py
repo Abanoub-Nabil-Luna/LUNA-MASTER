@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""حرس Stitch دفعة 3 — ترويسات الصفحات التحريرية، عروض المحتوى، والبادجات الدلالية."""
+"""حراسة الصفحات — لوحة محتوى محدودة العرض، عروض 672/768، وبادجات الحالة الدلالية."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -9,26 +9,19 @@ MAIN = (BASE / "main.py").read_text(encoding="utf-8")
 QSS = (BASE / "luna_design/qss.py").read_text(encoding="utf-8")
 
 
-def test_plain_build_page_supports_eyebrow_and_capped_canvas():
-    assert "def _plain_build_page(title_text, subtitle_text='', object_name='', eyebrow_text='', max_width=768):" in MAIN
+def test_plain_build_page_has_capped_canvas():
+    assert "def _plain_build_page(title_text, subtitle_text='', object_name='', max_width=768):" in MAIN
     assert "canvas = QWidget(); canvas.setObjectName('pageCanvas'); canvas.setMaximumWidth(max_width)" in MAIN
-    assert "canvas_layout.addWidget(_plain_label(eyebrow_text, 'eyebrow'))" in MAIN
 
 
-def test_every_workspace_page_has_a_stitch_eyebrow():
-    for eyebrow in ("'VOICE'", "'MEMORY'", "'VISION'", "'AGENTS'", "'STUDY'", "'FILES'", "'SETTINGS'",
-                    "'IMPROVEMENT CENTER'"):
-        assert f"eyebrow_text={eyebrow}" in MAIN, eyebrow
-
-
-def test_target_widths_match_stitch():
-    assert "eyebrow_text='VOICE', max_width=672" in MAIN
-    assert "eyebrow_text='SETTINGS', max_width=672" in MAIN
-    assert "eyebrow_text='MEMORY'\n" in MAIN
-    assert "eyebrow_text='AGENTS'\n" in MAIN
+def test_target_widths_match_content_types():
+    assert "max_width=672" in MAIN
+    for page in ("'الصوت'", "'الذاكرة'", "'الرؤية'", "'الوكيل'", "'الدراسة'", "'الملفات'", "'الإعدادات'"):
+        assert page in MAIN, page
 
 
 def test_semantic_badge_component_exists():
+    assert "def _state_badge(text, tone='neutral', tooltip=''):." not in MAIN
     assert "def _state_badge(text, tone='neutral', tooltip=''):" in MAIN
     assert "badge.setObjectName('stateBadge'); badge.setProperty('tone', tone)" in MAIN
 

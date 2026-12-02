@@ -105,7 +105,7 @@ def _plain_build_card(parent_layout, title_text, hint_text=''):
     return card, layout
 
 
-def _plain_build_page(title_text, subtitle_text='', object_name='', eyebrow_text='', max_width=768):
+def _plain_build_page(title_text, subtitle_text='', object_name='', max_width=768):
     # Stitch: editorial page header (mono eyebrow + serif title) over a capped content canvas.
     page = QWidget()
     if object_name:
@@ -116,8 +116,6 @@ def _plain_build_page(title_text, subtitle_text='', object_name='', eyebrow_text
     canvas = QWidget(); canvas.setObjectName('pageCanvas'); canvas.setMaximumWidth(max_width)
     canvas_layout = QVBoxLayout(canvas)
     canvas_layout.setContentsMargins(0, 0, 0, 0); canvas_layout.setSpacing(10)
-    if eyebrow_text:
-        canvas_layout.addWidget(_plain_label(eyebrow_text, 'eyebrow'))
     canvas_layout.addWidget(_plain_label(title_text, 'pageTitle'))
     canvas_layout.addWidget(_plain_label(subtitle_text, 'workspaceSubtitle', wrap=True))
     body = QVBoxLayout()
@@ -1762,7 +1760,7 @@ UI.set_theme(PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME),
 app.setStyleSheet(UI.WINDOW_QSS)
 
 # Frosted Glass — acrylic/blur حقيقي على Windows (يتوقف بـ LUNA_GLASS=0).
-GLASS_DARK = UI.theme_name() not in ('light', 'alabaster')
+GLASS_DARK = UI.theme_name() != 'light'
 GLASS_MODE = _glass.apply(window, GLASS_DARK, UI.palette()['bg'])
 if GLASS_MODE:
     window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], GLASS_DARK))
@@ -1788,12 +1786,11 @@ header.setContentsMargins(12, 0, 14, 0); header.setSpacing(10)
 sidebar_toggle = QPushButton('☰'); sidebar_toggle.setObjectName('topIcon')
 sidebar_toggle.setToolTip('إظهار / إخفاء سجل المحادثات'); sidebar_toggle.setCursor(Qt.PointingHandCursor)
 title = QLabel('LUNA'); title.setObjectName('brand')
-atelier_label = QLabel('ATELIER'); atelier_label.setObjectName('eyebrow')
 model_chip = QLabel(str(MODEL).split('/')[-1]); model_chip.setObjectName('modelChip')
 model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL}')
 subtitle = QLabel(''); subtitle.setObjectName('status')  # يعرض حالة التعلم المستقل عند تشغيله
 ev_state = QLabel('SYSTEM ONLINE  •  READY TO ASSIST'); ev_state.setObjectName('status')
-header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(atelier_label); header.addWidget(model_chip)
+header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(model_chip)
 header.addStretch(1)
 # Stitch: central navigation for the primary modes; extra pages stay reachable via the overflow menu.
 header_nav = QWidget(); header_nav.setObjectName('headerNav')
@@ -1871,7 +1868,7 @@ hamburger_menu.addSeparator()
 show_history_action = hamburger_menu.addAction('إظهار / إخفاء سجل المحادثات')
 appearance_menu = hamburger_menu.addMenu('المظهر')
 _theme_mode_actions = {}
-for _theme_key in ('dark', 'light', 'system', 'alabaster', 'dark_atelier'):
+for _theme_key in ('dark', 'light', 'system'):
     _mode_action = appearance_menu.addAction(UI.THEME_LABELS[_theme_key])
     _mode_action.setCheckable(True)
     _theme_mode_actions[_theme_key] = _mode_action
@@ -1955,7 +1952,7 @@ def apply_luna_theme(mode=None, accent=None):
     UI.set_theme(_resolve_theme_name(), _active_accent_name())
     app.setStyleSheet(UI.WINDOW_QSS)
     if GLASS_MODE:
-        _glass_dark = UI.theme_name() not in ('light', 'alabaster')
+        _glass_dark = UI.theme_name() != 'light'
         window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], _glass_dark))
         _glass.refresh(window, _glass_dark, UI.palette()['bg'])
     hamburger_menu.setStyleSheet(UI.MENU_QSS)
@@ -2099,10 +2096,8 @@ dashboard_content_layout.addLayout(dash_top)
 dashboard_content_layout.addSpacing(4)
 dashboard_content_layout.addStretch(1)
 
-hero_eyebrow = QLabel('WELCOME BACK'); hero_eyebrow.setObjectName('dashboardEyebrow'); hero_eyebrow.setAlignment(Qt.AlignCenter)
 hero_title = QLabel('أهلاً بعودتك'); hero_title.setObjectName('dashboardWelcome'); hero_title.setAlignment(Qt.AlignCenter)
 hero_subtitle = QLabel('أنا LUNA، مساعدتك الشخصية على الكمبيوتر.'); hero_subtitle.setObjectName('dashboardSubtitle'); hero_subtitle.setAlignment(Qt.AlignCenter)
-dashboard_content_layout.addWidget(hero_eyebrow)
 dashboard_content_layout.addWidget(hero_title)
 dashboard_content_layout.addWidget(hero_subtitle)
 dashboard_content_layout.addSpacing(18)
@@ -2121,25 +2116,22 @@ dashboard_content_layout.addLayout(wake_button_row)
 dashboard_content_layout.addStretch(1)
 
 # Card 1 — Incognito Mode is tied to LUNA's existing privacy command.
-def build_card_header(layout, icon_text, eyebrow_text, title_text, state_text, state_name='cardState'):
+def build_card_header(layout, icon_text, title_text, state_text, state_name='cardState'):
     header_row = QHBoxLayout(); header_row.setSpacing(11)
     icon_tile = QLabel(icon_text); icon_tile.setObjectName('cardIcon'); icon_tile.setAlignment(Qt.AlignCenter)
     icon_tile.setFixedSize(40, 40)
-    title_column = QVBoxLayout(); title_column.setSpacing(2)
-    eyebrow = QLabel(eyebrow_text); eyebrow.setObjectName('cardEyebrow')
     title = QLabel(title_text); title.setObjectName('cardTitle')
-    title_column.addWidget(eyebrow); title_column.addWidget(title)
     state = QLabel(state_text); state.setObjectName(state_name); state.setAlignment(Qt.AlignCenter)
     state.setProperty('active', state_text not in ('OFF', ''))
-    header_row.addWidget(icon_tile, 0, Qt.AlignTop); header_row.addLayout(title_column, 1); header_row.addWidget(state, 0, Qt.AlignTop)
+    header_row.addWidget(icon_tile, 0, Qt.AlignTop); header_row.addWidget(title, 1); header_row.addWidget(state, 0, Qt.AlignTop)
     layout.addLayout(header_row)
-    return eyebrow, title, state
+    return title, state
 
 # Card 1 — Incognito Mode is tied to LUNA's existing privacy command.
 privacy_card = QFrame(); privacy_card.setObjectName('card')
 privacy_card_layout = QVBoxLayout(privacy_card); privacy_card_layout.setContentsMargins(19, 17, 19, 17); privacy_card_layout.setSpacing(11)
-privacy_eyebrow, privacy_card_title, privacy_state_badge = build_card_header(
-    privacy_card_layout, '◈', 'PRIVACY MODE', 'وضع التصفح المتخفي',
+privacy_card_title, privacy_state_badge = build_card_header(
+    privacy_card_layout, '◈', 'وضع التصفح المتخفي',
     'PRIVATE' if PARTIAL_FEATURES.state.get('privacy_mode') == 'private' else 'OFF')
 privacy_card_desc = QLabel('أوقف إرسال المحادثات والمرفقات إلى خدمات الذكاء الاصطناعي السحابية.'); privacy_card_desc.setObjectName('cardDescription'); privacy_card_desc.setWordWrap(True)
 incognito_toggle = QCheckBox('تشغيل الوضع الخاص'); incognito_toggle.setObjectName('dashboardSwitch')
@@ -2149,8 +2141,8 @@ privacy_card_layout.addWidget(privacy_card_desc); privacy_card_layout.addStretch
 # Card 2 — active-window context is only included when the user asks for help; it is not continuous screen capture.
 context_card = QFrame(); context_card.setObjectName('card')
 context_card_layout = QVBoxLayout(context_card); context_card_layout.setContentsMargins(19, 17, 19, 17); context_card_layout.setSpacing(11)
-context_eyebrow, context_card_title, context_state_badge = build_card_header(
-    context_card_layout, '⌗', 'SCREEN CONTEXT', 'سياق النافذة النشطة',
+context_card_title, context_state_badge = build_card_header(
+    context_card_layout, '⌗', 'سياق النافذة النشطة',
     'ON' if CAPABILITIES.enabled('proactive_context') else 'OFF')
 context_card_desc = QLabel('يسمح بإضافة اسم النافذة النشطة إلى طلبك عند الاستعانة بـ LUNA؛ لا توجد مراقبة مستمرة للشاشة.'); context_card_desc.setObjectName('cardDescription'); context_card_desc.setWordWrap(True)
 context_toggle = QCheckBox('السماح بسياق النافذة'); context_toggle.setObjectName('dashboardSwitch')
@@ -2160,8 +2152,8 @@ context_card_layout.addWidget(context_card_desc); context_card_layout.addStretch
 # Card 3 — opens the existing improvement center rather than pretending to run a separate proactive service.
 suggestions_card = QFrame(); suggestions_card.setObjectName('card')
 suggestions_card_layout = QVBoxLayout(suggestions_card); suggestions_card_layout.setContentsMargins(19, 17, 19, 17); suggestions_card_layout.setSpacing(11)
-suggestions_eyebrow, suggestions_title, suggestions_state_badge = build_card_header(
-    suggestions_card_layout, '✧', 'SMART SUGGESTIONS', 'اقتراحات LUNA', 'READY')
+suggestions_title, suggestions_state_badge = build_card_header(
+    suggestions_card_layout, '✧', 'اقتراحات LUNA', 'READY')
 suggestions_desc = QLabel('راجع اقتراحات تحسين LUNA، واختر بنفسك ما تريد تطبيقه.'); suggestions_desc.setObjectName('cardDescription'); suggestions_desc.setWordWrap(True)
 open_suggestions_button = QPushButton('فتح الاقتراحات  ←'); open_suggestions_button.setObjectName('cardAction'); open_suggestions_button.setCursor(Qt.PointingHandCursor)
 suggestions_card_layout.addWidget(suggestions_desc); suggestions_card_layout.addStretch(1); suggestions_card_layout.addWidget(open_suggestions_button, 0, Qt.AlignLeft)
@@ -2488,7 +2480,7 @@ pages.addWidget(chat_page)
 # مركز التطوير الذاتي (الوظائف الأصلية)
 # ============================================================
 # الصفحة تستخدم نفس هيكل صفحات مساحة العمل (عنوان + إجراءات + جسم قابل للتمرير).
-_imp_parts = _plain_build_page('مركز التطوير الذاتي', 'راجع اقتراحات LUNA وقرر ما الذي تريد تطويره.', object_name='improvementPage', eyebrow_text='IMPROVEMENT CENTER')
+_imp_parts = _plain_build_page('مركز التطوير الذاتي', 'راجع اقتراحات LUNA وقرر ما الذي تريد تطويره.', object_name='improvementPage')
 improvement_page = _imp_parts.page
 back_button = QPushButton('← رجوع'); back_button.setProperty('role', 'ghost'); back_button.setCursor(Qt.PointingHandCursor)
 _imp_parts.actions.addWidget(back_button)
@@ -6840,8 +6832,8 @@ app.aboutToQuit.connect(lambda: PARTIAL_FEATURES._save())
 # ============================================================
 # Workspace pages — real views connected to existing services.
 # ============================================================
-def _make_workspace_page(title_text, subtitle_text, eyebrow_text='', max_width=768):
-    parts = _plain_build_page(title_text, subtitle_text, eyebrow_text=eyebrow_text, max_width=max_width)
+def _make_workspace_page(title_text, subtitle_text, max_width=768):
+    parts = _plain_build_page(title_text, subtitle_text, max_width=max_width)
     return parts.page, parts.body
 
 
@@ -6866,7 +6858,7 @@ def _state_badge(text, tone='neutral', tooltip=''):
 # 1) Voice — the page reuses the existing wake-word, continuous-listening and TTS services.
 voice_page, voice_page_layout = _make_workspace_page(
     'الصوت', 'التحكم في كلمة التنشيط والميكروفون والردود الصوتية من مكان واحد.',
-    eyebrow_text='VOICE', max_width=672
+    max_width=672
 )
 voice_card, voice_card_layout = _workspace_card(
     voice_page_layout, 'الاستماع والتحدث', 'كل المفاتيح التالية مرتبطة بمحركات الصوت الحالية، ولا تنشئ مستمع ميكروفون إضافيًا.'
@@ -6928,7 +6920,6 @@ pages.addWidget(voice_page)
 # 2) Memory — live view of the same persistent facts store used by the assistant.
 memory_page, memory_page_layout = _make_workspace_page(
     'الذاكرة', 'راجع المعلومات التي تحفظها LUNA، وابحث فيها أو أضف معلومة أو احذفها.',
-    eyebrow_text='MEMORY'
 )
 memory_card, memory_card_layout = _workspace_card(memory_page_layout, 'الذكريات المحفوظة', 'الحذف والتعديل ينعكسان على ذاكرة LUNA المستخدمة في المحادثات التالية.')
 memory_search = QLineEdit(); memory_search.setPlaceholderText('ابحث داخل الذاكرة...'); memory_search.setClearButtonEnabled(True)
@@ -6985,7 +6976,6 @@ pages.addWidget(memory_page)
 # 3) Vision — sends the selected image through the existing image-aware chat pipeline.
 vision_page, vision_page_layout = _make_workspace_page(
     'الرؤية', 'ارفع صورة واطلب من LUNA فهمها أو شرحها أو استخراج المعلومات منها.',
-    eyebrow_text='VISION'
 )
 vision_card, vision_card_layout = _workspace_card(
     vision_page_layout, 'تحليل الصور', 'لن يتم إرسال الصورة قبل اختيارها وإرسال الطلب. يظل وضع الخصوصية الحالي هو المتحكم في الرفع السحابي.'
@@ -7020,7 +7010,6 @@ pages.addWidget(vision_page)
 # 4) Agent — connects task submission to LUNA's existing guarded agents.
 agent_page, agent_page_layout = _make_workspace_page(
     'الوكيل', 'حوّل هدفك إلى مهمة ينفذها وكيل LUNA، مع موافقات الأدوات والصلاحيات الحالية.',
-    eyebrow_text='AGENTS'
 )
 agent_card, agent_card_layout = _workspace_card(
     agent_page_layout, 'مهمة جديدة', 'وكيل الأدوات يعمل ضمن الأدوات المسموح بها. التحكم البصري الكامل يظل خاضعًا لمفتاح Gemini والإذن الصريح ووضع الخصوصية.'
@@ -7065,7 +7054,6 @@ pages.addWidget(agent_page)
 # 5) Study — a dedicated page over the existing StudySuite / MediaStudy and chat router.
 study_page, study_page_layout = _make_workspace_page(
     'الدراسة', 'اسأل LUNA عن درس أو ملف أو امتحان، أو افتح أدوات الدراسة الحالية.',
-    eyebrow_text='STUDY'
 )
 study_card, study_card_layout = _workspace_card(study_page_layout, 'مساعد الدراسة', 'تُنفّذ الأسئلة داخل محادثة LUNA نفسها وتستفيد من سياقها وملفاتها ومزود النموذج الحالي.')
 study_query = QTextEdit(); study_query.setPlaceholderText('اكتب سؤالك الدراسي أو اسم الدرس أو نوع التدريب...'); study_query.setMinimumHeight(105)
@@ -7112,7 +7100,6 @@ pages.addWidget(study_page)
 # 6) Files — manage pending attachments and pass them to the existing document/image pipeline.
 files_page, files_page_layout = _make_workspace_page(
     'الملفات', 'أضف المستندات والصور إلى محادثة LUNA، ثم اطلب تلخيصها أو تحليلها.',
-    eyebrow_text='FILES'
 )
 files_card, files_card_layout = _workspace_card(files_page_layout, 'المرفقات الحالية', 'المرفقات لا تُحلل إلا بعد إرسال طلب من المستخدم.')
 files_search = QLineEdit(); files_search.setPlaceholderText('بحث في المرفقات الحالية...'); files_search.setClearButtonEnabled(True)
@@ -7174,12 +7161,12 @@ pages.addWidget(files_page)
 # 7) Settings — one page for the settings already implemented in LUNA.
 settings_page, settings_page_layout = _make_workspace_page(
     'الإعدادات', 'إدارة المظهر والصوت والخصوصية والصلاحيات من واجهة موحدة.',
-    eyebrow_text='SETTINGS', max_width=672
+    max_width=672
 )
 settings_appearance_card, settings_appearance_layout = _workspace_card(settings_page_layout, 'المظهر', 'الوضع ولون التمييز يُحفظان تلقائياً.')
 settings_theme_row = QHBoxLayout(); settings_theme_row.addWidget(QLabel('الوضع'))
 settings_theme_combo = QComboBox()
-for _theme_key in ('dark', 'light', 'system', 'alabaster', 'dark_atelier'):
+for _theme_key in ('dark', 'light', 'system'):
     settings_theme_combo.addItem(UI.THEME_LABELS[_theme_key], _theme_key)
 settings_theme_combo.setCurrentIndex(max(0, settings_theme_combo.findData(_active_theme_mode())))
 settings_theme_row.addWidget(settings_theme_combo, 1); settings_appearance_layout.addLayout(settings_theme_row)

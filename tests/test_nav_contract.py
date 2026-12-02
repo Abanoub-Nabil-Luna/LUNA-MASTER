@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""حرس Stitch دفعة 2 — التنقل المركزي في الـHeader، هامش المصادر، وتبديل RTL/EN."""
+"""حراسة التنقل — التنقل المركزي في الـHeader، هامش المصادر، وتبديل RTL/EN (محايد الهوية)."""
 from __future__ import annotations
 
 from pathlib import Path
