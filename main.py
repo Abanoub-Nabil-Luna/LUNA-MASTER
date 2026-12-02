@@ -2261,6 +2261,7 @@ refresh_provider_selector()
 
 
 column_layout.addWidget(input_frame)
+apply_card_shadow(input_frame, blur=30, offset_y=6, alpha=26)
 options_row = QHBoxLayout()
 voice_reply_checkbox = QCheckBox('الرد بالصوت'); voice_reply_checkbox.setChecked(PARTIAL_FEATURES.state.get('privacy_mode') != 'private')
 voice_selector = QComboBox(); voice_selector.addItem('بودي', 'ar-EG-ShakirNeural'); voice_selector.addItem('سلمى', 'ar-EG-SalmaNeural')
