@@ -70,6 +70,11 @@ def composer_qss(focused=False):
                                 _design.font_scale())
 
 
+def command_palette_qss():
+    return _design.command_palette_qss(_design.theme_name(), _design.accent_name(),
+                                       _design.font_scale(), _design.layout_direction())
+
+
 def set_layout_direction(direction='rtl'):
     'Switch RTL/LTR app-wide and rebuild both stylesheets; returns the window stylesheet.'
     global WINDOW_QSS, MENU_QSS
