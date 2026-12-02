@@ -72,7 +72,7 @@ python -m pytest tests/ -q  # كل الاختبارات (يجب أن تكون خ
 ## CI والإصدار
 
 - GitHub Actions: «Full tests and Windows x64 package» لكل PR — pytest كامل + بناء حزمة Windows + تحقق ملفات الحزمة (بما فيها VERSION) + اختبار سلامة ZIP (فك ضغط والتحقق من LUNA.exe) + بصمة SHA256 تُرفع مع الحزمة.
-- **مصدر الإصدار الوحيد:** ملف `VERSION` في الجذر (مثال `0.2.0-dev`) — يُحزم داخل الحزمة ويُتحقق من تطابقه في CI. حدّثه و`VERSION_INFO_AR.txt` و[CHANGELOG.md](../../CHANGELOG.md) معًا عند الإصدار (اختبارات `test_release_integrity.py` تفرض التوافق).
+- **مصدر الإصدار الوحيد:** ملف `VERSION` في الجذر (مثال `0.2.0`) — يُحزم داخل الحزمة ويُتحقق من تطابقه في CI. حدّثه و`VERSION_INFO_AR.txt` و[CHANGELOG.md](../../CHANGELOG.md) معًا عند الإصدار (اختبارات `test_release_integrity.py` تفرض التوافق).
 - Smoke test للحزمة: `packaging/windows/smoke_test.ps1 -PackageDirectory <مسار>` (يقيس بدء تشغيل LUNA.exe).
 - فحص متطلبات الجهاز للمستخدم النهائي: `packaging/windows/check_device_requirements.ps1` (Windows 10+، ذاكرة 4 GB، مساحة 2 GB).
 - **التحقق من سلامة الحزمة على الجهاز:** `Get-FileHash LUNA-Windows-x64.zip -Algorithm SHA256` وقارنه بمحتوى ملف `.sha256` المرفق مع الـartifact.
