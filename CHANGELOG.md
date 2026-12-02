@@ -7,7 +7,10 @@
 
 ## [غير مُصدر]
 
-(لا شيء بعد.)
+### إصلاح عاجل — انهيار إقلاع الحزمة المعبأة
+- إضافة `theme_name()` و`palette()` إلى `lok_ui_kit` — كان `main.py` يستدعيهما منذ دفعة Frosted Glass بينهما غير موجودين، فكان `LUNA.exe` ينهار عند الإقلاع بـ`AttributeError: module 'lok_ui_kit' has no attribute 'theme_name'` (لم يكتشفها الـsmoke test لأن `console=False` يجعل رسالة الخطأ ديالوجًا يُبقي العملية حية).
+- اختبار حارس جديد `tests/test_ui_contract.py`: كل `UI.<attr>` مستخدم في main.py يجب أن يوجد في lok_ui_kit (3 اختبارات) — **863 اختبارًا ناجحًا**.
+- تقوية `packaging/windows/smoke_test.ps1`: يفشل الآن عند ظهور ديالوج unhandled-exception أثناء بدء التشغيل.
 
 - **دفعة 1:** ثيم «ألباستر ورقي» (`alabaster`) بجانب dark/light/system دون استبدال، accent «تيراكوتا» افتراضي للثيم، و13 خطًا محزومًا (IBM Plex Sans Arabic، Plus Jakarta Sans، Newsreader، JetBrains Mono) بتراخيص OFL تُسجَّل عند الإقلاع وتُحزم تلقائيًا.
 - **دفعة 2:** طباعة تحريرية — serif للعناوين، mono للكود والقِيَم التقنية، حواف وزوايا من tokens، وظل Composer.

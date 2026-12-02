@@ -72,6 +72,19 @@ try {
             }
             throw "LUNA.exe exited during the $TimeoutSeconds-second startup smoke test (exit code $ExitCode)."
         }
+
+        # A windowed (console=False) unhandled exception shows a PyInstaller dialog and
+        # keeps the process alive, so "still running" alone is not proof of a healthy start.
+        $WindowTitle = $Process.MainWindowTitle
+        if ($WindowTitle -match 'Unhandled exception|Traceback|Failed to execute script') {
+            $Report.Add("FAIL: LUNA.exe raised an unhandled-exception dialog (window title: '$WindowTitle').")
+            $ErrorLog = Join-Path $TempDirectory "logs/loky_errors.log"
+            if (Test-Path -LiteralPath $ErrorLog) {
+                $Report.Add("Application error log:")
+                (Get-Content -LiteralPath $ErrorLog -Tail 80) | ForEach-Object { $Report.Add($_) }
+            }
+            throw "LUNA.exe raised an unhandled-exception dialog during startup (window title: '$WindowTitle')."
+        }
     }
 
     $Process.Refresh()

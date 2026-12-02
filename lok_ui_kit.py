@@ -71,6 +71,16 @@ def composer_qss(focused=False):
                                 _design.font_scale())
 
 
+def theme_name():
+    'Name of the currently active theme (delegates to luna_design).'
+    return _design.theme_name()
+
+
+def palette():
+    'Colour roles of the active theme (copy — callers must not mutate).'
+    return _design.palette()
+
+
 # ------------------------------------------------------------------
 # Small helpers
 # ------------------------------------------------------------------
