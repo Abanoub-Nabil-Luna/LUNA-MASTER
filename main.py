@@ -105,18 +105,25 @@ def _plain_build_card(parent_layout, title_text, hint_text=''):
     return card, layout
 
 
-def _plain_build_page(title_text, subtitle_text='', object_name=''):
+def _plain_build_page(title_text, subtitle_text='', object_name='', eyebrow_text='', max_width=768):
+    # Stitch: editorial page header (mono eyebrow + serif title) over a capped content canvas.
     page = QWidget()
     if object_name:
         page.setObjectName(object_name)
     layout = QVBoxLayout(page)
     layout.setContentsMargins(24, 18, 24, 18)
     layout.setSpacing(10)
-    layout.addWidget(_plain_label(title_text, 'pageTitle'))
-    layout.addWidget(_plain_label(subtitle_text, 'workspaceSubtitle', wrap=True))
+    canvas = QWidget(); canvas.setObjectName('pageCanvas'); canvas.setMaximumWidth(max_width)
+    canvas_layout = QVBoxLayout(canvas)
+    canvas_layout.setContentsMargins(0, 0, 0, 0); canvas_layout.setSpacing(10)
+    if eyebrow_text:
+        canvas_layout.addWidget(_plain_label(eyebrow_text, 'eyebrow'))
+    canvas_layout.addWidget(_plain_label(title_text, 'pageTitle'))
+    canvas_layout.addWidget(_plain_label(subtitle_text, 'workspaceSubtitle', wrap=True))
     body = QVBoxLayout()
     body.setSpacing(10)
-    layout.addLayout(body)
+    canvas_layout.addLayout(body)
+    layout.addWidget(canvas)
     layout.addStretch(1)
     actions = QHBoxLayout()
     layout.addLayout(actions)
@@ -2478,7 +2485,7 @@ pages.addWidget(chat_page)
 # مركز التطوير الذاتي (الوظائف الأصلية)
 # ============================================================
 # الصفحة تستخدم نفس هيكل صفحات مساحة العمل (عنوان + إجراءات + جسم قابل للتمرير).
-_imp_parts = _plain_build_page('مركز التطوير الذاتي', 'راجع اقتراحات LUNA وقرر ما الذي تريد تطويره.', object_name='improvementPage')
+_imp_parts = _plain_build_page('مركز التطوير الذاتي', 'راجع اقتراحات LUNA وقرر ما الذي تريد تطويره.', object_name='improvementPage', eyebrow_text='IMPROVEMENT CENTER')
 improvement_page = _imp_parts.page
 back_button = QPushButton('← رجوع'); back_button.setProperty('role', 'ghost'); back_button.setCursor(Qt.PointingHandCursor)
 _imp_parts.actions.addWidget(back_button)
@@ -6830,8 +6837,8 @@ app.aboutToQuit.connect(lambda: PARTIAL_FEATURES._save())
 # ============================================================
 # Workspace pages — real views connected to existing services.
 # ============================================================
-def _make_workspace_page(title_text, subtitle_text):
-    parts = _plain_build_page(title_text, subtitle_text)
+def _make_workspace_page(title_text, subtitle_text, eyebrow_text='', max_width=768):
+    parts = _plain_build_page(title_text, subtitle_text, eyebrow_text=eyebrow_text, max_width=max_width)
     return parts.page, parts.body
 
 
@@ -6845,9 +6852,18 @@ def _workspace_button(text, tooltip=''):
     return button
 
 
+def _state_badge(text, tone='neutral', tooltip=''):
+    # Stitch: semantic pill badge — Sage (success), Ochre (warn), Crimson (danger).
+    badge = QLabel(text); badge.setObjectName('stateBadge'); badge.setProperty('tone', tone)
+    badge.setAlignment(Qt.AlignCenter)
+    if tooltip: badge.setToolTip(tooltip)
+    return badge
+
+
 # 1) Voice — the page reuses the existing wake-word, continuous-listening and TTS services.
 voice_page, voice_page_layout = _make_workspace_page(
-    'الصوت', 'التحكم في كلمة التنشيط والميكروفون والردود الصوتية من مكان واحد.'
+    'الصوت', 'التحكم في كلمة التنشيط والميكروفون والردود الصوتية من مكان واحد.',
+    eyebrow_text='VOICE', max_width=672
 )
 voice_card, voice_card_layout = _workspace_card(
     voice_page_layout, 'الاستماع والتحدث', 'كل المفاتيح التالية مرتبطة بمحركات الصوت الحالية، ولا تنشئ مستمع ميكروفون إضافيًا.'
@@ -6908,7 +6924,8 @@ pages.addWidget(voice_page)
 
 # 2) Memory — live view of the same persistent facts store used by the assistant.
 memory_page, memory_page_layout = _make_workspace_page(
-    'الذاكرة', 'راجع المعلومات التي تحفظها LUNA، وابحث فيها أو أضف معلومة أو احذفها.'
+    'الذاكرة', 'راجع المعلومات التي تحفظها LUNA، وابحث فيها أو أضف معلومة أو احذفها.',
+    eyebrow_text='MEMORY'
 )
 memory_card, memory_card_layout = _workspace_card(memory_page_layout, 'الذكريات المحفوظة', 'الحذف والتعديل ينعكسان على ذاكرة LUNA المستخدمة في المحادثات التالية.')
 memory_search = QLineEdit(); memory_search.setPlaceholderText('ابحث داخل الذاكرة...'); memory_search.setClearButtonEnabled(True)
@@ -6964,7 +6981,8 @@ pages.addWidget(memory_page)
 
 # 3) Vision — sends the selected image through the existing image-aware chat pipeline.
 vision_page, vision_page_layout = _make_workspace_page(
-    'الرؤية', 'ارفع صورة واطلب من LUNA فهمها أو شرحها أو استخراج المعلومات منها.'
+    'الرؤية', 'ارفع صورة واطلب من LUNA فهمها أو شرحها أو استخراج المعلومات منها.',
+    eyebrow_text='VISION'
 )
 vision_card, vision_card_layout = _workspace_card(
     vision_page_layout, 'تحليل الصور', 'لن يتم إرسال الصورة قبل اختيارها وإرسال الطلب. يظل وضع الخصوصية الحالي هو المتحكم في الرفع السحابي.'
@@ -6998,7 +7016,8 @@ pages.addWidget(vision_page)
 
 # 4) Agent — connects task submission to LUNA's existing guarded agents.
 agent_page, agent_page_layout = _make_workspace_page(
-    'الوكيل', 'حوّل هدفك إلى مهمة ينفذها وكيل LUNA، مع موافقات الأدوات والصلاحيات الحالية.'
+    'الوكيل', 'حوّل هدفك إلى مهمة ينفذها وكيل LUNA، مع موافقات الأدوات والصلاحيات الحالية.',
+    eyebrow_text='AGENTS'
 )
 agent_card, agent_card_layout = _workspace_card(
     agent_page_layout, 'مهمة جديدة', 'وكيل الأدوات يعمل ضمن الأدوات المسموح بها. التحكم البصري الكامل يظل خاضعًا لمفتاح Gemini والإذن الصريح ووضع الخصوصية.'
@@ -7011,6 +7030,18 @@ agent_visual_button = _workspace_button('تحكم بصري بالكمبيوتر'
 agent_actions.addWidget(agent_tools_button); agent_actions.addWidget(agent_visual_button)
 agent_card_layout.addLayout(agent_actions)
 agent_feedback = QLabel(''); agent_feedback.setObjectName('workspaceCardHint'); agent_card_layout.addWidget(agent_feedback)
+agent_state_badge = _state_badge('READY', 'success', 'حالة مُزوّد الذكاء الحالي')
+agent_badge_row = QHBoxLayout(); agent_badge_row.addStretch(1); agent_badge_row.addWidget(agent_state_badge)
+agent_card_layout.addLayout(agent_badge_row)
+
+def sync_agent_state_badge(*_args):
+    ready = MODEL_ROUTER.is_ready('chat')
+    agent_state_badge.setText('READY' if ready else 'SETUP NEEDED')
+    agent_state_badge.setProperty('tone', 'success' if ready else 'warn')
+    _repolish(agent_state_badge)
+
+pages.currentChanged.connect(sync_agent_state_badge)
+sync_agent_state_badge()
 
 def launch_agent_from_page(visual=False):
     task = agent_task_input.toPlainText().strip()
@@ -7030,7 +7061,8 @@ pages.addWidget(agent_page)
 
 # 5) Study — a dedicated page over the existing StudySuite / MediaStudy and chat router.
 study_page, study_page_layout = _make_workspace_page(
-    'الدراسة', 'اسأل LUNA عن درس أو ملف أو امتحان، أو افتح أدوات الدراسة الحالية.'
+    'الدراسة', 'اسأل LUNA عن درس أو ملف أو امتحان، أو افتح أدوات الدراسة الحالية.',
+    eyebrow_text='STUDY'
 )
 study_card, study_card_layout = _workspace_card(study_page_layout, 'مساعد الدراسة', 'تُنفّذ الأسئلة داخل محادثة LUNA نفسها وتستفيد من سياقها وملفاتها ومزود النموذج الحالي.')
 study_query = QTextEdit(); study_query.setPlaceholderText('اكتب سؤالك الدراسي أو اسم الدرس أو نوع التدريب...'); study_query.setMinimumHeight(105)
@@ -7076,7 +7108,8 @@ pages.addWidget(study_page)
 
 # 6) Files — manage pending attachments and pass them to the existing document/image pipeline.
 files_page, files_page_layout = _make_workspace_page(
-    'الملفات', 'أضف المستندات والصور إلى محادثة LUNA، ثم اطلب تلخيصها أو تحليلها.'
+    'الملفات', 'أضف المستندات والصور إلى محادثة LUNA، ثم اطلب تلخيصها أو تحليلها.',
+    eyebrow_text='FILES'
 )
 files_card, files_card_layout = _workspace_card(files_page_layout, 'المرفقات الحالية', 'المرفقات لا تُحلل إلا بعد إرسال طلب من المستخدم.')
 files_search = QLineEdit(); files_search.setPlaceholderText('بحث في المرفقات الحالية...'); files_search.setClearButtonEnabled(True)
@@ -7137,7 +7170,8 @@ pages.addWidget(files_page)
 
 # 7) Settings — one page for the settings already implemented in LUNA.
 settings_page, settings_page_layout = _make_workspace_page(
-    'الإعدادات', 'إدارة المظهر والصوت والخصوصية والصلاحيات من واجهة موحدة.'
+    'الإعدادات', 'إدارة المظهر والصوت والخصوصية والصلاحيات من واجهة موحدة.',
+    eyebrow_text='SETTINGS', max_width=672
 )
 settings_appearance_card, settings_appearance_layout = _workspace_card(settings_page_layout, 'المظهر', 'الوضع ولون التمييز يُحفظان تلقائياً.')
 settings_theme_row = QHBoxLayout(); settings_theme_row.addWidget(QLabel('الوضع'))
