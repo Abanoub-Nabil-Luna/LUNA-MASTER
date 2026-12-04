@@ -1792,6 +1792,18 @@ model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج ال�
 subtitle = QLabel(''); subtitle.setObjectName('status')  # يعرض حالة التعلم المستقل عند تشغيله
 ev_state = QLabel('SYSTEM ONLINE  •  READY TO ASSIST'); ev_state.setObjectName('status')
 header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(model_chip)
+
+# AYO Frost top bar: long search field wired to the real chat search.
+search_field = QLineEdit(); search_field.setObjectName('searchField')
+search_field.setPlaceholderText('ابحث أو اسأل LUNA…  (Enter)')
+search_field.setFixedWidth(320); search_field.setClearButtonEnabled(True)
+search_field.setToolTip('يبحث في محادثاتك الحقيقية — Enter ينقل إلى خانة بحث المحادثة')
+def _top_search_submitted():
+    pages.setCurrentWidget(chat_page)
+    chat_search.setText(search_field.text()); chat_search.setFocus()
+search_field.returnPressed.connect(_top_search_submitted)
+header.addWidget(search_field)
+
 palette_button = QPushButton('⌘K'); palette_button.setObjectName('topIcon')
 palette_button.setToolTip('لوحة الأوامر السريعة (Ctrl+K)'); palette_button.setCursor(Qt.PointingHandCursor)
 header.addWidget(palette_button)
@@ -1817,7 +1829,19 @@ nav_files_button = make_header_nav_button('الملفات', 'الملفات وا
 nav_settings_button = make_header_nav_button('الإعدادات', 'الإعدادات')
 header.addWidget(header_nav)
 header.addStretch(1)
+bell_button = QPushButton('🔔'); bell_button.setObjectName('topIcon')
+bell_button.setToolTip('اقتراحات وتحسينات LUNA'); bell_button.setCursor(Qt.PointingHandCursor)
+bell_button.clicked.connect(lambda: (pages.setCurrentWidget(improvement_page), refresh_suggestions()))
+header.addWidget(bell_button)
 header.addWidget(subtitle); header.addWidget(ev_state)
+
+import getpass as _getpass
+_account_name = (_getpass.getuser() or 'LUNA').replace('_', ' ').strip() or 'LUNA'
+account_chip = QPushButton(_account_name[:1].upper()); account_chip.setObjectName('accountChip')
+account_chip.setFixedSize(32, 32); account_chip.setCursor(Qt.PointingHandCursor)
+account_chip.setToolTip(f'حساب: {_account_name} — الإعدادات')
+account_chip.clicked.connect(lambda: pages.setCurrentWidget(settings_page))
+header.addWidget(account_chip)
 lang_toggle = QPushButton('EN'); lang_toggle.setObjectName('langToggle')
 lang_toggle.setToolTip('تبديل اتجاه الواجهة بين العربية والإنجليزية')
 lang_toggle.setCursor(Qt.PointingHandCursor); lang_toggle.setFixedHeight(30); lang_toggle.setFixedWidth(46)
@@ -1872,7 +1896,7 @@ hamburger_menu.addSeparator()
 show_history_action = hamburger_menu.addAction('إظهار / إخفاء سجل المحادثات')
 appearance_menu = hamburger_menu.addMenu('المظهر')
 _theme_mode_actions = {}
-for _theme_key in ('dark', 'light', 'system'):
+for _theme_key in tuple(UI.THEME_LABELS):
     _mode_action = appearance_menu.addAction(UI.THEME_LABELS[_theme_key])
     _mode_action.setCheckable(True)
     _theme_mode_actions[_theme_key] = _mode_action
@@ -1946,6 +1970,10 @@ def sync_theme_action_states():
 def apply_luna_theme(mode=None, accent=None):
     """Apply and persist the appearance (theme + accent) with a soft transition."""
     changed = False
+    # AYO Frost themes default to the ice-cyan accent of the reference design
+    # unless the user already picked a different accent on purpose.
+    if mode in ('frost', 'frost_dark') and accent is None and _active_accent_name() in (None, 'jade'):
+        accent = 'ice'
     if mode and mode != _active_theme_mode():
         PARTIAL_FEATURES.state['theme'] = mode; changed = True
     if accent and accent != _active_accent_name():
@@ -1956,13 +1984,18 @@ def apply_luna_theme(mode=None, accent=None):
     UI.set_theme(_resolve_theme_name(), _active_accent_name())
     app.setStyleSheet(UI.WINDOW_QSS)
     if GLASS_MODE:
-        _glass_dark = UI.theme_name() != 'light'
+        _glass_dark = UI.theme_name() not in ('light', 'frost')
         window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], _glass_dark))
         _glass.refresh(window, _glass_dark, UI.palette()['bg'])
     hamburger_menu.setStyleSheet(UI.MENU_QSS)
     input_frame.setStyleSheet(UI.composer_qss(message_input.hasFocus()))
     sync_theme_action_states()
     hero_orb_button.update()
+    if 'sync_overview_panel' in globals():
+        try:
+            sync_overview_panel()
+        except Exception:
+            pass
     if 'render_active_session' in globals():
         try:
             render_active_session()
@@ -2003,6 +2036,26 @@ apply_layout_direction(_active_layout_direction())
 
 hamburger_button.setMenu(hamburger_menu)
 header.addWidget(hamburger_button)
+
+# AYO Frost: real window controls (minimize / maximize-restore / close).
+def _toggle_window_maximized():
+    if window.isMaximized():
+        window.showNormal()
+    else:
+        window.showMaximized()
+_min_button = QPushButton('—'); _min_button.setObjectName('windowButton')
+_min_button.setToolTip('تصغير'); _min_button.setCursor(Qt.PointingHandCursor)
+_min_button.setFixedSize(30, 26)
+_min_button.clicked.connect(window.showMinimized)
+_max_button = QPushButton('▢'); _max_button.setObjectName('windowButton')
+_max_button.setToolTip('تكبير / استعادة'); _max_button.setCursor(Qt.PointingHandCursor)
+_max_button.setFixedSize(30, 26)
+_max_button.clicked.connect(_toggle_window_maximized)
+_close_button = QPushButton('✕'); _close_button.setObjectName('windowCloseButton')
+_close_button.setToolTip('إغلاق'); _close_button.setCursor(Qt.PointingHandCursor)
+_close_button.setFixedSize(30, 26)
+_close_button.clicked.connect(window.close)
+header.addWidget(_min_button); header.addWidget(_max_button); header.addWidget(_close_button)
 root.addWidget(topbar)
 
 # الأزرار القديمة تظل موجودة داخليًا حتى لا تنكسر الاتصالات والوظائف، لكنها لم تعد تشغل مساحة في الشريط العلوي.
@@ -7171,7 +7224,7 @@ settings_page, settings_page_layout = _make_workspace_page(
 settings_appearance_card, settings_appearance_layout = _workspace_card(settings_page_layout, 'المظهر', 'الوضع ولون التمييز يُحفظان تلقائياً.')
 settings_theme_row = QHBoxLayout(); settings_theme_row.addWidget(QLabel('الوضع'))
 settings_theme_combo = QComboBox()
-for _theme_key in ('dark', 'light', 'system'):
+for _theme_key in tuple(UI.THEME_LABELS):
     settings_theme_combo.addItem(UI.THEME_LABELS[_theme_key], _theme_key)
 settings_theme_combo.setCurrentIndex(max(0, settings_theme_combo.findData(_active_theme_mode())))
 settings_theme_row.addWidget(settings_theme_combo, 1); settings_appearance_layout.addLayout(settings_theme_row)
