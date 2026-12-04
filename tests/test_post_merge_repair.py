@@ -35,10 +35,15 @@ except Exception:  # ImportError / missing system libs (libglib on headless CI)
     _HAVE_QT = False
 
 import luna_gate
+import loky_computer_agent
 from modules.integration.permissions_bridge import (
     LEGACY_GATE_TO_CENTRAL, central_permissions_for_gate,
     make_central_sync_callback, sync_legacy_gate,
 )
+
+# Snapshot of the real webbrowser.open at import time; used by
+# TestComputerAgentCentralGating to prove test isolation (no leaked fake).
+_REAL_WEBBROWSER_OPEN = loky_computer_agent.webbrowser.open
 
 
 @pytest.fixture(autouse=True)
@@ -389,7 +394,10 @@ class TestComputerAgentCentralGating:
     """Agent-originated open_app/open_url are centrally authorized at the
     execution point (same rule as PcRemote and the agent shell path)."""
 
-    def _agent(self):
+    def _agent(self, monkeypatch):
+        """Return (agent, launches, urls). webbrowser.open is replaced via
+        the monkeypatch fixture so pytest guarantees restoration after each
+        test, regardless of how far the test ran or whether it failed."""
         from loky_computer_agent import ComputerAgent
 
         class _FakeDriver:
@@ -402,62 +410,91 @@ class TestComputerAgentCentralGating:
             launches.append(name)
             return True, 'launched'
 
-        import loky_computer_agent as _m
-        _orig_open = _m.webbrowser.open
-        _m.webbrowser.open = lambda url: urls.append(url) or True
+        monkeypatch.setattr(
+            loky_computer_agent.webbrowser, 'open',
+            lambda url: urls.append(url) or True,
+        )
         agent = ComputerAgent(_FakeDriver(), vision=lambda *a: '{}',
                               confirm=lambda d: False, launch_app=_launch)
-        yield agent, launches, urls
-        _m.webbrowser.open = _orig_open
+        return agent, launches, urls
 
-    def test_open_app_denied_without_central_gate(self):
+    def test_open_app_denied_without_central_gate(self, monkeypatch):
         luna_gate.configure(None)
-        agent, launches, _ = next(self._agent())
+        agent, launches, _ = self._agent(monkeypatch)
         out = agent._execute({'action': 'open_app', 'name': 'notepad'})
         assert 'DENIED by central permissions' in out
         assert launches == []
 
-    def test_open_app_allowed_with_valid_session_approval(self):
+    def test_open_app_allowed_with_valid_session_approval(self, monkeypatch):
         from modules.foundation.permissions import PermissionManager
         gate = ExecutionGate(PermissionManager())
         luna_gate.configure(gate)
         gate.permissions.approvals.grant('app_control', 'agent app launch', scope='session')
-        agent, launches, _ = next(self._agent())
+        agent, launches, _ = self._agent(monkeypatch)
         out = agent._execute({'action': 'open_app', 'name': 'notepad'})
         assert out.startswith('opened:') and launches == ['notepad']
 
-    def test_open_url_denied_without_central_gate(self):
+    def test_open_url_denied_without_central_gate(self, monkeypatch):
         luna_gate.configure(None)
-        agent, _, urls = next(self._agent())
+        agent, _, urls = self._agent(monkeypatch)
         out = agent._execute({'action': 'open_url', 'url': 'https://example.com'})
         assert 'DENIED by central permissions' in out
         assert urls == []
 
-    def test_open_url_allowed_with_valid_session_approval(self):
+    def test_open_url_allowed_with_valid_session_approval(self, monkeypatch):
         from modules.foundation.permissions import PermissionManager
         gate = ExecutionGate(PermissionManager())
         luna_gate.configure(gate)
         gate.permissions.approvals.grant('browser', 'agent browser nav', scope='session')
-        agent, _, urls = next(self._agent())
+        agent, _, urls = self._agent(monkeypatch)
         out = agent._execute({'action': 'open_url', 'url': 'https://example.com'})
         assert out == 'opened url' and urls == ['https://example.com']
 
-    def test_open_url_denied_when_approval_revoked(self):
+    def test_open_app_denied_when_approval_revoked(self, monkeypatch):
         from modules.foundation.permissions import PermissionManager
         gate = ExecutionGate(PermissionManager())
         luna_gate.configure(gate)
-        approval = gate.permissions.approvals.grant('browser', 'x', scope='session')
-        agent, _, urls = next(self._agent())
+        gate.permissions.approvals.grant('app_control', 'agent app launch', scope='session')
+        agent, launches, _ = self._agent(monkeypatch)
+        gate.permissions.revoke_permission('app_control', 'revoked')
+        out = agent._execute({'action': 'open_app', 'name': 'notepad'})
+        assert 'DENIED' in out and launches == []
+
+    def test_open_app_denied_when_emergency_stop_active(self, monkeypatch):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant('app_control', 'agent app launch', scope='session')
+        gate.set_emergency_stop(True)
+        agent, launches, _ = self._agent(monkeypatch)
+        out = agent._execute({'action': 'open_app', 'name': 'notepad'})
+        assert 'DENIED' in out and launches == []
+
+    def test_open_url_denied_when_approval_revoked(self, monkeypatch):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant('browser', 'x', scope='session')
+        agent, _, urls = self._agent(monkeypatch)
         gate.permissions.revoke_permission('browser', 'revoked')
         out = agent._execute({'action': 'open_url', 'url': 'https://example.com'})
         assert 'DENIED' in out and urls == []
 
-    def test_open_url_denied_when_emergency_stop_active(self):
+    def test_open_url_denied_when_emergency_stop_active(self, monkeypatch):
         from modules.foundation.permissions import PermissionManager
         gate = ExecutionGate(PermissionManager())
         luna_gate.configure(gate)
         gate.permissions.approvals.grant('browser', 'x', scope='session')
         gate.set_emergency_stop(True)
-        agent, _, urls = next(self._agent())
+        agent, _, urls = self._agent(monkeypatch)
         out = agent._execute({'action': 'open_url', 'url': 'https://example.com'})
         assert 'DENIED' in out and urls == []
+
+    def test_webbrowser_open_restored_between_tests(self, monkeypatch):
+        """Explicit restoration proof. _REAL is snapshotted at module import;
+        asserting identity here at test start proves no earlier test in this
+        class leaked the fake webbrowser.open into the global module."""
+        from loky_computer_agent import webbrowser as agent_webbrowser
+        assert agent_webbrowser.open is _REAL_WEBBROWSER_OPEN
+        agent, launches, urls = self._agent(monkeypatch)
+        assert agent_webbrowser.open is not _REAL_WEBBROWSER_OPEN

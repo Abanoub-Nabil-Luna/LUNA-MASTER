@@ -1,8 +1,15 @@
 # WINDOWS_VISUAL_VERIFICATION — التحقق البصري على Windows
 
-> الحالة: **BLOCKED** — لا بيئة Windows ولا قدرة لقطات شاشة في بيئة التنفيذ الحالية (Linux headless بلا libglib، لا QCoreApplication ولا عرض).
+> الحالة الإجمالية: **BLOCKED — OWNER DESKTOP VERIFICATION REQUIRED** — لا بيئة Windows سطح مكتب ولا قدرة لقطات شاشة في بيئة التنفيذ الحالية (Linux headless بلا libglib).
 
-## 1. ما هو محجوب بالضبط
+## 0. تمييز إلزامي بين نوعين من التحقق (لا يجوز خلطهما)
+
+| النوع | الحالة | الدليل |
+|---|---|---|
+| **تحقق إقلاع الحزمة على Windows CI** (اختبارات + بناء + smoke بمعيار بدء صحي + ZIP + SHA256) | **VERIFIED** | run [`47387857879`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47387857879) — 1075 اختباراً ناجحاً، smoke بدء صحي 4.5s؛ سابقة: run [`47378556274`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47378556274) — 1072، smoke 6.1s؛ run [`47381075927`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47381075927) — 1072، smoke 5.3s |
+| **التحقق البصري التفاعلي على سطح مكتب Windows** (ثيمات، RTL/LTR، تحجيم، Glass، ملاحة حقيقية، أول ظهور) | **BLOCKED** | يتطلب جهاز المالك — القائمة في §4 أدناه. **smoke test عديم الواجهة (offscreen) ليس دليلاً على صحة Frost UI البصرية** ولا يُعتد به كبديل عنها |
+
+## 1. ما هو محجوب بالضبط (التحقق البصري التفاعلي فقط)
 
 | البند | الحالة المطلوبة | الحالة الفعلية |
 |---|---|---|
@@ -12,7 +19,7 @@
 | RTL وLTR (كل الصفحات) | WINDOWS VERIFIED بلقطتين | BLOCKED |
 | تحجيم النص (font scale) وإعادة تحجيم النافذة | WINDOWS VERIFIED | BLOCKED |
 | Frosted Glass (تشغيل/إيقاف `LUNA_GLASS`) | WINDOWS VERIFIED | BLOCKED |
-| smoke test إطلاق التطبيق من الحزمة | ينفَّذ في CI فقط | ينتظر تشغيل السير المصحح |
+| smoke test إطلاق التطبيق من الحزمة (بدء صحي، بلا واجهة) | يُنفَّذ في CI | **VERIFIED** — نجح في runs [`47378556274`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47378556274) (6.1s) و[`47381075927`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47381075927) (5.3s)؛ لا يُثبت صحة بصرية |
 
 ## 2. ما فُعل بدلًا من الادعاء
 
