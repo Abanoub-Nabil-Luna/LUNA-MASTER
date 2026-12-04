@@ -22,6 +22,9 @@ import urllib.error
 import urllib.request
 import webbrowser
 from datetime import datetime
+
+import luna_gate  # الحد المركزي للصلاحيات — فشل مفتوح: بلا بوابة/موافقة = رفض
+from modules.foundation.permissions import PermissionDenied
 from pathlib import Path
 from typing import Any, Callable
 
@@ -345,6 +348,12 @@ class ComputerAgent:
             cmd = str(act.get("command", "")).strip()
             if not cmd or BLOCKED_SHELL.search(cmd):
                 return "BLOCKED: this command can destroy the system and is never allowed"
+            # الحد المركزي: موافقة مركزية حية إلزامية قبل أي تنفيذ shell —
+            # أصل الفعل وكيل (أوامر مولّدة بالذكاء الاصطناعي)، والتسمية الذكية للخطر لا تُخول شيئًا.
+            try:
+                luna_gate.require("shell", cmd, origin="agent")
+            except PermissionDenied as gate_error:
+                return f"DENIED by central permissions: {gate_error}"
             proc = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=60,
                                   encoding="utf-8", errors="replace")
             out = ((proc.stdout or "") + (proc.stderr or "")).strip()

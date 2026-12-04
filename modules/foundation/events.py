@@ -23,6 +23,7 @@ EVENT_SCHEMAS: dict = {
     'conversation.updated': {'conversation_id'},
     'message.delta': {'conversation_id', 'message_id', 'delta'},
     'message.completed': {'conversation_id', 'message_id'},
+    'message.failed': {'conversation_id', 'message_id', 'error'},
     # صوت
     'voice.started': {'session_id'},
     'voice.transcribed': {'session_id', 'text'},

@@ -21,6 +21,9 @@ import webbrowser
 from pathlib import Path
 from urllib.parse import urlparse
 
+import luna_gate  # البوابة المركزية للصلاحيات — تتكامل مع حارسات هذا الموديول
+from modules.foundation.permissions import PermissionDenied
+
 SAFE_ACTIONS = {"lock", "volume_up", "volume_down", "mute", "play_pause", "next", "prev",
                 "open_app", "open_url", "screenshot", "cancel_power"}
 DANGEROUS_ACTIONS = {"sleep", "shutdown", "restart"}
@@ -310,6 +313,16 @@ class PcRemote:
         entry = self._tokens.pop(str(token or ""), None)
         return bool(entry and entry[0] == self._tkey(action, arg) and entry[1] > self.clock())
 
+    @staticmethod
+    def _central(permission: str, description: str) -> None:
+        """التحقق المركزي المشروط — يُستدعى **قبل** التنفيذ الفعلي.
+
+        - بلا بوابة مُهيأة: السلوك القائم (رموز التأكيد المحلية فقط) — موثق في جرد الأمن.
+        - مع بوابة مُهيأة: التحقق المركزي إلزامي — رمز التأكيد المحلي لا يستطيع تجاوزه
+          (موافقة مُبطلة/منتهية/مستَهلكة = مرفوض حتى مع رمز محلي صالح).
+        """
+        luna_gate.require_configured(permission, description, origin="agent")
+
     # ---- المسارات ----
     def _safe_path(self, raw: str, *, must_exist=True) -> Path:
         raw = (raw or "").strip().strip('"')
@@ -409,6 +422,8 @@ class PcRemote:
                 return {"ok": False, "message": "البرنامج ده محمي أو الاسم مش صالح."}
             if not self._consume(action, confirm_token, arg):
                 return {"ok": False, "needs_confirm": True, "token": self._issue(action, arg), "ttl": CONFIRM_TTL, "message": f"تأكيد: أقفل كل نوافذ «{name}» بالقوة؟ أي شغل مش محفوظ فيه هيضيع."}
+            # البوابة المركزية مباشرة قبل التنفيذ الفعلي — رمز التأكيد المحلي لا يتجاوزها.
+            self._central('app_control', f'kill_process: {name}')
             n = api.kill(name)
             return {"ok": n > 0, "message": f"قفلت {n} عملية من «{name}»." if n else f"ما لقيتش برنامج شغّال اسمه «{name}»."}
         if action == "list_dir":
@@ -464,6 +479,8 @@ class PcRemote:
             while target.exists():
                 target = self.inbox / f"{Path(name).stem}_{i}{Path(name).suffix}"
                 i += 1
+            # كتابة ملف من الجهاز البعيد = أصل-وكيل — بوابة fs_write مباشرة قبل التنفيذ الفعلي.
+            self._central('fs_write', f'put_file: {target.name}')
             api.write_file(str(target), raw)
             return {"ok": True, "message": f"حفظت «{target.name}» في {self.inbox}."}
         if action == "mouse_move":
@@ -562,6 +579,8 @@ class PcRemote:
                 if not self._consume(action, confirm_token):
                     return {"ok": False, "needs_confirm": True, "token": self._issue(action), "ttl": CONFIRM_TTL,
                             "message": f"تأكيد: {DANGEROUS_LABELS[action]}؟"}
+                # البوابة المركزية مباشرة قبل التنفيذ الفعلي — رمز التأكيد المحلي لا يتجاوزها.
+                self._central('app_control', f'power:{action}')
                 self.api.power(action)
                 extra = f" هيحصل بعد {POWER_DELAY} ثانية، ولو غيرت رأيك قول «الغي الإطفاء»." if action != "sleep" else ""
                 return {"ok": True, "message": f"تمام، {DANGEROUS_LABELS[action]}.{extra}"}
@@ -583,9 +602,11 @@ class PcRemote:
             if action == "open_app":
                 if not arg:
                     raise ValueError("اسم التطبيق فين؟")
+                self._central('app_control', f'open_app: {arg}')  # بوابة مركزية قبل التنفيذ
                 ok, msg = self.api.launch_app(arg)
                 return {"ok": bool(ok), "message": msg}
             if action == "open_url":
+                self._central('browser', f'open_url: {arg[:120]}')  # بوابة مركزية قبل التنفيذ
                 self.api.open_url(self._clean_url(arg))
                 return {"ok": True, "message": "فتحت الموقع على الكمبيوتر."}
             if action == "screenshot":
@@ -594,6 +615,9 @@ class PcRemote:
             if action == "cancel_power":
                 self.api.cancel_power()
                 return {"ok": True, "message": "لغيت الإطفاء/إعادة التشغيل."}
+        except PermissionDenied as exc:
+            # رفض مركزي صريح — رسالة واضحة للمُرسل، لا التباس.
+            return {"ok": False, "message": f"DENIED by central permissions: {exc}"}
         except (RuntimeError, OSError, ImportError) as exc:
             return {"ok": False, "message": str(exc)[:200]}
         raise ValueError("أمر غير مدعوم.")  # pragma: no cover

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-04T13:04:52.278737+00:00",
+  "generated_at_utc": "2026-12-04T13:23:33.583873+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -4868,14 +4868,18 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
+          "main.py",
           "modules/core/lok_capabilities.py",
           "modules/core/loky_unified.py",
-          "modules/foundation/examples.py"
+          "modules/foundation/examples.py",
+          "modules/integration/__init__.py"
         ],
         "code_matched_needle": [
+          "ذاكرة سياق المحادثة",
           "short_term_memory",
           "short_term_memory",
-          "short_term_memory"
+          "short_term_memory",
+          "ذاكرة سياق المحادثة"
         ],
         "test_files": [
           "tests/test_foundation_security_infra.py"
@@ -5978,9 +5982,11 @@
           "modules/core/lok_core.py",
           "modules/core/loky_foundation.py",
           "modules/core/loky_unified.py",
+          "modules/integration/gates.py",
           "modules/learning/self_improvement.py"
         ],
         "code_matched_needle": [
+          "emergency_stop",
           "emergency_stop",
           "emergency_stop",
           "emergency_stop",
@@ -5990,6 +5996,7 @@
         ],
         "test_files": [
           "tests/test_continuous_voice_source.py",
+          "tests/test_integration_bootstrap.py",
           "tests/test_phase5_automations.py",
           "tests/test_phase5_control.py",
           "tests/test_unified_architecture.py",
@@ -5998,6 +6005,7 @@
           "tests/test_web_intelligence.py"
         ],
         "test_matched_needle": [
+          "emergency_stop",
           "emergency_stop",
           "emergency_stop",
           "emergency_stop",

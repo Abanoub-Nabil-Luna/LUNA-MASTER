@@ -1,0 +1,64 @@
+# -*- coding: utf-8 -*-
+"""بوابة التنفيذ المركزية — ExecutionGate: قرار «هل يُسمح بهذا الفعل؟» قبل أي تنفيذ حقيقي.
+
+مبادئ صارمة (fail-closed):
+- صلاحية غير معروفة → مرفوضة.
+- أي استثناء أثناء التحقق → مرفوض (لا صمت أمني).
+- أصل الوكيل (origin='agent'): كل مستوى يحتاج موافقة = يتطلب موافقة مركزية حية —
+  **تسمية AI لخطر لا تصدر إذنًا**.
+- أصل المستخدم المباشر (origin='user'): يتبع السياسة الموثقة — المستويات المنخفضة
+  مسموحة افتراضيًا، والمستويات التي تحتاج موافقة تبقى تحتاج موافقة مركزية.
+- إيقاف الطوارئ يمنع كل شيء فورًا.
+"""
+from __future__ import annotations
+
+from modules.foundation.logging_setup import redact
+from modules.foundation.permissions import (
+    APPROVAL_REQUIRED, PERMISSION_LEVELS, PermissionDenied, PermissionManager,
+)
+
+
+class ExecutionGate:
+    """نقطة تحقق واحدة قبل أي عملية حساسة — تُستدعى مباشرة قبل التنفيذ الحقيقي."""
+
+    def __init__(self, permissions=None, audit=None):
+        self.permissions = permissions or PermissionManager()
+        self._audit = audit  # callable(action: str, details: str) — اختيارية
+        self._emergency_stopped = False
+
+    # --- حالة الطوارئ ---------------------------------------------------------
+    def set_emergency_stop(self, stopped: bool) -> None:
+        self._emergency_stopped = bool(stopped)
+
+    # --- القرار ----------------------------------------------------------------
+    def check(self, permission: str, description: str = '', origin: str = 'agent') -> bool:
+        """True فقط إن كان التنفيذ مسموحًا الآن — بلا استثناءات تسريبًا."""
+        try:
+            if permission not in PERMISSION_LEVELS:
+                return False
+            if self._emergency_stopped:
+                return False
+            if permission in APPROVAL_REQUIRED:
+                # المصدر الوحيد: موافقة مركزية حية (تستهلك once وتحترم الإبطال/الانتهاء).
+                return self.permissions.is_allowed(permission)
+            # المستويات منخفضة المخاطر مسموحة افتراضيًا وفق السياسة الموثقة.
+            return True
+        except Exception:
+            return False  # fail-closed: أي خلل في التحقق = رفض
+
+    def require(self, permission: str, description: str = '', origin: str = 'agent') -> None:
+        """يرفع PermissionDenied قبل التنفيذ — تُستدعى **قبل** الـsubprocess/الملف/الشبكة."""
+        if not self.check(permission, description, origin):
+            self._audit_safely(permission, description)
+            raise PermissionDenied(
+                f'{permission} denied by central gate (origin={origin})'
+                + (f': {description[:200]}' if description else ''))
+
+    def _audit_safely(self, permission: str, description: str) -> None:
+        if self._audit is None:
+            return
+        try:
+            # إخفاء الأسرار قبل التدقيق — بعمق دفاعي حتى لو وصل سر في وصف الفعل.
+            self._audit(permission, redact(str(description))[:300])
+        except Exception:
+            pass  # فشل التدقيق لا يغيّر قرار الرفض
