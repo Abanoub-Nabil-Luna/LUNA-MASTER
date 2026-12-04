@@ -7,6 +7,10 @@ MODULE_PATHS = [
     PROJECT_ROOT / "modules" / "study",
     PROJECT_ROOT / "modules" / "learning",
     PROJECT_ROOT / "modules" / "company",
+    # main.py inserts modules/ui into sys.path at runtime; without it the
+    # static analysis misses modules/ui imports (command_palette) and the
+    # packaged app fails at startup with ModuleNotFoundError.
+    PROJECT_ROOT / "modules" / "ui",
 ]
 CATALOG_DIR = PROJECT_ROOT / "data" / "catalogs"
 ASSETS_DIR = PROJECT_ROOT / "assets"
