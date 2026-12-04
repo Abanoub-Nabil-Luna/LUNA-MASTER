@@ -370,10 +370,10 @@ class TestQtBridgeLifecycle:
             published['n'] += 1
 
         bridge.event_received.connect(_on_event)
-        bus.publish('message.completed', {'text': 'hi'}, source='test')
+        bus.publish('message.completed', {'conversation_id': 'c1', 'message_id': 'm1', 'text': 'hi'}, source='test')
         bridge.shutdown()
         before = published['n']
-        bus.publish('message.completed', {'text': 'again'}, source='test')
+        bus.publish('message.completed', {'conversation_id': 'c1', 'message_id': 'm2', 'text': 'again'}, source='test')
         assert published['n'] == before  # no delivery after shutdown
 
     @pytest.mark.skipif(not _HAVE_QT, reason='PySide6 not importable in this environment')
