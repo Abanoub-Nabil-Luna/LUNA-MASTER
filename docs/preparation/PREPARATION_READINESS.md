@@ -11,7 +11,7 @@
 2. **أدلة بناء Windows** (PyInstaller، smoke test، ZIP، SHA256) — BLOCKED: تنتظر تشغيل الـworkflow المصحح على GitHub Actions بعد الدفع (CI نفسه غير قادر على الدفع من هنا؛ الدفع يتم بمجرد توفره).
 3. **أدلة CI الفعلية للفرع** — تُملأ في `CI_AND_WINDOWS_BUILD_REPORT.md` بعد أول تشغيل.
 
-لا يوجد أي عائق في الكود أو الاختبارات نفسها.
+**[تحديث مهم — ما بعد دمج PR #49]:** الجملة السابقة لم تعد صحيحة تاريخيًا. بعد الدمج اكتُشف عائق كودي حقيقي: عيب ملكية `FOUNDATION = AppFoundation()` في main.py أفسد بدء Windows (فشل smoke في run #136/#137) وبوابة fail-open في `luna_gate.require_configured`. **كلها أُصلحت** في الفرع `fix/veio-post-merge-critical-audit-20261204` (انظر التقارير المحدثة). الحالة الآن: 0 عائق كودي معروف بعد الإصلاح، ويبقى التحقق النهائي مرهونًا بتشغيل CI جديد.
 
 ## 1. مصفوفة إتمام أجزاء المهمة (12 جزءًا)
 
@@ -87,3 +87,45 @@ PYTHONPATH=".:modules/core:modules/study:modules/learning:modules/ui:modules/com
 1. مراقبة تشغيل الـworkflow على الفرع وتحديث `CI_AND_WINDOWS_BUILD_REPORT.md`.
 2. تنزيل الحزمة على Windows وتشغيل الـsmoke يدويًا + لقطات Frost (ملء WINDOWS_VISUAL_VERIFICATION.md).
 3. **ثم فقط**: البدء في خارطة منتج VEIO بقرار مالك صريح — بناءً على ملفات `docs/preparation/research/` بعد جولة تحقق حي بالمصادر.
+
+---
+
+# إضافة مهمة الإصلاح بعد الدمج (Post-Merge Critical Repair)
+
+> الفرع: `fix/veio-post-merge-critical-audit-20261204` من `main` = `e7d470f` (بعد دمج PR #49، merge commit مؤكد).
+> PR #49 نفسه: MERGED — لا يُعدَّل تاريخه.
+
+## العيوب المؤكدة بعد الدمج وحالتها
+
+| العيب | الدليل | الحالة |
+|---|---|---|
+| تضارب ملكية FOUNDATION (`FOUNDATION = AppFoundation()` يستبدل LOKYFoundation) | `main.py` قبل الإصلاح؛ استثناء بدء Windows في run #136/#137 | **IMPLEMENTED + UNIT TESTED** |
+| بوابة fail-open في `luna_gate.require_configured` | الكود قبل الإصلاح + اختبار قديم يوثق السلوك غير الآمن | **IMPLEMENTED + UNIT TESTED** (fail-closed) |
+| بوابات واجهة legacy غير متزامنة مع المدير المركزي | audit `permission_gates` في المستودع | **IMPLEMENTED + UNIT TESTED** (permissions_bridge) |
+| `PermissionManager.revoke_permission` مفقود | الجسر يستدعيها | **IMPLEMENTED + UNIT TESTED** |
+| انتهاء صلاحية approval بتنسيق naive/تالف يرمي TypeError | فشل اختبار أثناء الإصلاح | **IMPLEMENTED + UNIT TESTED** (fail-closed) |
+| verdict ثابت في CI قد يعلن نجاح خطوات skipped | `.github/workflows/windows-build.yml` | **IMPLEMENTED** (verdict ديناميكي) |
+| لا أرشيف smoke/diagnostics محفوظ | run #137 | **IMPLEMENTED** (رفع غير حاجب if: always()) |
+| معيار صحة smoke ضعيف (بقاء العملية) | run #136/#137 | **IMPLEMENTED** (علامة `application_startup_complete`) |
+| بدء Windows الفعلي بعد الإصلاح | — | **BLOCKED** حتى تشغيل CI جديد على هذا الفرع |
+| تحقق بصري Windows 10/11 | — | **BLOCKED** (لا جهاز) |
+
+## الاختبارات (الأمر الموثق نفسه)
+
+```
+PYTHONPATH=".:modules/core:modules/study:modules/learning:modules/ui:modules/company" python3 -m pytest tests/ -q -p no:cacheprovider
+```
+
+| نقطة | النتيجة |
+|---|---|
+| خط الأساس (run #137 على main بعد دمج #49) | 1039 ناجح (وفشل smoke في الحزمة) |
+| بعد الإصلاح (محليًا) | **1063 ناجح / 0 فاشل / 3 متخطاة** (PySide6 غير قابلة للاستيراد محليًا: libglib مفقود — ستعمل على Windows CI) |
+
+- اختبارات PcRemote القديمة (18 اختبارًا) حُدّثت بتهيئة بوابة مركزية معتمدة — وظيفتها (أمان مسارات، توكنات،
+  ماكرو) محفوظة بلا تخفيف assertions؛ سلوك fail-closed مغطى منفصلًا.
+- اختبارات مضللة استُبدلت: 4 في `test_integration_bootstrap.py` (ownership، fail-closed، توكن-بلا-بوابة، الجسر).
+
+## القرار
+
+**BLOCKED (جزيئًا)** — كل العمل الكودي القابل للتحقق محليًا مكتمل بأدلة؛ العائق الوحيد المتبقي: تشغيل
+Windows CI الفعلي (بناء + smoke بمعيار الصحة الجديد) بعد فتح PR، ثم التحقق البصري على جهاز Windows.

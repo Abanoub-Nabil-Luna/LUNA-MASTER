@@ -35,3 +35,47 @@
 
 - تشغيل التطبيق الفعلي على Windows والتحقق البصري: **BLOCKED** محليًا (بيئة Linux headless بلا libglib حتى لـQCoreApplication) — يُغطى بسير CI الجديد على الفرع.
 - اختبار الجسر عبر Qt signal يعمل على Windows/CI فقط (`importorskip` موثق).
+
+---
+
+# إضافة مهمة الإصلاح بعد الدمج — VEIO Post-Merge Critical Repair
+
+> الفرع: `fix/veio-post-merge-critical-audit-20261204` (أساسه `main` = `e7d470f` بعد دمج PR #49)
+> الحالة: IMPLEMENTED + UNIT TESTED (محليًا) / BLOCKED (بدء Windows الفعلي حتى تشغيل CI جديد)
+
+## عيب الملكية المؤكد وإصلاحه
+
+بعد دمج PR #49، كان `main.py` يستبدل الأساس القديم بالسطر `FOUNDATION = AppFoundation()` — فيفقد التطبيق
+`system_guidance/catalog_report/status_report/memory.add/memory.search` عند بناء system prompt البدئي، وهو التفسير
+المصدري الأقوى لاستثناء بدء Windows في run #136/#137 (`Unhandled exception in script`).
+
+**نموذج الملكية المُصلح (fail-safe):**
+- `FOUNDATION` = `LOKYFoundation` القديم — يبقى كما هو، وتستخدمه المجموعات والـHub و`build_system_prompt`.
+- `APP_FOUNDATION` = `AppFoundation` الجديد (طبقة التكامل فقط: registry/events/permissions/logging).
+- `_EXECUTION_GATE = ExecutionGate(APP_FOUNDATION.permissions, ...)` + `luna_gate.configure(...)`.
+- `QtEventBridge` وكل أحداث التكامل عبر `APP_FOUNDATION.bus` — وليس القديم.
+- `FOUNDATION.memory.hybrid` يبقى على الأساس القديم (سلوك قائم).
+- فشل `APP_FOUNDATION.initialize()` → `APP_FOUNDATION = None` فقط (القديم سليم)؛ البوابة بلا تصريح = رفض fail-closed لأفعال أصل-الوكيل؛ تشخيصات التكامل لا تُسقط تهيئة غير ذي صلة.
+
+## إضافات أخرى في main.py
+- **excepthook مبكر** أعلى الملف: يكتب نوع/رسالة/traceback (مع redact للأسرار sk-/gsk_/Bearer/api_key) إلى
+  `logs/startup_diagnostics.log` قبل dialog PyInstaller — أدلة بدء حقيقية بدل عنوان نافذة فقط.
+- **علامة صحة بدء حقيقية**: `LOK.audit('application_startup_complete', ...)` بعد `application_start` وقبل `app.exec()`.
+- **تنظيف دورة الحياة**: `_shutdown_integration_layer` (مرة واحدة) على `app.aboutToQuit` — `bridge.shutdown()` +
+  `APP_FOUNDATION.shutdown()` (أخطاء audit مراقَبة) + `luna_gate.configure(None)`. لا تنظيف قديم أُزيل.
+
+## ربط بوابات الواجهة بالمدير المركزي
+- `modules/integration/permissions_bridge.py` جديد: `LEGACY_GATE_TO_CENTRAL` (10 معرفات → صلاحيات مركزية)،
+  `sync_legacy_gate` (grant/revoke فوري، بلا كتم)، `make_central_sync_callback`.
+- `PartialFeatureSuite.set_central_permission_sync(...)`: كل منح/إبطال من واجهة المستخدم يتزامن لحظيًا مع `PermissionManager`.
+- `PermissionManager.revoke_permission(permission, reason)` أُضيف (كان مفقودًا رغم استدعاء الجسر له).
+
+## الأدلة
+- `tests/test_post_merge_repair.py` (جديد، 24 اختبارًا): هوية الأساسين منفصلة (كائنات حقيقية في tmp_path)،
+  system_guidance/catalog/status/memory/hybrid تعمل على القديم، فشل التهيئة لا يُبطل القديم، الجسر (grant→مرور /
+  revoke→DENIED / callback None→skip)، مصفوفة fail-closed لـPcRemote (بلا بوابة/منتهية/مبطلة/once/طوارئ/توكن-بلا-بوابة)،
+  دورة حياة الجسر.
+- `tests/test_integration_bootstrap.py`: 4 اختبارات مستبدلة (ownership سطري لا سلسلة-فرعية، fail-closed بلا بوابة،
+  توكن-بلا-بوابة = DENIED، الجسر بعد QApplication عبر APP_FOUNDATION).
+- المجموعة الكاملة: **1063 ناجح / 0 فاشل / 3 متخطاة** (خط الأساس 1039 في run #137).
+- py_compile + ast.parse لكل ملف معدّل. بدء Windows الفعلي: BLOCKED حتى تشغيل CI جديد على هذا الفرع.
