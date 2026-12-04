@@ -1,8 +1,38 @@
 # CI_AND_WINDOWS_BUILD_REPORT — تقرير إصلاح خط Windows CI
 
-## ✅ CURRENT STATUS (السلطة الموثقة — آخر تحديث: إقفال التأسيس، فرع PR #51)
+## ✅ CURRENT STATUS (السلطة الموثقة — آخر تحديث: دورة الإصلاح النهائية بعد دمج PR #52)
 
 > **هذا القسم هو المرجع الموثوق الحالي. ما بعده تاريخي ويُقرأ كسجل مراحل سابقة.**
+
+### Run 152 — [`47394763476`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47394763476) — آخر تشغيل على main بعد الدمج
+
+| البند | القيمة |
+|---|---|
+| Commit | `797edf4355db2f353a1729376b63ebb57ff72f86` (`main` بعد دمج PR #52) |
+| الاختبارات (Windows) | **1075 passed** في 74.08 ثانية |
+| PyInstaller | **PASS** |
+| الملفات المطلوبة/الإصدار | **PASS** |
+| Startup smoke (بمعيار `application_startup_complete`) | **PASS — 4.2 ثانية** |
+| إنشاء ZIP | **PASS** |
+| استخراج ZIP وسلامته (`LUNA/LUNA.exe`) | **PASS** |
+| SHA256 | `74610A6EA59461069918CD9FF896D94FD43184A554278523CF246628BAF41B07` |
+| رفع الحزمة (artifact) | **FAILED** — حصة GitHub artifact storage ممتلئة (`Artifact storage quota has been hit`)؛ قيد تسليم منفصل، ليس فشل بناء |
+| نتيجة التشغيل | **success** (كلا المهامتين) |
+
+### Run 151 — [`47390241824`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47390241824)
+
+| البند | القيمة |
+|---|---|
+| Commit | `55a5bb482762e8913d90052be0a4de7df77ea0ae` (فرع `fix/veio-pr51-review-fixes-1edab4` — PR #52) |
+| الاختبارات (Windows) | **1075 passed** في 67.30 ثانية |
+| PyInstaller | **PASS** |
+| الملفات المطلوبة/الإصدار | **PASS** |
+| Startup smoke (بمعيار `application_startup_complete`) | **PASS — 4.7 ثانية** |
+| إنشاء ZIP | **PASS** |
+| استخراج ZIP وسلامته | **PASS** |
+| SHA256 | `307D9157D1AF327FDFE40518E14C049BAF6C9280658DEF5A2CEA10FF589917D7` |
+| رفع الحزمة (artifact) | **FAILED** — حصة GitHub artifact storage ممتلئة؛ قيد تسليم منفصل، ليس فشل بناء |
+| نتيجة التشغيل | **success** (كلا المهامتين) |
 
 ### Run 148 — [`47378556274`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47378556274)
 
