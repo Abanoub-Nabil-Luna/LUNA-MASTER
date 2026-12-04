@@ -38,6 +38,7 @@
 | 21 | `VEIO_CAPABILITY_PRIORITY_MATRIX.md` | مصفوفة الأولويات ومعيار التقييم (rubric) |
 | 22 | `VEIO_CAPABILITY_GAPS_AND_OWNER_DECISIONS.md` | الفجوات والقرارات المطلوبة من المالك |
 | 23 | `PHASE3_ENCYCLOPEDIA_EXECUTIVE_SUMMARY.md` | الملخص التنفيذي وجاهزية المرحلة 4 |
+| 24 | `VALIDATION_EVIDENCE.md` | أدلة التحقق من سلامة السجل: JSON/Schema صالحان، تفرد المعرفات، سلامة مراجع التبعيات وparent، تغطية legacy_ids، تقرير الفحوصات 12/12 PASS، وحدود التحقق |
 
 ---
 
@@ -47,7 +48,7 @@
 2. **لفهم القواعد:** `VEIO_CAPABILITY_TAXONOMY.md` يعرّف ما يُعدّ "قدرة" وكيف تُقرأ أبعاد الحالة الأربعة.
 3. **لربط الكتالوجات الحالية بالقدرات:** `EXISTING_CATALOG_RECONCILIATION.md` — لا تقم ببناء أي شيء على أرقام كتالوج قديم قبل مراجعته.
 4. **لاستكشاف نطاق:** افتح ملف `DOMAIN_X_…` المطابق.
-5. **للاستهلاك الآلي:** `VEIO_CAPABILITY_REGISTRY.json` + `SCHEMA` — الكود المصدر للحقيقة (single source of truth) لبطاقات القدرات؛ مستندات Markdown مولّدة منه وتُتحقق آليًا من اتساقها.
+5. **للاستهلاك الآلي:** `VEIO_CAPABILITY_REGISTRY.json` + `SCHEMA` — الكود المصدر للحقيقة (single source of truth) لبطاقات القدرات؛ مستندات Markdown مولّدة منه وتُتحقق آليًا من اتساقها. قبل الاعتماد على السجل في أي بناء آلي، راجع أدلة التحقق في `VALIDATION_EVIDENCE.md` (فحوصات 12/12 PASS).
 
 ---
 
