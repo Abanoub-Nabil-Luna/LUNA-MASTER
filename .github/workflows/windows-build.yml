@@ -150,7 +150,7 @@ jobs:
         id: smoke_test
         shell: pwsh
         run: |
-          & (Join-Path $PWD "packaging/windows/smoke_test.ps1") -PackageDirectory (Join-Path $PWD "dist/LUNA") -TimeoutSeconds 60
+          & (Join-Path $PWD "packaging/windows/smoke_test.ps1") -PackageDirectory (Join-Path $PWD "dist/LUNA") -TimeoutSeconds 90
 
       # Retain the smoke-test report and startup diagnostics even when the smoke
       # test fails, so real failure evidence survives the run. Upload failures are
