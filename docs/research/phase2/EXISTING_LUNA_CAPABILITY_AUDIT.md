@@ -47,7 +47,7 @@
 | `loky_providers.py` | Groq default (`openai/gpt-oss-20b`)، OpenAI/Anthropic/Gemini/Ollama opt-in، failover، أسرار لا تُكتب JSON | نمط توجيه+fallback صناعي | **REUSE / IMPROVE** | تحسين مقترح بحثي: تجريد اسم النموذج (routing بالمعايير) |
 | `lok_model_router.py` | aliases + DEFAULTS | — | **REUSE** | أساس توجيه سليم |
 | `loky_hybrid_runtime.py` | psutil + فحص Ollama + توصيات دون تغيير المزود بصمت | نمط "advice not control" آمن | **REUSE** | فلسفة سليمة توافق حوكمة L |
-| `loky_speech.py` | transcribe: Whisper مضبوط للعامية المصرية + مرشح هلوسة؛ UtteranceSegmenter؛ InputHistory | WER Whisper المصري 14.49% وفق Sada-ASR — السحابي أفضل؛ لكن المحلي يخدم الخصوصية | **REUSE / IMPROVE** | تحسين مستقبلي: streaming/realtime؛ قرار محلي/سحابي بيد المالك |
+| `loky_speech.py` | transcribe: Whisper مضبوط للعامية المصرية + مرشح هلوسة؛ UtteranceSegmenter؛ InputHistory | WER Whisper المصري 28.11% (اختبار خاص؛ 14.49% هي CER في جدول اللهجات — تصحيح Phase 3) وفق Sada-ASR — السحابي أفضل؛ لكن المحلي يخدم الخصوصية | **REUSE / IMPROVE** | تحسين مستقبلي: streaming/realtime؛ قرار محلي/سحابي بيد المالك |
 | `lok_wake_word` | موجود | — | **REUSE** | مكوّن حلقة صوتية |
 | `luna_gate.py` | بوابة مركزية عند نقطة التنفيذ | يطابق أنماط الصناعة 2026 (عزل+سجلات+توقيع) | **REUSE** — لا استبدال | **أصل LUNA التنافسي** |
 | `loky_control_sessions.py` (SessionReplayer) | بوابة مركزية في `_execute` + preview + تصفية إجراءات آمنة | يوازي Comet transparency pattern | **REUSE** | منفذ ومختبر في PR #53 |
