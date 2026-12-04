@@ -7,7 +7,7 @@
 - `message.failed` موجود في مخططات الأحداث.
 - جسر Qt يوصل الحدث عبر signal (headless بـQCoreApplication).
 - سيناريوهات الأمن التسعة على البوابة المركزية (fail-closed).
-- luna_gate بلا بوابة: أصل-الوكيل يُرفض، أصل-المستخدم يمرر (السلوك القائم).
+- luna_gate without a configured gate: agent/remote/background origins are DENIED (fail-closed); direct user origin passes.
 - حمايات مصدر main.py للحقن الجراحي.
 
 ممنوع Qt widgets هنا — QCoreApplication فقط.
@@ -363,11 +363,22 @@ class TestMainSourceProtections:
     def _tree(self):
         return ast.parse(MAIN_SOURCE)
 
-    def test_foundation_composition_root_exists(self):
-        assert 'FOUNDATION = AppFoundation()' in MAIN_SOURCE
-        assert 'FOUNDATION.initialize(model_router=MODEL_ROUTER' in MAIN_SOURCE
-        assert '_EXECUTION_GATE = ExecutionGate(FOUNDATION.permissions' in MAIN_SOURCE
-
+    def test_foundation_ownership_model(self):
+        # FOUNDATION must remain the legacy LOKYFoundation; APP_FOUNDATION is the
+        # separate integration layer. The pre-repair wrong assignment is forbidden.
+        assert not any(l.strip() == 'FOUNDATION = AppFoundation()' for l in MAIN_SOURCE.splitlines())
+        assert 'APP_FOUNDATION = AppFoundation()' in MAIN_SOURCE
+        assert 'APP_FOUNDATION.initialize(model_router=MODEL_ROUTER' in MAIN_SOURCE
+        assert '_EXECUTION_GATE = ExecutionGate(APP_FOUNDATION.permissions' in MAIN_SOURCE
+        # Failure of the integration layer disables APP_FOUNDATION only - the
+        # legacy foundation is never replaced with None.
+        assert 'APP_FOUNDATION = None' in MAIN_SOURCE
+        assert not any(l.strip() == 'FOUNDATION = None' for l in MAIN_SOURCE.splitlines())
+        # The chat system prompt keeps using the legacy foundation API.
+        assert 'FOUNDATION.system_guidance(' in MAIN_SOURCE
+        # Integration events publish through APP_FOUNDATION, not the legacy object.
+        assert "APP_FOUNDATION.bus.publish" in MAIN_SOURCE
+        assert not any("FOUNDATION.bus.publish" in l and "APP_FOUNDATION.bus.publish" not in l for l in MAIN_SOURCE.splitlines())
     def test_real_router_registered_not_duplicated(self):
         # الموجّه الحقيقي يُمرَّر كما هو — لا استدعاء ModelRouter ثانٍ عند التسجيل
         assert 'initialize(model_router=MODEL_ROUTER, context_memory_fn=build_model_context)' in MAIN_SOURCE
@@ -396,15 +407,20 @@ class TestMainSourceProtections:
         assert '_EXECUTION_GATE.set_emergency_stop(bool(LOK.emergency_stopped))' in MAIN_SOURCE
 
     def test_qt_bridge_created_after_app(self):
-        assert 'QtEventBridge(FOUNDATION.bus)' in MAIN_SOURCE
+        # The Qt bridge subscribes to the INTEGRATION event bus (APP_FOUNDATION),
+        # not the legacy foundation bus.
+        assert 'QtEventBridge(APP_FOUNDATION.bus)' in MAIN_SOURCE
+        assert not any(l.strip().startswith('QtEventBridge(FOUNDATION.bus') for l in MAIN_SOURCE.splitlines())
         app_pos = MAIN_SOURCE.find('app = QApplication(sys.argv)')
-        bridge_pos = MAIN_SOURCE.find('QtEventBridge(FOUNDATION.bus)')
-        assert 0 < app_pos < bridge_pos, 'الجسر يجب أن يُنشأ بعد QApplication'
-
+        bridge_pos = MAIN_SOURCE.find('QtEventBridge(APP_FOUNDATION.bus)')
+        assert 0 < app_pos < bridge_pos, 'bridge must be created after QApplication'
+        # The bridge must be shut down on quit (lifecycle cleanup).
+        assert '_shutdown_integration_layer' in MAIN_SOURCE
+        assert '_FOUNDATION_BRIDGE.shutdown()' in MAIN_SOURCE
     def test_no_fake_streaming_delta(self):
         """message.delta لا يُنشر — streaming غير منفذ (وثّق صراحة)."""
-        assert "_publish_foundation_event('message.delta'" not in MAIN_SOURCE
-        assert "bus.publish('message.delta'" not in MAIN_SOURCE
+        assert not any("_publish_foundation_event('message.delta'" in l for l in MAIN_SOURCE.splitlines())
+        assert not any("bus.publish('message.delta'" in l for l in MAIN_SOURCE.splitlines())
 
     def test_main_parses(self):
         ast.parse(MAIN_SOURCE)  # لا كسر للصياغة
@@ -437,11 +453,17 @@ class TestPcRemoteCentralGate:
         remote = PcRemote(api=_PcFakeApi(), roots=[tempfile.gettempdir()])
         return remote
 
-    def test_require_configured_noop_without_gate(self):
-        # بلا بوابة: السلوك القائم — لا رفع (موثق في جرد الأمن)
+    def test_require_configured_fail_closed_without_gate(self):
+        # fail-closed: بلا بوابة مركزية، أصل-الوكيل/عن-بعد/الخلفي يُرفض؛
+        # أصل-المستخدم المباشر فقط يمرر (البوابات القائمة في الواجهة لم تتغير).
         assert luna_gate.gate() is None
-        luna_gate.require_configured('shell', 'x', origin='agent')  # لا يرفع
-
+        with pytest.raises(PermissionDenied):
+            luna_gate.require_configured('shell', 'x', origin='agent')
+        with pytest.raises(PermissionDenied):
+            luna_gate.require_configured('shell', 'x', origin='remote_user')
+        with pytest.raises(PermissionDenied):
+            luna_gate.require_configured('shell', 'x', origin='background')
+        luna_gate.require_configured('shell', 'x', origin='user')  # مباشر فقط
     def test_require_configured_enforces_with_gate(self):
         luna_gate.configure(ExecutionGate(PermissionManager()))
         with pytest.raises(PermissionDenied):
@@ -475,15 +497,16 @@ class TestPcRemoteCentralGate:
         again = remote.run('shutdown', confirm_token=first['token'])
         assert again.get('needs_confirm') is True  # توكن جديد مطلوب
 
-    def test_unconfigured_gate_keeps_legacy_token_behavior(self):
-        """بلا بوابة مركزية: السلوك القائم (رمز محلي فقط) — موثق لا صامت."""
+    def test_unconfigured_gate_denies_remote_power_even_with_valid_token(self):
+        """fail-closed: بلا بوابة مركزية، رمز التأكيد المحلي وحده لا يُصدر إذنًا أبدًا."""
         remote = self._remote()
+        assert luna_gate.gate() is None
         first = remote.run('shutdown', confirm_token='')
-        assert first.get('needs_confirm') is True
+        assert first.get('needs_confirm') is True and first.get('token')
         result = remote.run('shutdown', confirm_token=first['token'])
-        assert result['ok'] is True
-        assert remote.api.calls == [('power', 'shutdown')]
-
+        assert result['ok'] is False
+        assert 'DENIED by central permissions' in result['message']
+        assert remote.api.calls == []  # api.power لم يُستدعَ أبدًا
     def test_revoke_then_token_denied(self):
         """موافقة مُبطلة بعد منحها = رمز محلي صالح لا ينفّذ (سيناريو 5)."""
         remote = self._remote()
