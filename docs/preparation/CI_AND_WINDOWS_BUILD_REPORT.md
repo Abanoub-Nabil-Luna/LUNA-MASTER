@@ -1,8 +1,42 @@
 # CI_AND_WINDOWS_BUILD_REPORT — تقرير إصلاح خط Windows CI
 
-> الحالة: IMPLEMENTED (السير المصحح) / BLOCKED (أدلة تشغيل كاملة على الفرع حتى الدفع)
+## ✅ CURRENT STATUS (السلطة الموثقة — آخر تحديث: إقفال التأسيس، فرع PR #51)
 
-## 1. ما وجدناه (pre-flight)
+> **هذا القسم هو المرجع الموثوق الحالي. ما بعده تاريخي ويُقرأ كسجل مراحل سابقة.**
+
+### Run 148 — [`47378556274`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47378556274)
+
+| البند | القيمة |
+|---|---|
+| Commit | `6963757d8cd7962336890e502eca9bc4061bfb37` (فرع `foundation/veio-closure-1edab4`) |
+| الاختبارات (Windows) | **1072 passed** في 80.05 ثانية |
+| PyInstaller | **PASS** |
+| الملفات المطلوبة/الإصدار | **PASS** |
+| Startup smoke (بمعيار `application_startup_complete`) | **PASS — 6.1 ثانية** |
+| إنشاء ZIP | **PASS** |
+| استخراج ZIP وسلامته | **PASS** |
+| SHA256 | `EE4B2F4DB73ADF59677397F285E12FF68CBD37AC0478B2EF6F0AE49638CF1E2A` |
+| رفع الحزمة (artifact) | **FAILED** — حصة GitHub artifact storage ممتلئة (`Artifact storage quota has been hit`)؛ قيود تسليم منفصلة، ليست فشل بناء |
+| نتيجة التشغيل | **success** (كلا المهمتين) |
+
+### Run 149 — [`47381075927`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47381075927)
+
+| البند | القيمة |
+|---|---|
+| Commit | `6f2be70df595c82cb5a238882a4b65a434f79010` (فرع `foundation/veio-closure-1edab4`) |
+| الاختبارات (Windows) | **1072 passed** في 65.46 ثانية |
+| PyInstaller | **PASS** |
+| الملفات المطلوبة/الإصدار | **PASS** |
+| Startup smoke (بمعيار `application_startup_complete`) | **PASS — 5.3 ثانية** |
+| إنشاء ZIP | **PASS** |
+| استخراج ZIP وسلامته | **PASS** |
+| SHA256 | `05D44C4598A4E39ED2DEE2A9D3BF0746D85AE52B04E188C557EEFF3011EEBC2D` |
+| رفع الحزمة (artifact) | **FAILED** — حصة GitHub artifact storage ممتلئة؛ قيود تسليم منفصلة، ليست فشل بناء |
+| نتيجة التشغيل | **success** (كلا المهمتين) |
+
+> **توضيح تسليم إلزامي**: SHA256 لكل run يخص commit نفسه حصراً. الحزمة المُتحقق منها وُجدت على الـrunner فقط — **لم تُسلَّم للمالك** عبر GitHub Actions artifacts بسبب الحصة. هذا قيد تسليم/احتفاظ، وليس فشل بناء أو إقلاع. الحل يتطلب إجراء مالك (تحرير الحصة أو workflow إصدار) — لا حذف نسخ احتياطية.
+
+## 1. ما وجدناه (pre-flight) — تاريخي
 
 | Run | النتيجة | السبب |
 |---|---|---|
