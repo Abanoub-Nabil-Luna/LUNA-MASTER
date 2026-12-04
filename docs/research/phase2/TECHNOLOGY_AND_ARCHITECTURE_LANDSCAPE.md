@@ -47,7 +47,7 @@
 | **Ollama** | Windows ✅؛ API محلي (مثل OpenAI-شكل)؛ ترخيص مفتوح؛ `loky_hybrid_runtime` يفحصه فعلاً عبر `/api/tags` — تكامل LUNA شبه جاهز. ضعف: نماذج أصغر من السحابي؛ أداء محدود بدون GPU |
 | **DeepSeek محلياً (MIT)** | أقوى نموذج مفتوح قابل للاستضافة ذاتياً؛ يتطلب عتاد جدي (GPU RAM كبير) — غير عملي على أجهزة استهلاكية بدون استضافة |
 | **Windows AI Foundry + NPU (Copilot+)** | مسار رسمي Microsoft للنماذج المحلية على NPU؛ مفيد لعمليات صغيرة (تصنيف/تضمين) لا للنماذج الكبيرة |
-| **faster-whisper** | ASR محلي؛ LUNA تستخدمه فعلياً — جودة عربية أقل من أفضل السحابي الموثق (WER Whisper 14.49% مصري وفق Sada-ASR) لكنه أوفلاين وخاص |
+| **faster-whisper** | ASR محلي؛ LUNA تستخدمه فعلياً — جودة عربية أقل من أفضل السحابي الموثق (**WER مصري خاص 28.11% وفق Sada-ASR؛ قيمة 14.49% هي CER في جدول اللهجات — تصحيح Phase 3**) لكنه أوفلاين وخاص |
 | **Kokoro / Chatterbox (TTS محلي)** | مفتوح المصدر؛ جودة عربية/مصرية **لم تجتز تقييم استماع أعمى** وفق المسح الممارسي — `COMMUNITY REPORTED — NEEDS INVESTIGATION` |
 
 ### 2.3 هيبريد (الموصى به بحثياً لVEIO)
@@ -71,7 +71,7 @@
 
 | المسار | الخيار | الأدلة (2026-12-04) |
 |---|---|---|
-| ASR سحابي | Sada / Gemini / ElevenLabs Scribe v2 / Azure ar-EG-Salma-Shakir | WER مصري موثق: 3.73% (Sada) — 14.49% (Whisper) وفق arXiv 2611.19512 — `INDEPENDENT MEASUREMENT` + تحفظ تحيّز الورقة |
+| ASR سحابي | Sada / Gemini / ElevenLabs Scribe v2 / Azure ar-EG-Salma-Shakir | WER مصري (اختبار خاص) وفق arXiv 2611.19512: Sada 9.48% — Whisper 28.11% (قيم 3.73–14.49 هي CER من جدول اللهجات — تصحيح Phase 3) — `INDEPENDENT MEASUREMENT` + تحفظ تحيّز الورقة + مجموعة اختبار خاصة واحدة ليست معيارًا كونيًا |
 | ASR محلي | faster-whisper (الحالي) | أوفلاين/خاص؛ أضعف دقة مصري |
 | TTS سحابي | **Gemini 3.8 Flash TTS `ar-EG`** (أُعلن 2026-09-23) | الوحيد الذي اجتاز الاستماع الأعمى وفق المسح الممارسي — `COMMUNITY REPORTED`؛ Azure Salma/Shakir بديل |
 | TTS محلي | Kokoro/Chatterbox | لم تجتز التقييم — فجوة مفتوحة |

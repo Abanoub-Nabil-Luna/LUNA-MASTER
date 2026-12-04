@@ -1,0 +1,93 @@
+# VEIO Capability Encyclopedia — Phase 3
+
+> **الحزمة المرجعية الرسمية لقدرات VEIO** — Canonical Capability Encyclopedia
+> تاريخ الإصدار: 2026-12-04 · الإصدار: 1.0-draft · الحالة: Draft for owner review (Pre-PRD)
+
+---
+
+## 1. ما هذه الحزمة (What this is)
+
+هذه الحزمة هي **المرجع الكانوني** لقدرات منتج VEIO المستقبلي. هي تُترجم نتائج بحث المرحلة الثانية (`docs/research/phase2/`) إلى بنية قدرات مُعرَّفة بدقة: كل قدرة لها هوية ثابتة، غرض، سلوك وظيفي، تبعيات، خيارات تقنية، نموذج أمني، معايير جودة، وأدلة.
+
+**هذه الحزمة ليست:**
+
+- ❌ مستند متطلبات منتج نهائي (PRD) — معايير القبول هنا **مسودات على مستوى القدرة** وليست متطلبات معتمدة من المالك.
+- ❌ قرار معماري نهائي — الخيارات التقنية مُوثقة دون اختيار مزوّد نهائي.
+- ❌ تنفيذ إنتاجي — لا يوجد أي تغيير في سلوك التطبيق أو كود التشغيل.
+- ❌ كتالوج منافس للكتالوجات الحالية — بل **طبقة كانونية أعلى** تربط كتالوجات LUNA/LOKY الحالية بعالم القدرات المقصود.
+
+**العلاقة بين الهويات:**
+- **VEIO** = رؤية المنتج المستقبلي وهويته الشاملة.
+- **LUNA** = المساعد الحالي وأساس التنفيذ الموجود.
+- **LOKY/LUNA identifiers** = معرّفات تقنية/تاريخية في المستودع تظل قابلة للتتبع دون إعادة تسمية.
+
+---
+
+## 2. محتويات الحزمة (Package contents)
+
+| # | الملف | الغرض |
+|---|---|---|
+| 0 | `README.md` | هذا الملف — الفهرس والقواعد العامة |
+| 1 | `VEIO_CAPABILITY_TAXONOMY.md` | تعريفات القدرة/القدرة الفرعية/الميزة/المكوّن، أبعاد الحالة الأربعة، والنطاقات A–N |
+| 2 | `CAPABILITY_CARD_TEMPLATE.md` | مخطط بطاقة القدرة الكانوني (11 قسمًا إلزاميًا) |
+| 3 | `VEIO_CAPABILITY_REGISTRY.json` | سجل القدرات المقروء آليًا (بيانات مرجعية فقط — **غير متصل بأي runtime**) |
+| 4 | `VEIO_CAPABILITY_REGISTRY_SCHEMA.json` | مخطط JSON Schema للتحقق من صحة السجل |
+| 5 | `EXISTING_CATALOG_RECONCILIATION.md` | الجسر الكامل (crosswalk) مع الكتالوجات الحالية: 160 ميزة، 77 قدرة، 60 نظامًا، 237 عنصرًا موحّدًا، 11 نطاقًا إضافيًا |
+| 6–19 | `DOMAIN_A_…` … `DOMAIN_N_…` | 14 مستند نطاق، بطاقات لكل قدرة |
+| 20 | `VEIO_CAPABILITY_DEPENDENCY_GRAPH.md` | خريطة التبعيات بين القدرات والنطاقات |
+| 21 | `VEIO_CAPABILITY_PRIORITY_MATRIX.md` | مصفوفة الأولويات ومعيار التقييم (rubric) |
+| 22 | `VEIO_CAPABILITY_GAPS_AND_OWNER_DECISIONS.md` | الفجوات والقرارات المطلوبة من المالك |
+| 23 | `PHASE3_ENCYCLOPEDIA_EXECUTIVE_SUMMARY.md` | الملخص التنفيذي وجاهزية المرحلة 4 |
+| 24 | `VALIDATION_EVIDENCE.md` | أدلة التحقق من سلامة السجل: JSON/Schema صالحان، تفرد المعرفات، سلامة مراجع التبعيات وparent، تغطية legacy_ids، تقرير الفحوصات 12/12 PASS، وحدود التحقق |
+
+---
+
+## 3. كيف تُقرأ الحزمة (Navigation)
+
+1. **للنظرة السريعة:** ابدأ بـ `PHASE3_ENCYCLOPEDIA_EXECUTIVE_SUMMARY.md`.
+2. **لفهم القواعد:** `VEIO_CAPABILITY_TAXONOMY.md` يعرّف ما يُعدّ "قدرة" وكيف تُقرأ أبعاد الحالة الأربعة.
+3. **لربط الكتالوجات الحالية بالقدرات:** `EXISTING_CATALOG_RECONCILIATION.md` — لا تقم ببناء أي شيء على أرقام كتالوج قديم قبل مراجعته.
+4. **لاستكشاف نطاق:** افتح ملف `DOMAIN_X_…` المطابق.
+5. **للاستهلاك الآلي:** `VEIO_CAPABILITY_REGISTRY.json` + `SCHEMA` — الكود المصدر للحقيقة (single source of truth) لبطاقات القدرات؛ مستندات Markdown مولّدة منه وتُتحقق آليًا من اتساقها. قبل الاعتماد على السجل في أي بناء آلي، راجع أدلة التحقق في `VALIDATION_EVIDENCE.md` (فحوصات 12/12 PASS).
+
+---
+
+## 4. قواعد الحالة (Status conventions) — ملخص إلزامي
+
+**أبعاد الحالة الأربعة مستقلة دائمًا. لا تخلط بينها أبدًا:**
+
+| البُعد | السؤال الذي يجيب عنه | القيم الممكنة |
+|---|---|---|
+| **A. Evidence status** | ما مستوى الأدلة الخارجية على أن التقنية قابلة للتنفيذ؟ | VERIFIED_PRODUCTION / OFFICIAL_PREVIEW / RESEARCH_ONLY / COMMUNITY_REPORTED / PARTIALLY_SUPPORTED / INSUFFICIENT_EVIDENCE / NEEDS_INVESTIGATION |
+| **B. LUNA implementation status** | ماذا يوجد فعلًا في مستودع LUNA؟ | VERIFIED_IMPLEMENTED / IMPLEMENTED_NEEDS_DEVICE_TEST / PARTIALLY_IMPLEMENTED / SPECIFICATION_ONLY / NOT_IMPLEMENTED / NOT_AUDITED / LEGACY_OR_DEPRECATED |
+| **C. VEIO product decision status** | ما موقف قرار المنتج؟ | RESEARCH_CANDIDATE / RECOMMENDED_FOR_OWNER_REVIEW / OWNER_APPROVED / DEFERRED / NOT_RECOMMENDED / REJECTED_BY_OWNER |
+| **D. Priority** | متى يجب بناؤها؟ | P0 (أساس تمكيني) / P1 (مميّز أساسي) / P2 (متقدم) / P3 (تجريبي) / HOLD |
+
+**قواعد صارمة:**
+- لا يُضبط `OWNER_APPROVED` إطلاقًا من فريق العمل — المالك وحده.
+- وجود ملف/كلاس في الكود لا يعني `VERIFIED_IMPLEMENTED` — الإثبات يأتي من كود + اختبار + مسار تشغيل فعلي.
+- `ready` في `CAPABILITY_STATUS_AR.json` تعني حالة كتالوجية وليست إثبات إنتاج مُتحقق منه.
+- معيار الأولوية P0–P3 معرّف بكائنات قابلة للقياس في `VEIO_CAPABILITY_PRIORITY_MATRIX.md` — لا أرقام عشوائية.
+
+---
+
+## 5. الإصدار والصيانة (Versioning)
+
+- الإصدار الحالي: **1.0-draft** — حزمة ما قبل PRD بانتظار مراجعة المالك.
+- المعرفات الكانونية `VEIO-CAP-[DOMAIN]-[NNN]` **لا تُغيَّر ولا يُعاد ترقيمها بعد النشر أبدًا**. القدرات الملغاة تُوسم `DEFERRED/NOT_RECOMMENDED` ولا تُحذف.
+- معرّفات LOKY/LUNA التاريخية تُحفظ كما هي في الحقل `legacy_ids` — دون تعديل أو دمج.
+- أي تعديل على السجل يجب أن يمر بالتحقق (`VEIO_CAPABILITY_REGISTRY_SCHEMA.json` + فحوص الاتساق) قبل الدمج.
+
+---
+
+## 6. حدود النطاق (Scope boundaries)
+
+هذه الحزمة **وثائق وبيانات مرجعية فقط**:
+
+- ❌ لا تعديل على `main.py` أو أي وحدة تشغيل.
+- ❌ لا تعديل على ملفات JSON الكتالوجية في `data/catalogs/` (تصحيحات العدّ الوثائقية فقط في `README.md` — موثقة في `EXISTING_CATALOG_RECONCILIATION.md`).
+- ❌ لا إضافات تبعيات، ولا بناء MCP registry، ولا تنفيذ Skills/TTS/ASR/agents.
+- ❌ لا تغيير في سياسات الأذونات أو الأمن.
+- ✅ سجل القدرات JSON **غير محمَّل في التطبيق ولا متصل بأي نظام تشغيل** — ملف مرجعي للقراءة والتحقق فقط.
+
+القرارات المحفوظة للمالك (تضمين قدرة، مزوّدون، سحابة/محلي لكل فئة بيانات، مستوى الاستقلالية، التأكيدات المطلوبة، الأولويات النهائية، نطاق المنتج، إزالة legacy) مُجمَّعة في `VEIO_CAPABILITY_GAPS_AND_OWNER_DECISIONS.md`.

@@ -66,7 +66,7 @@
 
 **حالة البحث (أهم نتائج هذا المجال):**
 - Live APIs إنتاجية/معاينة: Gemini Live (`gemini-3.1-flash-live-preview` 2026-03-26؛ Gemini 3.8 Live GA)، OpenAI GPT-Realtime-2 — `PRODUCTION/PREVIEW`.
-- **ASR عربي مصري — قياس مستقل (ورقة Sada-ASR, arXiv 2611.19512):** WER على Egyptian Arabic: Sada 3.73% | MAI-2 6.56% | ElevenLabs Scribe v2 7.33% | Gemini 7.31% | Whisper 14.49%. — `INDEPENDENT MEASUREMENT` (ورقة واحدة؛ يجب الحذر من تحيّز ورقة يقدمها مالكو النموذج — `DISAGREEMENT DOCUMENTED`/تحفظ منهجي).
+- **ASR عربي مصري — قياس مستقل (ورقة Sada-ASR, arXiv 2611.19512) — تصحيح Phase 3 (CER مقابل WER):** قيم الجدول التكميلي (Sada 3.73% | MAI-2 6.56% | Scribe v2 7.33% | Gemini 7.31% | Whisper 14.49%) هي **CER لا WER**. **WER المصري على مجموعة الاختبار الخاصة:** Sada 9.48% | MAI-2 13.26% | Gemini 14.32% | Scribe v2 15.19% | Whisper 28.11%. — `INDEPENDENT MEASUREMENT` (ورقة واحدة؛ تحيّز مالكو النموذج — `DISAGREEMENT DOCUMENTED`؛ مجموعة اختبار خاصة واحدة لا تقيس الجودة عالميًا).
 - **TTS عربي مصري:** Gemini 3.8 Flash TTS يدعم `ar-EG` (أُعلن 2026-09-23؛ التوثيق يفرّق Standard vs Egyptian Arabic). مسح ممارسي مستقل: **لا صوت محلي تجاري-آمن مصري اجتاز الاستماع الأعمى؛ Gemini 3.8 TTS وحده اجتاز** — `COMMUNITY REPORTED — NEEDS INVESTIGATION`.
 - Azure: أصوات `ar-EG-Salma/Shakir` — `PRODUCTION` (OFFICIAL).
 - ElevenLabs: وسم لهجة مصرية (dialect tag) — `PRODUCTION`.
