@@ -10,6 +10,9 @@ What these tests prove:
 - PcRemote fail-closed matrix: without a configured central gate, protected
   actions are DENIED and the underlying API is never called; a valid local
   confirmation token never substitutes central authorization.
+- SessionReplayer central gating: replayed open_app/open_url are authorized
+  centrally at the actual execution point (agent-origin, fail-closed); denial,
+  revocation, expiry, and emergency stop never reach launch_app/webbrowser.open.
 - Qt event bridge lifecycle: shutdown unsubscribes from the EventBus.
 - Integration initialization failure never invalidates the legacy foundation.
 
@@ -36,6 +39,7 @@ except Exception:  # ImportError / missing system libs (libglib on headless CI)
 
 import luna_gate
 import loky_computer_agent
+import loky_control_sessions
 from modules.integration.permissions_bridge import (
     LEGACY_GATE_TO_CENTRAL, central_permissions_for_gate,
     make_central_sync_callback, sync_legacy_gate,
@@ -45,11 +49,9 @@ from modules.integration.permissions_bridge import (
 # TestComputerAgentCentralGating to prove test isolation (no leaked fake).
 _REAL_WEBBROWSER_OPEN = loky_computer_agent.webbrowser.open
 
-
-@pytest.fixture(autouse=True)
-def _reset_luna_gate():
-    yield
-    luna_gate.configure(None)
+# NOTE: the per-module autouse luna_gate reset fixture was centralized in
+# tests/conftest.py (_luna_gate_isolated) — it resets the global gate after
+# every test in the whole suite.
 
 
 # ---------------------------------------------------------------------------
@@ -498,3 +500,271 @@ class TestComputerAgentCentralGating:
         assert agent_webbrowser.open is _REAL_WEBBROWSER_OPEN
         agent, launches, urls = self._agent(monkeypatch)
         assert agent_webbrowser.open is not _REAL_WEBBROWSER_OPEN
+
+
+class TestSessionReplayerCentralGating:
+    """Replayed open_app/open_url are centrally authorized at the actual
+    execution point (SessionReplayer._execute), with a truthful agent origin:
+    a replay re-executes agent-decided actions, so the same rule the
+    ComputerAgent applies to the identical side effect applies here.
+
+    Isolation: webbrowser.open is replaced via monkeypatch (pytest restores it
+    after every test) and the module-level autouse _reset_luna_gate fixture
+    clears the central gate after each test."""
+
+    _REAL_WEBBROWSER_OPEN = loky_control_sessions.webbrowser.open
+
+    def _replayer(self, monkeypatch, actions, should_stop=None):
+        """Return (replayer, launches, urls) for the given plan actions."""
+        from loky_control_sessions import SessionReplayer
+
+        class _FakeDriver:
+            def size(self):
+                return (1000, 1000)
+
+            def click(self, x, y, button="left", clicks=1):
+                pass
+
+            def move(self, x, y):
+                pass
+
+            def scroll(self, x, y, dy):
+                pass
+
+        launches, urls = [], []
+
+        def _launch(name):
+            launches.append(name)
+            return True, "launched"
+
+        monkeypatch.setattr(
+            loky_control_sessions.webbrowser, "open",
+            lambda url: urls.append(url) or True,
+        )
+        replayer = SessionReplayer(
+            _FakeDriver(), actions, launch_app=_launch,
+            progress=lambda s: None,
+            should_stop=should_stop or (lambda: False),
+            step_delay=0,
+        )
+        return replayer, launches, urls
+
+    # --- missing central gate (fail-closed) ---------------------------------
+
+    def test_open_app_denied_without_central_gate(self, monkeypatch):
+        luna_gate.configure(None)
+        replayer, launches, _ = self._replayer(
+            monkeypatch, [{"action": "open_app", "name": "notepad"}])
+        out = replayer.run()
+        assert "⛔" in out and "DENIED" not in out.splitlines()[0] and launches == []
+
+    def test_open_url_denied_without_central_gate(self, monkeypatch):
+        luna_gate.configure(None)
+        replayer, _, urls = self._replayer(
+            monkeypatch, [{"action": "open_url", "url": "https://example.com"}])
+        out = replayer.run()
+        assert "⛔" in out and urls == []
+
+    def test_open_app_execute_reports_denial_and_never_calls_launcher(self, monkeypatch):
+        luna_gate.configure(None)
+        replayer, launches, _ = self._replayer(
+            monkeypatch, [{"action": "open_app", "name": "notepad"}])
+        out = replayer._execute({"action": "open_app", "name": "notepad"})
+        assert out.startswith("DENIED by central permissions")
+        assert launches == []
+
+    def test_open_url_execute_reports_denial_and_never_calls_browser(self, monkeypatch):
+        luna_gate.configure(None)
+        replayer, _, urls = self._replayer(
+            monkeypatch, [{"action": "open_url", "url": "https://example.com"}])
+        out = replayer._execute({"action": "open_url", "url": "https://example.com"})
+        assert out.startswith("DENIED by central permissions")
+        assert urls == []
+
+    # --- permitted path ------------------------------------------------------
+
+    def test_open_app_allowed_with_valid_session_approval(self, monkeypatch):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant("app_control", "replay app launch", scope="session")
+        replayer, launches, _ = self._replayer(
+            monkeypatch, [{"action": "open_app", "name": "notepad"}])
+        out = replayer.run()
+        assert "\u2705" in out and launches == ["notepad"]
+
+    def test_open_url_allowed_with_valid_session_approval(self, monkeypatch):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant("browser", "replay browser nav", scope="session")
+        replayer, _, urls = self._replayer(
+            monkeypatch, [{"action": "open_url", "url": "https://example.com"}])
+        out = replayer.run()
+        assert "\u2705" in out and urls == ["https://example.com"]
+
+    # --- revoked approval -----------------------------------------------------
+
+    def test_open_app_denied_when_approval_revoked(self, monkeypatch):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant("app_control", "replay app launch", scope="session")
+        replayer, launches, _ = self._replayer(
+            monkeypatch, [{"action": "open_app", "name": "notepad"}])
+        gate.permissions.revoke_permission("app_control", "revoked")
+        out = replayer.run()
+        assert "⛔" in out and "DENIED" not in out.splitlines()[0] and launches == []
+
+    def test_open_url_denied_when_approval_revoked(self, monkeypatch):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant("browser", "replay browser nav", scope="session")
+        replayer, _, urls = self._replayer(
+            monkeypatch, [{"action": "open_url", "url": "https://example.com"}])
+        gate.permissions.revoke_permission("browser", "revoked")
+        out = replayer.run()
+        assert "⛔" in out and urls == []
+
+    # --- expired approval -----------------------------------------------------
+
+    def test_open_app_denied_when_approval_expired(self, monkeypatch):
+        from datetime import datetime, timedelta, timezone
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        approval = gate.permissions.approvals.grant(
+            "app_control", "replay app launch", scope="session", ttl_minutes=5)
+        approval.expires_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        replayer, launches, _ = self._replayer(
+            monkeypatch, [{"action": "open_app", "name": "notepad"}])
+        out = replayer.run()
+        assert "⛔" in out and "DENIED" not in out.splitlines()[0] and launches == []
+
+    def test_open_url_denied_when_approval_expired(self, monkeypatch):
+        from datetime import datetime, timedelta, timezone
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        approval = gate.permissions.approvals.grant(
+            "browser", "replay browser nav", scope="session", ttl_minutes=5)
+        approval.expires_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        replayer, _, urls = self._replayer(
+            monkeypatch, [{"action": "open_url", "url": "https://example.com"}])
+        out = replayer.run()
+        assert "⛔" in out and urls == []
+
+    # --- emergency stop -------------------------------------------------------
+
+    def test_open_app_denied_when_emergency_stop_active(self, monkeypatch):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant("app_control", "replay app launch", scope="session")
+        gate.set_emergency_stop(True)
+        replayer, launches, _ = self._replayer(
+            monkeypatch, [{"action": "open_app", "name": "notepad"}])
+        out = replayer.run()
+        assert "⛔" in out and "DENIED" not in out.splitlines()[0] and launches == []
+
+    def test_open_url_denied_when_emergency_stop_active(self, monkeypatch):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant("browser", "replay browser nav", scope="session")
+        gate.set_emergency_stop(True)
+        replayer, _, urls = self._replayer(
+            monkeypatch, [{"action": "open_url", "url": "https://example.com"}])
+        out = replayer.run()
+        assert "⛔" in out and urls == []
+
+    # --- preserved safeguards --------------------------------------------------
+
+    def test_non_http_url_still_refused_before_any_gate_or_browser_call(self, monkeypatch):
+        """URL scheme validation stays intact and runs BEFORE the central gate."""
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant("browser", "replay browser nav", scope="session")
+        replayer, _, urls = self._replayer(
+            monkeypatch, [{"action": "open_url", "url": "file:///etc/passwd"}])
+        out = replayer._execute({"action": "open_url", "url": "file:///etc/passwd"})
+        assert out.startswith("refused") and urls == []
+
+    def test_safe_non_gated_steps_still_execute_during_run(self, monkeypatch):
+        """The pre-existing safeguards (safe-action filtering, click/wait steps,
+        per-step stop checks) remain intact alongside the new central gate."""
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant("app_control", "replay app launch", scope="session")
+        gate.permissions.approvals.grant("browser", "replay browser nav", scope="session")
+        click_log = []
+
+        class _RecordingDriver:
+            def size(self):
+                return (1000, 1000)
+
+            def click(self, x, y, button="left", clicks=1):
+                click_log.append((x, y))
+
+            def move(self, x, y):
+                pass
+
+            def scroll(self, x, y, dy):
+                pass
+
+        from loky_control_sessions import SessionReplayer
+        monkeypatch.setattr(
+            loky_control_sessions.webbrowser, "open",
+            lambda url: urls.append(url) or True,
+        )
+        urls: list = []
+        replayer = SessionReplayer(
+            _RecordingDriver(),
+            [
+                {"action": "click", "x": 100, "y": 200},
+                {"action": "open_app", "name": "notepad"},
+                {"action": "open_url", "url": "https://example.com"},
+                {"action": "type", "text": "sensitive typing never replays"},
+            ],
+            launch_app=lambda name: (True, "launched"),
+            step_delay=0,
+        )
+        assert len(replayer.actions) == 3  # sensitive 'type' filtered out
+        out = replayer.run()
+        assert "\u2705" in out
+        assert len(click_log) == 1 and urls == ["https://example.com"]
+
+    def test_run_stops_between_steps_when_should_stop_fires(self, monkeypatch):
+        """The per-step emergency/stop check in run() still prevents later steps
+        even when every permission is granted."""
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant("app_control", "replay app launch", scope="session")
+        state = {"calls": 0}
+
+        def _stop_after_first():
+            state["calls"] += 1
+            return state["calls"] > 1  # stop before step 2
+
+        replayer, launches, _ = self._replayer(
+            monkeypatch,
+            [{"action": "open_app", "name": "calc"},
+             {"action": "open_app", "name": "notepad"}],
+            should_stop=_stop_after_first,
+        )
+        out = replayer.run()
+        assert "\u23f9" in out and launches == ["calc"]
+
+    def test_webbrowser_open_restored_between_tests(self, monkeypatch):
+        """Restoration proof for this class: the fake browser opener set on the
+        replay module must never leak into the real module attribute."""
+        real_open = type(self)._REAL_WEBBROWSER_OPEN
+        assert loky_control_sessions.webbrowser.open is real_open
+        replayer, _, urls = self._replayer(
+            monkeypatch, [{"action": "open_url", "url": "https://example.com"}])
+        assert loky_control_sessions.webbrowser.open is not real_open
+        assert urls == []  # denied (no gate configured) — nothing executed

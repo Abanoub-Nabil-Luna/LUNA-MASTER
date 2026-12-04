@@ -166,7 +166,18 @@ def test_replayer_respects_stop_flag(tmp_path):
     assert "توقفت" in result
 
 
-def test_replayer_open_app_uses_launcher(tmp_path):
+def test_replayer_open_app_uses_launcher_with_central_approval(tmp_path):
+    """Replayed open_app launches through the allow-listed launcher when the
+    central gate approves it (fail-closed denial without a gate is covered in
+    tests/test_post_merge_repair.py::TestSessionReplayerCentralGating)."""
+    import luna_gate
+    from modules.foundation.permissions import PermissionManager
+    from modules.integration import ExecutionGate
+
+    gate = ExecutionGate(PermissionManager())
+    gate.permissions.approvals.grant("app_control", "replay app launch", scope="session")
+    luna_gate.configure(gate)
+
     driver = FakeDriver()
     launches = []
 
