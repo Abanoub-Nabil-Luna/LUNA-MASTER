@@ -795,3 +795,78 @@ class TestSessionReplayerCentralGating:
             monkeypatch, [{"action": "open_url", "url": "https://example.com"}])
         assert loky_control_sessions.webbrowser.open is not real_open
         assert urls == []  # denied (no gate configured) — nothing executed
+
+
+class TestPcRemoteSafePathValidation:
+    """Direct regression tests for PcRemote._safe_path (path-validation boundary).
+
+    What these tests prove:
+    - Paths outside the configured allowed roots are rejected (traversal escape).
+    - Blocked directory parts, file names, and extensions are rejected.
+    - Existence requirements behave correctly for both must_exist values.
+
+    TOCTOU honesty: _safe_path resolves symlinks *at validation time*, so a
+    symlink that already points outside the allowed roots is rejected. The
+    residual race — a symlink swapped between validation and the actual file
+    read/write in get_file/put_file — is NOT covered by these tests and cannot
+    be proven from mocked tests on Linux; it is recorded in
+    SECURITY_EXECUTION_PATH_AUDIT.md as requiring real-Windows verification.
+    """
+
+    @staticmethod
+    def _pc(tmp_path):
+        import loky_pc_remote
+        root = tmp_path / "allowed"
+        root.mkdir()
+        return loky_pc_remote.PcRemote(roots=[str(root)]), root
+
+    def test_relative_path_stays_inside_allowed_root(self, tmp_path):
+        pc, root = self._pc(tmp_path)
+        assert pc._safe_path("sub/dir/file.txt", must_exist=False) == (root / "sub" / "dir" / "file.txt").resolve()
+
+    def test_traversal_outside_allowed_root_rejected(self, tmp_path):
+        pc, _root = self._pc(tmp_path)
+        with pytest.raises(ValueError):
+            pc._safe_path("../outside.txt", must_exist=False)
+        with pytest.raises(ValueError):
+            pc._safe_path("sub/../../outside.txt", must_exist=False)
+
+    def test_absolute_path_outside_roots_rejected(self, tmp_path):
+        pc, _root = self._pc(tmp_path)
+        with pytest.raises(ValueError):
+            pc._safe_path(str(tmp_path / "elsewhere" / "f.txt"), must_exist=False)
+
+    def test_blocked_directory_part_rejected(self, tmp_path):
+        pc, _root = self._pc(tmp_path)
+        for part in (".ssh", "lok_data", "credentials"):
+            with pytest.raises(ValueError):
+                pc._safe_path(f"{part}/x", must_exist=False)
+
+    def test_blocked_name_and_extension_rejected(self, tmp_path):
+        pc, _root = self._pc(tmp_path)
+        with pytest.raises(ValueError):
+            pc._safe_path(".env", must_exist=False)
+        with pytest.raises(ValueError):
+            pc._safe_path("server.pem", must_exist=False)
+        with pytest.raises(ValueError):
+            pc._safe_path("vault.kdbx", must_exist=False)
+
+    def test_must_exist_missing_rejected_optional_allowed(self, tmp_path):
+        pc, root = self._pc(tmp_path)
+        missing = root / "not_here.txt"
+        with pytest.raises(ValueError):
+            pc._safe_path(str(missing))  # must_exist=True default
+        assert pc._safe_path(str(missing), must_exist=False) == missing.resolve()
+
+    def test_existing_symlink_escaping_root_rejected(self, tmp_path):
+        pc, root = self._pc(tmp_path)
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "secret.txt").write_text("x", encoding="utf-8")
+        link = root / "jump.txt"
+        try:
+            link.symlink_to(outside / "secret.txt")
+        except (OSError, NotImplementedError):
+            pytest.skip("symlink creation not permitted in this environment")
+        with pytest.raises(ValueError):
+            pc._safe_path("jump.txt")  # resolved target is outside the allowed roots
