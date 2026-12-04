@@ -6,7 +6,7 @@
 
 | النوع | الحالة | الدليل |
 |---|---|---|
-| **تحقق إقلاع الحزمة على Windows CI** (اختبارات + بناء + smoke بمعيار بدء صحي + ZIP + SHA256) | **VERIFIED** | run [`47394763476`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47394763476) على main بعد دمج PR #52 — 1075 اختبارًا ناجحًا، smoke بدء صحي 4.2s؛ سابقة: run [`47390241824`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47390241824) — 1075، smoke 4.7s؛ run [`47387857879`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47387857879) — 1075، smoke 4.5s |
+| **تحقق إقلاع الحزمة على Windows CI** (اختبارات + بناء + smoke بمعيار بدء صحي + ZIP + SHA256) | **VERIFIED** | run [`47409287973`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47409287973) على فرع الإصلاح النهائية (PR #53) — 1106 اختبارًا ناجحًا، smoke بدء صحي 4.2s؛ سابقة: run [`47394763476`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47394763476) على main — 1075، smoke 4.2s؛ run [`47390241824`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47390241824) — 1075، smoke 4.7s |
 | **التحقق البصري التفاعلي على سطح مكتب Windows** (ثيمات، RTL/LTR، تحجيم، Glass، ملاحة حقيقية، أول ظهور) | **BLOCKED** | يتطلب جهاز المالك — القائمة في §4 أدناه. **smoke test عديم الواجهة (offscreen) ليس دليلاً على صحة Frost UI البصرية** ولا يُعتد به كبديل عنها |
 
 ## 1. ما هو محجوب بالضبط (التحقق البصري التفاعلي فقط)
@@ -19,7 +19,7 @@
 | RTL وLTR (كل الصفحات) | WINDOWS VERIFIED بلقطتين | BLOCKED |
 | تحجيم النص (font scale) وإعادة تحجيم النافذة | WINDOWS VERIFIED | BLOCKED |
 | Frosted Glass (تشغيل/إيقاف `LUNA_GLASS`) | WINDOWS VERIFIED | BLOCKED |
-| smoke test إطلاق التطبيق من الحزمة (بدء صحي، بدون واجهة) | يُنفَّذ في CI | **VERIFIED** — آخرها run [`47394763476`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47394763476) على main (4.2s)؛ سابقًا [`47390241824`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47390241824) (4.7s) و[`47387857879`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47387857879) (4.5s)؛ لا يُثبت صحة بصرية |
+| smoke test إطلاق التطبيق من الحزمة (بدء صحي، بدون واجهة) | يُنفَّذ في CI | **VERIFIED** — آخرها run [`47409287973`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47409287973) على فرع الإصلاح (4.2s)؛ سابقًا [`47394763476`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47394763476) على main (4.2s) و[`47390241824`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47390241824) (4.7s)؛ لا يُثبت صحة بصرية |
 
 ## 2. ما فُعل بدلًا من الادعاء
 

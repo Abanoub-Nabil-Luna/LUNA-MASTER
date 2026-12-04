@@ -4,6 +4,21 @@
 
 > **هذا القسم هو المرجع الموثوق الحالي. ما بعده تاريخي ويُقرأ كسجل مراحل سابقة.**
 
+### Run 153 — [`47409287973`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47409287973) — دورة الإصلاح النهائية (PR #53)
+
+| البند | القيمة |
+|---|---|
+| Commit | `61e2966` (فرع `fix/veio-final-repair-cycle-1edab4` — PR #53) |
+| الاختبارات (Windows) | **1106 passed** في 73.97 ثانية (تشمل 28 اختبار الإصلاح الجديد) |
+| PyInstaller | **PASS** |
+| الملفات المطلوبة/الإصدار | **PASS** |
+| Startup smoke (بمعيار `application_startup_complete`) | **PASS — 4.2 ثانية** |
+| إنشاء ZIP | **PASS** |
+| استخراج ZIP وسلامته (`LUNA/LUNA.exe`) | **PASS** |
+| SHA256 | `C02C06CE68823DA63EBDA8722A0DD403FC316114B86A4B47D5C36A272E5E0620` |
+| رفع الحزمة (artifact) | **FAILED** — حصة GitHub artifact storage ممتلئة (`Artifact storage quota has been hit`)؛ قيد تسليم منفصل، ليس فشل بناء |
+| نتيجة التشغيل | **success** (كلا المهامتين) |
+
 ### Run 152 — [`47394763476`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47394763476) — آخر تشغيل على main بعد الدمج
 
 | البند | القيمة |
