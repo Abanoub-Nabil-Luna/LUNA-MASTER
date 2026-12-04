@@ -298,7 +298,7 @@ def test_denied_approval_leaves_no_pending_metadata():
 
 
 def test_approval_metadata_unchanged_when_transition_rejected():
-    runner = _runner()
+    runner = TaskRunner(Task(goal='g'))  # حالة CREATED — CREATED→RUNNING غير قانوني
     with pytest.raises(IllegalTransition):
         runner.resolve_approval(True, reason='x')  # من CREATED → غير قانوني
     assert runner.task.approval.get('decision') != 'approved'
