@@ -336,12 +336,25 @@ class ComputerAgent:
         if name == "open_app":
             if not self.launch_app:
                 return "refused: app launcher unavailable"
+            # Central gate immediately before execution - the action originates from
+            # the agent (AI-generated), so it must pass central authorization even if
+            # the launch_app helper itself was built for direct user actions.
+            try:
+                luna_gate.require("app_control", str(act.get("name", "")), origin="agent")
+            except PermissionDenied as gate_error:
+                return f"DENIED by central permissions: {gate_error}"
             ok, msg = self.launch_app(str(act.get("name", "")))
             return ("opened: " if ok else "failed: ") + str(msg)[:120]
         if name == "open_url":
             url = str(act.get("url", ""))
             if not re.match(r"^https?://", url, re.I):
                 return "refused: only http/https"
+            # Same central-gate rule as PcRemote.open_url: agent-originated browser
+            # navigation is authorized centrally right before execution.
+            try:
+                luna_gate.require("browser", url, origin="agent")
+            except PermissionDenied as gate_error:
+                return f"DENIED by central permissions: {gate_error}"
             webbrowser.open(url)
             return "opened url"
         if name == "shell":

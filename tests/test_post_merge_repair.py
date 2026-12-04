@@ -383,3 +383,81 @@ class TestQtBridgeLifecycle:
         bridge = QtEventBridge(EventBus())
         bridge.shutdown()
         bridge.shutdown()  # idempotent cleanup
+
+
+class TestComputerAgentCentralGating:
+    """Agent-originated open_app/open_url are centrally authorized at the
+    execution point (same rule as PcRemote and the agent shell path)."""
+
+    def _agent(self):
+        from loky_computer_agent import ComputerAgent
+
+        class _FakeDriver:
+            def size(self):
+                return (1000, 1000)
+
+        launches, urls = [], []
+
+        def _launch(name):
+            launches.append(name)
+            return True, 'launched'
+
+        import loky_computer_agent as _m
+        _orig_open = _m.webbrowser.open
+        _m.webbrowser.open = lambda url: urls.append(url) or True
+        agent = ComputerAgent(_FakeDriver(), vision=lambda *a: '{}',
+                              confirm=lambda d: False, launch_app=_launch)
+        yield agent, launches, urls
+        _m.webbrowser.open = _orig_open
+
+    def test_open_app_denied_without_central_gate(self):
+        luna_gate.configure(None)
+        agent, launches, _ = next(self._agent())
+        out = agent._execute({'action': 'open_app', 'name': 'notepad'})
+        assert 'DENIED by central permissions' in out
+        assert launches == []
+
+    def test_open_app_allowed_with_valid_session_approval(self):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant('app_control', 'agent app launch', scope='session')
+        agent, launches, _ = next(self._agent())
+        out = agent._execute({'action': 'open_app', 'name': 'notepad'})
+        assert out.startswith('opened:') and launches == ['notepad']
+
+    def test_open_url_denied_without_central_gate(self):
+        luna_gate.configure(None)
+        agent, _, urls = next(self._agent())
+        out = agent._execute({'action': 'open_url', 'url': 'https://example.com'})
+        assert 'DENIED by central permissions' in out
+        assert urls == []
+
+    def test_open_url_allowed_with_valid_session_approval(self):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant('browser', 'agent browser nav', scope='session')
+        agent, _, urls = next(self._agent())
+        out = agent._execute({'action': 'open_url', 'url': 'https://example.com'})
+        assert out == 'opened url' and urls == ['https://example.com']
+
+    def test_open_url_denied_when_approval_revoked(self):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        approval = gate.permissions.approvals.grant('browser', 'x', scope='session')
+        agent, _, urls = next(self._agent())
+        gate.permissions.revoke_permission('browser', 'revoked')
+        out = agent._execute({'action': 'open_url', 'url': 'https://example.com'})
+        assert 'DENIED' in out and urls == []
+
+    def test_open_url_denied_when_emergency_stop_active(self):
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        gate.permissions.approvals.grant('browser', 'x', scope='session')
+        gate.set_emergency_stop(True)
+        agent, _, urls = next(self._agent())
+        out = agent._execute({'action': 'open_url', 'url': 'https://example.com'})
+        assert 'DENIED' in out and urls == []

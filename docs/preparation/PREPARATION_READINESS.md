@@ -3,7 +3,25 @@
 > القرار النهائي لجاهزية مرحلة التحضير. تاريخ الإعداد: جلسة فرع `vibe/prep-veio-1edab4` (أساس `main` = `695ce98` بعد دمج PR #47 و #48).
 > مفردات الحالة: إلزامية وفق PART 1 من نص المهمة.
 
-## ⛔ القرار النهائي: **BLOCKED (جزئيًا)**
+## ✅ CURRENT STATUS (السلطة الموثقة — آخر تحديث: إقفال التأسيس 2026-12-04)
+
+> **هذا القسم هو المرجع الموثوق الحالي. كل ما بعده تاريخي ويُقرأ كسجل مراحل سابقة.**
+
+| البند | القيمة الحالية |
+|---|---|
+| آخر `main` HEAD | `f4e0bcb135b40bcb6a881cbd35fb472b97a8e841` (دمج PR #50، 2026-12-04T16:21Z) |
+| PR #50 | MERGED — https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/50 |
+| آخر CI على main بعد الدمج | run [`47375006008`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47375006008) — **success** |
+| فرع الإقفال | `foundation/veio-closure-1edab4` (من `f4e0bcb`) — PR مسودة، غير مدموج دون موافقة المالك |
+| آخر إصلاح أمني | بوابة مركزية `origin='agent'` على `open_app`/`open_url` في `loky_computer_agent.py` (fail-closed) + 6 اختبارات انحدار |
+| عدد الاختبارات (محلي، بعد الإصلاح) | **1069 ناجحاً / 3 متخطاة** — `PYTHONPATH=".:modules/core:modules/study:modules/learning:modules/ui:modules/company" python3 -m pytest tests/ -q -p no:cacheprovider` (الـ3 المتخطاة اختبارات Qt لا تُستورد في Linux headless) |
+| أدلة التغليف (Windows) — **طازجة من CI فرع الإقفال** | run [`47378556274`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47378556274) على `6963757` — **نجاح كامل**: Windows tests **1072 passed** (80s، تشمل اختبارات Qt الـ3) → build ✅ → ملفات/إصدار ✅ → **smoke ✅ بدء صحي في 6.1 ثانية** (علامة `application_startup_complete`) → ZIP ✅ → سلامة استخراج ✅ → **SHA256 `EE4B2F4DB73ADF59677397F285E12FF68CBD37AC0478B2EF6F0AE49638CF1E2A`** ✅. (مرجع تاريخي: run `47370849542` — SHA256 `899F69FA…792B`) |
+| رفع artifacts | محجوب: حصة GitHub artifact storage ممتلئة (`Failed to CreateArtifact: Artifact storage quota has been hit`) — يُبلَّغ كتحذير منفصل ولا يُترجم لفشل بناء؛ الأدلة في سجلات التشغيل. الحل يتطلب إجراء مالك (تنظيف حصة أو workflow إصدار) — لا حذف نسخ احتياطية. |
+| التحقق البصري على Windows | **BLOCKED — OWNER DESKTOP VERIFICATION REQUIRED** — قائمة تحقق يدوية دقيقة متوفرة الآن في `WINDOWS_VISUAL_VERIFICATION.md` §4 |
+| مصفوفة تتبع الميزات | أُعيد توليدها من المصدر (`tools/build_feature_matrix.py`) وقت الإقفال: **237 عنصراً — 115 specification_only، 65 implemented_needs_device_test، 50 partial، 7 needs_setup — بلا تغيير عن الأرقام التاريخية** (الدليل لم يتغير جوهرياً) |
+| قرار الجاهزية | **PARTIALLY READY — BLOCKED**: العمل الهندسي الممكن محليًا مكتمل بأدلة؛ المحجوب: التحقق البصري (جهاز مالك) + تسليم artifacts (حصة المالك) + قبول المالك النهائي |
+
+## ⛔ القرار النهائي: **BLOCKED (جزئيًا)** (تاريخي — انظر CURRENT STATUS أعلاه)
 
 **كل العمل الهندسي الممكن محليًا اكتمل بأدلة (انظر §2).** العوائق الوحيدة هي عوائق منصة/بيئة لا يمكن حلها من بيئة Linux التنفيذية:
 
