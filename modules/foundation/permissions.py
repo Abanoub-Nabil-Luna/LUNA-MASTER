@@ -1,0 +1,210 @@
+# -*- coding: utf-8 -*-
+"""الصلاحيات والموافقات — حدود مركزية يجب أن تستخدمها كل الأنظمة المستقلة القادمة.
+
+هذه **واجهة مركزية قابلة للاختبار** لقرار «هل يُسمح بهذا الفعل؟»:
+- تصنيف مخاطر (RISK_LEVELS) لكل مستوى صلاحية.
+- ApprovalManager يمنح موافقات جلسة قابلة للإبطال والانتهاء مع سجل تدقيق.
+- PermissionManager يجمع المبدأ الأساسي: الفعل الحرِم يُرفض ما لم توجد موافقة.
+
+لا يوجد هنا أي تنفيذ نظام ملفات/شبكة — الفحص الفعلي يجري في طبقة التنفيذ
+التي تستدعي هذه الواجهة قبل أي فعل. لا وحدة قادمة يجوز لها إنشاء تجاوز خاص.
+"""
+from __future__ import annotations
+
+import threading
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+
+from .contracts import PERMISSION_LEVELS
+
+NONE = 'none'
+FS_READ = 'fs_read'
+FS_WRITE = 'fs_write'
+APP_CONTROL = 'app_control'
+BROWSER = 'browser'
+SHELL = 'shell'
+NETWORK = 'network'
+MEMORY_WRITE = 'memory_write'
+
+# تصنيف مخاطر افتراضي — يحدد إن كان الفعل يحتاج موافقة صريحة.
+RISK_LEVELS: dict = {
+    NONE: 'info',
+    FS_READ: 'low',
+    MEMORY_WRITE: 'medium',
+    FS_WRITE: 'medium',
+    APP_CONTROL: 'high',
+    BROWSER: 'high',
+    SHELL: 'critical',
+    NETWORK: 'high',
+}
+
+# المستويات التي تتطلب موافقة مستخدم صريحة قبل أول استخدام في الجلسة —
+# كل مستوى خطر متوسط فأعلى (كتابة ملفات/ذاكرة/تطبيقات/متصفح/شبكة/أوامر).
+APPROVAL_REQUIRED = {'fs_write', 'memory_write', 'shell', 'app_control', 'browser', 'network'}
+
+
+class PermissionDenied(PermissionError):
+    """فعل مرفوض من حدود الصلاحيات المركزية."""
+
+
+@dataclass
+class Approval:
+    """موافقة واحدة قابلة للإبطال والانتهاء."""
+    id: str
+    permission: str
+    description: str
+    scope: str = 'session'            # session (قابلة للإبطال) أو once
+    granted_at: str = ''
+    expires_at: str | None = None     # None = صالحة لبقية الجلسة
+    revoked: bool = False
+    revoked_reason: str = ''
+    uses_remaining: int | None = None  # للموافقات المرة-واحدة
+
+    def is_valid(self, now: datetime | None = None) -> bool:
+        if self.revoked:
+            return False
+        if self.uses_remaining is not None and self.uses_remaining <= 0:
+            return False
+        if self.expires_at is not None:
+            now = now or datetime.now(timezone.utc)
+            try:
+                if datetime.fromisoformat(self.expires_at) < now:
+                    return False
+            except ValueError:
+                return False
+        return True
+
+
+class ApprovalManager:
+    """يمنح/يبطل/يسجل الموافقات — سجل تدقيق للقراءة فقط من الخارج."""
+
+    def __init__(self):
+        self._lock = threading.RLock()
+        self._approvals: dict = {}
+        self._audit: list = []
+
+    def grant(self, permission: str, description: str, scope: str = 'session',
+              ttl_minutes: int | None = None) -> Approval:
+        if permission not in PERMISSION_LEVELS:
+            raise ValueError(f'unknown permission: {permission!r}')
+        if scope not in ('session', 'once'):
+            raise ValueError(f'unknown scope: {scope!r}')
+        now = datetime.now(timezone.utc)
+        approval = Approval(
+            id=f'appr-{uuid.uuid4().hex[:10]}',
+            permission=permission,
+            description=description,
+            scope=scope,
+            granted_at=now.isoformat(),
+            expires_at=(now + timedelta(minutes=ttl_minutes)).isoformat() if ttl_minutes else None,
+            uses_remaining=1 if scope == 'once' else None,
+        )
+        with self._lock:
+            self._approvals[approval.id] = approval
+            self._audit.append((now.isoformat(), 'granted', permission, description))
+        return approval
+
+    def revoke(self, approval_id: str, reason: str = '') -> bool:
+        with self._lock:
+            approval = self._approvals.get(approval_id)
+            if approval is None or approval.revoked:
+                return False
+            approval.revoked = True
+            approval.revoked_reason = reason
+            self._audit.append((datetime.now(timezone.utc).isoformat(),
+                                'revoked', approval.permission, reason))
+            return True
+
+    def revoke_all(self, reason: str = 'user requested') -> int:
+        with self._lock:
+            count = 0
+            for approval in self._approvals.values():
+                if not approval.revoked:
+                    approval.revoked = True
+                    approval.revoked_reason = reason
+                    count += 1
+            if count:
+                self._audit.append((datetime.now(timezone.utc).isoformat(),
+                                    'revoked_all', '*', reason))
+            return count
+
+    def has_valid_approval(self, permission: str) -> bool:
+        with self._lock:
+            return any(a.permission == permission and a.is_valid()
+                       for a in self._approvals.values())
+
+    def consume(self, permission: str) -> bool:
+        """يستهلك موافقة once إن وُجدت صالحة — يرجع True إن بقي حق التنفيذ."""
+        with self._lock:
+            for approval in self._approvals.values():
+                if approval.permission == permission and approval.is_valid():
+                    if approval.uses_remaining is not None:
+                        approval.uses_remaining -= 1
+                    return True
+            return False
+
+    def revoke_permission(self, permission: str, reason: str = '') -> int:
+        """يبطل كل موافقات صلاحية محددة — يعود بعدد ما أُبطل."""
+        with self._lock:
+            count = 0
+            for approval in self._approvals.values():
+                if approval.permission == permission and not approval.revoked:
+                    approval.revoked = True
+                    approval.revoked_reason = reason
+                    count += 1
+            if count:
+                self._audit.append((datetime.now(timezone.utc).isoformat(),
+                                    'revoked', permission, reason))
+            return count
+
+    def audit_log(self) -> tuple:
+        with self._lock:
+            return tuple(self._audit)
+
+
+class PermissionManager:
+    """نقطة القرار الوحيدة: هل يُسمح بفعل بهذه الصلاحية الآن؟"""
+
+    def __init__(self, approvals: ApprovalManager | None = None):
+        self.approvals = approvals or ApprovalManager()
+        self._lock = threading.RLock()
+        self._session_allowed: set = set()  # مستويات مُنحت موافقة جلسة صريحة
+
+    def risk_of(self, permission: str) -> str:
+        return RISK_LEVELS.get(permission, 'unknown')
+
+    def is_allowed(self, permission: str) -> bool:
+        if permission not in PERMISSION_LEVELS:
+            raise ValueError(f'unknown permission: {permission!r}')
+        if permission not in APPROVAL_REQUIRED:
+            return True  # مستويات منخفضة المخاطر مسموحة افتراضيًا (قرار موثق)
+        # مصدر الحقيقة الوحيد: موافقة حية في السجل — إبطالها يمنع فورًا.
+        # consume يستهلك موافقات «مرة-واحدة» ويصادق على جلسات الصلاحية.
+        return self.approvals.consume(permission)
+
+    def authorize(self, permission: str, description: str = '') -> None:
+        """يرفع PermissionDenied إن كان الفعل غير مسموح — تُستدعى قبل التنفيذ الفعلي."""
+        if not self.is_allowed(permission):
+            raise PermissionDenied(
+                f'{permission} requires explicit approval'
+                + (f': {description}' if description else ''))
+
+    def grant_session(self, permission: str, description: str) -> Approval:
+        """منح موافقة جلسة (قابلة للإبطال) وتفعيلها فورًا."""
+        approval = self.approvals.grant(permission, description, scope='session')
+        with self._lock:
+            self._session_allowed.add(permission)
+        return approval
+
+    def revoke_session(self, permission: str, reason: str = '') -> bool:
+        count = self.approvals.revoke_permission(permission, reason or 'session revoked')
+        with self._lock:
+            self._session_allowed.discard(permission)
+        return True
+
+    def reset_session(self) -> None:
+        """إبطال كل الموافقات (زر إيقاف طوارئ / إعادة تشغيل)."""
+        with self._lock:
+            self._session_allowed.clear()
+        self.approvals.revoke_all(reason='session reset')
