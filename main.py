@@ -1792,6 +1792,18 @@ model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج ال�
 subtitle = QLabel(''); subtitle.setObjectName('status')  # يعرض حالة التعلم المستقل عند تشغيله
 ev_state = QLabel('SYSTEM ONLINE  •  READY TO ASSIST'); ev_state.setObjectName('status')
 header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(model_chip)
+
+# AYO Frost top bar: long search field wired to the real chat search.
+search_field = QLineEdit(); search_field.setObjectName('searchField')
+search_field.setPlaceholderText('ابحث أو اسأل LUNA…  (Enter)')
+search_field.setFixedWidth(320); search_field.setClearButtonEnabled(True)
+search_field.setToolTip('يبحث في محادثاتك الحقيقية — Enter ينقل إلى خانة بحث المحادثة')
+def _top_search_submitted():
+    pages.setCurrentWidget(chat_page)
+    chat_search.setText(search_field.text()); chat_search.setFocus()
+search_field.returnPressed.connect(_top_search_submitted)
+header.addWidget(search_field)
+
 palette_button = QPushButton('⌘K'); palette_button.setObjectName('topIcon')
 palette_button.setToolTip('لوحة الأوامر السريعة (Ctrl+K)'); palette_button.setCursor(Qt.PointingHandCursor)
 header.addWidget(palette_button)
@@ -1817,7 +1829,19 @@ nav_files_button = make_header_nav_button('الملفات', 'الملفات وا
 nav_settings_button = make_header_nav_button('الإعدادات', 'الإعدادات')
 header.addWidget(header_nav)
 header.addStretch(1)
+bell_button = QPushButton('🔔'); bell_button.setObjectName('topIcon')
+bell_button.setToolTip('اقتراحات وتحسينات LUNA'); bell_button.setCursor(Qt.PointingHandCursor)
+bell_button.clicked.connect(lambda: (pages.setCurrentWidget(improvement_page), refresh_suggestions()))
+header.addWidget(bell_button)
 header.addWidget(subtitle); header.addWidget(ev_state)
+
+import getpass as _getpass
+_account_name = (_getpass.getuser() or 'LUNA').replace('_', ' ').strip() or 'LUNA'
+account_chip = QPushButton(_account_name[:1].upper()); account_chip.setObjectName('accountChip')
+account_chip.setFixedSize(32, 32); account_chip.setCursor(Qt.PointingHandCursor)
+account_chip.setToolTip(f'حساب: {_account_name} — الإعدادات')
+account_chip.clicked.connect(lambda: pages.setCurrentWidget(settings_page))
+header.addWidget(account_chip)
 lang_toggle = QPushButton('EN'); lang_toggle.setObjectName('langToggle')
 lang_toggle.setToolTip('تبديل اتجاه الواجهة بين العربية والإنجليزية')
 lang_toggle.setCursor(Qt.PointingHandCursor); lang_toggle.setFixedHeight(30); lang_toggle.setFixedWidth(46)
@@ -1872,7 +1896,7 @@ hamburger_menu.addSeparator()
 show_history_action = hamburger_menu.addAction('إظهار / إخفاء سجل المحادثات')
 appearance_menu = hamburger_menu.addMenu('المظهر')
 _theme_mode_actions = {}
-for _theme_key in ('dark', 'light', 'system'):
+for _theme_key in tuple(UI.THEME_LABELS):
     _mode_action = appearance_menu.addAction(UI.THEME_LABELS[_theme_key])
     _mode_action.setCheckable(True)
     _theme_mode_actions[_theme_key] = _mode_action
@@ -1946,6 +1970,10 @@ def sync_theme_action_states():
 def apply_luna_theme(mode=None, accent=None):
     """Apply and persist the appearance (theme + accent) with a soft transition."""
     changed = False
+    # AYO Frost themes default to the ice-cyan accent of the reference design
+    # unless the user already picked a different accent on purpose.
+    if mode in ('frost', 'frost_dark') and accent is None and _active_accent_name() in (None, 'jade'):
+        accent = 'ice'
     if mode and mode != _active_theme_mode():
         PARTIAL_FEATURES.state['theme'] = mode; changed = True
     if accent and accent != _active_accent_name():
@@ -1956,13 +1984,18 @@ def apply_luna_theme(mode=None, accent=None):
     UI.set_theme(_resolve_theme_name(), _active_accent_name())
     app.setStyleSheet(UI.WINDOW_QSS)
     if GLASS_MODE:
-        _glass_dark = UI.theme_name() != 'light'
+        _glass_dark = UI.theme_name() not in ('light', 'frost')
         window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], _glass_dark))
         _glass.refresh(window, _glass_dark, UI.palette()['bg'])
     hamburger_menu.setStyleSheet(UI.MENU_QSS)
     input_frame.setStyleSheet(UI.composer_qss(message_input.hasFocus()))
     sync_theme_action_states()
     hero_orb_button.update()
+    if 'sync_overview_panel' in globals():
+        try:
+            sync_overview_panel()
+        except Exception:
+            pass
     if 'render_active_session' in globals():
         try:
             render_active_session()
@@ -2003,6 +2036,26 @@ apply_layout_direction(_active_layout_direction())
 
 hamburger_button.setMenu(hamburger_menu)
 header.addWidget(hamburger_button)
+
+# AYO Frost: real window controls (minimize / maximize-restore / close).
+def _toggle_window_maximized():
+    if window.isMaximized():
+        window.showNormal()
+    else:
+        window.showMaximized()
+_min_button = QPushButton('—'); _min_button.setObjectName('windowButton')
+_min_button.setToolTip('تصغير'); _min_button.setCursor(Qt.PointingHandCursor)
+_min_button.setFixedSize(30, 26)
+_min_button.clicked.connect(window.showMinimized)
+_max_button = QPushButton('▢'); _max_button.setObjectName('windowButton')
+_max_button.setToolTip('تكبير / استعادة'); _max_button.setCursor(Qt.PointingHandCursor)
+_max_button.setFixedSize(30, 26)
+_max_button.clicked.connect(_toggle_window_maximized)
+_close_button = QPushButton('✕'); _close_button.setObjectName('windowCloseButton')
+_close_button.setToolTip('إغلاق'); _close_button.setCursor(Qt.PointingHandCursor)
+_close_button.setFixedSize(30, 26)
+_close_button.clicked.connect(window.close)
+header.addWidget(_min_button); header.addWidget(_max_button); header.addWidget(_close_button)
 root.addWidget(topbar)
 
 # الأزرار القديمة تظل موجودة داخليًا حتى لا تنكسر الاتصالات والوظائف، لكنها لم تعد تشغل مساحة في الشريط العلوي.
@@ -2023,34 +2076,54 @@ dashboard_page = QWidget(); dashboard_page.setObjectName('dashboardPage')
 dashboard_root = QHBoxLayout(dashboard_page)
 dashboard_root.setContentsMargins(18, 16, 18, 16); dashboard_root.setSpacing(15)
 
-# Slim icon rail similar to the reference app's left-side navigation.
-dashboard_rail = QFrame(); dashboard_rail.setObjectName('dashboardRail'); dashboard_rail.setFixedWidth(68)
-rail_layout = QVBoxLayout(dashboard_rail); rail_layout.setContentsMargins(8, 13, 8, 13); rail_layout.setSpacing(9)
-rail_logo = QLabel('☾'); rail_logo.setAlignment(Qt.AlignCenter); rail_logo.setObjectName('railLogo')
-rail_logo.setFixedSize(48, 48)
-rail_layout.addWidget(rail_logo)
+# Frost sidebar — labeled navigation shared by every page.
+dashboard_rail = QFrame(); dashboard_rail.setObjectName('dashboardRail'); dashboard_rail.setFixedWidth(216)
+rail_layout = QVBoxLayout(dashboard_rail); rail_layout.setContentsMargins(12, 14, 12, 14); rail_layout.setSpacing(4)
+rail_head = QWidget(); rail_head.setObjectName('railHead')
+rail_head_layout = QHBoxLayout(rail_head); rail_head_layout.setContentsMargins(4, 0, 4, 0); rail_head_layout.setSpacing(8)
+rail_logo = QLabel('\u263e'); rail_logo.setAlignment(Qt.AlignCenter); rail_logo.setObjectName('railLogo')
+rail_logo.setFixedSize(32, 32)
+rail_brand = QLabel('LUNA'); rail_brand.setObjectName('railBrand')
+rail_head_layout.addWidget(rail_logo)
+rail_head_layout.addWidget(rail_brand)
+rail_head_layout.addStretch(1)
+rail_layout.addWidget(rail_head)
 rail_layout.addSpacing(8)
 
-def make_rail_button(glyph, tooltip):
-    button = QToolButton(); button.setObjectName('railButton'); button.setText(glyph)
+def make_rail_button(glyph, label, tooltip):
+    button = QToolButton(); button.setObjectName('railButton')
+    button.setText(f'{glyph}   {label}')
     button.setToolTip(tooltip); button.setCursor(Qt.PointingHandCursor); button.setCheckable(True)
-    button.setFixedSize(48, 46); button.setAccessibleName(tooltip)
+    button.setFixedHeight(40); button.setAccessibleName(tooltip)
     rail_layout.addWidget(button)
     return button
 
-home_nav_button = make_rail_button('⌂', 'الرئيسية')
-chat_nav_button = make_rail_button('◌', 'المحادثة وسجل المحادثات')
-voice_nav_button = make_rail_button('◖', 'الصوت والمحادثة الصوتية')
-memory_nav_button = make_rail_button('◉', 'الذاكرة وإدارتها')
-vision_nav_button = make_rail_button('◎', 'الرؤية وتحليل الصور')
-agent_nav_button = make_rail_button('⌘', 'الوكيل وتنفيذ المهام')
-study_nav_button = make_rail_button('▤', 'الدراسة والتعلم')
-files_nav_button = make_rail_button('▣', 'الملفات والمرفقات')
+home_nav_button = make_rail_button('\u2302', 'Home', '\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629')
+chat_nav_button = make_rail_button('\u25cc', 'Chat', '\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0648\u0633\u062c\u0644 \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0627\u062a')
+agent_nav_button = make_rail_button('\u2318', 'Agents', '\u0627\u0644\u0648\u0643\u064a\u0644 \u0648\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u0647\u0627\u0645')
+memory_nav_button = make_rail_button('\u25c9', 'Memory', '\u0627\u0644\u0630\u0627\u0643\u0631\u0629 \u0648\u0625\u062f\u0627\u0631\u062a\u0647\u0627')
+study_nav_button = make_rail_button('\u25a4', 'Study', '\u0627\u0644\u062f\u0631\u0627\u0633\u0629 \u0648\u0627\u0644\u062a\u0639\u0644\u0645')
+voice_nav_button = make_rail_button('\u25d6', 'Voice', '\u0627\u0644\u0635\u0648\u062a \u0648\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0627\u0644\u0635\u0648\u062a\u064a\u0629')
+files_nav_button = make_rail_button('\u25a3', 'Files', '\u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0648\u0627\u0644\u0645\u0631\u0641\u0642\u0627\u062a')
+vision_nav_button = make_rail_button('\u25ce', 'Vision', '\u0627\u0644\u0631\u0624\u064a\u0629 \u0648\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0635\u0648\u0631')
 # These legacy destinations remain available from the menu; the primary rail is kept focused.
-features_nav_button = make_rail_button('✧', 'المهارات والميزات'); features_nav_button.hide()
-learning_nav_button = make_rail_button('◷', 'مركز التطوير والاقتراحات'); learning_nav_button.hide()
+features_nav_button = make_rail_button('\u2727', 'Features', '\u0627\u0644\u0645\u0647\u0627\u0631\u0627\u062a \u0648\u0627\u0644\u0645\u064a\u0632\u0627\u062a'); features_nav_button.hide()
+learning_nav_button = make_rail_button('\u25f7', 'Improve', '\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0637\u0648\u064a\u0631 \u0648\u0627\u0644\u0627\u0642\u062a\u0631\u0627\u062d\u0627\u062a'); learning_nav_button.hide()
 rail_layout.addStretch(1)
-settings_nav_button = make_rail_button('⚙', 'الإعدادات')
+settings_nav_button = make_rail_button('\u2699', 'Settings', '\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a')
+rail_layout.addSpacing(8)
+
+pro_card = QFrame(); pro_card.setObjectName('proCard')
+pro_card_layout = QVBoxLayout(pro_card); pro_card_layout.setContentsMargins(14, 12, 14, 12); pro_card_layout.setSpacing(4)
+pro_card_title = QLabel('LUNA Pro'); pro_card_title.setObjectName('proCardTitle')
+pro_card_value = QLabel('\u0641\u064a\u0643\u0634 \u0645\u062c\u0627\u0646\u064a \u0643\u0627\u0645\u0644 \u2014 \u0628\u0644\u0627 \u062d\u062f\u0648\u062f'); pro_card_value.setObjectName('proCardValue')
+pro_card_action = QPushButton('\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0646\u0645\u0627\u0630\u062c'); pro_card_action.setObjectName('proCardAction')
+pro_card_action.setCursor(Qt.PointingHandCursor)
+pro_card_layout.addWidget(pro_card_title)
+pro_card_layout.addWidget(pro_card_value)
+pro_card_layout.addWidget(pro_card_action)
+rail_layout.addWidget(pro_card)
+pro_card_action.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else None)
 home_nav_button.setChecked(True)
 
 # One persistent rail is shared by every page, like a desktop workspace shell.
@@ -2080,11 +2153,6 @@ def sync_dashboard_api_status():
     dash_online.style().polish(dash_online)
 
 sync_dashboard_api_status()
-dash_brand_wrap = QWidget(); dash_brand_wrap.setObjectName('transparentBody')
-dash_brand_wrap_layout = QVBoxLayout(dash_brand_wrap); dash_brand_wrap_layout.setContentsMargins(0, 0, 0, 0); dash_brand_wrap_layout.setSpacing(0)
-dash_brand = QLabel('LUNA'); dash_brand.setObjectName('dashboardBrand'); dash_brand.setAlignment(Qt.AlignCenter)
-dash_tagline = QLabel('PERSONAL AI DESKTOP'); dash_tagline.setObjectName('dashboardEyebrow'); dash_tagline.setAlignment(Qt.AlignCenter)
-dash_brand_wrap_layout.addWidget(dash_brand); dash_brand_wrap_layout.addWidget(dash_tagline)
 dashboard_menu_button = QToolButton(); dashboard_menu_button.setObjectName('dashboardMenuButton')
 dashboard_menu_button.setText('⋯'); dashboard_menu_button.setToolTip('القائمة والإعدادات')
 dashboard_menu_button.setCursor(Qt.PointingHandCursor)
@@ -2094,29 +2162,39 @@ dash_provider = QLabel(f'{MODEL_ROUTER.provider.upper()}  ·  {str(MODEL).split(
 dash_provider.setObjectName('dashboardProvider')
 dash_provider.setToolTip('مزوّد ونموذج المحادثة الحاليان')
 dash_top.addWidget(dash_online, 0, Qt.AlignVCenter)
-dash_top.addStretch(1); dash_top.addWidget(dash_brand_wrap, 0, Qt.AlignCenter); dash_top.addStretch(1)
+dash_top.addStretch(1)
 dash_top.addWidget(dash_provider, 0, Qt.AlignVCenter); dash_top.addWidget(dashboard_menu_button, 0, Qt.AlignVCenter)
 dashboard_content_layout.addLayout(dash_top)
 dashboard_content_layout.addSpacing(4)
 dashboard_content_layout.addStretch(1)
 
-hero_title = QLabel('أهلاً بعودتك'); hero_title.setObjectName('dashboardWelcome'); hero_title.setAlignment(Qt.AlignCenter)
-hero_subtitle = QLabel('أنا LUNA، مساعدتك الشخصية على الكمبيوتر.'); hero_subtitle.setObjectName('dashboardSubtitle'); hero_subtitle.setAlignment(Qt.AlignCenter)
-dashboard_content_layout.addWidget(hero_title)
-dashboard_content_layout.addWidget(hero_subtitle)
-dashboard_content_layout.addSpacing(18)
+# Frost hero — greeting and user name on the left, the glass orb on the right.
+_hour = datetime.now().hour
+_greeting = 'صباح الخير' if 5 <= _hour < 12 else 'مساء الخير'
+hero_greeting = QLabel(_greeting); hero_greeting.setObjectName('dashboardGreeting')
+hero_title = QLabel(_account_name); hero_title.setObjectName('dashboardWelcome')
+hero_subtitle = QLabel('مساحة عملك الذكية جاهزة.'); hero_subtitle.setObjectName('dashboardSubtitle')
+hero_text_col = QVBoxLayout(); hero_text_col.setSpacing(5)
+hero_text_col.addWidget(hero_greeting)
+hero_text_col.addWidget(hero_title)
+hero_text_col.addWidget(hero_subtitle)
+hero_text_col.addStretch(1)
 
-orb_row = QHBoxLayout(); orb_row.addStretch(1)
 hero_orb_button = HeroOrbButton()
-orb_row.addWidget(hero_orb_button); orb_row.addStretch(1)
-dashboard_content_layout.addLayout(orb_row)
-
+hero_orb_button.setFixedSize(168, 168)
 wake_status_label = QLabel('LISTEN FOR  “LUNA”  ·  جاهزة للاستماع'); wake_status_label.setObjectName('dashboardListenLabel'); wake_status_label.setAlignment(Qt.AlignCenter)
-dashboard_content_layout.addWidget(wake_status_label)
 home_wake_button = QPushButton('بدء الاستماع لكلمة «LUNA»'); home_wake_button.setObjectName('heroListen')
-home_wake_button.setCheckable(True); home_wake_button.setCursor(Qt.PointingHandCursor); home_wake_button.setFixedWidth(258)
-wake_button_row = QHBoxLayout(); wake_button_row.addStretch(1); wake_button_row.addWidget(home_wake_button); wake_button_row.addStretch(1)
-dashboard_content_layout.addLayout(wake_button_row)
+home_wake_button.setCheckable(True); home_wake_button.setCursor(Qt.PointingHandCursor); home_wake_button.setFixedWidth(224)
+orb_col = QVBoxLayout(); orb_col.setSpacing(7)
+orb_col.addWidget(hero_orb_button, 0, Qt.AlignHCenter)
+orb_col.addWidget(wake_status_label)
+orb_col.addWidget(home_wake_button, 0, Qt.AlignHCenter)
+orb_wrap = QWidget(); orb_wrap.setObjectName('transparentBody'); orb_wrap.setLayout(orb_col)
+
+hero_row = QHBoxLayout(); hero_row.setSpacing(24)
+hero_row.addLayout(hero_text_col, 1)
+hero_row.addWidget(orb_wrap, 0, Qt.AlignTop)
+dashboard_content_layout.addLayout(hero_row)
 dashboard_content_layout.addStretch(1)
 
 # Card 1 — Incognito Mode is tied to LUNA's existing privacy command.
@@ -2167,11 +2245,139 @@ for _card in (privacy_card, context_card, suggestions_card):
     _card.setMinimumHeight(178); _card.setMaximumHeight(214); home_cards_row.addWidget(_card, 1)
 dashboard_content_layout.addLayout(home_cards_row)
 
+# Frost quick cards — each one opens a real existing destination.
+class QuickCard(QFrame):
+    def __init__(self, on_click, parent=None):
+        super().__init__(parent)
+        self.setObjectName('quickCard')
+        self.setCursor(Qt.PointingHandCursor)
+        self._on_click = on_click
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.LeftButton and callable(self._on_click):
+            self._on_click()
+        super().mouseReleaseEvent(event)
+
+def _build_quick_card(glyph, title, desc, on_click):
+    card = QuickCard(on_click)
+    lay = QVBoxLayout(card); lay.setContentsMargins(16, 14, 16, 14); lay.setSpacing(5)
+    head = QHBoxLayout(); head.setSpacing(8)
+    icon = QLabel(glyph); icon.setObjectName('quickCardIcon')
+    title_label = QLabel(title); title_label.setObjectName('quickCardTitle')
+    arrow = QLabel('\u2190'); arrow.setObjectName('quickCardArrow')
+    head.addWidget(icon); head.addWidget(title_label, 1); head.addWidget(arrow)
+    desc_label = QLabel(desc); desc_label.setObjectName('quickCardDesc'); desc_label.setWordWrap(True)
+    lay.addLayout(head); lay.addWidget(desc_label); lay.addStretch(1)
+    card.setAccessibleName(title)
+    return card
+
+quick_cards_row = QHBoxLayout(); quick_cards_row.setSpacing(14)
+quick_cards_row.addWidget(_build_quick_card(
+    '\u2726', 'ابدأ محادثة', 'افتح محادثة جديدة مع LUNA فورًا.',
+    lambda: (new_chat() if 'new_chat' in globals() else None, pages.setCurrentWidget(chat_page))))
+quick_cards_row.addWidget(_build_quick_card(
+    '\u2318', 'استكشف الوكلاء', 'مركز الوكيل وتنفيذ المهام.',
+    lambda: pages.setCurrentWidget(agent_page)))
+quick_cards_row.addWidget(_build_quick_card(
+    '\u25a4', 'تابع دراستك', 'واصل الدراسة والتعلم من حيث توقفت.',
+    lambda: pages.setCurrentWidget(study_page)))
+quick_cards_row.addWidget(_build_quick_card(
+    '\u25a3', 'افتح الملفات', 'الملفات والمرفقات في مكان واحد.',
+    lambda: pages.setCurrentWidget(files_page)))
+for _qcard in range(quick_cards_row.count()):
+    _w = quick_cards_row.itemAt(_qcard).widget()
+    if _w is not None:
+        _w.setMinimumHeight(104); _w.setMaximumHeight(132)
+dashboard_content_layout.addSpacing(2)
+dashboard_content_layout.addLayout(quick_cards_row)
+
 dashboard_footer = QLabel('LUNA  ·  YOUR PERSONAL AI DESKTOP  ·  الخصوصية تحت تحكمك')
 dashboard_footer.setObjectName('dashboardFooter'); dashboard_footer.setAlignment(Qt.AlignCenter)
+dashboard_content_layout.addSpacing(8)
 dashboard_content_layout.addWidget(dashboard_footer)
 
-dashboard_root.addWidget(dashboard_content, 1)
+# Frost composer bar — Ask LUNA anything, attach, mic, circular send.
+composer_bar = QFrame(); composer_bar.setObjectName('composerBar')
+composer_layout = QHBoxLayout(composer_bar); composer_layout.setContentsMargins(12, 10, 12, 10); composer_layout.setSpacing(8)
+attach_button_home = QPushButton('\U0001F4CE'); attach_button_home.setObjectName('askIconButton')
+attach_button_home.setToolTip('إرفاق الملفات'); attach_button_home.setCursor(Qt.PointingHandCursor)
+ask_field = QLineEdit(); ask_field.setObjectName('askField')
+ask_field.setPlaceholderText('اسأل LUNA أي شيء…')
+ask_field.setClearButtonEnabled(True)
+mic_button_home = QPushButton('\U0001F3A4'); mic_button_home.setObjectName('askIconButton')
+mic_button_home.setToolTip('الإدخال الصوتي'); mic_button_home.setCursor(Qt.PointingHandCursor)
+ask_send_button = QPushButton('\u27a4'); ask_send_button.setObjectName('askSendButton')
+ask_send_button.setFixedSize(36, 36); ask_send_button.setCursor(Qt.PointingHandCursor)
+ask_send_button.setToolTip('إرسال')
+composer_layout.addWidget(attach_button_home)
+composer_layout.addWidget(ask_field, 1)
+composer_layout.addWidget(mic_button_home)
+composer_layout.addWidget(ask_send_button)
+dashboard_content_layout.addWidget(composer_bar)
+
+def _send_from_home():
+    text = ask_field.text().strip()
+    if not text:
+        return
+    pages.setCurrentWidget(chat_page)
+    message_input.setPlainText(text)
+    send_message()
+
+ask_field.returnPressed.connect(_send_from_home)
+ask_send_button.clicked.connect(_send_from_home)
+attach_button_home.clicked.connect(lambda: choose_files())
+mic_button_home.clicked.connect(lambda: pages.setCurrentWidget(voice_page))
+
+# Frost Quick Overview panel — real values from the running app.
+overview_panel = QFrame(); overview_panel.setObjectName('overviewPanel'); overview_panel.setFixedWidth(282)
+overview_layout = QVBoxLayout(overview_panel); overview_layout.setContentsMargins(18, 16, 18, 16); overview_layout.setSpacing(9)
+overview_title = QLabel('نظرة سريعة'); overview_title.setObjectName('overviewTitle')
+overview_layout.addWidget(overview_title)
+
+def _overview_row(label):
+    row = QFrame(); row.setObjectName('overviewRow')
+    row_lay = QVBoxLayout(row); row_lay.setContentsMargins(12, 9, 12, 9); row_lay.setSpacing(2)
+    lab = QLabel(label); lab.setObjectName('overviewRowLabel')
+    val = QLabel('—'); val.setObjectName('overviewRowValue'); val.setWordWrap(True)
+    row_lay.addWidget(lab); row_lay.addWidget(val)
+    overview_layout.addWidget(row)
+    return val
+
+ov_model_value = _overview_row('النموذج النشط')
+ov_memory_value = _overview_row('الذاكرة')
+ov_system_value = _overview_row('حالة النظام')
+ov_pro_value = _overview_row('LUNA Pro')
+ov_pro_value.setText('فيكس مجاني كامل — بلا حدود')
+ov_manage_button = QPushButton('إدارة النماذج'); ov_manage_button.setObjectName('cardAction')
+ov_manage_button.setCursor(Qt.PointingHandCursor)
+ov_manage_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else None)
+overview_layout.addWidget(ov_manage_button)
+overview_layout.addStretch(1)
+
+def sync_overview_panel():
+    # Overview values come only from real app state — no invented data.
+    try:
+        ov_model_value.setText(f'{MODEL_ROUTER.provider} · {str(MODEL).split("/")[-1]}')
+    except Exception:
+        pass
+    try:
+        ov_memory_value.setText(f'{len(CHAT_DATA["sessions"])} محادثة محفوظة')
+    except Exception:
+        pass
+    try:
+        ov_system_value.setText(f'الثيم {UI.theme_name()} · {"زجاج مفعّل" if GLASS_MODE else "بدون زجاج"}')
+    except Exception:
+        pass
+    if 'dash_provider' in globals():
+        dash_provider.setText(f'{MODEL_ROUTER.provider.upper()}  ·  {str(MODEL).split("/")[-1]}')
+
+sync_overview_panel()
+
+dash_columns = QWidget(); dash_columns.setObjectName('transparentBody')
+dash_columns_layout = QHBoxLayout(dash_columns); dash_columns_layout.setContentsMargins(0, 0, 0, 0); dash_columns_layout.setSpacing(14)
+dash_columns_layout.addWidget(dashboard_content, 1)
+dash_columns_layout.addWidget(overview_panel, 0, Qt.AlignTop)
+dashboard_root.addWidget(dash_columns, 1)
 apply_card_shadow(dashboard_rail, blur=26, offset_y=7, alpha=17)
 apply_card_shadow(dashboard_content, blur=34, offset_y=9, alpha=24)
 for _card in (privacy_card, context_card, suggestions_card):
@@ -2370,7 +2576,7 @@ def select_chat_provider(provider):
         temp_path.write_text(json.dumps({'provider': provider, 'model': MODEL_ROUTER.model}, ensure_ascii=False, indent=2), encoding='utf-8')
         temp_path.replace(PROVIDER_SELECTION_PATH)
         refresh_provider_selector()
-        dash_provider.setText(f'{MODEL_ROUTER.provider.upper()}  ·  {str(MODEL).split("/")[-1]}')
+        sync_overview_panel()
         provider_selector.setToolTip(
             f"تم اختيار {provider_selector.text()} — "
             f"{'المفتاح مضبوط' if MODEL_ROUTER.is_ready('chat') else 'أضف مفتاح API في .env'}"
@@ -2856,6 +3062,7 @@ palette_button.clicked.connect(lambda checked=False: _open_command_palette())
 for _chip in suggestion_buttons:
     _chip.clicked.connect(lambda checked=False, text=_chip.property('prompt'): use_suggestion(text))
 render_active_session()
+sync_overview_panel()
 
 # ============================================================
 # قراءة الملفات المرفوعة
@@ -7171,7 +7378,7 @@ settings_page, settings_page_layout = _make_workspace_page(
 settings_appearance_card, settings_appearance_layout = _workspace_card(settings_page_layout, 'المظهر', 'الوضع ولون التمييز يُحفظان تلقائياً.')
 settings_theme_row = QHBoxLayout(); settings_theme_row.addWidget(QLabel('الوضع'))
 settings_theme_combo = QComboBox()
-for _theme_key in ('dark', 'light', 'system'):
+for _theme_key in tuple(UI.THEME_LABELS):
     settings_theme_combo.addItem(UI.THEME_LABELS[_theme_key], _theme_key)
 settings_theme_combo.setCurrentIndex(max(0, settings_theme_combo.findData(_active_theme_mode())))
 settings_theme_row.addWidget(settings_theme_combo, 1); settings_appearance_layout.addLayout(settings_theme_row)

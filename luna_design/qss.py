@@ -360,6 +360,120 @@ QGroupBox {{
     color: {t['text_secondary']};
 }}
 QGroupBox::title {{ subcontrol-origin: margin; {side}: {sp['lg']}px; padding: 0 {sp['xs']}px; }}
+""".strip() + "\n" + _frost_home_qss(t, r, fs, side)
+
+
+def _frost_home_qss(t: dict, r: dict, fs: dict, side: str) -> str:
+    """AYO Frost home: labeled sidebar, search field, quick cards, overview panel, composer bar.
+    Every color comes from the active theme's role palette — no literal colors here."""
+    acc = t['accent']
+    return f"""
+# Frost home — labeled navigation sidebar --------------------------------
+QFrame#dashboardRail {{
+    background-color: {t['bg_elevated']};
+    border: 1px solid {t['border']};
+    border-radius: {r['lg']}px;
+}}
+QLabel#railLogo {{ color: {acc}; font-size: 30px; background: transparent; }}
+QLabel#railBrand {{ color: {t['text']}; font-size: 19px; font-weight: 700; background: transparent; }}
+QToolButton#railButton {{
+    background: transparent; color: {t['muted']};
+    border: 1px solid transparent; border-radius: {r['md']}px;
+    padding: 8px 12px; text-align: {side}; font-size: {fs['body']}px;
+}}
+QToolButton#railButton:hover {{ background: {t['hover']}; color: {t['text']}; }}
+QToolButton#railButton:checked {{
+    background: {t['selected']}; color: {t['accent_strong']}; font-weight: 600;
+}}
+QFrame#proCard {{
+    background-color: {t['selected']};
+    border: 1px solid {t['accent']};
+    border-radius: {r['lg']}px;
+}}
+QLabel#proCardTitle {{ color: {t['text']}; font-weight: 700; font-size: {fs['body']}px; background: transparent; }}
+QLabel#proCardValue {{ color: {t['accent_strong']}; font-size: 11px; background: transparent; }}
+QPushButton#proCardAction {{
+    background-color: {acc}; color: {t['on_accent']}; font-weight: 600;
+    border: none; border-radius: {r['md']}px; padding: 7px 12px;
+}}
+QPushButton#proCardAction:hover {{ background-color: {t['accent_strong']}; }}
+
+# Frost home — top bar additions -----------------------------------------
+QLineEdit#searchField {{
+    background-color: {t['surface']};
+    border: 1px solid {t['border']};
+    border-radius: {r['pill']}px;
+    padding: 6px 14px; font-size: {fs['body']}px; color: {t['text']};
+}}
+QLineEdit#searchField:focus {{ border: 1px solid {acc}; }}
+QPushButton#accountChip {{
+    background-color: {t['selected']}; color: {t['accent_strong']};
+    border: 1px solid {t['border']}; border-radius: {r['pill']}px;
+    font-weight: 700; font-size: {fs['body']}px;
+}}
+QPushButton#windowButton {{
+    background: transparent; color: {t['muted']};
+    border: none; border-radius: {r['sm']}px; font-size: 14px; padding: 4px 10px;
+}}
+QPushButton#windowButton:hover {{ background: {t['hover']}; color: {t['text']}; }}
+QPushButton#windowCloseButton:hover {{ background: {t['danger_dim']}; color: {t['danger']}; }}
+
+# Frost home — welcome hero ----------------------------------------------
+QLabel#dashboardGreeting {{ color: {t['muted']}; font-size: {fs['body']}px; background: transparent; }}
+QLabel#dashboardWelcome {{ color: {t['text']}; font-weight: 700; font-size: 30px; background: transparent; }}
+QLabel#dashboardSubtitle {{ color: {t['text_secondary']}; background: transparent; }}
+
+# Frost home — quick action cards ----------------------------------------
+QFrame#quickCard {{
+    background-color: {t['surface']};
+    border: 1px solid {t['border']};
+    border-radius: {r['lg']}px;
+}}
+QFrame#quickCard:hover {{ border: 1px solid {acc}; background-color: {t['bg_elevated']}; }}
+QLabel#quickCardIcon {{
+    background-color: {t['selected']}; color: {t['accent_strong']};
+    border-radius: {r['md']}px; font-size: 18px; padding: 6px 10px; min-width: 20px;
+}}
+QLabel#quickCardTitle {{ color: {t['text']}; font-weight: 600; background: transparent; }}
+QLabel#quickCardDesc {{ color: {t['muted']}; background: transparent; }}
+QLabel#quickCardArrow {{ color: {t['accent_strong']}; font-weight: 700; background: transparent; }}
+
+# Frost home — quick overview panel --------------------------------------
+QFrame#overviewPanel {{
+    background-color: {t['bg_elevated']};
+    border: 1px solid {t['border']};
+    border-radius: {r['lg']}px;
+}}
+QLabel#overviewTitle {{ color: {t['text']}; font-weight: 700; background: transparent; }}
+QLabel#overviewRowLabel {{ color: {t['muted']}; background: transparent; }}
+QLabel#overviewRowValue {{ color: {t['text']}; font-weight: 600; background: transparent; }}
+QFrame#overviewRow {{
+    background-color: {t['surface']};
+    border: 1px solid {t['border']};
+    border-radius: {r['md']}px;
+}}
+
+# Frost home — bottom ask bar --------------------------------------------
+QFrame#composerBar {{
+    background-color: {t['surface']};
+    border: 1px solid {t['border']};
+    border-radius: {r['pill']}px;
+}}
+QLineEdit#askField {{
+    background: transparent; border: none; color: {t['text']};
+    font-size: {fs['body']}px; padding: 8px 6px;
+}}
+QPushButton#askIconButton {{
+    background: transparent; color: {t['muted']};
+    border: none; border-radius: {r['sm']}px; font-size: 15px; padding: 6px 8px;
+}}
+QPushButton#askIconButton:hover {{ background: {t['hover']}; color: {t['text']}; }}
+QPushButton#askSendButton {{
+    background-color: {acc}; color: {t['on_accent']};
+    border: none; border-radius: {r['pill']}px;
+    font-weight: 700; font-size: 15px;
+}}
+QPushButton#askSendButton:hover {{ background-color: {t['accent_strong']}; }}
 """.strip() + "\n"
 
 
