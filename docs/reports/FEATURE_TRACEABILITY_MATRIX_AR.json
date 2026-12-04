@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-01T21:27:25.996060+00:00",
+  "generated_at_utc": "2026-12-04T12:17:33.065788+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -4869,14 +4869,20 @@
       "evidence": {
         "code_files": [
           "modules/core/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/foundation/examples.py"
         ],
         "code_matched_needle": [
           "short_term_memory",
+          "short_term_memory",
           "short_term_memory"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_foundation_security_infra.py"
+        ],
+        "test_matched_needle": [
+          "short_term_memory"
+        ],
         "capability_label": "ذاكرة سياق المحادثة"
       },
       "verified_complete": false,
@@ -5290,6 +5296,7 @@
           "modules/core/loky_pc_remote.py",
           "modules/core/loky_system_registry.py",
           "modules/core/loky_unified.py",
+          "modules/foundation/contracts.py",
           "modules/learning/self_improvement.py"
         ],
         "code_matched_needle": [
@@ -5301,9 +5308,11 @@
           "computer_control",
           "computer_control",
           "computer_control",
+          "computer_control",
           "computer_control"
         ],
         "test_files": [
+          "tests/test_foundation_contracts.py",
           "tests/test_hardening_2026_11_04.py",
           "tests/test_installed_app_launcher.py",
           "tests/test_phase5_automations.py",
@@ -5311,6 +5320,7 @@
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
@@ -5921,9 +5931,11 @@
           "modules/core/lok_core.py",
           "modules/core/lok_partial_features.py",
           "modules/core/loky_unified.py",
+          "modules/foundation/permissions.py",
           "modules/learning/self_improvement.py"
         ],
         "code_matched_needle": [
+          "audit_log",
           "audit_log",
           "audit_log",
           "audit_log",
@@ -5932,9 +5944,11 @@
         ],
         "test_files": [
           "tests/test_capabilities.py",
+          "tests/test_foundation_security_infra.py",
           "tests/test_hardening_2026_11_04.py"
         ],
         "test_matched_needle": [
+          "audit_log",
           "audit_log",
           "audit_log"
         ],
