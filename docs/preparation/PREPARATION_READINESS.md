@@ -3,7 +3,25 @@
 > القرار النهائي لجاهزية مرحلة التحضير. تاريخ الإعداد: جلسة فرع `vibe/prep-veio-1edab4` (أساس `main` = `695ce98` بعد دمج PR #47 و #48).
 > مفردات الحالة: إلزامية وفق PART 1 من نص المهمة.
 
-## ⛔ القرار النهائي: **BLOCKED (جزئيًا)**
+## ✅ CURRENT STATUS (السلطة الموثقة — آخر تحديث: إقفال التأسيس 2026-12-04)
+
+> **هذا القسم هو المرجع الموثوق الحالي. كل ما بعده تاريخي ويُقرأ كسجل مراحل سابقة.**
+
+| البند | القيمة الحالية |
+|---|---|
+| آخر `main` HEAD | `f4e0bcb135b40bcb6a881cbd35fb472b97a8e841` (دمج PR #50، 2026-12-04T16:21Z) |
+| PR #50 | MERGED — https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/50 |
+| آخر CI على main بعد الدمج | run [`47375006008`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47375006008) — **success** |
+| فرع الإقفال | `foundation/veio-closure-1edab4` (من `f4e0bcb`) — PR مسودة، غير مدموج دون موافقة المالك |
+| آخر إصلاح أمني | بوابة مركزية `origin='agent'` على `open_app`/`open_url` في `loky_computer_agent.py` (fail-closed) + 6 اختبارات انحدار |
+| عدد الاختبارات (محلي، بعد الإصلاح) | **1069 ناجحاً / 3 متخطاة** — `PYTHONPATH=".:modules/core:modules/study:modules/learning:modules/ui:modules/company" python3 -m pytest tests/ -q -p no:cacheprovider` |
+| أدلة التغليف (Windows) | تاريخية: run [`47370849542`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47370849542) — build ✅ smoke ✅ (11.6s) ZIP ✅ SHA256 `899F69FA2E71BF2EC74919ECC6F1FC6A04B6216D5F3B2EEEBC9F055C7E13792B`. أدلة حزمة طازجة ستُسجل من تشغيل CI على فرع الإقفال (انظر §CI_AND_WINDOWS_BUILD_REPORT). |
+| رفع artifacts | محجوب: حصة GitHub artifact storage ممتلئة — الإخفاق **لا** يُترجم لفشل بناء؛ الأدلة في سجلات التشغيل. الحل يتطلب إجراء مالك (تنظيف حصة أو workflow إصدار) — لا حذف نسخ احتياطية. |
+| التحقق البصري على Windows | **BLOCKED — OWNER DESKTOP VERIFICATION REQUIRED** — قائمة تحقق يدوية دقيقة متوفرة الآن في `WINDOWS_VISUAL_VERIFICATION.md` §4 |
+| مصفوفة تتبع الميزات | أُعيد توليدها من المصدر (`tools/build_feature_matrix.py`) وقت الإقفال: **237 عنصراً — 115 specification_only، 65 implemented_needs_device_test، 50 partial، 7 needs_setup — بلا تغيير عن الأرقام التاريخية** (الدليل لم يتغير جوهرياً) |
+| قرار الجاهزية | **PARTIALLY READY — BLOCKED**: العمل الهندسي الممكن محليًا مكتمل بأدلة؛ المحجوب: التحقق البصري (جهاز مالك) + تسليم artifacts (حصة المالك) + قبول المالك النهائي |
+
+## ⛔ القرار النهائي: **BLOCKED (جزئيًا)** (تاريخي — انظر CURRENT STATUS أعلاه)
 
 **كل العمل الهندسي الممكن محليًا اكتمل بأدلة (انظر §2).** العوائق الوحيدة هي عوائق منصة/بيئة لا يمكن حلها من بيئة Linux التنفيذية:
 
