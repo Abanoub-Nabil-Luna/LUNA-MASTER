@@ -90,6 +90,9 @@ class ApprovalManager:
             raise ValueError(f'unknown permission: {permission!r}')
         if scope not in ('session', 'once'):
             raise ValueError(f'unknown scope: {scope!r}')
+        if ttl_minutes is not None:
+            if not isinstance(ttl_minutes, (int, float)) or ttl_minutes <= 0:
+                raise ValueError(f'ttl_minutes must be a positive number, got {ttl_minutes!r}')
         now = datetime.now(timezone.utc)
         approval = Approval(
             id=f'appr-{uuid.uuid4().hex[:10]}',
@@ -144,8 +147,14 @@ class ApprovalManager:
                     return True
             return False
 
+    def session_permissions(self) -> tuple:
+        """الصلاحيات التي لديها موافقة جلسة حية (غير منتهية وغير مُبطلة) الآن."""
+        with self._lock:
+            return tuple(sorted({a.permission for a in self._approvals.values()
+                                 if a.scope == 'session' and a.is_valid()}))
+
     def revoke_permission(self, permission: str, reason: str = '') -> int:
-        """يبطل كل موافقات صلاحية محددة — يعود بعدد ما أُبطل."""
+        """يبطل كل موافقات صلاحية محددة — يعود بعدد ما أُبطل فعلًا."""
         with self._lock:
             count = 0
             for approval in self._approvals.values():
@@ -168,8 +177,8 @@ class PermissionManager:
 
     def __init__(self, approvals: ApprovalManager | None = None):
         self.approvals = approvals or ApprovalManager()
-        self._lock = threading.RLock()
-        self._session_allowed: set = set()  # مستويات مُنحت موافقة جلسة صريحة
+        # ملاحظة معمارية: الحالة الوحيدة للجلسة = سجل الموافقات الحي في ApprovalManager.
+        # لا توجد مجموعة متوازية يمكن أن تنحرف عن سجل الحقيقة.
 
     def risk_of(self, permission: str) -> str:
         return RISK_LEVELS.get(permission, 'unknown')
@@ -191,20 +200,18 @@ class PermissionManager:
                 + (f': {description}' if description else ''))
 
     def grant_session(self, permission: str, description: str) -> Approval:
-        """منح موافقة جلسة (قابلة للإبطال) وتفعيلها فورًا."""
-        approval = self.approvals.grant(permission, description, scope='session')
-        with self._lock:
-            self._session_allowed.add(permission)
-        return approval
+        """منح موافقة جلسة (قابلة للإبطال) — تُخزَّن في سجل الحقيقة الوحيد."""
+        return self.approvals.grant(permission, description, scope='session')
+
+    def active_session_permissions(self) -> tuple:
+        """الصلاحيات ذات موافقة جلسة حية الآن — مشتقة من السجل لا من حالة منفصلة."""
+        return self.approvals.session_permissions()
 
     def revoke_session(self, permission: str, reason: str = '') -> bool:
-        count = self.approvals.revoke_permission(permission, reason or 'session revoked')
-        with self._lock:
-            self._session_allowed.discard(permission)
-        return True
+        """يُرجع True فقط إن أُبطلت موافقة حية فعلًا — لا نجاح صامت بلا إبطال."""
+        return self.approvals.revoke_permission(
+            permission, reason or 'session revoked') > 0
 
     def reset_session(self) -> None:
         """إبطال كل الموافقات (زر إيقاف طوارئ / إعادة تشغيل)."""
-        with self._lock:
-            self._session_allowed.clear()
         self.approvals.revoke_all(reason='session reset')

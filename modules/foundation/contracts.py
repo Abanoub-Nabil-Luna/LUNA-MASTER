@@ -7,8 +7,20 @@ IMPLEMENTED / SAMPLE / CONTRACT_ONLY / NOT_IMPLEMENTED — ولا يجوز تق�
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, asdict
 from typing import Any
+
+# إصدار دلالي صارم: MAJOR.MINOR.PATCH (+ -معاينة/رقم بناء اختياريًا).
+_SEMVER_RE = re.compile(
+    r'^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)'
+    r'(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$'
+)
+
+
+def is_valid_version(version: str) -> bool:
+    """إصدار دلالي حقيقي (X.Y.Z) — '1.0' أو 'v1' أو نص حر غير مقبول."""
+    return bool(_SEMVER_RE.match(version or ''))
 
 IMPLEMENTED = 'IMPLEMENTED'      # كود حقيقي + اختبارات ناجحة موثّقة
 SAMPLE = 'SAMPLE'                # مثال تعليمي — ليس جزءًا من قدرات التطبيق
@@ -80,13 +92,24 @@ def validate_manifest(manifest: ModuleManifest) -> list:
         errors.append('name is required')
     if not manifest.version:
         errors.append('version is required')
+    elif not is_valid_version(manifest.version):
+        errors.append(f'invalid semantic version (expected X.Y.Z): {manifest.version!r}')
     if manifest.interface_role not in INTERFACE_ROLES:
         errors.append(f'unknown interface_role: {manifest.interface_role!r}')
     if manifest.implementation_status not in IMPLEMENTATION_STATUSES:
         errors.append(f'unknown implementation_status: {manifest.implementation_status!r}')
+    bad_deps = [d for d in manifest.dependencies
+                if not d or not set(d) <= _ID_CHARS or d == manifest.id]
+    if bad_deps:
+        errors.append(f'invalid dependencies (must be valid ids, not self): {bad_deps}')
     bad_perms = set(manifest.permissions) - set(PERMISSION_LEVELS)
     if bad_perms:
         errors.append(f'unknown permission levels: {sorted(bad_perms)}')
+    # أسماء الأحداث يجب أن تكون من المخططات المسجلة — لا أحداث خارج القاموس الموحد.
+    from .events import EVENT_SCHEMAS  # استيراد مؤجل — events لا تستورد contracts
+    bad_events = (set(manifest.events_emitted) | set(manifest.events_subscribed)) - set(EVENT_SCHEMAS)
+    if bad_events:
+        errors.append(f'unknown event names (must be in EVENT_SCHEMAS): {sorted(bad_events)}')
     if manifest.implementation_status == IMPLEMENTED and not manifest.test_evidence:
         errors.append('IMPLEMENTED modules must cite test_evidence')
     if manifest.python_dependencies and manifest.implementation_status == CONTRACT_ONLY:

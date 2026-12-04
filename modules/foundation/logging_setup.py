@@ -21,6 +21,7 @@ _SECRET_PATTERNS = (
     re.compile(r'(sk-[A-Za-z0-9_\-]{8,})'),                      # OpenAI-style keys
     re.compile(r'(gsk_[A-Za-z0-9_\-]{8,})'),                     # Groq keys
     re.compile(r'(gh[pousr]_[A-Za-z0-9_]{8,})'),                 # GitHub tokens
+    re.compile(r'(?i)(Bearer\s+)([A-Za-z0-9._\-]{8,})'),         # Authorization headers
     re.compile(r'(?i)((?:api[_-]?key|token|secret|password)\s*[=:]\s*)(["\']?)[^\s"\']+\2'),
 )
 _REDACTED = '[REDACTED]'
@@ -54,6 +55,10 @@ class StructuredLogger:
         self._file = None
         if path:
             self._file = io.open(path, 'a', encoding='utf-8')
+        # فشل الكتابة ليس صامتًا: عدّاد مراقَب + تحذير مرة واحدة على stderr.
+        # سجل تدقيق فاشل يجب ألا يُقرأ كمُدقَّق.
+        self.write_failures = 0
+        self._failure_warned = False
 
     def _write(self, record: dict) -> None:
         line = json.dumps(record, ensure_ascii=False, default=str)
@@ -62,13 +67,26 @@ class StructuredLogger:
                 self._stream.write(line + '\n')
                 self._stream.flush()
             except Exception:
-                pass
+                self.write_failures += 1
+                self._warn_once('stream')
             if self._file is not None:
                 try:
                     self._file.write(line + '\n')
                     self._file.flush()
                 except Exception:
-                    pass
+                    self.write_failures += 1
+                    self._warn_once('file')
+
+    def _warn_once(self, target: str) -> None:
+        if self._failure_warned:
+            return
+        self._failure_warned = True
+        try:
+            print(f'[luna-logging] WARNING: {self.name}: {target} write failed '
+                  f'(write_failures={self.write_failures}); audit records are NOT persisted.',
+                  file=sys.stderr)
+        except Exception:
+            pass
 
     def _log(self, level: str, message: str, *, error_code: str = '', **fields) -> None:
         if logging.getLevelName(level.upper()) < self._level:

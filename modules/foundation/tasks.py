@@ -184,30 +184,42 @@ class TaskRunner:
                 pass
 
     def resolve_approval(self, approved: bool, reason: str = '') -> None:
-        """يحسم الموافقة: موافقة → استئناف RUNNING؛ رفض → CANCELLED."""
+        """يحسم الموافقة: موافقة → استئناف RUNNING؛ رفض → CANCELLED.
+        الانتقال أولاً — منع الانتقال لا يترك أي تغيير في الميتاداتا."""
+        if approved:
+            self.transition(RUNNING, note='approval granted')
+        else:
+            self.transition(CANCELLED, note='approval denied')
         self._task.approval = {
             'action': self._task.approval.get('action', ''),
             'decision': 'approved' if approved else 'denied',
             'reason': reason,
         }
         self._task.log(f"approval {'approved' if approved else 'denied'}: {reason}")
-        if approved:
-            self.transition(RUNNING, note='approval granted')
-        else:
-            self.transition(CANCELLED, note='approval denied')
 
     def verify(self, verification: dict) -> None:
-        """دخول مرحلة التحقق ثم النتيجة تحدد إكمال أو فشل."""
+        """دخول مرحلة التحقق ثم النتيجة تحدد إكمال أو فشل.
+        مبدأ صارم: التحقق الناجح يتطلب دليل صريح النوع —
+        `بلالعدد` أو نص truthy مثل 'yes' لا يجعل المهمة COMPLETED."""
+        if not isinstance(verification, dict):
+            raise TypeError('verification must be a dict with explicit evidence')
+        passed = verification.get('passed')
         self.transition(VERIFYING)
         self._task.verification = dict(verification)
-        passed = bool(verification.get('passed'))
-        if passed:
+        if passed is True:
             self.transition(COMPLETED)
             self._task.progress = 1.0
             self._task.current_step = len(self._task.plan)
-        else:
-            self._task.errors.append(str(verification.get('error', 'verification failed')))
+        elif passed is False:
+            # فشل تحقق صريح — رسالة الخطأ المقدَّمة هي الدليل الموثّق.
+            self._task.errors.append(
+                str(verification.get('error', 'verification failed')))
             self.transition(FAILED, note='verification failed')
+        else:
+            # أي قيمة عدا bool صريح = دليل غير صالح — لا إكمال بقيمة truthy (fail-closed).
+            self._task.errors.append(
+                f'verification not explicitly passed: {passed!r}')
+            self.transition(FAILED, note='verification evidence invalid')
 
     def fail(self, error: str) -> None:
         self._task.errors.append(error)

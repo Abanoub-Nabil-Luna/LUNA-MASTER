@@ -51,8 +51,12 @@ def test_once_approval_is_consumed():
 
 
 def test_ttl_expiry_blocks_approval():
+    # ملاحظة تحصين: TTL سالب لم يعد مقبولًا إطلاقًا (ValueError) — الانتهاء يُختبر
+    # بمهلة موجبة صغيرة ثم انتظار حقيقي بدل الحيلة السابقة.
+    import time
     pm = PermissionManager()
-    pm.approvals.grant(FS_WRITE, 'موافقة منتهية', ttl_minutes=-1)
+    pm.approvals.grant(FS_WRITE, 'موافقة منتهية', ttl_minutes=0.0001)
+    time.sleep(0.05)
     with pytest.raises(PermissionDenied):
         pm.authorize(FS_WRITE)
 
