@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import json
 import re
 from collections import Counter
@@ -97,7 +98,14 @@ def derive_state(item: dict, code_hits: list[str], test_hits: list[str]) -> str:
     return "specification_only"
 
 
-def main() -> None:
+def main(out_json: Path | None = None, out_md: Path | None = None) -> None:
+    """بناء التقرير.
+
+    out_json/out_md تسمح بتوليد التقرير في مكان مؤقت (للاختبار أو المعاينة)
+    دون المس الملفات المتبَّعة في المستودع.
+    """
+    out_json = out_json or OUT_JSON
+    out_md = out_md or OUT_MD
     unified = load_json(UNIFIED)
     status = load_json(STATUS)
     status_by_key = {f["key"]: f for f in status.get("features", [])}
@@ -170,8 +178,8 @@ def main() -> None:
         "items": rows,
     }
 
-    OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    OUT_JSON.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     lines = [
         "# ملخص مصفوفة تتبع الميزات — LUNA-MASTER",
@@ -187,11 +195,21 @@ def main() -> None:
     ]
     for state in sorted(counts, key=counts.get, reverse=True):
         lines.append(f"| {state} | {counts[state]} |")
-    lines += ["", f"الإجمالي: {len(rows)}", "", "## التفاصيل الكاملة", "", f"انظر `{OUT_JSON.relative_to(BASE)}`."]
-    OUT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    try:
+        json_ref = out_json.relative_to(BASE)
+    except ValueError:
+        json_ref = out_json  # external (e.g. temporary) output location
+    lines += ["", f"الإجمالي: {len(rows)}", "", "## التفاصيل الكاملة", "", f"انظر `{json_ref}`."]
+    out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     print(f"wrote {OUT_JSON} ({len(rows)} items) and {OUT_MD}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="بناء مصفوفة تتبع الميزات")
+    parser.add_argument("--out-json", type=Path, default=None,
+                        help="مسار إخراج بديل لـ JSON (الافتراضي: الملف المتبَّع)")
+    parser.add_argument("--out-md", type=Path, default=None,
+                        help="مسار إخراج بديل لـ Markdown (الافتراضي: الملف المتبَّع)")
+    args = parser.parse_args()
+    main(out_json=args.out_json, out_md=args.out_md)
