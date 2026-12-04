@@ -26,6 +26,7 @@ BROWSER = 'browser'
 SHELL = 'shell'
 NETWORK = 'network'
 MEMORY_WRITE = 'memory_write'
+PRIVACY_READ = 'privacy_read'
 
 # تصنيف مخاطر افتراضي — يحدد إن كان الفعل يحتاج موافقة صريحة.
 RISK_LEVELS: dict = {
@@ -37,11 +38,12 @@ RISK_LEVELS: dict = {
     BROWSER: 'high',
     SHELL: 'critical',
     NETWORK: 'high',
+    PRIVACY_READ: 'medium',
 }
 
 # المستويات التي تتطلب موافقة مستخدم صريحة قبل أول استخدام في الجلسة —
 # كل مستوى خطر متوسط فأعلى (كتابة ملفات/ذاكرة/تطبيقات/متصفح/شبكة/أوامر).
-APPROVAL_REQUIRED = {'fs_write', 'memory_write', 'shell', 'app_control', 'browser', 'network'}
+APPROVAL_REQUIRED = {'fs_write', 'memory_write', 'shell', 'app_control', 'browser', 'network', 'privacy_read'}
 
 
 class PermissionDenied(PermissionError):
@@ -69,9 +71,13 @@ class Approval:
         if self.expires_at is not None:
             now = now or datetime.now(timezone.utc)
             try:
-                if datetime.fromisoformat(self.expires_at) < now:
-                    return False
-            except ValueError:
+                exp = datetime.fromisoformat(self.expires_at)
+            except (ValueError, TypeError):
+                # Unparseable expiry: fail closed - never authorize.
+                return False
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if exp < now:
                 return False
         return True
 
@@ -211,6 +217,17 @@ class PermissionManager:
         """يُرجع True فقط إن أُبطلت موافقة حية فعلًا — لا نجاح صامت بلا إبطال."""
         return self.approvals.revoke_permission(
             permission, reason or 'session revoked') > 0
+
+    def revoke_permission(self, permission: str, reason: str = '') -> int:
+        """Revoke every live approval for one permission - returns the actual count.
+
+        This is the path used by the UI gates via permissions_bridge: a direct
+        user "deny" decision is recorded centrally here (no second permission
+        store that could disagree).
+        """
+        if permission not in PERMISSION_LEVELS:
+            raise ValueError(f'unknown permission: {permission!r}')
+        return self.approvals.revoke_permission(permission, reason)
 
     def reset_session(self) -> None:
         """إبطال كل الموافقات (زر إيقاف طوارئ / إعادة تشغيل)."""

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-04T13:33:39.258584+00:00",
+  "generated_at_utc": "2026-12-04T14:30:34.054916+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -5354,18 +5354,22 @@
           "main.py",
           "modules/core/lok_capabilities.py",
           "modules/core/lok_partial_features.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/integration/permissions_bridge.py"
         ],
         "code_matched_needle": [
+          "mouse_keyboard",
           "mouse_keyboard",
           "mouse_keyboard",
           "mouse_keyboard",
           "mouse_keyboard"
         ],
         "test_files": [
-          "tests/test_partial_features.py"
+          "tests/test_partial_features.py",
+          "tests/test_post_merge_repair.py"
         ],
         "test_matched_needle": [
+          "mouse_keyboard",
           "mouse_keyboard"
         ],
         "capability_label": "التحكم بالماوس والكيبورد"
@@ -5454,18 +5458,22 @@
           "main.py",
           "modules/core/lok_capabilities.py",
           "modules/core/lok_partial_features.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/integration/permissions_bridge.py"
         ],
         "code_matched_needle": [
+          "workflow_automation",
           "workflow_automation",
           "workflow_automation",
           "workflow_automation",
           "workflow_automation"
         ],
         "test_files": [
-          "tests/test_partial_features.py"
+          "tests/test_partial_features.py",
+          "tests/test_post_merge_repair.py"
         ],
         "test_matched_needle": [
+          "workflow_automation",
           "workflow_automation"
         ],
         "capability_label": "تنفيذ سير عمل متعدد الخطوات"
@@ -5999,12 +6007,14 @@
           "tests/test_integration_bootstrap.py",
           "tests/test_phase5_automations.py",
           "tests/test_phase5_control.py",
+          "tests/test_post_merge_repair.py",
           "tests/test_unified_architecture.py",
           "tests/test_voice_interruption_source.py",
           "tests/test_wake_word_source.py",
           "tests/test_web_intelligence.py"
         ],
         "test_matched_needle": [
+          "emergency_stop",
           "emergency_stop",
           "emergency_stop",
           "emergency_stop",
@@ -6036,9 +6046,11 @@
           "main.py",
           "modules/core/lok_capabilities.py",
           "modules/core/lok_partial_features.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/integration/permissions_bridge.py"
         ],
         "code_matched_needle": [
+          "permission_gates",
           "permission_gates",
           "permission_gates",
           "permission_gates",

@@ -36,6 +36,28 @@ class FakeApi:
         self.calls.append(("cancel",))
 
 
+@pytest.fixture(autouse=True)
+def _central_gate_approved():
+    """Configure the central execution gate with session approvals.
+
+    PcRemote is now fail-closed (post-merge repair): protected actions require
+    central authorization. These tests exercise PcRemote functionality (path
+    safety, two-step confirmation, macros) with the central gate present and
+    approved; fail-closed denial is covered separately in
+    tests/test_post_merge_repair.py. The gate is reset after every test.
+    """
+    from modules.foundation.permissions import PermissionManager
+    from modules.integration import ExecutionGate
+    import luna_gate
+
+    pm = PermissionManager()
+    for perm in ('app_control', 'privacy_read', 'fs_write', 'browser'):
+        pm.approvals.grant(perm, 'test session approval', scope='session')
+    luna_gate.configure(ExecutionGate(pm))
+    yield
+    luna_gate.configure(None)
+
+
 def make():
     t = [100.0]
     api = FakeApi()

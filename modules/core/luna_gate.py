@@ -50,11 +50,15 @@ def allow(permission: str, description: str = '', origin: str = 'agent') -> bool
 def require_configured(permission: str, description: str = '', origin: str = 'agent') -> None:
     """تحقق مركزي مشروط: يُفعَّل فقط عند تهيئة بوابة مركزية.
 
-    - بلا بوابة مُهيأة: يمرّ (السلوك القائم/البوابات المحلية القائمة) — موثق في
-      جرد مسارات الأمن (SECURITY_EXECUTION_PATH_AUDIT.md) وليس bypass خفيًا.
+    - بلا بوابة مركزية: أصل-المستخدم المباشر (origin='user') يمرّ (البوابات
+      القائمة في الواجهة لم تتغير)؛ **أي أصل آخر (وكيل/تحكم-عن-بعد/خلفي) يُرفض** —
+      لا يمكن لرمز تأكيد محلي أن يُصدر إذنًا بغياب النظام المركزي (fail-closed).
     - مع بوابة مُهيأة: التحقق المركزي إلزامي — **لا يمكن لرموز التأكيد المحلية
       تجاوزه** (رمز مُبطل/منتهٍ = مرفوض حتى مع رمز محلي صالح).
     """
     if _gate is None:
-        return
+        if origin == 'user':
+            return  # أصل-مستخدم مباشر: قرار الواجهة المحلي كافٍ — سلوك قائم موثق
+        raise PermissionDenied(
+            f'{permission} denied: central gate not configured (origin={origin})')
     _gate.require(permission, description, origin=origin)

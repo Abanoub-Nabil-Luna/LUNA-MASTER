@@ -122,9 +122,11 @@ jobs:
         run: python -m pip install "pyinstaller>=6.0"
 
       - name: Build Windows application
+        id: build_app
         run: python -m PyInstaller --clean --noconfirm LUNA.spec
 
       - name: Verify packaged application files
+        id: verify_files
         shell: pwsh
         run: |
           $exe = Join-Path $PWD "dist/LUNA/LUNA.exe"
@@ -145,14 +147,34 @@ jobs:
           Write-Host "Packaged LUNA version: $packagedVersion"
 
       - name: Smoke-test packaged Windows application startup
+        id: smoke_test
         shell: pwsh
         run: |
-          & (Join-Path $PWD "packaging/windows/smoke_test.ps1") -PackageDirectory (Join-Path $PWD "dist/LUNA") -TimeoutSeconds 30
+          & (Join-Path $PWD "packaging/windows/smoke_test.ps1") -PackageDirectory (Join-Path $PWD "dist/LUNA") -TimeoutSeconds 90
+
+      # Retain the smoke-test report and startup diagnostics even when the smoke
+      # test fails, so real failure evidence survives the run. Upload failures are
+      # non-blocking: they must not hide the smoke-test verdict.
+      - name: Upload smoke-test report and startup diagnostics (non-blocking)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUNA-startup-smoke-report
+          path: |
+            LUNA-startup-smoke.txt
+            LUNA-smoke-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Create Windows x64 ZIP package
+        id: zip_create
+        if: success()
         run: python -c "import shutil; shutil.make_archive('LUNA-Windows-x64', 'zip', root_dir='dist', base_dir='LUNA')"
 
       - name: Verify ZIP package integrity
+        id: zip_verify
+        if: success()
         shell: pwsh
         run: |
           $zip = Join-Path $PWD "LUNA-Windows-x64.zip"
@@ -165,6 +187,8 @@ jobs:
           Write-Host "ZIP integrity verified: archive extracts cleanly and contains LUNA/LUNA.exe."
 
       - name: Generate SHA256 checksum
+        id: sha256
+        if: success()
         shell: pwsh
         run: |
           $zip = Join-Path $PWD "LUNA-Windows-x64.zip"
@@ -178,6 +202,7 @@ jobs:
       - name: Upload Windows application package (may fail on quota)
         id: upload_package
         continue-on-error: true
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: LUNA-Windows-x64
@@ -191,18 +216,37 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $upload = "SUCCEEDED"
-          if ("${{ steps.upload_package.outcome }}" -ne "success") { $upload = "FAILED (artifact quota or upload error)" }
+          # Dynamic verdicts from actual step outcomes. A skipped step is NEVER
+          # reported as success.
+          function Get-StepVerdict([string]$outcome) {
+            switch ($outcome) {
+              "success"   { return "SUCCESS" }
+              "failure"   { return "FAILED" }
+              "cancelled" { return "CANCELLED" }
+              "skipped"   { return "SKIPPED" }
+              default     { return "NOT RUN" }
+            }
+          }
+          $build = Get-StepVerdict "${{ steps.build_app.outcome }}"
+          $files = Get-StepVerdict "${{ steps.verify_files.outcome }}"
+          $smoke = Get-StepVerdict "${{ steps.smoke_test.outcome }}"
+          $zipCreate = Get-StepVerdict "${{ steps.zip_create.outcome }}"
+          $zipVerify = Get-StepVerdict "${{ steps.zip_verify.outcome }}"
+          $sha = Get-StepVerdict "${{ steps.sha256.outcome }}"
+          $uploadOutcome = "${{ steps.upload_package.outcome }}"
+          $upload = Get-StepVerdict $uploadOutcome
+          if ($uploadOutcome -eq "failure") { $upload = "FAILED (artifact quota or upload error)" }
           $lines = @(
             "## Windows packaging verdict",
-            "- Build: SUCCESS",
-            "- File/version verification: SUCCESS",
-            "- Smoke test: SUCCESS",
-            "- ZIP creation + integrity: SUCCESS",
-            "- SHA256: GENERATED",
+            "- Build: $build",
+            "- File/version verification: $files",
+            "- Smoke test (startup-health criterion): $smoke",
+            "- ZIP creation: $zipCreate",
+            "- ZIP integrity: $zipVerify",
+            "- SHA256: $sha",
             "- Package upload: $upload"
           )
           $lines | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding UTF8
-          if ($upload -ne "SUCCEEDED") {
-            Write-Warning "Package upload failed; the verified ZIP exists only inside this runner."
+          if ($uploadOutcome -ne "success") {
+            Write-Warning "Package upload did not succeed; the verified ZIP exists only inside this runner."
           }

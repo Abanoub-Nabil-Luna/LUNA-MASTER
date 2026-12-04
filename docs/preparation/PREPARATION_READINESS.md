@@ -9,9 +9,17 @@
 
 1. **التحقق البصري على Windows** (Frost UI، لقطات شاشة، RTL/LTR حي) — BLOCKED: لا جهاز Windows.
 2. **أدلة بناء Windows** (PyInstaller، smoke test، ZIP، SHA256) — BLOCKED: تنتظر تشغيل الـworkflow المصحح على GitHub Actions بعد الدفع (CI نفسه غير قادر على الدفع من هنا؛ الدفع يتم بمجرد توفره).
-3. **أدلة CI الفعلية للفرع** — تُملأ في `CI_AND_WINDOWS_BUILD_REPORT.md` بعد أول تشغيل.
+3. ~~**أدلة CI الفعلية للفرع**~~ — **مُنفَّذة**: انظر تحديث 2026-12-04 أدناه.
 
-لا يوجد أي عائق في الكود أو الاختبارات نفسها.
+**[تحديث مهم — ما بعد دمج PR #49]:** الجملة السابقة لم تعد صحيحة تاريخيًا. بعد الدمج اكتُشف عائق كودي حقيقي: عيب ملكية `FOUNDATION = AppFoundation()` في main.py أفسد بدء Windows (فشل smoke في run #136/#137) وبوابة fail-open في `luna_gate.require_configured`. **كلها أُصلحت** في الفرع `fix/veio-post-merge-critical-audit-20261204` (انظر التقارير المحدثة).
+
+**[تحديث 2026-12-04 — تشغيل CI فعلي على فرع PR #50 — WINDOWS VERIFIED]:**
+
+- التشغيل الأخضر الكامل: [`47364152997`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47364152997) (وسابقه `47357105107`):
+  1066 اختبارًا ناجحًا على Windows → بناء PyInstaller ✅ → ملفات/إصدار ✅ → **smoke ✅ بعلامة بدء حقيقية (`application_startup_complete`)** → ZIP ✅ → سلامة الاستخراج ✅ → SHA256 ✅.
+- السبب الجذري لفشل بدء الحزمة التاريخي كان **ثانيًا** عيبًا مستقلًا: `ModuleNotFoundError: No module named 'command_palette'` (طُبق التحليل الساكن لـPyInstaller على استيراد `modules/ui` وقت التشغيل) — أُصلح بإضافة `modules/ui` إلى `MODULE_PATHS` في `LUNA.spec` (`fd0cbf7`). التشخيص المُلتقط موثق في `CI_AND_WINDOWS_BUILD_REPORT.md`.
+- رفع الحزمة/التقارير كـartifacts يفشل بسبب حصة GitHub storage الممتلئة (مُبلَّغ عنه بصدق كتحذير منفصل؛ الأدلة في سجلات التشغيل).
+- **العائق الوحيد المتبقي**: التحقق البصري الحي (Frost UI، لقطات شاشة، RTL/LTR) على جهاز Windows حقيقي — BLOCKED (لا جهاز).
 
 ## 1. مصفوفة إتمام أجزاء المهمة (12 جزءًا)
 
@@ -19,7 +27,7 @@
 |---|---|---|
 | PART 1 قواعد | IMPLEMENTED (مطَبَّقة) | لا دمج في main؛ لا حذف artifacts؛ مفردات الحالة مستخدمة في كل وثيقة |
 | PART 2 preflight | IMPLEMENTED | `REPOSITORY_REVIEW.md` — تأكيد دمج PR #47/#48 (6a31f04, 695ce98) وفرع التكامل |
-| PART 3 CI | IMPLEMENTED (كود) / BLOCKED (أدلة تشغيل) | `1631654`: مهمتان validate/package، رفع تقارير غير حاجب، إزالة حذف أرشيفات النسخ الاحتياطية، `contents: read` فقط |
+| PART 3 CI | **WINDOWS VERIFIED** | `1631654` + `4d315dc` + `fd0cbf7` + `92238c6`: مهمتان validate/package، verdict ديناميكي، رفع تقارير غير حاجب، إزالة حذف أرشيفات النسخ الاحتياطية، `contents: read` فقط؛ تشغيلان أخضران كاملان (`47357105107`, `47364152997`) يشملان build→smoke→ZIP→SHA256 |
 | PART 4 تحصين foundation | IMPLEMENTED + UNIT TESTED | `0d1c013` + `b39d10b`: 6 تحصينات، 30 اختبارًا جديدًا؛ `FOUNDATION_HARDENING_REPORT.md` |
 | PART 5 تكامل حقيقي | IMPLEMENTED + UNIT TESTED | `66b1be1`: bootstrap، تسجيل MODEL_ROUTER الحقيقي، محول ذاكرة صادق، جسر Qt آمن، `message.failed`، بلا delta مزيف؛ `APPLICATION_INTEGRATION_REPORT.md` |
 | PART 6 أمن على المسارات | IMPLEMENTED + UNIT TESTED | `66b1be1`: luna_gate + `require_configured` على shell/PcRemote عند نقاط التنفيذ؛ 9 سيناريوهات مختبرة؛ `SECURITY_EXECUTION_PATH_AUDIT.md` |
@@ -60,14 +68,14 @@ PYTHONPATH=".:modules/core:modules/study:modules/learning:modules/ui:modules/com
 
 - ✅ دمج PR #47/#48 في فرع التكامل بأمان (لا صراعات، لا حذف ميزات).
 - ✅ لا دمج في main.
-- ✅ CI: كود مُصحح + مهام مفصولة (أدلة التشغيل BLOCKED بعد الدفع).
+- ✅ CI: **مُتحقق منه فعليًا على Windows** — تشغيلان أخضران كاملان مع smoke بعلامة بدء حقيقية.
 - ✅ Foundation: manifests/registry/events/permissions/tasks/logging مختبرة (30 اختبارًا).
 - ✅ تكامل: موجه حقيقي واحد، محول ذاكرة صادق، جسر Qt آمن، JSON محفوظ، بلا streaming مزيف.
 - ✅ أمن: مصفوفة تغطية 10 مسارات، 9 سيناريوهات، fail-closed، بلا تجاوز بالتوكن.
 - ✅ UI: لا ادعاءات Pro/اشتراك؛ البصري BLOCKED مفصل.
 - ✅ بحث: 7 وثائق، 14 منتجًا، بوسوم ثقة، بلا خارطة منتج.
-- ⛔ بناء Windows/smoke/ZIP/SHA256: BLOCKED حتى تشغيل CI.
-- ⛔ لقطات Windows 10/11: BLOCKED — لا جهاز.
+- ✅ بناء Windows/smoke/ZIP/SHA256: **WINDOWS VERIFIED** (تشغيلان أخضران؛ الرفع كـartifact محجوب بحصة storage فقط).
+- ⛔ لقطات Windows 10/11 (بصري حي): BLOCKED — لا جهاز؛ **العائق المتبقي الوحيد**.
 
 ## 3. المخاطر المتبقية
 
@@ -87,3 +95,45 @@ PYTHONPATH=".:modules/core:modules/study:modules/learning:modules/ui:modules/com
 1. مراقبة تشغيل الـworkflow على الفرع وتحديث `CI_AND_WINDOWS_BUILD_REPORT.md`.
 2. تنزيل الحزمة على Windows وتشغيل الـsmoke يدويًا + لقطات Frost (ملء WINDOWS_VISUAL_VERIFICATION.md).
 3. **ثم فقط**: البدء في خارطة منتج VEIO بقرار مالك صريح — بناءً على ملفات `docs/preparation/research/` بعد جولة تحقق حي بالمصادر.
+
+---
+
+# إضافة مهمة الإصلاح بعد الدمج (Post-Merge Critical Repair)
+
+> الفرع: `fix/veio-post-merge-critical-audit-20261204` من `main` = `e7d470f` (بعد دمج PR #49، merge commit مؤكد).
+> PR #49 نفسه: MERGED — لا يُعدَّل تاريخه.
+
+## العيوب المؤكدة بعد الدمج وحالتها
+
+| العيب | الدليل | الحالة |
+|---|---|---|
+| تضارب ملكية FOUNDATION (`FOUNDATION = AppFoundation()` يستبدل LOKYFoundation) | `main.py` قبل الإصلاح؛ استثناء بدء Windows في run #136/#137 | **IMPLEMENTED + UNIT TESTED** |
+| بوابة fail-open في `luna_gate.require_configured` | الكود قبل الإصلاح + اختبار قديم يوثق السلوك غير الآمن | **IMPLEMENTED + UNIT TESTED** (fail-closed) |
+| بوابات واجهة legacy غير متزامنة مع المدير المركزي | audit `permission_gates` في المستودع | **IMPLEMENTED + UNIT TESTED** (permissions_bridge) |
+| `PermissionManager.revoke_permission` مفقود | الجسر يستدعيها | **IMPLEMENTED + UNIT TESTED** |
+| انتهاء صلاحية approval بتنسيق naive/تالف يرمي TypeError | فشل اختبار أثناء الإصلاح | **IMPLEMENTED + UNIT TESTED** (fail-closed) |
+| verdict ثابت في CI قد يعلن نجاح خطوات skipped | `.github/workflows/windows-build.yml` | **IMPLEMENTED** (verdict ديناميكي) |
+| لا أرشيف smoke/diagnostics محفوظ | run #137 | **IMPLEMENTED** (رفع غير حاجب if: always()) |
+| معيار صحة smoke ضعيف (بقاء العملية) | run #136/#137 | **IMPLEMENTED** (علامة `application_startup_complete`) |
+| بدء Windows الفعلي بعد الإصلاح | — | **BLOCKED** حتى تشغيل CI جديد على هذا الفرع |
+| تحقق بصري Windows 10/11 | — | **BLOCKED** (لا جهاز) |
+
+## الاختبارات (الأمر الموثق نفسه)
+
+```
+PYTHONPATH=".:modules/core:modules/study:modules/learning:modules/ui:modules/company" python3 -m pytest tests/ -q -p no:cacheprovider
+```
+
+| نقطة | النتيجة |
+|---|---|
+| خط الأساس (run #137 على main بعد دمج #49) | 1039 ناجح (وفشل smoke في الحزمة) |
+| بعد الإصلاح (محليًا) | **1063 ناجح / 0 فاشل / 3 متخطاة** (PySide6 غير قابلة للاستيراد محليًا: libglib مفقود — ستعمل على Windows CI) |
+
+- اختبارات PcRemote القديمة (18 اختبارًا) حُدّثت بتهيئة بوابة مركزية معتمدة — وظيفتها (أمان مسارات، توكنات،
+  ماكرو) محفوظة بلا تخفيف assertions؛ سلوك fail-closed مغطى منفصلًا.
+- اختبارات مضللة استُبدلت: 4 في `test_integration_bootstrap.py` (ownership، fail-closed، توكن-بلا-بوابة، الجسر).
+
+## القرار
+
+**BLOCKED (جزيئًا)** — كل العمل الكودي القابل للتحقق محليًا مكتمل بأدلة؛ العائق الوحيد المتبقي: تشغيل
+Windows CI الفعلي (بناء + smoke بمعيار الصحة الجديد) بعد فتح PR، ثم التحقق البصري على جهاز Windows.

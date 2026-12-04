@@ -315,13 +315,18 @@ class PcRemote:
 
     @staticmethod
     def _central(permission: str, description: str) -> None:
-        """التحقق المركزي المشروط — يُستدعى **قبل** التنفيذ الفعلي.
+        """Central authorization gate for PcRemote - called immediately BEFORE execution.
 
-        - بلا بوابة مُهيأة: السلوك القائم (رموز التأكيد المحلية فقط) — موثق في جرد الأمن.
-        - مع بوابة مُهيأة: التحقق المركزي إلزامي — رمز التأكيد المحلي لا يستطيع تجاوزه
-          (موافقة مُبطلة/منتهية/مستَهلكة = مرفوض حتى مع رمز محلي صالح).
+        Truthful origin for every PcRemote action is remote_user (commands from the
+        paired phone via loky_link.pc_action). Policy is fail-closed:
+
+        - No configured gate: DENY for every protected action - local confirmation
+          tokens are an extra layer only and never substitute central authorization.
+        - With a configured gate: central check is mandatory - a local token cannot
+          bypass it (invalid/expired/consumed/revoked approval or emergency stop =
+          denied even with a valid local token).
         """
-        luna_gate.require_configured(permission, description, origin="agent")
+        luna_gate.require_configured(permission, description, origin="remote_user")
 
     # ---- المسارات ----
     def _safe_path(self, raw: str, *, must_exist=True) -> Path:
@@ -430,6 +435,7 @@ class PcRemote:
             p = self._safe_path(arg)
             if not p.is_dir():
                 raise ValueError("ده مش مجلد.")
+            self._central('privacy_read', f'list_dir: {p}')
             rows = [r for r in api.list_dir(str(p)) if self._visible(r["name"])]
             rows.sort(key=lambda r: (not r["dir"], r["name"].lower()))
             more = len(rows) > MAX_LIST
@@ -438,6 +444,7 @@ class PcRemote:
             q = arg.strip().lower()
             if len(q) < 2:
                 raise ValueError("اكتب حرفين على الأقل للبحث.")
+            self._central('privacy_read', f'search_files: {arg[:60]}')
             base = self._safe_path(str(data.get("root", "")) if data.get("root") else "")
             found, scanned = [], 0
             for dirpath, dirs, files in os.walk(base):
@@ -461,6 +468,7 @@ class PcRemote:
                 return {"ok": False, "message": f"الملف كبير ({size // 1048576} ميجا). الحد {MAX_FILE // 1048576} ميجا."}
             if not self._consume(action, confirm_token, arg):
                 return {"ok": False, "needs_confirm": True, "token": self._issue(action, arg), "ttl": CONFIRM_TTL, "message": f"تأكيد: أنزّل الملف «{p.name}» ({max(1, size // 1024)} كيلو) على الموبايل؟"}
+            self._central('privacy_read', f'get_file: {p.name}')
             raw = api.read_file(str(p))
             return {"ok": True, "message": f"نزّلت «{p.name}».", "file": base64.b64encode(raw).decode("ascii"), "filename": p.name,
                     "mime": mimetypes.guess_type(p.name)[0] or "application/octet-stream"}
@@ -488,6 +496,7 @@ class PcRemote:
                 dx, dy = (int(x) for x in re.split(r"[,\s]+", arg.strip())[:2])
             except ValueError as exc:
                 raise ValueError("الحركة لازم تبقى «dx,dy».") from exc
+            self._central('app_control', 'mouse_move')
             api.mouse_move(max(-2000, min(dx, 2000)), max(-2000, min(dy, 2000)))
             return {"ok": True, "message": ""}
         if action == "mouse_abs":
@@ -496,6 +505,7 @@ class PcRemote:
                 fx, fy = int(parts[0]), int(parts[1])
             except (ValueError, IndexError) as exc:
                 raise ValueError("المكان لازم يبقى «x,y» (من 0 لـ 1000).") from exc
+            self._central('app_control', 'mouse_abs')
             api.mouse_abs(max(0, min(fx, 1000)), max(0, min(fy, 1000)))
             if len(parts) > 2 and parts[2] in ("left", "right", "double"):
                 api.mouse_click(parts[2])
@@ -504,26 +514,32 @@ class PcRemote:
             kind = arg.strip() or "left"
             if kind not in ("left", "right", "double"):
                 raise ValueError("نوع الضغطة غير مدعوم.")
+            self._central('app_control', f'mouse_click: {kind}')
             api.mouse_click(kind)
             return {"ok": True, "message": ""}
         if action == "scroll":
+            self._central('app_control', 'scroll')
             api.scroll(max(-20, min(int(arg or 0), 20)))
             return {"ok": True, "message": ""}
         if action == "type_text":
             text = str(data.get("text", arg))[:MAX_TYPE]
             if not text:
                 raise ValueError("النص فاضي.")
+            self._central('app_control', f'type_text ({len(text)} chars)')
             api.type_text(text)
             return {"ok": True, "message": f"كتبت {len(text)} حرف على الكمبيوتر."}
         if action == "key_combo":
             c = self._combo(arg)
+            self._central('app_control', f'key_combo: {c}')
             api.hotkey(KEY_COMBOS[c])
             return {"ok": True, "message": ""}
         if action == "clip_get":
+            self._central('privacy_read', 'clip_get')
             t = api.clip_get()
             return {"ok": True, "message": t[:4000] if t else "الحافظة فاضية.", "data": {"text": t[:4000]}}
         if action == "clip_set":
             text = str(data.get("text", arg))[:4000]
+            self._central('app_control', 'clip_set')
             api.clip_set(text)
             return {"ok": True, "message": "حطيت النص في حافظة الكمبيوتر."}
         if action == "macro_list":
@@ -537,6 +553,7 @@ class PcRemote:
             ms = self._macros()
             if name not in ms and len(ms) >= MAX_MACROS:
                 raise ValueError("وصلت للحد الأقصى من الماكروهات.")
+            self._central('app_control', f'macro_save: {name}')
             ms[name] = steps
             self._save_macros(ms)
             return {"ok": True, "message": f"حفظت الماكرو «{name}» ({len(steps)} خطوات)."}
@@ -544,6 +561,7 @@ class PcRemote:
             ms = self._macros()
             if arg not in ms:
                 return {"ok": False, "message": f"مفيش ماكرو اسمه «{arg}»."}
+            self._central('app_control', f'macro_delete: {arg}')
             del ms[arg]
             self._save_macros(ms)
             return {"ok": True, "message": f"مسحت الماكرو «{arg}»."}
@@ -551,7 +569,9 @@ class PcRemote:
             ms = self._macros()
             if arg not in ms:
                 return {"ok": False, "message": f"مفيش ماكرو اسمه «{arg}»."}
-            steps = self._clean_steps(ms[arg])  # بيتفحص تاني وقت التشغيل لو الملف اتعدّل يدويًا
+            steps = self._clean_steps(ms[arg])
+            # macro must not bypass the gate: each step re-checks via self.run(); this is an overall gate.
+            self._central('app_control', f'macro_run: {arg}')  # بيتفحص تاني وقت التشغيل لو الملف اتعدّل يدويًا
             done = 0
             for st in steps:
                 a, g = st["action"], st["arg"]
@@ -610,6 +630,7 @@ class PcRemote:
                 self.api.open_url(self._clean_url(arg))
                 return {"ok": True, "message": "فتحت الموقع على الكمبيوتر."}
             if action == "screenshot":
+                self._central('privacy_read', 'screenshot')
                 raw = self.api.screenshot()
                 return {"ok": True, "message": "دي شاشة الكمبيوتر دلوقتي.", "image": base64.b64encode(raw).decode("ascii"), "mime": "image/jpeg"}
             if action == "cancel_power":

@@ -12,9 +12,43 @@ $ReportPath = Join-Path (Get-Location).Path "LUNA-startup-smoke.txt"
 $Report = [System.Collections.Generic.List[string]]::new()
 $TempDirectory = $null
 $Process = $null
+$StartupHealthy = $false
+$DiagnosticsPrinted = $false
 
 function Save-SmokeReport {
     $Report | Set-Content -LiteralPath $ReportPath -Encoding UTF8
+}
+
+function Write-SmokeReportToLog {
+    # Always dump the full smoke report into the CI log. Artifact uploads can
+    # fail (storage quota); the log itself is the last-resort evidence channel.
+    Write-Host "===== LUNA startup smoke report ====="
+    foreach ($Line in $Report) { Write-Host $Line }
+    Write-Host "===== end smoke report ====="
+}
+
+function Find-InPackage([string]$LeafName) {
+    # PyInstaller onedir builds run the entry script from <package>/_internal,
+    # so application-writable files may live at the package root OR under
+    # _internal. Search recursively and return the newest match (or $null).
+    $Found = Get-ChildItem -LiteralPath $TempDirectory -Recurse -Force -File `
+        -Filter $LeafName -ErrorAction SilentlyContinue
+    if (-not $Found) { return $null }
+    return ($Found | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+}
+
+function Add-DiagnosticsToReport {
+    # Real exception evidence: early excepthook diagnostics, application error
+    # log and the audit trail - wherever they exist inside the isolated copy.
+    if ($script:DiagnosticsPrinted) { return }
+    $script:DiagnosticsPrinted = $true
+    foreach ($Name in @("startup_diagnostics.log", "loky_errors.log", "audit_log.jsonl")) {
+        $Found = Find-InPackage $Name
+        if ($Found) {
+            $Report.Add("--- $Name ($Found) ---")
+            (Get-Content -LiteralPath $Found -Tail 80) | ForEach-Object { $Report.Add($_) }
+        }
+    }
 }
 
 try {
@@ -65,11 +99,7 @@ try {
             $ExitCode = $Process.ExitCode
             $Report.Add("FAIL: LUNA.exe exited during startup.")
             $Report.Add("Exit code: $ExitCode")
-            $ErrorLog = Join-Path $TempDirectory "logs/loky_errors.log"
-            if (Test-Path -LiteralPath $ErrorLog) {
-                $Report.Add("Application error log:")
-                (Get-Content -LiteralPath $ErrorLog -Tail 80) | ForEach-Object { $Report.Add($_) }
-            }
+            Add-DiagnosticsToReport
             throw "LUNA.exe exited during the $TimeoutSeconds-second startup smoke test (exit code $ExitCode)."
         }
 
@@ -78,12 +108,29 @@ try {
         $WindowTitle = $Process.MainWindowTitle
         if ($WindowTitle -match 'Unhandled exception|Traceback|Failed to execute script') {
             $Report.Add("FAIL: LUNA.exe raised an unhandled-exception dialog (window title: '$WindowTitle').")
-            $ErrorLog = Join-Path $TempDirectory "logs/loky_errors.log"
-            if (Test-Path -LiteralPath $ErrorLog) {
-                $Report.Add("Application error log:")
-                (Get-Content -LiteralPath $ErrorLog -Tail 80) | ForEach-Object { $Report.Add($_) }
-            }
+            Add-DiagnosticsToReport
             throw "LUNA.exe raised an unhandled-exception dialog during startup (window title: '$WindowTitle')."
+        }
+
+        # Genuine startup-health criterion: the application must write its
+        # 'application_startup_complete' audit marker (main.py, after the window is
+        # shown and the system prompt is built) somewhere inside the isolated
+        # directory (package root or _internal). Staying alive alone is NOT healthy.
+        if (-not $StartupHealthy) {
+            $AuditFile = Find-InPackage "audit_log.jsonl"
+            if ($AuditFile -and (Select-String -LiteralPath $AuditFile -Pattern 'application_startup_complete' -Quiet)) {
+                $StartupHealthy = $true
+                $Report.Add("Startup marker found after $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds.")
+                break  # Healthy start proven - do not burn the whole timeout window.
+            }
+        }
+
+        # Persisted early-startup diagnostics (main.py excepthook) - real exception
+        # type, message and traceback without secrets.
+        if (-not $DiagnosticsPrinted) {
+            if (Find-InPackage "startup_diagnostics.log") {
+                Add-DiagnosticsToReport
+            }
         }
     }
 
@@ -92,16 +139,23 @@ try {
         throw "LUNA.exe exited before the startup smoke test completed."
     }
 
+    if (-not $StartupHealthy) {
+        $Report.Add("FAIL: LUNA.exe stayed alive but never completed required initialization (no 'application_startup_complete' marker found).")
+        Add-DiagnosticsToReport
+        throw "LUNA.exe did not reach a healthy startup state within $TimeoutSeconds seconds (missing application_startup_complete marker)."
+    }
+
     $Stopwatch.Stop()
-    $Report.Add("PASS: LUNA.exe remained running for $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds.")
+    $Report.Add("PASS: LUNA.exe reached a healthy startup state (startup marker found) in $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds.")
     $Report.Add("Process ID: $($Process.Id)")
     $Report.Add("Result: PASS")
-    Write-Host "LUNA startup smoke test passed. Process remained alive for $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds."
+    Write-Host "LUNA startup smoke test passed: healthy startup reached in $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds."
 }
 catch {
     $Report.Add("Result: FAIL")
     $Report.Add("Error: $($_.Exception.Message)")
     Save-SmokeReport
+    Write-SmokeReportToLog
     throw
 }
 finally {
@@ -119,6 +173,23 @@ finally {
     }
 
     if ($TempDirectory -and (Test-Path -LiteralPath $TempDirectory)) {
+        # Retain startup diagnostics from the isolated directory before cleanup so
+        # CI keeps real failure evidence (exception traces, audit log, error log).
+        try {
+            $DiagnosticsDirectory = Join-Path (Get-Location).Path "LUNA-smoke-diagnostics"
+            New-Item -ItemType Directory -Path $DiagnosticsDirectory -Force | Out-Null
+            foreach ($Name in @("startup_diagnostics.log", "loky_errors.log", "audit_log.jsonl")) {
+                $Found = Find-InPackage $Name
+                if ($Found) {
+                    Copy-Item -LiteralPath $Found -Destination (Join-Path $DiagnosticsDirectory $Name) -Force
+                    $Report.Add("Diagnostic retained: $Name")
+                }
+            }
+        }
+        catch {
+            Write-Warning "Could not retain smoke-test diagnostics: $($_.Exception.Message)"
+        }
+
         Remove-Item -LiteralPath $TempDirectory -Recurse -Force -ErrorAction SilentlyContinue
     }
 
