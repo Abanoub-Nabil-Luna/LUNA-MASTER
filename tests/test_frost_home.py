@@ -148,12 +148,18 @@ def test_composer_bar_sends_into_the_real_chat():
 
 def test_overview_panel_rows_and_live_sync():
     assert "overview_panel.setObjectName('overviewPanel')" in MAIN
-    for label in ('النموذج النشط', 'الذاكرة', 'حالة النظام', 'LUNA Pro'):
+    for label in ('النموذج النشط', 'الذاكرة', 'حالة النظام', 'الخطة'):
         assert label in MAIN
     assert 'sync_overview_panel' in MAIN_DEFS
     assert 'CHAT_DATA["sessions"]' in MAIN
     # يُستدعى فعليًا في أكثر من موضع تحديث
     assert MAIN.count('sync_overview_panel()') >= 3
+
+
+def test_no_false_entitlement_claims():
+    # لا ادعاءات حساب/اشتراك/استخدام غير محدود غير مدعومة في الواجهة.
+    for claim in ('LUNA Pro', 'فيكس مجاني', 'بلا حدود'):
+        assert claim not in MAIN
 
 
 def test_home_only_uses_token_roles_not_raw_frost_colors():
