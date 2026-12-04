@@ -9,10 +9,10 @@
 
 | البند | القيمة الحالية |
 |---|---|
-| آخر `main` HEAD | `f4e0bcb135b40bcb6a881cbd35fb472b97a8e841` (دمج PR #50، 2026-12-04T16:21Z) |
+| آخر `main` HEAD | `e6ba10da590676272363c7a61a3309b6a82cd8b8` (دمج PR #51 بواسطة المالك، 2026-12-04T17:23Z) — سابقاً `f4e0bcb` (دمج PR #50، 16:21Z) |
 | PR #50 | MERGED — https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/50 |
 | آخر CI على main بعد الدمج | run [`47375006008`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47375006008) — **success** |
-| فرع الإقفال | `foundation/veio-closure-1edab4` (من `f4e0bcb`) — PR #51 مسودة، غير مدموج دون موافقة المالك |
+| فرع الإقفال | PR #51 **MERGED بواسطة المالك** (`e6ba10d`). إصلاحات مراجعة لاحقة (عزل الاختبارات + مزامنة الوثائق مع runs 148/149) في فرع `fix/veio-pr51-review-fixes-1edab4` — PR مسودة جديد، غير مدموج دون موافقة المالك |
 | آخر إصلاحات | (1) بوابة مركزية `origin='agent'` على `open_app`/`open_url` في `loky_computer_agent.py` (fail-closed) + 9 اختبارات انحدار بعزل كامل (monkeypatch، إثبات استرجاع `webbrowser.open`)؛ (2) إصلاح عيب عزل الاختبارات (generator غير مُكتمَل كان يُبقي الاستبدال العالمي نشطاً) |
 | عدد الاختبارات (محلي، بعد الإصلاح) | **1072 ناجحاً / 3 متخطاة** — `PYTHONPATH=".:modules/core:modules/study:modules/learning:modules/ui:modules/company" python3 -m pytest tests/ -q -p no:cacheprovider` (الـ3 المتخطاة اختبارات Qt لا تُستورد في Linux headless؛ تحقّق أيضاً بترتيب معكوس: اختبارات التمكين تُشغَّل أخيراً بعد كامل المجموعة — نجح) |
 | أدلة التغليف (Windows) — طازجة من CI فرع الإقفال | run [`47378556274`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47378556274) على `6963757`: **1072 passed** (80.05s) → build ✅ → ملفات/إصدار ✅ → smoke ✅ **6.1s** → ZIP ✅ → سلامة ✅ → SHA256 `EE4B2F4DB73ADF59677397F285E12FF68CBD37AC0478B2EF6F0AE49638CF1E2A`. run [`47381075927`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47381075927) على `6f2be70`: **1072 passed** (65.46s) → smoke ✅ **5.3s** → ZIP ✅ → سلامة ✅ → SHA256 `05D44C4598A4E39ED2DEE2A9D3BF0746D85AE52B04E188C557EEFF3011EEBC2D`. (مرجع تاريخي أقدم: run `47370849542` — SHA256 `899F69FA…792B`؛ كل hash يخص run وcommit نفسه حصراً) |
