@@ -4,11 +4,12 @@
 
 | الملف | الغرض |
 |---|---|
-| `CAPABILITY_STATUS_AR.json` | حالة تنفيذ 78 بندًا في مركز المهارات |
+| `CAPABILITY_STATUS_AR.json` | حالة تنفيذ 77 بندًا في مركز المهارات (65 ready / 7 partial / 5 needs_setup — تم التحقق من العدد فعليًا 2026-12-04) |
 | `LOKY_ARCHITECTURE_MANIFEST_AR.json` | الأنظمة الأساسية والميزات المعمارية الـ160 |
 | `LOKY_CAPABILITY_DOMAINS_10_20_AR.json` | نطاقات ومجموعات القدرات |
 | `LOKY_SYSTEMS_60_CATALOG_AR.json` | سجل الأنظمة الستين |
-| `LOKY_UNIFIED_226_MAP_AR.json` | خريطة العناصر الموحدة الـ226 |
+| `LOKY_SYSTEMS_60_AUDIT_AR.json` | تدقيق الأنظمة الستين المبني على أدلة (code_files/test_files لكل نظام) |
+| `LOKY_UNIFIED_226_MAP_AR.json` | خريطة العناصر الموحدة — **237 عنصرًا فعليًا** (160 كتالوج + 77 قدرة؛ الاسم التاريخي 226 محفوظ في اسم الملف ولا يغيَّر) |
 | `LOKY_V5_CAPABILITIES_100.json` | كتالوج القدرات الذي يقرأه محرك LOKY V5 |
 | `LOKY_V5_CAPABILITIES_80.json` | لقطة أقدم لكتالوج القدرات |
 | `LOKY_V5_FILE_PROVENANCE.json` | مصدر الملفات وتاريخ دمجها |
