@@ -802,6 +802,14 @@ class PartialFeatureSuite:
         except Exception as exc:
             return f'تعذر البحث في المعرفة: {exc}'
 
+    # خطاف اختياري: تُسجِّل قرارات المستخدم المباشر في المدير المركزي (يُضبط من main.py).
+    # لا تستدعي وحدات core وحدات integration — الاتجاه الصحيح: main يضبط هذا الخطاف.
+    _central_permission_sync = None
+
+    @classmethod
+    def set_central_permission_sync(cls, fn) -> None:
+        cls._central_permission_sync = fn
+
     def permission(self, action: str | None = None, decision: str | None = None) -> str:
         gates = self.state.setdefault('permission_gates', {})
         allowed = {'إنشاء ملفات': 'file_create', 'تعديل ملفات': 'file_edit',
@@ -814,6 +822,10 @@ class PartialFeatureSuite:
             if not key: return 'الإجراءات: إنشاء ملفات، تعديل ملفات، تشغيل برامج، أتمتة النوافذ، تشغيل سير العمل، ماوس وكيبورد، تحكم كامل بالجهاز، رؤية الشاشة، استخدام الكاميرا، وصول الإنترنت.'
             if decision not in {'سماح', 'منع'}: return 'استخدم سماح أو منع.'
             gates[key] = decision == 'سماح'; self._save()
+            if self._central_permission_sync is not None:
+                # تسجيل قرار المستخدم في المدير المركزي — فشل المزامنة لا يُكتم:
+                # الباك يُدقِّق، وأي استثناء هنا يمنع الإبلاغ الخاطئ بالنجاح.
+                self._central_permission_sync(key, gates[key])
             return f"تم {'السماح' if gates[key] else 'المنع'} لإجراء: {action}. ستظل الموافقة اللحظية مطلوبة للإجراءات الحساسة."
         return 'حالة الصلاحيات:\n' + '\n'.join(
             f"• {label}: {'مسموح مبدئيًا' if gates.get(key, key in default_on) else 'ممنوع افتراضيًا'}"

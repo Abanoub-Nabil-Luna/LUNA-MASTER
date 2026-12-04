@@ -1,6 +1,41 @@
 import sys, os, html, json, re, uuid, psutil, subprocess, asyncio, tempfile, threading, time
 from pathlib import Path
 
+# --- Early startup diagnostics (post-merge repair) ---
+# Catches unhandled startup exceptions before PyInstaller shows its dialog and
+# writes type/message/traceback (secrets scrubbed, size-capped) to
+# logs/startup_diagnostics.log so the isolated Windows smoke test retains real
+# failure evidence instead of only a dialog window title.
+def _luna_scrub(text):
+    import re as _re
+    text = str(text)
+    for _pat in (
+        _re.compile(r'(sk-[A-Za-z0-9_\-]{10,})'),
+        _re.compile(r'(gsk_[A-Za-z0-9_\-]{10,})'),
+        _re.compile(r'(Bearer\s+[A-Za-z0-9_\-.=+/]{8,})'),
+        _re.compile(r'((?:api[_-]?key|token|password|secret)\s*[=:]\s*\S+)', _re.I),
+    ):
+        text = _pat.sub('[REDACTED]', text)
+    return text
+
+def _luna_early_excepthook(exc_type, exc_value, exc_tb):
+    try:
+        import datetime as _dt
+        import traceback as _tb
+        _log_dir = Path(__file__).resolve().parent / 'logs'
+        _log_dir.mkdir(exist_ok=True)
+        _detail = ''.join(_tb.format_exception(exc_type, exc_value, exc_tb))[-8000:]
+        with open(_log_dir / 'startup_diagnostics.log', 'a', encoding='utf-8') as _f:
+            _f.write('[startup-unhandled] ' + _dt.datetime.now().isoformat()
+                     + ' type=' + exc_type.__module__ + '.' + exc_type.__name__ + '\n'
+                     + 'message=' + _luna_scrub(exc_value) + '\n'
+                     + _luna_scrub(_detail) + '\n')
+    except Exception:
+        pass
+    sys.__excepthook__(exc_type, exc_value, exc_tb)
+
+sys.excepthook = _luna_early_excepthook
+
 # Project modules are grouped by responsibility; preserve the existing absolute imports.
 _MODULES_ROOT = Path(__file__).resolve().parent / 'modules'
 for _module_group in ('core', 'study', 'learning', 'ui'):
@@ -239,35 +274,58 @@ MODEL = MODEL_ROUTER.model
 # يُسجّل MODEL_ROUTER الحقيقي وذاكرة سياق المحادثة الحقيقية كما هما — لا نسخة ثانية ولا استبدال JSON.
 from modules.integration import AppFoundation, ExecutionGate
 import luna_gate as _luna_gate
+from modules.integration.permissions_bridge import make_central_sync_callback
 
-FOUNDATION = AppFoundation()
+# --- Foundation ownership (post-merge repair) ---
+# FOUNDATION stays the legacy LOKYFoundation: GROUP_ONE/TWO/THREE, HUB, the chat
+# system prompt (FOUNDATION.system_guidance), catalog/status reports and memory
+# APIs all depend on it. APP_FOUNDATION is the separate integration layer
+# (service registry, event bus, central permissions). If APP_FOUNDATION
+# initialization fails, the legacy foundation stays valid and the central gate
+# simply remains blocked (fail-closed) - agent-originated sensitive actions are
+# denied, and the legacy object is never replaced with None.
+APP_FOUNDATION = AppFoundation()
 try:
-    FOUNDATION.initialize(model_router=MODEL_ROUTER, context_memory_fn=build_model_context)
-except Exception as _foundation_error:  # فشل الأساس لا يمنع فتح الواجهة — يُوثَّق ويُرصد
-    LOK.audit('foundation_init_failed', {'error': str(_foundation_error)[:300]})
-    FOUNDATION = None
+    APP_FOUNDATION.initialize(model_router=MODEL_ROUTER, context_memory_fn=build_model_context)
+except Exception as _foundation_error:  # documented, observed, non-fatal
+    LOK.audit('app_foundation_init_failed', {'error': str(_foundation_error)[:300]})
+    APP_FOUNDATION = None  # legacy FOUNDATION remains untouched; integration layer disabled
 
-if FOUNDATION is not None:
+if APP_FOUNDATION is not None:
     def _gate_audit(action, details):
         LOK.audit('permission_denied', {'permission': str(action)[:80], 'detail': str(details)[:200]})
 
-    _EXECUTION_GATE = ExecutionGate(FOUNDATION.permissions, audit=_gate_audit)
+    _EXECUTION_GATE = ExecutionGate(APP_FOUNDATION.permissions, audit=_gate_audit)
     _EXECUTION_GATE.set_emergency_stop(bool(LOK.emergency_stopped))
-    _luna_gate.configure(_EXECUTION_GATE)  # وحدات core تمر عبر البوابة المركزية (fail-closed)
+    _luna_gate.configure(_EXECUTION_GATE)  # central gate, fail-closed
 else:
-    _EXECUTION_GATE = None  # بلا بوابة: أفعال أصل-الوكيل تُرفض في luna_gate (fail-closed)
+    _EXECUTION_GATE = None  # no gate: agent-origin protected actions DENY inside luna_gate
 
 def _publish_foundation_event(name, payload):
-    """نشر حدث أساس بعزل كامل — فشل النشر لا يمس مسار المتصل أبدًا."""
-    if FOUNDATION is None:
+    """Publish an integration event with full isolation - the caller path never breaks."""
+    if APP_FOUNDATION is None:
         return
     try:
-        FOUNDATION.bus.publish(name, payload, source='main')
+        APP_FOUNDATION.bus.publish(name, payload, source='main')
     except Exception as exc:
         try:
             LOK.audit('foundation_event_failed', {'event': name, 'error': type(exc).__name__})
         except Exception:
             pass
+
+# One authoritative permission system: the legacy UI permission gates
+# (PARTIAL_FEATURES.state['permission_gates']) now sync into the central
+# PermissionManager instead of maintaining a second, conflicting store.
+try:
+    PartialFeatureSuite.set_central_permission_sync(make_central_sync_callback(
+        lambda: APP_FOUNDATION.permissions if APP_FOUNDATION is not None else None,
+        lambda event, details: LOK.audit(event, details),
+    ))
+except Exception as _perm_sync_error:
+    try:
+        LOK.audit('permission_sync_hookup_failed', {'error': str(_perm_sync_error)[:200]})
+    except Exception:
+        pass
 
 # ربط الرد بالجلسة التي بدأ فيها الطلب — يُلتقط في send_message ويُستهلك في on_ai_reply/on_ai_error.
 # عامل محادثة واحد في كل مرة مضمون بالتصميم القائم (new_chat/set_busy يمنعان التداخل).
@@ -1771,7 +1829,7 @@ app = QApplication(sys.argv)
 # ولا يرسم واجهة مزيفة؛ التحديثات تصل عبر signal (queued تلقائيًا بين الخيوط).
 try:
     from modules.integration import QtEventBridge
-    _FOUNDATION_BRIDGE = QtEventBridge(FOUNDATION.bus)  # type: ignore[union-attr]
+    _FOUNDATION_BRIDGE = QtEventBridge(APP_FOUNDATION.bus)  # type: ignore[union-attr]
     _FOUNDATION_RECENT = []  # تشخيص فقط — لا تخزين دائم ولا أسرار
 
     def _on_foundation_event(event):
@@ -7043,6 +7101,37 @@ app.aboutToQuit.connect(shutdown_workers)
 app.aboutToQuit.connect(cleanup_audio_files)
 app.aboutToQuit.connect(persist_chats)
 app.aboutToQuit.connect(lambda: LOK.audit('application_shutdown', {'status': 'clean'}))
+_INTEGRATION_SHUTDOWN_DONE = {'done': False}
+
+def _shutdown_integration_layer():
+    """Shut down the integration layer exactly once; legacy cleanup stays untouched."""
+    if _INTEGRATION_SHUTDOWN_DONE['done']:
+        return
+    _INTEGRATION_SHUTDOWN_DONE['done'] = True
+    try:
+        if _FOUNDATION_BRIDGE is not None:
+            _FOUNDATION_BRIDGE.shutdown()  # unsubscribes the EventBus wildcard
+    except Exception as exc:
+        try:
+            LOK.audit('integration_shutdown_error', {'stage': 'bridge', 'error': type(exc).__name__})
+        except Exception:
+            pass
+    try:
+        if APP_FOUNDATION is not None:
+            _stop_errors = APP_FOUNDATION.shutdown()
+            if _stop_errors:
+                LOK.audit('integration_shutdown_errors', {'count': len(_stop_errors)})
+    except Exception as exc:
+        try:
+            LOK.audit('integration_shutdown_error', {'stage': 'app_foundation', 'error': type(exc).__name__})
+        except Exception:
+            pass
+    try:
+        _luna_gate.configure(None)  # after shutdown: fail-closed
+    except Exception:
+        pass
+
+app.aboutToQuit.connect(_shutdown_integration_layer)
 
 _MOBILE_PROMPT = {'at': 0.0, 'text': ''}
 
@@ -7682,5 +7771,13 @@ window.showMaximized()
 if PARTIAL_FEATURES.state.get('wake_word_enabled', False):
     QTimer.singleShot(1200, start_wake_word_listener)
 LOK.audit('application_start', {'version': 'integrated-foundation-2026.11'})
+# Genuine startup-health marker for the Windows smoke test: written only after
+# the window is shown, the system prompt is built and the event loop is about
+# to run - not merely "the process is alive".
+LOK.audit('application_startup_complete', {
+    'status': 'ready',
+    'app_foundation': APP_FOUNDATION is not None,
+    'execution_gate': _EXECUTION_GATE is not None,
+})
 # التعلم المستقل يبدأ عند ضغط المستخدم على زر التشغيل فقط.
 sys.exit(app.exec())

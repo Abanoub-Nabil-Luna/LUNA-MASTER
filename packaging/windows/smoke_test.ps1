@@ -12,6 +12,7 @@ $ReportPath = Join-Path (Get-Location).Path "LUNA-startup-smoke.txt"
 $Report = [System.Collections.Generic.List[string]]::new()
 $TempDirectory = $null
 $Process = $null
+$StartupHealthy = $false
 
 function Save-SmokeReport {
     $Report | Set-Content -LiteralPath $ReportPath -Encoding UTF8
@@ -85,6 +86,26 @@ try {
             }
             throw "LUNA.exe raised an unhandled-exception dialog during startup (window title: '$WindowTitle')."
         }
+
+        # Genuine startup-health criterion: the application must write its
+        # 'application_startup_complete' audit marker (main.py, after the window is
+        # shown and the system prompt is built) into the isolated directory.
+        # Staying alive alone is NOT a healthy start.
+        $AuditLog = Join-Path $TempDirectory "audit_log.jsonl"
+        if (-not $StartupHealthy -and (Test-Path -LiteralPath $AuditLog)) {
+            if (Select-String -LiteralPath $AuditLog -Pattern 'application_startup_complete' -Quiet) {
+                $StartupHealthy = $true
+                $Report.Add("Startup marker found after $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds.")
+            }
+        }
+
+        # Persisted early-startup diagnostics (main.py excepthook) - real exception
+        # type, message and traceback without secrets.
+        $StartupDiagnostics = Join-Path $TempDirectory "logs/startup_diagnostics.log"
+        if (Test-Path -LiteralPath $StartupDiagnostics) {
+            $Report.Add("Startup diagnostics present (see retained LUNA-smoke-diagnostics/startup_diagnostics.log):")
+            (Get-Content -LiteralPath $StartupDiagnostics -Tail 60) | ForEach-Object { $Report.Add($_) }
+        }
     }
 
     $Process.Refresh()
@@ -92,11 +113,16 @@ try {
         throw "LUNA.exe exited before the startup smoke test completed."
     }
 
+    if (-not $StartupHealthy) {
+        $Report.Add("FAIL: LUNA.exe stayed alive but never completed required initialization (no 'application_startup_complete' marker in audit_log.jsonl).")
+        throw "LUNA.exe did not reach a healthy startup state within $TimeoutSeconds seconds (missing application_startup_complete marker)."
+    }
+
     $Stopwatch.Stop()
-    $Report.Add("PASS: LUNA.exe remained running for $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds.")
+    $Report.Add("PASS: LUNA.exe reached a healthy startup state (startup marker found) in $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds.")
     $Report.Add("Process ID: $($Process.Id)")
     $Report.Add("Result: PASS")
-    Write-Host "LUNA startup smoke test passed. Process remained alive for $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds."
+    Write-Host "LUNA startup smoke test passed: healthy startup reached in $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds."
 }
 catch {
     $Report.Add("Result: FAIL")
@@ -119,6 +145,27 @@ finally {
     }
 
     if ($TempDirectory -and (Test-Path -LiteralPath $TempDirectory)) {
+        # Retain startup diagnostics from the isolated directory before cleanup so
+        # CI keeps real failure evidence (exception traces, audit log, error log).
+        try {
+            $DiagnosticsDirectory = Join-Path (Get-Location).Path "LUNA-smoke-diagnostics"
+            New-Item -ItemType Directory -Path $DiagnosticsDirectory -Force | Out-Null
+            foreach ($DiagnosticFile in @(
+                (Join-Path $TempDirectory "startup_diagnostics.log"),
+                (Join-Path $TempDirectory "audit_log.jsonl"),
+                (Join-Path $TempDirectory "logs/loky_errors.log")
+            )) {
+                if (Test-Path -LiteralPath $DiagnosticFile) {
+                    $DestinationName = Split-Path $DiagnosticFile -Leaf
+                    Copy-Item -LiteralPath $DiagnosticFile -Destination (Join-Path $DiagnosticsDirectory $DestinationName) -Force
+                    $Report.Add("Diagnostic retained: $DestinationName")
+                }
+            }
+        }
+        catch {
+            Write-Warning "Could not retain smoke-test diagnostics: $($_.Exception.Message)"
+        }
+
         Remove-Item -LiteralPath $TempDirectory -Recurse -Force -ErrorAction SilentlyContinue
     }
 
