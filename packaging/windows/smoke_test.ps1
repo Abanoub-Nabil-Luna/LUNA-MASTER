@@ -121,6 +121,7 @@ try {
             if ($AuditFile -and (Select-String -LiteralPath $AuditFile -Pattern 'application_startup_complete' -Quiet)) {
                 $StartupHealthy = $true
                 $Report.Add("Startup marker found after $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds.")
+                break  # Healthy start proven - do not burn the whole timeout window.
             }
         }
 
