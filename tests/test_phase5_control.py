@@ -166,6 +166,58 @@ def test_replayer_respects_stop_flag(tmp_path):
     assert "توقفت" in result
 
 
+def test_replay_preview_lists_apps_and_urls_from_filtered_plan():
+    """Preview shows exactly the apps/URLs of the safe plan and never claims
+    an action that classification removed."""
+    from loky_control_sessions import build_replay_preview, filter_safe_actions
+    raw = [
+        {"action": "click", "x": 10, "y": 20},
+        {"action": "open_app", "name": "notepad"},
+        {"action": "open_url", "url": "https://example.com/page"},
+        {"action": "type", "text": "sensitive typing removed from the plan"},
+    ]
+    safe = filter_safe_actions(raw)
+    preview = build_replay_preview(safe)
+    assert "notepad" in preview
+    assert "https://example.com/page" in preview
+    assert "open_url \u00d71" in preview and "open_app \u00d71" in preview
+    assert "sensitive typing" not in preview and "type" not in preview.split("\n")[0]
+    # The preview corresponds to what the replayer would actually execute.
+    replayer = sessions.SessionReplayer(FakeDriver(), raw, step_delay=0)
+    assert [a["action"] for a in replayer.actions] == ["click", "open_app", "open_url"]
+    assert build_replay_preview(replayer.actions) == preview
+
+
+def test_replay_preview_truncates_long_urls_readably():
+    from loky_control_sessions import build_replay_preview, _shorten_url
+    long_url = "https://example.com/very/long/path?token=" + "z" * 80
+    short = _shorten_url(long_url)
+    assert short.startswith("https://example.com") and "\u2026" in short
+    assert len(short) < len(long_url)
+    preview = build_replay_preview([{"action": "open_url", "url": long_url}])
+    assert short in preview and long_url not in preview
+
+
+def test_replay_preview_caps_long_lists_with_honest_remainder():
+    from loky_control_sessions import build_replay_preview
+    apps = [{"action": "open_app", "name": f"app{i}"} for i in range(9)]
+    preview = build_replay_preview(apps)
+    assert "+3" in preview  # 9 - 6 shown = honest remainder
+    assert "app5" in preview and "app6" not in preview
+    urls = [{"action": "open_url", "url": f"https://x{i}.com"} for i in range(8)]
+    preview_urls = build_replay_preview(urls)
+    assert "2" in preview_urls  # remainder line: 8 - 6
+    assert "https://x6.com" not in preview_urls
+
+
+def test_replay_preview_empty_plan_makes_no_claims():
+    from loky_control_sessions import build_replay_preview, filter_safe_actions
+    preview = build_replay_preview(filter_safe_actions(
+        [{"action": "type", "text": "only sensitive step"}]))
+    assert "\u062a\u0637\u0628\u064a\u0642\u0627\u062a" not in preview  # no apps claim
+    assert "https://" not in preview  # no URL claim
+
+
 def test_replayer_open_app_uses_launcher_with_central_approval(tmp_path):
     """Replayed open_app launches through the allow-listed launcher when the
     central gate approves it (fail-closed denial without a gate is covered in

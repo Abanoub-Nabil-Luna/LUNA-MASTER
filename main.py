@@ -58,6 +58,8 @@ from loky_computer_agent import ComputerAgent, GeminiVision, PyAutoGuiDriver, Ag
 from loky_control_sessions import (list_sessions as list_control_sessions,
                                    load_session as load_control_session,
                                    build_replay_plan as build_control_replay_plan,
+                                   build_replay_preview as build_control_replay_preview,
+                                   filter_safe_actions as filter_control_safe_actions,
                                    summarize_session as summarize_control_session,
                                    SessionReplayer as ControlSessionReplayer,
                                    last_failed_session as last_failed_control_session,
@@ -4835,7 +4837,8 @@ def _launch_session_replay():
         add_chat_message('LOKY', f"آخر جلسة («{latest['name']}») مفيهاش خطوات آمنة قابلة لإعادة التشغيل "
                          f"({plan['skipped']} خطوة حساسة تتخطى بالتصميم — الكتابة والكيبورد والأوامر مش بتُعاد أبدًا).", '#00d9ff'); return True
     question = (f"هعيد تنفيذ {plan['replayable']} خطوة آمنة من جلسة «{latest['name']}» "
-                f"(هيتخطى {plan['skipped']} خطوة حساسة — الكتابة والكيبورد والأوامر مش بتتعاد أبدًا). تكملة؟")
+                f"(هيتخطى {plan['skipped']} خطوة حساسة — الكتابة والكيبورد والأوامر مش بتتعاد أبدًا).\n\n"
+                + build_control_replay_preview(plan['actions']) + "\n\nتكملة؟")
     if not _confirm_dialog(question):
         add_chat_message('LOKY', 'تم إلغاء إعادة التشغيل بناءً على طلبك.', '#00d9ff'); return True
     LOK.audit('control_session_replay', {'session': latest['name'], 'steps': plan['replayable'], 'skipped': plan['skipped']})
@@ -4925,7 +4928,9 @@ def _launch_automation_run(name: str) -> bool:
         add_chat_message('LOKY', 'مفيش أتمتة باسم «' + clean_name + '»' + hint, '#00d9ff'); return True
     if not automation['actions']:
         add_chat_message('LOKY', 'الأتمتة «' + clean_name + '» مفيهاش خطوات تنفيذية.', '#00d9ff'); return True
-    if not _confirm_dialog(f"هينفّذ «{clean_name}» {len(automation['actions'])} خطوة آمنة على الشاشة. تكملة؟"):
+    if not _confirm_dialog(f"هينفّذ «{clean_name}» {len(automation['actions'])} خطوة آمنة على الشاشة.\n\n"
+                        + build_control_replay_preview(filter_control_safe_actions(automation['actions']))
+                        + "\n\nتكملة؟"):
         add_chat_message('LOKY', 'تم إلغاء تشغيل الأتمتة بناءً على طلبك.', '#00d9ff'); return True
     LOK.audit('automation_run', {'name': clean_name, 'steps': len(automation['actions'])})
     global control_automation_worker, control_hud

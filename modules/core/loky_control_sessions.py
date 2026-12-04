@@ -242,6 +242,60 @@ def build_replay_plan(entries: list[dict]) -> dict:
             "total": replayable + skipped}
 
 
+def filter_safe_actions(actions: list[dict]) -> list[dict]:
+    """Filter raw action dicts down to the steps a replay would actually run.
+
+    Single source of truth for the safe subset, shared by SessionReplayer,
+    the confirmation preview, and the automation runner so a preview can
+    never claim an action that the replayer would skip.
+    """
+    return [a for a in actions if isinstance(a, dict) and classify_action(a) == "safe"]
+
+
+def _shorten_url(url: str, limit: int = 64) -> str:
+    """Readable truncation for long URLs: keep the head (scheme+host) and tail."""
+    url = str(url)
+    if len(url) <= limit:
+        return url
+    return url[: limit - 13] + "\u2026" + url[-12:]
+
+
+def build_replay_preview(actions: list[dict], max_items: int = 6) -> str:
+    """Arabic confirmation preview of the exact steps a replay will execute.
+
+    Shows the action-type counts, the application names that will be
+    launched, and the URLs that will be opened (long URLs truncated
+    readably; long lists capped with an honest remainder). Input must be
+    the already-filtered safe plan (see filter_safe_actions) so the preview
+    never promises an action that will not execute.
+    """
+    from collections import Counter
+
+    counts: Counter = Counter()
+    apps: list[str] = []
+    urls: list[str] = []
+    for act in actions:
+        name = str(act.get("action", "?"))
+        counts[name] += 1
+        if name == "open_app":
+            apps.append(str(act.get("name", "?")))
+        elif name == "open_url":
+            urls.append(_shorten_url(act.get("url", "?")))
+    lines = ["أنواع الخطوات: "
+             + ("، ".join(f"{name} ×{c}" for name, c in sorted(counts.items())) or "—")]
+    if apps:
+        shown = apps[:max_items]
+        tail = f" (+{len(apps) - len(shown)} أخرى)" if len(apps) > len(shown) else ""
+        lines.append("تطبيقات هتتفتح: " + "، ".join(shown) + tail)
+    if urls:
+        shown = urls[:max_items]
+        lines.append("روابط هتتفتح:")
+        lines.extend(f"  • {u}" for u in shown)
+        if len(urls) > len(shown):
+            lines.append(f"  … و{len(urls) - len(shown)} رابط آخر.")
+    return "\n".join(lines)
+
+
 def describe_action(act: dict) -> str:
     name = str(act.get("action", "?"))
     extra = {"type": "text", "key": "keys", "shell": "command", "open_app": "name", "open_url": "url"}.get(name)
@@ -294,7 +348,7 @@ class SessionReplayer:
                  log_dir: str | Path | None = None, step_delay: float = 0.7,
                  gate_origin: str = "agent") -> None:
         self.driver = driver
-        self.actions = [a for a in plan_actions if classify_action(a) == "safe"]
+        self.actions = [a for a in plan_actions if isinstance(a, dict) and classify_action(a) == "safe"]
         self.launch_app = launch_app
         self.progress = progress
         self.should_stop = should_stop
