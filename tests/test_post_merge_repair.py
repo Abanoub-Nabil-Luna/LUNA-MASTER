@@ -492,6 +492,33 @@ class TestComputerAgentCentralGating:
         out = agent._execute({'action': 'open_url', 'url': 'https://example.com'})
         assert 'DENIED' in out and urls == []
 
+    def test_open_app_denied_when_approval_expired(self, monkeypatch):
+        """Agent-specific expiry case (previously covered only in shared
+        permission-manager tests): an expired central approval never
+        authorizes an agent-originated launch."""
+        from datetime import datetime, timedelta, timezone
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        approval = gate.permissions.approvals.grant(
+            "app_control", "agent app launch", scope="session", ttl_minutes=5)
+        approval.expires_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        agent, launches, _ = self._agent(monkeypatch)
+        out = agent._execute({"action": "open_app", "name": "notepad"})
+        assert "DENIED by central permissions" in out and launches == []
+
+    def test_open_url_denied_when_approval_expired(self, monkeypatch):
+        from datetime import datetime, timedelta, timezone
+        from modules.foundation.permissions import PermissionManager
+        gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(gate)
+        approval = gate.permissions.approvals.grant(
+            "browser", "agent browser nav", scope="session", ttl_minutes=5)
+        approval.expires_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        agent, _, urls = self._agent(monkeypatch)
+        out = agent._execute({"action": "open_url", "url": "https://example.com"})
+        assert "DENIED by central permissions" in out and urls == []
+
     def test_webbrowser_open_restored_between_tests(self, monkeypatch):
         """Explicit restoration proof. _REAL is snapshotted at module import;
         asserting identity here at test start proves no earlier test in this
