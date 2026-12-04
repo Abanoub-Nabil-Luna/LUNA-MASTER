@@ -34,6 +34,21 @@
 | رفع الحزمة (artifact) | **FAILED** — حصة GitHub artifact storage ممتلئة؛ قيود تسليم منفصلة، ليست فشل بناء |
 | نتيجة التشغيل | **success** (كلا المهمتين) |
 
+### Run 150 — [`47387857879`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47387857879)
+
+| البند | القيمة |
+|---|---|
+| Commit | `8a29026d8923691cc6e3cbe59f423e1c587f7843` (فرع `fix/veio-pr51-review-fixes-1edab4` — PR #52) |
+| الاختبارات (Windows) | **1075 passed** في 75.62 ثانية (تشمل 3 اختبارات الإصلاح الجديدة: إبطال `open_app`، إيقاف الطوارئ `open_app`، إثبات استرجاع العزل) |
+| PyInstaller | **PASS** |
+| الملفات المطلوبة/الإصدار | **PASS** |
+| Startup smoke (بمعيار `application_startup_complete`) | **PASS — 4.5 ثانية** |
+| إنشاء ZIP | **PASS** |
+| استخراج ZIP وسلامته | **PASS** |
+| SHA256 | `BEE016FDCF683A566294042C3324003ECC1E78AAE6B68FBD320417618E43D4B2` |
+| رفع الحزمة (artifact) | **FAILED** — حصة GitHub artifact storage ممتلئة؛ قيود تسليم منفصلة، ليست فشل بناء |
+| نتيجة التشغيل | **success** (كلا المهمتين) |
+
 > **توضيح تسليم إلزامي**: SHA256 لكل run يخص commit نفسه حصراً. الحزمة المُتحقق منها وُجدت على الـrunner فقط — **لم تُسلَّم للمالك** عبر GitHub Actions artifacts بسبب الحصة. هذا قيد تسليم/احتفاظ، وليس فشل بناء أو إقلاع. الحل يتطلب إجراء مالك (تحرير الحصة أو workflow إصدار) — لا حذف نسخ احتياطية.
 
 ## 1. ما وجدناه (pre-flight) — تاريخي

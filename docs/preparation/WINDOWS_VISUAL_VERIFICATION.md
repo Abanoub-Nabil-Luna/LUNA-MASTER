@@ -6,7 +6,7 @@
 
 | النوع | الحالة | الدليل |
 |---|---|---|
-| **تحقق إقلاع الحزمة على Windows CI** (اختبارات + بناء + smoke بمعيار بدء صحي + ZIP + SHA256) | **VERIFIED** | run [`47378556274`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47378556274) — 1072 اختباراً ناجحاً، smoke بدء صحي 6.1s؛ run [`47381075927`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47381075927) — 1072 اختباراً، smoke 5.3s، ZIP ✅، SHA256 ✅ |
+| **تحقق إقلاع الحزمة على Windows CI** (اختبارات + بناء + smoke بمعيار بدء صحي + ZIP + SHA256) | **VERIFIED** | run [`47387857879`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47387857879) — 1075 اختباراً ناجحاً، smoke بدء صحي 4.5s؛ سابقة: run [`47378556274`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47378556274) — 1072، smoke 6.1s؛ run [`47381075927`](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/47381075927) — 1072، smoke 5.3s |
 | **التحقق البصري التفاعلي على سطح مكتب Windows** (ثيمات، RTL/LTR، تحجيم، Glass، ملاحة حقيقية، أول ظهور) | **BLOCKED** | يتطلب جهاز المالك — القائمة في §4 أدناه. **smoke test عديم الواجهة (offscreen) ليس دليلاً على صحة Frost UI البصرية** ولا يُعتد به كبديل عنها |
 
 ## 1. ما هو محجوب بالضبط (التحقق البصري التفاعلي فقط)
