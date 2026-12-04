@@ -17,7 +17,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
+import luna_gate  # الحد المركزي للصلاحيات — بدون بوابة/موافقة = رفض
 from loky_computer_agent import SENSITIVE, SECRET_TEXT
+from modules.foundation.permissions import PermissionDenied
 
 SAFE_ACTIONS = {"click", "double_click", "right_click", "move", "scroll", "wait", "open_app", "open_url"}
 META_ACTIONS = {"done", "fail", "ask_user"}
@@ -240,6 +242,60 @@ def build_replay_plan(entries: list[dict]) -> dict:
             "total": replayable + skipped}
 
 
+def filter_safe_actions(actions: list[dict]) -> list[dict]:
+    """Filter raw action dicts down to the steps a replay would actually run.
+
+    Single source of truth for the safe subset, shared by SessionReplayer,
+    the confirmation preview, and the automation runner so a preview can
+    never claim an action that the replayer would skip.
+    """
+    return [a for a in actions if isinstance(a, dict) and classify_action(a) == "safe"]
+
+
+def _shorten_url(url: str, limit: int = 64) -> str:
+    """Readable truncation for long URLs: keep the head (scheme+host) and tail."""
+    url = str(url)
+    if len(url) <= limit:
+        return url
+    return url[: limit - 13] + "\u2026" + url[-12:]
+
+
+def build_replay_preview(actions: list[dict], max_items: int = 6) -> str:
+    """Arabic confirmation preview of the exact steps a replay will execute.
+
+    Shows the action-type counts, the application names that will be
+    launched, and the URLs that will be opened (long URLs truncated
+    readably; long lists capped with an honest remainder). Input must be
+    the already-filtered safe plan (see filter_safe_actions) so the preview
+    never promises an action that will not execute.
+    """
+    from collections import Counter
+
+    counts: Counter = Counter()
+    apps: list[str] = []
+    urls: list[str] = []
+    for act in actions:
+        name = str(act.get("action", "?"))
+        counts[name] += 1
+        if name == "open_app":
+            apps.append(str(act.get("name", "?")))
+        elif name == "open_url":
+            urls.append(_shorten_url(act.get("url", "?")))
+    lines = ["أنواع الخطوات: "
+             + ("، ".join(f"{name} ×{c}" for name, c in sorted(counts.items())) or "—")]
+    if apps:
+        shown = apps[:max_items]
+        tail = f" (+{len(apps) - len(shown)} أخرى)" if len(apps) > len(shown) else ""
+        lines.append("تطبيقات هتتفتح: " + "، ".join(shown) + tail)
+    if urls:
+        shown = urls[:max_items]
+        lines.append("روابط هتتفتح:")
+        lines.extend(f"  • {u}" for u in shown)
+        if len(urls) > len(shown):
+            lines.append(f"  … و{len(urls) - len(shown)} رابط آخر.")
+    return "\n".join(lines)
+
+
 def describe_action(act: dict) -> str:
     name = str(act.get("action", "?"))
     extra = {"type": "text", "key": "keys", "shell": "command", "open_app": "name", "open_url": "url"}.get(name)
@@ -278,21 +334,32 @@ class SessionReplayer:
     """Re-run the safe subset of a recorded session, step by step.
 
     Driver needs: ``size()``, ``click``, ``move``, ``scroll``. App opening goes
-    through the same allow-listed launcher the agent uses. Every step and the
-    final outcome are appended to a replay JSONL log.
+    through the same allow-listed launcher the agent uses, and both ``open_app``
+    and ``open_url`` are centrally authorized through ``luna_gate`` immediately
+    before their side effects (agent-origin by default — a replay re-executes
+    agent-decided actions). Every step and the final outcome are appended to a
+    replay JSONL log.
     """
 
     def __init__(self, driver: Any, plan_actions: list[dict],
                  launch_app: Callable[[str], tuple[bool, str]] | None = None,
                  progress: Callable[[str], None] = lambda s: None,
                  should_stop: Callable[[], bool] = lambda: False,
-                 log_dir: str | Path | None = None, step_delay: float = 0.7) -> None:
+                 log_dir: str | Path | None = None, step_delay: float = 0.7,
+                 gate_origin: str = "agent") -> None:
         self.driver = driver
-        self.actions = [a for a in plan_actions if classify_action(a) == "safe"]
+        self.actions = [a for a in plan_actions if isinstance(a, dict) and classify_action(a) == "safe"]
         self.launch_app = launch_app
         self.progress = progress
         self.should_stop = should_stop
         self.step_delay = step_delay
+        # Origin used for central authorization of replayed open_app/open_url.
+        # Default 'agent' is truthful: replayed steps are agent-decided actions
+        # being re-executed automatically. This parameter exists so trusted
+        # caller code (main.py) could inject a different origin if the owner
+        # later decides on a different replay authorization policy — it must
+        # never be derived from replayed payload data.
+        self.gate_origin = str(gate_origin)
         self.log_path: Path | None = None
         if log_dir:
             Path(log_dir).mkdir(parents=True, exist_ok=True)
@@ -336,12 +403,30 @@ class SessionReplayer:
         if name == "open_app":
             if not self.launch_app:
                 return "refused: app launcher unavailable"
+            # Central gate immediately before execution. A replay re-executes
+            # actions that were originally decided by the AI agent, so the
+            # truthful origin is 'agent' — the same rule the ComputerAgent
+            # applies to the identical side effect. The user's pre-replay
+            # confirmation is a separate UI safeguard and does not substitute
+            # central authorization.
+            try:
+                luna_gate.require("app_control", str(act.get("name", "")),
+                                  origin=self.gate_origin)
+            except PermissionDenied as gate_error:
+                return f"DENIED by central permissions: {gate_error}"
             ok, msg = self.launch_app(str(act.get("name", "")))
             return ("opened: " if ok else "failed: ") + str(msg)[:120]
         if name == "open_url":
             url = str(act.get("url", ""))
             if not re.match(r"^https?://", url, re.I):
                 return "refused: only http/https"
+            # Same central-gate rule as the ComputerAgent open_url path:
+            # replayed browser navigation is authorized centrally right
+            # before execution.
+            try:
+                luna_gate.require("browser", url, origin=self.gate_origin)
+            except PermissionDenied as gate_error:
+                return f"DENIED by central permissions: {gate_error}"
             webbrowser.open(url)
             return "opened url"
         return f"refused: {name} is not replayable"
@@ -351,9 +436,10 @@ class SessionReplayer:
         if not total:
             return "مفيش خطوات آمنة لإعادة التشغيل في الجلسة دي."
         executed = 0
+        denied = 0
         for index, act in enumerate(self.actions, start=1):
             if self.should_stop():
-                self._log({"stopped": True, "executed": executed, "total": total})
+                self._log({"stopped": True, "executed": executed, "denied": denied, "total": total})
                 return f"⏹️ توقفت إعادة التشغيل بعد {executed} من {total} خطوة (بناءً على طلبك)."
             self.progress(f"إعادة خطوة {index}/{total}: {describe_action(act)}")
             self._log({"step": index, "action": act})
@@ -361,10 +447,13 @@ class SessionReplayer:
                 result = self._execute(act)
             except Exception as exc:
                 result = f"error {type(exc).__name__}: {str(exc)[:150]}"
+            if result.startswith("DENIED by central permissions"):
+                denied += 1
             self._log({"step": index, "result": result})
             executed += 1
             if index < total and self.step_delay > 0:
                 time.sleep(self.step_delay)
         summary = (f"✅ اتعادت تنفيذ {executed} خطوة آمنة."
+                   + (f"\n⛔ {denied} خطوة اترفضت من صلاحيات النظام المركزية." if denied else "")
                    + (f"\nالسجل: {self.log_path.name}" if self.log_path else ""))
         return summary

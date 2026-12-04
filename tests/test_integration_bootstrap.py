@@ -65,11 +65,8 @@ class RecordingAudit:
         self.entries.append((action, details))
 
 
-@pytest.fixture(autouse=True)
-def _reset_luna_gate():
-    """عزل حالة luna_gate العامة بين الاختبارات — بلا بوابة بعد كل اختبار."""
-    yield
-    luna_gate.configure(None)
+# NOTE: the per-module autouse luna_gate reset fixture was centralized in
+# tests/conftest.py (_luna_gate_isolated).
 
 
 def _make_foundation():
