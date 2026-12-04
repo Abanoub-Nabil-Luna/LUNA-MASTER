@@ -113,7 +113,7 @@ DEFAULT_THEME = 'dark'
 ALL_THEME_KEYS = THEME_NAMES
 
 
-def build_theme(name: str = DEFAULT_THEME, accent: str | None = DEFAULT_ACCENT) -> dict:
+def build_theme(name: str = DEFAULT_THEME, accent: str | None = None) -> dict:
     """Materialise a full role palette for `name` (system resolves elsewhere) and `accent`."""
     base = {'dark': DARK, 'light': LIGHT, 'frost': FROST, 'frost_dark': FROST_DARK}.get(name, DARK)
     if accent is None or accent not in ACCENT_PRESETS:
@@ -128,9 +128,12 @@ def build_theme(name: str = DEFAULT_THEME, accent: str | None = DEFAULT_ACCENT) 
         theme['accent_strong'] = accent_def['strong']
         theme['accent_dim'] = accent_def['dim_bg']
     else:
-        theme['accent'] = mix_hex(accent_def['base'], '#000000', 0.12)
+        # Frost keeps the reference's electric cyan untouched; other light themes
+        # get the usual darkening for legibility on bright surfaces.
+        keep_pure = (name == 'frost')
+        theme['accent'] = accent_def['base'] if keep_pure else mix_hex(accent_def['base'], '#000000', 0.12)
         theme['accent_strong'] = accent_def['strong']
-        theme['accent_dim'] = mix_hex(accent_def['dim_bg'], '#ffffff', 0.82)
+        theme['accent_dim'] = accent_def['dim_bg'] if keep_pure else mix_hex(accent_def['dim_bg'], '#ffffff', 0.82)
     theme['on_accent'] = readable_text(theme['accent'], ink, '#ffffff')
     if contrast_ratio(theme['accent'], theme['on_accent']) < 4.5:
         theme['accent'] = mix_hex(theme['accent'], '#000000', 0.18 if not dark else 0.10)
@@ -140,7 +143,7 @@ def build_theme(name: str = DEFAULT_THEME, accent: str | None = DEFAULT_ACCENT) 
     return theme
 
 
-def palette(name: str = DEFAULT_THEME, accent: str = DEFAULT_ACCENT) -> dict:
+def palette(name: str = DEFAULT_THEME, accent: str | None = None) -> dict:
     """Flat palette used by lok_ui_kit message HTML and widget painters."""
     return build_theme(name, accent)
 

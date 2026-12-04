@@ -420,7 +420,7 @@ QPushButton#windowCloseButton:hover {{ background: {t['danger_dim']}; color: {t[
 
 # Frost home — welcome hero ----------------------------------------------
 QLabel#dashboardGreeting {{ color: {t['muted']}; font-size: {fs['body']}px; background: transparent; }}
-QLabel#dashboardWelcome {{ color: {t['text']}; font-weight: 700; background: transparent; }}
+QLabel#dashboardWelcome {{ color: {t['text']}; font-weight: 700; font-size: 30px; background: transparent; }}
 QLabel#dashboardSubtitle {{ color: {t['text_secondary']}; background: transparent; }}
 
 # Frost home — quick action cards ----------------------------------------
@@ -432,7 +432,7 @@ QFrame#quickCard {{
 QFrame#quickCard:hover {{ border: 1px solid {acc}; background-color: {t['bg_elevated']}; }}
 QLabel#quickCardIcon {{
     background-color: {t['selected']}; color: {t['accent_strong']};
-    border-radius: {r['md']}px; font-size: 18px;
+    border-radius: {r['md']}px; font-size: 18px; padding: 6px 10px; min-width: 20px;
 }}
 QLabel#quickCardTitle {{ color: {t['text']}; font-weight: 600; background: transparent; }}
 QLabel#quickCardDesc {{ color: {t['muted']}; background: transparent; }}
