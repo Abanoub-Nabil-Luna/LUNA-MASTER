@@ -1,0 +1,420 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://luna-master.local/schemas/veio-capability-registry.schema.json",
+  "title": "VEIO Capability Registry Schema",
+  "description": "تحقق بنيوي لسجل قدرات VEIO — توثيق فقط، غير محمّل في وقت التشغيل",
+  "type": "object",
+  "required": [
+    "registry_meta",
+    "domains",
+    "capabilities"
+  ],
+  "properties": {
+    "registry_meta": {
+      "type": "object",
+      "required": [
+        "registry_version",
+        "status_enums",
+        "runtime_statement"
+      ]
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 14,
+      "maxItems": 14,
+      "items": {
+        "type": "object",
+        "required": [
+          "letter",
+          "name_en",
+          "name_ar",
+          "file"
+        ],
+        "properties": {
+          "letter": {
+            "type": "string",
+            "pattern": "^[A-N]$"
+          },
+          "name_en": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name_ar": {
+            "type": "string",
+            "minLength": 1
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^DOMAIN_[A-N]_.*\\.md$"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/capability"
+      }
+    }
+  },
+  "definitions": {
+    "status": {
+      "type": "object",
+      "required": [
+        "evidence",
+        "luna",
+        "decision",
+        "priority_tier"
+      ],
+      "properties": {
+        "evidence": {
+          "enum": [
+            "VERIFIED_PRODUCTION",
+            "OFFICIAL_PREVIEW",
+            "RESEARCH_ONLY",
+            "COMMUNITY_REPORTED",
+            "PARTIALLY_SUPPORTED",
+            "INSUFFICIENT_EVIDENCE",
+            "NEEDS_INVESTIGATION"
+          ]
+        },
+        "luna": {
+          "enum": [
+            "VERIFIED_IMPLEMENTED",
+            "IMPLEMENTED_NEEDS_DEVICE_TEST",
+            "PARTIALLY_IMPLEMENTED",
+            "SPECIFICATION_ONLY",
+            "NOT_IMPLEMENTED",
+            "NOT_AUDITED",
+            "LEGACY_OR_DEPRECATED"
+          ]
+        },
+        "decision": {
+          "enum": [
+            "RESEARCH_CANDIDATE",
+            "RECOMMENDED_FOR_OWNER_REVIEW",
+            "OWNER_APPROVED",
+            "DEFERRED",
+            "NOT_RECOMMENDED",
+            "REJECTED_BY_OWNER"
+          ]
+        },
+        "priority_tier": {
+          "enum": [
+            "P0",
+            "P1",
+            "P2",
+            "P3",
+            "HOLD"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "legacy_ref": {
+      "type": "object",
+      "required": [
+        "catalog",
+        "id"
+      ],
+      "properties": {
+        "catalog": {
+          "type": "string",
+          "pattern": "^[A-Z0-9_]+\\.json$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "capability": {
+      "type": "object",
+      "required": [
+        "id",
+        "name_ar",
+        "name_en",
+        "domain",
+        "subdomain",
+        "parent",
+        "related",
+        "legacy_ids",
+        "purpose",
+        "behavior",
+        "dependencies",
+        "luna_implementation",
+        "technical_options",
+        "security_privacy",
+        "quality_evaluation",
+        "priority_maturity",
+        "status",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^VEIO-CAP-[A-N]-\\d{3}$"
+        },
+        "name_ar": {
+          "type": "string",
+          "minLength": 2
+        },
+        "name_en": {
+          "type": "string",
+          "minLength": 2
+        },
+        "domain": {
+          "type": "string",
+          "pattern": "^[A-N]$"
+        },
+        "subdomain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^VEIO-CAP-[A-N]-\\d{3}$"
+        },
+        "related": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^VEIO-CAP-[A-N]-\\d{3}$"
+          }
+        },
+        "legacy_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/legacy_ref"
+          }
+        },
+        "purpose": {
+          "type": "object",
+          "required": [
+            "definition",
+            "user_problem",
+            "why_it_matters",
+            "benefit",
+            "scenarios",
+            "not_do"
+          ]
+        },
+        "behavior": {
+          "type": "object",
+          "required": [
+            "trigger",
+            "inputs",
+            "processing",
+            "outputs",
+            "interaction",
+            "success",
+            "failure",
+            "cancellation",
+            "recovery",
+            "controls"
+          ]
+        },
+        "dependencies": {
+          "type": "object",
+          "required": [
+            "required",
+            "optional",
+            "core_systems",
+            "integrations",
+            "models",
+            "permissions",
+            "hardware"
+          ]
+        },
+        "luna_implementation": {
+          "type": "object",
+          "required": [
+            "files",
+            "tests",
+            "runtime_connection",
+            "reusable",
+            "partial",
+            "absent",
+            "untested"
+          ]
+        },
+        "technical_options": {
+          "type": "object",
+          "required": [
+            "cloud",
+            "local",
+            "hybrid",
+            "models",
+            "open_source",
+            "windows",
+            "tradeoffs"
+          ]
+        },
+        "security_privacy": {
+          "type": "object",
+          "required": [
+            "classification",
+            "sensitive_inputs",
+            "permission_scopes",
+            "approval",
+            "local_vs_cloud",
+            "secrets_risk",
+            "injection_risk",
+            "audit",
+            "emergency_stop",
+            "revocation",
+            "retention"
+          ]
+        },
+        "quality_evaluation": {
+          "type": "object",
+          "required": [
+            "expected",
+            "criteria",
+            "test_scenarios",
+            "reliability",
+            "latency",
+            "cost",
+            "acceptance"
+          ]
+        },
+        "priority_maturity": {
+          "type": "object",
+          "required": [
+            "user_value",
+            "strategic_value",
+            "feasibility",
+            "complexity",
+            "cost_implication",
+            "security_risk",
+            "dependency_criticality",
+            "tech_maturity",
+            "research_confidence",
+            "recommended_priority",
+            "rationale"
+          ],
+          "properties": {
+            "user_value": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "strategic_value": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "feasibility": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "complexity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "cost_implication": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "security_risk": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "dependency_criticality": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "tech_maturity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "research_confidence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "recommended_priority": {
+              "enum": [
+                "P0",
+                "P1",
+                "P2",
+                "P3",
+                "HOLD"
+              ]
+            },
+            "rationale": {
+              "type": "string",
+              "minLength": 5
+            }
+          }
+        },
+        "status": {
+          "$ref": "#/definitions/status"
+        },
+        "evidence": {
+          "type": "object",
+          "required": [
+            "phase2_sources",
+            "urls",
+            "publication_dates",
+            "code_refs",
+            "test_refs",
+            "observed_date",
+            "confidence",
+            "open_uncertainties"
+          ],
+          "properties": {
+            "phase2_sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "urls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^https?://"
+              }
+            },
+            "publication_dates": {
+              "type": "array"
+            },
+            "code_refs": {
+              "type": "array"
+            },
+            "test_refs": {
+              "type": "array"
+            },
+            "observed_date": {
+              "type": "string"
+            },
+            "confidence": {
+              "enum": [
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            "open_uncertainties": {
+              "type": "array"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
