@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import copy
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -22,6 +23,7 @@ EVENT_SCHEMAS: dict = {
     'conversation.updated': {'conversation_id'},
     'message.delta': {'conversation_id', 'message_id', 'delta'},
     'message.completed': {'conversation_id', 'message_id'},
+    'message.failed': {'conversation_id', 'message_id', 'error'},
     # صوت
     'voice.started': {'session_id'},
     'voice.transcribed': {'session_id', 'text'},
@@ -43,6 +45,14 @@ EVENT_SCHEMAS: dict = {
     'module.health_changed': {'module_id', 'health'},
 }
 
+# قواعد أنواع الحقول — القيم خارج النوع تُرفض (fail-closed على التحقق).
+_FIELD_TYPE_RULES: dict = {
+    'task.progress': {'progress': (int, float)},
+}
+
+# سياسة صارمة: أي حقل غير معروف في الحمولة يُرفض — الأحداث وثائق لا حقيبة قمامة.
+_STRICT_UNKNOWN_FIELDS = True
+
 
 class EventError(ValueError):
     pass
@@ -61,22 +71,44 @@ class Event:
 class EventBus:
     """ناقل بسيط وخيط-الآمن — اشتراك بالمطابقة أو بـ'*' لكل الأحداث."""
 
-    def __init__(self):
+    def __init__(self, on_subscriber_error: Callable[[str, Event, Exception], None] | None = None):
         self._lock = threading.RLock()
         self._subscribers: dict = {}  # name -> list[callable(Event)]
         self._history: list = []      # تتبع محدود للأحداث الأخيرة (تشخيص)
+        self._on_subscriber_error = on_subscriber_error
+        self.subscriber_errors: list = []  # سجل مراقب: (event_name, callback_name, error)
+
+    @staticmethod
+    def _validate_payload(name: str, payload: dict) -> None:
+        """تحقق كامل: الحقول الإلزامية + أنواعها + رفض الحقول غير المعروفة."""
+        required = EVENT_SCHEMAS[name]
+        missing = required - set(payload)
+        if missing:
+            raise EventError(f'{name}: missing required fields: {sorted(missing)}')
+        unknown = set(payload) - required
+        if _STRICT_UNKNOWN_FIELDS and unknown:
+            raise EventError(f'{name}: unknown fields rejected: {sorted(unknown)}')
+        # قواعد الأنواع لكل حدث: {اسم الحدث: {اسم الحقل: الأنواع المقبولة}}
+        type_rules = _FIELD_TYPE_RULES.get(name)
+        if type_rules:
+            for field_name, expected in type_rules.items():
+                if field_name in payload and not isinstance(payload[field_name], expected):
+                    got = type(payload[field_name]).__name__
+                    raise EventError(
+                        f'{name}: field {field_name!r} must be a number, got {got}')
 
     # --- النشر --------------------------------------------------------------
     def publish(self, name: str, payload: dict | None = None, source: str = '') -> Event:
         if name not in EVENT_SCHEMAS:
             raise EventError(f'unknown event name: {name!r} — add it to EVENT_SCHEMAS first')
         payload = dict(payload or {})
-        missing = EVENT_SCHEMAS[name] - set(payload)
-        if missing:
-            raise EventError(f'{name}: missing required fields: {sorted(missing)}')
+        self._validate_payload(name, payload)
         event = Event(name=name, payload=payload, source=source)
         with self._lock:
-            self._history.append(event)
+            # نسخة معزولة في التاريخ — تعديل مشترك للحمولة لا يفسد التتبع.
+            self._history.append(Event(name=event.name, payload=copy.deepcopy(event.payload),
+                                       source=event.source, timestamp=event.timestamp,
+                                       cancelled=event.cancelled))
             del self._history[:-200]  # احتفاظ محدود
             subscribers = [cb for pattern, cbs in self._subscribers.items()
                            if pattern == name or pattern == '*' for cb in cbs]
@@ -84,9 +116,16 @@ class EventBus:
         for cb in subscribers:
             try:
                 cb(event)
-            except Exception:
-                # عزل المشتركين: فشل أحدهم لا يمنع البقية ولا يسقط الناشر
-                continue
+            except Exception as exc:
+                # عزل المشتركين: فشل أحدهم لا يمنع البقية ولا يسقط الناشر — لكنه مراقَب.
+                with self._lock:
+                    self.subscriber_errors.append(
+                        (event.name, getattr(cb, '__name__', repr(cb)), repr(exc)))
+                if self._on_subscriber_error is not None:
+                    try:
+                        self._on_subscriber_error(event.name, event, exc)
+                    except Exception:
+                        pass
         return event
 
     # --- الاشتراك ------------------------------------------------------------

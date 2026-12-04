@@ -235,6 +235,44 @@ except Exception as _router_config_error:
     LOK.audit('model_router_config_fallback', {'error': str(_router_config_error)[:300]})
 MODEL = MODEL_ROUTER.model
 
+# --- طبقة تكامل الأساس (composition root صغير) — تهيئة وإيقاف صريحان، بلا موجّه ثانٍ ---
+# يُسجّل MODEL_ROUTER الحقيقي وذاكرة سياق المحادثة الحقيقية كما هما — لا نسخة ثانية ولا استبدال JSON.
+from modules.integration import AppFoundation, ExecutionGate
+import luna_gate as _luna_gate
+
+FOUNDATION = AppFoundation()
+try:
+    FOUNDATION.initialize(model_router=MODEL_ROUTER, context_memory_fn=build_model_context)
+except Exception as _foundation_error:  # فشل الأساس لا يمنع فتح الواجهة — يُوثَّق ويُرصد
+    LOK.audit('foundation_init_failed', {'error': str(_foundation_error)[:300]})
+    FOUNDATION = None
+
+if FOUNDATION is not None:
+    def _gate_audit(action, details):
+        LOK.audit('permission_denied', {'permission': str(action)[:80], 'detail': str(details)[:200]})
+
+    _EXECUTION_GATE = ExecutionGate(FOUNDATION.permissions, audit=_gate_audit)
+    _EXECUTION_GATE.set_emergency_stop(bool(LOK.emergency_stopped))
+    _luna_gate.configure(_EXECUTION_GATE)  # وحدات core تمر عبر البوابة المركزية (fail-closed)
+else:
+    _EXECUTION_GATE = None  # بلا بوابة: أفعال أصل-الوكيل تُرفض في luna_gate (fail-closed)
+
+def _publish_foundation_event(name, payload):
+    """نشر حدث أساس بعزل كامل — فشل النشر لا يمس مسار المتصل أبدًا."""
+    if FOUNDATION is None:
+        return
+    try:
+        FOUNDATION.bus.publish(name, payload, source='main')
+    except Exception as exc:
+        try:
+            LOK.audit('foundation_event_failed', {'event': name, 'error': type(exc).__name__})
+        except Exception:
+            pass
+
+# ربط الرد بالجلسة التي بدأ فيها الطلب — يُلتقط في send_message ويُستهلك في on_ai_reply/on_ai_error.
+# عامل محادثة واحد في كل مرة مضمون بالتصميم القائم (new_chat/set_busy يمنعان التداخل).
+_ORIGIN_CHAT_REQUEST = {'sid': '', 'msg_id': ''}
+
 # المحرك المركزي للتفكير: مسودة → نقد مستقل → تصحيح للطلبات المتوسطة/المعقدة فقط؛
 # الردود البسيطة تبقى نداء واحدًا فلا ترتفع كلفة أو زمن كل رسالة.
 THINKING_ENABLED = bool(PARTIAL_FEATURES.state.get('thinking_engine', True))
@@ -1728,6 +1766,28 @@ def apply_card_shadow(widget, blur=28, offset_y=8, alpha=22):
 # التطبيق والستايل
 # ============================================================
 app = QApplication(sys.argv)
+
+# جسر Qt للأساس — مستقبِل تشخيصي صادق فقط: يحصي الأحداث الواصلة في حدود 50 حَدَثًا
+# ولا يرسم واجهة مزيفة؛ التحديثات تصل عبر signal (queued تلقائيًا بين الخيوط).
+try:
+    from modules.integration import QtEventBridge
+    _FOUNDATION_BRIDGE = QtEventBridge(FOUNDATION.bus)  # type: ignore[union-attr]
+    _FOUNDATION_RECENT = []  # تشخيص فقط — لا تخزين دائم ولا أسرار
+
+    def _on_foundation_event(event):
+        try:
+            _FOUNDATION_RECENT.append((event.name, dict(event.payload)))
+            del _FOUNDATION_RECENT[:-50]
+        except Exception:
+            pass
+
+    _FOUNDATION_BRIDGE.event_received.connect(_on_foundation_event)
+except Exception as _bridge_error:
+    _FOUNDATION_BRIDGE = None
+    try:
+        LOK.audit('foundation_bridge_init_failed', {'error': type(_bridge_error).__name__})
+    except Exception:
+        pass
 app.setApplicationName('LUNA')
 # خطوط الهوية التحريرية (Concept 2) تُحمّل من assets/fonts مع بقاء خطوط النظام
 # كبديل آمن لو فشل التحميل.
@@ -2115,8 +2175,8 @@ rail_layout.addSpacing(8)
 
 pro_card = QFrame(); pro_card.setObjectName('proCard')
 pro_card_layout = QVBoxLayout(pro_card); pro_card_layout.setContentsMargins(14, 12, 14, 12); pro_card_layout.setSpacing(4)
-pro_card_title = QLabel('LUNA Pro'); pro_card_title.setObjectName('proCardTitle')
-pro_card_value = QLabel('\u0641\u064a\u0643\u0634 \u0645\u062c\u0627\u0646\u064a \u0643\u0627\u0645\u0644 \u2014 \u0628\u0644\u0627 \u062d\u062f\u0648\u062f'); pro_card_value.setObjectName('proCardValue')
+pro_card_title = QLabel('\u0627\u0644\u062e\u0637\u0629'); pro_card_title.setObjectName('proCardTitle')
+pro_card_value = QLabel('\u0645\u062d\u0644\u064a\u0629 \u0628\u0627\u0644\u0643\u0627\u0645\u0644 \u2014 \u0628\u0644\u0627 \u0627\u0634\u062a\u0631\u0627\u0643'); pro_card_value.setObjectName('proCardValue')
 pro_card_action = QPushButton('\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0646\u0645\u0627\u0630\u062c'); pro_card_action.setObjectName('proCardAction')
 pro_card_action.setCursor(Qt.PointingHandCursor)
 pro_card_layout.addWidget(pro_card_title)
@@ -2346,8 +2406,8 @@ def _overview_row(label):
 ov_model_value = _overview_row('النموذج النشط')
 ov_memory_value = _overview_row('الذاكرة')
 ov_system_value = _overview_row('حالة النظام')
-ov_pro_value = _overview_row('LUNA Pro')
-ov_pro_value.setText('فيكس مجاني كامل — بلا حدود')
+ov_pro_value = _overview_row('الخطة')
+ov_pro_value.setText('محلية بالكامل — بلا اشتراك')
 ov_manage_button = QPushButton('إدارة النماذج'); ov_manage_button.setObjectName('cardAction')
 ov_manage_button.setCursor(Qt.PointingHandCursor)
 ov_manage_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else None)
@@ -4109,6 +4169,12 @@ def toggle_emergency_stop():
         emergency_button.setToolTip('إيقاف الإجراءات الخارجية والتعلم والصوت مؤقتًا')
         QTimer.singleShot(500, start_wake_word_listener)
         add_chat_message('نظام الأمان', 'تم إلغاء إيقاف الطوارئ. يمكنك استخدام الإجراءات المسموح بها.', '#7ee787')
+    # مزامنة البوابة المركزية مع حالة إيقاف الطوارئ — تمنع كل التفويضات فورًا (fail-closed).
+    if _EXECUTION_GATE is not None:
+        try:
+            _EXECUTION_GATE.set_emergency_stop(bool(LOK.emergency_stopped))
+        except Exception:
+            pass
 
 emergency_button.clicked.connect(toggle_emergency_stop)
 
@@ -4345,6 +4411,16 @@ def on_ai_reply(answer, new_facts):
     notify_if_background('LUNA — اكتمل الرد', 'وصل رد جديد في المحادثة.')
     ev_state.setText('LUNA ONLINE  •  RESPONSE READY')
     speak_text(answer)
+    # نشر أحداث الأساس — عزل كامل: فشل النشر لا يمس مسار الرد أبدًا.
+    try:
+        _publish_foundation_event('message.completed', {
+            'conversation_id': f"session:{_ORIGIN_CHAT_REQUEST.get('sid', '')}",
+            'message_id': _ORIGIN_CHAT_REQUEST.get('msg_id', '') or 'unknown',
+        })
+        if new_facts != old:
+            _publish_foundation_event('memory.updated', {'memory_id': 'user_facts'})
+    except Exception:
+        pass
 
 
 def on_vision_reply(answer, image_names=None):
@@ -4402,6 +4478,15 @@ def start_web_command(command, message):
 
 def on_ai_error(error):
     resume_continuous_voice()
+    # نشر message.failed للأساس — عزل كامل: فشل النشر لا يمس مسار الخطأ أبدًا.
+    try:
+        _publish_foundation_event('message.failed', {
+            'conversation_id': f"session:{_ORIGIN_CHAT_REQUEST.get('sid', '')}",
+            'message_id': _ORIGIN_CHAT_REQUEST.get('msg_id', '') or 'unknown',
+            'error': str(error)[:300],
+        })
+    except Exception:
+        pass
     QTimer.singleShot(350, start_wake_word_listener)
     ev_avatar.set_state('error')
     ev_state.setText('CONNECTION ERROR')
@@ -6350,6 +6435,12 @@ def send_message():
             and PARTIAL_FEATURES.state.setdefault('permission_gates', {}).get('web_access', True)):
         WEB.log_enabled = True  # الوضع الخاص لا يصل هنا أصلًا
         web_fn = lambda text=message: WEB.auto_context(text)
+    # ربط الرد بالجلسة التي بدأ فيها الطلب (عامل واحد في كل مرة مضمون بالتصميم القائم).
+    try:
+        _ORIGIN_CHAT_REQUEST['sid'] = str(active_session().get('id', '') or '')
+    except Exception:
+        _ORIGIN_CHAT_REQUEST['sid'] = ''
+    _ORIGIN_CHAT_REQUEST['msg_id'] = uuid.uuid4().hex[:12]
     worker = AIWorker(recent, full_message, MEMORY['facts'].copy(), web_fn)
     worker.answer_ready.connect(on_ai_reply)
     worker.error_ready.connect(on_ai_error)

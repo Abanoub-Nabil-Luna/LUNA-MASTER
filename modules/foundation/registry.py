@@ -25,13 +25,18 @@ class RegistryError(KeyError):
 class ServiceRegistry:
     """سجل خيط-الآمن (thread-safe) للخدمات والوحدات."""
 
-    def __init__(self):
+    def __init__(self, on_stop_error: Callable[[str, Exception], None] | None = None):
         self._lock = threading.RLock()
         self._manifests: dict = {}
         self._factories: dict = {}
         self._instances: dict = {}
         self._health: dict = {}
         self._errors: dict = {}
+        # قفل تهيئة لكل وحدة — يمنع تهيئة مزدوجة عند تزامن الخيوط،
+        # ويسمح لـfactory بأن يستدعي السجل أو يطلق خيوطًا دون احتكاز القفل العام.
+        self._init_locks: dict = {}
+        self._on_stop_error = on_stop_error
+        self.last_stop_errors: list = []  # [(module_id, error)] — مراقِبة لا صامتة
 
     # --- التسجيل ----------------------------------------------------------
     def register(self, manifest: ModuleManifest, factory: Callable[[], object] | None = None) -> None:
@@ -78,13 +83,20 @@ class ServiceRegistry:
             return self._errors.get(module_id)
 
     def get(self, module_id: str):
-        """الخدمة المُهيّأة (تُهيّأ كسولًا عند أول طلب)."""
+        """الخدمة المُهيّأة (تُهيّأ كسولًا عند أول طلب) — تهيئة واحدة مضمونة.
+        القفل العام يُحمل فقط لفحص الحالة؛ استدعاء factory يحدث خارجه
+        حتى لا يحتكز السجل إن بدأ factory خيوطًا أو استدعى خدمات أخرى."""
         with self._lock:
             if module_id in self._instances:
                 return self._instances[module_id]
             if module_id not in self._manifests:
                 raise RegistryError(module_id)
-        return self._initialize_one(module_id)
+            init_lock = self._init_locks.setdefault(module_id, threading.Lock())
+        with init_lock:
+            with self._lock:
+                if module_id in self._instances:
+                    return self._instances[module_id]
+            return self._initialize_one(module_id)
 
     # --- التهيئة -----------------------------------------------------------
     def _resolve_order(self) -> list:
@@ -110,6 +122,8 @@ class ServiceRegistry:
         return order
 
     def _initialize_one(self, module_id: str):
+        """يجب استدعاؤها والقفل العام غير محتجز (خارج get القفل الأول).
+        يستدعي factory خارج القفل العام تمامًا."""
         with self._lock:
             if module_id in self._instances:
                 return self._instances[module_id]
@@ -120,16 +134,21 @@ class ServiceRegistry:
                 self._health[module_id] = DEGRADED
                 self._errors[module_id] = RuntimeError('no factory registered (contract-only module)')
                 raise RegistryError(f'{module_id}: no factory registered')
-            # تهيئة الاعتماديات أولًا
-            for dep in manifest.dependencies:
-                if dep not in self._instances:
-                    self._initialize_one(dep)
-            try:
-                instance = factory()
-            except Exception as exc:  # فشل معزول: وحدة واحدة لا تسقط التطبيق
+            deps = list(manifest.dependencies)
+        # تهيئة الاعتماديات أولًا — عبر get العام (أقفالها الخاصة)
+        for dep in deps:
+            self.get(dep)
+        try:
+            instance = factory()  # خارج أي قفل — آمن للخيوط والدوال العائدة
+        except Exception as exc:  # فشل معزول: وحدة واحدة لا تسقط التطبيق
+            with self._lock:
                 self._health[module_id] = FAILED
                 self._errors[module_id] = exc
-                raise
+            raise
+        with self._lock:
+            if module_id in self._instances:
+                # سبق فوز خيط آخر — إرجاع المُهيّأ الحالي (لا تهيئة مزدوجة تُنشر).
+                return self._instances[module_id]
             self._instances[module_id] = instance
             self._health[module_id] = HEALTHY
             self._errors[module_id] = None
@@ -149,17 +168,24 @@ class ServiceRegistry:
         return report
 
     def stop_all(self) -> None:
-        """إيقاف رشيق: يستدعي close()/stop() إن وُجدت — بلا رفع استثناءات."""
+        """إيقاف رشيق: يستدعي close()/stop() إن وُجدت.
+        أخطاء التنظيف ليست صامتة — تُسجَّل في last_stop_errors + on_stop_error."""
         with self._lock:
-            instances = list(self._instances.values())
-        for instance in reversed(instances):  # عكس ترتيب التهيئة
+            instances = list(self._instances.items())
+        self.last_stop_errors = []
+        for module_id, instance in reversed(instances):  # عكس ترتيب التهيئة
             for closer in ('stop', 'close'):
                 stop = getattr(instance, closer, None)
                 if callable(stop):
                     try:
                         stop()
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        self.last_stop_errors.append((module_id, exc))
+                        if self._on_stop_error is not None:
+                            try:
+                                self._on_stop_error(module_id, exc)
+                            except Exception:
+                                pass
                     break
         with self._lock:
             self._instances.clear()
