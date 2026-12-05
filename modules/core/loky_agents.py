@@ -214,7 +214,13 @@ class Orchestrator:
 
 def format_council(res: dict) -> str:
     if not res.get('final'):
-        return 'المجلس مقدرش يوصل لإجابة (النماذج مردّتش).'
+        out = ['المجلس مقدرش يوصل لإجابة (النماذج مردّتش).',
+               'مراجعة غير مكتملة — مفيش نسبة اتفاق موثوقة.']
+        errors = res.get('errors', {})
+        if errors:
+            out.append('مراحل لم تكتمل:')
+            out.extend(f'• {role}: {error}' for role, error in errors.items())
+        return '\n'.join(out)
     agreement = res.get('agreement')
     status = f"اتفاق تقديري ~{agreement}%" if agreement is not None else "مراجعة غير مكتملة — مفيش نسبة اتفاق موثوقة"
     head = 'مجلس المراجعة (' + '، '.join(AGENTS[r].label for r in res['roles'] if r in AGENTS) + ') — ' + status
