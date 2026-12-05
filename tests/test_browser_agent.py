@@ -1,0 +1,277 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "modules" / "core"))
+
+import loky_browser_agent as browser_module  # noqa: E402
+from loky_browser_agent import (  # noqa: E402
+    BrowserAgentError,
+    LUNABrowserAgent,
+    TOOL_DESCRIPTIONS,
+)
+from lok_web import WebError  # noqa: E402
+
+
+class FakeResponse:
+    status = 200
+
+
+class FakeBody:
+    def inner_text(self, timeout=None):
+        return "Example page content"
+
+
+class FakeLocator:
+    def __init__(self, page, element_id=None):
+        self.page = page
+        self.element_id = element_id
+
+    def count(self):
+        return 1 if self.element_id == 1 else 0
+
+    def evaluate(self, _script):
+        return dict(self.page.element_meta)
+
+    def click(self, timeout=None):
+        self.page.clicked = self.element_id
+
+    def fill(self, value, timeout=None):
+        self.page.filled = (self.element_id, value)
+
+
+class FakePage:
+    def __init__(self):
+        self.url = "about:blank"
+        self.clicked = None
+        self.filled = None
+        self.closed = False
+        self.element_meta = {
+            "tag": "input",
+            "type": "text",
+            "name": "query",
+            "placeholder": "Search",
+            "aria": "",
+            "autocomplete": "",
+        }
+
+    def is_closed(self):
+        return self.closed
+
+    def goto(self, url, wait_until=None, timeout=None):
+        self.url = url
+        return FakeResponse()
+
+    def title(self):
+        return "Example Domain"
+
+    def locator(self, selector):
+        if selector == "body":
+            return FakeBody()
+        if selector == '[data-luna-browser-id="1"]':
+            return FakeLocator(self, 1)
+        return FakeLocator(self, None)
+
+    def evaluate(self, _script):
+        return [
+            {
+                "id": "1",
+                "tag": "button",
+                "type": "",
+                "role": "button",
+                "label": "Continue",
+                "href": "",
+            }
+        ]
+
+    def wait_for_load_state(self, *args, **kwargs):
+        return None
+
+
+class FakeContext:
+    def __init__(self):
+        self.page = FakePage()
+        self.pages = [self.page]
+        self.route_handler = None
+        self.route_pattern = None
+        self.closed = False
+
+    def route(self, pattern, handler):
+        self.route_pattern = pattern
+        self.route_handler = handler
+
+    def new_page(self):
+        self.pages.append(self.page)
+        return self.page
+
+    def close(self):
+        self.closed = True
+
+
+class FakeChromium:
+    def __init__(self, context):
+        self.context = context
+        self.launch_kwargs = None
+
+    def launch_persistent_context(self, **kwargs):
+        self.launch_kwargs = kwargs
+        return self.context
+
+
+class FakePlaywright:
+    def __init__(self, context):
+        self.chromium = FakeChromium(context)
+        self.stopped = False
+
+    def stop(self):
+        self.stopped = True
+
+
+class FakeManager:
+    def __init__(self, context):
+        self.playwright = FakePlaywright(context)
+
+    def start(self):
+        return self.playwright
+
+
+class FakeRoute:
+    def __init__(self, url):
+        self.request = type("Request", (), {"url": url})()
+        self.continued = False
+        self.aborted = False
+
+    def continue_(self):
+        self.continued = True
+
+    def abort(self):
+        self.aborted = True
+
+
+@pytest.fixture
+def fake_browser(tmp_path):
+    context = FakeContext()
+    manager = FakeManager(context)
+    approvals = []
+    agent = LUNABrowserAgent(
+        authorize=lambda name, description: approvals.append((name, description)),
+        profile_dir=tmp_path / "private-profile",
+        headless=True,
+        playwright_factory=lambda: manager,
+    )
+    yield agent, context, manager, approvals
+    agent.close()
+
+
+def test_browser_uses_dedicated_profile_and_reuses_one_worker(fake_browser, monkeypatch):
+    agent, context, manager, approvals = fake_browser
+    monkeypatch.setattr(browser_module, "validate_public_http_url", lambda _url: None)
+
+    result = agent.open_page("https://example.com")
+    assert "تم فتح الصفحة" in result
+    assert manager.playwright.chromium.launch_kwargs["user_data_dir"].endswith("private-profile")
+    assert manager.playwright.chromium.launch_kwargs["accept_downloads"] is False
+    assert context.route_pattern == "**/*"
+    assert approvals == [("browser_open_page", TOOL_DESCRIPTIONS["browser_open_page"])]
+
+    inspected = agent.inspect_page()
+    assert "Example Domain" in inspected
+    assert "بيانات غير موثوقة" in inspected
+    assert "id=1" in inspected
+
+
+def test_browser_gate_denial_happens_before_starting_chromium(tmp_path, monkeypatch):
+    created = []
+
+    def factory():
+        created.append(True)
+        return FakeManager(FakeContext())
+
+    agent = LUNABrowserAgent(
+        authorize=lambda _name, _description: (_ for _ in ()).throw(PermissionError("denied")),
+        profile_dir=tmp_path / "profile",
+        playwright_factory=factory,
+    )
+    with pytest.raises(PermissionError):
+        agent.open_page("https://example.com")
+    assert created == []
+    assert agent._thread is None
+    agent.close()
+
+
+def test_private_url_is_rejected_before_navigation(fake_browser, monkeypatch):
+    agent, context, _manager, _approvals = fake_browser
+
+    def reject(url):
+        if "127.0.0.1" in url:
+            raise WebError("private addresses blocked")
+
+    monkeypatch.setattr(browser_module, "validate_public_http_url", reject)
+    with pytest.raises(BrowserAgentError, match="private addresses"):
+        agent.open_page("http://127.0.0.1:8000")
+    assert context.page.url == "about:blank"
+
+
+def test_network_route_guard_fails_closed_on_private_and_unvalidated_urls(monkeypatch):
+    route = FakeRoute("http://169.254.169.254/latest/meta-data/")
+    monkeypatch.setattr(
+        browser_module,
+        "validate_public_http_url",
+        lambda _url: (_ for _ in ()).throw(WebError("private host")),
+    )
+    LUNABrowserAgent._guard_route(route)
+    assert route.aborted is True
+    assert route.continued is False
+
+    route = FakeRoute("file:///C:/Users/private.txt")
+    LUNABrowserAgent._guard_route(route)
+    assert route.aborted is True
+
+
+def test_click_requires_numbered_element_and_reports_page(fake_browser):
+    agent, context, _manager, approvals = fake_browser
+    result = agent.click_element(1)
+    assert context.page.clicked == 1
+    assert "تم الضغط" in result
+    assert approvals[-1] == ("browser_click_element", TOOL_DESCRIPTIONS["browser_click_element"])
+
+
+def test_type_text_allows_regular_fields_and_blocks_passwords(fake_browser):
+    agent, context, _manager, _approvals = fake_browser
+    result = agent.type_text(1, "hello world")
+    assert "تم إدخال النص" in result
+    assert context.page.filled == (1, "hello world")
+
+    context.page.element_meta["type"] = "password"
+    with pytest.raises(BrowserAgentError, match="كلمات المرور"):
+        agent.type_text(1, "do-not-store-this")
+
+
+def test_type_text_blocks_token_and_payment_fields(fake_browser):
+    agent, context, _manager, _approvals = fake_browser
+    context.page.element_meta.update({
+        "type": "text",
+        "name": "api_token",
+        "placeholder": "",
+        "aria": "",
+        "autocomplete": "",
+    })
+    with pytest.raises(BrowserAgentError, match="الرموز"):
+        agent.type_text(1, "secret")
+
+
+def test_tool_specs_require_central_browser_approval(fake_browser):
+    agent, _context, _manager, _approvals = fake_browser
+    specs = agent.tool_specs()
+    assert {item["name"] for item in specs} == {
+        "browser_open_page",
+        "browser_inspect_page",
+        "browser_click_element",
+        "browser_type_text",
+    }
+    assert all(item["permission"] == "browser" for item in specs)
+    assert all(item["always_confirm"] is True for item in specs)
