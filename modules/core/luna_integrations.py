@@ -32,7 +32,7 @@ LOCAL_MCP_HOSTS = {'localhost', '127.0.0.1', '::1'}
 NON_PUBLIC_MCP_SUFFIXES = ('.localhost', '.local', '.internal', '.lan', '.home.arpa', '.intranet', '.private')
 DNS_HOST_RE = re.compile(r'^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$')
 LEGACY_IP_RE = re.compile(r'^(?:0[xX][0-9a-fA-F]+|[0-9]+)(?:\.(?:0[xX][0-9a-fA-F]+|[0-9]+)){0,3}$')
-ENV_NAME_RE = re.compile(r'^[A-Z][A-Z0-9_]{0,63}
+ENV_NAME_RE = re.compile("^[A-Z][A-Z0-9_]{1,63}\\Z")
 GITHUB_API = 'https://api.github.com'
 
 
