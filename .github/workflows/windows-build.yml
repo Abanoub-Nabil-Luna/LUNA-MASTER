@@ -134,7 +134,16 @@ jobs:
           $starter = Join-Path $PWD "dist/LUNA/Start_LUNA.bat"
           $envTemplate = Join-Path $PWD "dist/LUNA/.env.example"
           $version = Join-Path $PWD "dist/LUNA/VERSION"
-          foreach ($path in @($exe, $catalog, $starter, $envTemplate, $version)) {
+          $skills = @(
+            "dist/LUNA/skills/safe-project-audit/SKILL.md",
+            "dist/LUNA/skills/evidence-first-research/SKILL.md",
+            "dist/LUNA/skills/pdf/SKILL.md",
+            "dist/LUNA/skills/docx/SKILL.md",
+            "dist/LUNA/skills/pptx/SKILL.md",
+            "dist/LUNA/skills/xlsx/SKILL.md",
+            "dist/LUNA/skills/markitdown/SKILL.md"
+          )
+          foreach ($path in (@($exe, $catalog, $starter, $envTemplate, $version) + $skills)) {
             if (-not (Test-Path $path -PathType Leaf)) {
               throw "Required packaged file is missing: $path"
             }
