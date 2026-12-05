@@ -122,6 +122,8 @@ class OpenAIEmbedder:
 class OllamaEmbedder:
     """Local-only Ollama embeddings. Never downloads models or calls remote hosts."""
 
+    local_only = True
+
     def __init__(self, timeout: float | None = None):
         self.model = str(os.getenv("LOKY_OLLAMA_EMBEDDING_MODEL", "nomic-embed-text")).strip()
         base_url = str(os.getenv("LOKY_OLLAMA_BASE_URL", "http://127.0.0.1:11434")).strip()
@@ -223,6 +225,44 @@ def embedder_from_env() -> Any | None:
         if embedder.available:
             return embedder
     return None
+
+class PrivacyAwareEmbedder:
+    """Fail-closed wrapper preventing cloud embeddings while LUNA privacy mode is active.
+
+    Local-only embedders may continue operating in private mode. Cloud providers
+    are skipped entirely and the caller receives None, preserving lexical search.
+    """
+    def __init__(self, embedder: Any, allow_cloud: Callable[[], bool]):
+        self.embedder = embedder
+        self.allow_cloud = allow_cloud
+
+    @property
+    def local_only(self) -> bool:
+        return bool(getattr(self.embedder, "local_only", False))
+
+    @property
+    def available(self) -> bool:
+        if self.local_only:
+            return bool(getattr(self.embedder, "available", True))
+        try:
+            return bool(self.allow_cloud()) and bool(getattr(self.embedder, "available", True))
+        except Exception:
+            return False
+
+    def embed(self, texts: list[str]) -> list[list[float]] | None:
+        if self.embedder is None:
+            return None
+        if not self.local_only:
+            try:
+                if not self.allow_cloud():
+                    return None
+            except Exception:
+                # Unknown privacy state is treated as private.
+                return None
+        if not self.available:
+            return None
+        return self.embedder.embed(texts)
+
 
 class HybridRetriever:
     """إعادة ترتيب نتائج البحث المعجمي بمتجهات + RRF، مع كاش محدود."""
