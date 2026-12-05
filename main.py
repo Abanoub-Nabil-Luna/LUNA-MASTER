@@ -5220,6 +5220,27 @@ def _build_agent_tools(privacy_local):
         try: return path.read_text(encoding='utf-8')[:18000]
         except UnicodeDecodeError: return 'الملف ليس نصيًا بترميز UTF-8.'
 
+    def project_symbol_map_tool(args):
+        raw_folder = str(args.get('folder', '.') or '.').strip()
+        try:
+            folder_path = _safe_project_path(raw_folder)
+            if not folder_path.is_dir():
+                return 'المسار المحدد ليس مجلدًا.'
+            from loky_project_map import ProjectMapError, build_project_symbol_map
+            result = build_project_symbol_map(
+                _project_root,
+                raw_folder,
+                max_files=args.get('max_files', 400),
+                max_chars=args.get('max_chars', 12000),
+            )
+            return result
+        except PermissionError as exc:
+            return 'تم رفض فحص المجلد: ' + str(exc)
+        except ProjectMapError as exc:
+            return 'تعذر بناء خريطة المشروع: ' + str(exc)
+        except Exception as exc:
+            return f'تعذر بناء خريطة المشروع ({type(exc).__name__}).'
+
     _AGENT_WRITE_PROJECT_FILE_DESCRIPTION = 'Write or update a project source/document file. A backup is made before replacing an existing file.'
 
     def write_project_file(args):
@@ -5302,6 +5323,7 @@ def _build_agent_tools(privacy_local):
     tools.extend([
         Tool('list_project_files', 'List files inside the LOKY project folder only.', {'folder': 'relative folder, default .'}, list_project_files),
         Tool('read_project_file', 'Read a UTF-8 text file from the LOKY project. Never read secrets or user memory files.', {'path': 'relative project path'}, read_project_file),
+        Tool('project_symbol_map', 'Build a bounded Python symbol map for a project folder. Lists public classes/functions, imports and cross-file references using standard-library AST only; never imports or executes project code.', {'folder': 'relative folder, default .', 'max_files': 'optional scan limit, maximum 800', 'max_chars': 'optional output limit, maximum 18000'}, project_symbol_map_tool),
         Tool('write_project_file', _AGENT_WRITE_PROJECT_FILE_DESCRIPTION, {'path': 'relative project path', 'content': 'complete new file content'}, write_project_file, risk='write', always_confirm=True, permission='fs_write'),
         Tool('apply_project_patch', _AGENT_APPLY_PROJECT_PATCH_DESCRIPTION, {'path': 'relative existing project file', 'patch': 'single-file unified diff'}, apply_project_patch_tool, risk='write', always_confirm=True, permission='fs_write'),
         Tool('run_project_tests', _AGENT_RUN_PROJECT_TESTS_DESCRIPTION, {'target': 'relative test file or folder, default tests'}, run_project_tests, risk='write', always_confirm=True, permission='shell'),
