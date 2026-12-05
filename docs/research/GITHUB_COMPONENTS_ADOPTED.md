@@ -40,3 +40,17 @@ The verifier distinguishes supported, contradicted, and not-in-context claims. M
 - main.py: routes prediction requests and eligible answers through the corresponding engines.
 
 No third-party component is represented as guaranteeing perfect answers or perfectly accurate forecasts. All review scores are estimates and should be calibrated against LUNA's own labelled evaluation set.
+
+
+## 5. Mem0 — local Ollama embedding pattern (adapted, not vendored)
+
+- Repository: https://github.com/mem0ai/mem0
+- License: Apache-2.0
+- Reviewed source: `mem0/embeddings/ollama.py` and the Ollama embedding configuration.
+- Decision: do not vendor the Mem0 framework or add its dependency stack. Its Ollama provider depends on Mem0's internal `EmbeddingBase` / configuration types and the `ollama` SDK; adopting the full memory framework would duplicate LUNA's existing store and add a broad dependency surface.
+- LUNA-native implementation: `modules/core/loky_embeddings.py::OllamaEmbedder`.
+- Behavior: opt-in only via `LOKY_EMBEDDING_PROVIDER=ollama`; uses the existing local Ollama base URL; accepts loopback HTTP only; sends text only to `/api/embed`; never pulls or downloads a model; validates vector count, dimensions and finite values; returns to the existing lexical fallback on error.
+- Configuration: `.env.example` documents `LOKY_OLLAMA_EMBEDDING_MODEL` and timeout settings. Install the selected model in Ollama yourself before enabling this provider.
+- Tests: `tests/test_ollama_embeddings.py` covers opt-in, loopback restriction, request shape, no automatic model pull, malformed output and preservation of the prior cloud-provider order.
+
+This is an implementation of the useful local-embedding capability, not a copy of Mem0 source code. No Mem0 package dependency is added.
