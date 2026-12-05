@@ -772,6 +772,12 @@ _SKIP_LOCAL = re.compile(r"^(?:افتح|شغل|اغلق|أغلق|احفظ|اكت
 _SENSITIVE = re.compile(
     r"(gsk_[A-Za-z0-9]{10,}|sk-[A-Za-z0-9]{10,}|api[_ -]?key|password|passwd|كلمة (?:المرور|السر)|"
     r"كلمه (?:المرور|السر)|\b\d{13,19}\b|[\w.+-]+@[\w-]+\.[\w.]+|\b(?:\d[ -]?){13,19}\b)", re.I)
+_FACTUAL_LOOKUP = re.compile(
+    r"(ما هو|ما هي|من هو|من هي|مين|هل|لماذا|ليه|كيف|ازاي|إزاي|ما الفرق|ما سبب|"
+    r"what is|who is|why|how does|where is|when did)", re.I)
+_PERSONAL_CONTEXT = re.compile(
+    r"(أنا|انا|عندي|مشروعي|مشروعنا|ملفاتي|صورتي|حسابي|بياناتي|تفضيلاتي|"
+    r"اللي قلته لك|فاكرني|معلوماتي الشخصية)", re.I)
 
 
 def looks_sensitive(text: str) -> bool:
@@ -782,7 +788,9 @@ def needs_web(message: str) -> bool:
     msg = (message or "").strip()
     if len(msg) < 6 or len(msg) > 400 or msg.startswith("[محتوى الملف") or _SKIP_LOCAL.match(msg):
         return False
-    return bool(_FRESH.search(msg))
+    if _PERSONAL_CONTEXT.search(msg):
+        return False
+    return bool(_FRESH.search(msg) or _FACTUAL_LOOKUP.search(msg))
 
 
 # ----------------------------------------------------------------------------
