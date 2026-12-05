@@ -34,6 +34,7 @@ class Tool:
     fn: Callable[[dict], str]
     risk: str = "read"                   # read | write | costly
     always_confirm: bool = False         # ask the user even in "auto" level
+    permission: str = ""                  # central permission required before executing the tool
 
 
 @dataclass
@@ -272,8 +273,10 @@ class ToolAgent:
 
     def __init__(self, llm: Callable[..., str], tools: list[Tool], confirm: Callable[[str], bool],
                  progress: Callable[[str], None] = lambda s: None, should_stop: Callable[[], bool] = lambda: False,
-                 level: str = "ask", max_steps: int = 8, max_seconds: int = 150, verify: str = "auto") -> None:
+                 level: str = "ask", max_steps: int = 8, max_seconds: int = 150, verify: str = "auto",
+                 grant_permission: Callable[[str, str], bool] | None = None) -> None:
         self.llm, self.confirm, self.progress, self.should_stop = llm, confirm, progress, should_stop
+        self.grant_permission = grant_permission
         self.tools = {t.name: t for t in tools}
         self.level = level if level in self.LEVELS else "ask"
         self.max_steps, self.max_seconds = max_steps, max_seconds
@@ -293,7 +296,26 @@ class ToolAgent:
         return str(self.llm(messages, temperature=0.2, max_tokens=max_tokens, purpose="agent"))
 
     def _permission(self, tool: Tool, args: dict) -> tuple[bool, str]:
-        """(allowed, why_not). Asks the user when the level/tool requires it."""
+        """Decide tool permission; network and other centrally gated tools fail closed."""
+        if tool.permission:
+            if self.level == "read":
+                return False, "current permission level is read-only"
+            shown = json.dumps(args, ensure_ascii=False)[:400]
+            ok = self.confirm(
+                f"الوكيل عايز يستخدم الأداة «{tool.name}» ({tool.description[:90]})\n\n"
+                f"المدخلات: {shown}\n\nتسمح؟"
+            )
+            if not ok:
+                return False, "the user denied this action"
+            if self.grant_permission is None:
+                return False, "central permission grant callback is unavailable"
+            detail = f"{tool.name}: {tool.description[:100]} | args={shown}"
+            try:
+                granted = bool(self.grant_permission(tool.permission, detail))
+            except Exception:
+                granted = False
+            return (True, "") if granted else (False, "central permission was not granted")
+
         if tool.risk == "read":
             return True, ""
         if self.level == "read":

@@ -20,3 +20,5 @@ pyautogui>=0.9.54
 qrcode[pil]>=7.4
 numpy>=1.26
 requests>=2.31
+# Official MCP SDK: modern protocol negotiation with legacy-server fallback.
+mcp==2.3.0

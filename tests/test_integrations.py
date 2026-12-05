@@ -1,8 +1,6 @@
 import base64
 import json
 import sys
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,82 +74,96 @@ def test_github_binary_and_directory_are_rejected():
         raise AssertionError(path)
 
 
-class _MCPHandler(BaseHTTPRequestHandler):
-    sse = False
-    seen = []
+def test_mcp_client_uses_official_sdk_auto_negotiation(monkeypatch):
+    from mcp import Client
+    from mcp.server import MCPServer
 
-    def log_message(self, *args):
-        pass
+    server = MCPServer("LUNA test MCP")
 
-    def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-        _MCPHandler.seen.append((body.get('method'), self.headers.get('Mcp-Session-Id'), self.headers.get('Authorization')))
-        if self.headers.get('Authorization') == 'Bearer bad':
-            self.send_response(401); self.end_headers(); return
-        if 'id' not in body:
-            self.send_response(202); self.end_headers(); return
-        method = body['method']
-        if method == 'initialize':
-            result = {'protocolVersion': li.MCP_PROTOCOL_VERSION, 'capabilities': {}}
-        elif method == 'tools/list':
-            result = {'tools': [{'name': 'echo', 'description': 'd', 'inputSchema': {'properties': {'text': {}}}}]}
-        else:
-            args = body['params']['arguments']
-            if body['params']['name'] == 'boom':
-                result = {'isError': True, 'content': [{'type': 'text', 'text': 'failed'}]}
-            else:
-                result = {'content': [{'type': 'text', 'text': 'echo:' + str(args.get('text'))}]}
-        message = json.dumps({'jsonrpc': '2.0', 'id': body['id'], 'result': result})
-        self.send_response(200)
-        self.send_header('Mcp-Session-Id', 'sess-1')
-        if _MCPHandler.sse:
-            self.send_header('Content-Type', 'text/event-stream'); self.end_headers()
-            self.wfile.write(('event: message\ndata: ' + message + '\n\n').encode())
-        else:
-            self.send_header('Content-Type', 'application/json'); self.end_headers()
-            self.wfile.write(message.encode())
+    @server.tool()
+    def echo(text: str) -> str:
+        """Return the provided text."""
+        return "echo:" + text
 
+    @server.tool()
+    def fail() -> str:
+        """Return an error for adapter tests."""
+        raise RuntimeError("expected test error")
 
-def _serve():
-    server = HTTPServer(('127.0.0.1', 0), _MCPHandler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    return server, 'http://127.0.0.1:%d/mcp' % server.server_address[1]
+    authorized = []
+    client = li.MCPClient("https://mcp.example.test/mcp", authorize=lambda operation: authorized.append(operation))
+    monkeypatch.setattr(client, "_build_client", lambda: Client(server))
 
-
-def test_mcp_client_json_and_sse_roundtrip_with_session_id():
-    server, url = _serve()
+    available_tools = client.list_tools()
+    assert any(tool["name"] == "echo" for tool in available_tools)
+    assert "inputSchema" in next(tool for tool in available_tools if tool["name"] == "echo")
+    assert client.call_tool("echo", {"text": "hi"}) == "echo:hi"
     try:
-        for sse in (False, True):
-            _MCPHandler.sse, _MCPHandler.seen = sse, []
-            client = li.MCPClient(url, {'Authorization': 'Bearer ok'})
-            assert client.list_tools()[0]['name'] == 'echo'
-            assert client.call_tool('echo', {'text': 'hi'}) == 'echo:hi'
-            methods = [m for m, _, _ in _MCPHandler.seen]
-            assert methods == ['initialize', 'notifications/initialized', 'tools/list', 'tools/call']
-            assert _MCPHandler.seen[-1][1] == 'sess-1'
-        try:
-            client.call_tool('boom', {})
-        except li.IntegrationError as exc:
-            assert 'failed' in str(exc)
-        else:
-            raise AssertionError('isError not raised')
-        try:
-            li.MCPClient(url, {'Authorization': 'Bearer bad'}).list_tools()
-        except li.IntegrationError as exc:
-            assert '401' in str(exc) and 'bad' not in str(exc).replace('bad ', '')
-    finally:
-        server.shutdown()
+        client.call_tool("fail", {})
+    except li.IntegrationError as exc:
+        assert "expected test error" in str(exc)
+    else:
+        raise AssertionError("MCP tool errors must be returned as IntegrationError")
+    assert authorized == ["tools/list", "tools/call:echo", "tools/call:fail"]
 
 
-def test_mcp_requires_https_except_localhost():
-    for url in ('http://example.com/mcp', 'ftp://x/y', 'example.com'):
+def test_mcp_client_denies_network_before_opening_transport(monkeypatch):
+    client = li.MCPClient(
+        "https://mcp.example.test/mcp",
+        authorize=lambda operation: (_ for _ in ()).throw(PermissionError("denied")),
+    )
+    opened = []
+    monkeypatch.setattr(client, "_build_client", lambda: opened.append(True))
+    try:
+        client.list_tools()
+    except li.IntegrationError as exc:
+        assert "بوابة صلاحيات الشبكة" in str(exc)
+    else:
+        raise AssertionError("MCP operation must fail closed without network permission")
+    assert opened == []
+
+
+def test_mcp_client_secret_is_scrubbed_from_transport_errors(monkeypatch):
+    from contextlib import asynccontextmanager
+
+    client = li.MCPClient(
+        "https://mcp.example.test/mcp",
+        secrets=["TOP_SECRET_VALUE"],
+        authorize=lambda operation: None,
+    )
+
+    @asynccontextmanager
+    async def broken_client():
+        raise RuntimeError("connection failed TOP_SECRET_VALUE")
+        yield None
+
+    monkeypatch.setattr(client, "_build_client", broken_client)
+    try:
+        client.list_tools()
+    except li.IntegrationError as exc:
+        assert "TOP_SECRET_VALUE" not in str(exc)
+        assert "connection failed" in str(exc)
+    else:
+        raise AssertionError("transport error should be surfaced safely")
+
+
+def test_mcp_requires_https_except_loopback_and_rejects_embedded_credentials():
+    for url in (
+        'http://example.com/mcp',
+        'ftp://x/y',
+        'example.com',
+        'https://user:password@example.com/mcp',
+        'https://example.com/mcp#fragment',
+        'https://',
+    ):
         try:
             li.MCPClient(url)
         except li.IntegrationError:
             continue
         raise AssertionError(url)
-    li.MCPClient('https://example.com/mcp')
-    li.MCPClient('http://localhost:8000/mcp')
+    li.MCPClient('https://example.com/mcp', authorize=lambda operation: None)
+    li.MCPClient('http://localhost:8000/mcp', authorize=lambda operation: None)
+    li.MCPClient('http://127.0.0.1:8000/mcp', authorize=lambda operation: None)
 
 
 def test_hub_status_reflects_keys_and_oauth_limits():
@@ -168,6 +180,10 @@ def test_agent_tool_specs_follow_configuration_and_mark_mcp_as_costly():
     names = lambda hub: {s['name']: s for s in hub.tool_specs()}  # noqa: E731
     bare = names(li.IntegrationHub(env={}))
     assert 'github_repo' not in bare and bare['mcp_call']['risk'] == 'costly' and bare['mcp_call']['always_confirm']
+    assert bare['mcp_call']['permission'] == 'network'
+    assert bare['mcp_list_tools']['risk'] == 'costly'
+    assert bare['mcp_list_tools']['always_confirm'] is True
+    assert bare['mcp_list_tools']['permission'] == 'network'
     full = names(li.IntegrationHub(env={'GITHUB_TOKEN': 't'}))
     assert {'github_repo', 'github_issues', 'github_list_dir', 'github_read_file'} <= set(full)
     assert all(full[n]['risk'] == 'read' for n in full if n.startswith('github_'))
@@ -182,7 +198,10 @@ def test_custom_servers_file_is_validated(tmp_path=None):
     path = folder / 'integrations.json'
     path.write_text(json.dumps({'servers': [{'name': 'My Docs', 'url': 'https://docs.example.com/mcp', 'key_env': 'MY_KEY'},
                                             {'name': 'evil', 'url': 'http://evil.example.com/mcp'},
-                                            {'name': 'github', 'url': 'https://x.example.com/mcp'}]}), encoding='utf-8')
+                                            {'name': 'embedded', 'url': 'https://user:pass@example.com/mcp'},
+                                            {'name': 'bad-env', 'url': 'https://docs.example.com/mcp', 'key_env': '../SECRET'},
+                                            {'name': 'github', 'url': 'https://x.example.com/mcp'},
+                                            None]}), encoding='utf-8')
     servers = li.load_custom_servers(path)
     assert list(servers) == ['mydocs']
     assert li.load_custom_servers(folder / 'missing.json') == {}
@@ -193,4 +212,7 @@ def test_main_wires_integrations_safely():
     assert "INTEGRATIONS = IntegrationHub(custom_path=BASE_DIR / 'integrations.json')" in main
     assert 'if not privacy_local:' in main and 'INTEGRATIONS.tool_specs()' in main
     assert 'def open_integrations_center' in main and 'QObject' in main.split('from PySide6.QtCore import', 1)[1].split('\n', 1)[0]
+    assert 'def _grant_agent_permission' in main
+    assert 'grant_permission=_grant_agent_permission' in main
+    assert "permission=spec.get('permission', '')" in main
     assert 'GITHUB_TOKEN' in (ROOT / '.env.example').read_text(encoding='utf-8')

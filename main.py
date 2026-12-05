@@ -303,6 +303,38 @@ if APP_FOUNDATION is not None:
 else:
     _EXECUTION_GATE = None  # no gate: agent-origin protected actions DENY inside luna_gate
 
+
+def _grant_agent_permission(permission, description):
+    """Grant a one-use central permission only after a direct user confirmation."""
+    if permission != "network" or APP_FOUNDATION is None or LOK.emergency_stopped:
+        try:
+            LOK.audit("agent_permission_grant_denied", {
+                "permission": str(permission)[:40],
+                "reason": "central foundation unavailable, emergency stop, or unsupported permission",
+            })
+        except Exception:
+            pass
+        return False
+    try:
+        approval = APP_FOUNDATION.permissions.approvals.grant(
+            permission, str(description or "")[:300], scope="once"
+        )
+        LOK.audit("agent_permission_granted", {
+            "permission": permission,
+            "approval_id": getattr(approval, "id", ""),
+            "description": str(description or "")[:200],
+        })
+        return True
+    except Exception as exc:
+        try:
+            LOK.audit("agent_permission_grant_failed", {
+                "permission": permission, "error": type(exc).__name__,
+            })
+        except Exception:
+            pass
+        return False
+
+
 def _publish_foundation_event(name, payload):
     """Publish an integration event with full isolation - the caller path never breaks."""
     if APP_FOUNDATION is None:
@@ -1217,7 +1249,7 @@ class ToolAgentWorker(QThread):
                 llm=lambda messages, **kw: MODEL_ROUTER.complete(messages, **kw),
                 tools=self.tools, confirm=self._confirm, progress=self.progress_ready.emit,
                 should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
-                level=self.level)
+                level=self.level, grant_permission=_grant_agent_permission)
             res = agent.run(self.task, self.context)
             notes = []
             if res.tools_used:
@@ -3608,12 +3640,16 @@ def open_integrations_center():
         layout.addLayout(top); layout.addWidget(result)
         rows[item['name']] = (test_button, result)
 
-        def run_test(_checked=False, name=item['name']):
+        def run_test(_checked=False, name=item['name'], kind=item['kind']):
             button, label_widget = rows[name]
             button.setEnabled(False); label_widget.setText('جارٍ الاختبار...')
 
             def worker():
                 try:
+                    if kind == "mcp" and not _grant_agent_permission(
+                        "network", f"user-initiated MCP connection test: {name}"
+                    ):
+                        raise IntegrationError("لم تُمنح موافقة الشبكة لاختبار خادم MCP.")
                     _integration_bridge.finished.emit(name, True, INTEGRATIONS.test(name))
                 except IntegrationError as exc:
                     _integration_bridge.finished.emit(name, False, str(exc))
@@ -5113,7 +5149,8 @@ def _build_agent_tools(privacy_local):
     if not privacy_local:  # التكاملات تتصل بالإنترنت، فلا تُعرض للوكيل في وضع الخصوصية
         for spec in INTEGRATIONS.tool_specs():
             tools.append(Tool(spec['name'], spec['description'], spec['params'], spec['fn'],
-                              risk=spec['risk'], always_confirm=spec['always_confirm']))
+                              risk=spec['risk'], always_confirm=spec['always_confirm'],
+                              permission=spec.get('permission', '')))
     return tools
 
 
