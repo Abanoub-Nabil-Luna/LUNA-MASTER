@@ -16,6 +16,9 @@ from pathlib import Path
 from difflib import get_close_matches
 from urllib.parse import urlparse
 
+import luna_gate  # البوابة المركزية — قرار الصلاحية عند نقطة التنفيذ (D-03)
+from modules.foundation.permissions import PermissionDenied
+
 APPS: dict[str, str] = {}
 APP_DISPLAY_NAMES: dict[str, str] = {}
 _SCAN_LOCK = threading.RLock()
@@ -297,6 +300,20 @@ def find_app(name: str) -> str | None:
     return targets.pop() if len(targets) == 1 else None
 
 
+def _central_user_gate(permission: str, description: str) -> str | None:
+    """D-03: تحقق مركزي عند نقطة التنفيذ لأفعال أصل-المستخدم.
+
+    يُرجع None عند السماح، أو رسالة رفض عربية عند الرفض. الأصل 'user' لأن هذه
+    الدوال تُستدعى من أوامر الدردشة المباشرة؛ مسار الوكيل يمرر بوابة origin='agent'
+    الخاصة به في loky_computer_agent قبل الوصول إلى هنا (دفاع مزدوج موثّق).
+    """
+    try:
+        luna_gate.require(permission, description, origin='user')
+    except PermissionDenied as exc:
+        return f'رُفض بواسطة نظام الصلاحيات المركزية: {exc}'
+    return None
+
+
 def launch_app(name: str) -> tuple[bool, str]:
     target = find_app(name)
     if not target:
@@ -304,6 +321,9 @@ def launch_app(name: str) -> tuple[bool, str]:
         if len(options) > 1:
             return False, f"في أكتر من تطبيق قريب من «{name}»: " + "، ".join(options) + ". حدد الاسم بدقة."
         return False, f"مش لاقي تطبيق باسم: {name}. جرّب: اعرض التطبيقات المثبتة."
+    denied = _central_user_gate('app_control', f'launch app: {name}')
+    if denied:
+        return False, denied
     try:
         if os.name == "nt":
             os.startfile(target)
@@ -324,6 +344,9 @@ def open_folder(name: str) -> tuple[bool, str]:
     path = Path.home() / folder_name
     if not path.exists():
         return False, f"المجلد غير موجود: {path}"
+    denied = _central_user_gate('app_control', f'open folder: {name}')
+    if denied:
+        return False, denied
     try:
         if os.name == "nt":
             os.startfile(str(path))
@@ -343,6 +366,9 @@ def _open_website(name: str) -> tuple[bool, str] | None:
         parsed = urlparse(url)
         if parsed.scheme != "https" or not parsed.netloc:
             return False, "عنوان الموقع غير آمن."
+        denied = _central_user_gate('browser', f'open website: {url}')
+        if denied:
+            return False, denied
         opened = webbrowser.open(url, new=2)
         return (True, f"تم فتح {name}.") if opened else (False, "تعذر فتح المتصفح.")
     except Exception as exc:

@@ -13,7 +13,12 @@
 """
 from __future__ import annotations
 
+import logging
+
 from modules.foundation.permissions import PermissionDenied
+
+_logger = logging.getLogger('luna_gate')
+_warned_no_gate_user = False
 
 _gate = None
 
@@ -28,6 +33,17 @@ def gate():
     return _gate
 
 
+def _warn_user_pass_once(permission: str) -> None:
+    """D-04 (سلوك انتقالي موثّق): مرور أصل-المستخدم بلا بوابة مركزية يُسجَّل تحذيرًا
+    مرة واحدة على الأقل حتى يظهر أي تشغيل بحالة غير مُهيّأة في السجلات."""
+    global _warned_no_gate_user
+    if not _warned_no_gate_user:
+        _warned_no_gate_user = True
+        _logger.warning(
+            'central gate not configured: user-origin action passed by legacy '
+            'policy (transitional D-04 behavior); permission=%s', permission)
+
+
 def require(permission: str, description: str = '', origin: str = 'agent') -> None:
     """يرفع PermissionDenied إن رُفض الفعل — تُستدعى قبل التنفيذ الحقيقي مباشرة."""
     if _gate is None:
@@ -36,6 +52,7 @@ def require(permission: str, description: str = '', origin: str = 'agent') -> No
         if origin == 'agent':
             raise PermissionDenied(
                 f'{permission} denied: central gate not configured (agent origin)')
+        _warn_user_pass_once(permission)
         return
     _gate.require(permission, description, origin=origin)
 
@@ -58,6 +75,7 @@ def require_configured(permission: str, description: str = '', origin: str = 'ag
     """
     if _gate is None:
         if origin == 'user':
+            _warn_user_pass_once(permission)
             return  # أصل-مستخدم مباشر: قرار الواجهة المحلي كافٍ — سلوك قائم موثق
         raise PermissionDenied(
             f'{permission} denied: central gate not configured (origin={origin})')
