@@ -366,3 +366,13 @@ def test_browser_inspection_preserves_legacy_list_snapshot(fake_browser):
     result = agent.inspect_page()
     assert "id=1" in result
     assert "Continue" in result
+
+
+def test_browser_page_summaries_redact_query_and_fragment_tokens(fake_browser):
+    agent, context, _manager, _approvals = fake_browser
+    context.page.url = "https://example.com/account?access_token=secret-value#session-secret"
+    result = agent.inspect_page()
+    assert "https://example.com/account" in result
+    assert "access_token" not in result
+    assert "secret-value" not in result
+    assert "session-secret" not in result
