@@ -166,7 +166,11 @@ def _plain_build_page(title_text, subtitle_text='', object_name='', max_width=76
     return _WorkspaceParts(page, actions, body)
 from loky_unified import UnifiedArchitecture  # دمج 226 عنصرًا في الأنظمة الـ11
 from loky_hub import UnifiedHub  # ربط الوكلاء والتفكير والذاكرة والبحث والبرمجة والتحكم
-from loky_cognition import ThinkingEngine, classify as classify_request, format_result as format_thinking
+from loky_cognition import (
+    PredictionEngine, ThinkingEngine, classify as classify_request,
+    format_result as format_thinking, is_prediction_request,
+)
+from luna_accuracy import LUNAAccuracyEngine
 from loky_friend import (FRIEND_PERSONA, AttachmentMemory, clean_facts, classify_attachment,
                          describe_any_file, is_visual_attachment, recent_dialog_digest, vision_system_prompt)
 from loky_speech import (record_utterance, transcribe as whisper_transcribe, get_whisper, clean_for_speech,
@@ -370,10 +374,14 @@ _ORIGIN_CHAT_REQUEST = {'sid': '', 'msg_id': ''}
 THINKING_ENABLED = bool(PARTIAL_FEATURES.state.get('thinking_engine', True))
 
 def _thinking_llm(messages, task='reasoning'):
-    return MODEL_ROUTER.complete(messages, temperature=0.2 if task == 'reasoning' else 0.7,
-                                 max_tokens=1536, purpose='chat')
+    purpose = task if task in {'verification', 'prediction'} else 'chat'
+    temperature = 0.2 if task in {'reasoning', 'verification', 'prediction'} else 0.7
+    return MODEL_ROUTER.complete(messages, temperature=temperature,
+                                 max_tokens=1536, purpose=purpose)
+
 
 THINKING = ThinkingEngine(_thinking_llm)
+PREDICTION = PredictionEngine(_thinking_llm)
 
 from loky_agents import Orchestrator as _AgentOrchestrator, route as _agent_route
 # Reuse the existing runtime profile; council parallelism is clamped again inside Orchestrator.
@@ -414,6 +422,18 @@ try:
         MODEL = MODEL_ROUTER.model
 except Exception as _provider_selection_error:
     LOK.audit('provider_selection_restore_error', {'error': str(_provider_selection_error)[:200]})
+
+
+def _verifier_router_factory(provider):
+    return ModelRouter(provider=provider, fallbacks=[])
+
+
+ACCURACY = LUNAAccuracyEngine(
+    BASE_DIR,
+    llm=_thinking_llm,
+    active_provider=MODEL_ROUTER.provider,
+    router_factory=_verifier_router_factory,
+)
 
 
 def web_llm(messages, max_tokens=1200):
@@ -684,13 +704,33 @@ class AIWorker(QThread):
                 return single
 
             answer = None
-            if THINKING_ENABLED and str(self.user_message or '').strip():
-                _cls = classify_request(self.user_message)
+            request_text = str(self.user_message or '').strip()
+            _cls = classify_request(request_text)
+            _is_prediction = is_prediction_request(request_text)
+
+            if _is_prediction:
+                try:
+                    _prediction_context = '\n\n'.join(
+                        str(item.get('content', '')) for item in messages[-8:]
+                        if isinstance(item, dict) and item.get('role') in ('user', 'assistant')
+                    )
+                    answer = PREDICTION.predict(
+                        request_text, context=_prediction_context,
+                        sources=[str(source) for source in web_sources],
+                    )
+                    LOK.audit('prediction_used', {
+                        'kind': _cls.kind, 'sources': len(web_sources),
+                    })
+                except Exception as _prediction_error:
+                    LOK.audit('prediction_fallback', {'error': str(_prediction_error)[:200]})
+                    answer = None
+
+            if answer is None and THINKING_ENABLED and request_text:
                 if _cls.complexity in ('moderate', 'complex'):
                     try:
                         _system_context = str(messages[0].get('content', '')) if messages and isinstance(messages[0], dict) else ''
-                        _result = THINKING.think(self.user_message, context=_system_context,
-                                                 sources=[str(s) for s in web_sources])
+                        _result = THINKING.think(request_text, context=_system_context,
+                                                 sources=[str(source) for source in web_sources])
                         answer = format_thinking(_result)
                         if web_sources:
                             answer += '\n\n🌐 مصادر من الإنترنت:\n' + '\n'.join(web_sources[:4])
@@ -701,6 +741,50 @@ class AIWorker(QThread):
                         answer = None
             if answer is None:
                 answer = _single_shot()
+
+            # Accuracy checks are automatic for factual, mathematical, coding,
+            # decision, sourced, complex, and prediction answers. Creative/chat
+            # turns stay on the fast path.
+            _verify_needed = (
+                _is_prediction
+                or _cls.kind in ('math', 'code', 'factual', 'decision')
+                or _cls.complexity in ('moderate', 'complex')
+                or bool(web_sources)
+            )
+            if _verify_needed and request_text and answer:
+                try:
+                    _last_user_content = str(messages[-1].get('content', '')) if messages else ''
+                    _marker = '[نتائج بحث إنترنت حديثة'
+                    _evidence = (
+                        _last_user_content[_last_user_content.find(_marker):]
+                        if _marker in _last_user_content else ''
+                    )
+                    ACCURACY.independent.active_provider = MODEL_ROUTER.provider
+                    answer, _quality_report = ACCURACY.verify(
+                        request_text, answer, evidence=_evidence,
+                        sources=[str(source) for source in web_sources],
+                        kind='prediction' if _is_prediction else _cls.kind,
+                        allow_correction=True,
+                    )
+                    _important_issues = [
+                        item.get('message', '') for item in _quality_report.get('issues', [])
+                        if item.get('level') in ('error', 'warning') and item.get('message')
+                    ]
+                    if _quality_report.get('corrected'):
+                        answer += '\n\n🔎 راجعت LUNA الإجابة وصححت ما تعارض مع الأدلة المتاحة.'
+                    if _important_issues:
+                        answer += '\n\n🔎 ملاحظات مراجعة LUNA:\n' + '\n'.join(
+                            f'• {item}' for item in _important_issues[:4]
+                        )
+                    LOK.audit('accuracy_review', {
+                        'kind': 'prediction' if _is_prediction else _cls.kind,
+                        'verified_with_evidence': bool(_evidence),
+                        'confidence_estimate': _quality_report.get('estimated_confidence'),
+                        'issues': len(_quality_report.get('issues', [])),
+                        'corrected': bool(_quality_report.get('corrected')),
+                    })
+                except Exception as _accuracy_error:
+                    LOK.audit('accuracy_review_failed', {'error': str(_accuracy_error)[:240]})
             # Memory extraction used to make a second full model request after every
             # answer, noticeably delaying the chat. Run it only on explicit remember requests.
             remember_intent = any(token in self.user_message.lower() for token in (
