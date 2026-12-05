@@ -5,6 +5,7 @@ opt-in through environment variables; secrets are never written to project JSON.
 from __future__ import annotations
 
 import json
+import ipaddress
 import threading
 import time
 import os
@@ -116,9 +117,37 @@ class ModelRouter:
         self.endpoint = str(endpoint or os.getenv(endpoint_env) or default_endpoint).rstrip("/")
         if not self.endpoint.startswith(("https://", "http://")):
             raise ValueError("عنوان API يجب أن يبدأ بـ https:// أو http://")
+        if self.provider == "ollama" and not self._is_local_ollama_endpoint(self.endpoint):
+            raise ValueError(
+                "Ollama في LUNA يجب أن يعمل على localhost أو loopback فقط؛ "
+                "العنوان البعيد لا يُقبل كمزود محلي."
+            )
         self.api_key_env = str(api_key_env or self.KEY_ENVS.get(self.provider, "")).strip()
         if self.provider != "ollama" and not self.api_key_env:
             self.api_key_env = self.KEY_ENVS[self.provider]
+
+    @staticmethod
+    def _is_local_ollama_endpoint(endpoint: str) -> bool:
+        """Only a loopback HTTP Ollama endpoint may be treated as a local provider."""
+        try:
+            parsed = urllib.parse.urlsplit(str(endpoint or ""))
+            host = (parsed.hostname or "").strip().lower()
+            _ = parsed.port  # validate malformed/out-of-range ports
+            try:
+                is_loopback = ipaddress.ip_address(host).is_loopback
+            except ValueError:
+                is_loopback = host == "localhost"
+            return bool(
+                parsed.scheme.lower() == "http"
+                and is_loopback
+                and parsed.username is None
+                and parsed.password is None
+                and not parsed.query
+                and not parsed.fragment
+                and parsed.path in ("", "/")
+            )
+        except (TypeError, ValueError):
+            return False
 
     def api_key(self, provider: str | None = None) -> str:
         name = provider or self.provider
@@ -140,19 +169,24 @@ class ModelRouter:
 
     def is_ready(self, purpose: str | None = None, *, allow_cloud: bool = True) -> bool:
         selected = self._task_provider(purpose or "") or self.provider
+        local_ollama_ready = (
+            "ollama" == selected or "ollama" in self.fallbacks
+        ) and self._is_local_ollama_endpoint(self._endpoint_for("ollama"))
         if not allow_cloud:
             # Privacy mode is a hard local-only route, not merely a UI preference.
-            return selected == "ollama" or "ollama" in self.fallbacks
+            return bool(local_ollama_ready)
         if selected == "ollama":
-            return True
+            return bool(local_ollama_ready)
         if selected == self.provider and self.api_key():
             return True
         env_name = self.KEY_ENVS.get(selected, "")
         if env_name and os.getenv(env_name, "").strip():
             return True
         # Only the explicitly agreed/configured fallback list is considered.
-        return any(p == "ollama" or bool(os.getenv(self.KEY_ENVS.get(p, ""), "").strip())
-                   for p in self.fallbacks)
+        return bool(local_ollama_ready) or any(
+            p != "ollama" and bool(os.getenv(self.KEY_ENVS.get(p, ""), "").strip())
+            for p in self.fallbacks
+        )
 
     def status(self) -> dict[str, Any]:
         return {"provider": self.provider, "model": self.model,
@@ -193,6 +227,9 @@ class ModelRouter:
         for provider in providers:
             model = self.model if provider == primary else self._model_for(provider)
             endpoint = self.endpoint if provider == primary else self._endpoint_for(provider)
+            if provider == "ollama" and not self._is_local_ollama_endpoint(endpoint):
+                errors.append("ollama: تم رفض العنوان لأن Ollama يجب أن يكون على localhost أو loopback.")
+                continue
             key_env = self.api_key_env if provider == primary else self.KEY_ENVS.get(provider, "")
             key = os.getenv(key_env, "").strip() if key_env else ""
             if provider != "ollama" and not key:
