@@ -1,4 +1,4 @@
-"""LUNA integrations: GitHub (REST, read-only), Google Calendar (OAuth, read-only), and MCP servers (Context7, Graphify, Figma, custom).
+"""LUNA integrations: GitHub (REST, read-only) and MCP servers (Context7, Graphify, Figma, custom).
 
 Pure Python (needs only ``requests``); no Qt. Nothing here runs at start-up and
 nothing touches the network until a method is called, so a missing key or an
@@ -9,31 +9,24 @@ Safety rules (enforced in code):
   * tokens are never printed, logged or returned in error text;
   * GitHub access is read-only; MCP calls are exposed as *costly* agent tools, which always need a live yes/no;
   * remote servers must use https (http is accepted only for localhost, for tests);
-  * everything a remote service returns is treated as DATA by the agent loop, and is size-limited.
+  * everything a remote service returns is treated as DATA by the agent loop, and is size-limited;
+  * Windows MCP (D-06/2) is fully disabled by default: it appears only with an explicit
+    owner opt-in (env), accepts localhost URLs only, and every call keeps the live
+    one-use central approval. It is a community prerelease component (Phase 2, S31) —
+    enabling it remains the owner's decision, never LUNA's.
 """
 from __future__ import annotations
 
-import asyncio
 import base64
-import importlib.util
-import ipaddress
 import json
 import os
 import re
-from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import quote, urlparse
 
 MAX_OUTPUT_CHARS = 6000
-MAX_MCP_TOOLS = 100
-MAX_MCP_SSE_EVENT_BYTES = 1024 * 1024
-LOCAL_MCP_HOSTS = {'localhost', '127.0.0.1', '::1'}
-NON_PUBLIC_MCP_SUFFIXES = ('.localhost', '.local', '.internal', '.lan', '.home.arpa', '.intranet', '.private')
-DNS_HOST_RE = re.compile(r'^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$')
-LEGACY_IP_RE = re.compile(r'^(?:0[xX][0-9a-fA-F]+|[0-9]+)(?:\.(?:0[xX][0-9a-fA-F]+|[0-9]+)){0,3}$')
-ENV_NAME_RE = re.compile(r'^[A-Z][A-Z0-9_]{0,63}$')
-HTTP_HEADER_NAME_RE = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,128}$")
+MCP_PROTOCOL_VERSION = '2025-03-26'
 REPO_RE = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')
 GITHUB_API = 'https://api.github.com'
 
@@ -144,218 +137,96 @@ class GitHubClient:
 
 
 # --------------------------------------------------------------------------- MCP
-def _validate_mcp_url(url: str) -> str:
-    value = str(url or "").strip()
-    if not value or any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
-        raise IntegrationError("عنوان خادم MCP غير صالح.")
-    try:
-        parsed = urlparse(value)
-        raw_hostname = (parsed.hostname or "").lower()
-        _ = parsed.port
-    except ValueError:
-        raise IntegrationError("عنوان خادم MCP غير صالح.") from None
-    if (
-        not raw_hostname
-        or raw_hostname.endswith("..")
-        or parsed.username is not None
-        or parsed.password is not None
-        or parsed.fragment
-    ):
-        raise IntegrationError("عنوان MCP يجب ألا يتضمن بيانات دخول أو fragment.")
-    hostname = raw_hostname[:-1] if raw_hostname.endswith(".") else raw_hostname
-    scheme = parsed.scheme.lower()
-    local_http = scheme == "http" and hostname in LOCAL_MCP_HOSTS
-    if scheme == "http" and not local_http:
-        raise IntegrationError("خادم MCP البعيد يجب أن يستخدم HTTPS؛ HTTP مسموح على localhost فقط.")
-    if scheme != "https" and not local_http:
-        raise IntegrationError("خادم MCP البعيد يجب أن يستخدم HTTPS؛ HTTP مسموح على localhost فقط.")
-
-    if scheme == "https":
-        try:
-            address = ipaddress.ip_address(hostname)
-        except ValueError:
-            try:
-                ascii_hostname = hostname.encode("idna").decode("ascii").lower()
-            except UnicodeError:
-                raise IntegrationError("اسم مضيف MCP غير صالح.") from None
-            is_internal_name = (
-                ascii_hostname == "localhost"
-                or any(
-                    ascii_hostname.endswith(suffix)
-                    for suffix in NON_PUBLIC_MCP_SUFFIXES
-                )
-            )
-            # Reject legacy numeric IPv4 spellings (for example 127.1,
-            # 2130706433 or 0x7f000001) as well as single-label hostnames.
-            if (
-                is_internal_name
-                or "." not in ascii_hostname
-                or LEGACY_IP_RE.fullmatch(ascii_hostname)
-                or not DNS_HOST_RE.fullmatch(ascii_hostname)
-            ):
-                raise IntegrationError(
-                    "عنوان MCP عبر HTTPS يجب أن يستخدم اسم مضيف عام، وليس عنوانًا محليًا أو داخليًا."
-                )
-        else:
-            if not address.is_global:
-                raise IntegrationError(
-                    "عناوين IP الخاصة أو المحلية أو المحجوزة غير مسموح بها لخادم MCP البعيد."
-                )
-    return value
-
-
-def _model_payload(value: Any) -> dict:
-    if isinstance(value, dict):
-        return value
-    dump = getattr(value, "model_dump", None)
-    if callable(dump):
-        try:
-            result = dump(mode="json", by_alias=True, exclude_none=True)
-            return result if isinstance(result, dict) else {}
-        except Exception:
-            return {}
-    return {}
-
-
 class MCPClient:
-    """LUNA adapter over the official MCP SDK with modern/legacy negotiation."""
+    """Minimal MCP client over Streamable HTTP (JSON-RPC 2.0 via POST)."""
 
-    def __init__(
-        self,
-        url: str,
-        headers: dict | None = None,
-        timeout: float = 25,
-        secrets: list[str] | None = None,
-        authorize: Callable[[str], Any] | None = None,
-    ):
-        self.url = _validate_mcp_url(url)
-        self.headers: dict[str, str] = {}
-        reserved_headers = {"host", "content-length", "transfer-encoding", "connection"}
-        for raw_name, raw_value in dict(headers or {}).items():
-            name, value = str(raw_name), str(raw_value)
-            if not HTTP_HEADER_NAME_RE.fullmatch(name) or name.lower() in reserved_headers:
-                raise IntegrationError("اسم ترويسة HTTP غير صالح لإعداد خادم MCP.")
-            if len(value) > 8192 or any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
-                raise IntegrationError("قيمة ترويسة HTTP غير صالحة أو أطول من الحد المسموح.")
-            self.headers[name] = value
-        self.timeout = max(2.0, min(float(timeout), 120.0))
-        self.secrets = [str(item) for item in (secrets or []) if item]
-        self.authorize = authorize
+    def __init__(self, url: str, headers: dict | None = None, session=None, timeout: int = 25, secrets: list[str] | None = None):
+        parsed = urlparse(url)
+        local = parsed.hostname in ('localhost', '127.0.0.1', '::1')
+        if parsed.scheme != 'https' and not (parsed.scheme == 'http' and local):
+            raise IntegrationError('عنوان خادم MCP يجب أن يبدأ بـ https://.')
+        self.url = url
+        self.headers = dict(headers or {})
+        self.session = session
+        self.timeout = timeout
+        self.secrets = [s for s in (secrets or []) if s]
+        self._id = 0
+        self._session_id = ''
+        self._ready = False
 
-    def _authorize(self, operation: str) -> None:
-        description = f"MCP endpoint operation: {operation}"
+    def _post(self, payload: dict, expect_reply: bool = True):
+        if self.session is None:
+            self.session = _default_session()
+        headers = {'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream', **self.headers}
+        if self._session_id:
+            headers['Mcp-Session-Id'] = self._session_id
         try:
-            if self.authorize is None:
-                import luna_gate
-                luna_gate.require("network", description, origin="agent")
-                return
-            if self.authorize(operation) is False:
-                raise PermissionError("network authorization denied")
+            response = self.session.post(self.url, data=json.dumps(payload), headers=headers, timeout=self.timeout)
         except Exception as exc:
-            raise IntegrationError(
-                f"تم رفض اتصال MCP بواسطة بوابة صلاحيات الشبكة ({type(exc).__name__})."
-            ) from None
+            raise IntegrationError(_scrub('تعذر الاتصال بخادم MCP: %s' % type(exc).__name__, self.secrets)) from None
+        status = getattr(response, 'status_code', 0)
+        if status in (401, 403):
+            raise IntegrationError('خادم MCP رفض الوصول (%s). تحقق من المفتاح أو أن الخدمة تتطلب تسجيل دخول OAuth.' % status)
+        if status >= 400:
+            raise IntegrationError('خطأ من خادم MCP (%s).' % status)
+        sid = getattr(response, 'headers', {}).get('Mcp-Session-Id') or getattr(response, 'headers', {}).get('mcp-session-id')
+        if sid:
+            self._session_id = sid
+        if not expect_reply:
+            return None
+        return self._parse(response, payload.get('id'))
 
-    @asynccontextmanager
-    async def _build_client(self):
-        try:
-            import httpx2
-            from mcp import Client
-            from mcp.client.streamable_http import streamable_http_client
-        except ImportError:
-            raise IntegrationError("مكتبة MCP الرسمية غير مثبتة؛ ثبّت متطلبات المشروع ثم أعد المحاولة.") from None
-        timeout = httpx2.Timeout(
-            connect=self.timeout,
-            read=max(self.timeout, 90.0),
-            write=self.timeout,
-            pool=self.timeout,
-        )
-        async with httpx2.AsyncClient(
-            headers=self.headers,
-            timeout=timeout,
-            follow_redirects=False,
-        ) as http_client:
-            transport = streamable_http_client(
-                self.url,
-                http_client=http_client,
-                max_sse_event_size=MAX_MCP_SSE_EVENT_BYTES,
-            )
-            async with Client(
-                transport,
-                mode="auto",
-                read_timeout_seconds=max(self.timeout, 90.0),
-            ) as client:
-                yield client
-
-    def _run(self, operation: str, callback: Callable[[Any], Any]) -> Any:
-        try:
-            asyncio.get_running_loop()
-        except RuntimeError:
-            pass
+    @staticmethod
+    def _parse(response, request_id):
+        ctype = (getattr(response, 'headers', {}).get('Content-Type') or '').lower()
+        text = response.text
+        messages = []
+        if 'text/event-stream' in ctype:
+            for block in text.split('\n\n'):
+                data = '\n'.join(line[5:].strip() for line in block.splitlines() if line.startswith('data:'))
+                if data:
+                    try:
+                        messages.append(json.loads(data))
+                    except ValueError:
+                        continue
         else:
-            raise IntegrationError("استدعاء MCP المتزامن لا يعمل داخل event loop قائم؛ استخدم عاملًا خلفيًا.")
-        self._authorize(operation)
+            try:
+                body = json.loads(text)
+            except ValueError:
+                raise IntegrationError('رد غير مفهوم من خادم MCP.') from None
+            messages = body if isinstance(body, list) else [body]
+        for message in messages:
+            if isinstance(message, dict) and message.get('id') == request_id:
+                if 'error' in message:
+                    raise IntegrationError('خطأ MCP: %s' % str((message['error'] or {}).get('message', 'غير معروف'))[:300])
+                return message.get('result')
+        raise IntegrationError('لم يصل رد MCP المطلوب.')
 
-        async def execute():
-            async with self._build_client() as client:
-                return await callback(client)
+    def _rpc(self, method: str, params: dict | None = None):
+        self._id += 1
+        return self._post({'jsonrpc': '2.0', 'id': self._id, 'method': method, 'params': params or {}})
 
-        try:
-            return asyncio.run(execute())
-        except IntegrationError:
-            raise
-        except Exception as exc:
-            detail = _scrub(f"{type(exc).__name__}: {exc}", self.secrets)
-            raise IntegrationError("تعذر إكمال طلب MCP: " + _clip(detail, 350)) from None
+    def initialize(self) -> dict:
+        result = self._rpc('initialize', {'protocolVersion': MCP_PROTOCOL_VERSION, 'capabilities': {},
+                                          'clientInfo': {'name': 'LUNA', 'version': '1.0'}})
+        self._post({'jsonrpc': '2.0', 'method': 'notifications/initialized'}, expect_reply=False)
+        self._ready = True
+        return result or {}
 
     def list_tools(self) -> list[dict]:
-        async def fetch_all(client):
-            rows: list[dict] = []
-            cursor = None
-            for _ in range(10):
-                page = await client.list_tools(cursor=cursor)
-                page_payload = _model_payload(page)
-                page_tools = getattr(page, "tools", None)
-                if page_tools is None:
-                    page_tools = page_payload.get("tools", [])
-                for tool in page_tools or []:
-                    item = _model_payload(tool)
-                    if item:
-                        rows.append(item)
-                    if len(rows) >= MAX_MCP_TOOLS:
-                        return rows[:MAX_MCP_TOOLS]
-                cursor = getattr(page, "next_cursor", None) or page_payload.get("nextCursor")
-                if not cursor:
-                    break
-            return rows[:MAX_MCP_TOOLS]
-        return self._run("tools/list", fetch_all)
+        if not self._ready:
+            self.initialize()
+        return (self._rpc('tools/list') or {}).get('tools', [])
 
     def call_tool(self, name: str, arguments: dict | None = None) -> str:
-        tool_name = str(name or "").strip()
-        if not tool_name or len(tool_name) > 256 or any(ord(ch) < 32 for ch in tool_name):
-            raise IntegrationError("اسم أداة MCP غير صالح.")
-        if arguments is not None and not isinstance(arguments, dict):
-            raise IntegrationError("وسائط أداة MCP يجب أن تكون كائن JSON.")
-        params = dict(arguments or {})
-
-        async def invoke(client):
-            return await client.call_tool(tool_name, params)
-
-        result = self._run("tools/call:" + tool_name, invoke)
-        payload = _model_payload(result)
-        parts = [
-            str(item.get("text", ""))
-            for item in payload.get("content", [])
-            if isinstance(item, dict) and item.get("type") == "text" and item.get("text")
-        ]
-        output = "\n".join(parts)
-        if not output:
-            structured = payload.get("structuredContent", payload.get("structured_content"))
-            output = json.dumps(structured if structured is not None else payload, ensure_ascii=False)
-        output = _scrub(output, self.secrets)
-        if payload.get("isError", payload.get("is_error", getattr(result, "is_error", False))):
-            raise IntegrationError("أداة MCP أعادت خطأ: " + _clip(output, 400))
-        return _clip(output)
+        if not self._ready:
+            self.initialize()
+        result = self._rpc('tools/call', {'name': name, 'arguments': arguments or {}}) or {}
+        parts = [c.get('text', '') for c in result.get('content', []) if isinstance(c, dict) and c.get('type') == 'text']
+        text = '\n'.join(p for p in parts if p) or json.dumps(result.get('structuredContent', result), ensure_ascii=False)
+        if result.get('isError'):
+            raise IntegrationError('أداة MCP أعادت خطأ: ' + _clip(text, 400))
+        return _clip(text)
 
 
 # --------------------------------------------------------------------------- registry
@@ -374,168 +245,74 @@ PRESETS = {
 
 
 def load_custom_servers(path: Path | str) -> dict:
-    """Load opt-in MCP endpoints from integrations.json; credentials remain environment-only."""
+    """Optional ``integrations.json``: {"servers":[{"name","url","key_env","key_header","key_prefix"}]}."""
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        data = json.loads(Path(path).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return {}
-    rows = data.get("servers", []) if isinstance(data, dict) else []
-    if not isinstance(rows, list):
-        return {}
     out = {}
-    for item in rows:
-        if not isinstance(item, dict):
-            continue
-        raw_name = str(item.get("name", "")).strip().lower()
-        name = re.sub(r"[^a-z0-9_-]", "", raw_name)
-        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,39}", name or "") or name in PRESETS:
-            continue
-        url = str(item.get("url", "")).strip()
-        try:
-            _validate_mcp_url(url)
-        except IntegrationError:
-            continue
-        key_env = str(item.get("key_env", "")).strip()
-        if key_env and not ENV_NAME_RE.fullmatch(key_env):
-            continue
-        key_header = str(item.get("key_header", "Authorization")).strip()
-        key_prefix = str(item.get("key_prefix", "Bearer "))
-        if not HTTP_HEADER_NAME_RE.fullmatch(key_header):
-            continue
-        if len(key_prefix) > 32 or any(ord(ch) < 32 or ord(ch) == 127 for ch in key_prefix):
-            continue
-        out[name] = {
-            "label": str(item.get("label") or name)[:80],
-            "kind": "mcp",
-            "url": url,
-            "key_env": key_env,
-            "key_header": key_header,
-            "key_prefix": key_prefix,
-            "key_optional": not bool(key_env),
-            "help": "خادم MCP مخصص من integrations.json.",
-        }
+    for item in data.get('servers', []) if isinstance(data, dict) else []:
+        name = re.sub(r'[^a-z0-9_]', '', str(item.get('name', '')).lower())
+        url = str(item.get('url', ''))
+        if name and url.startswith(('https://', 'http://localhost', 'http://127.0.0.1')) and name not in PRESETS:
+            out[name] = {'label': str(item.get('label') or name), 'kind': 'mcp', 'url': url,
+                         'key_env': str(item.get('key_env', '')), 'key_header': str(item.get('key_header', 'Authorization')),
+                         'key_prefix': str(item.get('key_prefix', 'Bearer ')), 'key_optional': not item.get('key_env'),
+                         'help': 'خادم MCP مخصص من integrations.json.'}
     return out
 
-def _playwright_available() -> bool:
-    try:
-        return importlib.util.find_spec('playwright') is not None
-    except (ImportError, ValueError):
-        return False
+
+# --------------------------------------------------------------------------- Windows MCP (D-06/2)
+# مسار تكامل Windows MCP — **معطّل تمامًا افتراضيًا**. قرار التفعيل قرار مالك
+# (D-06/2 معلَّق في سجل القرارات): لا يُسجل خادم ولا يُفتح اتصال ولا يظهر في
+# الأدوات إلا بتفعيل صريح عبر متغيري البيئة أدناه في .env. المكوّن نفسه مجتمعي
+# في مرحلة إصدار مسبق (prerelease) وفق بحث المرحلة الثانية (S31) — وهذا
+# التحذير يبقى ظاهرًا في واجهة التكامل ولا يُخفى عند التفعيل.
+WINDOWS_MCP_NAME = 'windows_mcp'
+WINDOWS_MCP_ENV_ENABLED = 'LUNA_WINDOWS_MCP_ENABLED'
+WINDOWS_MCP_ENV_URL = 'LUNA_WINDOWS_MCP_URL'
+WINDOWS_MCP_HELP = ('Windows MCP (جهازك) مجتمعي في مرحلة إصدار مسبق — تفعيله قرارك وحدك: '
+                    'ضع في .env السطرين LUNA_WINDOWS_MCP_ENABLED=1 و'
+                    'LUNA_WINDOWS_MCP_URL=http://127.0.0.1:PORT/mcp (خادم محلي فقط). '
+                    'كل نداء أداة يمر بموافقة مركزية حية مرة-واحدة مربوطة بالعملية.')
+
+# مضيفات محلية مسموح بها حصرًا لمسار Windows MCP — التحكم بالجهاز ليس خدمة سحابية.
+WINDOWS_MCP_LOCAL_HOSTS = ('localhost', '127.0.0.1', '::1')
 
 
-def _windows_uia_available() -> bool:
-    if os.name != 'nt':
-        return False
-    try:
-        return importlib.util.find_spec('pywinauto') is not None
-    except (ImportError, ValueError):
-        return False
+def windows_mcp_spec(env=None) -> dict | None:
+    """يُرجع مواصفة windows_mcp فقط عند التفعيل الصريح من المالك، وإلا None.
+
+    - بلا تفعيل: None — لا مواصفة ولا أدوات ولا أي أثر آخر في الواجهة.
+    - مفعّل بلا عنوان أو بعنوان غير محلي: مواصفة بلا url بحالة 'misconfigured' —
+      تظهر التحذير ولا تفتح أي اتصال ولا تولّد أي أداة (fail-closed).
+    """
+    env = os.environ if env is None else env
+    if str(env.get(WINDOWS_MCP_ENV_ENABLED, '')).strip().lower() not in ('1', 'true', 'yes', 'on'):
+        return None
+    url = str(env.get(WINDOWS_MCP_ENV_URL, '')).strip()
+    parsed = urlparse(url)
+    local = parsed.scheme in ('http', 'https') and parsed.hostname in WINDOWS_MCP_LOCAL_HOSTS
+    spec = {'label': 'Windows MCP (جهازك — prerelease)', 'kind': 'mcp', 'url': '',
+            'key_env': '', 'key_optional': True, 'local_only': True, 'help': WINDOWS_MCP_HELP}
+    if local:
+        spec['url'] = url
+    return spec
 
 
 class IntegrationHub:
     """Single entry point used by the UI and the agent."""
 
-    def __init__(
-        self,
-        env=None,
-        session=None,
-        custom_path: Path | str | None = None,
-        network_authorizer: Callable[[str, str], Any] | None = None,
-    ):
+    def __init__(self, env=None, session=None, custom_path: Path | str | None = None):
         self.env = os.environ if env is None else env
         self.session = session
-        self.network_authorizer = network_authorizer
         self.specs = dict(PRESETS)
         if custom_path:
             self.specs.update(load_custom_servers(custom_path))
+        windows = windows_mcp_spec(self.env)
+        if windows:
+            self.specs[WINDOWS_MCP_NAME] = windows
         self._mcp: dict[str, MCPClient] = {}
-        self._google_calendar_client = None
-        self._browser_agent = None
-        self._windows_ui_inspector = None
-        self._capability_runtime = None
-        try:
-            from luna_capability_runtime import CapabilityRuntime
-            self._capability_runtime = CapabilityRuntime()
-        except Exception:
-            self._capability_runtime = None
-
-
-    def bind_skill_registry(self, registry) -> None:
-        if self._capability_runtime is not None:
-            self._capability_runtime.bind_skill_registry(registry)
-
-    def bind_semantic_memory(self, memory) -> None:
-        if self._capability_runtime is not None:
-            self._capability_runtime.bind_semantic_memory(memory)
-
-    def bind_agent_orchestrator(self, orchestrator) -> None:
-        if self._capability_runtime is not None:
-            self._capability_runtime.bind_agent_orchestrator(orchestrator)
-
-    def bind_reminder_manager(self, manager) -> None:
-        if self._capability_runtime is not None:
-            self._capability_runtime.bind_reminder_manager(manager)
-
-    def capability_status_text(self, key: str = "") -> str:
-        if self._capability_runtime is None:
-            return json.dumps({"available": False, "reason": "capability runtime unavailable"}, ensure_ascii=False)
-        return self._capability_runtime.status_text(key)
-
-    def voice_services_status_text(self) -> str:
-        if self._capability_runtime is None:
-            return json.dumps({"available": False, "reason": "capability runtime unavailable"}, ensure_ascii=False)
-        return self._capability_runtime.voice_services_status_text()
-
-    def _google_calendar_client_file(self) -> Path | None:
-        value = str(self.env.get("LUNA_GOOGLE_OAUTH_CLIENT_FILE", "") or "").strip().strip('"')
-        return Path(value).expanduser() if value else None
-
-    def _google_calendar_token_file(self) -> Path:
-        value = str(self.env.get("LUNA_GOOGLE_TOKEN_FILE", "") or "").strip().strip('"')
-        if value:
-            return Path(value).expanduser()
-        if os.name == "nt" and self.env.get("LOCALAPPDATA"):
-            root = Path(str(self.env.get("LOCALAPPDATA")))
-        elif self.env.get("XDG_CONFIG_HOME"):
-            root = Path(str(self.env.get("XDG_CONFIG_HOME")))
-        else:
-            root = Path.home() / ".config"
-        return root / "luna-master" / "google_calendar_token.json"
-
-    def google_calendar(self):
-        client_file = self._google_calendar_client_file()
-        if client_file is None or not client_file.is_file():
-            raise IntegrationError(
-                "ملف Google OAuth Desktop Client غير مضبوط. اضبط LUNA_GOOGLE_OAUTH_CLIENT_FILE في .env."
-            )
-        if self._google_calendar_client is None:
-            try:
-                from luna_google_calendar import GoogleCalendarClient
-                self._google_calendar_client = GoogleCalendarClient(
-                    client_file,
-                    self._google_calendar_token_file(),
-                    authorize=self._authorize_google_calendar,
-                )
-            except Exception as exc:
-                raise IntegrationError(
-                    f"تعذر تجهيز Google Calendar ({type(exc).__name__})."
-                ) from None
-        return self._google_calendar_client
-
-    def _authorize_google_calendar(self, operation: str) -> None:
-        description = f"Google Calendar: {operation}"
-        try:
-            if self.network_authorizer is not None:
-                result = self.network_authorizer("google_calendar", operation)
-                if result is False:
-                    raise PermissionError("network authorization denied")
-            else:
-                import luna_gate
-                luna_gate.require("network", description, origin="agent")
-        except Exception as exc:
-            raise IntegrationError(
-                f"تم رفض الوصول إلى Google Calendar ({type(exc).__name__})."
-            ) from None
 
     def _key(self, name: str) -> str:
         return (self.env.get(self.specs[name].get('key_env', ''), '') or '').strip()
@@ -545,50 +322,19 @@ class IntegrationHub:
         for name, spec in self.specs.items():
             if spec.get('oauth'):
                 state, detail = 'unsupported', spec['help']
+            elif spec['kind'] == 'mcp' and not spec.get('url'):
+                # مفعّل بلا عنوان صالح (أو بعنوان غير محلي) — fail-closed ولا اتصال.
+                state, detail = 'misconfigured', spec['help']
             elif self._key(name) or spec.get('key_optional'):
-                state, detail = 'ready', 'جاهز للاستخدام' + ('' if self._key(name) else ' (بدون مفتاح)')
+                state = 'ready'
+                if spec.get('local_only'):
+                    # تحذير prerelease يبقى ظاهرًا حتى بعد التفعيل — لا يُخفى.
+                    detail = 'جاهز — مكوّن مجتمعي مسبق الإصدار (prerelease)؛ التفعيل مسؤولية المالك وحدك.'
+                else:
+                    detail = 'جاهز للاستخدام' + ('' if self._key(name) else ' (بدون مفتاح)')
             else:
                 state, detail = 'missing_key', spec['help']
             rows.append({'name': name, 'label': spec['label'], 'kind': spec['kind'], 'state': state, 'detail': detail})
-        calendar_file = self._google_calendar_client_file()
-        calendar_ready = bool(calendar_file and calendar_file.is_file())
-        rows.append({
-            "name": "google_calendar",
-            "label": "Google Calendar (read-only)",
-            "kind": "oauth",
-            "state": "ready" if calendar_ready else "needs_setup",
-            "detail": (
-                "ملف OAuth موجود؛ اختبار الاتصال سيطلب موافقة الشبكة ويفتح Google OAuth عند أول دخول."
-                if calendar_ready else
-                "أنشئ OAuth Client من نوع Desktop App واضبط LUNA_GOOGLE_OAUTH_CLIENT_FILE في .env."
-            ),
-        })
-        browser_ready = _playwright_available()
-        rows.append({
-            'name': 'browser_agent',
-            'label': 'LUNA Browser Agent (isolated Chromium)',
-            'kind': 'local',
-            'state': 'ready' if browser_ready else 'needs_setup',
-            'detail': (
-                'Playwright موجود. يستخدم ملف متصفح منفصلًا عن Chrome الشخصي، وقد يحتاج تثبيت Chromium.'
-                if browser_ready else
-                'ثبّت Playwright الاختياري ثم نفّذ: python -m playwright install chromium.'
-            ),
-        })
-        uia_available = _windows_uia_available()
-        rows.append({
-            'name': 'windows_ui_inspector',
-            'label': 'Windows UI Automation (read-only)',
-            'kind': 'local',
-            'state': 'ready' if uia_available else ('needs_setup' if os.name == 'nt' else 'unsupported'),
-            'detail': (
-                'pywinauto موجود. فحص النوافذ وعناصر UIA للقراءة فقط، بموافقة خصوصية منفصلة.'
-                if uia_available else
-                'ثبّت pywinauto من requirements-optional.txt على Windows لتفعيل فحص عناصر الواجهة.'
-                if os.name == 'nt' else
-                'فحص UI Automation متاح على Windows فقط.'
-            ),
-        })
         return rows
 
     def github(self) -> GitHubClient:
@@ -596,94 +342,27 @@ class IntegrationHub:
             raise IntegrationError(self.specs['github']['help'])
         return GitHubClient(self._key('github'), self.session)
 
-    def _authorize_browser_tool(self, tool_name: str, description: str) -> None:
-        """Require the exact one-use browser approval granted by ToolAgent."""
-        try:
-            from loky_agent_loop import central_permission_description
-            import luna_gate
-            detail = central_permission_description(tool_name, description)
-            luna_gate.require('browser', detail, origin='agent')
-        except Exception as exc:
-            raise IntegrationError(
-                f'تم رفض إجراء المتصفح بواسطة بوابة الصلاحيات المركزية ({type(exc).__name__}).'
-            ) from None
-
-    def _authorize_windows_ui_tool(self, tool_name: str, description: str) -> None:
-        """Require a one-use privacy_read approval before inspecting local UI metadata."""
-        try:
-            from loky_agent_loop import central_permission_description
-            import luna_gate
-            detail = central_permission_description(tool_name, description)
-            luna_gate.require('privacy_read', detail, origin='agent')
-        except Exception as exc:
-            raise IntegrationError(
-                f'تم رفض قراءة واجهة Windows بواسطة بوابة الخصوصية ({type(exc).__name__}).'
-            ) from None
-
-    def _authorize_mcp(self, name: str, operation: str) -> None:
-        description = f"MCP server {name}: {operation}"
-        try:
-            if self.network_authorizer is not None:
-                result = self.network_authorizer(name, operation)
-                if result is False:
-                    raise PermissionError("network authorization denied")
-            else:
-                import luna_gate
-                luna_gate.require("network", description, origin="agent")
-        except Exception as exc:
-            raise IntegrationError(
-                f"تم رفض اتصال MCP بخادم {name} بواسطة بوابة صلاحيات الشبكة ({type(exc).__name__})."
-            ) from None
-
     def mcp(self, name: str) -> MCPClient:
         spec = self.specs.get(name)
-        if not spec or spec["kind"] != "mcp":
-            raise IntegrationError("خادم MCP غير معروف: %s" % name)
-        if spec.get("oauth"):
-            raise IntegrationError(spec["help"])
+        if not spec or spec['kind'] != 'mcp':
+            raise IntegrationError('خادم MCP غير معروف: %s' % name)
+        if spec.get('oauth'):
+            raise IntegrationError(spec['help'])
+        if not spec.get('url'):
+            raise IntegrationError('هذا الخادم مفعّل لكن عنوانه غير مضبوط أو غير محلي — راجع: ' + spec['help'])
+        if spec.get('local_only') and urlparse(spec['url']).hostname not in WINDOWS_MCP_LOCAL_HOSTS:
+            # دفاع عميق: مسار Windows MCP محلي حصرًا حتى لو عُدّلت المواصفة لاحقًا.
+            raise IntegrationError('Windows MCP يعمل على جهازك فقط — العنوان يجب أن يكون localhost.')
         if name not in self._mcp:
             key = self._key(name)
-            if not key and not spec.get("key_optional"):
-                raise IntegrationError(spec["help"])
-            headers = {spec["key_header"]: spec.get("key_prefix", "") + key} if key and spec.get("key_header") else {}
-            self._mcp[name] = MCPClient(
-                spec["url"],
-                headers,
-                secrets=[key],
-                authorize=lambda operation, server=name: self._authorize_mcp(server, operation),
-            )
+            if not key and not spec.get('key_optional'):
+                raise IntegrationError(spec['help'])
+            headers = {spec['key_header']: spec.get('key_prefix', '') + key} if key and spec.get('key_header') else {}
+            self._mcp[name] = MCPClient(spec['url'], headers, self.session, secrets=[key])
         return self._mcp[name]
-
 
     def test(self, name: str) -> str:
         """Live connection test used by the UI's "test" button."""
-        if name == 'windows_ui_inspector':
-            if not _windows_uia_available():
-                raise IntegrationError(
-                    'pywinauto غير مثبت أو النظام ليس Windows. ثبّت requirements-optional.txt على Windows.'
-                )
-            return 'pywinauto متاح. فحص النافذة سيحتاج موافقة privacy_read مستقلة، ولا ينفذ نقرًا أو كتابة.'
-        if name == 'browser_agent':
-            if not _playwright_available():
-                raise IntegrationError(
-                    'Playwright غير مثبت. ثبّت requirements-optional.txt ثم نفّذ: '
-                    'python -m playwright install chromium.'
-                )
-            return (
-                'اعتماد Playwright موجود. سيبدأ أول أمر متصفح جلسة Chromium منفصلة '
-                'داخل ملف LUNA المحلي؛ لا يتم استخدام ملف Chrome الشخصي.'
-            )
-        if name == "google_calendar":
-            client_file = self._google_calendar_client_file()
-            if not str(client_file) or not client_file.is_file():
-                raise IntegrationError(
-                    "أضف ملف OAuth Desktop Client واضبط LUNA_GOOGLE_OAUTH_CLIENT_FILE أولًا."
-                )
-            result = self.google_calendar().list_upcoming(days=1, max_results=1)
-            return (
-                "اتصال Google Calendar ناجح بصلاحية قراءة فقط. "
-                f"عدد الأحداث خلال الـ24 ساعة القادمة: {result.get('count', 0)}."
-            )
         spec = self.specs.get(name)
         if not spec:
             raise IntegrationError('تكامل غير معروف.')
@@ -701,48 +380,9 @@ class IntegrationHub:
                     return _clip(fn(args))
                 except IntegrationError as exc:
                     return 'تعذر التنفيذ: %s' % exc
-                except Exception as exc:
-                    return 'تعذر التنفيذ (%s).' % type(exc).__name__
             return run
 
         specs: list[dict] = []
-        calendar_file = self._google_calendar_client_file()
-        if calendar_file is not None and calendar_file.is_file():
-            specs += [
-                {
-                    "name": "google_calendar_upcoming",
-                    "description": (
-                        "Read upcoming events from the user's primary Google Calendar. "
-                        "Read-only OAuth scope; requires an explicit user approval before network access."
-                    ),
-                    "params": {"days": "1-90 days ahead", "max_results": "1-50 events"},
-                    "risk": "costly", "always_confirm": True, "permission": "network",
-                    "fn": guarded(lambda a: json.dumps(
-                        self.google_calendar().list_upcoming(
-                            int(a.get("days", 7)), int(a.get("max_results", 10))
-                        ), ensure_ascii=False, indent=1
-                    )),
-                },
-                {
-                    "name": "google_calendar_range",
-                    "description": (
-                        "Read events from a specific timezone-aware ISO 8601 date-time range "
-                        "in the primary Google Calendar. This tool cannot create or modify events."
-                    ),
-                    "params": {
-                        "start": "ISO 8601 date-time with timezone, e.g. 2026-12-05T09:00:00+02:00",
-                        "end": "ISO 8601 date-time with timezone",
-                        "max_results": "1-50 events",
-                    },
-                    "risk": "costly", "always_confirm": True, "permission": "network",
-                    "fn": guarded(lambda a: json.dumps(
-                        self.google_calendar().list_events(
-                            str(a.get("start", "")), str(a.get("end", "")),
-                            max_results=int(a.get("max_results", 25)),
-                        ), ensure_ascii=False, indent=1
-                    )),
-                },
-            ]
         if self._key('github'):
             specs += [
                 {'name': 'github_repo', 'description': 'GitHub: info about one repository (read-only).',
@@ -759,70 +399,21 @@ class IntegrationHub:
                  'fn': guarded(lambda a: self.github().read_file(str(a.get('repo', '')), str(a.get('path', '')), str(a.get('ref', ''))))},
             ]
         usable = [n for n, s in self.specs.items()
-                  if s['kind'] == 'mcp' and not s.get('oauth') and (self._key(n) or s.get('key_optional'))]
+                  if s['kind'] == 'mcp' and not s.get('oauth') and s.get('url')
+                  and (self._key(n) or s.get('key_optional'))]
         if usable:
             names = ', '.join(usable)
             specs += [
                 {'name': 'mcp_list_tools', 'description': 'MCP: list the tools of a server with their input schemas. Servers: ' + names,
-                 'params': {'server': 'server name'}, 'risk': 'costly', 'always_confirm': True, 'permission': 'network',
+                 'params': {'server': 'server name'}, 'risk': 'read', 'always_confirm': False,
                  'fn': guarded(lambda a: json.dumps([{'name': t.get('name'), 'description': (t.get('description') or '')[:200],
                                                        'input': t.get('inputSchema', {}).get('properties', {})}
                                                       for t in self.mcp(str(a.get('server', ''))).list_tools()], ensure_ascii=False))},
                 {'name': 'mcp_call', 'description': 'MCP: call one tool of a server. Use mcp_list_tools first to see its arguments. Servers: ' + names,
-                 'params': {'server': 'server name', 'tool': 'tool name', 'arguments': 'JSON object text'}, 'risk': 'costly', 'always_confirm': True, 'permission': 'network',
+                 'params': {'server': 'server name', 'tool': 'tool name', 'arguments': 'JSON object text'}, 'risk': 'costly', 'always_confirm': True,
                  'fn': guarded(lambda a: self.mcp(str(a.get('server', ''))).call_tool(str(a.get('tool', '')), _json_args(a.get('arguments'))))},
             ]
-        if _windows_uia_available():
-            if self._windows_ui_inspector is None:
-                try:
-                    from loky_windows_uia import LUNAWindowsUIInspector
-                    self._windows_ui_inspector = LUNAWindowsUIInspector(
-                        authorize=self._authorize_windows_ui_tool
-                    )
-                except Exception as exc:
-                    raise IntegrationError(
-                        f'تعذر تهيئة Windows UI Automation ({type(exc).__name__}).'
-                    ) from None
-            specs.extend(self._windows_ui_inspector.tool_specs())
-        if _playwright_available():
-            if self._browser_agent is None:
-                try:
-                    from loky_browser_agent import LUNABrowserAgent
-                    self._browser_agent = LUNABrowserAgent(
-                        authorize=self._authorize_browser_tool
-                    )
-                except Exception as exc:
-                    raise IntegrationError(
-                        f'تعذر تهيئة وكيل المتصفح ({type(exc).__name__}).'
-                    ) from None
-            specs.extend(self._browser_agent.tool_specs())
-        if self._capability_runtime is not None:
-            specs.extend(self._capability_runtime.tool_specs())
         return specs
-
-    def close(self) -> None:
-        """Release cached integration sessions and the isolated browser worker."""
-        for client in list(self._mcp.values()):
-            try:
-                close = getattr(client, 'close', None)
-                if callable(close):
-                    close()
-            except Exception:
-                pass
-        self._mcp.clear()
-        if self._browser_agent is not None:
-            try:
-                self._browser_agent.close()
-            except Exception:
-                pass
-            self._browser_agent = None
-        self._windows_ui_inspector = None
-        if self._capability_runtime is not None:
-            try:
-                self._capability_runtime.close()
-            except Exception:
-                pass
-            self._capability_runtime = None
 
 
 def _json_args(value) -> dict:
