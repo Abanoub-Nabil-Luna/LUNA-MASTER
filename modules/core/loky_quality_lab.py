@@ -23,7 +23,8 @@ class AnswerQualityChecker:
     def inspect(self, question: str, answer: str, *, source_grounded: bool = False,
                 extra_issues: list[dict[str, str]] | None = None,
                 estimated_confidence: int | None = None,
-                verification: dict[str, Any] | None = None) -> dict[str, Any]:
+                verification: dict[str, Any] | None = None,
+                persist: bool = True) -> dict[str, Any]:
         answer = str(answer or "")
         issues: list[dict[str, str]] = []
         if not answer.strip():
@@ -60,16 +61,17 @@ class AnswerQualityChecker:
                   "estimated_confidence": estimated_confidence,
                   "verification": verification or {},
                   "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
-        try:
-            rows = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else []
-            if not isinstance(rows, list): rows = []
-        except Exception:
-            rows = []
-        rows.append(result)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(rows[-500:], ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(self.path)
+        if persist:
+            try:
+                rows = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else []
+                if not isinstance(rows, list): rows = []
+            except Exception:
+                rows = []
+            rows.append(result)
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(rows[-500:], ensure_ascii=False, indent=2), encoding="utf-8")
+            tmp.replace(self.path)
         return result
 
 
