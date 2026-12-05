@@ -48,3 +48,10 @@ License: MIT; original license is preserved at `THIRD_PARTY_LICENSE.txt`.
 
 Review dependencies, process isolation, cancellation, worktree handling, persistence,
 redaction, and permission boundaries before adapting any module into LUNA.
+
+### Additional Hermes subagent and memory modules
+- `agent__subagents__child_run.py`, `agent__subagents__config.py`,
+  `agent__subagents__prefix_gate.py`: child-run execution, configuration, and dispatch gating.
+- `agent__memory_manager.py`, `agent__memory_caller_scope.py`,
+  `agent__agent_init_memory_provider.py`: memory orchestration, caller scoping, and initialization.
+These are reference-only and depend on Hermes runtime abstractions; do not import directly.
