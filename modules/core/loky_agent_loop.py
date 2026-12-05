@@ -13,8 +13,12 @@ Safety rules enforced in code (not only in the prompt):
 """
 from __future__ import annotations
 
+import contextvars
+import hashlib
+import hmac
 import json
 import re
+import secrets
 import threading
 import time
 from dataclasses import dataclass, field
@@ -37,9 +41,43 @@ class Tool:
     permission: str = ""                  # central permission required before executing the tool
 
 
-def central_permission_description(tool_name: str, description: str) -> str:
-    """Stable, argument-free description shared by grant and effect-time gate."""
-    return f"{str(tool_name)[:80]}: {str(description)[:120]}"
+_ACTIVE_TOOL_ACTION: contextvars.ContextVar[tuple[str, dict] | None] = contextvars.ContextVar(
+    "luna_active_tool_action", default=None
+)
+# Ephemeral process key: the approval store contains only a keyed fingerprint, never raw arguments.
+_ACTION_FINGERPRINT_KEY = secrets.token_bytes(32)
+_MAX_ACTION_JSON_BYTES = 64_000
+
+
+def _action_fingerprint(args: dict) -> str:
+    try:
+        encoded = json.dumps(
+            args, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode("utf-8")
+    except (TypeError, ValueError, UnicodeError):
+        raise ValueError("tool arguments must be finite JSON data") from None
+    if len(encoded) > _MAX_ACTION_JSON_BYTES:
+        raise ValueError("tool arguments exceed the approval fingerprint limit")
+    return hmac.new(_ACTION_FINGERPRINT_KEY, encoded, hashlib.sha256).hexdigest()[:32]
+
+
+def central_permission_description(
+    tool_name: str, description: str, args: dict | None = None
+) -> str:
+    """Bind one-time approvals to an action fingerprint without persisting raw arguments.
+
+    When called by an effect-time gate without explicit args, the active ToolAgent action
+    is used. If the tool mutates its argument object before the effect gate, the fingerprint
+    changes and the already-granted approval no longer matches.
+    """
+    if args is None:
+        active = _ACTIVE_TOOL_ACTION.get()
+        if active is not None and active[0] == str(tool_name):
+            args = active[1]
+    base = f"{str(tool_name)[:80]}: {str(description)[:120]}"
+    if args is not None:
+        base += f" [action:{_action_fingerprint(args)}]"
+    return base
 
 
 @dataclass
@@ -336,7 +374,10 @@ class ToolAgent:
                         return False, "unsupported network tool cannot receive a scoped approval"
                     detail = f"MCP server {server_name}: {operation}"
             else:
-                detail = central_permission_description(tool.name, tool.description)
+                try:
+                    detail = central_permission_description(tool.name, tool.description, args=args)
+                except ValueError:
+                    return False, "tool arguments cannot be safely fingerprinted"
 
             try:
                 granted = bool(self.grant_permission(tool.permission, detail))
@@ -368,10 +409,13 @@ class ToolAgent:
         allowed, why = self._permission(tool, args)
         if not allowed:
             return f"DENIED: {why}", False
+        action_token = _ACTIVE_TOOL_ACTION.set((name, args))
         try:
             out = str(tool.fn(args))
         except Exception as exc:  # noqa: BLE001
             return f"ERROR: {type(exc).__name__}: {str(exc)[:200]}", False
+        finally:
+            _ACTIVE_TOOL_ACTION.reset(action_token)
         self.seen_urls.update(u.rstrip(".,;") for u in URL_RE.findall(out))
         if len(out) > MAX_OBS_CHARS:
             out = out[:MAX_OBS_CHARS] + "\n…(truncated)"
