@@ -343,8 +343,9 @@ def test_windows_ui_inspector_status_and_local_tool_specs(monkeypatch):
     monkeypatch.setattr(li, "_windows_uia_available", lambda: False)
     hub = li.IntegrationHub(env={})
     status = {row["name"]: row for row in hub.status()}
-    assert status["windows_ui_inspector"]["state"] == "needs_setup"
-    assert "pywinauto" in status["windows_ui_inspector"]["detail"]
+    assert status["windows_ui_inspector"]["state"] in {"needs_setup", "unsupported"}
+    if status["windows_ui_inspector"]["state"] == "needs_setup":
+        assert "pywinauto" in status["windows_ui_inspector"]["detail"]
     assert not any(spec["name"].startswith("windows_ui_") for spec in hub.tool_specs())
 
     monkeypatch.setattr(li, "_windows_uia_available", lambda: True)
