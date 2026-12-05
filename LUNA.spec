@@ -42,6 +42,33 @@ try:
 except Exception:
     pass
 
+# Bundle Google Calendar OAuth dependencies only when the optional integration
+# is installed in the release build environment.
+google_binaries, google_datas, google_hiddenimports = [], [], []
+try:
+    import importlib.util
+    from PyInstaller.utils.hooks import collect_all
+    for _package in (
+        "googleapiclient",
+        "google.auth",
+        "google.oauth2",
+        "google_auth_oauthlib",
+        "google_auth_httplib2",
+        "httplib2",
+        "oauthlib",
+        "requests_oauthlib",
+    ):
+        try:
+            if importlib.util.find_spec(_package) is not None:
+                _data, _binaries, _hidden = collect_all(_package)
+                google_datas.extend(_data)
+                google_binaries.extend(_binaries)
+                google_hiddenimports.extend(_hidden)
+        except Exception:
+            pass
+except Exception:
+    pass
+
 datas = [
     (str(PROJECT_ROOT / ".env.example"), "."),
     (str(PROJECT_ROOT / "VERSION"), "."),
@@ -53,14 +80,15 @@ datas = [
     *asset_datas,
     *skill_datas,
     *forecast_datas,
+    *google_datas,
 ]
 
 a = Analysis(
     [str(PROJECT_ROOT / "main.py")],
     pathex=[str(path) for path in MODULE_PATHS],
-    binaries=forecast_binaries,
+    binaries=[*forecast_binaries, *google_binaries],
     datas=datas,
-    hiddenimports=forecast_hiddenimports,
+    hiddenimports=[*forecast_hiddenimports, *google_hiddenimports],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

@@ -318,19 +318,23 @@ class ToolAgent:
             # Never persist raw tool arguments. For MCP, bind the approval to the
             # exact server + RPC operation that MCPClient will authorize.
             if tool.permission == "network":
-                server_name = str(args.get("server", "")).strip()
-                if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,40}", server_name):
-                    return False, "invalid or missing MCP server name"
-                if tool.name == "mcp_list_tools":
-                    operation = "tools/list"
-                elif tool.name == "mcp_call":
-                    remote_tool = str(args.get("tool", "")).strip()
-                    if not remote_tool or len(remote_tool) > 256 or any(ord(ch) < 32 for ch in remote_tool):
-                        return False, "invalid or missing MCP tool name"
-                    operation = "tools/call:" + remote_tool
+                if tool.name in ("google_calendar_upcoming", "google_calendar_range"):
+                    operation = "events.list:primary"
+                    detail = f"Google Calendar: {operation}"
                 else:
-                    return False, "unsupported network tool cannot receive a scoped approval"
-                detail = f"MCP server {server_name}: {operation}"
+                    server_name = str(args.get("server", "")).strip()
+                    if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,40}", server_name):
+                        return False, "invalid or missing MCP server name"
+                    if tool.name == "mcp_list_tools":
+                        operation = "tools/list"
+                    elif tool.name == "mcp_call":
+                        remote_tool = str(args.get("tool", "")).strip()
+                        if not remote_tool or len(remote_tool) > 256 or any(ord(ch) < 32 for ch in remote_tool):
+                            return False, "invalid or missing MCP tool name"
+                        operation = "tools/call:" + remote_tool
+                    else:
+                        return False, "unsupported network tool cannot receive a scoped approval"
+                    detail = f"MCP server {server_name}: {operation}"
             else:
                 detail = central_permission_description(tool.name, tool.description)
 

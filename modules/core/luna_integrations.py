@@ -386,7 +386,59 @@ class IntegrationHub:
         if custom_path:
             self.specs.update(load_custom_servers(custom_path))
         self._mcp: dict[str, MCPClient] = {}
+        self._google_calendar_client = None
 
+
+    def _google_calendar_client_file(self) -> Path:
+        value = str(self.env.get("LUNA_GOOGLE_OAUTH_CLIENT_FILE", "") or "").strip().strip('"')
+        return Path(value).expanduser() if value else Path("")
+
+    def _google_calendar_token_file(self) -> Path:
+        value = str(self.env.get("LUNA_GOOGLE_TOKEN_FILE", "") or "").strip().strip('"')
+        if value:
+            return Path(value).expanduser()
+        if os.name == "nt" and self.env.get("LOCALAPPDATA"):
+            root = Path(str(self.env.get("LOCALAPPDATA")))
+        elif self.env.get("XDG_CONFIG_HOME"):
+            root = Path(str(self.env.get("XDG_CONFIG_HOME")))
+        else:
+            root = Path.home() / ".config"
+        return root / "luna-master" / "google_calendar_token.json"
+
+    def google_calendar(self):
+        client_file = self._google_calendar_client_file()
+        if not str(client_file) or not client_file.is_file():
+            raise IntegrationError(
+                "ملف Google OAuth Desktop Client غير مضبوط. اضبط LUNA_GOOGLE_OAUTH_CLIENT_FILE في .env."
+            )
+        if self._google_calendar_client is None:
+            try:
+                from luna_google_calendar import GoogleCalendarClient
+                self._google_calendar_client = GoogleCalendarClient(
+                    client_file,
+                    self._google_calendar_token_file(),
+                    authorize=self._authorize_google_calendar,
+                )
+            except Exception as exc:
+                raise IntegrationError(
+                    f"تعذر تجهيز Google Calendar ({type(exc).__name__})."
+                ) from None
+        return self._google_calendar_client
+
+    def _authorize_google_calendar(self, operation: str) -> None:
+        description = f"Google Calendar: {operation}"
+        try:
+            if self.network_authorizer is not None:
+                result = self.network_authorizer("google_calendar", operation)
+                if result is False:
+                    raise PermissionError("network authorization denied")
+            else:
+                import luna_gate
+                luna_gate.require("network", description, origin="agent")
+        except Exception as exc:
+            raise IntegrationError(
+                f"تم رفض الوصول إلى Google Calendar ({type(exc).__name__})."
+            ) from None
 
     def _key(self, name: str) -> str:
         return (self.env.get(self.specs[name].get('key_env', ''), '') or '').strip()
@@ -401,6 +453,19 @@ class IntegrationHub:
             else:
                 state, detail = 'missing_key', spec['help']
             rows.append({'name': name, 'label': spec['label'], 'kind': spec['kind'], 'state': state, 'detail': detail})
+        calendar_file = self._google_calendar_client_file()
+        calendar_ready = bool(str(calendar_file) and calendar_file.is_file())
+        rows.append({
+            "name": "google_calendar",
+            "label": "Google Calendar (read-only)",
+            "kind": "oauth",
+            "state": "configured" if calendar_ready else "needs_setup",
+            "detail": (
+                "ملف OAuth موجود؛ سيطلب LUNA موافقتك قبل قراءة الأحداث."
+                if calendar_ready else
+                "أنشئ OAuth Client من نوع Desktop App واضبط LUNA_GOOGLE_OAUTH_CLIENT_FILE في .env."
+            ),
+        })
         return rows
 
     def github(self) -> GitHubClient:
@@ -445,6 +510,16 @@ class IntegrationHub:
 
     def test(self, name: str) -> str:
         """Live connection test used by the UI's "test" button."""
+        if name == "google_calendar":
+            client_file = self._google_calendar_client_file()
+            if not str(client_file) or not client_file.is_file():
+                raise IntegrationError(
+                    "أضف ملف OAuth Desktop Client واضبط LUNA_GOOGLE_OAUTH_CLIENT_FILE أولًا."
+                )
+            return (
+                "إعداد Google Calendar موجود. أول طلب من الوكيل سيطلب موافقتك، "
+                "ثم يفتح صفحة Google OAuth عند الحاجة. الوصول قراءة فقط."
+            )
         spec = self.specs.get(name)
         if not spec:
             raise IntegrationError('تكامل غير معروف.')
@@ -462,9 +537,48 @@ class IntegrationHub:
                     return _clip(fn(args))
                 except IntegrationError as exc:
                     return 'تعذر التنفيذ: %s' % exc
+                except Exception as exc:
+                    return 'تعذر التنفيذ (%s).' % type(exc).__name__
             return run
 
         specs: list[dict] = []
+        calendar_file = self._google_calendar_client_file()
+        if str(calendar_file) and calendar_file.is_file():
+            specs += [
+                {
+                    "name": "google_calendar_upcoming",
+                    "description": (
+                        "Read upcoming events from the user's primary Google Calendar. "
+                        "Read-only OAuth scope; requires an explicit user approval before network access."
+                    ),
+                    "params": {"days": "1-90 days ahead", "max_results": "1-50 events"},
+                    "risk": "costly", "always_confirm": True, "permission": "network",
+                    "fn": guarded(lambda a: json.dumps(
+                        self.google_calendar().list_upcoming(
+                            int(a.get("days", 7)), int(a.get("max_results", 10))
+                        ), ensure_ascii=False, indent=1
+                    )),
+                },
+                {
+                    "name": "google_calendar_range",
+                    "description": (
+                        "Read events from a specific timezone-aware ISO 8601 date-time range "
+                        "in the primary Google Calendar. This tool cannot create or modify events."
+                    ),
+                    "params": {
+                        "start": "ISO 8601 date-time with timezone, e.g. 2026-12-05T09:00:00+02:00",
+                        "end": "ISO 8601 date-time with timezone",
+                        "max_results": "1-50 events",
+                    },
+                    "risk": "costly", "always_confirm": True, "permission": "network",
+                    "fn": guarded(lambda a: json.dumps(
+                        self.google_calendar().list_events(
+                            str(a.get("start", "")), str(a.get("end", "")),
+                            max_results=int(a.get("max_results", 25)),
+                        ), ensure_ascii=False, indent=1
+                    )),
+                },
+            ]
         if self._key('github'):
             specs += [
                 {'name': 'github_repo', 'description': 'GitHub: info about one repository (read-only).',

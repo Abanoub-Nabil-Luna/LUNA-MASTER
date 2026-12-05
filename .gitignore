@@ -24,3 +24,6 @@ dist/
 
 # Local Windows release package
 LUNA-Windows-x64.zip
+
+# Private Google OAuth credentials and read-only refresh tokens
+google_calendar_token.json
