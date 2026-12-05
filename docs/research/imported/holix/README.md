@@ -38,3 +38,26 @@ adaptation. They are intentionally not in LUNA's import path:
 
 All are from the MIT-licensed Holix repository above. Treat as comparative source, not
 drop-in code; check LUNA's existing security gate, atomic storage, and tool contracts first.
+
+## Additional Holix source snapshots: subagents, skills, and cron
+
+All files below are reference-only snapshots, not activated in LUNA runtime.
+
+### Subagent orchestration
+- Manager, orchestrator, supervisor, spawn, description-based agents, fork and reactive-agent files provide delegation, supervision, launch, and creation patterns.
+- Registry, runtime registry, store, and session-document files provide state, persistence, and runtime registration patterns.
+- Communication, interaction, events, and prompt files provide interaction patterns.
+- Background claims, step limits, base contracts, and resolution helpers provide lifecycle support.
+
+### Skill learning and improvement
+- Generator, learn, and self-improve files cover skill generation and learning.
+- Curator, quality, lifecycle, proposal, and assignments cover curation, quality gates, proposals, and assignment.
+
+### Cron / scheduled task engine
+- Active runs, auto-create, delivery, discovery, expressions, gate, history, natural-language intent, notifier, runner, schedule parsing, and session synchronization.
+
+Source: https://github.com/javded-itres/Holix (MIT license already preserved above).
+These modules rely on Holix-specific graph, storage, CLI, and tool interfaces. Adapt only after
+comparing LUNA's existing agent loop, memory, permission gate, atomic storage, and scheduler.
+Review shell execution, process management, network access, and workspace boundaries before
+runtime adoption.
