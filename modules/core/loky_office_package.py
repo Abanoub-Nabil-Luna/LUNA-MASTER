@@ -74,7 +74,10 @@ def _safe_member_name(name: str) -> str:
     if not name or "\x00" in name or "\\" in name:
         raise OfficePackageInspectionError("Office archive contains an invalid member path.")
     member = PurePosixPath(name)
-    if member.is_absolute() or any(part in {"", ".", ".."} for part in name.split("/") if part != ""):
+    raw_parts = name.split("/")
+    if name.endswith("/"):
+        raw_parts = raw_parts[:-1]
+    if member.is_absolute() or any(part in {"", ".", ".."} for part in raw_parts):
         raise OfficePackageInspectionError("Office archive contains an unsafe member path.")
     if member.parts and (member.parts[0].endswith(":") or ":" in member.parts[0]):
         raise OfficePackageInspectionError("Office archive contains a drive-qualified member path.")
