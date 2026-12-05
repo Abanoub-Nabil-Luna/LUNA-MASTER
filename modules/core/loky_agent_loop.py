@@ -37,6 +37,11 @@ class Tool:
     permission: str = ""                  # central permission required before executing the tool
 
 
+def central_permission_description(tool_name: str, description: str) -> str:
+    """Stable, argument-free description shared by grant and effect-time gate."""
+    return f"{str(tool_name)[:80]}: {str(description)[:120]}"
+
+
 @dataclass
 class AgentResult:
     text: str
@@ -327,7 +332,7 @@ class ToolAgent:
                     return False, "unsupported network tool cannot receive a scoped approval"
                 detail = f"MCP server {server_name}: {operation}"
             else:
-                detail = f"{tool.name}: {tool.description[:120]}"
+                detail = central_permission_description(tool.name, tool.description)
 
             try:
                 granted = bool(self.grant_permission(tool.permission, detail))

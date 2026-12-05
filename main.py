@@ -73,7 +73,7 @@ from lok_automations import (save_automation as save_control_automation,
                              delete_automation as delete_control_automation,
                              describe_automation as describe_control_automation,
                              normalize_name as normalize_automation_name)
-from loky_agent_loop import ToolAgent, Tool, math_tool_spec
+from loky_agent_loop import ToolAgent, Tool, math_tool_spec, central_permission_description
 from loky_persona import persona_guidance, handle_command as persona_command
 from loky_extras import (export_office, parse_export_request, parse_office_request, build_office_prompt,
                          make_challenge, challenge_text, morning_brief, rewrite_explain_level, explain_screen)
@@ -306,7 +306,7 @@ else:
 
 def _grant_agent_permission(permission, description):
     """Grant a one-use central permission only after a direct user confirmation."""
-    if permission != "network" or APP_FOUNDATION is None or LOK.emergency_stopped:
+    if permission not in {"network", "fs_write", "memory_write", "shell"} or APP_FOUNDATION is None or LOK.emergency_stopped:
         try:
             LOK.audit("agent_permission_grant_denied", {
                 "permission": str(permission)[:40],
@@ -5044,6 +5044,10 @@ def _build_agent_tools(privacy_local):
     tools = [math_tool_spec(),
              Tool('now', 'Current local date and time.', {}, lambda a: datetime.now().strftime('%A %Y-%m-%d %H:%M'))]
 
+    def _require_agent_tool_permission(permission, tool_name, description):
+        _luna_gate.require(
+            permission, central_permission_description(tool_name, description), origin='agent')
+
     def search_files(args):
         hits = STUDY_SUITE.search_sources(str(args.get('query', '')), limit=5)
         if not hits:
@@ -5068,9 +5072,15 @@ def _build_agent_tools(privacy_local):
         tools.append(Tool('read_page', 'Read the text of a web page (only URLs from the user or from search results).',
                           {'url': 'full URL'}, read_page))
 
-    tools.append(Tool('remember', "Save a fact about the user to LOKY's permanent memory.",
-                      {'fact': 'the fact to remember'}, lambda a: save_memory(str(a.get('fact', ''))),
-                      risk='write', always_confirm=True))
+    _AGENT_REMEMBER_DESCRIPTION = "Save a fact about the user to LOKY's permanent memory."
+
+    def remember_fact(args):
+        _require_agent_tool_permission("memory_write", "remember", _AGENT_REMEMBER_DESCRIPTION)
+        return save_memory(str(args.get('fact', '')))
+
+    tools.append(Tool('remember', _AGENT_REMEMBER_DESCRIPTION,
+                      {'fact': 'the fact to remember'}, remember_fact,
+                      risk='write', always_confirm=True, permission='memory_write'))
 
     def make_pdf(args):
         path = MEDIA_STUDY.create_content_pdf(str(args.get('title', 'LOKY')), str(args.get('content', '')), auto_images=0)
@@ -5079,11 +5089,15 @@ def _build_agent_tools(privacy_local):
                       {'title': 'document title', 'content': 'full text in Markdown'}, make_pdf, risk='write'))
 
     if MEDIA_STUDY._image_provider_ready() and not privacy_local:
+        _AGENT_GENERATE_IMAGE_DESCRIPTION = 'Generate an image (paid cloud service).'
+
         def make_image(args):
+            _require_agent_tool_permission("fs_write", "generate_image", _AGENT_GENERATE_IMAGE_DESCRIPTION)
             path = MEDIA_STUDY.generate_image(str(args.get('prompt', '')))
             return 'Image created. Show it to the user exactly like this: ' + _agent_link(path, 'فتح الصورة')
-        tools.append(Tool('generate_image', 'Generate an image (paid cloud service).',
-                          {'prompt': 'what to draw'}, make_image, risk='costly', always_confirm=True))
+        tools.append(Tool('generate_image', _AGENT_GENERATE_IMAGE_DESCRIPTION,
+                          {'prompt': 'what to draw'}, make_image, risk='costly',
+                          always_confirm=True, permission='fs_write'))
 
     # Project-aware software engineering tools. Reads are automatic; writes/tests require confirmation.
     _project_root = BASE_DIR.resolve()
@@ -5118,12 +5132,15 @@ def _build_agent_tools(privacy_local):
         try: return path.read_text(encoding='utf-8')[:18000]
         except UnicodeDecodeError: return 'الملف ليس نصيًا بترميز UTF-8.'
 
+    _AGENT_WRITE_PROJECT_FILE_DESCRIPTION = 'Write or update a project source/document file. A backup is made before replacing an existing file.'
+
     def write_project_file(args):
         path = _safe_project_path(args.get('path'))
         content = str(args.get('content', ''))
         if len(content) > 300_000: return 'المحتوى أكبر من الحد المسموح (300KB).'
         if path.suffix.lower() not in {'.py','.json','.md','.txt','.toml','.ini','.yaml','.yml','.html','.css','.js','.bat'}:
             return 'نوع الملف غير مسموح تعديله عبر الوكيل.'
+        _require_agent_tool_permission("fs_write", "write_project_file", _AGENT_WRITE_PROJECT_FILE_DESCRIPTION)
         path.parent.mkdir(parents=True, exist_ok=True)
         backup_note = 'لم تكن هناك نسخة سابقة.'
         if path.exists():
@@ -5140,11 +5157,14 @@ def _build_agent_tools(privacy_local):
         temp_path.replace(path)
         return f'تم حفظ {path.relative_to(_project_root)}. {backup_note}'
 
+    _AGENT_RUN_PROJECT_TESTS_DESCRIPTION = 'Run pytest for a project test file or test folder. This executes project test code and requires approval.'
+
     def run_project_tests(args):
         target = str(args.get('target', 'tests')).strip() or 'tests'
         test_path = _safe_project_path(target)
         if not test_path.exists(): return 'مسار الاختبار غير موجود.'
         if test_path.is_file() and test_path.suffix != '.py': return 'يمكن تشغيل اختبارات Python فقط.'
+        _require_agent_tool_permission("shell", "run_project_tests", _AGENT_RUN_PROJECT_TESTS_DESCRIPTION)
         cmd = [sys.executable, '-m', 'pytest', '-q', str(test_path)]
         try:
             proc = subprocess.run(cmd, cwd=str(_project_root), capture_output=True, text=True,
@@ -5159,8 +5179,8 @@ def _build_agent_tools(privacy_local):
     tools.extend([
         Tool('list_project_files', 'List files inside the LOKY project folder only.', {'folder': 'relative folder, default .'}, list_project_files),
         Tool('read_project_file', 'Read a UTF-8 text file from the LOKY project. Never read secrets or user memory files.', {'path': 'relative project path'}, read_project_file),
-        Tool('write_project_file', 'Write or update a project source/document file. A backup is made before replacing an existing file.', {'path': 'relative project path', 'content': 'complete new file content'}, write_project_file, risk='write', always_confirm=True),
-        Tool('run_project_tests', 'Run pytest for a project test file or test folder. This executes project test code and requires approval.', {'target': 'relative test file or folder, default tests'}, run_project_tests, risk='write', always_confirm=True),
+        Tool('write_project_file', _AGENT_WRITE_PROJECT_FILE_DESCRIPTION, {'path': 'relative project path', 'content': 'complete new file content'}, write_project_file, risk='write', always_confirm=True, permission='fs_write'),
+        Tool('run_project_tests', _AGENT_RUN_PROJECT_TESTS_DESCRIPTION, {'target': 'relative test file or folder, default tests'}, run_project_tests, risk='write', always_confirm=True, permission='shell'),
     ])
     if not privacy_local:  # التكاملات تتصل بالإنترنت، فلا تُعرض للوكيل في وضع الخصوصية
         for spec in INTEGRATIONS.tool_specs():

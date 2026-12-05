@@ -105,3 +105,51 @@ def test_mcp_call_approval_binds_remote_tool_name_without_persisting_arguments()
     ) == (True, "")
     assert grants == ["MCP server context7: tools/call:search"]
     assert "secret value" not in grants[0]
+
+
+def test_fs_write_permission_is_bound_to_one_exact_central_operation():
+    import pytest
+    from loky_agent_loop import central_permission_description
+    from modules.foundation.permissions import PermissionDenied, PermissionManager
+    from modules.integration.gates import ExecutionGate
+
+    permissions = PermissionManager()
+    gate = ExecutionGate(permissions)
+    tool = Tool(
+        "write_project_file",
+        "Write or update a project source/document file.",
+        {"path": "relative project path", "content": "file content"},
+        lambda args: "unused",
+        risk="write",
+        always_confirm=True,
+        permission="fs_write",
+    )
+    description = central_permission_description(tool.name, tool.description)
+
+    def grant(permission, detail):
+        permissions.approvals.grant(
+            permission, detail, scope="once", ttl_minutes=2, bind_description=True)
+        return True
+
+    agent = _make_agent(confirm=lambda prompt: True, grant=grant, level="auto")
+    assert agent._permission(tool, {"path": "notes.txt", "content": "not stored"}) == (True, "")
+    with pytest.raises(PermissionDenied):
+        gate.require("fs_write", description + " altered", origin="agent")
+    gate.require("fs_write", description, origin="agent")
+    with pytest.raises(PermissionDenied):
+        gate.require("fs_write", description, origin="agent")
+
+
+def test_generic_central_permission_is_blocked_in_read_only_mode():
+    prompts, grants = [], []
+    tool = Tool(
+        "run_project_tests", "Run project tests.", {"target": "tests"},
+        lambda args: "unused", permission="shell", always_confirm=True)
+    agent = _make_agent(
+        confirm=lambda prompt: prompts.append(prompt) or True,
+        grant=lambda permission, description: grants.append(permission) or True,
+        level="read",
+    )
+    assert agent._permission(tool, {"target": "tests"})[0] is False
+    assert prompts == []
+    assert grants == []

@@ -292,3 +292,27 @@ def test_council_reports_incomplete_review_without_consensus_percent():
     assert "مراجعة غير مكتملة" in rendered
     assert "100%" not in rendered
     assert "private provider payload" not in rendered
+
+
+
+def test_agent_project_writes_and_test_execution_hit_central_gate_at_effect_boundary():
+    source = Path("main.py").read_text(encoding="utf-8")
+    write_start = source.index("    def write_project_file(args):")
+    write_gate = source.index(
+        '_require_agent_tool_permission("fs_write", "write_project_file", _AGENT_WRITE_PROJECT_FILE_DESCRIPTION)',
+        write_start,
+    )
+    write_effect = source.index("path.parent.mkdir(parents=True, exist_ok=True)", write_start)
+    assert write_gate < write_effect
+
+    test_start = source.index("    def run_project_tests(args):")
+    test_gate = source.index(
+        '_require_agent_tool_permission("shell", "run_project_tests", _AGENT_RUN_PROJECT_TESTS_DESCRIPTION)',
+        test_start,
+    )
+    test_effect = source.index("subprocess.run(cmd", test_start)
+    assert test_gate < test_effect
+
+    assert "permission='fs_write'" in source
+    assert "permission='shell'" in source
+    assert 'permission not in {"network", "fs_write", "memory_write", "shell"}' in source
