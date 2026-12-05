@@ -52,6 +52,29 @@ def _code_syntax_issues(answer: str) -> list[dict[str, str]]:
     return issues
 
 
+def _correct_explicit_multiplication(answer: str) -> tuple[str, list[dict[str, str]], bool]:
+    translation = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+    normalized = str(answer or "").translate(translation)
+    pattern = re.compile(r"(-?\d+)\s*[×x*]\s*(-?\d+)\s*(?:=|يساوي)\s*(-?\d+)")
+    issues: list[dict[str, str]] = []
+    corrected = False
+    for match in reversed(list(pattern.finditer(normalized))):
+        left, right, claimed = map(int, match.groups())
+        actual = left * right
+        if actual == claimed:
+            continue
+        answer = (
+            answer[:match.start(3)] + str(actual) + answer[match.end(3):]
+        )
+        corrected = True
+        issues.append({
+            "level": "info",
+            "code": "arithmetic_autocorrected",
+            "message": f"صححت نتيجة عملية ضرب صريحة من {claimed} إلى {actual}.",
+        })
+    return answer, issues, corrected
+
+
 class LUNAAccuracyEngine:
     """Audits factual answers against evidence and checks code/output consistency."""
 
@@ -82,9 +105,27 @@ class LUNAAccuracyEngine:
         evidence = str(evidence or "").strip()[:14000]
         source_urls = [str(x)[:500] for x in (sources or [])[:8] if str(x).strip()]
         local_issues = _code_syntax_issues(candidate)
+        candidate, math_issues, math_corrected = _correct_explicit_multiplication(candidate)
+        local_issues.extend(math_issues)
+        corrected = math_corrected
         review_data: dict[str, Any] = {}
         review_error = ""
-        corrected = False
+        samples: list[str] = []
+
+        if self.llm and question and candidate and not evidence and kind == "factual":
+            # SelfCheckGPT-style sampled answers are used as a consistency signal only,
+            # never as independent proof that a statement is true.
+            sample_prompt = [
+                {"role": "system", "content": "أجب عن السؤال التالي بصورة مستقلة ومختصرة. لا ترى الإجابة السابقة ولا تحاول مجاراتها."},
+                {"role": "user", "content": question[:5000]},
+            ]
+            for _ in range(2):
+                try:
+                    sample = str(self.llm(sample_prompt, "self_check") or "").strip()
+                    if sample:
+                        samples.append(sample[:2500])
+                except Exception:
+                    break
 
         if self.llm and question and candidate:
             if evidence:
@@ -114,6 +155,10 @@ class LUNAAccuracyEngine:
                     "internal_contradictions قائمة، missing_parts قائمة، and unverifiable_claims قائمة."
                 )
                 user = f"نوع المهمة: {kind}\nالسؤال:\n{question[:5000]}\n\nالإجابة:\n{candidate[:9000]}"
+                if samples:
+                    user += "\n\nإجابتان بديلتان مولدتان بشكل مستقل لاختبار الاتساق فقط (قد تكونان خاطئتين أيضًا):\n"
+                    user += "\n---\n".join(samples)
+                    user += "\nاذكر التناقضات الجوهرية بين الإجابات، ولا تعتبر الاتفاق دليلًا كافيًا على الحقيقة."
             try:
                 raw = self.llm(
                     [{"role": "system", "content": system},
@@ -172,6 +217,28 @@ class LUNAAccuracyEngine:
             except Exception as exc:
                 external_review = f"تعذر إكمال المراجعة المستقلة: {type(exc).__name__}"
 
+        if allow_correction and self.llm and kind == "code" and local_issues:
+            correction_system = (
+                "صحح أخطاء صياغة Python المحددة فقط داخل كتل الكود. حافظ على السلوك المقصود، "
+                "ولا تضف مكتبات أو وظائف جديدة. أخرج الإجابة كاملة بعد التصحيح."
+            )
+            correction_user = (
+                f"السؤال:\n{question[:3000]}\n\nالإجابة:\n{candidate[:9000]}\n\n"
+                "أخطاء الصياغة:\n- " + "\n- ".join(x.get("message", "") for x in local_issues[:6])
+            )
+            try:
+                revised = str(self.llm(
+                    [{"role": "system", "content": correction_system},
+                     {"role": "user", "content": correction_user}],
+                    "verification",
+                ) or "").strip()
+                if revised and not _code_syntax_issues(revised):
+                    candidate = revised
+                    corrected = True
+                    local_issues = []
+            except Exception:
+                pass
+
         if allow_correction and self.llm and contradicted and evidence:
             correction_system = (
                 "أنت محرر تصحيح حقائق. صحح الإجابة اعتمادًا على الأدلة المرفقة فقط. "
@@ -204,6 +271,7 @@ class LUNAAccuracyEngine:
                 "mode": "evidence_faithfulness" if evidence else "logic_and_consistency_review",
                 "claims_checked": len(claims) if isinstance(claims, list) else 0,
                 "contradicted_claims": len(contradicted),
+                "sample_count": len(samples),
                 "sources": source_urls,
                 "corrected": corrected,
                 "review_error": review_error,
