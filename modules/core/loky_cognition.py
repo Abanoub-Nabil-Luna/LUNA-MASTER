@@ -288,6 +288,15 @@ class PredictionEngine:
                         + f"\nالأفق: {series_request['horizon']} فترات. "
                         "المكتبة الإحصائية الاختيارية غير مثبتة؛ لا تدّعِ تشغيل نموذج إحصائي."
                     )
+                except Exception as forecast_error:
+                    values_text = ", ".join(str(x) for x in series_request["values"])
+                    evidence += (
+                        "\n\nسلسلة رقمية قدمها المستخدم للتوقع الإحصائي: "
+                        + values_text
+                        + f"\nالأفق: {series_request['horizon']} فترات. "
+                        f"تعذر تشغيل النموذج الإحصائي ({type(forecast_error).__name__})؛ "
+                        "استخدم تحليل السيناريوهات ولا تدّعِ نجاح نموذج رقمي."
+                    )
         except (ImportError, ValueError):
             series_request = None
         source_lines = "\n".join(str(x) for x in (sources or [])[:8])
