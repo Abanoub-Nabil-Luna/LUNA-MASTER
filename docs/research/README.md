@@ -21,7 +21,7 @@
 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) — MIT | `third_party/lobsterai/` | وحدات مختارة للوكيل والمتصفح/الكمبيوتر والموافقة والذاكرة والمهارات والجدولة | مرجع فقط؛ تطبيق Electron/TypeScript غير موصول بتشغيل Python/PySide6. |
 | [QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) — Apache-2.0 | `third_party/QwenCleo-ASR/` | كود inference والتطبيع والتقسيم المتدفق وCLI وModel Card | مرجع/خيار اختياري غير موصول افتراضيًا. لا توجد أوزان نموذج في المستودع؛ يحتاج PyTorch وتنزيل النموذج وقياسًا على جهاز LUNA. |
 | [VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) — Apache-2.0 | `third_party/VoiceTuT-TTS/` | محرك inference وتطبيع العربية المصرية وسجل المتحدثين وCLI | مرجع/خيار اختياري غير موصول افتراضيًا. لا توجد أوزان أو تسجيلات مرجعية؛ يتطلب OmniVoice وPyTorch وتنزيل النماذج. |
-| [MarkItDown](https://github.com/microsoft/markitdown) | `third_party/MarkItDown/` | README وLICENSE للمراجعة | توثيق وترخيص مرجعيان؛ الاعتمادية الاختيارية مستقلة عن هذه النسخة المرجعية. |
+| [MarkItDown](https://github.com/microsoft/markitdown) — MIT | `third_party/markitdown/` | Snapshot مثبت على upstream commit `06dd724d5ea980f03a25de87a02f5d25c68addd3`: 202 من 203 ملفات upstream، يشمل core/OCR/MCP/sample-plugin/tests/fixtures | مرجع فقط؛ تكامل LUNA التشغيلي عبر حزمة PyPI وadapter مستقل، ولا تُفعّل مكونات upstream من هذا المسار تلقائيًا |
 
 ## مقتطفات المصدر في `docs/research/imported/`
 
