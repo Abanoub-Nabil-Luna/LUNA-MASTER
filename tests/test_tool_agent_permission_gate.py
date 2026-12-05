@@ -31,7 +31,7 @@ def test_network_permission_forces_user_confirmation_and_one_time_grant():
     assert len(prompts) == 1
     assert len(grants) == 1
     assert grants[0][0] == "network"
-    assert "context7" in grants[0][1]
+    assert "server=context7" in grants[0][1]
 
 
 def test_read_only_agent_cannot_grant_network_permission():
@@ -86,4 +86,5 @@ def test_network_approval_metadata_does_not_store_raw_arguments():
     assert agent._permission(tool, {"server": "context7", "token": "DO_NOT_PERSIST"}) == (True, "")
     assert grants
     assert "DO_NOT_PERSIST" not in grants[0]
+    assert "server=context7" in grants[0]
     assert "args=" not in grants[0]

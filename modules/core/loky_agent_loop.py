@@ -310,7 +310,11 @@ class ToolAgent:
             if self.grant_permission is None:
                 return False, "central permission grant callback is unavailable"
             # Approval/audit metadata must not persist raw tool arguments (tokens, emails, file contents, etc.).
-            detail = f"{tool.name}: {tool.description[:120]}"
+            server_name = str(args.get("server", "")).strip()
+            if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,40}", server_name):
+                server_name = ""
+            server_context = f" (server={server_name})" if server_name else ""
+            detail = f"{tool.name}{server_context}: {tool.description[:120]}"
             try:
                 granted = bool(self.grant_permission(tool.permission, detail))
             except Exception:

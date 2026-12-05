@@ -101,7 +101,8 @@ def test_mcp_client_uses_official_sdk_auto_negotiation(monkeypatch):
     try:
         client.call_tool("fail", {})
     except li.IntegrationError as exc:
-        assert "expected test error" in str(exc)
+        assert "Error executing tool fail" in str(exc)
+        assert "expected test error" not in str(exc)
     else:
         raise AssertionError("MCP tool errors must be returned as IntegrationError")
     assert authorized == ["tools/list", "tools/call:echo", "tools/call:fail"]
