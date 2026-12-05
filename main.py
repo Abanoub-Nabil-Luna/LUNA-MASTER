@@ -449,13 +449,20 @@ try:
 except Exception as _agent_bind_error:
     LOK.audit('agent_orchestrator_bind_failed', {'error': type(_agent_bind_error).__name__})
 
-# استرجاع هجين اختياري للذاكرة: بلا مفتاح Gemini/OpenAI يبقى البحث معجميًا بحتًا.
-from loky_embeddings import embedder_from_env
-_MEMORY_EMBEDDER = embedder_from_env()
+# استرجاع هجين اختياري للذاكرة. وضع الخصوصية يوقف أي embedding سحابي فورًا.
+from loky_embeddings import embedder_from_env, PrivacyAwareEmbedder
+_RAW_MEMORY_EMBEDDER = embedder_from_env()
+_MEMORY_EMBEDDER = (
+    PrivacyAwareEmbedder(_RAW_MEMORY_EMBEDDER, allow_cloud=_luna_allow_cloud)
+    if _RAW_MEMORY_EMBEDDER is not None else None
+)
 if _MEMORY_EMBEDDER is not None:
     from loky_embeddings import HybridRetriever
     FOUNDATION.memory.hybrid = HybridRetriever(_MEMORY_EMBEDDER)
-    LOK.audit('hybrid_memory_embedder', {'provider': type(_MEMORY_EMBEDDER).__name__})
+    LOK.audit('hybrid_memory_embedder', {
+        'provider': type(_RAW_MEMORY_EMBEDDER).__name__,
+        'local_only': bool(getattr(_RAW_MEMORY_EMBEDDER, 'local_only', False)),
+    })
 try:
     _active_model = next((x for x in GROUP_ONE.list_models() if x.get('active')), None)
     if _active_model:
