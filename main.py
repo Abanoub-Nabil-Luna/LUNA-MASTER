@@ -362,7 +362,9 @@ else:
 
 def _grant_agent_permission(permission, description):
     """Grant a one-use central permission only after a direct user confirmation."""
-    if permission not in {"network", "fs_write", "memory_write", "shell", "browser", "privacy_read"} or APP_FOUNDATION is None or LOK.emergency_stopped:
+    if (permission not in {"network", "fs_write", "memory_write", "shell", "browser", "privacy_read"}
+            or APP_FOUNDATION is None or LOK.emergency_stopped
+            or (permission in {"network", "browser"} and not _luna_allow_cloud())):
         try:
             LOK.audit("agent_permission_grant_denied", {
                 "permission": str(permission)[:40],
@@ -3856,7 +3858,9 @@ def open_integrations_center():
                             'statusOk' if item['state'] == 'ready' else 'workspaceCardHint')
         result = _plain_label('', 'workspaceCardHint', wrap=True)
         test_button = QPushButton('اختبار الاتصال'); test_button.setCursor(Qt.PointingHandCursor)
-        test_button.setEnabled(item['state'] == 'ready')
+        test_button.setEnabled(item['state'] == 'ready' and _luna_allow_cloud())
+        if not _luna_allow_cloud():
+            result.setText('موقوف في وضع الخصوصية الخاص — لا يتم اختبار أي اتصال خارجي.')
         top = QHBoxLayout(); top.addWidget(pill); top.addStretch(); top.addWidget(test_button)
         layout.addLayout(top); layout.addWidget(result)
         rows[item['name']] = (test_button, result)
@@ -3867,6 +3871,10 @@ def open_integrations_center():
 
             def worker():
                 try:
+                    if not _luna_allow_cloud():
+                        raise IntegrationError(
+                            "وضع الخصوصية الخاص يمنع اختبار اتصالات GitHub وGoogle Calendar وMCP."
+                        )
                     if kind == "mcp" and not _grant_agent_permission(
                         "network", f"MCP server {name}: tools/list"
                     ):
