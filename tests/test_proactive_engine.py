@@ -180,6 +180,9 @@ def test_recurring_commands_and_listing_are_wired_in_main():
     assert "proactive.pause_reminder(items[index]['id'])" in source
     assert "proactive.resume_reminder(items[index]['id'])" in source
     assert "متوقف مؤقتًا" in source
+    assert "cron: 0 9 * * 1-5" in source
+    assert "وقف التذكير رقم 1" in source
+    assert "استأنف التذكير رقم 1" in source
     assert "يوميًا" in source or "يوميا" in source
 
 
