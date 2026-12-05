@@ -1,4 +1,3 @@
-"""loky_providers.py — تعدد النماذج والمزودين (جزء من extensibility_platform + runtime_resource).
 
 * النموذج الحالي (Groq بالنموذج اللي في LOKY_CHAT_MODEL) هو الأول دايمًا ومبيتبدلش من غير إذنك.
 * مزودين إضافيين: OpenAI، Anthropic، Gemini، Ollama (محلي) — بيشتغلوا بس لو مفتاحهم في .env
@@ -51,17 +50,18 @@ class ProviderSpec:
 
 
 def default_specs() -> list[ProviderSpec]:
+    # قرار المالك D-06/1 (2026-12-05): Gemini أساسي، المحلي (ollama) أول احتياط.
     return [
+        ProviderSpec('gemini', 'gemini', 'https://generativelanguage.googleapis.com/v1beta',
+                     os.getenv('LOKY_GEMINI_MODEL', 'gemini-2.0-flash'), 'GEMINI_API_KEY', tasks=('summary', 'vision')),
+        ProviderSpec('ollama', 'openai', os.getenv('LOKY_OLLAMA_URL', 'http://localhost:11434/v1'),
+                     os.getenv('LOKY_OLLAMA_MODEL', 'qwen2.5:7b'), '', local=True, tasks=('fast',)),
         ProviderSpec('groq', 'openai', 'https://api.groq.com/openai/v1',
                      os.getenv('LOKY_CHAT_MODEL', 'openai/gpt-oss-20b'), 'GROQ_API_KEY'),
         ProviderSpec('openai', 'openai', 'https://api.openai.com/v1',
                      os.getenv('LOKY_OPENAI_MODEL', 'gpt-4o-mini'), 'OPENAI_API_KEY'),
         ProviderSpec('anthropic', 'anthropic', 'https://api.anthropic.com/v1',
                      os.getenv('LOKY_ANTHROPIC_MODEL', 'claude-sonnet-4-5'), 'ANTHROPIC_API_KEY', tasks=('code', 'reasoning', 'writing')),
-        ProviderSpec('gemini', 'gemini', 'https://generativelanguage.googleapis.com/v1beta',
-                     os.getenv('LOKY_GEMINI_MODEL', 'gemini-2.0-flash'), 'GEMINI_API_KEY', tasks=('summary', 'vision')),
-        ProviderSpec('ollama', 'openai', os.getenv('LOKY_OLLAMA_URL', 'http://localhost:11434/v1'),
-                     os.getenv('LOKY_OLLAMA_MODEL', 'qwen2.5:7b'), '', local=True, tasks=('fast',)),
     ]
 
 

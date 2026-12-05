@@ -1,4 +1,3 @@
-"""LOKY multi-provider text model router.
 
 The default remains the existing Groq deployment and model. Other providers are
 opt-in through environment variables; secrets are never written to project JSON.
@@ -66,13 +65,15 @@ class ModelRouter:
 
     @classmethod
     def from_env(cls) -> "ModelRouter":
-        provider = os.getenv("LOKY_PROVIDER", "groq")
+        # قرار المالك D-06/1 (2026-12-05): Gemini أساسي + محلي احتياط.
+        provider = os.getenv("LOKY_PROVIDER", "gemini")
         timeout = os.getenv("LOKY_PROVIDER_TIMEOUT", "45")
         # The user authorized Gemini as the Groq backup in the project setup.
         # Use it by default for Groq failures, but only when its key is present.
         raw_fallbacks = os.getenv("LOKY_PROVIDER_FALLBACKS")
         if raw_fallbacks is None or not raw_fallbacks.strip():
-            raw_fallbacks = "gemini" if str(provider).strip().lower() in ("groq", "") else ""
+            p_ = str(provider).strip().lower()
+            raw_fallbacks = {"gemini": "ollama,groq", "groq": "gemini"}.get(p_, "")
         elif raw_fallbacks.strip().lower() in {"none", "off", "disabled"}:
             raw_fallbacks = ""
         fallbacks = []

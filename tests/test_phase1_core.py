@@ -1,4 +1,3 @@
-import json
 from loky_context import (estimate_tokens, total_tokens, ContextManager, call_with_shrink, is_context_error, truncate_middle)
 from loky_providers import ProviderRouter, ProviderSpec, ProviderError, default_specs
 from loky_memory_plus import SemanticMemory
@@ -83,28 +82,30 @@ def _ok(url, headers, payload):
 ENV_ALL = {'GROQ_API_KEY': 'gsk_secretsecret1', 'OPENAI_API_KEY': 'sk-secretsecret2',
            'ANTHROPIC_API_KEY': 'ant-secretsecret3', 'GEMINI_API_KEY': 'gem-secretsecret4'}
 
-def test_primary_provider_is_current_groq_model():
+def test_primary_provider_is_gemini_per_d06_1():
+    """قرار المالك D-06/1: Gemini أساسي في ProviderRouter (أول spec)."""
     t = FakeTransport(_ok)
     r = ProviderRouter(transport=t, env=ENV_ALL, local_probe=lambda s: False)
     text, name = r.chat([{'role': 'user', 'content': 'x'}])
-    assert name == 'groq' and 'groq.com' in t.calls[0][0] and t.calls[0][2]['model'] == default_specs()[0].model
+    assert name == 'gemini' and 'generativelanguage' in t.calls[0][0]
+    assert default_specs()[0].model in t.calls[0][0]  # موديل gemini في الـURL (لا payload)
 
 def test_failover_when_primary_fails_and_cooldown():
     state = {'t': 0.0}
     def beh(url, headers, payload):
-        if 'groq.com' in url:
+        if 'generativelanguage' in url:
             raise ProviderError('HTTP 429: rate limit', status=429)
         return _ok(url, headers, payload)
     t = FakeTransport(beh)
     r = ProviderRouter(transport=t, env=ENV_ALL, clock=lambda: state['t'], local_probe=lambda s: False)
     text, name = r.chat([{'role': 'user', 'content': 'x'}])
-    assert name == 'openai'
+    assert name == 'groq'  # الأساسي gemini فشل 429 → groq
     n_before = len(t.calls)
-    r.chat([{'role': 'user', 'content': 'y'}])  # groq في فترة تبريد: مفيش محاولة عليه
-    assert all('groq.com' not in c[0] for c in t.calls[n_before:])
+    r.chat([{'role': 'user', 'content': 'y'}])  # gemini في فترة تبريد: مفيش محاولة عليه
+    assert all('generativelanguage' not in c[0] for c in t.calls[n_before:])
     state['t'] = 100.0  # التبريد خلص
     r.chat([{'role': 'user', 'content': 'z'}])
-    assert 'groq.com' in t.calls[-2][0] or 'groq.com' in t.calls[-1][0]
+    assert 'generativelanguage' in t.calls[-2][0] or 'generativelanguage' in t.calls[-1][0]
 
 def test_task_routing_prefers_specialist_and_conversions():
     t = FakeTransport(_ok)
