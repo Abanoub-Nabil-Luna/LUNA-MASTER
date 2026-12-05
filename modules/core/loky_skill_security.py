@@ -251,6 +251,21 @@ def _scan_text(relative: str, content: str) -> list[SkillFinding]:
     for rule in _RULES:
         if suffix not in rule.extensions:
             continue
+        if rule.rule_id == "prompt.hidden_instructions":
+            match = rule.pattern.search(content)
+            if match:
+                line_number = content.count("\\n", 0, match.start()) + 1
+                evidence_line = content.splitlines()[line_number - 1] if content.splitlines() else ""
+                findings.append(SkillFinding(
+                    dimension=rule.dimension,
+                    severity=rule.severity,
+                    rule_id=rule.rule_id,
+                    file=relative,
+                    line=line_number,
+                    evidence=_safe_evidence(evidence_line),
+                    description=rule.description,
+                ))
+            continue
         for index, line in enumerate(content.splitlines(), start=1):
             match = rule.pattern.search(line)
             if not match:
