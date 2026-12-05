@@ -210,3 +210,71 @@ def test_groq_content_part_array_is_joined(monkeypatch):
         ]}, "finish_reason": "stop"}]
     })
     assert router.complete([{"role": "user", "content": "اختبار"}]) == "جزء أول وجزء ثانٍ"
+
+
+def test_privacy_mode_readiness_requires_local_ollama(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "cloud-secret")
+    router = ModelRouter("gemini", fallbacks=[])
+    assert router.is_ready("chat") is True
+    assert router.is_ready("chat", allow_cloud=False) is False
+
+    local_fallback = ModelRouter("gemini", fallbacks=["ollama"])
+    assert local_fallback.is_ready("chat", allow_cloud=False) is True
+
+
+def test_privacy_mode_discards_cloud_task_routes_and_uses_only_ollama(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
+    monkeypatch.setenv("OPENAI_API_KEY", "openai-secret")
+    monkeypatch.setenv("LOKY_TASK_PROVIDER_MAP", '{"chat":"openai"}')
+    router = ModelRouter("gemini", fallbacks=["ollama"])
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls.append((provider, endpoint, key))
+        if provider != "ollama":
+            raise AssertionError("privacy mode attempted a cloud provider")
+        return "رد محلي"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    result = router.complete_with_info(
+        [{"role": "user", "content": "اختبار خاص"}],
+        allow_cloud=False,
+    )
+    assert result["text"] == "رد محلي"
+    assert result["provider"] == "ollama"
+    assert calls and all(provider == "ollama" for provider, _, _ in calls)
+    assert "gemini-secret" not in repr(result)
+    assert "openai-secret" not in repr(result)
+
+
+def test_privacy_mode_fails_closed_when_local_provider_is_missing(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
+    monkeypatch.setenv("LOKY_TASK_PROVIDER_MAP", '{"chat":"gemini"}')
+    router = ModelRouter("gemini", fallbacks=[])
+    calls = []
+    monkeypatch.setattr(router, "_request", lambda *args, **kwargs: calls.append(args[0]) or "cloud")
+    try:
+        router.complete(
+            [{"role": "user", "content": "لا ترسلني للسحابة"}],
+            allow_cloud=False,
+        )
+        assert False, "privacy mode must fail closed without Ollama"
+    except ModelRouterError as exc:
+        assert "وضع الخصوصية" in str(exc)
+    assert calls == []
+
+
+def test_privacy_mode_does_not_send_images_to_gemini(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
+    router = ModelRouter("gemini", fallbacks=["ollama"])
+    calls = []
+    monkeypatch.setattr(router, "_request", lambda *args, **kwargs: calls.append(args[0]) or "cloud")
+    try:
+        router.complete(
+            [{"role": "user", "content": "حلل الصورة", "images": [{"mime": "image/jpeg", "data": "BASE64"}]}],
+            allow_cloud=False,
+        )
+        assert False, "images must not be sent to Gemini in privacy mode"
+    except ModelRouterError as exc:
+        assert "يمنع إرسال الصور" in str(exc)
+    assert calls == []
