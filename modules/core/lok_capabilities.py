@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
+from loky_office_package import OfficePackageInspectionError, inspect_office_package
 
 
 FEATURES: dict[str, dict[str, str]] = {
@@ -192,6 +193,11 @@ class DocumentReader:
         if path.stat().st_size > cls.MAX_BYTES:
             raise ValueError("حجم الملف أكبر من الحد الآمن (30 ميجابايت).")
         ext = path.suffix.lower()
+        if ext in {".docx", ".xlsx", ".xlsm", ".pptx"}:
+            # Validate the ZIP/OOXML container before passing it to a format parser.
+            # Read-only features (macros, signatures, review data) remain readable;
+            # this preflight only rejects malformed or resource-exhausting packages.
+            inspect_office_package(path)
         if ext in {".txt", ".md", ".py", ".js", ".json", ".html", ".css", ".xml", ".csv", ".log", ".ini", ".yaml", ".yml", ".sql", ".bat", ".cmd", ".java", ".cpp", ".c", ".h", ".cs", ".php", ".rb", ".go", ".rs", ".sh", ".toml"}:
             text = path.read_text(encoding="utf-8", errors="replace")
         elif ext == ".pdf":
@@ -725,8 +731,9 @@ def safe_calculate(expression: str) -> float | int:
 
 
 class FileSafetyInspector:
-    """Static file triage: hashes, risky extensions and archive path checks only."""
+    """Static file triage with bounded OOXML preflight; it never opens or executes macros."""
     RISKY_EXTENSIONS = {".exe", ".dll", ".scr", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".hta", ".jar", ".com"}
+    OFFICE_EXTENSIONS = {".docx", ".docm", ".xlsx", ".xlsm", ".pptx", ".pptm"}
 
     @classmethod
     def inspect(cls, file_path: str | Path) -> dict[str, Any]:
@@ -738,10 +745,19 @@ class FileSafetyInspector:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(chunk)
         flags = []
-        if path.suffix.lower() in cls.RISKY_EXTENSIONS:
+        office_package = None
+        extension = path.suffix.lower()
+        if extension in cls.RISKY_EXTENSIONS:
             flags.append("امتداد قابل للتنفيذ أو تشغيل أوامر؛ لا تشغّله قبل التحقق من المصدر.")
-        if path.suffix.lower() in {".xlsm", ".docm", ".pptm"}:
+        if extension in {".xlsm", ".docm", ".pptm"}:
             flags.append("مستند قد يحتوي على وحدات ماكرو.")
+        if extension in cls.OFFICE_EXTENSIONS:
+            try:
+                office_package = inspect_office_package(path).to_dict()
+                flags.extend(office_package["warnings"])
+            except OfficePackageInspectionError as exc:
+                office_package = {"valid": False, "error": str(exc)}
+                flags.append("تعذر التحقق من بنية مستند Office: " + str(exc))
         if zipfile.is_zipfile(path):
             try:
                 with zipfile.ZipFile(path) as archive:
@@ -752,9 +768,12 @@ class FileSafetyInspector:
                             break
             except (OSError, zipfile.BadZipFile):
                 flags.append("تعذر فحص بنية الأرشيف بالكامل.")
-        return {"name": path.name, "size": path.stat().st_size,
-                "sha256": digest.hexdigest(), "flags": flags,
-                "verdict": "يحتاج مراجعة" if flags else "لم تظهر مؤشرات بنيوية واضحة"}
+        report = {"name": path.name, "size": path.stat().st_size,
+                  "sha256": digest.hexdigest(), "flags": flags,
+                  "verdict": "يحتاج مراجعة" if flags else "لم تظهر مؤشرات بنيوية واضحة"}
+        if office_package is not None:
+            report["office_package"] = office_package
+        return report
 
 
 class UsageAnalytics:
