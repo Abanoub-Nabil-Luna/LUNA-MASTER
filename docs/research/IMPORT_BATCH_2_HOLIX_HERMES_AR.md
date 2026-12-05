@@ -71,3 +71,19 @@
 Commit: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/64aaeebe1938c13a7f0f8e18546b7d1289ad0d8c
 
 إجمالي الملفات المرجعية المنقولة حتى الآن: **26 ملفًا** (Holix + Hermes + OpenHands)، بخلاف مجلدات التنظيم.
+
+## المصدر الرابع: Aider
+
+المستودع: https://github.com/Aider-AI/aider
+الترخيص: Apache-2.0 — محفوظ في `docs/research/imported/aider/THIRD_PARTY_LICENSE.txt`.
+
+تم حفظ 4 ملفات مصدر مرجعية:
+- `source/repomap.py` — بناء خريطة بنيوية للمستودع باستخدام tree-sitter وتحديد الملفات/الرموز المهمة ضمن ميزانية tokens.
+- `source/linter.py` — تشغيل أدوات lint حسب اللغة وتجميع التشخيصات.
+- `source/architect_coder.py` و`source/architect_prompts.py` — فصل مرحلة التخطيط المعماري عن مرحلة التحرير، مع طلب موافقة قبل تعديل الملفات.
+
+هذه الملفات تعتمد على بنية Aider ومكتباته، لذلك لم تُفعّل في LUNA.
+
+Commit: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/d7d36b46bba2406de297aa13a07d8a1944607b28
+
+إجمالي الملفات المرجعية المنقولة: **32 ملفًا** من Holix وHermes وOpenHands وAider.
