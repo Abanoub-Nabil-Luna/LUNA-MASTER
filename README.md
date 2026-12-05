@@ -9,7 +9,7 @@ LUNA مساعد ذكاء اصطناعي شخصي لتطبيق Windows Desktop م
 | المؤشر | القيمة |
 |---|---|
 | الإصدار | 0.2.0 (انظر `VERSION_INFO_AR.txt` و[CHANGELOG.md](CHANGELOG.md)) |
-| الاختبارات | 801+ ناجح في CI (`pytest tests/`) |
+| الاختبارات | آخر نجاح موثق: 1,157/1,157 في PR #62 (2026-12-05). تشغيلات `cancelled` على `main` بعد ذلك لا تُعد نجاحًا؛ راجع أحدث GitHub Actions قبل الإصدار |
 | حزمة Windows | تُبنى تلقائيًا في GitHub Actions لكل PR |
 | المصفوفة | [docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json](docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json) — 237 سجلًا بأدلة |
 | تدقيق الأنظمة الستين | [data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json](data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json) — 24 نظامًا بتنفيذ موثق |
@@ -36,6 +36,8 @@ LUNA مساعد ذكاء اصطناعي شخصي لتطبيق Windows Desktop م
 - **دليل المطور:** [docs/guides/DEV_GUIDE_AR.md](docs/guides/DEV_GUIDE_AR.md)
 - **فهرس التوثيق:** [docs/README.md](docs/README.md)
 - **لوحة الفريق ومعايير الإنجاز:** [docs/team/DEV_BOARD_AR.md](docs/team/DEV_BOARD_AR.md)
+- **فهرس أبحاث GitHub والاستيراد:** [docs/research/README.md](docs/research/README.md) — يميز بين ما نُقل كمرجع وما أُعيد تكييفه داخل LUNA.
+- **مكتبة المصدر الخارجي وتراخيصه:** [third_party/README.md](third_party/README.md) و`THIRD_PARTY_LICENSES/`.
 
 ## الأمان والخصوصية
 
@@ -43,6 +45,10 @@ LUNA مساعد ذكاء اصطناعي شخصي لتطبيق Windows Desktop م
 - `runtime_connected` و`verified` في سجل الأنظمة لا يتحولان إلى `true` إلا بعد ربط تشغيلي موثق واختبار حقيقي.
 - العمليات الحساسة تمر عبر بوابة الأمان (`loky_safety_net.py`) مع سجل تدقيق.
 
+## المصدر الخارجي والتراخيص
+
+المراجع المنقولة محفوظة منفصلة عن كود التشغيل داخل `third_party/` و`docs/research/imported/`. لا يعني وجود نسخة مصدرية خارجية أنها مفعلة في LUNA. راجع فهارس المصدر والتراخيص قبل إعادة الاستخدام.
+
 ## الترخيص
 
-مشروع خاص — جميع الحقوق محفوظة لصاحب المشروع.
+مشروع خاص — جميع الحقوق محفوظة لصاحب المشروع، مع بقاء تراخيص وإشعارات كل مكوّن خارجي كما هي.
