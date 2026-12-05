@@ -180,7 +180,8 @@ def test_main_wires_memory_plus_council_and_autonomy():
     assert "MEMORY_PLUS = SemanticMemory(BASE_DIR)" in src
     assert "MEMORY_PLUS.observe(message, source='chat')" in src
     assert "MEMORY_PLUS.context_block(message, limit=3)" in src
-    assert "AGENT_ORCHESTRATOR = _AgentOrchestrator(_thinking_llm)" in src
+    assert "FOUNDATION.runtime.snapshot()" in src
+    assert "AGENT_ORCHESTRATOR = _AgentOrchestrator(_thinking_llm, max_workers=_agent_parallel_workers)" in src
     assert "class CouncilWorker(QThread):" in src
     assert "AGENT_ORCHESTRATOR.council(self.task, self.context)" in src
     assert "FOUNDATION.orchestrator.autonomy = AutonomyPolicy(" in src
