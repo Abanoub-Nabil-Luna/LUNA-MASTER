@@ -51,7 +51,7 @@ class QwenCleoLocalASR:
             except ImportError as exc:
                 raise QwenCleoSetupError(
                     "QwenCleo غير مثبت. ثبّت الاعتماد الاختياري qwencleo-asr "
-                    "وملحقات PyTorch من requirements-optional.txt."
+                    "وملحقات PyTorch من requirements-qwencleo.txt."
                 ) from exc
 
             device = self.device
