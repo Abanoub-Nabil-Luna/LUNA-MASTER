@@ -766,6 +766,7 @@ _FRESH = re.compile(
     r"(النهاردة|النهارده|اليوم|دلوقتي|دلوقت|حاليا|حالياً|الان|الآن|آخر|اخر|أحدث|احدث|جديد|مؤخرا|مؤخرًا|"
     r"أخبار|اخبار|سعر|اسعار|أسعار|طقس|نتيجة|نتايج|مباراة|ماتش|ترتيب|جدول|موعد|"
     r"2025|2026|latest|today|tonight|news|price|current|currently|recent|score|release|version|"
+    r"توقع|توقّع|المتوقع|متوقع|تنبؤ|تنبأ|forecast|predict|outlook|"
     r"who is the|what is the latest|how much is)", re.I)
 _SKIP_LOCAL = re.compile(r"^(?:افتح|شغل|اغلق|أغلق|احفظ|اكتب|ذكرني|فكرني|حلل|اقرأ|حوّل|حول|أنشئ|انشئ|اعرض|فعّل|عطّل)\s", re.I)
 _SENSITIVE = re.compile(
