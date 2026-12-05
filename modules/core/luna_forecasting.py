@@ -38,7 +38,8 @@ class StatsForecastAdapter:
         if any(not math.isfinite(x) for x in series):
             raise ValueError("السلسلة تحتوي قيمة غير صالحة أو غير منتهية.")
         horizon = max(1, min(int(horizon), 60))
-        season_length = max(1, min(int(season_length), max(1, len(series) // 2)))
+        requested_season = max(1, int(season_length))
+        season_length = requested_season if len(series) >= requested_season * 2 else 1
         if freq not in {"D", "W", "MS", "ME", "h", "min", "B", "Q", "Y"}:
             raise ValueError("تردد زمني غير مدعوم.")
 
@@ -157,7 +158,7 @@ def parse_series_forecast_request(text: str) -> dict[str, Any] | None:
         "values": numbers,
         "horizon": max(1, min(horizon, 60)),
         "freq": freq,
-        "season_length": min(season, max(1, len(numbers) // 2)),
+        "season_length": season if len(numbers) >= season * 2 else 1,
     }
 
 
