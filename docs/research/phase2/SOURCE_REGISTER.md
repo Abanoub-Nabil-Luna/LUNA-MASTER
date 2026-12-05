@@ -135,6 +135,20 @@
 
 ## 13. إحصاء الجودة
 
-- إجمالي الإدخالات: **56** (S01–S56) + 5 إدخالات خلاف/فجوة مركبة.
+- إجمالي الإدخالات: **56** (S01–S56، جلسة 2026-12-04) + **3** (S57–S59، جلسة إغلاق 2026-12-05) = **59** + 5 إدخالات خلاف/فجوة مركبة.
 - رسمية مؤرخة (OFFICIAL — DATED): 20. رسمية حية/تحقق: 14. معاينات رسمية: 6. قياسات مستقلة: 2 (واحدة بتحفظ تحيّز). مجتمعية: 3. غير موثقة/خلافات: 6. بحثية: 1. نقلية/تفسيرية: 4.
 - كل ادعاء جوهري في وثائق الحزمة يُسند إلى إدخال هنا عبر رقم S## أو الوصف النصي.
+
+---
+
+## مصادر إغلاق Phase 2 — جلسة بحث حي 2026-12-05 (سدّ الفجوات الرقيقة)
+
+> طبيعة الجلسة: بحث + استرجاع مقتطفات صفحات — نفس قواعد السجل أعلاه. هذه المصادر أُضيفت لإغلاق ثلاث فجوات رقيقة موثقة في `PHASE2_CLOSURE_COVERAGE_MATRIX.md` (أنظمة التقييم / عزل الأمان / أتمتة المتصفح كتقنية).
+
+| # | المصدر | الناشر | تاريخ الوصول | الادعاءات المدعومة | التصنيف |
+|---|---|---|---|---|---|
+| S57 | OpenAI Evals — https://github.com/openai/evals (+ تشغيل Evals من OpenAI Dashboard) | OpenAI | 2026-12-05 | إطار رسمي لتقييم LLMs: سجل evals جاهز + evals مخصصة؛ نمط model-graded (LLM-as-a-judge) للمهام غير القابلة للمطابقة الحرفية | OFFICIAL — DATED |
+| S58 | Windows Sandbox — https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/ | Microsoft Learn | 2026-12-05 | بيئة سطح مكتب معزولة خفيفة: افتراضية عتادية لعزل النواة، نظيفة كل تشغيل، تعطيل شبكة، توصيل مجلد للقراءة فقط؛ AppContainer كحد عزل إضافي (Protected Client) | OFFICIAL — DATED |
+| S59 | Playwright — https://github.com/microsoft/playwright + Playwright MCP — https://playwright.dev/docs/getting-started-mcp | Microsoft / Playwright | 2026-12-05 | أتمتة Chromium/Firefox/WebKit بواجهة واحدة؛ تقديم المتصفح كخادم MCP | OFFICIAL — DATED |
+
+**حدود هذه الجلسة:** تحقق حي للمقتطفات فقط (لا استخدام فعلي للمنتجات)؛ الأسعار والأداء اللحظية لم تُدرج. الادعاءات السلوكية الزمنية تبقى `NEEDS INVESTIGATION` وفق قواعد السجل.
