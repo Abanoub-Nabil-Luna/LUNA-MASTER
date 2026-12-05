@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-04T19:16:36.618235+00:00",
+  "generated_at_utc": "2026-12-05T13:19:55.164164+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -5316,6 +5316,7 @@
           "computer_control"
         ],
         "test_files": [
+          "tests/test_central_gating_phase1.py",
           "tests/test_foundation_contracts.py",
           "tests/test_hardening_2026_11_04.py",
           "tests/test_installed_app_launcher.py",
@@ -5324,6 +5325,7 @@
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
@@ -6003,6 +6005,7 @@
           "إيقاف الطوارئ"
         ],
         "test_files": [
+          "tests/test_central_gating_phase1.py",
           "tests/test_continuous_voice_source.py",
           "tests/test_integration_bootstrap.py",
           "tests/test_phase5_automations.py",
@@ -6014,6 +6017,7 @@
           "tests/test_web_intelligence.py"
         ],
         "test_matched_needle": [
+          "emergency_stop",
           "emergency_stop",
           "emergency_stop",
           "emergency_stop",
@@ -6057,10 +6061,12 @@
           "permission_gates"
         ],
         "test_files": [
+          "tests/test_central_gating_phase1.py",
           "tests/test_partial_features.py",
           "tests/test_web_intelligence.py"
         ],
         "test_matched_needle": [
+          "permission_gates",
           "permission_gates",
           "permission_gates"
         ],
