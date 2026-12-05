@@ -17,7 +17,7 @@
 |---|---|---|---|
 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) — MIT | وكيل سطح مكتب متكامل، استخدام الكمبيوتر والمتصفح، تحرير Office، وكلاء متعددون، مهام مجدولة، MCP وقنوات مراسلة | أقوى كمنتج سطح مكتب جاهز وتجربة إنجاز العمل. بنيته Electron/React/TypeScript، ولذلك لا يمكن نقل واجهته ومحركه مباشرة إلى Python/PySide6 من دون إعادة كتابة كبيرة | مرجع معماري؛ لم يُنسخ التطبيق أو ملفاته كاملة |
 | [OpenEidon](https://github.com/Yelt-sk/OpenEidon) — Apache-2.0 | مساعد محلي متعدد الواجهات، Playwright browser tools، مخزن مهام SQLite، تكاملات وذاكرة | أقرب إلى مكدس LUNA من ناحية Python، لكنه يعتمد على حزمة `openeidon` وأنواع وأدوات خاصة به. بعض أنظمته موجودة أصلًا في LUNA | استخدمت نمط أدوات المتصفح كمرجع للتنفيذ الأصلي؛ لم أنقل حزمة المشروع أو أدواته غير المتوافقة |
-| [Browser-Use](https://github.com/browser-use/browser-use) — MIT | التحكم بالمتصفح عبر CDP، شجرة الوصول، إدارة الجلسات وقواعد النطاقات | يوجد أصلًا snapshot محفوظ في `third_party/browser-use/`، لكنه غير موصول بالتطبيق. حلقة Python REPL الخاصة به ليست sandbox ويمكنها الوصول إلى ملفات وبيئة المضيف | أبقينا المصدر مرجعًا فقط؛ لم نشغّل REPL أو cloud agent |
+| [Browser-Use](https://github.com/browser-use/browser-use) — MIT | التحكم بالمتصفح عبر CDP، شجرة الوصول، إدارة الجلسات وقواعد النطاقات | أنماط شجرة الوصول تمت مواءمتها مع متصفح LUNA الأصلي؛ الـREPL وcloud agent الأصليان غير مناسبين لحدود الأمان الحالية | مكيّف جزئيًا في `loky_browser_agent.py`؛ لا تشغيل للـREPL |
 | [JARVIS-MARK-I](https://github.com/artisticshashank/JARVIS-MARK-I) | أفكار قوية: avatar، مزامنة شفاه، Wake Word، ذاكرة، رؤية، تحكم بالكمبيوتر وUndo | بعض القدرات مفيدة كخارطة طريق، لكن المستودع لا يعرض ترخيصًا واضحًا، كما لم تثبت مراجعة مستقلة جودة كل ميزة | لم يُنسخ كود |
 | [Priler/Jarvis](https://github.com/Priler/jarvis) | صوت محلي وRust/Tauri وSTT/Wake Word | مشروع WIP، README يذكر الروسية حاليًا، وترخيص CC BY-NC-SA 4.0 يفرض قيودًا غير تجارية ومشاركة بالمثل | لم يُنسخ كود إلى LUNA |
 | [Sukeesh/Jarvis](https://github.com/sukeesh/Jarvis) — MIT | مجموعة أوامر ومهارات تقليدية: الطقس، النظام، الملفات، التحويلات والألعاب | مفيد كقائمة أفكار، لكن طبيعة CLI التقليدية تتداخل مع أدوات LUNA ولا تضيف عقلًا أو وكيلًا أقوى | لم يحدث نسخ تكراري للأوامر |
@@ -36,9 +36,13 @@
 - `modules/foundation/permissions.py` و`modules/integration/gates.py` و`modules/core/luna_gate.py` توفر بوابة مركزية fail-closed. صلاحية `browser` موجودة أصلًا ضمن الصلاحيات عالية المخاطر التي تتطلب موافقة.
 - `modules/core/loky_memory_plus.py` و`loky_daily_memory.py` توفران ذاكرة طويلة/يومية، تصحيح وتوحيد، وتصفية أسرار؛ مخزن OpenEidon للحقائق أبسط ولا يبرر استبداله.
 - `modules/core/loky_skills.py` يدير المهارات المحلية وفق قيود LUNA؛ لا حاجة لنسخ إدارة مهارات أخرى بلا مراجعة توافق.
-- LUNA لديها أدوات قراءة ويب وفحص عناوين وروابط، لكنها لم تكن تملك وكيلًا عامًا ينفذ التنقل والتفاعل مع عناصر الصفحة داخل جلسة متصفح معزولة.
+- كان لدى LUNA أدوات قراءة ويب وفحص عناوين؛ وأُضيف الآن وكيل Playwright أصلي للتنقل والفحص والتفاعل المحدود، مع موافقة مركزية. العزل بروفايل مستقل وليس Windows Sandbox.
+- `modules/core/loky_skills.py` أصبح موصولًا بأدوات ToolAgent ككتالوج مهارات وتعليمات progressive-disclosure؛ السكريبتات لا تُنفّذ ولا تمنح صلاحيات.
+- `modules/core/loky_windows_uia.py` موصول اختياريًا على Windows عند تثبيت pywinauto، وهو فحص قراءة فقط بموافقة `privacy_read`.
+- `DocumentReader` أصبح يستخدم MarkItDown اختياريًا لامتدادات محلية محددة مع تعطيل plugins.
+- QwenCleo-ASR وVoiceTuT-TTS أصبح لهما adapters داخل مسارات الصوت المعتادة، لكنهما اختياريان ويشترطان checkpoints محلية؛ الافتراضي لم يتغير عن Faster-Whisper/Edge TTS.
 
-**ملاحظة عن مصفوفة الميزات:** سجل `LOKY-151 LOKY Browser Agent` كان مصنفًا مواصفة فقط في مصفوفة 5 ديسمبر قبل هذا التغيير. بعد إضافة الكود والاختبارات يجب إعادة توليد المصفوفة أو إعادة تدقيق السجل، وعدم اعتباره مكتملًا قبل اختبار Windows فعلي.
+**ملاحظة عن مصفوفة الميزات:** مصفوفة 237 عنصرًا المنشورة ما زالت لقطة سابقة لهذه التعديلات. لا تُعتبر أي قدرة مكتملة قبل إعادة توليد أدلة المصفوفة واختبار Windows الفعلي حيث يلزم. سجل Browser Agent يحتاج إعادة تدقيق بعد التنفيذ الجديد.
 
 ## الملفات والتغييرات التي أضيفت
 
@@ -65,6 +69,15 @@
 
 6. `third_party/browser-use/LUNA_IMPORT_NOTES.md` — تحديث قرار استخدام Browser-Use: المصدر المورّد يبقى مرجعًا فقط، والوكيل الحالي تنفيذ LUNA منفصل.
 
+## تكاملات أضيفت بعد المراجعة الأولى
+
+1. **Agent Skills:** ربط `SkillRegistry` مع `_build_agent_tools` في `main.py`. المهارات السبعة المضمنة تظهر في كتالوج الوكيل وتُحمّل عند الحاجة. القراءة فقط؛ لا تثبيت تلقائي ولا تنفيذ لسكريبتات المهارات.
+2. **MarkItDown:** تفعيل fallback محلي في `DocumentReader` لامتدادات مسموحة فقط، مع `enable_plugins=False` وحدود حجم/نص، وإضافة اختبارات mocked وتجهيز PyInstaller عند تثبيت الاعتماد الاختياري.
+3. **QwenCleo-ASR وVoiceTuT-TTS:** مسارات اختيارية لمدخل الصوت المصري ومخرجه. أزيلت معرفات Hugging Face الافتراضية من مسارات التحميل؛ لا تحميل أوزان تلقائي، ويلزم مجلد محلي محدد في `.env`. اختبار الأوزان الحقيقية والجودة الصوتية على جهاز المستخدم ما زال مطلوبًا.
+4. **وضع الخصوصية:** `ModelRouter` أصبح يدعم `allow_cloud=False`، ومررت كل نداءات نموذج LUNA من wrappers مركزية تقرأ حالة الخصوصية. في الوضع الخاص تُستبعد جميع المزودات السحابية ويفشل الطلب مغلقًا إذا لم يوجد Ollama محلي. الصور لا تُرسل إلى Gemini في الوضع الخاص.
+5. **Windows UIA:** تكامل pywinauto لم يعد مرشحًا مؤجلًا؛ `IntegrationHub.tool_specs()` يسجل `LUNAWindowsUIInspector` على Windows عند توفر الحزمة. الأدوات للقراءة فقط، وتحتاج موافقة `privacy_read`، ولا تنفذ نقرًا أو كتابة.
+
+التفاصيل التشغيلية والاعتماديات والحدود مسجلة في `docs/reports/ACTIVE_RUNTIME_INTEGRATION_STATUS_AR.md`.
 ## حدود أمان المتصفح بعد مراجعة مسارات الشبكة
 
 - العزل الحالي هو **بروفايل Chromium مستقل**؛ ليس Windows Sandbox أو AppContainer أو حاوية OS. عملية Chrome تعمل بهوية المستخدم نفسها وبصلاحياته، لذلك لا نصفه بأنه sandbox كامل.
@@ -75,9 +88,9 @@
 
 مرجع Playwright: [BrowserContext.route](https://playwright.dev/python/docs/api/class-browsercontext#browser-context-route) و[BrowserContext.route_web_socket](https://playwright.dev/python/docs/api/class-browsercontext#browser-context-route-web-socket).
 
-## مرشح UI Automation مؤجل
+## Windows UI Automation (pywinauto) — تكامل اختياري محدود
 
-تمت مراجعة `pywinauto/pywinauto` بترخيص BSD-3-Clause. يدعم Win32 وMicrosoft UI Automation (UIA)، ويمكن أن يضيف استهداف عناصر Windows بأسمائها وأنواعها بدل الإحداثيات البصرية وحدها. الإصدار الظاهر في ملف `setup.py` على الفرع المفحوص هو `1.0.0b1`؛ لم نضف اعتمادية أو ملفات منه لأننا نحتاج adapter محدودًا واختبارات UIA على Windows فعليًا، ولأن LUNA لديها بالفعل طبقة موافقات وتحكم بصري. لا يعني هذا أن Windows-MCP فُعّل أو أن قرار D-06 تغير.
+أُضيف adapter أصلي في `modules/core/loky_windows_uia.py` واستدعاؤه من `IntegrationHub.tool_specs()` عند توفر pywinauto على Windows. يعرض النوافذ وعناصر UIA وبياناتها الوصفية فقط؛ لا يضغط ولا يكتب ولا يقرأ قيم النص/التحرير. كل فحص يحتاج موافقة `privacy_read` منفصلة. الحزمة اختيارية في `requirements-optional.txt`، ولا يزال اختبار Windows فعلي مطلوبًا. لا يعني ذلك أن Windows-MCP daemon فُعّل أو أن قرار D-06 تغير.
 
 ## ما لم يُنقل ولماذا
 
