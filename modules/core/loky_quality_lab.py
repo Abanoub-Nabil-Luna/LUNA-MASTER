@@ -20,7 +20,10 @@ class AnswerQualityChecker:
     def __init__(self, project_dir: str | Path):
         self.path = Path(project_dir).resolve() / "quality_reports.json"
 
-    def inspect(self, question: str, answer: str, *, source_grounded: bool = False) -> dict[str, Any]:
+    def inspect(self, question: str, answer: str, *, source_grounded: bool = False,
+                extra_issues: list[dict[str, str]] | None = None,
+                estimated_confidence: int | None = None,
+                verification: dict[str, Any] | None = None) -> dict[str, Any]:
         answer = str(answer or "")
         issues: list[dict[str, str]] = []
         if not answer.strip():
@@ -39,10 +42,23 @@ class AnswerQualityChecker:
             a, b, c = map(int, math_match.groups())
             if a * b != c:
                 issues.append({"level": "error", "code": "arithmetic_mismatch", "message": f"نتيجة الضرب المذكورة ({c}) لا تساوي حاصل الضرب ({a*b})."})
+        for item in (extra_issues or []):
+            if not isinstance(item, dict):
+                continue
+            level = str(item.get("level") or "warning").lower()
+            message = str(item.get("message") or "").strip()
+            if message:
+                issues.append({
+                    "level": level if level in ("error", "warning", "info") else "warning",
+                    "code": str(item.get("code") or "additional_review")[:80],
+                    "message": message[:1000],
+                })
         result = {"id": uuid.uuid4().hex[:12], "question": str(question)[:2000],
                   "answer_excerpt": answer[:1200], "issues": issues,
                   "status": "needs_review" if any(x["level"] in ("error", "warning") for x in issues) else "no_local_flags",
-                  "note": "الفحص المحلي يكتشف مؤشرات شكلية فقط ولا يثبت صحة الحقائق.",
+                  "note": "الفحص المحلي ومراجعة النموذج مؤشرات مساعدة وليسا إثباتًا مطلقًا لصحة الحقائق.",
+                  "estimated_confidence": estimated_confidence,
+                  "verification": verification or {},
                   "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
         try:
             rows = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else []
