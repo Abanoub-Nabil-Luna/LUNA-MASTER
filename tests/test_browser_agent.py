@@ -332,3 +332,37 @@ def test_tool_specs_require_central_browser_approval(fake_browser):
     }
     assert all(item["permission"] == "browser" for item in specs)
     assert all(item["always_confirm"] is True for item in specs)
+
+
+def test_accessibility_inspection_includes_semantics_without_field_values(fake_browser):
+    agent, context, _manager, _approvals = fake_browser
+    context.page.evaluate = lambda _script: {
+        "elements": [{
+            "id": "1", "tag": "button", "type": "", "role": "button",
+            "label": "Continue", "href": "https://example.com/continue",
+            "checked": "true", "expanded": "false", "selected": "", "required": False,
+        }],
+        "headings": [{"level": 1, "text": "Account settings"}],
+        "landmarks": [{"role": "main", "name": "Profile"}],
+    }
+    result = agent.inspect_page()
+    assert "العناوين الدلالية" in result and "H1: Account settings" in result
+    assert "مناطق الوصول" in result and "main: Profile" in result
+    assert "checked=true" in result and "expanded=false" in result
+
+
+def test_browser_inspection_script_never_reads_field_values_or_url_queries():
+    script = browser_module._INSPECT_SCRIPT
+    assert "el.value" not in script
+    assert "url.search" not in script
+    assert "url.hash" not in script
+    assert "aria-labelledby" in script
+    assert "aria-expanded" in script
+    assert "aria-checked" in script
+
+
+def test_browser_inspection_preserves_legacy_list_snapshot(fake_browser):
+    agent, context, _manager, _approvals = fake_browser
+    result = agent.inspect_page()
+    assert "id=1" in result
+    assert "Continue" in result
