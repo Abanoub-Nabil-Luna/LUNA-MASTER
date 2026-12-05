@@ -56,6 +56,22 @@ _SENSITIVE_FIELD = re.compile(
 _MAX_TEXT_INPUT = 1200
 _MAX_INSPECT_ELEMENTS = 60
 _MAX_PAGE_TEXT = 8000
+
+
+def _safe_display_url(raw: str) -> str:
+    """Expose only the navigational origin/path; never echo query or fragment tokens."""
+    try:
+        parts = urlsplit(str(raw or ""))
+        if parts.scheme not in {"http", "https"} or not parts.hostname:
+            return "about:blank" if str(raw or "") == "about:blank" else "[رابط محجوب]"
+        host = parts.hostname
+        if parts.port:
+            host = f"{host}:{parts.port}"
+        return f"{parts.scheme}://{host}{parts.path or '/'}"[:500]
+    except (TypeError, ValueError):
+        return "[رابط غير صالح]"
+
+
 _INSPECT_SCRIPT = r"""
 () => {
   const visible = (el) => {
@@ -364,7 +380,7 @@ class LUNABrowserAgent:
         page = self._require_page()
         try:
             title = str(page.title() or "")[:180]
-            current_url = str(page.url or "")[:500]
+            current_url = _safe_display_url(str(page.url or ""))
             body = page.locator("body").inner_text(timeout=5000)
         except Exception as exc:
             raise BrowserAgentError(self._safe_error(exc)) from None
