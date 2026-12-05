@@ -5245,6 +5245,41 @@ def _build_agent_tools(privacy_local):
         temp_path.replace(path)
         return f'تم حفظ {path.relative_to(_project_root)}. {backup_note}'
 
+    _AGENT_APPLY_PROJECT_PATCH_DESCRIPTION = 'Apply a context-checked unified diff to one existing source/document file inside LUNA. Creates a protected backup and requires explicit file-write approval.'
+
+    def apply_project_patch_tool(args):
+        rel_path = str(args.get('path', '')).strip()
+        patch_text = str(args.get('patch', ''))
+        if not patch_text:
+            return 'التعديل فارغ.'
+        target = _safe_project_path(rel_path)
+        if target.suffix.lower() not in {'.py','.json','.md','.txt','.toml','.ini','.yaml','.yml','.html','.css','.js','.bat'}:
+            return 'نوع الملف غير مسموح تعديله عبر patch.'
+        try:
+            from loky_patch import PatchError, apply_project_patch as _apply_project_patch
+            result = _apply_project_patch(
+                _project_root,
+                rel_path,
+                patch_text,
+                authorize=lambda: _require_agent_tool_permission(
+                    "fs_write", "apply_project_patch", _AGENT_APPLY_PROJECT_PATCH_DESCRIPTION
+                ),
+                description=_AGENT_APPLY_PROJECT_PATCH_DESCRIPTION,
+            )
+            if not result.get('changed'):
+                return 'لم يحدث تغيير؛ الملف يطابق التعديل بالفعل.'
+            return (
+                f"تم تطبيق {result['hunks']} جزء تعديل على {result['path']}. "
+                f"نسخة احتياطية: {result['backup']}. "
+                f"الحجم بعد التعديل: {result['bytes_written']} بايت."
+            )
+        except PatchError as exc:
+            return 'تم رفض التعديل: ' + str(exc)
+        except PermissionError:
+            return 'تم رفض التعديل بواسطة بوابة صلاحيات الملفات.'
+        except Exception as exc:
+            return f'تعذر تطبيق التعديل ({type(exc).__name__}).'
+
     _AGENT_RUN_PROJECT_TESTS_DESCRIPTION = 'Run pytest for a project test file or test folder. This executes project test code and requires approval.'
 
     def run_project_tests(args):
@@ -5268,6 +5303,7 @@ def _build_agent_tools(privacy_local):
         Tool('list_project_files', 'List files inside the LOKY project folder only.', {'folder': 'relative folder, default .'}, list_project_files),
         Tool('read_project_file', 'Read a UTF-8 text file from the LOKY project. Never read secrets or user memory files.', {'path': 'relative project path'}, read_project_file),
         Tool('write_project_file', _AGENT_WRITE_PROJECT_FILE_DESCRIPTION, {'path': 'relative project path', 'content': 'complete new file content'}, write_project_file, risk='write', always_confirm=True, permission='fs_write'),
+        Tool('apply_project_patch', _AGENT_APPLY_PROJECT_PATCH_DESCRIPTION, {'path': 'relative existing project file', 'patch': 'single-file unified diff'}, apply_project_patch_tool, risk='write', always_confirm=True, permission='fs_write'),
         Tool('run_project_tests', _AGENT_RUN_PROJECT_TESTS_DESCRIPTION, {'target': 'relative test file or folder, default tests'}, run_project_tests, risk='write', always_confirm=True, permission='shell'),
     ])
     for spec in INTEGRATIONS.tool_specs():
