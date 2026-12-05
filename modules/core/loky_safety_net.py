@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import shutil
 import sys
 import threading
@@ -12,6 +13,46 @@ BACKUP_FILES = ("chat_history.json", "lok_config.json", "knowledge.json", "group
                 "improvement_suggestions.json", "learning_sources.json")
 BACKUP_DIRS = ("lok_data", "study_data")
 MAX_BACKUP_BYTES = 150 * 1024 * 1024
+MAX_LOG_ENTRY_CHARS = 100_000
+
+_SENSITIVE_LOG_KEYS = (
+    r"api[-_]?key|access[-_]?token|refresh[-_]?token|token|secret|password|"
+    r"passwd|authorization|cookie|session|client[-_]?secret|private[-_]?key"
+)
+_SECRET_ASSIGNMENT_RE = re.compile(
+    rf"(?i)\b({_SENSITIVE_LOG_KEYS})\b(\s*[:=]\s*)"
+    r"(?:\"([^\"\r\n]*)\"|'([^'\r\n]*)'|([^\s,;&]+))"
+)
+_QUERY_SECRET_RE = re.compile(
+    rf"(?i)([?&](?:{_SENSITIVE_LOG_KEYS})=)[^&#\s]+"
+)
+_BEARER_RE = re.compile(r"(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+")
+_URL_USERINFO_RE = re.compile(r"(?i)\b(https?://)[^\s/@:]+:[^\s/@]+@")
+_PRIVATE_KEY_RE = re.compile(
+    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----",
+    re.DOTALL,
+)
+_KNOWN_TOKEN_RE = re.compile(
+    r"\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})\b"
+)
+
+
+def sanitize_log_text(value: object, max_chars: int = MAX_LOG_ENTRY_CHARS) -> str:
+    """Redact common credentials/tokens before text is written to persistent logs."""
+    text = str(value or "")
+    text = _PRIVATE_KEY_RE.sub("[redacted private key]", text)
+    text = _SECRET_ASSIGNMENT_RE.sub(
+        lambda match: f"{match.group(1)}{match.group(2)}[redacted]",
+        text,
+    )
+    text = _QUERY_SECRET_RE.sub(r"\1[redacted]", text)
+    text = _BEARER_RE.sub(r"\1 [redacted]", text)
+    text = _URL_USERINFO_RE.sub(r"\1[redacted]@", text)
+    text = _KNOWN_TOKEN_RE.sub("[redacted token]", text)
+    limit = max(0, int(max_chars))
+    if len(text) > limit:
+        text = text[:limit] + "\n[log entry truncated]"
+    return text
 
 
 def _log_path(log_dir: Path) -> Path:
@@ -27,9 +68,10 @@ def _log_path(log_dir: Path) -> Path:
 
 def write_error(log_dir: str | Path, where: str, exc_type, exc, tb) -> None:
     try:
-        text = "".join(traceback.format_exception(exc_type, exc, tb))
+        text = sanitize_log_text("".join(traceback.format_exception(exc_type, exc, tb)))
+        safe_where = sanitize_log_text(where, max_chars=160).replace("\n", " ")
         with _log_path(Path(log_dir)).open("a", encoding="utf-8") as fh:
-            fh.write(f"\n=== {datetime.now():%Y-%m-%d %H:%M:%S} • {where} ===\n{text}")
+            fh.write(f"\n=== {datetime.now():%Y-%m-%d %H:%M:%S} • {safe_where} ===\n{text}")
     except Exception:
         pass  # logging must never raise
 
