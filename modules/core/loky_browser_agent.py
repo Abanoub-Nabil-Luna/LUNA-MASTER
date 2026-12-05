@@ -229,6 +229,7 @@ class LUNABrowserAgent:
             "headless": self.headless,
             "accept_downloads": False,
             "ignore_https_errors": False,
+            "service_workers": "block",
             "args": ["--disable-extensions", "--disable-sync"],
         }
         # PyInstaller does not bundle Playwright's separately downloaded Chromium.
@@ -240,6 +241,9 @@ class LUNABrowserAgent:
         self._context = self._playwright.chromium.launch_persistent_context(**launch_options)
         # This guard runs for the main page, redirects, frames, and subresources.
         self._context.route("**/*", self._guard_route)
+        # Service workers bypass BrowserContext.route(); block them so page requests
+        # cannot escape the URL policy through a worker-controlled fetch.
+        self._context.route_web_socket("**/*", self._guard_websocket)
         pages = list(self._context.pages)
         self._page = pages[0] if pages else self._context.new_page()
 
@@ -276,6 +280,27 @@ class LUNABrowserAgent:
         except Exception:
             # A failed or uncertain validation must never fall through to the network.
             route.abort()
+
+    @staticmethod
+    def _guard_websocket(route: Any) -> None:
+        """Apply the same public-network policy to ws/wss before opening a socket."""
+        try:
+            parsed = urlsplit(str(route.url or ""))
+            scheme = parsed.scheme.lower()
+            if scheme not in {"ws", "wss"}:
+                route.close(code=1008, reason="Unsupported WebSocket scheme")
+                return
+            validation_url = parsed._replace(
+                scheme="https" if scheme == "wss" else "http"
+            ).geturl()
+            validate_public_http_url(validation_url)
+            route.connect_to_server()
+        except Exception:
+            # Do not open a socket when URL validation or routing is uncertain.
+            try:
+                route.close(code=1008, reason="WebSocket destination blocked by LUNA policy")
+            except Exception:
+                pass
 
     def _execute(self, operation: str, payload: dict[str, Any]) -> str:
         if operation == "open":
