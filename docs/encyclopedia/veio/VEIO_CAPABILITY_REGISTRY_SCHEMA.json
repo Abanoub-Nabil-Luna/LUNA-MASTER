@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://luna-master.local/schemas/veio-capability-registry.schema.json",
   "title": "VEIO Capability Registry Schema",
-  "description": "تحقق بنيوي لسجل قدرات VEIO — توثيق فقط، غير محمّل في وقت التشغيل",
+  "description": "تحقق بنيوي لسجل قدرات VEIO — إصدار 1.1-audit (فصل مراجع المصادر + أدلة تنفيذ الاختبارات). توثيق فقط، غير محمّل في وقت التشغيل",
   "type": "object",
   "required": [
     "registry_meta",
@@ -366,20 +366,48 @@
         "evidence": {
           "type": "object",
           "required": [
-            "phase2_sources",
+            "source_register_ids",
+            "phase2_document_refs",
             "urls",
             "publication_dates",
             "code_refs",
             "test_refs",
+            "test_execution",
             "observed_date",
             "confidence",
-            "open_uncertainties"
+            "open_uncertainties",
+            "evidence_note",
+            "audit_date"
           ],
           "properties": {
-            "phase2_sources": {
+            "source_register_ids": {
               "type": "array",
+              "uniqueItems": true,
+              "description": "معرفات حقيقية فقط من SOURCE_REGISTER.md (S01–S56)",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^S(0[1-9]|1[0-9]|2[0-9]|3[0-9]|4[0-9]|5[0-6])$"
+              }
+            },
+            "phase2_document_refs": {
+              "type": "array",
+              "description": "مراجع مستندات بحث Phase 2 الداخلية — مسار فعلي + قسم اختياري. ليست معرفات سجل المصادر",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "pattern": "^docs/research/phase2/[^ ]+$"
+                  },
+                  "section": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
               }
             },
             "urls": {
@@ -393,10 +421,69 @@
               "type": "array"
             },
             "code_refs": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
             },
             "test_refs": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "test_execution": {
+              "type": "array",
+              "description": "أدلة تنفيذ فعلي للاختبارات — وجود ملف اختبار لا يثبت نجاحه",
+              "items": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "behavior",
+                  "executed",
+                  "result"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "pattern": "^tests/.+\\.py$"
+                  },
+                  "tests": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "behavior": {
+                    "type": "string",
+                    "minLength": 3
+                  },
+                  "executed": {
+                    "type": "boolean"
+                  },
+                  "result": {
+                    "enum": [
+                      "pass",
+                      "fail",
+                      "not_run",
+                      "unknown"
+                    ]
+                  },
+                  "run_id": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string"
+                  },
+                  "commit": {
+                    "type": "string"
+                  }
+                }
+              }
             },
             "observed_date": {
               "type": "string"
@@ -410,6 +497,14 @@
             },
             "open_uncertainties": {
               "type": "array"
+            },
+            "evidence_note": {
+              "type": "string",
+              "minLength": 10,
+              "description": "مبرر إلزامي لحالة الأدلة — خصوصًا عند الإبقاء على VERIFIED_PRODUCTION أو أي تغيير"
+            },
+            "audit_date": {
+              "type": "string"
             }
           }
         }

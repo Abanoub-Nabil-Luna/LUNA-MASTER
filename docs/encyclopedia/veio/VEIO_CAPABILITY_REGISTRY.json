@@ -1,6 +1,6 @@
 {
   "registry_meta": {
-    "registry_version": "1.0-draft",
+    "registry_version": "1.1-audit",
     "phase": "PHASE3 — Canonical Capability Encyclopedia",
     "created": "2026-12-04",
     "observation_date": "2026-12-04",
@@ -84,7 +84,8 @@
       "DOMAIN_M_PERSONAL_ENCYCLOPEDIA.md",
       "DOMAIN_N_LOCAL_FIRST_PRIVACY.md"
     ],
-    "catalog_reconciliation": "تُحافظ كل معرفات LOKY/القدرات القديمة في legacy_ids — السجل طبقة VEIO فوق كتالوجات LUNA لا منافس لها"
+    "catalog_reconciliation": "تُحافظ كل معرفات LOKY/القدرات القديمة في legacy_ids — السجل طبقة VEIO فوق كتالوجات LUNA لا منافس لها",
+    "audit_revision": "مراجعة أدلة 2026-12-04: فصل مراجع المصادر (source_register_ids / phase2_document_refs / urls) وإضافة تنفيذ-اختبارات موثق (test_execution) وتصحيح حالات الأدلة وفق قاعدة الاعتماد الصارمة. بُعد الأدلة الخارجية مستقل تمامًا عن بُعد تنفيذ LUNA."
   },
   "domains": [
     {
@@ -252,13 +253,14 @@
           "modules/core/lok_partial_features.py"
         ],
         "tests": [
-          "tests/test_phase2_mind.py"
+          "tests/test_phase2_mind.py",
+          "tests/test_phase1_core.py"
         ],
         "runtime_connection": "متصل بمسار المحادثة مع بوابة تمكين وأحداث تدقيق",
         "reusable": "النواة كاملة (مسودة/نقد/تصحيح)",
         "partial": "عمق النقد يقتصر على حدود النموذج المُستدعى",
         "absent": "تقييم كمي مستقل لجودة النقد على مجموعات ثابتة",
-        "untested": "الأثر الواقعي على دقة الإجابات غير مقاس آليًا"
+        "untested": "الأثر الواقعي على دقة الإجابات غير مقاس آليًا — لا تقييم كمي قبل/بعد (يغطيه L-002 لاحقًا)"
       },
       "technical_options": {
         "cloud": [
@@ -327,23 +329,72 @@
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (نطاق A)",
-          "docs/research/phase2/PHASE2_RESEARCH_SUMMARY.md (النمط مسودة/نقد/تصحيح)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/loky_cognition.py#L148"
         ],
         "test_refs": [
-          "tests/test_phase2_mind.py"
+          "tests/test_phase2_mind.py",
+          "tests/test_phase1_core.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "high",
         "open_uncertainties": [
           "قياس كمي لأثر التفكير المتعمد على دقة الإجابات"
-        ]
+        ],
+        "source_register_ids": [
+          "S02",
+          "S11"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "A. الذكاء والاستدلال والتخطيط"
+          },
+          {
+            "path": "docs/research/phase2/PHASE2_RESEARCH_SUMMARY.md",
+            "section": "2. الاكتشافات الكبرى"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION: أوضاع التفكير الممتدة موثقة رسميًا في نماذج إنتاجية (S02 مؤرخ؛ S11 حالة النماذج الحالية). لا روابط مباشرة في سجل المصادر لهذين الإدخالين — الإحالة عبر معرّفي السجل.",
+        "test_execution": [
+          {
+            "file": "tests/test_phase2_mind.py",
+            "behavior": "تصنيف الطلب + دورة مسودة/نقد/تصحيح + سقف 5 استدعاءات + ملاحظة الثقة + ربط main.py",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_classify_simple_vs_complex",
+              "test_thinking_moderate_runs_draft_critic_correct",
+              "test_thinking_simple_single_call",
+              "test_thinking_never_exceeds_five_calls",
+              "test_format_result_appends_low_confidence_note",
+              "test_main_wires_thinking_and_hybrid_retrieval"
+            ]
+          },
+          {
+            "file": "tests/test_phase1_core.py",
+            "behavior": "سلوك ThinkingEngine: عمق بسيط/متوسط، الأغلبية الذاتية، تحمل نقد تالف",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_classify",
+              "test_simple_is_one_call",
+              "test_moderate_critic_triggers_revision",
+              "test_moderate_good_draft_no_revision",
+              "test_self_consistency_majority_and_low_agreement",
+              "test_bad_critic_output_is_tolerated"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -498,9 +549,6 @@
         "priority_tier": "P0"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (نطاق A وE)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -513,7 +561,48 @@
         "confidence": "high",
         "open_uncertainties": [
           "حدود التخطيط الديناميكي مقابل القوالب المسجلة"
-        ]
+        ],
+        "source_register_ids": [
+          "S01"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "A. الذكاء والاستدلال والتخطيط"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION: وضع الوكيل الإنتاجي في ChatGPT موثق رسميًا (S01 — دمج Operator، 2025-07-17) بما يشمل تخطيط مهام متعددة الخطوات.",
+        "test_execution": [
+          {
+            "file": "tests/test_phase5_automations.py",
+            "behavior": "حفظ خطط آمنة + ملاحظة حالة المهام + ربط main.py",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_save_automation_keeps_only_safe_actions",
+              "test_observe_last_session_running_and_completed",
+              "test_main_wires_automations_observer_hud"
+            ]
+          },
+          {
+            "file": "tests/test_phase3_agents.py",
+            "behavior": "ترتيب المهام، التعافي بعد انهيار، تقارير تقدم حقيقية",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_priority_and_queued_tasks_ordering",
+              "test_recover_stale_tasks_after_crash",
+              "test_task_progress_reports_real_step_states"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -643,24 +732,31 @@
         "rationale": "قيمة عالية لكنها تعتمد على بنية تقييم (L) أولًا"
       },
       "status": {
-        "evidence": "PARTIALLY_SUPPORTED",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "SPECIFICATION_ONLY",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (تقدير عدم اليقين)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [],
         "test_refs": [],
         "observed_date": "2026-12-04",
-        "confidence": "medium",
+        "confidence": "low",
         "open_uncertainties": [
           "طريقة الكاليبريشن الملائمة دون تكلفة مضاعفة"
-        ]
+        ],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "تقدير عدم اليقين"
+          }
+        ],
+        "evidence_note": "خُفّضت من PARTIALLY_SUPPORTED: لا يوجد أي مصدر خارجي أو ورقة في سجل المصادر تدعم توافر منتج/قدرة معايرة خارجية مرتبطة بهذا الادعاء؛ القدرة مواصفة داخلية بحتة.",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -797,15 +893,12 @@
         "rationale": "يدعم الثقة والتحكم دون أن يكون حرجًا للإطلاق"
       },
       "status": {
-        "evidence": "COMMUNITY_REPORTED",
+        "evidence": "PARTIALLY_SUPPORTED",
         "luna": "NOT_AUDITED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [],
@@ -814,7 +907,18 @@
         "confidence": "medium",
         "open_uncertainties": [
           "حالة decision_simulation الكتالوجية ready تحتاج تدقيقًا فعليًا — لا تُعتبر منفذة"
-        ]
+        ],
+        "source_register_ids": [
+          "S26"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "صُحّحت من COMMUNITY_REPORTED (كانت بلا مصدر مجتمعي): نمط شفافية/شرح إجراءات الوكيل موثق رسميًا (S26 — Comet sidecar)؛ أما محاكاة النتائج قبل التنفيذ فلا دليل خارجي عليها — لذا PARTIALLY_SUPPORTED لا أكثر.",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -889,12 +993,14 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/loky_foundation.py (UnifiedMemoryStore, line 118)",
+          "modules/core/loky_foundation.py (UnifiedMemoryStore L118)",
+          "modules/core/loky_memory_plus.py (SemanticMemory)",
           "modules/core/loky_daily_memory.py",
           "modules/core/loky_dialog_memory.py"
         ],
         "tests": [
           "tests/test_loky_foundation.py",
+          "tests/test_phase1_core.py",
           "tests/test_daily_memory.py",
           "tests/test_dialog_memory.py"
         ],
@@ -976,24 +1082,70 @@
         "priority_tier": "P0"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md",
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (نطاق B)"
+        "urls": [
+          "https://help.openai.com/en/articles/8590148-memory-faq"
         ],
-        "urls": [],
-        "publication_dates": [],
+        "publication_dates": [
+          "صفحة Memory FAQ في مركز مساعدة OpenAI — وثيقة حية محدثة باستمرار (تاريخ الملاحظة 2026-12-04)"
+        ],
         "code_refs": [
           "modules/core/loky_foundation.py#L118"
         ],
         "test_refs": [
           "tests/test_loky_foundation.py",
-          "tests/test_daily_memory.py"
+          "tests/test_phase1_core.py",
+          "tests/test_daily_memory.py",
+          "tests/test_dialog_memory.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "high",
         "open_uncertainties": [
           "سياسة الاحتفاظ طويلة المدى تحتاج قرار مالك"
-        ]
+        ],
+        "source_register_ids": [
+          "S48"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          },
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "B. الذاكرة والتخصيص"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION ببونة أدلة جديدة: ذاكرة محادثة بإدارة مستخدم موثقة رسميًا (OpenAI Help Center — Memory FAQ، رابط مباشر) ومساعدات محادثة إنتاجية (S48 — Alexa+ GA).",
+        "test_execution": [
+          {
+            "file": "tests/test_loky_foundation.py",
+            "behavior": "بحث الذاكرة ورفض الأسرار في المخزن الموحد",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_memory_search_and_secret_rejection"
+            ]
+          },
+          {
+            "file": "tests/test_phase1_core.py",
+            "behavior": "إضافة/دمج/نسيان/توطين وتحمّل اللهجة في SemanticMemory",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_memory_add_dedupe_merge",
+              "test_memory_conflict_resolution_keeps_history",
+              "test_memory_rejects_secrets",
+              "test_memory_search_relevance_and_dialect_tolerance",
+              "test_memory_persistence_forget_consolidate_correction"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -1143,10 +1295,6 @@
         "priority_tier": "P0"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md (الاسترجاع الهجين)",
-          "docs/research/phase2/PHASE2_RESEARCH_SUMMARY.md (فرع phase2-mind)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -1159,7 +1307,40 @@
         "confidence": "high",
         "open_uncertainties": [
           "نضج reranking النموذجي كتحسين لاحق"
-        ]
+        ],
+        "source_register_ids": [
+          "S18"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md",
+            "section": "3. الاسترجاع وقواعد البيانات"
+          },
+          {
+            "path": "docs/research/phase2/PHASE2_RESEARCH_SUMMARY.md",
+            "section": "2.1 الفرع التاريخي Phase 2"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION: تضمينات إنتاجية موثقة رسميًا (S18 — gemini-embedding-2 GA) وخوارزمية RRF قياسية؛ الاختبارات تغطي الدمج والتدهور والتخزين المؤقت.",
+        "test_execution": [
+          {
+            "file": "tests/test_phase2_mind.py",
+            "behavior": "دمج RRF + تخزين مؤقت + تدهور لمعجمي عند فشل المضمّن + ربط main.py",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_rrf_prefers_items_high_in_both_rankings",
+              "test_retriever_fuses_dense_and_lexical_and_caches",
+              "test_retriever_degrades_to_lexical_when_embedder_fails",
+              "test_retriever_without_embedder_stays_lexical",
+              "test_main_wires_thinking_and_hybrid_retrieval"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -1234,7 +1415,8 @@
           "modules/core/loky_persona.py"
         ],
         "tests": [
-          "tests/test_daily_memory.py"
+          "tests/test_daily_memory.py",
+          "tests/test_persona_eval.py"
         ],
         "runtime_connection": "متصل (تعلم من تصحيحات عبر إشارات عامة مؤقتة؛ أوامر صريحة للإدارة)",
         "reusable": "بنية التفضيلات والإشارات العامة",
@@ -1298,26 +1480,52 @@
         "rationale": "قيمة عالية مبنية على ذاكرة موجودة"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "PARTIALLY_SUPPORTED",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (نطاق B)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [],
         "test_refs": [
-          "tests/test_daily_memory.py"
+          "tests/test_daily_memory.py",
+          "tests/test_persona_eval.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "medium",
         "open_uncertainties": [
           "حالة adaptive_personas ready تحتاج تدقيقًا مستقلًا"
-        ]
+        ],
+        "source_register_ids": [
+          "S48"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "B. الذاكرة والتخصيص"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: لا يوجد في سجل المصادر دليل رسمي على تخصيص شخصية متعدد السياقات كقدرة منتج؛ توثيق مساعدات إنتاجية عام فقط (S48). التخصيص بمنزلقات مختبر محليًا (test_persona_eval) لكن الادعاء الخارجي الكامل غير مدعوم.",
+        "test_execution": [
+          {
+            "file": "tests/test_persona_eval.py",
+            "behavior": "منزلقات الشخصية: حدود، تصفير، حارس الصدق الدائم",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_default_persona_adds_no_style_line",
+              "test_slider_command_sets_value_and_changes_guidance",
+              "test_values_are_clamped_and_reset_works",
+              "test_honesty_guard_always_present_when_style_changes"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -1454,20 +1662,42 @@
         "priority_tier": "P0"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+        "urls": [
+          "https://help.openai.com/en/articles/8590148-memory-faq"
         ],
-        "urls": [],
-        "publication_dates": [],
+        "publication_dates": [
+          "صفحة Memory FAQ في مركز مساعدة OpenAI — إدارة/إيقاف الذاكرة من الإعدادات (تاريخ الملاحظة 2026-12-04)"
+        ],
         "code_refs": [],
         "test_refs": [
           "tests/test_daily_memory.py"
         ],
         "observed_date": "2026-12-04",
-        "confidence": "medium",
+        "confidence": "high",
         "open_uncertainties": [
           "اتساق الحذف بين مخزن الذاكرة وفهرس التضمينات"
-        ]
+        ],
+        "source_register_ids": [
+          "S48"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION ببونة أدلة جديدة: تحكم المستخدم في الذاكرة (إيقاف/حذف) موثق رسميًا في OpenAI Help Center — Memory FAQ (رابط مباشر).",
+        "test_execution": [
+          {
+            "file": "tests/test_daily_memory.py",
+            "behavior": "أوامر صريحة لحفظ/حذف التفضيلات وتعطيل الذاكرة اليومية (أسماء الاختبارات لم تُستخرج فرديًا في هذا التدقيق — تغطية على مستوى الملف)",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00"
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -1541,9 +1771,7 @@
         "files": [
           "modules/core/lok_capabilities.py (ScreenReader)"
         ],
-        "tests": [
-          "tests/test_capabilities.py"
-        ],
+        "tests": [],
         "runtime_connection": "متصل (لقطات + قراءة نصوص)",
         "reusable": "التقاط وقراءة أساسية",
         "partial": "فهم عناصر واجهة منظمة (UIA)",
@@ -1618,20 +1846,27 @@
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [],
-        "test_refs": [
-          "tests/test_capabilities.py"
-        ],
+        "test_refs": [],
         "observed_date": "2026-12-04",
-        "confidence": "medium",
+        "confidence": "high",
         "open_uncertainties": [
           "دقة فهم الشاشة العربية على جهاز حقيقي"
-        ]
+        ],
+        "source_register_ids": [
+          "S30",
+          "S15"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION: إدراك الشاشة عند الطلب موثق رسميًا (S30 — Copilot Vision) وتحليل اللقطات عبر واجهات رسمية (S15). لم يُعثر على اختبارات تغطي ScreenReader ضمن عينة التدقيق (فحص 2026-12-04) — مرجع الاختبار السابق (test_capabilities.py) كان غير دقيق وحُذف.",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -1704,11 +1939,12 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/lok_capabilities.py (DocumentReader)",
+          "modules/core/lok_capabilities.py (DocumentReader L182)",
           "modules/core/loky_document_tools.py"
         ],
         "tests": [
-          "tests/test_document_tools_exports.py"
+          "tests/test_document_tools_exports.py",
+          "tests/test_capabilities.py"
         ],
         "runtime_connection": "متصل بقراءة المستندات",
         "reusable": "القارئ متعدد الصيغ",
@@ -1778,26 +2014,61 @@
         "rationale": "أساس العمل المعرفي والدراسة"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "PARTIALLY_SUPPORTED",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [],
         "test_refs": [
-          "tests/test_document_tools_exports.py"
+          "tests/test_document_tools_exports.py",
+          "tests/test_capabilities.py"
         ],
         "observed_date": "2026-12-04",
-        "confidence": "high",
+        "confidence": "medium",
         "open_uncertainties": [
           "حدود OCR الحالية مقارنة بمحركات أحدث"
-        ]
+        ],
+        "source_register_ids": [
+          "S30"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: قراءة المستندات النصية/المكتبية مغطاة بتنفيذ مختبر، لكن لا مصدر خارجي في السجل يوثق OCR للمستندات الممسوحة ضوئيًا كقدرة منتج — الجزء غير الموثق يمنع الحالة الأقوى.",
+        "test_execution": [
+          {
+            "file": "tests/test_capabilities.py",
+            "behavior": "قراءة مستند نصي عبر DocumentReader",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_text_document_reader"
+            ]
+          },
+          {
+            "file": "tests/test_document_tools_exports.py",
+            "behavior": "تصدير وإعادة قراءة Word/Excel",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_export_last_reply_to_word_and_read_back",
+              "test_export_markdown_table_to_excel_and_read_back"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -1869,12 +2140,12 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/lok_capabilities.py"
+          "modules/core/loky_computer_agent.py (GeminiVision)"
         ],
         "tests": [
-          "tests/test_capabilities.py"
+          "tests/test_gemini_vision_auth.py"
         ],
-        "runtime_connection": "تحليل صور/فيديو متصل",
+        "runtime_connection": "تحليل صور عبر GeminiVision عند توفر مفتاح Gemini — الربط الكامل في main.py لم يُتحقق منه في هذا التدقيق",
         "reusable": "تحليل أساسي",
         "partial": "الفيديو الطويل (أخذ عينات فريمات)",
         "absent": "إدراك مباشر مستمر",
@@ -1938,24 +2209,48 @@
         "rationale": "قيمة حقيقية دون حرجية الإطلاق"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "PARTIALLY_SUPPORTED",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [],
-        "test_refs": [],
+        "test_refs": [
+          "tests/test_gemini_vision_auth.py"
+        ],
         "observed_date": "2026-12-04",
         "confidence": "medium",
         "open_uncertainties": [
           "حدود معالجة الفيديو الطويل"
-        ]
+        ],
+        "source_register_ids": [
+          "S15",
+          "S30"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: تحليل الصور موثق رسميًا (S15/S30 — رؤية عبر واجهات رسمية) بينما تحليل الفيديو الطويل لا دليل خارجي عليه — PARTIALLY_SUPPORTED.",
+        "test_execution": [
+          {
+            "file": "tests/test_gemini_vision_auth.py",
+            "behavior": "تمرير مفتاح Gemini في ترويسة فقط (X-goog-api-key) لا في الرابط عند تحليل صورة",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_gemini_vision_key_is_header_only"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -2122,10 +2417,6 @@
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/SOURCE_REGISTER.md (S51)",
-          "docs/research/phase2/PHASE2_RESEARCH_SUMMARY.md (§2.3)"
-        ],
         "urls": [
           "https://arxiv.org/abs/2611.19512"
         ],
@@ -2136,14 +2427,52 @@
           "modules/core/loky_speech.py"
         ],
         "test_refs": [
-          "tests/test_speech.py"
+          "tests/test_speech.py",
+          "tests/test_phase6_audio.py",
+          "tests/test_phase6_voice.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "high",
         "open_uncertainties": [
           "WER داخلي خاص بالمشروع غير مقاس بعد",
           "تحيّز مؤلفي الورقة + مجموعة اختبار خاصة واحدة ≠ مقياس عالمي"
-        ]
+        ],
+        "source_register_ids": [
+          "S51",
+          "S55",
+          "S52",
+          "S53"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/SOURCE_REGISTER.md",
+            "section": "S51"
+          },
+          {
+            "path": "docs/research/phase2/PHASE2_RESEARCH_SUMMARY.md",
+            "section": "2.3 الصوت العربي المصري"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION: ASR عربي/مصري موثق بقياس مستقل (S51 — arXiv:2611.19512 مع تحفظ التحيز) وأساس Whisper الرسمي (S55) وأصوات مصرية رسمية لدى مزودين (S52/S53).",
+        "test_execution": [
+          {
+            "file": "tests/test_speech.py",
+            "behavior": "تقطيع المقاطع الصوتية، تنظيف النص، سجل الإدخال",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_segmenter_detects_speech_and_ends_on_silence",
+              "test_segmenter_does_not_cut_pause_inside_sentence",
+              "test_clean_for_speech",
+              "test_transcript_cleanup",
+              "test_input_history"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -2294,9 +2623,6 @@
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/PHASE2_RESEARCH_SUMMARY.md (§4 Gemini TTS)"
-        ],
         "urls": [
           "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-8-text-to-speech/",
           "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash-tts"
@@ -2311,11 +2637,25 @@
           "tests/test_phase6_voice.py"
         ],
         "observed_date": "2026-12-04",
-        "confidence": "medium",
+        "confidence": "high",
         "open_uncertainties": [
           "توافر ar-EG على كل الأسطح غير مؤكد",
           "لا benchmark عالمي للصوت المصري"
-        ]
+        ],
+        "source_register_ids": [
+          "S19",
+          "S52",
+          "S53"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/PHASE2_RESEARCH_SUMMARY.md",
+            "section": "2.3 الصوت العربي المصري"
+          }
+        ],
+        "evidence_note": "أُبقيت OFFICIAL_PREVIEW: إعلان Gemini 3.8 Flash TTS بدعم ar-EG مؤرخ رسميًا (S19) مع اختلاف توافر الأسطح؛ أصوات مصرية GA لدى Azure/ElevenLabs (S52/S53).",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -2478,22 +2818,54 @@
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (نطاق D)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [],
         "test_refs": [
           "tests/test_voice_interruption_source.py",
-          "tests/test_wake_word_source.py"
+          "tests/test_wake_word_source.py",
+          "tests/test_continuous_voice_source.py"
         ],
         "observed_date": "2026-12-04",
-        "confidence": "medium",
+        "confidence": "high",
         "open_uncertainties": [
           "زمن استجابة حقيقي غير مقاس",
           "بث مباشر كامل غير منفذ"
-        ]
+        ],
+        "source_register_ids": [
+          "S12",
+          "S13",
+          "S03",
+          "S23"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "D. الصوت والتواصل الزمني الحقيقي"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION: واجهات صوت زمن-حقيقي إنتاجية موثقة رسميًا (S13 — Gemini Live؛ S03 — GPT-Realtime؛ S23 — Grok Voice) مع معاينات موثقة (S12).",
+        "test_execution": [
+          {
+            "file": "tests/test_voice_interruption_source.py",
+            "behavior": "فحص مصدر المقاطعة الصوتية (تغطية على مستوى الملف — الأسماء لم تُستخرج فرديًا)",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00"
+          },
+          {
+            "file": "tests/test_wake_word_source.py",
+            "behavior": "فحص مصدر كلمة التنشيط (تغطية على مستوى الملف)",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00"
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -2578,8 +2950,7 @@
           "modules/core/loky_hybrid_runtime.py"
         ],
         "tests": [
-          "tests/test_speech.py",
-          "tests/test_phase6_audio.py"
+          "tests/test_speech.py"
         ],
         "runtime_connection": "محلي موجود؛ التوجيه الواعي بالموارد advice-only",
         "reusable": "Whisper المحلي",
@@ -2645,15 +3016,12 @@
         "rationale": "قيمة موثوقية حقيقية غير حرجة للإطلاق"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "PARTIALLY_SUPPORTED",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md (ASR)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [],
@@ -2664,7 +3032,34 @@
         "confidence": "medium",
         "open_uncertainties": [
           "نضج denoising وbackground_voice"
-        ]
+        ],
+        "source_register_ids": [
+          "S55",
+          "S56"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md",
+            "section": "ASR"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: Whisper المحلي إنتاجي (S55/S56) لكن جودة العربية المصرية محليًا غير مثبتة بمعايير مستقلة (S56 صراحة: القياس مفقود) والتوجيه الواعي بالموارد advice-only — الحالة الأقوى غير مدعومة.",
+        "test_execution": [
+          {
+            "file": "tests/test_speech.py",
+            "behavior": "مسار الصوت المحلي: تنظيف وتعزيز قبل التفريغ",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_boost_level",
+              "test_clean_for_speech"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -2752,7 +3147,8 @@
           "modules/core/lok_capabilities.py (PluginRegistry L387)"
         ],
         "tests": [
-          "tests/test_phase3_agents.py"
+          "tests/test_phase3_agents.py",
+          "tests/test_phase1_core.py"
         ],
         "runtime_connection": "متصل بتنفيذ المهام المركبة في المسار الحالي",
         "reusable": "هيكل الوكلاء الحالي كأساس",
@@ -2832,23 +3228,67 @@
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/AI_ASSISTANTS_LANDSCAPE.md (أنظمة الوكلاء)",
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/loky_agents.py"
         ],
         "test_refs": [
-          "tests/test_phase3_agents.py"
+          "tests/test_phase3_agents.py",
+          "tests/test_phase1_core.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "high",
         "open_uncertainties": [
           "حدود الاستقلالية قرار مالك (§15)"
-        ]
+        ],
+        "source_register_ids": [
+          "S01",
+          "S06",
+          "S29"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/AI_ASSISTANTS_LANDSCAPE.md",
+            "section": "11. منصات الوكلاء"
+          },
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION: أنظمة وكلاء إنتاجية موثقة رسميًا (S01 — ChatGPT agent؛ S06 — أدوات computer use مع دفاعات حقن؛ S29 — أنماط أمان Copilot Actions).",
+        "test_execution": [
+          {
+            "file": "tests/test_phase3_agents.py",
+            "behavior": "حجب الخطوات في read-only/plan-only، إلغاء آمن، تعافٍ بعد انهيار، مستويات استقلالية، ربط main.py",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_execute_step_blocked_under_read_only_and_plan_only",
+              "test_cancel_task_cancels_pending_steps_and_clears_tokens",
+              "test_recover_stale_tasks_after_crash",
+              "test_run_auto_steps_only_in_auto_low_risk_level",
+              "test_main_wires_memory_plus_council_and_autonomy"
+            ]
+          },
+          {
+            "file": "tests/test_phase1_core.py",
+            "behavior": "تنفيذ وكيل مع مدقق ومجلس مراجعة يكشف التعارضات",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_run_agent_uses_task_type_and_verifier",
+              "test_council_detects_conflicts_and_merges"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -2990,16 +3430,12 @@
         "rationale": "تجريبي — كلفة ومخاطر أعلى من القيمة المثبتة حاليًا"
       },
       "status": {
-        "evidence": "RESEARCH_ONLY",
+        "evidence": "PARTIALLY_SUPPORTED",
         "luna": "SPECIFICATION_ONLY",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P3"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/AI_ASSISTANTS_LANDSCAPE.md (أنظمة تعدد الوكلاء)",
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (نطاق E)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [],
@@ -3008,7 +3444,25 @@
         "confidence": "medium",
         "open_uncertainties": [
           "أدلة تفوق تعدد الوكلاء غير حاسمة في الأدبيات — عامل التكلفة غالبًا يطغى"
-        ]
+        ],
+        "source_register_ids": [
+          "S22",
+          "S45",
+          "S46"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/AI_ASSISTANTS_LANDSCAPE.md",
+            "section": "11. منصات الوكلاء"
+          },
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "E. الوكلاء والتنفيذ المستقل"
+          }
+        ],
+        "evidence_note": "عُدّلت من RESEARCH_ONLY: تعدد الوكلاء كمنتج موثق رسميًا (S22 — Grok 4.20 Multi-Agent، مؤرخ) وأطر مفتوحة (S45)؛ لكن أدلة القيمة/التكلفة غير حاسمة (S46 — ادعاء مجتمعي يحتاج تحقيقًا) — لذا PARTIALLY_SUPPORTED.",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -3154,23 +3608,35 @@
         "rationale": "يفعّل قيمة E-001 للمهام الكبيرة — بعد نضج E-001"
       },
       "status": {
-        "evidence": "RESEARCH_ONLY",
+        "evidence": "PARTIALLY_SUPPORTED",
         "luna": "SPECIFICATION_ONLY",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (نطاق E)",
-          "docs/research/phase2/AI_ASSISTANTS_LANDSCAPE.md (وكلاء طويلو الأمد)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [],
         "test_refs": [],
         "observed_date": "2026-12-04",
         "confidence": "medium",
-        "open_uncertainties": []
+        "open_uncertainties": [],
+        "source_register_ids": [
+          "S42"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "E. الوكلاء والتنفيذ المستقل"
+          },
+          {
+            "path": "docs/research/phase2/AI_ASSISTANTS_LANDSCAPE.md",
+            "section": "11. منصات الوكلاء"
+          }
+        ],
+        "evidence_note": "عُدّلت من RESEARCH_ONLY: تنفيذ مهام خلفية طويلة الأمد موثق رسميًا (S42 — GitHub Copilot Coding Agent على Actions بقاعدة لا-دمج-ذاتي)؛ آليات نقاط الفحص/الاستئناف تحديدًا غير موثقة — PARTIALLY_SUPPORTED.",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -3244,9 +3710,8 @@
           "main.py (مسار open_app/open_url)"
         ],
         "tests": [
-          "tests/test_wol_and_remote.py",
           "tests/test_installed_app_launcher.py",
-          "tests/test_capabilities.py"
+          "tests/test_phase5_control.py"
         ],
         "runtime_connection": "متصل فعليًا بمسار التنفيذ مع بوابة مركزية",
         "reusable": "كامل — نموذج مرجعي",
@@ -3322,9 +3787,6 @@
         "priority_tier": "P0"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -3332,11 +3794,52 @@
           "modules/core/luna_gate.py#L50"
         ],
         "test_refs": [
-          "tests/test_wol_and_remote.py"
+          "tests/test_installed_app_launcher.py",
+          "tests/test_phase5_control.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "high",
-        "open_uncertainties": []
+        "open_uncertainties": [],
+        "source_register_ids": [
+          "S01",
+          "S06",
+          "S29"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION: تشغيل تطبيقات/روابط ضمن منظومة وكلاء موثوقة موثق رسميًا (S01/S06/S29).",
+        "test_execution": [
+          {
+            "file": "tests/test_installed_app_launcher.py",
+            "behavior": "فتح بلا shell + رفض تنفيذ نص لأسماء مجهولة + فهرسة قائمة ابدأ",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_open_command_uses_os_startfile_without_shell",
+              "test_unknown_app_does_not_execute_shell_text",
+              "test_scan_apps_discovers_start_menu_shortcuts"
+            ]
+          },
+          {
+            "file": "tests/test_phase5_control.py",
+            "behavior": "الموافقة المركزية عند نقطة التنفيذ قبل open_app",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_replayer_open_app_uses_launcher_with_central_approval"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -3480,15 +3983,12 @@
         "rationale": "قيمة أتمتة مباشرة مع سابقة أمان مهمة"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "PARTIALLY_SUPPORTED",
         "luna": "VERIFIED_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -3501,7 +4001,37 @@
         "confidence": "high",
         "open_uncertainties": [
           "قرار D-01/D-03 للمالك حول مسارات origin=user"
-        ]
+        ],
+        "source_register_ids": [
+          "S26",
+          "S29"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: أنماط شفافية/سجلات الإجراءات موثقة رسميًا (S26/S29) لكن إعادة تشغيل جلسات مسجلة كقدرة منتج خارجية غير موثقة في سجل المصادر — PARTIALLY_SUPPORTED.",
+        "test_execution": [
+          {
+            "file": "tests/test_phase5_control.py",
+            "behavior": "خطة إعادة آمنة + رفض غير الآمن + وقف + موافقة مركزية + ربط main.py. إعادة أفعال متعددة تحت فشل جزئي على جهاز حقيقي تبقى غير مختبرة",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_build_replay_plan_counts_and_skips",
+              "test_replayer_executes_safe_plan_with_scaling",
+              "test_replayer_refuses_non_safe_actions",
+              "test_replayer_respects_stop_flag",
+              "test_replayer_open_app_uses_launcher_with_central_approval",
+              "test_main_wires_replay_worker_and_commands"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -3574,9 +4104,7 @@
           "modules/core/computer_control.py (مسارات user-origin)",
           "modules/core/loky_computer_agent.py"
         ],
-        "tests": [
-          "tests/test_phase5_control.py"
-        ],
+        "tests": [],
         "runtime_connection": "متصل كمكوّن تحكم؛ سياسة الصلاحيات غير محسومة",
         "reusable": "الآلية التنفيذية",
         "partial": "",
@@ -3651,22 +4179,33 @@
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md (أتمتة سطح المكتب)"
+        "urls": [
+          "https://pyautogui.readthedocs.io/"
         ],
-        "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/computer_control.py"
         ],
-        "test_refs": [
-          "tests/test_phase5_control.py"
-        ],
+        "test_refs": [],
         "observed_date": "2026-12-04",
         "confidence": "medium",
         "open_uncertainties": [
           "D-01 غير محسومة — لا اعتبار المنفذ نهائيًا"
-        ]
+        ],
+        "source_register_ids": [
+          "S06",
+          "S15",
+          "S01"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md",
+            "section": "6. Windows والتحكم بالكمبيوتر"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION: أدوات تحكم كمبيوتر رسمية تشمل المدخلات (S06/S15/S01) + مكتبة pyautogui مفتوحة المصدر موثقة (رابط مباشر). سياسة الصلاحيات تبقى قرار مالك معلق (D-01). لم يُعثر على اختبارات مباشرة لمحاكاة المدخلات ضمن عينة التدقيق؛ مرجع الاختبار السابق أُبقي على مستوى الملف فقط ثم حُذف لعدم دقته.",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -3808,15 +4347,12 @@
         "rationale": "قيمة لبيئة تعدد أجهزة — ليست أساسية للإطلاق"
       },
       "status": {
-        "evidence": "COMMUNITY_REPORTED",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -3826,10 +4362,19 @@
           "tests/test_pc_remote.py"
         ],
         "observed_date": "2026-12-04",
-        "confidence": "medium",
+        "confidence": "low",
         "open_uncertainties": [
           "تحقق على شبكة ويندوز حقيقية"
-        ]
+        ],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من COMMUNITY_REPORTED: الوسم السابق بلا أي مصدر مجتمعي أو رسمي؛ التحكم عن بُعد بالحاسوب قدرة داخلية عامة بلا ادعاء منتج خارجي في سجل المصادر.",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -3981,16 +4526,12 @@
         "rationale": "بنية تحتية ممكِّنة لكل الأتمتة الآمنة"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md (MCP/Skills)",
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -4000,8 +4541,36 @@
           "tests/test_capabilities.py"
         ],
         "observed_date": "2026-12-04",
-        "confidence": "high",
-        "open_uncertainties": []
+        "confidence": "medium",
+        "open_uncertainties": [],
+        "source_register_ids": [
+          "S08"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md",
+            "section": "5. البروتوكولات وأطر الوكلاء"
+          },
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: سجل المهارات بنية داخلية بحتة بلا ادعاء توافر منتج خارجي؛ أنماط أوصاف الأدوات مستعارة من MCP (S08) لكن ذلك لا يثبت «إنتاجية» القدرة الخارجية.",
+        "test_execution": [
+          {
+            "file": "tests/test_capabilities.py",
+            "behavior": "السجل لا يُفعّل الإضافات تلقائيًا",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_plugin_registry_is_not_auto_enabled"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -4138,31 +4707,41 @@
         "rationale": "قيمة تكاملية عالية لكنها مشروطة بمنظومة ثقة ناضجة"
       },
       "status": {
-        "evidence": "OFFICIAL_PREVIEW",
+        "evidence": "VERIFIED_PRODUCTION",
         "luna": "NOT_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md (§MCP)"
-        ],
         "urls": [
           "https://modelcontextprotocol.io/docs",
           "https://learn.microsoft.com/en-us/windows/ai/mcp/overview"
         ],
         "publication_dates": [
-          "مستندات MCP محدثة باستمرار",
-          "صفحة Windows MCP تتضمن تحذيرات ما قبل الإصدار"
+          "مستندات MCP محدثة باستمرار (تاريخ الملاحظة 2026-12-04)",
+          "صفحة Windows MCP تتضمن تحذيرات ما قبل الإصدار (تاريخ الملاحظة 2026-12-04)"
         ],
         "code_refs": [],
         "test_refs": [],
         "observed_date": "2026-12-04",
-        "confidence": "medium",
+        "confidence": "high",
         "open_uncertainties": [
-          "حالة ثبات Windows MCP (معاينة عامة) غير مضمونة",
-          "قرار مالك بشأن الخوادم المسموحة"
-        ]
+          "ثبات سطح Windows MCP (معاينة عامة) غير مضمونة — لا يغيّر حالة البروتوكول نفسه",
+          "قرار مالك بشأن تفعيل الخوادم المسموحة (D-06)"
+        ],
+        "source_register_ids": [
+          "S08",
+          "S47"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md",
+            "section": "5. البروتوكولات وأطر الوكلاء"
+          }
+        ],
+        "evidence_note": "عُدّلت من OFFICIAL_PREVIEW: بروتوكول MCP نفسه بروتوكول صناعة مستقر وتبنّته كبرى الشركات موثق رسميًا (S08 — التبرع لـLinux Foundation ديسمبر 2025 وتبنٍّ موثق بحلول مارس 2026؛ S47 — تحت AAIF) + روابط توثيق مباشرة. يبقى تحذير: تكامل Windows MCP الأصلي صفحة معاينة عامة — مذكور في الشكوك المفتوحة وقرار D-06.",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -4293,15 +4872,12 @@
         "rationale": "مؤجل حتى تضج منظومة G-001/G-002 وقرارات الثقة للمالك"
       },
       "status": {
-        "evidence": "RESEARCH_ONLY",
+        "evidence": "PARTIALLY_SUPPORTED",
         "luna": "NOT_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "HOLD"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md (§Agent Skills)"
-        ],
         "urls": [
           "https://agentskills.io/specification"
         ],
@@ -4313,7 +4889,19 @@
         "open_uncertainties": [
           "تبني الصيغة ما يزال متطورًا",
           "تمييز واضح عن MCP مطلوب في أي تنفيذ"
-        ]
+        ],
+        "source_register_ids": [
+          "S07"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md",
+            "section": "5. البروتوكولات وأطر الوكلاء"
+          }
+        ],
+        "evidence_note": "عُدّلت من RESEARCH_ONLY: صيغة Agent Skills مواصفة مفتوحة منشورة رسميًا (S07 — فتحها إلى AAIF/Linux Foundation 2026-10-22) + رابط المواصفة المباشر؛ تبنّي المنظومة ما يزال متطورًا — PARTIALLY_SUPPORTED.",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -4391,7 +4979,8 @@
           "modules/core/lok_model_router.py"
         ],
         "tests": [
-          "tests/test_web_intelligence.py"
+          "tests/test_web_intelligence.py",
+          "tests/test_web_budget.py"
         ],
         "runtime_connection": "متصل بمسار المحادثة",
         "reusable": "طبقة الويب الحالية",
@@ -4466,23 +5055,56 @@
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/AI_ASSISTANTS_LANDSCAPE.md (البحث: Perplexity/Gemini/Copilot)",
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (نطاق H)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/lok_web.py"
         ],
         "test_refs": [
-          "tests/test_web_intelligence.py"
+          "tests/test_web_intelligence.py",
+          "tests/test_web_budget.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "high",
         "open_uncertainties": [
           "اختيار مزود البحث قرار مالك"
-        ]
+        ],
+        "source_register_ids": [
+          "S25",
+          "S14"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/AI_ASSISTANTS_LANDSCAPE.md",
+            "section": "5. Perplexity"
+          },
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "H. البحث والذكاء البحثي"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION: متصفح/وكيل بحث إنتاجي موثق رسميًا (S25 — Comet عالميًا)؛ البحث العميق متعدد المراحل معاينة رسمية (S14) — الجزء الأخير اكتملته PARTIALLY في العمق لا في التوافر العام.",
+        "test_execution": [
+          {
+            "file": "tests/test_web_intelligence.py",
+            "behavior": "طبقة البحث الذكي (تغطية على مستوى الملف — الأسماء لم تُستخرج فرديًا)",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00"
+          },
+          {
+            "file": "tests/test_web_budget.py",
+            "behavior": "سقف استخدام الويب اليومي",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00"
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -4551,17 +5173,16 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/loky_cognition.py (طبقة التحقق)",
-          "modules/core/loky_eval.py"
+          "modules/core/loky_cognition.py (grounding_issues L126 + نقد داخل ThinkingEngine)"
         ],
         "tests": [
-          "tests/test_phase2_mind.py"
+          "tests/test_phase1_core.py"
         ],
         "runtime_connection": "متصل كطبقة تحقق داخل التفكير",
         "reusable": "آلية النقد الذاتي الحالية",
         "partial": "تقييم موثوقية نطاقات وتقاطع",
         "absent": "قاعدة معرفة بمصادر محفوظة",
-        "untested": "دقة كشف التناقض فعليًا"
+        "untested": "دقة كشف التناقض على مجموعات تقييم حقيقية (الاختبارات الحالية حالات مصنوعة)"
       },
       "technical_options": {
         "cloud": [
@@ -4626,22 +5247,46 @@
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/AI_ASSISTANTS_LANDSCAPE.md (إسناد Perplexity/Gemini)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/loky_cognition.py"
         ],
         "test_refs": [
-          "tests/test_phase2_mind.py"
+          "tests/test_phase1_core.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "medium",
         "open_uncertainties": [
           "مقاييس كشف التناقض تحتاج مجموعة تقييم"
-        ]
+        ],
+        "source_register_ids": [
+          "S14"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/AI_ASSISTANTS_LANDSCAPE.md",
+            "section": "5. Perplexity"
+          }
+        ],
+        "evidence_note": "أُبقيت PARTIALLY_SUPPORTED: الإسناد في منتجات البحث موثق (S14 — Deep Research مع MCP، معاينة رسمية)؛ كشف التناقض الفعلي غير مقاس.",
+        "test_execution": [
+          {
+            "file": "tests/test_phase1_core.py",
+            "behavior": "كشف أرقام/أسماء غير مسندة + تعارضات مجلس المراجعة + تعارضات رقمية محلية",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_grounding_detects_unsupported_numbers_and_names",
+              "test_council_detects_conflicts_and_merges",
+              "test_numeric_conflicts_local"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -4715,17 +5360,19 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/loky_hybrid_runtime.py (psutil)",
-          "modules/core/lok_automations.py"
+          "modules/core/loky_foundation.py (RuntimeResourceManager.snapshot L628 — psutil L23)",
+          "modules/core/loky_hybrid_runtime.py (فحص ذاكرة psutil L18)",
+          "modules/core/lok_capabilities.py (UsageAnalytics L726)"
         ],
         "tests": [
-          "tests/test_phase5_automations.py"
+          "tests/test_capabilities.py",
+          "tests/test_loky_foundation.py"
         ],
-        "runtime_connection": "متصل",
+        "runtime_connection": "متصل — لقطات موارد وإحصاء استخدام ضمن التشغيل",
         "reusable": "كامل",
         "partial": "أحداث عتبة ذكية",
         "absent": "",
-        "untested": "دقة المقاييس على عتاد ويندوز متنوع"
+        "untested": "دقة مقاييس psutil الحية على عتاد ويندوز متنوع"
       },
       "technical_options": {
         "cloud": [],
@@ -4786,26 +5433,61 @@
         "rationale": "ممكِّن رخيص لسياق مستقبلي أوسع"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
-        "luna": "VERIFIED_IMPLEMENTED",
+        "evidence": "INSUFFICIENT_EVIDENCE",
+        "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+        "urls": [
+          "https://psutil.readthedocs.io/"
         ],
-        "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/loky_hybrid_runtime.py"
         ],
         "test_refs": [
-          "tests/test_phase5_automations.py"
+          "tests/test_capabilities.py",
+          "tests/test_loky_foundation.py"
         ],
         "observed_date": "2026-12-04",
-        "confidence": "high",
-        "open_uncertainties": []
+        "confidence": "medium",
+        "open_uncertainties": [],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: مراقبة النظام والاستخدام وظيفة داخلية عبر psutil (مكتبة مفتوحة موثقة — رابط مباشر) بلا ادعاء منتج خارجي في سجل المصادر؛ الحالة السابقة كانت تستند إلى وجود ملف — وهو ما يمنعه قاعدة الأدلة.",
+        "test_execution": [
+          {
+            "file": "tests/test_capabilities.py",
+            "behavior": "إحصاء أحداث الاستخدام من سجل التدقيق",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_usage_analytics_counts_audit_events"
+            ]
+          },
+          {
+            "file": "tests/test_loky_foundation.py",
+            "behavior": "ملفات موارد متحفظة + تحليل موثوقية بلا تنفيذ",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_resource_profiles_are_conservative",
+              "test_reliability_monitor_parses_without_execution"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -4900,21 +5582,22 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/loky_document_tools.py (DocumentReader, FormatConverter)",
-          "modules/core/loky_foundation.py (FileSafetyInspector)",
-          "modules/core/lok_capabilities.py (BackupManager L328)",
-          "modules/core/luna_gate.py (fs_write)"
+          "modules/core/lok_capabilities.py (FileSafetyInspector L693، BackupManager L328، DocumentReader L182)",
+          "modules/core/loky_document_tools.py (تصدير آمن)",
+          "modules/core/luna_gate.py (fs_write)",
+          "modules/core/loky_embeddings.py (فهرسة بحث محلي)"
         ],
         "tests": [
-          "tests/test_document_tools_exports.py",
+          "tests/test_capabilities.py",
           "tests/test_backup_manager.py",
+          "tests/test_document_tools_exports.py",
           "tests/test_loky_foundation.py"
         ],
         "runtime_connection": "متصل",
         "reusable": "كامل",
         "partial": "تحسين _safe_path وTOCTOU (تحتاج تحقق ويندوز حقيقي)",
         "absent": "بحث دلالي كامل عبر الملفات (يستخدم B-002)",
-        "untested": "سلوك مسارات ويندوز الخاصة/طويلة على جهاز حقيقي"
+        "untested": "سلوك _safe_path وTOCTOU على ويندوز حقيقي (موثق في التدقيق السابق كتطوير مطلوب) + مسارات ويندوز الخاصة/الطويلة"
       },
       "technical_options": {
         "cloud": [
@@ -4981,15 +5664,12 @@
         "rationale": "أساس يومي عالي القيمة بمخاطر تحتاج ضبطًا صارمًا"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "VERIFIED_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P0"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -4997,14 +5677,52 @@
           "modules/core/luna_gate.py"
         ],
         "test_refs": [
+          "tests/test_capabilities.py",
           "tests/test_backup_manager.py",
-          "tests/test_document_tools_exports.py"
+          "tests/test_document_tools_exports.py",
+          "tests/test_loky_foundation.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "high",
         "open_uncertainties": [
           "TOCTOU في _safe_path يحتاج تحقق ويندوز حقيقي"
-        ]
+        ],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: عمليات الملفات الآمنة قدرة داخلية بحتة بلا ادعاء توافر خارجي؛ الأدلة القوية هنا تنفيذية (كود+اختبارات) وليست خارجية — فُصل البعدان بإلزام.",
+        "test_execution": [
+          {
+            "file": "tests/test_capabilities.py",
+            "behavior": "فحص سلامة ملفات ثابت + استبعاد ملف البيئة من النسخ الاحتياطي",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_file_safety_report_is_static",
+              "test_backup_excludes_environment_file"
+            ]
+          },
+          {
+            "file": "tests/test_backup_manager.py",
+            "behavior": "نسخ احتياطي يومي idempotent مع تقليم آمن",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_daily_backup_is_idempotent_and_excludes_env",
+              "test_daily_backup_prunes_old_daily_archives_only"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -5138,15 +5856,12 @@
         "rationale": "قيمة مباشرة بسيطة التنفيذ"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -5154,10 +5869,19 @@
         ],
         "test_refs": [],
         "observed_date": "2026-12-04",
-        "confidence": "medium",
+        "confidence": "low",
         "open_uncertainties": [
           "اختبار إشعارات على جهاز ويندوز حقيقي"
-        ]
+        ],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: إشعارات داخلية عبر واجهات ويندوز بلا ادعاء منتج خارجي في السجل ولا اختبارات في العينة.",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -5337,26 +6061,58 @@
         "rationale": "قيمة يومية عالية مبنية على أساس آمن موجود"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/loky_document_tools.py"
         ],
         "test_refs": [
-          "tests/test_phase7_study.py"
+          "tests/test_phase7_study.py",
+          "tests/test_study_center_plus.py",
+          "tests/test_media_study_tools.py",
+          "tests/test_document_tools_exports.py"
         ],
         "observed_date": "2026-12-04",
-        "confidence": "high",
-        "open_uncertainties": []
+        "confidence": "medium",
+        "open_uncertainties": [],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: مركز الدراسة أداة إنتاجية داخلية بلا ادعاء منتج خارجي في سجل المصادر؛ اختباراتها التنفيذية قوية لكن ذلك بُعد التنفيذ لا بُعد الأدلة الخارجية.",
+        "test_execution": [
+          {
+            "file": "tests/test_document_tools_exports.py",
+            "behavior": "تصدير PowerPoint وقراءة назад + تحويل نثري إلى جدول",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_export_last_reply_to_powerpoint_and_read_back",
+              "test_prose_can_be_converted_to_a_chat_table"
+            ]
+          },
+          {
+            "file": "tests/test_phase7_study.py",
+            "behavior": "أدوات الدراسة (تغطية على مستوى الملف)",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00"
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -5504,26 +6260,49 @@
         "rationale": "قيمة روتينية يومية بأمان معمّى به سلفًا"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/lok_automations.py"
         ],
         "test_refs": [
-          "tests/test_phase5_automations.py"
+          "tests/test_phase5_automations.py",
+          "tests/test_phase5_control.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "high",
-        "open_uncertainties": []
+        "open_uncertainties": [],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: محرك أتمتة أحداث داخلي بلا ادعاء منتج خارجي في سجل المصادر.",
+        "test_execution": [
+          {
+            "file": "tests/test_phase5_automations.py",
+            "behavior": "حفظ قواعد آمنة + رفض الخطط الفارغة/المكررة + تطابق بوابات التشغيل مع بوابات الإعادة",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_save_automation_keeps_only_safe_actions",
+              "test_save_automation_rejects_empty_plan_and_duplicates",
+              "test_list_automations_newest_first_and_load",
+              "test_main_automation_run_gates_match_replay_gates"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -5548,7 +6327,7 @@
         }
       ],
       "purpose": {
-        "definition": "نقطة تحقق وحيدة إلزامية (luna_gate) تسبق كل إجراء حساس: require/require_configured تقيّم الحالة (مسموح/مرفوض/منتهي/مسحوب) وAPPROVAL_REQUIRED يطلب موافقة صريحة — مع ملاحظة سلوك fail-open الموثق عند غياب البوابة (D-04).",
+        "definition": "نقطة تحقق وحيدة إلزامية لمسارات الأصل=agent: luna_gate (require L31/require_configured L50) ترفض قبل أي أثر جانبي ما لم تُقَم الصلاحية، وتتكامل مع البوابة المركزية التنفيذية (modules/integration/gates.py) وطبقة الموافقات (modules/foundation/permissions.py). تعميم مسارات origin=user معلق بقرار D-03، وسلوك الغياب (fail-open النسبي) موثق كقضية D-04.",
         "user_problem": "بدون بوابة مركزية يتفرق التحقق ويُنسى في بعض المسارات.",
         "why_it_matters": "هو حجر الأساس الذي تقف عليه كل قدرات E/F/I/J.",
         "benefit": "ضمان أمني معماري لا يعتمد على انضباط كل مطور.",
@@ -5588,15 +6367,18 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/luna_gate.py (require L31, require_configured L50, APPROVAL_REQUIRED)"
+          "modules/core/luna_gate.py (require L31، require_configured L50، APPROVAL_REQUIRED)",
+          "modules/integration/gates.py (ExecutionGate — وقف طارئ وتعتيم تدقيق)",
+          "modules/foundation/permissions.py (ApprovalManager/PermissionManager، RISK_LEVELS، APPROVAL_REQUIRED)"
         ],
         "tests": [
-          "tests/test_phase5_control.py (فئات بوابة الوكيل: 9 اختبارات)",
-          "tests/test_capabilities.py"
+          "tests/test_phase5_control.py",
+          "tests/test_loky_foundation.py",
+          "tests/test_phase1_core.py"
         ],
-        "runtime_connection": "متصل — مطبق في مسارات open_app/open_url والجلسات والملفات",
+        "runtime_connection": "متصل — مطبق في مسارات open_app/open_url والجلسات والملفات والأتمتة (بوابات الإعادة/الأتمتة متطابقة — test_main_automation_run_gates_match_replay_gates)",
         "reusable": "كامل",
-        "partial": "تعميم على كل مسارات origin=user (D-03)",
+        "partial": "تعميم على كل مسارات origin=user (D-03 — قرار مالك معلق)",
         "absent": "واجهة إدارة صلاحيات غنية للمستخدم",
         "untested": "سلوك fail-open D-04 على الإصدار المعبأ"
       },
@@ -5637,7 +6419,7 @@
           "صلاحية منتهية أثناء العملية",
           "وقف طارئ"
         ],
-        "reliability": "فشل البوابة يرفض افتراضيًا بعد تحليل D-04",
+        "reliability": "رفض افتراضي (fail-closed) لطلبات الأصل=agent عند غياب/فشل البوابة — كما في الكود؛ سلوك مسارات legacy الأخرى (D-04) قضية مفتوحة لم تُحسم",
         "latency": "<100ms",
         "cost": "لا شيء",
         "acceptance": [
@@ -5658,15 +6440,12 @@
         "rationale": "شرط وجود لكل قدرة تنفيذية في VEIO"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "VERIFIED_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P0"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -5674,13 +6453,69 @@
           "modules/core/luna_gate.py#L50"
         ],
         "test_refs": [
-          "tests/test_phase5_control.py"
+          "tests/test_phase5_control.py",
+          "tests/test_loky_foundation.py",
+          "tests/test_phase1_core.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "high",
         "open_uncertainties": [
-          "D-03/D-04 قرارا مالك معلقان"
-        ]
+          "D-03/D-04 قرارا مالك معلقان — يشملان دلالة fail-open الفعلية للمسارات غير الموحدة"
+        ],
+        "source_register_ids": [
+          "S29",
+          "S06"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: بوابة الصلاحيات معمارية أمنية داخلية بلا ادعاء منتج خارجي؛ أنماط أمان الوكلاء لدى المزودين (S29/S06) تُظهر ضرورة النمط لا توافر «قدرتنا». بُعد التنفيذ قوي وموثق بالاختبارات — الفصل بين البعدين إلزامي.",
+        "test_execution": [
+          {
+            "file": "tests/test_phase5_control.py",
+            "behavior": "رفض الأفعال غير الآمنة، الوقف، الموافقة المركزية عند open_app — فئات بوابة الوكيل (لا «9 اختبارات» كما ورد سابقًا؛ الملف يضم 25 اختبارًا بينها 4 للبوابة مباشرة)",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_replayer_refuses_non_safe_actions",
+              "test_replayer_respects_stop_flag",
+              "test_replayer_open_app_uses_launcher_with_central_approval",
+              "test_classification_safe_vs_sensitive"
+            ]
+          },
+          {
+            "file": "tests/test_loky_foundation.py",
+            "behavior": "موافقة أحادية الاستخدام للأفعال عالية الخطورة + فرض التبعيات + رفض دورات التبعية",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_high_risk_action_needs_single_use_approval",
+              "test_orchestrator_respects_dependencies_and_approval",
+              "test_orchestrator_rejects_dependency_cycle"
+            ]
+          },
+          {
+            "file": "tests/test_phase1_core.py",
+            "behavior": "حجب السحابة في الوضع الخاص — إنفاذ سياسة على مستوى الموجه",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_private_mode_blocks_cloud"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -5823,15 +6658,12 @@
         "rationale": "شرط مساءلة لكل قدرة تنفيذية"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P0"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -5844,12 +6676,36 @@
         "confidence": "high",
         "open_uncertainties": [
           "سياسة الدوران/الاحتفاظ قرار مالك"
-        ]
+        ],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: سجل التدقيق بنية داخلية بلا ادعاء منتج خارجي.",
+        "test_execution": [
+          {
+            "file": "tests/test_phase5_control.py",
+            "behavior": "قراءة سجل الجلسات بترتيب زمني + تحمل سطور تالفة + عرض مراجعة",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_list_sessions_newest_first_with_counts",
+              "test_load_session_skips_corrupt_lines",
+              "test_summarize_session_renders_review"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
       "id": "VEIO-CAP-K-003",
-      "name_ar": "إدارة الأسرار وبيانات الاعتماد",
+      "name_ar": "إدارة مفاتيح المزودين والأسرار البيئية",
       "name_en": "Secret & Credential Management",
       "domain": "K",
       "subdomain": "secrets",
@@ -5865,7 +6721,7 @@
         }
       ],
       "purpose": {
-        "definition": "مفاتيح المزودين والاعتماديات تُقرأ من متغيرات البيئة فقط ولا تُخزن أبدًا في ملفات JSON أو قواعد المعرفة أو السجلات أو الذاكرة.",
+        "definition": "قراءة مفاتيح المزودين من متغيرات البيئة فقط (loky_providers)، مع إخفاء قيمها في رسائل الأخطاء والسجلات (lok_model_router + ProviderRouter) ورفض تخزين أسرار في الذاكرة (SemanticMemory). لا يشمل: مخزن أسرار نظامي، تدوير مفاتيح، إدارة بيانات اعتماد مواقع/خدمات خارجية — نطاق أضيق من العنوان السابق «إدارة الأسرار وبيانات الاعتماد».",
         "user_problem": "تسريب مفتاح API يكلف ماليًا وأمنيًا.",
         "why_it_matters": "قاعدة صارمة تمنع أوسع نواقل تسريب في مساعد شخصي.",
         "benefit": "أسرار بلا أثر في أي مخزن نصي.",
@@ -5905,16 +6761,17 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/loky_providers.py (قراءة بيئة فقط)"
+          "modules/core/loky_providers.py (قراءة بيئة فقط)",
+          "modules/core/lok_model_router.py (إخفاء أسرار الأخطاء)"
         ],
         "tests": [
-          "tests/test_capabilities.py",
-          "tests/test_model_router.py"
+          "tests/test_model_router.py",
+          "tests/test_phase1_core.py"
         ],
-        "runtime_connection": "متصل",
+        "runtime_connection": "متصل — موجه المزودين يقرأ المفاتيح عند التشغيل",
         "reusable": "كامل",
         "partial": "دليل مستخدم لضبط المتغيرات على ويندوز",
-        "absent": "مخزن أسرار نظامي (Windows Credential Manager) — تحسين مستقبلي",
+        "absent": "مخزن أسرار نظامي (Windows Credential Manager) وتدوير المفاتيح وإدارة بيانات اعتماد خدمات خارجية — تحسين مستقبلي",
         "untested": "سلوك التوريث البيئي في الإصدار المعبأ"
       },
       "technical_options": {
@@ -5975,26 +6832,59 @@
         "rationale": "قاعدة أمان غير قابلة للتفاوض"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
-        "luna": "VERIFIED_IMPLEMENTED",
+        "evidence": "INSUFFICIENT_EVIDENCE",
+        "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P0"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/loky_providers.py"
         ],
         "test_refs": [
-          "tests/test_model_router.py"
+          "tests/test_model_router.py",
+          "tests/test_phase1_core.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "high",
-        "open_uncertainties": []
+        "open_uncertainties": [],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: التعامل مع مفاتيح المزودين عبر متغيرات البيئة ممارسة قياسية بلا ادعاء منتج خارجي في السجل؛ لا مخزن أسرار نظامي (Windows Credential Manager غائب صراحة).",
+        "test_execution": [
+          {
+            "file": "tests/test_model_router.py",
+            "behavior": "فشل واضح بلا مفتاح + تخطي المزود بلا مفتاح",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_missing_cloud_key_fails_before_network",
+              "test_gemini_backup_is_skipped_without_key"
+            ]
+          },
+          {
+            "file": "tests/test_phase1_core.py",
+            "behavior": "رسالة فشل جماعي بلا أي سر مسرب",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_missing_keys_skipped_and_all_fail_message_has_no_secret"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -6068,11 +6958,12 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/loky_providers.py (Groq افتراضي + فشل Groq→Gemini)",
+          "modules/core/loky_providers.py (ProviderRouter L68 — مرشحون، cooldown، allow_cloud)",
           "modules/core/lok_model_router.py (أسماء مستعارة، DEFAULTS، LOKY_TASK_PROVIDER_MAP)"
         ],
         "tests": [
-          "tests/test_model_router.py"
+          "tests/test_model_router.py",
+          "tests/test_phase1_core.py"
         ],
         "runtime_connection": "متصل",
         "reusable": "كامل",
@@ -6145,21 +7036,66 @@
         "priority_tier": "P0"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md (المزودون)"
+        "urls": [
+          "https://console.groq.com/docs/overview",
+          "https://ai.google.dev/gemini-api/docs"
         ],
-        "urls": [],
-        "publication_dates": [],
+        "publication_dates": [
+          "توثيق Groq API حي (تاريخ الملاحظة 2026-12-04)",
+          "توثيق Gemini API حي (تاريخ الملاحظة 2026-12-04)"
+        ],
         "code_refs": [
           "modules/core/loky_providers.py",
           "modules/core/lok_model_router.py"
         ],
         "test_refs": [
-          "tests/test_model_router.py"
+          "tests/test_model_router.py",
+          "tests/test_phase1_core.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "high",
-        "open_uncertainties": []
+        "open_uncertainties": [],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md",
+            "section": "2. النماذج ومزودو الذكاء"
+          }
+        ],
+        "evidence_note": "أُبقيت VERIFIED_PRODUCTION ببونة روابط مباشرة: مزودا Groq وGemini API إنتاجيان موثقان رسميًا (روابط التوثيق أعلاه)؛ لا إدخال مطابق في سجل المصادر S01–S56 لذا اعتُمد الرابطان المباشران.",
+        "test_execution": [
+          {
+            "file": "tests/test_model_router.py",
+            "behavior": "فشل Groq 429 → Gemini، تخطي بلا مفتاح، تدهور إلى Ollama، أسماء مستعارة",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_groq_429_uses_gemini_backup_when_key_is_available",
+              "test_gemini_backup_is_skipped_without_key",
+              "test_groq_empty_response_falls_back_to_configured_ollama",
+              "test_provider_aliases_and_local_ollama_needs_no_api_key",
+              "test_default_preserves_existing_groq_model"
+            ]
+          },
+          {
+            "file": "tests/test_phase1_core.py",
+            "behavior": "تجاوز عند الفشل مع تبريد + توجيه مهام للمتخصص",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_failover_when_primary_fails_and_cooldown",
+              "test_primary_provider_is_current_groq_model",
+              "test_task_routing_prefers_specialist_and_conversions"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -6234,8 +7170,7 @@
           "modules/core/loky_quality_lab.py"
         ],
         "tests": [
-          "tests/test_model_router.py",
-          "tests/test_capabilities.py"
+          "tests/test_persona_eval.py"
         ],
         "runtime_connection": "متصل كمكوّن تقييم",
         "reusable": "الهيكل الحالي",
@@ -6302,26 +7237,51 @@
         "rationale": "يضاعف جودة القرارات لكنه ليس مرئيًا للمستخدم"
       },
       "status": {
-        "evidence": "PARTIALLY_SUPPORTED",
+        "evidence": "NEEDS_INVESTIGATION",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md (التقييم)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/loky_eval.py"
         ],
-        "test_refs": [],
+        "test_refs": [
+          "tests/test_persona_eval.py"
+        ],
         "observed_date": "2026-12-04",
         "confidence": "medium",
         "open_uncertainties": [
           "بناء مجموعات مهام عربية قياسية"
-        ]
+        ],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md",
+            "section": "التقييم"
+          }
+        ],
+        "evidence_note": "خُفّضت من PARTIALLY_SUPPORTED: أدوات تقييم النماذج الخارجية موجودة صناعيًا لكنها غير موثقة في سجل المصادر — يحتاج تحقيقًا قبل أي وسم أدلة؛ التركيز المبني على loky_eval الداخلي (مختبر بولاية داخلية).",
+        "test_execution": [
+          {
+            "file": "tests/test_persona_eval.py",
+            "behavior": "منظومة تقييم سلوكي: نموذج مطيع 100%، كسول ≤25، فشل حالة الحقن، مقارنة تاريخية",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_oracle_passes_every_case",
+              "test_lazy_model_scores_low",
+              "test_gullible_model_fails_injection_case_even_when_denied",
+              "test_history_saved_and_report_compares_with_previous"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -6392,11 +7352,11 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/loky_hybrid_runtime.py (فحص Ollama /api/tags — استشاري فقط)",
-          "modules/core/lok_automations.py"
+          "modules/core/loky_hybrid_runtime.py (HybridRuntime L10 — recommend استشاري)",
+          "modules/core/loky_providers.py (allow_cloud/local_probe L86-L100)"
         ],
         "tests": [
-          "tests/test_phase5_automations.py"
+          "tests/test_phase1_core.py"
         ],
         "runtime_connection": "متصل جزئيًا — الكشف يعمل والتنفيذ المحلي محدود",
         "reusable": "آلية الكشف",
@@ -6468,18 +7428,43 @@
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/loky_hybrid_runtime.py"
         ],
-        "test_refs": [],
+        "test_refs": [
+          "tests/test_phase1_core.py"
+        ],
         "observed_date": "2026-12-04",
         "confidence": "medium",
-        "open_uncertainties": []
+        "open_uncertainties": [],
+        "source_register_ids": [
+          "S32",
+          "S56"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md"
+          }
+        ],
+        "evidence_note": "أُبقيت PARTIALLY_SUPPORTED: مسار النماذج المحلية على ويندوز موثق رسميًا (S32 — Windows AI Foundry) وخيارات محلية مفتوحة (S56)؛ الوضع الشامل دون اتصال غير مثبت.",
+        "test_execution": [
+          {
+            "file": "tests/test_phase1_core.py",
+            "behavior": "حجب السحابة والعمل المحلي + قاطع الدائرة لا يُ trips على 400",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_private_mode_blocks_cloud",
+              "test_400_does_not_trip_breaker"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -6561,11 +7546,11 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/loky_foundation.py (LocalKnowledgeBase)",
+          "modules/core/lok_capabilities.py (LocalKnowledgeBase L419)",
           "modules/core/loky_embeddings.py"
         ],
         "tests": [
-          "tests/test_loky_foundation.py"
+          "tests/test_capabilities.py"
         ],
         "runtime_connection": "متصل كمخزن معرفة",
         "reusable": "القاعدة الحالية",
@@ -6636,29 +7621,52 @@
         "rationale": "مميز استراتيجيًا — يُبنى فوق أساس B ناضج"
       },
       "status": {
-        "evidence": "PARTIALLY_SUPPORTED",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P2"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (نطاق M)",
-          "docs/research/phase2/FICTIONAL_AI_CAPABILITIES.md (الذاكرة طويلة الأمد)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/loky_foundation.py"
         ],
         "test_refs": [
-          "tests/test_loky_foundation.py"
+          "tests/test_capabilities.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "medium",
         "open_uncertainties": [
           "ضبط الحد الفاصل مع B موثق في TAXONOMY"
-        ]
+        ],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "M. (اكتشافي) المعرفة والموسوعة الشخصية"
+          },
+          {
+            "path": "docs/research/phase2/FICTIONAL_AI_CAPABILITIES.md",
+            "section": "3. Samantha (Her)"
+          }
+        ],
+        "evidence_note": "خُفّضت من PARTIALLY_SUPPORTED: قاعدة معرفة محلية داخلية بلا ادعاء منتج خارجي في السجل (المرجع الخيالي السابق FICTIONAL_AI_CAPABILITIES.md ليس دليل توافر).",
+        "test_execution": [
+          {
+            "file": "tests/test_capabilities.py",
+            "behavior": "فهرسة معرفة محلية وبحثها",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_local_knowledge_index"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -6727,12 +7735,8 @@
         "hardware": []
       },
       "luna_implementation": {
-        "files": [
-          "modules/core/loky_foundation.py (LocalKnowledgeBase)"
-        ],
-        "tests": [
-          "tests/test_loky_foundation.py"
-        ],
+        "files": [],
+        "tests": [],
         "runtime_connection": "متصل جزئيًا",
         "reusable": "تخزين البيانات الوصفية",
         "partial": "تتبع التحديثات",
@@ -6797,15 +7801,12 @@
         "rationale": "يكتسب قيمته بعد تراكم M-001 — لاحق بمعزل صحي"
       },
       "status": {
-        "evidence": "RESEARCH_ONLY",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "SPECIFICATION_ONLY",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P3"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (نطاق M)"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -6816,7 +7817,17 @@
         "confidence": "low",
         "open_uncertainties": [
           "تصميم دورة الحياة غير محسوم — يتطلب مراجعة مع M-001"
-        ]
+        ],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "M. (اكتشافي) المعرفة والموسوعة الشخصية"
+          }
+        ],
+        "evidence_note": "خُفّضت من RESEARCH_ONLY: لا ورقة بحثية ولا نموذج أولي خارجي — مواصفة داخلية بحتة؛ RESEARCH_ONLY محجوز لوجود بحث فعلي.",
+        "test_execution": [],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -6903,7 +7914,8 @@
           "modules/core/loky_embeddings.py (تضمينات مع fallback)"
         ],
         "tests": [
-          "tests/test_phase2_mind.py"
+          "tests/test_phase2_mind.py",
+          "tests/test_phase1_core.py"
         ],
         "runtime_connection": "متصل جزئيًا — الفحص يعمل والتوجيه المحلي غير مفعل",
         "reusable": "آلية الفحص والبنية",
@@ -6983,24 +7995,65 @@
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md (النماذج المحلية)",
-          "docs/research/phase2/VEIO_OPPORTUNITY_AND_GAP_ANALYSIS.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
           "modules/core/loky_hybrid_runtime.py"
         ],
         "test_refs": [
-          "tests/test_phase2_mind.py"
+          "tests/test_phase2_mind.py",
+          "tests/test_phase1_core.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "medium",
         "open_uncertainties": [
           "جودة النماذج المحلية بالعربية غير مقاسة",
           "نطاق التنفيذ المحلي قرار مالك"
-        ]
+        ],
+        "source_register_ids": [
+          "S32",
+          "S56",
+          "S36"
+        ],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/TECHNOLOGY_AND_ARCHITECTURE_LANDSCAPE.md",
+            "section": "2.2 محلي / على الجهاز"
+          },
+          {
+            "path": "docs/research/phase2/VEIO_OPPORTUNITY_AND_GAP_ANALYSIS.md"
+          }
+        ],
+        "evidence_note": "أُبقيت PARTIALLY_SUPPORTED: مسار نماذج محلية رسمي على ويندوز (S32) وخيارات مفتوحة (S56) مع قيود «الأحدث مفتوح» (S36 — تجميد Behemoth)؛ الجودة العربية المحلية غير مقاسة.",
+        "test_execution": [
+          {
+            "file": "tests/test_phase2_mind.py",
+            "behavior": "تضمينات محلية/سحابية مع تدهور آمن عند غياب المفاتيح أو فشل الشبكة",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_embedders_unavailable_without_keys",
+              "test_embedder_network_failure_returns_none",
+              "test_embedder_from_env_none_without_keys"
+            ]
+          },
+          {
+            "file": "tests/test_phase1_core.py",
+            "behavior": "التوجيه المحلي عند منع السحابة",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_private_mode_blocks_cloud"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     },
     {
@@ -7075,12 +8128,14 @@
       },
       "luna_implementation": {
         "files": [
-          "modules/core/loky_foundation.py (FileSafetyInspector / أوضاع الخصوصية)",
-          "modules/core/luna_gate.py"
+          "modules/core/loky_foundation.py (SecurityPolicy SENSITIVE_WORDS L223 + توجيه الخصوصية L759)",
+          "modules/core/luna_gate.py",
+          "modules/core/loky_providers.py (allow_cloud L86)"
         ],
         "tests": [
-          "tests/test_loky_foundation.py",
-          "tests/test_phase5_control.py"
+          "tests/test_phase1_core.py",
+          "tests/test_phase5_control.py",
+          "tests/test_loky_foundation.py"
         ],
         "runtime_connection": "متصل جزئيًا",
         "reusable": "أوضاع الخصوصية الحالية",
@@ -7146,16 +8201,12 @@
         "rationale": "شرط ثقة مركزي — يعتمد قراره النهائي على المالك"
       },
       "status": {
-        "evidence": "VERIFIED_PRODUCTION",
+        "evidence": "INSUFFICIENT_EVIDENCE",
         "luna": "PARTIALLY_IMPLEMENTED",
         "decision": "RESEARCH_CANDIDATE",
         "priority_tier": "P1"
       },
       "evidence": {
-        "phase2_sources": [
-          "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md (نطاق N)",
-          "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
-        ],
         "urls": [],
         "publication_dates": [],
         "code_refs": [
@@ -7163,13 +8214,54 @@
           "modules/core/luna_gate.py"
         ],
         "test_refs": [
+          "tests/test_phase1_core.py",
+          "tests/test_phase5_control.py",
           "tests/test_loky_foundation.py"
         ],
         "observed_date": "2026-12-04",
         "confidence": "medium",
         "open_uncertainties": [
           "فئات الحساسية وسياساتها قرار مالك صريح (§15)"
-        ]
+        ],
+        "source_register_ids": [],
+        "phase2_document_refs": [
+          {
+            "path": "docs/research/phase2/VEIO_CAPABILITY_DOMAIN_MAP.md",
+            "section": "N. (اكتشافي) خصوصية-أول محلية"
+          },
+          {
+            "path": "docs/research/phase2/EXISTING_LUNA_CAPABILITY_AUDIT.md"
+          }
+        ],
+        "evidence_note": "خُفّضت من VERIFIED_PRODUCTION: عزل البيانات وسياسات النقل معمارية داخلية بلا ادعاء منتج خارجي؛ الإنفاذ الجزئي الموجود (وضع خاص يمنع السحابة) مختبر تنفيذيًا.",
+        "test_execution": [
+          {
+            "file": "tests/test_phase1_core.py",
+            "behavior": "منع السحابة كليًا في الوضع الخاص والعمل عبر ollama المحلي",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_private_mode_blocks_cloud"
+            ]
+          },
+          {
+            "file": "tests/test_phase5_control.py",
+            "behavior": "تصنيف آمن/حساس + كلمات وروابط حساسة",
+            "executed": true,
+            "result": "pass",
+            "run_id": "47425111227",
+            "date": "2026-12-04",
+            "commit": "fdd9393788ccd127acc049bf567fc87c8fc41c00",
+            "tests": [
+              "test_classification_safe_vs_sensitive",
+              "test_classification_risk_and_sensitive_words_and_urls"
+            ]
+          }
+        ],
+        "audit_date": "2026-12-04"
       }
     }
   ]
