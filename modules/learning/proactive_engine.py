@@ -25,6 +25,9 @@ CHECK_INTERVAL_MS = 15_000
 MAX_REMINDER_TEXT = 2_000
 
 
+class RecurrenceDependencyError(ValueError):
+    """A valid recurrence requires an optional parser that is not installed."""
+
 
 _WEEKDAYS = {
     "monday": 0, "mon": 0, "الاثنين": 0,
@@ -106,10 +109,9 @@ def validate_recurrence_rule(value: Any) -> dict[str, Any]:
         try:
             from croniter import croniter
         except ImportError:
-            if _simple_cron_fields(expression) is None:
-                raise ValueError(
-                    "هذا التعبير يحتاج croniter. ثبّت الاعتماد الاختياري من requirements-optional.txt."
-                ) from None
+            # Preserve advanced stored cron rules if the optional parser is absent.
+            # Creation/execution will fail closed with a specific dependency message.
+            pass
         else:
             if not croniter.is_valid(expression):
                 raise ValueError("تعبير Cron غير صالح.")
@@ -205,8 +207,8 @@ def next_recurrence_time(rule: dict[str, Any], after: datetime) -> datetime:
         except ImportError:
             simple = _simple_cron_fields(expression)
             if simple is None:
-                raise ValueError(
-                    "تعبير Cron هذا يحتاج croniter. ثبّت الاعتماد الاختياري أولًا."
+                raise RecurrenceDependencyError(
+                    "تعبير Cron هذا يحتاج croniter. ثبّت الاعتماد الاختياري من requirements-optional.txt."
                 ) from None
             minute_field, hour_field = simple
             candidate = reference.replace(second=0, microsecond=0)
@@ -477,6 +479,7 @@ class ProactiveEngine(QObject):
                 return False
             previous = dict(item)
             item["status"] = "active"
+            item.pop("repeat_error", None)
             try:
                 self._save_reminders()
             except Exception:
@@ -554,8 +557,19 @@ class ProactiveEngine(QObject):
                     if repeat:
                         try:
                             item["date_time"] = next_recurrence_time(repeat, now).isoformat()
+                        except RecurrenceDependencyError:
+                            # Do not discard a valid persisted schedule if an optional
+                            # parser was removed after the reminder had been created.
+                            item["status"] = "paused"
+                            item["repeat_error"] = "croniter_required"
+                            item["last_fired_at"] = now.isoformat()
+                            try:
+                                item["run_count"] = max(0, int(item.get("run_count", 0) or 0)) + 1
+                            except (TypeError, ValueError):
+                                item["run_count"] = 1
                         except (TypeError, ValueError):
                             item["done"] = True
+                            item["status"] = "done"
                             item["repeat_error"] = "invalid_recurrence"
                         else:
                             item["last_fired_at"] = now.isoformat()
