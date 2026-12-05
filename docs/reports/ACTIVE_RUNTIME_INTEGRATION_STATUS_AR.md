@@ -126,3 +126,12 @@
 
 
 **تحديث جرد OpenEidon (5 ديسمبر 2026):** حزمة المصدر المرجعية أصبحت 1,651 ملفًا بما فيها ملف بيان LUNA المحلي. تتم مطابقة 1,650 blob من upstream حرفيًا، وتُستثنى 25 صورة/أيقونة ثنائية وملف uv.lock واحد. راجع `docs/reports/OPEN_EIDON_REFERENCE_IMPORT_AUDIT_2026-12-05_AR.md` و`third_party/openeidon/IMPORT_NOTES.md`. هذه أرقام تنظيم واستيراد، وليست عدد وحدات Runtime.
+
+
+## 7. فحص حزم Office المستلهم من LobsterAI
+
+- **موصول فعليًا:** `modules/core/loky_office_package.py` يفحص حزم OOXML محليًا وبحدود حجم وعدد أعضاء ونسبة ضغط، ويرفض المسارات غير الآمنة والحزم المعطوبة أو غير المطابقة للامتداد.
+- **نقاط الربط:** `DocumentReader.read()` يفحص DOCX/XLSX/XLSM/PPTX قبل استدعاء مكتبات القراءة، و`FileSafetyInspector.inspect()` يضيف بيانات الحزمة وأسباب القراءة فقط.
+- **ماكرو/توقيع/حماية/تعليقات/تغييرات متعقبة/علاقات خارجية:** تُصنّف كأسباب تمنع إعادة الكتابة بواسطة الأدوات الأساسية؛ لا تُشغّل وحدات الماكرو ولا يتم حذف هذه العناصر.
+- **ما زال غير مدمج:** محررات LobsterAI الحية وواجهات Electron/React وIPC/MCP. وجود نسختها المصدرية داخل `third_party/lobsterai` لا يعني أنها جزء من Runtime LUNA؛ تطبيق LUNA الحالي Python/PySide.
+- **الاختبار:** أضيف `tests/test_office_package_inspector.py`. حالة GitHub Actions تُحسم من آخر تشغيل بعد هذه الدفعة، ولا تُعتبر ناجحة قبل ظهور نتيجة خضراء.
