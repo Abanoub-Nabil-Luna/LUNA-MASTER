@@ -1,0 +1,3 @@
+# Current Pipecat WebRTC sidecar (1.18.0); supports Python 3.11+.
+pipecat-ai[openai,whisper,piper,webrtc,runner]>=1.18,<2
+python-dotenv>=1.0,<2

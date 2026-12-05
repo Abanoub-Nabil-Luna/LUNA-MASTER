@@ -1,0 +1,202 @@
+"""Tests for the unified, read-only capability registry."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from luna_capability_runtime import CapabilityRuntime
+
+
+EXPECTED = {
+    "agno", "aider", "browser_use", "hermes_agent", "holix", "langgraph",
+    "letta", "livekit_agents", "mem0", "openhands", "openwakeword",
+    "pipecat", "pydantic_ai", "pywinauto", "qwen_computer_use",
+    "realtimestt", "windows_mcp",
+}
+
+
+def test_capability_registry_covers_all_reviewed_projects():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
+    rows = runtime.snapshot()
+    assert {row["key"] for row in rows} == EXPECTED
+    assert all(row["name"] and row["state"] and row["detail"] for row in rows)
+
+
+def test_capability_status_is_json_and_can_filter_by_key():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
+    payload = json.loads(runtime.status_text())
+    assert len(payload) == 17
+    filtered = json.loads(runtime.status_text("mem0"))
+    assert [row["key"] for row in filtered] == ["mem0"]
+
+
+def test_agent_skill_tools_are_local_and_read_only():
+    from loky_skills import SkillRegistry
+
+    root = Path(__file__).resolve().parents[1]
+    registry = SkillRegistry(builtin_roots=(root / "skills",))
+    specs = {item["name"]: item for item in registry.tool_specs()}
+    for name in ("list_skills", "use_skill", "read_skill_resource"):
+        item = specs[name]
+        assert item["risk"] == "read"
+        assert item["always_confirm"] is False
+    installed = specs["list_skills"]["fn"]({})
+    for name in ("holix-cron", "holix-extensions", "holix-sdd-propose",
+                 "holix-self-diagnose", "holix-subagents", "web-researcher"):
+        assert name in installed
+
+def test_proactive_reminders_are_exposed_as_confirmed_local_tools():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
+    manager = FakeReminderManager()
+    runtime.bind_reminder_manager(manager)
+    specs = {item["name"]: item for item in runtime.tool_specs()}
+    assert {"list_luna_reminders", "add_luna_reminder", "add_luna_recurring_reminder", "cancel_luna_reminder"} <= set(specs)
+    assert specs["list_luna_reminders"]["local_only"] is True
+    assert specs["list_luna_reminders"]["risk"] == "read"
+    assert specs["add_luna_reminder"]["risk"] == "write"
+    assert specs["add_luna_reminder"]["always_confirm"] is True
+    assert specs["add_luna_reminder"]["permission"] == "fs_write"
+    created = json.loads(specs["add_luna_reminder"]["fn"]({"message": "meeting", "date_time": "2026-12-06T09:00:00+02:00"}))
+    assert created["id"] == "once-1"
+    recurring = json.loads(specs["add_luna_recurring_reminder"]["fn"]({"message": "water", "schedule": "كل يوم الساعة 9 صباحا"}))
+    assert recurring["id"] == "repeat-1"
+    assert json.loads(specs["list_luna_reminders"]["fn"]({}))[0]["message"] == "meeting"
+    assert json.loads(specs["cancel_luna_reminder"]["fn"]({"id": "once-1"}))["cancelled"] is True
+
+
+def test_specialist_delegation_uses_the_existing_orchestrator():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
+    runtime.bind_agent_orchestrator(FakeOrchestrator())
+    specs = {item["name"]: item for item in runtime.tool_specs()}
+    assert specs["delegate_luna_specialist"]["local_only"] is False
+    assert specs["delegate_luna_specialist"]["risk"] == "read"
+    delegated = json.loads(specs["delegate_luna_specialist"]["fn"]({"role": "researcher", "task": "explain"}))
+    assert delegated["agent"] == "researcher"
+    assert delegated["answer"] == "researcher:explain:"
+    assert specs["run_luna_agent_council"]["risk"] == "costly"
+    assert specs["run_luna_agent_council"]["always_confirm"] is True
+    assert specs["run_luna_agent_council"]["local_only"] is False
+
+
+def test_voice_capability_rows_describe_optional_sidecars():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1], env={})
+    rows = {row["key"]: row for row in runtime.snapshot()}
+    assert "luna_voice_gateway.py" in rows["livekit_agents"]["runtime"]
+    assert "luna_voice_gateway.py" in rows["pipecat"]["runtime"]
+    assert "LiveKit" in rows["livekit_agents"]["detail"]
+    assert "Piper" in rows["pipecat"]["detail"]
+
+
+class FakeSemanticMemory:
+    def __init__(self):
+        self.rows = []
+
+    def search(self, query, limit=5, kind=None, project=None):
+        rows = [row for row in self.rows if query.casefold() in row["text"].casefold()]
+        return rows[:limit]
+
+    def add(self, text, kind="semantic", project="personal", source="user"):
+        if "secret" in text.lower():
+            return {"action": "rejected", "reason": "sensitive"}
+        row = {"id": "memory-1", "text": text, "kind": kind, "project": project, "source": source}
+        self.rows.append(row)
+        return {"action": "added", "item": row}
+
+    def learn_from_correction(self, wrong, right, project="personal"):
+        return self.add(f"تصحيح: {wrong} => {right}", "procedural", project, "correction")
+
+    def forget(self, keyword):
+        before = len(self.rows)
+        self.rows = [row for row in self.rows if keyword not in row["text"]]
+        return before - len(self.rows)
+
+    def consolidate(self):
+        return {"merged": 0, "total": len(self.rows)}
+
+    def stats(self):
+        return {"total": len(self.rows)}
+
+
+def test_semantic_memory_tools_are_bound_to_the_shared_memory_and_permissioned():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
+    memory = FakeSemanticMemory()
+    runtime.bind_semantic_memory(memory)
+    specs = {item["name"]: item for item in runtime.tool_specs()}
+    assert {
+        "search_luna_memory", "save_luna_memory", "record_luna_memory_correction",
+        "forget_luna_memory", "consolidate_luna_memory", "luna_memory_stats",
+    } <= set(specs)
+    for name in ("search_luna_memory", "luna_memory_stats"):
+        assert specs[name]["risk"] == "read"
+        assert specs[name]["always_confirm"] is False
+    for name in ("save_luna_memory", "record_luna_memory_correction",
+                 "forget_luna_memory", "consolidate_luna_memory"):
+        assert specs[name]["risk"] == "write"
+        assert specs[name]["always_confirm"] is True
+        assert specs[name]["permission"] == "memory_write"
+        assert specs[name]["local_only"] is True
+
+    saved = json.loads(specs["save_luna_memory"]["fn"]({
+        "text": "يفضل المستخدم شرح الخطوات قبل التنفيذ",
+        "kind": "user",
+        "project": "personal",
+    }))
+    assert saved["action"] == "added"
+    results = json.loads(specs["search_luna_memory"]["fn"]({"query": "شرح الخطوات"}))
+    assert results["count"] == 1
+    correction = json.loads(specs["record_luna_memory_correction"]["fn"]({
+        "wrong": "التفضيل القديم", "right": "التفضيل الصحيح"
+    }))
+    assert correction["action"] == "added"
+    forgotten = json.loads(specs["forget_luna_memory"]["fn"]({"keyword": "شرح الخطوات"}))
+    assert forgotten["deleted"] == 1
+    assert json.loads(specs["luna_memory_stats"]["fn"]({}))["total"] == 1
+
+
+def test_optional_voice_service_manager_tools_are_registered_with_gates():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1], env={})
+    specs = {item["name"]: item for item in runtime.tool_specs()}
+    assert {"luna_voice_services_status", "start_luna_voice_service", "stop_luna_voice_service"} <= set(specs)
+    assert specs["luna_voice_services_status"]["risk"] == "read"
+    assert specs["luna_voice_services_status"]["local_only"] is True
+    assert specs["start_luna_voice_service"]["risk"] == "costly"
+    assert specs["start_luna_voice_service"]["always_confirm"] is True
+    assert specs["start_luna_voice_service"]["permission"] == "network"
+    assert specs["start_luna_voice_service"]["local_only"] is False
+    assert specs["stop_luna_voice_service"]["risk"] == "write"
+    assert specs["stop_luna_voice_service"]["always_confirm"] is True
+    assert specs["stop_luna_voice_service"]["permission"] == "shell"
+    assert specs["stop_luna_voice_service"]["local_only"] is True
+
+
+def test_voice_service_manager_rejects_unknown_service_without_starting_processes():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1], env={})
+    manager = runtime._voice_services
+    assert manager is not None
+    with pytest.raises(Exception):
+        manager.start("unknown")
+    assert manager.status()["livekit"]["state"] == "not_managed"
+    assert manager.status()["pipecat"]["state"] == "not_managed"
+
+
+def test_voice_state_distinguishes_configured_from_running():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1], env={})
+    assert runtime._voice_state("livekit", installed=False, configured=False) == "needs_setup"
+    assert runtime._voice_state("livekit", installed=True, configured=False) == "partial"
+    assert runtime._voice_state("livekit", installed=True, configured=True) == "configured"
+
+
+def test_capability_runtime_exposes_local_voice_status_without_starting_services():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1], env={})
+    data = json.loads(runtime.voice_services_status_text())
+    assert {"gateway", "livekit", "pipecat"} <= set(data)
+    assert data["livekit"]["state"] == "not_managed"
+    assert data["pipecat"]["state"] == "not_managed"
+
+
+
+def test_computer_use_requires_platform_runtime_and_vision_key():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1], env={})
+    rows = {row["key"]: row for row in runtime.snapshot()}
+    assert rows["qwen_computer_use"]["state"] == "needs_setup"
+    assert "GEMINI_API_KEY" in rows["qwen_computer_use"]["detail"]

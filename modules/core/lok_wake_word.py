@@ -1,5 +1,6 @@
 """Low-duty-cycle local Arabic wake-word listener for LOKY."""
 from __future__ import annotations
+import os
 import threading
 import numpy as np
 import sounddevice as sd
@@ -42,6 +43,36 @@ class WakeWordWorker(QThread):
     def run(self):
         try:
             self.status_ready.emit("WAKE WORD ACTIVE  •  SAY LUNA")
+            backend = str(os.environ.get("LOKY_WAKEWORD_BACKEND", "whisper-ar")).strip().lower()
+            if backend in {"openwakeword", "open-wake-word"}:
+                import os
+                model_path = str(os.environ.get("LOKY_OPENWAKEWORD_MODEL_PATH", "")).strip().strip('"')
+                if not model_path or not os.path.isfile(model_path):
+                    self.error_ready.emit(
+                        "openWakeWord يحتاج ملف نموذج LUNA مخصصًا. اضبط LOKY_OPENWAKEWORD_MODEL_PATH؛ لا يوجد نموذج عربي جاهز مضمّن."
+                    )
+                    return
+                try:
+                    from openwakeword.model import Model
+                except ImportError:
+                    self.error_ready.emit("openWakeWord غير مثبت. ثبّت الحزمة من requirements-optional.txt.")
+                    return
+                threshold = max(0.05, min(0.99, float(os.environ.get("LOKY_OPENWAKEWORD_THRESHOLD", "0.5"))))
+                detector = Model(wakeword_models=[model_path])
+                frame_samples = int(0.08 * 16000)  # openWakeWord works efficiently on 80 ms frames
+                while not self._stop_event.is_set() and not self.isInterruptionRequested():
+                    frame = sd.rec(frame_samples, samplerate=16000, channels=1, dtype="int16", device=None)
+                    sd.wait()
+                    if self._stop_event.is_set() or self.isInterruptionRequested():
+                        break
+                    prediction = detector.predict(frame.reshape(-1))
+                    if prediction and max(float(score) for score in prediction.values()) >= threshold:
+                        self.activated.emit()
+                        break
+                return
+            if backend not in {"whisper-ar", "whisper", "luna-ar"}:
+                self.error_ready.emit("قيمة LOKY_WAKEWORD_BACKEND غير معروفة. استخدم whisper-ar أو openwakeword.")
+                return
             if WhisperModel is None:
                 self.error_ready.emit("خدمة التعرف الصوتي faster-whisper غير مثبّتة — ثبّتها لتشغيل التنبيه الصوتي")
                 return

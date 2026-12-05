@@ -1,0 +1,3 @@
+-r requirements-voice-gateway.txt
+-r requirements-livekit.txt
+-r requirements-pipecat.txt
