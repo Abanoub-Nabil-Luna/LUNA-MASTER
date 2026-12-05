@@ -115,7 +115,9 @@ def read_error_log(log_dir: str | Path, lines: int = 40) -> str:
     if not path.is_file():
         return "لا توجد أخطاء مسجّلة."
     text = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    return "آخر الأخطاء المسجّلة:\n" + "\n".join(text[-lines:])
+    # Historical logs may predate redaction; sanitize at display time as well.
+    recent = sanitize_log_text("\n".join(text[-max(1, int(lines)):]))
+    return "آخر الأخطاء المسجّلة:\n" + recent
 
 
 def _dir_size(path: Path) -> int:
