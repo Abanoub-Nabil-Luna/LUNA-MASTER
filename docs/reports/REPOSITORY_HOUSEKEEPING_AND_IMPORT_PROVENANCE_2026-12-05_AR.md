@@ -39,7 +39,7 @@
 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) | `third_party/lobsterai/` | وحدات منتقاة من agent/browser/computer-use/permissions/skills/scheduler مع MIT | دراسة تنظيم الوكلاء والمهارات؛ بقي مرجعًا لأن التنفيذ upstream مبني على Electron/TypeScript. |
 | [QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) | `third_party/QwenCleo-ASR/` | Python inference/normalization/streaming/CLI وModel Card مع Apache-2.0 | مرشح لتحسين ASR المصري؛ لا أوزان مرفقة ولا تفعيل افتراضي قبل benchmark وقياس موارد الجهاز. |
 | [VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) | `third_party/VoiceTuT-TTS/` | inference engine وتطبيع العربية وسجل المتحدثين وCLI مع Apache-2.0 | مرجع لصوت مصري محلي؛ لا أوزان أو تسجيلات مرجعية مرفقة، ويحتاج OmniVoice/PyTorch. |
-| [MarkItDown](https://github.com/microsoft/markitdown) | `third_party/MarkItDown/` | README وLICENSE | الاحتفاظ بالتوثيق والترخيص للمراجعة؛ ليس نسخة تشغيل كاملة. |
+| [MarkItDown](https://github.com/microsoft/markitdown) | `third_party/markitdown/` | Snapshot مثبت على upstream commit `06dd724d5ea980f03a25de87a02f5d25c68addd3`؛ 202 من 203 ملفات upstream، تشمل core وOCR وMCP وsample-plugin والاختبارات والـfixtures | مرجع مصدر فقط؛ تكامل LUNA عبر PyPI adapter منفصل، ولا يدخل هذا المجلد في runtime |
 
 ### ب. مقتطفات مصدرية محفوظة للمراجعة
 
