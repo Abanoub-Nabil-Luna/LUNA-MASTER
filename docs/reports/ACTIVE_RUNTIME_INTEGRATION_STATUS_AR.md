@@ -24,8 +24,11 @@
 | pywinauto UIA | `modules/core/loky_windows_uia.py` | تكامل اختياري موصول تلقائيًا على Windows عند وجود pywinauto | قراءة فقط للنوافذ وعناصر UIA؛ لا نقر أو كتابة أو قراءة قيم Edit/Text؛ موافقة `privacy_read` لكل استدعاء |
 | MarkItDown | `DocumentReader._read_with_markitdown` في `lok_capabilities.py` | تكامل اختياري فعلي عند تثبيت الحزمة | ملفات محلية محددة فقط، `enable_plugins=False`، حدود حجم ونص؛ لا URLs أو ZIP أو خدمات صور/صوت سحابية |
 | QwenCleo-ASR | `loky_speech.py` + `loky_qwencleo.py` | تكامل ASR اختياري مربوط بمسار الميكروفون | لا يعمل افتراضيًا؛ يتطلب تثبيت `requirements-qwencleo.txt` ومجلد أوزان محلي في `LOKY_QWENCLEO_MODEL_PATH` |
+| RealtimeSTT | `loky_speech.py::create_realtimestt_recorder` ويستخدمه `VoiceWorker` و`ContinuousVoiceWorker` | تكامل ASR اختياري مربوط للإدخال اللحظي والاستماع المستمر | اختياره عبر `LOKY_ASR_BACKEND=realtimestt` وتثبيت `requirements-realtimestt.txt`؛ يلزم اختبار ميكروفون/Windows، وقد يحتاج نموذج Faster-Whisper إلى تنزيل أول مرة ما لم يكن مخزنًا محليًا |
 | VoiceTuT-TTS | `loky_speech.py::synthesize_voicetut` يستدعيه `TTSWorker` | تكامل TTS اختياري مربوط بمسار إخراج الصوت | لا يعمل افتراضيًا؛ يتطلب `requirements-voicetut.txt` ومجلد checkpoint محليًا مع `reference_speakers/references.json` |
-| Ollama / local embeddings | `ModelRouter` و`loky_embeddings.py` | مسارات اختيارية موجودة ومربوطة | يتطلب تشغيل Ollama/تنزيل النموذج يدويًا؛ لا يُنزّل LUNA نماذج تلقائيًا |
+| openWakeWord | `modules/core/lok_wake_word.py::WakeWordWorker` | backend اختياري موصول لكلمة التنشيط | يلزم اختيار `LOKY_WAKEWORD_BACKEND=openwakeword` وتوفير نموذج محلي مخصص ومرخّص في `LOKY_OPENWAKEWORD_MODEL_PATH`؛ لا يوجد نموذج «لونا» عربي مضمّن |
+| Mem0 local embeddings pattern | `loky_embeddings.py::OllamaEmbedder` + `HybridRetriever` | نمط embeddings محلي مكيّف في ذاكرة LUNA | تفعيل صريح بـ `LOKY_EMBEDDING_PROVIDER=ollama`، وخدمة Ollama محلية ونموذج embeddings مثبت يدويًا؛ إطار Mem0 الكامل غير مستخدم |
+| Ollama / local model routing | `ModelRouter` و`loky_embeddings.py` | مسارات اختيارية موجودة ومربوطة | يتطلب تشغيل Ollama وتثبيت النموذج يدويًا؛ لا يُنزّل LUNA نماذج تلقائيًا في هذه المسارات |
 | OpenClaw private-target security pattern | `luna_integrations.py::_validate_mcp_url` | مكيّف داخل فحص عناوين MCP | لا يزال DNS rebinding/TOCTOU خارج حدود الحماية الحالية؛ ليس جدارًا ناريًا |
 
 **افتراضي الصوت لم يتغير:** Faster-Whisper للإدخال وEdge TTS للإخراج. QwenCleo وVoiceTuT خيارات محسّنة للعامية المصرية بعد إعدادها محليًا؛ وجود adapter لا يعني أن أوزانها أو اعتمادياتها مثبتة على جهاز المستخدم.
@@ -41,7 +44,33 @@
 | Windows UI Automation | `loky_windows_uia.py` | Windows + pywinauto؛ قراءة فقط وموافقة منفصلة |
 | Voice sidecars (LiveKit/Pipecat) | `modules/voice/` | خدمات اختيارية منفصلة وإصدارات Python/حزم متوافقة؛ ليست بديلًا عن مسار صوت سطح المكتب الافتراضي |
 
-## 3. ما بقي مرجعًا ولماذا
+## 3. ملخص مجلدات المشاريع المستوردة
+
+هذه أعداد ملفات المراجع المنتقاة في `docs/research/imported/`، وليست عدد وحدات runtime:
+
+| المشروع | الملفات | قرار الربط الحالي |
+|---|---:|---|
+| LiveKit Agents | 121 | يوجد sidecar اختياري في `modules/voice/`؛ يتطلب LiveKit credentials وخدمة مستقلة واختبارًا حيًا |
+| Pipecat | 85 | يوجد sidecar WebRTC اختياري في `modules/voice/`؛ يحتاج إعداد Piper/Whisper وفحص إصدار Python |
+| Agno | 76 | patterns orchestration/agents فقط؛ LUNA تستخدم `loky_agents.py` وToolAgent، لا Agno runtime |
+| Holix | 68 | مهاراته ومصادره المرجعية غير محملة؛ LUNA تملك مهارات/تذكيرات/وكلاء محليين، ولا تشغّل أوامره الخاصة |
+| PydanticAI | 58 | مرجع لعقود أدوات/مخططات؛ لا framework ثاني متصل بمسار التطبيق |
+| Browser Use | 56 | أنماط accessibility مختارة مكيّفة داخل متصفح LUNA؛ الـREPL upstream غير مشغّل |
+| LangGraph | 46 | مرجع graph orchestration؛ لا runtime ثانٍ مضاف، ومحرك مهام LUNA يظل المصدر |
+| Hermes Agent | 35 | ملفات مرجعية؛ لا تشغيل daemon أو shell/REPL مستقل |
+| CrewAI | 11 | نمط الوكلاء والمهام والذاكرة يقابله `loky_agents.py` وFoundation؛ لا CrewAI runtime مكرر |
+| Qwen open-computer-use | 9 | مرجع للتحكم والرؤية؛ غير مفعّل لأن ذلك يتطلب نموذجًا/صلاحيات/اختبارات جهاز منفصلة |
+| RealtimeSTT | 9 | تكامل اختياري في مسار الصوت، عبر `requirements-realtimestt.txt` |
+| Windows-MCP | 9 | لم يتم تشغيل daemon التحكم؛ يستخدم LUNA UIA للقراءة فقط ومسارات التحكم الخاصة بها |
+| Leon | 8 | patterns الذاكرة وأدوات الوكيل ممثلة في وحدات LUNA الأصلية؛ لا يتم تشغيل Leon runtime |
+| Mem0 | 8 | نمط local Ollama embeddings مكيّف؛ Mem0 memory/vector framework غير مستخدم |
+| OpenHands | 7 | لا يتم تشغيل agent/shell runtime مستقل؛ أدوات الكود الحالية محكومة داخل LUNA |
+| pywinauto | 7 | تكامل اختياري UIA للقراءة فقط على Windows |
+| Aider | 6 | بعض مهام المشروع لها أدوات LUNA (`project_symbol_map`, patch, tests)؛ لا يتم تشغيل Aider CLI أو استيراد runtime |
+| OpenVoiceOS | 6 | lifecycle مهارات مختار مكيّف في `SkillRegistry`؛ لا message bus أو installer/upgrader الخاص به |
+| openWakeWord | 6 | backend اختياري يتطلب ملف نموذج محلي مخصصًا؛ لا أوزان عربية مضمّنة |
+| Letta | 2 | مرجع ذاكرة؛ لا إطار ذاكرة مستقل يكرر LUNA |
+## 4. ما بقي مرجعًا ولماذا
 
 هذه المشاريع لم تُشغّل كأنظمة مستقلة داخل LUNA؛ الاحتفاظ بمصدرها لا يجعلها خدمة مفعّلة:
 
@@ -58,7 +87,7 @@
 | AutoGen archived candidates | لم يتم اعتماد نسخة مؤرشفة كاعتماد runtime حديث |
 | JARVIS-MARK-I / FRIDAY / VEO-x وغيرها من المشاريع غير الواضحة الترخيص أو الأولية | لا نسخ كود غير مرخّص أو تكرار غير مختبر؛ نُقل المفهوم فقط عند وجود تنفيذ LUNA مستقل واختبار |
 
-## 4. وضع سجل القدرات الـ237
+## 5. وضع سجل القدرات الـ237
 
 آخر مصفوفة منشورة في `docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json` سُجّلت قبل هذه الدفعة الجديدة. وتوزيعها المنشور هو:
 
@@ -72,7 +101,7 @@
 
 هذه الأرقام لقطة المصفوفة المنشورة بتاريخ 5 ديسمبر 2026 وليست إعادة توليد بعد commits هذه المراجعة. لا تُعد هذه الدفعة وحدها سببًا لتغيير حالة نظام كامل من 60 أو عنصر من 237 إلى «مكتمل»؛ يجب تحديث المصفوفة بالأدلة الجديدة ثم إجراء اختبار/مراجعة مناسب.
 
-## 5. ما يلزم قبل اعتبار التكاملات جاهزة على جهاز المستخدم
+## 6. ما يلزم قبل اعتبار التكاملات جاهزة على جهاز المستخدم
 
 1. تثبيت الاعتماديات الاختيارية التي يختارها المستخدم فقط، وبناء Chromium/اختبار UIA على Windows.
 2. تحديد مسارات أوزان QwenCleo وVoiceTuT محليًا ثم اختبار دقة ASR وجودة TTS بصوت مصري حقيقي.
