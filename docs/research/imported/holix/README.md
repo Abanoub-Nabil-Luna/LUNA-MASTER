@@ -61,3 +61,17 @@ These modules rely on Holix-specific graph, storage, CLI, and tool interfaces. A
 comparing LUNA's existing agent loop, memory, permission gate, atomic storage, and scheduler.
 Review shell execution, process management, network access, and workspace boundaries before
 runtime adoption.
+
+## Additional Holix source snapshots: layered memory and vault
+
+Reference-only memory modules added:
+- Episodic, semantic, procedural, and strategic memory implementations.
+- Memory review, summarization, session search, and tool-content extraction.
+- Memory facade and long-term-memory interfaces.
+- Vector backend and vector protocol abstractions.
+- Encrypted memory-vault implementation (`core__crypto__memory_vault.py`).
+
+These modules are not activated. Review retention, consent/deletion semantics, encryption-key
+handling, vector-store dependencies, and any sensitive-data processing before adapting them.
+Compare against LUNA's current dialog, daily, semantic, and adaptive memory implementations
+to avoid duplicating capabilities or weakening existing privacy controls.
