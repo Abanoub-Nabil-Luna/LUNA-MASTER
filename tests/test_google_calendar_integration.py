@@ -198,3 +198,27 @@ def test_oauth_token_path_is_not_inside_repo_by_default(monkeypatch):
     token_path = hub._google_calendar_token_file()
     assert "luna-master" in str(token_path).lower()
     assert "google_calendar_token.json" in str(token_path)
+
+
+def test_google_calendar_integration_test_performs_live_read_only_query(tmp_path):
+    oauth_file = tmp_path / "oauth-client.json"
+    oauth_file.write_text(json.dumps({"installed": {
+        "client_id": "test-client-id",
+        "client_secret": "test-secret",
+        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+        "token_uri": "https://oauth2.googleapis.com/token",
+        "redirect_uris": ["http://localhost"],
+    }}), encoding="utf-8")
+    hub = IntegrationHub(
+        env={"LUNA_GOOGLE_OAUTH_CLIENT_FILE": str(oauth_file)},
+        network_authorizer=lambda name, operation: True,
+    )
+
+    class FakeCalendar:
+        def list_upcoming(self, days, max_results):
+            return {"count": 2, "events": [], "access": "read-only"}
+
+    hub.google_calendar = lambda: FakeCalendar()
+    result = hub.test("google_calendar")
+    assert "2" in result
+    assert "قراءة فقط" in result

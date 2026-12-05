@@ -1,4 +1,4 @@
-"""LUNA integrations: GitHub (REST, read-only) and MCP servers (Context7, Graphify, Figma, custom).
+"""LUNA integrations: GitHub (REST, read-only), Google Calendar (OAuth, read-only), and MCP servers (Context7, Graphify, Figma, custom).
 
 Pure Python (needs only ``requests``); no Qt. Nothing here runs at start-up and
 nothing touches the network until a method is called, so a missing key or an
@@ -389,9 +389,9 @@ class IntegrationHub:
         self._google_calendar_client = None
 
 
-    def _google_calendar_client_file(self) -> Path:
+    def _google_calendar_client_file(self) -> Path | None:
         value = str(self.env.get("LUNA_GOOGLE_OAUTH_CLIENT_FILE", "") or "").strip().strip('"')
-        return Path(value).expanduser() if value else Path("")
+        return Path(value).expanduser() if value else None
 
     def _google_calendar_token_file(self) -> Path:
         value = str(self.env.get("LUNA_GOOGLE_TOKEN_FILE", "") or "").strip().strip('"')
@@ -407,7 +407,7 @@ class IntegrationHub:
 
     def google_calendar(self):
         client_file = self._google_calendar_client_file()
-        if not str(client_file) or not client_file.is_file():
+        if client_file is None or not client_file.is_file():
             raise IntegrationError(
                 "ملف Google OAuth Desktop Client غير مضبوط. اضبط LUNA_GOOGLE_OAUTH_CLIENT_FILE في .env."
             )
@@ -454,14 +454,14 @@ class IntegrationHub:
                 state, detail = 'missing_key', spec['help']
             rows.append({'name': name, 'label': spec['label'], 'kind': spec['kind'], 'state': state, 'detail': detail})
         calendar_file = self._google_calendar_client_file()
-        calendar_ready = bool(str(calendar_file) and calendar_file.is_file())
+        calendar_ready = bool(calendar_file and calendar_file.is_file())
         rows.append({
             "name": "google_calendar",
             "label": "Google Calendar (read-only)",
             "kind": "oauth",
-            "state": "configured" if calendar_ready else "needs_setup",
+            "state": "ready" if calendar_ready else "needs_setup",
             "detail": (
-                "ملف OAuth موجود؛ سيطلب LUNA موافقتك قبل قراءة الأحداث."
+                "ملف OAuth موجود؛ اختبار الاتصال سيطلب موافقة الشبكة ويفتح Google OAuth عند أول دخول."
                 if calendar_ready else
                 "أنشئ OAuth Client من نوع Desktop App واضبط LUNA_GOOGLE_OAUTH_CLIENT_FILE في .env."
             ),
@@ -516,9 +516,10 @@ class IntegrationHub:
                 raise IntegrationError(
                     "أضف ملف OAuth Desktop Client واضبط LUNA_GOOGLE_OAUTH_CLIENT_FILE أولًا."
                 )
+            result = self.google_calendar().list_upcoming(days=1, max_results=1)
             return (
-                "إعداد Google Calendar موجود. أول طلب من الوكيل سيطلب موافقتك، "
-                "ثم يفتح صفحة Google OAuth عند الحاجة. الوصول قراءة فقط."
+                "اتصال Google Calendar ناجح بصلاحية قراءة فقط. "
+                f"عدد الأحداث خلال الـ24 ساعة القادمة: {result.get('count', 0)}."
             )
         spec = self.specs.get(name)
         if not spec:
@@ -543,7 +544,7 @@ class IntegrationHub:
 
         specs: list[dict] = []
         calendar_file = self._google_calendar_client_file()
-        if str(calendar_file) and calendar_file.is_file():
+        if calendar_file is not None and calendar_file.is_file():
             specs += [
                 {
                     "name": "google_calendar_upcoming",

@@ -3750,6 +3750,10 @@ def open_integrations_center():
                         "network", f"MCP server {name}: tools/list"
                     ):
                         raise IntegrationError("لم تُمنح موافقة الشبكة لاختبار خادم MCP.")
+                    if name == "google_calendar" and not _grant_agent_permission(
+                        "network", "Google Calendar: events.list:primary"
+                    ):
+                        raise IntegrationError("لم تُمنح موافقة الشبكة لاختبار Google Calendar.")
                     _integration_bridge.finished.emit(name, True, INTEGRATIONS.test(name))
                 except IntegrationError as exc:
                     _integration_bridge.finished.emit(name, False, str(exc))

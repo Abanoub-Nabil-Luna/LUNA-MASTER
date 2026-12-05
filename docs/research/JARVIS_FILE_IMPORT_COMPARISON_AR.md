@@ -74,7 +74,7 @@
 1. أنشئ OAuth Client من نوع Desktop App في Google Cloud Console وفعّل Google Calendar API.
 2. ضع مسار ملف JSON الذي نزّلته في LUNA_GOOGLE_OAUTH_CLIENT_FILE داخل .env.
 3. ثبّت الاعتماديات الاختيارية باستخدام python -m pip install -r requirements.txt -r requirements-optional.txt.
-4. اطلب من LUNA عرض المواعيد القادمة. ستظهر موافقة الوصول، ثم يفتح Google صفحة الموافقة عند الحاجة لأول مرة.
+4. من مركز التكاملات اختبر Google Calendar أو اطلب من LUNA عرض المواعيد القادمة. اختبار الاتصال يطلب موافقة الشبكة أولًا، ثم يفتح Google صفحة الموافقة عند الحاجة لأول مرة.
 5. رمز الوصول المحلي لا يُرفع إلى GitHub، ويمكن تغيير موضعه من LUNA_GOOGLE_TOKEN_FILE.
 
 ## حدود هذا الدمج
