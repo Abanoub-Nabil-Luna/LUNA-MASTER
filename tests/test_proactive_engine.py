@@ -243,7 +243,7 @@ def test_recurring_reminder_history_is_bounded_and_survives_restart(
     instance = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
     start = _local(2026, 12, 5, 10, 0)
     monkeypatch.setattr(instance, "_now", lambda: start)
-    reminder_id = instance.add_recurring_reminder("ماء", "كل دقيقة")
+    reminder_id = instance.add_recurring_reminder("ماء", "كل 1 دقيقة")
     # The schedule parser intentionally rejects intervals below one minute;
     # firing at the next minute records a local run history entry.
     due = start + timedelta(minutes=1)
