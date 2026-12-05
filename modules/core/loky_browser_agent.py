@@ -15,6 +15,7 @@ import atexit
 import os
 import queue
 import re
+import shutil
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -223,17 +224,39 @@ class LUNABrowserAgent:
                 raise ImportError("Playwright is not installed.") from None
             manager = sync_playwright()
         self._playwright = manager.start()
-        self._context = self._playwright.chromium.launch_persistent_context(
-            user_data_dir=str(self.profile_dir),
-            headless=self.headless,
-            accept_downloads=False,
-            ignore_https_errors=False,
-            args=["--disable-extensions", "--disable-sync"],
-        )
+        launch_options = {
+            "user_data_dir": str(self.profile_dir),
+            "headless": self.headless,
+            "accept_downloads": False,
+            "ignore_https_errors": False,
+            "args": ["--disable-extensions", "--disable-sync"],
+        }
+        # PyInstaller does not bundle Playwright's separately downloaded Chromium.
+        # Prefer an already-installed system Chrome, but launch it with LUNA's
+        # separate user-data-dir so the user's ordinary profile is never opened.
+        chrome_path = self._system_chrome_path()
+        if chrome_path:
+            launch_options["executable_path"] = str(chrome_path)
+        self._context = self._playwright.chromium.launch_persistent_context(**launch_options)
         # This guard runs for the main page, redirects, frames, and subresources.
         self._context.route("**/*", self._guard_route)
         pages = list(self._context.pages)
         self._page = pages[0] if pages else self._context.new_page()
+
+    @staticmethod
+    def _system_chrome_path() -> Path | None:
+        candidates: list[Path] = []
+        if os.name == "nt":
+            for key in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+                base = os.environ.get(key)
+                if base:
+                    candidates.append(Path(base) / "Google" / "Chrome" / "Application" / "chrome.exe")
+        else:
+            for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
+                located = shutil.which(name)
+                if located:
+                    candidates.append(Path(located))
+        return next((p for p in candidates if p.is_file()), None)
 
     @staticmethod
     def _guard_route(route: Any) -> None:
