@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | `browser-use/` | [browser-use/browser-use](https://github.com/browser-use/browser-use) | MIT | 148 ملفًا من upstream مع LICENSE وUPSTREAM وLUNA_IMPORT_NOTES | أنماط الوصول الدلالي وحماية التصفح مكيّفة في متصفح LUNA؛ الـREPL وagent loop الأصليان غير مشغّلين |
 | `openeidon/` | [Yelt-sk/OpenEidon](https://github.com/Yelt-sk/OpenEidon) | Apache-2.0 | حزمة مصدرية مختارة واختبارات، مع LICENSE وNOTICE وIMPORT_NOTES | مرجع فقط؛ تم تكييف أفكار محددة داخل وحدات LUNA مستقلة |
-| `lobsterai/` | [netease-youdao/LobsterAI](https://github.com/netease-youdao/LobsterAI) | MIT | وحدات مختارة من TypeScript/Electron وملاحظات المصدر | مرجع فقط؛ لا يدخل في Python runtime |
+| `lobsterai/` | [netease-youdao/LobsterAI](https://github.com/netease-youdao/LobsterAI) | MIT | 309 ملفًا منتقىً مطابقًا لبصمة upstream من أصل 4,322، تشمل command safety وskill security وOffice OOXML لـWord/Excel/PowerPoint واختباراتها | مرجع فقط؛ لا يدخل في Python runtime؛ الأصلي 4,013 ملفًا غير منسوخ عمدًا |
 | `QwenCleo-ASR/` | [MohammedAly22/QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) | Apache-2.0 | inference wrapper وnormalization وstreaming وCLI وModel Card | تكامل ASR اختياري مفعّل عبر LUNA؛ يتطلب مسار أوزان محليًا صريحًا |
 | `VoiceTuT-TTS/` | [MohammedAly22/VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) | Apache-2.0 | inference وnormalization عربية وسجل متحدثين وCLI | تكامل TTS اختياري مفعّل عبر LUNA؛ يتطلب checkpoint محليًا وملف الأصوات المرجعية |
 | `MarkItDown/` | [microsoft/markitdown](https://github.com/microsoft/markitdown) | MIT | README وLICENSE فقط | تكامل قراءة محلي اختياري عبر حزمة PyPI؛ الإضافات والميزات السحابية معطلة |
