@@ -4,7 +4,7 @@
 
 The upstream Browser-Use source remains a reference snapshot only. LUNA does **not** import or execute Browser-Use's agent loop, Python REPL, MCP server, browser daemon, cloud service, or telemetry.
 
-LUNA now has a separate, LUNA-owned browser adapter in \`modules/core/loky_browser_agent.py\`. It uses optional Playwright, a dedicated LUNA Chromium profile, LUNA's central \`browser\` permission, and the URL/SSRF validator in \`lok_web.py\`. The adapter does not import Browser-Use source files; the snapshot remains available for reviewed follow-up work.
+LUNA now has a separate, LUNA-owned browser adapter in `modules/core/loky_browser_agent.py`. It uses optional Playwright, a dedicated LUNA Chromium profile, LUNA's central `browser` permission, and the URL/SSRF validator in `lok_web.py`. The adapter does not import Browser-Use source files; the snapshot remains available for reviewed follow-up work.
 
 ## Potentially useful upstream capabilities
 
@@ -25,11 +25,11 @@ LUNA now has a separate, LUNA-owned browser adapter in \`modules/core/loky_brows
 
 ## Current adapter behavior
 
-- Tools: \`browser_open_page\`, \`browser_inspect_page\`, \`browser_click_element\`, and \`browser_type_text\`.
-- All four tools use the existing LUNA \`browser\` permission, require confirmation, and fail closed if the central gate is not configured.
+- Tools: `browser_open_page`, `browser_inspect_page`, `browser_click_element`, and `browser_type_text`.
+- All four tools use the existing LUNA `browser` permission, require confirmation, and fail closed if the central gate is not configured.
 - The browser uses an isolated profile under the user's local application-data directory; it never imports the ordinary Chrome profile.
 - Private/local URLs, non-HTTP schemes, file inputs, downloads, and password/token/payment fields are blocked.
-- Playwright is optional. Install the optional requirement and run \`python -m playwright install chromium\` before using the feature.
+- Playwright is optional. Install the optional requirement and run `python -m playwright install chromium` before using the feature.
 - Unit tests mock the browser runtime. A real Windows Chromium/device test is still required before the capability is marked fully verified.
 
 ## Follow-up opportunities
