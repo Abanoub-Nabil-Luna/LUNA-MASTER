@@ -27,6 +27,8 @@ def test_parse_series_forecast_request():
     assert parsed["values"] == [10, 12, 11, 13, 14, 15, 16, 18]
     assert parsed["horizon"] == 3
     assert parsed["freq"] == "D"
+    # Eight daily points are not enough for two complete weekly cycles.
+    assert parsed["season_length"] == 1
 
 
 def test_series_parser_rejects_unlabelled_numbers():
