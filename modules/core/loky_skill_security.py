@@ -248,13 +248,23 @@ def _scan_text(relative: str, content: str) -> list[SkillFinding]:
     suffix = Path(relative).suffix.lower()
     basename = Path(relative).name.lower()
     findings: list[SkillFinding] = []
+    if basename in SENSITIVE_BASENAMES:
+        findings.append(SkillFinding(
+            dimension="file_access",
+            severity="danger",
+            rule_id="file.sensitive_file_present",
+            file=relative,
+            line=None,
+            evidence="A sensitive credential/configuration filename is present; file contents are not shown.",
+            description="The skill package contains a file commonly used to store local credentials or private configuration.",
+        ))
     for rule in _RULES:
         if suffix not in rule.extensions:
             continue
         if rule.rule_id == "prompt.hidden_instructions":
             match = rule.pattern.search(content)
             if match:
-                line_number = content.count("\\n", 0, match.start()) + 1
+                line_number = content.count("\n", 0, match.start()) + 1
                 evidence_line = content.splitlines()[line_number - 1] if content.splitlines() else ""
                 findings.append(SkillFinding(
                     dimension=rule.dimension,
