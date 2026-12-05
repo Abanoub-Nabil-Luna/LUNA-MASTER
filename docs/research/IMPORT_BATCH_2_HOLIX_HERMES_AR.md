@@ -87,3 +87,27 @@ Commit: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/64aaeebe1938c13
 Commit: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/d7d36b46bba2406de297aa13a07d8a1944607b28
 
 إجمالي الملفات المرجعية المنقولة: **32 ملفًا** من Holix وHermes وOpenHands وAider.
+
+## استكمال الدفعة: نقل مراجع التنفيذ المتقدمة (5 ديسمبر 2026)
+
+بعد التقرير الأول، تم استكمال نسخ ملفات مرجعية إضافية من نفس المستودعات:
+
+### Hermes Agent
+تمت إضافة وحدات دورة حياة الوكلاء الخلفيين واستعادة المهام والتشغيل على دفعات والتقدم والسجلات والنتائج والتنقيح الآمن وسجل الوكلاء ومساحات العمل، إضافة إلى ملفات مراقبة الجدولة والذاكرة وطبقات إدارة الذاكرة.
+كما أضيفت وحدات child-run وconfig وprefix-gate وmemory-manager وcaller-scope وتهيئة مزود الذاكرة.
+المسار: `docs/research/imported/hermes-agent/source/`.
+آخر Commit لهذه الدفعة: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/fda5634ffa3c8195220bbfc3940d6d45c5d2b9e8
+
+### Holix
+تمت إضافة وحدات تنفيذ الوكلاء الفرعيين (manager/orchestrator/supervisor/spawn/store/registry/communication/interaction وغيرها)، ووحدات تعلم المهارات وتوليدها وتحسينها ومراجعة جودتها، وأجزاء إضافية من محرك الجدولة.
+ثم أضيفت وحدات الذاكرة الحلقية والدلالية والإجرائية والاستراتيجية، والمراجعة والتلخيص والبحث والجلب طويل الأمد وواجهات المتجهات وخزنة الذاكرة المشفرة.
+المسار: `docs/research/imported/holix/source/`.
+Commits:
+- https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/dc9ee140e7085695f9ddea4afe677d2738f24186
+- https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/bcffa5de1ba4c86fb3f03cc138ea794fdc81cad7
+
+### إجمالي الملفات
+العدد السابق البالغ 32 ملفًا كان صحيحًا عند إعداد التقرير الأول. بعد الاستكمال، أصبح العدد **117 ملفًا مرجعيًا** في مجلدات `docs/research/imported/` على `main`، ويشمل ملفات المصدر والمهارات وملفات README والتراخيص.
+
+### حدود التحقق
+تم التحقق من وجود الملفات على الشجرة الحالية. هذه عمليات حفظ مرجعي وليست دمجًا في runtime؛ لم يتم الادعاء بأن ميزات الوكلاء أو الذاكرة أو الجدولة أصبحت فعالة. فحص GitHub Actions للـcommit الأخير كان قيد الانتظار عند آخر استعلام، لذلك لا توجد نتيجة نجاح مؤكدة بعد.
