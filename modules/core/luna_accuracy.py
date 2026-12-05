@@ -210,6 +210,31 @@ class LUNAAccuracyEngine:
                         "message": f"لم أجد سندًا لهذا الادعاء في السياق المتاح: {claim[:350]}",
                     })
 
+        for key, label in (
+            ("unverifiable_claims", "ادعاء لم يتمكن المراجع من التحقق منه"),
+            ("missing_parts", "جزء قد يكون ناقصًا من الإجابة"),
+        ):
+            values = review_data.get(key, [])
+            if isinstance(values, list):
+                for value in values[:6]:
+                    message = str(value).strip()
+                    if message:
+                        findings.append({
+                            "level": "info" if key == "unverifiable_claims" else "warning",
+                            "code": key,
+                            "message": f"{label}: {message[:500]}",
+                        })
+        contradictions = review_data.get("internal_contradictions", [])
+        if isinstance(contradictions, list):
+            for value in contradictions[:6]:
+                message = str(value).strip()
+                if message:
+                    findings.append({
+                        "level": "warning",
+                        "code": "internal_contradiction",
+                        "message": message[:700],
+                    })
+
         external_review = ""
         if self.independent.available and candidate:
             try:
