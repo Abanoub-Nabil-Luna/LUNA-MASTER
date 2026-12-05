@@ -7,16 +7,16 @@
 | `browser-use/` | [browser-use/browser-use](https://github.com/browser-use/browser-use) | MIT | 148 ملفًا من upstream مع LICENSE وUPSTREAM وLUNA_IMPORT_NOTES | أنماط الوصول الدلالي وحماية التصفح مكيّفة في متصفح LUNA؛ الـREPL وagent loop الأصليان غير مشغّلين |
 | `openeidon/` | [Yelt-sk/OpenEidon](https://github.com/Yelt-sk/OpenEidon) | Apache-2.0 | حزمة مصدرية مختارة واختبارات، مع LICENSE وNOTICE وIMPORT_NOTES | مرجع فقط؛ تم تكييف أفكار محددة داخل وحدات LUNA مستقلة |
 | `lobsterai/` | [netease-youdao/LobsterAI](https://github.com/netease-youdao/LobsterAI) | MIT | وحدات مختارة من TypeScript/Electron وملاحظات المصدر | مرجع فقط؛ لا يدخل في Python runtime |
-| `QwenCleo-ASR/` | [MohammedAly22/QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) | Apache-2.0 | inference wrapper وnormalization وstreaming وCLI وModel Card | تكامل ASR اختياري مفعّل عبر LUNA؛ يتطلب مسار أوزان محليًا صريحًا |
-| `VoiceTuT-TTS/` | [MohammedAly22/VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) | Apache-2.0 | inference وnormalization عربية وسجل متحدثين وCLI | تكامل TTS اختياري مفعّل عبر LUNA؛ يتطلب checkpoint محليًا وملف الأصوات المرجعية |
+| `QwenCleo-ASR/` | [MohammedAly22/QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) | Apache-2.0 | inference wrapper وnormalization وstreaming وCLI وModel Card | مزود اختياري صريح `LOKY_ASR_PROVIDER=qwencleo`؛ يحتاج checkpoint محليًا ولا يغيّر افتراضي Gemini/Whisper |
+| `VoiceTuT-TTS/` | [MohammedAly22/VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) | Apache-2.0 | inference وnormalization عربية وسجل متحدثين وCLI | مزود TTS اختياري صريح `LOKY_TTS_BACKEND=voicetut`؛ يحتاج checkpoint محليًا و`references.json` |
 | `MarkItDown/` | [microsoft/markitdown](https://github.com/microsoft/markitdown) | MIT | README وLICENSE فقط | تكامل قراءة محلي اختياري عبر حزمة PyPI؛ الإضافات والميزات السحابية معطلة |
 
 ## تكاملات تشغيلية اختيارية
 
 هذه الوحدات ليست مجرد مراجع، لكنها لا تعمل افتراضيًا ولا تنزّل أوزانًا تلقائيًا:
 
-- **QwenCleo-ASR**: يمر عبر `modules/core/loky_speech.py` عندما تضبط `LOKY_ASR_BACKEND=qwencleo` وتحدد `LOKY_QWENCLEO_MODEL_PATH` إلى مجلد checkpoint محلي. الافتراضي يبقى Faster-Whisper. ملف التثبيت الاختياري `requirements-qwencleo.txt`.
-- **VoiceTuT-TTS**: يمر عبر `TTSWorker` عندما تضبط `LOKY_TTS_BACKEND=voicetut` وتحدد `LOKY_VOICETUT_MODEL_PATH` إلى مجلد محلي يحتوي `reference_speakers/references.json`. الافتراضي يبقى Edge TTS. ملف التثبيت الاختياري `requirements-voicetut.txt`.
+- **QwenCleo-ASR**: مزود ASR اختياري صريح عبر `LOKY_ASR_PROVIDER=qwencleo` مع `LOKY_QWENCLEO_MODEL_PATH` إلى checkpoint محلي. الافتراضي يظل Gemini ثم Whisper المحلي عند تعذر Gemini. لا يوجد تنزيل أو fallback مخفي في وضع QwenCleo. ملف التثبيت الاختياري `requirements-qwencleo.txt`.
+- **VoiceTuT-TTS**: يمر عبر `TTSWorker` و`loky_speech.synthesize_voicetut` عندما تضبط `LOKY_TTS_BACKEND=voicetut` وتحدد `LOKY_VOICETUT_MODEL_PATH` إلى checkpoint محلي يحتوي `reference_speakers/references.json`. الافتراضي يبقى Edge TTS، ولا ينزّل checkpoint تلقائيًا. ملف التثبيت الاختياري `requirements-voicetut.txt`.
 - **MarkItDown**: يستخدم `DocumentReader` حزمة MarkItDown الاختيارية للامتدادات المحلية المسموح بها فقط، مع `enable_plugins=False` وحدود حجم/نص. لا تُفعّل تحويلات URL أو ZIP أو خدمات وصف الصور/تفريغ الصوت.
 - **Browser Use**: أنماط الوصول الدلالي والحدود الشبكية مكيّفة داخل `modules/core/loky_browser_agent.py`. المصدر الخارجي لا يُشغّل، ولا تُستخدم REPL أو أداة CDP خام.
 

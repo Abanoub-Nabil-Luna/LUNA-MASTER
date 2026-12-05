@@ -76,3 +76,26 @@ def test_voicetut_text_cleanup_handles_whitespace_and_control_characters():
     assert clean_voicetut_text("  ازيك\\n\\tيا   لونا  ") == "ازيك يا لونا"
     assert "\\x00" not in clean_voicetut_text("اه\\x00لا")
     assert len(clean_voicetut_text("ك" * 4000)) == 3000
+
+
+def test_voicetut_synthesis_adapter_uses_local_engine_and_maps_edge_rate(monkeypatch, tmp_path):
+    import loky_speech
+
+    class FakeEngine:
+        def __init__(self):
+            self.call = None
+
+        def synthesize(self, text, *, speaker, language, output, speed):
+            self.call = (text, speaker, language, output, speed)
+            with open(output, "wb") as stream:
+                stream.write(b"RIFF" + b"0" * 64)
+
+    engine = FakeEngine()
+    monkeypatch.setattr(loky_speech, "_get_voicetut_engine", lambda: engine)
+    target = tmp_path / "reply.wav"
+    result = loky_speech.synthesize_voicetut("  ازيك  يا   لونا  ", str(target),
+                                             speaker="Shaker", rate="-5%")
+    assert result == str(target.resolve())
+    assert engine.call[:3] == ("ازيك يا لونا", "Shaker", "ar")
+    assert engine.call[4] == 0.95
+    assert target.is_file() and target.stat().st_size > 44
