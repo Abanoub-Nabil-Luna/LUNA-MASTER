@@ -182,6 +182,18 @@ class LUNAAccuracyEngine:
 
         score = _clamp_score(review_data.get("score"), 50) if review_data else None
         findings: list[dict[str, str]] = list(local_issues)
+        if score is not None and score < 60:
+            findings.append({
+                "level": "warning",
+                "code": "low_review_score",
+                "message": f"نتيجة مراجعة الإجابة منخفضة ({score}/100)؛ يلزم التحقق من مصدر أوضح.",
+            })
+        if review_error:
+            findings.append({
+                "level": "warning",
+                "code": "review_unavailable",
+                "message": "تعذر إكمال مراجعة الإجابة بالكامل؛ لم تُعتبر الإجابة متحققة.",
+            })
         model_issues = review_data.get("issues", [])
         for item in model_issues if isinstance(model_issues, list) else []:
             if isinstance(item, dict):
