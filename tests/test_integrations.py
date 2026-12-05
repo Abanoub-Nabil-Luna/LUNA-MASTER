@@ -337,3 +337,30 @@ def test_browser_agent_tools_use_luna_central_permission_contract(monkeypatch):
     assert all(spec["risk"] == "costly" for spec in specs.values())
     assert all(spec["always_confirm"] is True for spec in specs.values())
     hub.close()
+
+
+def test_windows_ui_inspector_status_and_local_tool_specs(monkeypatch):
+    monkeypatch.setattr(li, "_windows_uia_available", lambda: False)
+    hub = li.IntegrationHub(env={})
+    status = {row["name"]: row for row in hub.status()}
+    assert status["windows_ui_inspector"]["state"] == "needs_setup"
+    assert "pywinauto" in status["windows_ui_inspector"]["detail"]
+    assert not any(spec["name"].startswith("windows_ui_") for spec in hub.tool_specs())
+
+    monkeypatch.setattr(li, "_windows_uia_available", lambda: True)
+    specs = {
+        spec["name"]: spec
+        for spec in hub.tool_specs()
+        if spec["name"].startswith("windows_ui_")
+    }
+    assert set(specs) == {"windows_ui_list", "windows_ui_inspect"}
+    assert all(spec["permission"] == "privacy_read" for spec in specs.values())
+    assert all(spec["always_confirm"] is True for spec in specs.values())
+    assert all(spec["local_only"] is True for spec in specs.values())
+    hub.close()
+
+
+def test_main_keeps_only_local_integrations_in_privacy_mode():
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert 'if privacy_local and not spec.get(\\'local_only\\', False):' in main
+    assert '"browser", "privacy_read"' in main
