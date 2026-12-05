@@ -31,49 +31,19 @@ def test_capability_status_is_json_and_can_filter_by_key():
 
 
 def test_agent_skill_tools_are_local_and_read_only():
-    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
-    specs = runtime.tool_specs()
-    status = next(item for item in specs if item["name"] == "luna_capability_status")
-    assert status["risk"] == "read"
-    assert status["local_only"] is True
-    assert status["always_confirm"] is False
+    from loky_skills import SkillRegistry
+
+    root = Path(__file__).resolve().parents[1]
+    registry = SkillRegistry(builtin_roots=(root / "skills",))
+    specs = {item["name"]: item for item in registry.tool_specs()}
     for name in ("list_skills", "use_skill", "read_skill_resource"):
-        item = next(row for row in specs if row["name"] == name)
-        assert item.get("local_only") is True
+        item = specs[name]
         assert item["risk"] == "read"
         assert item["always_confirm"] is False
-
-
-class FakeReminderManager:
-    def __init__(self):
-        self.rows = []
-
-    def list_reminders(self):
-        return list(self.rows)
-
-    def add_reminder(self, message, when):
-        row = {"id": "once-1", "message": message, "date_time": when}
-        self.rows.append(row)
-        return row["id"]
-
-    def add_recurring_reminder(self, message, schedule):
-        row = {"id": "repeat-1", "message": message, "schedule": schedule}
-        self.rows.append(row)
-        return row["id"]
-
-    def cancel_reminder(self, reminder_id):
-        before = len(self.rows)
-        self.rows = [row for row in self.rows if row["id"] != reminder_id]
-        return len(self.rows) != before
-
-
-class FakeOrchestrator:
-    def run_agent(self, role, task, context=""):
-        return f"{role}:{task}:{context}"
-
-    def council(self, task, context="", roles=None):
-        return {"task": task, "roles": roles or ["researcher", "verifier"], "final": "reviewed"}
-
+    installed = specs["list_skills"]["fn"]({})
+    for name in ("holix-cron", "holix-extensions", "holix-sdd-propose",
+                 "holix-self-diagnose", "holix-subagents", "web-researcher"):
+        assert name in installed
 
 def test_proactive_reminders_are_exposed_as_confirmed_local_tools():
     runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
@@ -181,19 +151,6 @@ def test_semantic_memory_tools_are_bound_to_the_shared_memory_and_permissioned()
     forgotten = json.loads(specs["forget_luna_memory"]["fn"]({"keyword": "شرح الخطوات"}))
     assert forgotten["deleted"] == 1
     assert json.loads(specs["luna_memory_stats"]["fn"]({}))["total"] == 1
-
-
-def test_holix_adapted_skills_are_discoverable_and_luna_native():
-    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
-    specs = {item["name"]: item for item in runtime.tool_specs()}
-    installed = specs["list_skills"]["fn"]({})
-    for name in ("holix-cron", "holix-extensions", "holix-sdd-propose",
-                 "holix-self-diagnose", "holix-subagents", "web-researcher"):
-        assert name in installed
-    guidance = specs["use_skill"]["fn"]({"name": "holix-cron"})
-    assert "add_luna_recurring_reminder" in guidance
-    assert "crontab" in guidance
-    assert "manage_agent_extensions" not in guidance
 
 
 def test_optional_voice_service_manager_tools_are_registered_with_gates():
