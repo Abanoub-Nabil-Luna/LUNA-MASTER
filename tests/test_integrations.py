@@ -218,6 +218,44 @@ def test_mcp_requires_https_except_loopback_and_rejects_embedded_credentials():
     li.MCPClient('http://127.0.0.1:8000/mcp', authorize=lambda operation: None)
 
 
+
+def test_mcp_rejects_private_and_non_public_https_targets():
+    blocked = (
+        "https://localhost/mcp",
+        "https://LOCALHOST./mcp",
+        "https://service.local/mcp",
+        "https://service.internal/mcp",
+        "https://service.lan/mcp",
+        "https://service.home.arpa/mcp",
+        "https://metadata.google.internal/mcp",
+        "https://127.0.0.1/mcp",
+        "https://127.1/mcp",
+        "https://2130706433/mcp",
+        "https://0x7f000001/mcp",
+        "https://10.0.0.1/mcp",
+        "https://172.16.0.10/mcp",
+        "https://192.168.1.10/mcp",
+        "https://169.254.169.254/latest/meta-data/",
+        "https://100.64.0.1/mcp",
+        "https://[::1]/mcp",
+        "https://[fc00::1]/mcp",
+        "https://[fe80::1]/mcp",
+        "https://[::ffff:127.0.0.1]/mcp",
+    )
+    for url in blocked:
+        try:
+            li.MCPClient(url)
+        except li.IntegrationError:
+            continue
+        raise AssertionError(f"private/non-public MCP target was accepted: {url}")
+
+    # Public DNS names and globally routable IP literals remain valid.
+    li.MCPClient("https://mcp.example.com/mcp", authorize=lambda operation: None)
+    li.MCPClient("https://mcp.example.test/mcp", authorize=lambda operation: None)
+    li.MCPClient("https://8.8.8.8/mcp", authorize=lambda operation: None)
+    # Exact loopback HTTP endpoints remain available for local MCP servers/tests.
+    li.MCPClient("http://[::1]:8000/mcp", authorize=lambda operation: None)
+
 def test_hub_status_reflects_keys_and_oauth_limits():
     rows = {r['name']: r for r in li.IntegrationHub(env={}).status()}
     assert rows['github']['state'] == 'missing_key'
