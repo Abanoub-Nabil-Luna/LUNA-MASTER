@@ -44,6 +44,17 @@
 | Windows UI Automation | `loky_windows_uia.py` | Windows + pywinauto؛ قراءة فقط وموافقة منفصلة |
 | Voice sidecars (LiveKit/Pipecat) | `modules/voice/` | خدمات اختيارية منفصلة وإصدارات Python/حزم متوافقة؛ ليست بديلًا عن مسار صوت سطح المكتب الافتراضي |
 
+## 2.1. استكمال Scheduler والتذكيرات — OpenEidon
+
+تم تكييف جزء من دورة حياة Scheduler داخل محرك التذكيرات المحلي، وليس تشغيل Scheduler مستقل:
+
+| القدرة | تنفيذ LUNA | حالة الربط | حدود الأمان |
+|---|---|---|---|
+| Cron من خمسة حقول | `modules/learning/proactive_engine.py` | متاح؛ يدعم التعبيرات البسيطة محليًا، والتعبيرات المتقدمة عبر `croniter` الاختياري | لا ينفذ أوامر أو Prompts |
+| Pause / Resume | `ProactiveEngine.pause_reminder/resume_reminder` | أداتا `pause_luna_reminder` و`resume_luna_reminder` مسجلتان في CapabilityRuntime | كل تغيير يتطلب `fs_write` وموافقة المستخدم |
+| سجل الإطلاق | `history` في `reminders.json` | آخر 20 وقت إطلاق لكل تذكير | سجل محلي محدود؛ ليس سجل تنفيذ وكلاء |
+| جدولة AI/Tools في الخلفية | غير مفعّلة | لا يوجد تفعيل جديد | لم يُنقل تنفيذ OpenEidon الخلفي حتى لا يتجاوز موافقة LUNA اللحظية |
+
 ## 3. ملخص مجلدات المشاريع المستوردة
 
 هذه أعداد ملفات المراجع المنتقاة في `docs/research/imported/`، وليست عدد وحدات runtime:
