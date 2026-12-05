@@ -1,0 +1,2149 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-05T13:59:22.242485+00:00",
+  "disclaimer_ar": "اقتراح آلي شفاف القاعدة (وليس قرار مالك): MVP مشتق حصريًا من الروابط الحقيقية legacy_ids لقدرات سيناريوهات الاستخدام المؤكدة الخمسة. كل بند يحتاج تأكيد المالك في PRD المرحلة الثالثة.",
+  "mvp_rule": "legacy_ids (بصيغتيها: المفتاح المجرد وبادئة CAP-) ∩ {VEIO-CAP-A-002, VEIO-CAP-B-001, VEIO-CAP-B-002, VEIO-CAP-F-001, VEIO-CAP-I-001, VEIO-CAP-I-002, VEIO-CAP-I-003, VEIO-CAP-K-001, VEIO-CAP-K-002, VEIO-CAP-L-001, VEIO-CAP-L-002, VEIO-CAP-M-001}",
+  "counts": {
+    "MVP": 36,
+    "Advanced": 24,
+    "Version 1": 17,
+    "Core Foundation": 54,
+    "Deferred": 50,
+    "Future Expansion": 56
+  },
+  "items": [
+    {
+      "id": "LOKY-001",
+      "source": "catalog",
+      "name": "مدير الموديلات والمزودين",
+      "status": "partial",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: partial)",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "LOKY-002",
+      "source": "catalog",
+      "name": "تنفيذ المهام المركبة",
+      "status": "partial",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: partial)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-003",
+      "source": "catalog",
+      "name": "تسجيل المهارات وإعادة تشغيلها",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-004",
+      "source": "catalog",
+      "name": "مركز مراقبة الكمبيوتر",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-005",
+      "source": "catalog",
+      "name": "التراجع واستعادة الملفات",
+      "status": "partial",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: partial)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-006",
+      "source": "catalog",
+      "name": "فريق المساعدين المتخصصين",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-007",
+      "source": "catalog",
+      "name": "خريطة المعرفة المترابطة",
+      "status": "partial",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: partial)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-008",
+      "source": "catalog",
+      "name": "مصنع المهارات والإضافات",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-009",
+      "source": "catalog",
+      "name": "محاكاة القرارات قبل التنفيذ",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-010",
+      "source": "catalog",
+      "name": "الذكاء الاستباقي",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-011",
+      "source": "catalog",
+      "name": "فهم البيئة ثلاثي الأبعاد بالكاميرا",
+      "status": "needs_setup",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-012",
+      "source": "catalog",
+      "name": "مهندس الاختبارات التلقائية",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-013",
+      "source": "catalog",
+      "name": "فهم أسلوب الحديث والنبرة",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-014",
+      "source": "catalog",
+      "name": "البحث الدلالي الشامل",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-015",
+      "source": "catalog",
+      "name": "مدير مساحة العمل",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-016",
+      "source": "catalog",
+      "name": "الحارس الأمني",
+      "status": "partial",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: partial)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-017",
+      "source": "catalog",
+      "name": "المدرس الشخصي",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-018",
+      "source": "catalog",
+      "name": "استوديو الإنتاج الإبداعي",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-019",
+      "source": "catalog",
+      "name": "وضع العمل دون إنترنت",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-020",
+      "source": "catalog",
+      "name": "مدير المشاريع المستقل",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-021",
+      "source": "catalog",
+      "name": "ذاكرة الأحداث الزمنية",
+      "status": "partial",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: partial)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-022",
+      "source": "catalog",
+      "name": "وضع الوكيل المستقل",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-023",
+      "source": "catalog",
+      "name": "المحادثة الصوتية الطبيعية المستمرة",
+      "status": "needs_setup",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-024",
+      "source": "catalog",
+      "name": "الهندسة العكسية للبرامج",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-025",
+      "source": "catalog",
+      "name": "تنظيم الملفات التلقائي",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-026",
+      "source": "catalog",
+      "name": "تطوير شخصية الأفاتار",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-027",
+      "source": "catalog",
+      "name": "مدير الوقت الذكي",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-028",
+      "source": "catalog",
+      "name": "الباحث المتقدم على الإنترنت",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-029",
+      "source": "catalog",
+      "name": "تمييز المتحدثين",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-030",
+      "source": "catalog",
+      "name": "منشئ البرامج الشخصي",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-031",
+      "source": "catalog",
+      "name": "تحسين أداء الكمبيوتر",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-032",
+      "source": "catalog",
+      "name": "فهم المستندات المتقدم",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-033",
+      "source": "catalog",
+      "name": "بيئة العمل الشخصية",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-034",
+      "source": "catalog",
+      "name": "المراجع الذاتي",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-035",
+      "source": "catalog",
+      "name": "نظام التوسع المفتوح",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-036",
+      "source": "catalog",
+      "name": "مركز القيادة الموحد",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-037",
+      "source": "catalog",
+      "name": "الإدراك السياقي المترابط",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-038",
+      "source": "catalog",
+      "name": "محرك الأتمتة القائم على الأحداث",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-039",
+      "source": "catalog",
+      "name": "استمرارية المهام واستعادتها بعد التعطل",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-040",
+      "source": "catalog",
+      "name": "التشخيص السببي للأعطال",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-041",
+      "source": "catalog",
+      "name": "طبقة تحكم موحدة بالتطبيقات",
+      "status": "partial",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: partial)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-042",
+      "source": "catalog",
+      "name": "HUD عائمة على سطح المكتب",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-043",
+      "source": "catalog",
+      "name": "إدارة أولويات وموارد المهام لحظيًا",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-044",
+      "source": "catalog",
+      "name": "التنبؤ بالمشكلات والمخاطر",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-045",
+      "source": "catalog",
+      "name": "الوعي بتغير النشاط",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-046",
+      "source": "catalog",
+      "name": "التحكم بإيماءات اليد",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-047",
+      "source": "catalog",
+      "name": "الأرشيف الذكي",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-048",
+      "source": "catalog",
+      "name": "مجلس الخبراء",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-049",
+      "source": "catalog",
+      "name": "التوأم الرقمي للكمبيوتر",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-050",
+      "source": "catalog",
+      "name": "البحث الطبيعي عن الملفات",
+      "status": "specification_only",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: specification_only)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-051",
+      "source": "catalog",
+      "name": "حارس جودة الكود",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-052",
+      "source": "catalog",
+      "name": "المترجم الفوري الشامل",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-053",
+      "source": "catalog",
+      "name": "مختبر المحاكاة العلمية",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-054",
+      "source": "catalog",
+      "name": "مدير النسخ الاحتياطي الذكي",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-055",
+      "source": "catalog",
+      "name": "الواجهة المتكيفة",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-056",
+      "source": "catalog",
+      "name": "مختبر البحث والاكتشاف",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-057",
+      "source": "catalog",
+      "name": "مدير الحقوق والمصادر",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-058",
+      "source": "catalog",
+      "name": "خريطة تطور LOKY",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-059",
+      "source": "catalog",
+      "name": "الحماية الحرارية",
+      "status": "specification_only",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: specification_only)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-060",
+      "source": "catalog",
+      "name": "مدير استهلاك الموارد",
+      "status": "specification_only",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: specification_only)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-061",
+      "source": "catalog",
+      "name": "التعلم من تصحيحات المستخدم",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-062",
+      "source": "catalog",
+      "name": "مختبر توافق البرامج",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-063",
+      "source": "catalog",
+      "name": "مركز الإشعارات الذكي",
+      "status": "specification_only",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: specification_only)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-064",
+      "source": "catalog",
+      "name": "التعافي الذاتي",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-065",
+      "source": "catalog",
+      "name": "نظام الصلاحيات الذكي",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-066",
+      "source": "catalog",
+      "name": "التفاعل مع عناصر الشاشة",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-067",
+      "source": "catalog",
+      "name": "منشئ الأتمتة المرئي",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-068",
+      "source": "catalog",
+      "name": "تسجيل جلسات التحكم ومراجعتها وإعادة تشغيلها",
+      "status": "specification_only",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: specification_only)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-069",
+      "source": "catalog",
+      "name": "التحكم المكاني بالنوافذ",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-070",
+      "source": "catalog",
+      "name": "تتبع أسباب القرارات",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-071",
+      "source": "catalog",
+      "name": "الحلول المتوازية",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-072",
+      "source": "catalog",
+      "name": "مقياس الثقة والشك",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-073",
+      "source": "catalog",
+      "name": "اكتشاف الاعتماديات الخفية",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-074",
+      "source": "catalog",
+      "name": "بيئة تجارب معزولة",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-075",
+      "source": "catalog",
+      "name": "إدارة فروع التجارب",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-076",
+      "source": "catalog",
+      "name": "إثبات إنجاز المهام بالأدلة",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-077",
+      "source": "catalog",
+      "name": "مدير التحديثات الذكي",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-078",
+      "source": "catalog",
+      "name": "الوعي بتعدد الشاشات",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-079",
+      "source": "catalog",
+      "name": "سجل تجارب المستخدم",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-080",
+      "source": "catalog",
+      "name": "وضع المراقب الهادئ",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "LOKY-081",
+      "source": "catalog",
+      "name": "الإدراك الزمني والتنبؤ بسير العمل",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-082",
+      "source": "catalog",
+      "name": "الأوامر المركبة الطبيعية",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-083",
+      "source": "catalog",
+      "name": "ذاكرة العلاقات بين الملفات",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-084",
+      "source": "catalog",
+      "name": "مدير جلسات العمل",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-085",
+      "source": "catalog",
+      "name": "وضع القيادة الصوتية الكامل",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-086",
+      "source": "catalog",
+      "name": "مولّد الواجهات التفاعلية الفورية",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-087",
+      "source": "catalog",
+      "name": "فهم الأخطاء من الصور",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-088",
+      "source": "catalog",
+      "name": "العمل الجماعي المحلي",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-089",
+      "source": "catalog",
+      "name": "التوثيق التلقائي",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-090",
+      "source": "catalog",
+      "name": "التنبؤ بنتائج الأوامر",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-091",
+      "source": "catalog",
+      "name": "مدير الأجهزة الطرفية",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-092",
+      "source": "catalog",
+      "name": "الاستقلال التدريجي",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-093",
+      "source": "catalog",
+      "name": "العقل المعرفي الموحد",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-094",
+      "source": "catalog",
+      "name": "التفكير متعدد الطبقات",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-095",
+      "source": "catalog",
+      "name": "نموذج العالم الرقمي",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-096",
+      "source": "catalog",
+      "name": "الوعي المعرفي الذاتي",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-097",
+      "source": "catalog",
+      "name": "الاستنتاج عبر الخبرات",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-098",
+      "source": "catalog",
+      "name": "مدير أهداف طويل المدى",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-099",
+      "source": "catalog",
+      "name": "مختبر تطوير الذات",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-100",
+      "source": "catalog",
+      "name": "محرك الاكتشاف المستقل",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-101",
+      "source": "catalog",
+      "name": "مجتمع العقول المتخصصة",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-102",
+      "source": "catalog",
+      "name": "التطور القائم على النتائج",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-103",
+      "source": "catalog",
+      "name": "الإدراك المكاني المتقدم",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-104",
+      "source": "catalog",
+      "name": "دمج الحواس",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-105",
+      "source": "catalog",
+      "name": "التفاعل الطبيعي بالإشارات والصوت",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-106",
+      "source": "catalog",
+      "name": "فهم السياق الخفي",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-107",
+      "source": "catalog",
+      "name": "الشخصية الديناميكية المتطورة",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-108",
+      "source": "catalog",
+      "name": "التواصل التعبيري المتكامل",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-109",
+      "source": "catalog",
+      "name": "الاستمرارية الشخصية",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-110",
+      "source": "catalog",
+      "name": "محرك السيناريوهات المستقبلية",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-111",
+      "source": "catalog",
+      "name": "مولّد الفرضيات واختبارها",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-112",
+      "source": "catalog",
+      "name": "مركز القيادة الشامل",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-113",
+      "source": "catalog",
+      "name": "محرك التحقق من الحقيقة",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-114",
+      "source": "catalog",
+      "name": "الذاكرة الزمنية للمعرفة",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-115",
+      "source": "catalog",
+      "name": "كاشف الفجوات المعرفية",
+      "status": "specification_only",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: specification_only)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-116",
+      "source": "catalog",
+      "name": "فهم المعاني متعدد اللغات",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-117",
+      "source": "catalog",
+      "name": "استخراج المعرفة من الخبرات والملفات",
+      "status": "specification_only",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: specification_only)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-118",
+      "source": "catalog",
+      "name": "استوديو الصوت الذكي",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-119",
+      "source": "catalog",
+      "name": "فهم الكلام المتداخل",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-120",
+      "source": "catalog",
+      "name": "مختبر جودة النطق",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-121",
+      "source": "catalog",
+      "name": "إدارة الحوار حسب الموقف",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-122",
+      "source": "catalog",
+      "name": "الإخراج الصوتي السينمائي",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-123",
+      "source": "catalog",
+      "name": "مهندس التصميم ثلاثي الأبعاد",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "LOKY-124",
+      "source": "catalog",
+      "name": "مختبر الإلكترونيات والدوائر",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-125",
+      "source": "catalog",
+      "name": "استوديو تطوير الألعاب",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-126",
+      "source": "catalog",
+      "name": "مختبر المؤثرات الصوتية",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-127",
+      "source": "catalog",
+      "name": "مخرج الفيديو الذكي",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-128",
+      "source": "catalog",
+      "name": "كشف التهديدات المتقدمة",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-129",
+      "source": "catalog",
+      "name": "مختبر التحقيق الرقمي",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-130",
+      "source": "catalog",
+      "name": "حارس سلسلة التوريد البرمجية",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-131",
+      "source": "catalog",
+      "name": "حوكمة البيانات والخصوصية",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-132",
+      "source": "catalog",
+      "name": "استمرارية العمل بعد الكوارث",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-133",
+      "source": "catalog",
+      "name": "مدير الحياة الرقمية على الكمبيوتر",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-134",
+      "source": "catalog",
+      "name": "التدريس التكيفي",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-135",
+      "source": "catalog",
+      "name": "سجل القرارات والنتائج الشخصية",
+      "status": "specification_only",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: specification_only)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-136",
+      "source": "catalog",
+      "name": "مدير محفظة المشاريع",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-137",
+      "source": "catalog",
+      "name": "مدرب تطوير المهارات",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-138",
+      "source": "catalog",
+      "name": "مختبر قياس الذكاء والأداء",
+      "status": "specification_only",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: specification_only)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-139",
+      "source": "catalog",
+      "name": "مهندس التثبيت والتجهيز الذاتي",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-140",
+      "source": "catalog",
+      "name": "مدير الإصدارات الاحترافي",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-141",
+      "source": "catalog",
+      "name": "مختبر الإضافات المعزول",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-142",
+      "source": "catalog",
+      "name": "مركز التحكم الكامل في البيانات",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-143",
+      "source": "catalog",
+      "name": "نظام سهولة الوصول والتفاعل",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-144",
+      "source": "catalog",
+      "name": "مختبر تطوير إضافات LOKY",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-145",
+      "source": "catalog",
+      "name": "كاشف التراجع في الذكاء",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-146",
+      "source": "catalog",
+      "name": "محرك الاختبار العدائي",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-147",
+      "source": "catalog",
+      "name": "مركز تفسير الأداء",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-148",
+      "source": "catalog",
+      "name": "مدير الموافقات الذكي",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-149",
+      "source": "catalog",
+      "name": "مختبر المحاكاة طويلة المدى",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-150",
+      "source": "catalog",
+      "name": "LOKY Intelligence & Skills Assessment",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-151",
+      "source": "catalog",
+      "name": "LOKY Browser Agent",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-152",
+      "source": "catalog",
+      "name": "LOKY Cloud Task Execution",
+      "status": "specification_only",
+      "tier": "Future Expansion",
+      "reason": "مواصفة بلا تنفيذ في مجموعة قدرات متقدمة/احترافية",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-153",
+      "source": "catalog",
+      "name": "LOKY Image Generation Studio",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-154",
+      "source": "catalog",
+      "name": "LOKY Knowledge Notebook",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-155",
+      "source": "catalog",
+      "name": "LOKY AI Podcast & Video Overview",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-156",
+      "source": "catalog",
+      "name": "LOKY Social Intelligence",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-157",
+      "source": "catalog",
+      "name": "LOKY Live Multimodal Session",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-158",
+      "source": "catalog",
+      "name": "LOKY Universal MCP Ecosystem",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-159",
+      "source": "catalog",
+      "name": "LOKY Collaborative Workspace",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "LOKY-160",
+      "source": "catalog",
+      "name": "LOKY Autonomous Software Engineer",
+      "status": "specification_only",
+      "tier": "Deferred",
+      "reason": "مواصفة بلا تنفيذ — تُؤجل ولا تُحذف (حفظ المعرفات)",
+      "evidence_state": "none"
+    },
+    {
+      "id": "CAP-adaptive_personas",
+      "source": "capability",
+      "name": "شخصيات وأساليب تفاعل قابلة للتبديل",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-multi_perspective_reasoning",
+      "source": "capability",
+      "name": "مراجعة القرارات من زوايا متعددة",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-mission_briefings",
+      "source": "capability",
+      "name": "ملخص حالة ومهام على هيئة إحاطة",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-explainable_actions",
+      "source": "capability",
+      "name": "شرح سبب وخطوات الإجراءات",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-proactive_context",
+      "source": "capability",
+      "name": "اقتراح المساعدة حسب سياق العمل",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-visual_avatar",
+      "source": "capability",
+      "name": "شخصية مرئية متحركة داخل الواجهة",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-spatial_hologram",
+      "source": "capability",
+      "name": "عرض هولوجرام أو واقع معزز",
+      "status": "needs_setup",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-voice_interruption",
+      "source": "capability",
+      "name": "مقاطعة كلام LOKY عند بدء المستخدم الحديث أثناء الرد الصوتي",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-decision_simulation",
+      "source": "capability",
+      "name": "مقارنة سيناريوهات ونتائج محتملة",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-device_health_briefing",
+      "source": "capability",
+      "name": "إحاطة بصحة الجهاز وأدائه",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-personal_learning_paths",
+      "source": "capability",
+      "name": "خطط تعلم تتكيف مع التقدم",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-privacy_modes",
+      "source": "capability",
+      "name": "أوضاع خصوصية واضحة وتحكم سريع",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-long_term_memory",
+      "source": "capability",
+      "name": "الذاكرة طويلة المدى",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-short_term_memory",
+      "source": "capability",
+      "name": "ذاكرة سياق المحادثة",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-user_preferences",
+      "source": "capability",
+      "name": "ملف شخصية وتفضيلات المستخدم",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-conversation_learning",
+      "source": "capability",
+      "name": "التعلم من المحادثات",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-context_awareness",
+      "source": "capability",
+      "name": "السياق والنافذة النشطة",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-multi_step_planning",
+      "source": "capability",
+      "name": "التخطيط متعدد الخطوات",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-answer_review",
+      "source": "capability",
+      "name": "مراجعة الإجابات واكتشاف الأخطاء",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-voice_input",
+      "source": "capability",
+      "name": "تحويل الكلام إلى نص",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-voice_output",
+      "source": "capability",
+      "name": "تحويل النص إلى كلام",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-wake_word_listener",
+      "source": "capability",
+      "name": "كلمة التنشيط لوك عبر التعرف الصوتي المحلي",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-continuous_voice",
+      "source": "capability",
+      "name": "الاستماع الصوتي المستمر داخل الواجهة",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-voice_personas",
+      "source": "capability",
+      "name": "الأصوات والشخصيات وسرعة الكلام",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-speaker_recognition",
+      "source": "capability",
+      "name": "تمييز المتحدثين",
+      "status": "needs_setup",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-background_voice",
+      "source": "capability",
+      "name": "التحدث دون فتح الواجهة",
+      "status": "needs_setup",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-computer_control",
+      "source": "capability",
+      "name": "فتح البرامج والمواقع والمجلدات",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-mouse_keyboard",
+      "source": "capability",
+      "name": "التحكم بالماوس والكيبورد",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-screen_understanding",
+      "source": "capability",
+      "name": "التقاط الشاشة وقراءة النصوص",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-window_management",
+      "source": "capability",
+      "name": "إدارة النوافذ",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-workflow_automation",
+      "source": "capability",
+      "name": "تنفيذ سير عمل متعدد الخطوات",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-system_monitor",
+      "source": "capability",
+      "name": "مراقبة موارد الجهاز",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-file_reading",
+      "source": "capability",
+      "name": "قراءة المستندات والملفات",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-ocr",
+      "source": "capability",
+      "name": "OCR للصور وملفات PDF الممسوحة",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-project_analysis",
+      "source": "capability",
+      "name": "تحليل المشروعات والأكواد",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-local_file_search",
+      "source": "capability",
+      "name": "البحث المحلي عن الملفات",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-file_creation",
+      "source": "capability",
+      "name": "إنشاء وتعديل الملفات",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-format_conversion",
+      "source": "capability",
+      "name": "تحويل صيغ الملفات",
+      "status": "partial",
+      "tier": "Version 1",
+      "reason": "تنفيذ جزئي داخل نظام أساسي في سلسلة القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-image_video_analysis",
+      "source": "capability",
+      "name": "تحليل الصور والفيديو",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-reminders",
+      "source": "capability",
+      "name": "التذكيرات والتنبيهات",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-task_planning",
+      "source": "capability",
+      "name": "إدارة المهام والمشروعات",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-proactive_suggestions",
+      "source": "capability",
+      "name": "المساعدة الاستباقية",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-background_jobs",
+      "source": "capability",
+      "name": "مهام الخلفية",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-download_monitor",
+      "source": "capability",
+      "name": "متابعة التنزيلات وفحص ملفات التثبيت محليًا",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-audit_log",
+      "source": "capability",
+      "name": "سجل العمليات",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-emergency_stop",
+      "source": "capability",
+      "name": "إيقاف الطوارئ",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-permission_gates",
+      "source": "capability",
+      "name": "صلاحيات وموافقات منفصلة",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-suspicious_process_detection",
+      "source": "capability",
+      "name": "مؤشرات العمليات المشبوهة",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-file_safety_scan",
+      "source": "capability",
+      "name": "فحص أولي للملفات",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-vscode_integration",
+      "source": "capability",
+      "name": "مساعد VS Code",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-code_diagnostics",
+      "source": "capability",
+      "name": "فحص أخطاء Python",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-self_improvement",
+      "source": "capability",
+      "name": "اقتراحات التطوير الذاتي",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-sandbox_tests",
+      "source": "capability",
+      "name": "اختبار التعديلات ونسخ احتياطي",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-plugin_system",
+      "source": "capability",
+      "name": "نظام الإضافات والمهارات",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-web_learning",
+      "source": "capability",
+      "name": "البحث والتعلم من الإنترنت",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-source_verification",
+      "source": "capability",
+      "name": "تسجيل المصادر ومراجعتها",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-local_knowledge_base",
+      "source": "capability",
+      "name": "قاعدة معرفة محلية",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-offline_tasks",
+      "source": "capability",
+      "name": "المهام المحلية دون إنترنت",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-media_control",
+      "source": "capability",
+      "name": "التحكم الأساسي بالوسائط",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-utilities",
+      "source": "capability",
+      "name": "الآلة الحاسبة والمؤقت",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-translation_writing",
+      "source": "capability",
+      "name": "الترجمة والكتابة والتلخيص",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-meeting_notes",
+      "source": "capability",
+      "name": "ملاحظات الاجتماعات بموافقة المشاركين",
+      "status": "needs_setup",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-camera_recognition",
+      "source": "capability",
+      "name": "الكاميرا والتعرف على الأشياء",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-usage_analytics",
+      "source": "capability",
+      "name": "إحصائيات استخدام الكمبيوتر",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-backup_restore",
+      "source": "capability",
+      "name": "النسخ الاحتياطي والاستعادة",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-study_workspace",
+      "source": "capability",
+      "name": "مركز الدراسة: مصادر ومذكرات وبطاقات واختبارات وخطط",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-lecture_transcription",
+      "source": "capability",
+      "name": "تفريغ الفيديوهات والمحاضرات إلى نص مع طوابع زمنية",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-video_lecture_summary",
+      "source": "capability",
+      "name": "تلخيص الفيديوهات والمحاضرات وإنشاء مذكرة PDF",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-source_based_exams",
+      "source": "capability",
+      "name": "إنشاء امتحانات من PDF والمستندات مع مفتاح إجابة",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-quiz_auto_grading",
+      "source": "capability",
+      "name": "تصحيح اختبارات الاختيار من متعدد وإظهار التفسير",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-pdf_authoring_images",
+      "source": "capability",
+      "name": "إنشاء مستندات PDF عربية وإدراج صور محلية",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-image_generation",
+      "source": "capability",
+      "name": "إنشاء صور عبر مزود صور خارجي بعد إعداد المفتاح",
+      "status": "implemented_needs_device_test",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code+test"
+    },
+    {
+      "id": "CAP-answer_quality_lab",
+      "source": "capability",
+      "name": "مدقق جودة الإجابات ومؤشرات الهلوسة",
+      "status": "partial",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: partial)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-model_evaluation_lab",
+      "source": "capability",
+      "name": "مختبر قياس التفكير والبرمجة واللغة والسرعة",
+      "status": "implemented_needs_device_test",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: implemented_needs_device_test)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-model_finetuning",
+      "source": "capability",
+      "name": "تهيئة Fine-Tuning وLoRA وQLoRA للنماذج المفتوحة",
+      "status": "needs_setup",
+      "tier": "Core Foundation",
+      "reason": "تنفيذ فعلي موثق (يحتاج اختبار جهاز/إعداد) — خارج نطاق MVP الحالي",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-hybrid_runtime",
+      "source": "capability",
+      "name": "توزيع واعٍ بالموارد بين المحلي والسحابي",
+      "status": "partial",
+      "tier": "MVP",
+      "reason": "مرتبط عبر legacy_ids بقدرات سيناريوهات MVP الخمسة (حالته: partial)",
+      "evidence_state": "code"
+    },
+    {
+      "id": "CAP-audio_denoising",
+      "source": "capability",
+      "name": "تقليل ضوضاء الصوت قبل التعرف على الكلام",
+      "status": "partial",
+      "tier": "Advanced",
+      "reason": "تنفيذ جزئي خارج نطاق القيمة الأولى",
+      "evidence_state": "code"
+    }
+  ]
+}

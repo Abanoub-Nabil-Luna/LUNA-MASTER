@@ -1,0 +1,92 @@
+# MASTER TRACEABILITY MATRIX — المصفوفة المرجعية الشاملة (2026-12-05)
+
+> الغرض: ربط **كل** طبقات الجرد التاريخية ببعضها وبأدلة التحقق، بمعرفاتها الأصلية المحفوظة، دون دمج أو ازدواج عدّ.
+> كل رقم في هذه الوثيقة مشتق برمجيًا من الملفات المصدرية المذكورة — أوامر إعادة التوليد مذكورة لكل قسم.
+
+## 1. طبقات الجرد الخمس (لا تُجمع معًا أبدًا)
+
+| الطبقة | المصدر | العدد | ملاحظة صادقة |
+|---|---|---:|---|
+| ميزات LOKY (المانيفست المعماري) | `data/catalogs/LOKY_ARCHITECTURE_MANIFEST_AR.json` | **160** | عبر 15 مجموعة (8+12+15+8+15+7+15+12+20+25+12+1+2+1+7) — يتطلب تدقيق تنفيذ فردي (انظر §3) |
+| القدرات القديمة | `data/catalogs/CAPABILITY_STATUS_AR.json` | **77** | حالة `ready/partial` القديمة ليست إثبات تنفيذ — الحالة الفعلية من المصفوفة |
+| كتالوج الأنظمة الـ60 | `data/catalogs/LOKY_SYSTEMS_60_CATALOG_AR.json` | **60** | حالات التدقيق: 36 `specification_only` + 20 `partial` + 2 `implemented_needs_device_test` + 2 `needs_setup` (من `LOKY_SYSTEMS_60_AUDIT_AR.json`) |
+| الأنظمة الأساسية | `LOKY_UNIFIED_226_MAP_AR.json` → `systems` | **11** | تُتعقب منفصلة ولا تُضاف إلى إجمالي 237 (شرط محفوظ) |
+| قدرات VEIO | `docs/encyclopedia/veio/VEIO_CAPABILITY_REGISTRY.json` | **42** | بطاقات النطاقات A–N؛ **106** إحالة `legacy_ids` فعلية |
+| **الوحدة الموحدة** | `LOKY_UNIFIED_226_MAP_AR.json` → `items` | **237** | = 160 + 77 (الأنظمة الـ11 خارج العد — owner لكل عنصر منها) |
+
+**تفكك اسم ملف «226» (شرط محفوظ):** اسم الملف تاريخي `LOKY_UNIFIED_226_MAP_AR.json` بينما محتواه الفعلي **237 عنصرًا** (counts داخلي: total 237 = catalog 160 + capabilities 77). الاسم لم يُغيَّر حفظًا للمعرفات والمراجع؛ التباين موثق هنا وفي `EXISTING_CATALOG_RECONCILIATION.md`.
+
+## 2. توزيع الأنظمة الأساسية الـ11 على العناصر (مجموع owned = 237)
+
+| النظام | owned | | النظام | owned |
+|---|---:|---|---|---:|
+| cognitive_core | 41 | | security_governance | 15 |
+| multimodal_perception | 35 | | unified_memory | 11 |
+| action_tool_layer | 25 | | runtime_resource | 13 |
+| knowledge_truth | 24 | | experience_layer | 21 |
+| reliability_recovery | 24 | | extensibility_platform | 8 |
+| agent_orchestrator | 20 | | **المجموع** | **237** |
+
+## 3. التحقق الفردي من عناصر الـ237 (إعادة تحقق مستقلة 2026-12-05)
+
+الأمر: `python tools/verify_matrix_evidence.py` — النتائج (`MATRIX_REVERIFICATION_2026-12-05.json`):
+
+| القياس | النتيجة |
+|---|---:|
+| عناصر مفحوصة | 237 |
+| ملفات كود/اختبار مشار إليها | 331 + 55 — **صفر مفقود** |
+| عناصر بدليل كود مُأكد (ملف + إبرة في الشجرة الفعلية) | **122** |
+| عناصر مواصفة بلا دليل كود (متسقة مع `specification_only`) | **115** |
+| فشل دليل حقيقي (ملف موجود بلا إبرة) | **0** |
+| تعارض حالة/دليل | **0** |
+| عناصر بدليل اختبار مُأكد | 24 |
+
+**الاستنتاج:** أدلة المصفوفة قائمة فعلًا لكل عنصر له دليل؛ ولا يوجد عنصر بلا دليل موسوم بغير «مواصفة». الحالات: 65 `implemented_needs_device_test` + 50 `partial` + 7 `needs_setup` + 115 `specification_only`.
+
+## 4. الـCrosswalk — مراجعة فردية مستقلة لصفوف REVIEW
+
+الأمر: مطابقة برمجية بين صفوف `EXISTING_CATALOG_RECONCILIATION.md` وإحالات `legacy_ids` في السجل:
+
+| القياس | النتيجة |
+|---|---:|
+| صفوف REVIEW فعليًا في الجدول | **31** (وليس 41 — الرقم 41 تاريخي من دورة سابقة؛ الجدول الحالي بعد التصحيحات يضم 31) |
+| صفوف تدّعي إحالة من بطاقات VEIO | 4 (`LOKY-016`→K-001,K-003 — `LOKY-048`→E-002 — `LOKY-060`→I-001 — `LOKY-115`→M-001) — **مؤكدة كلها بالسجل** |
+| صفوف بلا إحالة | 27 — **مؤكدة** عدم وجود إحالة |
+| تعارضات ادعاء/واقع | **0** |
+| الحالة النهائية | كل الصفوف **تبقى REVIEW** — اعتماد المطابقة النهائية حق المالك (شرط محفوظ) |
+
+## 5. كتالوج الأنظمة الـ60 — الحالة الصادقة
+
+- من `LOKY_SYSTEMS_60_AUDIT_AR.json`: لا يوجد نظام واحد `runtime_connected` أو `verified` — **جميعها False**.
+- **قيمة السلسلة النصية `'False'` محفوظة كما هي** في الكتالوج القديم (شرط: لا تحويل صامت) — التحقق أعلاه أعاد إنتاجها بقيم نصية.
+- الأنظمة الـ60 **ليست** أنظمة تشغيلية مكتملة: وجود تعريف ≠ نظام عامل (تمييز محفوظ).
+
+## 6. طبقات الأولوية المقترحة (اقتراح — ليس قرارًا)
+
+الأمر: `python tools/build_priority_tiers.py` — النتائج (`PRIORITY_TIERS_PROPOSED_2026-12-05.json`):
+
+| الطبقة | العدد |
+|---|---:|
+| MVP (مرتبطة حقيقيًا بقدرات السيناريوهات المؤكدة الخمسة) | 36 |
+| Core Foundation | 54 |
+| Version 1 | 17 |
+| Advanced | 24 |
+| Future Expansion | 56 |
+| Deferred | 50 |
+| Not Recommended | 0 تلقائيًا (قرار مالك لكل عنصر) |
+
+## 7. فجوة بيانات مكتشفة (موثقة لا مخفاة)
+
+- إحالة `legacy_ids` واحدة من بطاقات MVP تشير إلى `20_supporting_technologies` — معرف **غير موجود** في عناصر الـ237 الموحدة (من كتالوج قديم آخر). لا يُحذف من السجل (حفظ المعرفات)؛ يُعرض على المالك ضمن قرارات التسوية.
+
+## 8. مصادر الحقيقة (سجل ملفات)
+
+| الحقيقة | الملف |
+|---|---|
+| حالة كل عنصر من 237 + أدلة | `docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json` |
+| إعادة تحقق الأدلة | `docs/reports/MATRIX_REVERIFICATION_2026-12-05.json` |
+| تسوية الكتالوجات + crosswalk | `docs/encyclopedia/veio/EXISTING_CATALOG_RECONCILIATION.md` |
+| سجل VEIO الـ42 + الإحالات | `docs/encyclopedia/veio/VEIO_CAPABILITY_REGISTRY.json` |
+| الأولويات المقترحة | `docs/reports/PRIORITY_TIERS_PROPOSED_2026-12-05.json` |
+| سيناريوهات الاستخدام | `docs/research/phase2/USE_CASE_CATALOG.md` |
+| أدوات إعادة التوليد | `tools/verify_matrix_evidence.py`، `tools/build_priority_tiers.py`، `tools/build_feature_matrix.py` |
