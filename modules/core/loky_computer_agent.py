@@ -24,6 +24,7 @@ import webbrowser
 from datetime import datetime
 
 import luna_gate  # الحد المركزي للصلاحيات — فشل مفتوح: بلا بوابة/موافقة = رفض
+from loky_safety_net import sanitize_log_text
 from modules.foundation.permissions import PermissionDenied
 from pathlib import Path
 from typing import Any, Callable
@@ -244,10 +245,12 @@ class ComputerAgent:
         if isinstance(entry.get("action"), dict):
             act = dict(entry["action"])
             if "text" in act:
-                act["text"] = str(act["text"])[:60] + ("…" if len(str(act["text"])) > 60 else "")
+                # Never persist typed content: it can be a password, code, or private message.
+                act["text"] = f"[redacted typed input: {len(str(act['text']))} chars]"
             entry["action"] = act
+        serialized = sanitize_log_text(json.dumps(entry, ensure_ascii=False))
         with self.log_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            fh.write(serialized + "\n")
 
     def _snapshot(self) -> tuple[bytes, str]:
         img = self.driver.screenshot().convert("RGB")
