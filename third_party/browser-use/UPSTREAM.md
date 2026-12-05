@@ -1,21 +1,26 @@
 # Browser-Use upstream snapshot
 
-- Source repository: https://github.com/browser-use/browser-use
-- Source ref: main
-- Source commit: f109c3840bbbc707277928d5ffc0b3d3626f261b
-- Source commit date: 2026-12-02T08:06:29Z
-- Upstream license: MIT (see LICENSE)
-- Snapshot imported: 2026-12-05
-- Upstream files copied: 148
-- Upstream source size: 3,105,013 bytes
-- Import location: third_party/browser-use/
+- Upstream repository: https://github.com/browser-use/browser-use
+- Imported upstream commit/tree: `f109c3840bbbc707277928d5ffc0b3d3626f261b`
+- Upstream package version at import: `1.0.11`
+- License: MIT; the original `LICENSE` file is preserved.
+- Imported files: the complete 148-file upstream tree, including source, tests, docs, workflows, lock/config files, and six binary image assets.
+- Local path: `third_party/browser-use/`
 
-The upstream files in this directory are copied as a source snapshot, preserving their original relative paths and contents. The only files added by LUNA are this provenance note and LUNA_IMPORT_NOTES.md.
+## Integration status
 
-This is a vendored reference/source snapshot. It is NOT installed, imported, executed, or connected to LUNA's runtime by this change. No upstream dependencies have been added to LUNA's application requirements.
+This is a source-preserving vendor snapshot, not an enabled LUNA runtime dependency. It is deliberately not added to LUNA's base requirements, application imports, startup path, or Windows bundle. The upstream project has its own Python 3.11+ runtime and a separate dependency set, including browser-harness and Pydantic AI integrations.
 
-To update the snapshot, compare the recorded commit with the upstream repository, review the full diff and license, then update the vendored tree as one reviewed batch.
+## Security review notes
 
-## Repository deduplication note
+The upstream README and implementation explicitly state that the persistent Python REPL is **not a sandbox**. Model-authored Python can access files and start subprocesses. Domain allow/block rules constrain browser navigation but do not sandbox Python networking or all page subresources. The project also contains MCP execution, authentication helpers, upload/download handling, and optional anonymous telemetry.
 
-A second directory, `third_party/browser-use-upstream/`, was found to contain the same 148-file upstream snapshot (matching Git blob/tree SHAs). It was consolidated into this canonical directory and removed; the unique `IMPORT_MANIFEST.md` provenance details were folded into this record. `LUNA_IMPORT_NOTES.md` remains the LUNA-specific integration boundary.
+Therefore:
+- Do not run this vendored package in-process with LUNA or with access to LUNA secrets.
+- Do not expose its REPL/MCP execution interface to ordinary LUNA tasks.
+- Any future integration must use an isolated worker/container, a narrowly allowlisted environment, explicit LUNA approval gates for writes/uploads/downloads and other sensitive actions, and telemetry disabled by default unless separately approved.
+- Re-review upstream security changes before updating this snapshot.
+
+## Scope
+
+All upstream files are preserved for inspection and later selective integration. No upstream code was executed during import, and no claim is made that Browser-Use is operationally integrated into LUNA.
