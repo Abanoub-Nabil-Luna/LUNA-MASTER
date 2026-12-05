@@ -243,10 +243,11 @@ def format_result(res: ThinkResult) -> str:
 # Forecasting — explicit requests only; forecasts are scenarios, never facts.
 # ---------------------------------------------------------------------------
 _PREDICTION_RE = re.compile(
-    r"(?:توقع(?:ات|لي|لنا|وا)?|المتوقع|متوقع|تنبؤ(?:ات)?|تنبأ|"
+    r"(?<!\w)(?:توقع|توقّع|توقعي|توقعلي|توقعلنا|تتوقع|تتوقعين|تتوقعوا|تنبأ|تنبألي)(?=\s|[:،؟?!]|$)|"
+    r"المتوقع|متوقع|تنبؤ(?:ات)?|"
     r"ايه\s+اللي\s+ممكن\s+يحصل|ماذا\s+سيحدث|لو\s+استمر|"
     r"السيناريو\s+المستقبلي|تحليل\s+المستقبل|"
-    r"\bpredict(?:ion|ions|ing)?\b|\bforecast(?:s|ing)?\b|\boutlook\b)",
+    r"\bpredict(?:ion|ions|ing)?\b|\bforecast(?:s|ing)?\b|\boutlook\b",
     re.I,
 )
 
