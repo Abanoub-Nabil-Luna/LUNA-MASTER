@@ -195,6 +195,7 @@ class LUNABrowserAgent:
             self._ensure_context()
         except BaseException as exc:
             self._startup_error = exc
+            self._close_context()
             self._ready.set()
             return
         self._ready.set()
@@ -400,6 +401,10 @@ class LUNABrowserAgent:
 
     def open_page(self, url: str) -> str:
         self._authorize_tool("browser_open_page")
+        try:
+            validate_public_http_url(url)
+        except WebError as exc:
+            raise BrowserAgentError(str(exc)) from None
         return self._dispatch("open", url=url)
 
     def inspect_page(self) -> str:
