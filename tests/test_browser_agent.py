@@ -98,11 +98,17 @@ class FakeContext:
         self.pages = [self.page]
         self.route_handler = None
         self.route_pattern = None
+        self.websocket_route_handler = None
+        self.websocket_route_pattern = None
         self.closed = False
 
     def route(self, pattern, handler):
         self.route_pattern = pattern
         self.route_handler = handler
+
+    def route_web_socket(self, pattern, handler):
+        self.websocket_route_pattern = pattern
+        self.websocket_route_handler = handler
 
     def new_page(self):
         self.pages.append(self.page)
@@ -152,6 +158,22 @@ class FakeRoute:
         self.aborted = True
 
 
+class FakeWebSocketRoute:
+    def __init__(self, url):
+        self.url = url
+        self.closed = False
+        self.connected = False
+        self.close_args = None
+
+    def close(self, code=None, reason=None):
+        self.closed = True
+        self.close_args = (code, reason)
+
+    def connect_to_server(self):
+        self.connected = True
+        return object()
+
+
 @pytest.fixture
 def fake_browser(tmp_path):
     context = FakeContext()
@@ -175,7 +197,9 @@ def test_browser_uses_dedicated_profile_and_reuses_one_worker(fake_browser, monk
     assert "تم فتح الصفحة" in result
     assert manager.playwright.chromium.launch_kwargs["user_data_dir"].endswith("private-profile")
     assert manager.playwright.chromium.launch_kwargs["accept_downloads"] is False
+    assert manager.playwright.chromium.launch_kwargs["service_workers"] == "block"
     assert context.route_pattern == "**/*"
+    assert context.websocket_route_pattern == "**/*"
     assert approvals == [("browser_open_page", TOOL_DESCRIPTIONS["browser_open_page"])]
 
     inspected = agent.inspect_page()
@@ -230,6 +254,39 @@ def test_network_route_guard_fails_closed_on_private_and_unvalidated_urls(monkey
     route = FakeRoute("file:///C:/Users/private.txt")
     LUNABrowserAgent._guard_route(route)
     assert route.aborted is True
+
+
+def test_websocket_guard_blocks_private_and_unsupported_destinations(monkeypatch):
+    def reject(url):
+        if "127.0.0.1" in url or "169.254.169.254" in url:
+            raise WebError("private host")
+
+    monkeypatch.setattr(browser_module, "validate_public_http_url", reject)
+    for url in (
+        "ws://127.0.0.1:8000/socket",
+        "wss://169.254.169.254/latest",
+        "ftp://example.com/socket",
+    ):
+        route = FakeWebSocketRoute(url)
+        LUNABrowserAgent._guard_websocket(route)
+        assert route.closed is True
+        assert route.connected is False
+        assert route.close_args[0] == 1008
+
+
+def test_websocket_guard_validates_public_wss_as_https(monkeypatch):
+    checked = []
+    monkeypatch.setattr(
+        browser_module,
+        "validate_public_http_url",
+        lambda url: checked.append(url),
+    )
+    route = FakeWebSocketRoute("wss://socket.example.com/events")
+    LUNABrowserAgent._guard_websocket(route)
+
+    assert checked == ["https://socket.example.com/events"]
+    assert route.connected is True
+    assert route.closed is False
 
 
 def test_click_requires_numbered_element_and_reports_page(fake_browser):
