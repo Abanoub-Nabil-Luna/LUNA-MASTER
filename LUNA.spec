@@ -24,6 +24,18 @@ asset_datas = [
     for path in ASSETS_DIR.rglob("*")
     if path.is_file()
 ]
+
+# Collect the optional StatsForecast runtime only when the build environment has
+# the forecasting extra installed. The base desktop build remains lightweight.
+forecast_binaries, forecast_datas, forecast_hiddenimports = [], [], []
+try:
+    import importlib.util
+    if importlib.util.find_spec("statsforecast") is not None:
+        from PyInstaller.utils.hooks import collect_all
+        forecast_datas, forecast_binaries, forecast_hiddenimports = collect_all("statsforecast")
+except Exception:
+    pass
+
 datas = [
     (str(PROJECT_ROOT / ".env.example"), "."),
     (str(PROJECT_ROOT / "VERSION"), "."),
@@ -33,14 +45,15 @@ datas = [
     (str(PROJECT_ROOT / "packaging" / "windows" / "check_device_requirements.ps1"), "."),
     *catalog_datas,
     *asset_datas,
+    *forecast_datas,
 ]
 
 a = Analysis(
     [str(PROJECT_ROOT / "main.py")],
     pathex=[str(path) for path in MODULE_PATHS],
-    binaries=[],
+    binaries=forecast_binaries,
     datas=datas,
-    hiddenimports=[],
+    hiddenimports=forecast_hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
