@@ -11,8 +11,6 @@ import os
 import re
 from typing import Any, Callable
 
-from loky_agent_loop import central_permission_description
-
 
 class WindowsUIAError(RuntimeError):
     """Safe user-facing UI Automation inspection error."""
@@ -72,8 +70,8 @@ class LUNAWindowsUIInspector:
             ) from None
 
     def _approve(self, tool_name: str, description: str) -> None:
-        detail = central_permission_description(tool_name, description)
-        self._authorize(tool_name, detail)
+        # IntegrationHub builds the same canonical description for the grant and the effect-time gate.
+        self._authorize(tool_name, description)
 
     @staticmethod
     def _window_records(desktop) -> list[dict[str, Any]]:
