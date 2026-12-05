@@ -194,5 +194,6 @@ def test_skill_frontmatter_uses_safe_yaml_constructor(tmp_path):
 def test_bundled_luna_skills_follow_the_portable_frontmatter_contract():
     registry = SkillRegistry(builtin_roots=[ROOT / "skills"])
     assert {item["name"] for item in registry.list_skills()} == {
-        "safe-project-audit", "evidence-first-research"
+        "safe-project-audit", "evidence-first-research",
+        "pdf", "docx", "pptx", "xlsx", "markitdown",
     }
