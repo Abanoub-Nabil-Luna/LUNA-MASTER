@@ -1,0 +1,54 @@
+# دفعة استيراد مراجع Holix وHermes إلى LUNA MASTER
+
+التاريخ: 2026-12-05
+
+## النتيجة
+تم حفظ **19 ملفًا** من مصدرين مفتوحي المصدر داخل مجلدات مرجعية منفصلة. الملفات غير مفعّلة في التشغيل؛ الهدف إتاحتها للمراجعة والتكييف دون كسر واجهات LUNA أو تشغيل أوامر غير موجودة.
+
+## المصدر الأول: Holix
+المستودع: https://github.com/javded-itres/Holix
+الترخيص: MIT — محفوظ في `docs/research/imported/holix/THIRD_PARTY_LICENSE.txt`.
+
+### مهارات مرجعية (6)
+- `skills/holix-subagents.SKILL.md` — دورة حياة الوكلاء الفرعيين، المتابعة، الأسئلة والموافقات.
+- `skills/holix-sdd-propose.SKILL.md` — التطوير القائم على المواصفات، بوابة فهم الطلب، وتقسيم المهام.
+- `skills/holix-self-diagnose.SKILL.md` — فحص ذاتي مستقل للجلسة والتحقق من صدق الادعاءات.
+- `skills/web-researcher.SKILL.md` — تفويض البحث على الويب.
+- `skills/holix-cron.SKILL.md` — الجدولة الدورية وإدارة التشغيل والسجل.
+- `skills/holix-extensions.SKILL.md` — الإضافات، الصلاحيات، الإيقاف والعزل.
+
+### ملفات مصدر مرجعية (6)
+- `source/core__cron__scheduler.py` — حلقة جدولة المهام.
+- `source/core__cron__store.py` و`source/core__cron__models.py` — تخزين المهام ونموذج بياناتها.
+- `source/core__mcp__validate.py` — التحقق من مسارات MCP ورسائل الأخطاء.
+- `source/core__security__permissions.py` — صلاحيات API وقوائم الملفات الشخصية المسموحة.
+- `source/core__skills__dedup.py` — اكتشاف المهارات المتشابهة.
+
+ملاحظة: تخزين Holix يستخدم كتابة JSON مباشرة؛ لا تستبدل مخزن LUNA الذري به دون تحسين واختبارات.
+
+## المصدر الثاني: Hermes Agent
+المستودع الرسمي: https://github.com/NousResearch/hermes-agent
+الترخيص: MIT — محفوظ في `docs/research/imported/hermes-agent/THIRD_PARTY_LICENSE.txt`.
+
+### ملفات مصدر مرجعية (3)
+- `source/periodic_scheduler.py` — مجدول دوري بخيط مركزي، heap، إلغاء، ومنع تداخل callback نفسه.
+- `source/subagent_lifecycle.py` — عقود حالة الوكيل الفرعي ونتيجته وإلغائه وحدود البيانات.
+- `source/skill_bundles.py` — تجميع عدة مهارات تحت أمر واحد مع cache مبني على بصمة المحتوى.
+
+لم يُنسخ `skill_preprocessing.py` لأنه يدعم تنفيذ أوامر shell مضمنة داخل نص المهارة؛ هذا يحتاج تصميم عزل وموافقة أمنية منفصلة.
+
+## حدود الاستيراد
+- الملفات محفوظة تحت `docs/research/imported/` كمراجع فقط، وليست وحدات تشغيل أو مهارات نشطة.
+- لا يوجد استبدال لأي ملف حالي في LUNA.
+- لم تُنقل أسرار أو إعدادات شخصية أو قواعد بيانات.
+- يجب فحص الاعتماديات وتكييف الواجهات وإضافة اختبارات قبل نقل أي ملف إلى مسار التشغيل.
+- احتُفظ بتراخيص المصدر ونسب الملفات إلى مستودعاتها الأصلية.
+
+## دفعات Git
+- Holix skills: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/ea9d59df3cee36247020b9df366c1809e851beb7
+- Holix cron/extensions: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/60a6f139dc9c53e5ead05a094f6e2f9c70df1148
+- Hermes source references: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/98a49e0f09197a3534b718ce3c10ed68b9002057
+- Holix source references: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/a9edaa31bc011e61a86baf5a829a0fe787dfcce1
+
+## التحقق
+تم التحقق من وجود الملفات الـ19 على `main` عند commit `a9edaa31bc011e61a86baf5a829a0fe787dfcce1`. فحص GitHub Actions بدأ، لكنه كان لا يزال قيد التشغيل وقت إعداد التقرير؛ لا يُسجَّل نجاح اختبارات قبل ظهور نتيجة نهائية.
