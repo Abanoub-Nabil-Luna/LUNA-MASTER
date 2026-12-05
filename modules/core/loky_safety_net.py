@@ -52,8 +52,11 @@ def sanitize_log_text(value: object, max_chars: int = MAX_LOG_ENTRY_CHARS) -> st
     text = _URL_USERINFO_RE.sub(r"\1[redacted]@", text)
     text = _KNOWN_TOKEN_RE.sub("[redacted token]", text)
     limit = max(0, int(max_chars))
+    marker = "\n[log entry truncated]"
     if len(text) > limit:
-        text = text[:limit] + "\n[log entry truncated]"
+        if limit <= len(marker):
+            return marker[:limit]
+        text = text[:limit - len(marker)] + marker
     return text
 
 
