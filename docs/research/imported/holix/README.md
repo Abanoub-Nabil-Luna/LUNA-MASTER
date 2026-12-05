@@ -17,3 +17,9 @@ Imported source files:
 - `web-researcher.SKILL.md` — delegated web-research workflow.
 
 No Holix runtime code or commands were installed by this import.
+
+Additional imported references:
+- `holix-cron.SKILL.md` — recurring task scheduling, gateway lifecycle, run history, and schedule parsing workflow.
+- `holix-extensions.SKILL.md` — drop-in extension architecture, operator authorization, reload, and quarantine patterns.
+
+These two files are also reference-only; their Holix commands and APIs are not installed in LUNA.
