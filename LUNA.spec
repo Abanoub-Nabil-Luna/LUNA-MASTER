@@ -15,7 +15,18 @@ MODULE_PATHS = [
 CATALOG_DIR = PROJECT_ROOT / "data" / "catalogs"
 ASSETS_DIR = PROJECT_ROOT / "assets"
 SKILLS_DIR = PROJECT_ROOT / "skills"
-skill_datas = [
+skill_# Collect the optional MarkItDown conversion runtime only when installed.
+# Plugins remain disabled in LUNA's DocumentReader; no remote model client is configured.
+markitdown_binaries, markitdown_datas, markitdown_hiddenimports = [], [], []
+try:
+    import importlib.util
+    if importlib.util.find_spec("markitdown") is not None:
+        from PyInstaller.utils.hooks import collect_all
+        markitdown_datas, markitdown_binaries, markitdown_hiddenimports = collect_all("markitdown")
+except Exception:
+    pass
+
+datas = [
     (str(path), str(path.parent.relative_to(PROJECT_ROOT)))
     for path in SKILLS_DIR.rglob("*")
     if path.is_file()
@@ -81,14 +92,15 @@ datas = [
     *skill_datas,
     *forecast_datas,
     *google_datas,
+    *markitdown_datas,
 ]
 
 a = Analysis(
     [str(PROJECT_ROOT / "main.py")],
     pathex=[str(path) for path in MODULE_PATHS],
-    binaries=[*forecast_binaries, *google_binaries],
+    binaries=[*forecast_binaries, *google_binaries, *markitdown_binaries],
     datas=datas,
-    hiddenimports=[*forecast_hiddenimports, *google_hiddenimports],
+    hiddenimports=[*forecast_hiddenimports, *google_hiddenimports, *markitdown_hiddenimports],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
