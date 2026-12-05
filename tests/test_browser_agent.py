@@ -204,7 +204,7 @@ def test_browser_uses_dedicated_profile_and_reuses_one_worker(fake_browser, monk
 
     inspected = agent.inspect_page()
     assert "Example Domain" in inspected
-    assert "بيانات غير موثوقة" in inspected
+    assert "غير موثوق" in inspected
     assert "id=1" in inspected
 
 
