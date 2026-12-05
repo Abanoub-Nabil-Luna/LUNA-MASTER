@@ -111,3 +111,12 @@ Commits:
 
 ### حدود التحقق
 تم التحقق من وجود الملفات على الشجرة الحالية. هذه عمليات حفظ مرجعي وليست دمجًا في runtime؛ لم يتم الادعاء بأن ميزات الوكلاء أو الذاكرة أو الجدولة أصبحت فعالة. فحص GitHub Actions للـcommit الأخير كان قيد الانتظار عند آخر استعلام، لذلك لا توجد نتيجة نجاح مؤكدة بعد.
+
+
+## دفعة Windows desktop automation — 2026-12-05
+
+- Windows-MCP (MIT): 8 ملفات مرجعية، منها LICENSE وREADME وSECURITY وملفات الموافقة/الاسترداد/لقطة الشاشة/المصادقة. المصدر: https://github.com/CursorTouch/Windows-MCP — tree: `c00d2fa442750e8e109a8d27ba224624d2324391`.
+- pywinauto (BSD-3-Clause): 6 ملفات مرجعية، منها LICENSE وREADME وواجهات Application/FindWindows/BaseWrapper/UIAWrapper. المصدر: https://github.com/pywinauto/pywinauto — tree: `46b1b0ae8b6cc1a5cb066ada7f88e44677231a47`.
+- الإجمالي المضاف في هذه الدفعة: 14 ملفًا مرجعيًا، مع ملفي README إضافيين للتوثيق.
+- الملفات محفوظة تحت `docs/research/imported/` ولا تُعد ميزات مفعلة أو اجتازت اختبارات LUNA.
+- تحذير مهم: Windows-MCP يتفاعل مباشرة مع نظام Windows بصلاحيات المستخدم؛ يلزم sandbox/VM، موافقة قبل الأفعال المؤثرة، least privilege، وسجل تدقيق قبل أي دمج تشغيلي.
