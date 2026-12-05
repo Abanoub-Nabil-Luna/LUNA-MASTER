@@ -1,7 +1,7 @@
 # VEIO Capability Encyclopedia — Phase 3
 
 > **الحزمة المرجعية الرسمية لقدرات VEIO** — Canonical Capability Encyclopedia
-> تاريخ الإصدار: 2026-12-04 · الإصدار: 1.1-audit (دورة تدقيق الأدلة) · الحالة: Draft for owner review (Pre-PRD)
+> تاريخ الإصدار: 2026-12-04 · الإصدار: 1.2-closeout (تدقيق الأدلة 1.1-audit + دورة الإغلاق 2026-12-05) · الحالة: Draft for owner review (Pre-PRD)
 
 ---
 
