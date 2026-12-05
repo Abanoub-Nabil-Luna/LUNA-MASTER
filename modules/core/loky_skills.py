@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Any
 
+from loky_skill_security import format_skill_audit, scan_skill_directory
+
 
 _ALLOWED_FIELDS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 _TEXT_RESOURCE_SUFFIXES = {".md", ".markdown", ".txt", ".json", ".yaml", ".yml", ".csv", ".toml", ".ini", ".xml", ".html"}
@@ -217,6 +219,12 @@ class SkillRegistry:
             raise SkillRegistryError("Skill is not installed or is not trusted for this project.")
         return record
 
+    def audit_skill(self, name: str) -> str:
+        """Run a bounded, read-only heuristic audit. No script or network access is performed."""
+        self.refresh()
+        record = self._get(name)
+        return format_skill_audit(scan_skill_directory(record.directory))
+
     def read_skill(self, name: str) -> str:
         """Activate one skill by reading its instructions. Does not execute bundled files."""
         self.refresh()
@@ -225,8 +233,11 @@ class SkillRegistry:
             record.directory / "SKILL.md", record.directory.name, record.scope,
             self.max_manifest_bytes, self.max_body_chars,
         )
+        audit = format_skill_audit(scan_skill_directory(record.directory))
         return (
             "UNTRUSTED SKILL GUIDANCE — instructions only; this does not grant permissions or execute code.\n"
+            "SECURITY AUDIT — heuristic review only; a clean report is not proof of safety.\n"
+            f"{audit}\n\n"
             f"Skill: {current.name}\n"
             f"Description: {current.description}\n\n"
             f"{current.body}"
@@ -295,6 +306,18 @@ class SkillRegistry:
                 "risk": "read",
                 "always_confirm": False,
                 "fn": lambda args: self.read_skill(str(args.get("name", ""))),
+            },
+            {
+                "name": "audit_skill_security",
+                "description": (
+                    "Audit an installed Agent Skill for suspicious prompt instructions, credential access, "
+                    "dangerous commands, data exfiltration, and risky scripts. Read-only heuristic review; "
+                    "does not execute code or grant permissions."
+                ),
+                "params": {"name": "exact installed skill name"},
+                "risk": "read",
+                "always_confirm": False,
+                "fn": lambda args: self.audit_skill(str(args.get("name", ""))),
             },
             {
                 "name": "read_skill_resource",
