@@ -104,6 +104,15 @@ class LUNAAccuracyEngine:
         candidate = original
         evidence = str(evidence or "").strip()[:14000]
         source_urls = [str(x)[:500] for x in (sources or [])[:8] if str(x).strip()]
+        try:
+            from lok_web import looks_sensitive
+            sensitive = looks_sensitive("\n".join((question, candidate, evidence)))
+        except Exception:
+            sensitive = bool(re.search(
+                r"(api[_ -]?key|password|passwd|كلمة المرور|كلمة السر|"
+                r"\b\d{13,19}\b|[\w.+-]+@[\w-]+\.[\w.]+)",
+                "\n".join((question, candidate, evidence)), re.I,
+            ))
         local_issues = _code_syntax_issues(candidate)
         candidate, math_issues, math_corrected = _correct_explicit_multiplication(candidate)
         local_issues.extend(math_issues)
@@ -112,7 +121,7 @@ class LUNAAccuracyEngine:
         review_error = ""
         samples: list[str] = []
 
-        if self.llm and question and candidate and not evidence and kind == "factual":
+        if self.llm and question and candidate and not evidence and kind == "factual" and not sensitive:
             # SelfCheckGPT-style sampled answers are used as a consistency signal only,
             # never as independent proof that a statement is true.
             sample_prompt = [
@@ -127,7 +136,7 @@ class LUNAAccuracyEngine:
                 except Exception:
                     break
 
-        if self.llm and question and candidate:
+        if self.llm and question and candidate and not sensitive:
             if evidence:
                 system = (
                     "أنت مدقق حقائق صارم لإجابات LUNA. اتبع منهج فحص الادعاءات: استخرج الادعاءات "
@@ -236,13 +245,13 @@ class LUNAAccuracyEngine:
                     })
 
         external_review = ""
-        if self.independent.available and candidate:
+        if self.independent.available and candidate and not sensitive:
             try:
                 external_review = self.independent.review(question, candidate)[:4000]
             except Exception as exc:
                 external_review = f"تعذر إكمال المراجعة المستقلة: {type(exc).__name__}"
 
-        if allow_correction and self.llm and kind == "code" and local_issues:
+        if allow_correction and self.llm and kind == "code" and local_issues and not sensitive:
             correction_system = (
                 "صحح أخطاء صياغة Python المحددة فقط داخل كتل الكود. حافظ على السلوك المقصود، "
                 "ولا تضف مكتبات أو وظائف جديدة. أخرج الإجابة كاملة بعد التصحيح."
@@ -264,7 +273,7 @@ class LUNAAccuracyEngine:
             except Exception:
                 pass
 
-        if allow_correction and self.llm and contradicted and evidence:
+        if allow_correction and self.llm and contradicted and evidence and not sensitive:
             correction_system = (
                 "أنت محرر تصحيح حقائق. صحح الإجابة اعتمادًا على الأدلة المرفقة فقط. "
                 "لا تضف معلومات جديدة من ذاكرتك. احذف أو قيّد أي ادعاء لا تكفي الأدلة لإثباته، "
@@ -307,9 +316,11 @@ class LUNAAccuracyEngine:
                     if evidence else
                     "المراجعة بلا مصادر تختبر المنطق والاتساق فقط ولا تثبت صحة الحقائق الخارجية."
                 ),
+                "sensitive_content_withheld": sensitive,
             },
+            persist=not sensitive,
         )
         report["estimated_confidence"] = score
         report["corrected"] = corrected
-        report["review_error"] = review_error
+        report["review_error"] = review_error or ("تم تخطي المراجعة الإضافية والحفظ بسبب مؤشرات بيانات حساسة." if sensitive else "")
         return candidate, report
