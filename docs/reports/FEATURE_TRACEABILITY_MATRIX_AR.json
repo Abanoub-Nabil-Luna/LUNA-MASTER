@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-05T17:52:35.661457+00:00",
+  "generated_at_utc": "2026-12-05T19:03:20.310882+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,8 +12,8 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "partial": 50,
-    "needs_setup": 7,
+    "partial": 51,
+    "needs_setup": 6,
     "specification_only": 115,
     "implemented_needs_device_test": 65
   },
@@ -730,7 +730,7 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "needs_setup",
+      "status": "partial",
       "evidence": {
         "code_files": [
           "modules/core/loky_group3.py"
@@ -738,8 +738,12 @@
         "code_matched_needle": [
           "المحادثة الصوتية الطبيعية المستمرة"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_asr_provider_flip.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-023"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -5078,8 +5082,12 @@
           "voice_input",
           "voice_input"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_asr_provider_flip.py"
+        ],
+        "test_matched_needle": [
+          "تحويل الكلام إلى نص"
+        ],
         "capability_label": "تحويل الكلام إلى نص"
       },
       "verified_complete": false,
@@ -5599,11 +5607,13 @@
         ],
         "test_files": [
           "tests/test_capabilities.py",
+          "tests/test_markitdown_integration.py",
           "tests/test_media_study_tools.py",
           "tests/test_partial_features.py",
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "ocr",
           "ocr",
           "ocr",
           "ocr",
