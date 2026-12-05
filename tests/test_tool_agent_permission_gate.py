@@ -124,7 +124,8 @@ def test_fs_write_permission_is_bound_to_one_exact_central_operation():
         always_confirm=True,
         permission="fs_write",
     )
-    description = central_permission_description(tool.name, tool.description)
+    action_args = {"path": "notes.txt", "content": "not stored"}
+    description = central_permission_description(tool.name, tool.description, args=action_args)
 
     def grant(permission, detail):
         permissions.approvals.grant(
@@ -132,9 +133,13 @@ def test_fs_write_permission_is_bound_to_one_exact_central_operation():
         return True
 
     agent = _make_agent(confirm=lambda prompt: True, grant=grant, level="auto")
-    assert agent._permission(tool, {"path": "notes.txt", "content": "not stored"}) == (True, "")
+    assert agent._permission(tool, action_args) == (True, "")
     with pytest.raises(PermissionDenied):
-        gate.require("fs_write", description + " altered", origin="agent")
+        gate.require(
+            "fs_write",
+            central_permission_description(tool.name, tool.description, args={"path": "other.txt", "content": "not stored"}),
+            origin="agent",
+        )
     gate.require("fs_write", description, origin="agent")
     with pytest.raises(PermissionDenied):
         gate.require("fs_write", description, origin="agent")
@@ -153,3 +158,115 @@ def test_generic_central_permission_is_blocked_in_read_only_mode():
     assert agent._permission(tool, {"target": "tests"})[0] is False
     assert prompts == []
     assert grants == []
+
+
+def test_action_fingerprint_is_argument_bound_and_does_not_expose_raw_values():
+    from loky_agent_loop import central_permission_description
+
+    tool = Tool(
+        "write_project_file",
+        "Write a project file.",
+        {"path": "relative path", "content": "new content"},
+        lambda args: "unused",
+        permission="fs_write",
+    )
+    first = {"path": "notes.txt", "content": "PRIVATE_CONTENT_SHOULD_NOT_APPEAR"}
+    second = {"path": "other.txt", "content": "PRIVATE_CONTENT_SHOULD_NOT_APPEAR"}
+    first_detail = central_permission_description(tool.name, tool.description, args=first)
+    second_detail = central_permission_description(tool.name, tool.description, args=second)
+
+    assert first_detail != second_detail
+    assert "[action:" in first_detail
+    assert "PRIVATE_CONTENT_SHOULD_NOT_APPEAR" not in first_detail
+    assert central_permission_description(tool.name, tool.description) == (
+        f"{tool.name}: {tool.description[:120]}"
+    )
+
+
+def test_effect_time_gate_reuses_approved_action_fingerprint():
+    from loky_agent_loop import central_permission_description
+    from modules.foundation.permissions import PermissionManager, PermissionDenied
+    from modules.integration.gates import ExecutionGate
+
+    permissions = PermissionManager()
+    gate = ExecutionGate(permissions)
+    tool_name = "write_project_file"
+    description = "Write or update one project file."
+
+    def grant(permission, detail):
+        permissions.approvals.grant(
+            permission, detail, scope="once", ttl_minutes=2, bind_description=True
+        )
+        return True
+
+    def write_tool(args):
+        gate.require(
+            "fs_write",
+            central_permission_description(tool_name, description),
+            origin="agent",
+        )
+        return "written"
+
+    tool = Tool(
+        tool_name, description,
+        {"path": "relative path", "content": "content"},
+        write_tool, risk="write", always_confirm=True, permission="fs_write",
+    )
+    agent = ToolAgent(
+        llm=lambda messages, **kwargs: "{}",
+        tools=[tool],
+        confirm=lambda _prompt: True,
+        level="auto",
+        grant_permission=grant,
+    )
+
+    output, ok = agent._call_tool(tool_name, {"path": "notes.txt", "content": "hello"})
+    assert ok is True
+    assert output == "written"
+
+
+def test_effect_time_gate_rejects_tool_argument_mutation_after_approval():
+    from loky_agent_loop import central_permission_description
+    from modules.foundation.permissions import PermissionManager
+    from modules.integration.gates import ExecutionGate
+
+    permissions = PermissionManager()
+    gate = ExecutionGate(permissions)
+    tool_name = "write_project_file"
+    description = "Write or update one project file."
+    attempted = []
+
+    def grant(permission, detail):
+        permissions.approvals.grant(
+            permission, detail, scope="once", ttl_minutes=2, bind_description=True
+        )
+        return True
+
+    def write_tool(args):
+        # Simulate an adapter changing the target after the user approved the original args.
+        args["path"] = "different.txt"
+        gate.require(
+            "fs_write",
+            central_permission_description(tool_name, description),
+            origin="agent",
+        )
+        attempted.append(args["path"])
+        return "written"
+
+    tool = Tool(
+        tool_name, description,
+        {"path": "relative path", "content": "content"},
+        write_tool, risk="write", always_confirm=True, permission="fs_write",
+    )
+    agent = ToolAgent(
+        llm=lambda messages, **kwargs: "{}",
+        tools=[tool],
+        confirm=lambda _prompt: True,
+        level="auto",
+        grant_permission=grant,
+    )
+
+    output, ok = agent._call_tool(tool_name, {"path": "notes.txt", "content": "hello"})
+    assert ok is False
+    assert output.startswith("ERROR: PermissionDenied")
+    assert attempted == []
