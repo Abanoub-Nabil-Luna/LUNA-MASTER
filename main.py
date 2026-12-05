@@ -4559,6 +4559,7 @@ def normalize_arabic_numbers(text):
 def handle_reminder_command(message):
     text = normalize_arabic_numbers(message.strip()); low = text.lower()
     repeating_patterns = [
+        r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:cron:|cron\s+).+)$',
         r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:كل\s+يوم|يوميا|يوميًا)\s+(?:الساعة|الساعه)\s*\d{1,2}(?::\d{2})?(?:\s*(?:صباحا|مساء|am|pm))?)$',
         r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:كل\s+اسبوع|اسبوعيا|أسبوعيًا)\s+(?:يوم\s+)?(?:السبت|الاحد|الأحد|الاثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)\s+(?:الساعة|الساعه)\s*\d{1,2}(?::\d{2})?(?:\s*(?:صباحا|مساء|am|pm))?)$',
         r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:كل\s+يوم\s+عمل|ايام\s+العمل|أيام\s+العمل)\s+(?:الساعة|الساعه)\s*\d{1,2}(?::\d{2})?(?:\s*(?:صباحا|مساء|am|pm))?)$',
@@ -4586,7 +4587,24 @@ def handle_reminder_command(message):
     if low in ('اعرض التذكيرات','عرض التذكيرات','ايه التذكيرات','ما هي التذكيرات','ما التذكيرات','تذكيراتي'):
         items = proactive.list_reminders()
         if not items: return 'مفيش تذكيرات قادمة.'
-        return '\n'.join(f"{index}. {item['message']} — {item['date_time']}" + (f" — متكرر: {item.get('schedule_text', 'نعم')}" if item.get('repeat') else "") for index, item in enumerate(items, 1))
+        return '\n'.join(
+            f"{index}. {item['message']} — {item['date_time']}"
+            + (f" — متكرر: {item.get('schedule_text', 'نعم')}" if item.get('repeat') else "")
+            + (" — متوقف مؤقتًا" if item.get('status') == 'paused' else "")
+            for index, item in enumerate(items, 1)
+        )
+    pause = re.match(r'^(?:وقف|أوقف|اوقف|جمّد|جمد)\s+التذكير\s+(?:رقم\s*)?(\d+)$', text)
+    if pause:
+        items = proactive.list_reminders()
+        index = int(pause.group(1)) - 1
+        if index < 0 or index >= len(items): return 'رقم التذكير غير موجود.'
+        return 'تم إيقاف التذكير مؤقتًا.' if proactive.pause_reminder(items[index]['id']) else 'التذكير متوقف بالفعل أو غير موجود.'
+    resume = re.match(r'^(?:استأنف|استكمل|كمل)\s+التذكير\s+(?:رقم\s*)?(\d+)$', text)
+    if resume:
+        items = proactive.list_reminders()
+        index = int(resume.group(1)) - 1
+        if index < 0 or index >= len(items): return 'رقم التذكير غير موجود.'
+        return 'تم استئناف التذكير.' if proactive.resume_reminder(items[index]['id']) else 'التذكير غير متوقف أو غير موجود.'
     cancel = re.search(r'(?:الغ|إلغاء|احذف|امسح)\s+التذكير\s+(?:رقم\s*)?(\d+)', text)
     if cancel:
         items = proactive.list_reminders()
