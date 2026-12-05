@@ -26,6 +26,8 @@ class FakeResponse:
 
 def test_ollama_embeddings_require_explicit_opt_in(monkeypatch):
     monkeypatch.delenv("LOKY_EMBEDDING_PROVIDER", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setenv("LOKY_OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     assert embeddings.OllamaEmbedder().available is False
     assert embeddings.embedder_from_env() is None
@@ -73,6 +75,13 @@ def test_ollama_invalid_or_mismatched_vectors_fall_back_to_lexical(monkeypatch):
     )
     embedder = embeddings.OllamaEmbedder()
     assert embedder.embed(["first", "second"]) is None
+    # A one-item query must fail too, otherwise the retriever can still use a
+    # partial/mismatched provider response and mask the intended lexical fallback.
+    monkeypatch.setattr(
+        embeddings.urllib.request,
+        "urlopen",
+        lambda *_args, **_kwargs: FakeResponse({"embeddings": []}),
+    )
     retriever = embeddings.HybridRetriever(embedder)
     results, method = retriever.rerank(
         "memory",
