@@ -4,7 +4,56 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from luna_capability_runtime import CapabilityRuntime
+
+
+
+
+class FakeReminderManager:
+    def __init__(self):
+        self.rows = []
+
+    def list_reminders(self):
+        return list(self.rows)
+
+    def add_reminder(self, message, when):
+        row = {"id": "once-1", "message": message, "date_time": when, "status": "active"}
+        self.rows.append(row)
+        return row["id"]
+
+    def add_recurring_reminder(self, message, schedule):
+        row = {"id": "repeat-1", "message": message, "schedule": schedule, "status": "active"}
+        self.rows.append(row)
+        return row["id"]
+
+    def pause_reminder(self, reminder_id):
+        row = next((item for item in self.rows if item["id"] == reminder_id), None)
+        if row is None or row.get("status") != "active":
+            return False
+        row["status"] = "paused"
+        return True
+
+    def resume_reminder(self, reminder_id):
+        row = next((item for item in self.rows if item["id"] == reminder_id), None)
+        if row is None or row.get("status") != "paused":
+            return False
+        row["status"] = "active"
+        return True
+
+    def cancel_reminder(self, reminder_id):
+        before = len(self.rows)
+        self.rows = [item for item in self.rows if item["id"] != reminder_id]
+        return len(self.rows) != before
+
+
+class FakeOrchestrator:
+    def run_agent(self, role, task, context):
+        return f"{role}:{task}:{context}"
+
+    def council(self, task, context, roles=None):
+        return {"task": task, "context": context, "roles": roles or []}
 
 
 EXPECTED = {
@@ -50,7 +99,7 @@ def test_proactive_reminders_are_exposed_as_confirmed_local_tools():
     manager = FakeReminderManager()
     runtime.bind_reminder_manager(manager)
     specs = {item["name"]: item for item in runtime.tool_specs()}
-    assert {"list_luna_reminders", "add_luna_reminder", "add_luna_recurring_reminder", "cancel_luna_reminder"} <= set(specs)
+    assert {"list_luna_reminders", "add_luna_reminder", "add_luna_recurring_reminder", "pause_luna_reminder", "resume_luna_reminder", "cancel_luna_reminder"} <= set(specs)
     assert specs["list_luna_reminders"]["local_only"] is True
     assert specs["list_luna_reminders"]["risk"] == "read"
     assert specs["add_luna_reminder"]["risk"] == "write"
@@ -60,6 +109,12 @@ def test_proactive_reminders_are_exposed_as_confirmed_local_tools():
     assert created["id"] == "once-1"
     recurring = json.loads(specs["add_luna_recurring_reminder"]["fn"]({"message": "water", "schedule": "كل يوم الساعة 9 صباحا"}))
     assert recurring["id"] == "repeat-1"
+    assert specs["pause_luna_reminder"]["always_confirm"] is True
+    assert specs["pause_luna_reminder"]["permission"] == "fs_write"
+    assert specs["resume_luna_reminder"]["always_confirm"] is True
+    assert specs["resume_luna_reminder"]["permission"] == "fs_write"
+    assert json.loads(specs["pause_luna_reminder"]["fn"]({"id": "once-1"}))["paused"] is True
+    assert json.loads(specs["resume_luna_reminder"]["fn"]({"id": "once-1"}))["resumed"] is True
     assert json.loads(specs["list_luna_reminders"]["fn"]({}))[0]["message"] == "meeting"
     assert json.loads(specs["cancel_luna_reminder"]["fn"]({"id": "once-1"}))["cancelled"] is True
 
