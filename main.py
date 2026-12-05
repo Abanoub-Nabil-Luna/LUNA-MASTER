@@ -310,7 +310,7 @@ else:
 
 def _grant_agent_permission(permission, description):
     """Grant a one-use central permission only after a direct user confirmation."""
-    if permission not in {"network", "fs_write", "memory_write", "shell"} or APP_FOUNDATION is None or LOK.emergency_stopped:
+    if permission not in {"network", "fs_write", "memory_write", "shell", "browser", "privacy_read"} or APP_FOUNDATION is None or LOK.emergency_stopped:
         try:
             LOK.audit("agent_permission_grant_denied", {
                 "permission": str(permission)[:40],
@@ -5270,11 +5270,14 @@ def _build_agent_tools(privacy_local):
         Tool('write_project_file', _AGENT_WRITE_PROJECT_FILE_DESCRIPTION, {'path': 'relative project path', 'content': 'complete new file content'}, write_project_file, risk='write', always_confirm=True, permission='fs_write'),
         Tool('run_project_tests', _AGENT_RUN_PROJECT_TESTS_DESCRIPTION, {'target': 'relative test file or folder, default tests'}, run_project_tests, risk='write', always_confirm=True, permission='shell'),
     ])
-    if not privacy_local:  # التكاملات تتصل بالإنترنت، فلا تُعرض للوكيل في وضع الخصوصية
-        for spec in INTEGRATIONS.tool_specs():
-            tools.append(Tool(spec['name'], spec['description'], spec['params'], spec['fn'],
-                              risk=spec['risk'], always_confirm=spec['always_confirm'],
-                              permission=spec.get('permission', '')))
+    for spec in INTEGRATIONS.tool_specs():
+        # Keep local-only read tools available in privacy mode; suppress browser,
+        # MCP, GitHub and other network integrations there.
+        if privacy_local and not spec.get('local_only', False):
+            continue
+        tools.append(Tool(spec['name'], spec['description'], spec['params'], spec['fn'],
+                          risk=spec['risk'], always_confirm=spec['always_confirm'],
+                          permission=spec.get('permission', '')))
     return tools
 
 
