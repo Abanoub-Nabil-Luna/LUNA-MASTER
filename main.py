@@ -300,6 +300,25 @@ except Exception as _router_config_error:
     LOK.audit('model_router_config_fallback', {'error': str(_router_config_error)[:300]})
 MODEL = MODEL_ROUTER.model
 
+def _luna_allow_cloud() -> bool:
+    """The private mode is enforced by the provider router, not just by UI controls."""
+    return PARTIAL_FEATURES.state.get('privacy_mode') != 'private'
+
+
+def _luna_model_is_ready(purpose=None) -> bool:
+    return MODEL_ROUTER.is_ready(purpose, allow_cloud=_luna_allow_cloud())
+
+
+def _luna_model_complete(messages, **kwargs):
+    kwargs['allow_cloud'] = _luna_allow_cloud()
+    return MODEL_ROUTER.complete(messages, **kwargs)
+
+
+def _luna_model_complete_with_info(messages, **kwargs):
+    kwargs['allow_cloud'] = _luna_allow_cloud()
+    return MODEL_ROUTER.complete_with_info(messages, **kwargs)
+
+
 # --- طبقة تكامل الأساس (composition root صغير) — تهيئة وإيقاف صريحان، بلا موجّه ثانٍ ---
 # يُسجّل MODEL_ROUTER الحقيقي وذاكرة سياق المحادثة الحقيقية كما هما — لا نسخة ثانية ولا استبدال JSON.
 from modules.integration import AppFoundation, ExecutionGate
@@ -400,7 +419,7 @@ THINKING_ENABLED = bool(PARTIAL_FEATURES.state.get('thinking_engine', True))
 def _thinking_llm(messages, task='reasoning'):
     purpose = task if task in {'verification', 'prediction'} else 'chat'
     temperature = 0.2 if task in {'reasoning', 'verification', 'prediction'} else 0.7
-    return MODEL_ROUTER.complete(messages, temperature=temperature,
+    return _luna_model_complete(messages, temperature=temperature,
                                  max_tokens=1536, purpose=purpose)
 
 
@@ -462,17 +481,17 @@ ACCURACY = LUNAAccuracyEngine(
 
 def web_llm(messages, max_tokens=1200):
     """نداء نموذج البحث عبر المزود النشط؛ يعمل داخل خيوط الخلفية فقط."""
-    return MODEL_ROUTER.complete(messages, temperature=0.2, max_tokens=max_tokens, purpose='research')
+    return _luna_model_complete(messages, temperature=0.2, max_tokens=max_tokens, purpose='research')
 
 
 def study_llm(messages, purpose='study', max_tokens=1800):
     """نداء موحد لمهام الدراسة والتلخيص من خلال مزود LUNA الحالي."""
-    return MODEL_ROUTER.complete(messages, temperature=0.25, max_tokens=max_tokens, purpose=purpose)
+    return _luna_model_complete(messages, temperature=0.25, max_tokens=max_tokens, purpose=purpose)
 
 
-STUDY_SUITE = StudySuite(BASE_DIR, llm=study_llm if MODEL_ROUTER.is_ready('study_summary') else None)
-MEDIA_STUDY = MediaStudyTools(BASE_DIR, llm=study_llm if MODEL_ROUTER.is_ready('study_summary') else None)
-WEB = WebIntelligence(BASE_DIR, llm=web_llm if MODEL_ROUTER.is_ready('research') else None)
+STUDY_SUITE = StudySuite(BASE_DIR, llm=study_llm if _luna_model_is_ready('study_summary') else None)
+MEDIA_STUDY = MediaStudyTools(BASE_DIR, llm=study_llm if _luna_model_is_ready('study_summary') else None)
+WEB = WebIntelligence(BASE_DIR, llm=web_llm if _luna_model_is_ready('research') else None)
 MAX_FILE_CHARS = 25000
 MAX_CONVERSATION_MESSAGES = 24
 worker = None  # عامل المحادثة يُهيّأ قبل استخدام أزرار الواجهة
@@ -673,7 +692,7 @@ class AIWorker(QThread):
 الذاكرة الحالية: {json.dumps(self.current_facts, ensure_ascii=False)}
 رسالة المستخدم: {self.user_message}'''
         try:
-            content = MODEL_ROUTER.complete(
+            content = _luna_model_complete(
                 [{'role': 'system', 'content': 'أخرج JSON صالحاً فقط.'},
                  {'role': 'user', 'content': prompt}],
                 temperature=0, max_tokens=1200, purpose='memory')
@@ -701,7 +720,7 @@ class AIWorker(QThread):
 
     def run(self):
         try:
-            if not MODEL_ROUTER.is_ready('chat'):
+            if not _luna_model_is_ready('chat'):
                 raise RuntimeError(
                     f'المزود النشط ({MODEL_ROUTER.provider}) يحتاج مفتاحاً في متغير البيئة {MODEL_ROUTER.api_key_env}.'
                 )
@@ -716,7 +735,7 @@ class AIWorker(QThread):
                     messages[-1] = {**messages[-1], 'content': str(messages[-1]['content']) + '\n\n' + web_block}
 
             def _single_shot() -> str:
-                completion = MODEL_ROUTER.complete_with_info(
+                completion = _luna_model_complete_with_info(
                     messages, temperature=0.7, max_tokens=1536, purpose='chat')
                 single = completion['text']
                 if completion.get('fallback_used'):
@@ -1279,7 +1298,7 @@ class EvalWorker(QThread):
 
     def run(self):
         try:
-            report = run_eval(lambda messages, **kw: MODEL_ROUTER.complete(messages, **kw),
+            report = run_eval(lambda messages, **kw: _luna_model_complete(messages, **kw),
                               progress=self.progress_ready.emit)
             history = save_eval_history(BASE_DIR / 'eval_history.json', report,
                                         model=f'{MODEL_ROUTER.provider}/{MODEL_ROUTER.model}')
@@ -1370,7 +1389,7 @@ class ToolAgentWorker(QThread):
     def run(self):
         try:
             agent = ToolAgent(
-                llm=lambda messages, **kw: MODEL_ROUTER.complete(messages, **kw),
+                llm=lambda messages, **kw: _luna_model_complete(messages, **kw),
                 tools=self.tools, confirm=self._confirm, progress=self.progress_ready.emit,
                 should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
                 level=self.level, grant_permission=_grant_agent_permission)
@@ -2417,7 +2436,7 @@ dash_online = QLabel(); dash_online.setObjectName('dashboardOnline')
 
 def sync_dashboard_api_status():
     # This badge reports local API-key configuration, not a network ping.
-    configured = bool(MODEL_ROUTER.is_ready('chat'))
+    configured = bool(_luna_model_is_ready('chat'))
     dash_online.setText('●  API CONFIGURED' if configured else '●  SETUP NEEDED')
     dash_online.setProperty('configured', configured)
     dash_online.setToolTip(
@@ -2855,7 +2874,7 @@ def select_chat_provider(provider):
         sync_overview_panel()
         provider_selector.setToolTip(
             f"تم اختيار {provider_selector.text()} — "
-            f"{'المفتاح مضبوط' if MODEL_ROUTER.is_ready('chat') else 'أضف مفتاح API في .env'}"
+            f"{'المفتاح مضبوط' if _luna_model_is_ready('chat') else 'أضف مفتاح API في .env'}"
         )
     except Exception as exc:
         QMessageBox.warning(window, 'تغيير النموذج', f'تعذر تغيير النموذج: {exc}')
@@ -3983,10 +4002,10 @@ def open_group_one_center():
                 refresh_provider_selector()
                 show(box, {'المزود النشط': MODEL_ROUTER.provider, 'الموديل النشط': MODEL,
                            'متغير المفتاح': MODEL_ROUTER.api_key_env or 'لا يحتاج مفتاحًا',
-                           'المفتاح متاح': MODEL_ROUTER.is_ready(),
+                           'المفتاح متاح': _luna_model_is_ready(),
                            'ملاحظة': 'لم يتم حفظ أي قيمة سرية داخل ملفات المشروع.'})
                 model_chip.setText(str(MODEL).split('/')[-1]); model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL}')
-                WEB.llm = web_llm if MODEL_ROUTER.is_ready('research') else None
+                WEB.llm = web_llm if _luna_model_is_ready('research') else None
                 refresh_system_prompt()
             except Exception as e: QMessageBox.warning(dialog, 'تعذر تفعيل الموديل', str(e))
     add.clicked.connect(add_model); refresh.clicked.connect(refresh_models); remove.clicked.connect(remove_model); activate.clicked.connect(activate_selected_model); refresh_models()
@@ -5404,7 +5423,7 @@ def _launch_council(task):
     if council_worker is not None and council_worker.isRunning():
         add_chat_message('LOKY', 'فيه مجلس مراجعة شغّال بالفعل.', '#ffcc66')
         return False
-    if not MODEL_ROUTER.is_ready():
+    if not _luna_model_is_ready():
         return False
     context = '\n'.join(f"{m.get('role')}: {str(m.get('content', ''))[:400]}" for m in conversation[-6:]
                         if m.get('role') in ('user', 'assistant'))
@@ -5424,7 +5443,7 @@ def _launch_tool_agent(task):
     global tool_agent_worker
     if tool_agent_worker is not None and tool_agent_worker.isRunning():
         add_chat_message('LOKY', 'فيه مهمة وكيل شغالة بالفعل.', '#ffcc66'); return False
-    if not MODEL_ROUTER.is_ready():
+    if not _luna_model_is_ready():
         add_chat_message('LOKY', 'مزود النموذج مش جاهز. تحقق من المفتاح في .env (اكتب: حالة مزودي الذكاء).', '#ff7777'); return False
     privacy_local = PARTIAL_FEATURES.state.get('privacy_mode') == 'private'
     level = PARTIAL_FEATURES.state.get('agent_level', 'ask')
@@ -5450,7 +5469,7 @@ def _launch_eval():
     global eval_worker
     if eval_worker is not None and eval_worker.isRunning():
         add_chat_message('LOKY', 'اختبار الذكاء شغال بالفعل.', '#ffcc66'); return False
-    if not MODEL_ROUTER.is_ready():
+    if not _luna_model_is_ready():
         add_chat_message('LOKY', 'مزود النموذج مش جاهز. تحقق من المفتاح في .env.', '#ff7777'); return False
     worker = EvalWorker()
     eval_worker = worker
@@ -5656,7 +5675,7 @@ def handle_media_study_command(message):
         def office_job(progress):
             system_msg, user_msg = build_office_prompt(office_kind, office_topic)
             progress('بكتب المحتوى…')
-            md = MODEL_ROUTER.complete([{'role': 'system', 'content': system_msg}, {'role': 'user', 'content': user_msg}],
+            md = _luna_model_complete([{'role': 'system', 'content': system_msg}, {'role': 'user', 'content': user_msg}],
                                        temperature=0.4, max_tokens=3500, purpose='office')
             progress('بجهّز الملف…')
             return _office_link(export_office(BASE_DIR, office_kind, '', md)) + '\nالمحتوى كتبه النموذج، راجعه قبل ما تعتمد عليه.'
@@ -6755,7 +6774,7 @@ def send_message():
         contextual_hint = PARTIAL_FEATURES.proactive_hint(message + '\n' + LOK.active_window_context())
         if contextual_hint:
             full_message += '\n\n[ملاحظة سياقية اختيارية من LOKY: ' + contextual_hint + ']'
-    if not MODEL_ROUTER.is_ready('chat'):
+    if not _luna_model_is_ready('chat'):
         add_chat_message('LOKY', f'المهام المحلية اشتغلت، لكن المزود النشط ({MODEL_ROUTER.provider}) يحتاج مفتاحًا في {MODEL_ROUTER.api_key_env}.', '#ff7777')
         finish_attached_files()
         return
@@ -7430,7 +7449,7 @@ def _mobile_chat(text, history, mode='chat', images=None, profile=''):
     mode='study': مدرّس الثانوية العامة (تفكير كامل بدون سقف الـ5 ثواني). images: صور base64 لفهمها وحل اللي فيها."""
     if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
         raise RuntimeError('وضع الخصوصية الخاص مفعّل على الكمبيوتر، فرد الموبايل متوقف.')
-    if not MODEL_ROUTER.is_ready('chat'):
+    if not _luna_model_is_ready('chat'):
         raise RuntimeError(f'المزود النشط ({MODEL_ROUTER.provider}) محتاج مفتاح {MODEL_ROUTER.api_key_env}.')
     text = normalize_input(text)
     study = (mode == 'study') or any(str(i.get('mime', '')).startswith('image/') for i in (images or []))
@@ -7456,7 +7475,7 @@ def _mobile_chat(text, history, mode='chat', images=None, profile=''):
             pass
     if images:
         context[-1] = {**context[-1], 'images': list(images)}
-    completion = MODEL_ROUTER.complete_with_info(
+    completion = _luna_model_complete_with_info(
         context, temperature=0.3 if study else 0.7, max_tokens=4000 if study else 1200,
         purpose='study' if study else 'chat')
     return completion['text'] or 'لم يصل رد.'
@@ -7700,7 +7719,7 @@ agent_badge_row = QHBoxLayout(); agent_badge_row.addStretch(1); agent_badge_row.
 agent_card_layout.addLayout(agent_badge_row)
 
 def sync_agent_state_badge(*_args):
-    ready = MODEL_ROUTER.is_ready('chat')
+    ready = _luna_model_is_ready('chat')
     agent_state_badge.setText('READY' if ready else 'SETUP NEEDED')
     agent_state_badge.setProperty('tone', 'success' if ready else 'warn')
     _repolish(agent_state_badge)
@@ -7879,7 +7898,7 @@ settings_provider_status = QLabel(''); settings_provider_status.setObjectName('w
 
 def sync_settings_provider_status():
     settings_provider_status.setText(
-        f'النموذج الحالي: {MODEL}  ·  ' + ('المفتاح مضبوط' if MODEL_ROUTER.is_ready('chat') else f'يحتاج {MODEL_ROUTER.api_key_env}')
+        f'النموذج الحالي: {MODEL}  ·  ' + ('المفتاح مضبوط' if _luna_model_is_ready('chat') else f'يحتاج {MODEL_ROUTER.api_key_env}')
     )
 
 def settings_provider_changed(_index):
