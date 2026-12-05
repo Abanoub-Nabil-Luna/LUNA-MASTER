@@ -54,3 +54,23 @@ def test_tts_worker_retries_empty_audio_and_reports_clear_error():
     assert "attempts = [(voices[0], self.rate), (voices[0], '-2%'), (voices[1], '-2%')]" in source
     assert 'No audio was received' in source
     assert 'بعد عدة محاولات' in source
+
+
+def test_group_three_reminders_delegate_to_the_shared_manager(tmp_path):
+    class ReminderManager:
+        def __init__(self):
+            self.calls = []
+
+        def add_reminder(self, title, when):
+            self.calls.append((title, when))
+            return "shared-reminder-id"
+
+    manager = ReminderManager()
+    group = GroupThreeServices(tmp_path, reminder_manager=manager)
+    result = group.add_reminder("اجتماع", "2030-06-01 10:30")
+
+    assert result["id"] == "shared-reminder-id"
+    assert result["managed_by"] == "ProactiveEngine"
+    assert len(manager.calls) == 1
+    assert manager.calls[0][0] == "اجتماع"
+    assert not (tmp_path / "reminders.json").exists()
