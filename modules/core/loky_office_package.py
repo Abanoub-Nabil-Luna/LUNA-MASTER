@@ -24,11 +24,11 @@ MAX_RELATIONSHIP_BYTES = 512 * 1024
 
 _FORMATS = {
     ".docx": ("word", "word/document.xml", "wordprocessingml.document.main+xml"),
-    ".docm": ("word", "word/document.xml", "wordprocessingml.document.macroEnabled.main+xml"),
+    ".docm": ("word", "word/document.xml", "ms-word.document.macroEnabled.main+xml"),
     ".xlsx": ("sheet", "xl/workbook.xml", "spreadsheetml.sheet.main+xml"),
-    ".xlsm": ("sheet", "xl/workbook.xml", "spreadsheetml.sheet.macroEnabled.main+xml"),
+    ".xlsm": ("sheet", "xl/workbook.xml", "ms-excel.sheet.macroEnabled.main+xml"),
     ".pptx": ("slides", "ppt/presentation.xml", "presentationml.presentation.main+xml"),
-    ".pptm": ("slides", "ppt/presentation.xml", "presentationml.presentation.macroEnabled.main+xml"),
+    ".pptm": ("slides", "ppt/presentation.xml", "ms-powerpoint.presentation.macroEnabled.main+xml"),
 }
 
 _REASON_LABELS = {
@@ -74,7 +74,7 @@ def _safe_member_name(name: str) -> str:
     if not name or "\x00" in name or "\\" in name:
         raise OfficePackageInspectionError("Office archive contains an invalid member path.")
     member = PurePosixPath(name)
-    if member.is_absolute() or any(part in {"", ".", ".."} for part in member.parts):
+    if member.is_absolute() or any(part in {"", ".", ".."} for part in name.split("/") if part != ""):
         raise OfficePackageInspectionError("Office archive contains an unsafe member path.")
     if member.parts and (member.parts[0].endswith(":") or ":" in member.parts[0]):
         raise OfficePackageInspectionError("Office archive contains a drive-qualified member path.")
@@ -174,12 +174,13 @@ def inspect_office_package(file_path: str | Path) -> OfficePackageInspection:
                 name = info.filename.casefold()
                 if not name.endswith((".xml", ".rels")):
                     continue
+                is_relationship = name.endswith(".rels")
                 in_family = (
                     (family == "word" and name.startswith("word/"))
-                    or (family == "sheet" and name.startswith(("xl/worksheets/", "xl/workbook.xml", "xl/_rels/")))
-                    or (family == "slides" and name.startswith(("ppt/presentation.xml", "ppt/_rels/")))
+                    or (family == "sheet" and name.startswith(("xl/worksheets/", "xl/workbook.xml", "xl/_rels/", "xl/externallinks/")))
+                    or (family == "slides" and name.startswith("ppt/"))
                 )
-                if not in_family:
+                if not in_family and not is_relationship:
                     continue
                 if info.file_size > MAX_METADATA_XML_BYTES:
                     continue
