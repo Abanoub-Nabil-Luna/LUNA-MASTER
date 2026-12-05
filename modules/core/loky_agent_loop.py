@@ -309,7 +309,8 @@ class ToolAgent:
                 return False, "the user denied this action"
             if self.grant_permission is None:
                 return False, "central permission grant callback is unavailable"
-            detail = f"{tool.name}: {tool.description[:100]} | args={shown}"
+            # Approval/audit metadata must not persist raw tool arguments (tokens, emails, file contents, etc.).
+            detail = f"{tool.name}: {tool.description[:120]}"
             try:
                 granted = bool(self.grant_permission(tool.permission, detail))
             except Exception:

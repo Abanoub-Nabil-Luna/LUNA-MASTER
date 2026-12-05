@@ -74,3 +74,16 @@ def test_non_centrally_gated_read_tools_keep_existing_behavior():
     tool = Tool("search_files", "Search local files.", {}, lambda args: "unused", risk="read")
     agent = _make_agent(confirm=lambda prompt: False)
     assert agent._permission(tool, {}) == (True, "")
+
+def test_network_approval_metadata_does_not_store_raw_arguments():
+    grants = []
+    tool = Tool("mcp_call", "Call a remote tool.", {}, lambda args: "unused", permission="network")
+    agent = _make_agent(
+        confirm=lambda prompt: True,
+        grant=lambda permission, description: grants.append(description) or True,
+    )
+
+    assert agent._permission(tool, {"server": "context7", "token": "DO_NOT_PERSIST"}) == (True, "")
+    assert grants
+    assert "DO_NOT_PERSIST" not in grants[0]
+    assert "args=" not in grants[0]
