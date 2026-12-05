@@ -197,3 +197,12 @@ def test_symlink_target_is_rejected(tmp_path):
             tmp_path, "linked.py", _patch(path="linked.py"),
             authorize=lambda: pytest.fail("authorization must not run"),
         )
+
+
+def test_main_registers_patch_tool_with_the_existing_fs_write_gate():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "_AGENT_APPLY_PROJECT_PATCH_DESCRIPTION" in source
+    assert "_require_agent_tool_permission(" in source
+    assert "'apply_project_patch'" in source
+    assert "permission='fs_write'" in source
+    assert "backup" in source
