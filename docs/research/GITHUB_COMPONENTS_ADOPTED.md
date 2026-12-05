@@ -111,3 +111,15 @@ This is an implementation of the useful local-embedding capability, not a copy o
 - Permission boundary: each call requires the independent `privacy_read` authorization through LUNA's central gate; private mode omits remote integrations but retains explicitly local-only tools only where declared.
 - Dependency: optional `pywinauto>=0.6.9; platform_system == "Windows"` in `requirements-optional.txt`.
 - Test boundary: contract and fake-object coverage exists in `tests/test_windows_uia.py`; actual Windows desktop/UIA compatibility still needs a target-device check. This does not change the existing decision not to import Windows-MCP as a remote control daemon.
+
+
+## 12. LobsterAI Office package safety — adapted, not the live editor
+
+- Repository: https://github.com/netease-youdao/LobsterAI
+- License: MIT for LobsterAI's repository snapshot; the vendored copy and its notice remain under `third_party/lobsterai/`. LUNA's `skills/docx`, `skills/xlsx`, and `skills/pptx` are separate Anthropic Skills imports with their own Apache-2.0 provenance records.
+- Reviewed areas: `src/main/office/core/officeFileStore.ts`, `src/main/office/core/officeZip.ts`, `src/main/office/word/wordPackage.ts`, `src/main/office/sheet/sheetPackage.ts`, and `src/main/office/slides/slidesPackage.ts`.
+- Reuse decision: the Electron/React live editors, IPC/preload bridges, and MCP bridge are not copied into LUNA's Python/PySide runtime. The upstream lifecycle and package-admission patterns are retained as references.
+- LUNA-native adaptation: `modules/core/loky_office_package.py` performs bounded OOXML preflight for DOCX/DOCM/XLSX/XLSM/PPTX/PPTM; `DocumentReader` calls it before parsing supported Office files, and `FileSafetyInspector` surfaces reasons why basic rewrite tools should keep a document read-only.
+- Guardrails: package size/member/expanded-size/compression-ratio limits; rejects unsafe/duplicate paths, symlinks, encrypted members, invalid package structure, and extension/content-type mismatches; classifies macros, signatures, protection, Word revisions/comments, and external non-hyperlink content.
+- Tests: `tests/test_office_package_inspector.py`. GitHub Actions must be checked separately; source presence is not runtime verification.
+- Scope: this is input-package safety, not an in-app Word/Excel/PowerPoint editor and not an Office round-trip fidelity guarantee.
