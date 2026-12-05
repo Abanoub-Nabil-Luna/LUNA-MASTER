@@ -138,8 +138,11 @@ class ModelRouter:
             # Bad optional routing data must never prevent the default provider from working.
             return None
 
-    def is_ready(self, purpose: str | None = None) -> bool:
+    def is_ready(self, purpose: str | None = None, *, allow_cloud: bool = True) -> bool:
         selected = self._task_provider(purpose or "") or self.provider
+        if not allow_cloud:
+            # Privacy mode is a hard local-only route, not merely a UI preference.
+            return selected == "ollama" or "ollama" in self.fallbacks
         if selected == "ollama":
             return True
         if selected == self.provider and self.api_key():
@@ -157,16 +160,19 @@ class ModelRouter:
                 "key_env": self.api_key_env or None}
 
     def complete(self, messages: list[dict[str, Any]], *, temperature: float = 0.7,
-                 max_tokens: int = 2048, purpose: str = "chat") -> str:
+                 max_tokens: int = 2048, purpose: str = "chat",
+                 allow_cloud: bool = True) -> str:
         """Run a chat completion and return only the generated text.
 
         For callers that need visible provider information, use complete_with_info().
         """
         return self.complete_with_info(messages, temperature=temperature,
-                                       max_tokens=max_tokens, purpose=purpose)["text"]
+                                       max_tokens=max_tokens, purpose=purpose,
+                                       allow_cloud=allow_cloud)["text"]
 
     def complete_with_info(self, messages: list[dict[str, Any]], *, temperature: float = 0.7,
-                           max_tokens: int = 2048, purpose: str = "chat") -> dict[str, Any]:
+                           max_tokens: int = 2048, purpose: str = "chat",
+                           allow_cloud: bool = True) -> dict[str, Any]:
         """Complete a request and report the provider actually used.
 
         A fallback is attempted only if it is explicitly configured (Gemini is the
@@ -197,10 +203,22 @@ class ModelRouter:
         # موديل Google قالت عليه «no longer available» ما نضيّعش وقت نجرّبه تاني في نفس الجلسة
         alive = [p for p in plan if (p[0], p[1]) not in self._dead_models]
         plan = alive or plan
-        if any(isinstance(m, dict) and m.get("images") for m in messages):
+        has_images = any(isinstance(m, dict) and m.get("images") for m in messages)
+        if has_images and not allow_cloud:
+            raise ModelRouterError(
+                "وضع الخصوصية الخاص يمنع إرسال الصور للسحابة؛ تحليل الصور محليًا غير مهيأ في موجّه النماذج الحالي."
+            )
+        if has_images:
             plan = [c for c in plan if c[0] == "gemini"]      # الصور بتتفهم بـ Gemini بس
             if not plan:
                 raise ModelRouterError("فهم الصور محتاج مفتاح Gemini (GEMINI_API_KEY) في .env. " + " | ".join(errors))
+        if not allow_cloud:
+            # Even if task routing prefers a cloud provider, discard every cloud endpoint.
+            plan = [candidate for candidate in plan if candidate[0] == "ollama"]
+            if not plan:
+                raise ModelRouterError(
+                    "وضع الخصوصية الخاص لا يسمح بمزود سحابي، ولا يوجد مسار Ollama محلي مُعدّ ضمن البدائل."
+                )
         budget = self._reply_budget()
         if purpose == "chat" and budget > 0 and plan:
             return self._race(plan, messages, temperature, max_tokens, purpose, primary,
