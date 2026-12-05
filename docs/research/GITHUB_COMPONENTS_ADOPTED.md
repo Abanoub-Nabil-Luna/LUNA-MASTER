@@ -99,9 +99,14 @@ This is an implementation of the useful local-embedding capability, not a copy o
 - Security boundary: a separate browser profile is not an OS sandbox. The browser runs under the user's OS identity; DNS rebinding/TOCTOU and protocols outside these routing hooks (including WebRTC/UDP) are not fully contained. Do not treat this adapter as suitable for untrusted sites on a machine with sensitive data until OS-level isolation and Windows device validation are completed.
 - Tests: `tests/test_browser_agent.py` uses fake Playwright objects to test profile settings, network approval, local URL rejection, WebSocket routing, and secret-input restrictions. This does not replace a real Windows browser test.
 
-## 11. pywinauto — Windows UI Automation candidate (reviewed, not imported)
+## 11. pywinauto — Windows UI Automation (adapted and wired)
 
 - Repository: https://github.com/pywinauto/pywinauto
 - License: BSD-3-Clause.
-- Reviewed capabilities: Win32 controls and the Microsoft UI Automation backend (`backend="uia"`), which could complement LUNA's visual PyAutoGUI driver by selecting controls through semantic properties.
-- Decision: no package/source import in this pass. The checked upstream `setup.py` reports `1.0.0b1`; a small LUNA adapter, UIA-specific consent policy, desktop compatibility check, and real Windows tests are needed before adding a new control surface. The existing D-06 decision for Windows-MCP is unchanged.
+- Upstream capability reviewed: Win32 controls and Microsoft UI Automation via `backend="uia"`.
+- LUNA-native adapter: `modules/core/loky_windows_uia.py::LUNAWindowsUIInspector`.
+- Runtime wiring: `modules/core/luna_integrations.py::IntegrationHub.tool_specs()` creates the adapter on Windows when pywinauto is installed. The same method is called by `main.py::_build_agent_tools`, so the tools are exposed to LUNA's existing ToolAgent.
+- Exposed operations: list visible windows and inspect bounded control metadata (role, label, enabled/visible state, control type). No click, typing, invoke, arbitrary code, or text/edit-value read is exposed.
+- Permission boundary: each call requires the independent `privacy_read` authorization through LUNA's central gate; private mode omits remote integrations but retains explicitly local-only tools only where declared.
+- Dependency: optional `pywinauto>=0.6.9; platform_system == "Windows"` in `requirements-optional.txt`.
+- Test boundary: contract and fake-object coverage exists in `tests/test_windows_uia.py`; actual Windows desktop/UIA compatibility still needs a target-device check. This does not change the existing decision not to import Windows-MCP as a remote control daemon.
