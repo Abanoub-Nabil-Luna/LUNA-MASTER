@@ -1,3 +1,7 @@
+# Optional isolated browser automation (LUNA-owned Playwright adapter).
+playwright>=1.50,<2.0
+# After install, provision its browser once: python -m playwright install chromium
+
 # Optional document reading and OCR
 pypdf>=4.0
 python-docx>=1.1
