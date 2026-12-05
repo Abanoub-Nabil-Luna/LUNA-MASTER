@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 *.pyc
+*.pyd
 .env
 memory.json
 chat_history.json
@@ -15,6 +16,8 @@ provider_selection.json
 study_data/
 self_improvement_data/
 logs/
+backups/
+/aiohttp/
 generated_media/
 .loky_backups/
 .pytest_cache/
