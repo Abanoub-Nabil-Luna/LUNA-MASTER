@@ -19,6 +19,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+# توحيد D-07: مفردات وانتقالات حالة المهام مصدرها المكتبة النقية modules/foundation/tasks.py
+from modules.foundation.tasks import (
+    ORCH_CANCELLED,
+    ORCH_COMPLETED,
+    ORCH_FAILED,
+    ORCH_PENDING,
+    ORCH_RUNNING,
+    ORCH_WAITING_APPROVAL,
+    ORCHESTRATOR_STATES,
+    ORCHESTRATOR_STEP_TRANSITIONS,
+    ORCHESTRATOR_TASK_TRANSITIONS,
+    ORCHESTRATOR_TERMINAL_STATES,
+    legal_orchestrator_transition,
+)
+
 try:
     import psutil
 except Exception:
@@ -315,9 +330,31 @@ class AutonomyPolicy:
 
 
 class TaskOrchestrator:
-    """Persistent task DAG. Handlers are explicit registrations; nothing auto-runs."""
-    VALID_STATES = {"pending","waiting_approval","running","completed","failed","cancelled"}
-    TERMINAL_STATES = {"completed","failed","cancelled"}
+    """Persistent task DAG. Handlers are explicit registrations; nothing auto-runs.
+
+    توحيد D-07: حالة المهمة والخطوة تتبع العقد الكانوني في
+    modules/foundation/tasks.py — ORCHESTRATOR_STEP_TRANSITIONS و
+    ORCHESTRATOR_TASK_TRANSITIONS هما المصدر الوحيد للانتقالات المسموحة،
+    وتُفرض عبر legal_orchestrator_transition (انتقال غير مسموح = ValueError صريح).
+    """
+
+    VALID_STATES = set(ORCHESTRATOR_STATES)
+    TERMINAL_STATES = set(ORCHESTRATOR_TERMINAL_STATES)
+    INITIAL_STATE = ORCH_PENDING
+
+    @staticmethod
+    def _step_transition(current: str, new: str, step_id: str = "") -> str:
+        """انتقال حالة خطوة وفق العقد الكانوني — غير مسموح = خطأ صريح لا صمت."""
+        if not legal_orchestrator_transition(current, new, scope="step"):
+            raise ValueError(f"انتقال حالة الخطوة {step_id} غير مسموح: {current} -> {new}")
+        return new
+
+    @staticmethod
+    def _task_transition(current: str, new: str, task_id: str = "") -> str:
+        """انتقال حالة مهمة وفق العقد الكانوني — غير مسموح = خطأ صريح لا صمت."""
+        if not legal_orchestrator_transition(current, new, scope="task"):
+            raise ValueError(f"انتقال حالة المهمة {task_id} غير مسموح: {current} -> {new}")
+        return new
 
     def __init__(self, project_dir: str | Path, policy: SecurityPolicy, events: EventBus,
                  audit_callback: Callable[[str, Any], Any] | None = None,
@@ -381,7 +418,7 @@ class TaskOrchestrator:
                 "risk":risk,"status":"pending","result":None,"error":None
             })
         task = {"id":uuid.uuid4().hex,"title":title,"project_id":str(project_id)[:120],
-                "status":"pending","steps":clean_steps,"priority":priority,
+                "status":TaskOrchestrator.INITIAL_STATE,"steps":clean_steps,"priority":priority,
                 "created_at":_now(),"updated_at":_now()}
         data = self.store.read()
         data.setdefault("tasks",[]).append(task)
@@ -413,12 +450,14 @@ class TaskOrchestrator:
             task = next((x for x in data.get("tasks",[]) if x.get("id")==task_id),None)
             if not task or task.get("status") in self.TERMINAL_STATES:
                 return False
-            task["status"] = "cancelled"
+            task["status"] = self._task_transition(task.get("status", TaskOrchestrator.INITIAL_STATE),
+                                                   ORCH_CANCELLED, task_id=task_id)
             task["cancel_reason"] = str(reason or "")[:300]
             task["updated_at"] = _now()
             for step in task.get("steps",[]):
-                if step.get("status") not in {"completed","failed","cancelled"}:
-                    step["status"] = "cancelled"
+                if step.get("status") not in self.TERMINAL_STATES:
+                    step["status"] = self._step_transition(step.get("status", TaskOrchestrator.INITIAL_STATE),
+                                                           ORCH_CANCELLED, step_id=str(step.get("id","")))
                     step.pop("approval_token",None)
             self.store.write(data)
             self.events.emit("task.cancelled",{"task_id":task_id,"reason":str(reason or "")[:200]})
@@ -434,12 +473,12 @@ class TaskOrchestrator:
             changed = False
             for task in data.get("tasks",[]):
                 if task.get("status") == "running":
-                    task["status"] = "pending"
+                    task["status"] = self._task_transition("running", ORCH_PENDING, task_id=str(task.get("id","")))
                     task["updated_at"] = _now()
                     changed = True
                 for step in task.get("steps",[]):
                     if step.get("status") == "running":
-                        step["status"] = "pending"
+                        step["status"] = self._step_transition("running", ORCH_PENDING, step_id=str(step.get("id","")))
                         step["recovered"] = True
                         step["recovered_at"] = _now()
                         recovered += 1
@@ -524,22 +563,28 @@ class TaskOrchestrator:
             if not allowed:
                 if step.get("risk") in {"high","critical"} and not approval_token:
                     token = self.policy.request_approval(action,reason,step["risk"])
-                    step["status"]="waiting_approval"
+                    step["status"] = self._step_transition(step.get("status", TaskOrchestrator.INITIAL_STATE),
+                                                           ORCH_WAITING_APPROVAL, step_id=step_id)
                     step["approval_token"]=token
                     task["updated_at"]=_now()
                     self.store.write(data)
                     return {"status":"waiting_approval","approval_token":token,"message":reason}
                 return {"status":"blocked","message":reason}
-            step["status"]="running"
-            task["status"]="running"
+            step["status"] = self._step_transition(step.get("status", TaskOrchestrator.INITIAL_STATE),
+                                                   ORCH_RUNNING, step_id=step_id)
+            task["status"] = self._task_transition(task.get("status", TaskOrchestrator.INITIAL_STATE),
+                                                   ORCH_RUNNING, task_id=task_id)
             task["updated_at"]=_now()
             self.store.write(data)
             try:
                 result = handler(dict(step.get("params",{})))
-                step["status"]="completed"
+                step["status"] = self._step_transition(ORCH_RUNNING, ORCH_COMPLETED, step_id=step_id)
                 step["result"]=_redact(result)
                 step["completed_at"]=_now()
-                task["status"]="completed" if all(x.get("id")==step_id or x.get("status")=="completed" for x in task["steps"]) else "pending"
+                task["status"] = self._task_transition(
+                    task.get("status", ORCH_RUNNING),
+                    ORCH_COMPLETED if all(x.get("id")==step_id or x.get("status")=="completed" for x in task["steps"]) else ORCH_PENDING,
+                    task_id=task_id)
                 task["updated_at"]=_now()
                 self.store.write(data)
                 self.events.emit("task.step_completed",{"task_id":task_id,"step_id":step_id})
@@ -547,9 +592,10 @@ class TaskOrchestrator:
                     self.audit_callback("foundation_step_completed",{"task_id":task_id,"step_id":step_id})
                 return {"status":"completed","result":result}
             except Exception as exc:
-                step["status"]="failed"
+                step["status"] = self._step_transition(ORCH_RUNNING, ORCH_FAILED, step_id=step_id)
                 step["error"]=_redact(exc)
-                task["status"]="failed"
+                task["status"] = self._task_transition(task.get("status", ORCH_RUNNING),
+                                                       ORCH_FAILED, task_id=task_id)
                 task["updated_at"]=_now()
                 self.store.write(data)
                 if self.audit_callback:
