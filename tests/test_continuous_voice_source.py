@@ -24,8 +24,10 @@ class ContinuousVoiceSourceTests(unittest.TestCase):
 
     def test_listener_uses_local_arabic_whisper_and_skips_silence(self):
         speech = (self.root / "modules" / "core" / "loky_speech.py").read_text(encoding="utf-8")
-        self.assertIn("get_whisper()", self.main)
+        self.assertIn("warm_up_asr()", self.main)
         self.assertIn("WhisperModel(name, device='cpu', compute_type='int8')", speech)
+        self.assertIn("def warm_up_asr()", speech)
+        self.assertIn("LOKY_ASR_BACKEND", speech)
         self.assertIn("def transcribe(samples, language='ar')", speech)
         self.assertIn("reduce_background_noise(boost_level(samples))", speech)
 
