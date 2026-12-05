@@ -81,6 +81,7 @@ def test_interval_reminder_moves_forward_and_persists_run_count(engine, monkeypa
     assert row["run_count"] == 1
     assert instance._normalize_datetime(row["date_time"]) == fired_at + timedelta(minutes=30)
     assert row["last_fired_at"] == fired_at.isoformat()
+    assert row["history"] == [fired_at.isoformat()]
     assert notifications == [("تذكير من LOK", "اشرب ماء")]
 
 
@@ -261,3 +262,20 @@ def test_recurring_reminder_history_is_bounded_and_survives_restart(
         ]
     finally:
         restored.shutdown()
+
+
+
+def test_advanced_cron_is_preserved_and_requires_optional_parser_when_needed():
+    from proactive_engine import RecurrenceDependencyError
+
+    rule = parse_recurrence_schedule("cron: 0 9 * * 1-5")
+    assert rule == {"kind": "cron", "expression": "0 9 * * 1-5"}
+    try:
+        import croniter  # noqa: F401
+    except ImportError:
+        with pytest.raises(RecurrenceDependencyError):
+            next_recurrence_time(rule, _local(2026, 12, 4, 8, 0))
+    else:
+        assert next_recurrence_time(
+            rule, _local(2026, 12, 4, 8, 0)
+        ) == _local(2026, 12, 4, 9, 0)
