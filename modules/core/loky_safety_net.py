@@ -24,7 +24,7 @@ _SECRET_ASSIGNMENT_RE = re.compile(
     r"(?:\"([^\"\r\n]*)\"|'([^'\r\n]*)'|([^\s,;&]+))"
 )
 _JSON_SECRET_VALUE_RE = re.compile(
-    rf'(?i)("(?:{_SENSITIVE_LOG_KEYS})"\\s*:\\s*)"((?:\\\\.|[^"\\\\])*)"'
+    rf'(?i)("(?:{_SENSITIVE_LOG_KEYS})"\s*:\s*)"((?:\\.|[^"\\])*)'
 )
 _QUERY_SECRET_RE = re.compile(
     rf"(?i)([?&](?:{_SENSITIVE_LOG_KEYS})=)[^&#\s]+"
