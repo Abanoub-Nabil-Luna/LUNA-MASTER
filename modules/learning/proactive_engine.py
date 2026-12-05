@@ -1,7 +1,8 @@
 """محرك التذكيرات والإشعارات الاستباقية الخاص بـ LOK.
 
 واجهة متوافقة مع main.py: ProactiveEngine, add_reminder,
-list_reminders, cancel_reminder, send_notification, shutdown.
+add_recurring_reminder, pause_reminder, resume_reminder, list_reminders,
+cancel_reminder, send_notification, shutdown. يدعم Cron اختياريًا.
 """
 from __future__ import annotations
 
