@@ -11,14 +11,16 @@
 """
 from __future__ import annotations
 
+import base64
+import io
+import json
 import os
 import queue
 import re
 import threading
 import time
-import sys
-import tempfile
-from pathlib import Path
+import urllib.request
+import wave
 from collections import deque
 
 SAMPLE_RATE = 16000
@@ -142,163 +144,6 @@ _whisper_lock = threading.Lock()
 EGYPTIAN_PROMPT = 'ده كلام بالعامية المصرية بين صحاب: ازيك يا لونا، عايز تفتحلي البرنامج ده، شوفلي الطقس النهاردة.'
 
 
-# Optional Egyptian-first backends imported only after explicit .env selection.
-_QWENCLEO = None
-_QWENCLEO_LOCK = threading.Lock()
-_VOICETUT = None
-_VOICETUT_LOCK = threading.Lock()
-
-
-def _vendor_source(relative: str) -> Path:
-    root = Path(__file__).resolve().parents[2]
-    source = (root / relative).resolve()
-    source.relative_to(root.resolve())  # reject a path that escapes the LUNA project
-    if not source.is_dir():
-        raise RuntimeError(f"المصدر المحلي للمحرك غير موجود: {relative}")
-    value = str(source)
-    if value not in sys.path:
-        sys.path.insert(0, value)
-    return source
-
-
-def get_qwencleo():
-    """Load the Egyptian QwenCleo model only when LOKY_ASR_BACKEND=qwencleo."""
-    global _QWENCLEO
-    with _QWENCLEO_LOCK:
-        if _QWENCLEO is not None:
-            return _QWENCLEO
-        _vendor_source("third_party/QwenCleo-ASR/src")
-        try:
-            import torch
-            from qwencleo_asr import QwenCleoASR
-        except ImportError as exc:
-            raise RuntimeError(
-                "QwenCleo غير جاهز. نفّذ تثبيت requirements-qwencleo.txt بعد اختيار PyTorch المناسب للجهاز."
-            ) from exc
-        device = str(os.getenv("LOKY_QWENCLEO_DEVICE", "")).strip()
-        if not device:
-            device = "cuda:0" if torch.cuda.is_available() else "cpu"
-        dtype = str(os.getenv("LOKY_QWENCLEO_DTYPE", "")).strip()
-        if not dtype:
-            dtype = "float16" if device.startswith("cuda") else "float32"
-        model_path = str(os.getenv("LOKY_QWENCLEO_MODEL_PATH", "")).strip()
-        if not model_path:
-            raise RuntimeError(
-                "QwenCleo غير مفعّل: حدّد LOKY_QWENCLEO_MODEL_PATH إلى مجلد أوزان محلي. "
-                "لن يتم تنزيل أي موديل تلقائيًا."
-            )
-        model_path = str(Path(model_path).expanduser().resolve())
-        if not Path(model_path).is_dir():
-            raise RuntimeError("مجلد أوزان QwenCleo المحلي غير موجود: " + model_path)
-        try:
-            _QWENCLEO = QwenCleoASR(
-                model_id=model_path, device=device, dtype=dtype,
-                default_language="Arabic", quiet=True,
-            )
-        except Exception as exc:
-            raise RuntimeError(f"تعذر تهيئة QwenCleo ({type(exc).__name__}).") from None
-        return _QWENCLEO
-
-
-def transcribe_qwencleo(samples) -> str:
-    """Run the explicitly configured local QwenCleo model on one mono 16 kHz utterance."""
-    import numpy as np
-    import soundfile as sf
-
-    audio = np.asarray(samples, dtype="float32").reshape(-1)
-    if audio.size < int(SAMPLE_RATE * 0.25):
-        return ""
-    path = None
-    try:
-        with tempfile.NamedTemporaryFile(prefix="luna_asr_", suffix=".wav", delete=False) as handle:
-            path = handle.name
-        sf.write(path, reduce_background_noise(boost_level(audio)), SAMPLE_RATE, subtype="PCM_16")
-        result = get_qwencleo().transcribe(path, language="Arabic", normalize=False)
-        return fix_transcript(getattr(result, "text", str(result)))
-    finally:
-        if path:
-            try:
-                os.remove(path)
-            except OSError:
-                pass
-
-
-def clean_voicetut_text(text: str) -> str:
-    """Normalize and bound input before Egyptian TTS; safe to test without model weights."""
-    clean = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", " ", str(text or ""))
-    return re.sub(r"\s+", " ", clean).strip()[:3000]
-
-
-def synthesize_voicetut(text: str, output_path: str, speaker: str = "Shaker", rate: str = "+0%") -> str:
-    """Generate Egyptian Arabic speech from an explicitly configured local VoiceTut checkpoint.
-
-    No Hugging Face IDs or remote checkpoint downloads are accepted.
-    """
-    global _VOICETUT
-    with _VOICETUT_LOCK:
-        if _VOICETUT is None:
-            _vendor_source("third_party/VoiceTuT-TTS")
-            try:
-                import torch
-                from voicetut_tts import VoiceTutTTS
-            except ImportError as exc:
-                raise RuntimeError(
-                    "VoiceTut غير جاهز. نفّذ تثبيت requirements-voicetut.txt مع OmniVoice وPyTorch المناسب."
-                ) from exc
-            device = str(os.getenv("LOKY_VOICETUT_DEVICE", "")).strip()
-            if not device:
-                device = "cuda:0" if torch.cuda.is_available() else "cpu"
-            dtype = str(os.getenv("LOKY_VOICETUT_DTYPE", "")).strip()
-            if not dtype:
-                dtype = "float16" if device.startswith("cuda") else "float32"
-            model_path = str(os.getenv("LOKY_VOICETUT_MODEL_PATH", "")).strip()
-            if not model_path:
-                raise RuntimeError(
-                    "VoiceTut غير مفعّل: حدّد LOKY_VOICETUT_MODEL_PATH إلى مجلد أوزان محلي. "
-                    "لن يتم تنزيل أي موديل تلقائيًا."
-                )
-            model_path = str(Path(model_path).expanduser().resolve())
-            if not Path(model_path).is_dir():
-                raise RuntimeError("مجلد أوزان VoiceTut المحلي غير موجود: " + model_path)
-            references = Path(model_path) / "reference_speakers" / "references.json"
-            if not references.is_file():
-                raise RuntimeError(
-                    "مجلد VoiceTut المحلي يجب أن يحتوي reference_speakers/references.json للأصوات المدمجة."
-                )
-            try:
-                _VOICETUT = VoiceTutTTS.from_pretrained(
-                    model_path, references=str(references), device=device, dtype=dtype, language="arz"
-                )
-            except Exception as exc:
-                raise RuntimeError(f"تعذر تحميل VoiceTut ({type(exc).__name__}).") from None
-    clean = clean_voicetut_text(text)
-    if not clean:
-        raise ValueError("لا يوجد نص صالح لتحويله إلى صوت.")
-    try:
-        numeric_rate = float(str(rate).strip().replace("%", "")) / 100.0
-    except ValueError:
-        numeric_rate = 0.0
-    speed = max(0.75, min(1.35, 1.0 + numeric_rate))
-    steps = int(os.getenv("LOKY_VOICETUT_STEPS", "32"))
-    steps = max(8, min(64, steps))
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-    _VOICETUT.synthesize(
-        clean, speaker=str(speaker or "Shaker"), output=output_path,
-        speed=speed, num_step=steps, normalize=True,
-    )
-    if not os.path.isfile(output_path) or os.path.getsize(output_path) < 1024:
-        raise RuntimeError("VoiceTut لم يُنتج ملف WAV صالحًا.")
-    return output_path
-
-
-def warm_up_asr():
-    """Warm the explicitly selected local recognizer for continuous voice."""
-    backend = str(os.getenv("LOKY_ASR_BACKEND", "faster-whisper")).strip().lower()
-    if backend in {"qwencleo", "qwen", "qwen-cleo"}:
-        return get_qwencleo()._ensure_model()
-    return get_whisper()
-
-
 def get_whisper():
     """يحمّل Whisper مرة واحدة. الموديل من LOKY_WHISPER_MODEL (الافتراضي small أدق من base للعامية)."""
     global _whisper
@@ -368,28 +213,89 @@ def reduce_background_noise(samples, sample_rate=SAMPLE_RATE, strength=0.65):
     return audio.astype('float32')
 
 
-def create_realtimestt_recorder():
-    """Open the optional RealtimeSTT microphone recorder for a voice worker."""
-    try:
-        from RealtimeSTT import AudioToTextRecorder
-    except ImportError as exc:
-        raise RuntimeError(
-            "RealtimeSTT غير مثبت. نفّذ تثبيت requirements-realtimestt.txt داخل بيئة Python 3.11 أو 3.12."
-        ) from exc
-    model = str(os.getenv("LOKY_REALTIME_STT_MODEL", "small")).strip() or "small"
-    try:
-        return AudioToTextRecorder(model=model, language="ar")
-    except TypeError:
-        # Older compatible package builds may not expose language at construction.
-        return AudioToTextRecorder(model=model)
-
-
 def transcribe(samples, language='ar') -> str:
-    backend = str(os.getenv("LOKY_ASR_BACKEND", "faster-whisper")).strip().lower()
-    if backend in {"qwencleo", "qwen", "qwen-cleo"}:
-        return transcribe_qwencleo(samples)
-    # RealtimeSTT is selected by the microphone workers; file/array callers
-    # retain the deterministic LUNA Faster-Whisper path.
+    """التعرف على الكلام: Gemini أساسي ثم Whisper المحلي بديل — قرار المالك D-06/1.
+
+    - LOKY_ASR_PROVIDER=auto (الافتراضي): Gemini لو GEMINI_API_KEY موجود، وعند أي فشل
+      يرجع Whisper المحلي فورًا (الميكروفون مش بيفضل واقف).
+    - LOKY_ASR_PROVIDER=gemini: Gemini فقط — أي فشل يرفع استثناء صريح بلا رجوع مخفي.
+    - LOKY_ASR_PROVIDER=local: Whisper المحلي فقط — صوتك ما يخرجش من الجهاز.
+    صوتك بيتسرب لسحابة جوجل في auto/gemini فقط — قرار موثق في OWNER_DECISION_REGISTER (D-06/1).
+    """
+    provider = os.getenv('LOKY_ASR_PROVIDER', 'auto').strip().lower()
+    if provider not in ('auto', 'gemini', 'local'):
+        provider = 'auto'
+    if provider in ('auto', 'gemini'):
+        if provider == 'gemini' and not gemini_key():
+            raise RuntimeError('LOKY_ASR_PROVIDER=gemini لكن GEMINI_API_KEY مفقود في البيئة')
+        try:
+            return fix_transcript(transcribe_gemini(samples, language))
+        except Exception:
+            if provider == 'gemini':
+                raise  # الوضع الصريح: الفشل معلن — لا رجوع مخفي ولا نص مزيّف
+    return _transcribe_local(samples, language)
+
+
+def gemini_key() -> str:
+    """مفتاح Gemini من البيئة فقط — لا يُكتب في ملف أو لوج أبدًا."""
+    return os.getenv('GEMINI_API_KEY', '').strip()
+
+
+def _http_post_json(url: str, headers: dict, payload: dict, timeout: float = 30.0) -> dict:
+    """POST واحد JSON — نفس نمط loky_providers: المفتاح في الهيدر مش في الرابط."""
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode('utf-8'),
+        headers={**headers, 'Content-Type': 'application/json'}, method='POST')
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode('utf-8'))
+
+
+def _wav_bytes(samples, sample_rate: int = SAMPLE_RATE) -> bytes:
+    """يغلّف العينات في حاوية WAV حقيقية (PCM 16-bit mono) — قابل للفحص بالـwave القياسي."""
+    import numpy as np
+    audio = np.asarray(samples, dtype='float32').reshape(-1)
+    audio = np.clip(audio, -1.0, 1.0)
+    pcm = (audio * 32767.0).astype('<i2').tobytes()
+    buf = io.BytesIO()
+    with wave.open(buf, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(int(sample_rate))
+        w.writeframes(pcm)
+    return buf.getvalue()
+
+
+def transcribe_gemini(samples, language='ar', transport=None) -> str:
+    """تعرف الكلام عبر Gemini — يرفع استثناء عند أي فشل أو نص فارغ (لا صمت ولا ادعاء).
+
+    الصوت يُرسل inline في طلب واحد (حتى ~25 ثانية = حد التقسيم الحالي)، والمفتاح
+    في الهيدر فقط. language يُمرر في التعليمات النصية لأن inline_data بلا حقل لغة.
+    """
+    key = gemini_key()
+    if not key:
+        raise RuntimeError('GEMINI_API_KEY مفقود — لا يمكن استخدام Gemini للتعرف')
+    b64 = base64.b64encode(_wav_bytes(samples)).decode('ascii')
+    prompt = (f'انسخ الصوت حرفيًا كما نطق به المتحدث (لغة: {language}، عامية مصرية). '
+              'أعد النص المنطوق فقط: بلا شرح، بلا تعليق، بلا تنسيق ماركداون.')
+    payload = {'contents': [{'role': 'user', 'parts': [
+        {'text': prompt},
+        {'inline_data': {'mime_type': 'audio/wav', 'data': b64}},
+    ]}]}
+    base = os.getenv('LOKY_GEMINI_BASE_URL',
+                     'https://generativelanguage.googleapis.com/v1beta').rstrip('/')
+    model = os.getenv('LOKY_ASR_GEMINI_MODEL', 'gemini-2.0-flash')
+    url = f'{base}/models/{model}:generateContent'
+    post = transport or _http_post_json
+    data = post(url, {'x-goog-api-key': key}, payload)
+    parts = (((data.get('candidates') or [{}])[0].get('content') or {}).get('parts')) or []
+    text = ''.join(str(p.get('text', '')) for p in parts).strip()
+    if not text:
+        raise RuntimeError('Gemini أرجع نصًا فارغًا للتعرف على الصوت')
+    return text
+
+
+def _transcribe_local(samples, language='ar') -> str:
+    """مسار Whisper المحلي الكامل — نفس الإعدادات الأصلية للعامية المصرية."""
     model = get_whisper()
     prepared = reduce_background_noise(boost_level(samples))
     segments, _ = model.transcribe(
