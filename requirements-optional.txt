@@ -17,3 +17,6 @@ mss>=9.0
 ruff>=0.8
 sympy>=1.12
 qrcode[pil]>=7.4
+
+# Optional statistical time-series prediction engine (Apache-2.0).
+statsforecast>=2.1.1
