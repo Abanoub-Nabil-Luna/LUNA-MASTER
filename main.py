@@ -173,7 +173,7 @@ from loky_cognition import (
 from luna_accuracy import LUNAAccuracyEngine
 from loky_friend import (FRIEND_PERSONA, AttachmentMemory, clean_facts, classify_attachment,
                          describe_any_file, is_visual_attachment, recent_dialog_digest, vision_system_prompt)
-from loky_speech import (record_utterance, transcribe as whisper_transcribe, get_whisper, clean_for_speech,
+from loky_speech import (record_utterance, transcribe as whisper_transcribe, warm_up_asr, clean_for_speech,
                           strip_wake_prefix, InputHistory)
 from lok_web import WebIntelligence  # بحث متعدد المصادر + قراءة صفحات + متصفحات + طقس وعملات
 from lok_model_router import ModelRouter, ModelRouterError  # توجيه اختياري بين مزودي النماذج
