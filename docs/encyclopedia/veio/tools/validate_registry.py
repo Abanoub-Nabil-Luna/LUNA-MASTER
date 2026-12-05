@@ -18,7 +18,8 @@ validate_registry.py — أداة تحقق موثّقة لسجل قدرات VEIO
   5  صلاحية قيم الحالات (الأدلة/التنفيذ/القرار/الأولوية) ضمن التعدادات المعرفة.
   6  حل جميع مراجع parent/related/dependencies + خلو graph required من الدوران.
   7  وجود المعرفات القديمة في الفهارس الفعلية (CAPABILITY_STATUS_AR.json،
-     crosswalk السجل المطلع للـ manifest، فهرس النطاقات 10–20).
+     LOKY_ARCHITECTURE_MANIFEST_AR.json عند توفره وإلا crosswalk السجل المطلع،
+     فهرس النطاقات 10–20).
   8  وجود معرفات سجل المصادر S01–S56 في SOURCE_REGISTER.md.
   9  حل مراجع مستندات Phase 2 (المسار موجود + مقطع موجود داخله).
  10  وجود جميع مسارات الكود والاختبارات المُستشهد بها فعليًا في المستودع.
@@ -414,20 +415,31 @@ def check_07_legacy_ids(data: dict, root: Path, rep: Report) -> None:
     except Exception as exc:  # noqa: BLE001
         ok = False
         details.append(f"فشل قراءة CAPABILITY_STATUS_AR.json: {exc}")
-    # manifest ملفه غير موجود في المستودع — المرجع المتاح هو crosswalk
-    # مستند المطابقة (القيود موثقة فيه). نص LOKY-NNN فيه يُستخدم هنا.
+    # manifest الملف الأساسي لمعرفات LOKY-NNN؛ عند غيابه نرجع لـ crosswalk
+    # مستند المطابقة (تغطية جزئية — قيود موثقة فيه).
+    manifest_ids: set[str] = set()
     loky_crosswalk: set[str] = set()
     try:
-        recon = read_text(root / RECONCILIATION_REL)
-        loky_crosswalk = set(re.findall(r"^\|\s*`(LOKY-\d{3})`\s*\|", recon, re.M))
+        man_txt = read_text(root / "data/catalogs/LOKY_ARCHITECTURE_MANIFEST_AR.json")
+        manifest_ids = set(re.findall(r"LOKY-\d{3}", man_txt))
         details.append(
-            f"LOKY_ARCHITECTURE_MANIFEST_AR.json: ملف الفهرس غير موجود في المستودع؛ "
-            f"تحققت {len(loky_crosswalk)} معرف LOKY-NNN عبر crosswalk "
-            f"EXISTING_CATALOG_RECONCILIATION.md (قيود موثقة)"
+            f"LOKY_ARCHITECTURE_MANIFEST_AR.json: {len(manifest_ids)} معرف LOKY-NNN فعليًا في الملف"
         )
     except Exception as exc:  # noqa: BLE001
-        ok = False
-        details.append(f"فشل قراءة crosswalk المطابقة: {exc}")
+        details.append(
+            f"تنبيه: LOKY_ARCHITECTURE_MANIFEST_AR.json غير متاح ({exc}) — "
+            f"الرجوع إلى crosswalk المطابقة (تغطية جزئية موثقة)"
+        )
+        try:
+            recon = read_text(root / RECONCILIATION_REL)
+            loky_crosswalk = set(re.findall(r"^\|\s*`(LOKY-\d{3})`\s*\|", recon, re.M))
+            details.append(
+                f"تحققت {len(loky_crosswalk)} معرف LOKY-NNN عبر crosswalk "
+                f"EXISTING_CATALOG_RECONCILIATION.md (قيود موثقة)"
+            )
+        except Exception as exc2:  # noqa: BLE001
+            ok = False
+            details.append(f"فشل قراءة crosswalk المطابقة: {exc2}")
     domains_catalog_ids: set[str] = set()
     try:
         dc = json.loads(read_text(root / "data/catalogs/LOKY_CAPABILITY_DOMAINS_10_20_AR.json"))
@@ -443,7 +455,11 @@ def check_07_legacy_ids(data: dict, root: Path, rep: Report) -> None:
                     ok = False
                     details.append(f"{c.get('id')}: معرف قديم غير موجود في CAPABILITY_STATUS: '{lid}'")
             elif catalog == "LOKY_ARCHITECTURE_MANIFEST_AR.json":
-                if lid not in loky_crosswalk:
+                if manifest_ids:
+                    if lid not in manifest_ids:
+                        ok = False
+                        details.append(f"{c.get('id')}: LOKY '{lid}' غير موجود في manifest المعمارية")
+                elif lid not in loky_crosswalk:
                     ok = False
                     details.append(f"{c.get('id')}: LOKY '{lid}' غير موجود في crosswalk المطابقة")
             elif catalog == "LOKY_CAPABILITY_DOMAINS_10_20_AR.json":
