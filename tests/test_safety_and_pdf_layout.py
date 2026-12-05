@@ -257,6 +257,20 @@ def test_error_log_redacts_credentials_tokens_and_url_userinfo(tmp_path):
     assert "https://[redacted]@service.invalid/private" in saved
 
 
+def test_historical_error_log_is_sanitized_when_displayed(tmp_path):
+    log_dir = tmp_path / "logs"
+    log_dir.mkdir()
+    raw_secret = "HISTORICAL_API_SECRET_SHOULD_NOT_BE_SHOWN"
+    (log_dir / "loky_errors.log").write_text(
+        f"RuntimeError: API_KEY={raw_secret}\n",
+        encoding="utf-8",
+    )
+
+    displayed = read_error_log(log_dir)
+    assert raw_secret not in displayed
+    assert "API_KEY=[redacted]" in displayed
+
+
 def test_log_sanitizer_redacts_private_keys_and_caps_entries():
     private_key = (
         "-----BEGIN PRIVATE KEY-----\\n"
