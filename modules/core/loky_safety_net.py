@@ -41,12 +41,14 @@ def sanitize_log_text(value: object, max_chars: int = MAX_LOG_ENTRY_CHARS) -> st
     """Redact common credentials/tokens before text is written to persistent logs."""
     text = str(value or "")
     text = _PRIVATE_KEY_RE.sub("[redacted private key]", text)
+    # Redact bearer/basic pairs before generic key=value matching so the
+    # scheme and its complete credential cannot be split by whitespace.
+    text = _BEARER_RE.sub(r"\1 [redacted]", text)
     text = _SECRET_ASSIGNMENT_RE.sub(
         lambda match: f"{match.group(1)}{match.group(2)}[redacted]",
         text,
     )
     text = _QUERY_SECRET_RE.sub(r"\1[redacted]", text)
-    text = _BEARER_RE.sub(r"\1 [redacted]", text)
     text = _URL_USERINFO_RE.sub(r"\1[redacted]@", text)
     text = _KNOWN_TOKEN_RE.sub("[redacted token]", text)
     limit = max(0, int(max_chars))
