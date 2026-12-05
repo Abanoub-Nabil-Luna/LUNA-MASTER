@@ -28,7 +28,8 @@ MAX_MCP_TOOLS = 100
 MAX_MCP_SSE_EVENT_BYTES = 1024 * 1024
 LOCAL_MCP_HOSTS = {'localhost', '127.0.0.1', '::1'}
 HTTP_HEADER_NAME_RE = re.compile(r"^[A-Za-z0-9!#$%&'*+.^_|~-]+$")
-ENV_NAME_RE = re.compile(r'^[A-Z][A-Z0-9_]{0,63} = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')
+ENV_NAME_RE = re.compile(r'^[A-Z][A-Z0-9_]{0,63}$')
+REPO_RE = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')
 GITHUB_API = 'https://api.github.com'
 
 
