@@ -5236,7 +5236,7 @@ def _build_agent_tools(privacy_local):
             return result
         except PermissionError as exc:
             return 'تم رفض فحص المجلد: ' + str(exc)
-        except ProjectMapError as exc:
+        except ValueError as exc:
             return 'تعذر بناء خريطة المشروع: ' + str(exc)
         except Exception as exc:
             return f'تعذر بناء خريطة المشروع ({type(exc).__name__}).'
