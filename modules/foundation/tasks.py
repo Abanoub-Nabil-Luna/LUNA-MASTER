@@ -228,3 +228,81 @@ class TaskRunner:
     def cancel(self, reason: str = '') -> None:
         self._task.cancellation_requested = True
         self.transition(CANCELLED, note=reason or 'user requested')
+
+
+# ── عقد حالة الطبقة التشغيلية (توحيد D-07) ──────────────────────────────────
+# TaskOrchestrator في modules/core/loky_foundation.py (الواجهة الحية عبر main.py)
+# يخزّن الحالات بصيغة lowercase داخل lok_data/foundation/tasks.json. هذا القسم
+# هو **المصدر الوحيد** لمفردات الطبقة التشغيلية وانتقالاتها: TaskOrchestrator
+# يشتق VALID_STATES/TERMINAL_STATES منه ويفرض الانتقالات عبر
+# legal_orchestrator_transition — لا تعريفات متوازية بعد اليوم.
+# الجسر إلى المفردات الكانونية (Task/TaskRunner أعلاه) موثق في
+# ORCHESTRATOR_STATE_ALIASES. الجداول أدناه تصف السلوك الفعلي القائم كما هو —
+# التوحيد هنا توثيق وفرض، لا تغيير سلوك.
+
+ORCH_PENDING = 'pending'
+ORCH_WAITING_APPROVAL = 'waiting_approval'
+ORCH_RUNNING = 'running'
+ORCH_COMPLETED = 'completed'
+ORCH_FAILED = 'failed'
+ORCH_CANCELLED = 'cancelled'
+
+ORCHESTRATOR_STATES = (ORCH_PENDING, ORCH_WAITING_APPROVAL, ORCH_RUNNING,
+                       ORCH_COMPLETED, ORCH_FAILED, ORCH_CANCELLED)
+ORCHESTRATOR_TERMINAL_STATES = (ORCH_COMPLETED, ORCH_FAILED, ORCH_CANCELLED)
+
+# مستوى الخطوة: انتقالات فعلية في TaskOrchestrator.
+# - pending → waiting_approval (خطر high/critical ينتظر موافقة) | running | cancelled
+# - waiting_approval → running (بعد الموافقة) | cancelled (رفض/إلغاء)
+# - running → completed | failed | pending (استرداد بعد عطل — recover_stale_tasks)
+#             | cancelled (إلغاء مهمة أثناء تنفيذ خطوة)
+# - completed/failed/cancelled نهائية.
+ORCHESTRATOR_STEP_TRANSITIONS: dict = {
+    ORCH_PENDING: {ORCH_WAITING_APPROVAL, ORCH_RUNNING, ORCH_CANCELLED},
+    ORCH_WAITING_APPROVAL: {ORCH_RUNNING, ORCH_CANCELLED},
+    ORCH_RUNNING: {ORCH_COMPLETED, ORCH_FAILED, ORCH_PENDING, ORCH_CANCELLED},
+    ORCH_COMPLETED: set(),
+    ORCH_FAILED: set(),
+    ORCH_CANCELLED: set(),
+}
+
+# مستوى المهمة: انتقالات فعلية في TaskOrchestrator.
+# - pending → running | cancelled
+# - running → completed (اكتمال كل الخطوات) | pending (اكتملت خطوة وبقيت أخرى)
+#             | failed (فشل خطوة) | cancelled
+# - failed → running | pending: المهمة ليست نهائية عند فشل خطوة؛ إعادة تنفيذ
+#            خطوة أخرى جائزة. (لا failed → completed: الخطوة الفاشلة لا تُعاد
+#            تنفيذها في السلوك الحالي، فلا تكتمل المهمة بعد فشل — محاكاة أمينة.)
+#            TERMINAL_STATES تعني هنا "خارج قوائم الانتظار والإلغاء" — وليست
+#            "مستحيلة الانتقال".
+# - completed/cancelled نهائيتان فعلًا.
+# ملاحظة: waiting_approval حالة خطوة فقط — لا تُسند للحالة على مستوى المهمة.
+ORCHESTRATOR_TASK_TRANSITIONS: dict = {
+    ORCH_PENDING: {ORCH_RUNNING, ORCH_CANCELLED},
+    ORCH_RUNNING: {ORCH_COMPLETED, ORCH_PENDING, ORCH_FAILED, ORCH_CANCELLED},
+    ORCH_FAILED: {ORCH_RUNNING, ORCH_PENDING},
+    ORCH_COMPLETED: set(),
+    ORCH_CANCELLED: set(),
+}
+
+_ORCHESTRATOR_SCOPES = {'step': ORCHESTRATOR_STEP_TRANSITIONS,
+                        'task': ORCHESTRATOR_TASK_TRANSITIONS}
+
+# جسر المفردات: حالة الطبقة التشغيلية ↔ الحالة الكانونية أعلاه.
+ORCHESTRATOR_STATE_ALIASES: dict = {
+    ORCH_PENDING: READY,
+    ORCH_WAITING_APPROVAL: WAITING_FOR_APPROVAL,
+    ORCH_RUNNING: RUNNING,
+    ORCH_COMPLETED: COMPLETED,
+    ORCH_FAILED: FAILED,
+    ORCH_CANCELLED: CANCELLED,
+}
+
+
+def legal_orchestrator_transition(old_state: str, new_state: str, *,
+                                  scope: str = 'step') -> bool:
+    """هل الانتقال مسموح في عقد الطبقة التشغيلية؟ (حالة غير معروفة = غير مسموح)"""
+    table = _ORCHESTRATOR_SCOPES.get(scope)
+    if table is None:
+        raise ValueError(f'unknown orchestrator scope: {scope!r}')
+    return new_state in table.get(old_state, set())
