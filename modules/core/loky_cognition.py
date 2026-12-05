@@ -264,6 +264,32 @@ class PredictionEngine:
         if not question:
             raise ValueError("سؤال التوقع فارغ.")
         evidence = str(context or "")[:self.max_context_chars]
+        series_request = None
+        try:
+            from luna_forecasting import (
+                ForecastingUnavailable, StatsForecastAdapter,
+                format_forecast, parse_series_forecast_request,
+            )
+            series_request = parse_series_forecast_request(question)
+            if series_request:
+                try:
+                    numeric_result = StatsForecastAdapter().forecast(
+                        series_request["values"],
+                        series_request["horizon"],
+                        season_length=series_request["season_length"],
+                        freq=series_request["freq"],
+                    )
+                    return format_forecast(numeric_result)
+                except ForecastingUnavailable:
+                    values_text = ", ".join(str(x) for x in series_request["values"])
+                    evidence += (
+                        "\n\nسلسلة رقمية قدمها المستخدم للتوقع الإحصائي: "
+                        + values_text
+                        + f"\nالأفق: {series_request['horizon']} فترات. "
+                        "المكتبة الإحصائية الاختيارية غير مثبتة؛ لا تدّعِ تشغيل نموذج إحصائي."
+                    )
+        except (ImportError, ValueError):
+            series_request = None
         source_lines = "\n".join(str(x) for x in (sources or [])[:8])
         system = (
             "أنت محرك توقعات وتحليل سيناريوهات داخل LUNA. مهمتك تقدير ما قد يحدث مستقبلًا "
