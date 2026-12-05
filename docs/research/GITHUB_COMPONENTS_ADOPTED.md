@@ -88,6 +88,7 @@ This is an implementation of the useful local-embedding capability, not a copy o
 - Reviewed areas: `examples/browser_assistant/browser_assistant.py`, `src/openeidon/agents/`, and the Playwright extra in `pyproject.toml`.
 - Decision: do not copy the `openeidon` package or its Rust/Python runtime. It uses its own `Eidon` API, message/tool contracts, Rust native extension, and a broad dependency stack that duplicates LUNA's agent loop, memory, MCP, and UI.
 - LUNA relation: the browser tool pattern informed review of `modules/core/loky_browser_agent.py`; its implementation is LUNA-owned and does not import OpenEidon code. Its Apache-2.0 code is not vendored.
+- Follow-up scheduler adaptation: selected lifecycle ideas (cron, pause/resume, bounded execution history) are implemented in LUNA's existing local reminder engine at `modules/learning/proactive_engine.py` and exposed through `modules/core/luna_capability_runtime.py`. `croniter` is optional. The OpenEidon scheduler itself is not imported; autonomous background execution of arbitrary prompts/tools remains disabled because it would need a fresh LUNA approval contract at execution time.
 
 ## 10. Microsoft Playwright Python — optional browser runtime
 
