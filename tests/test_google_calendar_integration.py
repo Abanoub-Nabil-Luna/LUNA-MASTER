@@ -163,7 +163,7 @@ def test_calendar_tools_are_hidden_until_desktop_oauth_file_is_configured(tmp_pa
     assert tools["google_calendar_upcoming"]["permission"] == "network"
     assert tools["google_calendar_upcoming"]["always_confirm"] is True
     assert tools["google_calendar_range"]["always_confirm"] is True
-    assert {item["name"]: item for item in configured.status()}["google_calendar"]["state"] == "configured"
+    assert {item["name"]: item for item in configured.status()}["google_calendar"]["state"] == "ready"
 
 
 def test_calendar_agent_approval_is_scoped_to_read_only_primary_events():
