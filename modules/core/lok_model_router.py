@@ -1,3 +1,4 @@
+"""
 
 The default remains the existing Groq deployment and model. Other providers are
 opt-in through environment variables; secrets are never written to project JSON.
