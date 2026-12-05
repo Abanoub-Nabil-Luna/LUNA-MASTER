@@ -1,4 +1,3 @@
-import os
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -7,13 +6,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lok_model_router import ModelRouter, ModelRouterError
 
 
-def test_default_preserves_existing_groq_model(monkeypatch):
+def test_default_is_gemini_with_local_first_fallback(monkeypatch):
+    """قرار المالك D-06/1: Gemini أساسي + محلي (ollama) أول احتياط ثم groq."""
     monkeypatch.delenv("LOKY_PROVIDER", raising=False)
-    monkeypatch.setenv("LOKY_CHAT_MODEL", "openai/gpt-oss-20b")
+    monkeypatch.setenv("LOKY_GEMINI_MODEL", "gemini-2.0-flash")
+    router = ModelRouter.from_env()
+    assert router.provider == "gemini"
+    assert router.model == "gemini-2.0-flash"
+    assert router.endpoint == "https://generativelanguage.googleapis.com/v1beta"
+    assert router.fallbacks == ["ollama", "groq"]
+
+
+def test_explicit_groq_keeps_gemini_fallback(monkeypatch):
+    monkeypatch.setenv("LOKY_PROVIDER", "groq")
     router = ModelRouter.from_env()
     assert router.provider == "groq"
-    assert router.model == "openai/gpt-oss-20b"
-    assert router.endpoint == "https://api.groq.com/openai/v1"
+    assert router.fallbacks == ["gemini"]
 
 
 def test_provider_aliases_and_local_ollama_needs_no_api_key(monkeypatch):
@@ -111,7 +119,8 @@ def test_groq_429_uses_gemini_backup_when_key_is_available(monkeypatch):
     assert "secret" not in repr(result)
 
 
-def test_gemini_backup_is_skipped_without_key(monkeypatch):
+def test_gemini_primary_without_key_falls_to_local_then_groq(monkeypatch):
+    """قرار D-06/1: بلا مفتاح Gemini → المحلي (ollama) أولًا ثم groq."""
     monkeypatch.setenv("GROQ_API_KEY", "groq-secret")
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("LOKY_PROVIDER_FALLBACKS", raising=False)
@@ -128,7 +137,7 @@ def test_gemini_backup_is_skipped_without_key(monkeypatch):
         assert False, "expected provider error"
     except ModelRouterError as exc:
         assert "GEMINI_API_KEY" in str(exc)
-    assert calls == ["groq"]
+    assert calls == ["ollama", "groq"]
 
 
 def test_fallback_can_be_disabled_explicitly(monkeypatch):
