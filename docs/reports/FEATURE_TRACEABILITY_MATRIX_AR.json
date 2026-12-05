@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-05T15:44:00.708589+00:00",
+  "generated_at_utc": "2026-12-05T17:28:42.086567+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -4540,8 +4540,12 @@
           "explainable_actions",
           "explainable_actions"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_mvp_device_validation.py"
+        ],
+        "test_matched_needle": [
+          "explainable_actions"
+        ],
         "capability_label": "شرح سبب وخطوات الإجراءات"
       },
       "verified_complete": false,
@@ -4845,9 +4849,11 @@
           "الذاكرة طويلة المدى"
         ],
         "test_files": [
+          "tests/test_mvp_device_validation.py",
           "tests/test_phase6_voice.py"
         ],
         "test_matched_needle": [
+          "long_term_memory",
           "الذاكرة طويلة المدى"
         ],
         "capability_label": "الذاكرة طويلة المدى"
@@ -4884,9 +4890,11 @@
           "ذاكرة سياق المحادثة"
         ],
         "test_files": [
-          "tests/test_foundation_security_infra.py"
+          "tests/test_foundation_security_infra.py",
+          "tests/test_mvp_device_validation.py"
         ],
         "test_matched_needle": [
+          "short_term_memory",
           "short_term_memory"
         ],
         "capability_label": "ذاكرة سياق المحادثة"
@@ -5007,8 +5015,12 @@
           "multi_step_planning",
           "multi_step_planning"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_mvp_device_validation.py"
+        ],
+        "test_matched_needle": [
+          "multi_step_planning"
+        ],
         "capability_label": "التخطيط متعدد الخطوات"
       },
       "verified_complete": false,
@@ -5322,11 +5334,13 @@
           "tests/test_foundation_contracts.py",
           "tests/test_hardening_2026_11_04.py",
           "tests/test_installed_app_launcher.py",
+          "tests/test_mvp_device_validation.py",
           "tests/test_phase5_automations.py",
           "tests/test_self_improvement_guards.py",
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
@@ -5510,8 +5524,12 @@
           "مراقبة موارد الجهاز",
           "system_monitor"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_mvp_device_validation.py"
+        ],
+        "test_matched_needle": [
+          "system_monitor"
+        ],
         "capability_label": "مراقبة موارد الجهاز"
       },
       "verified_complete": false,
@@ -5539,8 +5557,12 @@
           "file_reading",
           "file_reading"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_mvp_device_validation.py"
+        ],
+        "test_matched_needle": [
+          "file_reading"
+        ],
         "capability_label": "قراءة المستندات والملفات"
       },
       "verified_complete": false,
@@ -5645,8 +5667,12 @@
           "local_file_search",
           "local_file_search"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_mvp_device_validation.py"
+        ],
+        "test_matched_needle": [
+          "local_file_search"
+        ],
         "capability_label": "البحث المحلي عن الملفات"
       },
       "verified_complete": false,
@@ -5677,9 +5703,11 @@
           "file_creation"
         ],
         "test_files": [
+          "tests/test_mvp_device_validation.py",
           "tests/test_partial_features.py"
         ],
         "test_matched_needle": [
+          "file_creation",
           "file_creation"
         ],
         "capability_label": "إنشاء وتعديل الملفات"
@@ -5787,9 +5815,11 @@
         ],
         "test_files": [
           "tests/test_command_routing.py",
-          "tests/test_extras.py"
+          "tests/test_extras.py",
+          "tests/test_mvp_device_validation.py"
         ],
         "test_matched_needle": [
+          "reminders",
           "reminders",
           "reminders"
         ],
@@ -5819,8 +5849,12 @@
           "task_planning",
           "task_planning"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_mvp_device_validation.py"
+        ],
+        "test_matched_needle": [
+          "task_planning"
+        ],
         "capability_label": "إدارة المهام والمشروعات"
       },
       "verified_complete": false,
@@ -5965,9 +5999,11 @@
           "tests/test_foundation_hardening.py",
           "tests/test_foundation_security_infra.py",
           "tests/test_hardening_2026_11_04.py",
-          "tests/test_luna_retention.py"
+          "tests/test_luna_retention.py",
+          "tests/test_mvp_device_validation.py"
         ],
         "test_matched_needle": [
+          "audit_log",
           "audit_log",
           "audit_log",
           "audit_log",
@@ -6070,11 +6106,13 @@
         ],
         "test_files": [
           "tests/test_central_gating_phase1.py",
+          "tests/test_mvp_device_validation.py",
           "tests/test_partial_features.py",
           "tests/test_web_intelligence.py",
           "tests/test_windows_device_validation.py"
         ],
         "test_matched_needle": [
+          "permission_gates",
           "permission_gates",
           "permission_gates",
           "permission_gates",
@@ -6139,8 +6177,12 @@
           "file_safety_scan",
           "file_safety_scan"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_mvp_device_validation.py"
+        ],
+        "test_matched_needle": [
+          "file_safety_scan"
+        ],
         "capability_label": "فحص أولي للملفات"
       },
       "verified_complete": false,
@@ -6389,8 +6431,12 @@
           "local_knowledge_base",
           "local_knowledge_base"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_mvp_device_validation.py"
+        ],
+        "test_matched_needle": [
+          "local_knowledge_base"
+        ],
         "capability_label": "قاعدة معرفة محلية"
       },
       "verified_complete": false,
@@ -6605,9 +6651,11 @@
           "usage_analytics"
         ],
         "test_files": [
-          "tests/test_capabilities.py"
+          "tests/test_capabilities.py",
+          "tests/test_mvp_device_validation.py"
         ],
         "test_matched_needle": [
+          "usage_analytics",
           "usage_analytics"
         ],
         "capability_label": "إحصائيات استخدام الكمبيوتر"
@@ -6640,8 +6688,12 @@
           "backup_restore",
           "backup_restore"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_mvp_device_validation.py"
+        ],
+        "test_matched_needle": [
+          "backup_restore"
+        ],
         "capability_label": "النسخ الاحتياطي والاستعادة"
       },
       "verified_complete": false,
@@ -6926,8 +6978,12 @@
           "model_evaluation_lab",
           "model_evaluation_lab"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_mvp_device_validation.py"
+        ],
+        "test_matched_needle": [
+          "model_evaluation_lab"
+        ],
         "capability_label": "مختبر قياس التفكير والبرمجة واللغة والسرعة"
       },
       "verified_complete": false,
