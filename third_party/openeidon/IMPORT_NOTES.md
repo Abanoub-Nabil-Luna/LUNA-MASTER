@@ -26,7 +26,7 @@ A recursive comparison against the pinned upstream Git tree found 1,676 upstream
 | Other project metadata, CI templates, and documentation-site helpers | 19 | Present as nested reference files, not active repository configuration |
 | **Verified upstream blobs copied** | **1,650** | **1,650 exact Git blob SHA matches** |
 
-The six upstream blobs not copied are intentionally excluded: 25 binary image/icon assets and the 1.8 MB root \`uv.lock\`. They do not add a LUNA runtime capability. LUNA does not require OpenEidon's logos, app icons, screenshots, or its independent dependency lock.
+The 26 upstream blobs not copied are intentionally excluded: 25 binary image/icon assets and the 1.8 MB root \`uv.lock\`. They do not add a LUNA runtime capability. LUNA does not require OpenEidon's logos, app icons, screenshots, or its independent dependency lock.
 
 The total folder currently contains 1,651 files: the 1,650 copied upstream blobs plus this LUNA-maintained import note.
 
