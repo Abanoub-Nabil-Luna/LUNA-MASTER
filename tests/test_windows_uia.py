@@ -165,3 +165,13 @@ def test_tools_are_local_only_and_require_privacy_read(ui):
     assert all(item["permission"] == "privacy_read" for item in specs.values())
     assert all(item["always_confirm"] is True for item in specs.values())
     assert all(item["local_only"] is True for item in specs.values())
+
+
+def test_authorization_description_is_passed_unchanged_for_exact_gate_binding():
+    seen = []
+    inspector = LUNAWindowsUIInspector(
+        authorize=lambda name, description: seen.append((name, description)),
+        desktop_factory=lambda: FakeDesktop([]),
+    )
+    inspector._approve("windows_ui_list", "Read visible windows only.")
+    assert seen == [("windows_ui_list", "Read visible windows only.")]
