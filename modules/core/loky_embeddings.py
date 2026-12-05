@@ -9,11 +9,13 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import math
 import os
 import threading
 import urllib.request
+from urllib.parse import urlparse
 from typing import Any, Callable, Iterable
 
 RRF_K = 60
@@ -117,14 +119,110 @@ class OpenAIEmbedder:
             return None
 
 
+class OllamaEmbedder:
+    """Local-only Ollama embeddings. Never downloads models or calls remote hosts."""
+
+    def __init__(self, timeout: float | None = None):
+        self.model = str(os.getenv("LOKY_OLLAMA_EMBEDDING_MODEL", "nomic-embed-text")).strip()
+        base_url = str(os.getenv("LOKY_OLLAMA_BASE_URL", "http://127.0.0.1:11434")).strip()
+        self.endpoint = self._local_endpoint(base_url)
+        if timeout is None:
+            try:
+                timeout = float(os.getenv("LOKY_OLLAMA_EMBED_TIMEOUT", "10"))
+            except (TypeError, ValueError):
+                timeout = 10.0
+        self.timeout = max(2.0, min(float(timeout), 30.0))
+        self.calls = 0
+
+    @staticmethod
+    def _local_endpoint(base_url: str) -> str:
+        """Accept loopback HTTP only; remote embedding endpoints are intentionally blocked."""
+        try:
+            parsed = urlparse(base_url)
+            host = (parsed.hostname or "").lower()
+            _ = parsed.port
+            try:
+                loopback = ipaddress.ip_address(host).is_loopback
+            except ValueError:
+                loopback = host == "localhost"
+            if (parsed.scheme.lower() != "http" or not loopback
+                    or parsed.username is not None or parsed.password is not None
+                    or parsed.query or parsed.fragment or parsed.path not in ("", "/")):
+                return ""
+        except (TypeError, ValueError):
+            return ""
+        return base_url.rstrip("/") + "/api/embed"
+
+    @property
+    def available(self) -> bool:
+        # Explicit opt-in prevents sending memory text to a local model unexpectedly.
+        return (
+            os.getenv("LOKY_EMBEDDING_PROVIDER", "auto").strip().lower() == "ollama"
+            and bool(self.model)
+            and bool(self.endpoint)
+        )
+
+    def embed(self, texts: list[str]) -> list[list[float]] | None:
+        if not self.available or not texts:
+            return None
+        inputs = [str(text)[:8000] for text in texts[:MAX_EMBED_ITEMS]]
+        if not inputs:
+            return None
+        payload = {"model": self.model, "input": inputs}
+        try:
+            request = urllib.request.Request(
+                self.endpoint,
+                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                headers={"Content-Type": "application/json", "User-Agent": "LUNA/1.0"},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                data = json.loads(response.read(16 * 1024 * 1024).decode("utf-8"))
+            raw_vectors = data.get("embeddings") if isinstance(data, dict) else None
+            if not isinstance(raw_vectors, list) or len(raw_vectors) != len(inputs):
+                return None
+            vectors: list[list[float]] = []
+            dimension = None
+            for raw in raw_vectors:
+                if not isinstance(raw, list) or not raw:
+                    return None
+                vector = [float(value) for value in raw]
+                if any(not math.isfinite(value) for value in vector):
+                    return None
+                if dimension is None:
+                    dimension = len(vector)
+                elif len(vector) != dimension:
+                    return None
+                vectors.append(vector)
+            self.calls += 1
+            return vectors
+        except Exception:
+            # Preserve the existing lexical-search fallback on local service/model errors.
+            return None
+
+
 def embedder_from_env() -> Any | None:
-    """أول مزود متاح من البيئة، أو None (يبقى البحث معجميًا فقط)."""
+    """Select an explicitly requested local provider or retain the existing cloud defaults."""
+    provider = os.getenv("LOKY_EMBEDDING_PROVIDER", "auto").strip().lower()
+    if provider in {"off", "none", "disabled"}:
+        return None
+    if provider == "ollama":
+        embedder = OllamaEmbedder()
+        return embedder if embedder.available else None
+    if provider == "gemini":
+        embedder = GeminiEmbedder()
+        return embedder if embedder.available else None
+    if provider == "openai":
+        embedder = OpenAIEmbedder()
+        return embedder if embedder.available else None
+    if provider not in {"", "auto"}:
+        return None
+    # Keep the prior automatic order unchanged for backward compatibility.
     for candidate in (GeminiEmbedder, OpenAIEmbedder):
         embedder = candidate()
         if embedder.available:
             return embedder
     return None
-
 
 class HybridRetriever:
     """إعادة ترتيب نتائج البحث المعجمي بمتجهات + RRF، مع كاش محدود."""
