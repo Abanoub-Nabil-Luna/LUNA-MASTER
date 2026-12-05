@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / "modules" / "core"))
 from luna_accuracy import LUNAAccuracyEngine
 from luna_forecasting import parse_series_forecast_request
 from loky_cognition import PredictionEngine, is_prediction_request
+from lok_web import needs_web
 
 
 def test_forecast_request_detection_is_explicit():
@@ -143,3 +144,30 @@ def test_accuracy_engine_repairs_python_syntax_only(tmp_path, monkeypatch):
     assert "python_syntax_error" not in [x["code"] for x in report["issues"]]
     assert report["corrected"] is True
     assert len(calls) == 2
+
+
+def test_public_fact_questions_use_web_but_personal_context_does_not():
+    assert needs_web("ما الفرق بين الذكاء الاصطناعي والتعلم الآلي؟")
+    assert needs_web("هل يمكن أن يتغير المناخ خلال السنوات القادمة؟")
+    assert not needs_web("هل تتذكر مشروعي؟")
+    assert not needs_web("اعرض ملفاتي")
+
+
+def test_sensitive_content_is_not_sent_to_verifier_or_persisted(tmp_path, monkeypatch):
+    monkeypatch.delenv("LOKY_VERIFIER_PROVIDER", raising=False)
+    calls = []
+
+    def llm(messages, task):
+        calls.append(task)
+        return json.dumps({"score": 90, "issues": []}, ensure_ascii=False)
+
+    engine = LUNAAccuracyEngine(tmp_path, llm=llm)
+    answer, report = engine.verify(
+        "كيف أتعامل مع password وAPI key؟",
+        "لا تشارك كلمة المرور أو مفتاح API.",
+        kind="factual",
+    )
+    assert answer
+    assert calls == []
+    assert report["verification"]["sensitive_content_withheld"] is True
+    assert not (tmp_path / "quality_reports.json").exists()
