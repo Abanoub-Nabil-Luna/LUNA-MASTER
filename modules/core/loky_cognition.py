@@ -21,7 +21,11 @@ _HARD = ('قارن', 'حلل', 'لماذا', 'ليه', 'استنتج', 'خطة',
          'تصميم', 'معمارية', 'اشرح بالتفصيل', 'compare', 'analyze', 'design', 'architecture', 'trade-off', 'tradeoff', 'pros and cons')
 _MATH = re.compile(r'(\d+\s*[-+*/×÷^%]\s*\d+|احسب|كام يساوي|معادلة|تكامل|مشتقة|احتمال|calculate|solve|\bsqrt\b)', re.I)
 _CODE = re.compile(r'(```|\bdef\b|\bclass\b|function|بايثون|python|javascript|كود|برنامج|دالة|bug|error|traceback|اختبار)', re.I)
-_FACT = re.compile(r'(مين|من هو|متى|امتى|كام|كم|أين|فين|ما هي|what is|who|when|where|how many)', re.I)
+_FACT = re.compile(
+    r'(مين|من هو|من هي|متى|امتى|إمتى|كام|كم|أين|فين|ما هي|ما هو|هل|ليه|لماذا|كيف|ازاي|إزاي|'
+    r'ما الفرق|ما سبب|ما أسباب|ايه الفرق|إيه الفرق|what is|who|when|where|how many|why|how|which|does|is it)',
+    re.I,
+)
 _DECISION = re.compile(r'(اعمل ايه|أعمل إيه|أختار|اختار|الأفضل|أحسن|should i|which is better|قرار)', re.I)
 _RISKY_ACTIONS = re.compile(r'(احذف|امسح|فورمات|format|rm\s+-rf|drop\s+table|delete|حوّل\s+فلوس|ادفع|اشتري|ارسل\s+رسالة|غيّر\s+كلمة|أوقف\s+الحماية|disable\s+(?:antivirus|firewall))', re.I)
 
