@@ -26,10 +26,11 @@ FEATURES = [
 ]
 
 class GroupThreeServices:
-    def __init__(self, root: str | Path, knowledge=None, foundation=None, profiles=None):
+    def __init__(self, root: str | Path, knowledge=None, foundation=None, profiles=None, reminder_manager=None):
         self.root = Path(root).resolve()
         self.path = self.root / 'group_features.json'
         self.knowledge, self.foundation, self.profiles = knowledge, foundation, profiles
+        self.reminder_manager = reminder_manager
         self.data = self._load()
 
     def _load(self):
@@ -155,6 +156,17 @@ class GroupThreeServices:
         try: dt=datetime.fromisoformat(when)
         except ValueError: raise ValueError('صيغة الموعد المطلوبة: YYYY-MM-DD HH:MM أو ISO 8601.')
         if dt.tzinfo is None: dt=dt.astimezone()
+        if self.reminder_manager is not None:
+            reminder_id = self.reminder_manager.add_reminder(title, dt.isoformat())
+            return {
+                'id': reminder_id,
+                'title': title,
+                'when': dt.isoformat(),
+                'created_at': datetime.now(timezone.utc).isoformat(),
+                'status': 'scheduled',
+                'managed_by': 'ProactiveEngine',
+            }
+        # Compatibility fallback for standalone GroupThreeServices consumers.
         path=self.root/'reminders.json'; rows=self._read_json(path,[])
         if not isinstance(rows,list): rows=[]
         item={'id':hashlib.sha256(f'{title}{when}{datetime.now().timestamp()}'.encode()).hexdigest()[:16],'title':title,'when':dt.isoformat(),'created_at':datetime.now(timezone.utc).isoformat(),'status':'scheduled'}
