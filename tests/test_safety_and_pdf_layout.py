@@ -7,7 +7,7 @@ from PIL import Image
 from pypdf import PdfReader
 
 from loky_media_study_tools import MediaStudyTools, create_pdf
-from loky_safety_net import daily_backup, install_excepthook, read_error_log, write_error
+from loky_safety_net import daily_backup, install_excepthook, read_error_log, sanitize_log_text, write_error
 
 
 def _png(path, color="teal"):
@@ -221,3 +221,51 @@ def test_due_cards_sorted_most_overdue_first(tmp_path):
             for n, d in (("recent", 1), ("oldest", 9), ("middle", 4))]
     suite._save_rows("flashcards", rows)
     assert [c["id"] for c in suite.list_flashcards(due_only=True)] == ["oldest", "middle", "recent"]
+
+
+def test_error_log_redacts_credentials_tokens_and_url_userinfo(tmp_path):
+    secrets = [
+        "api_super_secret_value",
+        "bearer_super_secret_value",
+        "password_super_secret_value",
+        "query_super_secret_value",
+        "url_user_super",
+        "url_pass_super",
+        "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890",
+    ]
+    message = (
+        f"api_key={secrets[0]} "
+        f"Authorization: Bearer {secrets[1]} "
+        f"password='{secrets[2]}' "
+        f"https://service.invalid/callback?access_token={secrets[3]} "
+        f"https://{secrets[4]}:{secrets[5]}@service.invalid/private "
+        f"token={secrets[6]}"
+    )
+    try:
+        raise RuntimeError(message)
+    except RuntimeError as exc:
+        write_error(tmp_path / "logs", "worker Authorization: Bearer where-secret", RuntimeError, exc, None)
+
+    saved = (tmp_path / "logs" / "loky_errors.log").read_text(encoding="utf-8")
+    for secret in secrets:
+        assert secret not in saved
+    assert "api_key=[redacted]" in saved
+    assert "password=[redacted]" in saved
+    assert "access_token=[redacted]" in saved
+    assert "Bearer [redacted]" in saved
+    assert "[redacted]@[service.invalid" not in saved  # URL credentials are removed, not echoed.
+
+
+def test_log_sanitizer_redacts_private_keys_and_caps_entries():
+    private_key = (
+        "-----BEGIN PRIVATE KEY-----\\n"
+        "PRIVATE_KEY_MATERIAL_SHOULD_NEVER_BE_LOGGED\\n"
+        "-----END PRIVATE KEY-----"
+    )
+    clean = sanitize_log_text(private_key)
+    assert "PRIVATE_KEY_MATERIAL_SHOULD_NEVER_BE_LOGGED" not in clean
+    assert "[redacted private key]" in clean
+
+    capped = sanitize_log_text("x" * 200, max_chars=40)
+    assert len(capped) < 80
+    assert "[log entry truncated]" in capped
