@@ -232,6 +232,7 @@ def test_error_log_redacts_credentials_tokens_and_url_userinfo(tmp_path):
         "url_user_super",
         "url_pass_super",
         "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890",
+        "where-secret",
     ]
     message = (
         f"api_key={secrets[0]} "
