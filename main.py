@@ -4423,6 +4423,23 @@ def normalize_arabic_numbers(text):
 
 def handle_reminder_command(message):
     text = normalize_arabic_numbers(message.strip()); low = text.lower()
+    repeating_patterns = [
+        r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:كل\s+يوم|يوميا|يوميًا)\s+(?:الساعة|الساعه)\s*\d{1,2}(?::\d{2})?(?:\s*(?:صباحا|مساء|am|pm))?)$',
+        r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:كل\s+اسبوع|اسبوعيا|أسبوعيًا)\s+(?:يوم\s+)?(?:السبت|الاحد|الأحد|الاثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)\s+(?:الساعة|الساعه)\s*\d{1,2}(?::\d{2})?(?:\s*(?:صباحا|مساء|am|pm))?)$',
+        r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:كل\s+يوم\s+عمل|ايام\s+العمل|أيام\s+العمل)\s+(?:الساعة|الساعه)\s*\d{1,2}(?::\d{2})?(?:\s*(?:صباحا|مساء|am|pm))?)$',
+        r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+(كل\s+\d+\s*(?:ثانيه|ثواني|ثانية|دقيقه|دقائق|دقيقة|ساعه|ساعات|ساعة))$',
+    ]
+    for pattern in repeating_patterns:
+        repeated = re.match(pattern, text, re.I)
+        if repeated:
+            content, schedule = repeated.group(1).strip(), repeated.group(2).strip()
+            if not content:
+                return 'اكتب محتوى التذكير.'
+            try:
+                proactive.add_recurring_reminder(content, schedule)
+            except (TypeError, ValueError) as exc:
+                return 'تعذر حفظ التذكير المتكرر: ' + str(exc)
+            return f"تمام، حفظت تذكيرًا متكررًا: {content} — {schedule}."
     timer_match = re.match(r'^(?:مؤقت|اعمل مؤقت|ابدأ مؤقت)\s+(?:لمدة\s+)?(\d+)\s*(ثانية|ثواني|دقيقة|دقايق|دقائق|ساعة|ساعات)$', text)
     if timer_match:
         amount = int(timer_match.group(1)); unit = timer_match.group(2)
@@ -4434,7 +4451,7 @@ def handle_reminder_command(message):
     if low in ('اعرض التذكيرات','عرض التذكيرات','ايه التذكيرات','ما هي التذكيرات','ما التذكيرات','تذكيراتي'):
         items = proactive.list_reminders()
         if not items: return 'مفيش تذكيرات قادمة.'
-        return '\n'.join(f"{index}. {item['message']} — {item['date_time']}" for index, item in enumerate(items, 1))
+        return '\n'.join(f"{index}. {item['message']} — {item['date_time']}" + (f" — متكرر: {item.get('schedule_text', 'نعم')}" if item.get('repeat') else "") for index, item in enumerate(items, 1))
     cancel = re.search(r'(?:الغ|إلغاء|احذف|امسح)\s+التذكير\s+(?:رقم\s*)?(\d+)', text)
     if cancel:
         items = proactive.list_reminders()
