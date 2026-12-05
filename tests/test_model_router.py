@@ -278,3 +278,45 @@ def test_privacy_mode_does_not_send_images_to_gemini(monkeypatch):
     except ModelRouterError as exc:
         assert "يمنع إرسال الصور" in str(exc)
     assert calls == []
+
+
+def test_ollama_local_provider_rejects_non_loopback_endpoint(monkeypatch):
+    monkeypatch.setenv("LOKY_OLLAMA_BASE_URL", "https://ollama.example.com:11434")
+    router = ModelRouter("gemini", fallbacks=["ollama"])
+    assert router.is_ready("chat", allow_cloud=False) is False
+    calls = []
+    monkeypatch.setattr(router, "_request", lambda *a, **k: calls.append(a[0]) or "must not run")
+    try:
+        router.complete(
+            [{"role": "user", "content": "private local request"}],
+            allow_cloud=False,
+        )
+        assert False, "remote Ollama endpoint must not qualify as local"
+    except ModelRouterError as exc:
+        assert "وضع الخصوصية" in str(exc) or "localhost" in str(exc)
+    assert calls == []
+
+
+def test_primary_ollama_rejects_remote_endpoint_at_configuration(monkeypatch):
+    try:
+        ModelRouter("ollama", endpoint="https://remote.example.com:11434")
+        assert False, "remote Ollama endpoint must be rejected"
+    except ValueError as exc:
+        assert "localhost" in str(exc) or "loopback" in str(exc)
+
+
+def test_ollama_accepts_only_loopback_http_endpoints():
+    for endpoint in (
+        "http://127.0.0.1:11434",
+        "http://localhost:11434",
+        "http://[::1]:11434",
+    ):
+        assert ModelRouter._is_local_ollama_endpoint(endpoint) is True
+    for endpoint in (
+        "https://127.0.0.1:11434",
+        "http://192.168.1.10:11434",
+        "http://ollama.local:11434",
+        "http://localhost:11434/v1",
+        "http://user:pass@localhost:11434",
+    ):
+        assert ModelRouter._is_local_ollama_endpoint(endpoint) is False
