@@ -93,12 +93,13 @@
 - **VEIO product decision status:** RESEARCH_CANDIDATE / RECOMMENDED_FOR_OWNER_REVIEW / DEFERRED / NOT_RECOMMENDED  ← (OWNER_APPROVED وREJECTED_BY_OWNER للمالك فقط)
 - **Priority tier:** P0 / P1 / P2 / P3 / HOLD
 
-#### 11. Evidence (الأدلة)
-- **Phase 2 source-register IDs:** S01–S56 حيث ينطبق.
-- **Direct URLs** + تاريخ النشر/الإعلان + تاريخ الملاحظة (2026-12-04).
-- **Code/test references:** ملفات وسطور فعلية.
-- **Confidence:** high / medium / low.
-- **Open uncertainties:** ما لم يُحسم — صراحة.
+#### 11. Evidence (الأدلة — خمسة أنواع منفصلة، بعد دورة تدقيق 1.1-audit)
+- **A. سجل المصادر (`source_register_ids`):** معرفات S01–S56 **حقيقية فقط** موجودة في `docs/research/phase2/SOURCE_REGISTER.md` — وكل معرف يوثّق فعلًا الادعاء المُسند إليه (تُتحقق آليًا — فحص #8).
+- **B. مراجع مستندات Phase 2 (`phase2_document_refs`):** مسار مستند + مقطع موجود حرفيًا داخله — للنتائج التحليلية؛ لا يجوز أن يُقدَّم مسار مستند داخلي كمعرف سجل مصادر (تُتحقق آليًا — فحص #9).
+- **C. روابط مباشرة (`urls`):** URL أولي رسمي يدعم ادعاءً محددًا + تاريخ النشر/الإعلان + تاريخ الملاحظة. البطاقة `VERIFIED_PRODUCTION` **بدون** (أ) أو (C) تُرفض آليًا (فحص #11).
+- **D. مراجع الشيفرة (`code_refs` + `luna_implementation.files`):** مسار مستودع فعلي + دالة/سطر حيث أمكن (تُتحقق آليًا — فحص #10).
+- **E. أدلة تنفيذ الاختبارات (`test_execution`):** ملف الاختبار + السلوك المُختبَر + هل نُفّذ فعلًا + نتيجته + `run_id`/تاريخ/commit. **وجود ملف اختبار لا يثبت نجاحه**؛ بطاقة `VERIFIED_IMPLEMENTED` بلا تنفيذ ناجح موثق تُرفض آليًا (فحص #12).
+- **`evidence_note`:** جملة تربط الأدلة بالادعاء تحديدًا + **`confidence`:** high/medium/low + **`open_uncertainties`:** ما لم يُحسم — صراحة.
 ```
 
 ---
@@ -112,3 +113,4 @@
 5. **اتساق الأسماء:** الاسم العربي والإنجليزي متطابقان حرفيًا بين JSON وMarkdown (تُتحقق آليًا).
 6. **التكامل داخل السجل:** كل `dependencies` و`parent` و`related` يشير لمعرّفات موجودة فعلًا (تُتحقق آليًا — لا مراجع معلقة).
 7. **legacy_ids حقيقية:** من `LOKY_ARCHITECTURE_MANIFEST_AR.json` / `CAPABILITY_STATUS_AR.json` / كتالوجات أخرى فعلًا — لا معرّفات مُختلقة.
+8. **أنواع الأدلة لا تُخلط:** معرف سجل مصادر ليس مسار مستند داخلي، ومستند Phase 2 ليس مصدرًا خارجيًا، ووجود ملف اختبار ليس دليل تنفيذ ناجح — الحقول الخمسة في القسم 11 منفصلة إلزاميًا.
