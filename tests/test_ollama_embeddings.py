@@ -99,3 +99,67 @@ def test_auto_provider_order_remains_backward_compatible(monkeypatch):
     monkeypatch.setenv("LOKY_OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     embedder = embeddings.embedder_from_env()
     assert isinstance(embedder, embeddings.GeminiEmbedder)
+
+
+def test_privacy_aware_embedder_blocks_cloud_provider_calls():
+    calls = []
+    state = {"allow_cloud": True}
+
+    class FakeCloudEmbedder:
+        available = True
+
+        def embed(self, texts):
+            calls.append(list(texts))
+            return [[0.1, 0.2] for _ in texts]
+
+    guarded = embeddings.PrivacyAwareEmbedder(
+        FakeCloudEmbedder(), allow_cloud=lambda: state["allow_cloud"]
+    )
+    assert guarded.embed(["public text"]) == [[0.1, 0.2]]
+    state["allow_cloud"] = False
+    assert guarded.embed(["private memory text"]) is None
+    assert calls == [["public text"]]
+
+
+def test_privacy_aware_embedder_allows_explicit_local_only_provider():
+    calls = []
+
+    class FakeLocalEmbedder:
+        local_only = True
+        available = True
+
+        def embed(self, texts):
+            calls.append(list(texts))
+            return [[0.3, 0.4] for _ in texts]
+
+    guarded = embeddings.PrivacyAwareEmbedder(
+        FakeLocalEmbedder(), allow_cloud=lambda: False
+    )
+    assert guarded.available is True
+    assert guarded.embed(["private local memory"]) == [[0.3, 0.4]]
+    assert calls == [["private local memory"]]
+
+
+def test_privacy_aware_embedder_fails_closed_when_privacy_state_is_unknown():
+    calls = []
+
+    class FakeCloudEmbedder:
+        available = True
+
+        def embed(self, texts):
+            calls.append(list(texts))
+            return [[0.5, 0.6] for _ in texts]
+
+    def unknown_privacy_state():
+        raise RuntimeError("privacy state unavailable")
+
+    guarded = embeddings.PrivacyAwareEmbedder(
+        FakeCloudEmbedder(), allow_cloud=unknown_privacy_state
+    )
+    assert guarded.available is False
+    assert guarded.embed(["must not leave device"]) is None
+    assert calls == []
+
+
+def test_ollama_embedder_is_declared_local_only():
+    assert embeddings.OllamaEmbedder.local_only is True
