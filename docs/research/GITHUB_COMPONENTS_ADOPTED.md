@@ -54,3 +54,29 @@ No third-party component is represented as guaranteeing perfect answers or perfe
 - Tests: `tests/test_ollama_embeddings.py` covers opt-in, loopback restriction, request shape, no automatic model pull, malformed output and preservation of the prior cloud-provider order.
 
 This is an implementation of the useful local-embedding capability, not a copy of Mem0 source code. No Mem0 package dependency is added.
+
+
+## 6. Gladiator07/JARVIS — Google Calendar read-only adapter
+
+- Repository: https://github.com/Gladiator07/JARVIS
+- License: MIT; original license text is retained at `THIRD_PARTY_LICENSES/Gladiator07-JARVIS-MIT.txt`.
+- Reviewed source: `Jarvis/features/google_calendar.py`.
+- LUNA adaptation: `modules/core/luna_google_calendar.py` plus the IntegrationHub tools in `modules/core/luna_integrations.py`.
+- Security changes: removed pickle-based credential loading/storage; uses Google OAuth JSON credentials, the read-only Calendar scope, primary-calendar listing only, bounded date ranges and event output, an explicit network approval, and a token file outside the repository by default.
+- Tests: `tests/test_google_calendar_integration.py` uses fakes and does not require a live Google account. A real OAuth consent/read test is still required on the target Windows device.
+- Full file-by-file review: `docs/research/JARVIS_FILE_IMPORT_COMPARISON_AR.md`.
+
+## 7. OpenClaw — private-target policy pattern (adapted, not vendored)
+
+- Repository: https://github.com/openclaw/openclaw
+- License: MIT.
+- Reviewed source: `extensions/browser/src/security-audit.ts` and its use of private-network/IP classification for remote browser-control endpoints.
+- Decision: do not import OpenClaw's TypeScript/Node runtime or its large gateway/plugin stack into LUNA's Python desktop application.
+- LUNA-native adaptation: `modules/core/luna_integrations.py::_validate_mcp_url` now rejects private, loopback, link-local, reserved and other non-global IP literals for remote HTTPS MCP endpoints; rejects common internal DNS suffixes and legacy numeric IPv4 spellings; preserves explicit HTTP loopback-only endpoints; and keeps HTTP redirects disabled.
+- Regression coverage: `tests/test_integrations.py::test_mcp_rejects_private_and_non_public_https_targets`.
+- Limitation: the validator does not resolve DNS names or pin resolved addresses to the eventual socket connection. It therefore reduces obvious private-target and URL-literal SSRF paths but is not a complete DNS-rebinding defense or a replacement for a network firewall. Configure only trusted remote MCP hostnames.
+
+## 8. Additional voice candidates reviewed — not imported
+
+- `dscripka/openWakeWord` — Apache-2.0, version 0.6.0. Its built-in wake-word models are English phrases such as “hey Jarvis” and “hey Mycroft”; it does not ship a ready Arabic “لونا” model. It also needs separate audio-feature model assets and a custom training/evaluation set. No package or model was added.
+- `KoljaB/RealtimeSTT` — Apache-2.0 for its own source, while optional ASR/VAD/wake-word backends and model assets retain independent licenses. It has richer real-time preview and transcript-stabilization machinery, but LUNA's maintained voice path currently records complete utterances and runs faster-whisper; importing the large framework without a streaming partial-transcript integration would duplicate capture/runtime layers. No dependency or source file was added.
