@@ -176,6 +176,10 @@ def test_recurring_commands_and_listing_are_wired_in_main():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     assert "proactive.add_recurring_reminder(content, schedule)" in source
     assert "متكرر:" in source
+    assert "cron:" in source
+    assert "proactive.pause_reminder(items[index]['id'])" in source
+    assert "proactive.resume_reminder(items[index]['id'])" in source
+    assert "متوقف مؤقتًا" in source
     assert "يوميًا" in source or "يوميا" in source
 
 
