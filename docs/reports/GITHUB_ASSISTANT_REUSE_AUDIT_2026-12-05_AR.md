@@ -45,7 +45,8 @@
 1. `modules/core/loky_browser_agent.py` — وكيل المتصفح الجديد:
    - يفتح جلسة Chromium بملف LUNA مستقل، ولا يرفق بملف Chrome الشخصي ولا ينسخ cookies.
    - يعرض عنوان الصفحة ونصها والعناصر التفاعلية بأرقام؛ ويتيح الضغط والكتابة في الحقول غير السرية.
-   - يفحص URL قبل التنقل، ويعيد فحص طلبات HTTP(S) المعترضة بما فيها التحويلات والموارد الفرعية باستخدام validator الموجود في LUNA.
+   - يفحص URL قبل التنقل وطلبات HTTP(S) المحولة والموارد الفرعية عبر validator الموجود في LUNA.
+   - يمنع Service Workers لأن اعتراض Playwright العادي لا يشمل الطلبات التي يعالجها Service Worker، ويربط مسار WebSocket المنفصل `route_web_socket` لفحص `ws/wss` قبل الاتصال.
    - يرفض العناوين المحلية/الخاصة، والـ schemes غير المدعومة، ورفع الملفات والتنزيلات، وحقول كلمات المرور والرموز والدفع.
    - لا ينفذ كود Python أو JavaScript يكتبه النموذج. نصوص الصفحات تُعرض كبيانات غير موثوقة.
    - كل عملية تفاعلية تمر عبر callback مرتبط بصلاحية `browser` المركزية.
@@ -63,6 +64,20 @@
 5. `tests/test_integrations.py` — اختبارات تسجيل الأدوات عند وجود Playwright، واختفاءها مع توضيح الإعداد عند عدم وجوده.
 
 6. `third_party/browser-use/LUNA_IMPORT_NOTES.md` — تحديث قرار استخدام Browser-Use: المصدر المورّد يبقى مرجعًا فقط، والوكيل الحالي تنفيذ LUNA منفصل.
+
+## حدود أمان المتصفح بعد مراجعة مسارات الشبكة
+
+- العزل الحالي هو **بروفايل Chromium مستقل**؛ ليس Windows Sandbox أو AppContainer أو حاوية OS. عملية Chrome تعمل بهوية المستخدم نفسها وبصلاحياته، لذلك لا نصفه بأنه sandbox كامل.
+- تضاف `service_workers="block"` لأن توثيق Playwright يوضح أن `BrowserContext.route()` لا يعترض الطلبات التي يتعامل معها Service Worker. كما يضاف `BrowserContext.route_web_socket()` (متاح منذ Playwright 1.48) لفحص عناوين WebSocket قبل اتصال الصفحة بها.
+- فحص DNS يجري قبل الاتصال، لكنه لا يثبت العنوان المحلول على الاتصال اللاحق؛ ما زال DNS rebinding/TOCTOU احتمالًا. لا يغطي هذا المسار جميع بروتوكولات الشبكة مثل WebRTC/UDP، ولا يمنع ثغرات متصفح أو هروبًا من عملية المتصفح.
+- لذلك لا تستخدم وكيل المتصفح مع صفحات غير موثوقة على جهاز يحوي أسرارًا حساسة على أساس أنه معزول عن نظام التشغيل. العزل الأقوى يحتاج Windows Sandbox/AppContainer أو VM وسياسة Firewall مستقلة، ويجب اختباره قبل اعتماده.
+- الاختبارات الحالية mocked، بما فيها رفض WebSocket الخاص والسماح بـWSS عام وحجب Service Workers؛ لم يثبت بعد اختبار اتصال متصفح فعلي على Windows.
+
+مرجع Playwright: [BrowserContext.route](https://playwright.dev/python/docs/api/class-browsercontext#browser-context-route) و[BrowserContext.route_web_socket](https://playwright.dev/python/docs/api/class-browsercontext#browser-context-route-web-socket).
+
+## مرشح UI Automation مؤجل
+
+تمت مراجعة `pywinauto/pywinauto` بترخيص BSD-3-Clause. يدعم Win32 وMicrosoft UI Automation (UIA)، ويمكن أن يضيف استهداف عناصر Windows بأسمائها وأنواعها بدل الإحداثيات البصرية وحدها. الإصدار الظاهر في ملف `setup.py` على الفرع المفحوص هو `1.0.0b1`؛ لم نضف اعتمادية أو ملفات منه لأننا نحتاج adapter محدودًا واختبارات UIA على Windows فعليًا، ولأن LUNA لديها بالفعل طبقة موافقات وتحكم بصري. لا يعني هذا أن Windows-MCP فُعّل أو أن قرار D-06 تغير.
 
 ## ما لم يُنقل ولماذا
 
