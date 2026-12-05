@@ -253,7 +253,7 @@ def test_error_log_redacts_credentials_tokens_and_url_userinfo(tmp_path):
     assert "password=[redacted]" in saved
     assert "access_token=[redacted]" in saved
     assert "Bearer [redacted]" in saved
-    assert "[redacted]@[service.invalid" not in saved  # URL credentials are removed, not echoed.
+    assert "https://[redacted]@service.invalid/private" in saved
 
 
 def test_log_sanitizer_redacts_private_keys_and_caps_entries():
