@@ -362,5 +362,5 @@ def test_windows_ui_inspector_status_and_local_tool_specs(monkeypatch):
 
 def test_main_keeps_only_local_integrations_in_privacy_mode():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
-    assert 'if privacy_local and not spec.get(\\'local_only\\', False):' in main
+    assert "if privacy_local and not spec.get('local_only', False):" in main
     assert '"browser", "privacy_read"' in main
