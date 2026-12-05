@@ -18,6 +18,8 @@
 - **QwenCleo-ASR**: يمر عبر `modules/core/loky_speech.py` عندما تضبط `LOKY_ASR_BACKEND=qwencleo` وتحدد `LOKY_QWENCLEO_MODEL_PATH` إلى مجلد checkpoint محلي. الافتراضي يبقى Faster-Whisper. ملف التثبيت الاختياري `requirements-qwencleo.txt`.
 - **VoiceTuT-TTS**: يمر عبر `TTSWorker` عندما تضبط `LOKY_TTS_BACKEND=voicetut` وتحدد `LOKY_VOICETUT_MODEL_PATH` إلى مجلد محلي يحتوي `reference_speakers/references.json`. الافتراضي يبقى Edge TTS. ملف التثبيت الاختياري `requirements-voicetut.txt`.
 - **MarkItDown**: يستخدم `DocumentReader` حزمة MarkItDown الاختيارية للامتدادات المحلية المسموح بها فقط، مع `enable_plugins=False` وحدود حجم/نص. لا تُفعّل تحويلات URL أو ZIP أو خدمات وصف الصور/تفريغ الصوت.
+- **Browser Use**: أنماط الوصول الدلالي والحدود الشبكية مكيّفة داخل `modules/core/loky_browser_agent.py`. المصدر الخارجي لا يُشغّل، ولا تُستخدم REPL أو أداة CDP خام.
+
 
 تُرفض معرّفات Hugging Face البعيدة لهذه المحركات؛ يجب توفير مجلدات الأوزان محليًا أولًا. اختبار Windows الفعلي واختبار صوت حقيقي يظلان مطلوبين قبل اعتبار جودة المحركات الجديدة معتمدة على جهاز المستخدم.
 
@@ -25,7 +27,7 @@
 
 1. اقرأ `UPSTREAM.md` أو `IMPORT_NOTES.md` أو `LUNA_IMPORT_NOTES.md` في كل مشروع قبل استخدام أي ملف.
 2. لا تضف اعتماديات upstream إلى `requirements.txt` لمجرد وجود نسخة مصدرية هنا. الاعتماديات الاختيارية يجب أن تُوثق وتُختبر منفصلة.
-3. لا تُشغّل أي كود من هذا المجلد في LUNA دون تكامل صريح واختبارات وبوابة أمان. الاستثناءان الحاليان هما QwenCleo وVoiceTuT، وكلاهما لا يُحمّل إلا بعد اختيار المستخدم ومسار checkpoint محلي موجود.
+3. لا تُشغّل أي كود من هذا المجلد في LUNA دون تكامل صريح واختبارات وبوابة أمان. الاستثناءات التشغيلية الاختيارية الحالية: QwenCleo وVoiceTuT عبر مسارات checkpoints محلية، وMarkItDown عبر حزمة PyPI مع تعطيل plugins. أما Browser Use فالمكيّف التشغيلي هو كود LUNA الأصلي؛ ملفات upstream نفسها لا تُستورد إلى runtime.
 4. احتفظ بـLICENSE وNOTICE كما وردت من المصدر، بما في ذلك التراخيص المنفصلة للأوزان والبيانات والمكونات الفرعية.
 5. لا تستخدم Browser Use REPL أو OpenEidon shell/REPL كبديل عن عزل نظام التشغيل أو بوابات LUNA. متصفح LUNA يستخدم تكامله الأصلي وبوابة الموافقات، لا تلك الـREPLs.
 
