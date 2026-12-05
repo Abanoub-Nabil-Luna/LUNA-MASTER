@@ -108,6 +108,71 @@ def test_mcp_client_uses_official_sdk_auto_negotiation(monkeypatch):
     assert authorized == ["tools/list", "tools/call:echo", "tools/call:fail"]
 
 
+def test_mcp_client_real_streamable_http_roundtrip_on_loopback():
+    import asyncio
+    import socket
+    import threading
+    import time
+    from contextlib import asynccontextmanager
+
+    import uvicorn
+    from mcp.server import MCPServer
+    from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
+    from starlette.applications import Starlette
+    from starlette.routing import Mount
+
+    server = MCPServer("LUNA loopback MCP")
+
+    @server.tool()
+    def echo(text: str) -> str:
+        """Echo a value for the Streamable HTTP transport test."""
+        return "http-echo:" + text
+
+    manager = StreamableHTTPSessionManager(app=server)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        async with manager.run():
+            yield
+
+    app = Starlette(
+        routes=[Mount("/mcp", app=manager.handle_request)],
+        lifespan=lifespan,
+    )
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    listener.bind(("127.0.0.1", 0))
+    listener.listen()
+    port = listener.getsockname()[1]
+    web_server = uvicorn.Server(
+        uvicorn.Config(app, host="127.0.0.1", port=port, log_level="critical", lifespan="on")
+    )
+    thread = threading.Thread(
+        target=lambda: asyncio.run(web_server.serve(sockets=[listener])),
+        daemon=True,
+    )
+    thread.start()
+    try:
+        deadline = time.monotonic() + 8
+        while not web_server.started and thread.is_alive() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert web_server.started, "loopback MCP server did not start"
+
+        authorized = []
+        client = li.MCPClient(
+            f"http://127.0.0.1:{port}/mcp",
+            authorize=lambda operation: authorized.append(operation),
+        )
+        tools = client.list_tools()
+        assert any(tool["name"] == "echo" for tool in tools)
+        assert client.call_tool("echo", {"text": "local"}) == "http-echo:local"
+        assert authorized == ["tools/list", "tools/call:echo"]
+    finally:
+        web_server.should_exit = True
+        thread.join(timeout=8)
+        listener.close()
+
+
 def test_mcp_client_denies_network_before_opening_transport(monkeypatch):
     client = li.MCPClient(
         "https://mcp.example.test/mcp",

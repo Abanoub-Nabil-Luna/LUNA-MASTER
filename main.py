@@ -317,7 +317,7 @@ def _grant_agent_permission(permission, description):
         return False
     try:
         approval = APP_FOUNDATION.permissions.approvals.grant(
-            permission, str(description or "")[:300], scope="once", bind_description=True
+            permission, str(description or "")[:400], scope="once", bind_description=True
         )
         LOK.audit("agent_permission_granted", {
             "permission": permission,
