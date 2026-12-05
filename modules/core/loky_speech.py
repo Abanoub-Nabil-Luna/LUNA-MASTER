@@ -497,8 +497,10 @@ _VOICETUT_ENGINE_KEY = None
 
 
 def clean_voicetut_text(text: str, max_chars: int = 3000) -> str:
-    """Remove control bytes and collapse whitespace before sending text to VoiceTuT."""
-    text = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', ' ', str(text or ''))
+    """Remove control bytes, escaped control sequences, and collapse whitespace."""
+    text = str(text or '')
+    text = re.sub(r'\\(?:[nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})', ' ', text)
+    text = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', ' ', text)
     text = re.sub(r'\s+', ' ', text).strip()
     return text[:max(0, int(max_chars))]
 
