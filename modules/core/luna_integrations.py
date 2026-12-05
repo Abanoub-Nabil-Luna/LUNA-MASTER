@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import importlib.util
 import ipaddress
 import json
 import os
@@ -414,6 +415,13 @@ def load_custom_servers(path: Path | str) -> dict:
         }
     return out
 
+def _playwright_available() -> bool:
+    try:
+        return importlib.util.find_spec('playwright') is not None
+    except (ImportError, ValueError):
+        return False
+
+
 class IntegrationHub:
     """Single entry point used by the UI and the agent."""
 
@@ -432,6 +440,7 @@ class IntegrationHub:
             self.specs.update(load_custom_servers(custom_path))
         self._mcp: dict[str, MCPClient] = {}
         self._google_calendar_client = None
+        self._browser_agent = None
 
 
     def _google_calendar_client_file(self) -> Path | None:
@@ -511,12 +520,36 @@ class IntegrationHub:
                 "أنشئ OAuth Client من نوع Desktop App واضبط LUNA_GOOGLE_OAUTH_CLIENT_FILE في .env."
             ),
         })
+        browser_ready = _playwright_available()
+        rows.append({
+            'name': 'browser_agent',
+            'label': 'LUNA Browser Agent (isolated Chromium)',
+            'kind': 'local',
+            'state': 'ready' if browser_ready else 'needs_setup',
+            'detail': (
+                'Playwright موجود. يستخدم ملف متصفح منفصلًا عن Chrome الشخصي، وقد يحتاج تثبيت Chromium.'
+                if browser_ready else
+                'ثبّت Playwright الاختياري ثم نفّذ: python -m playwright install chromium.'
+            ),
+        })
         return rows
 
     def github(self) -> GitHubClient:
         if not self._key('github'):
             raise IntegrationError(self.specs['github']['help'])
         return GitHubClient(self._key('github'), self.session)
+
+    def _authorize_browser_tool(self, tool_name: str, description: str) -> None:
+        """Require the exact one-use browser approval granted by ToolAgent."""
+        try:
+            from loky_agent_loop import central_permission_description
+            import luna_gate
+            detail = central_permission_description(tool_name, description)
+            luna_gate.require('browser', detail, origin='agent')
+        except Exception as exc:
+            raise IntegrationError(
+                f'تم رفض إجراء المتصفح بواسطة بوابة الصلاحيات المركزية ({type(exc).__name__}).'
+            ) from None
 
     def _authorize_mcp(self, name: str, operation: str) -> None:
         description = f"MCP server {name}: {operation}"
@@ -555,6 +588,16 @@ class IntegrationHub:
 
     def test(self, name: str) -> str:
         """Live connection test used by the UI's "test" button."""
+        if name == 'browser_agent':
+            if not _playwright_available():
+                raise IntegrationError(
+                    'Playwright غير مثبت. ثبّت requirements-optional.txt ثم نفّذ: '
+                    'python -m playwright install chromium.'
+                )
+            return (
+                'اعتماد Playwright موجود. سيبدأ أول أمر متصفح جلسة Chromium منفصلة '
+                'داخل ملف LUNA المحلي؛ لا يتم استخدام ملف Chrome الشخصي.'
+            )
         if name == "google_calendar":
             client_file = self._google_calendar_client_file()
             if not str(client_file) or not client_file.is_file():
@@ -654,7 +697,36 @@ class IntegrationHub:
                  'params': {'server': 'server name', 'tool': 'tool name', 'arguments': 'JSON object text'}, 'risk': 'costly', 'always_confirm': True, 'permission': 'network',
                  'fn': guarded(lambda a: self.mcp(str(a.get('server', ''))).call_tool(str(a.get('tool', '')), _json_args(a.get('arguments'))))},
             ]
+        if _playwright_available():
+            if self._browser_agent is None:
+                try:
+                    from loky_browser_agent import LUNABrowserAgent
+                    self._browser_agent = LUNABrowserAgent(
+                        authorize=self._authorize_browser_tool
+                    )
+                except Exception as exc:
+                    raise IntegrationError(
+                        f'تعذر تهيئة وكيل المتصفح ({type(exc).__name__}).'
+                    ) from None
+            specs.extend(self._browser_agent.tool_specs())
         return specs
+
+    def close(self) -> None:
+        """Release cached integration sessions and the isolated browser worker."""
+        for client in list(self._mcp.values()):
+            try:
+                close = getattr(client, 'close', None)
+                if callable(close):
+                    close()
+            except Exception:
+                pass
+        self._mcp.clear()
+        if self._browser_agent is not None:
+            try:
+                self._browser_agent.close()
+            except Exception:
+                pass
+            self._browser_agent = None
 
 
 def _json_args(value) -> dict:
