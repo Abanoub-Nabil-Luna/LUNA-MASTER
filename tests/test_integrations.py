@@ -306,3 +306,34 @@ def test_main_wires_integrations_safely():
     assert 'grant_permission=_grant_agent_permission' in main
     assert "permission=spec.get('permission', '')" in main
     assert 'GITHUB_TOKEN' in (ROOT / '.env.example').read_text(encoding='utf-8')
+
+
+def test_browser_agent_status_and_tool_registration_are_optional(monkeypatch):
+    monkeypatch.setattr(li, "_playwright_available", lambda: False)
+    hub = li.IntegrationHub(env={})
+    status = {row["name"]: row for row in hub.status()}
+    assert status["browser_agent"]["state"] == "needs_setup"
+    assert "python -m playwright install chromium" in status["browser_agent"]["detail"]
+    assert not any(
+        spec["name"].startswith("browser_") for spec in hub.tool_specs()
+    )
+
+
+def test_browser_agent_tools_use_luna_central_permission_contract(monkeypatch):
+    monkeypatch.setattr(li, "_playwright_available", lambda: True)
+    hub = li.IntegrationHub(env={})
+    specs = {
+        spec["name"]: spec
+        for spec in hub.tool_specs()
+        if spec["name"].startswith("browser_")
+    }
+    assert set(specs) == {
+        "browser_open_page",
+        "browser_inspect_page",
+        "browser_click_element",
+        "browser_type_text",
+    }
+    assert all(spec["permission"] == "browser" for spec in specs.values())
+    assert all(spec["risk"] == "costly" for spec in specs.values())
+    assert all(spec["always_confirm"] is True for spec in specs.values())
+    hub.close()
