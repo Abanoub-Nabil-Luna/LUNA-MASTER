@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 import threading
 import uuid
@@ -18,10 +19,153 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QMessageBox
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 REMINDERS_PATH = BASE_DIR / "reminders.json"
 CHECK_INTERVAL_MS = 15_000
 MAX_REMINDER_TEXT = 2_000
+
+
+
+_WEEKDAYS = {
+    "monday": 0, "mon": 0, "الاثنين": 0,
+    "tuesday": 1, "tue": 1, "الثلاثاء": 1,
+    "wednesday": 2, "wed": 2, "الاربعاء": 2,
+    "thursday": 3, "thu": 3, "الخميس": 3,
+    "friday": 4, "fri": 4, "الجمعه": 4,
+    "saturday": 5, "sat": 5, "السبت": 5,
+    "sunday": 6, "sun": 6, "الاحد": 6,
+}
+
+
+def _normalize_schedule_text(value: str) -> str:
+    text = str(value or "").strip().lower().translate(
+        str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+    )
+    text = re.sub(r"[\u064b-\u065f\u0670\u0640]", "", text)
+    return text.translate(str.maketrans({
+        "أ": "ا", "إ": "ا", "آ": "ا", "ى": "ي", "ة": "ه",
+    }))
+
+
+def _parse_schedule_clock(text: str) -> str:
+    match = re.search(
+        r"(?:الساعه|at)\s*(\d{1,2})(?::(\d{2}))?\s*"
+        r"(صباحا|صباح|مساء|مساءا|am|pm)?",
+        text,
+        re.I,
+    )
+    if not match:
+        raise ValueError("حدد وقتًا واضحًا مثل «الساعة 9:30 مساء».")
+    hour = int(match.group(1))
+    minute = int(match.group(2) or 0)
+    suffix = (match.group(3) or "").lower()
+    if suffix in {"مساء", "مساءا", "pm"} and 1 <= hour <= 11:
+        hour += 12
+    elif suffix in {"صباح", "صباحا", "am"} and hour == 12:
+        hour = 0
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        raise ValueError("وقت التكرار غير صحيح.")
+    return f"{hour:02d}:{minute:02d}"
+
+
+def validate_recurrence_rule(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise ValueError("قاعدة التكرار غير صالحة.")
+    kind = str(value.get("kind", "")).strip().lower()
+    if kind == "interval":
+        seconds = int(value.get("seconds", 0))
+        if seconds < 60 or seconds > 365 * 24 * 3600:
+            raise ValueError("الفاصل المتكرر يجب أن يكون من دقيقة إلى سنة.")
+        return {"kind": "interval", "seconds": seconds}
+    if kind in {"daily", "weekdays"}:
+        clock = str(value.get("time", ""))
+        if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", clock):
+            raise ValueError("وقت التكرار غير صالح.")
+        return {"kind": kind, "time": clock}
+    if kind == "weekly":
+        clock = str(value.get("time", ""))
+        weekday = int(value.get("weekday", -1))
+        if weekday < 0 or weekday > 6:
+            raise ValueError("يوم الأسبوع غير صالح.")
+        if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", clock):
+            raise ValueError("وقت التكرار غير صالح.")
+        return {"kind": "weekly", "weekday": weekday, "time": clock}
+    raise ValueError("نوع التكرار غير مدعوم.")
+
+
+def parse_recurrence_schedule(schedule: str) -> dict[str, Any]:
+    """Parse explicit Arabic/English repeat schedules without a cron dependency."""
+    text = _normalize_schedule_text(schedule)
+    if not text:
+        raise ValueError("اكتب جدول التكرار المطلوب.")
+
+    interval = re.search(
+        r"(?:كل|every)\s*(\d+)\s*"
+        r"(ثانيه|ثواني|دقيقه|دقائق|minute|minutes|min|ساعه|ساعات|hour|hours|hr|hrs)",
+        text,
+        re.I,
+    )
+    if interval:
+        amount = int(interval.group(1))
+        unit = interval.group(2).lower()
+        if unit in {"ثانيه", "ثواني"}:
+            seconds = amount
+        elif unit in {"دقيقه", "دقائق", "minute", "minutes", "min"}:
+            seconds = amount * 60
+        else:
+            seconds = amount * 3600
+        return validate_recurrence_rule({"kind": "interval", "seconds": seconds})
+
+    clock = _parse_schedule_clock(text)
+    if re.search(r"(?:ايام\s+العمل|كل\s+يوم\s+عمل|weekdays|mon-fri)", text, re.I):
+        return validate_recurrence_rule({"kind": "weekdays", "time": clock})
+
+    if re.search(r"(?:كل\s+اسبوع|اسبوعيا|weekly)", text, re.I):
+        weekday = None
+        for label, number in _WEEKDAYS.items():
+            if re.search(rf"(?<!\w){re.escape(label)}(?!\w)", text, re.I):
+                weekday = number
+                break
+        if weekday is None:
+            raise ValueError(
+                "حدد يوم الأسبوع أيضًا، مثل «كل أسبوع يوم الاثنين الساعة 9 صباحًا»."
+            )
+        return validate_recurrence_rule({
+            "kind": "weekly", "weekday": weekday, "time": clock
+        })
+
+    if re.search(r"(?:كل\s+يوم|يوميا|daily|every\s+day)", text, re.I):
+        return validate_recurrence_rule({"kind": "daily", "time": clock})
+
+    raise ValueError(
+        "لم أفهم جدول التكرار. استخدم مثلًا: «كل يوم الساعة 9 صباحًا»، "
+        "«كل أسبوع يوم الاثنين الساعة 9»، أو «كل 30 دقيقة»."
+    )
+
+
+def next_recurrence_time(rule: dict[str, Any], after: datetime) -> datetime:
+    """Return the next local occurrence strictly after the supplied time."""
+    rule = validate_recurrence_rule(rule)
+    reference = after.astimezone()
+    kind = rule["kind"]
+    if kind == "interval":
+        return reference + timedelta(seconds=rule["seconds"])
+
+    hour, minute = (int(part) for part in rule["time"].split(":"))
+    candidate = reference.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if kind == "daily":
+        return candidate if candidate > reference else candidate + timedelta(days=1)
+    if kind == "weekly":
+        days = (rule["weekday"] - reference.weekday()) % 7
+        candidate += timedelta(days=days)
+        return candidate if candidate > reference else candidate + timedelta(days=7)
+    for offset in range(0, 8):
+        candidate = reference.replace(
+            hour=hour, minute=minute, second=0, microsecond=0
+        ) + timedelta(days=offset)
+        if candidate.weekday() < 5 and candidate > reference:
+            return candidate
+    raise ValueError("تعذر حساب الموعد المتكرر التالي.")
 
 
 class ProactiveEngine(QObject):
@@ -81,21 +225,32 @@ class ProactiveEngine(QObject):
             for item in data:
                 if not isinstance(item, dict):
                     continue
-                text = str(item.get("message", item.get("text", ""))).strip()
-                raw_time = item.get("date_time", item.get("time"))
+                text = str(item.get("message", item.get("text", item.get("title", "")))).strip()
+                raw_time = item.get("date_time", item.get("time", item.get("when")))
                 if not text or not raw_time:
                     continue
                 try:
                     due = self._normalize_datetime(raw_time)
                 except (TypeError, ValueError):
                     continue
-                valid.append({
+                row = {
                     "id": str(item.get("id") or uuid.uuid4().hex),
                     "message": text[:MAX_REMINDER_TEXT],
                     "date_time": due.isoformat(),
-                    "done": bool(item.get("done", False)),
+                    "done": bool(item.get("done", False)) or str(item.get("status", "")).lower() in {"done", "completed", "cancelled"},
                     "created_at": str(item.get("created_at") or self._now().isoformat()),
-                })
+                }
+                repeat = item.get("repeat")
+                if repeat is not None:
+                    try:
+                        row["repeat"] = validate_recurrence_rule(repeat)
+                    except (TypeError, ValueError):
+                        continue
+                    row["schedule_text"] = str(item.get("schedule_text", ""))[:160]
+                    row["run_count"] = max(0, int(item.get("run_count", 0) or 0))
+                    if item.get("last_fired_at"):
+                        row["last_fired_at"] = str(item["last_fired_at"])[:80]
+                valid.append(row)
             return valid
         except FileNotFoundError:
             return []
@@ -154,6 +309,35 @@ class ProactiveEngine(QObject):
         self._emit_changed()
         return reminder["id"]
 
+    def add_recurring_reminder(self, message: str, schedule: str) -> str:
+        text = str(message or "").strip()
+        if not text:
+            raise ValueError("اكتب محتوى التذكير أولًا.")
+        if len(text) > MAX_REMINDER_TEXT:
+            raise ValueError(f"محتوى التذكير أطول من {MAX_REMINDER_TEXT} حرف.")
+        rule = parse_recurrence_schedule(schedule)
+        now = self._now()
+        due = next_recurrence_time(rule, now)
+        reminder = {
+            "id": uuid.uuid4().hex,
+            "message": text,
+            "date_time": due.isoformat(),
+            "done": False,
+            "created_at": now.isoformat(),
+            "repeat": rule,
+            "schedule_text": str(schedule).strip()[:160],
+            "run_count": 0,
+        }
+        with self._lock:
+            self._reminders.append(reminder)
+            try:
+                self._save_reminders()
+            except Exception:
+                self._reminders.pop()
+                raise
+        self._emit_changed()
+        return reminder["id"]
+
     def list_reminders(self, include_done: bool = False) -> list[dict[str, Any]]:
         with self._lock:
             items = [dict(item) for item in self._reminders
@@ -178,6 +362,10 @@ class ProactiveEngine(QObject):
                 raise
         self._emit_changed()
         return True
+
+    @property
+    def tray(self) -> Optional[QSystemTrayIcon]:
+        return self._ensure_tray()
 
     def _ensure_tray(self) -> Optional[QSystemTrayIcon]:
         if self._tray is not None:
@@ -211,6 +399,7 @@ class ProactiveEngine(QObject):
         now = self._now()
         due_items: list[dict[str, Any]] = []
         with self._lock:
+            before = [dict(item) for item in self._reminders]
             for item in self._reminders:
                 if item.get("done"):
                     continue
@@ -219,17 +408,28 @@ class ProactiveEngine(QObject):
                 except (TypeError, ValueError):
                     continue
                 if now >= due:
-                    item["done"] = True
-                    due_items.append(dict(item))
+                    fired = dict(item)
+                    repeat = item.get("repeat")
+                    if repeat:
+                        try:
+                            item["date_time"] = next_recurrence_time(repeat, now).isoformat()
+                        except (TypeError, ValueError):
+                            item["done"] = True
+                            item["repeat_error"] = "invalid_recurrence"
+                        else:
+                            item["last_fired_at"] = now.isoformat()
+                            try:
+                                item["run_count"] = max(0, int(item.get("run_count", 0) or 0)) + 1
+                            except (TypeError, ValueError):
+                                item["run_count"] = 1
+                    else:
+                        item["done"] = True
+                    due_items.append(fired)
             if due_items:
                 try:
                     self._save_reminders()
                 except Exception as exc:
-                    # لا نرسل التذكير كمكتمل إذا تعذر حفظ حالته؛ أعده لقائمة الانتظار.
-                    due_ids = {item["id"] for item in due_items}
-                    for item in self._reminders:
-                        if item.get("id") in due_ids:
-                            item["done"] = False
+                    self._reminders = before
                     self.error_occurred.emit(f"تعذر حفظ حالة التذكير: {exc}")
                     return
         for item in due_items:
