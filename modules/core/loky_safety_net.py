@@ -21,7 +21,7 @@ _SENSITIVE_LOG_KEYS = (
 )
 _SECRET_ASSIGNMENT_RE = re.compile(
     rf"(?i)\b({_SENSITIVE_LOG_KEYS})\b(\s*[:=]\s*)"
-    r"(?:\"([^\"\r\n]*)\"|'([^'\r\n]*)'|([^\s,;&]+))"
+    r"(?:\"([^\"\r\n]*)\"|'([^'\r\n]*)'|([^\s,;&\"']+))"
 )
 _JSON_SECRET_VALUE_RE = re.compile(
     rf'(?i)("(?:{_SENSITIVE_LOG_KEYS})"\s*:\s*)"((?:\\.|[^"\\])*)'
