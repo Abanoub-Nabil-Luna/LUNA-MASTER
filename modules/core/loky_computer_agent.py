@@ -42,7 +42,9 @@ Actions and parameters (x and y are 0-1000 across the screenshot, (0,0) = top-le
  wait : seconds         (max 10)
  open_app : name        (launch an installed app by name)
  open_url : url         (http/https only)
- shell : command        (Windows cmd; use only when no GUI way is practical)
+ shell : command        (Windows cmd; use only when no GUI way is practical.
+                        For simple programs prefer {"args": ["prog", "-flag"]}
+                        instead of "command": args run without shell interpretation)
  ask_user : question    (stop and ask the user; use for passwords, payment details, 2FA codes, unclear goals)
  done : summary, evidence   (only when the screenshot shows the task is finished; evidence = what you see)
  fail : reason
@@ -298,10 +300,23 @@ class ComputerAgent:
         return None
 
     # ---- execution of one action
+    def _gate_input(self, act: dict) -> str | None:
+        """D-01: كل فعل محاكاة مدخلات مولَّد من الوكيل يمر بالبوابة المركزية
+        (app_control) عند نقطة التنفيذ — قبل أي تأثير فعلي على الفأرة/لوحة المفاتيح.
+        يُرجع None عند السماح، أو نص رفض جاهز للإرجاع."""
+        try:
+            luna_gate.require("app_control", self._describe(act), origin="agent")
+        except PermissionDenied as gate_error:
+            return f"DENIED by central permissions: {gate_error}"
+        return None
+
     def _execute(self, act: dict) -> str:
         name = act["action"]
         d = self.driver
         if name in ("click", "double_click", "right_click", "move"):
+            denied = self._gate_input(act)
+            if denied:
+                return denied
             x, y = self._to_px(act["x"], act["y"])
             if name == "move":
                 d.move(x, y)
@@ -313,21 +328,33 @@ class ComputerAgent:
             text = str(act.get("text", ""))
             if not text or len(text) > 2000:
                 return "refused: empty or too long text"
+            denied = self._gate_input(act)
+            if denied:
+                return denied
             d.type_text(text)
             return f"typed {len(text)} chars"
         if name == "key":
             keys = [k.strip().lower() for k in str(act.get("keys", "")).split("+") if k.strip()]
             if not keys or len(keys) > 4:
                 return "refused: bad keys"
+            denied = self._gate_input(act)
+            if denied:
+                return denied
             d.hotkey(keys)
             return "pressed " + "+".join(keys)
         if name == "scroll":
             x, y = self._to_px(act.get("x", 500), act.get("y", 500))
+            denied = self._gate_input(act)
+            if denied:
+                return denied
             d.scroll(x, y, max(-20, min(20, int(act.get("dy", 3)))))
             return "scrolled"
         if name == "drag":
             x1, y1 = self._to_px(act["x"], act["y"])
             x2, y2 = self._to_px(act["to_x"], act["to_y"])
+            denied = self._gate_input(act)
+            if denied:
+                return denied
             d.drag(x1, y1, x2, y2)
             return "dragged"
         if name == "wait":
@@ -358,6 +385,25 @@ class ComputerAgent:
             webbrowser.open(url)
             return "opened url"
         if name == "shell":
+            args = act.get("args")
+            if args is not None:
+                # D-02 (المرحلة 1 من الهجرة): وسائط منظمة تُنفَّذ shell=False —
+                # لا يفسّر أي metacharacters (& | > % ...) لأن المُفسّر غير مشارك.
+                if (not isinstance(args, list) or not args or len(args) > 16
+                        or not all(isinstance(a, str) and a.strip() and len(a) <= 200
+                                   for a in args)):
+                    return "refused: bad shell args"
+                joined = " ".join(args)
+                if BLOCKED_SHELL.search(joined):
+                    return "BLOCKED: this command can destroy the system and is never allowed"
+                try:
+                    luna_gate.require("shell", joined, origin="agent")
+                except PermissionDenied as gate_error:
+                    return f"DENIED by central permissions: {gate_error}"
+                proc = subprocess.run(args, shell=False, capture_output=True, text=True,
+                                      timeout=60, encoding="utf-8", errors="replace")
+                out = ((proc.stdout or "") + (proc.stderr or "")).strip()
+                return f"exit {proc.returncode}: {out[:400]}"
             cmd = str(act.get("command", "")).strip()
             if not cmd or BLOCKED_SHELL.search(cmd):
                 return "BLOCKED: this command can destroy the system and is never allowed"

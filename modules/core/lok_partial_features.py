@@ -9,6 +9,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import luna_gate  # البوابة المركزية — توصيل fs_write عند نقطة التنفيذ (D-03)
+from modules.foundation.permissions import PermissionDenied
+
 IMAGE_ANALYSIS_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp', '.tif', '.tiff'}
 
 
@@ -269,6 +272,10 @@ class PartialFeatureSuite:
         if target.parent != folder.resolve(): return 'المسار غير مسموح.'
         if target.exists(): return f'الملف موجود بالفعل ولن أستبدله: {target}'
         if len(content)>100000: return 'المحتوى أطول من الحد المسموح (100 ألف حرف).'
+        try:
+            luna_gate.require('fs_write', f'create file: {target}', origin='user')
+        except PermissionDenied as gate_error:
+            return f'رُفض بواسطة نظام الصلاحيات المركزية: {gate_error}'
         target.write_text(content,encoding='utf-8')
         return f'تم إنشاء الملف: {target}'
 
@@ -304,6 +311,10 @@ class PartialFeatureSuite:
             return 'تغير الملف منذ المعاينة؛ ألغيت التعديل لتجنب الكتابة فوق تغييرات أحدث.'
         gates = self.state.setdefault('permission_gates', {})
         if not gates.get('file_edit', False): return 'التعديل ممنوع افتراضيًا. اسمح به أولًا باستخدام: الصلاحية تعديل ملفات سماح.'
+        try:
+            luna_gate.require('fs_write', f'edit file: {target}', origin='user')
+        except PermissionDenied as gate_error:
+            return f'رُفض بواسطة نظام الصلاحيات المركزية: {gate_error}'
         try:
             backup_dir = self.data_dir / 'edit_backups'; backup_dir.mkdir(parents=True, exist_ok=True)
             backup = backup_dir / f'{target.name}.{pending_id}.bak'
