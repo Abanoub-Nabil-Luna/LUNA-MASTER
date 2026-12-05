@@ -27,7 +27,7 @@ _JSON_SECRET_VALUE_RE = re.compile(
     rf'(?i)("(?:{_SENSITIVE_LOG_KEYS})"\s*:\s*)"((?:\\.|[^"\\])*)'
 )
 _QUERY_SECRET_RE = re.compile(
-    rf"(?i)([?&](?:{_SENSITIVE_LOG_KEYS})=)[^&#\s]+"
+    rf"(?i)([?&](?:{_SENSITIVE_LOG_KEYS})=)[^&#\s\"'<>]+"
 )
 _BEARER_RE = re.compile(r"(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+")
 _URL_USERINFO_RE = re.compile(r"(?i)\b(https?://)[^\s/@:]+:[^\s/@]+@")
