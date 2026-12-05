@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-05T13:19:55.164164+00:00",
+  "generated_at_utc": "2026-12-05T14:49:51.517477+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -6014,9 +6014,11 @@
           "tests/test_unified_architecture.py",
           "tests/test_voice_interruption_source.py",
           "tests/test_wake_word_source.py",
-          "tests/test_web_intelligence.py"
+          "tests/test_web_intelligence.py",
+          "tests/test_windows_device_validation.py"
         ],
         "test_matched_needle": [
+          "emergency_stop",
           "emergency_stop",
           "emergency_stop",
           "emergency_stop",
@@ -6063,9 +6065,11 @@
         "test_files": [
           "tests/test_central_gating_phase1.py",
           "tests/test_partial_features.py",
-          "tests/test_web_intelligence.py"
+          "tests/test_web_intelligence.py",
+          "tests/test_windows_device_validation.py"
         ],
         "test_matched_needle": [
+          "permission_gates",
           "permission_gates",
           "permission_gates",
           "permission_gates"
