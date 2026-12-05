@@ -23,6 +23,9 @@ _SECRET_ASSIGNMENT_RE = re.compile(
     rf"(?i)\b({_SENSITIVE_LOG_KEYS})\b(\s*[:=]\s*)"
     r"(?:\"([^\"\r\n]*)\"|'([^'\r\n]*)'|([^\s,;&]+))"
 )
+_JSON_SECRET_VALUE_RE = re.compile(
+    rf'(?i)("(?:{_SENSITIVE_LOG_KEYS})"\\s*:\\s*)"((?:\\\\.|[^"\\\\])*)"'
+)
 _QUERY_SECRET_RE = re.compile(
     rf"(?i)([?&](?:{_SENSITIVE_LOG_KEYS})=)[^&#\s]+"
 )
@@ -46,6 +49,10 @@ def sanitize_log_text(value: object, max_chars: int = MAX_LOG_ENTRY_CHARS) -> st
     text = _BEARER_RE.sub(r"\1 [redacted]", text)
     text = _SECRET_ASSIGNMENT_RE.sub(
         lambda match: f"{match.group(1)}{match.group(2)}[redacted]",
+        text,
+    )
+    text = _JSON_SECRET_VALUE_RE.sub(
+        lambda match: match.group(1) + '"[redacted]"',
         text,
     )
     text = _QUERY_SECRET_RE.sub(r"\1[redacted]", text)
