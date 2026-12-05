@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-05T14:49:51.517477+00:00",
+  "generated_at_utc": "2026-12-05T15:44:00.708589+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -4836,11 +4836,13 @@
       "evidence": {
         "code_files": [
           "modules/core/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/core/luna_retention.py"
         ],
         "code_matched_needle": [
           "long_term_memory",
-          "long_term_memory"
+          "long_term_memory",
+          "الذاكرة طويلة المدى"
         ],
         "test_files": [
           "tests/test_phase6_voice.py"
@@ -5945,10 +5947,12 @@
           "modules/core/lok_core.py",
           "modules/core/lok_partial_features.py",
           "modules/core/loky_unified.py",
+          "modules/core/luna_retention.py",
           "modules/foundation/permissions.py",
           "modules/learning/self_improvement.py"
         ],
         "code_matched_needle": [
+          "audit_log",
           "audit_log",
           "audit_log",
           "audit_log",
@@ -5960,9 +5964,11 @@
           "tests/test_capabilities.py",
           "tests/test_foundation_hardening.py",
           "tests/test_foundation_security_infra.py",
-          "tests/test_hardening_2026_11_04.py"
+          "tests/test_hardening_2026_11_04.py",
+          "tests/test_luna_retention.py"
         ],
         "test_matched_needle": [
+          "audit_log",
           "audit_log",
           "audit_log",
           "audit_log",

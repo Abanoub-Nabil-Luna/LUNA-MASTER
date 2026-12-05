@@ -1,4 +1,3 @@
-"""LOKY safety net: error log for crashes + daily backup of user data."""
 from __future__ import annotations
 
 import shutil
@@ -53,6 +52,15 @@ def install_excepthook(log_dir: str | Path) -> None:
             previous_thread(args)
 
         threading.excepthook = thread_hook
+
+    # قرار المالك D-06/3 (الحذف الأسرع): مسح الاحتفاظ عند الإقلاع —
+    # سجلات 7 أيام + محو تسجيلات الجلسات المغلقة (agent_*.jsonl من التشغيل السابق).
+    # معزول تمامًا عن الإقلاع: أي خطأ يُبتلع ولا يمنع تشغيل التطبيق.
+    try:
+        from luna_retention import startup_sweep
+        startup_sweep(Path(log_dir).parent)
+    except Exception:
+        pass  # الاحتفاظ لا يرفع أبدًا
 
 
 def read_error_log(log_dir: str | Path, lines: int = 40) -> str:
