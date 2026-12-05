@@ -138,3 +138,26 @@
 - أصلحت اختبارات capability runtime بإضافة FakeReminderManager وFakeOrchestrator واستيراد pytest صراحةً؛ لم تعد الاختبارات تعتمد على أسماء غير معرّفة.
 - أضيفت اختبارات لـCron وpause/resume والاستمرار بعد إعادة التشغيل.
 - لا تزال نتيجة GitHub Actions غير ناجحة في آخر عمليات الفحص، وسجلات job لم تكن متاحة عبر موصل GitHub؛ لذلك لا ندّعي اجتياز CI أو اختبار جهاز Windows.
+
+
+## متابعة إضافية — صوت محلي وتنقية سجلات الأخطاء
+
+### تكاملات الصوت الاختيارية
+- تم نقل إصلاح مزود ASR المحلي QwenCleo إلى modules/core/loky_speech.py: يتطلب LOKY_ASR_PROVIDER=qwencleo وLOKY_QWENCLEO_MODEL_PATH إلى مجلد checkpoint موجود. لا يقبل Hugging Face model ID ولا ينزّل أوزانًا تلقائيًا ولا يرجع خفيةً إلى Whisper عند فشله.
+- تم إضافة محوّل VoiceTuT إلى modules/core/loky_speech.py: يتطلب LOKY_TTS_BACKEND=voicetut وLOKY_VOICETUT_MODEL_PATH الذي يحتوي reference_speakers/references.json. الافتراضي يبقى Edge TTS.
+- أضيفت اختبارات regression لاختيار QwenCleo صراحةً وعدم fallback غير المقصود، ولتوليد WAV باستخدام VoiceTuT. لم يتم تشغيل النموذج بأوزان حقيقية؛ القياس الصوتي على جهاز Windows ما زال مطلوبًا.
+- تم تحديث توثيق third_party/README.md وUPSTREAM.md للمزودين ليطابق أسماء متغيرات البيئة الفعلية.
+
+### تنقية سجلات الأخطاء
+- تمت مراجعة LobsterAI src/main/libs/sanitizeForLog.ts ومقارنته مع modules/core/loky_safety_net.py.
+- أضيفت sanitize_log_text() في LUNA لحجب مفاتيح API والرموز وبيانات Authorization/Cookie وكلمات المرور وبيانات الدخول في URL والمفاتيح الخاصة الشائعة، مع حد صارم لطول كل إدخال.
+- أصبح write_error() ينقّي traceback واسم مصدر الخطأ قبل حفظهما في loky_errors.log.
+- أضيفت اختبارات تغطي الحجب وحد طول السجل. هذا لا ينظف ملفات السجلات التاريخية التي كُتبت قبل التحديث.
+
+### جرد المصادر والتحقق من البصمات
+- OpenEidon: 1,676 ملفًا upstream عند commit المثبّت؛ تم الاحتفاظ بـ1,650 ملفًا مطابقًا ببصمة Git، بينها كامل src/openeidon/ (777 ملفًا) وtests/ (519 ملفًا). الستة والعشرون المتبقية هي 25 صورة/أيقونة وملف uv.lock؛ لا يوجد اختلاف بصمة بين أي ملف منقول والمصدر المثبّت.
+- LobsterAI: تم الاحتفاظ بـ309 ملفات مختارة من شجرة upstream المثبّتة ذات 4,322 ملفًا. UPSTREAM_BLOB_MANIFEST.tsv يحتوي 309 إدخالًا، والتحقق أعاد صفر ملفات مفقودة وصفر اختلافات Git blob SHA. هذا subset مقصود وليس نسخة كاملة.
+
+### التحقق الحالي وقيوده
+- GitHub Actions ما زال ينشئ job بحالة failure قبل بدء أي خطوة: runner_id=0 وrunner_name فارغ وsteps=[] وlogs_url=null. هذا فشل تخصيص Runner وليس نتيجة pytest فعلية.
+- لم تُشغّل اختبارات Windows أو PySide/Playwright/نماذج الصوت فعليًا على جهاز المستخدم في هذه المراجعة. تبقى هذه الاختبارات شرطًا قبل اعتماد التشغيل الكامل.
