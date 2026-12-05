@@ -12,6 +12,7 @@ from loky_agents import AGENTS, Orchestrator, route  # noqa: E402
 def test_open_eidon_specialist_roles_are_adapted_without_external_tool_ids():
     expected = {
         "debugger",
+        "qa_engineer",
         "fact_checker",
         "security_auditor",
         "code_reviewer",
@@ -36,6 +37,7 @@ def test_open_eidon_specialist_roles_are_adapted_without_external_tool_ids():
 def test_router_selects_specialist_roles_for_their_intended_tasks():
     cases = [
         ("اشرح سبب الخطأ في traceback وstack trace", "debugger"),
+        ("نفذ اختبارات pytest و E2E وراجع GitHub Actions", "qa_engineer"),
         ("تحقق من صحة الادعاء وهل المعلومة مضللة", "fact_checker"),
         ("اعمل security audit للـOWASP vulnerability", "security_auditor"),
         ("اعمل مراجعة كود review code قبل الدمج", "code_reviewer"),
