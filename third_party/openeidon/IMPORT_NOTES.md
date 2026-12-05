@@ -21,8 +21,9 @@ A recursive comparison against the pinned upstream Git tree found 1,676 upstream
 | Scripts | 14 | Present |
 | Configurations and persona presets | 10 | Present |
 | Deployment recipes | 9 | Present |
+| Root project metadata and documentation | 7 | Present (lICENSE, NOTICE, README, CHANGELOG, ROADMAP, CONTRIBUTING, pyproject) |
 | Desktop (Tauri) and frontend (React/Vite) text source/configuration | 69 | Present as UI/architecture references only |
-| Other project metadata and CI templates | 15 | Present as nested reference files, not active repository configuration |
+| Other project metadata, CI templates, and documentation-site helpers | 19 | Present as nested reference files, not active repository configuration |
 | **Verified upstream blobs copied** | **1,650** | **1,650 exact Git blob SHA matches** |
 
 The six upstream blobs not copied are intentionally excluded: 25 binary image/icon assets and the 1.8 MB root \`uv.lock\`. They do not add a LUNA runtime capability. LUNA does not require OpenEidon's logos, app icons, screenshots, or its independent dependency lock.
