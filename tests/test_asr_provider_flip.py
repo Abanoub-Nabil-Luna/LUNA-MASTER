@@ -179,3 +179,37 @@ def test_gemini_model_and_base_url_from_env(monkeypatch):
     monkeypatch.setattr(loky_speech, 'gemini_key', lambda: 'k')
     transcribe_gemini(_tone(0.05), 'ar', transport=fake_transport)
     assert captured['url'] == 'https://example.invalid/v1beta/models/gemini-test-model:generateContent'
+
+def test_qwencleo_explicit_provider_uses_local_adapter(monkeypatch):
+    monkeypatch.setenv('LOKY_ASR_PROVIDER', 'qwencleo')
+    calls = []
+
+    class FakeQwenCleo:
+        def transcribe(self, samples, *, sample_rate, language):
+            calls.append((sample_rate, language))
+            return 'عايز افتح البرنامج'
+
+    monkeypatch.setattr(loky_speech, '_get_qwencleo_asr', lambda: FakeQwenCleo())
+    monkeypatch.setattr(
+        loky_speech,
+        '_transcribe_local',
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError('QwenCleo must not silently fall back')),
+    )
+    assert transcribe(_tone(), 'ar') == 'عايز افتح البرنامج'
+    assert calls == [(loky_speech.SAMPLE_RATE, 'Arabic')]
+
+def test_qwencleo_explicit_failure_is_not_hidden_by_whisper(monkeypatch):
+    monkeypatch.setenv('LOKY_ASR_PROVIDER', 'qwencleo')
+
+    class BrokenQwenCleo:
+        def transcribe(self, *args, **kwargs):
+            raise RuntimeError('local checkpoint error')
+
+    monkeypatch.setattr(loky_speech, '_get_qwencleo_asr', lambda: BrokenQwenCleo())
+    monkeypatch.setattr(
+        loky_speech,
+        '_transcribe_local',
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError('no hidden fallback')),
+    )
+    with pytest.raises(RuntimeError, match='local checkpoint error'):
+        transcribe(_tone(), 'ar')
