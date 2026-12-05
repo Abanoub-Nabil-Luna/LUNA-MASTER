@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-05T17:28:42.086567+00:00",
+  "generated_at_utc": "2026-12-05T17:52:35.661457+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -5816,9 +5816,13 @@
         "test_files": [
           "tests/test_command_routing.py",
           "tests/test_extras.py",
-          "tests/test_mvp_device_validation.py"
+          "tests/test_group_three.py",
+          "tests/test_mvp_device_validation.py",
+          "tests/test_proactive_engine.py"
         ],
         "test_matched_needle": [
+          "reminders",
+          "reminders",
           "reminders",
           "reminders",
           "reminders"
