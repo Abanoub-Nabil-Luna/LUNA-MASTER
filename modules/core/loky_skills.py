@@ -61,7 +61,7 @@ class SkillRegistry:
         project_trusted: bool = False,
         max_skills: int = 100,
         max_manifest_bytes: int = 64 * 1024,
-        max_body_chars: int = 20_000,
+        max_body_chars: int = 50_000,
         max_resource_bytes: int = 100 * 1024,
     ):
         self.builtin_roots = tuple(Path(p).expanduser() for p in builtin_roots)
