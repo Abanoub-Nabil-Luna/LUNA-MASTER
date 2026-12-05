@@ -267,6 +267,30 @@ DAILY_MEMORY = DailyAdaptiveMemory(BASE_DIR)
 load_dotenv(BASE_DIR / '.env')
 from luna_integrations import IntegrationHub, IntegrationError  # GitHub + خوادم MCP (Context7, Graphify, ...)
 INTEGRATIONS = IntegrationHub(custom_path=BASE_DIR / 'integrations.json')  # لا اتصال شبكي قبل الاستخدام
+# Bundled and user-installed Agent Skills are metadata/instruction-only. Project
+# skill folders are deliberately not trusted, and bundled scripts are never run.
+try:
+    from loky_skills import SkillRegistry
+    if os.name == 'nt' and os.environ.get('LOCALAPPDATA'):
+        _USER_SKILLS_ROOT = Path(os.environ['LOCALAPPDATA']) / 'LUNA' / 'skills'
+    elif os.environ.get('XDG_CONFIG_HOME'):
+        _USER_SKILLS_ROOT = Path(os.environ['XDG_CONFIG_HOME']) / 'luna-master' / 'skills'
+    else:
+        _USER_SKILLS_ROOT = Path.home() / '.config' / 'luna-master' / 'skills'
+    SKILL_REGISTRY = SkillRegistry(
+        builtin_roots=[BASE_DIR / 'skills'],
+        user_roots=[_USER_SKILLS_ROOT],
+        project_roots=[BASE_DIR / '.agents' / 'skills'],
+        project_trusted=False,
+        max_skills=100,
+    )
+except Exception as _skill_registry_error:
+    SKILL_REGISTRY = None
+    try:
+        LOK.audit('skill_registry_init_failed', {'error': type(_skill_registry_error).__name__})
+    except Exception:
+        pass
+
 API_KEY = os.getenv('GROQ_API_KEY')  # يبقى للخدمات القديمة التي تعتمد على Groq، مثل تحليل الصور.
 try:
     MODEL_ROUTER = ModelRouter.from_env()
@@ -5347,6 +5371,17 @@ def _build_agent_tools(privacy_local):
         Tool('apply_project_patch', _AGENT_APPLY_PROJECT_PATCH_DESCRIPTION, {'path': 'relative existing project file', 'patch': 'single-file unified diff'}, apply_project_patch_tool, risk='write', always_confirm=True, permission='fs_write'),
         Tool('run_project_tests', _AGENT_RUN_PROJECT_TESTS_DESCRIPTION, {'target': 'relative test file or folder, default tests'}, run_project_tests, risk='write', always_confirm=True, permission='shell'),
     ])
+    # Bundled/user skills provide bounded read-only guidance. Their allowed-tools
+    # metadata never grants permissions; only LUNA Tool objects below control access.
+    if SKILL_REGISTRY is not None:
+        try:
+            for spec in SKILL_REGISTRY.tool_specs():
+                tools.append(Tool(
+                    spec['name'], spec['description'], spec['params'], spec['fn'],
+                    risk='read', always_confirm=False, permission='',
+                ))
+        except Exception as _skill_tool_error:
+            LOK.audit('skill_tools_unavailable', {'error': type(_skill_tool_error).__name__})
     for spec in INTEGRATIONS.tool_specs():
         # Keep local-only read tools available in privacy mode; suppress browser,
         # MCP, GitHub and other network integrations there.
