@@ -20,3 +20,6 @@ qrcode[pil]>=7.4
 
 # Optional statistical time-series prediction engine (Apache-2.0).
 statsforecast>=2.1.1
+# Optional helpers for the imported Apache-2.0 PDF form-processing skill
+pdfplumber>=0.11
+pdf2image>=1.17
