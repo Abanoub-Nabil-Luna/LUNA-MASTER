@@ -113,13 +113,8 @@ def test_mcp_client_real_streamable_http_roundtrip_on_loopback():
     import socket
     import threading
     import time
-    from contextlib import asynccontextmanager
-
     import uvicorn
     from mcp.server import MCPServer
-    from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
-    from starlette.applications import Starlette
-    from starlette.routing import Mount
 
     server = MCPServer("LUNA loopback MCP")
 
@@ -128,17 +123,8 @@ def test_mcp_client_real_streamable_http_roundtrip_on_loopback():
         """Echo a value for the Streamable HTTP transport test."""
         return "http-echo:" + text
 
-    manager = StreamableHTTPSessionManager(app=server)
-
-    @asynccontextmanager
-    async def lifespan(app):
-        async with manager.run():
-            yield
-
-    app = Starlette(
-        routes=[Mount("/mcp", app=manager.handle_request)],
-        lifespan=lifespan,
-    )
+    # MCPServer builds the real Streamable HTTP ASGI app and owns its lifespan.
+    app = server.streamable_http_app(streamable_http_path="/mcp")
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     listener.bind(("127.0.0.1", 0))
