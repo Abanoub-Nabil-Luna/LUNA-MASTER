@@ -208,3 +208,86 @@ def test_council_formatter_and_council_flow():
     assert result["final"]
     assert set(result["answers"]) == {"researcher", "coder"}
     assert all(key in AGENTS for key in result["roles"])
+
+
+def test_council_runs_specialists_concurrently_and_preserves_role_order():
+    import sys
+    import threading
+    import time
+    sys.path.insert(0, str(Path("modules/core").resolve()))
+    from loky_agents import Orchestrator
+
+    rendezvous = threading.Barrier(2)
+    reached = []
+
+    def fake_llm(messages, task="reasoning"):
+        prompt = messages[0]["content"]
+        if "أنت باحث دقيق" in prompt:
+            rendezvous.wait(timeout=2)
+            time.sleep(0.04)  # Finish after coder to prove output order is not completion order.
+            reached.append("researcher")
+            return "معلومة بحثية."
+        if "أنت مهندس برمجيات خبير" in prompt:
+            rendezvous.wait(timeout=2)
+            reached.append("coder")
+            return "معلومة برمجية."
+        if "رئيس مجلس مراجعة" in prompt:
+            return '{"conflicts": [], "agreement": 88}'
+        if "وحّد أفضل" in prompt:
+            return "النتيجة الموحدة."
+        raise AssertionError("unexpected council prompt")
+
+    result = Orchestrator(fake_llm, max_workers=2).council(
+        "راجع الخطة", roles=["researcher", "coder"]
+    )
+    assert set(reached) == {"researcher", "coder"}
+    assert list(result["answers"]) == ["researcher", "coder"]
+    assert result["final"] == "النتيجة الموحدة."
+    assert result["agreement"] == 88
+    assert result["errors"] == {}
+
+
+def test_council_isolates_failed_agent_and_does_not_fake_consensus():
+    import sys
+    sys.path.insert(0, str(Path("modules/core").resolve()))
+    from loky_agents import Orchestrator
+
+    def fake_llm(messages, task="reasoning"):
+        prompt = messages[0]["content"]
+        if "أنت باحث دقيق" in prompt:
+            return "رأي بحثي متاح."
+        if "أنت مهندس برمجيات خبير" in prompt:
+            raise RuntimeError("provider details must not enter result")
+        raise AssertionError("review/synthesis must not run with one surviving opinion")
+
+    result = Orchestrator(fake_llm, max_workers=2).council(
+        "راجع الخطة", roles=["researcher", "coder"]
+    )
+    assert result["answers"] == {"researcher": "رأي بحثي متاح."}
+    assert result["errors"] == {"coder": "RuntimeError"}
+    assert result["final"] == "رأي بحثي متاح."
+    assert result["agreement"] is None
+
+
+def test_council_reports_incomplete_review_without_consensus_percent():
+    import sys
+    sys.path.insert(0, str(Path("modules/core").resolve()))
+    from loky_agents import Orchestrator, format_council
+
+    def fake_llm(messages, task="reasoning"):
+        prompt = messages[0]["content"]
+        if "أنت باحث دقيق" in prompt:
+            return ""
+        if "أنت مهندس برمجيات خبير" in prompt:
+            raise ValueError("private provider payload")
+        raise AssertionError("no reviewers should be called")
+
+    result = Orchestrator(fake_llm, max_workers=2).council(
+        "راجع الخطة", roles=["researcher", "coder"]
+    )
+    rendered = format_council(result)
+    assert result["agreement"] is None
+    assert result["errors"] == {"researcher": "EmptyResponse", "coder": "ValueError"}
+    assert "مراجعة غير مكتملة" in rendered
+    assert "100%" not in rendered
+    assert "private provider payload" not in rendered

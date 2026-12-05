@@ -376,7 +376,14 @@ def _thinking_llm(messages, task='reasoning'):
 THINKING = ThinkingEngine(_thinking_llm)
 
 from loky_agents import Orchestrator as _AgentOrchestrator, route as _agent_route
-AGENT_ORCHESTRATOR = _AgentOrchestrator(_thinking_llm)
+# Reuse the existing runtime profile; council parallelism is clamped again inside Orchestrator.
+try:
+    _agent_resource_profile = FOUNDATION.runtime.snapshot().get('profile', {})
+    _agent_parallel_workers = int(_agent_resource_profile.get('max_parallel_jobs', 1))
+except Exception as _agent_resource_error:
+    _agent_parallel_workers = 1
+    LOK.audit('agent_resource_profile_unavailable', {'error': type(_agent_resource_error).__name__})
+AGENT_ORCHESTRATOR = _AgentOrchestrator(_thinking_llm, max_workers=_agent_parallel_workers)
 
 # استرجاع هجين اختياري للذاكرة: بلا مفتاح Gemini/OpenAI يبقى البحث معجميًا بحتًا.
 from loky_embeddings import embedder_from_env
@@ -1181,6 +1188,15 @@ def _format_council_result(result: dict) -> str:
         label = agents_map[key].label if key in agents_map else key
         snippet = ' '.join(str(text).split())[:400]
         out.append(f"• {label}: {snippet}")
+    errors = result.get('errors', {})
+    if errors:
+        out.append('مراحل لم تكتمل:')
+        out.extend(f"- {role}: {error}" for role, error in errors.items())
+    agreement = result.get('agreement')
+    if agreement is None:
+        out.append('تنبيه: المراجعة غير مكتملة؛ لا توجد نسبة اتفاق موثوقة.')
+    else:
+        out.append(f'مؤشر الاتفاق التقديري: {agreement}%')
     conflicts = result.get('conflicts', [])
     if conflicts:
         out.append('تعارضات مكتشفة:')

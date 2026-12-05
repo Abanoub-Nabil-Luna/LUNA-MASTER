@@ -7,7 +7,9 @@
 """
 from __future__ import annotations
 
+import math
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from typing import Callable
 
@@ -88,8 +90,14 @@ def numeric_conflicts(answers: dict[str, str]) -> list[str]:
 
 
 class Orchestrator:
-    def __init__(self, llm: LLM):
+    def __init__(self, llm: LLM, max_workers: int = 2):
         self.llm = llm
+        try:
+            configured_workers = int(max_workers)
+        except (TypeError, ValueError, OverflowError):
+            configured_workers = 1
+        # Keep a hard ceiling even if a caller passes an unsafe resource value.
+        self.max_workers = max(1, min(configured_workers, 3))
 
     def run_agent(self, key: str, task: str, context: str = '') -> str:
         spec = AGENTS[key]
@@ -106,42 +114,114 @@ class Orchestrator:
         return result
 
     def council(self, task: str, context: str = '', roles: list[str] | None = None) -> dict:
-        """مجلس مراجعة: وكلاء متعددين → اكتشاف تناقضات → إجابة موحدة."""
-        roles = [r for r in (roles or route(task, 3)) if r in AGENTS and r != 'verifier']
-        if len(roles) < 2:  # المجلس محتاج رأيين على الأقل
-            roles = list(dict.fromkeys(roles + ['researcher', 'verifier']))[:2]
-        answers = {r: self.run_agent(r, task, context) for r in roles}
-        answers = {r: a for r, a in answers.items() if a}
+        """Run specialist agents concurrently with bounded workers and isolated failures."""
+        requested = roles if roles is not None else route(task, 3)
+        selected: list[str] = []
+        for role in requested:
+            if role in AGENTS and role != 'verifier' and role not in selected:
+                selected.append(role)
+        if len(selected) < 2:
+            for fallback in ('researcher', 'verifier'):
+                if fallback not in selected:
+                    selected.append(fallback)
+                if len(selected) >= 2:
+                    break
+
+        def run_one(role: str) -> tuple[str, str | None]:
+            try:
+                answer = self.run_agent(role, task, context)
+                return answer, None if answer else 'EmptyResponse'
+            except Exception as exc:
+                # Do not put provider exception text (which may contain request data) in the UI.
+                return '', type(exc).__name__
+
+        completed: dict[str, str] = {}
+        failures: dict[str, str] = {}
+        worker_count = max(1, min(self.max_workers, len(selected)))
+        with ThreadPoolExecutor(max_workers=worker_count, thread_name_prefix='luna-council') as pool:
+            futures = {pool.submit(run_one, role): role for role in selected}
+            for future in as_completed(futures):
+                role = futures[future]
+                try:
+                    answer, error = future.result()
+                except Exception as exc:  # Defensive: isolate executor/future failures too.
+                    answer, error = '', type(exc).__name__
+                if answer:
+                    completed[role] = answer
+                elif error:
+                    failures[role] = error
+
+        # Preserve the caller's requested role order, not completion timing.
+        answers = {role: completed[role] for role in selected if role in completed}
+        errors = {role: failures[role] for role in selected if role in failures}
         if not answers:
-            return {'roles': roles, 'answers': {}, 'conflicts': [], 'final': '', 'agreement': 0}
+            return {
+                'roles': selected, 'answers': {}, 'errors': errors,
+                'conflicts': [], 'final': '', 'agreement': None,
+            }
         if len(answers) == 1:
-            only = next(iter(answers.values()))
-            return {'roles': roles, 'answers': answers, 'conflicts': [], 'final': only, 'agreement': 100}
-        local = numeric_conflicts({r: a for r, a in answers.items() if r in AGENTS})
-        listing = '\n\n'.join(f'### {AGENTS[r].label}\n{a}' for r, a in answers.items())
-        review = parse_json(self.llm([
-            {'role': 'system', 'content': 'أنت رئيس مجلس مراجعة. قارن إجابات الوكلاء ورجّع JSON فقط: '
-                                          '{"conflicts": ["تناقض واضح بين الإجابات"], "agreement": 0-100}'},
-            {'role': 'user', 'content': f'المهمة:\n{task}\n\n{listing}'}], 'reasoning'))
-        conflicts = [str(c) for c in (review.get('conflicts') or []) if c] + local
+            # One surviving opinion is useful, but it is not a council consensus.
+            return {
+                'roles': selected, 'answers': answers, 'errors': errors,
+                'conflicts': [], 'final': next(iter(answers.values())), 'agreement': None,
+            }
+
+        local = numeric_conflicts(answers)
+        listing = '\n\n'.join(f'### {AGENTS[role].label}\n{answer}' for role, answer in answers.items())
+        review: dict = {}
+        review_valid = False
         try:
-            agreement = max(0, min(100, int(float(review.get('agreement', 70)))))
-        except (TypeError, ValueError):
-            agreement = 70
-        if local:
-            agreement = min(agreement, 60)
-        final = (self.llm([
-            {'role': 'system', 'content': 'وحّد أفضل ما في إجابات الوكلاء في إجابة نهائية واحدة بالعربي المصري. '
-                                          'لو في تناقضات اذكرها بوضوح وقول أنهي رأي أرجح ولماذا، ومتخترعش حاجة جديدة.'},
-            {'role': 'user', 'content': f'المهمة:\n{task}\n\n{listing}\n\nالتناقضات المكتشفة:\n' + ('\n'.join(conflicts) or 'مفيش')}], 'reasoning') or '').strip()
-        return {'roles': roles, 'answers': answers, 'conflicts': conflicts, 'final': final or next(iter(answers.values())), 'agreement': agreement}
+            parsed = parse_json(self.llm([
+                {'role': 'system', 'content': 'أنت رئيس مجلس مراجعة. قارن إجابات الوكلاء ورجّع JSON فقط: '
+                                              '{"conflicts": ["تناقض واضح بين الإجابات"], "agreement": 0-100}'},
+                {'role': 'user', 'content': f'المهمة:\n{task}\n\n{listing}'}], 'reasoning'))
+            if isinstance(parsed, dict):
+                review = parsed
+                raw_agreement = review.get('agreement')
+                if not isinstance(raw_agreement, bool):
+                    score = float(raw_agreement)
+                    if math.isfinite(score):
+                        review_valid = True
+        except Exception as exc:
+            errors['review'] = type(exc).__name__
+
+        conflicts = []
+        raw_conflicts = review.get('conflicts', [])
+        if isinstance(raw_conflicts, list):
+            conflicts = [str(item)[:300] for item in raw_conflicts if item]
+        conflicts.extend(local)
+
+        agreement = None
+        if review_valid:
+            agreement = max(0, min(100, int(round(score))))
+            if local or errors:
+                # Conflicts or partial execution make a high consensus score misleading.
+                agreement = min(agreement, 60)
+
+        try:
+            final = (self.llm([
+                {'role': 'system', 'content': 'وحّد أفضل ما في إجابات الوكلاء في إجابة نهائية واحدة بالعربي المصري. '
+                                              'لو في تناقضات اذكرها بوضوح وقول أنهي رأي أرجح ولماذا، ومتخترعش حاجة جديدة.'},
+                {'role': 'user', 'content': f'المهمة:\n{task}\n\n{listing}\n\nالتناقضات المكتشفة:\n' + ('\n'.join(conflicts) or 'مفيش')}], 'reasoning') or '').strip()
+        except Exception as exc:
+            errors['synthesis'] = type(exc).__name__
+            final = ''
+        return {
+            'roles': selected, 'answers': answers, 'errors': errors,
+            'conflicts': conflicts, 'final': final or listing, 'agreement': agreement,
+        }
 
 
 def format_council(res: dict) -> str:
     if not res.get('final'):
-        return 'المجلس مقدرش يوصل لإجابة (النموذج مردّش).'
-    head = 'مجلس المراجعة (' + '، '.join(AGENTS[r].label for r in res['roles']) + f") — اتفاق ~{res['agreement']}%"
+        return 'المجلس مقدرش يوصل لإجابة (النماذج مردّتش).'
+    agreement = res.get('agreement')
+    status = f"اتفاق تقديري ~{agreement}%" if agreement is not None else "مراجعة غير مكتملة — مفيش نسبة اتفاق موثوقة"
+    head = 'مجلس المراجعة (' + '، '.join(AGENTS[r].label for r in res['roles'] if r in AGENTS) + ') — ' + status
     out = head + '\n\n' + res['final']
-    if res['conflicts']:
+    errors = res.get('errors', {})
+    if errors:
+        out += '\n\nمراحل لم تكتمل:\n' + '\n'.join(f'• {role}: {error}' for role, error in errors.items())
+    if res.get('conflicts'):
         out += '\n\nتناقضات اتكشفت:\n' + '\n'.join('• ' + c for c in res['conflicts'][:5])
     return out
