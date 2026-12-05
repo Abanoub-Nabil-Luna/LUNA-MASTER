@@ -9,7 +9,7 @@
 | `lobsterai/` | [netease-youdao/LobsterAI](https://github.com/netease-youdao/LobsterAI) | MIT | وحدات مختارة من TypeScript/Electron وملاحظات المصدر | مرجع فقط؛ لا يدخل في Python runtime |
 | `QwenCleo-ASR/` | [MohammedAly22/QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) | Apache-2.0 | inference wrapper وnormalization وstreaming وCLI وModel Card | مزود اختياري صريح `LOKY_ASR_PROVIDER=qwencleo`؛ يحتاج checkpoint محليًا ولا يغيّر افتراضي Gemini/Whisper |
 | `VoiceTuT-TTS/` | [MohammedAly22/VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) | Apache-2.0 | inference وnormalization عربية وسجل متحدثين وCLI | مزود TTS اختياري صريح `LOKY_TTS_BACKEND=voicetut`؛ يحتاج checkpoint محليًا و`references.json` |
-| `MarkItDown/` | [microsoft/markitdown](https://github.com/microsoft/markitdown) | MIT | README وLICENSE فقط | تكامل قراءة محلي اختياري عبر حزمة PyPI؛ الإضافات والميزات السحابية معطلة |
+| `markitdown/` | [microsoft/markitdown](https://github.com/microsoft/markitdown) | MIT | Snapshot مثبت على commit `06dd724d5ea980f03a25de87a02f5d25c68addd3`: 202 من 203 ملفات upstream؛ يشمل core وOCR وMCP وsample-plugin والاختبارات والـfixtures | مرجع مصدر فقط؛ تكامل LUNA عبر حزمة PyPI وadapter مستقل، ولا يتم استيراد كود هذا المجلد إلى runtime |
 
 ## تكاملات تشغيلية اختيارية
 

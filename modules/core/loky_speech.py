@@ -531,8 +531,8 @@ def _get_voicetut_engine():
             'VoiceTuT غير مثبت. ثبّت requirements-voicetut.txt وOmniVoice وPyTorch المتوافق أولًا.'
         ) from exc
 
-    requested_device = os.getenv('LOKY_VOICETUT_DEVICE', '').strip()
-    device = requested_device or ('cuda:0' if torch.cuda.is_available() else 'cpu')
+    requested_device = os.getenv('LOKY_VOICETUT_DEVICE', '').strip().lower()
+    device = requested_device if requested_device and requested_device != 'auto' else ('cuda:0' if torch.cuda.is_available() else 'cpu')
     if device.startswith('cuda') and not torch.cuda.is_available():
         raise RuntimeError('تم اختيار CUDA لـ VoiceTuT لكن PyTorch لا يرى بطاقة CUDA.')
     dtype = os.getenv('LOKY_VOICETUT_DTYPE', '').strip()
