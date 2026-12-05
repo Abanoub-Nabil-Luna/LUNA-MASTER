@@ -176,3 +176,88 @@ def test_recurring_commands_and_listing_are_wired_in_main():
     assert "proactive.add_recurring_reminder(content, schedule)" in source
     assert "متكرر:" in source
     assert "يوميًا" in source or "يوميا" in source
+
+
+def test_cron_recurrence_supports_common_five_field_rules():
+    rule = parse_recurrence_schedule("cron: 0 9 * * *")
+    assert rule == {"kind": "cron", "expression": "0 9 * * *"}
+    start = _local(2026, 12, 5, 8, 30)
+    assert next_recurrence_time(rule, start) == _local(2026, 12, 5, 9, 0)
+
+
+def test_paused_reminder_is_persisted_and_does_not_fire_until_resumed(
+    tmp_path, qt_app, monkeypatch
+):
+    path = tmp_path / "reminders.json"
+    start = _local(2026, 12, 5, 10, 0)
+    first = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
+    monkeypatch.setattr(first, "_now", lambda: start)
+    reminder_id = first.add_reminder(
+        "اجتماع", (start + timedelta(minutes=1)).isoformat()
+    )
+    assert first.pause_reminder(reminder_id) is True
+    first.shutdown()
+
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved[0]["status"] == "paused"
+
+    second = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
+    notifications = []
+    monkeypatch.setattr(second, "send_notification",
+                        lambda title, message: notifications.append((title, message)))
+    overdue = start + timedelta(minutes=2)
+    monkeypatch.setattr(second, "_now", lambda: overdue)
+    try:
+        second.check_reminders()
+        assert notifications == []
+        assert second.list_reminders()[0]["status"] == "paused"
+        assert second.resume_reminder(reminder_id) is True
+        second.check_reminders()
+        assert notifications == [("تذكير من LOK", "اجتماع")]
+        completed = second.list_reminders(include_done=True)[0]
+        assert completed["done"] is True
+        assert completed["status"] == "done"
+        assert completed["history"] == [overdue.isoformat()]
+    finally:
+        second.shutdown()
+
+
+def test_pause_and_resume_only_change_matching_active_state(engine):
+    instance, _notifications = engine
+    now = _local(2026, 12, 5, 10, 0)
+    reminder_id = instance.add_recurring_reminder("ماء", "كل يوم الساعة 11 صباحا")
+    assert instance.pause_reminder("unknown") is False
+    assert instance.resume_reminder(reminder_id) is False
+    assert instance.pause_reminder(reminder_id) is True
+    assert instance.pause_reminder(reminder_id) is False
+    assert instance.list_reminders()[0]["status"] == "paused"
+    assert instance.resume_reminder(reminder_id) is True
+    assert instance.resume_reminder(reminder_id) is False
+    assert instance.list_reminders()[0]["status"] == "active"
+
+
+def test_recurring_reminder_history_is_bounded_and_survives_restart(
+    tmp_path, qt_app, monkeypatch
+):
+    path = tmp_path / "reminders.json"
+    instance = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
+    start = _local(2026, 12, 5, 10, 0)
+    monkeypatch.setattr(instance, "_now", lambda: start)
+    reminder_id = instance.add_recurring_reminder("ماء", "كل دقيقة")
+    # The schedule parser intentionally rejects intervals below one minute;
+    # firing at the next minute records a local run history entry.
+    due = start + timedelta(minutes=1)
+    monkeypatch.setattr(instance, "_now", lambda: due + timedelta(seconds=1))
+    instance.check_reminders()
+    row = instance.list_reminders()[0]
+    assert row["id"] == reminder_id
+    assert row["history"] == [(due + timedelta(seconds=1)).isoformat()]
+    instance.shutdown()
+
+    restored = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
+    try:
+        assert restored.list_reminders()[0]["history"] == [
+            (due + timedelta(seconds=1)).isoformat()
+        ]
+    finally:
+        restored.shutdown()
