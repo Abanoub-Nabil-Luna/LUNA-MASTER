@@ -14,6 +14,12 @@ MODULE_PATHS = [
 ]
 CATALOG_DIR = PROJECT_ROOT / "data" / "catalogs"
 ASSETS_DIR = PROJECT_ROOT / "assets"
+SKILLS_DIR = PROJECT_ROOT / "skills"
+skill_datas = [
+    (str(path), str(path.parent.relative_to(PROJECT_ROOT)))
+    for path in SKILLS_DIR.rglob("*")
+    if path.is_file()
+]
 catalog_datas = [
     (str(path), "data/catalogs")
     for path in CATALOG_DIR.glob("*")
@@ -45,6 +51,7 @@ datas = [
     (str(PROJECT_ROOT / "packaging" / "windows" / "check_device_requirements.ps1"), "."),
     *catalog_datas,
     *asset_datas,
+    *skill_datas,
     *forecast_datas,
 ]
 
