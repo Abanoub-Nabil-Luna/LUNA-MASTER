@@ -40,7 +40,8 @@ class ExecutionGate:
                 return False
             if permission in APPROVAL_REQUIRED:
                 # المصدر الوحيد: موافقة مركزية حية (تستهلك once وتحترم الإبطال/الانتهاء).
-                return self.permissions.is_allowed(permission, description)
+                # مع وصف الفعل: الموافقات المربوطة ببصمة المدخلات تطابق حرفيًا فقط.
+                return self.permissions.is_allowed(permission, description or None)
             # المستويات منخفضة المخاطر مسموحة افتراضيًا وفق السياسة الموثقة.
             return True
         except Exception:
