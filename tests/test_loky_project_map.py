@@ -125,3 +125,11 @@ def test_project_map_limits_per_file_size(tmp_path):
     result = build_project_symbol_map(tmp_path)
     assert "small" in result
     assert "large" not in result
+
+
+def test_main_registers_project_symbol_map_as_read_only_project_tool():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "def project_symbol_map_tool(args):" in source
+    assert "build_project_symbol_map(" in source
+    assert "Tool('project_symbol_map'" in source
+    assert "never imports or executes project code" in source
