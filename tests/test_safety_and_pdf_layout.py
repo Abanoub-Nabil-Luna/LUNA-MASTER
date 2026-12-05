@@ -252,7 +252,7 @@ def test_error_log_redacts_credentials_tokens_and_url_userinfo(tmp_path):
     assert "api_key=[redacted]" in saved
     assert "password=[redacted]" in saved
     assert "access_token=[redacted]" in saved
-    assert "Bearer [redacted]" in saved
+    assert "Authorization: [redacted]" in saved
     assert "https://[redacted]@service.invalid/private" in saved
 
 
@@ -267,5 +267,5 @@ def test_log_sanitizer_redacts_private_keys_and_caps_entries():
     assert "[redacted private key]" in clean
 
     capped = sanitize_log_text("x" * 200, max_chars=40)
-    assert len(capped) < 80
+    assert len(capped) <= 40
     assert "[log entry truncated]" in capped
