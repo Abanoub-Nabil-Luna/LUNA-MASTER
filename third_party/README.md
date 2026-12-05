@@ -7,15 +7,25 @@
 | `browser-use/` | [browser-use/browser-use](https://github.com/browser-use/browser-use) | MIT | 148 ملفًا من upstream مع LICENSE وUPSTREAM وLUNA_IMPORT_NOTES | مرجع فقط؛ لا يتم تشغيل agent loop أو Python REPL الأصلي |
 | `openeidon/` | [Yelt-sk/OpenEidon](https://github.com/Yelt-sk/OpenEidon) | Apache-2.0 | حزمة مصدرية مختارة واختبارات، مع LICENSE وNOTICE وIMPORT_NOTES | مرجع فقط؛ تم تكييف أفكار محددة داخل وحدات LUNA مستقلة |
 | `lobsterai/` | [netease-youdao/LobsterAI](https://github.com/netease-youdao/LobsterAI) | MIT | وحدات مختارة من TypeScript/Electron وملاحظات المصدر | مرجع فقط؛ لا يدخل في Python runtime |
-| `QwenCleo-ASR/` | [MohammedAly22/QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) | Apache-2.0 | inference wrapper وnormalization وstreaming وCLI وModel Card | مرجع/خيار تجريبي؛ لا أوزان ولا تفعيل افتراضي |
-| `VoiceTuT-TTS/` | [MohammedAly22/VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) | Apache-2.0 | inference وnormalization عربية وسجل متحدثين وCLI | مرجع/خيار تجريبي؛ لا أوزان أو صوت مرجعي |
-| `MarkItDown/` | [microsoft/markitdown](https://github.com/microsoft/markitdown) | MIT | README وLICENSE فقط | توثيق وترخيص مرجعيان؛ راجع `requirements-optional.txt` لاعتمادية الحزمة |
+| `QwenCleo-ASR/` | [MohammedAly22/QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) | Apache-2.0 | inference wrapper وnormalization وstreaming وCLI وModel Card | تكامل ASR اختياري مفعّل عبر LUNA؛ يتطلب مسار أوزان محليًا صريحًا |
+| `VoiceTuT-TTS/` | [MohammedAly22/VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) | Apache-2.0 | inference وnormalization عربية وسجل متحدثين وCLI | تكامل TTS اختياري مفعّل عبر LUNA؛ يتطلب checkpoint محليًا وملف الأصوات المرجعية |
+| `MarkItDown/` | [microsoft/markitdown](https://github.com/microsoft/markitdown) | MIT | README وLICENSE فقط | تكامل قراءة محلي اختياري عبر حزمة PyPI؛ الإضافات والميزات السحابية معطلة |
+
+## تكاملات تشغيلية اختيارية
+
+هذه الوحدات ليست مجرد مراجع، لكنها لا تعمل افتراضيًا ولا تنزّل أوزانًا تلقائيًا:
+
+- **QwenCleo-ASR**: يمر عبر `modules/core/loky_speech.py` عندما تضبط `LOKY_ASR_BACKEND=qwencleo` وتحدد `LOKY_QWENCLEO_MODEL_PATH` إلى مجلد checkpoint محلي. الافتراضي يبقى Faster-Whisper. ملف التثبيت الاختياري `requirements-qwencleo.txt`.
+- **VoiceTuT-TTS**: يمر عبر `TTSWorker` عندما تضبط `LOKY_TTS_BACKEND=voicetut` وتحدد `LOKY_VOICETUT_MODEL_PATH` إلى مجلد محلي يحتوي `reference_speakers/references.json`. الافتراضي يبقى Edge TTS. ملف التثبيت الاختياري `requirements-voicetut.txt`.
+- **MarkItDown**: يستخدم `DocumentReader` حزمة MarkItDown الاختيارية للامتدادات المحلية المسموح بها فقط، مع `enable_plugins=False` وحدود حجم/نص. لا تُفعّل تحويلات URL أو ZIP أو خدمات وصف الصور/تفريغ الصوت.
+
+تُرفض معرّفات Hugging Face البعيدة لهذه المحركات؛ يجب توفير مجلدات الأوزان محليًا أولًا. اختبار Windows الفعلي واختبار صوت حقيقي يظلان مطلوبين قبل اعتبار جودة المحركات الجديدة معتمدة على جهاز المستخدم.
 
 ## قواعد مهمة
 
 1. اقرأ `UPSTREAM.md` أو `IMPORT_NOTES.md` أو `LUNA_IMPORT_NOTES.md` في كل مشروع قبل استخدام أي ملف.
 2. لا تضف اعتماديات upstream إلى `requirements.txt` لمجرد وجود نسخة مصدرية هنا. الاعتماديات الاختيارية يجب أن تُوثق وتُختبر منفصلة.
-3. لا تُشغّل أي كود من هذا المجلد في LUNA دون تكامل صريح واختبارات وبوابة أمان.
+3. لا تُشغّل أي كود من هذا المجلد في LUNA دون تكامل صريح واختبارات وبوابة أمان. الاستثناءان الحاليان هما QwenCleo وVoiceTuT، وكلاهما لا يُحمّل إلا بعد اختيار المستخدم ومسار checkpoint محلي موجود.
 4. احتفظ بـLICENSE وNOTICE كما وردت من المصدر، بما في ذلك التراخيص المنفصلة للأوزان والبيانات والمكونات الفرعية.
 5. لا تستخدم Browser Use REPL أو OpenEidon shell/REPL كبديل عن عزل نظام التشغيل أو بوابات LUNA.
 
