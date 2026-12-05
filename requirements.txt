@@ -22,3 +22,5 @@ numpy>=1.26
 requests>=2.31
 # Official MCP SDK: modern protocol negotiation with legacy-server fallback.
 mcp==2.3.0
+
+PyYAML>=6.0.2
