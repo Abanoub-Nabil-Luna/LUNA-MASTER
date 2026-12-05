@@ -421,6 +421,15 @@ def _playwright_available() -> bool:
         return False
 
 
+def _windows_uia_available() -> bool:
+    if os.name != 'nt':
+        return False
+    try:
+        return importlib.util.find_spec('pywinauto') is not None
+    except (ImportError, ValueError):
+        return False
+
+
 class IntegrationHub:
     """Single entry point used by the UI and the agent."""
 
@@ -440,6 +449,7 @@ class IntegrationHub:
         self._mcp: dict[str, MCPClient] = {}
         self._google_calendar_client = None
         self._browser_agent = None
+        self._windows_ui_inspector = None
 
 
     def _google_calendar_client_file(self) -> Path | None:
@@ -531,6 +541,20 @@ class IntegrationHub:
                 'ثبّت Playwright الاختياري ثم نفّذ: python -m playwright install chromium.'
             ),
         })
+        uia_available = _windows_uia_available()
+        rows.append({
+            'name': 'windows_ui_inspector',
+            'label': 'Windows UI Automation (read-only)',
+            'kind': 'local',
+            'state': 'ready' if uia_available else ('needs_setup' if os.name == 'nt' else 'unsupported'),
+            'detail': (
+                'pywinauto موجود. فحص النوافذ وعناصر UIA للقراءة فقط، بموافقة خصوصية منفصلة.'
+                if uia_available else
+                'ثبّت pywinauto من requirements-optional.txt على Windows لتفعيل فحص عناصر الواجهة.'
+                if os.name == 'nt' else
+                'فحص UI Automation متاح على Windows فقط.'
+            ),
+        })
         return rows
 
     def github(self) -> GitHubClient:
@@ -548,6 +572,18 @@ class IntegrationHub:
         except Exception as exc:
             raise IntegrationError(
                 f'تم رفض إجراء المتصفح بواسطة بوابة الصلاحيات المركزية ({type(exc).__name__}).'
+            ) from None
+
+    def _authorize_windows_ui_tool(self, tool_name: str, description: str) -> None:
+        """Require a one-use privacy_read approval before inspecting local UI metadata."""
+        try:
+            from loky_agent_loop import central_permission_description
+            import luna_gate
+            detail = central_permission_description(tool_name, description)
+            luna_gate.require('privacy_read', detail, origin='agent')
+        except Exception as exc:
+            raise IntegrationError(
+                f'تم رفض قراءة واجهة Windows بواسطة بوابة الخصوصية ({type(exc).__name__}).'
             ) from None
 
     def _authorize_mcp(self, name: str, operation: str) -> None:
@@ -587,6 +623,12 @@ class IntegrationHub:
 
     def test(self, name: str) -> str:
         """Live connection test used by the UI's "test" button."""
+        if name == 'windows_ui_inspector':
+            if not _windows_uia_available():
+                raise IntegrationError(
+                    'pywinauto غير مثبت أو النظام ليس Windows. ثبّت requirements-optional.txt على Windows.'
+                )
+            return 'pywinauto متاح. فحص النافذة سيحتاج موافقة privacy_read مستقلة، ولا ينفذ نقرًا أو كتابة.'
         if name == 'browser_agent':
             if not _playwright_available():
                 raise IntegrationError(
@@ -696,6 +738,18 @@ class IntegrationHub:
                  'params': {'server': 'server name', 'tool': 'tool name', 'arguments': 'JSON object text'}, 'risk': 'costly', 'always_confirm': True, 'permission': 'network',
                  'fn': guarded(lambda a: self.mcp(str(a.get('server', ''))).call_tool(str(a.get('tool', '')), _json_args(a.get('arguments'))))},
             ]
+        if _windows_uia_available():
+            if self._windows_ui_inspector is None:
+                try:
+                    from loky_windows_uia import LUNAWindowsUIInspector
+                    self._windows_ui_inspector = LUNAWindowsUIInspector(
+                        authorize=self._authorize_windows_ui_tool
+                    )
+                except Exception as exc:
+                    raise IntegrationError(
+                        f'تعذر تهيئة Windows UI Automation ({type(exc).__name__}).'
+                    ) from None
+            specs.extend(self._windows_ui_inspector.tool_specs())
         if _playwright_available():
             if self._browser_agent is None:
                 try:
@@ -726,6 +780,7 @@ class IntegrationHub:
             except Exception:
                 pass
             self._browser_agent = None
+        self._windows_ui_inspector = None
 
 
 def _json_args(value) -> dict:
