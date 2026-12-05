@@ -214,17 +214,18 @@ def reduce_background_noise(samples, sample_rate=SAMPLE_RATE, strength=0.65):
 
 
 def transcribe(samples, language='ar') -> str:
-    """التعرف على الكلام: Gemini أساسي ثم Whisper المحلي بديل — قرار المالك D-06/1.
+    """Gemini أساسي، Whisper محلي بديل، وQwenCleo المحلي خيار صريح.
 
-    - LOKY_ASR_PROVIDER=auto (الافتراضي): Gemini لو GEMINI_API_KEY موجود، وعند أي فشل
-      يرجع Whisper المحلي فورًا (الميكروفون مش بيفضل واقف).
-    - LOKY_ASR_PROVIDER=gemini: Gemini فقط — أي فشل يرفع استثناء صريح بلا رجوع مخفي.
-    - LOKY_ASR_PROVIDER=local: Whisper المحلي فقط — صوتك ما يخرجش من الجهاز.
-    صوتك بيتسرب لسحابة جوجل في auto/gemini فقط — قرار موثق في OWNER_DECISION_REGISTER (D-06/1).
+    - LOKY_ASR_PROVIDER=auto (الافتراضي): Gemini عند توفر المفتاح، ثم Whisper المحلي عند الفشل.
+    - LOKY_ASR_PROVIDER=gemini: Gemini فقط؛ الفشل معلن بلا رجوع مخفي.
+    - LOKY_ASR_PROVIDER=local: Whisper المحلي فقط.
+    - LOKY_ASR_PROVIDER=qwencleo: QwenCleo من checkpoint محلي محدد؛ لا تنزيل ولا fallback مخفي.
     """
     provider = os.getenv('LOKY_ASR_PROVIDER', 'auto').strip().lower()
-    if provider not in ('auto', 'gemini', 'local'):
+    if provider not in ('auto', 'gemini', 'local', 'qwencleo'):
         provider = 'auto'
+    if provider == 'qwencleo':
+        return _transcribe_qwencleo(samples, language)
     if provider in ('auto', 'gemini'):
         if provider == 'gemini' and not gemini_key():
             raise RuntimeError('LOKY_ASR_PROVIDER=gemini لكن GEMINI_API_KEY مفقود في البيئة')
@@ -446,3 +447,139 @@ class InputHistory:
             self.pos = None
             return self.draft
         return self.items[self.pos]
+
+
+# ------------------------------------------------------------------ optional local speech backends
+_QWENCLEO_LOCK = threading.Lock()
+_QWENCLEO_INSTANCE = None
+_QWENCLEO_MODEL_PATH = None
+
+def _get_qwencleo_asr():
+    """Load the optional QwenCleo adapter from an explicit local checkpoint only."""
+    global _QWENCLEO_INSTANCE, _QWENCLEO_MODEL_PATH
+    from pathlib import Path
+
+    configured = os.getenv('LOKY_QWENCLEO_MODEL_PATH', '').strip()
+    if not configured:
+        raise RuntimeError(
+            'QwenCleo اختياري ويتطلب LOKY_QWENCLEO_MODEL_PATH إلى checkpoint محلي موجود. '
+            'لن يتم تنزيل أوزان تلقائيًا.'
+        )
+    model_path = Path(configured).expanduser().resolve()
+    if not model_path.is_dir():
+        raise RuntimeError(f'مجلد checkpoint الخاص بـ QwenCleo غير موجود: {model_path}')
+    with _QWENCLEO_LOCK:
+        if _QWENCLEO_INSTANCE is not None and _QWENCLEO_MODEL_PATH == model_path:
+            return _QWENCLEO_INSTANCE
+        try:
+            from loky_qwencleo import QwenCleoLocalASR
+        except ImportError as exc:
+            raise RuntimeError(
+                'محرك QwenCleo غير مثبت. ثبّت requirements-qwencleo.txt في بيئة منفصلة متوافقة.'
+            ) from exc
+        device = os.getenv('LOKY_QWENCLEO_DEVICE', 'auto').strip() or 'auto'
+        _QWENCLEO_INSTANCE = QwenCleoLocalASR(model_path, device=device)
+        _QWENCLEO_MODEL_PATH = model_path
+        return _QWENCLEO_INSTANCE
+
+
+def _transcribe_qwencleo(samples, language='ar') -> str:
+    """Run QwenCleo explicitly; errors are surfaced and never silently sent to cloud/Whisper."""
+    adapter = _get_qwencleo_asr()
+    language_name = 'English' if str(language or '').lower().startswith('en') else 'Arabic'
+    result = adapter.transcribe(samples, sample_rate=SAMPLE_RATE, language=language_name)
+    return fix_transcript(str(result or ''))
+
+
+_VOICETUT_LOCK = threading.Lock()
+_VOICETUT_ENGINE = None
+_VOICETUT_ENGINE_KEY = None
+
+
+def clean_voicetut_text(text: str, max_chars: int = 3000) -> str:
+    """Remove control bytes and collapse whitespace before sending text to VoiceTuT."""
+    text = re.sub(r'[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]', ' ', str(text or ''))
+    text = re.sub(r'\\s+', ' ', text).strip()
+    return text[:max(0, int(max_chars))]
+
+
+def _get_voicetut_engine():
+    """Load VoiceTuT only from an already-present local checkpoint and references file."""
+    global _VOICETUT_ENGINE, _VOICETUT_ENGINE_KEY
+    from pathlib import Path
+
+    configured = os.getenv('LOKY_VOICETUT_MODEL_PATH', '').strip()
+    if not configured:
+        raise RuntimeError(
+            'VoiceTuT اختياري ويتطلب LOKY_VOICETUT_MODEL_PATH إلى checkpoint محلي '
+            'يحتوي reference_speakers/references.json. لن يتم تنزيل موديل تلقائيًا.'
+        )
+    model_path = Path(configured).expanduser().resolve()
+    if not model_path.is_dir():
+        raise RuntimeError(f'مجلد checkpoint الخاص بـ VoiceTuT غير موجود: {model_path}')
+    references = (model_path / 'reference_speakers' / 'references.json').resolve()
+    if not references.is_file() or not references.is_relative_to(model_path):
+        raise RuntimeError(
+            'ملف reference_speakers/references.json غير موجود داخل checkpoint الخاص بـ VoiceTuT.'
+        )
+
+    try:
+        import torch
+        from voicetut_tts import VoiceTutTTS
+    except ImportError as exc:
+        raise RuntimeError(
+            'VoiceTuT غير مثبت. ثبّت requirements-voicetut.txt وOmniVoice وPyTorch المتوافق أولًا.'
+        ) from exc
+
+    requested_device = os.getenv('LOKY_VOICETUT_DEVICE', '').strip()
+    device = requested_device or ('cuda:0' if torch.cuda.is_available() else 'cpu')
+    if device.startswith('cuda') and not torch.cuda.is_available():
+        raise RuntimeError('تم اختيار CUDA لـ VoiceTuT لكن PyTorch لا يرى بطاقة CUDA.')
+    dtype = os.getenv('LOKY_VOICETUT_DTYPE', '').strip()
+    dtype = dtype or ('float16' if device.startswith('cuda') else 'float32')
+    if dtype not in ('float16', 'bfloat16', 'float32'):
+        raise ValueError('LOKY_VOICETUT_DTYPE يجب أن يكون float16 أو bfloat16 أو float32.')
+
+    key = (str(model_path), device, dtype)
+    with _VOICETUT_LOCK:
+        if _VOICETUT_ENGINE is not None and _VOICETUT_ENGINE_KEY == key:
+            return _VOICETUT_ENGINE
+        _VOICETUT_ENGINE = VoiceTutTTS.from_pretrained(
+            str(model_path),
+            references=str(references),
+            device=device,
+            dtype=dtype,
+            language='ar',
+        )
+        _VOICETUT_ENGINE_KEY = key
+        return _VOICETUT_ENGINE
+
+
+def _voicetut_speed(rate: str) -> float:
+    """Convert Edge-TTS-style percentage rates (e.g. '-5%') to VoiceTuT speed."""
+    match = re.fullmatch(r'\\s*([+-]?\\d+(?:\\.\\d+)?)%\\s*', str(rate or '-5%'))
+    if not match:
+        raise ValueError('سرعة VoiceTuT يجب أن تكون نسبة مئوية مثل -5% أو +10%.')
+    return max(0.5, min(2.0, 1.0 + float(match.group(1)) / 100.0))
+
+
+def synthesize_voicetut(text: str, output_path: str, speaker: str = 'Sarah', rate: str = '-5%') -> str:
+    """Synthesize Egyptian Arabic with VoiceTuT using a locally provisioned model."""
+    cleaned = clean_voicetut_text(text)
+    if not cleaned:
+        raise ValueError('لا يوجد نص صالح لتحويله إلى صوت.')
+    from pathlib import Path
+
+    destination = Path(output_path).expanduser().resolve()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    engine = _get_voicetut_engine()
+    engine.synthesize(
+        cleaned,
+        speaker=str(speaker or 'Sarah'),
+        language='ar',
+        output=str(destination),
+        speed=_voicetut_speed(rate),
+    )
+    if not destination.is_file() or destination.stat().st_size <= 44:
+        raise RuntimeError('VoiceTuT لم ينتج ملف WAV صالحًا.')
+    return str(destination)
