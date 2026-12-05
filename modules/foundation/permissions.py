@@ -62,7 +62,7 @@ class Approval:
     revoked: bool = False
     revoked_reason: str = ''
     uses_remaining: int | None = None  # للموافقات المرة-واحدة
-    bind_description: bool = False     # الموافقة مرة واحدة لعملية محددة فقط
+    bind_description: bool = False     # مربوطة بوصف الفعل حرفيًا (بصمة مدخلات) — لا تطابق إلا المطابقة التامة
 
     def is_valid(self, now: datetime | None = None) -> bool:
         if self.revoked:
@@ -100,6 +100,8 @@ class ApprovalManager:
         if ttl_minutes is not None:
             if not isinstance(ttl_minutes, (int, float)) or ttl_minutes <= 0:
                 raise ValueError(f'ttl_minutes must be a positive number, got {ttl_minutes!r}')
+        if not isinstance(bind_description, bool):
+            raise ValueError('bind_description must be a boolean')
         now = datetime.now(timezone.utc)
         approval = Approval(
             id=f'appr-{uuid.uuid4().hex[:10]}',
@@ -109,7 +111,7 @@ class ApprovalManager:
             granted_at=now.isoformat(),
             expires_at=(now + timedelta(minutes=ttl_minutes)).isoformat() if ttl_minutes else None,
             uses_remaining=1 if scope == 'once' else None,
-            bind_description=bool(bind_description),
+            bind_description=bind_description,
         )
         with self._lock:
             self._approvals[approval.id] = approval
@@ -146,14 +148,25 @@ class ApprovalManager:
                        for a in self._approvals.values())
 
     def consume(self, permission: str, description: str | None = None) -> bool:
-        """Consume one valid approval; bound one-use grants match the exact operation description."""
+        """يستهلك موافقة once إن وُجدت صالحة — يرجع True إن بقي حق التنفيذ.
+
+        مع description: الموافقات المربوطة بوصفها (bind_description) تطابق الوصف
+        المطلوب حرفيًا فقط — أي تعديل للمدخلات بعد الموافقة يغيّر البصمة فيُرفض
+        الفعل (fail-closed، ولا تسريب إلى موافقات غير مربوطة في نفس الصلاحية).
+        """
         with self._lock:
-            for approval in self._approvals.values():
-                if approval.permission != permission or not approval.is_valid():
-                    continue
-                if approval.scope == 'once' and approval.bind_description:
-                    if description != approval.description:
-                        continue
+            candidates = [a for a in self._approvals.values()
+                          if a.permission == permission and a.is_valid()]
+            if description is not None:
+                bound = [a for a in candidates if a.bind_description]
+                if bound:
+                    for approval in bound:
+                        if approval.description == description:
+                            if approval.uses_remaining is not None:
+                                approval.uses_remaining -= 1
+                            return True
+                    return False  # مربوطة حية لكن بلا مطابقة تامة — رفض بلا تسريب
+            for approval in candidates:
                 if approval.uses_remaining is not None:
                     approval.uses_remaining -= 1
                 return True
@@ -201,12 +214,13 @@ class PermissionManager:
         if permission not in APPROVAL_REQUIRED:
             return True  # مستويات منخفضة المخاطر مسموحة افتراضيًا (قرار موثق)
         # مصدر الحقيقة الوحيد: موافقة حية في السجل — إبطالها يمنع فورًا.
-        # موافقة once المقيّدة لا تُستهلك إلا للعملية ذات الوصف المطابق تمامًا.
+        # consume يستهلك موافقات «مرة-واحدة» ويصادق على جلسات الصلاحية،
+        # ومع description يُطبّق التطابق الحرفي للموافقات المربوطة ببصمة المدخلات.
         return self.approvals.consume(permission, description)
 
     def authorize(self, permission: str, description: str = '') -> None:
         """يرفع PermissionDenied إن كان الفعل غير مسموح — تُستدعى قبل التنفيذ الفعلي."""
-        if not self.is_allowed(permission, description):
+        if not self.is_allowed(permission):
             raise PermissionDenied(
                 f'{permission} requires explicit approval'
                 + (f': {description}' if description else ''))
