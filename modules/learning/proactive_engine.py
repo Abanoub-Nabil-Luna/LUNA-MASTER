@@ -78,7 +78,7 @@ def _cron_expression(value: str) -> str | None:
     fields = raw.split()
     if len(fields) != 5:
         return None
-    if not all(re.fullmatch(r"[0-9*/?,\\-LW#]+", field, re.I) for field in fields):
+    if not all(re.fullmatch(r"[0-9*/?,\-LW#]+", field, re.I) for field in fields):
         return None
     return " ".join(fields)
 
@@ -318,6 +318,9 @@ class ProactiveEngine(QObject):
                     continue
                 raw_status = str(item.get("status", "")).strip().lower()
                 is_done = bool(item.get("done", False)) or raw_status in {"done", "completed", "cancelled"}
+                raw_history = item.get("history", [])
+                if not isinstance(raw_history, list):
+                    raw_history = []
                 row = {
                     "id": str(item.get("id") or uuid.uuid4().hex),
                     "message": text[:MAX_REMINDER_TEXT],
@@ -326,7 +329,7 @@ class ProactiveEngine(QObject):
                     "status": "done" if is_done else ("paused" if raw_status == "paused" else "active"),
                     "created_at": str(item.get("created_at") or self._now().isoformat()),
                     "history": [
-                        str(value)[:80] for value in item.get("history", [])
+                        str(value)[:80] for value in raw_history
                         if isinstance(value, str)
                     ][-20:],
                 }
