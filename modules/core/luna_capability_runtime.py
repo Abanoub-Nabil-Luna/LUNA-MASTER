@@ -132,7 +132,7 @@ class CapabilityRuntime:
                 "key": "hermes_agent",
                 "name": "Hermes Agent — الجدولة والوكلاء الفرعيون",
                 "state": "partial" if _project_module(root, "loky_agents") and _project_module(root, "lok_automations") else "missing",
-                "detail": "الوكلاء المتخصصون والأتمتات الآمنة موجودة؛ لا يوجد حتى الآن مشغّل Cron دائم متوافق مع دورة حياة التطبيق.",
+                "detail": "الوكلاء المتخصصون والأتمتات الآمنة موجودة، وProactiveEngine يدعم تذكيرات محلية متكررة بـCron/يومي/أسبوعي/فواصل مع إيقاف واستئناف وسجل محدود؛ لا يوجد مشغّل آمن لتنفيذ prompts أو أدوات AI تلقائيًا بالخلفية.",
                 "runtime": "loky_agents.py + lok_automations.py",
             },
             {
