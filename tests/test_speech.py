@@ -1,6 +1,6 @@
 import random
 from loky_speech import (UtteranceSegmenter, clean_for_speech, fix_transcript, is_hallucination,
-                         strip_wake_prefix, InputHistory, boost_level)
+                         strip_wake_prefix, InputHistory, boost_level, clean_voicetut_text)
 
 def frames(level, n, seed=0):
     r = random.Random(seed)
@@ -70,3 +70,9 @@ def test_boost_level():
     assert abs(boost_level(quiet)).max() > 0.1
     loud = np.full(100, 0.6, dtype='float32')
     assert abs(boost_level(loud)).max() == np.float32(0.6)
+
+
+def test_voicetut_text_cleanup_handles_whitespace_and_control_characters():
+    assert clean_voicetut_text("  ازيك\\n\\tيا   لونا  ") == "ازيك يا لونا"
+    assert "\\x00" not in clean_voicetut_text("اه\\x00لا")
+    assert len(clean_voicetut_text("ك" * 4000)) == 3000

@@ -20,6 +20,7 @@
 - [فهرس أبحاث GitHub ومكتبة الاستيراد](research/README.md)
 - [مقارنة مشاريع GitHub مع LUNA](research/GITHUB_COMPARISON_2026-12-05_AR.md)
 - [المكونات التي تم تكييفها داخل LUNA](research/GITHUB_COMPONENTS_ADOPTED.md)
+- [حالة تفعيل وربط القدرات السبعة عشر داخل LUNA](research/CAPABILITY_ACTIVATION_STATUS_AR.md)
 - [مكتبة الشيفرات الخارجية والتراخيص](../third_party/README.md)
 - [موسوعة قدرات VEIO](encyclopedia/veio/README.md) — مرجع تصنيفي، وليس شيفرة تشغيل.
 

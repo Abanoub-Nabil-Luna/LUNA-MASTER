@@ -6,3 +6,6 @@ torchaudio>=2.5
 numpy
 soundfile
 huggingface_hub
+
+# Install the vendored adapter into this environment.
+-e ./third_party/QwenCleo-ASR

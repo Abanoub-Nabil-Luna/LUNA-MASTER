@@ -452,7 +452,39 @@ class IntegrationHub:
         self._google_calendar_client = None
         self._browser_agent = None
         self._windows_ui_inspector = None
+        self._capability_runtime = None
+        try:
+            from luna_capability_runtime import CapabilityRuntime
+            self._capability_runtime = CapabilityRuntime()
+        except Exception:
+            self._capability_runtime = None
 
+
+    def bind_skill_registry(self, registry) -> None:
+        if self._capability_runtime is not None:
+            self._capability_runtime.bind_skill_registry(registry)
+
+    def bind_semantic_memory(self, memory) -> None:
+        if self._capability_runtime is not None:
+            self._capability_runtime.bind_semantic_memory(memory)
+
+    def bind_agent_orchestrator(self, orchestrator) -> None:
+        if self._capability_runtime is not None:
+            self._capability_runtime.bind_agent_orchestrator(orchestrator)
+
+    def bind_reminder_manager(self, manager) -> None:
+        if self._capability_runtime is not None:
+            self._capability_runtime.bind_reminder_manager(manager)
+
+    def capability_status_text(self, key: str = "") -> str:
+        if self._capability_runtime is None:
+            return json.dumps({"available": False, "reason": "capability runtime unavailable"}, ensure_ascii=False)
+        return self._capability_runtime.status_text(key)
+
+    def voice_services_status_text(self) -> str:
+        if self._capability_runtime is None:
+            return json.dumps({"available": False, "reason": "capability runtime unavailable"}, ensure_ascii=False)
+        return self._capability_runtime.voice_services_status_text()
 
     def _google_calendar_client_file(self) -> Path | None:
         value = str(self.env.get("LUNA_GOOGLE_OAUTH_CLIENT_FILE", "") or "").strip().strip('"')
@@ -764,6 +796,8 @@ class IntegrationHub:
                         f'تعذر تهيئة وكيل المتصفح ({type(exc).__name__}).'
                     ) from None
             specs.extend(self._browser_agent.tool_specs())
+        if self._capability_runtime is not None:
+            specs.extend(self._capability_runtime.tool_specs())
         return specs
 
     def close(self) -> None:
@@ -783,6 +817,12 @@ class IntegrationHub:
                 pass
             self._browser_agent = None
         self._windows_ui_inspector = None
+        if self._capability_runtime is not None:
+            try:
+                self._capability_runtime.close()
+            except Exception:
+                pass
+            self._capability_runtime = None
 
 
 def _json_args(value) -> dict:

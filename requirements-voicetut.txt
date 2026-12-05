@@ -4,4 +4,6 @@ numpy
 soundfile
 huggingface_hub
 # OmniVoice is not published on PyPI; install the upstream backbone separately:
-# git+https://github.com/k2-fsa/OmniVoice.git
+git+https://github.com/k2-fsa/OmniVoice.git
+# Install the vendored VoiceTut wrapper after its OmniVoice backbone:
+-e ./third_party/VoiceTuT-TTS

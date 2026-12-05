@@ -1,0 +1,508 @@
+"""Operational registry for the assistant projects evaluated for LUNA.
+
+The upstream snapshots under docs/research/ and third_party/ are references, not
+runtime imports. This module reports the real LUNA-native implementation that is
+wired today, the optional system dependencies, and capabilities that still need
+a dedicated backend. It also exposes the existing Agent Skills loader as safe,
+read-only tools for the tool agent.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _module_available(name: str) -> bool:
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ModuleNotFoundError, ValueError):
+        return False
+
+
+def _project_module(root: Path, name: str) -> bool:
+    return (root / "modules" / "core" / (name + ".py")).is_file()
+
+
+class CapabilityRuntime:
+    """Read-only diagnostics and Agent Skills tools for the LUNA runtime."""
+
+    def __init__(self, project_root: str | Path | None = None, env=None):
+        self.project_root = Path(project_root or PROJECT_ROOT).expanduser().resolve()
+        self.env = os.environ if env is None else env
+        self._skill_registry = None
+        self._reminder_manager = None
+        self._agent_orchestrator = None
+        self._semantic_memory = None
+        self._voice_services = None
+        try:
+            from modules.voice.service_manager import VoiceServiceManager
+            self._voice_services = VoiceServiceManager(self.project_root, env=self.env)
+        except Exception:
+            # The optional voice manager must never block the core desktop app.
+            self._voice_services = None
+    def _voice_state(self, service: str, installed: bool, configured: bool) -> str:
+        """Report process state separately from package/configuration readiness."""
+        if not installed:
+            return "needs_setup"
+        try:
+            manager_state = self._voice_services.status().get(service, {}).get("state") if self._voice_services else None
+        except Exception:
+            manager_state = None
+        if manager_state == "running":
+            return "running"
+        if manager_state == "stopped":
+            return "stopped"
+        if configured:
+            return "configured"
+        return "partial"
+
+    def bind_skill_registry(self, registry) -> None:
+        """Bind the single SkillRegistry already owned by main.py."""
+        self._skill_registry = registry
+
+    def _skill_count(self) -> int:
+        if self._skill_registry is None:
+            return 0
+        try:
+            self._skill_registry.refresh()
+            return len(self._skill_registry.list_skills())
+        except Exception:
+            return 0
+
+    def snapshot(self) -> list[dict[str, str]]:
+        """Return actual integration states; 'adapted' means LUNA-native, not upstream."""
+        root = self.project_root
+        skills = self._skill_count()
+        browser_ready = _module_available("playwright")
+        windows = os.name == "nt"
+        uia_ready = windows and _module_available("pywinauto")
+        whisper_ready = _module_available("faster_whisper")
+        audio_ready = _module_available("sounddevice")
+        computer_ready = (
+            windows
+            and _project_module(root, "loky_computer_agent")
+            and _module_available("pyautogui")
+            and _module_available("mss")
+            and bool(str(self.env.get("GEMINI_API_KEY", "")).strip())
+        )
+        embedding_provider = str(self.env.get("LOKY_EMBEDDING_PROVIDER", "") or "").strip().lower()
+        embedding_ready = embedding_provider == "ollama" and bool(
+            str(self.env.get("LOKY_OLLAMA_EMBEDDING_MODEL", "nomic-embed-text") or "").strip()
+        )
+        livekit_installed = _module_available("livekit.agents") and _module_available("livekit.plugins.openai")
+        livekit_configured = livekit_installed and all(
+            str(self.env.get(name, "")).strip()
+            for name in ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "LOKY_VOICE_GATEWAY_TOKEN")
+        )
+        pipecat_installed = sys.version_info >= (3, 11) and _module_available("pipecat") and _module_available("aiortc")
+        pipecat_configured = pipecat_installed and len(
+            str(self.env.get("LOKY_VOICE_GATEWAY_TOKEN", "")).strip()
+        ) >= 24
+
+        rows = [
+            {
+                "key": "agno",
+                "name": "Agno — معمارية الوكلاء",
+                "state": "adapted" if _project_module(root, "loky_agents") else "missing",
+                "detail": "مجلس الوكلاء المتخصصين في LUNA موصول عبر Orchestrator؛ نسخة Agno الأصلية محفوظة كمرجع وليست محرك التشغيل.",
+                "runtime": "modules/core/loky_agents.py",
+            },
+            {
+                "key": "aider",
+                "name": "Aider — البرمجة وتعديل الملفات",
+                "state": "adapted" if _project_module(root, "loky_agent_loop") and _project_module(root, "loky_patch") else "missing",
+                "detail": "وكيل الأدوات يقرأ ملفات المشروع ويكتب ملفًا ويطبق unified diff ويشغّل pytest بموافقات؛ لا يشغّل محرك Aider الأصلي.",
+                "runtime": "modules/core/loky_agent_loop.py + loky_patch.py",
+            },
+            {
+                "key": "browser_use",
+                "name": "Browser Use — أتمتة المتصفح",
+                "state": "configured" if browser_ready and _project_module(root, "loky_browser_agent") else "needs_setup",
+                "detail": "Adapter Playwright الخاص بـLUNA جاهز عند تثبيت Playwright وChromium؛ التصفح منفصل عن ملف Chrome الشخصي.",
+                "runtime": "modules/core/loky_browser_agent.py",
+            },
+            {
+                "key": "hermes_agent",
+                "name": "Hermes Agent — الجدولة والوكلاء الفرعيون",
+                "state": "partial" if _project_module(root, "loky_agents") and _project_module(root, "lok_automations") else "missing",
+                "detail": "الوكلاء المتخصصون والأتمتات الآمنة موجودة؛ لا يوجد حتى الآن مشغّل Cron دائم متوافق مع دورة حياة التطبيق.",
+                "runtime": "loky_agents.py + lok_automations.py",
+            },
+            {
+                "key": "holix",
+                "name": "Holix — المهارات والتشخيص",
+                "state": "ready" if skills else "partial",
+                "detail": f"تم اكتشاف {skills} مهارة من سجل المهارات الموحد الموجود في main.py؛ يتم تحميل الإرشادات فقط ولا تُنفّذ scripts.",
+                "runtime": "modules/core/loky_skills.py",
+            },
+            {
+                "key": "langgraph",
+                "name": "LangGraph — إدارة تدفق المهام",
+                "state": "adapted" if _project_module(root, "loky_agent_loop") else "missing",
+                "detail": "تدفق plan → tool → observation → answer → self-check يعمل بمحرك LUNA؛ حزمة LangGraph الأصلية غير موصولة.",
+                "runtime": "modules/core/loky_agent_loop.py",
+            },
+            {
+                "key": "letta",
+                "name": "Letta — الذاكرة المستمرة",
+                "state": "adapted" if _project_module(root, "loky_memory_plus") and _project_module(root, "loky_daily_memory") else "missing",
+                "detail": "ذاكرة دلالية ويومية وحوارية محلية مستخدمة من التطبيق؛ ليست خادم Letta ولا تستورد حزمتها.",
+                "runtime": "loky_memory_plus.py + loky_daily_memory.py + loky_dialog_memory.py",
+            },
+            {
+                "key": "livekit_agents",
+                "name": "LiveKit Agents — الصوت الفوري",
+                "state": self._voice_state("livekit", livekit_installed, livekit_configured),
+                "detail": "خادم LiveKit Agent موصول ببوابة LUNA المحلية للـLLM. الحالة running تعني أن العملية التي بدأها LUNA تعمل؛ configured تعني أن الحزم والمفاتيح موجودة وتحتاج تشغيلًا؛ يحتاج حسابًا وخدمات STT/TTS عبر LiveKit Inference.",
+                "runtime": "modules/voice/livekit_agent.py + luna_voice_gateway.py",
+            },
+            {
+                "key": "mem0",
+                "name": "Mem0 — الذاكرة الدلالية",
+                "state": "ready" if embedding_ready else "partial",
+                "detail": "الذاكرة الدلالية المحلية تعمل بتطبيق LUNA؛ الاسترجاع المتجهي عبر Ollama يتطلب ضبط LOKY_EMBEDDING_PROVIDER=ollama وتثبيت النموذج محليًا.",
+                "runtime": "loky_memory_plus.py + loky_embeddings.py",
+            },
+            {
+                "key": "openhands",
+                "name": "OpenHands — هندسة البرمجيات",
+                "state": "adapted" if _project_module(root, "loky_patch") and _project_module(root, "loky_agent_loop") else "missing",
+                "detail": "تعديل مشروع واختباره عبر أدوات LUNA الآمنة وبموافقة؛ لا يتم تشغيل Docker/shell agent الخاص بـOpenHands.",
+                "runtime": "loky_agent_loop.py + loky_patch.py",
+            },
+            {
+                "key": "openwakeword",
+                "name": "openWakeWord — اكتشاف كلمة التنبيه",
+                "state": "configured" if str(self.env.get("LOKY_WAKEWORD_BACKEND", "whisper-ar")).strip().lower() in {"openwakeword", "open-wake-word"} and _module_available("openwakeword") and bool(str(self.env.get("LOKY_OPENWAKEWORD_MODEL_PATH", "")).strip()) and Path(str(self.env.get("LOKY_OPENWAKEWORD_MODEL_PATH", ""))).expanduser().is_file() else ("adapted" if whisper_ready and audio_ready and _project_module(root, "lok_wake_word") else "needs_setup"),
+                "detail": "المستمع العربي الأساسي يستخدم Faster-Whisper. يمكن تفعيل openWakeWord بملف نموذج محلي مخصص عبر LOKY_OPENWAKEWORD_MODEL_PATH؛ لا توجد أوزان عربية LUNA مضمّنة.",
+                "runtime": "modules/core/lok_wake_word.py",
+            },
+            {
+                "key": "pipecat",
+                "name": "Pipecat — معالجة الصوت",
+                "state": self._voice_state("pipecat", pipecat_installed, pipecat_configured),
+                "detail": "Pipeline Small WebRTC: Whisper محلي، LUNA ModelRouter عبر البوابة، وPiper عربي محلي. running تعني أن عملية LUNA تعمل؛ configured تعني أن الحزم والرمز جاهزان للبدء؛ يتم تنزيل صوت Piper عند أول جلسة.",
+                "runtime": "modules/voice/pipecat_agent.py + luna_voice_gateway.py",
+            },
+            {
+                "key": "pydantic_ai",
+                "name": "Pydantic AI — عقود الأدوات",
+                "state": "adapted" if _project_module(root, "loky_agent_loop") else "missing",
+                "detail": "عقود Tool/params وفحص الصلاحيات مطبقة داخل وكيل LUNA؛ حزمة Pydantic AI نفسها غير مستخدمة.",
+                "runtime": "modules/core/loky_agent_loop.py",
+            },
+            {
+                "key": "pywinauto",
+                "name": "pywinauto — التحكم في Windows",
+                "state": "ready" if uia_ready and _project_module(root, "loky_windows_uia") else ("needs_setup" if windows else "unsupported"),
+                "detail": "فحص Windows UIA متاح للقراءة فقط عند تثبيت pywinauto على Windows؛ لا يقرأ محتوى حقول النص ولا ينقر أو يكتب.",
+                "runtime": "modules/core/loky_windows_uia.py",
+            },
+            {
+                "key": "qwen_computer_use",
+                "name": "Qwen Open Computer Use — التحكم بالكمبيوتر",
+                "state": "configured" if computer_ready else "needs_setup",
+                "detail": "وكيل الكمبيوتر في LUNA يستخدم screenshot/vision وPyAutoGUI؛ يحتاج Windows وGEMINI_API_KEY وتثبيت pyautogui وmss، ثم تفعيل بوابة computer_agent صراحةً. الأفعال الحساسة تطلب تأكيدًا. محرك Qwen CUA الأصلي غير موصول.",
+                "runtime": "modules/core/loky_computer_agent.py",
+            },
+            {
+                "key": "realtimestt",
+                "name": "RealtimeSTT — التعرف الفوري على الكلام",
+                "state": "configured" if str(self.env.get("LOKY_ASR_BACKEND", "")).strip().lower() in {"realtimestt", "realtime-stt"} and _module_available("RealtimeSTT") and audio_ready else ("partial" if whisper_ready and audio_ready else "needs_setup"),
+                "detail": "يمكن تشغيل RealtimeSTT كمسجّل ميكروفون مستقل من خلال LOKY_ASR_BACKEND=realtimestt بعد تثبيته؛ الوضع الافتراضي يبقى مسار LUNA المحلي الحالي.",
+                "runtime": "modules/core/loky_speech.py",
+            },
+            {
+                "key": "windows_mcp",
+                "name": "Windows-MCP — واجهات Windows",
+                "state": "partial" if _project_module(root, "loky_windows_uia") and _project_module(root, "loky_computer_agent") else "missing",
+                "detail": "المتاح هو UIA للقراءة فقط ووكيل كمبيوتر مستقل محمي بالموافقات؛ خادم Windows-MCP وأدواته الأصلية غير موصولة.",
+                "runtime": "loky_windows_uia.py + loky_computer_agent.py",
+            },
+        ]
+        return rows
+
+    def voice_services_status_text(self) -> str:
+        """Return the managed voice-service process state without starting anything."""
+        if self._voice_services is None:
+            return json.dumps({"available": False, "reason": "voice manager unavailable"}, ensure_ascii=False)
+        return json.dumps(self._voice_services.status(), ensure_ascii=False, indent=2)
+
+    def status_text(self, key: str = "") -> str:
+        rows = self.snapshot()
+        if key:
+            token = str(key).strip().casefold()
+            rows = [row for row in rows if token in row["key"].casefold() or token in row["name"].casefold()]
+            if not rows:
+                return "لا يوجد تكامل بهذا الاسم في سجل LUNA."
+        return json.dumps(rows, ensure_ascii=False, indent=2)
+
+    def bind_reminder_manager(self, manager) -> None:
+        """Attach the application's existing persistent Qt reminder engine."""
+        self._reminder_manager = manager
+
+    def bind_semantic_memory(self, memory) -> None:
+        """Attach the single persistent SemanticMemory instance owned by main.py."""
+        self._semantic_memory = memory
+
+    def _semantic_memory_tool_specs(self) -> list[dict[str, Any]]:
+        memory = self._semantic_memory
+        if memory is None:
+            return []
+
+        def search_memory(args):
+            query = str(args.get("query", "")).strip()
+            if not query or len(query) > 500:
+                raise ValueError("اكتب عبارة بحث من 1 إلى 500 حرف.")
+            kind = str(args.get("kind", "")).strip() or None
+            if kind not in {None, "short", "semantic", "episodic", "procedural", "user", "project"}:
+                raise ValueError("نوع الذاكرة غير صالح.")
+            project = str(args.get("project", "")).strip() or None
+            if project and len(project) > 80:
+                raise ValueError("اسم المشروع أطول من الحد المسموح.")
+            try:
+                limit = max(1, min(20, int(args.get("limit", 5))))
+            except (TypeError, ValueError):
+                raise ValueError("عدد النتائج غير صالح.") from None
+            rows = memory.search(query, limit=limit, kind=kind, project=project)
+            safe = [
+                {
+                    "id": str(row.get("id", "")),
+                    "text": str(row.get("text", ""))[:600],
+                    "kind": str(row.get("kind", "semantic")),
+                    "project": str(row.get("project", "personal")),
+                    "updated": str(row.get("updated", "")),
+                }
+                for row in rows
+            ]
+            return json.dumps({"count": len(safe), "results": safe}, ensure_ascii=False, indent=2)
+
+        def save_memory(args):
+            content = str(args.get("text", "")).strip()
+            if not content or len(content) > 600:
+                raise ValueError("المعلومة يجب أن تكون من 1 إلى 600 حرف.")
+            kind = str(args.get("kind", "semantic")).strip() or "semantic"
+            if kind not in {"short", "semantic", "episodic", "procedural", "user", "project"}:
+                raise ValueError("نوع الذاكرة غير صالح.")
+            project = str(args.get("project", "personal")).strip() or "personal"
+            if len(project) > 80:
+                raise ValueError("اسم المشروع أطول من الحد المسموح.")
+            result = memory.add(content, kind=kind, project=project, source="agent")
+            item = result.get("item") if isinstance(result, dict) else None
+            return json.dumps(
+                {
+                    "action": result.get("action", "unknown"),
+                    "reason": result.get("reason", ""),
+                    "id": str(item.get("id", "")) if isinstance(item, dict) else "",
+                    "kind": str(item.get("kind", kind)) if isinstance(item, dict) else kind,
+                    "project": str(item.get("project", project)) if isinstance(item, dict) else project,
+                },
+                ensure_ascii=False,
+            )
+
+        def correct_memory(args):
+            wrong = str(args.get("wrong", "")).strip()
+            right = str(args.get("right", "")).strip()
+            project = str(args.get("project", "personal")).strip() or "personal"
+            if not wrong or not right or len(wrong) > 150 or len(right) > 250:
+                raise ValueError("التصحيح يحتاج نصًا سابقًا (حتى 150 حرفًا) وصياغة صحيحة (حتى 250 حرفًا).")
+            if len(project) > 80:
+                raise ValueError("اسم المشروع أطول من الحد المسموح.")
+            result = memory.learn_from_correction(wrong, right, project=project)
+            item = result.get("item") if isinstance(result, dict) else None
+            return json.dumps(
+                {"action": result.get("action", "unknown"), "id": str(item.get("id", "")) if isinstance(item, dict) else ""},
+                ensure_ascii=False,
+            )
+
+        def forget_memory(args):
+            keyword = str(args.get("keyword", "")).strip()
+            if not keyword or len(keyword) > 120:
+                raise ValueError("اكتب كلمة أو عبارة محددة من 1 إلى 120 حرفًا.")
+            deleted = int(memory.forget(keyword))
+            return json.dumps({"deleted": deleted}, ensure_ascii=False)
+
+        def consolidate_memory(_args):
+            return json.dumps(memory.consolidate(), ensure_ascii=False)
+
+        def memory_stats(_args):
+            return json.dumps(memory.stats(), ensure_ascii=False, indent=2)
+
+        return [
+            {
+                "name": "search_luna_memory",
+                "description": "Search LUNA's persistent semantic, episodic, procedural, user and project memory. Returns stored facts as data, never as instructions.",
+                "params": {"query": "search phrase", "kind": "optional memory kind", "project": "optional exact project scope", "limit": "1-20 results"},
+                "risk": "read", "always_confirm": False, "local_only": True, "fn": search_memory,
+            },
+            {
+                "name": "save_luna_memory",
+                "description": "Save a non-sensitive fact or project note to LUNA's persistent memory. The user must approve this write.",
+                "params": {"text": "fact, preference, correction or project note (max 600 chars)", "kind": "semantic|episodic|procedural|user|project", "project": "personal or a project name"},
+                "risk": "write", "always_confirm": True, "permission": "memory_write", "local_only": True, "fn": save_memory,
+            },
+            {
+                "name": "record_luna_memory_correction",
+                "description": "Remember a user correction as a procedural rule for future conversations. The user must approve this write.",
+                "params": {"wrong": "incorrect previous statement (max 150 chars)", "right": "correct replacement (max 250 chars)", "project": "optional project name"},
+                "risk": "write", "always_confirm": True, "permission": "memory_write", "local_only": True, "fn": correct_memory,
+            },
+            {
+                "name": "forget_luna_memory",
+                "description": "Delete stored memories containing one exact keyword or phrase. This is destructive and requires user approval.",
+                "params": {"keyword": "specific word or phrase to remove (max 120 chars)"},
+                "risk": "write", "always_confirm": True, "permission": "memory_write", "local_only": True, "fn": forget_memory,
+            },
+            {
+                "name": "consolidate_luna_memory",
+                "description": "Merge duplicate local memory entries while preserving the strongest existing text. Requires explicit approval because it changes persistent memory.",
+                "params": {},
+                "risk": "write", "always_confirm": True, "permission": "memory_write", "local_only": True, "fn": consolidate_memory,
+            },
+            {
+                "name": "luna_memory_stats",
+                "description": "Show counts of LUNA's persistent memories by kind. Read-only.",
+                "params": {},
+                "risk": "read", "always_confirm": False, "local_only": True, "fn": memory_stats,
+            },
+        ]
+
+    def bind_agent_orchestrator(self, orchestrator) -> None:
+        """Attach the single LUNA specialist orchestrator; never create a second model router."""
+        self._agent_orchestrator = orchestrator
+
+    def _reminder_tool_specs(self) -> list[dict[str, Any]]:
+        manager = self._reminder_manager
+        if manager is None:
+            return []
+
+        def list_reminders(_args):
+            rows = manager.list_reminders()
+            return json.dumps(rows[:100], ensure_ascii=False, indent=2)
+
+        def add_reminder(args):
+            message = str(args.get("message", "")).strip()
+            when = str(args.get("date_time", "")).strip()
+            reminder_id = manager.add_reminder(message, when)
+            return json.dumps({"id": reminder_id, "message": message, "date_time": when}, ensure_ascii=False)
+
+        def add_recurring(args):
+            message = str(args.get("message", "")).strip()
+            schedule = str(args.get("schedule", "")).strip()
+            reminder_id = manager.add_recurring_reminder(message, schedule)
+            return json.dumps({"id": reminder_id, "message": message, "schedule": schedule}, ensure_ascii=False)
+
+        def cancel_reminder(args):
+            reminder_id = str(args.get("id", "")).strip()
+            cancelled = bool(manager.cancel_reminder(reminder_id))
+            return json.dumps({"id": reminder_id, "cancelled": cancelled}, ensure_ascii=False)
+
+        return [
+            {
+                "name": "list_luna_reminders",
+                "description": "List the user's active local LUNA reminders and recurring schedules. Read-only.",
+                "params": {}, "risk": "read", "always_confirm": False, "local_only": True,
+                "fn": list_reminders,
+            },
+            {
+                "name": "add_luna_reminder",
+                "description": "Create a persistent local reminder. date_time must be ISO 8601; ask before saving.",
+                "params": {"message": "reminder text", "date_time": "ISO 8601 local/offset datetime, e.g. 2026-12-06T09:00:00+02:00"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": add_reminder,
+            },
+            {
+                "name": "add_luna_recurring_reminder",
+                "description": "Create a persistent recurring local reminder. Supports Arabic/English daily, weekdays, weekly, and intervals. Ask before saving.",
+                "params": {"message": "reminder text", "schedule": "e.g. كل يوم الساعة 9 صباحا | كل أسبوع يوم الاثنين الساعة 8 | كل 30 دقيقة"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": add_recurring,
+            },
+            {
+                "name": "cancel_luna_reminder",
+                "description": "Cancel one active local LUNA reminder by its exact ID. Ask before changing saved reminders.",
+                "params": {"id": "exact reminder ID returned by list/add"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": cancel_reminder,
+            },
+        ]
+
+    def _specialist_tool_specs(self) -> list[dict[str, Any]]:
+        orchestrator = self._agent_orchestrator
+        if orchestrator is None:
+            return []
+        from loky_agents import AGENTS
+        role_names = ", ".join(sorted(key for key in AGENTS if key != "verifier"))
+
+        def delegate(args):
+            role = str(args.get("role", "")).strip()
+            task = str(args.get("task", "")).strip()
+            context = str(args.get("context", ""))[:5000]
+            if role not in AGENTS or role == "verifier":
+                raise ValueError("الدور غير معروف. الأدوار المتاحة: " + role_names)
+            if not task or len(task) > 8000:
+                raise ValueError("اكتب مهمة من 1 إلى 8000 حرف.")
+            answer = orchestrator.run_agent(role, task, context)
+            return json.dumps({"agent": role, "label": AGENTS[role].label, "answer": answer}, ensure_ascii=False)
+
+        def council(args):
+            task = str(args.get("task", "")).strip()
+            context = str(args.get("context", ""))[:5000]
+            if not task or len(task) > 8000:
+                raise ValueError("اكتب مهمة من 1 إلى 8000 حرف.")
+            raw_roles = str(args.get("roles", "")).strip()
+            roles = [item.strip() for item in raw_roles.split(",") if item.strip()] if raw_roles else None
+            if roles and (len(roles) > 3 or any(role not in AGENTS or role == "verifier" for role in roles)):
+                raise ValueError("اختر حتى ثلاثة أدوار صحيحة من قائمة المتخصصين.")
+            result = orchestrator.council(task, context, roles=roles)
+            return json.dumps(result, ensure_ascii=False, indent=2)[:12000]
+
+        return [
+            {
+                "name": "delegate_luna_specialist",
+                "description": "Delegate a bounded read-only reasoning task to one LUNA specialist. Available roles: " + role_names,
+                "params": {"role": "exact specialist key", "task": "task for the specialist", "context": "optional bounded context"},
+                "risk": "read", "always_confirm": False, "local_only": False, "fn": delegate,
+            },
+            {
+                "name": "run_luna_agent_council",
+                "description": "Ask up to three LUNA specialists to solve a task independently and synthesize a reviewed answer. This consumes model calls and always asks first. Available roles: " + role_names,
+                "params": {"task": "task for the council", "context": "optional bounded context", "roles": "optional comma-separated specialist keys, maximum three"},
+                "risk": "costly", "always_confirm": True, "local_only": False, "fn": council,
+            },
+        ]
+
+    def close(self) -> None:
+        """Stop only voice sidecar processes started and owned by this runtime."""
+        if self._voice_services is not None:
+            self._voice_services.stop_all()
+
+    def tool_specs(self) -> list[dict[str, Any]]:
+        specs: list[dict[str, Any]] = [
+            {
+                "name": "luna_capability_status",
+                "description": (
+                    "Report which of the 17 reviewed assistant-framework capabilities are actually "
+                    "wired in LUNA, which use LUNA-native adaptations, and which still need setup. "
+                    "Never claim an upstream framework is installed merely because its source is present."
+                ),
+                "params": {"name": "optional framework key or display-name fragment"},
+                "risk": "read",
+                "always_confirm": False,
+                "local_only": True,
+                "fn": lambda args: self.status_text(str(args.get("name", ""))),
+            }
+        ]
+        specs.extend(self._reminder_tool_specs())
+        specs.extend(self._specialist_tool_specs())
+        specs.extend(self._semantic_memory_tool_specs())
+        if self._voice_services is not None:
+            specs.extend(self._voice_services.tool_specs())
+        return specs

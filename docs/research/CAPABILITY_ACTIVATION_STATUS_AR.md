@@ -1,0 +1,203 @@
+# Capability activation status — LUNA MASTER
+
+This file distinguishes upstream projects from the LUNA-owned runtime. A copied
+repository or research snapshot is not considered enabled. "Adapted" means the
+corresponding user-facing capability is implemented by LUNA code; it does not
+mean the upstream framework itself is installed or running.
+
+## Runtime wiring
+
+- `IntegrationHub.tool_specs()` now loads the built-in Agent Skills registry and
+  exposes `list_skills`, `use_skill`, and `read_skill_resource` to the tool agent.
+  Skills are guidance/data only: their scripts are not executed and they grant
+  no additional permissions.
+- The tool agent also exposes `luna_capability_status`, a local-only diagnostic
+  for all 17 projects in the research list.
+- The status report is computed from the actual code paths, platform and optional
+  dependencies at runtime. It does not make network calls or silently download
+  packages/models.
+- Tool permissions are assigned per action: local status/search tools are read-only; memory/reminder/file changes require explicit confirmation and the matching central permission; model-backed delegation and remote voice-service startup are hidden in private mode.
+
+## Capability mapping
+
+| Upstream project | LUNA runtime mapping | State meaning |
+|---|---|---|
+| Agno | `loky_agents.py` multi-agent council | Adapted; LUNA orchestrator, not Agno runtime |
+| Aider | `loky_agent_loop.py`, `loky_patch.py` | Adapted; scoped project editing and tests |
+| Browser Use | `loky_browser_agent.py` | LUNA-owned Playwright adapter; requires Playwright plus a provisioned Chromium browser |
+| Hermes Agent | `loky_agents.py`, `lok_automations.py`, existing ProactiveEngine | Partial; persistent recurring reminders are wired, but arbitrary background agent-Cron jobs are not |
+| Holix | `loky_skills.py` | Active through the tool agent; read-only skill activation |
+| LangGraph | `loky_agent_loop.py` | Adapted; LUNA state loop, not LangGraph |
+| Letta | `loky_memory_plus.py`, daily/dialog memory | Adapted; LUNA local stores, not Letta server |
+| LiveKit Agents | `modules/voice/livekit_agent.py` + LUNA loopback model gateway | Optional AgentServer/AgentSession sidecar; requires LiveKit credentials and inference services |
+| Mem0 | `loky_memory_plus.py`, `loky_embeddings.py` | Local semantic memory active; vector embeddings require opt-in Ollama setup |
+| OpenHands | `loky_agent_loop.py`, `loky_patch.py` | Adapted; no OpenHands Docker/shell runtime |
+| openWakeWord | `lok_wake_word.py` | Optional openWakeWord inference when the user supplies a compatible local model; default Arabic wake path remains Faster-Whisper |
+| Pipecat | `modules/voice/pipecat_agent.py` + LUNA loopback gateway | Optional Small WebRTC pipeline using Whisper, LUNA ModelRouter, and Piper; Python 3.11+ and model setup required |
+| Pydantic AI | LUNA `Tool` contracts and permission gate | Adapted; Pydantic AI package is not imported |
+| pywinauto | `loky_windows_uia.py` | Windows-only; optional dependency and read-only UIA inspection |
+| Qwen Open Computer Use | `loky_computer_agent.py` | Adapted; LUNA vision/computer driver, not Qwen CUA runtime |
+| RealtimeSTT | `loky_speech.py` + VoiceWorker/ContinuousVoiceWorker | Selectable microphone-capture backend with realtime transcription callbacks; optional install, not the default capture path |
+| Windows-MCP | UIA inspector + computer agent | Partial; no Windows-MCP server, and UIA inspector remains read-only |
+
+## What "enabled" requires on the target PC
+
+- Browser Use adapter: install `requirements-optional.txt`, then run
+  `python -m playwright install chromium`.
+- pywinauto: install `requirements-optional.txt` on Windows.
+- Mem0-style local vector retrieval: install/start local Ollama, install an
+  embedding model yourself, and set `LOKY_EMBEDDING_PROVIDER=ollama` plus
+  `LOKY_OLLAMA_EMBEDDING_MODEL` in the local `.env`.
+- Wake word and voice input: microphone access, `sounddevice`, and the local
+  Faster-Whisper model are required; the wake listener is explicitly user-enabled.
+- LiveKit and Pipecat now have LUNA-owned sidecar adapters and a guarded process manager; they still require optional packages, a local gateway token, and LiveKit credentials/model access where applicable.
+- Qwen CUA and Windows-MCP are represented by LUNA-native, permission-gated computer/UIA paths, not by running the original Qwen CUA model or Windows-MCP server.
+- Hermes recurring reminders are active through the existing local scheduler, but arbitrary background agent execution on a cron schedule remains out of scope.
+- RealtimeSTT, QwenCleo-ASR, VoiceTut-TTS, and openWakeWord are selectable optional speech paths. Their weights and optional runtimes are not bundled or downloaded until explicitly selected.
+
+## Verification
+
+Focused source and contract tests were added for the capability registry, skill discovery, memory/reminder permissions, voice sidecars, and their optional setup guards. This report does not claim a successful run on the target Windows machine; actual model loading, microphone capture, browser installation, OAuth, and LiveKit service access require local validation.
+
+
+## Direct activation through LUNA's existing runtime
+
+- `IntegrationHub` now binds the same `AGENT_ORCHESTRATOR` created by `main.py`. The tool agent can call `delegate_luna_specialist` or `run_luna_agent_council`; no second model router or separate orchestrator is created. Council calls are marked costly and always ask for confirmation.
+- `IntegrationHub` also binds the existing `ProactiveEngine` reminder manager from `main.py`. The tool agent can list reminders, create one-shot or recurring reminders, and cancel by exact ID. Writes/cancellations require both a live user confirmation and the central `fs_write` permission. The existing Qt timer delivers due reminders and persists the schedule in the existing reminders store.
+- The scheduler supports the existing Arabic/English recurrence parser (interval, daily, weekdays, weekly); this is an active LUNA scheduling path rather than a separate Hermes daemon.
+
+
+## Egyptian speech backends now wired
+
+- **QwenCleo-ASR** is now a selectable real ASR backend in `loky_speech.transcribe()`. Set `LOKY_ASR_BACKEND=qwencleo` after installing `requirements-qwencleo.txt`; device, dtype, and Hugging Face model ID are configurable. The model remains lazy-loaded on first voice transcription, and the default stays Faster-Whisper until explicitly changed.
+- **VoiceTut-TTS** is now a selectable real TTS backend in the existing `TTSWorker`. Set `LOKY_TTS_BACKEND=voicetut` after installing `requirements-voicetut.txt`; the existing Shakir voice maps to the VoiceTut Shaker speaker and Salma maps to Sarah. Output is generated as WAV and sent through the existing playback path. The default remains Edge TTS unless explicitly changed.
+- Both model backends download their checkpoints only after explicit backend selection and first use. They require suitable PyTorch/CUDA or CPU resources; the model weights are not included in Git.
+
+
+## RealtimeSTT وopenWakeWord كمسارات اختيارية فعلية
+
+- مسار `ContinuousVoiceWorker` و`VoiceWorker` يستطيع استخدام `RealtimeSTT.AudioToTextRecorder` عند ضبط `LOKY_ASR_BACKEND=realtimestt`. هذا الوضع يدير التقاط الميكروفون بنفسه، ولذلك لا يجمعه LUNA مع مسجّل sounddevice آخر في الوقت نفسه. ثبّت `requirements-realtimestt.txt` في بيئة Python 3.11 أو 3.12 منفصلة عند الحاجة.
+- مستمع التنشيط يستطيع استخدام `openwakeword.Model` عند ضبط `LOKY_WAKEWORD_BACKEND=openwakeword` وتوفير ملف نموذج محلي عبر `LOKY_OPENWAKEWORD_MODEL_PATH`. لا أضيف نموذجًا جاهزًا غير عربي أو ذا ترخيص أوزان غير مناسب، ولذلك يبقى المستمع العربي المبني على Whisper هو الافتراضي.
+
+## LiveKit Agents وPipecat — خوادم صوتية موصولة فعليًا
+
+أُضيفت بوابة محلية متوافقة مع OpenAI Chat Completions في `modules/voice/luna_voice_gateway.py`. تعمل على loopback فقط، تشترط رمز وصول عشوائيًا بطول 24 حرفًا على الأقل، وتستدعي نفس `ModelRouter.from_env()` المستخدم في LUNA. لا تحفظ مفاتيح مزودي النماذج في خدمة الصوت ولا تسجل نصوص المحادثة. تدعم الاستجابات العادية وSSE streaming.
+
+- **LiveKit**: `modules/voice/livekit_agent.py` يشغّل `AgentServer` و`AgentSession`. الـLLM متصل ببوابة LUNA؛ STT/TTS يستخدمان LiveKit Inference ويحتاجان بيانات `LIVEKIT_URL` و`LIVEKIT_API_KEY` و`LIVEKIT_API_SECRET` وحساب/خدمات النماذج المناسبة.
+- **Pipecat**: `modules/voice/pipecat_agent.py` يشغّل Development Runner وSmall WebRTC. التعرف Whisper محلي، والـLLM عبر بوابة LUNA، والصوت Piper محلي قابل لاختيار نموذج عربي. صفحة تجربة العميل المحلية تكون على `http://127.0.0.1:7860/client` بعد التشغيل.
+
+### التثبيت والإقلاع
+
+```powershell
+python -m pip install -r requirements-voice-stack.txt
+```
+
+اضبط في ملف `.env` رمزًا عشوائيًا طويلًا في `LOKY_VOICE_GATEWAY_TOKEN`، ثم افتح نافذة مستقلة لكل خدمة:
+
+```powershell
+python -m modules.voice.luna_voice_gateway
+python -m modules.voice.livekit_agent dev
+python -m modules.voice.pipecat_agent --host 127.0.0.1 --port 7860
+```
+
+خدمة LiveKit تحتاج مفاتيح LiveKit ونماذج STT/TTS المسموح بها في حسابه. خدمة Pipecat تنزّل نموذج Piper العربي عند أول جلسة إذا لم يكن موجودًا في مجلد التخزين المحلي المحدد. تبقى كل هذه الاعتمادات خارج `requirements.txt` الأساسي حتى لا تثقل تشغيل LUNA العادي.
+
+## الذاكرة: إتاحة الإدارة للوكيل
+
+أُضيف ربط صريح لنفس كائن `SemanticMemory` الذي يستخدمه مسار المحادثة. أصبح وكيل الأدوات قادرًا على البحث، وإضافة معلومة، وتسجيل تصحيح إجرائي، ودمج التكرار، وعرض الإحصائيات، وحذف العبارات المطابقة. البحث والإحصائيات للقراءة فقط؛ الحفظ والتصحيح والدمج والحذف تتطلب تأكيد المستخدم وبوابة `memory_write`. يظل رفض الأسرار ومفاتيح API مفروضًا داخل طبقة الذاكرة نفسها، وليس اعتمادًا على وصف الأداة فقط.
+
+
+**ملاحظة ترخيص Pipecat/Piper:** محرك `PiperTTSService` داخل Pipecat يستخدم حزمة `piper-tts` ذات ترخيص GPL-3.0. تم وضعه في اعتماد صوتي اختياري منفصل وليس في متطلبات تطبيق LUNA الأساسية. قبل تضمينه في مُثبّت موزّع أو منتج مغلق المصدر، يجب مراجعة أثر GPL؛ ويمكن استخدام خدمة Piper HTTP منفصلة بدل تضمين المحرك داخل عملية Pipecat. الصوت الافتراضي `ar_JO-kareem-medium` عربي أردني، وليس صوتًا مصريًا؛ مسار VoiceTut-TTS هو الخيار المصري المستقل داخل LUNA.
+
+
+## Holix skills — نقل وتكييف للتشغيل داخل LUNA
+
+نُقلت ست مهارات إرشادية إلى مجلد skills/ بصيغة LUNA الأصلية بعد إعادة كتابة الأوامر لتطابق الأدوات المتاحة فعلًا: holix-cron يستخدم مدير التذكيرات المتكرر في LUNA، وholix-extensions ينشئ مهارات SKILL.md آمنة بدل امتدادات Holix البرمجية، وholix-sdd-propose يطبق التخطيط بالمواصفات، وholix-self-diagnose يستعين بمراجع LUNA، وholix-subagents يفوض الوكلاء المتخصصين الحاليين، وweb-researcher يستخدم أدوات البحث وقراءة الصفحات في LUNA. لا تنقل هذه المهارات أوامر Holix الخاصة أو تمنح صلاحيات جديدة.
+
+
+## تشغيل وإدارة خدمات الصوت من داخل الوكيل
+
+أُضيف مدير عمليات محدود في `modules/voice/service_manager.py`، ووُصل إلى أدوات الوكيل:
+- `luna_voice_services_status` يعرض حالة خدمات LUNA التي يديرها التطبيق والروابط المحلية.
+- `start_luna_voice_service` يقبل `livekit` أو `pipecat`، ويتحقق من الحزم والمفاتيح، ويجهز بوابة LUNA أولًا. يبدأ على loopback فقط ويطلب موافقة الشبكة قبل التشغيل.
+- `stop_luna_voice_service` يقبل `all` أو `gateway` أو `livekit` أو `pipecat`، ويوقف فقط العمليات التي بدأها LUNA في نفس جلسة التطبيق، مع طلب موافقة قبل الإيقاف.
+
+يتم إيقاف الخدمات التي يديرها LUNA عند إغلاق التطبيق. لا يحاول المدير قتل خدمة بدأها المستخدم من Terminal خارجي. كما أن بوابة الصوت تستعيد اختيار مزود/نموذج LUNA المحفوظ في `provider_selection.json`، بينما تظل مفاتيح API مقروءة من متغيرات البيئة فقط.
+
+
+## دخول الخدمات وإيقافها من داخل LUNA
+
+بعد تثبيت `requirements-voice-stack.txt` وضبط `.env`:
+- اكتب `حالة خدمات الصوت` لقراءة الحالة من أداة `luna_voice_services_status`.
+- اطلب من LUNA تشغيل `pipecat` أو `livekit`؛ الأداة `start_luna_voice_service` تتحقق من المتطلبات وتطلب موافقتك قبل التشغيل.
+- اكتب `أوقف خدمات الصوت` أو اطلب إيقاف خدمة محددة؛ `stop_luna_voice_service` لا يوقف إلا العمليات التي بدأتها LUNA.
+
+عند إغلاق واجهة LUNA، يغلق التطبيق الخدمات التي يديرها قبل إغلاق طبقة التكاملات. الخدمات التي شغّلتها يدويًا خارج التطبيق لا يقتلها المدير.
+
+
+**معاني حالات الحالة في لوحة التكاملات:** `running` = عملية خدمة بدأها LUNA وما زالت تعمل؛ `configured` = الحزم والإعدادات موجودة، لكنها لم تُشغّل؛ `stopped` = عملية كان LUNA يديرها توقفت؛ `partial` = بعض المتطلبات موجودة فقط؛ `needs_setup` = اعتماد أو إعداد أساسي ناقص. وجود الكود المرجعي أو كلمة `adapted` لا يعني أن خدمة upstream نفسها قيد التشغيل.
+
+## أوامر مختصرة من محادثة LUNA
+
+- `حالة التكاملات` يعرض قائمة الـ17 قدرة وحالتها مباشرة دون استدعاء نموذج سحابي.
+- `حالة خدمات الصوت` يعرض حالة بوابة الصوت وLiveKit وPipecat.
+- `شغّل Pipecat` أو `شغّل LiveKit` يوجّه إلى أداة التشغيل المحمية، ويطلب الموافقة قبل التشغيل.
+- `أوقف Pipecat` أو `أوقف LiveKit` أو `أوقف خدمات الصوت` يوقف فقط الخدمات التي يديرها LUNA، مع موافقة قبل الإيقاف.
+
+
+
+**متطلبات التحكم المرئي بالكمبيوتر:** وكيل الكمبيوتر الحالي ليس محرك Qwen CUA الأصلي. لتشغيل تكيف LUNA يلزم Windows، و`pyautogui` و`mss`، ومفتاح `GEMINI_API_KEY` للرؤية، ثم تفعيل إذن `computer_agent` صراحةً. في الوضع الخاص يتوقف لأنه يرسل لقطات الشاشة إلى Gemini. لا يقرأ أو يرسل الشاشة في الخلفية من تلقاء نفسه.
+
+
+### توافق إصدارات التشغيل الحالية
+
+- LiveKit sidecar يعتمد `livekit-agents>=1.9,<2`؛ وقت إعداد هذا الفرع كان إصدار PyPI المستقر الأحدث `1.9.1` (2 ديسمبر 2026).
+- Pipecat sidecar يعتمد `pipecat-ai>=1.18,<2`؛ إصدار `1.18.0` نُشر في 5 ديسمبر 2026 ويتطلب Python 3.11 أو أحدث. مدير الخدمة يرفض تشغيله من مفسّر أقدم برسالة واضحة بدل فشل غامض.
+
+
+## تثبيت المكونات الاختيارية على جهاز Windows
+
+ابدأ بحزم المتصفح وواجهة Windows UIA:
+
+\`\`\`powershell
+python -m pip install -r requirements-optional.txt
+python -m playwright install chromium
+\`\`\`
+
+للخدمات الصوتية LiveKit وPipecat (Python 3.11 أو أحدث):
+
+\`\`\`powershell
+python -m pip install -r requirements-voice-stack.txt
+\`\`\`
+
+أنشئ رمزًا محليًا طويلًا في \`.env\` باسم \`LOKY_VOICE_GATEWAY_TOKEN\`، ثم اضبط بيانات LiveKit عند اختيار LiveKit. لا تضع المفاتيح في Git.
+
+للتعرف الفوري RealtimeSTT:
+
+\`\`\`powershell
+python -m pip install -r requirements-realtimestt.txt
+\`\`\`
+
+لـQwenCleo-ASR وVoiceTut-TTS: ثبّت أولًا إصدار PyTorch المتوافق مع CPU/CUDA الخاص بجهازك، ثم ثبّت الملف المطلوب فقط:
+
+\`\`\`powershell
+python -m pip install -r requirements-qwencleo.txt
+python -m pip install -r requirements-voicetut.txt
+\`\`\`
+
+بعدها اختر المحرك المطلوب في \`.env\`:
+- \`LOKY_ASR_BACKEND=qwencleo\` أو \`LOKY_ASR_BACKEND=realtimestt\`
+- \`LOKY_TTS_BACKEND=voicetut\`
+- \`LOKY_WAKEWORD_BACKEND=openwakeword\` مع مسار نموذج محلي صالح في \`LOKY_OPENWAKEWORD_MODEL_PATH\`
+
+أوزان QwenCleo وVoiceTut لا توجد داخل المستودع، وتُحمّل عند أول استخدام بعد اختيار المحرك. openWakeWord لا يأتي مع نموذج عربي باسم LUNA؛ لا تستخدم نموذجًا لا تملك حق استخدام أوزانه.
+
+## أوامر المحادثة المباشرة
+
+- \`حالة التكاملات\` — يعرض حالة القدرات السبعة عشر.
+- \`حالة خدمات الصوت\` — يعرض حالة gateway وLiveKit وPipecat.
+- \`شغّل Pipecat\` / \`شغّل LiveKit\` — يبدأ الخدمة بعد موافقتك والتحقق من الإعداد.
+- \`أوقف Pipecat\` / \`أوقف LiveKit\` / \`أوقف خدمات الصوت\` — يوقف الخدمات التي بدأها LUNA فقط.
+- \`شغّل كلمة التنشيط\` يبقى خاضعًا لموافقة تشغيل الميكروفون في الواجهة؛ لا يعمل مستمع التنبيه دون تفعيل المستخدم.
+
+وضع الخصوصية يمنع بدء خدمات الصوت الشبكية والتفويض إلى النموذج السحابي. التحكم المرئي بالكمبيوتر يتطلب Windows و\`GEMINI_API_KEY\` وصلاحية \`computer_agent\` صريحة، ويرسل لقطات الشاشة إلى Gemini؛ لذلك لا يعمل في الوضع الخاص.

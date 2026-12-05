@@ -16,6 +16,9 @@ import queue
 import re
 import threading
 import time
+import sys
+import tempfile
+from pathlib import Path
 from collections import deque
 
 SAMPLE_RATE = 16000
@@ -139,6 +142,139 @@ _whisper_lock = threading.Lock()
 EGYPTIAN_PROMPT = 'ده كلام بالعامية المصرية بين صحاب: ازيك يا لونا، عايز تفتحلي البرنامج ده، شوفلي الطقس النهاردة.'
 
 
+# Optional Egyptian-first backends imported only after explicit .env selection.
+_QWENCLEO = None
+_QWENCLEO_LOCK = threading.Lock()
+_VOICETUT = None
+_VOICETUT_LOCK = threading.Lock()
+
+
+def _vendor_source(relative: str) -> Path:
+    root = Path(__file__).resolve().parents[2]
+    source = (root / relative).resolve()
+    source.relative_to(root.resolve())  # reject a path that escapes the LUNA project
+    if not source.is_dir():
+        raise RuntimeError(f"المصدر المحلي للمحرك غير موجود: {relative}")
+    value = str(source)
+    if value not in sys.path:
+        sys.path.insert(0, value)
+    return source
+
+
+def get_qwencleo():
+    """Load the Egyptian QwenCleo model only when LOKY_ASR_BACKEND=qwencleo."""
+    global _QWENCLEO
+    with _QWENCLEO_LOCK:
+        if _QWENCLEO is not None:
+            return _QWENCLEO
+        _vendor_source("third_party/QwenCleo-ASR/src")
+        try:
+            import torch
+            from qwencleo_asr import QwenCleoASR
+        except ImportError as exc:
+            raise RuntimeError(
+                "QwenCleo غير جاهز. نفّذ تثبيت requirements-qwencleo.txt بعد اختيار PyTorch المناسب للجهاز."
+            ) from exc
+        device = str(os.getenv("LOKY_QWENCLEO_DEVICE", "")).strip()
+        if not device:
+            device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        dtype = str(os.getenv("LOKY_QWENCLEO_DTYPE", "")).strip()
+        if not dtype:
+            dtype = "float16" if device.startswith("cuda") else "float32"
+        model_id = str(os.getenv("LOKY_QWENCLEO_MODEL_ID", "mohammedaly22/QwenCleo-ASR")).strip()
+        if not model_id:
+            raise RuntimeError("LOKY_QWENCLEO_MODEL_ID لا يمكن أن يكون فارغًا.")
+        try:
+            _QWENCLEO = QwenCleoASR(
+                model_id=model_id, device=device, dtype=dtype,
+                default_language="Arabic", quiet=True,
+            )
+        except Exception as exc:
+            raise RuntimeError(f"تعذر تهيئة QwenCleo ({type(exc).__name__}).") from None
+        return _QWENCLEO
+
+
+def transcribe_qwencleo(samples) -> str:
+    """Run QwenCleo on one mono 16 kHz utterance and clean the final transcript."""
+    import numpy as np
+    import soundfile as sf
+
+    audio = np.asarray(samples, dtype="float32").reshape(-1)
+    if audio.size < int(SAMPLE_RATE * 0.25):
+        return ""
+    path = None
+    try:
+        with tempfile.NamedTemporaryFile(prefix="luna_asr_", suffix=".wav", delete=False) as handle:
+            path = handle.name
+        sf.write(path, reduce_background_noise(boost_level(audio)), SAMPLE_RATE, subtype="PCM_16")
+        result = get_qwencleo().transcribe(path, language="Arabic", normalize=False)
+        return fix_transcript(getattr(result, "text", str(result)))
+    finally:
+        if path:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+
+def clean_voicetut_text(text: str) -> str:
+    """Normalize and bound input before Egyptian TTS; safe to test without model weights."""
+    clean = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", " ", str(text or ""))
+    return re.sub(r"\s+", " ", clean).strip()[:3000]
+
+
+def synthesize_voicetut(text: str, output_path: str, speaker: str = "Shaker", rate: str = "+0%") -> str:
+    """Generate Egyptian Arabic speech with the vendored VoiceTut-TTS engine.
+
+    The checkpoint is downloaded by Hugging Face only after the user explicitly
+    selects LOKY_TTS_BACKEND=voicetut and the first synthesis is requested.
+    """
+    global _VOICETUT
+    with _VOICETUT_LOCK:
+        if _VOICETUT is None:
+            _vendor_source("third_party/VoiceTuT-TTS")
+            try:
+                import torch
+                from voicetut_tts import VoiceTutTTS
+            except ImportError as exc:
+                raise RuntimeError(
+                    "VoiceTut غير جاهز. نفّذ تثبيت requirements-voicetut.txt مع OmniVoice وPyTorch المناسب."
+                ) from exc
+            device = str(os.getenv("LOKY_VOICETUT_DEVICE", "")).strip()
+            if not device:
+                device = "cuda:0" if torch.cuda.is_available() else "cpu"
+            dtype = str(os.getenv("LOKY_VOICETUT_DTYPE", "")).strip()
+            if not dtype:
+                dtype = "float16" if device.startswith("cuda") else "float32"
+            model_id = str(os.getenv("LOKY_VOICETUT_MODEL_ID", "mohammedaly22/VoiceTut-TTS")).strip()
+            if not model_id:
+                raise RuntimeError("LOKY_VOICETUT_MODEL_ID لا يمكن أن يكون فارغًا.")
+            try:
+                _VOICETUT = VoiceTutTTS.from_pretrained(
+                    model_id, device=device, dtype=dtype, language="arz"
+                )
+            except Exception as exc:
+                raise RuntimeError(f"تعذر تحميل VoiceTut ({type(exc).__name__}).") from None
+    clean = clean_voicetut_text(text)
+    if not clean:
+        raise ValueError("لا يوجد نص صالح لتحويله إلى صوت.")
+    try:
+        numeric_rate = float(str(rate).strip().replace("%", "")) / 100.0
+    except ValueError:
+        numeric_rate = 0.0
+    speed = max(0.75, min(1.35, 1.0 + numeric_rate))
+    steps = int(os.getenv("LOKY_VOICETUT_STEPS", "32"))
+    steps = max(8, min(64, steps))
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    _VOICETUT.synthesize(
+        clean, speaker=str(speaker or "Shaker"), output=output_path,
+        speed=speed, num_step=steps, normalize=True,
+    )
+    if not os.path.isfile(output_path) or os.path.getsize(output_path) < 1024:
+        raise RuntimeError("VoiceTut لم يُنتج ملف WAV صالحًا.")
+    return output_path
+
+
 def get_whisper():
     """يحمّل Whisper مرة واحدة. الموديل من LOKY_WHISPER_MODEL (الافتراضي small أدق من base للعامية)."""
     global _whisper
@@ -208,7 +344,28 @@ def reduce_background_noise(samples, sample_rate=SAMPLE_RATE, strength=0.65):
     return audio.astype('float32')
 
 
+def create_realtimestt_recorder():
+    """Open the optional RealtimeSTT microphone recorder for a voice worker."""
+    try:
+        from RealtimeSTT import AudioToTextRecorder
+    except ImportError as exc:
+        raise RuntimeError(
+            "RealtimeSTT غير مثبت. نفّذ تثبيت requirements-realtimestt.txt داخل بيئة Python 3.11 أو 3.12."
+        ) from exc
+    model = str(os.getenv("LOKY_REALTIME_STT_MODEL", "small")).strip() or "small"
+    try:
+        return AudioToTextRecorder(model=model, language="ar")
+    except TypeError:
+        # Older compatible package builds may not expose language at construction.
+        return AudioToTextRecorder(model=model)
+
+
 def transcribe(samples, language='ar') -> str:
+    backend = str(os.getenv("LOKY_ASR_BACKEND", "faster-whisper")).strip().lower()
+    if backend in {"qwencleo", "qwen", "qwen-cleo"}:
+        return transcribe_qwencleo(samples)
+    # RealtimeSTT is selected by the microphone workers; file/array callers
+    # retain the deterministic LUNA Faster-Whisper path.
     model = get_whisper()
     prepared = reduce_background_noise(boost_level(samples))
     segments, _ = model.transcribe(
