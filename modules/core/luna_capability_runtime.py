@@ -404,6 +404,16 @@ class CapabilityRuntime:
             cancelled = bool(manager.cancel_reminder(reminder_id))
             return json.dumps({"id": reminder_id, "cancelled": cancelled}, ensure_ascii=False)
 
+        def pause_reminder(args):
+            reminder_id = str(args.get("id", "")).strip()
+            paused = bool(manager.pause_reminder(reminder_id))
+            return json.dumps({"id": reminder_id, "paused": paused}, ensure_ascii=False)
+
+        def resume_reminder(args):
+            reminder_id = str(args.get("id", "")).strip()
+            resumed = bool(manager.resume_reminder(reminder_id))
+            return json.dumps({"id": reminder_id, "resumed": resumed}, ensure_ascii=False)
+
         return [
             {
                 "name": "list_luna_reminders",
@@ -420,14 +430,28 @@ class CapabilityRuntime:
             },
             {
                 "name": "add_luna_recurring_reminder",
-                "description": "Create a persistent recurring local reminder. Supports Arabic/English daily, weekdays, weekly, and intervals. Ask before saving.",
-                "params": {"message": "reminder text", "schedule": "e.g. كل يوم الساعة 9 صباحا | كل أسبوع يوم الاثنين الساعة 8 | كل 30 دقيقة"},
+                "description": "Create a persistent recurring local reminder. Supports Arabic/English daily, weekdays, weekly, intervals, and five-field cron expressions. Cron examples: 'cron: 0 9 * * 1-5' or 'cron: */15 * * * *'. Ask before saving.",
+                "params": {"message": "reminder text", "schedule": "e.g. كل يوم الساعة 9 صباحا | كل أسبوع يوم الاثنين الساعة 8 | كل 30 دقيقة | cron: 0 9 * * 1-5"},
                 "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
                 "fn": add_recurring,
             },
             {
+                "name": "pause_luna_reminder",
+                "description": "Pause one active local LUNA reminder without deleting it. Ask before changing saved reminders.",
+                "params": {"id": "exact reminder ID returned by list/add"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": pause_reminder,
+            },
+            {
+                "name": "resume_luna_reminder",
+                "description": "Resume one paused local LUNA reminder. An overdue reminder will fire on the next reminder check. Ask before changing saved reminders.",
+                "params": {"id": "exact reminder ID returned by list/add"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": resume_reminder,
+            },
+            {
                 "name": "cancel_luna_reminder",
-                "description": "Cancel one active local LUNA reminder by its exact ID. Ask before changing saved reminders.",
+                "description": "Cancel one active or paused local LUNA reminder by its exact ID. Ask before changing saved reminders.",
                 "params": {"id": "exact reminder ID returned by list/add"},
                 "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
                 "fn": cancel_reminder,
