@@ -52,3 +52,22 @@
 
 ## التحقق
 تم التحقق من وجود الملفات الـ19 على `main` عند commit `a9edaa31bc011e61a86baf5a829a0fe787dfcce1`. فحص GitHub Actions بدأ، لكنه كان لا يزال قيد التشغيل وقت إعداد التقرير؛ لا يُسجَّل نجاح اختبارات قبل ظهور نتيجة نهائية.
+
+## المصدر الثالث: OpenHands (إضافة لاحقة)
+
+المستودع: https://github.com/OpenHands/OpenHands
+الترخيص: MIT — محفوظ في `docs/research/imported/openhands/THIRD_PARTY_LICENSE.txt`.
+
+تم حفظ 5 مهارات مرجعية خاصة بتطوير التطبيق:
+- Electron desktop architecture.
+- End-to-end testing.
+- Frontend/API contract discipline.
+- Frontend development workflow.
+- Local-stack runtime verification.
+
+المسارات: `docs/research/imported/openhands/skills/`.
+هذه إرشادات تطوير وليست قدرات تشغيل للمساعد؛ لم تُفعّل تلقائيًا.
+
+Commit: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/commit/64aaeebe1938c13a7f0f8e18546b7d1289ad0d8c
+
+إجمالي الملفات المرجعية المنقولة حتى الآن: **26 ملفًا** (Holix + Hermes + OpenHands)، بخلاف مجلدات التنظيم.
