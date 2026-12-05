@@ -1,7 +1,7 @@
 # مراجعة مشاريع المساعدين ونقل القدرات إلى LUNA-MASTER
 **التاريخ:** 5 ديسمبر 2026  
-**الفرع المستهدف:** \`main\`  
-**المستودع:** \`Abanoub-Nabil-Luna/LUNA-MASTER\`
+**الفرع المستهدف:** `main`  
+**المستودع:** `Abanoub-Nabil-Luna/LUNA-MASTER`
 
 ## الخلاصة التنفيذية
 
@@ -16,8 +16,8 @@
 | المصدر | ما يتفوق فيه أو يقدمه | المقارنة مع LUNA | القرار |
 |---|---|---|---|
 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) — MIT | وكيل سطح مكتب متكامل، استخدام الكمبيوتر والمتصفح، تحرير Office، وكلاء متعددون، مهام مجدولة، MCP وقنوات مراسلة | أقوى كمنتج سطح مكتب جاهز وتجربة إنجاز العمل. بنيته Electron/React/TypeScript، ولذلك لا يمكن نقل واجهته ومحركه مباشرة إلى Python/PySide6 من دون إعادة كتابة كبيرة | مرجع معماري؛ لم يُنسخ التطبيق أو ملفاته كاملة |
-| [OpenEidon](https://github.com/Yelt-sk/OpenEidon) — Apache-2.0 | مساعد محلي متعدد الواجهات، Playwright browser tools، مخزن مهام SQLite، تكاملات وذاكرة | أقرب إلى مكدس LUNA من ناحية Python، لكنه يعتمد على حزمة \`openeidon\` وأنواع وأدوات خاصة به. بعض أنظمته موجودة أصلًا في LUNA | استخدمت نمط أدوات المتصفح كمرجع للتنفيذ الأصلي؛ لم أنقل حزمة المشروع أو أدواته غير المتوافقة |
-| [Browser-Use](https://github.com/browser-use/browser-use) — MIT | التحكم بالمتصفح عبر CDP، شجرة الوصول، إدارة الجلسات وقواعد النطاقات | يوجد أصلًا snapshot محفوظ في \`third_party/browser-use/\`، لكنه غير موصول بالتطبيق. حلقة Python REPL الخاصة به ليست sandbox ويمكنها الوصول إلى ملفات وبيئة المضيف | أبقينا المصدر مرجعًا فقط؛ لم نشغّل REPL أو cloud agent |
+| [OpenEidon](https://github.com/Yelt-sk/OpenEidon) — Apache-2.0 | مساعد محلي متعدد الواجهات، Playwright browser tools، مخزن مهام SQLite، تكاملات وذاكرة | أقرب إلى مكدس LUNA من ناحية Python، لكنه يعتمد على حزمة `openeidon` وأنواع وأدوات خاصة به. بعض أنظمته موجودة أصلًا في LUNA | استخدمت نمط أدوات المتصفح كمرجع للتنفيذ الأصلي؛ لم أنقل حزمة المشروع أو أدواته غير المتوافقة |
+| [Browser-Use](https://github.com/browser-use/browser-use) — MIT | التحكم بالمتصفح عبر CDP، شجرة الوصول، إدارة الجلسات وقواعد النطاقات | يوجد أصلًا snapshot محفوظ في `third_party/browser-use/`، لكنه غير موصول بالتطبيق. حلقة Python REPL الخاصة به ليست sandbox ويمكنها الوصول إلى ملفات وبيئة المضيف | أبقينا المصدر مرجعًا فقط؛ لم نشغّل REPL أو cloud agent |
 | [JARVIS-MARK-I](https://github.com/artisticshashank/JARVIS-MARK-I) | أفكار قوية: avatar، مزامنة شفاه، Wake Word، ذاكرة، رؤية، تحكم بالكمبيوتر وUndo | بعض القدرات مفيدة كخارطة طريق، لكن المستودع لا يعرض ترخيصًا واضحًا، كما لم تثبت مراجعة مستقلة جودة كل ميزة | لم يُنسخ كود |
 | [Priler/Jarvis](https://github.com/Priler/jarvis) | صوت محلي وRust/Tauri وSTT/Wake Word | مشروع WIP، README يذكر الروسية حاليًا، وترخيص CC BY-NC-SA 4.0 يفرض قيودًا غير تجارية ومشاركة بالمثل | لم يُنسخ كود إلى LUNA |
 | [Sukeesh/Jarvis](https://github.com/sukeesh/Jarvis) — MIT | مجموعة أوامر ومهارات تقليدية: الطقس، النظام، الملفات، التحويلات والألعاب | مفيد كقائمة أفكار، لكن طبيعة CLI التقليدية تتداخل مع أدوات LUNA ولا تضيف عقلًا أو وكيلًا أقوى | لم يحدث نسخ تكراري للأوامر |
@@ -30,39 +30,39 @@
 
 قبل النقل تمت مراجعة ملفات LUNA الفعلية، وليس الاعتماد على أسماء العناصر في الكتالوج فقط:
 
-- \`modules/core/luna_integrations.py\` يحتوي بالفعل على MCP Client فوق SDK الرسمي، تفاوض تلقائي، pagination، تنقية الأسرار، HTTPS، وربط ببوابة الشبكة.
-- \`tests/test_integrations.py\` يغطي MCP roundtrip والرفض قبل فتح النقل وتنقية الأسرار وقيود العناوين.
-- \`modules/core/loky_agent_loop.py\` يحتوي حلقة وكيل بأدوات وصلاحيات وموافقات وحدود تكرار/زمن ومخرجات.
-- \`modules/foundation/permissions.py\` و\`modules/integration/gates.py\` و\`modules/core/luna_gate.py\` توفر بوابة مركزية fail-closed. صلاحية \`browser\` موجودة أصلًا ضمن الصلاحيات عالية المخاطر التي تتطلب موافقة.
-- \`modules/core/loky_memory_plus.py\` و\`loky_daily_memory.py\` توفران ذاكرة طويلة/يومية، تصحيح وتوحيد، وتصفية أسرار؛ مخزن OpenEidon للحقائق أبسط ولا يبرر استبداله.
-- \`modules/core/loky_skills.py\` يدير المهارات المحلية وفق قيود LUNA؛ لا حاجة لنسخ إدارة مهارات أخرى بلا مراجعة توافق.
+- `modules/core/luna_integrations.py` يحتوي بالفعل على MCP Client فوق SDK الرسمي، تفاوض تلقائي، pagination، تنقية الأسرار، HTTPS، وربط ببوابة الشبكة.
+- `tests/test_integrations.py` يغطي MCP roundtrip والرفض قبل فتح النقل وتنقية الأسرار وقيود العناوين.
+- `modules/core/loky_agent_loop.py` يحتوي حلقة وكيل بأدوات وصلاحيات وموافقات وحدود تكرار/زمن ومخرجات.
+- `modules/foundation/permissions.py` و`modules/integration/gates.py` و`modules/core/luna_gate.py` توفر بوابة مركزية fail-closed. صلاحية `browser` موجودة أصلًا ضمن الصلاحيات عالية المخاطر التي تتطلب موافقة.
+- `modules/core/loky_memory_plus.py` و`loky_daily_memory.py` توفران ذاكرة طويلة/يومية، تصحيح وتوحيد، وتصفية أسرار؛ مخزن OpenEidon للحقائق أبسط ولا يبرر استبداله.
+- `modules/core/loky_skills.py` يدير المهارات المحلية وفق قيود LUNA؛ لا حاجة لنسخ إدارة مهارات أخرى بلا مراجعة توافق.
 - LUNA لديها أدوات قراءة ويب وفحص عناوين وروابط، لكنها لم تكن تملك وكيلًا عامًا ينفذ التنقل والتفاعل مع عناصر الصفحة داخل جلسة متصفح معزولة.
 
-**ملاحظة عن مصفوفة الميزات:** سجل \`LOKY-151 LOKY Browser Agent\` كان مصنفًا مواصفة فقط في مصفوفة 5 ديسمبر قبل هذا التغيير. بعد إضافة الكود والاختبارات يجب إعادة توليد المصفوفة أو إعادة تدقيق السجل، وعدم اعتباره مكتملًا قبل اختبار Windows فعلي.
+**ملاحظة عن مصفوفة الميزات:** سجل `LOKY-151 LOKY Browser Agent` كان مصنفًا مواصفة فقط في مصفوفة 5 ديسمبر قبل هذا التغيير. بعد إضافة الكود والاختبارات يجب إعادة توليد المصفوفة أو إعادة تدقيق السجل، وعدم اعتباره مكتملًا قبل اختبار Windows فعلي.
 
 ## الملفات والتغييرات التي أضيفت
 
-1. \`modules/core/loky_browser_agent.py\` — وكيل المتصفح الجديد:
+1. `modules/core/loky_browser_agent.py` — وكيل المتصفح الجديد:
    - يفتح جلسة Chromium بملف LUNA مستقل، ولا يرفق بملف Chrome الشخصي ولا ينسخ cookies.
    - يعرض عنوان الصفحة ونصها والعناصر التفاعلية بأرقام؛ ويتيح الضغط والكتابة في الحقول غير السرية.
    - يفحص URL قبل التنقل، ويعيد فحص طلبات HTTP(S) المعترضة بما فيها التحويلات والموارد الفرعية باستخدام validator الموجود في LUNA.
    - يرفض العناوين المحلية/الخاصة، والـ schemes غير المدعومة، ورفع الملفات والتنزيلات، وحقول كلمات المرور والرموز والدفع.
    - لا ينفذ كود Python أو JavaScript يكتبه النموذج. نصوص الصفحات تُعرض كبيانات غير موثوقة.
-   - كل عملية تفاعلية تمر عبر callback مرتبط بصلاحية \`browser\` المركزية.
+   - كل عملية تفاعلية تمر عبر callback مرتبط بصلاحية `browser` المركزية.
 
-2. \`modules/core/luna_integrations.py\` — ربط الأدوات الجديدة:
+2. `modules/core/luna_integrations.py` — ربط الأدوات الجديدة:
    - عرض حالة اعتماد المتصفح الاختياري في مركز التكاملات.
    - تسجيل الأدوات الأربع عند وجود Playwright.
-   - تعيين \`risk=costly\`, \`always_confirm=True\`, \`permission=browser\`.
+   - تعيين `risk=costly`, `always_confirm=True`, `permission=browser`.
    - ربط لحظة التنفيذ بنفس الوصف الدقيق الذي يوافق عليه ToolAgent؛ لا تكفي موافقة النموذج وحدها.
 
-3. \`requirements-optional.txt\` — إضافة Playwright كاعتماد اختياري فقط، حتى لا يتغير تثبيت LUNA الأساسي أو حزمة Windows قبل اختبار التوافق.
+3. `requirements-optional.txt` — إضافة Playwright كاعتماد اختياري فقط، حتى لا يتغير تثبيت LUNA الأساسي أو حزمة Windows قبل اختبار التوافق.
 
-4. \`tests/test_browser_agent.py\` — اختبارات mocked لدورة حياة المتصفح، عزل البروفايل، منع العناوين الخاصة، منع الحقول السرية، والتحكم بالعناصر.
+4. `tests/test_browser_agent.py` — اختبارات mocked لدورة حياة المتصفح، عزل البروفايل، منع العناوين الخاصة، منع الحقول السرية، والتحكم بالعناصر.
 
-5. \`tests/test_integrations.py\` — اختبارات تسجيل الأدوات عند وجود Playwright، واختفاءها مع توضيح الإعداد عند عدم وجوده.
+5. `tests/test_integrations.py` — اختبارات تسجيل الأدوات عند وجود Playwright، واختفاءها مع توضيح الإعداد عند عدم وجوده.
 
-6. \`third_party/browser-use/LUNA_IMPORT_NOTES.md\` — تحديث قرار استخدام Browser-Use: المصدر المورّد يبقى مرجعًا فقط، والوكيل الحالي تنفيذ LUNA منفصل.
+6. `third_party/browser-use/LUNA_IMPORT_NOTES.md` — تحديث قرار استخدام Browser-Use: المصدر المورّد يبقى مرجعًا فقط، والوكيل الحالي تنفيذ LUNA منفصل.
 
 ## ما لم يُنقل ولماذا
 
@@ -74,8 +74,8 @@
 
 ## طريقة تفعيل وكيل المتصفح
 
-1. ثبّت الاعتماد الاختياري: \`pip install -r requirements-optional.txt\`.
-2. نزّل Chromium: \`python -m playwright install chromium\`.
+1. ثبّت الاعتماد الاختياري: `pip install -r requirements-optional.txt`.
+2. لو Google Chrome مثبت على الجهاز، سيستخدمه LUNA داخل بروفايل منفصل. لو غير مثبت، نزّل Chromium بالأمر: `python -m playwright install chromium`.
 3. أعد تشغيل LUNA.
 4. في وضع المحادثة العادي، يطلب الوكيل موافقتك قبل فتح الصفحة، فحصها، الضغط أو الكتابة. كل عملية تفاعلية تتطلب موافقة مستقلة.
 
