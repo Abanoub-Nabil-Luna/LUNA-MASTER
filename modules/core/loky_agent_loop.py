@@ -296,7 +296,7 @@ class ToolAgent:
         return str(self.llm(messages, temperature=0.2, max_tokens=max_tokens, purpose="agent"))
 
     def _permission(self, tool: Tool, args: dict) -> tuple[bool, str]:
-        """Decide tool permission; network and other centrally gated tools fail closed."""
+        """Decide tool permission; network calls receive operation-bound central approvals."""
         if tool.permission:
             if self.level == "read":
                 return False, "current permission level is read-only"
@@ -309,12 +309,26 @@ class ToolAgent:
                 return False, "the user denied this action"
             if self.grant_permission is None:
                 return False, "central permission grant callback is unavailable"
-            # Approval/audit metadata must not persist raw tool arguments (tokens, emails, file contents, etc.).
-            server_name = str(args.get("server", "")).strip()
-            if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,40}", server_name):
-                server_name = ""
-            server_context = f" (server={server_name})" if server_name else ""
-            detail = f"{tool.name}{server_context}: {tool.description[:120]}"
+
+            # Never persist raw tool arguments. For MCP, bind the approval to the
+            # exact server + RPC operation that MCPClient will authorize.
+            if tool.permission == "network":
+                server_name = str(args.get("server", "")).strip()
+                if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,40}", server_name):
+                    return False, "invalid or missing MCP server name"
+                if tool.name == "mcp_list_tools":
+                    operation = "tools/list"
+                elif tool.name == "mcp_call":
+                    remote_tool = str(args.get("tool", "")).strip()
+                    if not remote_tool or len(remote_tool) > 256 or any(ord(ch) < 32 for ch in remote_tool):
+                        return False, "invalid or missing MCP tool name"
+                    operation = "tools/call:" + remote_tool
+                else:
+                    return False, "unsupported network tool cannot receive a scoped approval"
+                detail = f"MCP server {server_name}: {operation}"
+            else:
+                detail = f"{tool.name}: {tool.description[:120]}"
+
             try:
                 granted = bool(self.grant_permission(tool.permission, detail))
             except Exception:
@@ -332,7 +346,6 @@ class ToolAgent:
         ok = self.confirm(f"الوكيل عايز يستخدم الأداة «{tool.name}» ({tool.description[:90]})\n\n"
                           f"المدخلات: {shown}\n\nتسمح؟")
         return (True, "") if ok else (False, "the user denied this action")
-
     def _call_tool(self, name: str, args: Any) -> tuple[str, bool]:
         tool = self.tools.get(name)
         if tool is None:

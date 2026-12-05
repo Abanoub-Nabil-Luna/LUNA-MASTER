@@ -50,6 +50,16 @@ def test_once_approval_is_consumed():
     assert pm.is_allowed(NETWORK) is False
 
 
+def test_bound_once_approval_only_matches_its_exact_operation():
+    pm = PermissionManager()
+    expected = "MCP server context7: tools/list"
+    pm.approvals.grant(NETWORK, expected, scope="once", bind_description=True)
+
+    assert pm.is_allowed(NETWORK, "MCP server graphify: tools/list") is False
+    assert pm.is_allowed(NETWORK, expected) is True
+    assert pm.is_allowed(NETWORK, expected) is False
+
+
 def test_ttl_expiry_blocks_approval():
     # ملاحظة تحصين: TTL سالب لم يعد مقبولًا إطلاقًا (ValueError) — الانتهاء يُختبر
     # بمهلة موجبة صغيرة ثم انتظار حقيقي بدل الحيلة السابقة.

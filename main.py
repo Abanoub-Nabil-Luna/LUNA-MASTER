@@ -317,7 +317,7 @@ def _grant_agent_permission(permission, description):
         return False
     try:
         approval = APP_FOUNDATION.permissions.approvals.grant(
-            permission, str(description or "")[:300], scope="once"
+            permission, str(description or "")[:300], scope="once", bind_description=True
         )
         LOK.audit("agent_permission_granted", {
             "permission": permission,
@@ -3647,7 +3647,7 @@ def open_integrations_center():
             def worker():
                 try:
                     if kind == "mcp" and not _grant_agent_permission(
-                        "network", f"user-initiated MCP connection test: {name}"
+                        "network", f"MCP server {name}: tools/list"
                     ):
                         raise IntegrationError("لم تُمنح موافقة الشبكة لاختبار خادم MCP.")
                     _integration_bridge.finished.emit(name, True, INTEGRATIONS.test(name))

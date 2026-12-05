@@ -62,6 +62,7 @@ class Approval:
     revoked: bool = False
     revoked_reason: str = ''
     uses_remaining: int | None = None  # للموافقات المرة-واحدة
+    bind_description: bool = False     # الموافقة مرة واحدة لعملية محددة فقط
 
     def is_valid(self, now: datetime | None = None) -> bool:
         if self.revoked:
@@ -91,7 +92,7 @@ class ApprovalManager:
         self._audit: list = []
 
     def grant(self, permission: str, description: str, scope: str = 'session',
-              ttl_minutes: int | None = None) -> Approval:
+              ttl_minutes: int | None = None, bind_description: bool = False) -> Approval:
         if permission not in PERMISSION_LEVELS:
             raise ValueError(f'unknown permission: {permission!r}')
         if scope not in ('session', 'once'):
@@ -108,6 +109,7 @@ class ApprovalManager:
             granted_at=now.isoformat(),
             expires_at=(now + timedelta(minutes=ttl_minutes)).isoformat() if ttl_minutes else None,
             uses_remaining=1 if scope == 'once' else None,
+            bind_description=bool(bind_description),
         )
         with self._lock:
             self._approvals[approval.id] = approval
@@ -143,14 +145,18 @@ class ApprovalManager:
             return any(a.permission == permission and a.is_valid()
                        for a in self._approvals.values())
 
-    def consume(self, permission: str) -> bool:
-        """يستهلك موافقة once إن وُجدت صالحة — يرجع True إن بقي حق التنفيذ."""
+    def consume(self, permission: str, description: str | None = None) -> bool:
+        """Consume one valid approval; bound one-use grants match the exact operation description."""
         with self._lock:
             for approval in self._approvals.values():
-                if approval.permission == permission and approval.is_valid():
-                    if approval.uses_remaining is not None:
-                        approval.uses_remaining -= 1
-                    return True
+                if approval.permission != permission or not approval.is_valid():
+                    continue
+                if approval.scope == 'once' and approval.bind_description:
+                    if description != approval.description:
+                        continue
+                if approval.uses_remaining is not None:
+                    approval.uses_remaining -= 1
+                return True
             return False
 
     def session_permissions(self) -> tuple:
@@ -189,18 +195,18 @@ class PermissionManager:
     def risk_of(self, permission: str) -> str:
         return RISK_LEVELS.get(permission, 'unknown')
 
-    def is_allowed(self, permission: str) -> bool:
+    def is_allowed(self, permission: str, description: str | None = None) -> bool:
         if permission not in PERMISSION_LEVELS:
             raise ValueError(f'unknown permission: {permission!r}')
         if permission not in APPROVAL_REQUIRED:
             return True  # مستويات منخفضة المخاطر مسموحة افتراضيًا (قرار موثق)
         # مصدر الحقيقة الوحيد: موافقة حية في السجل — إبطالها يمنع فورًا.
-        # consume يستهلك موافقات «مرة-واحدة» ويصادق على جلسات الصلاحية.
-        return self.approvals.consume(permission)
+        # موافقة once المقيّدة لا تُستهلك إلا للعملية ذات الوصف المطابق تمامًا.
+        return self.approvals.consume(permission, description)
 
     def authorize(self, permission: str, description: str = '') -> None:
         """يرفع PermissionDenied إن كان الفعل غير مسموح — تُستدعى قبل التنفيذ الفعلي."""
-        if not self.is_allowed(permission):
+        if not self.is_allowed(permission, description):
             raise PermissionDenied(
                 f'{permission} requires explicit approval'
                 + (f': {description}' if description else ''))

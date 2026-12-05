@@ -216,6 +216,21 @@ class TestSecurityScenarios:
             action('shell', 'cmd', origin='agent')
         assert calls == [1]  # تنفيذ واحد بالضبط
 
+    def test_once_approval_is_bound_to_exact_network_operation(self):
+        manager = PermissionManager()
+        gate = ExecutionGate(manager)
+        action, calls = _denied_call_counter(gate)
+        expected = "MCP server context7: tools/list"
+        manager.approvals.grant("network", expected, scope="once", bind_description=True)
+
+        with pytest.raises(PermissionDenied):
+            action("network", "MCP server graphify: tools/list", origin="agent")
+        assert action("network", expected, origin="agent") == "executed"
+        with pytest.raises(PermissionDenied):
+            action("network", expected, origin="agent")
+        assert calls == [1]
+
+
     def test_4_expired_approval_denied(self):
         manager = PermissionManager()
         gate = ExecutionGate(manager)
@@ -293,7 +308,7 @@ class TestSecurityScenarios:
     def test_gate_exception_fail_closed(self):
         """أي استثناء أثناء التحقق = رفض (لا صمت أمني)."""
         class ExplodingManager:
-            def is_allowed(self, permission):
+            def is_allowed(self, permission, description=None):
                 raise RuntimeError('storage failure')
 
         gate = ExecutionGate(ExplodingManager())

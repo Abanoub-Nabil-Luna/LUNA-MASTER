@@ -31,7 +31,7 @@ def test_network_permission_forces_user_confirmation_and_one_time_grant():
     assert len(prompts) == 1
     assert len(grants) == 1
     assert grants[0][0] == "network"
-    assert "server=context7" in grants[0][1]
+    assert grants[0][1] == "MCP server context7: tools/list"
 
 
 def test_read_only_agent_cannot_grant_network_permission():
@@ -77,7 +77,7 @@ def test_non_centrally_gated_read_tools_keep_existing_behavior():
 
 def test_network_approval_metadata_does_not_store_raw_arguments():
     grants = []
-    tool = Tool("mcp_call", "Call a remote tool.", {}, lambda args: "unused", permission="network")
+    tool = Tool("mcp_list_tools", "List remote tools.", {}, lambda args: "unused", permission="network")
     agent = _make_agent(
         confirm=lambda prompt: True,
         grant=lambda permission, description: grants.append(description) or True,
@@ -86,5 +86,22 @@ def test_network_approval_metadata_does_not_store_raw_arguments():
     assert agent._permission(tool, {"server": "context7", "token": "DO_NOT_PERSIST"}) == (True, "")
     assert grants
     assert "DO_NOT_PERSIST" not in grants[0]
-    assert "server=context7" in grants[0]
+    assert grants[0] == "MCP server context7: tools/list"
+    assert "DO_NOT_PERSIST" not in grants[0]
     assert "args=" not in grants[0]
+
+
+def test_mcp_call_approval_binds_remote_tool_name_without_persisting_arguments():
+    grants = []
+    tool = Tool("mcp_call", "Call a remote tool.", {}, lambda args: "unused", permission="network")
+    agent = _make_agent(
+        confirm=lambda prompt: True,
+        grant=lambda permission, description: grants.append(description) or True,
+    )
+
+    assert agent._permission(
+        tool,
+        {"server": "context7", "tool": "search", "arguments": '{"query":"secret value"}'},
+    ) == (True, "")
+    assert grants == ["MCP server context7: tools/call:search"]
+    assert "secret value" not in grants[0]
