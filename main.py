@@ -4408,6 +4408,8 @@ hamburger_menu.aboutToShow.connect(sync_hamburger_menu)
 # التذكيرات
 # ============================================================
 proactive = ProactiveEngine(window)
+# All reminder entry points share one in-memory scheduler and one persisted store.
+GROUP_THREE.reminder_manager = proactive
 try:
     proactive.tray.setIcon(_LUNA_ICON if not _LUNA_ICON.isNull() else app.style().standardIcon(QStyle.SP_ComputerIcon))
     proactive.tray.setToolTip('LUNA — مساعدك الذكي')
