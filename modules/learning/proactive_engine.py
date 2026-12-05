@@ -68,10 +68,52 @@ def _parse_schedule_clock(text: str) -> str:
     return f"{hour:02d}:{minute:02d}"
 
 
+def _cron_expression(value: str) -> str | None:
+    """Recognize an explicit five-field cron expression without guessing natural language."""
+    raw = str(value or "").strip()
+    if raw.lower().startswith("cron:"):
+        raw = raw.split(":", 1)[1].strip()
+    elif raw.lower().startswith("cron "):
+        raw = raw[5:].strip()
+    fields = raw.split()
+    if len(fields) != 5:
+        return None
+    if not all(re.fullmatch(r"[0-9*/?,\\-LW#]+", field, re.I) for field in fields):
+        return None
+    return " ".join(fields)
+
+
+def _simple_cron_fields(expression: str) -> tuple[str, str] | None:
+    fields = expression.split()
+    if len(fields) != 5 or fields[2:] != ["*", "*", "*"]:
+        return None
+    minute, hour = fields[:2]
+    if minute != "*" and (not minute.isdigit() or not 0 <= int(minute) <= 59):
+        return None
+    if hour != "*" and (not hour.isdigit() or not 0 <= int(hour) <= 23):
+        return None
+    return minute, hour
+
+
 def validate_recurrence_rule(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError("قاعدة التكرار غير صالحة.")
     kind = str(value.get("kind", "")).strip().lower()
+    if kind == "cron":
+        expression = _cron_expression(str(value.get("expression", "")))
+        if not expression:
+            raise ValueError("تعبير Cron يجب أن يحتوي على خمسة حقول صحيحة.")
+        try:
+            from croniter import croniter
+        except ImportError:
+            if _simple_cron_fields(expression) is None:
+                raise ValueError(
+                    "هذا التعبير يحتاج croniter. ثبّت الاعتماد الاختياري من requirements-optional.txt."
+                ) from None
+        else:
+            if not croniter.is_valid(expression):
+                raise ValueError("تعبير Cron غير صالح.")
+        return {"kind": "cron", "expression": expression}
     if kind == "interval":
         seconds = int(value.get("seconds", 0))
         if seconds < 60 or seconds > 365 * 24 * 3600:
@@ -98,6 +140,12 @@ def parse_recurrence_schedule(schedule: str) -> dict[str, Any]:
     text = _normalize_schedule_text(schedule)
     if not text:
         raise ValueError("اكتب جدول التكرار المطلوب.")
+
+    cron_expression = _cron_expression(schedule)
+    if cron_expression:
+        return validate_recurrence_rule({
+            "kind": "cron", "expression": cron_expression
+        })
 
     interval = re.search(
         r"(?:كل|every)\s*(\d+)\s*"
@@ -150,6 +198,41 @@ def next_recurrence_time(rule: dict[str, Any], after: datetime) -> datetime:
     kind = rule["kind"]
     if kind == "interval":
         return reference + timedelta(seconds=rule["seconds"])
+    if kind == "cron":
+        expression = rule["expression"]
+        try:
+            from croniter import croniter
+        except ImportError:
+            simple = _simple_cron_fields(expression)
+            if simple is None:
+                raise ValueError(
+                    "تعبير Cron هذا يحتاج croniter. ثبّت الاعتماد الاختياري أولًا."
+                ) from None
+            minute_field, hour_field = simple
+            candidate = reference.replace(second=0, microsecond=0)
+            if minute_field == "*" and hour_field == "*":
+                return candidate + timedelta(minutes=1)
+            if hour_field == "*":
+                target_minute = int(minute_field)
+                candidate = candidate.replace(minute=target_minute)
+                return candidate if candidate > reference else candidate + timedelta(hours=1)
+            target_hour = int(hour_field)
+            if minute_field == "*":
+                if reference.hour == target_hour:
+                    next_minute = candidate + timedelta(minutes=1)
+                    if next_minute.hour == target_hour:
+                        return next_minute
+                candidate = candidate.replace(hour=target_hour, minute=0)
+            else:
+                candidate = candidate.replace(
+                    hour=target_hour, minute=int(minute_field)
+                )
+            return candidate if candidate > reference else candidate + timedelta(days=1)
+        iterator = croniter(expression, reference)
+        result = iterator.get_next(datetime)
+        if result.tzinfo is None:
+            result = result.replace(tzinfo=reference.tzinfo)
+        return result.astimezone(reference.tzinfo)
 
     hour, minute = (int(part) for part in rule["time"].split(":"))
     candidate = reference.replace(hour=hour, minute=minute, second=0, microsecond=0)
@@ -233,12 +316,19 @@ class ProactiveEngine(QObject):
                     due = self._normalize_datetime(raw_time)
                 except (TypeError, ValueError):
                     continue
+                raw_status = str(item.get("status", "")).strip().lower()
+                is_done = bool(item.get("done", False)) or raw_status in {"done", "completed", "cancelled"}
                 row = {
                     "id": str(item.get("id") or uuid.uuid4().hex),
                     "message": text[:MAX_REMINDER_TEXT],
                     "date_time": due.isoformat(),
-                    "done": bool(item.get("done", False)) or str(item.get("status", "")).lower() in {"done", "completed", "cancelled"},
+                    "done": is_done,
+                    "status": "done" if is_done else ("paused" if raw_status == "paused" else "active"),
                     "created_at": str(item.get("created_at") or self._now().isoformat()),
+                    "history": [
+                        str(value)[:80] for value in item.get("history", [])
+                        if isinstance(value, str)
+                    ][-20:],
                 }
                 repeat = item.get("repeat")
                 if repeat is not None:
@@ -297,6 +387,8 @@ class ProactiveEngine(QObject):
             "message": text,
             "date_time": due.isoformat(),
             "done": False,
+            "status": "active",
+            "history": [],
             "created_at": self._now().isoformat(),
         }
         with self._lock:
@@ -323,6 +415,8 @@ class ProactiveEngine(QObject):
             "message": text,
             "date_time": due.isoformat(),
             "done": False,
+            "status": "active",
+            "history": [],
             "created_at": now.isoformat(),
             "repeat": rule,
             "schedule_text": str(schedule).strip()[:160],
@@ -344,6 +438,50 @@ class ProactiveEngine(QObject):
                      if include_done or not item.get("done", False)]
         items.sort(key=lambda item: item.get("date_time", ""))
         return items
+
+    def pause_reminder(self, reminder_id: str) -> bool:
+        """Pause one active reminder without deleting its due time or recurrence."""
+        key = str(reminder_id or "").strip()
+        if not key:
+            return False
+        with self._lock:
+            item = next((row for row in self._reminders
+                         if row.get("id") == key and not row.get("done")
+                         and row.get("status", "active") == "active"), None)
+            if item is None:
+                return False
+            previous = dict(item)
+            item["status"] = "paused"
+            try:
+                self._save_reminders()
+            except Exception:
+                item.clear()
+                item.update(previous)
+                raise
+        self._emit_changed()
+        return True
+
+    def resume_reminder(self, reminder_id: str) -> bool:
+        """Resume one paused reminder; overdue reminders fire on the next timer tick."""
+        key = str(reminder_id or "").strip()
+        if not key:
+            return False
+        with self._lock:
+            item = next((row for row in self._reminders
+                         if row.get("id") == key and not row.get("done")
+                         and row.get("status") == "paused"), None)
+            if item is None:
+                return False
+            previous = dict(item)
+            item["status"] = "active"
+            try:
+                self._save_reminders()
+            except Exception:
+                item.clear()
+                item.update(previous)
+                raise
+        self._emit_changed()
+        return True
 
     def cancel_reminder(self, reminder_id: str) -> bool:
         key = str(reminder_id or "").strip()
@@ -401,7 +539,7 @@ class ProactiveEngine(QObject):
         with self._lock:
             before = [dict(item) for item in self._reminders]
             for item in self._reminders:
-                if item.get("done"):
+                if item.get("done") or item.get("status", "active") == "paused":
                     continue
                 try:
                     due = self._normalize_datetime(item.get("date_time"))
@@ -424,6 +562,12 @@ class ProactiveEngine(QObject):
                                 item["run_count"] = 1
                     else:
                         item["done"] = True
+                        item["status"] = "done"
+                    history = item.setdefault("history", [])
+                    if not isinstance(history, list):
+                        history = []
+                    history.append(now.isoformat())
+                    item["history"] = history[-20:]
                     due_items.append(fired)
             if due_items:
                 try:
