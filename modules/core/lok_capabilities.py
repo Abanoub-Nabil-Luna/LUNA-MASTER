@@ -252,13 +252,47 @@ class DocumentReader:
                 raise RuntimeError("ميزة OCR معطلة من مركز المهارات.")
             text = cls._ocr_image(path)
         else:
-            raise ValueError(f"نوع الملف {ext or 'غير معروف'} غير مدعوم لاستخراج النص.")
+            text = cls._read_with_markitdown(path, ext)
         text = str(text or "").strip()
         if not text and ext == ".pdf":
             return "لم أتمكن من استخراج نص من PDF. قد يكون ممسوحًا ضوئيًا؛ ثبّت Tesseract وpypdfium2 لتفعيل OCR."
         if not text:
             return "لم يتم العثور على نص قابل للاستخراج داخل الملف."
         return text[:cls.MAX_CHARS]
+
+    MARKITDOWN_EXTENSIONS = frozenset({
+        ".odt", ".odp", ".ods", ".rtf", ".epub", ".eml", ".msg", ".ipynb",
+    })
+
+    @classmethod
+    def _read_with_markitdown(cls, path: Path, ext: str) -> str:
+        """Use the optional local MarkItDown converter for an explicit format allowlist.
+
+        Plugins and hosted AI clients are disabled. Only the already-resolved local
+        file path is passed to the converter; URL inputs, archives and arbitrary
+        extensions are not accepted through this fallback.
+        """
+        if ext not in cls.MARKITDOWN_EXTENSIONS:
+            raise ValueError(f"نوع الملف {ext or 'غير معروف'} غير مدعوم لاستخراج النص.")
+        try:
+            from markitdown import MarkItDown
+        except ImportError as exc:
+            raise RuntimeError(
+                "قراءة هذا النوع تحتاج MarkItDown الاختياري. ثبّت المتطلبات من requirements-optional.txt."
+            ) from exc
+        try:
+            converter = MarkItDown(enable_plugins=False)
+            result = converter.convert(str(path))
+            content = getattr(result, "text_content", "")
+            if not isinstance(content, str) or not content.strip():
+                raise RuntimeError("لم يُرجع MarkItDown نصًا قابلًا للاستخدام.")
+            return content[:cls.MAX_CHARS]
+        except Exception as exc:
+            if isinstance(exc, RuntimeError):
+                raise
+            raise RuntimeError(
+                f"تعذر استخراج النص بواسطة MarkItDown ({type(exc).__name__})."
+            ) from None
 
     @staticmethod
     def _read_pdf(path: Path) -> str:
