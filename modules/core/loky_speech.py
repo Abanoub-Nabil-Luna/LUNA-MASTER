@@ -181,12 +181,18 @@ def get_qwencleo():
         dtype = str(os.getenv("LOKY_QWENCLEO_DTYPE", "")).strip()
         if not dtype:
             dtype = "float16" if device.startswith("cuda") else "float32"
-        model_id = str(os.getenv("LOKY_QWENCLEO_MODEL_ID", "mohammedaly22/QwenCleo-ASR")).strip()
-        if not model_id:
-            raise RuntimeError("LOKY_QWENCLEO_MODEL_ID لا يمكن أن يكون فارغًا.")
+        model_path = str(os.getenv("LOKY_QWENCLEO_MODEL_PATH", "")).strip()
+        if not model_path:
+            raise RuntimeError(
+                "QwenCleo غير مفعّل: حدّد LOKY_QWENCLEO_MODEL_PATH إلى مجلد أوزان محلي. "
+                "لن يتم تنزيل أي موديل تلقائيًا."
+            )
+        model_path = str(Path(model_path).expanduser().resolve())
+        if not Path(model_path).is_dir():
+            raise RuntimeError("مجلد أوزان QwenCleo المحلي غير موجود: " + model_path)
         try:
             _QWENCLEO = QwenCleoASR(
-                model_id=model_id, device=device, dtype=dtype,
+                model_id=model_path, device=device, dtype=dtype,
                 default_language="Arabic", quiet=True,
             )
         except Exception as exc:
@@ -195,7 +201,7 @@ def get_qwencleo():
 
 
 def transcribe_qwencleo(samples) -> str:
-    """Run QwenCleo on one mono 16 kHz utterance and clean the final transcript."""
+    """Run the explicitly configured local QwenCleo model on one mono 16 kHz utterance."""
     import numpy as np
     import soundfile as sf
 
@@ -224,10 +230,9 @@ def clean_voicetut_text(text: str) -> str:
 
 
 def synthesize_voicetut(text: str, output_path: str, speaker: str = "Shaker", rate: str = "+0%") -> str:
-    """Generate Egyptian Arabic speech with the vendored VoiceTut-TTS engine.
+    """Generate Egyptian Arabic speech from an explicitly configured local VoiceTut checkpoint.
 
-    The checkpoint is downloaded by Hugging Face only after the user explicitly
-    selects LOKY_TTS_BACKEND=voicetut and the first synthesis is requested.
+    No Hugging Face IDs or remote checkpoint downloads are accepted.
     """
     global _VOICETUT
     with _VOICETUT_LOCK:
@@ -246,12 +251,23 @@ def synthesize_voicetut(text: str, output_path: str, speaker: str = "Shaker", ra
             dtype = str(os.getenv("LOKY_VOICETUT_DTYPE", "")).strip()
             if not dtype:
                 dtype = "float16" if device.startswith("cuda") else "float32"
-            model_id = str(os.getenv("LOKY_VOICETUT_MODEL_ID", "mohammedaly22/VoiceTut-TTS")).strip()
-            if not model_id:
-                raise RuntimeError("LOKY_VOICETUT_MODEL_ID لا يمكن أن يكون فارغًا.")
+            model_path = str(os.getenv("LOKY_VOICETUT_MODEL_PATH", "")).strip()
+            if not model_path:
+                raise RuntimeError(
+                    "VoiceTut غير مفعّل: حدّد LOKY_VOICETUT_MODEL_PATH إلى مجلد أوزان محلي. "
+                    "لن يتم تنزيل أي موديل تلقائيًا."
+                )
+            model_path = str(Path(model_path).expanduser().resolve())
+            if not Path(model_path).is_dir():
+                raise RuntimeError("مجلد أوزان VoiceTut المحلي غير موجود: " + model_path)
+            references = Path(model_path) / "reference_speakers" / "references.json"
+            if not references.is_file():
+                raise RuntimeError(
+                    "مجلد VoiceTut المحلي يجب أن يحتوي reference_speakers/references.json للأصوات المدمجة."
+                )
             try:
                 _VOICETUT = VoiceTutTTS.from_pretrained(
-                    model_id, device=device, dtype=dtype, language="arz"
+                    model_path, references=str(references), device=device, dtype=dtype, language="arz"
                 )
             except Exception as exc:
                 raise RuntimeError(f"تعذر تحميل VoiceTut ({type(exc).__name__}).") from None
@@ -273,6 +289,14 @@ def synthesize_voicetut(text: str, output_path: str, speaker: str = "Shaker", ra
     if not os.path.isfile(output_path) or os.path.getsize(output_path) < 1024:
         raise RuntimeError("VoiceTut لم يُنتج ملف WAV صالحًا.")
     return output_path
+
+
+def warm_up_asr():
+    """Warm the explicitly selected local recognizer for continuous voice."""
+    backend = str(os.getenv("LOKY_ASR_BACKEND", "faster-whisper")).strip().lower()
+    if backend in {"qwencleo", "qwen", "qwen-cleo"}:
+        return get_qwencleo()._ensure_model()
+    return get_whisper()
 
 
 def get_whisper():
