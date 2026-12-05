@@ -80,3 +80,28 @@ This is an implementation of the useful local-embedding capability, not a copy o
 
 - `dscripka/openWakeWord` — Apache-2.0, version 0.6.0. Its built-in wake-word models are English phrases such as “hey Jarvis” and “hey Mycroft”; it does not ship a ready Arabic “لونا” model. It also needs separate audio-feature model assets and a custom training/evaluation set. No package or model was added.
 - `KoljaB/RealtimeSTT` — Apache-2.0 for its own source, while optional ASR/VAD/wake-word backends and model assets retain independent licenses. It has richer real-time preview and transcript-stabilization machinery, but LUNA's maintained voice path currently records complete utterances and runs faster-whisper; importing the large framework without a streaming partial-transcript integration would duplicate capture/runtime layers. No dependency or source file was added.
+
+## 9. OpenEidon — browser-agent and local-first architecture (reference only)
+
+- Repository: https://github.com/Yelt-sk/OpenEidon
+- License: Apache-2.0.
+- Reviewed areas: `examples/browser_assistant/browser_assistant.py`, `src/openeidon/agents/`, and the Playwright extra in `pyproject.toml`.
+- Decision: do not copy the `openeidon` package or its Rust/Python runtime. It uses its own `Eidon` API, message/tool contracts, Rust native extension, and a broad dependency stack that duplicates LUNA's agent loop, memory, MCP, and UI.
+- LUNA relation: the browser tool pattern informed review of `modules/core/loky_browser_agent.py`; its implementation is LUNA-owned and does not import OpenEidon code. Its Apache-2.0 code is not vendored.
+
+## 10. Microsoft Playwright Python — optional browser runtime
+
+- Repository: https://github.com/microsoft/playwright-python
+- License: Apache-2.0.
+- LUNA use: optional dependency `playwright>=1.50,<2.0` in `requirements-optional.txt`, used by `modules/core/loky_browser_agent.py`.
+- No browser binary is vendored. On first setup, the user installs Chromium with `python -m playwright install chromium`; when system Chrome exists, the adapter may use it with the LUNA-owned profile directory, not the user's normal Chrome profile.
+- Network controls: BrowserContext HTTP routing checks public URLs; Service Workers are blocked because Playwright documents that context routing does not intercept Service Worker-handled requests; `route_web_socket` checks `ws/wss` destinations before connecting.
+- Security boundary: a separate browser profile is not an OS sandbox. The browser runs under the user's OS identity; DNS rebinding/TOCTOU and protocols outside these routing hooks (including WebRTC/UDP) are not fully contained. Do not treat this adapter as suitable for untrusted sites on a machine with sensitive data until OS-level isolation and Windows device validation are completed.
+- Tests: `tests/test_browser_agent.py` uses fake Playwright objects to test profile settings, network approval, local URL rejection, WebSocket routing, and secret-input restrictions. This does not replace a real Windows browser test.
+
+## 11. pywinauto — Windows UI Automation candidate (reviewed, not imported)
+
+- Repository: https://github.com/pywinauto/pywinauto
+- License: BSD-3-Clause.
+- Reviewed capabilities: Win32 controls and the Microsoft UI Automation backend (`backend="uia"`), which could complement LUNA's visual PyAutoGUI driver by selecting controls through semantic properties.
+- Decision: no package/source import in this pass. The checked upstream `setup.py` reports `1.0.0b1`; a small LUNA adapter, UIA-specific consent policy, desktop compatibility check, and real Windows tests are needed before adding a new control surface. The existing D-06 decision for Windows-MCP is unchanged.
