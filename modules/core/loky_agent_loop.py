@@ -360,9 +360,6 @@ class ToolAgent:
                     operation = "events.list:primary"
                     detail = f"Google Calendar: {operation}"
                 else:
-                    server_name = str(args.get("server", "")).strip()
-                    if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,40}", server_name):
-                        return False, "invalid or missing MCP server name"
                     if tool.name in ("a2a_discover", "a2a_send_message", "a2a_get_task"):
                         agent_name = str(args.get("agent", "")).strip()
                         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", agent_name):
