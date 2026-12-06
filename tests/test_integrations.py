@@ -185,6 +185,25 @@ def test_mcp_tool_specs_are_bound_to_live_network_approval():
     assert hub._mcp == {}
 
 
+def test_mcp_client_without_central_authorizer_fails_before_network():
+    class Session:
+        def __init__(self):
+            self.calls = []
+        def post(self, *args, **kwargs):
+            self.calls.append((args, kwargs))
+            return FakeResponse(200, {"jsonrpc": "2.0", "id": 1, "result": {}})
+
+    session = Session()
+    client = li.MCPClient("https://mcp.example.com/mcp", session=session)
+    try:
+        client.list_tools()
+    except li.IntegrationError as exc:
+        assert "موافقة مركزي" in str(exc)
+    else:
+        raise AssertionError("MCP client without central authorization must fail closed")
+    assert session.calls == []
+
+
 def test_mcp_client_secret_is_scrubbed_from_transport_errors():
     class BrokenSession:
         def post(self, *args, **kwargs):
