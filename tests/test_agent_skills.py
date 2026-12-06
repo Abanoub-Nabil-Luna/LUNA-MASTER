@@ -35,7 +35,7 @@ def _write_bundle(root: Path, name: str, skills: list[str], description: str | N
     path = root / f"{name}.yaml"
     lines = [
         f"name: {name}",
-        `description: "{description or f'Loads {len(skills)} related skills safely.'}"`,
+        f'description: "{description or f"Loads {len(skills)} related skills safely."}"',
         "skills:",
         *[f"  - {skill}" for skill in skills],
     ]
