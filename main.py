@@ -2458,6 +2458,13 @@ for _control in (features_button, learning_toggle, emergency_button, brain_butto
     _control.hide()
 
 pages = QStackedWidget(); pages.setObjectName('appPages')
+
+# Motion: crossfade + settle pages on switch (luna_design.motion, import-safe).
+try:
+    from luna_design.motion import install_page_transition
+    install_page_transition(pages)
+except Exception:
+    pass
 workspace = QWidget(); workspace.setObjectName('appWorkspace')
 workspace_layout = QHBoxLayout(workspace)
 workspace_layout.setContentsMargins(16, 12, 16, 12)
@@ -2494,19 +2501,28 @@ def make_rail_button(glyph, label, tooltip):
     return button
 
 home_nav_button = make_rail_button('\u2302', 'Home', '\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629')
-chat_nav_button = make_rail_button('\u25cc', 'Chat', '\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0648\u0633\u062c\u0644 \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0627\u062a')
-agent_nav_button = make_rail_button('\u2318', 'Agents', '\u0627\u0644\u0648\u0643\u064a\u0644 \u0648\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u0647\u0627\u0645')
-memory_nav_button = make_rail_button('\u25c9', 'Memory', '\u0627\u0644\u0630\u0627\u0643\u0631\u0629 \u0648\u0625\u062f\u0627\u0631\u062a\u0647\u0627')
-study_nav_button = make_rail_button('\u25a4', 'Study', '\u0627\u0644\u062f\u0631\u0627\u0633\u0629 \u0648\u0627\u0644\u062a\u0639\u0644\u0645')
-voice_nav_button = make_rail_button('\u25d6', 'Voice', '\u0627\u0644\u0635\u0648\u062a \u0648\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0627\u0644\u0635\u0648\u062a\u064a\u0629')
-files_nav_button = make_rail_button('\u25a3', 'Files', '\u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0648\u0627\u0644\u0645\u0631\u0641\u0642\u0627\u062a')
-vision_nav_button = make_rail_button('\u25ce', 'Vision', '\u0627\u0644\u0631\u0624\u064a\u0629 \u0648\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0635\u0648\u0631')
+chat_nav_button = make_rail_button('\u275d', 'Chat', '\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0648\u0633\u062c\u0644 \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0627\u062a')
+voice_nav_button = make_rail_button('\u266a', 'Voice', '\u0627\u0644\u0635\u0648\u062a \u0648\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0627\u0644\u0635\u0648\u062a\u064a\u0629')
+vision_nav_button = make_rail_button('\u25d1', 'Vision', '\u0627\u0644\u0631\u0624\u064a\u0629 \u0648\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0635\u0648\u0631')
+agent_nav_button = make_rail_button('\u2295', 'Agents', '\u0627\u0644\u0648\u0643\u064a\u0644 \u0648\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u0647\u0627\u0645')
+files_nav_button = make_rail_button('\u25ad', 'Files', '\u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0648\u0627\u0644\u0645\u0631\u0641\u0642\u0627\u062a')
+study_nav_button = make_rail_button('\u2211', 'Study', '\u0627\u0644\u062f\u0631\u0627\u0633\u0629 \u0648\u0627\u0644\u062a\u0639\u0644\u0645')
+memory_nav_button = make_rail_button('\u2b22', 'Memory', '\u0627\u0644\u0630\u0627\u0643\u0631\u0629 \u0648\u0625\u062f\u0627\u0631\u062a\u0647\u0627')
 # These legacy destinations remain available from the menu; the primary rail is kept focused.
-features_nav_button = make_rail_button('\u2727', 'Features', '\u0627\u0644\u0645\u0647\u0627\u0631\u0627\u062a \u0648\u0627\u0644\u0645\u064a\u0632\u0627\u062a'); features_nav_button.hide()
-learning_nav_button = make_rail_button('\u25f7', 'Improve', '\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0637\u0648\u064a\u0631 \u0648\u0627\u0644\u0627\u0642\u062a\u0631\u0627\u062d\u0627\u062a'); learning_nav_button.hide()
+features_nav_button = make_rail_button('\u2736', 'Features', '\u0627\u0644\u0645\u0647\u0627\u0631\u0627\u062a \u0648\u0627\u0644\u0645\u064a\u0632\u0627\u062a'); features_nav_button.hide()
+learning_nav_button = make_rail_button('\u2197', 'Improve', '\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0637\u0648\u064a\u0631 \u0648\u0627\u0644\u0627\u0642\u062a\u0631\u0627\u062d\u0627\u062a'); learning_nav_button.hide()
 rail_layout.addStretch(1)
 settings_nav_button = make_rail_button('\u2699', 'Settings', '\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a')
 rail_layout.addSpacing(8)
+
+# Motion: staggered entrance + hover depth on the rail (luna_design.motion).
+try:
+    from luna_design.motion import attach_rail_motion
+    attach_rail_motion([home_nav_button, chat_nav_button, voice_nav_button, vision_nav_button,
+                        agent_nav_button, files_nav_button, study_nav_button, memory_nav_button,
+                        settings_nav_button])
+except Exception:
+    pass
 
 pro_card = QFrame(); pro_card.setObjectName('proCard')
 pro_card_layout = QVBoxLayout(pro_card); pro_card_layout.setContentsMargins(14, 12, 14, 12); pro_card_layout.setSpacing(4)
@@ -2518,6 +2534,13 @@ pro_card_layout.addWidget(pro_card_title)
 pro_card_layout.addWidget(pro_card_value)
 pro_card_layout.addWidget(pro_card_action)
 rail_layout.addWidget(pro_card)
+
+# Motion: depth shadow on the plan card (luna_design.motion).
+try:
+    from luna_design.motion import attach_depth
+    attach_depth(pro_card, lift=10)
+except Exception:
+    pass
 pro_card_action.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else None)
 home_nav_button.setChecked(True)
 
