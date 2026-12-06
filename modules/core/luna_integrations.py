@@ -22,6 +22,7 @@ import ipaddress
 import json
 import os
 import re
+import socket
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import quote, urlparse
@@ -75,6 +76,23 @@ def _validate_mcp_url(url: str) -> str:
         ip = ipaddress.ip_address(host)
     except ValueError:
         ip = None
+
+    # Legacy numeric host forms such as 127.1, 2130706433, and 0x7f000001
+    # may resolve to loopback despite not being accepted by ipaddress directly.
+    numeric_host = bool(re.fullmatch(r"(?:[0-9]+(?:\.[0-9]+){0,3}|0x[0-9a-f]+)", host, re.I))
+    if numeric_host and ip is None:
+        try:
+            resolved = {
+                ipaddress.ip_address(item[4][0])
+                for item in socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80),
+                                               type=socket.SOCK_STREAM)
+            }
+        except (OSError, ValueError):
+            raise IntegrationError("عنوان IP الرقمي في MCP غير صالح أو غير قابل للتحقق.") from None
+        if not resolved or any(not address.is_global for address in resolved):
+            raise IntegrationError("عنوان MCP الرقمي لا يجوز أن يستهدف IP خاصًا أو محليًا.")
+    else:
+        resolved = {ip} if ip is not None else set()
 
     if parsed.scheme == "http":
         if not is_loopback_name or (ip is not None and not ip.is_loopback):
@@ -290,9 +308,14 @@ def load_custom_servers(path: Path | str) -> dict:
         return {}
     out = {}
     for item in data.get('servers', []) if isinstance(data, dict) else []:
+        if not isinstance(item, dict):
+            continue
         name = re.sub(r'[^a-z0-9_]', '', str(item.get('name', '')).lower())
-        url = str(item.get('url', ''))
-        if name and url.startswith(('https://', 'http://localhost', 'http://127.0.0.1')) and name not in PRESETS:
+        try:
+            url = _validate_mcp_url(str(item.get('url', '')))
+        except IntegrationError:
+            continue
+        if name and name not in PRESETS:
             out[name] = {'label': str(item.get('label') or name), 'kind': 'mcp', 'url': url,
                          'key_env': str(item.get('key_env', '')), 'key_header': str(item.get('key_header', 'Authorization')),
                          'key_prefix': str(item.get('key_prefix', 'Bearer ')), 'key_optional': not item.get('key_env'),
