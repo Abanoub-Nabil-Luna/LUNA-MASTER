@@ -34,9 +34,7 @@ tests/interaction/auth/test_bearer.py	aa42c50dfba1f45b52036ec71afdc06ef8a4e007	s
 tests/interaction/auth/test_flow.py	f579969d5978cbb980d2ed9ecb4268cd9fe42502	source/tests/interaction/auth/test_flow.py
 tests/interaction/auth/test_lifecycle.py	32f96bc34b4ee678515ab5da1ba728e53f1bb7fe	source/tests/interaction/auth/test_lifecycle.py
 tests/transports/stdio/test_windows.py	8eb12832da9c31208ff7ede9c682f8fc57fb9464	source/tests/transports/stdio/test_windows.py
-src/mcp/client/stdio.py	6a3ad121115006f25739e073d409349ed55265d7	src/mcp/client/stdio.py
-src/mcp/client/streamable_http.py	053f1f10a93c9bbfb5bd398a13d034cdfd113669	src/mcp/client/streamable_http.py
-tests/client/test_stdio.py	b64eb0190256140754a33d393ee99e949000ebaa	tests/client/test_stdio.py
+tests/client/test_stdio.py	b64eb0190256140754a33d393ee99e949000ebaa	source/tests/client/test_stdio.py
 src/mcp/client/client.py	099dcbb874fe1b49137bc2fe5667b0c81338d33b	source/src/mcp/client/client.py
 src/mcp/client/context.py	aecd29527fee5eb22d50ce9dec4de2d42804130d	source/src/mcp/client/context.py
 src/mcp/client/caching.py	a464accd164f4e404620cd26266272b1d5637a54	source/src/mcp/client/caching.py
