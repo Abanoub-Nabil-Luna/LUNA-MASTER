@@ -65,6 +65,7 @@ EXPECTED = {
     "hardware_intelligence", "network_intelligence",
     "docling",
     "data_science",
+    "windows_sandbox",
 }
 
 
@@ -256,6 +257,46 @@ def test_local_csv_analysis_tool_is_not_registered_when_analyzer_unavailable(tmp
     runtime._data_analyzer = None
     specs = {item["name"] for item in runtime.tool_specs()}
     assert "analyze_local_csv" not in specs
+
+
+def test_windows_sandbox_status_and_tools_are_registered_without_auto_launch(tmp_path):
+    from luna_windows_sandbox import LunaWindowsSandbox
+
+    runtime = CapabilityRuntime(project_root=tmp_path, env={})
+    sandbox_executable = tmp_path / "WindowsSandbox.exe"
+    sandbox_executable.write_bytes(b"test stub")
+    runtime._windows_sandbox = LunaWindowsSandbox(
+        tmp_path,
+        tmp_path / "data" / "state" / "windows_sandbox",
+        windows=True,
+        sandbox_executable=sandbox_executable,
+        home=tmp_path,
+    )
+
+    rows = {row["key"]: row for row in runtime.snapshot()}
+    assert rows["windows_sandbox"]["state"] == "configured"
+    assert "luna_windows_sandbox.py" in rows["windows_sandbox"]["runtime"]
+    specs = {item["name"]: item for item in runtime.tool_specs()}
+    status = specs["windows_sandbox_status"]
+    assert status["risk"] == "read"
+    assert status["local_only"] is True
+    assert status["always_confirm"] is False
+
+    prepare = specs["prepare_windows_sandbox_workspace"]
+    assert prepare["risk"] == "write"
+    assert prepare["local_only"] is True
+    assert prepare["always_confirm"] is True
+    assert prepare["permission"] == "fs_write"
+    assert "NEVER launches" in prepare["description"]
+
+    source = tmp_path / "workspace"
+    source.mkdir()
+    (source / "app.py").write_text("print('sandbox')", encoding="utf-8")
+    result = json.loads(prepare["fn"]({"workspace": str(source)}))
+    assert result["launched"] is False
+    assert Path(result["config"]).is_file()
+    assert Path(result["input_snapshot"]).is_dir()
+    assert "لم يشغّل Sandbox" in result["manual_action_required"]
 
 
 def test_docling_status_requires_explicit_offline_setup(tmp_path, monkeypatch):
