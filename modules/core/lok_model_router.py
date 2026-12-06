@@ -304,6 +304,10 @@ class ModelRouter:
                 errors.append(f"{provider}: {reason}")
                 if "HTTP 404" in reason and ("no longer available" in reason or "NOT_FOUND" in reason):
                     self._dead_models.add((provider, model))
+                if self._is_provider_auth_error(reason):
+                    # Skip the rest of this provider's model aliases. Try the next
+                    # explicitly configured provider instead of repeating a bad key.
+                    break
                 # Continue only through the explicitly configured provider/model order.
                 continue
         self._record_timing(purpose, attempts, time.monotonic() - started, ok=False)
@@ -362,9 +366,14 @@ class ModelRouter:
 
         pending: dict = {}
         nxt = 0
+        auth_failed_providers: set[str] = set()
 
         def launch():
             nonlocal nxt
+            while nxt < len(plan) and plan[nxt][0] in auth_failed_providers:
+                nxt += 1
+            if nxt >= len(plan):
+                return
             cand = plan[nxt]
             nxt += 1
             pending[pool.submit(work, cand)] = (cand, time.monotonic())
@@ -388,6 +397,8 @@ class ModelRouter:
                 else:
                     attempts.append({"provider": provider, "model": model, "seconds": round(took, 2), "error": err[:120]})
                     errors.append(f"{provider}: {err}")
+                    if self._is_provider_auth_error(err):
+                        auth_failed_providers.add(provider)
                     if "HTTP 404" in err and ("no longer available" in err or "NOT_FOUND" in err):
                         self._dead_models.add((provider, model))
             if winner:
@@ -431,6 +442,12 @@ class ModelRouter:
     def _is_overload(text: str) -> bool:
         t = str(text)
         return "HTTP 503" in t or "HTTP 429" in t or "high demand" in t or "UNAVAILABLE" in t
+
+    @staticmethod
+    def _is_provider_auth_error(text: str) -> bool:
+        """A rejected provider credential/access grant will not improve with another model ID."""
+        message = str(text).upper()
+        return "HTTP 401" in message or "HTTP 403" in message
 
     def _friendly_failure(self, errors: list[str], attempts: list[dict[str, Any]], budget: float = 0) -> str:
         """رسالة مفهومة بدل JSON الخام؛ التفاصيل التقنية بتتقص وبتفضل في آخر الرسالة."""
