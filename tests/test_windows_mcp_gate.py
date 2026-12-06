@@ -165,10 +165,19 @@ def test_invalid_windows_mcp_tool_name_is_rejected_before_grant():
 
 # ── 5) دورة اتصال حقيقية على خادم محلي مؤقت (localhost فقط) ─────────────────
 
-def test_windows_mcp_roundtrip_against_local_server():
+def test_windows_mcp_roundtrip_against_local_server(monkeypatch):
     import threading
     from http.server import BaseHTTPRequestHandler, HTTPServer
+    import luna_gate
 
+    approvals = []
+    monkeypatch.setattr(
+        luna_gate,
+        "require",
+        lambda permission, description="", origin="agent": approvals.append(
+            (permission, description, origin)
+        ),
+    )
     seen = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -207,6 +216,10 @@ def test_windows_mcp_roundtrip_against_local_server():
         hub = li.IntegrationHub(env={'LUNA_WINDOWS_MCP_ENABLED': '1', 'LUNA_WINDOWS_MCP_URL': url})
         assert hub.test('windows_mcp') == 'متصل. عدد الأدوات المتاحة: 1'
         assert hub.mcp('windows_mcp').call_tool('click', {'x': 7}) == 'clicked:7'
+        assert approvals == [
+            ('network', 'MCP server windows_mcp: tools/list', 'agent'),
+            ('network', 'MCP server windows_mcp: tools/call:click', 'agent'),
+        ]
         methods = [m for m, _ in seen]
         assert methods[0] == 'initialize'
         assert seen[-1] == ('tools/call', 'wsess-1')
