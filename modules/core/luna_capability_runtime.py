@@ -142,6 +142,17 @@ class CapabilityRuntime:
         realtime_selected = asr_backend in {"realtimestt", "realtime-stt"}
         realtime_installed = _module_available("RealtimeSTT") and audio_ready
         markitdown_installed = _module_available("markitdown")
+        docling_requested = str(self.env.get("VEIO_DOCUMENT_BACKEND", "") or "").strip().casefold() == "docling"
+        docling_artifacts_raw = str(self.env.get("DOCLING_ARTIFACTS_PATH", "") or "").strip()
+        docling_artifacts_ready = bool(docling_artifacts_raw) and Path(docling_artifacts_raw).expanduser().is_dir()
+        docling_offline = all(
+            str(self.env.get(name, "") or "").strip().casefold() in {"1", "true", "yes"}
+            for name in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE")
+        )
+        docling_configured = (
+            docling_requested and _module_available("docling")
+            and docling_artifacts_ready and docling_offline
+        )
         statsforecast_installed = _module_available("statsforecast") and _module_available("pandas")
         openeidon_adapted = (
             _project_module(root, "loky_agents")
@@ -287,6 +298,13 @@ class CapabilityRuntime:
                 "state": "configured" if markitdown_installed and _project_module(root, "lok_capabilities") else "needs_setup",
                 "detail": "DocumentReader يستخدم حزمة MarkItDown اختيارياً لامتدادات محلية محددة فقط، مع تعطيل plugins وحد حجم؛ ملفات third_party مرجع ولا تُستورد مباشرة.",
                 "runtime": "modules/core/lok_capabilities.py::DocumentReader + requirements-optional.txt",
+            },
+            {
+                "key": "docling",
+                "name": "Docling — تحليل PDF بهيكل وتخطيط",
+                "state": "configured" if docling_configured else "needs_setup",
+                "detail": "قارئ PDF اختياري لتحسين ترتيب القراءة والجداول عبر نماذج محلية مجهزة مسبقًا. لا يعمل إلا عند VEIO_DOCUMENT_BACKEND=docling مع DOCLING_ARTIFACTS_PATH وHF_HUB_OFFLINE=1 وTRANSFORMERS_OFFLINE=1؛ الاتصالات البعيدة معطلة. الافتراضي يظل pypdf مع OCR المحلي الاختياري.",
+                "runtime": "modules/core/luna_docling.py + requirements-docling.txt + lok_capabilities.py",
             },
             {
                 "key": "statsforecast",
@@ -799,7 +817,7 @@ class CapabilityRuntime:
             {
                 "name": "luna_capability_status",
                 "description": (
-                    "Report which of the 28 reviewed assistant, device, network, voice, and optional source integrations are actually "
+                    "Report which of the 29 reviewed assistant, device, network, document, voice, and optional source integrations are actually "
                     "wired in LUNA, which use LUNA-native adaptations, and which still need setup. "
                     "Never claim an upstream framework is installed merely because its source is present."
                 ),
