@@ -757,9 +757,17 @@ def windows_mcp_spec(env=None) -> dict | None:
 class IntegrationHub:
     """Single entry point used by the UI and the agent."""
 
-    def __init__(self, env=None, session=None, custom_path: Path | str | None = None):
+    def __init__(
+        self,
+        env=None,
+        session=None,
+        custom_path: Path | str | None = None,
+        network_authorizer: Callable[[str, str], Any] | None = None,
+    ):
         self.env = os.environ if env is None else env
         self.session = session
+        self._network_authorizer = network_authorizer
+        self._google_calendar = None
         self.specs = dict(PRESETS)
         if custom_path:
             self.specs.update(load_custom_servers(custom_path))
@@ -807,6 +815,74 @@ class IntegrationHub:
     def bind_reminder_manager(self, manager) -> None:
         self._require_capability_runtime().bind_reminder_manager(manager)
 
+    def _google_calendar_client_file(self) -> Path | None:
+        raw = str(self.env.get("LUNA_GOOGLE_OAUTH_CLIENT_FILE", "") or "").strip().strip('"')
+        if not raw:
+            return None
+        path = Path(raw).expanduser()
+        try:
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > 64 * 1024:
+                return None
+        except OSError:
+            return None
+        return path.resolve()
+
+    def _google_calendar_token_file(self) -> Path:
+        raw = str(self.env.get("LUNA_GOOGLE_TOKEN_FILE", "") or "").strip().strip('"')
+        if raw:
+            return Path(raw).expanduser()
+        if os.name == "nt":
+            base = str(self.env.get("LOCALAPPDATA", "") or "").strip()
+            root = Path(base) if base else Path.home() / "AppData" / "Local"
+            return root / "LUNA" / "google_calendar_token.json"
+        base = str(self.env.get("XDG_CONFIG_HOME", "") or "").strip()
+        root = Path(base) if base else Path.home() / ".config"
+        return root / "luna-master" / "google_calendar_token.json"
+
+    def _authorize_google_calendar(self, operation: str) -> None:
+        if operation != "events.list:primary":
+            raise IntegrationError("عملية Google Calendar غير مدعومة؛ القراءة من التقويم الأساسي فقط.")
+        if self._network_authorizer is not None:
+            try:
+                self._network_authorizer("google_calendar", operation)
+                return
+            except Exception as exc:
+                raise IntegrationError(
+                    "تم رفض Google Calendar بواسطة مفوض الشبكة (%s)." % type(exc).__name__
+                ) from None
+        try:
+            import luna_gate
+            luna_gate.require(
+                "network",
+                "Google Calendar: events.list:primary",
+                origin="agent",
+            )
+        except Exception as exc:
+            raise IntegrationError(
+                "تم رفض Google Calendar بواسطة بوابة الشبكة المركزية (%s)." % type(exc).__name__
+            ) from None
+
+    def google_calendar(self):
+        if self._google_calendar is not None:
+            return self._google_calendar
+        client_file = self._google_calendar_client_file()
+        if client_file is None:
+            raise IntegrationError(
+                "Google Calendar يحتاج ملف OAuth Desktop App صالحًا في LUNA_GOOGLE_OAUTH_CLIENT_FILE."
+            )
+        try:
+            from luna_google_calendar import GoogleCalendarClient
+        except ImportError as exc:
+            raise IntegrationError(
+                "وحدة Google Calendar غير متاحة داخل LUNA (%s)." % type(exc).__name__
+            ) from None
+        self._google_calendar = GoogleCalendarClient(
+            client_file,
+            self._google_calendar_token_file(),
+            authorize=self._authorize_google_calendar,
+        )
+        return self._google_calendar
+
     def _key(self, name: str) -> str:
         return (self.env.get(self.specs[name].get('key_env', ''), '') or '').strip()
 
@@ -845,6 +921,19 @@ class IntegrationHub:
                 'state': 'needs_setup',
                 'detail': 'ثبّت Playwright من requirements-optional.txt ثم شغّل: python -m playwright install chromium',
             })
+
+        calendar_file = self._google_calendar_client_file()
+        rows.append({
+            'name': 'google_calendar',
+            'label': 'Google Calendar (قراءة فقط)',
+            'kind': 'google_calendar',
+            'state': 'ready' if calendar_file is not None else 'needs_setup',
+            'detail': (
+                'ملف OAuth Desktop App موجود. الاختبار أو قراءة الأحداث يفتح موافقة Google ويستخدم calendar.readonly فقط.'
+                if calendar_file is not None else
+                'أضف ملف OAuth Desktop App في LUNA_GOOGLE_OAUTH_CLIENT_FILE؛ لا يتم الاتصال أو طلب صلاحيات قبل اختيارك.'
+            ),
+        })
 
         if _windows_uia_available():
             uia_state = 'ready'
@@ -999,6 +1088,10 @@ class IntegrationHub:
 
     def test(self, name: str) -> str:
         """Live connection test used by the UI's "test" button."""
+        if name == "google_calendar":
+            result = self.google_calendar().list_upcoming(days=7, max_results=10)
+            count = int(result.get("count", 0))
+            return "تمت قراءة %d حدثًا من التقويم الأساسي (قراءة فقط)." % count
         if self._capability_runtime is not None and any(
             row['key'] == name for row in self._capability_runtime.snapshot()
         ):
@@ -1026,6 +1119,50 @@ class IntegrationHub:
             return run
 
         specs: list[dict] = []
+        if self._google_calendar_client_file() is not None:
+            def calendar_guard(fn):
+                def run(args: dict) -> str:
+                    try:
+                        return _clip(json.dumps(fn(args), ensure_ascii=False, indent=1))
+                    except IntegrationError as exc:
+                        return "تعذر التنفيذ: %s" % exc
+                    except Exception as exc:
+                        return "تعذر تنفيذ Google Calendar (%s)." % type(exc).__name__
+                return run
+
+            specs += [
+                {
+                    "name": "google_calendar_upcoming",
+                    "description": (
+                        "Read upcoming events from the user's primary Google Calendar. "
+                        "Read-only OAuth scope; requires an explicit one-use network approval."
+                    ),
+                    "params": {"days": "1-90 days ahead", "max_results": "1-50 events"},
+                    "risk": "costly", "always_confirm": True, "permission": "network",
+                    "fn": calendar_guard(lambda a: self.google_calendar().list_upcoming(
+                        int(a.get("days", 7)), int(a.get("max_results", 10))
+                    )),
+                },
+                {
+                    "name": "google_calendar_range",
+                    "description": (
+                        "Read events from a specific timezone-aware ISO 8601 range in the primary calendar. "
+                        "This tool cannot create or modify events."
+                    ),
+                    "params": {
+                        "start": "ISO 8601 date-time with timezone",
+                        "end": "ISO 8601 date-time with timezone",
+                        "max_results": "1-50 events",
+                    },
+                    "risk": "costly", "always_confirm": True, "permission": "network",
+                    "fn": calendar_guard(lambda a: self.google_calendar().list_events(
+                        str(a.get("start", "")),
+                        str(a.get("end", "")),
+                        max_results=int(a.get("max_results", 25)),
+                    )),
+                },
+            ]
+
         if self._key('github'):
             specs += [
                 {'name': 'github_repo', 'description': 'GitHub: info about one repository (read-only).',
@@ -1144,6 +1281,7 @@ class IntegrationHub:
                 pass
             self._browser_agent = None
         self._windows_ui_inspector = None
+        self._google_calendar = None
         if self._capability_runtime is not None:
             try:
                 self._capability_runtime.close()
