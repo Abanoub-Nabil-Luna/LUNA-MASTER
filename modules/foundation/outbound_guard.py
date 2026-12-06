@@ -40,6 +40,12 @@ _PLACEHOLDER = re.compile(
     re.IGNORECASE,
 )
 
+_SENSITIVE_FIELD_NAME = re.compile(
+    r"^(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|"
+    r"token|client[_-]?secret|password|passwd|secret|private[_-]?key)$",
+    re.IGNORECASE,
+)
+
 
 def _strings(payload: Any):
     """Yield bounded (field path, string) pairs without serializing secrets."""
@@ -89,6 +95,11 @@ def find_outbound_secrets(payload: Any) -> tuple[str, ...]:
         if text == "__LUNA_SCAN_LIMIT_EXCEEDED__":
             found.add("scan_limit_exceeded")
             break
+        field_name = _path.rsplit(".", 1)[-1].split("[", 1)[0]
+        if (_SENSITIVE_FIELD_NAME.fullmatch(field_name) and text.strip()
+                and not _PLACEHOLDER.fullmatch(text.strip())
+                and not (text.strip().isupper() and re.fullmatch(r"[A-Z0-9_]{8,}", text.strip()))):
+            found.add("credential_field")
         for label, pattern in _PATTERNS:
             if pattern.search(text):
                 found.add(label)
