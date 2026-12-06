@@ -318,3 +318,8 @@ Pinned commit: `f43761f5f239acf4585df32d8e22d42fc881d5a3`.
 أصبحت النسخة تحتوي **55 ملف upstream** داخل `third_party/inspect-ai/`، مع manifest من 55 سجلًا. إجمالي المجلد 58 ملفًا بما فيها README وUPSTREAM والـmanifest.
 
 **حدود التوافق:** لم يُضف Inspect إلى runtime أو dependencies أو test discovery في VEIO. هذه الملفات مرجع لتطوير نظام eval وscoring محلي؛ ولا تستبدل `loky_eval.py` ولا بوابة موافقات VEIO، ولا يُدعى أن الاختبارات upstream اجتازت بيئة Windows للمشروع.
+
+
+### حالة GitHub Actions أثناء المراجعة
+
+على commit `616de8575bf95ddc957c0bad99760589783e0b25` بدأ تشغيل `VEIO Windows validation and build` برقم `47707902379` وانتهى بـ`failure`. مهمة `Full test suite (Windows)` ظهرت فاشلة، ومهمة `Windows x64 package and verification` تم تخطيها. لكن GitHub أعاد `steps=null` و`logs_url=null`، ومحاولة تنزيل سجلات المهمة أعادت `404 BlobNotFound`. لذلك **سبب الفشل غير معروف**؛ لا توجد أدلة تسمح بنسبة الفشل إلى تغييرات هذه الدفعة أو الجزم بأن اختبارات البرنامج اشتغلت بالفعل. لم يتم إعلان نجاح CI.
