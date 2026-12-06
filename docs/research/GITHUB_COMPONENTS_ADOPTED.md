@@ -139,11 +139,12 @@ These integrations are opt-in and do not claim model quality is verified until a
 - Tests added: `tests/test_luna_subagents.py` and a capability-registration/execution contract in `tests/test_capability_runtime.py`. CI or local Windows execution is still needed before calling the new behavior verified on the target device.
 
 
-## 14. OpenEidon — outbound credential boundary (adapted, not vendored)
+## 15. Docling — advanced local PDF layout/OCR adapter
 
-- Reviewed source patterns: third_party/openeidon/src/openeidon/security/taint.py and credential_stripper.py (Apache-2.0).
-- VEIO-native implementation: modules/foundation/outbound_guard.py performs bounded, cycle-safe inspection of nested tool arguments and detects common provider/platform tokens, private-key headers, sensitive credential fields, and explicit credential assignments. Matched values are never returned.
-- Runtime wiring: ToolAgent._permission() blocks credential-like content for network and browser tools before displaying a confirmation prompt or creating a central one-use approval. Oversized/deep payloads fail closed.
-- Policy boundary: ordinary user content is not blocked; the existing D-05 cloud-data policy and explicit approval flow remain authoritative. This is a heuristic guard, not a full DLP or taint-tracking engine.
-- Regression tests: tests/test_outbound_guard.py and additional cases in tests/test_tool_agent_permission_gate.py.
-- Source provenance: upstream snapshot and Apache-2.0 license remain in third_party/openeidon/; this implementation does not import or run the OpenEidon runtime.
+- Repository: https://github.com/docling-project/docling
+- License: MIT. The upstream package metadata supports Python 3.10–3.14; this is a separate optional dependency because the document/model stack is substantially heavier than the native reader.
+- Upstream capability selected: PDF layout and reading-order reconstruction, table-structure extraction, and pluggable OCR engines.
+- VEIO-native integration: modules/core/lok_capabilities.py::DocumentReader._read_with_docling; it accepts only the already-resolved local PDF path and preserves the existing file-size ceiling.
+- Locality/security boundary: PDF conversion requires an already-existing LOKY_DOCLING_ARTIFACTS_PATH; remote services and external plugins are disabled; no runtime model downloads. Arabic/English OCR uses the local Tesseract CLI with ara+eng language data.
+- Activation: install requirements-docling.txt, provision models manually under models/docling, then set LOKY_DOCUMENT_BACKEND=docling and LOKY_DOCLING_ARTIFACTS_PATH. native stays the default; auto uses Docling only when the package and local artifacts directory are present.
+- Validation boundary: adapter contract tests use mocked Docling APIs; OCR quality, Arabic reading order, large-PDF latency, and packaged Windows operation still require real-device tests. CAP-ocr remains partial.

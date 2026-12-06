@@ -39,3 +39,6 @@ LUNA-Windows-x64.zip
 
 # Private local subagent task history
 /data/state/
+
+# Optional local Docling model weights (never commit downloaded artifacts)
+/models/docling/

@@ -65,6 +65,11 @@ optional_runtime_modules = (
     "torch",
     "torchaudio",
     "soundfile",
+    # Optional Docling PDF parser; include only when installed in the build environment.
+    "docling",
+    "docling_core",
+    "docling_ibm_models",
+    "docling_parse",
 )
 try:
     import importlib.util
