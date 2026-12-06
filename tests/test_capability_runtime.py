@@ -156,6 +156,7 @@ def test_persistent_subagent_tools_reuse_orchestrator_and_require_approval(tmp_p
 
     assert specs["run_luna_subagent_task"]["risk"] == "costly"
     assert specs["run_luna_subagent_task"]["always_confirm"] is True
+    assert specs["run_luna_subagent_task"]["permission"] == "fs_write"
     assert specs["run_luna_subagent_task"]["local_only"] is False
 
     for name in ("list_luna_subagent_tasks", "get_luna_subagent_task"):
