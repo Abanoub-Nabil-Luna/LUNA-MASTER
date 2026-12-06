@@ -315,10 +315,16 @@ def load_custom_servers(path: Path | str) -> dict:
             url = _validate_mcp_url(str(item.get('url', '')))
         except IntegrationError:
             continue
+        key_env = str(item.get('key_env', '') or '').strip()
+        key_header = str(item.get('key_header', 'Authorization') or 'Authorization').strip()
+        if key_env and not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,127}', key_env):
+            continue
+        if not re.fullmatch(r"[!#$%&'*+.^_`|~0-9A-Za-z-]{1,128}", key_header):
+            continue
         if name and name not in PRESETS:
             out[name] = {'label': str(item.get('label') or name), 'kind': 'mcp', 'url': url,
-                         'key_env': str(item.get('key_env', '')), 'key_header': str(item.get('key_header', 'Authorization')),
-                         'key_prefix': str(item.get('key_prefix', 'Bearer ')), 'key_optional': not item.get('key_env'),
+                         'key_env': key_env, 'key_header': key_header,
+                         'key_prefix': str(item.get('key_prefix', 'Bearer '))[:80], 'key_optional': not key_env,
                          'help': 'خادم MCP مخصص من integrations.json.'}
     return out
 
