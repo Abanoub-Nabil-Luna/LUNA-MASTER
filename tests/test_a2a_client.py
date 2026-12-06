@@ -355,3 +355,20 @@ def test_a2a_send_message_rejects_control_characters_and_invalid_response_oneof(
             "task": {"id": "task-1", "status": {"state": "TASK_STATE_COMPLETED"}},
             "message": {"parts": [{"text": "duplicate"}]},
         })
+
+
+
+def test_a2a_bearer_requirement_rejects_a_basic_authorization_header(monkeypatch):
+    monkeypatch.setattr(li, "_validate_a2a_url", _allow_test_host)
+    card = _card(
+        securityRequirements=[{"bearerAuth": []}],
+        securitySchemes={"bearerAuth": {"httpAuthSecurityScheme": {"scheme": "Bearer"}}},
+    )
+    client = li.A2AClient(
+        CARD_URL,
+        headers={"Authorization": "Basic Zm9vOmJhcg=="},
+        session=A2ASession(card=card),
+        authorize=lambda _op: None,
+    )
+    with pytest.raises(li.IntegrationError, match="OAuth/OIDC/mTLS"):
+        client.discover()
