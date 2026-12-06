@@ -202,12 +202,22 @@ class DocumentReader:
         if ext in {".txt", ".md", ".py", ".js", ".json", ".html", ".css", ".xml", ".csv", ".log", ".ini", ".yaml", ".yml", ".sql", ".bat", ".cmd", ".java", ".cpp", ".c", ".h", ".cs", ".php", ".rb", ".go", ".rs", ".sh", ".toml"}:
             text = path.read_text(encoding="utf-8", errors="replace")
         elif ext == ".pdf":
-            try:
-                text = cls._read_pdf(path)
-            except ImportError:
-                if not ocr_enabled:
-                    raise
-                text = cls._ocr_pdf(path)
+            selected_backend = str(os.environ.get("VEIO_DOCUMENT_BACKEND", "pypdf") or "pypdf").strip().casefold()
+            if selected_backend == "docling":
+                # Docling is opt-in and requires pre-fetched local model artifacts.
+                # The adapter refuses to run without offline flags; it never falls
+                # back silently to a cloud service or downloads model weights.
+                from luna_docling import DoclingPDFReader
+                text = DoclingPDFReader.read_pdf(path, max_chars=cls.MAX_CHARS)
+            elif selected_backend in {"pypdf", "lightweight", ""}:
+                try:
+                    text = cls._read_pdf(path)
+                except ImportError:
+                    if not ocr_enabled:
+                        raise
+                    text = cls._ocr_pdf(path)
+            else:
+                raise ValueError("محرك قراءة PDF غير معروف. استخدم pypdf أو docling.")
             if not text.strip() and ocr_enabled:
                 text = cls._ocr_pdf(path)
         elif ext == ".docx":
