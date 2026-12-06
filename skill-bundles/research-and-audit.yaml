@@ -1,0 +1,8 @@
+name: research-and-audit
+description: "Evidence-first web research combined with a safe project and source audit."
+skills:
+  - evidence-first-research
+  - safe-project-audit
+instruction: |
+  Separate verified facts, assumptions, and unknowns.
+  Do not run repository code or change files unless the user explicitly requests it.
