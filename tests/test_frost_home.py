@@ -110,7 +110,13 @@ def test_sidebar_is_labeled_with_reference_order():
     positions = [MAIN.index(fragment) for fragment in order]
     assert positions == sorted(positions)
     assert "dashboard_rail.setFixedWidth(216)" in MAIN
-    assert "rail_brand = QLabel('LUNA')" in MAIN
+    assert "rail_brand = QLabel('VEIO')" in MAIN
+
+
+def test_veio_is_the_product_and_luna_is_the_assistant_persona():
+    assert "rail_brand = QLabel('VEIO')" in MAIN
+    assert "أنا LUNA" in MAIN
+    assert "WakeWordWorker('لونا')" in MAIN
 
 
 def test_pro_card_lives_in_the_sidebar_and_opens_settings():
@@ -158,7 +164,7 @@ def test_overview_panel_rows_and_live_sync():
 
 def test_no_false_entitlement_claims():
     # لا ادعاءات حساب/اشتراك/استخدام غير محدود غير مدعومة في الواجهة.
-    for claim in ('LUNA Pro', 'فيكس مجاني', 'بلا حدود'):
+    for claim in ('VEIO Pro', 'فيكس مجاني', 'بلا حدود'):
         assert claim not in MAIN
 
 

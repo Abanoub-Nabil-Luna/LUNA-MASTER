@@ -1,3 +1,3 @@
 @echo off
 chcp 65001 >nul
-call "%~dp0run_luna.bat"
+call "%~dp0run_veio.bat"

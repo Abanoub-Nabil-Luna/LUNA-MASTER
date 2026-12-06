@@ -1,14 +1,19 @@
-"""اسم المساعد المعروض للمستخدم: «LUNA / لونا» (كان «LOKY / لوكي»).
+"""اسم المنتج هو «VEIO / فيو»، واسم شخصية المساعد هو «LUNA / لونا» (كان اسمها الداخلي القديم LOKY / لوكي).
 
-مبدأ التغيير: الاسم الجديد بيظهر في كل حاجة المستخدم بيشوفها، والاسم القديم لسه شغّال كأمر إدخال
-(عشان كل الأوامر القديمة زي «شخصية لوكي …» تفضل تشتغل). أسماء الملفات والمتغيرات (LOKY_*) ما اتغيّرتش.
+مبدأ التغيير: VEIO هو اسم التطبيق، وLUNA هو اسم الشخصية. نحتفظ بأسماء وحدات البرمجة القديمة مؤقتًا حتى لا تنكسر الاستيرادات.
 """
 from __future__ import annotations
 
 import re
 
-BRAND_AR = "لونا"
-BRAND_EN = "LUNA"
+APP_BRAND_AR = "فيو"
+APP_BRAND_EN = "VEIO"
+PERSONA_AR = "لونا"
+PERSONA_EN = "LUNA"
+
+# brandify renders assistant messages, so it intentionally uses the persona name.
+BRAND_AR = PERSONA_AR
+BRAND_EN = PERSONA_EN
 
 _AR_LETTER = "؀-ۿ"
 # «LOKY» ككلمة لوحدها (مش LOKY_API_KEY ولا LOKY.zip ولا LOKY-V5) و«لوكي» بالعربي

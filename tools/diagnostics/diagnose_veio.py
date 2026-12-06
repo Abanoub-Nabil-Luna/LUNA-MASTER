@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""فحص آمن لمتطلبات LUNA ومسارات الوحدات دون تشغيل الواجهة أو الأجهزة."""
+"""فحص آمن لمتطلبات VEIO ومسارات الوحدات دون تشغيل الواجهة أو الأجهزة."""
 from __future__ import annotations
 import ast
 import importlib.util
@@ -33,8 +33,8 @@ FILES = [
     "lok_ui_kit.py",
     "modules/company/luna_company/governance.py",
     "data/catalogs/LOKY_V5_CAPABILITIES_100.json",
-    "LUNA.spec", "pytest.ini", "requirements.txt",
-    "requirements-optional.txt", "run_luna.bat",
+    "VEIO.spec", "pytest.ini", "requirements.txt",
+    "requirements-optional.txt", "run_veio.bat",
 ]
 TOOLS = {
     "Tesseract OCR": "tesseract", "FFmpeg": "ffmpeg",
@@ -44,7 +44,7 @@ TOOLS = {
 
 def main() -> int:
     print("=" * 58)
-    print("LUNA — فحص شامل للمشروع")
+    print("VEIO — فحص شامل للمشروع")
     print("Python:", sys.version.split()[0], "|", sys.executable)
     print("=" * 58)
 

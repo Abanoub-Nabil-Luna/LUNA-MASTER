@@ -473,7 +473,7 @@ def _chat_avatar_html(kind, size=42):
     """Embed the chat avatar (custom override first, then bundled default) as a data URI."""
     if not _AVATAR_OVERRIDE.get('enabled', True):
         return ''
-    filename = 'user_avatar.png' if kind == 'user' else 'loky_avatar.png'
+    filename = 'user_avatar.png' if kind == 'user' else 'luna_avatar.png'
     custom = _AVATAR_OVERRIDE.get(kind)
     path = Path(custom) if custom else Path(__file__).resolve().parent / 'assets' / 'chat_avatars' / filename
     try:

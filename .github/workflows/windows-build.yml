@@ -1,4 +1,4 @@
-name: LUNA Windows validation and build
+name: VEIO Windows validation and build
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: luna-windows-${{ github.ref }}
+  group: veio-windows-${{ github.ref }}
   cancel-in-progress: true
 
 # Least privilege: read-only access is sufficient for tests, build and artifact upload.
@@ -70,7 +70,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: LUNA-test-results
+          name: VEIO-test-results
           path: |
             pytest-output.txt
             pytest-results.xml
@@ -123,25 +123,25 @@ jobs:
 
       - name: Build Windows application
         id: build_app
-        run: python -m PyInstaller --clean --noconfirm LUNA.spec
+        run: python -m PyInstaller --clean --noconfirm VEIO.spec
 
       - name: Verify packaged application files
         id: verify_files
         shell: pwsh
         run: |
-          $exe = Join-Path $PWD "dist/LUNA/LUNA.exe"
-          $catalog = Join-Path $PWD "dist/LUNA/data/catalogs/LOKY_ARCHITECTURE_MANIFEST_AR.json"
-          $starter = Join-Path $PWD "dist/LUNA/Start_LUNA.bat"
-          $envTemplate = Join-Path $PWD "dist/LUNA/.env.example"
-          $version = Join-Path $PWD "dist/LUNA/VERSION"
+          $exe = Join-Path $PWD "dist/VEIO/VEIO.exe"
+          $catalog = Join-Path $PWD "dist/VEIO/data/catalogs/LOKY_ARCHITECTURE_MANIFEST_AR.json"
+          $starter = Join-Path $PWD "dist/VEIO/Start_VEIO.bat"
+          $envTemplate = Join-Path $PWD "dist/VEIO/.env.example"
+          $version = Join-Path $PWD "dist/VEIO/VERSION"
           $skills = @(
-            "dist/LUNA/skills/safe-project-audit/SKILL.md",
-            "dist/LUNA/skills/evidence-first-research/SKILL.md",
-            "dist/LUNA/skills/pdf/SKILL.md",
-            "dist/LUNA/skills/docx/SKILL.md",
-            "dist/LUNA/skills/pptx/SKILL.md",
-            "dist/LUNA/skills/xlsx/SKILL.md",
-            "dist/LUNA/skills/markitdown/SKILL.md"
+            "dist/VEIO/skills/safe-project-audit/SKILL.md",
+            "dist/VEIO/skills/evidence-first-research/SKILL.md",
+            "dist/VEIO/skills/pdf/SKILL.md",
+            "dist/VEIO/skills/docx/SKILL.md",
+            "dist/VEIO/skills/pptx/SKILL.md",
+            "dist/VEIO/skills/xlsx/SKILL.md",
+            "dist/VEIO/skills/markitdown/SKILL.md"
           )
           foreach ($path in (@($exe, $catalog, $starter, $envTemplate, $version) + $skills)) {
             if (-not (Test-Path $path -PathType Leaf)) {
@@ -153,13 +153,13 @@ jobs:
           if ($packagedVersion -ne $sourceVersion) {
             throw "VERSION mismatch: package=$packagedVersion source=$sourceVersion"
           }
-          Write-Host "Packaged LUNA version: $packagedVersion"
+          Write-Host "Packaged VEIO version: $packagedVersion"
 
       - name: Smoke-test packaged Windows application startup
         id: smoke_test
         shell: pwsh
         run: |
-          & (Join-Path $PWD "packaging/windows/smoke_test.ps1") -PackageDirectory (Join-Path $PWD "dist/LUNA") -TimeoutSeconds 90
+          & (Join-Path $PWD "packaging/windows/veio_smoke_test.ps1") -PackageDirectory (Join-Path $PWD "dist/VEIO") -TimeoutSeconds 90
 
       # Retain the smoke-test report and startup diagnostics even when the smoke
       # test fails, so real failure evidence survives the run. Upload failures are
@@ -169,40 +169,40 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: LUNA-startup-smoke-report
+          name: VEIO-startup-smoke-report
           path: |
-            LUNA-startup-smoke.txt
-            LUNA-smoke-diagnostics/
+            VEIO-startup-smoke.txt
+            VEIO-smoke-diagnostics/
           if-no-files-found: ignore
           retention-days: 7
 
       - name: Create Windows x64 ZIP package
         id: zip_create
         if: success()
-        run: python -c "import shutil; shutil.make_archive('LUNA-Windows-x64', 'zip', root_dir='dist', base_dir='LUNA')"
+        run: python -c "import shutil; shutil.make_archive('VEIO-Windows-x64', 'zip', root_dir='dist', base_dir='VEIO')"
 
       - name: Verify ZIP package integrity
         id: zip_verify
         if: success()
         shell: pwsh
         run: |
-          $zip = Join-Path $PWD "LUNA-Windows-x64.zip"
-          $temp = Join-Path $env:RUNNER_TEMP "luna-zip-verify"
+          $zip = Join-Path $PWD "VEIO-Windows-x64.zip"
+          $temp = Join-Path $env:RUNNER_TEMP "veio-zip-verify"
           if (Test-Path $temp) { Remove-Item $temp -Recurse -Force }
           Expand-Archive -LiteralPath $zip -DestinationPath $temp
-          if (-not (Test-Path (Join-Path $temp "LUNA/LUNA.exe") -PathType Leaf)) {
-            throw "ZIP integrity check failed: LUNA.exe missing after extraction."
+          if (-not (Test-Path (Join-Path $temp "VEIO/VEIO.exe") -PathType Leaf)) {
+            throw "ZIP integrity check failed: VEIO.exe missing after extraction."
           }
-          Write-Host "ZIP integrity verified: archive extracts cleanly and contains LUNA/LUNA.exe."
+          Write-Host "ZIP integrity verified: archive extracts cleanly and contains VEIO/VEIO.exe."
 
       - name: Generate SHA256 checksum
         id: sha256
         if: success()
         shell: pwsh
         run: |
-          $zip = Join-Path $PWD "LUNA-Windows-x64.zip"
+          $zip = Join-Path $PWD "VEIO-Windows-x64.zip"
           $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
-          "$hash  LUNA-Windows-x64.zip" | Set-Content -LiteralPath "LUNA-Windows-x64.zip.sha256" -Encoding ASCII
+          "$hash  VEIO-Windows-x64.zip" | Set-Content -LiteralPath "VEIO-Windows-x64.zip.sha256" -Encoding ASCII
           Write-Host "SHA256: $hash"
 
       # The package is fully built, verified and checksummed above. Publishing it
@@ -214,10 +214,10 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: LUNA-Windows-x64
+          name: VEIO-Windows-x64
           path: |
-            LUNA-Windows-x64.zip
-            LUNA-Windows-x64.zip.sha256
+            VEIO-Windows-x64.zip
+            VEIO-Windows-x64.zip.sha256
           if-no-files-found: error
           retention-days: 14
 

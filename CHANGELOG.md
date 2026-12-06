@@ -1,4 +1,6 @@
-# سجل التغييرات — LUNA-MASTER
+# سجل التغييرات — VEIO (فيو)
+
+> هوية التطبيق: VEIO. اسم شخصية المساعد: LUNA (لونا).
 
 كل التغييرات الجوهرية للمشروع موثقة هنا. الأسلوب مبني على [Keep a Changelog](https://keepachangelog.com/ar/1.1.0/)
 والإصدارات تتبع [SemVer](https://semver.org/lang/ar/).

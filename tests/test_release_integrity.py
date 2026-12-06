@@ -11,7 +11,7 @@ BASE = Path(__file__).resolve().parent.parent
 
 
 def test_pyinstaller_spec_is_valid_python_and_defines_skill_data():
-    spec_path = BASE / "LUNA.spec"
+    spec_path = BASE / "VEIO.spec"
     spec = spec_path.read_text(encoding="utf-8")
     ast.parse(spec, filename=str(spec_path))
     assert "skill_datas = [" in spec
@@ -19,7 +19,7 @@ def test_pyinstaller_spec_is_valid_python_and_defines_skill_data():
 
 
 def test_pyinstaller_spec_collects_dynamic_optional_adapters():
-    spec = (BASE / "LUNA.spec").read_text(encoding="utf-8")
+    spec = (BASE / "VEIO.spec").read_text(encoding="utf-8")
     for name in (
         "loky_qwencleo",
         "loky_browser_agent",
@@ -43,7 +43,7 @@ def test_version_matches_version_info():
 
 
 def test_spec_bundles_version_and_device_check():
-    spec = (BASE / "LUNA.spec").read_text(encoding="utf-8")
+    spec = (BASE / "VEIO.spec").read_text(encoding="utf-8")
     for name in ("VERSION", "VERSION_INFO_AR.txt", "check_device_requirements.ps1"):
         assert name in spec, name
 
@@ -58,7 +58,7 @@ def test_ci_builds_checksum_and_verifies_zip():
     workflow = (BASE / ".github/workflows/windows-build.yml").read_text(encoding="utf-8")
     assert "Get-FileHash" in workflow and "SHA256" in workflow
     assert "Expand-Archive" in workflow
-    assert "LUNA-Windows-x64.zip.sha256" in workflow
+    assert "VEIO-Windows-x64.zip.sha256" in workflow
 
 
 def test_changelog_leads_with_current_version():

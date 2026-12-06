@@ -15,3 +15,23 @@ def test_avatar_assets_exist():
     assets = ROOT / "assets" / "chat_avatars"
     assert (assets / "user_avatar.png").is_file()
     assert (assets / "loky_avatar.png").is_file()
+
+
+def test_avatar_store_migrates_legacy_loky_role_to_luna(tmp_path):
+    import json
+    from lok_avatars import AvatarStore
+
+    old_image = tmp_path / "old-assistant.png"
+    old_image.write_bytes(b"legacy-path-only")
+    avatar_dir = tmp_path / "lok_data" / "avatars"
+    avatar_dir.mkdir(parents=True)
+    (avatar_dir / "avatars.json").write_text(
+        json.dumps({"enabled": True, "user": "", "loky": str(old_image)}),
+        encoding="utf-8",
+    )
+
+    store = AvatarStore(tmp_path)
+    assert store.cfg["luna"] == str(old_image)
+    assert store.custom_source("luna") == str(old_image)
+    store.reset("loky")
+    assert store.cfg["luna"] == ""

@@ -1,10 +1,12 @@
-# فهرس التوثيق
+# فهرس توثيق VEIO
+
+اسم التطبيق هو VEIO (فيو)، واسم شخصية المساعد LUNA (لونا).
 
 تم تنظيم وثائق المشروع حسب الغرض. يبدأ هذا الفهرس من أدلة التشغيل، ثم مواصفات المنتج، ثم الأبحاث والتقارير المرجعية.
 
 ## الأدلة التشغيلية
-- [دليل البداية لـ LUNA Frost](guides/README_LUNA_FROST_START_AR.md)
-- [دليل LUNA MASTER](guides/README_LUNA_MASTER_AR.md)
+- [دليل البداية لـ VEIO Frost](guides/README_VEIO_FROST_START_AR.md)
+- [دليل VEIO](guides/README_VEIO_MASTER_AR.md)
 - [أدوات الدراسة والوسائط](guides/MEDIA_STUDY_TOOLS_AR.md)
 - [البدء السريع بمركز الدراسة](guides/STUDY_CENTER_QUICKSTART_AR.md)
 - [كتالوج أدوات الدراسة](guides/STUDY_TOOLKIT_CATALOG_AR.md)

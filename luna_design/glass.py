@@ -1,4 +1,4 @@
-"""Frosted Glass backdrop for LUNA — real blur on Windows with safe fallback.
+"""Frosted Glass backdrop for VEIO — real blur on Windows with safe fallback.
 
 Strategy:
   * Windows 11 (build >= 22000): DWM system backdrop DWMSBT_TRANSIENTWINDOW
@@ -8,8 +8,8 @@ Strategy:
     AccentState = ACRYLICBLURBEHIND (4), falling back to BLURBEHIND (3).
   * Anything else: safe no-op ("simulate" resolves to no native effect).
 
-Environment escape hatch: LUNA_GLASS=0 disables glass entirely,
-LUNA_GLASS=simulate forces the non-native path. Every native call is wrapped
+Environment escape hatch: VEIO_GLASS=0 disables glass entirely,
+VEIO_GLASS=simulate forces the non-native path. LUNA_GLASS remains a legacy alias. Every native call is wrapped
 so a failure never breaks application start-up.
 """
 from __future__ import annotations
@@ -48,7 +48,7 @@ def resolve_backdrop(win_build: int, env_value: str | None = None) -> str:
 
     Returns one of: 'acrylic', 'blur_behind', 'simulate', 'off'.
     """
-    value = env_value if env_value is not None else os.environ.get('LUNA_GLASS')
+    value = env_value if env_value is not None else os.environ.get('VEIO_GLASS', os.environ.get('LUNA_GLASS'))
     if value is not None:
         token = str(value).strip().lower()
         if token in ('0', 'off', 'false', 'no'):

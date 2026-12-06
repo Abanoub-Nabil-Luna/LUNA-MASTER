@@ -22,7 +22,7 @@ skill_datas = [
 ]
 
 # Collect the optional MarkItDown conversion runtime only when installed.
-# Plugins remain disabled in LUNA's DocumentReader; no remote model client is configured.
+# Plugins remain disabled in VEIO's DocumentReader; no remote model client is configured.
 markitdown_binaries, markitdown_datas, markitdown_hiddenimports = [], [], []
 try:
     import importlib.util
@@ -124,7 +124,7 @@ datas = [
     (str(PROJECT_ROOT / ".env.example"), "."),
     (str(PROJECT_ROOT / "VERSION"), "."),
     (str(PROJECT_ROOT / "VERSION_INFO_AR.txt"), "."),
-    (str(PROJECT_ROOT / "packaging" / "windows" / "Start_LUNA.bat"), "."),
+    (str(PROJECT_ROOT / "packaging" / "windows" / "Start_VEIO.bat"), "."),
     (str(PROJECT_ROOT / "packaging" / "windows" / "README_FIRST_AR.txt"), "."),
     (str(PROJECT_ROOT / "packaging" / "windows" / "check_device_requirements.ps1"), "."),
     *catalog_datas,
@@ -162,7 +162,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="LUNA",
+    name="VEIO",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -173,8 +173,8 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=str(PROJECT_ROOT / "assets" / "branding" / "LUNA_icon.ico"),
-    # Keep user data, .env, assets and bundled catalogs beside LUNA.exe.
+    icon=str(PROJECT_ROOT / "assets" / "branding" / "VEIO_icon.ico"),
+    # Keep user data, .env, assets and bundled catalogs beside VEIO.exe.
     contents_directory=".",
 )
 coll = COLLECT(
@@ -184,5 +184,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name="LUNA",
+    name="VEIO",
 )

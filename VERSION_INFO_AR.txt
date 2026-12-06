@@ -1,3 +1,4 @@
-LUNA MASTER Windows Desktop
+VEIO Windows Desktop
+Assistant persona: LUNA (لونا)
 Version: 0.2.0
 Status: Official release (v0.2.0)
