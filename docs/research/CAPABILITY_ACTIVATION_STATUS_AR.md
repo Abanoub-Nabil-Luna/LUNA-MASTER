@@ -25,6 +25,7 @@ mean the upstream framework itself is installed or running.
 | Agno | `loky_agents.py` multi-agent council | Adapted; LUNA orchestrator, not Agno runtime |
 | Aider | `loky_agent_loop.py`, `loky_patch.py` | Adapted; scoped project editing and tests |
 | Browser Use | `loky_browser_agent.py` | LUNA-owned Playwright adapter; requires Playwright plus a provisioned Chromium browser |
+| Data Science | `luna_data_analysis.py`, `luna_forecasting.py` | Local CSV profiling with explicit `privacy_read` approval; StatsForecast remains a separate optional forecasting dependency |
 | Docling | `luna_docling.py` + `lok_capabilities.py::DocumentReader` | Optional PDF layout/table parser; only uses pre-fetched local model artifacts with offline flags and remote services disabled |
 | Hardware Intelligence | `luna_system_diagnostics.py` | Local read-only CPU/RAM/swap/disk/uptime/process diagnostics via existing psutil dependency; temperature is platform-dependent |
 | Network Intelligence | `luna_system_diagnostics.py`, `luna_capability_runtime.py` | Local interface/link/counter inspection omits IP/MAC; fixed TCP connectivity probe requires central network approval |
@@ -48,6 +49,7 @@ mean the upstream framework itself is installed or running.
 - Browser Use adapter: install `requirements-optional.txt`, then run
   `python -m playwright install chromium`.
 - Docling PDF layout extraction is optional: install `requirements-docling.txt`, prefetch the required model artifacts yourself, and set `VEIO_DOCUMENT_BACKEND=docling`, `DOCLING_ARTIFACTS_PATH`, `HF_HUB_OFFLINE=1`, and `TRANSFORMERS_OFFLINE=1` before starting VEIO. The adapter sets `enable_remote_services=False`; missing/incomplete local artifacts cause an error instead of a hidden download. Docling source is MIT, but each model's license must be checked separately. The default remains pypdf with optional local Tesseract OCR.
+- Local CSV analysis is available through `analyze_local_csv` after explicit `privacy_read` approval. It only reads CSV files under the project, Desktop, Downloads, Documents or Pictures folders; it is limited to 8 MB/10,000 rows and returns aggregate statistics rather than source rows or category values. The standard-library implementation adds no runtime package.
 - pywinauto: install `requirements-optional.txt` on Windows.
 - Mem0-style local vector retrieval: install/start local Ollama, install an
   embedding model yourself, and set `LOKY_EMBEDDING_PROVIDER=ollama` plus
@@ -239,3 +241,11 @@ The feature is an explicit, bounded VEIO adaptation; it does not mean the full H
 - Activation is deliberately explicit: `VEIO_DOCUMENT_BACKEND=docling`, an existing local `DOCLING_ARTIFACTS_PATH`, and both `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`. There is no automatic model download, URL input, or cloud OCR.
 - The default PDF path remains pypdf plus the existing local Tesseract fallback. Docling is not added to `requirements.txt`, `requirements-optional.txt`, or the default Windows package; model artifacts are not bundled. Review separate license terms for downloaded model weights before use.
 - Tests use a fake Docling SDK to verify the API contract and offline/remote-service guards. They do not validate real model quality or Windows performance.
+
+
+## Local CSV data profiling — read-only and approval-gated
+
+- `modules/core/luna_data_analysis.py::LunaDataAnalyzer` profiles CSV files using Python's standard library; the optional StatsForecast adapter remains separate for time-series forecasting.
+- The tool `analyze_local_csv` is local-only and always asks for the central `privacy_read` approval before reading a path. Allowed roots are the VEIO project directory and the user's Desktop, Downloads, Documents, and Pictures folders.
+- Limits: 8 MB per file, 10,000 rows, 100 columns, 2,000 characters per cell. It reports row/column counts, duplicate rows, missing values, distinct counts, and numeric min/max/mean/median. It does not return raw rows or categorical values, execute spreadsheet formulas, or access arbitrary filesystem paths.
+- Evidence: `tests/test_luna_data_analysis.py` and the tool contract in `tests/test_capability_runtime.py`. The data-science system remains partial until charting, broader dataset operations, and Windows device validation are completed.
