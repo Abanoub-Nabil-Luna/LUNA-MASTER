@@ -40,6 +40,8 @@ def window_qss(name: str = 'dark', accent: str | None = None, font_scale: float 
                direction: str | None = None) -> str:
     from .banner import banner_qss
     css = _window_qss(name, accent, direction) + "\n" + banner_qss(name, accent)
+    if str(name).startswith('mono'):
+        css = css + "\n" + mono_window_qss(name, accent)
     return _apply_font_scale(css, font_scale)
 
 
@@ -544,7 +546,7 @@ QLabel#commandPaletteEmpty {{ background: transparent; color: {t['muted']}; font
     return _apply_font_scale(qss, font_scale)
 
 
-def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None = None,
+def _composer_qss_base(focused: bool = False, name: str = 'dark', accent: str | None = None,
                  font_scale: float = 1.0) -> str:
     """Inline style for the floating composer; strong edge, accent while typing."""
     t = build_theme(name, accent)
@@ -555,3 +557,78 @@ def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None =
         f" border-radius: {RADIUS['pill']}px; }}",
         font_scale,
     )
+
+
+def mono_window_qss(name: str = 'mono_dark', accent: str | None = None) -> str:
+    """Mono Ink overrides - hard 2px lines, flat geometric corners, ink fills.
+
+    Appended after the base stylesheet so these declarations win without
+    duplicating every selector from _window_qss. Only used for themes whose
+    name starts with 'mono'.
+    """
+    t = build_theme(name, accent)
+    return f"""
+# Mono Ink - strong lines -------------------------------------------------
+QFrame#card, QDialog QFrame[frameShape="4"] {{
+    border: 2px solid {t['border_strong']};
+    border-radius: 0px;
+}}
+QFrame#topbar {{ border-bottom: 2px solid {t['border_strong']}; }}
+QFrame#sidebar, QFrame#dashboardRail {{
+    border: 2px solid {t['border_strong']};
+    border-radius: 0px;
+}}
+QFrame#proCard, QFrame#suggestionCard, QFrame#quickCard, QFrame#overviewPanel {{
+    border: 2px solid {t['border_strong']};
+    border-radius: 0px;
+}}
+QFrame#composer {{ border: 2px solid {t['border_strong']}; }}
+QToolButton#railButton {{
+    background-color: {t['bg']};
+    border: 1px solid {t['border']};
+    border-radius: 0px;
+}}
+QToolButton#railButton:hover {{
+    background-color: {t['hover']};
+    border: 1px solid {t['border_strong']};
+}}
+QToolButton#railButton:checked {{
+    background-color: {t['bg']};
+    border: 2px solid {t['accent']};
+    color: {t['text']};
+    font-weight: 700;
+}}
+QLabel#railLogo {{
+    border: 2px solid {t['border_strong']};
+    border-radius: 0px;
+    font-weight: 800;
+}}
+QLabel#brand {{ letter-spacing: 2.5px; }}
+QLabel#modelChip {{ border: 1px solid {t['border_strong']}; border-radius: 0px; }}
+QPushButton#send {{
+    background-color: {t['text']};
+    color: {t['bg']};
+    border: 2px solid {t['border_strong']};
+    font-weight: 700;
+}}
+QPushButton#send:hover {{
+    background-color: {t['accent']};
+    color: {t['on_accent']};
+}}
+#chip {{ border: 1px solid {t['border_strong']}; border-radius: 0px; }}
+#searchField, #askField, #composerInput {{
+    border: 1px solid {t['border_strong']};
+    border-radius: 0px;
+}}
+"""
+
+
+def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None = None,
+                 font_scale: float = 1.0) -> str::
+    """Public composer stylesheet; mono themes get stronger ink borders."""
+    sheet = _composer_qss_base(focused, name, accent, font_scale)
+    if str(name).startswith('mono'):
+        t = build_theme(name, accent)
+        sheet = sheet.replace(f"border: 1px solid {t['border']}",
+                              f"border: 2px solid {t['border_strong']}")
+    return sheet
