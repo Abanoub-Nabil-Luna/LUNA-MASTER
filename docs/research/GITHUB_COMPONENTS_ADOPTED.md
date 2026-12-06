@@ -148,3 +148,13 @@ These integrations are opt-in and do not claim model quality is verified until a
 - Dependency: `requirements-docling.txt` pins `docling-slim[format-pdf,models-local]==2.156.0`. It is not included in normal app/dev requirements or the default PyInstaller build. No model weights are committed or downloaded by VEIO.
 - Licensing boundary: MIT applies to the source package; downloaded model weights and other model assets may have separate terms. Check those terms before provisioning models.
 - Verification boundary: `tests/test_luna_docling.py` fakes the upstream SDK to test offline guards, API shape and default routing. A real local model run and Windows performance test remain outstanding.
+
+
+## 15. OpenEidon security pattern — outbound credential guard (adapted, not vendored)
+
+- Source: OpenEidon security/data-flow patterns (Apache-2.0 source snapshot under `docs/research/imported/`); the original runtime is not installed.
+- VEIO implementation: `modules/foundation/outbound_guard.py::find_outbound_secrets`. It uses bounded traversal of tool arguments and detects common OpenAI/Groq/Google/AWS/GitHub/Slack credentials, Bearer tokens, private-key headers, sensitive field names and credential assignments.
+- Gate placement: `ToolAgent._permission` scans `network` and `browser` tool arguments **before** the confirmation prompt and central permission grant. Oversized/deep/cyclic payload conditions fail closed. Only credential type labels are returned; matched values are never exposed in the denial message.
+- Skill trust: `SkillRegistry.read_resource()` refreshes discovery and trust state on every resource read, so removal of `SKILL.md` or project trust revocation removes access immediately.
+- Boundaries: this is a bounded heuristic detector, not a full DLP engine. It does not block ordinary personal information, replace OAuth scope minimization, provide secret storage, or change VEIO's cloud privacy policy.
+- Tests: `tests/test_outbound_guard.py`, `tests/test_tool_agent_permission_gate.py`, and `tests/test_agent_skills.py`.
