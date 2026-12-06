@@ -97,6 +97,19 @@ def test_prepare_rejects_workspace_outside_allowed_roots(tmp_path):
         sandbox.prepare(outside)
 
 
+def test_prepare_rejects_a_symlinked_workspace_root(tmp_path):
+    project, sandbox = _sandbox(tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link = tmp_path / "linked-project"
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are not available in this environment.")
+    with pytest.raises(WindowsSandboxError, match="روابط المجلدات الرمزية"):
+        sandbox.prepare(link)
+
+
 def test_prepare_rejects_symlink_root_and_skips_nested_symlinks(tmp_path):
     project, sandbox = _sandbox(tmp_path)
     (project / "regular.py").write_text("print(1)", encoding="utf-8")
