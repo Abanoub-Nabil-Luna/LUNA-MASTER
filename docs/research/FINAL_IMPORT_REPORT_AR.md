@@ -266,3 +266,42 @@ Pinned commit: `83a7279d04da521d09a43b5119c74dba3659853d`.
 - النسخ المحدثة: Inspect AI **37** ملف upstream؛ A2A Python **25**؛ MCP Python SDK **38**؛ LobsterAI **480**.
 
 تم التحقق من manifests بأعداد الأسطر المذكورة أعلاه. لم يتم تشغيل GitHub Actions أو pytest بسبب هذه الدفعة المرجعية، ولا تُسجّل كاختبارات ناجحة أو تكاملات runtime.
+
+
+## Addendum — استكمال مراجع MCP وA2A (6 ديسمبر 2026)
+
+بعد مراجعة شجرتي المصدر المثبتتين ومطابقة الملفات الموجودة مقابل الملفات upstream، تم استكمال **26 ملفًا إضافيًا** في دفعتين، مع الاحتفاظ بالمسارات الأصلية وتراخيص المصدر وبصمات Git.
+
+### 1. MCP Python SDK — 21 ملفًا إضافيًا
+
+المصدر: https://github.com/modelcontextprotocol/python-sdk  
+الترخيص: MIT.  
+Pinned commit: `77001c96f9507be0f4d009b83210a384a5e08bda`.
+
+أُضيفت 8 وحدات مرجعية للعميل والجلسات: `client.py` و`context.py` و`caching.py` و`session_group.py` و`subscriptions.py` و`extensions/skills.py` و`_input_required.py` و`_probe.py`. وأُضيف دليلَا caching وidentity assertion، بالإضافة إلى 11 اختبارًا للعميل والامتدادات والاشتراكات والتخزين المؤقت والجلسات والـprobe والمدخلات المطلوبة وOAuth extensions ودورة حياة stdio على POSIX وWindows.
+
+أصبحت النسخة تحتوي **59 ملف upstream** في `third_party/mcp-python-sdk/`، مع manifest من 59 سجلًا. إجمالي المجلد 62 ملفًا بما فيها README وUPSTREAM والـmanifest.
+
+**حدود التوافق:** هذه ملفات مراجعة من SDK v2 وليست حزمة runnable؛ لم تُضف إلى `requirements.txt` أو startup ولم يتم تشغيلها داخل VEIO. ما زالت عملية تشغيل MCP stdio/OAuth تحتاج تكاملًا مملوكًا لـVEIO مع موافقة مركزية، وبيئة فرعية allowlist، وحدود موارد/زمن، وحفظ أسرار مشفر، واختبارات Windows مستقلة.
+
+### 2. A2A Python SDK — 5 ملفات إضافية
+
+المصدر: https://github.com/a2aproject/a2a-python  
+الترخيص: Apache-2.0.  
+Pinned commit: `3cf42e41727d944c91c636a1139ee696f2b3172b`.
+
+أُضيف مثال Agent Card signing الرسمي، وملفا JCS canonicalization vectors بما فيهما حالات العمق، واختبار JCS، واختبار extension validator. أصبحت النسخة تحتوي **30 ملف upstream** في `third_party/a2a-python/`، مع manifest من 30 سجلًا. إجمالي المجلد 33 ملفًا بما فيها ملفات التوثيق المحلي.
+
+**حدود التوافق:** إضافة هذه المراجع لا تعني قبول Agent Cards الموقعة. يظل عميل VEIO في وضع fail-closed ويرفضها حتى يتوفر verifier متكامل مع مصدر مفاتيح موثوق، وسياسة algorithms محددة، وحماية من JWK URL SSRF، واختبارات VEIO خاصة.
+
+### التحقق والجرد بعد الإضافة
+
+تم فحص شجرة `main` recursive على GitHub وكانت `truncated=false`:
+
+- إجمالي ملفات المستودع: **3,940 ملفًا**.
+- `docs/research/imported/`: **731 ملفًا** عبر 25 مشروعًا.
+- `third_party/`: **2,659 ملفًا**.
+- `third_party/mcp-python-sdk/`: **62 ملفًا** (59 upstream + 3 محلية).
+- `third_party/a2a-python/`: **33 ملفًا** (30 upstream + 3 محلية).
+
+تمت مطابقة كل سجل من سجلات MCP الـ59 وA2A الـ30 بثلاث جهات: المسار وبصمة blob في commit المصدر المثبت، وسجل الـmanifest، وبصمة الملف داخل شجرة VEIO المحلية. كانت نتيجة المطابقة **كلها exact**. لم تُفعّل هذه الدفعة وحدات runtime ولم تُسجّل اختبارات تشغيل جديدة؛ هي استكمال لمكتبة المراجع فقط.
