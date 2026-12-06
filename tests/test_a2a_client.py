@@ -348,7 +348,7 @@ def test_a2a_send_message_rejects_control_characters_and_invalid_response_oneof(
         CARD_URL, session=A2ASession(), authorize=lambda _op: None
     )
     with pytest.raises(li.IntegrationError, match="محارف تحكم"):
-        client.send_message("hello\\x00world")
+        client.send_message("hello\x00world")
 
     with pytest.raises(li.IntegrationError, match="task أو message واحدًا"):
         li.A2AClient._render_result({
