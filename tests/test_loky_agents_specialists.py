@@ -91,3 +91,36 @@ def test_specialist_agent_outputs_are_redacted_before_parent_handoff():
     assert "Authorization: [redacted]" in answer
     assert '"access_token":"[redacted]"' in answer
     assert "والنتيجة العادية محفوظة." in answer
+
+
+
+def test_council_redacts_specialist_review_conflicts_and_final_synthesis():
+    secrets = {
+        "child": "COUNCIL_CHILD_SECRET_111",
+        "review": "COUNCIL_REVIEW_SECRET_222",
+        "final": "COUNCIL_FINAL_SECRET_333",
+    }
+
+    def fake_llm(messages, task):
+        system = messages[0]["content"]
+        if "رئيس مجلس مراجعة" in system:
+            return (
+                '{"conflicts":["Bearer ' + secrets["review"] + '"],'
+                '"agreement":75}'
+            )
+        if "وحّد أفضل ما في إجابات الوكلاء" in system:
+            return "النتيجة النهائية: api_key=" + secrets["final"] + " — اكتملت المراجعة."
+        if task == "code":
+            return "ملاحظة داخلية token=" + secrets["child"]
+        return "إجابة بحث عادية سليمة."
+
+    result = Orchestrator(fake_llm).council(
+        "راجع الكود", roles=["coder", "researcher"]
+    )
+    serialized = str(result)
+    for secret in secrets.values():
+        assert secret not in serialized
+    assert "token=[redacted]" in serialized
+    assert any("[redacted]" in conflict for conflict in result["conflicts"])
+    assert "api_key=[redacted]" in result["final"]
+    assert "اكتملت المراجعة." in result["final"]
