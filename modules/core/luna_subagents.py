@@ -225,12 +225,13 @@ class LunaSubagentManager:
             "error": "",
         }
         with self._lock:
+            previous = list(self._tasks)
             self._tasks.append(row)
             try:
                 self._prune_locked()
                 self._save_locked()
             except Exception:
-                self._tasks.remove(row)
+                self._tasks = previous
                 raise
         return self._summary(row)
 
@@ -243,13 +244,19 @@ class LunaSubagentManager:
                 raise SubagentTaskError("المهمة ليست في حالة تسمح بالتشغيل أو الاستئناف.")
             if row["attempts"] >= self.max_attempts:
                 raise SubagentTaskError("وصلت المهمة للحد الأقصى من المحاولات.")
+            previous = dict(row)
             row["status"] = "running"
             row["attempts"] += 1
             row["started_at"] = _now()
             row["finished_at"] = ""
             row["updated_at"] = row["started_at"]
             row["error"] = ""
-            self._save_locked()
+            try:
+                self._save_locked()
+            except Exception:
+                row.clear()
+                row.update(previous)
+                raise
             role, task, context = row["role"], row["task"], row["context"]
             key = row["id"]
 
@@ -282,10 +289,16 @@ class LunaSubagentManager:
                     "reason": "يمكن إلغاء المهمة قبل تشغيلها فقط؛ لا يدعم مزود النموذج إيقاف الطلب الجاري.",
                     "status": row["status"],
                 }
+            previous = dict(row)
             row["status"] = "cancelled"
             row["updated_at"] = _now()
             row["finished_at"] = row["updated_at"]
-            self._save_locked()
+            try:
+                self._save_locked()
+            except Exception:
+                row.clear()
+                row.update(previous)
+                raise
             return {"id": row["id"], "cancelled": True, "status": row["status"]}
 
     def list(self, limit: int = 30) -> list[dict[str, Any]]:
