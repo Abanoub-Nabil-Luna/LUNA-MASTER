@@ -7,3 +7,4 @@
 - License: Apache-2.0 (upstream LICENSE retained under `upstream/LICENSE`).
 - Copied upstream text files are stored under `upstream/` with their original relative paths.
 - The selected source/test set is not self-contained and is not imported at runtime.
+A file-level `UPSTREAM_BLOB_MANIFEST.tsv` records the original upstream path, Git blob SHA, and local path for all 16 copied upstream files.
