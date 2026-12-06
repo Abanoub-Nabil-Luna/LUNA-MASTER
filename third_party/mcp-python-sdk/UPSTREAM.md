@@ -24,3 +24,9 @@
   - `examples/snippets/clients/stdio_client.py`
   - `tests/client/test_stdio.py`
 - The SDK is a multi-package workspace and requires its `mcp-types` package and third-party dependencies; the selected subset is not independently runnable.
+
+- Additional files from the pinned tree (all exact SHA-verified in `UPSTREAM_BLOB_MANIFEST.tsv`):
+  - The complete selected `src/mcp-types/` package: README, pyproject, wire/types/JSON-RPC/method definitions, version packages and typing marker.
+  - Client auth additions: `src/mcp/client/auth/exceptions.py`, `src/mcp/client/auth/utils.py`, and the client-credentials and identity-assertion auth extensions.
+  - Additional tests: bearer auth, OAuth flow/lifecycle, and Windows stdio process lifecycle.
+- The current exact-copy manifest contains 38 upstream files. The initial notes above list the first selected transport files; the manifest is the authoritative complete list.
