@@ -21,7 +21,7 @@ def test_detects_nested_secrets_without_returning_secret_values():
     result = find_outbound_secrets({
         "payload": [{"content": {"access_token": secret}}],
     })
-    assert "credential_assignment" in result
+    assert "credential_field" in result
     assert secret not in str(result)
 
 
