@@ -8,3 +8,4 @@
 - All copied source, docs and tests are byte-preserving UTF-8 text fetched from the pinned commit.
 - Selected paths are listed by their original layout under `upstream/`.
 - This is a selected reference snapshot, not a complete distribution and not a runtime dependency.
+A file-level `UPSTREAM_BLOB_MANIFEST.tsv` records the original upstream path, Git blob SHA, and local path for all 18 copied upstream files.
