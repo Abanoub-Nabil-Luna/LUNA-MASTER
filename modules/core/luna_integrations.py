@@ -741,10 +741,12 @@ class IntegrationHub:
         self.specs = dict(PRESETS)
         if custom_path:
             self.specs.update(load_custom_servers(custom_path))
+            self.specs.update(load_custom_agents(custom_path))
         windows = windows_mcp_spec(self.env)
         if windows:
             self.specs[WINDOWS_MCP_NAME] = windows
         self._mcp: dict[str, MCPClient] = {}
+        self._a2a: dict[str, A2AClient] = {}
         self._browser_agent = None
         self._windows_ui_inspector = None
 
@@ -756,8 +758,8 @@ class IntegrationHub:
         for name, spec in self.specs.items():
             if spec.get('oauth'):
                 state, detail = 'unsupported', spec['help']
-            elif spec['kind'] == 'mcp' and not spec.get('url'):
-                # مفعّل بلا عنوان صالح (أو بعنوان غير محلي) — fail-closed ولا اتصال.
+            elif spec['kind'] in ('mcp', 'a2a') and not spec.get('url'):
+                # مفعّل بلا عنوان صالح — fail-closed ولا اتصال.
                 state, detail = 'misconfigured', spec['help']
             elif self._key(name) or spec.get('key_optional'):
                 state = 'ready'
@@ -885,6 +887,9 @@ class IntegrationHub:
             raise IntegrationError('تكامل غير معروف.')
         if spec['kind'] == 'github':
             return 'متصل بحساب GitHub: ' + self.github().whoami()
+        if spec['kind'] == 'a2a':
+            card = self.a2a(name).discover()
+            return 'متصل بوكيل A2A: %s (الإصدار %s)' % (card['name'], card['version'])
         tools = self.mcp(name).list_tools()
         return 'متصل. عدد الأدوات المتاحة: %d' % len(tools)
 
