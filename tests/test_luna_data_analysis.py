@@ -87,8 +87,10 @@ def test_csv_profile_rejects_symlinked_and_non_csv_files(tmp_path):
     with pytest.raises(DataAnalysisError, match="روابط"):
         analyzer.analyze_csv(linked)
 
+    non_csv = tmp_path / "normal.txt"
+    non_csv.write_text("not a csv", encoding="utf-8")
     with pytest.raises(DataAnalysisError, match="CSV فقط"):
-        analyzer.analyze_csv(tmp_path / "normal.txt")
+        analyzer.analyze_csv(non_csv)
 
 
 def test_csv_profile_rejects_duplicate_headers_and_oversized_file(tmp_path):
