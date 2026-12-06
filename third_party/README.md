@@ -12,7 +12,8 @@
 
 - تمت مراجعة مواصفة [A2A v1.0.0](https://a2a-protocol.org/v1.0.0/specification/) وبُني adapter أصلي محدود في `modules/core/luna_integrations.py`، ولا يستخدم عميل OpenEidon القديم المبني على A2A 0.1.
 - يدعم JSON-RPC 2.0 / `A2A-Version: 1.0`، Agent Card عبر `/.well-known/agent-card.json`، `SendMessage` النصي و`GetTask`.
-- لا يدعم streaming أو رفع/تنزيل ملفات أو OAuth أو mTLS أو تشغيل A2A server. يرفض بطاقات JWS الموقعة حتى يتوفر verifier، ويرفض endpoint من origin مختلف، والتحويلات، وواجهات غير JSONRPC 1.0.
+- لا يدعم streaming أو رفع/تنزيل ملفات أو OAuth/OIDC أو mTLS أو تشغيل A2A server. يدعم فقط HTTP Bearer/Basic في Authorization وAPI-key في header بعد مطابقته مع securityRequirements؛ ويجب ضبط key_header وkey_prefix وفق بطاقة الوكيل (استخدم key_prefix فارغًا مع API-key header). يرفض بطاقات JWS الموقعة حتى يتوفر verifier، ويرفض endpoint من origin مختلف والتحويلات وواجهات غير JSONRPC 1.0.
+- فحص DNS والعناوين الخاصة لا يحدث أثناء تحميل integrations.json أو إنشاء العميل؛ يُنفذ بعد استهلاك الموافقة المركزية مباشرة قبل كل HTTP request. يظل هذا فحص SSRF قبل الاتصال وليس pinning لنتيجة DNS.
 - كل اكتشاف أو إرسال أو استرجاع Task يتطلب موافقة `network` لمرة واحدة ومربوطة بالعملية؛ لا يحدث اتصال عند استيراد ملف الإعداد.
 - الإعداد يتم يدويًا في `integrations.json` تحت مصفوفة `agents`؛ وجود adapter لا يعني تسجيل وكيل خارجي تلقائيًا.
 | `QwenCleo-ASR/` | [MohammedAly22/QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) | Apache-2.0 | inference wrapper وnormalization وstreaming وCLI وModel Card | مزود ASR اختياري صريح `LOKY_ASR_BACKEND=qwencleo` (ويدعم `LOKY_ASR_PROVIDER=qwencleo` للتوافق مع الإعداد القديم)؛ checkpoint محلي فقط، والافتراضي لا يتغير |
