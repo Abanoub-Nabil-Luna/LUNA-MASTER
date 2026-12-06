@@ -1,0 +1,22 @@
+# Upstream provenance
+
+- Repository: https://github.com/NVIDIA/NeMo-Fabric
+- Pinned commit: `c4083cbb15b36f4a7b83ebee739daaa841092c29`
+- Branch: `main`
+- Reviewed: 6 December 2026
+- License: Apache-2.0 (see LICENSE).
+- All selected files are reference-only and are not imported into the VEIO runtime.
+- Selected upstream paths:
+  - `LICENSE`
+  - `docs/adapter-contract/README.md`
+  - `docs/adapter-contract/examples.md`
+  - `docs/adapter-contract/tutorials/execution.md`
+  - `docs/adapter-contract/tutorials/conformance.md`
+  - `adapters/python/hermes/hermes.fabric-adapter.json`
+  - `adapters/python/hermes/src/nemo_fabric_adapters/hermes/adapter.py`
+  - `adapters/python/openhands/openhands.fabric-adapter.json`
+  - `adapters/python/openhands/src/nemo_fabric_adapters/openhands/adapter.py`
+  - `adapters/python/mini-swe-agent/mini-swe-agent.fabric-adapter.json`
+  - `adapters/python/mini-swe-agent/src/nemo_fabric_adapters/mini_swe_agent/adapter.py`
+  - `docs/integrations/consumer/overview.mdx`
+- This snapshot excludes NeMo Fabric's Rust core, SDK implementation, schemas package, platform, UI, plugins and transitive dependencies; it is not a runnable copy of NeMo Fabric.
