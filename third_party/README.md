@@ -44,3 +44,26 @@
 ## إزالة التكرار
 
 كان هناك مجلد ثانٍ `browser-use-upstream/` يحتوي نفس Snapshot المكوّن من 148 ملفًا؛ تمت مطابقة بصمات Git للملفات والمجلدات المشتركة، ثم توحيد النسختين في `browser-use/`. احتُفظ ببيانات الاستيراد الفريدة داخل `browser-use/UPSTREAM.md` وبملاحظات تكييف LUNA في `browser-use/LUNA_IMPORT_NOTES.md`.
+
+## مثال إضافة وكيل A2A يدويًا
+
+يحمّل main.py ملف integrations.json عبر IntegrationHub(custom_path=...). يمكن إضافة وكيل A2A في خاصية agents:
+
+```json
+{
+  "agents": [
+    {
+      "name": "research_agent",
+      "label": "وكيل البحث",
+      "card_url": "https://agent.example.com/.well-known/agent-card.json",
+      "key_env": "RESEARCH_AGENT_TOKEN",
+      "key_header": "Authorization",
+      "key_prefix": "Bearer "
+    }
+  ]
+}
+```
+
+key_env اختياري لوكيل عام لا يتطلب مفتاحًا. لا تضع قيمة المفتاح داخل JSON؛ ضعها في .env أو بيئة التشغيل. يجب ألا يتصادم اسم الوكيل مع اسم تكامل موجود.
+
+الأدوات التي تظهر بعد الإعداد هي a2a_discover وa2a_send_message وa2a_get_task. كل واحدة تتطلب موافقة network حية لمرة واحدة. يتم إرسال نص عادي فقط. لا يتم اكتشاف أو تسجيل أي وكيل تلقائيًا من الإنترنت.
