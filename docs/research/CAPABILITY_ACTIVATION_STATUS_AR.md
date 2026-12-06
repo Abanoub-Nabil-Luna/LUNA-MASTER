@@ -25,7 +25,7 @@ mean the upstream framework itself is installed or running.
 | Agno | `loky_agents.py` multi-agent council | Adapted; LUNA orchestrator, not Agno runtime |
 | Aider | `loky_agent_loop.py`, `loky_patch.py` | Adapted; scoped project editing and tests |
 | Browser Use | `loky_browser_agent.py` | LUNA-owned Playwright adapter; requires Playwright plus a provisioned Chromium browser |
-| Hermes Agent | `loky_agents.py`, `lok_automations.py`, existing ProactiveEngine | Partial; persistent recurring reminders are wired, but arbitrary background agent-Cron jobs are not |
+| Hermes Agent | `loky_agents.py`, `lok_automations.py`, `loky_skills.py`, `luna_subagents.py`, existing ProactiveEngine | Partial; bounded specialist tasks have a persistent lifecycle and explicit run/retry through the existing orchestrator. Recurring reminders are separate. No arbitrary background agent-Cron execution or child spawning |
 | Holix | `loky_skills.py` | Active through the tool agent; read-only skill activation |
 | LangGraph | `loky_agent_loop.py` | Adapted; LUNA state loop, not LangGraph |
 | Letta | `loky_memory_plus.py`, daily/dialog memory | Adapted; LUNA local stores, not Letta server |
@@ -52,7 +52,7 @@ mean the upstream framework itself is installed or running.
   Faster-Whisper model are required; the wake listener is explicitly user-enabled.
 - LiveKit and Pipecat now have LUNA-owned sidecar adapters and a guarded process manager; they still require optional packages, a local gateway token, and LiveKit credentials/model access where applicable.
 - Qwen CUA and Windows-MCP are represented by LUNA-native, permission-gated computer/UIA paths, not by running the original Qwen CUA model or Windows-MCP server.
-- Hermes recurring reminders are active through the existing local scheduler, but arbitrary background agent execution on a cron schedule remains out of scope.
+- Hermes-inspired specialist task lifecycle is available through `modules/core/luna_subagents.py`: tasks are saved as queued/running/completed/failed/interrupted/cancelled, and a queued/failed/interrupted task runs or retries only after an explicit tool request and confirmation, through the single existing LUNA orchestrator. Restarting while a task is marked running changes it to interrupted; it is never auto-resumed. This is not a background worker, does not spawn child processes/agents, and does not invoke shell/tools. Recurring reminders remain in the separate local ProactiveEngine; arbitrary background prompt/tool Cron execution remains out of scope.
 - RealtimeSTT, QwenCleo-ASR, VoiceTut-TTS, and openWakeWord are selectable optional speech paths. Their weights and optional runtimes are not bundled or downloaded until explicitly selected.
 
 ## Verification
@@ -201,3 +201,18 @@ python -m pip install -r requirements-voicetut.txt
 - \`شغّل كلمة التنشيط\` يبقى خاضعًا لموافقة تشغيل الميكروفون في الواجهة؛ لا يعمل مستمع التنبيه دون تفعيل المستخدم.
 
 وضع الخصوصية يمنع بدء خدمات الصوت الشبكية والتفويض إلى النموذج السحابي. التحكم المرئي بالكمبيوتر يتطلب Windows و\`GEMINI_API_KEY\` وصلاحية \`computer_agent\` صريحة، ويرسل لقطات الشاشة إلى Gemini؛ لذلك لا يعمل في الوضع الخاص.
+
+
+## Hermes-inspired subagent task lifecycle — adapted in VEIO
+
+The MIT-licensed Hermes Agent lifecycle references and Holix subagent/supervisor patterns informed a VEIO-owned implementation in `modules/core/luna_subagents.py`; upstream modules are not imported or run.
+
+The existing `CapabilityRuntime` binds this manager to the same `AGENT_ORCHESTRATOR` already created by `main.py`. The tool agent exposes:
+- `create_luna_subagent_task` — saves a bounded queued task; write confirmation and the central `fs_write` permission are required.
+- `run_luna_subagent_task` — explicitly runs or retries one queued/failed/interrupted task; this costs a model call and requires confirmation.
+- `list_luna_subagent_tasks` and `get_luna_subagent_task` — local read-only inspection.
+- `cancel_luna_subagent_task` — cancels a queued task only; it cannot forcibly cancel an in-flight model request.
+
+Task history is local under `data/state/subagent_tasks.json`, written atomically and excluded by `.gitignore`. Stored text/results are bounded and passed through VEIO's existing secret redaction. A process restart marks a persisted running task as interrupted rather than replaying the model call. No shell, arbitrary tool execution, background scheduler, child process, worktree, or autonomous continuation is enabled.
+
+The feature is an explicit, bounded VEIO adaptation; it does not mean the full Hermes or Holix runtime is installed, and actual test execution on the target Windows machine remains a separate validation step.
