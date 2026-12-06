@@ -193,3 +193,76 @@ Pinned commit: `3cf42e41727d944c91c636a1139ee696f2b3172b`.
 - إجمالي ملفات المستودع: **3,855 ملفًا**.
 
 الأرقام السابقة تعداد فعلي لشجرة Git عند هذا الفحص، لا جمع تقديري من تقارير أقدم. ولا تعني أن كل الملفات تعمل داخل التطبيق؛ ملفات المصدر الخارجية هنا مراجع منتقاة ما لم يُذكر تكامل VEIO-native منفصل. لم يُجر تشغيل جديد لاختبارات Windows Actions ضمن هذه الدفعة، لذلك لا تُسجّل هذه الإضافات كاختبارات ناجحة.
+
+
+## Addendum — الدفعة التالية من الملفات التي كانت غير منقولة (6 ديسمبر 2026)
+
+تمت مراجعة النسخ المثبتة من Inspect AI وA2A Python وMCP Python SDK وLobsterAI، ومقارنة شجرة كل مصدر بما هو محفوظ فعلًا في LUNA-MASTER. نُقلت **58 ملفًا upstream إضافيًا** في هذه الدفعة، مع الحفاظ على مسارات المصدر وتراخيصه وبصمات Git.
+
+### 1. Inspect AI — 19 ملفًا إضافيًا
+
+المصدر: https://github.com/UKGovernmentBEIS/inspect_ai  
+الترخيص: MIT.  
+Pinned commit: `f43761f5f239acf4585df32d8e22d42fc881d5a3`.
+
+نُقلت الملفات الناقصة التالية:
+- dataset/task data model؛
+- scorers إضافية للإجابة والتصنيف والمطابقة والرياضيات والتقييم متعدد المعايير؛
+- مقياس mean؛
+- approval helpers (approver/auto/call)؛
+- solver chain وtool-use؛
+- أدلة scoring workflow وlimits وtools؛
+- اختبارات dataset/match/multi-scorer.
+
+أصبحت النسخة تحتوي **37 ملف upstream**، موثقة في `third_party/inspect-ai/UPSTREAM_BLOB_MANIFEST.tsv`. ما زالت مرجعًا مستقلًا؛ لا تُستورد من runtime ولا تستبدل `loky_eval.py` أو ToolAgent أو بوابة الموافقة في VEIO.
+
+### 2. A2A Python SDK — 9 ملفات إضافية
+
+المصدر: https://github.com/a2aproject/a2a-python  
+الترخيص: Apache-2.0.  
+Pinned commit: `3cf42e41727d944c91c636a1139ee696f2b3172b`.
+
+أضيف Agent Card helper، وثوابت وأخطاء البروتوكول، extension validator، push-URL validator، واختبارات الأخطاء والبطاقات والتكامل end-to-end وتوافق الإصدار. أصبحت النسخة تحتوي **25 ملف upstream** مع manifest كامل في `third_party/a2a-python/UPSTREAM_BLOB_MANIFEST.tsv`.
+
+هذا استكمال مرجعي فقط؛ لا تزال بطاقات JWS الموقعة مرفوضة في عميل VEIO الحالي إلى أن يُنفَّذ verifier آمن ومتكامل مع سياسة الثقة وبوابة الشبكة.
+
+### 3. MCP Python SDK — 20 ملفًا إضافيًا
+
+المصدر: https://github.com/modelcontextprotocol/python-sdk  
+الترخيص: MIT.  
+Pinned commit: `77001c96f9507be0f4d009b83210a384a5e08bda`.
+
+أضيفت حزمة `src/mcp-types/` كاملة (11 ملفًا تشمل README/pyproject وتعريفات JSON-RPC والأنواع وإصدارات البروتوكول)، بالإضافة إلى auth exceptions/utilities وclient-credentials وidentity-assertion extensions واختبارات bearer/OAuth lifecycle وWindows stdio.
+
+أصبحت النسخة تحتوي **38 ملف upstream**، وكلها مدرجة في `third_party/mcp-python-sdk/UPSTREAM_BLOB_MANIFEST.tsv`. لا يزال هذا snapshot جزئيًا من الـSDK الكامل؛ لا يُشغَّل Server framework أو CLI ولا تُضاف اعتمادياته إلى متطلبات VEIO.
+
+### 4. LobsterAI — 10 اختبارات إضافية
+
+المصدر: https://github.com/netease-youdao/LobsterAI  
+الترخيص: MIT للكود الجذري.  
+Pinned commit: `83a7279d04da521d09a43b5119c74dba3659853d`.
+
+أضيفت 10 اختبارات مرجعية عن command safety، skill frontmatter/payload/security، MCP tool filtering/sync، Office GUI guard، DOCX delivery وXLSX recalculation. أصبحت النسخة **480 ملف upstream**؛ تمت مطابقة الملفات الجديدة مع upstream Git blob SHA وإضافتها إلى `third_party/lobsterai/UPSTREAM_BLOB_MANIFEST.tsv`.
+
+هذه اختبارات upstream فقط وليست جزءًا من مجموعة pytest الخاصة بـVEIO.
+
+### استبعاد إلزامي بسبب الترخيص — مهارات Office في LobsterAI
+
+تم فحص `SKILLs/docx/` و`SKILLs/pptx/` و`SKILLs/xlsx/`. لكل منها ملف `LICENSE.txt` خاص بـAnthropic يحظر استخراج مواد المهارة والاحتفاظ بنسخ خارج الخدمة، وكذلك النسخ والتوزيع وإنشاء أعمال مشتقة. لذلك **لم تُنسخ** أدلة المهارات أو سكربتاتها أو مخططات OOXML التابعة لها. ترخيص MIT الجذري لـLobsterAI لا يلغي الترخيص الخاص لهذه المجلدات. تظل مهارات Office الأصلية الخاصة بـVEIO هي المعتمدة.
+
+### الملفات المتبقية التي لم تُنقل
+
+- بقية Inspect AI وA2A وMCP تشمل أجزاء تشغيلية مرتبطة بإطاراتها الكاملة مثل model/log registries، server/gRPC/REST، persistence، generated protobufs، plugins وCLI. نسخها وحدها غير مكتمل وقد يوحي خطأً بأنها runnable؛ لم تُنقل.
+- بقية واجهة LobsterAI تعتمد على Electron/React وIPC وواجهات renderer؛ لا يمكن إسقاطها مباشرة على تطبيق Python/PySide6. اختيرت اختبارات الأمن والتكامل المذكورة أعلاه بدل استنساخ الواجهة أو handlers غير المستخدمة.
+- ملفات OOXML/XSD والمهارات المحمية بترخيص Anthropic تُستبعد من النقل للأسباب الموضحة أعلاه.
+
+### الجرد الفعلي بعد هذه الدفعة
+
+تم تعداد الشجرة recursive على GitHub في `main`، وكانت `truncated=false`:
+
+- إجمالي المستودع: **3,914 ملفًا**.
+- `docs/research/imported/`: **731 ملفًا عبر 25 مشروعًا**.
+- `third_party/`: **2,633 ملفًا** ضمن 10 مجلدات مشاريع.
+- النسخ المحدثة: Inspect AI **37** ملف upstream؛ A2A Python **25**؛ MCP Python SDK **38**؛ LobsterAI **480**.
+
+تم التحقق من manifests بأعداد الأسطر المذكورة أعلاه. لم يتم تشغيل GitHub Actions أو pytest بسبب هذه الدفعة المرجعية، ولا تُسجّل كاختبارات ناجحة أو تكاملات runtime.
