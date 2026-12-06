@@ -21,6 +21,14 @@
 | `VoiceTuT-TTS/` | [MohammedAly22/VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) | Apache-2.0 | inference وnormalization عربية وسجل متحدثين وCLI | مزود TTS اختياري صريح `LOKY_TTS_BACKEND=voicetut`؛ checkpoint محلي و`references.json` |
 | `markitdown/` | [microsoft/markitdown](https://github.com/microsoft/markitdown) | MIT | Snapshot مثبت على commit `06dd724d5ea980f03a25de87a02f5d25c68addd3`: 202 من 203 ملفات upstream؛ يشمل core وOCR وMCP وsample-plugin والاختبارات والـfixtures | مرجع مصدر فقط؛ تكامل LUNA عبر حزمة PyPI وadapter مستقل، ولا يتم استيراد كود هذا المجلد إلى runtime |
 
+## حزم المهارات (Hermes — MIT)
+
+- تم تكييف فكرة Skill Bundles من `NousResearch/hermes-agent` (MIT؛ المرجع الأصلي محفوظ تحت `docs/research/imported/hermes-agent/`) في محمّل LUNA الأصلي `modules/core/loky_skills.py`.
+- ملفات YAML في `skill-bundles/` أو مجلد المستخدم المجاور لـ`skills/` تجمع حتى 12 مهارة مثبتة تحت أداة `use_skill_bundle`.
+- يتم التحقق من YAML عبر `safe_load`، ورفض الحقول غير المدعومة والروابط الرمزية والأعضاء غير المثبتة والملفات الكبيرة. تتغير ذاكرة التخزين المؤقت ببصمة المحتوى، لا بتاريخ التعديل فقط.
+- تحميل الحزمة يعيد تحميل كل مهارة عبر مسار LUNA الحالي، بما فيه فحص أمان كل مهارة. النص الناتج يبقى توجيهًا غير موثوق ولا يضيف أدوات أو صلاحيات ولا يشغّل السكربتات.
+- التعريفات المبدئية: `document-suite` و`research-and-audit`. يمكن للمستخدم إنشاء ملفات YAML إضافية دون تعديل الكود.
+
 ## تكاملات تشغيلية اختيارية
 
 هذه الوحدات ليست مجرد مراجع، لكنها لا تعمل افتراضيًا ولا تنزّل أوزانًا تلقائيًا:
