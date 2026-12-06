@@ -7,6 +7,14 @@
 | `browser-use/` | [browser-use/browser-use](https://github.com/browser-use/browser-use) | MIT | 148 ملفًا من upstream مع LICENSE وUPSTREAM وLUNA_IMPORT_NOTES | أنماط الوصول الدلالي وحماية التصفح مكيّفة في متصفح LUNA؛ الـREPL وagent loop الأصليان غير مشغّلين |
 | `openeidon/` | [Yelt-sk/OpenEidon](https://github.com/Yelt-sk/OpenEidon) | Apache-2.0 | 1,650 ملفًا مطابقًا من 1,676: 777 مصدرًا و519 اختبارًا وملفات Rust ووثائق وأمثلة، مع LICENSE وNOTICE وIMPORT_NOTES | مرجع فقط؛ تكيّفت أفكار محددة داخل وحدات LUNA مستقلة، ولا تُشغّل الحزمة الأصلية |
 | `lobsterai/` | [netease-youdao/LobsterAI](https://github.com/netease-youdao/LobsterAI) | MIT | 309 ملفًا منتقىً مطابقًا لبصمة upstream من أصل 4,322، تشمل command safety وskill security وOffice OOXML لـWord/Excel/PowerPoint وlog sanitization واختباراتها | مرجع فقط؛ تكيّفت أنماط محددة داخل LUNA، منها فحص المهارات وOffice وحجب الأسرار من سجلات الأخطاء وسجلات وكيل الكمبيوتر JSONL؛ لا يدخل المصدر TypeScript في Python runtime |
+
+## بروتوكول A2A
+
+- تمت مراجعة مواصفة [A2A v1.0.0](https://a2a-protocol.org/v1.0.0/specification/) وبُني adapter أصلي محدود في `modules/core/luna_integrations.py`، ولا يستخدم عميل OpenEidon القديم المبني على A2A 0.1.
+- يدعم JSON-RPC 2.0 / `A2A-Version: 1.0`، Agent Card عبر `/.well-known/agent-card.json`، `SendMessage` النصي و`GetTask`.
+- لا يدعم streaming أو رفع/تنزيل ملفات أو OAuth أو mTLS أو تشغيل A2A server. يرفض بطاقات JWS الموقعة حتى يتوفر verifier، ويرفض endpoint من origin مختلف، والتحويلات، وواجهات غير JSONRPC 1.0.
+- كل اكتشاف أو إرسال أو استرجاع Task يتطلب موافقة `network` لمرة واحدة ومربوطة بالعملية؛ لا يحدث اتصال عند استيراد ملف الإعداد.
+- الإعداد يتم يدويًا في `integrations.json` تحت مصفوفة `agents`؛ وجود adapter لا يعني تسجيل وكيل خارجي تلقائيًا.
 | `QwenCleo-ASR/` | [MohammedAly22/QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) | Apache-2.0 | inference wrapper وnormalization وstreaming وCLI وModel Card | مزود ASR اختياري صريح `LOKY_ASR_BACKEND=qwencleo` (ويدعم `LOKY_ASR_PROVIDER=qwencleo` للتوافق مع الإعداد القديم)؛ checkpoint محلي فقط، والافتراضي لا يتغير |
 | `VoiceTuT-TTS/` | [MohammedAly22/VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) | Apache-2.0 | inference وnormalization عربية وسجل متحدثين وCLI | مزود TTS اختياري صريح `LOKY_TTS_BACKEND=voicetut`؛ checkpoint محلي و`references.json` |
 | `markitdown/` | [microsoft/markitdown](https://github.com/microsoft/markitdown) | MIT | Snapshot مثبت على commit `06dd724d5ea980f03a25de87a02f5d25c68addd3`: 202 من 203 ملفات upstream؛ يشمل core وOCR وMCP وsample-plugin والاختبارات والـfixtures | مرجع مصدر فقط؛ تكامل LUNA عبر حزمة PyPI وadapter مستقل، ولا يتم استيراد كود هذا المجلد إلى runtime |
