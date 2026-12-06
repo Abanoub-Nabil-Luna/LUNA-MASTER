@@ -450,6 +450,10 @@ class A2AClient:
             raise IntegrationError("وكيل A2A رفض المصادقة (%s). راجع مفتاح الربط." % status)
         if status >= 400:
             raise IntegrationError("وكيل A2A أعاد خطأ HTTP (%s)." % status)
+        response_headers = getattr(response, "headers", {}) or {}
+        content_type = str(response_headers.get("Content-Type", response_headers.get("content-type", ""))).split(";", 1)[0].strip().lower()
+        if content_type != "application/json":
+            raise IntegrationError("وكيل A2A يجب أن يرد بنوع المحتوى application/json.")
         raw = getattr(response, "text", "")
         if len(raw) > 1_000_000:
             raise IntegrationError("رد A2A أكبر من الحد المسموح.")
