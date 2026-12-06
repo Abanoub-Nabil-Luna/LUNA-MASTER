@@ -45,6 +45,7 @@
 | `openhands/` | [OpenHands](https://github.com/OpenHands/OpenHands) — MIT | مهارات تطوير واختبارات وعزل؛ لا تُفعّل أدوات الطرفية/الملفات دون Sandbox مستقل |
 | `openhands-sdk/` | [OpenHands Software Agent SDK](https://github.com/OpenHands/software-agent-sdk) — MIT | 29 ملف مصدر مختارًا للـWorkspace المحلي/البعيد وحاويات Docker والجلسات وأمثلة العزل؛ مرجع فقط، Python >=3.12 ولا يوجد ربط تشغيلي |
 | `open-interpreter/` | [Open Interpreter](https://github.com/openinterpreter/openinterpreter) — Apache-2.0 | 23 ملفًا من Windows Sandbox وعزل الملفات والعمليات وسياسات الأوامر والموافقات واختبارات Windows؛ مرجع فقط بلا تفعيل |
+| `nemotron-3-ultra/` | [NVIDIA Nemotron 3 Ultra](https://github.com/NVIDIA-NeMo/Nemotron) — Apache-2.0 لمصدر المستودع؛ الأوزان بترخيص OpenMDW-1.1 منفصل | دليل الاستخدام وOpenScaffolding ودفتر vLLM؛ أُضيف NVIDIA NIM إلى ModelRouter الحالي، دون تنزيل الأوزان أو تغيير المزوّد الافتراضي |
 | `openwakeword/` | [openWakeWord](https://github.com/dscripka/openWakeWord) — Apache-2.0 للكود | كود مرجعي؛ يوجد مسار اختياري عبر `lok_wake_word` وحزمة `openwakeword` عند توفير نموذج LUNA محلي مخصص. لا توجد أوزان عربية مضمّنة، ونماذج upstream لها ترخيص منفصل CC BY-NC-SA 4.0 |
 | `pipecat/` | [Pipecat](https://github.com/pipecat-ai/pipecat) | pipeline/processors/transports للوقت الحقيقي |
 | `pydantic-ai/` | [Pydantic AI](https://github.com/pydantic/pydantic-ai) | مرجع لعقود الأدوات ومخرجات النماذج |
