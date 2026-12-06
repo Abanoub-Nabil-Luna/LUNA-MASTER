@@ -66,3 +66,28 @@ def test_specialist_agent_runs_through_the_existing_luna_orchestrator():
     assert "سبب" in result["answer"]
     assert seen and seen[0][1] == "code"
     assert "مهندس تشخيص أعطال" in seen[0][0][0]["content"]
+
+
+
+def test_specialist_agent_outputs_are_redacted_before_parent_handoff():
+    secrets = {
+        "api": "SPECIALIST_API_SECRET_123",
+        "bearer": "SPECIALIST_BEARER_SECRET_456",
+        "json": "SPECIALIST_JSON_SECRET_789",
+    }
+
+    def fake_llm(_messages, _task):
+        return (
+            f"استخدم api_key={secrets['api']} "
+            f"Authorization: Bearer {secrets['bearer']} "
+            f'{{"access_token":"{secrets["json"]}"}} '
+            "والنتيجة العادية محفوظة."
+        )
+
+    answer = Orchestrator(fake_llm).run_agent("researcher", "لخص")
+    for secret in secrets.values():
+        assert secret not in answer
+    assert "api_key=[redacted]" in answer
+    assert "Authorization: [redacted]" in answer
+    assert '"access_token":"[redacted]"' in answer
+    assert "والنتيجة العادية محفوظة." in answer
