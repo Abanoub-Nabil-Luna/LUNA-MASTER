@@ -277,11 +277,13 @@ try:
         _USER_SKILLS_ROOT = Path(os.environ['XDG_CONFIG_HOME']) / 'luna-master' / 'skills'
     else:
         _USER_SKILLS_ROOT = Path.home() / '.config' / 'luna-master' / 'skills'
+    _USER_SKILL_BUNDLES_ROOT = _USER_SKILLS_ROOT.parent / 'skill-bundles'
     SKILL_REGISTRY = SkillRegistry(
         builtin_roots=[BASE_DIR / 'skills'],
         user_roots=[_USER_SKILLS_ROOT],
         project_roots=[BASE_DIR / '.agents' / 'skills'],
         project_trusted=False,
+        bundle_roots=[BASE_DIR / 'skill-bundles', _USER_SKILL_BUNDLES_ROOT],
         max_skills=100,
     )
 except Exception as _skill_registry_error:
