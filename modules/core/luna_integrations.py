@@ -765,6 +765,38 @@ class IntegrationHub:
         self._a2a: dict[str, A2AClient] = {}
         self._browser_agent = None
         self._windows_ui_inspector = None
+        self._capability_runtime_error = ""
+        project_root = (
+            Path(custom_path).expanduser().resolve().parent
+            if custom_path is not None
+            else Path(__file__).resolve().parents[2]
+        )
+        try:
+            # One LUNA-native runtime; existing app-owned objects are attached below.
+            from luna_capability_runtime import CapabilityRuntime
+            self._capability_runtime = CapabilityRuntime(project_root=project_root, env=self.env)
+        except Exception as exc:
+            self._capability_runtime = None
+            self._capability_runtime_error = type(exc).__name__
+
+    def _require_capability_runtime(self):
+        if self._capability_runtime is None:
+            raise IntegrationError(
+                "سجل قدرات LUNA غير متاح (%s)." % (self._capability_runtime_error or "initialization error")
+            )
+        return self._capability_runtime
+
+    def bind_skill_registry(self, registry) -> None:
+        self._require_capability_runtime().bind_skill_registry(registry)
+
+    def bind_semantic_memory(self, memory) -> None:
+        self._require_capability_runtime().bind_semantic_memory(memory)
+
+    def bind_agent_orchestrator(self, orchestrator) -> None:
+        self._require_capability_runtime().bind_agent_orchestrator(orchestrator)
+
+    def bind_reminder_manager(self, manager) -> None:
+        self._require_capability_runtime().bind_reminder_manager(manager)
 
     def _key(self, name: str) -> str:
         return (self.env.get(self.specs[name].get('key_env', ''), '') or '').strip()
@@ -821,6 +853,24 @@ class IntegrationHub:
             'state': uia_state,
             'detail': uia_detail,
         })
+
+        if self._capability_runtime is not None:
+            for capability in self._capability_runtime.snapshot():
+                rows.append({
+                    'name': capability['key'],
+                    'label': capability['name'],
+                    'kind': 'capability',
+                    'state': capability['state'],
+                    'detail': capability['detail'],
+                })
+        else:
+            rows.append({
+                'name': 'capability_runtime',
+                'label': 'سجل قدرات LUNA',
+                'kind': 'capability',
+                'state': 'partial',
+                'detail': 'تعذر تهيئة سجل القدرات: ' + self._capability_runtime_error,
+            })
         return rows
 
     def github(self) -> GitHubClient:
@@ -940,6 +990,10 @@ class IntegrationHub:
 
     def test(self, name: str) -> str:
         """Live connection test used by the UI's "test" button."""
+        if self._capability_runtime is not None and any(
+            row['key'] == name for row in self._capability_runtime.snapshot()
+        ):
+            raise IntegrationError("هذا سجل حالة محلي وليس اتصالًا خارجيًا.")
         spec = self.specs.get(name)
         if not spec:
             raise IntegrationError('تكامل غير معروف.')
@@ -1059,6 +1113,8 @@ class IntegrationHub:
                     ) from None
             specs.extend(self._browser_agent.tool_specs())
 
+        if self._capability_runtime is not None:
+            specs.extend(self._capability_runtime.tool_specs())
         return specs
 
     def close(self) -> None:
@@ -1079,6 +1135,12 @@ class IntegrationHub:
                 pass
             self._browser_agent = None
         self._windows_ui_inspector = None
+        if self._capability_runtime is not None:
+            try:
+                self._capability_runtime.close()
+            except Exception:
+                pass
+            self._capability_runtime = None
 
 
 def _json_args(value) -> dict:
