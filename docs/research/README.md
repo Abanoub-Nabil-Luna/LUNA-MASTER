@@ -32,6 +32,7 @@
 | `crewai/` | [CrewAI](https://github.com/crewAIInc/crewAI) | ملفات منتقاة من agent/crew/task/memory؛ نمط التنسيق أعيد تطبيقه عبر Orchestrator LUNA وليس CrewAI runtime |
 | `agno/` | [Agno](https://github.com/agno-agi/agno) | مرجع معماري للوكلاء |
 | `aider/` | [Aider](https://github.com/Aider-AI/aider) — Apache-2.0 | خريطة المستودع، lint، فصل التخطيط عن التحرير؛ لا تُشغّل مباشرة بسبب اعتمادها على بنية Aider |
+| `alexsay/` | [Alexsay](https://github.com/andreasbros/alexsay) — MIT | 25 ملفًا من محرك wake word والصوت والميكروفون وإلغاء الصدى AEC3 وتدريب النماذج؛ مرجع فقط، دون أوزان ONNX أو تسجيلات |
 | `browser-use/` | [Browser Use](https://github.com/browser-use/browser-use) — MIT | وحدات مختارة للـagent/browser/MCP/auth؛ ليست الـadapter التنفيذي الخاص بـLUNA |
 | `hermes-agent/` | [Hermes Agent](https://github.com/NousResearch/hermes-agent) — MIT | الجدولة الدورية ودورة حياة الوكيل الفرعي وتجميع المهارات |
 | `holix/` | [Holix](https://github.com/javded-itres/Holix) — MIT | مهارات subagents/SDD/diagnosis/cron/extensions ومقتطفات cron/MCP/security |
@@ -43,6 +44,7 @@
 | `mem0/` | [Mem0](https://github.com/mem0ai/mem0) — Apache-2.0 | موصلات الذاكرة والتضمينات؛ التكامل الفعلي أُعيد تنفيذه داخل LUNA ولا يستورد حزمة Mem0 |
 | `openhands/` | [OpenHands](https://github.com/OpenHands/OpenHands) — MIT | مهارات تطوير واختبارات وعزل؛ لا تُفعّل أدوات الطرفية/الملفات دون Sandbox مستقل |
 | `openhands-sdk/` | [OpenHands Software Agent SDK](https://github.com/OpenHands/software-agent-sdk) — MIT | 29 ملف مصدر مختارًا للـWorkspace المحلي/البعيد وحاويات Docker والجلسات وأمثلة العزل؛ مرجع فقط، Python >=3.12 ولا يوجد ربط تشغيلي |
+| `open-interpreter/` | [Open Interpreter](https://github.com/openinterpreter/openinterpreter) — Apache-2.0 | 23 ملفًا من Windows Sandbox وعزل الملفات والعمليات وسياسات الأوامر والموافقات واختبارات Windows؛ مرجع فقط بلا تفعيل |
 | `openwakeword/` | [openWakeWord](https://github.com/dscripka/openWakeWord) — Apache-2.0 للكود | كود مرجعي؛ يوجد مسار اختياري عبر `lok_wake_word` وحزمة `openwakeword` عند توفير نموذج LUNA محلي مخصص. لا توجد أوزان عربية مضمّنة، ونماذج upstream لها ترخيص منفصل CC BY-NC-SA 4.0 |
 | `pipecat/` | [Pipecat](https://github.com/pipecat-ai/pipecat) | pipeline/processors/transports للوقت الحقيقي |
 | `pydantic-ai/` | [Pydantic AI](https://github.com/pydantic/pydantic-ai) | مرجع لعقود الأدوات ومخرجات النماذج |
