@@ -10,7 +10,7 @@ This directory contains the desktop application's shared Python modules. It is i
 - **Memory and adaptation:** `loky_daily_memory.py`, `loky_dialog_memory.py`, `loky_memory_plus.py`, `loky_social_engine.py`.
 - **Models, providers, and web:** `lok_model_router.py`, `loky_providers.py`, `lok_web.py`, `loky_v5_auto_router.py`, `loky_v5_capabilities.py`, `loky_system_registry.py`.
 - **Desktop presentation and interaction:** `lok_visual_avatar.py`, `lok_avatars.py`, `lok_brand.py`, `loky_speech.py`, `loky_notify.py`.
-- **Documents, diagnostics, and evaluation support:** `loky_document_tools.py`, `lok_capabilities.py` (DocumentReader, SQLite/FTS5 local knowledge index, backups and process inventory), `luna_system_diagnostics.py` (read-only hardware/network status), `loky_extras.py`, `loky_chat_audit.py`, `loky_error_log.py`, `loky_finetuning.py`, `loky_quality_lab.py`, `lok_feature_catalog.py`.
+- **Documents, diagnostics, and evaluation support:** `loky_document_tools.py`, `lok_capabilities.py` (DocumentReader, SQLite/FTS5 local knowledge index, backups and process inventory), `luna_system_diagnostics.py` (read-only hardware/network status), `luna_docling.py` (strictly offline opt-in PDF layout/table extraction), `loky_extras.py`, `loky_chat_audit.py`, `loky_error_log.py`, `loky_finetuning.py`, `loky_quality_lab.py`, `lok_feature_catalog.py`.
 
 These labels describe the main responsibility, not exclusive dependencies. Some modules bridge multiple groups.
 
@@ -40,3 +40,5 @@ The legacy `LOK/` application has its own source tree and remains separate from 
 - Existing `knowledge_index.json` is treated as a one-time migration source and is deliberately not deleted. The SQLite database and its WAL/SHM sidecars are private local state and are ignored by Git.
 - The indexer skips environment files, tokens, credentials, memory/chat/profile/reminder stores, symlinks, and common build/vendor directories.
 - `luna_system_diagnostics.py` reports local utilization and network-interface counters without collecting IP/MAC addresses. Its Internet check uses a fixed TCP probe and is exposed only behind the central network approval gate.
+
+- `luna_docling.py` is a separate opt-in PDF backend. It requires a pre-fetched artifact directory and Hugging Face offline flags; remote Docling services remain disabled. The default PDF path stays pypdf/Tesseract.
