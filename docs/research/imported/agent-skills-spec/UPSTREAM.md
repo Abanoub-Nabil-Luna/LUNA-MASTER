@@ -8,3 +8,4 @@
 - Documentation license: Creative Commons Attribution 4.0 International (`docs/LICENSE`).
 - Only documentation files are mirrored here; docs are retained verbatim under `upstream/`.
 - The upstream `skills-ref` package was reviewed but not copied or activated; its own README states it is intended for demonstration, not production.
+A file-level `UPSTREAM_BLOB_MANIFEST.tsv` records the original upstream path, Git blob SHA, and local path for all copied upstream documents.
