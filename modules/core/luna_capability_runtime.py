@@ -67,6 +67,12 @@ class CapabilityRuntime:
         except Exception:
             # Optional local data profiling must not block application startup.
             self._data_analyzer = None
+        try:
+            from luna_windows_sandbox import LunaWindowsSandbox
+            self._windows_sandbox = LunaWindowsSandbox(self.project_root)
+        except Exception:
+            # Windows Sandbox support is optional and must not block startup.
+            self._windows_sandbox = None
     def _voice_state(self, service: str, installed: bool, configured: bool) -> str:
         """Report process state separately from package/configuration readiness."""
         if not installed:
@@ -309,6 +315,16 @@ class CapabilityRuntime:
                 "state": "configured" if markitdown_installed and _project_module(root, "lok_capabilities") else "needs_setup",
                 "detail": "DocumentReader يستخدم حزمة MarkItDown اختيارياً لامتدادات محلية محددة فقط، مع تعطيل plugins وحد حجم؛ ملفات third_party مرجع ولا تُستورد مباشرة.",
                 "runtime": "modules/core/lok_capabilities.py::DocumentReader + requirements-optional.txt",
+            },
+            {
+                "key": "windows_sandbox",
+                "name": "Windows Sandbox — مساحة اختبار معزولة",
+                "state": (
+                    "configured" if self._windows_sandbox and self._windows_sandbox.status()["available"]
+                    else ("needs_setup" if windows else "unsupported")
+                ),
+                "detail": "يجهز نسخة مشروع منقّاة داخل Windows Sandbox: الإدخال للقراءة فقط، ومجلد الإخراج منفصل وقابل للكتابة، مع تعطيل الشبكة وClipboard وvGPU والصوت/الفيديو والطابعة. لا يشغّل Sandbox أو أوامر تلقائيًا؛ المستخدم يفتح ملف .wsb يدويًا.",
+                "runtime": "modules/core/luna_windows_sandbox.py + Microsoft Windows Sandbox",
             },
             {
                 "key": "data_science",
@@ -789,6 +805,53 @@ class CapabilityRuntime:
             },
         ]
 
+    def _windows_sandbox_tool_specs(self) -> list[dict[str, Any]]:
+        sandbox = self._windows_sandbox
+        if sandbox is None:
+            return []
+
+        def status(_args):
+            return json.dumps(sandbox.status(), ensure_ascii=False, indent=2)
+
+        def prepare(args):
+            workspace = str(args.get("workspace", "")).strip()
+            result = sandbox.prepare(workspace)
+            result["manual_action_required"] = (
+                "افتح ملف .wsb يدويًا بعد مراجعة محتويات input وoutput. "
+                "VEIO لم يشغّل Sandbox ولم ينفذ أوامر."
+            )
+            return json.dumps(result, ensure_ascii=False, indent=2)[:12_000]
+
+        return [
+            {
+                "name": "windows_sandbox_status",
+                "description": "Read-only availability check for Microsoft Windows Sandbox on this Windows device. Does not start a VM.",
+                "params": {},
+                "risk": "read",
+                "always_confirm": False,
+                "local_only": True,
+                "fn": status,
+            },
+            {
+                "name": "prepare_windows_sandbox_workspace",
+                "description": (
+                    "Create a sanitized, disposable project snapshot and a .wsb config only. "
+                    "The input is mapped read-only and the only writable host mapping is an isolated output folder. "
+                    "Networking, clipboard, vGPU, audio/video input and printer redirection are disabled. "
+                    "This tool NEVER launches Windows Sandbox or executes commands; the user must open the .wsb manually. "
+                    "Requires explicit approval."
+                ),
+                "params": {
+                    "workspace": "Explicit folder path inside the VEIO project or the user's Desktop/Documents/Downloads"
+                },
+                "risk": "write",
+                "always_confirm": True,
+                "permission": "fs_write",
+                "local_only": True,
+                "fn": prepare,
+            },
+        ]
+
     def _data_analysis_tool_specs(self) -> list[dict[str, Any]]:
         analyzer = self._data_analyzer
         if analyzer is None:
@@ -868,7 +931,7 @@ class CapabilityRuntime:
             {
                 "name": "luna_capability_status",
                 "description": (
-                    "Report which of the 30 reviewed assistant, device, network, data, document, voice, and optional source integrations are actually "
+                    "Report which of the 31 reviewed assistant, device, network, data, document, sandbox, voice, and optional source integrations are actually "
                     "wired in LUNA, which use LUNA-native adaptations, and which still need setup. "
                     "Never claim an upstream framework is installed merely because its source is present."
                 ),
@@ -881,6 +944,7 @@ class CapabilityRuntime:
         ]
         specs.extend(self._system_diagnostics_tool_specs())
         specs.extend(self._data_analysis_tool_specs())
+        specs.extend(self._windows_sandbox_tool_specs())
         specs.extend(self._reminder_tool_specs())
         specs.extend(self._specialist_tool_specs())
         specs.extend(self._subagent_tool_specs())
