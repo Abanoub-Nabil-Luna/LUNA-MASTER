@@ -17,7 +17,7 @@
 | الاختبارات | آخر نجاح موثق: 1,157/1,157 في PR #62 (2026-12-05). تشغيلات `main` يوم 2026-12-06 انتهت قبل تنفيذ أي خطوة اختبار (لم يُخصص Runner)، لذلك لا تثبت نجاحًا أو فشلًا برمجيًا؛ لا تعتمد إصدارًا قبل تشغيل CI فعلي كامل |
 | حزمة Windows | تُبنى تلقائيًا في GitHub Actions لكل PR |
 | المصفوفة | [docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json](docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json) — 237 سجلًا بأدلة |
-| تدقيق الأنظمة الستين | [data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json](data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json) — 24 نظامًا بتنفيذ موثق |
+| تدقيق الأنظمة الستين | [data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json](data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json) — 28 نظامًا لها أدلة كود واختبارات؛ الحالات التفصيلية تميّز بين partial وneeds_setup واختبار الجهاز |
 
 ## البدء السريع (Windows)
 
@@ -28,9 +28,18 @@
 
 لتشغيل الحزمة الجاهزة راجع [packaging/windows/README_FIRST_AR.txt](packaging/windows/README_FIRST_AR.txt).
 
+### إضافات اختيارية للمستندات
+
+المسار الافتراضي لقراءة PDF يظل خفيفًا (pypdf مع OCR المحلي عند الإعداد). لتحليل تخطيط الصفحات والجداول عبر Docling:
+1. ثبّت الحزمة المنفصلة: `python -m pip install -r requirements-docling.txt`.
+2. جهّز نماذج Docling محليًا بنفسك وراجع تراخيص ملفات النماذج؛ VEIO لا ينزّلها.
+3. اضبط `VEIO_DOCUMENT_BACKEND=docling` و`DOCLING_ARTIFACTS_PATH` و`HF_HUB_OFFLINE=1` و`TRANSFORMERS_OFFLINE=1` قبل تشغيل التطبيق.
+
+هذه الإضافة غير موجودة في التثبيت أو حزمة Windows الافتراضيين، ولا تتصل بخدمات OCR بعيدة. راجع [سجل تفعيل القدرات](docs/research/CAPABILITY_ACTIVATION_STATUS_AR.md) للتفاصيل.
+
 ## ماذا يقدم VEIO؟
 
-تشمل المناطق الرئيسية محادثة عربية بشخصية LUNA، ومركز دراسة (بطاقات/امتحانات/Cornell/استشهاد صفحات/تقييم مستوى)، وصوتًا (تسجيلًا وتشغيلًا وتفريغًا اختياريًا)، وصورًا عبر مزود خارجي بمفتاح، وبحث ويب بميزانية طلبات، وتحكمًا بالكمبيوتر مع جلسات مسجلة، وذاكرة حوارية ويومية. راجع [مصفوفة تتبع القدرات](docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json) للأدلة والحالة.
+تشمل المناطق الرئيسية محادثة عربية بشخصية LUNA، ومركز دراسة (بطاقات/امتحانات/Cornell/استشهاد صفحات/تقييم مستوى)، وصوتًا (تسجيلًا وتشغيلًا وتفريغًا اختياريًا)، وصورًا عبر مزود خارجي بمفتاح، وبحث ويب بميزانية طلبات، وتحكمًا بالكمبيوتر مع جلسات مسجلة، وذاكرة حوارية ويومية. أضيف فهرس معرفة محلي SQLite/FTS5، وقراءات صحة الجهاز وواجهات الشبكة، وخيار PDF متقدم عبر Docling لا يعمل إلا بنماذج محلية ووضع offline. راجع [مصفوفة تتبع القدرات](docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json) وسجل الأنظمة الستين للأدلة والحالة.
 
 ## التوثيق
 
