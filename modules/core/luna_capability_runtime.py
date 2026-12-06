@@ -127,6 +127,18 @@ class CapabilityRuntime:
         realtime_checkpoint_ready = bool(realtime_model_raw) and Path(realtime_model_raw).expanduser().is_dir()
         realtime_selected = asr_backend in {"realtimestt", "realtime-stt"}
         realtime_installed = _module_available("RealtimeSTT") and audio_ready
+        markitdown_installed = _module_available("markitdown")
+        statsforecast_installed = _module_available("statsforecast") and _module_available("pandas")
+        openeidon_adapted = (
+            _project_module(root, "loky_agents")
+            and _project_module(root, "loky_patch")
+            and _project_module(root, "luna_integrations")
+        )
+        lobsterai_adapted = (
+            _project_module(root, "loky_skill_security")
+            and _project_module(root, "loky_office_package")
+            and _project_module(root, "loky_chat_audit")
+        )
 
         rows = [
             {
@@ -156,6 +168,20 @@ class CapabilityRuntime:
                 "state": "adapted" if _project_module(root, "loky_agents") and _project_module(root, "loky_foundation") else "partial",
                 "detail": "فرق ومختصو LUNA يمرون عبر Orchestrator وTaskOrchestrator الحاليين؛ لا يتم تحميل CrewAI الأصلي أو منحه مسار تنفيذ موازٍ.",
                 "runtime": "modules/core/loky_agents.py + loky_foundation.py",
+            },
+            {
+                "key": "openeidon",
+                "name": "OpenEidon — أدوار الوكلاء وتعديل المشروع",
+                "state": "adapted" if openeidon_adapted else "partial",
+                "detail": "النسخة الأصلية محفوظة كمرجع فقط؛ LUNA أعادت تنفيذ أدوار الوكلاء وتطبيق الرقع مع جذر مشروع محدد وموافقة fs_write. لا يتم تشغيل shell أو REPL أو A2A 0.1 الأصلي.",
+                "runtime": "modules/core/loky_agents.py + loky_patch.py + luna_integrations.py (A2A 1.0)",
+            },
+            {
+                "key": "lobsterai",
+                "name": "LobsterAI — أمان المهارات وملفات Office",
+                "state": "adapted" if lobsterai_adapted else "partial",
+                "detail": "النسخة Electron/TypeScript مرجعية؛ أعيد تطبيق فحص المهارات وحماية Office وتهذيب السجلات داخل وحدات Python المملوكة لـLUNA.",
+                "runtime": "modules/core/loky_skill_security.py + loky_office_package.py + loky_chat_audit.py",
             },
             {
                 "key": "hermes_agent",
@@ -226,6 +252,20 @@ class CapabilityRuntime:
                 "state": "configured" if str(self.env.get("LOKY_WAKEWORD_BACKEND", "whisper-ar")).strip().lower() in {"openwakeword", "open-wake-word"} and _module_available("openwakeword") and bool(str(self.env.get("LOKY_OPENWAKEWORD_MODEL_PATH", "")).strip()) and Path(str(self.env.get("LOKY_OPENWAKEWORD_MODEL_PATH", ""))).expanduser().is_file() else ("adapted" if whisper_ready and audio_ready and _project_module(root, "lok_wake_word") else "needs_setup"),
                 "detail": "المستمع العربي الأساسي يستخدم Faster-Whisper. يمكن تفعيل openWakeWord بملف نموذج محلي مخصص عبر LOKY_OPENWAKEWORD_MODEL_PATH؛ لا توجد أوزان عربية LUNA مضمّنة.",
                 "runtime": "modules/core/lok_wake_word.py",
+            },
+            {
+                "key": "markitdown",
+                "name": "MarkItDown — قراءة صيغ المستندات الإضافية",
+                "state": "configured" if markitdown_installed and _project_module(root, "lok_capabilities") else "needs_setup",
+                "detail": "DocumentReader يستخدم حزمة MarkItDown اختيارياً لامتدادات محلية محددة فقط، مع تعطيل plugins وحد حجم؛ ملفات third_party مرجع ولا تُستورد مباشرة.",
+                "runtime": "modules/core/lok_capabilities.py::DocumentReader + requirements-optional.txt",
+            },
+            {
+                "key": "statsforecast",
+                "name": "StatsForecast — التوقع الإحصائي للسلاسل الزمنية",
+                "state": "configured" if statsforecast_installed and _project_module(root, "luna_forecasting") else "needs_setup",
+                "detail": "محرك AutoARIMA/AutoETS/Naive موصول بأداة forecast_time_series محلية؛ يحتاج statsforecast وpandas من requirements-optional.txt. لا يرسل البيانات إلى خدمة خارجية.",
+                "runtime": "modules/core/luna_forecasting.py + forecast_time_series",
             },
             {
                 "key": "pipecat",
@@ -560,6 +600,42 @@ class CapabilityRuntime:
             },
         ]
 
+    def _forecast_tool_specs(self) -> list[dict[str, Any]]:
+        def forecast(args: dict[str, Any]) -> str:
+            try:
+                values = args.get("values")
+                if not isinstance(values, list) or not 8 <= len(values) <= 5000:
+                    raise ValueError("أرسل قائمة من 8 إلى 5000 قيمة رقمية.")
+                from luna_forecasting import StatsForecastAdapter
+                result = StatsForecastAdapter().forecast(
+                    values,
+                    horizon=int(args.get("horizon", 5)),
+                    season_length=int(args.get("season_length", 1)),
+                    freq=str(args.get("freq", "D")),
+                )
+                return json.dumps(result, ensure_ascii=False, indent=1, default=str)
+            except Exception as exc:
+                return "تعذر التوقع الإحصائي (%s): %s" % (type(exc).__name__, str(exc)[:500])
+
+        return [{
+            "name": "forecast_time_series",
+            "description": (
+                "Local-only statistical time-series forecasting. Provide at least 8 numeric historical "
+                "values, plus an optional horizon (1-60), season_length, and pandas frequency (D, W, MS, ME, h, min, B, Q, Y). "
+                "The result includes AutoARIMA/AutoETS/Naive candidates, an ensemble mean, and intervals when available."
+            ),
+            "params": {
+                "values": "List of 8-5000 numeric historical observations in chronological order",
+                "horizon": "1-60 forecast steps; default 5",
+                "season_length": "seasonal period; default 1",
+                "freq": "D|W|MS|ME|h|min|B|Q|Y; default D",
+            },
+            "risk": "read",
+            "always_confirm": False,
+            "local_only": True,
+            "fn": forecast,
+        }]
+
     def close(self) -> None:
         """Stop only voice sidecar processes started and owned by this runtime."""
         if self._voice_services is not None:
@@ -570,7 +646,7 @@ class CapabilityRuntime:
             {
                 "name": "luna_capability_status",
                 "description": (
-                    "Report which of the 22 reviewed assistant and voice capabilities are actually "
+                    "Report which of the 26 reviewed assistant, voice, and optional source integrations are actually "
                     "wired in LUNA, which use LUNA-native adaptations, and which still need setup. "
                     "Never claim an upstream framework is installed merely because its source is present."
                 ),
@@ -586,4 +662,5 @@ class CapabilityRuntime:
         specs.extend(self._semantic_memory_tool_specs())
         if self._voice_services is not None:
             specs.extend(self._voice_services.tool_specs())
+        specs.extend(self._forecast_tool_specs())
         return specs
