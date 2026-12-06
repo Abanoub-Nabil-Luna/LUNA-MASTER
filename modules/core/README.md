@@ -10,7 +10,7 @@ This directory contains the desktop application's shared Python modules. It is i
 - **Memory and adaptation:** `loky_daily_memory.py`, `loky_dialog_memory.py`, `loky_memory_plus.py`, `loky_social_engine.py`.
 - **Models, providers, and web:** `lok_model_router.py`, `loky_providers.py`, `lok_web.py`, `loky_v5_auto_router.py`, `loky_v5_capabilities.py`, `loky_system_registry.py`.
 - **Desktop presentation and interaction:** `lok_visual_avatar.py`, `lok_avatars.py`, `lok_brand.py`, `loky_speech.py`, `loky_notify.py`.
-- **Documents, diagnostics, and evaluation support:** `loky_document_tools.py`, `lok_capabilities.py` (DocumentReader, SQLite/FTS5 local knowledge index, backups and process inventory), `luna_system_diagnostics.py` (read-only hardware/network status), `luna_docling.py` (strictly offline opt-in PDF layout/table extraction), `luna_data_analysis.py` (bounded local CSV profiles), `loky_extras.py`, `loky_chat_audit.py`, `loky_error_log.py`, `loky_finetuning.py`, `loky_quality_lab.py`, `lok_feature_catalog.py`.
+- **Documents, diagnostics, and evaluation support:** `loky_document_tools.py`, `lok_capabilities.py` (DocumentReader, SQLite/FTS5 local knowledge index, backups and process inventory), `luna_system_diagnostics.py` (read-only hardware/network status), `luna_docling.py` (strictly offline opt-in PDF layout/table extraction), `luna_data_analysis.py` (bounded local CSV profiles), `luna_windows_sandbox.py` (sanitized manual Windows Sandbox workspaces), `loky_extras.py`, `loky_chat_audit.py`, `loky_error_log.py`, `loky_finetuning.py`, `loky_quality_lab.py`, `lok_feature_catalog.py`.
 
 These labels describe the main responsibility, not exclusive dependencies. Some modules bridge multiple groups.
 
@@ -44,3 +44,6 @@ The legacy `LOK/` application has its own source tree and remains separate from 
 - `luna_docling.py` is a separate opt-in PDF backend. It requires a pre-fetched artifact directory and Hugging Face offline flags; remote Docling services remain disabled. The default PDF path stays pypdf/Tesseract.
 
 - `luna_data_analysis.py` reads explicit CSV paths only from the project or standard user data folders after the central `privacy_read` approval. It returns bounded aggregate statistics without source rows or category values.
+
+- `modules/foundation/outbound_guard.py` is a separate foundation-layer safeguard used by `loky_agent_loop.py`. It blocks common credential patterns in network/browser tool arguments before confirmation; it is heuristic rather than a complete DLP engine.
+- `luna_windows_sandbox.py` only prepares a clean source snapshot and a hardened `.wsb` config. VEIO never launches the sandbox or runs commands.
