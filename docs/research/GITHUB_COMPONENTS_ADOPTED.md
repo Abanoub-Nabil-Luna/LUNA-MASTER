@@ -137,3 +137,14 @@ These integrations are opt-in and do not claim model quality is verified until a
 - Recovery boundary: a task found in `running` after process restart is changed to `interrupted`; it is not automatically replayed. A user/tool request must explicitly retry it. Cancellation is supported only before execution; the manager does not claim to interrupt an in-flight provider request.
 - Deliberate exclusions: no background worker or autonomous Cron prompt execution, no child-process/subagent spawning, no shell or independent tool permissions, no Hermes/Holix runtime dependency, and no copied upstream supervisor. Existing recurring reminders continue to use VEIO's ProactiveEngine.
 - Tests added: `tests/test_luna_subagents.py` and a capability-registration/execution contract in `tests/test_capability_runtime.py`. CI or local Windows execution is still needed before calling the new behavior verified on the target device.
+
+
+## 14. Docling — opt-in offline PDF layout and table extraction
+
+- Repository: https://github.com/docling-project/docling
+- Reviewed release: `v2.156.0`, published 2026-12-02. Source package license: MIT. The official project supports local conversion to structured Markdown and exposes `DocumentConverter` with per-format `PipelineOptions`.
+- Offline contract: the documented path requires pre-fetched model artifacts via `artifacts_path`; remote services are gated by `enable_remote_services=True`. VEIO always sets `enable_remote_services=False` and requires `HF_HUB_OFFLINE=1` plus `TRANSFORMERS_OFFLINE=1` before importing the selected backend.
+- VEIO result: `modules/core/luna_docling.py::DoclingPDFReader`, selected only by `VEIO_DOCUMENT_BACKEND=docling`. PDF layout/table extraction is enabled; Docling OCR is disabled to avoid silently invoking a separate OCR model. Existing pypdf/Tesseract extraction remains the default and local Arabic OCR fallback.
+- Dependency: `requirements-docling.txt` pins `docling-slim[format-pdf,models-local]==2.156.0`. It is not included in normal app/dev requirements or the default PyInstaller build. No model weights are committed or downloaded by VEIO.
+- Licensing boundary: MIT applies to the source package; downloaded model weights and other model assets may have separate terms. Check those terms before provisioning models.
+- Verification boundary: `tests/test_luna_docling.py` fakes the upstream SDK to test offline guards, API shape and default routing. A real local model run and Windows performance test remain outstanding.
