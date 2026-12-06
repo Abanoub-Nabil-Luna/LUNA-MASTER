@@ -271,12 +271,18 @@ class LunaSubagentManager:
 
         with self._lock:
             current = self._find_locked(key)
+            previous = dict(current)
             current["result"] = result
             current["error"] = error
             current["status"] = "completed" if result and not error else "failed"
             current["finished_at"] = _now()
             current["updated_at"] = current["finished_at"]
-            self._save_locked()
+            try:
+                self._save_locked()
+            except Exception:
+                current.clear()
+                current.update(previous)
+                raise
             return self.get(key)
 
     def cancel(self, task_id: str) -> dict[str, Any]:
