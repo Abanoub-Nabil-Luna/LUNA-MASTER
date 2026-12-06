@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 import zipfile
@@ -457,50 +458,290 @@ class PluginRegistry:
 
 
 class LocalKnowledgeBase:
-    """Small offline text index for user-approved folders."""
+    """Offline, user-approved file index backed by SQLite FTS5 when available.
+
+    The old JSON index is kept as a migration source; it is never deleted. FTS
+    query syntax is built only from quoted tokens so user input cannot inject
+    operators or alter the SQL statement.
+    """
     SUPPORTED = {".txt", ".md", ".py", ".json", ".csv", ".log", ".yaml", ".yml"}
+    IGNORED_DIRS = {
+        ".git", ".venv", "venv", "node_modules", "__pycache__", "backups",
+        "build", "dist", "generated_media", ".loky_backups",
+    }
+    SENSITIVE_NAMES = {
+        ".env", ".env.local", ".env.production", "id_rsa", "id_ed25519",
+        "credentials.json", "secrets.json", "token.json",
+    }
+    MAX_FILE_BYTES = 2 * 1024 * 1024
+    MAX_TEXT_CHARS = 50_000
+    MAX_FILES = 1_000
+    MAX_QUERY_CHARS = 500
 
     def __init__(self, project_dir: str | Path):
-        self.project_dir = Path(project_dir).resolve()
-        self.index_path = self.project_dir / "knowledge_index.json"
+        self.project_dir = Path(project_dir).expanduser().resolve()
+        self.index_path = self.project_dir / "knowledge_index.sqlite3"
+        self.legacy_index_path = self.project_dir / "knowledge_index.json"
+        self._fts_available = self._ensure_schema()
+        self._migrate_legacy_if_empty()
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(str(self.index_path), timeout=5.0)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA busy_timeout=5000")
+        return connection
+
+    def _ensure_schema(self) -> bool:
+        self.project_dir.mkdir(parents=True, exist_ok=True)
+        connection = self._connect()
+        fts_available = True
+        try:
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS knowledge_documents (
+                    id INTEGER PRIMARY KEY,
+                    path TEXT NOT NULL UNIQUE,
+                    name TEXT NOT NULL,
+                    text TEXT NOT NULL,
+                    size_bytes INTEGER NOT NULL DEFAULT 0,
+                    modified_ns INTEGER NOT NULL DEFAULT 0,
+                    indexed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            try:
+                connection.execute(
+                    """
+                    CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_fts
+                    USING fts5(path UNINDEXED, name, text,
+                               tokenize='unicode61 remove_diacritics 2')
+                    """
+                )
+            except sqlite3.OperationalError:
+                # Some SQLite builds omit FTS5. The same SQLite document store
+                # remains usable with a bounded keyword-scoring fallback.
+                fts_available = False
+            connection.commit()
+        finally:
+            connection.close()
+        return fts_available
+
+    def _migrate_legacy_if_empty(self) -> None:
+        if not self.legacy_index_path.is_file():
+            return
+        connection = self._connect()
+        try:
+            count = int(connection.execute(
+                "SELECT COUNT(*) FROM knowledge_documents"
+            ).fetchone()[0])
+        finally:
+            connection.close()
+        if count:
+            return
+        try:
+            legacy = json.loads(self.legacy_index_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            return
+        if not isinstance(legacy, list):
+            return
+        rows = []
+        for item in legacy[:self.MAX_FILES]:
+            if not isinstance(item, dict):
+                continue
+            path = str(item.get("path") or "").strip()
+            name = str(item.get("name") or Path(path).name)[:255]
+            text = str(item.get("text") or "")[:self.MAX_TEXT_CHARS]
+            if path and text:
+                rows.append({
+                    "path": path, "name": name, "text": text,
+                    "size_bytes": 0, "modified_ns": 0,
+                })
+        if rows:
+            self._replace_index(rows)
+
+    @staticmethod
+    def _is_sensitive_file(path: Path) -> bool:
+        name = path.name.casefold()
+        if name in LocalKnowledgeBase.SENSITIVE_NAMES:
+            return True
+        return (
+            name.startswith(".env.")
+            or "secret" in name
+            or "credential" in name
+            or name.endswith((".pem", ".key", ".p12", ".pfx"))
+        )
+
+    def _replace_index(self, records: list[dict[str, Any]]) -> None:
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("DELETE FROM knowledge_documents")
+            connection.executemany(
+                """
+                INSERT INTO knowledge_documents
+                    (path, name, text, size_bytes, modified_ns)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        row["path"], row["name"], row["text"],
+                        int(row.get("size_bytes", 0)),
+                        int(row.get("modified_ns", 0)),
+                    )
+                    for row in records
+                ],
+            )
+            if self._fts_available:
+                try:
+                    connection.execute("DELETE FROM knowledge_fts")
+                    connection.execute(
+                        """
+                        INSERT INTO knowledge_fts(rowid, path, name, text)
+                        SELECT id, path, name, text FROM knowledge_documents
+                        """
+                    )
+                except sqlite3.OperationalError:
+                    # Preserve the committed document store even on SQLite
+                    # builds whose FTS5 tokenizer/runtime is unavailable.
+                    self._fts_available = False
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
 
     def index_folder(self, folder: str | Path, max_files: int = 500) -> dict[str, int]:
         root = Path(folder).expanduser().resolve()
-        if not root.is_dir(): raise NotADirectoryError(str(root))
-        records = []
-        ignored = {".git", ".venv", "venv", "node_modules", "__pycache__", "backups"}
-        for current, dirs, files in os.walk(root):
-            dirs[:] = [d for d in dirs if d not in ignored]
-            for name in files:
-                path = Path(current) / name
-                if path.suffix.lower() not in self.SUPPORTED: continue
-                try:
-                    if path.stat().st_size > 2 * 1024 * 1024: continue
-                    body = path.read_text(encoding="utf-8", errors="replace")[:50000]
-                except OSError:
+        if not root.is_dir():
+            raise NotADirectoryError(str(root))
+        try:
+            file_limit = max(1, min(int(max_files), self.MAX_FILES))
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("حد الملفات غير صالح.") from None
+
+        records: list[dict[str, Any]] = []
+        ignored_names = self.IGNORED_DIRS
+        for current, dirs, files in os.walk(root, followlinks=False):
+            current_path = Path(current)
+            dirs[:] = [
+                name for name in dirs
+                if name.casefold() not in ignored_names
+                and not (current_path / name).is_symlink()
+            ]
+            for name in sorted(files, key=str.casefold):
+                path = current_path / name
+                if path.suffix.casefold() not in self.SUPPORTED:
                     continue
-                records.append({"path": str(path), "name": name, "text": body})
-                if len(records) >= max(1, min(max_files, 1000)): break
-            if len(records) >= max(1, min(max_files, 1000)): break
-        tmp = self.index_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, self.index_path)
-        return {"files": len(records), "characters": sum(len(x["text"]) for x in records)}
+                if path.is_symlink() or self._is_sensitive_file(path):
+                    continue
+                try:
+                    stat = path.stat()
+                    if not path.is_file() or stat.st_size > self.MAX_FILE_BYTES:
+                        continue
+                    body = path.read_text(encoding="utf-8", errors="replace")[:self.MAX_TEXT_CHARS]
+                except (OSError, UnicodeError):
+                    continue
+                if not body.strip():
+                    continue
+                records.append({
+                    "path": str(path.resolve()),
+                    "name": name[:255],
+                    "text": body,
+                    "size_bytes": int(stat.st_size),
+                    "modified_ns": int(stat.st_mtime_ns),
+                })
+                if len(records) >= file_limit:
+                    break
+            if len(records) >= file_limit:
+                break
+
+        # A single transaction replaces the index; interruption cannot leave a
+        # half-written JSON-style snapshot visible to searches.
+        self._replace_index(records)
+        return {
+            "files": len(records),
+            "characters": sum(len(row["text"]) for row in records),
+        }
+
+    @staticmethod
+    def _query_terms(query: str) -> list[str]:
+        raw = str(query or "")[:LocalKnowledgeBase.MAX_QUERY_CHARS]
+        terms = re.findall(r"[\w]+", raw, flags=re.UNICODE)
+        unique = []
+        seen = set()
+        for term in terms:
+            token = term.casefold()
+            if len(token) > 1 and token not in seen:
+                seen.add(token)
+                unique.append(term)
+            if len(unique) >= 20:
+                break
+        return unique
+
+    @staticmethod
+    def _excerpt(text: str, terms: list[str]) -> str:
+        folded = text.casefold()
+        positions = [folded.find(term.casefold()) for term in terms]
+        positions = [position for position in positions if position >= 0]
+        position = min(positions) if positions else 0
+        return text[max(0, position - 180):position + 600]
 
     def search(self, query: str, limit: int = 10) -> list[dict[str, str]]:
-        try: records = json.loads(self.index_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError): return []
-        terms = [x.casefold() for x in re.findall(r"\w+", query) if len(x) > 1]
-        ranked = []
-        for item in records:
-            hay = (item.get("name", "") + " " + item.get("text", "")).casefold()
-            score = sum(hay.count(term) for term in terms)
-            if score:
-                pos = min((hay.find(term) for term in terms if hay.find(term) >= 0), default=0)
-                excerpt = item.get("text", "")[max(0, pos - 180):pos + 600]
-                ranked.append((score, {"path": item.get("path", ""), "excerpt": excerpt}))
-        ranked.sort(key=lambda x: x[0], reverse=True)
-        return [x[1] for x in ranked[:max(1, min(limit, 50))]]
+        terms = self._query_terms(query)
+        if not terms:
+            return []
+        try:
+            result_limit = max(1, min(int(limit), 50))
+        except (TypeError, ValueError, OverflowError):
+            result_limit = 10
+
+        connection = self._connect()
+        try:
+            rows = []
+            if self._fts_available:
+                # Each token is quoted as a standalone phrase. User-supplied
+                # quotes, brackets, operators and column filters never reach
+                # the FTS parser.
+                match_expression = " OR ".join('"' + term.replace('"', '""') + '"' for term in terms)
+                try:
+                    rows = connection.execute(
+                        """
+                        SELECT path, name, text, bm25(knowledge_fts) AS score
+                        FROM knowledge_fts
+                        WHERE knowledge_fts MATCH ?
+                        ORDER BY score
+                        LIMIT ?
+                        """,
+                        (match_expression, result_limit),
+                    ).fetchall()
+                except sqlite3.OperationalError:
+                    rows = []
+            if not rows:
+                documents = connection.execute(
+                    "SELECT path, name, text FROM knowledge_documents"
+                ).fetchall()
+                scored = []
+                for item in documents:
+                    haystack = (str(item["name"]) + " " + str(item["text"])).casefold()
+                    score = sum(haystack.count(term.casefold()) for term in terms)
+                    if score:
+                        scored.append((score, item))
+                scored.sort(key=lambda item: item[0], reverse=True)
+                rows = [item for _, item in scored[:result_limit]]
+
+            return [
+                {
+                    "path": str(row["path"]),
+                    "name": str(row["name"]),
+                    "excerpt": self._excerpt(str(row["text"]), terms),
+                }
+                for row in rows[:result_limit]
+            ]
+        except sqlite3.Error:
+            return []
+        finally:
+            connection.close()
 
 
 class VSCodeTools:
