@@ -372,3 +372,54 @@ def test_a2a_bearer_requirement_rejects_a_basic_authorization_header(monkeypatch
     )
     with pytest.raises(li.IntegrationError, match="OAuth/OIDC/mTLS"):
         client.discover()
+
+
+
+def test_a2a_accepts_the_security_alias_used_by_the_published_agent_card_example(monkeypatch):
+    monkeypatch.setattr(li, "_validate_a2a_url", _allow_test_host)
+    card = _card(
+        security=[{"bearerAuth": []}],
+        securitySchemes={"bearerAuth": {"httpAuthSecurityScheme": {"scheme": "Bearer"}}},
+    )
+    client = li.A2AClient(
+        CARD_URL,
+        headers={"Authorization": "Bearer test-token"},
+        session=A2ASession(card=card),
+        authorize=lambda _op: None,
+    )
+    assert client.discover()["name"] == "Research Agent"
+
+
+def test_a2a_rejects_conflicting_or_skill_specific_security_requirements(monkeypatch):
+    monkeypatch.setattr(li, "_validate_a2a_url", _allow_test_host)
+    conflicting = _card(
+        security=[{"bearerAuth": []}],
+        securityRequirements=[{"keyAuth": []}],
+        securitySchemes={
+            "bearerAuth": {"httpAuthSecurityScheme": {"scheme": "Bearer"}},
+            "keyAuth": {"apiKeySecurityScheme": {"location": "header", "name": "X-Agent-Key"}},
+        },
+    )
+    first = li.A2AClient(
+        CARD_URL,
+        headers={"Authorization": "Bearer token", "X-Agent-Key": "key"},
+        session=A2ASession(card=conflicting),
+        authorize=lambda _op: None,
+    )
+    with pytest.raises(li.IntegrationError, match="قيم متعارضة"):
+        first.discover()
+
+    skill_scoped = _card(skills=[{
+        "id": "restricted",
+        "name": "Restricted",
+        "description": "Requires its own credential",
+        "tags": ["private"],
+        "securityRequirements": [{"secret": []}],
+    }])
+    second = li.A2AClient(
+        CARD_URL,
+        session=A2ASession(card=skill_scoped),
+        authorize=lambda _op: None,
+    )
+    with pytest.raises(li.IntegrationError, match="مصادقة خاصة بمهارة"):
+        second.discover()
