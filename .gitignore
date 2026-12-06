@@ -39,3 +39,6 @@ LUNA-Windows-x64.zip
 
 # Private local subagent task history
 /data/state/
+# Private local knowledge-search database and SQLite sidecars
+knowledge_index.sqlite3
+knowledge_index.sqlite3-*
