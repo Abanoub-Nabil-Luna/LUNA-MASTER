@@ -18,6 +18,7 @@ Safety rules (enforced in code):
 from __future__ import annotations
 
 import base64
+import hashlib
 import ipaddress
 import json
 import os
@@ -305,6 +306,280 @@ class MCPClient:
         if result.get('isError'):
             raise IntegrationError('أداة MCP أعادت خطأ: ' + _clip(text, 400))
         return _clip(text)
+
+
+
+
+# --------------------------------------------------------------------------- A2A 1.0
+A2A_PROTOCOL_VERSION = "1.0"
+A2A_AGENT_CARD_PATH = "/.well-known/agent-card.json"
+A2A_MAX_MESSAGE_CHARS = 10_000
+
+
+def _validate_a2a_url(url: str, *, expected_origin: tuple[str, str, int] | None = None) -> str:
+    """A2A remote endpoints are public HTTPS only; redirecting to another host is never allowed."""
+    raw = str(url or "").strip()
+    if not raw or any(ord(ch) < 32 for ch in raw):
+        raise IntegrationError("عنوان A2A غير صالح.")
+    parsed = urlparse(raw)
+    host = (parsed.hostname or "").rstrip(".").lower()
+    if parsed.scheme != "https" or not host:
+        raise IntegrationError("A2A يتطلب عنوان HTTPS عامًا.")
+    if parsed.username is not None or parsed.password is not None or parsed.fragment:
+        raise IntegrationError("بيانات الدخول أو fragment داخل عنوان A2A غير مسموحة.")
+    try:
+        port = parsed.port or 443
+    except ValueError:
+        raise IntegrationError("منفذ A2A غير صالح.") from None
+    if parsed.query:
+        raise IntegrationError("Query parameters في عنوان A2A غير مدعومة.")
+    try:
+        from lok_web import validate_public_http_url, WebError
+        validate_public_http_url(raw)
+    except Exception as exc:
+        raise IntegrationError("عنوان A2A لا يجتاز فحص العناوين العامة (%s)." % type(exc).__name__) from None
+    if expected_origin is not None:
+        origin = (parsed.scheme, host, port)
+        if origin != expected_origin:
+            raise IntegrationError("عنوان واجهة A2A يجب أن يطابق مضيف بطاقة الوكيل الموثوق.")
+    return raw
+
+
+def _a2a_text_parts(parts: Any) -> str:
+    if not isinstance(parts, list):
+        return ""
+    values = []
+    for part in parts[:80]:
+        if isinstance(part, dict) and isinstance(part.get("text"), str):
+            values.append(part["text"])
+    return "\n".join(values)
+
+
+def _a2a_task_text(task: dict) -> str:
+    chunks = []
+    status = task.get("status")
+    if isinstance(status, dict) and isinstance(status.get("message"), dict):
+        chunks.append(_a2a_text_parts(status["message"].get("parts")))
+    for artifact in task.get("artifacts", []) if isinstance(task.get("artifacts"), list) else []:
+        if isinstance(artifact, dict):
+            chunks.append(_a2a_text_parts(artifact.get("parts")))
+    return "\n".join(item for item in chunks if item)
+
+
+class A2AClient:
+    """Narrow A2A v1.0 JSON-RPC client: discover, send text, and retrieve task state."""
+
+    def __init__(
+        self,
+        card_url: str,
+        *,
+        headers: dict | None = None,
+        session=None,
+        timeout: int = 30,
+        secrets: list[str] | None = None,
+        authorize: Callable[[str], None] | None = None,
+    ):
+        parsed = urlparse(_validate_a2a_url(card_url))
+        if parsed.path != A2A_AGENT_CARD_PATH:
+            raise IntegrationError(
+                "عنوان بطاقة A2A يجب أن ينتهي بالمسار /.well-known/agent-card.json."
+            )
+        self.card_url = card_url
+        self._card_origin = (parsed.scheme, (parsed.hostname or "").lower(), parsed.port or 443)
+        self.headers = dict(headers or {})
+        self.session = session
+        self.timeout = max(5, min(int(timeout), 60))
+        self.secrets = [str(value) for value in (secrets or []) if value]
+        self.authorize = authorize
+        self._card: dict | None = None
+        self._endpoint = ""
+
+    @staticmethod
+    def message_fingerprint(message: str) -> str:
+        return hashlib.sha256(str(message).encode("utf-8")).hexdigest()[:20]
+
+    def _require_operation_approval(self, operation: str) -> None:
+        if not callable(self.authorize):
+            raise IntegrationError("تم رفض A2A: لا يوجد رابط موافقة مركزي.")
+        try:
+            self.authorize(operation)
+        except Exception as exc:
+            raise IntegrationError(
+                "تم رفض A2A بواسطة بوابة الشبكة المركزية (%s)." % type(exc).__name__
+            ) from None
+
+    def _request_json(self, method: str, url: str, payload: dict | None = None) -> dict:
+        if self.session is None:
+            self.session = _default_session()
+        headers = {
+            "Accept": "application/json",
+            "A2A-Version": A2A_PROTOCOL_VERSION,
+            **self.headers,
+        }
+        try:
+            if method == "GET":
+                response = self.session.get(
+                    url, headers=headers, timeout=self.timeout, allow_redirects=False
+                )
+            else:
+                headers["Content-Type"] = "application/json"
+                response = self.session.post(
+                    url, json=payload, headers=headers, timeout=self.timeout,
+                    allow_redirects=False,
+                )
+        except Exception as exc:
+            raise IntegrationError(
+                _scrub("تعذر الاتصال بوكيل A2A: %s" % type(exc).__name__, self.secrets)
+            ) from None
+        status = getattr(response, "status_code", 0)
+        if 300 <= status < 400:
+            raise IntegrationError("وكيل A2A أعاد تحويلًا؛ التحويلات غير مسموحة.")
+        if status in (401, 403):
+            raise IntegrationError("وكيل A2A رفض المصادقة (%s). راجع مفتاح الربط." % status)
+        if status >= 400:
+            raise IntegrationError("وكيل A2A أعاد خطأ HTTP (%s)." % status)
+        raw = getattr(response, "text", "")
+        if len(raw) > 1_000_000:
+            raise IntegrationError("رد A2A أكبر من الحد المسموح.")
+        try:
+            body = response.json()
+        except Exception:
+            try:
+                body = json.loads(raw)
+            except Exception:
+                raise IntegrationError("رد JSON غير صالح من وكيل A2A.") from None
+        if not isinstance(body, dict):
+            raise IntegrationError("رد A2A يجب أن يكون كائن JSON.")
+        return body
+
+    def _discover_unapproved(self) -> dict:
+        """Internal card fetch used only after the enclosing operation was approved."""
+        if self._card is not None:
+            return self._card
+        body = self._request_json("GET", self.card_url)
+        required = ("name", "description", "version", "supportedInterfaces",
+                    "capabilities", "defaultInputModes", "defaultOutputModes", "skills")
+        if any(field not in body for field in required):
+            raise IntegrationError("بطاقة A2A لا تحتوي الحقول المطلوبة في الإصدار 1.0.")
+        if body.get("signatures"):
+            # LUNA has no JWS/JCS verifier yet; never silently trust a signed card.
+            raise IntegrationError("بطاقة A2A موقعة؛ التحقق من JWS غير متاح حاليًا، فتم رفضها.")
+        if not isinstance(body.get("supportedInterfaces"), list):
+            raise IntegrationError("supportedInterfaces في بطاقة A2A غير صالحة.")
+        if not isinstance(body.get("skills"), list) or not isinstance(body.get("capabilities"), dict):
+            raise IntegrationError("قدرات أو مهارات بطاقة A2A غير صالحة.")
+        if "text/plain" not in body.get("defaultInputModes", []):
+            raise IntegrationError("وكيل A2A لا يعلن دعم إدخال النص العادي.")
+        selected = None
+        for item in body["supportedInterfaces"]:
+            if not isinstance(item, dict):
+                continue
+            if item.get("protocolBinding") == "JSONRPC" and item.get("protocolVersion") == A2A_PROTOCOL_VERSION:
+                selected = item
+                break
+        if selected is None:
+            raise IntegrationError("وكيل A2A لا يعلن واجهة JSON-RPC بالإصدار 1.0.")
+        endpoint = str(selected.get("url") or "")
+        self._endpoint = _validate_a2a_url(endpoint, expected_origin=self._card_origin)
+        if body.get("securityRequirements") and not self.headers:
+            raise IntegrationError("وكيل A2A يعلن متطلبات مصادقة؛ أضف key_env صريحًا في integrations.json.")
+        self._card = {
+            "name": _clip(str(body.get("name") or ""), 160),
+            "description": _clip(str(body.get("description") or ""), 1000),
+            "version": _clip(str(body.get("version") or ""), 60),
+            "skills": [
+                {
+                    "id": str(skill.get("id") or "")[:100],
+                    "name": str(skill.get("name") or "")[:160],
+                    "description": str(skill.get("description") or "")[:500],
+                    "tags": [str(tag)[:60] for tag in skill.get("tags", [])[:20]
+                             if isinstance(tag, str)],
+                }
+                for skill in body["skills"][:40] if isinstance(skill, dict)
+            ],
+        }
+        return self._card
+
+    def discover(self) -> dict:
+        self._require_operation_approval("agent-card:get")
+        return dict(self._discover_unapproved())
+
+    @staticmethod
+    def _parse_rpc(body: dict, request_id: str) -> dict:
+        if body.get("jsonrpc") != "2.0" or str(body.get("id")) != request_id:
+            raise IntegrationError("رد JSON-RPC من وكيل A2A لا يطابق الطلب.")
+        if isinstance(body.get("error"), dict):
+            error = body["error"]
+            code = str(error.get("code", "unknown"))[:40]
+            raise IntegrationError("وكيل A2A أعاد خطأ JSON-RPC (%s)." % code)
+        result = body.get("result")
+        if not isinstance(result, dict):
+            raise IntegrationError("نتيجة JSON-RPC من وكيل A2A غير صالحة.")
+        return result
+
+    @staticmethod
+    def _render_result(result: dict) -> str:
+        message = result.get("message")
+        if isinstance(message, dict):
+            text = _a2a_text_parts(message.get("parts"))
+            return _clip(text or "استلم LUNA رسالة من وكيل A2A بلا جزء نصي.")
+        task = result.get("task")
+        if not isinstance(task, dict):
+            raise IntegrationError("SendMessageResponse لم يرجع task أو message.")
+        task_id = str(task.get("id") or "")
+        status = task.get("status") if isinstance(task.get("status"), dict) else {}
+        state = str(status.get("state") or "TASK_STATE_UNSPECIFIED")
+        output = _a2a_task_text(task)
+        prefix = f"A2A task {task_id or '[unknown]'} — {state}"
+        if output:
+            return _clip(prefix + "\n" + output)
+        return _clip(prefix + "\nلا يوجد ناتج نصي بعد؛ استخدم a2a_get_task لمتابعة المهمة.")
+
+    def send_message(self, message: str) -> str:
+        text = str(message or "").strip()
+        if not text or len(text) > A2A_MAX_MESSAGE_CHARS:
+            raise IntegrationError(
+                "رسالة A2A فارغة أو أطول من %d حرف." % A2A_MAX_MESSAGE_CHARS
+            )
+        digest = self.message_fingerprint(text)
+        self._require_operation_approval("message:send:" + digest)
+        self._discover_unapproved()
+        request_id = uuid.uuid4().hex
+        request = {
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "method": "SendMessage",
+            "params": {
+                "message": {
+                    "messageId": uuid.uuid4().hex,
+                    "role": "ROLE_USER",
+                    "parts": [{"text": text}],
+                },
+                "configuration": {
+                    "acceptedOutputModes": ["text/plain"],
+                    "historyLength": 10,
+                    "returnImmediately": True,
+                },
+            },
+        }
+        body = self._request_json("POST", self._endpoint, request)
+        return self._render_result(self._parse_rpc(body, request_id))
+
+    def get_task(self, task_id: str) -> str:
+        value = str(task_id or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,200}", value):
+            raise IntegrationError("معرّف مهمة A2A غير صالح.")
+        self._require_operation_approval("task:get:" + value)
+        self._discover_unapproved()
+        request_id = uuid.uuid4().hex
+        request = {
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "method": "GetTask",
+            "params": {"id": value, "historyLength": 10},
+        }
+        body = self._request_json("POST", self._endpoint, request)
+        return self._render_result({"task": self._parse_rpc(body, request_id)})
 
 
 # --------------------------------------------------------------------------- registry
