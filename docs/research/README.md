@@ -22,6 +22,7 @@
 | [QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) — Apache-2.0 | `third_party/QwenCleo-ASR/` | كود inference والتطبيع والتقسيم المتدفق وCLI وModel Card | Adapter اختياري موصول عبر `LOKY_ASR_BACKEND=qwencleo`؛ يحتاج PyTorch وحزمة `qwencleo-asr` وcheckpoint محليًا. لا توجد أوزان في المستودع ولا تنزيل تلقائي. |
 | [VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) — Apache-2.0 | `third_party/VoiceTuT-TTS/` | محرك inference وتطبيع العربية المصرية وسجل المتحدثين وCLI | Adapter اختياري موصول بـ`TTSWorker` عند `LOKY_TTS_BACKEND=voicetut`؛ يحتاج OmniVoice وPyTorch وcheckpoint محليًا مع `reference_speakers/references.json`. |
 | [MarkItDown](https://github.com/microsoft/markitdown) — MIT | `third_party/markitdown/` | Snapshot مثبت على upstream commit `06dd724d5ea980f03a25de87a02f5d25c68addd3`: 202 من 203 ملفات upstream، يشمل core/OCR/MCP/sample-plugin/tests/fixtures | مرجع فقط؛ تكامل LUNA التشغيلي عبر حزمة PyPI وadapter مستقل، ولا تُفعّل مكونات upstream من هذا المسار تلقائيًا |
+| [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) — MIT | `third_party/mcp-python-sdk/` | 18 ملفًا مختارًا مثبتًا على commit `77001c96f9507be0f4d009b83210a384a5e08bda`: stdio وStreamable HTTP وOAuth/PKCE والجلسات وعمليات Windows/POSIX والاختبارات | مرجع فقط؛ SDK v2 متعدد الحزم ويحتاج `mcp-types` واعتماديات إضافية. لا يُفعّل قبل مواءمة بوابة الموافقات وبيئة العمليات الفرعية |
 
 ## مقتطفات المصدر في `docs/research/imported/`
 
