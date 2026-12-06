@@ -15,7 +15,13 @@ MODULE_PATHS = [
 CATALOG_DIR = PROJECT_ROOT / "data" / "catalogs"
 ASSETS_DIR = PROJECT_ROOT / "assets"
 SKILLS_DIR = PROJECT_ROOT / "skills"
-skill_# Collect the optional MarkItDown conversion runtime only when installed.
+skill_datas = [
+    (str(path), str(path.parent.relative_to(PROJECT_ROOT)))
+    for path in SKILLS_DIR.rglob("*")
+    if path.is_file()
+]
+
+# Collect the optional MarkItDown conversion runtime only when installed.
 # Plugins remain disabled in LUNA's DocumentReader; no remote model client is configured.
 markitdown_binaries, markitdown_datas, markitdown_hiddenimports = [], [], []
 try:
@@ -26,11 +32,6 @@ try:
 except Exception:
     pass
 
-datas = [
-    (str(path), str(path.parent.relative_to(PROJECT_ROOT)))
-    for path in SKILLS_DIR.rglob("*")
-    if path.is_file()
-]
 catalog_datas = [
     (str(path), "data/catalogs")
     for path in CATALOG_DIR.glob("*")
@@ -41,6 +42,45 @@ asset_datas = [
     for path in ASSETS_DIR.rglob("*")
     if path.is_file()
 ]
+
+# Collect optional adapters which are imported dynamically by IntegrationHub or
+# the selected voice backend. Only packages installed in this build environment
+# are collected; model weights and browser binaries remain user-provisioned.
+local_adapter_hiddenimports = [
+    "loky_qwencleo",
+    "loky_browser_agent",
+    "loky_windows_uia",
+    "modules.voice.service_manager",
+]
+optional_runtime_binaries, optional_runtime_datas, optional_runtime_hiddenimports = [], [], []
+optional_runtime_modules = (
+    "playwright",
+    "pywinauto",
+    "openwakeword",
+    "RealtimeSTT",
+    "qwencleo_asr",
+    "qwen_asr",
+    "voicetut_tts",
+    "omnivoice",
+    "torch",
+    "torchaudio",
+    "soundfile",
+)
+try:
+    import importlib.util
+    from PyInstaller.utils.hooks import collect_all
+    for _package in optional_runtime_modules:
+        try:
+            if importlib.util.find_spec(_package) is not None:
+                _data, _binaries, _hidden = collect_all(_package)
+                optional_runtime_datas.extend(_data)
+                optional_runtime_binaries.extend(_binaries)
+                optional_runtime_hiddenimports.extend(_hidden)
+        except Exception:
+            # A broken optional package must not make the lightweight base build fail.
+            pass
+except Exception:
+    pass
 
 # Collect the optional StatsForecast runtime only when the build environment has
 # the forecasting extra installed. The base desktop build remains lightweight.
@@ -93,14 +133,21 @@ datas = [
     *forecast_datas,
     *google_datas,
     *markitdown_datas,
+    *optional_runtime_datas,
 ]
 
 a = Analysis(
     [str(PROJECT_ROOT / "main.py")],
     pathex=[str(path) for path in MODULE_PATHS],
-    binaries=[*forecast_binaries, *google_binaries, *markitdown_binaries],
+    binaries=[*forecast_binaries, *google_binaries, *markitdown_binaries, *optional_runtime_binaries],
     datas=datas,
-    hiddenimports=[*forecast_hiddenimports, *google_hiddenimports, *markitdown_hiddenimports],
+    hiddenimports=[
+        *local_adapter_hiddenimports,
+        *forecast_hiddenimports,
+        *google_hiddenimports,
+        *markitdown_hiddenimports,
+        *optional_runtime_hiddenimports,
+    ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

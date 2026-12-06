@@ -2,11 +2,34 @@
 """حراسة سلامة الإصدار والحزمة: مصدر إصدار واحد، حزم VERSION، فحص الجهاز، وبصمة SHA256 في CI."""
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
 
+
+
+def test_pyinstaller_spec_is_valid_python_and_defines_skill_data():
+    spec_path = BASE / "LUNA.spec"
+    spec = spec_path.read_text(encoding="utf-8")
+    ast.parse(spec, filename=str(spec_path))
+    assert "skill_datas = [" in spec
+    assert "*skill_datas" in spec
+
+
+def test_pyinstaller_spec_collects_dynamic_optional_adapters():
+    spec = (BASE / "LUNA.spec").read_text(encoding="utf-8")
+    for name in (
+        "loky_qwencleo",
+        "loky_browser_agent",
+        "loky_windows_uia",
+        "RealtimeSTT",
+        "qwencleo_asr",
+        "voicetut_tts",
+        "openwakeword",
+    ):
+        assert name in spec, name
 
 def test_version_file_exists_and_valid():
     text = (BASE / "VERSION").read_text(encoding="utf-8").strip()
