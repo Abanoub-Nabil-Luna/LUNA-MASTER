@@ -64,6 +64,7 @@ EXPECTED = {
     "realtimestt", "statsforecast", "voicetut_tts", "windows_mcp",
     "hardware_intelligence", "network_intelligence",
     "docling",
+    "data_science",
 }
 
 
@@ -227,6 +228,34 @@ def test_hardware_and_network_capability_rows_are_truthful():
     assert "luna_system_diagnostics.py" in rows["hardware_intelligence"]["runtime"]
     assert rows["network_intelligence"]["state"] in {"partial", "needs_setup"}
     assert "TCP" in rows["network_intelligence"]["detail"]
+
+
+def test_local_csv_analysis_tool_requires_privacy_approval_and_returns_aggregates(tmp_path):
+    source = tmp_path / "dataset.csv"
+    source.write_text("revenue,team\n10,Alpha\n20,Beta\n", encoding="utf-8")
+
+    runtime = CapabilityRuntime(project_root=tmp_path, env={})
+    specs = {item["name"]: item for item in runtime.tool_specs()}
+    tool = specs["analyze_local_csv"]
+
+    assert tool["risk"] == "read"
+    assert tool["always_confirm"] is True
+    assert tool["permission"] == "privacy_read"
+    assert tool["local_only"] is True
+
+    result = json.loads(tool["fn"]({"path": str(source)}))
+    assert result["rows_analyzed"] == 2
+    assert result["columns"] == 2
+    assert result["columns_profile"][0]["statistics"]["mean"] == 15.0
+    assert "Alpha" not in json.dumps(result)
+    assert "Beta" not in json.dumps(result)
+
+
+def test_local_csv_analysis_tool_is_not_registered_when_analyzer_unavailable(tmp_path):
+    runtime = CapabilityRuntime(project_root=tmp_path, env={})
+    runtime._data_analyzer = None
+    specs = {item["name"] for item in runtime.tool_specs()}
+    assert "analyze_local_csv" not in specs
 
 
 def test_docling_status_requires_explicit_offline_setup(tmp_path, monkeypatch):
