@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 
+import pytest
 from hypothesis import given, settings, strategies as st
 
 from lok_capabilities import LocalKnowledgeBase
@@ -137,7 +139,5 @@ def test_sqlite_database_refuses_a_symlinked_database_or_sidecar(tmp_path):
     except (OSError, NotImplementedError):
         pytest.skip("File symlinks are not available in this environment.")
 
-    import pytest
-import json
     with pytest.raises(OSError, match="symbolic link"):
         LocalKnowledgeBase(state)
