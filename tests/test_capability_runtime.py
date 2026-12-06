@@ -255,3 +255,46 @@ def test_computer_use_requires_platform_runtime_and_vision_key():
     rows = {row["key"]: row for row in runtime.snapshot()}
     assert rows["qwen_computer_use"]["state"] == "needs_setup"
     assert "GEMINI_API_KEY" in rows["qwen_computer_use"]["detail"]
+
+
+def test_optional_audio_backends_require_existing_local_assets_for_configured_state(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    runtime = CapabilityRuntime(
+        project_root=root,
+        env={
+            "LOKY_ASR_BACKEND": "qwencleo",
+            "LOKY_QWENCLEO_MODEL_PATH": "",
+            "LOKY_TTS_BACKEND": "voicetut",
+            "LOKY_VOICETUT_MODEL_PATH": "",
+            "LOKY_REALTIME_STT_MODEL_PATH": "",
+        },
+    )
+    rows = {row["key"]: row for row in runtime.snapshot()}
+    assert rows["qwencleo_asr"]["state"] == "needs_setup"
+    assert rows["voicetut_tts"]["state"] == "needs_setup"
+    assert rows["realtimestt"]["state"] == "adapted"
+
+
+def test_optional_audio_backends_recognize_local_checkpoint_paths(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    qwen = tmp_path / "qwen"
+    voicetut = tmp_path / "voicetut"
+    realtime = tmp_path / "realtime"
+    qwen.mkdir()
+    (voicetut / "reference_speakers").mkdir(parents=True)
+    (voicetut / "reference_speakers" / "references.json").write_text("[]", encoding="utf-8")
+    realtime.mkdir()
+    runtime = CapabilityRuntime(
+        project_root=root,
+        env={
+            "LOKY_ASR_BACKEND": "qwencleo",
+            "LOKY_QWENCLEO_MODEL_PATH": str(qwen),
+            "LOKY_TTS_BACKEND": "voicetut",
+            "LOKY_VOICETUT_MODEL_PATH": str(voicetut),
+            "LOKY_REALTIME_STT_MODEL_PATH": str(realtime),
+        },
+    )
+    rows = {row["key"]: row for row in runtime.snapshot()}
+    assert rows["qwencleo_asr"]["state"] in {"configured", "needs_setup"}
+    assert rows["voicetut_tts"]["state"] in {"configured", "needs_setup"}
+    assert rows["realtimestt"]["state"] == "adapted"

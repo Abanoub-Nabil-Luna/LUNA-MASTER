@@ -109,20 +109,22 @@ class CapabilityRuntime:
         asr_backend = str(self.env.get("LOKY_ASR_BACKEND", "faster-whisper") or "faster-whisper").strip().lower()
         asr_provider = str(self.env.get("LOKY_ASR_PROVIDER", "auto") or "auto").strip().lower()
         qwen_selected = asr_backend in {"qwencleo", "qwen"} or asr_provider == "qwencleo"
-        qwen_model_path = Path(str(self.env.get("LOKY_QWENCLEO_MODEL_PATH", "") or "").strip()).expanduser()
-        qwen_checkpoint_ready = qwen_model_path.is_dir()
+        qwen_model_raw = str(self.env.get("LOKY_QWENCLEO_MODEL_PATH", "") or "").strip()
+        qwen_checkpoint_ready = bool(qwen_model_raw) and Path(qwen_model_raw).expanduser().is_dir()
         qwen_installed = _module_available("qwencleo_asr") and _module_available("torch")
         voicetut_selected = str(self.env.get("LOKY_TTS_BACKEND", "edge-tts") or "edge-tts").strip().lower() in {
             "voicetut", "voice-tut", "voicetut-tts"
         }
-        voicetut_model_path = Path(str(self.env.get("LOKY_VOICETUT_MODEL_PATH", "") or "").strip()).expanduser()
-        voicetut_checkpoint_ready = (
-            voicetut_model_path.is_dir()
+        voicetut_model_raw = str(self.env.get("LOKY_VOICETUT_MODEL_PATH", "") or "").strip()
+        voicetut_model_path = Path(voicetut_model_raw).expanduser() if voicetut_model_raw else None
+        voicetut_checkpoint_ready = bool(
+            voicetut_model_path
+            and voicetut_model_path.is_dir()
             and (voicetut_model_path / "reference_speakers" / "references.json").is_file()
         )
         voicetut_installed = _module_available("voicetut_tts") and _module_available("torch")
-        realtime_model_path = Path(str(self.env.get("LOKY_REALTIME_STT_MODEL_PATH", "") or "").strip()).expanduser()
-        realtime_checkpoint_ready = realtime_model_path.is_dir()
+        realtime_model_raw = str(self.env.get("LOKY_REALTIME_STT_MODEL_PATH", "") or "").strip()
+        realtime_checkpoint_ready = bool(realtime_model_raw) and Path(realtime_model_raw).expanduser().is_dir()
         realtime_selected = asr_backend in {"realtimestt", "realtime-stt"}
         realtime_installed = _module_available("RealtimeSTT") and audio_ready
 
