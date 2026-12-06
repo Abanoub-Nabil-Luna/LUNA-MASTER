@@ -575,6 +575,123 @@ def _transcribe_qwencleo(samples, language='ar') -> str:
     return fix_transcript(str(result or ''))
 
 
+# ---------------------------------------------------------------- Kokoro (اختياري)
+_KOKORO_LOCK = threading.Lock()
+_KOKORO_PIPELINE = None
+_KOKORO_PIPELINE_KEY = None
+
+
+def _get_kokoro_pipeline():
+    """Load Kokoro (ONNX) only from an already-present local model directory; never downloads."""
+    global _KOKORO_PIPELINE, _KOKORO_PIPELINE_KEY
+    from pathlib import Path
+
+    configured = os.getenv('LOKY_KOKORO_MODEL_PATH', '').strip()
+    if not configured:
+        raise RuntimeError(
+            'Kokoro اختياري ويتطلب LOKY_KOKORO_MODEL_PATH إلى مجلد محلي يحتوي '
+            'ملف .onnx ومجلد espeak-ng-data. لن يتم تنزيل موديل تلقائيًا.'
+        )
+    model_dir = Path(configured).expanduser().resolve()
+    if not model_dir.is_dir():
+        raise RuntimeError(f'مجلد نموذج Kokoro غير موجود: {model_dir}')
+    onnx_files = sorted(p for p in model_dir.glob('*.onnx') if p.is_file())
+    if not onnx_files:
+        raise RuntimeError('ملف kokoro .onnx غير موجود داخل LOKY_KOKORO_MODEL_PATH.')
+    espeak_dir = model_dir / 'espeak-ng-data'
+    if not espeak_dir.is_dir():
+        raise RuntimeError('مجلد espeak-ng-data غير موجود داخل LOKY_KOKORO_MODEL_PATH.')
+
+    try:
+        from kokoro_onnx import Kokoro
+    except ImportError as exc:
+        raise RuntimeError('Kokoro غير مثبت. ثبّت requirements-optional.txt (kokoro-onnx) أولًا.') from exc
+
+    key = str(model_dir)
+    with _KOKORO_LOCK:
+        if _KOKORO_PIPELINE is not None and _KOKORO_PIPELINE_KEY == key:
+            return _KOKORO_PIPELINE
+        _KOKORO_PIPELINE = Kokoro(str(onnx_files[0]), str(espeak_dir))
+        _KOKORO_PIPELINE_KEY = key
+        return _KOKORO_PIPELINE
+
+
+def synthesize_kokoro(text: str, output_path: str, voice: str = '', rate: str = '0%') -> str:
+    """Synthesize locally with Kokoro (ONNX). Explicitly selected only; Arabic quality is experimental."""
+    cleaned = clean_voicetut_text(text, max_chars=2000)
+    if not cleaned:
+        raise RuntimeError('لا يوجد نص صالح للتحويل الصوتي عبر Kokoro.')
+    engine = _get_kokoro_pipeline()
+    selected_voice = str(voice or os.getenv('LOKY_KOKORO_VOICE', '')).strip() or 'af_heart'
+    language = str(os.getenv('LOKY_KOKORO_LANG', 'en-us')).strip()
+    speed = _voicetut_speed(rate)
+    try:
+        samples, sample_rate = engine.create(cleaned, voice=selected_voice, speed=speed, lang=language)
+    except Exception as exc:
+        raise RuntimeError(f'فشل تركيب الصوت عبر Kokoro: {type(exc).__name__}') from exc
+    try:
+        import wave
+
+        import numpy as np
+    except ImportError as exc:
+        raise RuntimeError('كتابة WAV تحتاج numpy المثبت مع متطلبات المشروع.') from exc
+    with wave.open(output_path, 'wb') as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(int(sample_rate))
+        wf.writeframes((np.clip(np.asarray(samples, dtype=float), -1.0, 1.0) * 32767).astype('<i2').tobytes())
+    return output_path
+
+
+# ---------------------------------------------------------------- WhisperX (اختياري)
+_WHISPERX_LOCK = threading.Lock()
+_WHISPERX_MODEL = None
+_WHISPERX_MODEL_KEY = None
+
+
+def _get_whisperx_model():
+    """Load WhisperX only from a local model directory; remote Hugging Face ids are rejected."""
+    global _WHISPERX_MODEL, _WHISPERX_MODEL_KEY
+    from pathlib import Path
+
+    configured = os.getenv('LOKY_WHISPERX_MODEL_PATH', '').strip()
+    if not configured:
+        raise RuntimeError(
+            'WhisperX اختياري ويتطلب LOKY_WHISPERX_MODEL_PATH إلى مجلد نموذج محلي. '
+            'لا يُسمح بمعرفات Hugging Face بعيدة ولا تنزيل تلقائي.'
+        )
+    model_dir = Path(configured).expanduser().resolve()
+    if not model_dir.is_dir():
+        raise RuntimeError(f'مجلد نموذج WhisperX غير موجود: {model_dir}')
+    try:
+        import whisperx
+    except ImportError as exc:
+        raise RuntimeError('WhisperX غير مثبت. ثبّت requirements-optional.txt (whisperx) أولًا.') from exc
+    device = 'cuda' if os.getenv('LOKY_WHISPERX_DEVICE', '').strip().lower() == 'cuda' else 'cpu'
+    compute = os.getenv('LOKY_WHISPERX_COMPUTE', '').strip() or ('float16' if device == 'cuda' else 'int8')
+    key = (str(model_dir), device, compute)
+    with _WHISPERX_LOCK:
+        if _WHISPERX_MODEL is not None and _WHISPERX_MODEL_KEY == key:
+            return _WHISPERX_MODEL
+        _WHISPERX_MODEL = whisperx.load_model(str(model_dir), device=device, compute_type=compute)
+        _WHISPERX_MODEL_KEY = key
+        return _WHISPERX_MODEL
+
+
+def _transcribe_whisperx(samples, language='ar') -> str:
+    """Run WhisperX explicitly selected; errors surface and never fall back silently."""
+    model = _get_whisperx_model()
+    lang = str(language or '').lower()
+    lang_code = None if lang in ('', 'auto') else ('en' if lang.startswith('en') else 'ar')
+    batch = int(os.getenv('LOKY_WHISPERX_BATCH', '8') or 8)
+    try:
+        result = model.transcribe(samples, batch_size=max(1, batch), language=lang_code)
+    except Exception as exc:
+        raise RuntimeError(f'فشل التفريغ عبر WhisperX: {type(exc).__name__}') from exc
+    segments = result.get('segments', []) if isinstance(result, dict) else []
+    return fix_transcript(' '.join(str(s.get('text', '')).strip() for s in segments).strip())
+
+
 _VOICETUT_LOCK = threading.Lock()
 _VOICETUT_ENGINE = None
 _VOICETUT_ENGINE_KEY = None

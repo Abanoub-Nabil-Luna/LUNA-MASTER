@@ -454,8 +454,30 @@ def _p_searxng(q: str, limit: int) -> list[dict]:
              "source": "searxng"} for r in data.get("results", [])[:limit] if r.get("url")]
 
 
+def _p_ddgs(query: str, limit: int) -> list:
+    """Optional ddgs metasearch provider (pip ddgs). Explicit install; fails soft to empty list."""
+    try:
+        from ddgs import DDGS
+    except ImportError:
+        return []
+    try:
+        with DDGS() as dd:
+            results = dd.text(str(query), max_results=max(1, min(int(limit), 10)))
+    except Exception:
+        return []
+    items: list = []
+    for r in (results or []):
+        url = str(r.get('href') or r.get('url') or '').strip()
+        if not url:
+            continue
+        items.append({'title': str(r.get('title', '')), 'url': url,
+                      'snippet': str(r.get('body') or '')[:300], 'source': 'ddgs'})
+    return items[:max(1, int(limit))]
+
+
 PROVIDERS: dict[str, tuple[str, Callable[[str, int], list], str]] = {
     "duckduckgo": ("DuckDuckGo (بحث عام)", _p_duckduckgo, ""),
+    "ddgs": ("DDGS (بحث متراكم اختياري)", _p_ddgs, ""),
     "wikipedia": ("ويكيبيديا عربي/إنجليزي", _p_wikipedia, ""),
     "news": ("أخبار Google News", _p_news, ""),
     "arxiv": ("أبحاث arXiv", _p_arxiv, ""),
@@ -476,6 +498,7 @@ SOURCE_ALIASES = {
     "github": "github", "جيت هاب": "github", "جيتهاب": "github",
     "hackernews": "hackernews", "هاكر نيوز": "hackernews", "hacker news": "hackernews",
     "duckduckgo": "duckduckgo", "دك دك جو": "duckduckgo",
+    "ddgs": "ddgs", "دي جي اس": "ddgs",
 }
 
 _NEWS_WORDS = re.compile(r"(أخبار|اخبار|عاجل|آخر|اخر|أحدث|احدث|news|breaking|latest|headline)", re.I)
