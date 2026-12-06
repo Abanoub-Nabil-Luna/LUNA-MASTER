@@ -225,7 +225,7 @@ class Orchestrator:
         conflicts = []
         raw_conflicts = review.get('conflicts', [])
         if isinstance(raw_conflicts, list):
-            conflicts = [str(item)[:300] for item in raw_conflicts if item]
+            conflicts = [sanitize_log_text(str(item)[:300]) for item in raw_conflicts if item]
         conflicts.extend(local)
 
         agreement = None
@@ -236,10 +236,11 @@ class Orchestrator:
                 agreement = min(agreement, 60)
 
         try:
-            final = (self.llm([
+            final_raw = self.llm([
                 {'role': 'system', 'content': 'وحّد أفضل ما في إجابات الوكلاء في إجابة نهائية واحدة بالعربي المصري. '
                                               'لو في تناقضات اذكرها بوضوح وقول أنهي رأي أرجح ولماذا، ومتخترعش حاجة جديدة.'},
-                {'role': 'user', 'content': f'المهمة:\n{task}\n\n{listing}\n\nالتناقضات المكتشفة:\n' + ('\n'.join(conflicts) or 'مفيش')}], 'reasoning') or '').strip()
+                {'role': 'user', 'content': f'المهمة:\n{task}\n\n{listing}\n\nالتناقضات المكتشفة:\n' + ('\n'.join(conflicts) or 'مفيش')}], 'reasoning') or ''
+            final = sanitize_log_text(final_raw).strip()
         except Exception as exc:
             errors['synthesis'] = type(exc).__name__
             final = ''
