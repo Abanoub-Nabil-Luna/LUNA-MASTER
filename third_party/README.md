@@ -10,7 +10,7 @@
 
 ## بروتوكول A2A
 
-- تمت مراجعة مواصفة [A2A v1.0.0](https://a2a-protocol.org/v1.0.0/specification/) وبُني adapter أصلي محدود في `modules/core/luna_integrations.py`، ولا يستخدم عميل OpenEidon القديم المبني على A2A 0.1.
+- تمت مراجعة مواصفة [A2A v1.0.1](https://a2a-protocol.org/v1.0.1/specification/) وبُني adapter أصلي محدود في `modules/core/luna_integrations.py`، ولا يستخدم عميل OpenEidon القديم المبني على A2A 0.1.
 - يدعم JSON-RPC 2.0 / `A2A-Version: 1.0`، Agent Card عبر `/.well-known/agent-card.json`، `SendMessage` النصي و`GetTask`.
 - لا يدعم streaming أو رفع/تنزيل ملفات أو OAuth/OIDC أو mTLS أو تشغيل A2A server. يدعم فقط HTTP Bearer/Basic في Authorization وAPI-key في header بعد مطابقته مع securityRequirements؛ ويجب ضبط key_header وkey_prefix وفق بطاقة الوكيل (استخدم key_prefix فارغًا مع API-key header). يرفض بطاقات JWS الموقعة حتى يتوفر verifier، ويرفض endpoint من origin مختلف والتحويلات وواجهات غير JSONRPC 1.0.
 - فحص DNS والعناوين الخاصة لا يحدث أثناء تحميل integrations.json أو إنشاء العميل؛ يُنفذ بعد استهلاك الموافقة المركزية مباشرة قبل كل HTTP request. يظل هذا فحص SSRF قبل الاتصال وليس pinning لنتيجة DNS.
@@ -68,3 +68,4 @@
 key_env اختياري لوكيل عام لا يتطلب مفتاحًا. لا تضع قيمة المفتاح داخل JSON؛ ضعها في .env أو بيئة التشغيل. يجب ألا يتصادم اسم الوكيل مع اسم تكامل موجود.
 
 الأدوات التي تظهر بعد الإعداد هي a2a_discover وa2a_send_message وa2a_get_task. كل واحدة تتطلب موافقة network حية لمرة واحدة. يتم إرسال نص عادي فقط. لا يتم اكتشاف أو تسجيل أي وكيل تلقائيًا من الإنترنت.
+- المرجع المحدث: مواصفة A2A v1.0.1 هي آخر إصدار منشور، بينما تظل قيمة البروتوكول المعلنة في Agent Card والترويسة `1.0` لأن التوافق يعتمد على Major.Minor ولا يتغير مع patch release. JSON-RPC binding يستخدم `application/json`.
