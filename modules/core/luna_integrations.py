@@ -199,6 +199,8 @@ class MCPClient:
                  secrets: list[str] | None = None, authorize: Callable[[str], None] | None = None):
         self.url = _validate_mcp_url(url)
         self.headers = dict(headers or {})
+        if any(str(name).lower() in {"a2a-version", "content-type", "accept", "host"} for name in self.headers):
+            raise IntegrationError("ترويسة المصادقة في A2A تتعارض مع ترويسة بروتوكول محجوزة.")
         self.session = session
         self.timeout = timeout
         self.secrets = [s for s in (secrets or []) if s]
@@ -484,16 +486,17 @@ class A2AClient:
         self._endpoint = _validate_a2a_url(endpoint, expected_origin=self._card_origin)
         if body.get("securityRequirements") and not self.headers:
             raise IntegrationError("وكيل A2A يعلن متطلبات مصادقة؛ أضف key_env صريحًا في integrations.json.")
+        from loky_safety_net import sanitize_log_text
         self._card = {
-            "name": _clip(str(body.get("name") or ""), 160),
-            "description": _clip(str(body.get("description") or ""), 1000),
+            "name": _clip(sanitize_log_text(str(body.get("name") or ""), 160), 160),
+            "description": _clip(sanitize_log_text(str(body.get("description") or ""), 1000), 1000),
             "version": _clip(str(body.get("version") or ""), 60),
             "skills": [
                 {
-                    "id": str(skill.get("id") or "")[:100],
-                    "name": str(skill.get("name") or "")[:160],
-                    "description": str(skill.get("description") or "")[:500],
-                    "tags": [str(tag)[:60] for tag in skill.get("tags", [])[:20]
+                    "id": _clip(sanitize_log_text(str(skill.get("id") or ""), 100), 100),
+                    "name": _clip(sanitize_log_text(str(skill.get("name") or ""), 160), 160),
+                    "description": _clip(sanitize_log_text(str(skill.get("description") or ""), 500), 500),
+                    "tags": [_clip(sanitize_log_text(str(tag), 60), 60) for tag in skill.get("tags", [])[:20]
                              if isinstance(tag, str)],
                 }
                 for skill in body["skills"][:40] if isinstance(skill, dict)
@@ -523,7 +526,8 @@ class A2AClient:
         message = result.get("message")
         if isinstance(message, dict):
             text = _a2a_text_parts(message.get("parts"))
-            return _clip(text or "استلم LUNA رسالة من وكيل A2A بلا جزء نصي.")
+            from loky_safety_net import sanitize_log_text
+            return _clip(sanitize_log_text(text, MAX_OUTPUT_CHARS) or "استلم LUNA رسالة من وكيل A2A بلا جزء نصي.")
         task = result.get("task")
         if not isinstance(task, dict):
             raise IntegrationError("SendMessageResponse لم يرجع task أو message.")
@@ -531,9 +535,11 @@ class A2AClient:
         status = task.get("status") if isinstance(task.get("status"), dict) else {}
         state = str(status.get("state") or "TASK_STATE_UNSPECIFIED")
         output = _a2a_task_text(task)
-        prefix = f"A2A task {task_id or '[unknown]'} — {state}"
+        from loky_safety_net import sanitize_log_text
+        safe_id = _clip(sanitize_log_text(task_id, 200), 200)
+        prefix = f"A2A task {safe_id or '[unknown]'} — {state}"
         if output:
-            return _clip(prefix + "\n" + output)
+            return _clip(prefix + "\n" + sanitize_log_text(output, MAX_OUTPUT_CHARS))
         return _clip(prefix + "\nلا يوجد ناتج نصي بعد؛ استخدم a2a_get_task لمتابعة المهمة.")
 
     def send_message(self, message: str) -> str:
@@ -651,6 +657,8 @@ def load_custom_agents(path: Path | str) -> dict:
         if key_env and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", key_env):
             continue
         if not re.fullmatch(r"[!#$%&'*+.^_\x60|~0-9A-Za-z-]{1,128}", key_header):
+            continue
+        if key_header.lower() in {"a2a-version", "content-type", "accept", "host"}:
             continue
         if name and name not in PRESETS:
             out[name] = {
