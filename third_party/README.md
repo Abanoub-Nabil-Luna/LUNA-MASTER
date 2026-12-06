@@ -22,6 +22,8 @@
 | `markitdown/` | [microsoft/markitdown](https://github.com/microsoft/markitdown) | MIT | Snapshot مثبت على commit `06dd724d5ea980f03a25de87a02f5d25c68addd3`: 202 من 203 ملفات upstream؛ يشمل core وOCR وMCP وsample-plugin والاختبارات والـfixtures | مرجع مصدر فقط؛ تكامل LUNA عبر حزمة PyPI وadapter مستقل، ولا يتم استيراد كود هذا المجلد إلى runtime |
 | `mcp-python-sdk/` | [modelcontextprotocol/python-sdk](https://github.com/modelcontextprotocol/python-sdk) — MIT | 18 ملفًا مختارًا من stdio وStreamable HTTP وOAuth/PKCE والجلسات وإدارة عمليات Windows/POSIX والاختبارات | مرجع فقط؛ نسخة SDK v2 جزئية وتحتاج `mcp-types` واعتماديات إضافية. تُستخدم لتكييف stdio وOAuth مستقبلًا مع بوابة LUNA المركزية |
 | `nemo-fabric/` | [NVIDIA/NeMo-Fabric](https://github.com/NVIDIA/NeMo-Fabric) — Apache-2.0 | 14 ملفًا مختارًا من Adapter contract ودورات start/invoke/stop واختبارات المطابقة، مع أمثلة Hermes وOpenHands وmini-SWE | مرجع فقط؛ المشروع الكامل يعتمد على Rust core وSDK/منصة متعددة الحزم. نستخدم العقد والأمثلة لبناء VEIO-owned adapter ولا ندمج Fabric runtime |
+| `inspect-ai/` | [UKGovernmentBEIS/inspect_ai](https://github.com/UKGovernmentBEIS/inspect_ai) — MIT | 18 ملفًا upstream + ملاحظتا مصدر محليتان؛ scorer/metrics/model-grading/approval وأدلة واختبارات مختارة | مرجع فقط؛ لا اعتماد Inspect أو استيراد إلى runtime؛ التكييف المستقبلي يجب أن يستخدم ToolAgent الحالي وقيوده |
+| `a2a-python/` | [a2aproject/a2a-python](https://github.com/a2aproject/a2a-python) — Apache-2.0 | 16 ملفًا upstream + ملاحظتا مصدر محليتان؛ Agent Card وJSON-RPC وJWS/JCS/version tests | مرجع فقط؛ عميل VEIO الحالي لا يزال يرفض البطاقات الموقعة حتى بناء verifier واختباره |
 
 ## حزم المهارات (Hermes — MIT)
 
