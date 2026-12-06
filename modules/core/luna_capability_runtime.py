@@ -47,6 +47,14 @@ class CapabilityRuntime:
         except Exception:
             # The optional voice manager must never block the core desktop app.
             self._voice_services = None
+        try:
+            from luna_subagents import LunaSubagentManager
+            self._subagent_manager = LunaSubagentManager(
+                self.project_root / "data" / "state" / "subagent_tasks.json"
+            )
+        except Exception:
+            # Subagent history is optional and must never block desktop startup.
+            self._subagent_manager = None
     def _voice_state(self, service: str, installed: bool, configured: bool) -> str:
         """Report process state separately from package/configuration readiness."""
         if not installed:
@@ -186,9 +194,9 @@ class CapabilityRuntime:
             {
                 "key": "hermes_agent",
                 "name": "Hermes Agent — الجدولة والوكلاء الفرعيون",
-                "state": "partial" if _project_module(root, "loky_agents") and _project_module(root, "lok_automations") else "missing",
-                "detail": "الوكلاء المتخصصون والأتمتات الآمنة والتذكيرات المتكررة موجودة. تمت إضافة Skill Bundles لتجميع مهارات LUNA المثبتة تحت أداة قراءة واحدة، مع YAML آمن وتحقق من الأعضاء وبصمة محتوى وفحص أمني لكل مهارة. لا يوجد مشغّل آمن لتنفيذ prompts أو أدوات AI تلقائيًا بالخلفية، ولا يوجد lifecycle مستقل لوكلاء فرعيين دائمين.",
-                "runtime": "loky_agents.py + lok_automations.py + loky_skills.py + skill-bundles/",
+                "state": "partial" if _project_module(root, "loky_agents") and _project_module(root, "luna_subagents") else "missing",
+                "detail": "أُضيف سجل مهام للوكلاء الفرعيين بحالات queued/running/completed/failed/interrupted، وتخزين ذري محلي، وتشغيل أو استئناف صريح بعد موافقة المستخدم عبر نفس Orchestrator. لا يوجد تنفيذ تلقائي بالخلفية أو تشغيل أدوات/shell أو إنشاء وكلاء أبناء؛ التذكيرات المتكررة تظل في ProactiveEngine.",
+                "runtime": "modules/core/luna_subagents.py + loky_agents.py + loky_skills.py",
             },
             {
                 "key": "holix",
@@ -474,6 +482,8 @@ class CapabilityRuntime:
     def bind_agent_orchestrator(self, orchestrator) -> None:
         """Attach the single LUNA specialist orchestrator; never create a second model router."""
         self._agent_orchestrator = orchestrator
+        if self._subagent_manager is not None:
+            self._subagent_manager.bind_orchestrator(orchestrator)
 
     def _reminder_tool_specs(self) -> list[dict[str, Any]]:
         manager = self._reminder_manager
@@ -600,6 +610,78 @@ class CapabilityRuntime:
             },
         ]
 
+    def _subagent_tool_specs(self) -> list[dict[str, Any]]:
+        manager = self._subagent_manager
+        if manager is None:
+            return []
+
+        def create_task(args):
+            row = manager.create(
+                str(args.get("role", "")),
+                str(args.get("task", "")),
+                str(args.get("context", "")),
+            )
+            return json.dumps({"created": True, **row}, ensure_ascii=False, indent=2)
+
+        def run_task(args):
+            task_id = str(args.get("id", "")).strip()
+            result = manager.run(task_id)
+            # Result text is sanitized and bounded by the manager before persistence.
+            return json.dumps(result, ensure_ascii=False, indent=2)[:14000]
+
+        def list_tasks(args):
+            try:
+                limit = int(args.get("limit", 30))
+            except (TypeError, ValueError):
+                raise ValueError("عدد المهام غير صالح.") from None
+            return json.dumps(manager.list(limit), ensure_ascii=False, indent=2)
+
+        def get_task(args):
+            task_id = str(args.get("id", "")).strip()
+            return json.dumps(manager.get(task_id), ensure_ascii=False, indent=2)[:14000]
+
+        def cancel_task(args):
+            task_id = str(args.get("id", "")).strip()
+            return json.dumps(manager.cancel(task_id), ensure_ascii=False, indent=2)
+
+        return [
+            {
+                "name": "create_luna_subagent_task",
+                "description": "Create a queued, persistent task for one LUNA specialist. This only saves the bounded task; it does not start it. Requires explicit confirmation.",
+                "params": {"role": "exact specialist key", "task": "task text (max 8000 chars)", "context": "optional context (max 5000 chars)"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": create_task,
+            },
+            {
+                "name": "run_luna_subagent_task",
+                "description": "Explicitly run or resume one queued/failed/interrupted LUNA specialist task through the existing orchestrator. Model use is confirmed first; no background execution or tools are spawned.",
+                "params": {"id": "exact task ID returned by create/list"},
+                "risk": "costly", "always_confirm": True, "local_only": False,
+                "fn": run_task,
+            },
+            {
+                "name": "list_luna_subagent_tasks",
+                "description": "List recent local LUNA specialist tasks and their lifecycle states. Read-only.",
+                "params": {"limit": "optional result limit 1-100"},
+                "risk": "read", "always_confirm": False, "local_only": True,
+                "fn": list_tasks,
+            },
+            {
+                "name": "get_luna_subagent_task",
+                "description": "Read one exact local specialist task, including its stored task text and bounded result.",
+                "params": {"id": "exact task ID"},
+                "risk": "read", "always_confirm": False, "local_only": True,
+                "fn": get_task,
+            },
+            {
+                "name": "cancel_luna_subagent_task",
+                "description": "Cancel a queued specialist task before it starts. An in-progress model request cannot be force-cancelled by this manager. Requires explicit confirmation.",
+                "params": {"id": "exact task ID"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": cancel_task,
+            },
+        ]
+
     def _forecast_tool_specs(self) -> list[dict[str, Any]]:
         def forecast(args: dict[str, Any]) -> str:
             try:
@@ -659,6 +741,7 @@ class CapabilityRuntime:
         ]
         specs.extend(self._reminder_tool_specs())
         specs.extend(self._specialist_tool_specs())
+        specs.extend(self._subagent_tool_specs())
         specs.extend(self._semantic_memory_tool_specs())
         if self._voice_services is not None:
             specs.extend(self._voice_services.tool_specs())
