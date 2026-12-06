@@ -260,7 +260,10 @@ class ModelRouter:
         if purpose == "chat" and budget > 0 and plan:
             return self._race(plan, messages, temperature, max_tokens, purpose, primary,
                               errors, attempts, started, budget)
+        auth_failed_providers: set[str] = set()
         for position, (provider, model, endpoint, key) in enumerate(plan):
+            if provider in auth_failed_providers:
+                continue
             last = position == len(plan) - 1
             # لو فيه بديل بعده، ما نستناش مهلة كاملة على مزود بطيء/معلّق
             per_try = self.STUDY_ATTEMPT_TIMEOUT if purpose == "study" else self.ATTEMPT_TIMEOUT
@@ -305,9 +308,10 @@ class ModelRouter:
                 if "HTTP 404" in reason and ("no longer available" in reason or "NOT_FOUND" in reason):
                     self._dead_models.add((provider, model))
                 if self._is_provider_auth_error(reason):
-                    # Skip the rest of this provider's model aliases. Try the next
-                    # explicitly configured provider instead of repeating a bad key.
-                    break
+                    # Skip subsequent model aliases from this provider, but keep
+                    # trying other explicitly configured providers in the plan.
+                    auth_failed_providers.add(provider)
+                continue
                 # Continue only through the explicitly configured provider/model order.
                 continue
         self._record_timing(purpose, attempts, time.monotonic() - started, ok=False)
