@@ -62,9 +62,11 @@ jobs:
           modules/core/luna_data_analysis.py
           modules/core/luna_docling.py
           modules/core/luna_system_diagnostics.py
+          modules/core/luna_windows_sandbox.py
           tests/test_luna_docling.py
           tests/test_luna_system_diagnostics.py
           tests/test_luna_data_analysis.py
+          tests/test_luna_windows_sandbox.py
           tests/test_local_knowledge_properties.py
 
       - name: Bandit Python security report (non-blocking)
