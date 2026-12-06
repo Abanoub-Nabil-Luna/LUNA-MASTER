@@ -320,3 +320,53 @@ def test_ollama_accepts_only_loopback_http_endpoints():
         "http://user:pass@localhost:11434",
     ):
         assert ModelRouter._is_local_ollama_endpoint(endpoint) is False
+
+
+def test_authentication_failure_skips_remaining_models_for_same_provider(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "bad-gemini-key")
+    monkeypatch.setenv("GROQ_API_KEY", "groq-key")
+    monkeypatch.setenv("LOKY_GEMINI_FALLBACK_MODELS", "gemini-alt-1,gemini-alt-2")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter("gemini", fallbacks=["groq"])
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls.append((provider, model))
+        if provider == "gemini":
+            raise ModelRouterError("HTTP 401: invalid api key")
+        return "Groq fallback response"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    result = router.complete_with_info(
+        [{"role": "user", "content": "test"}],
+        purpose="research",
+    )
+    assert result["text"] == "Groq fallback response"
+    assert result["provider"] == "groq"
+    assert calls == [("gemini", router.model), ("groq", router.DEFAULTS["groq"][0])]
+
+
+def test_chat_race_skips_unstarted_models_of_provider_after_auth_failure(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "bad-gemini-key")
+    monkeypatch.setenv("GROQ_API_KEY", "groq-key")
+    monkeypatch.setenv("LOKY_GEMINI_FALLBACK_MODELS", "gemini-alt-1")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "5")
+    monkeypatch.setenv("LOKY_HEDGE_DELAY", "1")
+    router = ModelRouter("gemini", fallbacks=["groq"])
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls.append((provider, model))
+        if provider == "gemini":
+            raise ModelRouterError("HTTP 403: access denied")
+        return "Groq won the race"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    result = router.complete_with_info(
+        [{"role": "user", "content": "test"}],
+        purpose="chat",
+    )
+    assert result["text"] == "Groq won the race"
+    assert result["provider"] == "groq"
+    assert calls.count(("gemini", router.model)) == 1
+    assert ("gemini", "gemini-alt-1") not in calls
