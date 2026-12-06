@@ -3844,41 +3844,79 @@ _integration_bridge = _IntegrationTestBridge()
 
 def open_integrations_center():
     dialog = QDialog(window)
-    dialog.setWindowTitle('التكاملات')
-    dialog.resize(640, 560)
+    dialog.setWindowTitle('التكاملات وحالة الأنظمة')
+    dialog.resize(760, 760)
     dialog.setLayoutDirection(Qt.RightToLeft)
     outer = QVBoxLayout(dialog)
-    intro = _plain_label('اربط LUNA بالخدمات الخارجية. المفاتيح تُقرأ من ملف .env فقط ولا تُحفظ في المشروع. '
-                    'أدوات GitHub للقراءة فقط، وأي استدعاء لخادم MCP يطلب موافقتك قبل التنفيذ.', 'workspaceCardHint', wrap=True)
+    intro = _plain_label(
+        'حالة فعلية لتكاملات LUNA ومشروعات المقارنة. «مكيّف» يعني أن LUNA تستخدم تنفيذها الخاص، '
+        'وليس تشغيل إطار المصدر الأصلي. المراجع المحفوظة لا تُحسب كميزات فعالة.',
+        'workspaceCardHint', wrap=True
+    )
     outer.addWidget(intro)
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    content = QWidget()
+    cards_layout = QVBoxLayout(content)
+    cards_layout.setContentsMargins(8, 8, 8, 8)
+    scroll.setWidget(content)
+    outer.addWidget(scroll, 1)
+
+    state_labels = {
+        'ready': 'جاهز',
+        'running': 'يعمل الآن',
+        'configured': 'مُعدّ — يحتاج تشغيلًا',
+        'stopped': 'متوقف',
+        'not_managed': 'غير مُدار حاليًا',
+        'adapted': 'مكيّف داخل LUNA',
+        'partial': 'تنفيذ جزئي',
+        'needs_setup': 'يحتاج إعدادًا',
+        'missing_key': 'يحتاج مفتاحًا',
+        'unsupported': 'غير مدعوم',
+        'misconfigured': 'إعداد غير صالح',
+    }
     rows = {}
     for item in INTEGRATIONS.status():
-        card, layout = _plain_build_card(outer, item['label'], item['detail'])
-        pill = _plain_label({'ready': 'جاهز', 'missing_key': 'يحتاج مفتاحاً', 'unsupported': 'غير مدعوم'}.get(item['state'], item['state']),
-                            'statusOk' if item['state'] == 'ready' else 'workspaceCardHint')
+        card, layout = _plain_build_card(cards_layout, item['label'], item['detail'])
+        is_local_record = item['kind'] in {'local', 'capability'}
+        pill = _plain_label(
+            state_labels.get(item['state'], item['state']),
+            'statusOk' if item['state'] in {'ready', 'running', 'adapted'} else 'workspaceCardHint'
+        )
         result = _plain_label('', 'workspaceCardHint', wrap=True)
-        test_button = QPushButton('اختبار الاتصال'); test_button.setCursor(Qt.PointingHandCursor)
-        test_button.setEnabled(item['state'] == 'ready' and _luna_allow_cloud())
-        if not _luna_allow_cloud():
+        test_button = QPushButton('اختبار الاتصال')
+        test_button.setCursor(Qt.PointingHandCursor)
+        can_test = not is_local_record and item['state'] == 'ready' and _luna_allow_cloud()
+        test_button.setEnabled(can_test)
+        if is_local_record:
+            result.setText('سجل تشخيص محلي؛ لا ينفذ اتصالًا عند فتح هذه اللوحة.')
+        elif not _luna_allow_cloud():
             result.setText('موقوف في وضع الخصوصية الخاص — لا يتم اختبار أي اتصال خارجي.')
-        top = QHBoxLayout(); top.addWidget(pill); top.addStretch(); top.addWidget(test_button)
-        layout.addLayout(top); layout.addWidget(result)
+        top = QHBoxLayout()
+        top.addWidget(pill)
+        top.addStretch()
+        top.addWidget(test_button)
+        layout.addLayout(top)
+        layout.addWidget(result)
         rows[item['name']] = (test_button, result)
 
         def run_test(_checked=False, name=item['name'], kind=item['kind']):
             button, label_widget = rows[name]
-            button.setEnabled(False); label_widget.setText('جارٍ الاختبار...')
+            button.setEnabled(False)
+            label_widget.setText('جارٍ الاختبار...')
 
             def worker():
                 try:
                     if not _luna_allow_cloud():
-                        raise IntegrationError(
-                            "وضع الخصوصية الخاص يمنع اختبار اتصالات GitHub وGoogle Calendar وMCP."
-                        )
+                        raise IntegrationError("وضع الخصوصية الخاص يمنع اختبار الاتصالات الخارجية.")
                     if kind == "mcp" and not _grant_agent_permission(
                         "network", f"MCP server {name}: tools/list"
                     ):
                         raise IntegrationError("لم تُمنح موافقة الشبكة لاختبار خادم MCP.")
+                    if kind == "a2a" and not _grant_agent_permission(
+                        "network", f"A2A agent {name}: agent-card:get"
+                    ):
+                        raise IntegrationError("لم تُمنح موافقة الشبكة لاختبار وكيل A2A.")
                     if name == "google_calendar" and not _grant_agent_permission(
                         "network", "Google Calendar: events.list:primary"
                     ):
@@ -3886,7 +3924,7 @@ def open_integrations_center():
                     _integration_bridge.finished.emit(name, True, INTEGRATIONS.test(name))
                 except IntegrationError as exc:
                     _integration_bridge.finished.emit(name, False, str(exc))
-                except Exception as exc:  # لا نترك الخيط يفشل بصمت
+                except Exception as exc:
                     _integration_bridge.finished.emit(name, False, 'خطأ غير متوقع: ' + type(exc).__name__)
             threading.Thread(target=worker, daemon=True).start()
         test_button.clicked.connect(run_test)
