@@ -476,12 +476,14 @@ class IntegrationHub:
             names = ', '.join(usable)
             specs += [
                 {'name': 'mcp_list_tools', 'description': 'MCP: list the tools of a server with their input schemas. Servers: ' + names,
-                 'params': {'server': 'server name'}, 'risk': 'read', 'always_confirm': False,
+                 'params': {'server': 'server name'}, 'risk': 'costly', 'always_confirm': True,
+                 'permission': 'network',
                  'fn': guarded(lambda a: json.dumps([{'name': t.get('name'), 'description': (t.get('description') or '')[:200],
                                                        'input': t.get('inputSchema', {}).get('properties', {})}
                                                       for t in self.mcp(str(a.get('server', ''))).list_tools()], ensure_ascii=False))},
                 {'name': 'mcp_call', 'description': 'MCP: call one tool of a server. Use mcp_list_tools first to see its arguments. Servers: ' + names,
                  'params': {'server': 'server name', 'tool': 'tool name', 'arguments': 'JSON object text'}, 'risk': 'costly', 'always_confirm': True,
+                 'permission': 'network',
                  'fn': guarded(lambda a: self.mcp(str(a.get('server', ''))).call_tool(str(a.get('tool', '')), _json_args(a.get('arguments'))))},
             ]
         return specs
