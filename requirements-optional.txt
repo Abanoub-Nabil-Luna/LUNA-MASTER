@@ -44,3 +44,11 @@ google-auth-httplib2>=0.2
 
 # Optional custom wake-word inference. Provide your own properly licensed LUNA model file.
 openwakeword>=0.6,<1
+
+# Optional UI themes (permissive licenses; Frost stays the default).
+qt-material>=2.0
+PySide6-DarkTheme>=0.1
+
+# Optional local vector memory (FastEmbed + sqlite-vec).
+fastembed>=0.4
+sqlite-vec>=0.1
