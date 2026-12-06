@@ -3,7 +3,7 @@
 **Upstream:** https://github.com/modelcontextprotocol/python-sdk  
 **Pinned commit:** `77001c96f9507be0f4d009b83210a384a5e08bda` (5 November 2026)  
 **License:** MIT; original `LICENSE` retained.  
-**Scope:** 59 exact upstream files: MCP v2 client transports and client/session APIs, the complete selected `mcp-types` package, caching/subscriptions/skills extensions, OAuth and client-credential/identity-assertion helpers, Windows/POSIX process lifecycle, and focused client/transport/auth tests and docs.
+**Scope:** 57 exact upstream files: MCP v2 client transports and client/session APIs, the complete selected `mcp-types` package, caching/subscriptions/skills extensions, OAuth and client-credential/identity-assertion helpers, Windows/POSIX process lifecycle, and focused client/transport/auth tests and docs.
 
 ## Why this source is useful to VEIO
 
@@ -40,4 +40,4 @@ The upstream project requires Python >=3.11. This pinned version is the v2 API l
 
 ## Files included
 
-Original upstream paths are preserved beneath `source/`, except top-level `LICENSE` and `pyproject.toml`. This snapshot deliberately excludes the server framework, CLI, examples gallery, translations and unrelated server implementations. The selected files are still not a self-contained or activated SDK.
+Original upstream code and test paths are preserved beneath `source/`; upstream documentation and examples retain their directory structure at project root, alongside the original `LICENSE` and `pyproject.toml`. This snapshot deliberately excludes the server framework, CLI, examples gallery, translations and unrelated server implementations. The selected files are still not a self-contained or activated SDK.
