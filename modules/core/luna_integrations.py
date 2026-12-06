@@ -486,6 +486,11 @@ class A2AClient:
             raise IntegrationError("supportedInterfaces في بطاقة A2A غير صالحة.")
         if not isinstance(body.get("skills"), list) or not isinstance(body.get("capabilities"), dict):
             raise IntegrationError("قدرات أو مهارات بطاقة A2A غير صالحة.")
+        if any(
+            isinstance(skill, dict) and skill.get("securityRequirements")
+            for skill in body["skills"]
+        ):
+            raise IntegrationError("البطاقة تعلن مصادقة خاصة بمهارة؛ اختيار المهارة واعتمادها غير مدعومين بعد.")
         if "text/plain" not in body.get("defaultInputModes", []):
             raise IntegrationError("وكيل A2A لا يعلن دعم إدخال النص العادي.")
         if "text/plain" not in body.get("defaultOutputModes", []):
@@ -501,7 +506,15 @@ class A2AClient:
             raise IntegrationError("وكيل A2A لا يعلن واجهة JSON-RPC بالإصدار 1.0.")
         endpoint = str(selected.get("url") or "")
         self._endpoint = _parse_a2a_url(endpoint, expected_origin=self._card_origin)[0]
-        security_requirements = body.get("securityRequirements", [])
+        declared_security_requirements = body.get("securityRequirements")
+        sample_security = body.get("security")
+        if declared_security_requirements is not None and sample_security is not None and declared_security_requirements != sample_security:
+            raise IntegrationError("بطاقة A2A تحتوي حقلي security وsecurityRequirements بقيم متعارضة.")
+        security_requirements = (
+            declared_security_requirements
+            if declared_security_requirements is not None
+            else (sample_security if sample_security is not None else [])
+        )
         security_schemes = body.get("securitySchemes", {})
         if not isinstance(security_requirements, list) or not isinstance(security_schemes, dict):
             raise IntegrationError("تعريفات أمان بطاقة A2A غير صالحة.")
