@@ -153,7 +153,6 @@ def test_resource_reader_allows_only_text_references_and_assets(tmp_path):
         raise AssertionError(f"unsafe skill resource path accepted: {unsafe}")
 
 
-
 def test_resource_reader_revokes_access_after_skill_manifest_is_removed(tmp_path):
     root = tmp_path / "skills"
     folder = _write_skill(root, "revoked-resource")
@@ -170,6 +169,7 @@ def test_resource_reader_revokes_access_after_skill_manifest_is_removed(tmp_path
         pass
     else:
         raise AssertionError("resource remained readable after the skill manifest was removed")
+
 
 def test_skill_manifest_and_resource_sizes_are_bounded(tmp_path):
     root = tmp_path / "skills"
