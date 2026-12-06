@@ -150,7 +150,12 @@ class CapabilityRuntime:
         markitdown_installed = _module_available("markitdown")
         docling_requested = str(self.env.get("VEIO_DOCUMENT_BACKEND", "") or "").strip().casefold() == "docling"
         docling_artifacts_raw = str(self.env.get("DOCLING_ARTIFACTS_PATH", "") or "").strip()
-        docling_artifacts_ready = bool(docling_artifacts_raw) and Path(docling_artifacts_raw).expanduser().is_dir()
+        docling_artifacts_path = Path(docling_artifacts_raw).expanduser() if docling_artifacts_raw else None
+        docling_artifacts_ready = bool(
+            docling_artifacts_path
+            and not docling_artifacts_path.is_symlink()
+            and docling_artifacts_path.is_dir()
+        )
         docling_offline = all(
             str(self.env.get(name, "") or "").strip().casefold() in {"1", "true", "yes"}
             for name in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE")
