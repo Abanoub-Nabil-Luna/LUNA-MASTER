@@ -1,0 +1,39 @@
+# MCP Python SDK — selected source reference
+
+**Upstream:** https://github.com/modelcontextprotocol/python-sdk  
+**Pinned commit:** `77001c96f9507be0f4d009b83210a384a5e08bda` (5 November 2026)  
+**License:** MIT; original `LICENSE` retained.  
+**Scope:** selected transport, session, OAuth, OS process-lifecycle, docs and test files.
+
+## Why this source is useful to VEIO
+
+VEIO's existing `modules/core/luna_integrations.py` contains a LUNA-owned Streamable HTTP MCP client, but it does not provide local `stdio` server transport or a complete OAuth client flow. This official SDK snapshot gives us a proven reference for those missing pieces instead of designing the process lifecycle and OAuth protocol from scratch.
+
+## Strongest pieces to reuse
+
+1. **`source/src/mcp/client/stdio.py`** — subprocess transport, newline JSON-RPC framing, bounded shutdown, cancellation shielding, process-tree termination on POSIX and Windows, and a minimal default environment allowlist.
+2. **`source/src/mcp/client/streamable_http.py`** — current Streamable HTTP client transport, session handling, SSE, resumption and same-origin redirect checks.
+3. **`source/src/mcp/client/auth/oauth2.py`** — OAuth client provider, token refresh, authorization-code/PKCE patterns and resource validation.
+4. **`source/src/mcp/os/win32/utilities.py` + `source/src/mcp/os/posix/utilities.py`** — platform-specific process launch and process-tree shutdown logic.
+5. **`tests/client/test_stdio.py`** — transport framing, parse failures, shutdown, cancellation and subprocess-lifecycle test patterns.
+6. **`docs/client/transports.md` + `docs/client/oauth-clients.md`** — official integration and security guidance.
+
+## Compatibility boundary
+
+This is a **selected reference snapshot, not a self-contained SDK distribution and not activated in the VEIO runtime**. The upstream SDK is a multi-package workspace; the selected files depend on additional package modules and the separate `mcp-types` workspace package, plus AnyIO, Pydantic, httpx2 and other dependencies. Do not copy a single file into `modules/` and assume it will run.
+
+The upstream project requires Python >=3.11. This pinned version is the v2 API line and differs from earlier MCP Python SDK examples; do not combine v1 and v2 snippets or install it unpinned without reviewing the migration guide.
+
+## Required VEIO adaptation before runtime use
+
+- Keep LUNA's central one-use permission approval before MCP initialize/list/call operations; upstream transport does not replace LUNA's permission policy.
+- Never pass the entire `.env` or process environment to a child server. Use an explicit per-server environment allowlist; the upstream default allowlist is a good baseline.
+- Treat every configured command, argument, cwd and environment variable as untrusted configuration. Resolve executables, constrain allowed paths, reject shell strings, and require owner approval when adding or changing a local server.
+- Enforce per-server timeouts, output caps, process count/memory limits and emergency termination; ensure Windows Job Object cleanup remains intact.
+- Persist OAuth tokens only through an encrypted OS-backed secret store, never plain JSON or repository files. OAuth registration and redirect callback require explicit user-facing consent and origin validation.
+- Treat server tool descriptions, resources, prompts and results as untrusted data. Do not allow them to modify the agent's system instructions or permissions.
+- Add LUNA-specific tests for cancellation, server hangs, process-tree cleanup, invalid protocol lines, OAuth callback state/PKCE, token refresh, URL/redirect abuse and permission revocation.
+
+## Files included
+
+Original upstream paths are preserved beneath `source/`, except top-level `LICENSE` and `pyproject.toml`. This snapshot intentionally excludes the broader `mcp-types` package, server framework, CLI, examples gallery and unrelated server implementations.
