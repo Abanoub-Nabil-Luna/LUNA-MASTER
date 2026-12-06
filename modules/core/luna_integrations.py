@@ -535,7 +535,8 @@ class A2AClient:
             raise IntegrationError("SendMessageResponse لم يرجع task أو message.")
         task_id = str(task.get("id") or "")
         status = task.get("status") if isinstance(task.get("status"), dict) else {}
-        state = str(status.get("state") or "TASK_STATE_UNSPECIFIED")
+        from loky_safety_net import sanitize_log_text
+        state = _clip(sanitize_log_text(str(status.get("state") or "TASK_STATE_UNSPECIFIED"), 80), 80)
         output = _a2a_task_text(task)
         from loky_safety_net import sanitize_log_text
         safe_id = _clip(sanitize_log_text(task_id, 200), 200)
@@ -545,7 +546,9 @@ class A2AClient:
         return _clip(prefix + "\nلا يوجد ناتج نصي بعد؛ استخدم a2a_get_task لمتابعة المهمة.")
 
     def send_message(self, message: str) -> str:
-        text = str(message or "").strip()
+        if not isinstance(message, str):
+            raise IntegrationError("رسالة A2A يجب أن تكون نصًا عاديًا فقط.")
+        text = message.strip()
         if not text or len(text) > A2A_MAX_MESSAGE_CHARS:
             raise IntegrationError(
                 "رسالة A2A فارغة أو أطول من %d حرف." % A2A_MAX_MESSAGE_CHARS
@@ -1019,7 +1022,7 @@ class IntegrationHub:
                         "message": "plain-text task message, maximum 10000 characters",
                     },
                     "risk": "costly", "always_confirm": True, "permission": "network",
-                    "fn": guarded(lambda a: self.a2a(str(a.get("agent", ""))).send_message(str(a.get("message", "")))),
+                    "fn": guarded(lambda a: self.a2a(str(a.get("agent", ""))).send_message(a.get("message", ""))),
                 },
                 {
                     "name": "a2a_get_task",
