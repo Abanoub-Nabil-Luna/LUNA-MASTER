@@ -42,6 +42,7 @@
 | `openvoiceos/` | [OpenVoiceOS](https://github.com/OpenVoiceOS/ovos-core) | ملفات منتقاة من skill manager/installer/upgrader؛ LUNA يحمّل SKILL.md كإرشادات فقط ولا يفعّل مثبت OVOS أو تنفيذ skill scripts |
 | `mem0/` | [Mem0](https://github.com/mem0ai/mem0) — Apache-2.0 | موصلات الذاكرة والتضمينات؛ التكامل الفعلي أُعيد تنفيذه داخل LUNA ولا يستورد حزمة Mem0 |
 | `openhands/` | [OpenHands](https://github.com/OpenHands/OpenHands) — MIT | مهارات تطوير واختبارات وعزل؛ لا تُفعّل أدوات الطرفية/الملفات دون Sandbox مستقل |
+| `openhands-sdk/` | [OpenHands Software Agent SDK](https://github.com/OpenHands/software-agent-sdk) — MIT | 29 ملف مصدر مختارًا للـWorkspace المحلي/البعيد وحاويات Docker والجلسات وأمثلة العزل؛ مرجع فقط، Python >=3.12 ولا يوجد ربط تشغيلي |
 | `openwakeword/` | [openWakeWord](https://github.com/dscripka/openWakeWord) — Apache-2.0 للكود | كود مرجعي؛ يوجد مسار اختياري عبر `lok_wake_word` وحزمة `openwakeword` عند توفير نموذج LUNA محلي مخصص. لا توجد أوزان عربية مضمّنة، ونماذج upstream لها ترخيص منفصل CC BY-NC-SA 4.0 |
 | `pipecat/` | [Pipecat](https://github.com/pipecat-ai/pipecat) | pipeline/processors/transports للوقت الحقيقي |
 | `pydantic-ai/` | [Pydantic AI](https://github.com/pydantic/pydantic-ai) | مرجع لعقود الأدوات ومخرجات النماذج |

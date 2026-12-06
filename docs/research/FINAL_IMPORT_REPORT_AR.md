@@ -1,12 +1,12 @@
-# Final Import Report — LUNA-MASTER (2026-12-05)
+# Final Import Report — LUNA-MASTER (2026-12-06)
 
 Branch: `main`
-Verified HEAD before this report: `9262bc00e270f9e4208bb1af053e12d82b3db44d`
+Verified HEAD before this additional import: `325a99c860d1504eff5beadb3fb6415908829e77`
 
 ## Summary
 
-- Imported reference files under `docs/research/imported/`: **633**
-- Distinct imported project folders: **20**
+- Imported reference files under `docs/research/imported/`: **664**
+- Distinct imported project folders: **21**
 - New project sources added in this final continuation: **OpenVoiceOS, Leon, CrewAI**
 - New files added in this continuation: **25**
 - All additions are reference/source snapshots, not production integrations. No runtime feature is claimed as enabled.
@@ -27,6 +27,7 @@ Verified HEAD before this report: `9262bc00e270f9e4208bb1af053e12d82b3db44d`
 | livekit-agents | 121 |
 | mem0 | 8 |
 | openhands | 7 |
+| openhands-sdk | 31 |
 | openvoiceos | 6 |
 | openwakeword | 6 |
 | pipecat | 85 |
@@ -35,7 +36,7 @@ Verified HEAD before this report: `9262bc00e270f9e4208bb1af053e12d82b3db44d`
 | qwen-open-computer-use | 9 |
 | realtimestt | 9 |
 | windows-mcp | 9 |
-| **Total** | **633** |
+| **Total** | **664** |
 
 ## Final continuation details
 
@@ -53,6 +54,23 @@ Selected: license, README, skill memory, tool manager/runtime, temporary memory 
 Source: https://github.com/crewAIInc/crewAI (main)
 License: MIT.
 Selected: license, README, agent builder, agent executor, crew/task/process orchestration, unified memory and storage backend/factory, plus LUNA integration notes.
+
+## Additional import — OpenHands Software Agent SDK (2026-12-06)
+
+Source: https://github.com/OpenHands/software-agent-sdk  
+License: MIT — exact upstream license retained at `docs/research/imported/openhands-sdk/THIRD_PARTY_LICENSE.txt`.  
+Pinned upstream commit: `9d2938b70f3b5c71c1d894882dbaa039f08c80af`.
+
+Imported **29 upstream files** covering:
+- SDK workspace contracts, local workspace, remote workspace, repository mapping and workspace factory.
+- Agent Server Docker runtime: hybrid runtime, mediation, provisioning, proxy, per-conversation container registry, routing and storage.
+- Runtime/session/workspace HTTP routing and session protocol.
+- Docker, API and Apptainer sandbox usage examples.
+- Upstream root/SDK/Agent Server project metadata and README.
+
+Two local records were added alongside the 29 upstream files: an Arabic import note and an upstream pin/provenance manifest. **31 files** were added under `docs/research/imported/openhands-sdk/`. This brings the imported reference inventory from 633 files / 20 project folders to **664 files / 21 project folders**.
+
+**Compatibility / safety boundary:** this is a source reference only. Nothing was added to VEIO/LUNA runtime imports or dependency manifests, and no upstream code was executed. The inspected SDK and Agent Server declare Python `>=3.12`; the Agent Server also brings a substantial Docker/FastAPI/server dependency surface. Its container registry, proxy, credential and workspace operations require a dedicated isolation and permission review before any adaptation. Existing `openhands/` (7 skill/reference files) remains a separate folder and was not overwritten.
 
 ## Screening decisions / not imported
 
