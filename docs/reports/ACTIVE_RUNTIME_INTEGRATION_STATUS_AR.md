@@ -16,7 +16,7 @@
 
 | المصدر/الفكرة | تنفيذ LUNA المستخدم فعليًا | حالة التفعيل | حدود التشغيل |
 |---|---|---|---|
-| Hermes child-output redaction pattern | `Orchestrator.run_agent()` في `loky_agents.py` يمرر المخرجات عبر `sanitize_log_text()` قبل تسليمها للمجلس/الأب | مفعّل لجميع الوكلاء المتخصصين | يخفي أنماط الأسرار الشائعة ويضع حدًا أقصى لطول المخرج؛ لا ينقل نظام Hermes كاملًا ولا يضمن كشف كل سر غير نمطي |
+| Hermes child-output redaction pattern | `Orchestrator.run_agent()` ومرحلة مراجعة/توليف `Orchestrator.council()` في `loky_agents.py` تمرّر إجابات الوكلاء والتناقضات والنتيجة النهائية عبر `sanitize_log_text()` | مفعّل لجميع الوكلاء المتخصصين ومخرجات المجلس | يحجب أنماط الأسرار الشائعة ويضع حدًا أقصى لطول المخرج؛ لا ينقل نظام Hermes كاملًا ولا يضمن كشف كل سر غير نمطي |
 | Agent Skills / OpenVoiceOS patterns | `modules/core/loky_skills.py` موصول داخل `_build_agent_tools` في `main.py` | مفعّل؛ يعرض المهارات ويحمّل تعليماتها عند الحاجة | 7 مهارات مدمجة؛ القراءة فقط. سكريبتات المهارات لا تُنفذ، و`.agents/skills` الخاص بالمشروع غير موثوق افتراضيًا |
 | Leon tool/memory patterns | `ToolAgent`, `loky_agent_loop.py`, `loky_dialog_memory.py`, `loky_memory_plus.py` | الوظائف المقابلة موجودة ومتصلة بمسار LUNA | لا يتم تشغيل وكيل Leon الأصلي أو استبدال مخازن LUNA |
 | CrewAI multi-agent/task patterns | `loky_agents.py`, `ToolAgent`, `loky_hub.py`, `loky_foundation.py` | التوجيه ومجلس المراجعة ومخطط المهام متصلون | مهام التنفيذ الحساسة ما زالت تحتاج موافقة؛ لا يتم تشغيل CrewAI runtime المكرر |
