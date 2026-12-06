@@ -55,3 +55,4 @@ The total folder currently contains 1,651 files: the 1,650 copied upstream blobs
 - The additional Rust, docs, examples, frontend/desktop text files, configs, scripts, deployment recipes, and project metadata were also compared by Git blob SHA.
 - Verification result: 1,650 of 1,650 copied upstream blobs match exactly; no missing selected file and no hash mismatch.
 - The only non-upstream file in this folder is this import note.
+- LUNA A2A adapter note (6 Dec 2026): `src/openeidon/a2a/` follows an older A2A 0.1 API and remains unexecuted reference code. LUNA uses its own constrained A2A 1.0 JSON-RPC adapter in `modules/core/luna_integrations.py`; it is opt-in via `integrations.json`, allows text messages and task retrieval only, and consumes exact one-use network approvals.
