@@ -70,6 +70,7 @@
 | RealtimeSTT | `modules/core/loky_speech.py::create_realtimestt_recorder` | التقاط ميكروفون اختياري مستقل؛ يتطلب مجلد Faster-Whisper محليًا ويملك الميكروفون وحده. |
 | openWakeWord | `modules/core/lok_wake_word.py::WakeWordWorker` | كلمة تنبيه اختيارية بنموذج LUNA محلي؛ لا توجد أوزان عربية مضمّنة. |
 | MarkItDown | `modules/core/lok_capabilities.py::DocumentReader` | حزمة PyPI اختيارية لتحويل المستندات المحلية؛ plugins معطلة والملفات المصدرية snapshot لا تُستورد إلى runtime. |
+| Docling | `modules/core/luna_docling.py` + `DocumentReader` | محرك PDF تخطيط/جداول اختياري مثبت بإصدار محدد؛ يتطلب أوزانًا محلية جاهزة ووضع offline، ولا يشغّل خدمات بعيدة. |
 | Nixtla StatsForecast | `modules/core/luna_forecasting.py` | اعتماد اختياري لا يُحمّل إلا عند توفره؛ الترخيص محفوظ في `THIRD_PARTY_LICENSES/StatsForecast-LICENSE.txt`. |
 
 تفاصيل التنفيذ والاختبارات في [سجل المكونات المعتمدة](GITHUB_COMPONENTS_ADOPTED.md)، و[تقرير تكييف OpenEidon](../reports/OPEN_EIDON_ADAPTATION_BATCH_2026-12-05_AR.md)، و[مقارنة JARVIS](JARVIS_FILE_IMPORT_COMPARISON_AR.md).
@@ -80,3 +81,7 @@
 - لا توجد أوزان QwenCleo-ASR أو VoiceTuT-TTS أو openWakeWord ضمن هذه الملفات.
 - لا تُستخدم REPL أو shell أو cloud agents الخارجية بديلًا عن صلاحيات LUNA.
 - قبل نقل أي مقتطف إلى `modules/`: راجع الترخيص ونسخة المصدر والاعتماديات والتوافق والأمان، ثم أعد تصميمه بعقود LUNA واختبارات سلوكية ومراجعة مصدر لكل ميزة.
+
+
+### Docling — enhanced PDF layout extraction (opt-in)
+The reviewed source is [docling-project/docling](https://github.com/docling-project/docling), MIT-licensed, release `v2.156.0` (2026-12-02). VEIO does not vendor the framework or bundle weights. It uses a pinned optional dependency file and a VEIO-owned adapter. Activation requires an existing local artifact directory and both Hugging Face offline flags; the SDK is explicitly configured with `enable_remote_services=False`. Model weights and their licenses remain separate from the source-code license.
