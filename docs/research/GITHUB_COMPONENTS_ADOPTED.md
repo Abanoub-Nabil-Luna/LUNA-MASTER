@@ -137,3 +137,13 @@ These integrations are opt-in and do not claim model quality is verified until a
 - Recovery boundary: a task found in `running` after process restart is changed to `interrupted`; it is not automatically replayed. A user/tool request must explicitly retry it. Cancellation is supported only before execution; the manager does not claim to interrupt an in-flight provider request.
 - Deliberate exclusions: no background worker or autonomous Cron prompt execution, no child-process/subagent spawning, no shell or independent tool permissions, no Hermes/Holix runtime dependency, and no copied upstream supervisor. Existing recurring reminders continue to use VEIO's ProactiveEngine.
 - Tests added: `tests/test_luna_subagents.py` and a capability-registration/execution contract in `tests/test_capability_runtime.py`. CI or local Windows execution is still needed before calling the new behavior verified on the target device.
+
+
+## 14. OpenEidon — outbound credential boundary (adapted, not vendored)
+
+- Reviewed source patterns: third_party/openeidon/src/openeidon/security/taint.py and credential_stripper.py (Apache-2.0).
+- VEIO-native implementation: modules/foundation/outbound_guard.py performs bounded, cycle-safe inspection of nested tool arguments and detects common provider/platform tokens, private-key headers, sensitive credential fields, and explicit credential assignments. Matched values are never returned.
+- Runtime wiring: ToolAgent._permission() blocks credential-like content for network and browser tools before displaying a confirmation prompt or creating a central one-use approval. Oversized/deep payloads fail closed.
+- Policy boundary: ordinary user content is not blocked; the existing D-05 cloud-data policy and explicit approval flow remain authoritative. This is a heuristic guard, not a full DLP or taint-tracking engine.
+- Regression tests: tests/test_outbound_guard.py and additional cases in tests/test_tool_agent_permission_gate.py.
+- Source provenance: upstream snapshot and Apache-2.0 license remain in third_party/openeidon/; this implementation does not import or run the OpenEidon runtime.

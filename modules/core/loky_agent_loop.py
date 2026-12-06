@@ -341,6 +341,13 @@ class ToolAgent:
     def _permission(self, tool: Tool, args: dict) -> tuple[bool, str]:
         """Decide tool permission; network calls receive operation-bound central approvals."""
         if tool.permission:
+            # Never disclose credentials/private keys to remote services or browser fields.
+            # This check runs before confirmation and before creating a one-use grant.
+            if tool.permission in {"network", "browser"}:
+                credential_types = find_outbound_secrets(args)
+                if credential_types:
+                    kinds = ", ".join(credential_types[:6])
+                    return False, f"outbound payload blocked: credential-like data detected ({kinds}); remove it before sending"
             if self.level == "read":
                 return False, "current permission level is read-only"
             shown = json.dumps(args, ensure_ascii=False)[:400]
