@@ -12,7 +12,7 @@ mean the upstream framework itself is installed or running.
   Skills are guidance/data only: their scripts are not executed and they grant
   no additional permissions.
 - The tool agent also exposes `luna_capability_status`, a local-only diagnostic
-  for all 17 projects in the research list.
+  for all 26 reviewed capabilities and projects.
 - The status report is computed from the actual code paths, platform and optional
   dependencies at runtime. It does not make network calls or silently download
   packages/models.
@@ -64,6 +64,7 @@ Focused source and contract tests were added for the capability registry, skill 
 
 - `IntegrationHub` now binds the same `AGENT_ORCHESTRATOR` created by `main.py`. The tool agent can call `delegate_luna_specialist` or `run_luna_agent_council`; no second model router or separate orchestrator is created. Council calls are marked costly and always ask for confirmation.
 - `IntegrationHub` also binds the existing `ProactiveEngine` reminder manager from `main.py`. The tool agent can list reminders, create one-shot or recurring reminders, and cancel by exact ID. Writes/cancellations require both a live user confirmation and the central `fs_write` permission. The existing Qt timer delivers due reminders and persists the schedule in the existing reminders store.
+- The same hub binds the existing specialist orchestrator to `LunaSubagentManager`. The tool agent can create a queued specialist task, explicitly run/retry a queued/failed/interrupted task, inspect stored tasks, and cancel a queued task by its exact ID. Creation and queued cancellation require confirmation plus `fs_write`; execution is costly and separately confirmed. The manager stores bounded, redacted task data atomically under the ignored local `data/state/` directory. It does not resume automatically or interrupt an active model request.
 - The scheduler supports the existing Arabic/English recurrence parser (interval, daily, weekdays, weekly); this is an active LUNA scheduling path rather than a separate Hermes daemon.
 
 
