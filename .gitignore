@@ -36,3 +36,6 @@ google_client_secret*.json
 
 # Legacy archive name kept ignored during transition
 LUNA-Windows-x64.zip
+
+# Private local subagent task history
+/data/state/
