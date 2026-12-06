@@ -197,6 +197,8 @@
 - ثلاثة أدوات اختيارية: a2a_discover وa2a_send_message وa2a_get_task، لا تظهر إلا لو أُضيف الوكيل صراحة في integrations.json ضمن agents.
 - كل عملية تستهلك موافقة network منفصلة ومربوطة باسم الوكيل والعملية؛ موافقة الإرسال مربوطة ببصمة SHA-256 للنص ولا تُسجل الرسالة في وصف الموافقة.
 - رفض التحويلات، الروابط التي تحتوي بيانات دخول أو query/fragment، المضيف المختلف عن مصدر البطاقة، والبطاقات الموقعة التي لا يوجد verifier محلي للتحقق منها.
+- فحص DNS والعناوين العامة مؤجل إلى ما بعد استهلاك موافقة العملية، مباشرة قبل كل HTTP request؛ تحميل الإعداد وتهيئة العميل لا يجريان DNS أو اتصالًا. هذا يخفف SSRF قبل الاتصال لكنه لا يثبت عنوان IP عبر اتصال HTTP ولا يلغي DNS rebinding بالكامل.
+- المصادقة المعلنة مطابقة مع Agent Card: HTTP Bearer/Basic على Authorization وAPI-key في header فقط. OAuth/OIDC/mTLS وAPI-key في query/cookie تظل مرفوضة؛ `key_prefix` فارغ افتراضيًا، ويُضبط `Bearer ` صراحةً عندما يكون المخطط Bearer.
 - لا streaming ولا OAuth/OIDC/mTLS ولا رفع/تنزيل ملفات أو بيانات URL؛ هذا تنفيذ نصي محدود وليس SDK كاملًا لكل ميزات A2A.
 
 أضيفت tests/test_a2a_client.py لاختبار الاكتشاف والإرسال والمتابعة وبروتوكول JSON-RPC وترويسة الإصدار، ورفض البطاقات الموقعة والتحويلات وتغيير origin، واستهلاك الموافقات الحقيقية عبر ExecutionGate وPermissionManager. وأضيف اختبار في tests/test_tool_agent_permission_gate.py ليثبت أن ToolAgent ينشئ نفس أوصاف الموافقة.
