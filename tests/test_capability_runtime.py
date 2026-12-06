@@ -75,9 +75,24 @@ def test_capability_registry_covers_all_reviewed_projects():
 def test_capability_status_is_json_and_can_filter_by_key():
     runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
     payload = json.loads(runtime.status_text())
-    assert len(payload) == 22
+    assert len(payload) == len(EXPECTED)
     filtered = json.loads(runtime.status_text("mem0"))
     assert [row["key"] for row in filtered] == ["mem0"]
+
+
+def test_capability_runtime_is_wired_into_the_application_tool_agent():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "main.py").read_text(encoding="utf-8")
+    required = (
+        "from luna_capability_runtime import CapabilityRuntime",
+        "CAPABILITY_RUNTIME = CapabilityRuntime(BASE_DIR)",
+        "CAPABILITY_RUNTIME.bind_semantic_memory(MEMORY_PLUS)",
+        "CAPABILITY_RUNTIME.bind_agent_orchestrator(AGENT_ORCHESTRATOR)",
+        "CAPABILITY_RUNTIME.bind_reminder_manager(proactive)",
+        "for spec in CAPABILITY_RUNTIME.tool_specs():",
+        "app.aboutToQuit.connect(CAPABILITY_RUNTIME.close)",
+    )
+    assert all(item in source for item in required)
 
 
 def test_agent_skill_tools_are_local_and_read_only():
