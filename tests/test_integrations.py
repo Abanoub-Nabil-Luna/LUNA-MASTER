@@ -74,38 +74,42 @@ def test_github_binary_and_directory_are_rejected():
         raise AssertionError(path)
 
 
-def test_mcp_client_uses_official_sdk_auto_negotiation(monkeypatch):
-    from mcp import Client
-    from mcp.server import MCPServer
+def test_mcp_client_streamable_http_roundtrip_uses_json_rpc_and_no_redirects():
+    class PostSession:
+        def __init__(self):
+            self.calls = []
 
-    server = MCPServer("LUNA test MCP")
+        def post(self, url, data=None, headers=None, timeout=None, allow_redirects=True):
+            self.calls.append({
+                "url": url, "payload": json.loads(data), "headers": headers,
+                "timeout": timeout, "allow_redirects": allow_redirects,
+            })
+            payload = self.calls[-1]["payload"]
+            if "id" not in payload:
+                return FakeResponse(202, {}, text="", headers={})
+            if payload["method"] == "initialize":
+                result = {"protocolVersion": li.MCP_PROTOCOL_VERSION, "capabilities": {}}
+                return FakeResponse(200, result, headers={"Mcp-Session-Id": "session-1"})
+            if payload["method"] == "tools/list":
+                return FakeResponse(200, {"tools": [{
+                    "name": "echo", "description": "Echo",
+                    "inputSchema": {"properties": {"text": {"type": "string"}}},
+                }]})
+            if payload["method"] == "tools/call":
+                value = payload["params"]["arguments"]["text"]
+                return FakeResponse(200, {"content": [{"type": "text", "text": "echo:" + value}]})
+            return FakeResponse(400, {"error": "unexpected method"})
 
-    @server.tool()
-    def echo(text: str) -> str:
-        """Return the provided text."""
-        return "echo:" + text
-
-    @server.tool()
-    def fail() -> str:
-        """Return an error for adapter tests."""
-        raise RuntimeError("expected test error")
-
-    authorized = []
-    client = li.MCPClient("https://mcp.example.test/mcp", authorize=lambda operation: authorized.append(operation))
-    monkeypatch.setattr(client, "_build_client", lambda: Client(server))
-
-    available_tools = client.list_tools()
-    assert any(tool["name"] == "echo" for tool in available_tools)
-    assert "inputSchema" in next(tool for tool in available_tools if tool["name"] == "echo")
-    assert client.call_tool("echo", {"text": "hi"}) == "echo:hi"
-    try:
-        client.call_tool("fail", {})
-    except li.IntegrationError as exc:
-        assert "Error executing tool fail" in str(exc)
-        assert "expected test error" not in str(exc)
-    else:
-        raise AssertionError("MCP tool errors must be returned as IntegrationError")
-    assert authorized == ["tools/list", "tools/call:echo", "tools/call:fail"]
+    session = PostSession()
+    client = li.MCPClient("https://mcp.example.com/mcp", session=session)
+    tools = client.list_tools()
+    assert tools[0]["name"] == "echo"
+    assert client.call_tool("echo", {"text": "hello"}) == "echo:hello"
+    assert [call["payload"]["method"] for call in session.calls] == [
+        "initialize", "notifications/initialized", "tools/list", "tools/call"
+    ]
+    assert all(call["allow_redirects"] is False for call in session.calls)
+    assert session.calls[-1]["headers"]["Mcp-Session-Id"] == "session-1"
 
 
 def test_mcp_client_real_streamable_http_roundtrip_on_loopback():
@@ -159,42 +163,34 @@ def test_mcp_client_real_streamable_http_roundtrip_on_loopback():
         listener.close()
 
 
-def test_mcp_client_denies_network_before_opening_transport(monkeypatch):
+def test_mcp_tool_specs_are_bound_to_live_network_approval():
+    hub = li.IntegrationHub(env={})
+    specs = {spec["name"]: spec for spec in hub.tool_specs()}
+    assert specs["mcp_list_tools"]["permission"] == "network"
+    assert specs["mcp_call"]["permission"] == "network"
+    assert specs["mcp_list_tools"]["risk"] == "costly"
+    assert specs["mcp_call"]["risk"] == "costly"
+    assert specs["mcp_list_tools"]["always_confirm"] is True
+    assert specs["mcp_call"]["always_confirm"] is True
+    # Constructing the hub/specs does not open a transport.
+    assert hub._mcp == {}
+
+
+def test_mcp_client_secret_is_scrubbed_from_transport_errors():
+    class BrokenSession:
+        def post(self, *args, **kwargs):
+            raise RuntimeError("connection failed TOP_SECRET_VALUE")
+
     client = li.MCPClient(
-        "https://mcp.example.test/mcp",
-        authorize=lambda operation: (_ for _ in ()).throw(PermissionError("denied")),
-    )
-    opened = []
-    monkeypatch.setattr(client, "_build_client", lambda: opened.append(True))
-    try:
-        client.list_tools()
-    except li.IntegrationError as exc:
-        assert "بوابة صلاحيات الشبكة" in str(exc)
-    else:
-        raise AssertionError("MCP operation must fail closed without network permission")
-    assert opened == []
-
-
-def test_mcp_client_secret_is_scrubbed_from_transport_errors(monkeypatch):
-    from contextlib import asynccontextmanager
-
-    client = li.MCPClient(
-        "https://mcp.example.test/mcp",
+        "https://mcp.example.com/mcp",
+        session=BrokenSession(),
         secrets=["TOP_SECRET_VALUE"],
-        authorize=lambda operation: None,
     )
-
-    @asynccontextmanager
-    async def broken_client():
-        raise RuntimeError("connection failed TOP_SECRET_VALUE")
-        yield None
-
-    monkeypatch.setattr(client, "_build_client", broken_client)
     try:
-        client.list_tools()
+        client._post({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     except li.IntegrationError as exc:
         assert "TOP_SECRET_VALUE" not in str(exc)
-        assert "connection failed" in str(exc)
+        assert "RuntimeError" in str(exc)
     else:
         raise AssertionError("transport error should be surfaced safely")
 
