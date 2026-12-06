@@ -9,7 +9,7 @@ LUNA مساعد ذكاء اصطناعي شخصي لتطبيق Windows Desktop م
 | المؤشر | القيمة |
 |---|---|
 | الإصدار | 0.2.0 (انظر `VERSION_INFO_AR.txt` و[CHANGELOG.md](CHANGELOG.md)) |
-| الاختبارات | آخر نجاح موثق: 1,157/1,157 في PR #62 (2026-12-05). تشغيلات `cancelled` على `main` بعد ذلك لا تُعد نجاحًا؛ راجع أحدث GitHub Actions قبل الإصدار |
+| الاختبارات | آخر نجاح موثق: 1,157/1,157 في PR #62 (2026-12-05). تشغيلات `main` يوم 2026-12-06 انتهت قبل تنفيذ أي خطوة اختبار (لم يُخصص Runner)، لذلك لا تثبت نجاحًا أو فشلًا برمجيًا؛ لا تعتمد إصدارًا قبل تشغيل CI فعلي كامل |
 | حزمة Windows | تُبنى تلقائيًا في GitHub Actions لكل PR |
 | المصفوفة | [docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json](docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json) — 237 سجلًا بأدلة |
 | تدقيق الأنظمة الستين | [data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json](data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json) — 24 نظامًا بتنفيذ موثق |
