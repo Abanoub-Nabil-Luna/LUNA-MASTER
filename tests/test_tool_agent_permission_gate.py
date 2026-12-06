@@ -270,3 +270,64 @@ def test_effect_time_gate_rejects_tool_argument_mutation_after_approval():
     assert ok is False
     assert output.startswith("ERROR: PermissionDenied")
     assert attempted == []
+
+
+
+def test_a2a_network_permissions_bind_agent_and_exact_operation():
+    import hashlib
+
+    grants = []
+    confirm_calls = []
+    message = "do an external research task"
+
+    discover = Tool(
+        "a2a_discover", "Discover an A2A agent.", {"agent": "agent name"},
+        lambda args: "unused", risk="costly", always_confirm=True, permission="network",
+    )
+    send = Tool(
+        "a2a_send_message", "Send a plain-text message to an A2A agent.",
+        {"agent": "agent name", "message": "message"},
+        lambda args: "unused", risk="costly", always_confirm=True, permission="network",
+    )
+    get_task = Tool(
+        "a2a_get_task", "Get an A2A task result.",
+        {"agent": "agent name", "task_id": "task id"},
+        lambda args: "unused", risk="costly", always_confirm=True, permission="network",
+    )
+    agent = _make_agent(
+        confirm=lambda prompt: confirm_calls.append(prompt) or True,
+        grant=lambda permission, description: grants.append((permission, description)) or True,
+    )
+
+    assert agent._permission(discover, {"agent": "research"}) == (True, "")
+    digest = hashlib.sha256(message.encode("utf-8")).hexdigest()[:20]
+    assert agent._permission(send, {"agent": "research", "message": message}) == (True, "")
+    assert agent._permission(get_task, {"agent": "research", "task_id": "task-123"}) == (True, "")
+
+    assert grants == [
+        ("network", "A2A agent research: agent-card:get"),
+        ("network", "A2A agent research: message:send:" + digest),
+        ("network", "A2A agent research: task:get:task-123"),
+    ]
+    assert len(confirm_calls) == 3
+    assert message not in str(grants)
+
+
+def test_a2a_permission_rejects_invalid_agent_or_oversized_message():
+    grants = []
+    agent = _make_agent(
+        confirm=lambda _prompt: True,
+        grant=lambda permission, description: grants.append(description) or True,
+    )
+    discover = Tool(
+        "a2a_discover", "Discover an A2A agent.", {},
+        lambda args: "unused", permission="network",
+    )
+    send = Tool(
+        "a2a_send_message", "Send an A2A message.", {},
+        lambda args: "unused", permission="network",
+    )
+
+    assert agent._permission(discover, {"agent": "../outside"})[0] is False
+    assert agent._permission(send, {"agent": "research", "message": "x" * 10_001})[0] is False
+    assert grants == []
