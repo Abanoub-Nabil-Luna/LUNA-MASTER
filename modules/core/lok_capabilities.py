@@ -575,11 +575,24 @@ class LocalKnowledgeBase:
             if not isinstance(item, dict):
                 continue
             path = str(item.get("path") or "").strip()
-            name = str(item.get("name") or Path(path).name)[:255]
+            if not path:
+                continue
+            try:
+                legacy_path = Path(path).expanduser()
+                # Do not migrate records that now point at secret/credential files
+                # or symbolic links. Keep the old JSON untouched for recovery.
+                if legacy_path.is_symlink() or self._is_sensitive_file(legacy_path):
+                    continue
+                normalized_path = str(legacy_path.resolve(strict=False))
+            except (OSError, RuntimeError, ValueError):
+                continue
+            name = str(item.get("name") or legacy_path.name)[:255]
+            if self._is_sensitive_file(Path(name)):
+                continue
             text = str(item.get("text") or "")[:self.MAX_TEXT_CHARS]
-            if path and text:
+            if text:
                 rows.append({
-                    "path": path, "name": name, "text": text,
+                    "path": normalized_path, "name": name, "text": text,
                     "size_bytes": 0, "modified_ns": 0,
                 })
         if rows:
