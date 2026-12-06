@@ -331,3 +331,63 @@ def test_a2a_permission_rejects_invalid_agent_or_oversized_message():
     assert agent._permission(discover, {"agent": "../outside"})[0] is False
     assert agent._permission(send, {"agent": "research", "message": "x" * 10_001})[0] is False
     assert grants == []
+
+
+
+def test_outbound_network_payload_with_credential_is_blocked_before_prompt_or_grant():
+    prompts = []
+    grants = []
+    secret = "ghp_" + "A" * 36
+    tool = Tool(
+        "a2a_send_message",
+        "Send a message to a remote agent.",
+        {"message": "message"},
+        lambda args: "must not run",
+        permission="network",
+    )
+    agent = _make_agent(
+        confirm=lambda prompt: prompts.append(prompt) or True,
+        grant=lambda permission, description: grants.append((permission, description)) or True,
+    )
+
+    allowed, reason = agent._permission(tool, {"message": f"Please use this token: {secret}"})
+
+    assert allowed is False
+    assert "github_token" in reason
+    assert secret not in reason
+    assert prompts == []
+    assert grants == []
+
+
+def test_browser_payload_with_private_key_is_blocked():
+    tool = Tool(
+        "browser_type_text",
+        "Type into a browser field.",
+        {"text": "text"},
+        lambda args: "must not run",
+        permission="browser",
+    )
+    agent = _make_agent(
+        confirm=lambda _prompt: True,
+        grant=lambda permission, description: True,
+    )
+    private_key_header = "-----BEGIN PRIVATE KEY-----"
+
+    assert agent._permission(tool, {"text": private_key_header + "\nFAKE"})[0] is False
+
+
+def test_outbound_guard_does_not_block_non_secret_cloud_content():
+    prompts = []
+    grants = []
+    tool = Tool(
+        "a2a_send_message", "Send a message.", {"message": "message"},
+        lambda args: "unused", permission="network",
+    )
+    agent = _make_agent(
+        confirm=lambda prompt: prompts.append(prompt) or True,
+        grant=lambda permission, description: grants.append(permission) or True,
+    )
+
+    assert agent._permission(tool, {"message": "ابحث عن مواعيد المتحف يوم الجمعة"}) == (True, "")
+    assert len(prompts) == 1
+    assert grants == ["network"]
