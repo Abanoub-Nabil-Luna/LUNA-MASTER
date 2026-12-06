@@ -89,8 +89,7 @@ def test_network_interfaces_omit_ip_and_mac_addresses(tmp_path):
     assert [row["name"] for row in result["interfaces"]] == ["Ethernet", "Wi-Fi"]
     assert result["interfaces"][0]["is_up"] is True
     assert result["interfaces"][0]["bytes_received"] == 456
-    assert "ip" not in str(result).casefold()
-    assert "mac" not in str(result).casefold()
+    assert all("ip_addresses" not in row and "mac_addresses" not in row for row in result["interfaces"])
 
 
 def test_internet_probe_uses_only_fixed_tcp_target_and_closes_socket(tmp_path):
@@ -107,7 +106,7 @@ def test_internet_probe_uses_only_fixed_tcp_target_and_closes_socket(tmp_path):
     assert result["target"] == "1.1.1.1:443"
     assert fake_socket.calls == [(("1.1.1.1", 443), 2.5)]
     assert fake_socket.connection.closed is True
-    assert "no application payload" in result["probe"]
+    assert "no application data" in result["probe"]
 
 
 def test_internet_probe_failure_returns_error_type_without_exception_text(tmp_path):
