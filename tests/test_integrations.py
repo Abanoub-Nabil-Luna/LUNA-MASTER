@@ -89,15 +89,18 @@ def test_mcp_client_streamable_http_roundtrip_uses_json_rpc_and_no_redirects():
                 return FakeResponse(202, {}, text="", headers={})
             if payload["method"] == "initialize":
                 result = {"protocolVersion": li.MCP_PROTOCOL_VERSION, "capabilities": {}}
-                return FakeResponse(200, result, headers={"Mcp-Session-Id": "session-1"})
+                wrapped = {"jsonrpc": "2.0", "id": payload["id"], "result": result}
+                return FakeResponse(200, wrapped, headers={"Mcp-Session-Id": "session-1"})
             if payload["method"] == "tools/list":
-                return FakeResponse(200, {"tools": [{
+                result = {"tools": [{
                     "name": "echo", "description": "Echo",
                     "inputSchema": {"properties": {"text": {"type": "string"}}},
-                }]})
+                }]}
+                return FakeResponse(200, {"jsonrpc": "2.0", "id": payload["id"], "result": result})
             if payload["method"] == "tools/call":
                 value = payload["params"]["arguments"]["text"]
-                return FakeResponse(200, {"content": [{"type": "text", "text": "echo:" + value}]})
+                result = {"content": [{"type": "text", "text": "echo:" + value}]}
+                return FakeResponse(200, {"jsonrpc": "2.0", "id": payload["id"], "result": result})
             return FakeResponse(400, {"error": "unexpected method"})
 
     session = PostSession()
