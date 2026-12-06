@@ -18,6 +18,7 @@ Safety rules (enforced in code):
 from __future__ import annotations
 
 import base64
+import ipaddress
 import json
 import os
 import re
@@ -50,6 +51,40 @@ def _scrub(text: str, secrets: list[str]) -> str:
 def _default_session():
     import requests  # imported lazily: only needed when a call is actually made
     return requests.Session()
+
+
+def _validate_mcp_url(url: str) -> str:
+    """Validate an MCP endpoint without following redirects or accepting URL credentials."""
+    raw = str(url or "").strip()
+    if not raw or any(ord(ch) < 32 for ch in raw):
+        raise IntegrationError("عنوان خادم MCP غير صالح.")
+    parsed = urlparse(raw)
+    host = (parsed.hostname or "").rstrip(".").lower()
+    if parsed.scheme not in ("http", "https") or not host:
+        raise IntegrationError("عنوان خادم MCP يجب أن يكون http/https صالحًا.")
+    if parsed.username is not None or parsed.password is not None or parsed.fragment:
+        raise IntegrationError("بيانات الدخول ومقاطع #fragment داخل عنوان MCP غير مسموحة.")
+    try:
+        parsed.port
+    except ValueError:
+        raise IntegrationError("منفذ خادم MCP غير صالح.") from None
+
+    loopback_names = {"localhost", "127.0.0.1", "::1"}
+    is_loopback_name = host in loopback_names
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+
+    if parsed.scheme == "http":
+        if not is_loopback_name or (ip is not None and not ip.is_loopback):
+            raise IntegrationError("خادم MCP عبر HTTP مسموح على loopback فقط.")
+    else:
+        if is_loopback_name or host.endswith((".local", ".internal", ".lan", ".localhost", ".home.arpa")):
+            raise IntegrationError("خادم MCP البعيد لا يجوز أن يستهدف شبكة محلية.")
+        if ip is not None and not ip.is_global:
+            raise IntegrationError("عنوان MCP لا يجوز أن يستهدف IP خاصًا أو محليًا.")
+    return raw
 
 
 # --------------------------------------------------------------------------- GitHub
@@ -141,11 +176,7 @@ class MCPClient:
     """Minimal MCP client over Streamable HTTP (JSON-RPC 2.0 via POST)."""
 
     def __init__(self, url: str, headers: dict | None = None, session=None, timeout: int = 25, secrets: list[str] | None = None):
-        parsed = urlparse(url)
-        local = parsed.hostname in ('localhost', '127.0.0.1', '::1')
-        if parsed.scheme != 'https' and not (parsed.scheme == 'http' and local):
-            raise IntegrationError('عنوان خادم MCP يجب أن يبدأ بـ https://.')
-        self.url = url
+        self.url = _validate_mcp_url(url)
         self.headers = dict(headers or {})
         self.session = session
         self.timeout = timeout
@@ -161,10 +192,17 @@ class MCPClient:
         if self._session_id:
             headers['Mcp-Session-Id'] = self._session_id
         try:
-            response = self.session.post(self.url, data=json.dumps(payload), headers=headers, timeout=self.timeout)
+            # MCP endpoints must not redirect: a localhost endpoint must never
+            # bounce this client to a remote machine and receive local tool traffic.
+            response = self.session.post(
+                self.url, data=json.dumps(payload), headers=headers,
+                timeout=self.timeout, allow_redirects=False,
+            )
         except Exception as exc:
             raise IntegrationError(_scrub('تعذر الاتصال بخادم MCP: %s' % type(exc).__name__, self.secrets)) from None
         status = getattr(response, 'status_code', 0)
+        if 300 <= status < 400:
+            raise IntegrationError('خادم MCP أعاد تحويلًا؛ التحويلات غير مسموحة، اضبط العنوان النهائي مباشرة.')
         if status in (401, 403):
             raise IntegrationError('خادم MCP رفض الوصول (%s). تحقق من المفتاح أو أن الخدمة تتطلب تسجيل دخول OAuth.' % status)
         if status >= 400:
@@ -291,8 +329,18 @@ def windows_mcp_spec(env=None) -> dict | None:
     if str(env.get(WINDOWS_MCP_ENV_ENABLED, '')).strip().lower() not in ('1', 'true', 'yes', 'on'):
         return None
     url = str(env.get(WINDOWS_MCP_ENV_URL, '')).strip()
-    parsed = urlparse(url)
-    local = parsed.scheme in ('http', 'https') and parsed.hostname in WINDOWS_MCP_LOCAL_HOSTS
+    try:
+        parsed = urlparse(url)
+        parsed.port
+        local = (
+            parsed.scheme in ('http', 'https')
+            and parsed.hostname in WINDOWS_MCP_LOCAL_HOSTS
+            and parsed.username is None and parsed.password is None
+            and not parsed.fragment
+            and bool(parsed.path)
+        )
+    except ValueError:
+        local = False
     spec = {'label': 'Windows MCP (جهازك — prerelease)', 'kind': 'mcp', 'url': '',
             'key_env': '', 'key_optional': True, 'local_only': True, 'help': WINDOWS_MCP_HELP}
     if local:
