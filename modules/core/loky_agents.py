@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from loky_cognition import parse_json
+from loky_safety_net import sanitize_log_text
 
 LLM = Callable[[list[dict], str], str]
 
@@ -135,7 +136,10 @@ class Orchestrator:
     def run_agent(self, key: str, task: str, context: str = '') -> str:
         spec = AGENTS[key]
         system = f'{spec.prompt}\nجاوب بالعربي المصري.' + (f'\n\nسياق:\n{context}' if context else '')
-        return (self.llm([{'role': 'system', 'content': system}, {'role': 'user', 'content': task}], spec.task) or '').strip()
+        output = self.llm([{'role': 'system', 'content': system}, {'role': 'user', 'content': task}], spec.task) or ''
+        # A specialist's response becomes parent-visible output; redact credential
+        # patterns before council synthesis or chat/history can persist it.
+        return sanitize_log_text(output).strip()
 
     def run(self, task: str, context: str = '', verify: bool = False) -> dict:
         """يوجّه المهمة لأنسب وكيل. verify=True يضيف تحقق مستقل."""
