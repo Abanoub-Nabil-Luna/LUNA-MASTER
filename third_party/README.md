@@ -15,6 +15,7 @@
 - لا يدعم streaming أو رفع/تنزيل ملفات أو OAuth/OIDC أو mTLS أو تشغيل A2A server. يدعم فقط HTTP Bearer/Basic في Authorization وAPI-key في header بعد مطابقته مع securityRequirements؛ ويجب ضبط key_header وkey_prefix وفق بطاقة الوكيل (استخدم key_prefix فارغًا مع API-key header). يرفض بطاقات JWS الموقعة حتى يتوفر verifier، ويرفض endpoint من origin مختلف والتحويلات وواجهات غير JSONRPC 1.0.
 - فحص DNS والعناوين الخاصة لا يحدث أثناء تحميل integrations.json أو إنشاء العميل؛ يُنفذ بعد استهلاك الموافقة المركزية مباشرة قبل كل HTTP request. يظل هذا فحص SSRF قبل الاتصال وليس pinning لنتيجة DNS.
 - كل اكتشاف أو إرسال أو استرجاع Task يتطلب موافقة `network` لمرة واحدة ومربوطة بالعملية؛ لا يحدث اتصال عند استيراد ملف الإعداد.
+- بيانات Agent Card والرسائل ونتائج المهام الخارجة من الوكيل تُعرض بعلامة صريحة أنها بيانات بعيدة غير موثوقة وليست تعليمات للنظام.
 - الإعداد يتم يدويًا في `integrations.json` تحت مصفوفة `agents`؛ وجود adapter لا يعني تسجيل وكيل خارجي تلقائيًا.
 | `QwenCleo-ASR/` | [MohammedAly22/QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) | Apache-2.0 | inference wrapper وnormalization وstreaming وCLI وModel Card | مزود ASR اختياري صريح `LOKY_ASR_BACKEND=qwencleo` (ويدعم `LOKY_ASR_PROVIDER=qwencleo` للتوافق مع الإعداد القديم)؛ checkpoint محلي فقط، والافتراضي لا يتغير |
 | `VoiceTuT-TTS/` | [MohammedAly22/VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) | Apache-2.0 | inference وnormalization عربية وسجل متحدثين وCLI | مزود TTS اختياري صريح `LOKY_TTS_BACKEND=voicetut`؛ checkpoint محلي و`references.json` |
