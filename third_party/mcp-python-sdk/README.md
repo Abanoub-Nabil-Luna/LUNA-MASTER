@@ -3,7 +3,7 @@
 **Upstream:** https://github.com/modelcontextprotocol/python-sdk  
 **Pinned commit:** `77001c96f9507be0f4d009b83210a384a5e08bda` (5 November 2026)  
 **License:** MIT; original `LICENSE` retained.  
-**Scope:** 38 exact upstream files: MCP v2 client transports, the complete selected `mcp-types` package, OAuth and client-credential/identity-assertion helpers, Windows/POSIX process lifecycle, and focused transport/auth tests and docs.
+**Scope:** 59 exact upstream files: MCP v2 client transports and client/session APIs, the complete selected `mcp-types` package, caching/subscriptions/skills extensions, OAuth and client-credential/identity-assertion helpers, Windows/POSIX process lifecycle, and focused client/transport/auth tests and docs.
 
 ## Why this source is useful to VEIO
 
@@ -17,6 +17,10 @@ VEIO's existing `modules/core/luna_integrations.py` contains a LUNA-owned Stream
 4. **`source/src/mcp/os/win32/utilities.py` + `source/src/mcp/os/posix/utilities.py`** — platform-specific process launch and process-tree shutdown logic.
 5. **`tests/client/test_stdio.py`** — transport framing, parse failures, shutdown, cancellation and subprocess-lifecycle test patterns.
 6. **`docs/client/transports.md` + `docs/client/oauth-clients.md`** — official integration and security guidance.
+
+## Additional transferred client references
+
+The expanded snapshot now also includes `client.py`, `context.py`, `session_group.py`, `caching.py`, `subscriptions.py`, `extensions/skills.py`, `_input_required.py`, and `_probe.py`, together with focused client, extension, caching, subscription, probe, input-required, session-group, OAuth-extension, and POSIX/Windows stdio lifecycle tests. The official caching and identity-assertion client guides are preserved under `docs/client/`.
 
 ## Compatibility boundary
 
