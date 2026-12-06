@@ -163,6 +163,13 @@
 - GitHub Actions ما زال ينشئ job بحالة failure قبل بدء أي خطوة: runner_id=0 وrunner_name فارغ وsteps=[] وlogs_url=null. هذا فشل تخصيص Runner وليس نتيجة pytest فعلية.
 - لم تُشغّل اختبارات Windows أو PySide/Playwright/نماذج الصوت فعليًا على جهاز المستخدم في هذه المراجعة. تبقى هذه الاختبارات شرطًا قبل اعتماد التشغيل الكامل.
 
+## تكييف إضافي من Hermes — تنقية مخرجات الوكلاء المتخصصين
+
+- نُقلت فكرة redaction قبل handoff من `agent/subagents/redaction.py` في Hermes، لكن بدل بناء مدير subagents مستقل، استُخدم منقّي LUNA الموجود `sanitize_log_text()`.
+- `Orchestrator.run_agent()` في `modules/core/loky_agents.py` ينقّي مخرج كل وكيل متخصص قبل أن يصل إلى المجلس أو إلى المستهلك الأعلى، بما يشمل الأنماط الشائعة لمفاتيح API وBearer tokens وJSON credential fields، مع حد أقصى لطول النص.
+- أضيف اختبار `test_specialist_agent_outputs_are_redacted_before_parent_handoff` في `tests/test_loky_agents_specialists.py`.
+- لم يُنقل `SubAgentManager` أو OS-process workers أو supervisor من Holix؛ LUNA لديها `Orchestrator` المتزامن ومخطط مهامها الحالي، وإضافة مدير عمليات منفصل ستكرر حالة المهمة والموارد قبل وجود تكامل إنتاجي يبررها.
+
 ## مراجعة إضافية — إغلاق فجوة موافقة MCP المركزية (6 ديسمبر 2026)
 
 أظهر التدقيق أن حقول permission=network وalways_confirm=True في ToolSpec لا تكفي وحدها إذا لم يستهلك عميل النقل الموافقة المركزية عند تنفيذ العملية. لذلك أضيف الربط الفعلي داخل MCPClient وIntegrationHub:
