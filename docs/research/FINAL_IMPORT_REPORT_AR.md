@@ -142,3 +142,54 @@ Earlier conversational counts (132/164) were provisional and did not reflect the
 ### التحقق
 
 GitHub Actions على commit الإضافة `ed7e528eb01bab9ddb563275648e221cd9e10bcd` انتهى بالفشل، لكن GitHub لم يُرجع خطوات المهمة أو سجلاتها (404/BlobNotFound). لذلك لا يمكن تحديد سبب الفشل ولا إعلان نجاح الاختبارات. اختبارات Nemotron أُضيفت إلى المجموعة ولم تحصل بعد على نتيجة تشغيل قابلة للفحص.
+
+
+## Addendum — استكمال فجوات المصادر الخارجية المحددة (6 ديسمبر 2026)
+
+بعد مراجعة ملفات VEIO الحالية ومصفوفة الفجوات وتقارير النقل السابقة، أُضيفت ثلاثة مصادر رسمية لم تكن ممثلة سابقًا بالقدر الكافي. نُقلت الأجزاء ذات الصلة فقط، مع تثبيت commit المصدر وحفظ الترخيص، ولم تُنسخ الأطر كاملة أو تُضاف إلى تشغيل التطبيق.
+
+### 1. Agent Skills — المواصفة الرسمية (8 ملفات)
+
+المصدر: https://github.com/agentskills/agentskills  
+الترخيص: Apache-2.0 للكود وCC-BY-4.0 للوثائق.  
+Pinned commit: `83021e2be457a9b6679148719c1f6074f0ad975e`.
+
+تم نقل 6 ملفات upstream إلى `docs/research/imported/agent-skills-spec/upstream/`: المواصفة، quickstart، أفضل الممارسات، تقييم جودة المهارات، إرشادات استخدام السكربتات، وترخيص الوثائق. وأضيف ملفا README وUPSTREAM محليان.
+
+قرار التوافق: محمّل VEIO `modules/core/loky_skills.py` يطبّق أساسيات frontmatter وprogressive disclosure وحدود الموارد وعدم تنفيذ السكربتات. مكتبة `skills-ref` الرسمية تصف نفسها كمرجع توضيحي لا كحزمة إنتاجية، لذلك لم تُنسخ أو تُفعّل كاعتماد بديل. لا تمنح `allowed-tools` صلاحيات مستقلة.
+
+### 2. Inspect AI — مرجع تقييم الوكلاء (20 ملفًا)
+
+المصدر: https://github.com/UKGovernmentBEIS/inspect_ai  
+الترخيص: MIT.  
+Pinned commit: `f43761f5f239acf4585df32d8e22d42fc881d5a3`.
+
+تم نقل 18 ملف upstream إلى `third_party/inspect-ai/upstream/`، بينها scorer/metric contracts، model-graded scorer، accuracy metric، solver interface، approval model/policy، أدلة model grading/scorers/approval/sandboxing/datasets، واختبارات scoring وapproval. وأضيف ملفا README وUPSTREAM محليان.
+
+قرار التوافق: هذا المرجع يغطي فجوة Evals التي ظهرت في بحث Phase 2، ولا يحل محل `loky_eval.py` أو ToolAgent أو بوابة الصلاحيات. لم تتم إضافة Inspect إلى requirements أو startup أو pytest collection؛ مكوناته مترابطة مع سجل المهام والنماذج والـlogs الخاص به.
+
+### 3. A2A Python SDK — أمن البطاقة وتوافق البروتوكول (18 ملفًا)
+
+المصدر: https://github.com/a2aproject/a2a-python  
+الترخيص: Apache-2.0.  
+Pinned commit: `3cf42e41727d944c91c636a1139ee696f2b3172b`.
+
+تم نقل 16 ملف upstream إلى `third_party/a2a-python/upstream/`: Agent Card resolver، JSON-RPC transport وHTTP helpers، JWS signing/verification، JCS canonicalization، version validator، واختبارات resolver وJSON-RPC والتوقيع والتوافق، مع signing interoperability vectors. وأضيف ملفا README وUPSTREAM محليان.
+
+قرار التوافق: عميل VEIO الحالي في `modules/core/luna_integrations.py` ما زال تنفيذًا مملوكًا للمشروع ومحدودًا بـJSON-RPC 1.0. يستمر برفض بطاقات JWS الموقعة حتى يُبنى تحقق آمن من التوقيع ومصدر المفاتيح ويُختبر داخل VEIO. لا تمثل هذه الملفات تفعيلًا للـSDK أو دعم REST/gRPC أو OAuth/mTLS.
+
+### فحص المرشحين المستبعدين
+
+- تمت مقارنة OpenAI Evals مع Inspect AI؛ لم تُنسخ حزمة OpenAI Evals كاملة لأن snapshot الحالي الأكبر والمناسب لمقاييس النماذج والأدوات والموافقات هو Inspect AI، ولتجنب تكرار framework ثانٍ.
+- تمت مراجعة مكتبة `skills-ref` الخاصة بمواصفة Agent Skills؛ لم تُعتمد لأنها مرجع/أداة توضيحية حسب README الرسمي، ولأن VEIO يملك SkillRegistry بالفعل.
+- لم تُنسخ بقية A2A SDK (خدمات الخادم، مخازن قواعد البيانات، migrations، gRPC/REST، plugins والـgenerated protobuf tree) لأنها خارج النقل المفيد لعميل VEIO الحالي، وتحتاج اعتماديات وتكاملات غير موجودة.
+
+### الجرد النهائي بعد الإضافات
+
+تم فحص شجرة GitHub recursive على الفرع `main`، وكانت `truncated=false`:
+
+- `docs/research/imported/`: **730 ملفًا عبر 25 مشروعًا**.
+- `third_party/`: **2,572 ملفًا** بما فيها فهرس المجلد، موزعة على 10 مشاريع مصدرية.
+- إجمالي ملفات المستودع: **3,852 ملفًا**.
+
+الأرقام السابقة تعداد فعلي لشجرة Git عند هذا الفحص، لا جمع تقديري من تقارير أقدم. ولا تعني أن كل الملفات تعمل داخل التطبيق؛ ملفات المصدر الخارجية هنا مراجع منتقاة ما لم يُذكر تكامل VEIO-native منفصل. لم يُجر تشغيل جديد لاختبارات Windows Actions ضمن هذه الدفعة، لذلك لا تُسجّل هذه الإضافات كاختبارات ناجحة.
