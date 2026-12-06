@@ -1,3 +1,4 @@
+import pytest
 import base64
 import json
 import sys
@@ -345,6 +346,48 @@ def test_mcp_client_never_follows_redirects_from_loopback_or_remote_servers():
         "allow_redirects": False,
     }]
 
+
+
+def test_integration_hub_binds_one_shared_capability_runtime_and_exposes_tools():
+    from loky_skills import SkillRegistry
+
+    hub = li.IntegrationHub(env={}, custom_path=ROOT / "integrations.json")
+    skills = SkillRegistry(builtin_roots=(ROOT / "skills",))
+    memory = object()
+
+    class FakeOrchestrator:
+        def run_agent(self, role, task, context):
+            return f"{role}:{task}"
+        def council(self, task, context, roles=None):
+            return {"task": task, "roles": roles or []}
+
+    orchestrator = FakeOrchestrator()
+    hub.bind_skill_registry(skills)
+    hub.bind_semantic_memory(memory)
+    hub.bind_agent_orchestrator(orchestrator)
+
+    assert hub._capability_runtime._skill_registry is skills
+    assert hub._capability_runtime._semantic_memory is memory
+    assert hub._capability_runtime._agent_orchestrator is orchestrator
+    rows = {row["name"]: row for row in hub.status()}
+    assert rows["agno"]["kind"] == "capability"
+    assert "qwencleo_asr" in rows and "voicetut_tts" in rows
+
+    specs = {item["name"]: item for item in hub.tool_specs()}
+    assert "luna_capability_status" in specs
+    assert {"search_luna_memory", "save_luna_memory",
+            "delegate_luna_specialist", "run_luna_agent_council"} <= set(specs)
+    hub.close()
+
+
+def test_capability_records_are_not_misreported_as_remote_ready_connections():
+    hub = li.IntegrationHub(env={})
+    rows = {row["name"]: row for row in hub.status()}
+    assert rows["agno"]["kind"] == "capability"
+    assert rows["agno"]["state"] == "adapted"
+    with pytest.raises(li.IntegrationError, match="سجل حالة محلي"):
+        hub.test("agno")
+    hub.close()
 
 def test_windows_mcp_rejects_userinfo_and_fragment():
     for url in (
