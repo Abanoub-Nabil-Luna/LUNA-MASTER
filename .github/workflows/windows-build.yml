@@ -59,6 +59,7 @@ jobs:
       - name: Ruff checks for newly added code and tests
         run: >-
           python -m ruff check
+          modules/core/luna_data_analysis.py
           modules/core/luna_docling.py
           modules/core/luna_system_diagnostics.py
           tests/test_luna_docling.py
