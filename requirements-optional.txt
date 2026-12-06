@@ -44,3 +44,9 @@ google-auth-httplib2>=0.2
 
 # Optional custom wake-word inference. Provide your own properly licensed LUNA model file.
 openwakeword>=0.6,<1
+
+# Optional engines: ddgs metasearch, Kokoro local TTS (ONNX), WhisperX alignment.
+# All are explicitly selected via env backends and never download weights automatically.
+ddgs>=9.0
+kokoro-onnx>=0.4
+whisperx>=3.3

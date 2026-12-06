@@ -1768,6 +1768,16 @@ class TTSWorker(QThread):
                     raise InterruptedError('تم إيقاف الرد الصوتي.')
                 self.file_ready.emit(path)
                 return
+            if selected_tts in {'kokoro', 'kokoro-onnx', 'kokoro-tts'}:
+                fd, path = tempfile.mkstemp(suffix='.wav')
+                os.close(fd)
+                self.output_path = path
+                from loky_speech import synthesize_kokoro
+                synthesize_kokoro(clean_text, path, rate=self.rate)
+                if self._cancelled.is_set() or self.isInterruptionRequested():
+                    raise InterruptedError('تم إيقاف الرد الصوتي.')
+                self.file_ready.emit(path)
+                return
             fd, path = tempfile.mkstemp(suffix='.mp3')
             os.close(fd)
             self.output_path = path
