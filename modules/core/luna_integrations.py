@@ -885,7 +885,7 @@ class IntegrationHub:
         if os.name == "nt":
             base = str(self.env.get("LOCALAPPDATA", "") or "").strip()
             root = Path(base) if base else Path.home() / "AppData" / "Local"
-            return root / "LUNA" / "google_calendar_token.json"
+            return root / "luna-master" / "google_calendar_token.json"
         base = str(self.env.get("XDG_CONFIG_HOME", "") or "").strip()
         root = Path(base) if base else Path.home() / ".config"
         return root / "luna-master" / "google_calendar_token.json"
