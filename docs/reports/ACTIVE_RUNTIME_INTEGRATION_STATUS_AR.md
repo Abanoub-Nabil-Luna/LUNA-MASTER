@@ -40,6 +40,7 @@
 |---|---|---|
 | GitHub REST (قراءة فقط) | `IntegrationHub.tool_specs()` | مفتاح GitHub اختياري؛ لا كتابة مستودعات عبر هذه الأدوات |
 | MCP (Context7/Graphify/Figma/Custom) | `MCPClient` في `luna_integrations.py` | HTTPS للخوادم البعيدة، موافقة شبكة لكل عملية، وحدود للمخرجات |
+| A2A 1.0 (JSON-RPC) | `A2AClient` في `luna_integrations.py` | اختياري عبر `integrations.json`؛ اكتشاف Agent Card وإرسال نص ومتابعة Task؛ موافقة `network` مستقلة ومربوطة بالوكيل/الرسالة لكل عملية |
 | Google Calendar | `luna_google_calendar.py` و`IntegrationHub` | OAuth read-only وملف إعداد عميل؛ اختبار OAuth حي مطلوب |
 | Playwright browser | `loky_browser_agent.py` | `requirements-optional.txt` ثم Chromium؛ موافقة مركزية على الفتح والفحص والتفاعل |
 | Windows UI Automation | `loky_windows_uia.py` | Windows + pywinauto؛ قراءة فقط وموافقة منفصلة |
