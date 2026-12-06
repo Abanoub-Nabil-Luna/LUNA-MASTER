@@ -3,7 +3,7 @@
 - Upstream: https://github.com/a2aproject/a2a-python
 - Pinned commit: `3cf42e41727d944c91c636a1139ee696f2b3172b` (6 December 2026)
 - License: Apache-2.0; original upstream LICENSE retained.
-- Imported scope: 25 exact upstream files covering Agent Card resolution/build helpers, JSON-RPC and HTTP helpers, JWS/JCS signing/verification, protocol/version/security validators, error handling, and focused interoperability/security tests.
+- Imported scope: 30 exact upstream files covering Agent Card resolution/build helpers, JSON-RPC and HTTP helpers, JWS/JCS signing/verification, protocol/version/security validators, error handling, and focused interoperability/security tests, JCS canonicalization vectors and Agent Card signing examples.
 
 ## Why these files were selected
 
@@ -15,6 +15,10 @@ The upstream SDK supplies strong references for the missing standards work, incl
 - signing interoperability vectors/tests: cross-implementation signature behavior;
 - JSON-RPC transport tests: request/response, error, streaming and transport edge cases;
 - version validator/tests: protocol-version header behavior.
+
+## Additional signing and canonicalization references
+
+The snapshot now also includes `samples/agent_card_signing.py`, the official JCS regular/depth test vectors, `tests/utils/test_jcs.py`, and `tests/utils/test_extension_validator.py`. These files provide extra conformance cases for reviewing the signed-card boundary; they do not make VEIO accept signed cards.
 
 ## Compatibility boundary
 
