@@ -370,3 +370,87 @@ def test_chat_race_skips_unstarted_models_of_provider_after_auth_failure(monkeyp
     assert result["provider"] == "groq"
     assert calls.count(("gemini", router.model)) == 1
     assert ("gemini", "gemini-alt-1") not in calls
+
+def test_nvidia_nemotron_alias_defaults_and_missing_key(monkeypatch):
+    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+    monkeypatch.delenv("LOKY_NVIDIA_MODEL", raising=False)
+    monkeypatch.delenv("LOKY_NVIDIA_BASE_URL", raising=False)
+    router = ModelRouter("nemotron")
+    assert router.provider == "nvidia"
+    assert router.model == "nvidia/nemotron-3-ultra-550b-a55b"
+    assert router.endpoint == "https://integrate.api.nvidia.com/v1"
+    assert router.api_key_env == "NVIDIA_API_KEY"
+    assert router.is_ready() is False
+    assert router.is_ready(allow_cloud=False) is False
+
+
+def test_nvidia_nim_uses_openai_compatible_chat_completions(monkeypatch):
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-test-secret")
+    monkeypatch.setenv("LOKY_NVIDIA_TOP_P", "0.95")
+    monkeypatch.setenv("LOKY_NVIDIA_MAX_OUTPUT_TOKENS", "32768")
+    monkeypatch.setenv("LOKY_NVIDIA_ENABLE_THINKING", "on")
+    router = ModelRouter("nvidia")
+    captured = {}
+
+    def fake_post(url, payload, headers):
+        captured.update(url=url, payload=payload, headers=headers)
+        return {"choices": [{"message": {"content": "Nemotron response"}, "finish_reason": "stop"}]}
+
+    monkeypatch.setattr(router, "_post_json", fake_post)
+    result = router.complete_with_info(
+        [{"role": "user", "content": "اختبار"}],
+        max_tokens=50000,
+    )
+    assert result["text"] == "Nemotron response"
+    assert result["provider"] == "nvidia"
+    assert captured["url"] == "https://integrate.api.nvidia.com/v1/chat/completions"
+    assert captured["payload"]["model"] == "nvidia/nemotron-3-ultra-550b-a55b"
+    assert captured["payload"]["max_tokens"] == 32768
+    assert captured["payload"]["top_p"] == 0.95
+    assert captured["headers"]["Authorization"] == "Bearer nvapi-test-secret"
+    assert "chat_template_kwargs" not in captured["payload"]
+
+
+def test_nvidia_can_disable_reasoning_without_changing_default(monkeypatch):
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-test-secret")
+    monkeypatch.setenv("LOKY_NVIDIA_ENABLE_THINKING", "off")
+    router = ModelRouter("nvidia")
+    captured = {}
+
+    def fake_post(url, payload, headers):
+        captured.update(payload=payload)
+        return {"choices": [{"message": {"content": "Response"}, "finish_reason": "stop"}]}
+
+    monkeypatch.setattr(router, "_post_json", fake_post)
+    assert router.complete([{"role": "user", "content": "test"}]) == "Response"
+    assert captured["payload"]["chat_template_kwargs"] == {"enable_thinking": False}
+
+
+def test_nvidia_auth_failure_uses_only_explicit_fallback(monkeypatch):
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-invalid")
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test")
+    monkeypatch.setenv("LOKY_PROVIDER", "nvidia")
+    monkeypatch.setenv("LOKY_PROVIDER_FALLBACKS", "groq")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter.from_env()
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls.append(provider)
+        if provider == "nvidia":
+            raise ModelRouterError("HTTP 401: invalid NVIDIA API key")
+        return "Groq fallback"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    result = router.complete_with_info([{"role": "user", "content": "test"}], purpose="research")
+    assert result["text"] == "Groq fallback"
+    assert result["provider"] == "groq"
+    assert calls == ["nvidia", "groq"]
+
+
+def test_nvidia_api_key_is_redacted_from_provider_errors(monkeypatch):
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-sensitive-value")
+    router = ModelRouter("nvidia")
+    safe = router._safe_error(RuntimeError("authentication failed nvapi-sensitive-value"))
+    assert "nvapi-sensitive-value" not in safe
+    assert "[REDACTED]" in safe
