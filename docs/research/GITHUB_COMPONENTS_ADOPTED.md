@@ -126,3 +126,14 @@ These integrations are opt-in and do not claim model quality is verified until a
 - Guardrails: package size/member/expanded-size/compression-ratio limits; rejects unsafe/duplicate paths, symlinks, encrypted members, invalid package structure, and extension/content-type mismatches; classifies macros, signatures, protection, Word revisions/comments, and external non-hyperlink content.
 - Tests: `tests/test_office_package_inspector.py`. GitHub Actions must be checked separately; source presence is not runtime verification.
 - Scope: this is input-package safety, not an in-app Word/Excel/PowerPoint editor and not an Office round-trip fidelity guarantee.
+
+
+## 13. Hermes Agent / Holix — bounded subagent lifecycle (adapted, not vendored)
+
+- Sources: [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) (MIT) and [javded-itres/Holix](https://github.com/javded-itres/Holix) (MIT). Their selected source snapshots and original license notices remain under `docs/research/imported/hermes-agent/` and `docs/research/imported/holix/`.
+- Reviewed patterns: explicit task/status/result contracts, resumable state, bounded task history, progress-safe lifecycle transitions, and supervisor-style routing. The upstream implementations rely on their own storage, worker, process, and tool abstractions; they were not copied as drop-in modules.
+- VEIO-native result: `modules/core/luna_subagents.py::LunaSubagentManager` stores bounded specialist tasks in `data/state/subagent_tasks.json`, uses atomic replacement, redacts credential-like strings, and records `queued`, `running`, `completed`, `failed`, `interrupted`, and `cancelled` states.
+- Runtime wiring: `CapabilityRuntime` binds the manager to the one existing `AGENT_ORCHESTRATOR`; it exposes `create_luna_subagent_task`, `run_luna_subagent_task`, `list_luna_subagent_tasks`, `get_luna_subagent_task`, and `cancel_luna_subagent_task`. Creation/cancellation use the central write-approval gate; starting/retrying a task requires explicit confirmation because it consumes model calls.
+- Recovery boundary: a task found in `running` after process restart is changed to `interrupted`; it is not automatically replayed. A user/tool request must explicitly retry it. Cancellation is supported only before execution; the manager does not claim to interrupt an in-flight provider request.
+- Deliberate exclusions: no background worker or autonomous Cron prompt execution, no child-process/subagent spawning, no shell or independent tool permissions, no Hermes/Holix runtime dependency, and no copied upstream supervisor. Existing recurring reminders continue to use VEIO's ProactiveEngine.
+- Tests added: `tests/test_luna_subagents.py` and a capability-registration/execution contract in `tests/test_capability_runtime.py`. CI or local Windows execution is still needed before calling the new behavior verified on the target device.
