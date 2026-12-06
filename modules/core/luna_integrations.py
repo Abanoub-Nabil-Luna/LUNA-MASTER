@@ -627,6 +627,7 @@ class A2AClient:
         if output:
             return _clip(prefix + "\n" + warning + "\n" + sanitize_log_text(output, MAX_OUTPUT_CHARS))
         return _clip(prefix + "\n" + warning + "\nلا يوجد ناتج نصي بعد؛ استخدم a2a_get_task لمتابعة المهمة.)
+
     def send_message(self, message: str) -> str:
         if not isinstance(message, str):
             raise IntegrationError("رسالة A2A يجب أن تكون نصًا عاديًا فقط.")
