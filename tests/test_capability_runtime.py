@@ -58,9 +58,10 @@ class FakeOrchestrator:
 
 EXPECTED = {
     "agno", "aider", "browser_use", "crewai", "hermes_agent", "holix",
-    "langgraph", "leon", "letta", "livekit_agents", "mem0", "openhands",
-    "openvoiceos", "openwakeword", "pipecat", "pydantic_ai", "pywinauto",
-    "qwen_computer_use", "qwencleo_asr", "realtimestt", "voicetut_tts", "windows_mcp",
+    "langgraph", "leon", "letta", "livekit_agents", "lobsterai", "markitdown",
+    "mem0", "openhands", "openvoiceos", "openwakeword", "openeidon", "pipecat",
+    "pydantic_ai", "pywinauto", "qwen_computer_use", "qwencleo_asr",
+    "realtimestt", "statsforecast", "voicetut_tts", "windows_mcp",
 }
 
 
@@ -256,6 +257,27 @@ def test_computer_use_requires_platform_runtime_and_vision_key():
     assert rows["qwen_computer_use"]["state"] == "needs_setup"
     assert "GEMINI_API_KEY" in rows["qwen_computer_use"]["detail"]
 
+
+
+def test_third_party_full_snapshots_are_classified_separately_from_native_adapters():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1], env={})
+    rows = {row["key"]: row for row in runtime.snapshot()}
+    assert rows["openeidon"]["state"] == "adapted"
+    assert rows["lobsterai"]["state"] == "adapted"
+    assert rows["markitdown"]["state"] in {"configured", "needs_setup"}
+    assert rows["statsforecast"]["state"] in {"configured", "needs_setup"}
+
+
+def test_forecasting_tool_is_local_only_and_has_a_bounded_input_contract():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1], env={})
+    specs = {row["name"]: row for row in runtime.tool_specs()}
+    forecast = specs["forecast_time_series"]
+    assert forecast["local_only"] is True
+    assert forecast["risk"] == "read"
+    assert forecast["always_confirm"] is False
+    assert "8-5000" in forecast["params"]["values"]
+    result = forecast["fn"]({"values": [1, 2, 3]})
+    assert "8 إلى 5000" in result
 
 def test_optional_audio_backends_require_existing_local_assets_for_configured_state(tmp_path):
     root = Path(__file__).resolve().parents[1]
