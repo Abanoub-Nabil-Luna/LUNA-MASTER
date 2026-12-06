@@ -24,6 +24,7 @@ import json
 import os
 import re
 import socket
+import uuid
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import quote, urlparse
@@ -623,6 +624,45 @@ def load_custom_servers(path: Path | str) -> dict:
                          'key_env': key_env, 'key_header': key_header,
                          'key_prefix': str(item.get('key_prefix', 'Bearer '))[:80], 'key_optional': not key_env,
                          'help': 'خادم MCP مخصص من integrations.json.'}
+    return out
+
+
+def load_custom_agents(path: Path | str) -> dict:
+    """Optional integrations.json A2A agents: agents=[{name,card_url,key_env,key_header,key_prefix}]."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    items = data.get("agents", []) if isinstance(data, dict) else []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        name = re.sub(r"[^a-z0-9_]", "", str(item.get("name", "")).lower())
+        card_url = str(item.get("card_url", item.get("url", "")) or "").strip()
+        try:
+            parsed = urlparse(_validate_a2a_url(card_url))
+        except IntegrationError:
+            continue
+        if parsed.path != A2A_AGENT_CARD_PATH:
+            continue
+        key_env = str(item.get("key_env", "") or "").strip()
+        key_header = str(item.get("key_header", "Authorization") or "Authorization").strip()
+        if key_env and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", key_env):
+            continue
+        if not re.fullmatch(r"[!#$%&'*+.^_\x60|~0-9A-Za-z-]{1,128}", key_header):
+            continue
+        if name and name not in PRESETS:
+            out[name] = {
+                "label": str(item.get("label") or name)[:120],
+                "kind": "a2a",
+                "url": card_url,
+                "key_env": key_env,
+                "key_header": key_header,
+                "key_prefix": str(item.get("key_prefix", "Bearer "))[:80],
+                "key_optional": not bool(key_env),
+                "help": "وكيل A2A مخصص من integrations.json؛ يدعم JSON-RPC A2A 1.0 فقط.",
+            }
     return out
 
 
