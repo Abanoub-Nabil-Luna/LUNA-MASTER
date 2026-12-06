@@ -80,19 +80,20 @@ def test_capability_status_is_json_and_can_filter_by_key():
     assert [row["key"] for row in filtered] == ["mem0"]
 
 
-def test_capability_runtime_is_wired_into_the_application_tool_agent():
+def test_capability_runtime_is_wired_through_the_single_integration_hub():
     root = Path(__file__).resolve().parents[1]
-    source = (root / "main.py").read_text(encoding="utf-8")
-    required = (
-        "from luna_capability_runtime import CapabilityRuntime",
-        "CAPABILITY_RUNTIME = CapabilityRuntime(BASE_DIR)",
-        "CAPABILITY_RUNTIME.bind_semantic_memory(MEMORY_PLUS)",
-        "CAPABILITY_RUNTIME.bind_agent_orchestrator(AGENT_ORCHESTRATOR)",
-        "CAPABILITY_RUNTIME.bind_reminder_manager(proactive)",
-        "for spec in CAPABILITY_RUNTIME.tool_specs():",
-        "app.aboutToQuit.connect(CAPABILITY_RUNTIME.close)",
+    main = (root / "main.py").read_text(encoding="utf-8")
+    integrations = (root / "modules" / "core" / "luna_integrations.py").read_text(encoding="utf-8")
+    required_main = (
+        "for spec in INTEGRATIONS.tool_specs():",
+        "INTEGRATIONS.bind_semantic_memory(MEMORY_PLUS)",
+        "INTEGRATIONS.bind_agent_orchestrator(AGENT_ORCHESTRATOR)",
+        "INTEGRATIONS.bind_reminder_manager(proactive)",
+        "app.aboutToQuit.connect(INTEGRATIONS.close)",
     )
-    assert all(item in source for item in required)
+    assert all(item in main for item in required_main)
+    assert "specs.extend(self._capability_runtime.tool_specs())" in integrations
+    assert "from luna_capability_runtime import CapabilityRuntime" in integrations
 
 
 def test_agent_skill_tools_are_local_and_read_only():
