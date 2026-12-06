@@ -12,9 +12,9 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "partial": 51,
+    "partial": 53,
     "needs_setup": 6,
-    "specification_only": 115,
+    "specification_only": 113,
     "implemented_needs_device_test": 65
   },
   "total": 237,
@@ -1487,17 +1487,29 @@
       ],
       "owner": "knowledge_truth",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
-        "test_files": [],
-        "test_matched_needle": [],
+        "code_files": [
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_document_tools.py"
+        ],
+        "code_matched_needle": [
+          "lok_capabilities.py",
+          "loky_document_tools.py"
+        ],
+        "test_files": [
+          "tests/test_local_knowledge_properties.py",
+          "tests/test_backup_manager.py"
+        ],
+        "test_matched_needle": [
+          "test_local_knowledge_properties.py",
+          "test_backup_manager.py"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
       "gaps": [],
-      "notes_ar": ""
+      "notes_ar": "تم توفير فهرس مستندات محلي SQLite/FTS5 مع ترحيل فهرس JSON وفحص ملفات الأسرار، بجانب النسخ الاحتياطي اليومي. لا توجد بعد طبقة أرشيف مكتملة للتصنيف والوسوم والإصدارات والاحتفاظ."
     },
     {
       "id": "LOKY-048",
@@ -1566,17 +1578,27 @@
       ],
       "owner": "knowledge_truth",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
-        "test_files": [],
-        "test_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/lok_capabilities.py"
+        ],
+        "code_matched_needle": [
+          "main.py",
+          "lok_capabilities.py"
+        ],
+        "test_files": [
+          "tests/test_local_knowledge_properties.py"
+        ],
+        "test_matched_needle": [
+          "test_local_knowledge_properties.py"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
       "gaps": [],
-      "notes_ar": ""
+      "notes_ar": "أوامر فهرسة مجلد والبحث في قاعدة المعرفة متصلة بـLocalKnowledgeBase؛ البحث يعتمد FTS5 أو مطابقة كلمات محدودة، وليس بحثًا دلاليًا/تفسيرًا حرًا كاملًا."
     },
     {
       "id": "LOKY-051",
@@ -4752,20 +4774,28 @@
         "code_files": [
           "modules/core/lok_assistant_profiles.py",
           "modules/core/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/core/luna_system_diagnostics.py"
         ],
         "code_matched_needle": [
-          "device_health_briefing",
-          "device_health_briefing",
-          "device_health_briefing"
+          "lok_assistant_profiles.py",
+          "lok_capabilities.py",
+          "loky_unified.py",
+          "luna_system_diagnostics.py"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_luna_system_diagnostics.py",
+          "tests/test_capability_runtime.py"
+        ],
+        "test_matched_needle": [
+          "test_luna_system_diagnostics.py",
+          "test_capability_runtime.py"
+        ],
         "capability_label": "إحاطة بصحة الجهاز وأدائه"
       },
       "verified_complete": false,
       "gaps": [],
-      "notes_ar": ""
+      "notes_ar": "تضاف قراءة محلية للمعالج والذاكرة والقرص ووقت التشغيل والحرارة عند توفرها؛ يلزم تحقق Windows/حساسات الجهاز قبل الإكمال."
     },
     {
       "id": "CAP-personal_learning_paths",
@@ -5524,25 +5554,29 @@
           "modules/core/lok_capabilities.py",
           "modules/core/lok_core.py",
           "modules/core/loky_group1.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/core/luna_system_diagnostics.py"
         ],
         "code_matched_needle": [
-          "system_monitor",
-          "system_monitor",
-          "مراقبة موارد الجهاز",
-          "system_monitor"
+          "lok_capabilities.py",
+          "lok_core.py",
+          "loky_group1.py",
+          "loky_unified.py",
+          "luna_system_diagnostics.py"
         ],
         "test_files": [
-          "tests/test_mvp_device_validation.py"
+          "tests/test_mvp_device_validation.py",
+          "tests/test_luna_system_diagnostics.py"
         ],
         "test_matched_needle": [
-          "system_monitor"
+          "test_mvp_device_validation.py",
+          "test_luna_system_diagnostics.py"
         ],
         "capability_label": "مراقبة موارد الجهاز"
       },
       "verified_complete": false,
       "gaps": [],
-      "notes_ar": ""
+      "notes_ar": "مراقبة العمليات والموارد موجودة مع قراءة psutil منفصلة؛ درجات الحرارة ومقاييس الجهاز تحتاج اختبارًا فعليًا على Windows."
     },
     {
       "id": "CAP-file_reading",
@@ -5559,23 +5593,27 @@
       "evidence": {
         "code_files": [
           "modules/core/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/core/luna_docling.py"
         ],
         "code_matched_needle": [
-          "file_reading",
-          "file_reading"
+          "lok_capabilities.py",
+          "loky_unified.py",
+          "luna_docling.py"
         ],
         "test_files": [
-          "tests/test_mvp_device_validation.py"
+          "tests/test_mvp_device_validation.py",
+          "tests/test_luna_docling.py"
         ],
         "test_matched_needle": [
-          "file_reading"
+          "test_mvp_device_validation.py",
+          "test_luna_docling.py"
         ],
         "capability_label": "قراءة المستندات والملفات"
       },
       "verified_complete": false,
       "gaps": [],
-      "notes_ar": ""
+      "notes_ar": "قراءة الصيغ الحالية عبر DocumentReader؛ Docling خيار PDF اختياري فقط عند وجود أوزان محلية وعلامات offline، ولا يغيّر المسار الافتراضي."
     },
     {
       "id": "CAP-ocr",
@@ -5673,21 +5711,23 @@
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
-          "local_file_search",
-          "local_file_search",
-          "local_file_search"
+          "main.py",
+          "lok_capabilities.py",
+          "loky_unified.py"
         ],
         "test_files": [
-          "tests/test_mvp_device_validation.py"
+          "tests/test_mvp_device_validation.py",
+          "tests/test_local_knowledge_properties.py"
         ],
         "test_matched_needle": [
-          "local_file_search"
+          "test_mvp_device_validation.py",
+          "test_local_knowledge_properties.py"
         ],
         "capability_label": "البحث المحلي عن الملفات"
       },
       "verified_complete": false,
       "gaps": [],
-      "notes_ar": ""
+      "notes_ar": "البحث المحلي متصل في main.py؛ LocalKnowledgeBase يستخدم SQLite/FTS5 أو fallback محدود، مع ترحيل JSON القديم واستبعاد ملفات الأسرار. يلزم E2E على Windows."
     },
     {
       "id": "CAP-file_creation",
