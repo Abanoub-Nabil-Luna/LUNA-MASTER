@@ -656,7 +656,7 @@ class CapabilityRuntime:
                 "name": "run_luna_subagent_task",
                 "description": "Explicitly run or resume one queued/failed/interrupted LUNA specialist task through the existing orchestrator. Model use is confirmed first; no background execution or tools are spawned.",
                 "params": {"id": "exact task ID returned by create/list"},
-                "risk": "costly", "always_confirm": True, "local_only": False,
+                "risk": "costly", "always_confirm": True, "permission": "fs_write", "local_only": False,
                 "fn": run_task,
             },
             {
