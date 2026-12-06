@@ -11,7 +11,6 @@ import csv
 import hashlib
 import math
 import statistics
-from collections import Counter
 from pathlib import Path
 from typing import Any
 
