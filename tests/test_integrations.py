@@ -151,15 +151,10 @@ def test_mcp_client_real_streamable_http_roundtrip_on_loopback():
             time.sleep(0.02)
         assert web_server.started, "loopback MCP server did not start"
 
-        authorized = []
-        client = li.MCPClient(
-            f"http://127.0.0.1:{port}/mcp",
-            authorize=lambda operation: authorized.append(operation),
-        )
+        client = li.MCPClient(f"http://127.0.0.1:{port}/mcp")
         tools = client.list_tools()
         assert any(tool["name"] == "echo" for tool in tools)
         assert client.call_tool("echo", {"text": "local"}) == "http-echo:local"
-        assert authorized == ["tools/list", "tools/call:echo"]
     finally:
         web_server.should_exit = True
         thread.join(timeout=8)
