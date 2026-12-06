@@ -12,7 +12,7 @@ mean the upstream framework itself is installed or running.
   Skills are guidance/data only: their scripts are not executed and they grant
   no additional permissions.
 - The tool agent also exposes `luna_capability_status`, a local-only diagnostic
-  for all 29 reviewed capabilities and projects.
+  for all 32 reviewed capabilities and projects.
 - The status report is computed from the actual code paths, platform and optional
   dependencies at runtime. It does not make network calls or silently download
   packages/models.
@@ -29,6 +29,8 @@ mean the upstream framework itself is installed or running.
 | Docling | `luna_docling.py` + `lok_capabilities.py::DocumentReader` | Optional PDF layout/table parser; only uses pre-fetched local model artifacts with offline flags and remote services disabled |
 | Hardware Intelligence | `luna_system_diagnostics.py` | Local read-only CPU/RAM/swap/disk/uptime/process diagnostics via existing psutil dependency; temperature is platform-dependent |
 | Network Intelligence | `luna_system_diagnostics.py`, `luna_capability_runtime.py` | Local interface/link/counter inspection omits IP/MAC; fixed TCP connectivity probe requires central network approval |
+| Windows Sandbox | `luna_windows_sandbox.py` + `CapabilityRuntime` | Prepares a sanitized disposable workspace and .wsb only; never launches or executes commands |
+| Outbound Credential Guard | `modules/foundation/outbound_guard.py`, `loky_agent_loop.py` | Bounded heuristic scan blocks known credential patterns before network/browser confirmation; not a complete DLP system |
 | Hermes Agent | `loky_agents.py`, `lok_automations.py`, `loky_skills.py`, `luna_subagents.py`, existing ProactiveEngine | Partial; bounded specialist tasks have a persistent lifecycle and explicit run/retry through the existing orchestrator. Recurring reminders are separate. No arbitrary background agent-Cron execution or child spawning |
 | Holix | `loky_skills.py` | Active through the tool agent; read-only skill activation |
 | LangGraph | `loky_agent_loop.py` | Adapted; LUNA state loop, not LangGraph |
@@ -48,6 +50,7 @@ mean the upstream framework itself is installed or running.
 
 - Browser Use adapter: install `requirements-optional.txt`, then run
   `python -m playwright install chromium`.
+- Windows Sandbox workspace preparation requires a supported Windows edition with the Windows Sandbox optional feature and hardware virtualization enabled. Use `windows_sandbox_status` to check whether `WindowsSandbox.exe` is present; `prepare_windows_sandbox_workspace` creates a sanitized input snapshot, read-only input mapping, separate writable output folder and a `.wsb` file. It does not launch the sandbox; review the files and open the `.wsb` manually. Networking, clipboard, vGPU, audio/video input and printer redirection are disabled in the generated configuration.
 - Docling PDF layout extraction is optional: install `requirements-docling.txt`, prefetch the required model artifacts yourself, and set `VEIO_DOCUMENT_BACKEND=docling`, `DOCLING_ARTIFACTS_PATH`, `HF_HUB_OFFLINE=1`, and `TRANSFORMERS_OFFLINE=1` before starting VEIO. The adapter sets `enable_remote_services=False`; missing/incomplete local artifacts cause an error instead of a hidden download. Docling source is MIT, but each model's license must be checked separately. The default remains pypdf with optional local Tesseract OCR.
 - Local CSV analysis is available through `analyze_local_csv` after explicit `privacy_read` approval. It only reads CSV files under the project, Desktop, Downloads, Documents or Pictures folders; it is limited to 8 MB/10,000 rows and returns aggregate statistics rather than source rows or category values. The standard-library implementation adds no runtime package.
 - pywinauto: install `requirements-optional.txt` on Windows.
@@ -249,3 +252,12 @@ The feature is an explicit, bounded VEIO adaptation; it does not mean the full H
 - The tool `analyze_local_csv` is local-only and always asks for the central `privacy_read` approval before reading a path. Allowed roots are the VEIO project directory and the user's Desktop, Downloads, Documents, and Pictures folders.
 - Limits: 8 MB per file, 10,000 rows, 100 columns, 2,000 characters per cell. It reports row/column counts, duplicate rows, missing values, distinct counts, and numeric min/max/mean/median. It does not return raw rows or categorical values, execute spreadsheet formulas, or access arbitrary filesystem paths.
 - Evidence: `tests/test_luna_data_analysis.py` and the tool contract in `tests/test_capability_runtime.py`. The data-science system remains partial until charting, broader dataset operations, and Windows device validation are completed.
+
+
+## Outbound credential guard — network and browser tools
+
+- `modules/foundation/outbound_guard.py::find_outbound_secrets` scans bounded tool arguments for common provider keys, access tokens, private-key headers, credential assignments and sensitive credential fields.
+- `ToolAgent._permission` calls it before showing a network/browser confirmation prompt and before creating a central approval. If a credential pattern or scan-limit condition is found, the action is blocked and only the detected credential categories are returned; matched values are never returned.
+- The detector is heuristic and fail-closed on its traversal limits. It is not a general DLP engine and does not replace least-privilege OAuth, secret storage, or the owner's cloud privacy policy.
+- Skill resource reads refresh the registry before each access, so deleting a skill manifest or revoking project trust removes access to its references immediately.
+- Evidence: `tests/test_outbound_guard.py`, `tests/test_tool_agent_permission_gate.py`, and `tests/test_agent_skills.py`.
