@@ -473,6 +473,8 @@ class A2AClient:
             raise IntegrationError("قدرات أو مهارات بطاقة A2A غير صالحة.")
         if "text/plain" not in body.get("defaultInputModes", []):
             raise IntegrationError("وكيل A2A لا يعلن دعم إدخال النص العادي.")
+        if "text/plain" not in body.get("defaultOutputModes", []):
+            raise IntegrationError("وكيل A2A لا يعلن دعم إخراج النص العادي.")
         selected = None
         for item in body["supportedInterfaces"]:
             if not isinstance(item, dict):
@@ -749,7 +751,10 @@ class IntegrationHub:
         self.specs = dict(PRESETS)
         if custom_path:
             self.specs.update(load_custom_servers(custom_path))
-            self.specs.update(load_custom_agents(custom_path))
+            # A2A agents must not silently shadow a server/preset with the same normalized name.
+            for agent_name, agent_spec in load_custom_agents(custom_path).items():
+                if agent_name not in self.specs:
+                    self.specs[agent_name] = agent_spec
         windows = windows_mcp_spec(self.env)
         if windows:
             self.specs[WINDOWS_MCP_NAME] = windows
