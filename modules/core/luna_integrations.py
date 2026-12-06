@@ -528,12 +528,18 @@ class A2AClient:
                     continue
                 if variant == "apiKeySecurityScheme":
                     header_name = str(config.get("name") or "").strip().lower()
-                    if str(config.get("location") or "").lower() == "header" and header_name in configured_headers:
+                    if (str(config.get("location") or "").lower() == "header"
+                            and header_name in configured_headers
+                            and configured_headers[header_name]):
                         supported_requirement = True
                         break
                 elif variant == "httpAuthSecurityScheme":
                     auth_scheme = str(config.get("scheme") or "").lower()
-                    if auth_scheme in ("bearer", "basic") and "authorization" in configured_headers:
+                    auth_value = configured_headers.get("authorization", "").strip().lower()
+                    if auth_scheme == "bearer" and auth_value.startswith("bearer ") and len(auth_value) > 7:
+                        supported_requirement = True
+                        break
+                    if auth_scheme == "basic" and auth_value.startswith("basic ") and len(auth_value) > 6:
                         supported_requirement = True
                         break
             if not supported_requirement:
@@ -732,7 +738,7 @@ def load_custom_agents(path: Path | str) -> dict:
                 "url": card_url,
                 "key_env": key_env,
                 "key_header": key_header,
-                "key_prefix": str(item.get("key_prefix", "Bearer "))[:80],
+                "key_prefix": str(item.get("key_prefix", ""))[:80],
                 "key_optional": not bool(key_env),
                 "help": "وكيل A2A مخصص من integrations.json؛ يدعم JSON-RPC A2A 1.0 فقط.",
             }
