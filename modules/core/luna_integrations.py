@@ -319,8 +319,8 @@ A2A_AGENT_CARD_PATH = "/.well-known/agent-card.json"
 A2A_MAX_MESSAGE_CHARS = 10_000
 
 
-def _validate_a2a_url(url: str, *, expected_origin: tuple[str, str, int] | None = None) -> str:
-    """A2A remote endpoints are public HTTPS only; redirecting to another host is never allowed."""
+def _parse_a2a_url(url: str, *, expected_origin: tuple[str, str, int] | None = None) -> tuple[str, tuple[str, str, int]]:
+    """Perform syntax/origin checks only; never trigger DNS or network access at config load."""
     raw = str(url or "").strip()
     if not raw or any(ord(ch) < 32 for ch in raw):
         raise IntegrationError("عنوان A2A غير صالح.")
@@ -336,15 +336,20 @@ def _validate_a2a_url(url: str, *, expected_origin: tuple[str, str, int] | None 
         raise IntegrationError("منفذ A2A غير صالح.") from None
     if parsed.query:
         raise IntegrationError("Query parameters في عنوان A2A غير مدعومة.")
+    origin = (parsed.scheme, host, port)
+    if expected_origin is not None and origin != expected_origin:
+        raise IntegrationError("عنوان واجهة A2A يجب أن يطابق مضيف بطاقة الوكيل الموثوق.")
+    return raw, origin
+
+
+def _validate_a2a_url(url: str, *, expected_origin: tuple[str, str, int] | None = None) -> str:
+    """Resolve and reject private/local endpoints only immediately before approved HTTP I/O."""
+    raw, _origin = _parse_a2a_url(url, expected_origin=expected_origin)
     try:
-        from lok_web import validate_public_http_url, WebError
+        from lok_web import validate_public_http_url
         validate_public_http_url(raw)
     except Exception as exc:
         raise IntegrationError("عنوان A2A لا يجتاز فحص العناوين العامة (%s)." % type(exc).__name__) from None
-    if expected_origin is not None:
-        origin = (parsed.scheme, host, port)
-        if origin != expected_origin:
-            raise IntegrationError("عنوان واجهة A2A يجب أن يطابق مضيف بطاقة الوكيل الموثوق.")
     return raw
 
 
@@ -382,7 +387,7 @@ class A2AClient:
         secrets: list[str] | None = None,
         authorize: Callable[[str], None] | None = None,
     ):
-        parsed = urlparse(_validate_a2a_url(card_url))
+        parsed = urlparse(_parse_a2a_url(card_url)[0])
         if parsed.path != A2A_AGENT_CARD_PATH:
             raise IntegrationError(
                 "عنوان بطاقة A2A يجب أن ينتهي بالمسار /.well-known/agent-card.json."
@@ -412,6 +417,8 @@ class A2AClient:
             ) from None
 
     def _request_json(self, method: str, url: str, payload: dict | None = None) -> dict:
+        # This DNS/public-IP check runs after the enclosing operation consumed approval.
+        _validate_a2a_url(url, expected_origin=self._card_origin)
         if self.session is None:
             self.session = _default_session()
         headers = {
@@ -485,7 +492,7 @@ class A2AClient:
         if selected is None:
             raise IntegrationError("وكيل A2A لا يعلن واجهة JSON-RPC بالإصدار 1.0.")
         endpoint = str(selected.get("url") or "")
-        self._endpoint = _validate_a2a_url(endpoint, expected_origin=self._card_origin)
+        self._endpoint = _parse_a2a_url(endpoint, expected_origin=self._card_origin)[0]
         if body.get("securityRequirements") and not self.headers:
             raise IntegrationError("وكيل A2A يعلن متطلبات مصادقة؛ أضف key_env صريحًا في integrations.json.")
         from loky_safety_net import sanitize_log_text
@@ -652,7 +659,7 @@ def load_custom_agents(path: Path | str) -> dict:
         name = re.sub(r"[^a-z0-9_]", "", str(item.get("name", "")).lower())
         card_url = str(item.get("card_url", item.get("url", "")) or "").strip()
         try:
-            parsed = urlparse(_validate_a2a_url(card_url))
+            parsed = urlparse(_parse_a2a_url(card_url)[0])
         except IntegrationError:
             continue
         if parsed.path != A2A_AGENT_CARD_PATH:
