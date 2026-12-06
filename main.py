@@ -4584,20 +4584,6 @@ try:
 except Exception as _reminder_bind_error:
     LOK.audit('agent_reminder_bind_failed', {'error': type(_reminder_bind_error).__name__})
 
-# Expose reviewed LUNA capabilities through the existing ToolAgent.
-# Reuse current owners; never create parallel memory, agent, or reminder engines.
-try:
-    from luna_capability_runtime import CapabilityRuntime
-    CAPABILITY_RUNTIME = CapabilityRuntime(BASE_DIR)
-    CAPABILITY_RUNTIME.bind_skill_registry(SKILL_REGISTRY)
-    CAPABILITY_RUNTIME.bind_semantic_memory(MEMORY_PLUS)
-    CAPABILITY_RUNTIME.bind_agent_orchestrator(AGENT_ORCHESTRATOR)
-    CAPABILITY_RUNTIME.bind_reminder_manager(proactive)
-except Exception as _capability_runtime_error:
-    CAPABILITY_RUNTIME = None
-    LOK.audit('capability_runtime_init_failed', {
-        'error': type(_capability_runtime_error).__name__,
-    })
 try:
     proactive.tray.setIcon(_LUNA_ICON if not _LUNA_ICON.isNull() else app.style().standardIcon(QStyle.SP_ComputerIcon))
     proactive.tray.setToolTip('LUNA — مساعدك الذكي')
@@ -4605,8 +4591,7 @@ except Exception:
     pass
 proactive.notification.connect(lambda t, m: add_chat_message(t, m, '#7ee787'))
 app.aboutToQuit.connect(proactive.shutdown)
-if CAPABILITY_RUNTIME is not None:
-    app.aboutToQuit.connect(CAPABILITY_RUNTIME.close)
+app.aboutToQuit.connect(INTEGRATIONS.close)
 
 
 def normalize_arabic_numbers(text):
@@ -5574,23 +5559,6 @@ def _build_agent_tools(privacy_local):
         tools.append(Tool(spec['name'], spec['description'], spec['params'], spec['fn'],
                           risk=spec['risk'], always_confirm=spec['always_confirm'],
                           permission=spec.get('permission', '')))
-    # These LUNA-native tools use the same ToolAgent and central approval gates.
-    # Third-party source snapshots remain references and are never imported here.
-    if CAPABILITY_RUNTIME is not None:
-        try:
-            for spec in CAPABILITY_RUNTIME.tool_specs():
-                if privacy_local and not spec.get('local_only', False):
-                    continue
-                tools.append(Tool(
-                    spec['name'], spec['description'], spec['params'], spec['fn'],
-                    risk=spec.get('risk', 'read'),
-                    always_confirm=spec.get('always_confirm', False),
-                    permission=spec.get('permission', ''),
-                ))
-        except Exception as _capability_tool_error:
-            LOK.audit('capability_tools_unavailable', {
-                'error': type(_capability_tool_error).__name__,
-            })
     return tools
 
 
