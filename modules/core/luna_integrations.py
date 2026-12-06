@@ -473,6 +473,12 @@ class A2AClient:
                     "capabilities", "defaultInputModes", "defaultOutputModes", "skills")
         if any(field not in body for field in required):
             raise IntegrationError("بطاقة A2A لا تحتوي الحقول المطلوبة في الإصدار 1.0.")
+        for field in ("name", "description", "version"):
+            if not isinstance(body.get(field), str) or not body[field].strip():
+                raise IntegrationError("حقل %s في بطاقة A2A يجب أن يكون نصًا غير فارغ." % field)
+        for field in ("defaultInputModes", "defaultOutputModes"):
+            if not isinstance(body.get(field), list) or any(not isinstance(value, str) for value in body[field]):
+                raise IntegrationError("حقل %s في بطاقة A2A يجب أن يكون قائمة وسائط نصية." % field)
         if body.get("signatures"):
             # LUNA has no JWS/JCS verifier yet; never silently trust a signed card.
             raise IntegrationError("بطاقة A2A موقعة؛ التحقق من JWS غير متاح حاليًا، فتم رفضها.")
@@ -495,8 +501,45 @@ class A2AClient:
             raise IntegrationError("وكيل A2A لا يعلن واجهة JSON-RPC بالإصدار 1.0.")
         endpoint = str(selected.get("url") or "")
         self._endpoint = _parse_a2a_url(endpoint, expected_origin=self._card_origin)[0]
-        if body.get("securityRequirements") and not self.headers:
-            raise IntegrationError("وكيل A2A يعلن متطلبات مصادقة؛ أضف key_env صريحًا في integrations.json.")
+        security_requirements = body.get("securityRequirements", [])
+        security_schemes = body.get("securitySchemes", {})
+        if not isinstance(security_requirements, list) or not isinstance(security_schemes, dict):
+            raise IntegrationError("تعريفات أمان بطاقة A2A غير صالحة.")
+        if security_requirements:
+            configured_headers = {str(key).lower(): str(value) for key, value in self.headers.items()}
+            supported_requirement = False
+            for requirement in security_requirements:
+                if not isinstance(requirement, dict) or len(requirement) != 1:
+                    continue
+                scheme_name = next(iter(requirement))
+                scheme = security_schemes.get(scheme_name)
+                if not isinstance(scheme, dict):
+                    continue
+                variants = [
+                    (variant, config) for variant, config in scheme.items()
+                    if variant in ("apiKeySecurityScheme", "httpAuthSecurityScheme",
+                                   "oauth2SecurityScheme", "openIdConnectSecurityScheme",
+                                   "mtlsSecurityScheme")
+                ]
+                if len(variants) != 1:
+                    continue
+                variant, config = variants[0]
+                if not isinstance(config, dict):
+                    continue
+                if variant == "apiKeySecurityScheme":
+                    header_name = str(config.get("name") or "").strip().lower()
+                    if str(config.get("location") or "").lower() == "header" and header_name in configured_headers:
+                        supported_requirement = True
+                        break
+                elif variant == "httpAuthSecurityScheme":
+                    auth_scheme = str(config.get("scheme") or "").lower()
+                    if auth_scheme in ("bearer", "basic") and "authorization" in configured_headers:
+                        supported_requirement = True
+                        break
+            if not supported_requirement:
+                raise IntegrationError(
+                    "متطلبات أمان وكيل A2A لا تطابق وسيلة header مدعومة؛ OAuth/OIDC/mTLS وquery/cookie API keys غير مدعومة."
+                )
         from loky_safety_net import sanitize_log_text
         self._card = {
             "name": _clip(sanitize_log_text(str(body.get("name") or ""), 160), 160),
@@ -534,6 +577,12 @@ class A2AClient:
 
     @staticmethod
     def _render_result(result: dict) -> str:
+        if not isinstance(result, dict):
+            raise IntegrationError("SendMessageResponse يجب أن يكون كائنًا.")
+        has_message = isinstance(result.get("message"), dict)
+        has_task = isinstance(result.get("task"), dict)
+        if has_message == has_task:
+            raise IntegrationError("SendMessageResponse يجب أن يحتوي task أو message واحدًا فقط.")
         message = result.get("message")
         if isinstance(message, dict):
             text = _a2a_text_parts(message.get("parts"))
@@ -558,6 +607,8 @@ class A2AClient:
         if not isinstance(message, str):
             raise IntegrationError("رسالة A2A يجب أن تكون نصًا عاديًا فقط.")
         text = message.strip()
+        if any(ord(ch) < 32 and ch not in "\\t\\r\\n" for ch in text):
+            raise IntegrationError("رسالة A2A تحتوي محارف تحكم غير مسموحة.")
         if not text or len(text) > A2A_MAX_MESSAGE_CHARS:
             raise IntegrationError(
                 "رسالة A2A فارغة أو أطول من %d حرف." % A2A_MAX_MESSAGE_CHARS
