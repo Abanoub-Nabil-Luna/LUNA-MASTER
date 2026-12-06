@@ -95,3 +95,49 @@ def test_arbitrary_unicode_queries_never_break_the_knowledge_search(tmp_path_fac
     results = index.search(query, limit=500)
     assert len(results) <= 50
     assert all({"path", "name", "excerpt"} <= set(row) for row in results)
+
+
+def test_legacy_migration_drops_sensitive_file_records(tmp_path):
+    state = tmp_path / "state"
+    state.mkdir()
+    secret_file = tmp_path / ".env"
+    secret_file.write_text("API_KEY=must_not_be_migrated", encoding="utf-8")
+    symlink_target = tmp_path / "credentials.json"
+    symlink_target.write_text('{"token":"must_not_be_migrated"}', encoding="utf-8")
+    linked = state / "linked-credentials.json"
+    try:
+        linked.symlink_to(symlink_target)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are not available in this environment.")
+
+    legacy = state / "knowledge_index.json"
+    legacy.write_text(
+        json.dumps([
+            {"path": str(secret_file), "name": ".env", "text": "API_KEY=must_not_be_migrated"},
+            {"path": str(linked), "name": "credentials.json", "text": "token must_not_be_migrated"},
+            {"path": str(tmp_path / "normal.md"), "name": "normal.md", "text": "safe migration context"},
+        ]),
+        encoding="utf-8",
+    )
+
+    index = LocalKnowledgeBase(state)
+    assert index.search("safe migration context")
+    assert not index.search("must_not_be_migrated")
+    assert legacy.is_file()
+
+
+def test_sqlite_database_refuses_a_symlinked_database_or_sidecar(tmp_path):
+    state = tmp_path / "state"
+    state.mkdir()
+    external_db = tmp_path / "external.sqlite3"
+    external_db.write_bytes(b"")
+    db_link = state / "knowledge_index.sqlite3"
+    try:
+        db_link.symlink_to(external_db)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are not available in this environment.")
+
+    import pytest
+import json
+    with pytest.raises(OSError, match="symbolic link"):
+        LocalKnowledgeBase(state)
