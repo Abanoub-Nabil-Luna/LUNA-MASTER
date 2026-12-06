@@ -162,3 +162,19 @@
 ### التحقق الحالي وقيوده
 - GitHub Actions ما زال ينشئ job بحالة failure قبل بدء أي خطوة: runner_id=0 وrunner_name فارغ وsteps=[] وlogs_url=null. هذا فشل تخصيص Runner وليس نتيجة pytest فعلية.
 - لم تُشغّل اختبارات Windows أو PySide/Playwright/نماذج الصوت فعليًا على جهاز المستخدم في هذه المراجعة. تبقى هذه الاختبارات شرطًا قبل اعتماد التشغيل الكامل.
+
+## مراجعة إضافية — إغلاق فجوة موافقة MCP المركزية (6 ديسمبر 2026)
+
+أظهر التدقيق أن حقول permission=network وalways_confirm=True في ToolSpec لا تكفي وحدها إذا لم يستهلك عميل النقل الموافقة المركزية عند تنفيذ العملية. لذلك أضيف الربط الفعلي داخل MCPClient وIntegrationHub:
+
+- قبل list_tools() يطلب عميل MCP استهلاك موافقة واحدة موصوفة حرفيًا: MCP server {server}: tools/list.
+- قبل call_tool(name, ...) يطلب موافقة منفصلة مربوطة باسم الأداة: MCP server {server}: tools/call:{name}.
+- يمر التحقق عبر luna_gate.require("network", description, origin="agent")، ويستهلك ExecutionGate الموافقة المربوطة ذات الاستخدام الواحد من ApprovalManager.
+- تهيئة Streamable HTTP والإشعار notifications/initialized جزء من الطلب الأعلى الذي تمت الموافقة عليه؛ لا تُستهلك موافقات إضافية لرسائل البروتوكول الداخلية.
+- إذا لم يُمرر رابط التفويض إلى MCPClient، يفشل الاتصال قبل أي HTTP I/O. تكاملات التطبيق التي ينشئها IntegrationHub تمرر رابط البوابة دائمًا.
+- أضيفت اختبارات تستخدم ExecutionGate وPermissionManager الحقيقيين لإثبات استهلاك موافقتين منفصلتين، ورفض العملية عند غياب الموافقة، واختبار fail-closed عند غياب callback.
+- اختبارات النقل المحلي تستخدم callback اختبارًا صريحًا؛ لا يعني ذلك أن خادم Windows-MCP الخارجي مُثبت أو شغّال.
+
+أُبقي Windows-MCP معطلًا افتراضيًا. هذا التعديل لا يثبت daemon ولا يضيف أدوات نقر/كتابة مباشرة إلى النظام؛ الخادم المحلي يظل برنامجًا منفصلًا على الجهاز الحقيقي وخارج OS sandbox.
+
+**التحقق:** أُضيفت الاختبارات إلى tests/test_integrations.py وtests/test_windows_mcp_gate.py. آخر تشغيل GitHub Actions المتاح قبل هذا التوثيق فشل قبل تنفيذ أي خطوة بسبب runner_id=0 وsteps=[]، لذلك لا نسجل نتيجة pytest أو Windows build ناجحة حتى يحصل job على Runner وينفذ الاختبارات فعليًا.
