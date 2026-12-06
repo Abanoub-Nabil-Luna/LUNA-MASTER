@@ -12,7 +12,7 @@ mean the upstream framework itself is installed or running.
   Skills are guidance/data only: their scripts are not executed and they grant
   no additional permissions.
 - The tool agent also exposes `luna_capability_status`, a local-only diagnostic
-  for all 28 reviewed capabilities and projects.
+  for all 29 reviewed capabilities and projects.
 - The status report is computed from the actual code paths, platform and optional
   dependencies at runtime. It does not make network calls or silently download
   packages/models.
@@ -25,6 +25,7 @@ mean the upstream framework itself is installed or running.
 | Agno | `loky_agents.py` multi-agent council | Adapted; LUNA orchestrator, not Agno runtime |
 | Aider | `loky_agent_loop.py`, `loky_patch.py` | Adapted; scoped project editing and tests |
 | Browser Use | `loky_browser_agent.py` | LUNA-owned Playwright adapter; requires Playwright plus a provisioned Chromium browser |
+| Docling | `luna_docling.py` + `lok_capabilities.py::DocumentReader` | Optional PDF layout/table parser; only uses pre-fetched local model artifacts with offline flags and remote services disabled |
 | Hardware Intelligence | `luna_system_diagnostics.py` | Local read-only CPU/RAM/swap/disk/uptime/process diagnostics via existing psutil dependency; temperature is platform-dependent |
 | Network Intelligence | `luna_system_diagnostics.py`, `luna_capability_runtime.py` | Local interface/link/counter inspection omits IP/MAC; fixed TCP connectivity probe requires central network approval |
 | Hermes Agent | `loky_agents.py`, `lok_automations.py`, `loky_skills.py`, `luna_subagents.py`, existing ProactiveEngine | Partial; bounded specialist tasks have a persistent lifecycle and explicit run/retry through the existing orchestrator. Recurring reminders are separate. No arbitrary background agent-Cron execution or child spawning |
@@ -46,6 +47,7 @@ mean the upstream framework itself is installed or running.
 
 - Browser Use adapter: install `requirements-optional.txt`, then run
   `python -m playwright install chromium`.
+- Docling PDF layout extraction is optional: install `requirements-docling.txt`, prefetch the required model artifacts yourself, and set `VEIO_DOCUMENT_BACKEND=docling`, `DOCLING_ARTIFACTS_PATH`, `HF_HUB_OFFLINE=1`, and `TRANSFORMERS_OFFLINE=1` before starting VEIO. The adapter sets `enable_remote_services=False`; missing/incomplete local artifacts cause an error instead of a hidden download. Docling source is MIT, but each model's license must be checked separately. The default remains pypdf with optional local Tesseract OCR.
 - pywinauto: install `requirements-optional.txt` on Windows.
 - Mem0-style local vector retrieval: install/start local Ollama, install an
   embedding model yourself, and set `LOKY_EMBEDDING_PROVIDER=ollama` plus
@@ -228,3 +230,12 @@ The feature is an explicit, bounded VEIO adaptation; it does not mean the full H
 - `luna_test_internet_connectivity` performs a single TCP handshake to the fixed `1.1.1.1:443` endpoint. It sends no application payload, does not accept arbitrary targets, and is marked `permission=network` plus live confirmation in ToolAgent. It is omitted in private mode because it is not local-only.
 - Dependency: `psutil` is already in the base `requirements.txt`; no new runtime package is required. The diagnostics remain read-only and never change system configuration or processes.
 - Evidence: `modules/core/luna_system_diagnostics.py`, `modules/core/luna_capability_runtime.py`, `tests/test_luna_system_diagnostics.py`, and `tests/test_capability_runtime.py`. Device-specific thermal reporting still requires a Windows hardware check.
+
+
+## Docling — optional offline PDF layout and table parser
+
+- Reviewed upstream: [docling-project/docling](https://github.com/docling-project/docling), MIT source license; release `v2.156.0` published 2 December 2026. The pinned integration uses `docling-slim[format-pdf,models-local]==2.156.0` in a separate `requirements-docling.txt`.
+- The VEIO adapter is `modules/core/luna_docling.py::DoclingPDFReader`. It uses the official `DocumentConverter` / `PdfPipelineOptions` path with table structure enabled, OCR disabled (the existing Arabic Tesseract path remains available), and `enable_remote_services=False`.
+- Activation is deliberately explicit: `VEIO_DOCUMENT_BACKEND=docling`, an existing local `DOCLING_ARTIFACTS_PATH`, and both `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`. There is no automatic model download, URL input, or cloud OCR.
+- The default PDF path remains pypdf plus the existing local Tesseract fallback. Docling is not added to `requirements.txt`, `requirements-optional.txt`, or the default Windows package; model artifacts are not bundled. Review separate license terms for downloaded model weights before use.
+- Tests use a fake Docling SDK to verify the API contract and offline/remote-service guards. They do not validate real model quality or Windows performance.
