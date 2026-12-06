@@ -104,10 +104,16 @@ def test_mcp_client_streamable_http_roundtrip_uses_json_rpc_and_no_redirects():
             return FakeResponse(400, {"error": "unexpected method"})
 
     session = PostSession()
-    client = li.MCPClient("https://mcp.example.com/mcp", session=session)
+    approved = []
+    client = li.MCPClient(
+        "https://mcp.example.com/mcp",
+        session=session,
+        authorize=lambda operation: approved.append(operation),
+    )
     tools = client.list_tools()
     assert tools[0]["name"] == "echo"
     assert client.call_tool("echo", {"text": "hello"}) == "echo:hello"
+    assert approved == ["tools/list", "tools/call:echo"]
     assert [call["payload"]["method"] for call in session.calls] == [
         "initialize", "notifications/initialized", "tools/list", "tools/call"
     ]
@@ -151,10 +157,15 @@ def test_mcp_client_real_streamable_http_roundtrip_on_loopback():
             time.sleep(0.02)
         assert web_server.started, "loopback MCP server did not start"
 
-        client = li.MCPClient(f"http://127.0.0.1:{port}/mcp")
+        approved = []
+        client = li.MCPClient(
+            f"http://127.0.0.1:{port}/mcp",
+            authorize=lambda operation: approved.append(operation),
+        )
         tools = client.list_tools()
         assert any(tool["name"] == "echo" for tool in tools)
         assert client.call_tool("echo", {"text": "local"}) == "http-echo:local"
+        assert approved == ["tools/list", "tools/call:echo"]
     finally:
         web_server.should_exit = True
         thread.join(timeout=8)
@@ -397,3 +408,79 @@ def test_main_keeps_only_local_integrations_in_privacy_mode():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     assert "if privacy_local and not spec.get('local_only', False):" in main
     assert '"browser", "privacy_read"' in main
+
+
+def test_integration_hub_consumes_one_use_central_approval_before_mcp_io(monkeypatch):
+    import luna_gate
+
+    approvals = []
+    def require(permission, description="", origin="agent"):
+        approvals.append((permission, description, origin))
+
+    monkeypatch.setattr(luna_gate, "require", require)
+    session_calls = []
+
+    class Session:
+        def post(self, url, data=None, headers=None, timeout=None, allow_redirects=True):
+            payload = json.loads(data)
+            session_calls.append((payload.get("method"), allow_redirects))
+            if "id" not in payload:
+                return FakeResponse(202, {}, text="")
+            if payload["method"] == "initialize":
+                result = {"protocolVersion": li.MCP_PROTOCOL_VERSION, "capabilities": {}}
+                return FakeResponse(200, {"jsonrpc": "2.0", "id": payload["id"], "result": result},
+                                    headers={"Mcp-Session-Id": "s1"})
+            if payload["method"] == "tools/list":
+                result = {"tools": [{"name": "click", "inputSchema": {"properties": {}}}]}
+            else:
+                result = {"content": [{"type": "text", "text": "ok"}]}
+            return FakeResponse(200, {"jsonrpc": "2.0", "id": payload["id"], "result": result})
+
+    hub = li.IntegrationHub(env={
+        li.WINDOWS_MCP_ENV_ENABLED: "1",
+        li.WINDOWS_MCP_ENV_URL: "http://127.0.0.1:8765/mcp",
+    }, session=Session())
+    client = hub.mcp("windows_mcp")
+    assert client.list_tools()[0]["name"] == "click"
+    assert client.call_tool("click", {}) == "ok"
+    assert approvals == [
+        ("network", "MCP server windows_mcp: tools/list", "agent"),
+        ("network", "MCP server windows_mcp: tools/call:click", "agent"),
+    ]
+    assert [method for method, _ in session_calls] == [
+        "initialize", "notifications/initialized", "tools/list", "tools/call"
+    ]
+    assert all(allow_redirects is False for _, allow_redirects in session_calls)
+
+
+def test_integration_hub_denied_central_approval_opens_no_mcp_transport(monkeypatch):
+    import luna_gate
+
+    attempts = []
+    def deny(permission, description="", origin="agent"):
+        attempts.append((permission, description, origin))
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(luna_gate, "require", deny)
+
+    class Session:
+        def __init__(self):
+            self.calls = []
+        def post(self, *args, **kwargs):
+            self.calls.append((args, kwargs))
+            return FakeResponse(200, {"jsonrpc": "2.0", "id": 1, "result": {}})
+
+    session = Session()
+    hub = li.IntegrationHub(env={
+        li.WINDOWS_MCP_ENV_ENABLED: "1",
+        li.WINDOWS_MCP_ENV_URL: "http://127.0.0.1:8765/mcp",
+    }, session=session)
+    client = hub.mcp("windows_mcp")
+    try:
+        client.list_tools()
+    except li.IntegrationError as exc:
+        assert "بوابة الشبكة المركزية" in str(exc)
+    else:
+        raise AssertionError("MCP must fail closed when the central gate denies")
+    assert attempts == [("network", "MCP server windows_mcp: tools/list", "agent")]
+    assert session.calls == []
