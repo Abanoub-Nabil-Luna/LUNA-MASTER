@@ -33,9 +33,10 @@ def _write_bundle(root: Path, name: str, skills: list[str], description: str | N
                   instruction: str = "") -> Path:
     root.mkdir(parents=True, exist_ok=True)
     path = root / f"{name}.yaml"
+    bundle_description = description or f"Loads {len(skills)} related skills safely."
     lines = [
         f"name: {name}",
-        f'description: "{description or f"Loads {len(skills)} related skills safely."}"',
+        f'description: "{bundle_description}"',
         "skills:",
         *[f"  - {skill}" for skill in skills],
     ]
