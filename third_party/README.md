@@ -23,7 +23,7 @@
 | `mcp-python-sdk/` | [modelcontextprotocol/python-sdk](https://github.com/modelcontextprotocol/python-sdk) — MIT | 59 ملفًا مطابقًا من client/session APIs وstdio/Streamable HTTP وmcp-types وcaching/subscriptions وOAuth/client credentials وعمليات Windows/POSIX واختبارات العميل والنقل والمصادقة | مرجع فقط؛ نسخة SDK v2 جزئية وتحتاج `mcp-types` واعتماديات إضافية. تُستخدم لتكييف stdio وOAuth مستقبلًا مع بوابة LUNA المركزية |
 | `nemo-fabric/` | [NVIDIA/NeMo-Fabric](https://github.com/NVIDIA/NeMo-Fabric) — Apache-2.0 | 14 ملفًا مختارًا من Adapter contract ودورات start/invoke/stop واختبارات المطابقة، مع أمثلة Hermes وOpenHands وmini-SWE | مرجع فقط؛ المشروع الكامل يعتمد على Rust core وSDK/منصة متعددة الحزم. نستخدم العقد والأمثلة لبناء VEIO-owned adapter ولا ندمج Fabric runtime |
 | `inspect-ai/` | [UKGovernmentBEIS/inspect_ai](https://github.com/UKGovernmentBEIS/inspect_ai) — MIT | 37 ملفًا upstream + 3 ملفات provenance محلية؛ scorer/metrics/model-grading/approval وأدلة واختبارات مختارة | مرجع فقط؛ لا اعتماد Inspect أو استيراد إلى runtime؛ التكييف المستقبلي يجب أن يستخدم ToolAgent الحالي وقيوده |
-| `a2a-python/` | [a2aproject/a2a-python](https://github.com/a2aproject/a2a-python) — Apache-2.0 | 25 ملفًا upstream + 3 ملفات provenance محلية؛ Agent Card وJSON-RPC وJWS/JCS/version tests | مرجع فقط؛ عميل VEIO الحالي لا يزال يرفض البطاقات الموقعة حتى بناء verifier واختباره |
+| `a2a-python/` | [a2aproject/a2a-python](https://github.com/a2aproject/a2a-python) — Apache-2.0 | 30 ملفًا upstream + 3 ملفات provenance محلية؛ Agent Card وJSON-RPC وJWS/JCS canonicalization vectors/signing example/version tests | مرجع فقط؛ عميل VEIO الحالي لا يزال يرفض البطاقات الموقعة حتى بناء verifier واختباره |
 
 ## حزم المهارات (Hermes — MIT)
 
