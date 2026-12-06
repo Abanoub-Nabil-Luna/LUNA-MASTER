@@ -311,7 +311,6 @@ class ModelRouter:
                     # Skip subsequent model aliases from this provider, but keep
                     # trying other explicitly configured providers in the plan.
                     auth_failed_providers.add(provider)
-                continue
                 # Continue only through the explicitly configured provider/model order.
                 continue
         self._record_timing(purpose, attempts, time.monotonic() - started, ok=False)
