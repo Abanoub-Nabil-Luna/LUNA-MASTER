@@ -447,14 +447,17 @@ def actions_html(index, direction, can_regen):
     return f"<p dir='{direction}' align='{_align(direction)}' style='margin:0 0 16px 0;'>{inner}</p>"
 
 
-_AVATAR_OVERRIDE = {'user': None, 'loky': None, 'enabled': True}
+_AVATAR_OVERRIDE = {'user': None, 'luna': None, 'loky': None, 'enabled': True}
 _AVATAR_CACHE = {}
 
 
-def set_avatars(user_path=None, loky_path=None, enabled=True):
-    """صور دائرية مخصصة (PNG) تحل محل الافتراضية؛ None = الافتراضي. enabled=False يخفي الصور."""
+def set_avatars(user_path=None, luna_path=None, enabled=True, loky_path=None):
+    """صور دائرية مخصصة (PNG) للمستخدم وشخصية LUNA؛ يقبل loky_path كتوافق قديم."""
+    if luna_path is None:
+        luna_path = loky_path
     _AVATAR_OVERRIDE['user'] = user_path or None
-    _AVATAR_OVERRIDE['loky'] = loky_path or None
+    _AVATAR_OVERRIDE['luna'] = luna_path or None
+    _AVATAR_OVERRIDE['loky'] = luna_path or None
     _AVATAR_OVERRIDE['enabled'] = bool(enabled)
 
 
@@ -474,7 +477,8 @@ def _chat_avatar_html(kind, size=42):
     if not _AVATAR_OVERRIDE.get('enabled', True):
         return ''
     filename = 'user_avatar.png' if kind == 'user' else 'luna_avatar.png'
-    custom = _AVATAR_OVERRIDE.get(kind)
+    avatar_kind = 'user' if kind == 'user' else 'luna'
+    custom = _AVATAR_OVERRIDE.get(avatar_kind) or _AVATAR_OVERRIDE.get('loky')
     path = Path(custom) if custom else Path(__file__).resolve().parent / 'assets' / 'chat_avatars' / filename
     try:
         return (f"<img src='{_avatar_data_uri(path)}' width='{size}' height='{size}' "
@@ -522,7 +526,7 @@ def render_message_html(sender, message, index=None, can_regen=False):
     body = markdown_to_html(text)
     actions = actions_html(index, direction, can_regen) if sender == 'LOKY' and index is not None else ''
     bottom = 2 if actions else 18
-    avatar = _chat_avatar_html('loky')
+    avatar = _chat_avatar_html('luna')
     content_block = (
         f"<table width='100%' cellspacing='0' cellpadding='14' bgcolor='{PALETTE['surface']}' "
         f"border='1' bordercolor='{PALETTE['border']}' style='margin-top:10px;margin-bottom:{bottom}px;'>"
