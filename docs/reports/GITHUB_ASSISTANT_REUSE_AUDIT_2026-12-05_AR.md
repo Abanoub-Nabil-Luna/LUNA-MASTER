@@ -185,3 +185,22 @@
 أُبقي Windows-MCP معطلًا افتراضيًا. هذا التعديل لا يثبت daemon ولا يضيف أدوات نقر/كتابة مباشرة إلى النظام؛ الخادم المحلي يظل برنامجًا منفصلًا على الجهاز الحقيقي وخارج OS sandbox.
 
 **التحقق:** أُضيفت الاختبارات إلى tests/test_integrations.py وtests/test_windows_mcp_gate.py. آخر تشغيل GitHub Actions المتاح قبل هذا التوثيق فشل قبل تنفيذ أي خطوة بسبب runner_id=0 وsteps=[]، لذلك لا نسجل نتيجة pytest أو Windows build ناجحة حتى يحصل job على Runner وينفذ الاختبارات فعليًا.
+
+## تكييف A2A 1.0 — تواصل اختياري مع وكلاء خارجيين (6 ديسمبر 2026)
+
+تمت مراجعة عميل OpenEidon القديم في third_party/openeidon/src/openeidon/a2a/؛ يستخدم عقد A2A 0.1 القديم (مسار agent.json وtasks/send)، ولذلك لم يتم وصله بالتشغيل. بدلًا منه أضيف عميل LUNA أصلي محدود يطابق A2A v1.0.0:
+
+- اكتشاف Agent Card من /.well-known/agent-card.json.
+- اختيار أول واجهة JSONRPC المعلنة بالإصدار 1.0، مع التحقق من HTTPS العام وتقييد endpoint إلى نفس origin الخاص ببطاقة الوكيل.
+- إرسال SendMessage عبر JSON-RPC 2.0 مع A2A-Version: 1.0 ودور ROLE_USER، وإرسال جزء text/plain واحد فقط.
+- متابعة المهمة عبر GetTask، مع إرجاع النصوص الموجودة في status message وartifacts.
+- ثلاثة أدوات اختيارية: a2a_discover وa2a_send_message وa2a_get_task، لا تظهر إلا لو أُضيف الوكيل صراحة في integrations.json ضمن agents.
+- كل عملية تستهلك موافقة network منفصلة ومربوطة باسم الوكيل والعملية؛ موافقة الإرسال مربوطة ببصمة SHA-256 للنص ولا تُسجل الرسالة في وصف الموافقة.
+- رفض التحويلات، الروابط التي تحتوي بيانات دخول أو query/fragment، المضيف المختلف عن مصدر البطاقة، والبطاقات الموقعة التي لا يوجد verifier محلي للتحقق منها.
+- لا streaming ولا OAuth/OIDC/mTLS ولا رفع/تنزيل ملفات أو بيانات URL؛ هذا تنفيذ نصي محدود وليس SDK كاملًا لكل ميزات A2A.
+
+أضيفت tests/test_a2a_client.py لاختبار الاكتشاف والإرسال والمتابعة وبروتوكول JSON-RPC وترويسة الإصدار، ورفض البطاقات الموقعة والتحويلات وتغيير origin، واستهلاك الموافقات الحقيقية عبر ExecutionGate وPermissionManager. وأضيف اختبار في tests/test_tool_agent_permission_gate.py ليثبت أن ToolAgent ينشئ نفس أوصاف الموافقة.
+
+المواصفة المرجعية: https://a2a-protocol.org/v1.0.0/specification/ . الحقول المستخدمة تشمل supportedInterfaces وprotocolBinding=JSONRPC وprotocolVersion=1.0، وSendMessage، وMessage.role=ROLE_USER، وترويسة A2A-Version. بطاقة الوكيل الموقعة تُرفض حاليًا حتى يضاف تحقق JWS/JCS.
+
+إعداد يدوي اختياري موثق في third_party/README.md؛ لا يوجد اكتشاف تلقائي لوكلاء الإنترنت ولا اتصال عند بدء LUNA.
