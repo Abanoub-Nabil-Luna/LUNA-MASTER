@@ -153,6 +153,24 @@ def test_resource_reader_allows_only_text_references_and_assets(tmp_path):
         raise AssertionError(f"unsafe skill resource path accepted: {unsafe}")
 
 
+
+def test_resource_reader_revokes_access_after_skill_manifest_is_removed(tmp_path):
+    root = tmp_path / "skills"
+    folder = _write_skill(root, "revoked-resource")
+    (folder / "references").mkdir()
+    (folder / "references" / "GUIDE.md").write_text("# Trusted while installed\n", encoding="utf-8")
+    registry = SkillRegistry(user_roots=[root])
+
+    assert registry.read_resource("revoked-resource", "references/GUIDE.md") == "# Trusted while installed\n"
+
+    (folder / "SKILL.md").unlink()
+    try:
+        registry.read_resource("revoked-resource", "references/GUIDE.md")
+    except SkillRegistryError:
+        pass
+    else:
+        raise AssertionError("resource remained readable after the skill manifest was removed")
+
 def test_skill_manifest_and_resource_sizes_are_bounded(tmp_path):
     root = tmp_path / "skills"
     _write_skill(root, "large-skill", body="x" * 3000)
