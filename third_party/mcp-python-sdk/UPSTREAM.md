@@ -29,4 +29,8 @@
   - The complete selected `src/mcp-types/` package: README, pyproject, wire/types/JSON-RPC/method definitions, version packages and typing marker.
   - Client auth additions: `src/mcp/client/auth/exceptions.py`, `src/mcp/client/auth/utils.py`, and the client-credentials and identity-assertion auth extensions.
   - Additional tests: bearer auth, OAuth flow/lifecycle, and Windows stdio process lifecycle.
-- The current exact-copy manifest contains 38 upstream files. The initial notes above list the first selected transport files; the manifest is the authoritative complete list.
+- The current exact-copy manifest contains 59 upstream files. The initial notes above list the first selected transport files; the manifest is the authoritative complete list.
+
+- Additional selected client/session sources: `src/mcp/client/client.py`, `context.py`, `session_group.py`, `caching.py`, `subscriptions.py`, `extensions/skills.py`, `_input_required.py`, and `_probe.py`.
+- Additional official client guidance: `docs/client/caching.md` and `docs/client/identity-assertion.md`.
+- Additional client and process-lifecycle tests: client, extensions, cache, subscription, probe, input-required, session-group, OAuth client-credentials/identity-assertion, and POSIX stdio lifecycle tests. All exact upstream blob IDs are recorded in `UPSTREAM_BLOB_MANIFEST.tsv`.
