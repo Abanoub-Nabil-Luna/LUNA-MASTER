@@ -24,6 +24,8 @@
 | [MarkItDown](https://github.com/microsoft/markitdown) — MIT | `third_party/markitdown/` | Snapshot مثبت على upstream commit `06dd724d5ea980f03a25de87a02f5d25c68addd3`: 202 من 203 ملفات upstream، يشمل core/OCR/MCP/sample-plugin/tests/fixtures | مرجع فقط؛ تكامل LUNA التشغيلي عبر حزمة PyPI وadapter مستقل، ولا تُفعّل مكونات upstream من هذا المسار تلقائيًا |
 | [NVIDIA NeMo Fabric](https://github.com/NVIDIA/NeMo-Fabric) — Apache-2.0 | `third_party/nemo-fabric/` | 14 ملفًا مختارًا مثبتًا على commit `c4083cbb15b36f4a7b83ebee739daaa841092c29`: عقد Adapter، Hermes/OpenHands/mini-SWE adapters، lifecycle وconformance | مرجع فقط؛ يُستخدم لتصميم Adapter مملوك لـVEIO، وليس لإدخال منصة Rust/SDK كاملة |
 | [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) — MIT | `third_party/mcp-python-sdk/` | 18 ملفًا مختارًا مثبتًا على commit `77001c96f9507be0f4d009b83210a384a5e08bda`: stdio وStreamable HTTP وOAuth/PKCE والجلسات وعمليات Windows/POSIX والاختبارات | مرجع فقط؛ SDK v2 متعدد الحزم ويحتاج `mcp-types` واعتماديات إضافية. لا يُفعّل قبل مواءمة بوابة الموافقات وبيئة العمليات الفرعية |
+| [Inspect AI](https://github.com/UKGovernmentBEIS/inspect_ai) — MIT | `third_party/inspect-ai/` | 18 ملفًا upstream مثبتة على commit `f43761f5f239acf4585df32d8e22d42fc881d5a3`: scorer/metric contracts، model-grading، approval policy، selected docs/tests | مرجع فقط؛ لا framework runtime أو اعتماديات جديدة |
+| [A2A Python SDK](https://github.com/a2aproject/a2a-python) — Apache-2.0 | `third_party/a2a-python/` | 16 ملفًا upstream مثبتة على commit `3cf42e41727d944c91c636a1139ee696f2b3172b`: Agent Card resolver، JSON-RPC، JWS/JCS، version validation، interoperability/security tests | مرجع فقط؛ لا يُفعّل verifier أو REST/gRPC SDK |
 
 ## مقتطفات المصدر في `docs/research/imported/`
 
@@ -35,6 +37,7 @@
 | `agno/` | [Agno](https://github.com/agno-agi/agno) | مرجع معماري للوكلاء |
 | `aider/` | [Aider](https://github.com/Aider-AI/aider) — Apache-2.0 | خريطة المستودع، lint، فصل التخطيط عن التحرير؛ لا تُشغّل مباشرة بسبب اعتمادها على بنية Aider |
 | `alexsay/` | [Alexsay](https://github.com/andreasbros/alexsay) — MIT | 25 ملفًا من محرك wake word والصوت والميكروفون وإلغاء الصدى AEC3 وتدريب النماذج؛ مرجع فقط، دون أوزان ONNX أو تسجيلات |
+| `agent-skills-spec/` | [Agent Skills specification](https://github.com/agentskills/agentskills) — Apache-2.0 للكود وCC-BY-4.0 للوثائق | 6 وثائق/ترخيص upstream + ملاحظتا مصدر؛ specification وquickstart وbest-practices وevaluation وscript guidance | مرجع فقط؛ محمّل VEIO الحالي بقي كما هو، والسكربتات لا تُشغّل تلقائيًا |
 | `browser-use/` | [Browser Use](https://github.com/browser-use/browser-use) — MIT | وحدات مختارة للـagent/browser/MCP/auth؛ ليست الـadapter التنفيذي الخاص بـLUNA |
 | `hermes-agent/` | [Hermes Agent](https://github.com/NousResearch/hermes-agent) — MIT | الجدولة الدورية ودورة حياة الوكيل الفرعي وتجميع المهارات |
 | `holix/` | [Holix](https://github.com/javded-itres/Holix) — MIT | مهارات subagents/SDD/diagnosis/cron/extensions ومقتطفات cron/MCP/security |
