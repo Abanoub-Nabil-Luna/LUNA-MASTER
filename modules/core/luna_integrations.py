@@ -980,6 +980,43 @@ class IntegrationHub:
                  'fn': guarded(lambda a: self.mcp(str(a.get('server', ''))).call_tool(str(a.get('tool', '')), _json_args(a.get('arguments'))))},
             ]
 
+        usable_a2a = [
+            name for name, spec in self.specs.items()
+            if spec.get("kind") == "a2a" and spec.get("url")
+            and (self._key(name) or spec.get("key_optional"))
+        ]
+        if usable_a2a:
+            names = ", ".join(usable_a2a)
+            specs.extend([
+                {
+                    "name": "a2a_discover",
+                    "description": "A2A 1.0: inspect the Agent Card of one explicitly configured remote agent. Agents: " + names,
+                    "params": {"agent": "configured A2A agent name"},
+                    "risk": "costly", "always_confirm": True, "permission": "network",
+                    "fn": guarded(lambda a: json.dumps(
+                        self.a2a(str(a.get("agent", ""))).discover(),
+                        ensure_ascii=False,
+                    )),
+                },
+                {
+                    "name": "a2a_send_message",
+                    "description": "A2A 1.0: send one plain-text message to a configured external agent. No file or URL attachments. Agents: " + names,
+                    "params": {
+                        "agent": "configured A2A agent name",
+                        "message": "plain-text task message, maximum 10000 characters",
+                    },
+                    "risk": "costly", "always_confirm": True, "permission": "network",
+                    "fn": guarded(lambda a: self.a2a(str(a.get("agent", ""))).send_message(str(a.get("message", "")))),
+                },
+                {
+                    "name": "a2a_get_task",
+                    "description": "A2A 1.0: retrieve the latest state/output of a task previously submitted to a configured agent. Agents: " + names,
+                    "params": {"agent": "configured A2A agent name", "task_id": "remote A2A task ID"},
+                    "risk": "costly", "always_confirm": True, "permission": "network",
+                    "fn": guarded(lambda a: self.a2a(str(a.get("agent", ""))).get_task(str(a.get("task_id", "")))),
+                },
+            ])
+
         if _windows_uia_available():
             if self._windows_ui_inspector is None:
                 try:
@@ -1018,6 +1055,7 @@ class IntegrationHub:
             except Exception:
                 pass
         self._mcp.clear()
+        self._a2a.clear()
         if self._browser_agent is not None:
             try:
                 self._browser_agent.close()
