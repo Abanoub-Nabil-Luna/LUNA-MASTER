@@ -66,6 +66,7 @@ EXPECTED = {
     "docling",
     "data_science",
     "windows_sandbox",
+    "outbound_credential_guard",
 }
 
 
@@ -202,6 +203,14 @@ def test_specialist_delegation_uses_the_existing_orchestrator():
     assert specs["run_luna_agent_council"]["risk"] == "costly"
     assert specs["run_luna_agent_council"]["always_confirm"] is True
     assert specs["run_luna_agent_council"]["local_only"] is False
+
+
+def test_outbound_credential_guard_is_reported_as_adapted():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
+    row = {item["key"]: item for item in runtime.snapshot()}["outbound_credential_guard"]
+    assert row["state"] == "adapted"
+    assert "outbound_guard.py" in row["runtime"]
+    assert "heuristic" in row["detail"]
 
 
 def test_system_and_network_diagnostic_tools_are_permission_scoped(tmp_path):
