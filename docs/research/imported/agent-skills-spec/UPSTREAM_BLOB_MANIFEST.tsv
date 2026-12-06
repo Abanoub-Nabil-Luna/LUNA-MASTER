@@ -1,0 +1,7 @@
+upstream_path	upstream_blob_sha	local_path
+docs/specification.mdx	d9a2db099d905da8b879a5c6f996728073985279	upstream/SPECIFICATION.mdx
+docs/skill-creation/best-practices.mdx	cfe9188d2d0b3d5106d528e830d6119adb5cff93	upstream/BEST_PRACTICES.mdx
+docs/skill-creation/evaluating-skills.mdx	7c90d54295be88ac40de7f19db0876cee6180c4e	upstream/EVALUATING_SKILLS.mdx
+docs/skill-creation/using-scripts.mdx	11ce443e9b17281305e2ac593ef155a83a38a1dd	upstream/USING_SCRIPTS.mdx
+docs/skill-creation/quickstart.mdx	0d41a87bf323fcc627440972c21840a7d882eabe	upstream/QUICKSTART.mdx
+docs/LICENSE	4ea99c213c5c0c005ae4e80df8e52169d06896ec	upstream/DOCS_LICENSE.txt
