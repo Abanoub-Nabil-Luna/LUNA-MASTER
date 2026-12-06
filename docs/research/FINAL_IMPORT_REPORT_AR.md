@@ -270,7 +270,7 @@ Pinned commit: `83a7279d04da521d09a43b5119c74dba3659853d`.
 
 ## Addendum — استكمال مراجع MCP وA2A (6 ديسمبر 2026)
 
-بعد مراجعة شجرتي المصدر المثبتتين ومطابقة الملفات الموجودة مقابل الملفات upstream، تم استكمال **26 ملفًا إضافيًا** في دفعتين، مع الاحتفاظ بالمسارات الأصلية وتراخيص المصدر وبصمات Git.
+بعد مراجعة شجرتي المصدر المثبتتين ومطابقة الملفات الموجودة مقابل الملفات upstream، تم استكمال **44 ملفًا إضافيًا** في دفعتين، مع الاحتفاظ بالمسارات الأصلية وتراخيص المصدر وبصمات Git.
 
 ### 1. MCP Python SDK — 21 ملفًا إضافيًا
 
@@ -280,7 +280,7 @@ Pinned commit: `77001c96f9507be0f4d009b83210a384a5e08bda`.
 
 أُضيفت 8 وحدات مرجعية للعميل والجلسات: `client.py` و`context.py` و`caching.py` و`session_group.py` و`subscriptions.py` و`extensions/skills.py` و`_input_required.py` و`_probe.py`. وأُضيف دليلَا caching وidentity assertion، بالإضافة إلى 11 اختبارًا للعميل والامتدادات والاشتراكات والتخزين المؤقت والجلسات والـprobe والمدخلات المطلوبة وOAuth extensions ودورة حياة stdio على POSIX وWindows.
 
-أصبحت النسخة تحتوي **59 ملف upstream** في `third_party/mcp-python-sdk/`، مع manifest من 59 سجلًا. إجمالي المجلد 62 ملفًا بما فيها README وUPSTREAM والـmanifest.
+أصبحت النسخة تحتوي **57 ملف upstream** في `third_party/mcp-python-sdk/`، مع manifest من 57 سجلًا. إجمالي المجلد 60 ملفًا بما فيها README وUPSTREAM والـmanifest.
 
 **حدود التوافق:** هذه ملفات مراجعة من SDK v2 وليست حزمة runnable؛ لم تُضف إلى `requirements.txt` أو startup ولم يتم تشغيلها داخل VEIO. ما زالت عملية تشغيل MCP stdio/OAuth تحتاج تكاملًا مملوكًا لـVEIO مع موافقة مركزية، وبيئة فرعية allowlist، وحدود موارد/زمن، وحفظ أسرار مشفر، واختبارات Windows مستقلة.
 
@@ -298,10 +298,23 @@ Pinned commit: `3cf42e41727d944c91c636a1139ee696f2b3172b`.
 
 تم فحص شجرة `main` recursive على GitHub وكانت `truncated=false`:
 
-- إجمالي ملفات المستودع: **3,940 ملفًا**.
+- إجمالي ملفات المستودع: **3,956 ملفًا**.
 - `docs/research/imported/`: **731 ملفًا** عبر 25 مشروعًا.
-- `third_party/`: **2,659 ملفًا**.
-- `third_party/mcp-python-sdk/`: **62 ملفًا** (59 upstream + 3 محلية).
+- `third_party/`: **2,675 ملفًا**.
+- `third_party/mcp-python-sdk/`: **60 ملفًا** (57 upstream + 3 محلية).
 - `third_party/a2a-python/`: **33 ملفًا** (30 upstream + 3 محلية).
 
-تمت مطابقة كل سجل من سجلات MCP الـ59 وA2A الـ30 بثلاث جهات: المسار وبصمة blob في commit المصدر المثبت، وسجل الـmanifest، وبصمة الملف داخل شجرة VEIO المحلية. كانت نتيجة المطابقة **كلها exact**. لم تُفعّل هذه الدفعة وحدات runtime ولم تُسجّل اختبارات تشغيل جديدة؛ هي استكمال لمكتبة المراجع فقط.
+تمت مطابقة كل سجل من سجلات MCP الـ57 وA2A الـ30 بثلاث جهات: المسار وبصمة blob في commit المصدر المثبت، وسجل الـmanifest، وبصمة الملف داخل شجرة VEIO المحلية. كانت نتيجة المطابقة **كلها exact**. لم تُفعّل هذه الدفعة وحدات runtime ولم تُسجّل اختبارات تشغيل جديدة؛ هي استكمال لمكتبة المراجع فقط.
+
+
+### 3. Inspect AI — 18 ملفًا إضافيًا
+
+المصدر: https://github.com/UKGovernmentBEIS/inspect_ai  
+الترخيص: MIT.  
+Pinned commit: `f43761f5f239acf4585df32d8e22d42fc881d5a3`.
+
+أُضيفت أربعة أدلة رسمية للمقاييس وكتابة scorers وتعدد scorers والـsolvers؛ وخمسة scorer/metric modules (cascade وchoice وpattern وcategorical وaggregate)؛ وأربعة ملفات لدورة تطبيق الموافقات وتسجيلها وإدارة approver بشري؛ وخمسة اختبارات مركزة للـscorers والموافقة البشرية.
+
+أصبحت النسخة تحتوي **55 ملف upstream** داخل `third_party/inspect-ai/`، مع manifest من 55 سجلًا. إجمالي المجلد 58 ملفًا بما فيها README وUPSTREAM والـmanifest.
+
+**حدود التوافق:** لم يُضف Inspect إلى runtime أو dependencies أو test discovery في VEIO. هذه الملفات مرجع لتطوير نظام eval وscoring محلي؛ ولا تستبدل `loky_eval.py` ولا بوابة موافقات VEIO، ولا يُدعى أن الاختبارات upstream اجتازت بيئة Windows للمشروع.
