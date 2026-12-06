@@ -12,7 +12,7 @@ mean the upstream framework itself is installed or running.
   Skills are guidance/data only: their scripts are not executed and they grant
   no additional permissions.
 - The tool agent also exposes `luna_capability_status`, a local-only diagnostic
-  for all 26 reviewed capabilities and projects.
+  for all 28 reviewed capabilities and projects.
 - The status report is computed from the actual code paths, platform and optional
   dependencies at runtime. It does not make network calls or silently download
   packages/models.
@@ -25,6 +25,8 @@ mean the upstream framework itself is installed or running.
 | Agno | `loky_agents.py` multi-agent council | Adapted; LUNA orchestrator, not Agno runtime |
 | Aider | `loky_agent_loop.py`, `loky_patch.py` | Adapted; scoped project editing and tests |
 | Browser Use | `loky_browser_agent.py` | LUNA-owned Playwright adapter; requires Playwright plus a provisioned Chromium browser |
+| Hardware Intelligence | `luna_system_diagnostics.py` | Local read-only CPU/RAM/swap/disk/uptime/process diagnostics via existing psutil dependency; temperature is platform-dependent |
+| Network Intelligence | `luna_system_diagnostics.py`, `luna_capability_runtime.py` | Local interface/link/counter inspection omits IP/MAC; fixed TCP connectivity probe requires central network approval |
 | Hermes Agent | `loky_agents.py`, `lok_automations.py`, `loky_skills.py`, `luna_subagents.py`, existing ProactiveEngine | Partial; bounded specialist tasks have a persistent lifecycle and explicit run/retry through the existing orchestrator. Recurring reminders are separate. No arbitrary background agent-Cron execution or child spawning |
 | Holix | `loky_skills.py` | Active through the tool agent; read-only skill activation |
 | LangGraph | `loky_agent_loop.py` | Adapted; LUNA state loop, not LangGraph |
@@ -217,3 +219,12 @@ The existing `CapabilityRuntime` binds this manager to the same `AGENT_ORCHESTRA
 Task history is local under `data/state/subagent_tasks.json`, written atomically and excluded by `.gitignore`. Stored text/results are bounded and passed through VEIO's existing secret redaction. A process restart marks a persisted running task as interrupted rather than replaying the model call. No shell, arbitrary tool execution, background scheduler, child process, worktree, or autonomous continuation is enabled.
 
 The feature is an explicit, bounded VEIO adaptation; it does not mean the full Hermes or Holix runtime is installed, and actual test execution on the target Windows machine remains a separate validation step.
+
+
+## Hardware and network diagnostics — implemented with existing dependencies
+
+- `luna_system_health` is local/read-only and returns bounded CPU, logical core count, RAM, swap, system-drive usage, uptime and process count. Temperature data is included only if the operating system exposes it through psutil; no thermal-control or automatic optimization action is performed.
+- `luna_network_interfaces` reports interface up/down state, link speed, MTU and byte counters. It intentionally does not collect or return IP addresses or MAC addresses.
+- `luna_test_internet_connectivity` performs a single TCP handshake to the fixed `1.1.1.1:443` endpoint. It sends no application payload, does not accept arbitrary targets, and is marked `permission=network` plus live confirmation in ToolAgent. It is omitted in private mode because it is not local-only.
+- Dependency: `psutil` is already in the base `requirements.txt`; no new runtime package is required. The diagnostics remain read-only and never change system configuration or processes.
+- Evidence: `modules/core/luna_system_diagnostics.py`, `modules/core/luna_capability_runtime.py`, `tests/test_luna_system_diagnostics.py`, and `tests/test_capability_runtime.py`. Device-specific thermal reporting still requires a Windows hardware check.
