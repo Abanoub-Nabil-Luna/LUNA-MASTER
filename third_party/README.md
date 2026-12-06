@@ -20,6 +20,7 @@
 | `QwenCleo-ASR/` | [MohammedAly22/QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) | Apache-2.0 | inference wrapper وnormalization وstreaming وCLI وModel Card | مزود ASR اختياري صريح `LOKY_ASR_BACKEND=qwencleo` (ويدعم `LOKY_ASR_PROVIDER=qwencleo` للتوافق مع الإعداد القديم)؛ checkpoint محلي فقط، والافتراضي لا يتغير |
 | `VoiceTuT-TTS/` | [MohammedAly22/VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) | Apache-2.0 | inference وnormalization عربية وسجل متحدثين وCLI | مزود TTS اختياري صريح `LOKY_TTS_BACKEND=voicetut`؛ checkpoint محلي و`references.json` |
 | `markitdown/` | [microsoft/markitdown](https://github.com/microsoft/markitdown) | MIT | Snapshot مثبت على commit `06dd724d5ea980f03a25de87a02f5d25c68addd3`: 202 من 203 ملفات upstream؛ يشمل core وOCR وMCP وsample-plugin والاختبارات والـfixtures | مرجع مصدر فقط؛ تكامل LUNA عبر حزمة PyPI وadapter مستقل، ولا يتم استيراد كود هذا المجلد إلى runtime |
+| `mcp-python-sdk/` | [modelcontextprotocol/python-sdk](https://github.com/modelcontextprotocol/python-sdk) — MIT | 18 ملفًا مختارًا من stdio وStreamable HTTP وOAuth/PKCE والجلسات وإدارة عمليات Windows/POSIX والاختبارات | مرجع فقط؛ نسخة SDK v2 جزئية وتحتاج `mcp-types` واعتماديات إضافية. تُستخدم لتكييف stdio وOAuth مستقبلًا مع بوابة LUNA المركزية |
 
 ## حزم المهارات (Hermes — MIT)
 
