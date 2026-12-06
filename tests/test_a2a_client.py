@@ -248,3 +248,33 @@ def test_custom_a2a_agent_loader_rejects_reserved_headers_and_invalid_environmen
     ]}), encoding="utf-8")
     agents = li.load_custom_agents(config)
     assert set(agents) == {"good"}
+
+
+
+def test_a2a_config_load_and_client_construction_do_not_resolve_dns_before_approval(tmp_path, monkeypatch):
+    dns_calls = []
+
+    def record_dns(url, *, expected_origin=None):
+        dns_calls.append(url)
+        return url
+
+    monkeypatch.setattr(li, "_validate_a2a_url", record_dns)
+    config = tmp_path / "integrations.json"
+    config.write_text(json.dumps({
+        "agents": [{"name": "research", "card_url": CARD_URL}]
+    }), encoding="utf-8")
+
+    agents = li.load_custom_agents(config)
+    assert "research" in agents
+    client = li.A2AClient(CARD_URL, session=A2ASession(), authorize=lambda _op: None)
+    assert dns_calls == []
+
+    # The public-address/DNS validator runs only after a central operation is approved.
+    assert client.discover()["name"] == "Research Agent"
+    assert dns_calls == [CARD_URL]
+
+
+def test_a2a_client_rejects_reserved_protocol_headers():
+    for header in ("A2A-Version", "Content-Type", "Accept", "Host"):
+        with pytest.raises(li.IntegrationError, match="ترويسة بروتوكول محجوزة"):
+            li.A2AClient(CARD_URL, headers={header: "attacker-value"}, authorize=lambda _op: None)
