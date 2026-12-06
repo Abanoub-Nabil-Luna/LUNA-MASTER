@@ -23,6 +23,8 @@
 | [VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) — Apache-2.0 | `third_party/VoiceTuT-TTS/` | محرك inference وتطبيع العربية المصرية وسجل المتحدثين وCLI | Adapter اختياري موصول بـ`TTSWorker` عند `LOKY_TTS_BACKEND=voicetut`؛ يحتاج OmniVoice وPyTorch وcheckpoint محليًا مع `reference_speakers/references.json`. |
 | [MarkItDown](https://github.com/microsoft/markitdown) — MIT | `third_party/markitdown/` | Snapshot مثبت على upstream commit `06dd724d5ea980f03a25de87a02f5d25c68addd3`: 202 من 203 ملفات upstream، يشمل core/OCR/MCP/sample-plugin/tests/fixtures | مرجع فقط؛ تكامل LUNA التشغيلي عبر حزمة PyPI وadapter مستقل، ولا تُفعّل مكونات upstream من هذا المسار تلقائيًا |
 
+| [Docling](https://github.com/docling-project/docling) — MIT | requirements-docling.txt | محول PDF اختياري محلي لترتيب القراءة والجداول وOCR عربي/إنجليزي عبر Tesseract؛ النماذج محلية ولا يوجد تنزيل تلقائي | Adapter مملوك لـVEIO؛ يبقى متوقفًا افتراضيًا وتظل حالة OCR جزئية حتى اختبار Windows |
+
 ## مقتطفات المصدر في `docs/research/imported/`
 
 جميع المجلدات التالية مراجع غير مفعّلة تلقائيًا. تم الاحتفاظ بالملفات المختارة بدل نسخ إطار العمل كاملًا إلى مسار التشغيل:

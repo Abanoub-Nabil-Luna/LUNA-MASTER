@@ -267,6 +267,9 @@ class SkillRegistry:
 
     def read_resource(self, name: str, relative_path: str) -> str:
         """Read a text reference/asset one directory below the skill root; scripts are never exposed."""
+        # Revalidate discovery/trust before exposing a skill resource; this revokes
+        # access immediately when SKILL.md is removed or its root is no longer trusted.
+        self.refresh()
         record = self._get(name)
         if record.directory.is_symlink():
             raise SkillRegistryError("Symbolic links are not allowed in skill resources.")

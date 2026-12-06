@@ -137,3 +137,14 @@ These integrations are opt-in and do not claim model quality is verified until a
 - Recovery boundary: a task found in `running` after process restart is changed to `interrupted`; it is not automatically replayed. A user/tool request must explicitly retry it. Cancellation is supported only before execution; the manager does not claim to interrupt an in-flight provider request.
 - Deliberate exclusions: no background worker or autonomous Cron prompt execution, no child-process/subagent spawning, no shell or independent tool permissions, no Hermes/Holix runtime dependency, and no copied upstream supervisor. Existing recurring reminders continue to use VEIO's ProactiveEngine.
 - Tests added: `tests/test_luna_subagents.py` and a capability-registration/execution contract in `tests/test_capability_runtime.py`. CI or local Windows execution is still needed before calling the new behavior verified on the target device.
+
+
+## 15. Docling — advanced local PDF layout/OCR adapter
+
+- Repository: https://github.com/docling-project/docling
+- License: MIT. Upstream package metadata supports Python 3.10–3.14; the adapter is a separate optional dependency because the document/model stack is substantially heavier than the native reader.
+- Upstream capability selected: PDF layout and reading-order reconstruction, table-structure extraction, and pluggable OCR engines.
+- VEIO-native integration: modules/core/lok_capabilities.py::DocumentReader._read_with_docling; it accepts only the already-resolved local PDF path and preserves the existing file-size ceiling.
+- Locality/security boundary: PDF conversion requires an already-existing LOKY_DOCLING_ARTIFACTS_PATH; remote services and external plugins are disabled; no runtime model downloads. Arabic/English OCR uses the local Tesseract CLI with ara+eng language data.
+- Activation: install requirements-docling.txt, provision models manually under models/docling, then set LOKY_DOCUMENT_BACKEND=docling and LOKY_DOCLING_ARTIFACTS_PATH. native stays the default; auto uses Docling only when the package and local artifacts directory are present.
+- Validation boundary: adapter contract tests use mocked Docling APIs; OCR quality, Arabic reading order, large-PDF latency, and packaged Windows operation still require real-device tests. CAP-ocr remains partial.

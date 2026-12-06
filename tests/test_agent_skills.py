@@ -460,3 +460,19 @@ def test_bundled_skill_bundles_reference_only_installed_builtin_skills():
     assert {item["name"] for item in bundles} == {"document-suite", "research-and-audit"}
     assert all(set(item["skills"]) <= available for item in bundles)
     assert not registry.bundle_diagnostics()
+
+
+def test_resource_reader_revokes_access_after_skill_manifest_is_removed(tmp_path):
+    root = tmp_path / "skills"
+    folder = _write_skill(root, "revoked-resource")
+    (folder / "references").mkdir()
+    (folder / "references" / "GUIDE.md").write_text("# Trusted while installed\n", encoding="utf-8")
+    registry = SkillRegistry(user_roots=[root])
+    assert registry.read_resource("revoked-resource", "references/GUIDE.md") == "# Trusted while installed\n"
+    (folder / "SKILL.md").unlink()
+    try:
+        registry.read_resource("revoked-resource", "references/GUIDE.md")
+    except SkillRegistryError:
+        pass
+    else:
+        raise AssertionError("resource remained readable after the skill manifest was removed")

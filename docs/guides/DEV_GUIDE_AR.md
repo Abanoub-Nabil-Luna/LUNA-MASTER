@@ -80,3 +80,15 @@ python -m pytest tests/ -q  # كل الاختبارات (يجب أن تكون خ
 - **التحقق من سلامة الحزمة على الجهاز:** `Get-FileHash LUNA-Windows-x64.zip -Algorithm SHA256` وقارنه بمحتوى ملف `.sha256` المرفق مع الـartifact.
 - الإصدارات موثقة في [CHANGELOG.md](../../CHANGELOG.md)؛ حدّثه مع كل دفعة مدمجة.
 - ما لم يُختبر على Windows حقيقيًا يُذكر صراحة في الـPR (قسم «ما لم يتم اختباره»).
+
+
+## محرك PDF المتقدم الاختياري (Docling)
+
+قارئ PDF الأصلي يظل الافتراضي. عند الحاجة إلى ترتيب قراءة أفضل واستخراج الجداول من الملفات المعقدة أو الممسوحة، يوجد مسار Docling اختياري محلي:
+
+1. شغّل install_docling_optional.bat أو نفّذ python -m pip install -r requirements-docling.txt.
+2. نزّل نماذج Docling بنفسك إلى models/docling، مثلًا: docling-tools models download --all --output-dir "models/docling". هذا تنزيل يدوي، وليس عند فتح VEIO أو قراءة ملف.
+3. ثبّت Tesseract على Windows وتأكد من وجود اللغتين ara وeng عبر tesseract --list-langs.
+4. في .env اضبط LOKY_DOCUMENT_BACKEND=docling وLOKY_DOCLING_ARTIFACTS_PATH على مجلد النماذج المحلي.
+
+المحول يقبل ملف PDF محليًا فقط، ويشترط مجلد النماذج، ويعطّل الخدمات البعيدة والإضافات الخارجية. إذا لم تُعد Docling أو النماذج، أبقِ LOKY_DOCUMENT_BACKEND=native. وضع auto يستخدم Docling فقط عندما تكون الحزمة ومجلد النماذج موجودين؛ وإلا يرجع للمسار الأصلي. لا نرفع حالة OCR إلى «جاهزة» قبل اختبار مستندات عربية فعلية على Windows.

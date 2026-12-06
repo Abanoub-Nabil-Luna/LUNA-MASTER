@@ -199,7 +199,9 @@ class DocumentReader:
             # Read-only features (macros, signatures, review data) remain readable;
             # this preflight only rejects malformed or resource-exhausting packages.
             inspect_office_package(path)
-        if ext in {".txt", ".md", ".py", ".js", ".json", ".html", ".css", ".xml", ".csv", ".log", ".ini", ".yaml", ".yml", ".sql", ".bat", ".cmd", ".java", ".cpp", ".c", ".h", ".cs", ".php", ".rb", ".go", ".rs", ".sh", ".toml"}:
+        if ext == ".pdf" and cls._should_use_docling():
+            text = cls._read_with_docling(path, ocr_enabled=ocr_enabled)
+        elif ext in {".txt", ".md", ".py", ".js", ".json", ".html", ".css", ".xml", ".csv", ".log", ".ini", ".yaml", ".yml", ".sql", ".bat", ".cmd", ".java", ".cpp", ".c", ".h", ".cs", ".php", ".rb", ".go", ".rs", ".sh", ".toml"}:
             text = path.read_text(encoding="utf-8", errors="replace")
         elif ext == ".pdf":
             try:
@@ -266,6 +268,96 @@ class DocumentReader:
         if not text:
             return "لم يتم العثور على نص قابل للاستخراج داخل الملف."
         return text[:cls.MAX_CHARS]
+
+
+    @staticmethod
+    def _should_use_docling() -> bool:
+        """Select optional Docling PDF parsing without triggering model downloads."""
+        backend = os.getenv("LOKY_DOCUMENT_BACKEND", "native").strip().lower()
+        if backend not in {"native", "docling", "auto"}:
+            raise ValueError("LOKY_DOCUMENT_BACKEND must be native, docling, or auto.")
+        if backend == "native":
+            return False
+        if backend == "docling":
+            return True
+        artifacts = os.getenv("LOKY_DOCLING_ARTIFACTS_PATH", "").strip()
+        if not artifacts or not Path(artifacts).expanduser().is_dir():
+            return False
+        try:
+            import importlib.util
+            return importlib.util.find_spec("docling") is not None
+        except (ImportError, ValueError):
+            return False
+
+    @staticmethod
+    def _find_tesseract_executable() -> str | None:
+        executable = shutil.which("tesseract")
+        if executable:
+            return executable
+        if os.name == "nt":
+            candidates = [
+                Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+                / "Tesseract-OCR" / "tesseract.exe",
+                Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+                / "Tesseract-OCR" / "tesseract.exe",
+            ]
+            return next((str(path) for path in candidates if path.is_file()), None)
+        return None
+
+    @classmethod
+    def _read_with_docling(cls, path: Path, *, ocr_enabled: bool = True) -> str:
+        """Parse a local PDF with pre-provisioned Docling artifacts and local OCR."""
+        configured = os.getenv("LOKY_DOCLING_ARTIFACTS_PATH", "").strip()
+        if not configured:
+            raise RuntimeError(
+                "Docling PDF mode needs LOKY_DOCLING_ARTIFACTS_PATH pointing to "
+                "a pre-downloaded local model directory; VEIO will not download models."
+            )
+        artifacts = Path(configured).expanduser().resolve()
+        if not artifacts.is_dir():
+            raise RuntimeError("The configured Docling model-artifacts directory does not exist.")
+        try:
+            from docling.datamodel.base_models import InputFormat
+            from docling.datamodel.pipeline_options import PdfPipelineOptions, TesseractCliOcrOptions
+            from docling.document_converter import DocumentConverter, PdfFormatOption
+        except ImportError as exc:
+            missing = getattr(exc, "name", None) or "docling"
+            raise RuntimeError(
+                f"Docling is not installed ({missing}). Install requirements-docling.txt first."
+            ) from None
+        try:
+            pipeline_options = PdfPipelineOptions(artifacts_path=str(artifacts))
+            pipeline_options.enable_remote_services = False
+            pipeline_options.allow_external_plugins = False
+            pipeline_options.do_table_structure = True
+            pipeline_options.do_ocr = bool(ocr_enabled)
+            if ocr_enabled:
+                tesseract = cls._find_tesseract_executable()
+                if not tesseract:
+                    raise RuntimeError(
+                        "Arabic/English Docling OCR needs tesseract.exe on PATH or in Program Files."
+                    )
+                pipeline_options.ocr_options = TesseractCliOcrOptions(
+                    lang=["ara", "eng"],
+                    tesseract_cmd=tesseract,
+                )
+            converter = DocumentConverter(
+                format_options={
+                    InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)
+                }
+            )
+            converted = converter.convert(path)
+            document = getattr(converted, "document", None)
+            if document is None:
+                raise RuntimeError("Docling did not return a parsed document.")
+            content = document.export_to_markdown()
+            if not isinstance(content, str) or not content.strip():
+                raise RuntimeError("Docling returned no extractable text.")
+            return content[:cls.MAX_CHARS]
+        except RuntimeError:
+            raise
+        except Exception as exc:
+            raise RuntimeError(f"Docling PDF conversion failed ({type(exc).__name__}).") from None
 
     MARKITDOWN_EXTENSIONS = frozenset({
         ".odt", ".odp", ".ods", ".rtf", ".epub", ".eml", ".msg", ".ipynb",

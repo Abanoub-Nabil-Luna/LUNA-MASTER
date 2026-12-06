@@ -1,0 +1,3 @@
+# Optional advanced local PDF extraction and layout/table recognition.
+# Keep separate from the base install: this pulls a substantial model/document stack.
+docling>=2.59.0,<3.0.0
