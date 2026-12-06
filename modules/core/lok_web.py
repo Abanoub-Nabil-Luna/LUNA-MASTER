@@ -1,6 +1,6 @@
 """LOKY web intelligence layer.
 
-Stdlib-only module that gives LOKY:
+Stdlib-only network layer, plus the central permission gate (luna_gate), that gives LOKY:
   * multi-source web search (DuckDuckGo, Wikipedia ar/en, Google News RSS, arXiv,
     Stack Overflow, GitHub, Hacker News, plus optional Brave / Tavily / SearXNG
     when the user supplies a key or URL in .env), merged with rank fusion;
@@ -39,6 +39,9 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Callable
+
+import luna_gate  # البوابة المركزية — قرار الصلاحية عند نقطة التنفيذ (D-03)
+from modules.foundation.permissions import PermissionDenied
 
 USER_AGENT = "Mozilla/5.0 (compatible; LOKY-Assistant/2.0; +local-desktop-assistant)"
 ALLOWED_PORTS = {80, 443, 8080, 8443}
@@ -115,11 +118,29 @@ def _decompress(raw: bytes, encoding: str, limit: int) -> bytes:
         return raw
 
 
+def _central_web_gate(permission: str, description: str) -> str | None:
+    """D-03: تحقق مركزي عند نقطة تنفيذ الشبكة لأفعال أصل-المستخدم.
+
+    يُرجع None عند السماح، أو رسالة رفض عربية عند الرفض. الأصل 'user' لأن طلبات
+    الويب هنا تُستدعى من أوامر الدردشة المباشرة وميزات الواجهة؛ مسار الوكيل يمرر
+    بوابة origin='agent' الخاصة به قبل الوصول إلى هنا (دفاع مزدوج موثق — نفس
+    نمط computer_control._central_user_gate).
+    """
+    try:
+        luna_gate.require(permission, description, origin='user')
+    except PermissionDenied as exc:
+        return f'رُفض بواسطة نظام الصلاحيات المركزية: {exc}'
+    return None
+
+
 def http_get(url: str, *, timeout: float = 15, max_bytes: int = MAX_PAGE_BYTES,
              headers: dict | None = None, data: bytes | None = None,
              allow_host: str | None = None) -> tuple[int, dict, bytes, str]:
     """Return (status, headers, body, final_url). Raises WebError on failure."""
     validate_public_http_url(url, allow_host)
+    denied = _central_web_gate('browser', f'web request: {url}')
+    if denied:
+        raise WebError(denied)
     hdrs = {"User-Agent": USER_AGENT, "Accept": "*/*",
             "Accept-Language": "ar,en;q=0.8", "Accept-Encoding": "gzip, deflate"}
     hdrs.update(headers or {})
@@ -722,6 +743,9 @@ def open_in_browser(url: str, browser: str = "default", private: bool = False,
                     browsers: dict[str, str] | None = None) -> tuple[bool, str]:
     url = normalize_browser_url(url)
     browsers = detect_browsers() if browsers is None else browsers
+    denied = _central_web_gate('browser', f'open in browser: {url}')
+    if denied:
+        return False, denied
     if browser == "default":
         return (True, f"تم فتح الرابط في المتصفح الافتراضي: {url}") if webbrowser.open(url, new=2) \
             else (False, "تعذر فتح المتصفح الافتراضي.")
