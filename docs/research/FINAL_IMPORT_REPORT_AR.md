@@ -5,10 +5,10 @@ Verified HEAD before this additional import: `325a99c860d1504eff5beadb3fb6415908
 
 ## Summary
 
-- Imported reference files under `docs/research/imported/`: **664**
-- Distinct imported project folders: **21**
-- New project sources added in this final continuation: **OpenVoiceOS, Leon, CrewAI**
-- New files added in this continuation: **25**
+- Imported reference files under `docs/research/imported/`: **716**
+- Distinct imported project folders: **23**
+- Additional project sources now included: **OpenHands Software Agent SDK, Alexsay, and Open Interpreter** (alongside OpenVoiceOS, Leon and CrewAI)
+- Additional files in the three subsequent imports: **83**
 - All additions are reference/source snapshots, not production integrations. No runtime feature is claimed as enabled.
 
 ## Project inventory (file count)
@@ -28,6 +28,8 @@ Verified HEAD before this additional import: `325a99c860d1504eff5beadb3fb6415908
 | mem0 | 8 |
 | openhands | 7 |
 | openhands-sdk | 31 |
+| alexsay | 27 |
+| open-interpreter | 25 |
 | openvoiceos | 6 |
 | openwakeword | 6 |
 | pipecat | 85 |
@@ -36,7 +38,7 @@ Verified HEAD before this additional import: `325a99c860d1504eff5beadb3fb6415908
 | qwen-open-computer-use | 9 |
 | realtimestt | 9 |
 | windows-mcp | 9 |
-| **Total** | **664** |
+| **Total** | **716** |
 
 ## Final continuation details
 
@@ -68,15 +70,37 @@ Imported **29 upstream files** covering:
 - Docker, API and Apptainer sandbox usage examples.
 - Upstream root/SDK/Agent Server project metadata and README.
 
-Two local records were added alongside the 29 upstream files: an Arabic import note and an upstream pin/provenance manifest. **31 files** were added under `docs/research/imported/openhands-sdk/`. This brings the imported reference inventory from 633 files / 20 project folders to **664 files / 21 project folders**.
+Two local records were added alongside the 29 upstream files: an Arabic import note and an upstream pin/provenance manifest. **31 files** were added under `docs/research/imported/openhands-sdk/`. This brings the imported reference inventory from 633 files / 20 project folders to **664 files / 21 project folders** before the Alexsay and Open Interpreter batches.
 
 **Compatibility / safety boundary:** this is a source reference only. Nothing was added to VEIO/LUNA runtime imports or dependency manifests, and no upstream code was executed. The inspected SDK and Agent Server declare Python `>=3.12`; the Agent Server also brings a substantial Docker/FastAPI/server dependency surface. Its container registry, proxy, credential and workspace operations require a dedicated isolation and permission review before any adaptation. Existing `openhands/` (7 skill/reference files) remains a separate folder and was not overwritten.
+
+## Additional import — Alexsay voice/audio reference (2026-12-06)
+
+Source: https://github.com/andreasbros/alexsay  
+License: MIT.  
+Pinned upstream commit: `f0eca45f650b66fff669527e7b7d56fc7fe9119f`.
+
+Imported **25 upstream files** plus two local records (Arabic import note and pinned provenance manifest), for **27 files** under `docs/research/imported/alexsay/`. The selection covers the Rust wake-word engine and engine selector, LiveKit/Rustpotter paths, PCM/audio capture, WebRTC AEC3 echo cancellation through the `sonora` port, microphone client/tests, wake-word training configs/scripts, and related manifests/tests.
+
+**Excluded intentionally:** ONNX model weights and recorded audio samples were not copied. The source includes models by `include_bytes!`, so the selected wake-model code is a review reference and is not a standalone build. The included LiveKit NOTICE/test-data notes remain with the source. Alexsay's provided model/config is for the “Alexsay” wake word; it is not a trained Arabic “لونا” model. No Rust dependencies or voice runtime were added to VEIO/LUNA.
+
+## Additional import — Open Interpreter current official repository (2026-12-06)
+
+Source: https://github.com/openinterpreter/openinterpreter  
+License: Apache-2.0.  
+Pinned upstream commit: `c26b3c78ecd1e1180091e74a281c6ddc1d7118a7`.
+
+Imported **23 upstream files** plus two local records, for **25 files** under `docs/research/imported/open-interpreter/`. The selected snapshot covers Windows sandbox orchestration/configuration, filesystem/process sandboxing, permission policy/configuration, command approval requests, sandbox setup, protocol definitions, Cargo manifests and Windows-specific tests.
+
+This is a partial reference snapshot from a large Rust/Codex-derived workspace. The code is tightly coupled to upstream crates; it was not made into a buildable standalone package, no Rust dependencies were added to VEIO/LUNA, and no command runner or sandbox module was enabled by this import.
+
+The older community Python fork `endolith/open-interpreter` and the separate `openinterpreter/01` voice-interface repository are AGPL-3.0 and were not copied. Only the official current Apache-2.0 repository above was selected.
 
 ## Screening decisions / not imported
 
 - Home Assistant Core: broad home-automation platform; not imported as a whole because its codebase is huge and most integrations are unrelated to LUNA's assistant runtime. Revisit only if LUNA needs specific device/home-control integrations.
 - Microsoft AutoGen: repository is archived; retained as a research lead, not copied as a current dependency.
-- Open Interpreter: the repository endpoint returned a permanent-move redirect during this pass; no source files were copied without a verified canonical repository/ref.
+- Home Assistant Core and archived Microsoft AutoGen remain unimported as whole projects. The current official Apache-2.0 Open Interpreter repository is represented by a selected source snapshot; its AGPL-3.0 community Python fork and AGPL-3.0 `01` voice-interface repository were excluded.
 - No claim is made that the GitHub search universe has been exhausted. This report closes the currently identified candidate set and records the additional screening decisions.
 
 ## Safety, licensing and integration status
@@ -89,4 +113,4 @@ Two local records were added alongside the 29 upstream files: an Arabic import n
 
 ## Count correction
 
-Earlier conversational counts (132/164) were provisional and did not reflect the full recursive repository tree at the time. This report uses a fresh recursive Git tree enumeration and records the verified count of **633 files across 20 imported project folders**.
+Earlier conversational counts (132/164) were provisional and did not reflect the full recursive repository tree at the time. This report uses a fresh recursive Git tree enumeration and records the verified final count of **716 files across 23 imported project folders**.
