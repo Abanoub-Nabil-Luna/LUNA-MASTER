@@ -1,0 +1,4 @@
+# Optional, reviewed Docling PDF layout/table parser. Not part of normal app installs.
+# Models are separate local artifacts: do not enable the backend before prefetching
+# the required Docling models and reviewing their individual model licenses.
+docling-slim[format-pdf,models-local]==2.156.0
