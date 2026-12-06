@@ -61,6 +61,12 @@ class CapabilityRuntime:
         except Exception:
             # Diagnostics are optional and must not block application startup.
             self._system_diagnostics = None
+        try:
+            from luna_data_analysis import LunaDataAnalyzer
+            self._data_analyzer = LunaDataAnalyzer(self.project_root)
+        except Exception:
+            # Optional local data profiling must not block application startup.
+            self._data_analyzer = None
     def _voice_state(self, service: str, installed: bool, configured: bool) -> str:
         """Report process state separately from package/configuration readiness."""
         if not installed:
@@ -298,6 +304,13 @@ class CapabilityRuntime:
                 "state": "configured" if markitdown_installed and _project_module(root, "lok_capabilities") else "needs_setup",
                 "detail": "DocumentReader يستخدم حزمة MarkItDown اختيارياً لامتدادات محلية محددة فقط، مع تعطيل plugins وحد حجم؛ ملفات third_party مرجع ولا تُستورد مباشرة.",
                 "runtime": "modules/core/lok_capabilities.py::DocumentReader + requirements-optional.txt",
+            },
+            {
+                "key": "data_science",
+                "name": "Data Science — تحليل CSV محلي",
+                "state": "partial" if self._data_analyzer is not None else "needs_setup",
+                "detail": "ملف CSV يُقرأ محليًا بعد موافقة privacy_read؛ يعرض عدد الصفوف والأعمدة والقيم الناقصة والتكرار وإحصاءات رقمية دون إرسال صفوف المصدر أو قيم الفئات. التوقع الزمني عبر StatsForecast إضافة مستقلة.",
+                "runtime": "modules/core/luna_data_analysis.py + luna_capability_runtime.py",
             },
             {
                 "key": "docling",
@@ -771,6 +784,39 @@ class CapabilityRuntime:
             },
         ]
 
+    def _data_analysis_tool_specs(self) -> list[dict[str, Any]]:
+        analyzer = self._data_analyzer
+        if analyzer is None:
+            return []
+
+        def analyze_csv(args):
+            file_path = str(args.get("path", "")).strip()
+            try:
+                max_rows = int(args.get("max_rows", 5_000))
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError("حد الصفوف غير صالح.") from None
+            result = analyzer.analyze_csv(file_path, max_rows=max_rows)
+            return json.dumps(result, ensure_ascii=False, indent=2)[:12_000]
+
+        return [{
+            "name": "analyze_local_csv",
+            "description": (
+                "Profile an explicitly user-selected local CSV file within the project, Desktop, "
+                "Downloads, Documents, or Pictures folders. Requires explicit privacy_read approval. "
+                "Reads at most 8 MB and 10,000 rows and returns aggregate column statistics only; "
+                "it never returns source rows or category values and never sends data to an external service."
+            ),
+            "params": {
+                "path": "Explicit local CSV file path within an allowed user data folder",
+                "max_rows": "Optional row limit from 1 to 10000; default 5000",
+            },
+            "risk": "read",
+            "always_confirm": True,
+            "permission": "privacy_read",
+            "local_only": True,
+            "fn": analyze_csv,
+        }]
+
     def _forecast_tool_specs(self) -> list[dict[str, Any]]:
         def forecast(args: dict[str, Any]) -> str:
             try:
@@ -817,7 +863,7 @@ class CapabilityRuntime:
             {
                 "name": "luna_capability_status",
                 "description": (
-                    "Report which of the 29 reviewed assistant, device, network, document, voice, and optional source integrations are actually "
+                    "Report which of the 30 reviewed assistant, device, network, data, document, voice, and optional source integrations are actually "
                     "wired in LUNA, which use LUNA-native adaptations, and which still need setup. "
                     "Never claim an upstream framework is installed merely because its source is present."
                 ),
@@ -829,6 +875,7 @@ class CapabilityRuntime:
             }
         ]
         specs.extend(self._system_diagnostics_tool_specs())
+        specs.extend(self._data_analysis_tool_specs())
         specs.extend(self._reminder_tool_specs())
         specs.extend(self._specialist_tool_specs())
         specs.extend(self._subagent_tool_specs())
