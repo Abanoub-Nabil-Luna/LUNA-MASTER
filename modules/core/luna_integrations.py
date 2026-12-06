@@ -351,6 +351,24 @@ def load_custom_servers(path: Path | str) -> dict:
     return out
 
 
+def _playwright_available() -> bool:
+    """Return whether the optional Playwright package is importable."""
+    try:
+        import importlib.util
+        return importlib.util.find_spec("playwright") is not None
+    except (ImportError, ModuleNotFoundError, ValueError):
+        return False
+
+
+def _windows_uia_available() -> bool:
+    """Return whether read-only Windows UI Automation can be loaded."""
+    try:
+        from loky_windows_uia import pywinauto_available
+        return bool(pywinauto_available())
+    except (ImportError, ModuleNotFoundError, ValueError):
+        return False
+
+
 # --------------------------------------------------------------------------- Windows MCP (D-06/2)
 # مسار تكامل Windows MCP — **معطّل تمامًا افتراضيًا**. قرار التفعيل قرار مالك
 # (D-06/2 معلَّق في سجل القرارات): لا يُسجل خادم ولا يُفتح اتصال ولا يظهر في
@@ -412,6 +430,8 @@ class IntegrationHub:
         if windows:
             self.specs[WINDOWS_MCP_NAME] = windows
         self._mcp: dict[str, MCPClient] = {}
+        self._browser_agent = None
+        self._windows_ui_inspector = None
 
     def _key(self, name: str) -> str:
         return (self.env.get(self.specs[name].get('key_env', ''), '') or '').strip()
@@ -434,6 +454,40 @@ class IntegrationHub:
             else:
                 state, detail = 'missing_key', spec['help']
             rows.append({'name': name, 'label': spec['label'], 'kind': spec['kind'], 'state': state, 'detail': detail})
+
+        if _playwright_available():
+            rows.append({
+                'name': 'browser_agent',
+                'label': 'متصفح LUNA المعزول',
+                'kind': 'local',
+                'state': 'ready',
+                'detail': 'Playwright مثبت. يتم استخدام ملف متصفح منفصل، ويلزم تثبيت Chromium أو وجود Chrome/Edge على الجهاز.',
+            })
+        else:
+            rows.append({
+                'name': 'browser_agent',
+                'label': 'متصفح LUNA المعزول',
+                'kind': 'local',
+                'state': 'needs_setup',
+                'detail': 'ثبّت Playwright من requirements-optional.txt ثم شغّل: python -m playwright install chromium',
+            })
+
+        if _windows_uia_available():
+            uia_state = 'ready'
+            uia_detail = 'فحص عناصر Windows UIA للقراءة فقط متاح. لا ينقر أو يكتب ولا يقرأ قيم الحقول.'
+        elif os.name == 'nt':
+            uia_state = 'needs_setup'
+            uia_detail = 'ثبّت pywinauto من requirements-optional.txt لتفعيل فحص Windows UIA للقراءة فقط.'
+        else:
+            uia_state = 'unsupported'
+            uia_detail = 'فحص Windows UIA متاح على Windows فقط.'
+        rows.append({
+            'name': 'windows_ui_inspector',
+            'label': 'فاحص واجهة Windows (قراءة فقط)',
+            'kind': 'local',
+            'state': uia_state,
+            'detail': uia_detail,
+        })
         return rows
 
     def github(self) -> GitHubClient:
@@ -481,6 +535,32 @@ class IntegrationHub:
         except Exception as exc:
             raise IntegrationError(
                 "تم رفض عملية MCP بواسطة بوابة الشبكة المركزية (%s)." % type(exc).__name__
+            ) from None
+
+    @staticmethod
+    def _authorize_browser_tool(tool_name: str, description: str) -> None:
+        """Consume the exact one-use browser grant at effect time."""
+        try:
+            import luna_gate
+            from loky_agent_loop import central_permission_description
+            detail = central_permission_description(tool_name, description)
+            luna_gate.require("browser", detail, origin="agent")
+        except Exception as exc:
+            raise IntegrationError(
+                "تم رفض عملية المتصفح بواسطة بوابة الصلاحيات المركزية (%s)." % type(exc).__name__
+            ) from None
+
+    @staticmethod
+    def _authorize_windows_ui_tool(tool_name: str, description: str) -> None:
+        """Consume the exact one-use local privacy-read grant at effect time."""
+        try:
+            import luna_gate
+            from loky_agent_loop import central_permission_description
+            detail = central_permission_description(tool_name, description)
+            luna_gate.require("privacy_read", detail, origin="agent")
+        except Exception as exc:
+            raise IntegrationError(
+                "تم رفض فحص واجهة Windows بواسطة بوابة الخصوصية المركزية (%s)." % type(exc).__name__
             ) from None
 
     def test(self, name: str) -> str:
@@ -537,7 +617,52 @@ class IntegrationHub:
                  'permission': 'network',
                  'fn': guarded(lambda a: self.mcp(str(a.get('server', ''))).call_tool(str(a.get('tool', '')), _json_args(a.get('arguments'))))},
             ]
+
+        if _windows_uia_available():
+            if self._windows_ui_inspector is None:
+                try:
+                    from loky_windows_uia import LUNAWindowsUIInspector
+                    self._windows_ui_inspector = LUNAWindowsUIInspector(
+                        authorize=self._authorize_windows_ui_tool
+                    )
+                except Exception as exc:
+                    raise IntegrationError(
+                        "تعذر تهيئة فاحص Windows UIA (%s)." % type(exc).__name__
+                    ) from None
+            specs.extend(self._windows_ui_inspector.tool_specs())
+
+        if _playwright_available():
+            if self._browser_agent is None:
+                try:
+                    from loky_browser_agent import LUNABrowserAgent
+                    self._browser_agent = LUNABrowserAgent(
+                        authorize=self._authorize_browser_tool
+                    )
+                except Exception as exc:
+                    raise IntegrationError(
+                        "تعذر تهيئة متصفح LUNA (%s)." % type(exc).__name__
+                    ) from None
+            specs.extend(self._browser_agent.tool_specs())
+
         return specs
+
+    def close(self) -> None:
+        """Release MCP connections and cached local adapter workers."""
+        for client in list(self._mcp.values()):
+            try:
+                close = getattr(client, "close", None)
+                if callable(close):
+                    close()
+            except Exception:
+                pass
+        self._mcp.clear()
+        if self._browser_agent is not None:
+            try:
+                self._browser_agent.close()
+            except Exception:
+                pass
+            self._browser_agent = None
+        self._windows_ui_inspector = None
 
 
 def _json_args(value) -> dict:
