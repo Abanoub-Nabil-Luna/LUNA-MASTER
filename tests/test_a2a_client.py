@@ -217,7 +217,9 @@ def test_custom_a2a_agents_register_scoped_network_tools_and_consume_one_use_gra
         scope="once", bind_description=True,
     )
     client = hub.a2a("research")
-    assert client.discover()["name"] == "Research Agent"
+    discovered = json.loads(specs["a2a_discover"]["fn"]({"agent": "research"}))
+    assert discovered["agent_card"]["name"] == "Research Agent"
+    assert "untrusted remote data" in discovered["warning"]
     assert not approvals.approvals.has_valid_approval("network")
 
     message = "read this request"
