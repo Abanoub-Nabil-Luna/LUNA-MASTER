@@ -55,6 +55,12 @@ class CapabilityRuntime:
         except Exception:
             # Subagent history is optional and must never block desktop startup.
             self._subagent_manager = None
+        try:
+            from luna_system_diagnostics import LunaSystemDiagnostics
+            self._system_diagnostics = LunaSystemDiagnostics(self.project_root)
+        except Exception:
+            # Diagnostics are optional and must not block application startup.
+            self._system_diagnostics = None
     def _voice_state(self, service: str, installed: bool, configured: bool) -> str:
         """Report process state separately from package/configuration readiness."""
         if not installed:
@@ -149,6 +155,20 @@ class CapabilityRuntime:
         )
 
         rows = [
+            {
+                "key": "hardware_intelligence",
+                "name": "Hardware Intelligence — صحة الجهاز",
+                "state": "partial" if self._system_diagnostics is not None and _module_available("psutil") else "needs_setup",
+                "detail": "قراءة محلية فقط لاستخدام المعالج والذاكرة والقرص ووقت التشغيل وعدد العمليات؛ درجات الحرارة تظهر فقط عندما يدعمها النظام. لا يوجد تحكم أو تحسين تلقائي للموارد.",
+                "runtime": "modules/core/luna_system_diagnostics.py + psutil",
+            },
+            {
+                "key": "network_intelligence",
+                "name": "Network Intelligence — تشخيص الشبكة",
+                "state": "partial" if self._system_diagnostics is not None and _module_available("psutil") else "needs_setup",
+                "detail": "يعرض حالة واجهات الشبكة وعدادات النقل دون IP/MAC. اختبار الإنترنت منفصل، باتصال TCP واحد إلى وجهة ثابتة، ويتطلب موافقة الشبكة؛ لا يوجد فحص منافذ أو مسح شبكة.",
+                "runtime": "modules/core/luna_system_diagnostics.py + psutil",
+            },
             {
                 "key": "agno",
                 "name": "Agno — معمارية الوكلاء",
@@ -682,6 +702,57 @@ class CapabilityRuntime:
             },
         ]
 
+    def _system_diagnostics_tool_specs(self) -> list[dict[str, Any]]:
+        diagnostics = self._system_diagnostics
+        if diagnostics is None:
+            return []
+
+        def system_health(_args):
+            return json.dumps(diagnostics.system_health(), ensure_ascii=False, indent=2)
+
+        def network_interfaces(_args):
+            return json.dumps(diagnostics.network_interfaces(), ensure_ascii=False, indent=2)
+
+        def internet_connectivity(_args):
+            # The ToolAgent enforces the live user confirmation and central
+            # network permission before this fixed-target TCP probe is invoked.
+            return json.dumps(
+                diagnostics.test_internet_connectivity(),
+                ensure_ascii=False,
+                indent=2,
+            )
+
+        return [
+            {
+                "name": "luna_system_health",
+                "description": "Read-only local system snapshot: CPU, RAM, swap, system drive, uptime, process count, and temperatures only when the platform exposes them. Does not change settings or processes.",
+                "params": {},
+                "risk": "read",
+                "always_confirm": False,
+                "local_only": True,
+                "fn": system_health,
+            },
+            {
+                "name": "luna_network_interfaces",
+                "description": "Read local network-interface link state and byte counters. IP and MAC addresses are intentionally omitted.",
+                "params": {},
+                "risk": "read",
+                "always_confirm": False,
+                "local_only": True,
+                "fn": network_interfaces,
+            },
+            {
+                "name": "luna_test_internet_connectivity",
+                "description": "Perform one user-approved TCP handshake to the fixed Cloudflare endpoint 1.1.1.1:443. Sends no application payload and accepts no arbitrary target.",
+                "params": {},
+                "risk": "read",
+                "always_confirm": True,
+                "permission": "network",
+                "local_only": False,
+                "fn": internet_connectivity,
+            },
+        ]
+
     def _forecast_tool_specs(self) -> list[dict[str, Any]]:
         def forecast(args: dict[str, Any]) -> str:
             try:
@@ -728,7 +799,7 @@ class CapabilityRuntime:
             {
                 "name": "luna_capability_status",
                 "description": (
-                    "Report which of the 26 reviewed assistant, voice, and optional source integrations are actually "
+                    "Report which of the 28 reviewed assistant, device, network, voice, and optional source integrations are actually "
                     "wired in LUNA, which use LUNA-native adaptations, and which still need setup. "
                     "Never claim an upstream framework is installed merely because its source is present."
                 ),
@@ -739,6 +810,7 @@ class CapabilityRuntime:
                 "fn": lambda args: self.status_text(str(args.get("name", ""))),
             }
         ]
+        specs.extend(self._system_diagnostics_tool_specs())
         specs.extend(self._reminder_tool_specs())
         specs.extend(self._specialist_tool_specs())
         specs.extend(self._subagent_tool_specs())
