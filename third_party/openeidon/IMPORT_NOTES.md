@@ -38,6 +38,7 @@ The total folder currently contains 1,651 files: the 1,650 copied upstream blobs
 - Existing LUNA-native systems remain authoritative: \`ToolAgent\`, \`IntegrationHub\`, central permissions, memory, skills, task lifecycle, and proactive reminders.
 - The useful scheduler pattern has been adapted into LUNA's own \`modules/learning/proactive_engine.py\` reminder lifecycle. The standalone OpenEidon scheduler/daemon is not launched by LUNA, and background AI/tool prompts are not silently enabled.
 - The LUNA-owned Playwright adapter is separate from OpenEidon's browser tools and still uses LUNA's approval and URL-validation boundaries.
+- OpenEidon's vendored `src/openeidon/a2a/` client/server target the legacy A2A 0.1 endpoint and message contract; they are reference-only and are not loaded by LUNA. LUNA has a separate constrained adapter for current A2A 1.0 JSON-RPC in `modules/core/luna_integrations.py`, with user-configured agents and one-use network approval.
 - No OpenEidon source file is loaded by \`main.py\`, \`LUNA.spec\`, or the standard runtime dependency list by virtue of this snapshot.
 
 ## Why some files remain reference-only
