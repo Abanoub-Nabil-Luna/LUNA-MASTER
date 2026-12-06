@@ -3,7 +3,7 @@
 - Upstream: https://github.com/UKGovernmentBEIS/inspect_ai
 - Pinned commit: `f43761f5f239acf4585df32d8e22d42fc881d5a3` (6 December 2026)
 - License: MIT; the upstream LICENSE and project pyproject are retained.
-- Import scope: selected scorer/metric contracts, model-graded scoring, solver interface, approval models/policies, datasets, focused guides and tests.
+- Import scope: 37 exact upstream files covering scorer/metric contracts, exact-match/math/classification/model-graded scoring, solver chains/tool use, datasets/tasks, approval policies, limits, focused guides and regression tests.
 
 ## Why this project was selected
 
