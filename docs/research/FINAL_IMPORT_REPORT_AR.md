@@ -114,3 +114,31 @@ The older community Python fork `endolith/open-interpreter` and the separate `op
 ## Count correction
 
 Earlier conversational counts (132/164) were provisional and did not reflect the full recursive repository tree at the time. This report uses a fresh recursive Git tree enumeration and records the verified final count of **716 files across 23 imported project folders**.
+
+
+## Addendum — NVIDIA Nemotron 3 Ultra (6 December 2026)
+
+بعد لقطة الحصر الأصلية أعلاه، أُضيف مصدر جديد منتقى من المستودع الرسمي [NVIDIA-NeMo/Nemotron](https://github.com/NVIDIA-NeMo/Nemotron)، مثبت على commit `bd3d02a948eb41970330c32539dc5d95f50ea642`.
+
+### الملفات الستة المضافة
+
+- `docs/research/imported/nemotron-3-ultra/THIRD_PARTY_LICENSE.txt` — ترخيص Apache-2.0 الأصلي لكود ووثائق المستودع.
+- `docs/research/imported/nemotron-3-ultra/upstream/Nemotron-3-Ultra-README.md` — دليل NVIDIA الرسمي للنشر وموارد النموذج.
+- `docs/research/imported/nemotron-3-ultra/upstream/OpenScaffoldingResources-README.md` — إعدادات الربط مع NVIDIA NIM وOpenRouter وأدوات الوكلاء.
+- `docs/research/imported/nemotron-3-ultra/upstream/vllm_cookbook.ipynb` — أمثلة المحادثة المتدفقة وtool calling وضبط reasoning.
+- `docs/research/imported/nemotron-3-ultra/README.md` — ملاحظة LUNA العربية وحدود التوافق والتشغيل.
+- `docs/research/imported/nemotron-3-ultra/UPSTREAM.md` — سجل المصدر والتثبيت والترخيص.
+
+وبذلك يصبح مجموع مجلدات المصادر المرجعية **24 مشروعًا** ومجموع ملفاتها **722 ملفًا** (716 في اللقطة الأصلية + 6 ملفات لهذه الإضافة). هذا مجموع مجلدات `docs/research/imported/` فقط، ولا يشمل تحديثات كود VEIO أو التقرير نفسه.
+
+### تكييف تشغيلي داخل VEIO
+
+لم نكتفِ بحفظ الدليل: أُضيف NVIDIA NIM إلى `modules/core/lok_model_router.py` كمزوّد اختياري يستخدم الموجّه الحالي، مع alias باسم `nemotron`، والاعتماد على `NVIDIA_API_KEY`، والافتراضي `nvidia/nemotron-3-ultra-550b-a55b`، ونقطة النهاية `https://integrate.api.nvidia.com/v1`. أُضيفت إعداداته إلى `.env.example` واختبارات الوحدة إلى `tests/test_model_router.py`.
+
+لا يتغير مزوّد VEIO الافتراضي؛ لا يُستخدم NVIDIA إلا عند اختيار `LOKY_PROVIDER=nvidia` وضبط المفتاح محليًا. لم تُنسخ أوزان النموذج أو تُثبت مكتبات vLLM/SGLang/TensorRT-LLM، ولم يُجر اتصال حي لأن مفتاح NVIDIA الخاص بالمستخدم غير موجود في المستودع.
+
+مصدر كود المستودع ووثائقه Apache-2.0، أما أوزان النموذج فلها ترخيص مستقل OpenMDW License Agreement 1.1؛ لم تُنقل الأوزان.
+
+### التحقق
+
+GitHub Actions على commit الإضافة `ed7e528eb01bab9ddb563275648e221cd9e10bcd` انتهى بالفشل، لكن GitHub لم يُرجع خطوات المهمة أو سجلاتها (404/BlobNotFound). لذلك لا يمكن تحديد سبب الفشل ولا إعلان نجاح الاختبارات. اختبارات Nemotron أُضيفت إلى المجموعة ولم تحصل بعد على نتيجة تشغيل قابلة للفحص.
