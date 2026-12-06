@@ -477,13 +477,16 @@ class LocalKnowledgeBase:
     SUPPORTED = {".txt", ".md", ".py", ".json", ".csv", ".log", ".yaml", ".yml"}
     IGNORED_DIRS = {
         ".git", ".venv", "venv", "node_modules", "__pycache__", "backups",
-        "build", "dist", "generated_media", ".loky_backups",
+        "build", "dist", "generated_media", ".loky_backups", "state",
+        "lok_data", "study_data", "self_improvement_data", "logs", "agent_logs",
+        "automations",
     }
     SENSITIVE_NAMES = {
         ".env", ".env.local", ".env.production", "id_rsa", "id_ed25519",
         "credentials.json", "secrets.json", "token.json", "knowledge_index.json",
         "memory.json", "chat_history.json", "user_profile.json",
         "provider_selection.json", "reminders.json", "integrations.json",
+        "subagent_tasks.json", "tasks.json", "google_calendar_token.json",
     }
     MAX_FILE_BYTES = 2 * 1024 * 1024
     MAX_TEXT_CHARS = 50_000
@@ -498,6 +501,17 @@ class LocalKnowledgeBase:
         self._migrate_legacy_if_empty()
 
     def _connect(self) -> sqlite3.Connection:
+        # SQLite may create adjacent WAL/SHM/journal files. Refuse pre-planted
+        # symlinks before opening the database so indexing cannot write outside
+        # the selected VEIO data directory.
+        sidecars = (
+            self.index_path,
+            Path(str(self.index_path) + "-wal"),
+            Path(str(self.index_path) + "-shm"),
+            Path(str(self.index_path) + "-journal"),
+        )
+        if any(candidate.is_symlink() for candidate in sidecars):
+            raise OSError("Refusing a symbolic link in the local knowledge database.")
         connection = sqlite3.connect(str(self.index_path), timeout=5.0)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA busy_timeout=5000")
@@ -539,7 +553,7 @@ class LocalKnowledgeBase:
         return fts_available
 
     def _migrate_legacy_if_empty(self) -> None:
-        if not self.legacy_index_path.is_file():
+        if self.legacy_index_path.is_symlink() or not self.legacy_index_path.is_file():
             return
         connection = self._connect()
         try:
