@@ -3,13 +3,13 @@
 - Upstream: https://github.com/a2aproject/a2a-python
 - Pinned commit: `3cf42e41727d944c91c636a1139ee696f2b3172b` (6 December 2026)
 - License: Apache-2.0; original upstream LICENSE retained.
-- Imported scope: Agent Card resolution, JSON-RPC transport, HTTP request helpers, JWS/JCS signing and verification, protocol-version validation, and focused interoperability/security tests.
+- Imported scope: 25 exact upstream files covering Agent Card resolution/build helpers, JSON-RPC and HTTP helpers, JWS/JCS signing/verification, protocol/version/security validators, error handling, and focused interoperability/security tests.
 
 ## Why these files were selected
 
 VEIO already has a VEIO-owned A2A 1.0 JSON-RPC client in `modules/core/luna_integrations.py`. It validates the Agent Card shape, HTTPS/public targets, same-origin endpoint selection, response bounds, and central one-use network approvals. It intentionally rejects signed Agent Cards today because it has no JWS/JCS verifier.
 
-The upstream SDK supplies strong references for the missing standards work:
+The upstream SDK supplies strong references for the missing standards work, including card metadata validation, push-notification URL validation, extension checks and protocol errors:
 - `card_resolver.py` and its tests: Agent Card retrieval, parsing, compatibility and validation cases;
 - `signing.py` + `_jcs.py`: JWS signature construction/verification and canonical JSON;
 - signing interoperability vectors/tests: cross-implementation signature behavior;
