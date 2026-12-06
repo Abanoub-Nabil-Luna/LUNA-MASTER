@@ -182,6 +182,8 @@ class CapabilityRuntime:
             and _project_module(root, "loky_chat_audit")
         )
 
+        outbound_guard_adapted = (root / "modules" / "foundation" / "outbound_guard.py").is_file()
+
         rows = [
             {
                 "key": "hardware_intelligence",
@@ -196,6 +198,13 @@ class CapabilityRuntime:
                 "state": "partial" if self._system_diagnostics is not None and _module_available("psutil") else "needs_setup",
                 "detail": "يعرض حالة واجهات الشبكة وعدادات النقل دون IP/MAC. اختبار الإنترنت منفصل، باتصال TCP واحد إلى وجهة ثابتة، ويتطلب موافقة الشبكة؛ لا يوجد فحص منافذ أو مسح شبكة.",
                 "runtime": "modules/core/luna_system_diagnostics.py + psutil",
+            },
+            {
+                "key": "outbound_credential_guard",
+                "name": "Outbound Credential Guard — منع تسريب المفاتيح",
+                "state": "adapted" if outbound_guard_adapted else "missing",
+                "detail": "يفحص مدخلات أدوات network/browser قبل عرض الموافقة أو إنشاء التصريح؛ يمنع مفاتيح ومفاتيح خاصة وBearer tokens المعروفة، ويوقف fail-closed عند تجاوز حدود الفحص. فحص heuristic وليس DLP شاملًا.",
+                "runtime": "modules/foundation/outbound_guard.py + modules/core/loky_agent_loop.py",
             },
             {
                 "key": "agno",
@@ -931,7 +940,7 @@ class CapabilityRuntime:
             {
                 "name": "luna_capability_status",
                 "description": (
-                    "Report which of the 31 reviewed assistant, device, network, data, document, sandbox, voice, and optional source integrations are actually "
+                    "Report which of the 32 reviewed assistant, device, network, data, document, sandbox, security, voice, and optional source integrations are actually "
                     "wired in LUNA, which use LUNA-native adaptations, and which still need setup. "
                     "Never claim an upstream framework is installed merely because its source is present."
                 ),
