@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | `browser-use/` | [browser-use/browser-use](https://github.com/browser-use/browser-use) | MIT | 148 ملفًا من upstream مع LICENSE وUPSTREAM وLUNA_IMPORT_NOTES | أنماط الوصول الدلالي وحماية التصفح مكيّفة في متصفح LUNA؛ الـREPL وagent loop الأصليان غير مشغّلين |
 | `openeidon/` | [Yelt-sk/OpenEidon](https://github.com/Yelt-sk/OpenEidon) | Apache-2.0 | 1,650 ملفًا مطابقًا من 1,676: 777 مصدرًا و519 اختبارًا وملفات Rust ووثائق وأمثلة، مع LICENSE وNOTICE وIMPORT_NOTES | مرجع فقط؛ تكيّفت أفكار محددة داخل وحدات LUNA مستقلة، ولا تُشغّل الحزمة الأصلية |
-| `lobsterai/` | [netease-youdao/LobsterAI](https://github.com/netease-youdao/LobsterAI) | MIT | 309 ملفًا منتقىً مطابقًا لبصمة upstream من أصل 4,322، تشمل command safety وskill security وOffice OOXML لـWord/Excel/PowerPoint وlog sanitization واختباراتها | مرجع فقط؛ تكيّفت أنماط محددة داخل LUNA، منها فحص المهارات وOffice وحجب الأسرار من سجلات الأخطاء وسجلات وكيل الكمبيوتر JSONL؛ لا يدخل المصدر TypeScript في Python runtime |
+| `lobsterai/` | [netease-youdao/LobsterAI](https://github.com/netease-youdao/LobsterAI) | MIT (with separately licensed subpackages noted in-place) | 470 selected files matching upstream Git blob hashes from 4,322, covering agent/browser/computer, command and skill security, Office OOXML, Desktop Companion, Skill Creator, IMAP/SMTP email, and tests | Reference only; selected Electron/TypeScript/Node/Python scripts are not activated in LUNA runtime; adapt through Python/PySide and LUNA approval/privacy gates |
 
 ## بروتوكول A2A
 
