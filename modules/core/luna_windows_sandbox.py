@@ -261,7 +261,7 @@ class LunaWindowsSandbox:
                 "clipboard": "disabled",
                 "gpu": "disabled",
                 "input_mapping": "read-only",
-                "output_mapping": "write-only-folder-mapping",
+                "output_mapping": "dedicated-writable-output-folder",
                 "launched": False,
             }
             return manifest
