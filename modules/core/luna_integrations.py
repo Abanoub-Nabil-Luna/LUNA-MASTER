@@ -834,6 +834,48 @@ class IntegrationHub:
             )
         return self._mcp[name]
 
+    def a2a(self, name: str) -> A2AClient:
+        spec = self.specs.get(name)
+        if not spec or spec.get("kind") != "a2a":
+            raise IntegrationError("وكيل A2A غير معروف: %s" % name)
+        if not spec.get("url"):
+            raise IntegrationError("عنوان بطاقة A2A غير مضبوط.")
+        if not self._key(name) and not spec.get("key_optional"):
+            raise IntegrationError(spec.get("help", "مفتاح وكيل A2A مفقود."))
+        if name not in self._a2a:
+            key = self._key(name)
+            headers = (
+                {spec["key_header"]: spec.get("key_prefix", "") + key}
+                if key and spec.get("key_header") else {}
+            )
+            self._a2a[name] = A2AClient(
+                spec["url"],
+                headers=headers,
+                session=self.session,
+                secrets=[key],
+                authorize=lambda operation, agent=name: self._authorize_a2a_operation(agent, operation),
+            )
+        return self._a2a[name]
+
+    @staticmethod
+    def _authorize_a2a_operation(agent: str, operation: str) -> None:
+        """Consume one exact network approval for one A2A card/message/task operation."""
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", str(agent or "")):
+            raise IntegrationError("اسم وكيل A2A غير صالح.")
+        valid = operation == "agent-card:get"
+        valid = valid or bool(re.fullmatch(r"message:send:[0-9a-f]{20}", str(operation or "")))
+        valid = valid or bool(re.fullmatch(r"task:get:[A-Za-z0-9_.:-]{1,200}", str(operation or "")))
+        if not valid:
+            raise IntegrationError("عملية A2A غير مدعومة.")
+        detail = f"A2A agent {agent}: {operation}"
+        try:
+            import luna_gate
+            luna_gate.require("network", detail, origin="agent")
+        except Exception as exc:
+            raise IntegrationError(
+                "تم رفض عملية A2A بواسطة بوابة الشبكة المركزية (%s)." % type(exc).__name__
+            ) from None
+
     @staticmethod
     def _authorize_mcp_operation(server: str, operation: str) -> None:
         """Consume the exact one-use network grant issued by ToolAgent or the UI."""
