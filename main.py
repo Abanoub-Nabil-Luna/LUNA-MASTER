@@ -1658,7 +1658,7 @@ class ContinuousVoiceWorker(QThread):
             if backend in {'realtimestt', 'realtime-stt'}:
                 self._run_realtimestt()
                 return
-            get_whisper()
+            warm_up_asr()
             while not self._stop_event.is_set() and not self.isInterruptionRequested():
                 if not self._resume_event.wait(0.2):
                     continue

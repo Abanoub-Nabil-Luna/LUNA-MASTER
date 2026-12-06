@@ -221,11 +221,18 @@ def transcribe(samples, language='ar') -> str:
     - LOKY_ASR_PROVIDER=local: Whisper المحلي فقط.
     - LOKY_ASR_PROVIDER=qwencleo: QwenCleo من checkpoint محلي محدد؛ لا تنزيل ولا fallback مخفي.
     """
+    backend = os.getenv('LOKY_ASR_BACKEND', 'faster-whisper').strip().lower()
     provider = os.getenv('LOKY_ASR_PROVIDER', 'auto').strip().lower()
-    if provider not in ('auto', 'gemini', 'local', 'qwencleo'):
-        provider = 'auto'
-    if provider == 'qwencleo':
+    if backend in {'qwencleo', 'qwen'} or provider == 'qwencleo':
         return _transcribe_qwencleo(samples, language)
+    if backend in {'realtimestt', 'realtime-stt'}:
+        raise RuntimeError(
+            'RealtimeSTT يلتقط الميكروفون بنفسه؛ استخدم مسار التسجيل المخصص له من واجهة LUNA.'
+        )
+    if backend not in {'faster-whisper', 'whisper', 'local'}:
+        raise RuntimeError(f'قيمة LOKY_ASR_BACKEND غير مدعومة: {backend}')
+    if provider not in ('auto', 'gemini', 'local'):
+        provider = 'auto'
     if provider in ('auto', 'gemini'):
         if provider == 'gemini' and not gemini_key():
             raise RuntimeError('LOKY_ASR_PROVIDER=gemini لكن GEMINI_API_KEY مفقود في البيئة')
@@ -410,6 +417,84 @@ def clean_for_speech(text: str, max_chars: int = 900) -> str:
     if last < max_chars * 0.5:
         last = cut.rfind(' ') if cut.rfind(' ') > 0 else max_chars
     return cut[:last].strip() + ' وباقي الكلام مكتوب قدامك.'
+
+
+# ------------------------------------------------------------------ realtime and startup adapters
+def create_realtimestt_recorder():
+    """Create an explicitly selected RealtimeSTT recorder from a local model folder."""
+    from pathlib import Path
+
+    configured = os.getenv('LOKY_REALTIME_STT_MODEL_PATH', '').strip().strip('"')
+    if not configured:
+        raise RuntimeError(
+            'RealtimeSTT يحتاج LOKY_REALTIME_STT_MODEL_PATH إلى مجلد Faster-Whisper محلي موجود. '
+            'لن يتم تنزيل أوزان التفريغ تلقائيًا.'
+        )
+    model_path = Path(configured).expanduser().resolve()
+    if not model_path.is_dir():
+        raise RuntimeError(
+            f'مجلد نموذج RealtimeSTT غير موجود: {model_path}. '
+            'حدد مجلد نموذج محليًا صالحًا بدل اسم النموذج فقط.'
+        )
+    try:
+        from RealtimeSTT import AudioToTextRecorder
+    except ImportError as exc:
+        raise RuntimeError(
+            'RealtimeSTT غير مثبت. ثبّت المتطلبات الاختيارية من requirements-realtimestt.txt.'
+        ) from exc
+
+    device = os.getenv('LOKY_REALTIME_STT_DEVICE', 'cpu').strip().lower() or 'cpu'
+    compute_type = os.getenv(
+        'LOKY_REALTIME_STT_COMPUTE_TYPE',
+        'int8' if device == 'cpu' else 'float16',
+    ).strip() or ('int8' if device == 'cpu' else 'float16')
+    language = os.getenv('LOKY_REALTIME_STT_LANGUAGE', 'ar').strip() or 'ar'
+    return AudioToTextRecorder(
+        model=str(model_path),
+        download_root=str(model_path.parent),
+        language=language,
+        device=device,
+        compute_type=compute_type,
+        use_microphone=True,
+        spinner=False,
+        no_log_file=True,
+        print_transcription_time=False,
+        enable_realtime_transcription=False,
+        initial_prompt=EGYPTIAN_PROMPT,
+    )
+
+
+def warm_up_asr() -> str:
+    """Validate and warm the ASR backend chosen by the owner before continuous listening."""
+    backend = os.getenv('LOKY_ASR_BACKEND', 'faster-whisper').strip().lower()
+    provider = os.getenv('LOKY_ASR_PROVIDER', 'auto').strip().lower()
+    if backend in {'qwencleo', 'qwen'} or provider == 'qwencleo':
+        adapter = _get_qwencleo_asr()
+        loader = getattr(adapter, '_load_engine', None)
+        if callable(loader):
+            loader()
+        return 'qwencleo'
+    if backend in {'realtimestt', 'realtime-stt'}:
+        # The recorder is created by the worker that owns microphone capture.
+        # Validate its local checkpoint and package now without starting a second microphone.
+        from pathlib import Path
+        configured = os.getenv('LOKY_REALTIME_STT_MODEL_PATH', '').strip().strip('"')
+        if not configured or not Path(configured).expanduser().is_dir():
+            raise RuntimeError(
+                'RealtimeSTT يحتاج LOKY_REALTIME_STT_MODEL_PATH إلى مجلد نموذج محلي موجود.'
+            )
+        try:
+            import RealtimeSTT  # noqa: F401
+        except ImportError as exc:
+            raise RuntimeError(
+                'RealtimeSTT غير مثبت. ثبّت requirements-realtimestt.txt.'
+            ) from exc
+        return 'realtimestt'
+    if backend not in {'faster-whisper', 'whisper', 'local'}:
+        raise RuntimeError(f'قيمة LOKY_ASR_BACKEND غير مدعومة: {backend}')
+    # Preserve the existing eager warm-up in continuous voice, including its local fallback.
+    get_whisper()
+    return 'faster-whisper'
 
 
 # ------------------------------------------------------------------ تاريخ الكتابة

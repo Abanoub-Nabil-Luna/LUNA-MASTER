@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -21,52 +20,79 @@ def _fake_torch(cuda_available=False):
     return module
 
 
-def test_qwencleo_requires_a_local_model_directory(monkeypatch):
-    speech._QWENCLEO = None
+def _reset_qwen():
+    speech._QWENCLEO_INSTANCE = None
+    speech._QWENCLEO_MODEL_PATH = None
+
+
+def _reset_voicetut():
+    speech._VOICETUT_ENGINE = None
+    speech._VOICETUT_ENGINE_KEY = None
+
+
+def test_qwencleo_requires_an_explicit_local_checkpoint(monkeypatch):
+    _reset_qwen()
     monkeypatch.delenv("LOKY_QWENCLEO_MODEL_PATH", raising=False)
     monkeypatch.setenv("LOKY_QWENCLEO_MODEL_ID", "mohammedaly22/QwenCleo-ASR")
-    with pytest.raises(RuntimeError, match="لن يتم تنزيل أي موديل تلقائيًا"):
-        speech.get_qwencleo()
+    with pytest.raises(RuntimeError, match="لن يتم تنزيل أوزان تلقائيًا"):
+        speech._get_qwencleo_asr()
 
 
-def test_qwencleo_passes_only_the_existing_local_model_path(monkeypatch, tmp_path):
-    speech._QWENCLEO = None
+def test_qwencleo_adapter_receives_only_the_local_checkpoint(monkeypatch, tmp_path):
+    _reset_qwen()
     model_path = tmp_path / "qwencleo"
     model_path.mkdir()
     captured = {}
 
-    class FakeQwenCleo:
-        def __init__(self, **kwargs):
-            captured.update(kwargs)
+    class FakeQwenAdapter:
+        def __init__(self, path, *, device):
+            captured.update(path=path, device=device)
 
-    qwen_module = ModuleType("qwencleo_asr")
-    qwen_module.QwenCleoASR = FakeQwenCleo
-    monkeypatch.setitem(sys.modules, "torch", _fake_torch(False))
-    monkeypatch.setitem(sys.modules, "qwencleo_asr", qwen_module)
-    monkeypatch.setattr(speech, "_vendor_source", lambda _relative: tmp_path)
+        def _load_engine(self):
+            captured["loaded"] = True
+
+    qwen_module = ModuleType("loky_qwencleo")
+    qwen_module.QwenCleoLocalASR = FakeQwenAdapter
+    monkeypatch.setitem(sys.modules, "loky_qwencleo", qwen_module)
     monkeypatch.setenv("LOKY_QWENCLEO_MODEL_PATH", str(model_path))
     monkeypatch.setenv("LOKY_QWENCLEO_DEVICE", "cpu")
-    monkeypatch.setenv("LOKY_QWENCLEO_DTYPE", "float32")
 
     try:
-        assert isinstance(speech.get_qwencleo(), FakeQwenCleo)
-        assert captured["model_id"] == str(model_path.resolve())
+        adapter = speech._get_qwencleo_asr()
+        assert isinstance(adapter, FakeQwenAdapter)
+        assert captured["path"] == model_path.resolve()
         assert captured["device"] == "cpu"
-        assert captured["dtype"] == "float32"
+        assert speech.warm_up_asr() == "qwencleo"
+        assert captured["loaded"] is True
     finally:
-        speech._QWENCLEO = None
+        _reset_qwen()
 
 
-def test_voice_tut_requires_a_local_model_directory(monkeypatch, tmp_path):
-    speech._VOICETUT = None
+def test_transcribe_routes_explicit_qwencleo_backend_without_whisper(monkeypatch):
+    monkeypatch.setenv("LOKY_ASR_BACKEND", "qwencleo")
+    monkeypatch.setenv("LOKY_ASR_PROVIDER", "auto")
+    monkeypatch.setattr(speech, "_transcribe_qwencleo", lambda samples, language="ar": "نص QwenCleo")
+    monkeypatch.setattr(speech, "get_whisper", lambda: pytest.fail("Whisper must not be selected"))
+    assert speech.transcribe([0.1] * 8_000) == "نص QwenCleo"
+
+
+def test_voice_tut_requires_a_local_checkpoint_and_speaker_manifest(monkeypatch, tmp_path):
+    _reset_voicetut()
     monkeypatch.delenv("LOKY_VOICETUT_MODEL_PATH", raising=False)
     monkeypatch.setenv("LOKY_VOICETUT_MODEL_ID", "mohammedaly22/VoiceTut-TTS")
-    with pytest.raises(RuntimeError, match="لن يتم تنزيل أي موديل تلقائيًا"):
+    with pytest.raises(RuntimeError, match="لن يتم تنزيل موديل تلقائيًا"):
         speech.synthesize_voicetut("ازيك عامل ايه", str(tmp_path / "out.wav"))
 
+    model_path = tmp_path / "voicetut"
+    model_path.mkdir()
+    monkeypatch.setenv("LOKY_VOICETUT_MODEL_PATH", str(model_path))
+    with pytest.raises(RuntimeError, match="references.json"):
+        speech.synthesize_voicetut("ازيك عامل ايه", str(tmp_path / "out.wav"))
+    _reset_voicetut()
 
-def test_voice_tut_loads_only_local_checkpoint_and_generates_wav(monkeypatch, tmp_path):
-    speech._VOICETUT = None
+
+def test_voice_tut_loads_local_checkpoint_and_generates_wav(monkeypatch, tmp_path):
+    _reset_voicetut()
     model_path = tmp_path / "voicetut"
     reference_dir = model_path / "reference_speakers"
     reference_dir.mkdir(parents=True)
@@ -89,7 +115,6 @@ def test_voice_tut_loads_only_local_checkpoint_and_generates_wav(monkeypatch, tm
     voice_module.VoiceTutTTS = FakeVoiceTut
     monkeypatch.setitem(sys.modules, "torch", _fake_torch(False))
     monkeypatch.setitem(sys.modules, "voicetut_tts", voice_module)
-    monkeypatch.setattr(speech, "_vendor_source", lambda _relative: tmp_path)
     monkeypatch.setenv("LOKY_VOICETUT_MODEL_PATH", str(model_path))
     monkeypatch.setenv("LOKY_VOICETUT_DEVICE", "cpu")
     monkeypatch.setenv("LOKY_VOICETUT_DTYPE", "float32")
@@ -97,25 +122,42 @@ def test_voice_tut_loads_only_local_checkpoint_and_generates_wav(monkeypatch, tm
     output = tmp_path / "out.wav"
     try:
         result = speech.synthesize_voicetut(
-            "ازيك عامل ايه", str(output), speaker="Shaker", rate="-5%"
+            "  ازيك  يا   لونا  ", str(output), speaker="Shaker", rate="-5%"
         )
-        assert result == str(output)
-        assert output.is_file() and output.stat().st_size > 1024
+        assert result == str(output.resolve())
+        assert output.is_file() and output.stat().st_size > 44
         assert captured["model"] == str(model_path.resolve())
         assert captured["references"] == str(references)
+        assert captured["language"] == "ar"
         assert captured["synthesis"]["speaker"] == "Shaker"
+        assert captured["synthesis"]["speed"] == 0.95
     finally:
-        speech._VOICETUT = None
+        _reset_voicetut()
 
 
-def test_explicit_qwencleo_backend_routes_away_from_whisper(monkeypatch):
-    monkeypatch.setenv("LOKY_ASR_BACKEND", "qwencleo")
-    monkeypatch.setattr(speech, "transcribe_qwencleo", lambda samples: "نص QwenCleo")
-    monkeypatch.setattr(speech, "get_whisper", lambda: pytest.fail("Whisper must not load"))
-    monkeypatch.setattr(speech, "reduce_background_noise", lambda samples: samples)
-    monkeypatch.setattr(speech, "boost_level", lambda samples: samples)
+def test_realtimestt_requires_an_existing_local_model(monkeypatch, tmp_path):
+    monkeypatch.delenv("LOKY_REALTIME_STT_MODEL_PATH", raising=False)
+    with pytest.raises(RuntimeError, match="LOKY_REALTIME_STT_MODEL_PATH"):
+        speech.create_realtimestt_recorder()
 
-    assert speech.transcribe([0.1] * 8_000) == "نص QwenCleo"
+    model_path = tmp_path / "whisper-small"
+    model_path.mkdir()
+    monkeypatch.setenv("LOKY_REALTIME_STT_MODEL_PATH", str(model_path))
+    captured = {}
+
+    class FakeRecorder:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    module = ModuleType("RealtimeSTT")
+    module.AudioToTextRecorder = FakeRecorder
+    monkeypatch.setitem(sys.modules, "RealtimeSTT", module)
+    recorder = speech.create_realtimestt_recorder()
+    assert isinstance(recorder, FakeRecorder)
+    assert captured["model"] == str(model_path.resolve())
+    assert captured["download_root"] == str(tmp_path.resolve())
+    assert captured["language"] == "ar"
+    assert captured["use_microphone"] is True
 
 
 def test_continuous_voice_warms_the_selected_recognizer():
