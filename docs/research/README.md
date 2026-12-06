@@ -71,6 +71,9 @@
 | openWakeWord | `modules/core/lok_wake_word.py::WakeWordWorker` | كلمة تنبيه اختيارية بنموذج LUNA محلي؛ لا توجد أوزان عربية مضمّنة. |
 | MarkItDown | `modules/core/lok_capabilities.py::DocumentReader` | حزمة PyPI اختيارية لتحويل المستندات المحلية؛ plugins معطلة والملفات المصدرية snapshot لا تُستورد إلى runtime. |
 | Docling | `modules/core/luna_docling.py` + `DocumentReader` | محرك PDF تخطيط/جداول اختياري مثبت بإصدار محدد؛ يتطلب أوزانًا محلية جاهزة ووضع offline، ولا يشغّل خدمات بعيدة. |
+| OpenEidon security | `modules/foundation/outbound_guard.py` | فحص محدود لبيانات أدوات network/browser قبل طلب الموافقة؛ يمنع credential patterns المعروفة ولا يدّعي أنه DLP شامل. |
+| Microsoft Windows Sandbox | `modules/core/luna_windows_sandbox.py` | يجهز Snapshot منقّى وملف `.wsb` دون تشغيل؛ المدخل للقراءة فقط والمخرج مجلد منفصل قابل للكتابة مع تعطيل الشبكة. |
+
 | Nixtla StatsForecast | `modules/core/luna_forecasting.py` | اعتماد اختياري لا يُحمّل إلا عند توفره؛ الترخيص محفوظ في `THIRD_PARTY_LICENSES/StatsForecast-LICENSE.txt`. |
 
 تفاصيل التنفيذ والاختبارات في [سجل المكونات المعتمدة](GITHUB_COMPONENTS_ADOPTED.md)، و[تقرير تكييف OpenEidon](../reports/OPEN_EIDON_ADAPTATION_BATCH_2026-12-05_AR.md)، و[مقارنة JARVIS](JARVIS_FILE_IMPORT_COMPARISON_AR.md).
@@ -85,3 +88,10 @@
 
 ### Docling — enhanced PDF layout extraction (opt-in)
 The reviewed source is [docling-project/docling](https://github.com/docling-project/docling), MIT-licensed, release `v2.156.0` (2026-12-02). VEIO does not vendor the framework or bundle weights. It uses a pinned optional dependency file and a VEIO-owned adapter. Activation requires an existing local artifact directory and both Hugging Face offline flags; the SDK is explicitly configured with `enable_remote_services=False`. Model weights and their licenses remain separate from the source-code license.
+
+
+### Windows Sandbox and outbound data protection
+
+Microsoft Windows Sandbox is used only as an optional manual isolation target. VEIO prepares a sanitized workspace and configuration but never launches the sandbox or runs commands. The host input is mapped read-only, output is a separate writable directory, and networking/clipboard/vGPU/audio/video/printer redirection are disabled in the generated configuration. The user must review and open the `.wsb` file manually.
+
+The outbound credential guard is a VEIO-native adaptation of the reviewed OpenEidon security boundary. It blocks credential-like patterns in network/browser arguments before consent or authorization. It is intentionally a heuristic with strict bounds, not a complete data-loss-prevention product.
