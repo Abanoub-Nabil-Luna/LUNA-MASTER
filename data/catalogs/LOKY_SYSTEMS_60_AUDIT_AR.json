@@ -23,16 +23,18 @@
         "code_files": [
           "modules/core/loky_agents.py",
           "modules/core/loky_agent_loop.py",
-          "modules/core/loky_patch.py"
+          "modules/core/loky_patch.py",
+          "modules/core/luna_windows_sandbox.py"
         ],
         "test_files": [
           "tests/test_agent_loop.py",
           "tests/test_loky_patch.py",
-          "tests/test_loky_agents_specialists.py"
+          "tests/test_loky_agents_specialists.py",
+          "tests/test_luna_windows_sandbox.py"
         ]
       },
-      "next_step_ar": "إكمال مساحة عمل معزولة لتشغيل اختبارات المشروع، وربط نتائج الاختبار بسجل المهمة قبل قبول الرقعة؛ لا تفعيل shell أو تنفيذ غير محدود.",
-      "notes_ar": "دور coder ومنفذ أدوات مشروع وطبقة unified-diff محمية بموافقة fs_write ونسخ احتياطي واختبارات موجودة. لا يوجد بعد Sandbox كامل أو بيئة بناء/اختبار معزولة لكل مشروع."
+      "next_step_ar": "اختبار Windows Sandbox الفعلي على Windows Pro/Enterprise/Education، وبناء/تشغيل المشروع داخل البيئة ومراجعة المخرجات يدويًا قبل قبول الرقعة؛ لا تفعيل shell أو تنفيذ غير محدود.",
+      "notes_ar": "دور coder ومنفذ أدوات مشروع وطبقة unified-diff محمية بموافقة fs_write ونسخ احتياطي، مع إعداد مساحة Windows Sandbox منقاة للقراءة فقط دون تشغيل تلقائي. لا يوجد بعد مشغّل اختبارات معزول آليًا داخل Sandbox."
     },
     {
       "id": "cognitive_core",
@@ -129,17 +131,22 @@
           "modules/core/loky_safety_net.py",
           "modules/core/loky_chat_audit.py",
           "modules/core/luna_capability_runtime.py",
+          "modules/core/loky_agent_loop.py",
+          "modules/core/loky_skills.py",
+          "modules/foundation/outbound_guard.py",
           ".github/workflows/windows-build.yml"
         ],
         "test_files": [
           "tests/test_safety_and_pdf_layout.py",
           "tests/test_chat_audit.py",
           "tests/test_hardening_2026_11_04.py",
-          "tests/test_local_knowledge_properties.py"
+          "tests/test_outbound_guard.py",
+          "tests/test_tool_agent_permission_gate.py",
+          "tests/test_agent_skills.py"
         ]
       },
       "next_step_ar": "تخزين أسرار Windows عبر Credential Manager/DPAPI، وإكمال سياسة ثقة الحزم والإضافات؛ تحويل تنبيهات فحص الاعتماديات إلى بوابة إصدار بعد معالجة baseline.",
-      "notes_ar": "بوابة موافقات مركزية وتدقيق وحجب أسرار وفحوص OOXML، وأضيفت تقارير Bandit وpip-audit غير حاجبة في CI. لم يكتمل بعد مخزن أسرار Windows أو فحص موثوقية كل إضافة."
+      "notes_ar": "بوابة موافقات مركزية وتدقيق وحجب أسرار وفحوص OOXML؛ يوقف outbound guard credential patterns قبل موافقة network/browser، وتُعاد مصادقة الثقة عند قراءة موارد المهارات، وتُرفع تقارير Bandit/pip-audit في CI. الحارس heuristic وليس DLP شاملًا، ومخزن أسرار Windows/DPAPI لم يكتمل."
     },
     {
       "id": "internet_research",
@@ -565,6 +572,8 @@
         "code_files": [
           "modules/core/loky_quality_lab.py",
           "modules/core/loky_eval.py",
+          "modules/core/luna_windows_sandbox.py",
+          "modules/foundation/outbound_guard.py",
           ".github/workflows/windows-build.yml",
           "requirements-dev.txt"
         ],
@@ -574,11 +583,15 @@
           "tests/test_local_knowledge_properties.py",
           "tests/test_luna_system_diagnostics.py",
           "tests/test_luna_docling.py",
+          "tests/test_luna_data_analysis.py",
+          "tests/test_luna_windows_sandbox.py",
+          "tests/test_outbound_guard.py",
+          "tests/test_tool_agent_permission_gate.py",
           "tests/test_model_router.py"
         ]
       },
       "next_step_ar": "تشغيل CI على Runner حقيقي، ثم بناء baseline أمني ومعايير فشل للتراجعات والاختبارات العدائية، وإضافة اختبارات E2E على Windows.",
-      "notes_ar": "مختبر جودة وتقييم، اختبارات Hypothesis لمدخلات البحث، واختبارات للعقود، وتقارير Ruff/Bandit/pip-audit في workflow. لم تُثبت بعد نتيجة تشغيل CI بعد هذه الإضافات."
+      "notes_ar": "مختبر جودة وتقييم، اختبارات Hypothesis لمدخلات البحث، اختبارات CSV/Docling/Sandbox وحارس الأسرار، وتقارير Ruff/Bandit/pip-audit في workflow. لم تُثبت بعد نتيجة تشغيل CI بعد هذه الإضافات ولا E2E على Windows."
     },
     {
       "id": "life_os",
