@@ -62,6 +62,7 @@ EXPECTED = {
     "mem0", "openhands", "openvoiceos", "openwakeword", "openeidon", "pipecat",
     "pydantic_ai", "pywinauto", "qwen_computer_use", "qwencleo_asr",
     "realtimestt", "statsforecast", "voicetut_tts", "windows_mcp",
+    "hardware_intelligence", "network_intelligence",
 }
 
 
@@ -198,6 +199,33 @@ def test_specialist_delegation_uses_the_existing_orchestrator():
     assert specs["run_luna_agent_council"]["risk"] == "costly"
     assert specs["run_luna_agent_council"]["always_confirm"] is True
     assert specs["run_luna_agent_council"]["local_only"] is False
+
+
+def test_system_and_network_diagnostic_tools_are_permission_scoped(tmp_path):
+    runtime = CapabilityRuntime(project_root=tmp_path)
+    specs = {item["name"]: item for item in runtime.tool_specs()}
+
+    assert {"luna_system_health", "luna_network_interfaces", "luna_test_internet_connectivity"} <= set(specs)
+    for name in ("luna_system_health", "luna_network_interfaces"):
+        assert specs[name]["risk"] == "read"
+        assert specs[name]["local_only"] is True
+        assert specs[name]["always_confirm"] is False
+
+    internet = specs["luna_test_internet_connectivity"]
+    assert internet["risk"] == "read"
+    assert internet["local_only"] is False
+    assert internet["always_confirm"] is True
+    assert internet["permission"] == "network"
+    assert "1.1.1.1:443" in internet["description"]
+
+
+def test_hardware_and_network_capability_rows_are_truthful():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1], env={})
+    rows = {row["key"]: row for row in runtime.snapshot()}
+    assert rows["hardware_intelligence"]["state"] in {"partial", "needs_setup"}
+    assert "luna_system_diagnostics.py" in rows["hardware_intelligence"]["runtime"]
+    assert rows["network_intelligence"]["state"] in {"partial", "needs_setup"}
+    assert "TCP" in rows["network_intelligence"]["detail"]
 
 
 def test_voice_capability_rows_describe_optional_sidecars():
