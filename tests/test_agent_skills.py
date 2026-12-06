@@ -447,3 +447,16 @@ def test_skill_bundle_symlinks_and_traversal_roots_are_ignored(tmp_path):
 
     registry = SkillRegistry(user_roots=[skills_root], bundle_roots=[bundles_root])
     assert [item["name"] for item in registry.list_skill_bundles()] == ["valid-bundle"]
+
+
+def test_bundled_skill_bundles_reference_only_installed_builtin_skills():
+    registry = SkillRegistry(
+        builtin_roots=[ROOT / "skills"],
+        bundle_roots=[ROOT / "skill-bundles"],
+    )
+    available = {item["name"] for item in registry.list_skills()}
+    bundles = registry.list_skill_bundles()
+
+    assert {item["name"] for item in bundles} == {"document-suite", "research-and-audit"}
+    assert all(set(item["skills"]) <= available for item in bundles)
+    assert not registry.bundle_diagnostics()
