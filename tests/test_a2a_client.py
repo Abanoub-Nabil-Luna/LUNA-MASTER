@@ -278,3 +278,80 @@ def test_a2a_client_rejects_reserved_protocol_headers():
     for header in ("A2A-Version", "Content-Type", "Accept", "Host"):
         with pytest.raises(li.IntegrationError, match="ترويسة بروتوكول محجوزة"):
             li.A2AClient(CARD_URL, headers={header: "attacker-value"}, authorize=lambda _op: None)
+
+
+
+def test_a2a_accepts_only_explicit_bearer_or_header_api_key_security(monkeypatch):
+    monkeypatch.setattr(li, "_validate_a2a_url", _allow_test_host)
+
+    bearer_card = _card(
+        securityRequirements=[{"bearerAuth": []}],
+        securitySchemes={"bearerAuth": {"httpAuthSecurityScheme": {"scheme": "Bearer"}}},
+    )
+    no_header = li.A2AClient(
+        CARD_URL, session=A2ASession(card=bearer_card), authorize=lambda _op: None
+    )
+    with pytest.raises(li.IntegrationError, match="OAuth/OIDC/mTLS"):
+        no_header.discover()
+
+    bearer = li.A2AClient(
+        CARD_URL,
+        headers={"Authorization": "Bearer test-token"},
+        session=A2ASession(card=bearer_card),
+        authorize=lambda _op: None,
+    )
+    assert bearer.discover()["name"] == "Research Agent"
+
+    api_key_card = _card(
+        securityRequirements=[{"keyAuth": []}],
+        securitySchemes={"keyAuth": {"apiKeySecurityScheme": {"location": "header", "name": "X-Agent-Key"}}},
+    )
+    api_key = li.A2AClient(
+        CARD_URL,
+        headers={"X-Agent-Key": "secret"},
+        session=A2ASession(card=api_key_card),
+        authorize=lambda _op: None,
+    )
+    assert api_key.discover()["name"] == "Research Agent"
+
+
+def test_a2a_rejects_oauth_mtls_and_query_api_key_requirements(monkeypatch):
+    monkeypatch.setattr(li, "_validate_a2a_url", _allow_test_host)
+    unsupported = [
+        _card(
+            securityRequirements=[{"oauth": ["agent:run"]}],
+            securitySchemes={"oauth": {"oauth2SecurityScheme": {"flows": {"clientCredentials": {}}}}},
+        ),
+        _card(
+            securityRequirements=[{"mtls": []}],
+            securitySchemes={"mtls": {"mtlsSecurityScheme": {}}},
+        ),
+        _card(
+            securityRequirements=[{"queryKey": []}],
+            securitySchemes={"queryKey": {"apiKeySecurityScheme": {"location": "query", "name": "token"}}},
+        ),
+    ]
+    for card in unsupported:
+        client = li.A2AClient(
+            CARD_URL,
+            headers={"Authorization": "Bearer configured-token", "X-Agent-Key": "configured-key"},
+            session=A2ASession(card=card),
+            authorize=lambda _op: None,
+        )
+        with pytest.raises(li.IntegrationError, match="OAuth/OIDC/mTLS"):
+            client.discover()
+
+
+def test_a2a_send_message_rejects_control_characters_and_invalid_response_oneof(monkeypatch):
+    monkeypatch.setattr(li, "_validate_a2a_url", _allow_test_host)
+    client = li.A2AClient(
+        CARD_URL, session=A2ASession(), authorize=lambda _op: None
+    )
+    with pytest.raises(li.IntegrationError, match="محارف تحكم"):
+        client.send_message("hello\\x00world")
+
+    with pytest.raises(li.IntegrationError, match="task أو message واحدًا"):
+        li.A2AClient._render_result({
+            "task": {"id": "task-1", "status": {"state": "TASK_STATE_COMPLETED"}},
+            "message": {"parts": [{"text": "duplicate"}]},
+        })
