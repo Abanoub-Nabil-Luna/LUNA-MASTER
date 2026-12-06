@@ -106,6 +106,26 @@ class CapabilityRuntime:
             str(self.env.get("LOKY_VOICE_GATEWAY_TOKEN", "")).strip()
         ) >= 24
 
+        asr_backend = str(self.env.get("LOKY_ASR_BACKEND", "faster-whisper") or "faster-whisper").strip().lower()
+        asr_provider = str(self.env.get("LOKY_ASR_PROVIDER", "auto") or "auto").strip().lower()
+        qwen_selected = asr_backend in {"qwencleo", "qwen"} or asr_provider == "qwencleo"
+        qwen_model_path = Path(str(self.env.get("LOKY_QWENCLEO_MODEL_PATH", "") or "").strip()).expanduser()
+        qwen_checkpoint_ready = qwen_model_path.is_dir()
+        qwen_installed = _module_available("qwencleo_asr") and _module_available("torch")
+        voicetut_selected = str(self.env.get("LOKY_TTS_BACKEND", "edge-tts") or "edge-tts").strip().lower() in {
+            "voicetut", "voice-tut", "voicetut-tts"
+        }
+        voicetut_model_path = Path(str(self.env.get("LOKY_VOICETUT_MODEL_PATH", "") or "").strip()).expanduser()
+        voicetut_checkpoint_ready = (
+            voicetut_model_path.is_dir()
+            and (voicetut_model_path / "reference_speakers" / "references.json").is_file()
+        )
+        voicetut_installed = _module_available("voicetut_tts") and _module_available("torch")
+        realtime_model_path = Path(str(self.env.get("LOKY_REALTIME_STT_MODEL_PATH", "") or "").strip()).expanduser()
+        realtime_checkpoint_ready = realtime_model_path.is_dir()
+        realtime_selected = asr_backend in {"realtimestt", "realtime-stt"}
+        realtime_installed = _module_available("RealtimeSTT") and audio_ready
+
         rows = [
             {
                 "key": "agno",
@@ -129,6 +149,13 @@ class CapabilityRuntime:
                 "runtime": "modules/core/loky_browser_agent.py",
             },
             {
+                "key": "crewai",
+                "name": "CrewAI — تنسيق فرق الوكلاء",
+                "state": "adapted" if _project_module(root, "loky_agents") and _project_module(root, "loky_foundation") else "partial",
+                "detail": "فرق ومختصو LUNA يمرون عبر Orchestrator وTaskOrchestrator الحاليين؛ لا يتم تحميل CrewAI الأصلي أو منحه مسار تنفيذ موازٍ.",
+                "runtime": "modules/core/loky_agents.py + loky_foundation.py",
+            },
+            {
                 "key": "hermes_agent",
                 "name": "Hermes Agent — الجدولة والوكلاء الفرعيون",
                 "state": "partial" if _project_module(root, "loky_agents") and _project_module(root, "lok_automations") else "missing",
@@ -148,6 +175,13 @@ class CapabilityRuntime:
                 "state": "adapted" if _project_module(root, "loky_agent_loop") else "missing",
                 "detail": "تدفق plan → tool → observation → answer → self-check يعمل بمحرك LUNA؛ حزمة LangGraph الأصلية غير موصولة.",
                 "runtime": "modules/core/loky_agent_loop.py",
+            },
+            {
+                "key": "leon",
+                "name": "Leon — الذاكرة وإدارة الأدوات",
+                "state": "adapted" if _project_module(root, "loky_memory_plus") and _project_module(root, "loky_agent_loop") else "partial",
+                "detail": "LUNA لديها ذاكرة محلية موحدة وسجل أدوات خاص بها؛ ملفات Leon محفوظة كمرجع ولا يتم تشغيل إطار CLI أو tool manager الأصلي.",
+                "runtime": "modules/core/loky_memory_plus.py + loky_agent_loop.py",
             },
             {
                 "key": "letta",
@@ -176,6 +210,13 @@ class CapabilityRuntime:
                 "state": "adapted" if _project_module(root, "loky_patch") and _project_module(root, "loky_agent_loop") else "missing",
                 "detail": "تعديل مشروع واختباره عبر أدوات LUNA الآمنة وبموافقة؛ لا يتم تشغيل Docker/shell agent الخاص بـOpenHands.",
                 "runtime": "loky_agent_loop.py + loky_patch.py",
+            },
+            {
+                "key": "openvoiceos",
+                "name": "OpenVoiceOS — إدارة المهارات الصوتية",
+                "state": "partial" if _project_module(root, "loky_skills") else "needs_setup",
+                "detail": "سجل مهارات LUNA يقرأ ملفات SKILL.md والإرشادات فقط؛ لم يتم تفعيل مثبت مهارات OVOS أو تشغيل كودها تلقائيًا.",
+                "runtime": "modules/core/loky_skills.py",
             },
             {
                 "key": "openwakeword",
@@ -213,10 +254,24 @@ class CapabilityRuntime:
                 "runtime": "modules/core/loky_computer_agent.py",
             },
             {
+                "key": "qwencleo_asr",
+                "name": "QwenCleo-ASR — التفريغ باللهجة المصرية",
+                "state": "configured" if qwen_selected and qwen_installed and qwen_checkpoint_ready else ("needs_setup" if qwen_selected else "adapted"),
+                "detail": "محول ASR موصول اختياريًا عبر LOKY_ASR_BACKEND=qwencleo؛ يحتاج PyTorch وحزمة qwencleo-asr وcheckpoint محليًا. لا تنزيل تلقائي ولا رجوع صامت إلى Whisper عند الفشل.",
+                "runtime": "modules/core/loky_qwencleo.py + loky_speech.py",
+            },
+            {
+                "key": "voicetut_tts",
+                "name": "VoiceTuT-TTS — النطق باللهجة المصرية",
+                "state": "configured" if voicetut_selected and voicetut_installed and voicetut_checkpoint_ready else ("needs_setup" if voicetut_selected else "adapted"),
+                "detail": "محول TTS اختياري عبر LOKY_TTS_BACKEND=voicetut؛ يتطلب OmniVoice وPyTorch وcheckpoint محليًا مع reference_speakers/references.json. الافتراضي يظل Edge TTS.",
+                "runtime": "modules/core/loky_speech.py + third_party/VoiceTuT-TTS",
+            },
+            {
                 "key": "realtimestt",
                 "name": "RealtimeSTT — التعرف الفوري على الكلام",
-                "state": "configured" if str(self.env.get("LOKY_ASR_BACKEND", "")).strip().lower() in {"realtimestt", "realtime-stt"} and _module_available("RealtimeSTT") and audio_ready else ("partial" if whisper_ready and audio_ready else "needs_setup"),
-                "detail": "يمكن تشغيل RealtimeSTT كمسجّل ميكروفون مستقل من خلال LOKY_ASR_BACKEND=realtimestt بعد تثبيته؛ الوضع الافتراضي يبقى مسار LUNA المحلي الحالي.",
+                "state": "configured" if realtime_selected and realtime_installed and realtime_checkpoint_ready else ("needs_setup" if realtime_selected else ("adapted" if _project_module(root, "loky_speech") and (root / "requirements-realtimestt.txt").is_file() else "partial")),
+                "detail": "مسار تسجيل مستقل اختياري عبر LOKY_ASR_BACKEND=realtimestt؛ يتطلب حزمة RealtimeSTT ومجلد Faster-Whisper محليًا في LOKY_REALTIME_STT_MODEL_PATH. يملك الميكروفون وحده ولا يعمل افتراضيًا.",
                 "runtime": "modules/core/loky_speech.py",
             },
             {
@@ -513,7 +568,7 @@ class CapabilityRuntime:
             {
                 "name": "luna_capability_status",
                 "description": (
-                    "Report which of the 17 reviewed assistant-framework capabilities are actually "
+                    "Report which of the 22 reviewed assistant and voice capabilities are actually "
                     "wired in LUNA, which use LUNA-native adaptations, and which still need setup. "
                     "Never claim an upstream framework is installed merely because its source is present."
                 ),

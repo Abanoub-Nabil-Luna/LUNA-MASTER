@@ -17,6 +17,8 @@
 
 - **QwenCleo-ASR**: يمر عبر `modules/core/loky_speech.py` عندما تضبط `LOKY_ASR_BACKEND=qwencleo` (ويدعم `LOKY_ASR_PROVIDER=qwencleo` للتوافق مع الإعداد القديم) وتحدد `LOKY_QWENCLEO_MODEL_PATH` إلى checkpoint محلي موجود. لا ينزّل أوزانًا ولا يرجع خفيةً إلى Whisper عند الفشل؛ الافتراضي يبقى Gemini ثم Whisper المحلي. ملف التثبيت الاختياري `requirements-qwencleo.txt`.
 - **VoiceTuT-TTS**: يمر عبر `TTSWorker` عندما تضبط `LOKY_TTS_BACKEND=voicetut` وتحدد `LOKY_VOICETUT_MODEL_PATH` إلى مجلد checkpoint محلي يحتوي `reference_speakers/references.json`. لا ينزّل أوزانًا تلقائيًا؛ الافتراضي يبقى Edge TTS. ملف التثبيت الاختياري `requirements-voicetut.txt`.
+- **RealtimeSTT**: تكامل LUNA الاختياري موجود في `modules/core/loky_speech.py` ويُثبت من `requirements-realtimestt.txt`. يتطلب `LOKY_ASR_BACKEND=realtimestt` ومجلد Faster-Whisper محليًا في `LOKY_REALTIME_STT_MODEL_PATH`؛ يمتلك الميكروفون وحده أثناء التشغيل.
+- **openWakeWord**: تكامل اختياري في `modules/core/lok_wake_word.py` وحزمة `openwakeword` في `requirements-optional.txt`. يحتاج ملف نموذج محليًا مخصصًا في `LOKY_OPENWAKEWORD_MODEL_PATH`؛ لا يوجد نموذج عربي للونا مضمّن.
 - **MarkItDown**: يستخدم `DocumentReader` حزمة MarkItDown الاختيارية للامتدادات المحلية المسموح بها فقط، مع `enable_plugins=False` وحدود حجم/نص. لا تُفعّل تحويلات URL أو ZIP أو خدمات وصف الصور/تفريغ الصوت.
 - **Browser Use**: أنماط الوصول الدلالي والحدود الشبكية مكيّفة داخل `modules/core/loky_browser_agent.py`. المصدر الخارجي لا يُشغّل، ولا تُستخدم REPL أو أداة CDP خام.
 

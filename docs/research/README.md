@@ -19,8 +19,8 @@
 | [Browser Use](https://github.com/browser-use/browser-use) — MIT | `third_party/browser-use/` | Snapshot من 148 ملفًا، commit `f109c3840bbbc707277928d5ffc0b3d3626f261b`، مع LICENSE وUPSTREAM وLUNA_IMPORT_NOTES | مرجع فقط. لا نشغّل REPL أو agent loop الأصلي لأنه ليس Sandbox وقد يصل إلى ملفات وبيئة العملية. يوجد Adapter مستقل مملوك لـLUNA. |
 | [OpenEidon](https://github.com/Yelt-sk/OpenEidon) — Apache-2.0 | `third_party/openeidon/` | حزمة مصدرية مختارة واختبارات، مع LICENSE وNOTICE وIMPORT_NOTES؛ دفعة لاحقة أضافت 375 ملفًا | مرجع للمقارنة. لم يتم إدخال محرك OpenEidon أو أدوات shell/REPL/telemetry الخاصة به إلى التشغيل. |
 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) — MIT | `third_party/lobsterai/` | وحدات مختارة للوكيل والمتصفح/الكمبيوتر والموافقة والذاكرة والمهارات والجدولة | مرجع فقط؛ تطبيق Electron/TypeScript غير موصول بتشغيل Python/PySide6. |
-| [QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) — Apache-2.0 | `third_party/QwenCleo-ASR/` | كود inference والتطبيع والتقسيم المتدفق وCLI وModel Card | مرجع/خيار اختياري غير موصول افتراضيًا. لا توجد أوزان نموذج في المستودع؛ يحتاج PyTorch وتنزيل النموذج وقياسًا على جهاز LUNA. |
-| [VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) — Apache-2.0 | `third_party/VoiceTuT-TTS/` | محرك inference وتطبيع العربية المصرية وسجل المتحدثين وCLI | مرجع/خيار اختياري غير موصول افتراضيًا. لا توجد أوزان أو تسجيلات مرجعية؛ يتطلب OmniVoice وPyTorch وتنزيل النماذج. |
+| [QwenCleo-ASR](https://github.com/MohammedAly22/QwenCleo-ASR) — Apache-2.0 | `third_party/QwenCleo-ASR/` | كود inference والتطبيع والتقسيم المتدفق وCLI وModel Card | Adapter اختياري موصول عبر `LOKY_ASR_BACKEND=qwencleo`؛ يحتاج PyTorch وحزمة `qwencleo-asr` وcheckpoint محليًا. لا توجد أوزان في المستودع ولا تنزيل تلقائي. |
+| [VoiceTuT-TTS](https://github.com/MohammedAly22/VoiceTuT-TTS) — Apache-2.0 | `third_party/VoiceTuT-TTS/` | محرك inference وتطبيع العربية المصرية وسجل المتحدثين وCLI | Adapter اختياري موصول بـ`TTSWorker` عند `LOKY_TTS_BACKEND=voicetut`؛ يحتاج OmniVoice وPyTorch وcheckpoint محليًا مع `reference_speakers/references.json`. |
 | [MarkItDown](https://github.com/microsoft/markitdown) — MIT | `third_party/markitdown/` | Snapshot مثبت على upstream commit `06dd724d5ea980f03a25de87a02f5d25c68addd3`: 202 من 203 ملفات upstream، يشمل core/OCR/MCP/sample-plugin/tests/fixtures | مرجع فقط؛ تكامل LUNA التشغيلي عبر حزمة PyPI وadapter مستقل، ولا تُفعّل مكونات upstream من هذا المسار تلقائيًا |
 
 ## مقتطفات المصدر في `docs/research/imported/`
@@ -29,22 +29,25 @@
 
 | المجلد | المشروع/المصدر | حدود النقل |
 |---|---|---|
+| `crewai/` | [CrewAI](https://github.com/crewAIInc/crewAI) | ملفات منتقاة من agent/crew/task/memory؛ نمط التنسيق أعيد تطبيقه عبر Orchestrator LUNA وليس CrewAI runtime |
 | `agno/` | [Agno](https://github.com/agno-agi/agno) | مرجع معماري للوكلاء |
 | `aider/` | [Aider](https://github.com/Aider-AI/aider) — Apache-2.0 | خريطة المستودع، lint، فصل التخطيط عن التحرير؛ لا تُشغّل مباشرة بسبب اعتمادها على بنية Aider |
 | `browser-use/` | [Browser Use](https://github.com/browser-use/browser-use) — MIT | وحدات مختارة للـagent/browser/MCP/auth؛ ليست الـadapter التنفيذي الخاص بـLUNA |
 | `hermes-agent/` | [Hermes Agent](https://github.com/NousResearch/hermes-agent) — MIT | الجدولة الدورية ودورة حياة الوكيل الفرعي وتجميع المهارات |
 | `holix/` | [Holix](https://github.com/javded-itres/Holix) — MIT | مهارات subagents/SDD/diagnosis/cron/extensions ومقتطفات cron/MCP/security |
+| `leon/` | [Leon](https://github.com/Leon-AI/Leon) | ملفات منتقاة للذاكرة المؤقتة ومدير الأدوات والمهلة؛ LUNA تستخدم الذاكرة وToolAgent الخاصين بها ولا تشغّل Leon runtime |
 | `langgraph/` | [LangGraph](https://github.com/langchain-ai/langgraph) | state graph وPregel/runner/channel references |
 | `letta/` | [Letta Code](https://github.com/letta-ai/letta-code) | مرجع للـagent harness والذاكرة والقنوات |
 | `livekit-agents/` | [LiveKit Agents](https://github.com/livekit/agents) | مرجع لوكلاء الصوت والـagent lifecycle |
+| `openvoiceos/` | [OpenVoiceOS](https://github.com/OpenVoiceOS/ovos-core) | ملفات منتقاة من skill manager/installer/upgrader؛ LUNA يحمّل SKILL.md كإرشادات فقط ولا يفعّل مثبت OVOS أو تنفيذ skill scripts |
 | `mem0/` | [Mem0](https://github.com/mem0ai/mem0) — Apache-2.0 | موصلات الذاكرة والتضمينات؛ التكامل الفعلي أُعيد تنفيذه داخل LUNA ولا يستورد حزمة Mem0 |
 | `openhands/` | [OpenHands](https://github.com/OpenHands/OpenHands) — MIT | مهارات تطوير واختبارات وعزل؛ لا تُفعّل أدوات الطرفية/الملفات دون Sandbox مستقل |
-| `openwakeword/` | [openWakeWord](https://github.com/dscripka/openWakeWord) — Apache-2.0 للكود | كود مرجعي فقط؛ لا توجد أوزان. نماذج upstream لها ترخيص منفصل CC BY-NC-SA 4.0 |
+| `openwakeword/` | [openWakeWord](https://github.com/dscripka/openWakeWord) — Apache-2.0 للكود | كود مرجعي؛ يوجد مسار اختياري عبر `lok_wake_word` وحزمة `openwakeword` عند توفير نموذج LUNA محلي مخصص. لا توجد أوزان عربية مضمّنة، ونماذج upstream لها ترخيص منفصل CC BY-NC-SA 4.0 |
 | `pipecat/` | [Pipecat](https://github.com/pipecat-ai/pipecat) | pipeline/processors/transports للوقت الحقيقي |
 | `pydantic-ai/` | [Pydantic AI](https://github.com/pydantic/pydantic-ai) | مرجع لعقود الأدوات ومخرجات النماذج |
 | `pywinauto/` | [pywinauto](https://github.com/pywinauto/pywinauto) — BSD-3-Clause | عناصر UI Automation والـwrappers؛ التكييف في LUNA للقراءة فقط |
 | `qwen-open-computer-use/` | [Qwen Open Computer Use](https://github.com/QwenLM/open-computer-use) — تراخيص متعددة للمكونات | مرجع driver/session/actions؛ الملفات الأصلية لا تُبنى أو تشغّل كحزمة LUNA |
-| `realtimestt/` | [RealtimeSTT](https://github.com/KoljaB/RealtimeSTT) — Apache-2.0 | مرجع لمسارات ASR والالتقاط؛ لا أوزان أو محركات طرف ثالث مضمّنة |
+| `realtimestt/` | [RealtimeSTT](https://github.com/KoljaB/RealtimeSTT) — Apache-2.0 | Snapshot مرجعي فقط؛ يوجد Adapter اختياري في `loky_speech.py` ويُثبّت عبر `requirements-realtimestt.txt` مع checkpoint محلي؛ لا أوزان مضمّنة |
 | `windows-mcp/` | [Windows-MCP](https://github.com/CursorTouch/Windows-MCP) — MIT | مرجع للتحكم وUIA؛ أي تفعيل يظل خلف منظومة صلاحيات وموافقات LUNA |
 
 بعض مجلدات المصدر تحتفظ بـLICENSE/NOTICE داخل `source/`، وبعضها يحتفظ بنسخة الترخيص بجوار README. تحقق من الملف المرافق للمصدر قبل إعادة استخدام أي مقتطف، خصوصًا إذا كان الترخيص يختلف بين الكود والأوزان أو المكونات الفرعية.
@@ -59,6 +62,11 @@
 | OpenEidon apply-patch concept | `modules/core/loky_patch.py` | تنفيذ مستقل: جذر مشروع محدد، رفض path traversal/symlink/الملفات الحساسة، مطابقة hunks، موافقة `fs_write`، نسخة احتياطية وكتابة ذرية. |
 | pywinauto UI Automation | `modules/core/loky_windows_uia.py` | فحص بنية النوافذ للقراءة فقط مع إخفاء حقول النص/الأسرار؛ لا click أو type أو تحكم تفاعلي. |
 | Gladiator07/JARVIS | `modules/core/luna_google_calendar.py` و`modules/core/luna_integrations.py` | محول تقويم Google للقراءة فقط بنطاق OAuth محدود وموافقة شبكة؛ أزيل أسلوب pickle الخاص بالمصدر. الترخيص محفوظ في `THIRD_PARTY_LICENSES/Gladiator07-JARVIS-MIT.txt`. |
+| QwenCleo-ASR | `modules/core/loky_qwencleo.py` + `loky_speech.py` | ASR اختياري عبر checkpoint محلي صريح؛ لا تنزيل أو fallback مخفي. |
+| VoiceTuT-TTS | `modules/core/loky_speech.py::synthesize_voicetut` | TTS اختياري عبر checkpoint محلي وملف مراجع متحدثين؛ Edge TTS يظل الافتراضي. |
+| RealtimeSTT | `modules/core/loky_speech.py::create_realtimestt_recorder` | التقاط ميكروفون اختياري مستقل؛ يتطلب مجلد Faster-Whisper محليًا ويملك الميكروفون وحده. |
+| openWakeWord | `modules/core/lok_wake_word.py::WakeWordWorker` | كلمة تنبيه اختيارية بنموذج LUNA محلي؛ لا توجد أوزان عربية مضمّنة. |
+| MarkItDown | `modules/core/lok_capabilities.py::DocumentReader` | حزمة PyPI اختيارية لتحويل المستندات المحلية؛ plugins معطلة والملفات المصدرية snapshot لا تُستورد إلى runtime. |
 | Nixtla StatsForecast | `modules/core/luna_forecasting.py` | اعتماد اختياري لا يُحمّل إلا عند توفره؛ الترخيص محفوظ في `THIRD_PARTY_LICENSES/StatsForecast-LICENSE.txt`. |
 
 تفاصيل التنفيذ والاختبارات في [سجل المكونات المعتمدة](GITHUB_COMPONENTS_ADOPTED.md)، و[تقرير تكييف OpenEidon](../reports/OPEN_EIDON_ADAPTATION_BATCH_2026-12-05_AR.md)، و[مقارنة JARVIS](JARVIS_FILE_IMPORT_COMPARISON_AR.md).

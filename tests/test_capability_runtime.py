@@ -57,10 +57,10 @@ class FakeOrchestrator:
 
 
 EXPECTED = {
-    "agno", "aider", "browser_use", "hermes_agent", "holix", "langgraph",
-    "letta", "livekit_agents", "mem0", "openhands", "openwakeword",
-    "pipecat", "pydantic_ai", "pywinauto", "qwen_computer_use",
-    "realtimestt", "windows_mcp",
+    "agno", "aider", "browser_use", "crewai", "hermes_agent", "holix",
+    "langgraph", "leon", "letta", "livekit_agents", "mem0", "openhands",
+    "openvoiceos", "openwakeword", "pipecat", "pydantic_ai", "pywinauto",
+    "qwen_computer_use", "qwencleo_asr", "realtimestt", "voicetut_tts", "windows_mcp",
 }
 
 
@@ -74,7 +74,7 @@ def test_capability_registry_covers_all_reviewed_projects():
 def test_capability_status_is_json_and_can_filter_by_key():
     runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
     payload = json.loads(runtime.status_text())
-    assert len(payload) == 17
+    assert len(payload) == 22
     filtered = json.loads(runtime.status_text("mem0"))
     assert [row["key"] for row in filtered] == ["mem0"]
 

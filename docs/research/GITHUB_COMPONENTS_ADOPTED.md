@@ -76,11 +76,14 @@ This is an implementation of the useful local-embedding capability, not a copy o
 - Regression coverage: `tests/test_integrations.py::test_mcp_rejects_private_and_non_public_https_targets`.
 - Limitation: the validator does not resolve DNS names or pin resolved addresses to the eventual socket connection. It therefore reduces obvious private-target and URL-literal SSRF paths but is not a complete DNS-rebinding defense or a replacement for a network firewall. Configure only trusted remote MCP hostnames.
 
-## 8. Additional voice candidates reviewed — not imported
+## 8. Voice backends — optional LUNA-native integrations
 
-- `dscripka/openWakeWord` — Apache-2.0, version 0.6.0. Its built-in wake-word models are English phrases such as “hey Jarvis” and “hey Mycroft”; it does not ship a ready Arabic “لونا” model. It also needs separate audio-feature model assets and a custom training/evaluation set. No package or model was added.
-- `KoljaB/RealtimeSTT` — Apache-2.0 for its own source, while optional ASR/VAD/wake-word backends and model assets retain independent licenses. It has richer real-time preview and transcript-stabilization machinery, but LUNA's maintained voice path currently records complete utterances and runs faster-whisper; importing the large framework without a streaming partial-transcript integration would duplicate capture/runtime layers. No dependency or source file was added.
+- `dscripka/openWakeWord` — Apache-2.0 for source code. LUNA has an opt-in adapter in `modules/core/lok_wake_word.py` and the package in `requirements-optional.txt`. Activation requires `LOKY_WAKEWORD_BACKEND=openwakeword` plus an already-provisioned local model file in `LOKY_OPENWAKEWORD_MODEL_PATH`. No Arabic “لونا” weights are bundled; upstream pretrained models and feature assets have separate licensing.
+- `KoljaB/RealtimeSTT` — Apache-2.0 for its own source; optional engines/VAD/models have their own terms. LUNA's opt-in adapter lives in `modules/core/loky_speech.py::create_realtimestt_recorder`, with dependency `requirements-realtimestt.txt`. It owns microphone capture, requires `LOKY_ASR_BACKEND=realtimestt` and an existing local Faster-Whisper model directory in `LOKY_REALTIME_STT_MODEL_PATH`, and is not the default backend. Contract tests use a fake recorder; real microphone/model latency remains a Windows device test.
+- `MohammedAly22/QwenCleo-ASR` — Apache-2.0 code. LUNA has a local-checkpoint adapter in `modules/core/loky_qwencleo.py` and `loky_speech.py`; activation is `LOKY_ASR_BACKEND=qwencleo` with PyTorch, `qwencleo-asr`, and `LOKY_QWENCLEO_MODEL_PATH`. No weights are stored in the repo.
+- `MohammedAly22/VoiceTuT-TTS` — Apache-2.0 code. LUNA has an optional adapter in `modules/core/loky_speech.py`; activation is `LOKY_TTS_BACKEND=voicetut` with OmniVoice, PyTorch, `LOKY_VOICETUT_MODEL_PATH`, and `reference_speakers/references.json`. Edge TTS remains the default.
 
+These integrations are opt-in and do not claim model quality is verified until an actual local model and microphone/speaker test is completed on the target Windows device.
 ## 9. OpenEidon — browser-agent and local-first architecture (reference only)
 
 - Repository: https://github.com/Yelt-sk/OpenEidon
