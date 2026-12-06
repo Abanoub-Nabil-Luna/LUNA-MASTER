@@ -1,0 +1,148 @@
+from __future__ import annotations
+
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+from luna_windows_sandbox import LunaWindowsSandbox, WindowsSandboxError
+
+
+def _sandbox(tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    executable = tmp_path / "WindowsSandbox.exe"
+    executable.write_bytes(b"fake test executable")
+    state = tmp_path / "state"
+    return project, LunaWindowsSandbox(
+        project,
+        state,
+        windows=True,
+        sandbox_executable=executable,
+        home=tmp_path,
+    )
+
+
+def test_status_never_claims_available_off_windows(tmp_path):
+    executable = tmp_path / "WindowsSandbox.exe"
+    executable.write_bytes(b"stub")
+    sandbox = LunaWindowsSandbox(
+        tmp_path,
+        tmp_path / "state",
+        windows=False,
+        sandbox_executable=executable,
+        home=tmp_path,
+    )
+    status = sandbox.status()
+    assert status["platform_supported"] is False
+    assert status["available"] is False
+
+
+def test_prepare_creates_sanitized_readonly_input_and_isolated_writable_output(tmp_path):
+    project, sandbox = _sandbox(tmp_path)
+    (project / "main.py").write_text("print('safe')", encoding="utf-8")
+    (project / "README.md").write_text("# Demo", encoding="utf-8")
+    (project / ".env").write_text("API_KEY=must_not_copy", encoding="utf-8")
+    (project / ".env.local").write_text("SECRET=must_not_copy", encoding="utf-8")
+    (project / "credentials.json").write_text('{"token":"must_not_copy"}', encoding="utf-8")
+    (project / "private_secret.txt").write_text("must_not_copy", encoding="utf-8")
+    (project / "memory.json").write_text('{"fact":"private"}', encoding="utf-8")
+    (project / ".git").mkdir()
+    (project / ".git" / "config").write_text("[remote]", encoding="utf-8")
+    (project / ".venv").mkdir()
+    (project / ".venv" / "private.py").write_text("private", encoding="utf-8")
+
+    result = sandbox.prepare(project)
+
+    input_dir = Path(result["input_snapshot"])
+    output_dir = Path(result["output_folder"])
+    config_path = Path(result["config"])
+    assert result["launched"] is False
+    assert result["files_copied"] == 2
+    assert result["files_skipped"] >= 4
+    assert (input_dir / "main.py").is_file()
+    assert (input_dir / "README.md").is_file()
+    assert not (input_dir / ".env").exists()
+    assert not (input_dir / "credentials.json").exists()
+    assert not (input_dir / "private_secret.txt").exists()
+    assert not (input_dir / "memory.json").exists()
+    assert not (input_dir / ".git").exists()
+    assert not (input_dir / ".venv").exists()
+    assert output_dir.is_dir()
+    assert list(output_dir.iterdir()) == []
+
+    root = ET.parse(config_path).getroot()
+    settings = {child.tag: child for child in root}
+    assert settings["Networking"].text == "Disable"
+    assert settings["VGpu"].text == "Disable"
+    assert settings["ClipboardRedirection"].text == "Disable"
+    assert settings["AudioInput"].text == "Disable"
+    assert settings["VideoInput"].text == "Disable"
+    assert settings["PrinterRedirection"].text == "Disable"
+    assert settings["ProtectedClient"].text == "Enable"
+    mappings = settings["MappedFolders"].findall("MappedFolder")
+    assert len(mappings) == 2
+    assert mappings[0].findtext("HostFolder") == str(input_dir)
+    assert mappings[0].findtext("ReadOnly") == "true"
+    assert mappings[1].findtext("HostFolder") == str(output_dir)
+    assert mappings[1].findtext("ReadOnly") == "false"
+    assert not settings.get("LogonCommand")
+
+
+def test_prepare_rejects_workspace_outside_allowed_roots(tmp_path):
+    project, sandbox = _sandbox(tmp_path)
+    outside = tmp_path.parent / "outside-sandbox-test"
+    outside.mkdir()
+    with pytest.raises(WindowsSandboxError, match="للحماية"):
+        sandbox.prepare(outside)
+
+
+def test_prepare_rejects_symlink_root_and_skips_nested_symlinks(tmp_path):
+    project, sandbox = _sandbox(tmp_path)
+    (project / "regular.py").write_text("print(1)", encoding="utf-8")
+    external = tmp_path / "external.txt"
+    external.write_text("do not copy", encoding="utf-8")
+    linked = project / "linked.txt"
+    try:
+        linked.symlink_to(external)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are not available in this environment.")
+
+    result = sandbox.prepare(project)
+    assert (Path(result["input_snapshot"]) / "regular.py").is_file()
+    assert not (Path(result["input_snapshot"]) / "linked.txt").exists()
+
+
+def test_prepare_requires_windows_sandbox_binary_and_does_not_launch(tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    sandbox = LunaWindowsSandbox(
+        project,
+        tmp_path / "state",
+        windows=True,
+        sandbox_executable=tmp_path / "missing.exe",
+        home=tmp_path,
+    )
+    with pytest.raises(WindowsSandboxError, match="WindowsSandbox.exe"):
+        sandbox.prepare(project)
+
+
+def test_prepare_cleans_up_incomplete_session_on_copy_failure(tmp_path, monkeypatch):
+    project, sandbox = _sandbox(tmp_path)
+    (project / "main.py").write_text("print(1)", encoding="utf-8")
+
+    def fail_copy(*_args, **_kwargs):
+        raise WindowsSandboxError("test copy failure")
+
+    monkeypatch.setattr(sandbox, "_copy_workspace", fail_copy)
+    with pytest.raises(WindowsSandboxError, match="test copy failure"):
+        sandbox.prepare(project)
+    assert not sandbox.state_root.exists() or list(sandbox.state_root.iterdir()) == []
+
+
+def test_prepare_rejects_workspace_size_over_limit(tmp_path):
+    project, sandbox = _sandbox(tmp_path)
+    huge = project / "huge.bin"
+    huge.write_bytes(b"x" * (sandbox.MAX_FILE_BYTES + 1))
+    with pytest.raises(WindowsSandboxError, match="لم يتم العثور"):
+        sandbox.prepare(project)
