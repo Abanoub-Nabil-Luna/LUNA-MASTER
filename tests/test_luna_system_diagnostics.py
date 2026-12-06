@@ -127,8 +127,12 @@ def test_internet_probe_failure_returns_error_type_without_exception_text(tmp_pa
 
 def test_missing_psutil_reports_setup_without_breaking_application(tmp_path):
     diagnostics = LunaSystemDiagnostics(tmp_path)
+
+    def no_psutil():
+        return None
+
     # Force a module resolver that deterministically simulates an absent optional library.
-    diagnostics._psutil_module = lambda: None
+    diagnostics._psutil_module = no_psutil
     assert diagnostics.system_health() == {
         "available": False, "reason": "psutil_not_installed"
     }
