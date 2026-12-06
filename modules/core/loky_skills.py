@@ -95,6 +95,7 @@ class SkillRegistry:
         self._diagnostics: list[str] = []
         self._bundles: dict[str, dict[str, Any]] = {}
         self._bundle_diagnostics: list[str] = []
+        self._bundle_parse_diagnostics: list[str] = []
         self._bundle_signature: tuple = ()
         self.refresh()
 
@@ -298,8 +299,9 @@ class SkillRegistry:
 
     def _refresh_bundles(self) -> None:
         """Load bounded YAML skill bundles; content digests invalidate the cache (not mtimes)."""
+        self._bundle_diagnostics = []
         if not self.bundle_roots:
-            self._bundle_diagnostics = []
+            self._bundle_parse_diagnostics = []
             self._bundles = {}
             self._bundle_signature = ()
             return
@@ -349,15 +351,17 @@ class SkillRegistry:
 
         new_signature = (tuple(signature), tuple(sorted(self._skills)))
         if new_signature == self._bundle_signature:
+            self._bundle_diagnostics.extend(self._bundle_parse_diagnostics)
             return
-        self._bundle_diagnostics = []
         self._bundle_signature = new_signature
+        self._bundle_parse_diagnostics = []
         self._bundles = {}
 
         try:
             import yaml
         except ImportError:
             self._bundle_diagnostics.append("PyYAML is required to read skill bundles.")
+            self._bundle_parse_diagnostics = list(self._bundle_diagnostics)
             return
 
         for path, raw_text, scope in candidates:
@@ -433,6 +437,7 @@ class SkillRegistry:
                 "scope": scope,
                 "path": path,
             }
+        self._bundle_parse_diagnostics = list(self._bundle_diagnostics)
 
     def list_skill_bundles(self) -> list[dict[str, Any]]:
         """Return bundle metadata only; member instructions are loaded on demand."""
