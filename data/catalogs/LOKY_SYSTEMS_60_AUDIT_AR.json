@@ -314,16 +314,18 @@
       "verified": false,
       "evidence": {
         "code_files": [
+          "modules/core/luna_data_analysis.py",
           "modules/core/luna_forecasting.py",
           "modules/core/luna_capability_runtime.py"
         ],
         "test_files": [
+          "tests/test_luna_data_analysis.py",
           "tests/test_prediction_accuracy.py",
           "tests/test_capability_runtime.py"
         ]
       },
-      "next_step_ar": "إضافة تحليل CSV محلي (إحصاءات وصفية وتنظيف مع توثيق القيم المفقودة) وربطه بملفات المستخدم واختبارات على مجموعات بيانات صغيرة؛ التوقع يبقى إضافة اختيارية.",
-      "notes_ar": "موصل StatsForecast محلي يقدم AutoARIMA وAutoETS وNaive عبر أداة محدودة ومدخلات رقمية، لكنه لا يغطي بعد تحليل الجداول والبيانات العامة."
+      "next_step_ar": "إضافة رسوم/توزيعات ارتباطات ومقارنات مجموعات وربط استيراد ملفات المستخدم بواجهة مرئية؛ لا تُرسل بيانات المصدر للسحابة دون موافقة منفصلة.",
+      "notes_ar": "ملف CSV يمكن تحليله محليًا بإحصاءات الأعمدة والقيم المفقودة والتكرارات والوسيط والمتوسط والحدود، مع سقف 8MB/10,000 صف وموافقة privacy_read. توقع السلاسل الزمنية موجود عبر StatsForecast اختياري؛ لا يوجد بعد مختبر بيانات شامل أو رسوم بيانية."
     },
     {
       "id": "scientific_research",
