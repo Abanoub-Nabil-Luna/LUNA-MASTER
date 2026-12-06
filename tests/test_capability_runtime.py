@@ -63,6 +63,7 @@ EXPECTED = {
     "pydantic_ai", "pywinauto", "qwen_computer_use", "qwencleo_asr",
     "realtimestt", "statsforecast", "voicetut_tts", "windows_mcp",
     "hardware_intelligence", "network_intelligence",
+    "docling",
 }
 
 
@@ -226,6 +227,25 @@ def test_hardware_and_network_capability_rows_are_truthful():
     assert "luna_system_diagnostics.py" in rows["hardware_intelligence"]["runtime"]
     assert rows["network_intelligence"]["state"] in {"partial", "needs_setup"}
     assert "TCP" in rows["network_intelligence"]["detail"]
+
+
+def test_docling_status_requires_explicit_offline_setup(tmp_path, monkeypatch):
+    runtime = CapabilityRuntime(project_root=tmp_path, env={})
+    row = {item["key"]: item for item in runtime.snapshot()}["docling"]
+    assert row["state"] == "needs_setup"
+    assert "requirements-docling.txt" in row["runtime"]
+    assert "الاتصالات البعيدة معطلة" in row["detail"]
+
+    env = {
+        "VEIO_DOCUMENT_BACKEND": "docling",
+        "DOCLING_ARTIFACTS_PATH": str(tmp_path),
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+    }
+    configured = CapabilityRuntime(project_root=tmp_path, env=env)
+    # Configuration can be complete only when the optional package is installed.
+    configured_row = {item["key"]: item for item in configured.snapshot()}["docling"]
+    assert configured_row["state"] in {"configured", "needs_setup"}
 
 
 def test_voice_capability_rows_describe_optional_sidecars():
