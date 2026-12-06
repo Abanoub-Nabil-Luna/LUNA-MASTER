@@ -42,6 +42,7 @@
 | Google Calendar | `luna_google_calendar.py` و`IntegrationHub` | OAuth read-only وملف إعداد عميل؛ اختبار OAuth حي مطلوب |
 | Playwright browser | `loky_browser_agent.py` | `requirements-optional.txt` ثم Chromium؛ موافقة مركزية على الفتح والفحص والتفاعل |
 | Windows UI Automation | `loky_windows_uia.py` | Windows + pywinauto؛ قراءة فقط وموافقة منفصلة |
+| Windows-MCP (local endpoint) | `windows_mcp_spec()` في `luna_integrations.py` | opt-in معطل افتراضيًا؛ لا يظهر إلا عند `LUNA_WINDOWS_MCP_ENABLED=1` وعنوان loopback صريح في `LUNA_WINDOWS_MCP_URL` | لا يثبت/يشغل خادم Windows-MCP؛ MCP discovery/call كلاهما `network` + موافقة حية مرة واحدة؛ التحويلات HTTP ممنوعة؛ خادم المجتمع prerelease وينفذ على الجهاز الحقيقي خارج sandbox |
 | Voice sidecars (LiveKit/Pipecat) | `modules/voice/` | خدمات اختيارية منفصلة وإصدارات Python/حزم متوافقة؛ ليست بديلًا عن مسار صوت سطح المكتب الافتراضي |
 
 ## 2.1. استكمال Scheduler والتذكيرات — OpenEidon
@@ -91,7 +92,7 @@
 | LobsterAI | تطبيق Electron/React/TypeScript كامل؛ يلزم نقل معماري واسع بدل نسخ ملفاته إلى Python/PySide |
 | Browser Use upstream REPL/agent loop | يعتمد على browser-harness daemon وPython REPL دائم؛ ليس sandbox ويمكنه الوصول إلى بيئة المضيف. استُخدمت أنماط محدودة في متصفح LUNA الأصلي |
 | OpenHands/Hermes/Agno/LangGraph/PydanticAI/Letta وغيرها من مجلدات الاستيراد | الملفات الموجودة تحت `docs/research/imported/` مرجع ومقاطع مختارة؛ لا توجد عملية تلقائية لتحميلها أو تشغيلها. ما يطابق عقود LUNA يكيّف داخل وحداتها بدل تشغيل framework ثانٍ |
-| Windows-MCP | لم يتم تشغيل daemon تحكم مستقل؛ تكامل UIA الحالي قراءة فقط، وأفعال التحكم تمر في مسارات LUNA الحالية وموافقاتها |
+| Windows-MCP | لا يتم تضمين أو تشغيل daemon تلقائيًا؛ يوجد adapter محلي اختياري معطّل افتراضيًا لخادم يثبته ويشغله المالك يدويًا، مع `network` approval لكل اكتشاف/نداء أداة |
 | openWakeWord | لا يوجد نموذج عربي جاهز لكلمة «لونا» ضمن الأصول المفحوصة؛ يلزم نموذج عربي مرخّص ومدرّب واختبار ضوضاء |
 | Open Interpreter وREPLs مشابهة | تشغيل أوامر/كود عام داخل عملية التطبيق يخرق حدود الصلاحيات الحالية؛ لم يتم تفعيلها كقناة تنفيذ غير محكومة |
 | Home Assistant Core | منصة أجهزة منزلية ضخمة؛ لا تُدمج كاملة بلا أجهزة وبروتوكولات وحالات استخدام محددة |
