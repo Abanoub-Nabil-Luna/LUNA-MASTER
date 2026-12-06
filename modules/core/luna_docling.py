@@ -22,7 +22,7 @@ class DoclingPDFReader:
     OFFLINE_ENVIRONMENTS = ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE")
 
     @classmethod
-    def configuration(cls) -> tuple[Path, bool]:
+    def configuration(cls) -> Path:
         if str(os.environ.get(cls.BACKEND_ENV, "")).strip().casefold() != "docling":
             raise DoclingConfigurationError(
                 "محرك Docling غير محدد. استخدم VEIO_DOCUMENT_BACKEND=docling للاختيار الصريح."
@@ -53,7 +53,7 @@ class DoclingPDFReader:
                 + " و ".join(missing_flags)
                 + " على 1 قبل بدء VEIO."
             )
-        return artifacts, True
+        return artifacts
 
     @classmethod
     def read_pdf(cls, file_path: str | Path, max_chars: int = 120_000) -> str:
@@ -62,7 +62,7 @@ class DoclingPDFReader:
             raise FileNotFoundError("ملف PDF غير موجود.")
         if path.suffix.casefold() != ".pdf":
             raise ValueError("محرك Docling الحالي مخصص لملفات PDF فقط.")
-        artifacts, offline = cls.configuration()
+        artifacts = cls.configuration()
 
         try:
             from docling.datamodel.base_models import InputFormat
