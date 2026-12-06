@@ -25,6 +25,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Callable
 
+from modules.foundation.outbound_guard import find_outbound_secrets
+
 URL_RE = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
 MAX_OBS_CHARS = 3500
 
@@ -341,6 +343,16 @@ class ToolAgent:
     def _permission(self, tool: Tool, args: dict) -> tuple[bool, str]:
         """Decide tool permission; network calls receive operation-bound central approvals."""
         if tool.permission:
+            # Block likely credentials before confirmation text or central approval.
+            # The scanner is bounded and fails closed on oversized/cyclic payloads.
+            if tool.permission in {"network", "browser"}:
+                credential_types = find_outbound_secrets(args)
+                if credential_types:
+                    kinds = ", ".join(credential_types[:6])
+                    return False, (
+                        "outbound payload blocked: credential-like data detected "
+                        f"({kinds}); remove it before sending"
+                    )
             if self.level == "read":
                 return False, "current permission level is read-only"
             shown = json.dumps(args, ensure_ascii=False)[:400]
