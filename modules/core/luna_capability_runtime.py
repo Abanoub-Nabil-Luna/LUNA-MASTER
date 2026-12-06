@@ -187,8 +187,8 @@ class CapabilityRuntime:
                 "key": "hermes_agent",
                 "name": "Hermes Agent — الجدولة والوكلاء الفرعيون",
                 "state": "partial" if _project_module(root, "loky_agents") and _project_module(root, "lok_automations") else "missing",
-                "detail": "الوكلاء المتخصصون والأتمتات الآمنة موجودة، وProactiveEngine يدعم تذكيرات محلية متكررة بـCron/يومي/أسبوعي/فواصل مع إيقاف واستئناف وسجل محدود؛ لا يوجد مشغّل آمن لتنفيذ prompts أو أدوات AI تلقائيًا بالخلفية.",
-                "runtime": "loky_agents.py + lok_automations.py",
+                "detail": "الوكلاء المتخصصون والأتمتات الآمنة والتذكيرات المتكررة موجودة. تمت إضافة Skill Bundles لتجميع مهارات LUNA المثبتة تحت أداة قراءة واحدة، مع YAML آمن وتحقق من الأعضاء وبصمة محتوى وفحص أمني لكل مهارة. لا يوجد مشغّل آمن لتنفيذ prompts أو أدوات AI تلقائيًا بالخلفية، ولا يوجد lifecycle مستقل لوكلاء فرعيين دائمين.",
+                "runtime": "loky_agents.py + lok_automations.py + loky_skills.py + skill-bundles/",
             },
             {
                 "key": "holix",
