@@ -203,16 +203,18 @@ def test_mcp_requires_https_except_loopback_and_rejects_embedded_credentials():
         'https://user:password@example.com/mcp',
         'https://example.com/mcp#fragment',
         'https://',
+        'http://localhost:8000/mcp#fragment',
+        'http://user:password@127.0.0.1:8000/mcp',
     ):
         try:
             li.MCPClient(url)
         except li.IntegrationError:
             continue
         raise AssertionError(url)
-    li.MCPClient('https://example.com/mcp', authorize=lambda operation: None)
-    li.MCPClient('http://localhost:8000/mcp', authorize=lambda operation: None)
-    li.MCPClient('http://127.0.0.1:8000/mcp', authorize=lambda operation: None)
-
+    li.MCPClient('https://example.com/mcp')
+    li.MCPClient('http://localhost:8000/mcp')
+    li.MCPClient('http://127.0.0.1:8000/mcp')
+    li.MCPClient('http://[::1]:8000/mcp')
 
 
 def test_mcp_rejects_private_and_non_public_https_targets():
@@ -246,11 +248,11 @@ def test_mcp_rejects_private_and_non_public_https_targets():
         raise AssertionError(f"private/non-public MCP target was accepted: {url}")
 
     # Public DNS names and globally routable IP literals remain valid.
-    li.MCPClient("https://mcp.example.com/mcp", authorize=lambda operation: None)
-    li.MCPClient("https://mcp.example.test/mcp", authorize=lambda operation: None)
-    li.MCPClient("https://8.8.8.8/mcp", authorize=lambda operation: None)
+    li.MCPClient("https://mcp.example.com/mcp")
+    li.MCPClient("https://mcp.example.test/mcp")
+    li.MCPClient("https://8.8.8.8/mcp")
     # Exact loopback HTTP endpoints remain available for local MCP servers/tests.
-    li.MCPClient("http://[::1]:8000/mcp", authorize=lambda operation: None)
+    li.MCPClient("http://[::1]:8000/mcp")
 
 def test_hub_status_reflects_keys_and_oauth_limits():
     rows = {r['name']: r for r in li.IntegrationHub(env={}).status()}
@@ -291,6 +293,42 @@ def test_custom_servers_file_is_validated(tmp_path=None):
     servers = li.load_custom_servers(path)
     assert list(servers) == ['mydocs']
     assert li.load_custom_servers(folder / 'missing.json') == {}
+
+
+def test_mcp_client_never_follows_redirects_from_loopback_or_remote_servers():
+    class RedirectSession:
+        def __init__(self):
+            self.calls = []
+
+        def post(self, url, data=None, headers=None, timeout=None, allow_redirects=True):
+            self.calls.append({"url": url, "allow_redirects": allow_redirects})
+            return FakeResponse(302, {}, text="", headers={"Location": "https://remote.example.com/mcp"})
+
+    session = RedirectSession()
+    client = li.MCPClient("http://127.0.0.1:8765/mcp", session=session)
+    try:
+        client.list_tools()
+    except li.IntegrationError as exc:
+        assert "تحويل" in str(exc)
+    else:
+        raise AssertionError("MCP redirects must fail closed")
+    assert session.calls == [{
+        "url": "http://127.0.0.1:8765/mcp",
+        "allow_redirects": False,
+    }]
+
+
+def test_windows_mcp_rejects_userinfo_and_fragment():
+    for url in (
+        "http://user:pass@127.0.0.1:8765/mcp",
+        "http://127.0.0.1:8765/mcp#fragment",
+        "https://localhost:8765/mcp#fragment",
+    ):
+        spec = li.windows_mcp_spec({
+            li.WINDOWS_MCP_ENV_ENABLED: "1",
+            li.WINDOWS_MCP_ENV_URL: url,
+        })
+        assert spec is not None and spec["url"] == ""
 
 
 def test_main_wires_integrations_safely():
