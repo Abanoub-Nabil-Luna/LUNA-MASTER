@@ -59,7 +59,10 @@ def _strings(payload: Any):
             yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
             return
         if isinstance(value, str):
-            yield path, value[:_MAX_TEXT_CHARS]
+            if len(value) > _MAX_TEXT_CHARS:
+                yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
+                return
+            yield path, value
             continue
         if isinstance(value, dict):
             identity = id(value)

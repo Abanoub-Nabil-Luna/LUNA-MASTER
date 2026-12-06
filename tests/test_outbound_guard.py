@@ -44,3 +44,8 @@ def test_cyclic_payload_terminates_without_leaking_values():
     payload = {"message": "hello"}
     payload["self"] = payload
     assert find_outbound_secrets(payload) == ()
+
+
+
+def test_oversized_text_fails_closed():
+    assert "scan_limit_exceeded" in find_outbound_secrets("x" * (128_001))
