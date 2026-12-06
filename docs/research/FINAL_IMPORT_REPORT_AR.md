@@ -148,33 +148,33 @@ GitHub Actions على commit الإضافة `ed7e528eb01bab9ddb563275648e221cd9e
 
 بعد مراجعة ملفات VEIO الحالية ومصفوفة الفجوات وتقارير النقل السابقة، أُضيفت ثلاثة مصادر رسمية لم تكن ممثلة سابقًا بالقدر الكافي. نُقلت الأجزاء ذات الصلة فقط، مع تثبيت commit المصدر وحفظ الترخيص، ولم تُنسخ الأطر كاملة أو تُضاف إلى تشغيل التطبيق.
 
-### 1. Agent Skills — المواصفة الرسمية (8 ملفات)
+### 1. Agent Skills — المواصفة الرسمية (9 ملفات)
 
 المصدر: https://github.com/agentskills/agentskills  
 الترخيص: Apache-2.0 للكود وCC-BY-4.0 للوثائق.  
 Pinned commit: `83021e2be457a9b6679148719c1f6074f0ad975e`.
 
-تم نقل 6 ملفات upstream إلى `docs/research/imported/agent-skills-spec/upstream/`: المواصفة، quickstart، أفضل الممارسات، تقييم جودة المهارات، إرشادات استخدام السكربتات، وترخيص الوثائق. وأضيف ملفا README وUPSTREAM محليان.
+تم نقل 6 ملفات upstream إلى `docs/research/imported/agent-skills-spec/upstream/`: المواصفة، quickstart، أفضل الممارسات، تقييم جودة المهارات، إرشادات استخدام السكربتات، وترخيص الوثائق. وأضيف ملفا README وUPSTREAM محليان وملف `UPSTREAM_BLOB_MANIFEST.tsv` ببصمات Git الأصلية.
 
 قرار التوافق: محمّل VEIO `modules/core/loky_skills.py` يطبّق أساسيات frontmatter وprogressive disclosure وحدود الموارد وعدم تنفيذ السكربتات. مكتبة `skills-ref` الرسمية تصف نفسها كمرجع توضيحي لا كحزمة إنتاجية، لذلك لم تُنسخ أو تُفعّل كاعتماد بديل. لا تمنح `allowed-tools` صلاحيات مستقلة.
 
-### 2. Inspect AI — مرجع تقييم الوكلاء (20 ملفًا)
+### 2. Inspect AI — مرجع تقييم الوكلاء (21 ملفًا)
 
 المصدر: https://github.com/UKGovernmentBEIS/inspect_ai  
 الترخيص: MIT.  
 Pinned commit: `f43761f5f239acf4585df32d8e22d42fc881d5a3`.
 
-تم نقل 18 ملف upstream إلى `third_party/inspect-ai/upstream/`، بينها scorer/metric contracts، model-graded scorer، accuracy metric، solver interface، approval model/policy، أدلة model grading/scorers/approval/sandboxing/datasets، واختبارات scoring وapproval. وأضيف ملفا README وUPSTREAM محليان.
+تم نقل 18 ملف upstream إلى `third_party/inspect-ai/upstream/`، بينها scorer/metric contracts، model-graded scorer، accuracy metric، solver interface، approval model/policy، أدلة model grading/scorers/approval/sandboxing/datasets، واختبارات scoring وapproval. وأضيف ملفا README وUPSTREAM محليان وملف `UPSTREAM_BLOB_MANIFEST.tsv` ببصمات Git الأصلية.
 
 قرار التوافق: هذا المرجع يغطي فجوة Evals التي ظهرت في بحث Phase 2، ولا يحل محل `loky_eval.py` أو ToolAgent أو بوابة الصلاحيات. لم تتم إضافة Inspect إلى requirements أو startup أو pytest collection؛ مكوناته مترابطة مع سجل المهام والنماذج والـlogs الخاص به.
 
-### 3. A2A Python SDK — أمن البطاقة وتوافق البروتوكول (18 ملفًا)
+### 3. A2A Python SDK — أمن البطاقة وتوافق البروتوكول (19 ملفًا)
 
 المصدر: https://github.com/a2aproject/a2a-python  
 الترخيص: Apache-2.0.  
 Pinned commit: `3cf42e41727d944c91c636a1139ee696f2b3172b`.
 
-تم نقل 16 ملف upstream إلى `third_party/a2a-python/upstream/`: Agent Card resolver، JSON-RPC transport وHTTP helpers، JWS signing/verification، JCS canonicalization، version validator، واختبارات resolver وJSON-RPC والتوقيع والتوافق، مع signing interoperability vectors. وأضيف ملفا README وUPSTREAM محليان.
+تم نقل 16 ملف upstream إلى `third_party/a2a-python/upstream/`: Agent Card resolver، JSON-RPC transport وHTTP helpers، JWS signing/verification، JCS canonicalization، version validator، واختبارات resolver وJSON-RPC والتوقيع والتوافق، مع signing interoperability vectors. وأضيف ملفا README وUPSTREAM محليان وملف `UPSTREAM_BLOB_MANIFEST.tsv` ببصمات Git الأصلية.
 
 قرار التوافق: عميل VEIO الحالي في `modules/core/luna_integrations.py` ما زال تنفيذًا مملوكًا للمشروع ومحدودًا بـJSON-RPC 1.0. يستمر برفض بطاقات JWS الموقعة حتى يُبنى تحقق آمن من التوقيع ومصدر المفاتيح ويُختبر داخل VEIO. لا تمثل هذه الملفات تفعيلًا للـSDK أو دعم REST/gRPC أو OAuth/mTLS.
 
@@ -188,8 +188,8 @@ Pinned commit: `3cf42e41727d944c91c636a1139ee696f2b3172b`.
 
 تم فحص شجرة GitHub recursive على الفرع `main`، وكانت `truncated=false`:
 
-- `docs/research/imported/`: **730 ملفًا عبر 25 مشروعًا**.
-- `third_party/`: **2,572 ملفًا** بما فيها فهرس المجلد، موزعة على 10 مشاريع مصدرية.
-- إجمالي ملفات المستودع: **3,852 ملفًا**.
+- `docs/research/imported/`: **731 ملفًا عبر 25 مشروعًا**.
+- `third_party/`: **2,574 ملفًا** بما فيها فهرس المجلد، موزعة على 10 مشاريع مصدرية.
+- إجمالي ملفات المستودع: **3,855 ملفًا**.
 
 الأرقام السابقة تعداد فعلي لشجرة Git عند هذا الفحص، لا جمع تقديري من تقارير أقدم. ولا تعني أن كل الملفات تعمل داخل التطبيق؛ ملفات المصدر الخارجية هنا مراجع منتقاة ما لم يُذكر تكامل VEIO-native منفصل. لم يُجر تشغيل جديد لاختبارات Windows Actions ضمن هذه الدفعة، لذلك لا تُسجّل هذه الإضافات كاختبارات ناجحة.
