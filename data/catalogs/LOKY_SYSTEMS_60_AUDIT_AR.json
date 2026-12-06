@@ -16,15 +16,23 @@
     {
       "id": "software_engineer",
       "number": 1,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_agents.py",
+          "modules/core/loky_agent_loop.py",
+          "modules/core/loky_patch.py"
+        ],
+        "test_files": [
+          "tests/test_agent_loop.py",
+          "tests/test_loky_patch.py",
+          "tests/test_loky_agents_specialists.py"
+        ]
       },
-      "next_step_ar": "قرار نطاق: وكيل برمجة داخل منسق الوكلاء (3) بدل نظام مستقل، ثم تنفيذ الأوامر وربط الاختبارات.",
-      "notes_ar": "لا يوجد تنفيذ مستقل بأدلة؛ الأوامر البرمجية السطحية في main.py لا تغطي وصف النظام."
+      "next_step_ar": "إكمال مساحة عمل معزولة لتشغيل اختبارات المشروع، وربط نتائج الاختبار بسجل المهمة قبل قبول الرقعة؛ لا تفعيل shell أو تنفيذ غير محدود.",
+      "notes_ar": "دور coder ومنفذ أدوات مشروع وطبقة unified-diff محمية بموافقة fs_write ونسخ احتياطي واختبارات موجودة. لا يوجد بعد Sandbox كامل أو بيئة بناء/اختبار معزولة لكل مشروع."
     },
     {
       "id": "cognitive_core",
@@ -53,16 +61,18 @@
       "evidence": {
         "code_files": [
           "modules/core/loky_agents.py",
-          "modules/core/loky_agent_loop.py"
+          "modules/core/loky_agent_loop.py",
+          "modules/core/luna_subagents.py"
         ],
         "test_files": [
           "tests/test_agent_loop.py",
-          "tests/test_agent_loop_legacy.py",
-          "tests/test_phase3_agents.py"
+          "tests/test_phase3_agents.py",
+          "tests/test_loky_agents_specialists.py",
+          "tests/test_luna_subagents.py"
         ]
       },
-      "next_step_ar": "استئناف المهام بعد التعطل وطوابير الأولويات، ثم مستويات استقلالية مع بوابة موافقات موحدة من safety_net.",
-      "notes_ar": "حلقة وكلاء فعالة باختبارات؛ التعاون متعدد الوكلاء والمراجعة المستقلة جزئيان."
+      "next_step_ar": "إضافة طوابير أولويات وإلغاء تعاوني للطلبات المدعومة واستمرار حالة المهام بعد التعطل؛ التشغيل الحالي صريح ومؤكد ولا ينفذ بالخلفية.",
+      "notes_ar": "منسق متخصص وحلقة أدوات ومجلس مراجعة، مع سجل مهام فرعية محفوظ وحالات interrupted وإعادة تشغيل يدوية عبر نفس المنسق. التعاون متعدد الوكلاء المتوازي والاستقلالية الكاملة ما زالا جزئيين."
     },
     {
       "id": "computer_control",
@@ -94,16 +104,19 @@
       "evidence": {
         "code_files": [
           "modules/core/loky_document_tools.py",
-          "modules/core/lok_capabilities.py"
+          "modules/core/lok_capabilities.py",
+          "modules/core/luna_docling.py"
         ],
         "test_files": [
           "tests/test_document_tools_exports.py",
           "tests/test_format_converter.py",
-          "tests/test_backup_manager.py"
+          "tests/test_backup_manager.py",
+          "tests/test_local_knowledge_properties.py",
+          "tests/test_luna_docling.py"
         ]
       },
-      "next_step_ar": "فهرسة الملفات المحلية واسترجاع أجزاء المستندات مع حدود مسارات (منع Path Traversal) موثقة بالاختبارات.",
-      "notes_ar": "أدوات مستندات وتحويل صيغ ونسخ احتياطي موجودة؛ التنظيم التلقائي وإدارة التنزيلات غير منفذة."
+      "next_step_ar": "استكمال فهرسة المستندات مع إدارة دورة حياة الأرشيف والاحتفاظ، والتحقق من حدود المسارات عند الاستيراد والتصدير على Windows.",
+      "notes_ar": "قراءة مستندات وOffice آمنة، فهرس SQLite/FTS5 قابل للبحث مع ترحيل JSON وحجب ملفات الأسرار، وDocling اختياري PDF يعمل فقط بأوزان محلية وعلامات offline. الأرشفة ذات سياسة الاحتفاظ والتصنيف لم تكتمل."
     },
     {
       "id": "security_governance",
@@ -114,16 +127,19 @@
       "evidence": {
         "code_files": [
           "modules/core/loky_safety_net.py",
-          "modules/core/loky_chat_audit.py"
+          "modules/core/loky_chat_audit.py",
+          "modules/core/luna_capability_runtime.py",
+          ".github/workflows/windows-build.yml"
         ],
         "test_files": [
           "tests/test_safety_and_pdf_layout.py",
           "tests/test_chat_audit.py",
-          "tests/test_hardening_2026_11_04.py"
+          "tests/test_hardening_2026_11_04.py",
+          "tests/test_local_knowledge_properties.py"
         ]
       },
-      "next_step_ar": "بوابة موافقات موحدة تُلزم كل نظام جديد، وتخزين آمن للمفاتيح على Windows، وفحص إضافات قبل التحميل.",
-      "notes_ar": "شبكة أمان وتدقيق محادثة واختبارات تحصين موجودة؛ الحوكمة الشاملة (تصنيف مخاطر لكل أداة) غير مستوفاة."
+      "next_step_ar": "تخزين أسرار Windows عبر Credential Manager/DPAPI، وإكمال سياسة ثقة الحزم والإضافات؛ تحويل تنبيهات فحص الاعتماديات إلى بوابة إصدار بعد معالجة baseline.",
+      "notes_ar": "بوابة موافقات مركزية وتدقيق وحجب أسرار وفحوص OOXML، وأضيفت تقارير Bandit وpip-audit غير حاجبة في CI. لم يكتمل بعد مخزن أسرار Windows أو فحص موثوقية كل إضافة."
     },
     {
       "id": "internet_research",
@@ -293,15 +309,21 @@
     {
       "id": "data_science",
       "number": 16,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/luna_forecasting.py",
+          "modules/core/luna_capability_runtime.py"
+        ],
+        "test_files": [
+          "tests/test_prediction_accuracy.py",
+          "tests/test_capability_runtime.py"
+        ]
       },
-      "next_step_ar": "تحليل CSV إحصائي محلي (stdlib أو pandas اختياري) كخطوة أولى قابلة للاختبار.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "إضافة تحليل CSV محلي (إحصاءات وصفية وتنظيف مع توثيق القيم المفقودة) وربطه بملفات المستخدم واختبارات على مجموعات بيانات صغيرة؛ التوقع يبقى إضافة اختيارية.",
+      "notes_ar": "موصل StatsForecast محلي يقدم AutoARIMA وAutoETS وNaive عبر أداة محدودة ومدخلات رقمية، لكنه لا يغطي بعد تحليل الجداول والبيانات العامة."
     },
     {
       "id": "scientific_research",
@@ -420,15 +442,19 @@
       "evidence": {
         "code_files": [
           "modules/core/loky_error_log.py",
-          "modules/core/loky_eval.py"
+          "modules/core/loky_eval.py",
+          "modules/core/lok_model_router.py",
+          "modules/core/luna_system_diagnostics.py"
         ],
         "test_files": [
           "tests/test_error_log.py",
-          "tests/test_latency.py"
+          "tests/test_latency.py",
+          "tests/test_luna_system_diagnostics.py",
+          "tests/test_model_router.py"
         ]
       },
-      "next_step_ar": "قياسات أداء موحدة (بدء تشغيل، زمن صفحة، استهلاك موارد) تُغذي لوحة الحالة (60).",
-      "notes_ar": "سجل أخطاء وقياس زمن باختبارات؛ المقاييس الشاملة واكتشاف الأعطال غير منفذين."
+      "next_step_ar": "جمع زمن الإقلاع والصفحات واستعمال الموارد ضمن سجل موحد ثم عرضه في لوحة حالة VEIO؛ لا تسجل بيانات محادثة أو أسرارًا.",
+      "notes_ar": "سجل أخطاء وقياسات محاولات مزود النموذج وقراءات محلية للمعالج والذاكرة والقرص والشبكة. المقاييس الزمنية الشاملة ولوحة الأداء واكتشاف الأعطال لم تكتمل."
     },
     {
       "id": "extension_marketplace",
@@ -466,8 +492,8 @@
           "tests/test_image_generation_routing.py"
         ]
       },
-      "next_step_ar": "Failover مضبوط لكل رموز الأخطاء (401/403/429/500) وإظهار المزود والنموذج وزمن كل محاولة في الواجهة.",
-      "notes_ar": "موجه نماذج وتوجيه تلقائي ومزودون باختبارات واسعة؛ مقارنة التكلفة والجودة غير منفذة."
+      "next_step_ar": "التحقق من سلوك failover بأخطاء حقيقية 401/403/429/500 على مزودات اختبار، وعرض المزود والنموذج وزمن المحاولة في الواجهة.",
+      "notes_ar": "موجه نماذج وتوجيه تلقائي ومزودون وقياسات محاولات؛ تمت إضافة تخطي موديلات المزود نفسه عند 401/403 والانتقال لبديل مضبوط. التكلفة والجودة المقارنة وقياسات حية ما زالت غير مكتملة."
     },
     {
       "id": "computer_vision",
@@ -536,15 +562,21 @@
       "evidence": {
         "code_files": [
           "modules/core/loky_quality_lab.py",
-          "modules/core/loky_eval.py"
+          "modules/core/loky_eval.py",
+          ".github/workflows/windows-build.yml",
+          "requirements-dev.txt"
         ],
         "test_files": [
           "tests/test_persona_eval.py",
-          "tests/test_latency.py"
+          "tests/test_latency.py",
+          "tests/test_local_knowledge_properties.py",
+          "tests/test_luna_system_diagnostics.py",
+          "tests/test_luna_docling.py",
+          "tests/test_model_router.py"
         ]
       },
-      "next_step_ar": "مختبر قياس واختبار عدائي واكتشاف تراجع الذكاء بعد التحديثات بمقارنات موثقة.",
-      "notes_ar": "فاحص جودة إجابات ومراجع مستقل ومختبر تقييم؛ اختبارات A/B والانحدار الذاتي غير منفذة."
+      "next_step_ar": "تشغيل CI على Runner حقيقي، ثم بناء baseline أمني ومعايير فشل للتراجعات والاختبارات العدائية، وإضافة اختبارات E2E على Windows.",
+      "notes_ar": "مختبر جودة وتقييم، اختبارات Hypothesis لمدخلات البحث، واختبارات للعقود، وتقارير Ruff/Bandit/pip-audit في workflow. لم تُثبت بعد نتيجة تشغيل CI بعد هذه الإضافات."
     },
     {
       "id": "life_os",
@@ -794,14 +826,17 @@
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/core/lok_capabilities.py"
+          "modules/core/lok_capabilities.py",
+          "modules/core/loky_document_tools.py"
         ],
         "test_files": [
-          "tests/test_backup_manager.py"
+          "tests/test_backup_manager.py",
+          "tests/test_local_knowledge_properties.py",
+          "tests/test_document_tools_exports.py"
         ]
       },
-      "next_step_ar": "أرشفة مستندات مفهرسة قابلة للبحث فوق BackupManager مع سياسة احتفاظ موثقة.",
-      "notes_ar": "نسخ احتياطي يومي باختبارات (يستبعد .env)؛ الأرشفة القابلة للبحث غير منفذة."
+      "next_step_ar": "إضافة سجل عناصر أرشيف ووسوم وتصنيف وواجهة استرجاع وسياسة احتفاظ/حذف قابلة للتدقيق فوق الفهرس والنسخ الاحتياطي الحاليين.",
+      "notes_ar": "توجد الآن طبقة فهرسة نصية SQLite/FTS5 قابلة للبحث ونسخ احتياطي يومي؛ لا توجد بعد إدارة أرشيف متكاملة للوسوم والتصنيف والاحتفاظ والإصدارات."
     },
     {
       "id": "future_prediction",
