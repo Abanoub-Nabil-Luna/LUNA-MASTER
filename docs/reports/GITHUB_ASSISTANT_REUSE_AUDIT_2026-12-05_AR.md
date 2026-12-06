@@ -188,7 +188,7 @@
 
 ## تكييف A2A 1.0 — تواصل اختياري مع وكلاء خارجيين (6 ديسمبر 2026)
 
-تمت مراجعة عميل OpenEidon القديم في third_party/openeidon/src/openeidon/a2a/؛ يستخدم عقد A2A 0.1 القديم (مسار agent.json وtasks/send)، ولذلك لم يتم وصله بالتشغيل. بدلًا منه أضيف عميل LUNA أصلي محدود يطابق A2A v1.0.0:
+تمت مراجعة عميل OpenEidon القديم في third_party/openeidon/src/openeidon/a2a/؛ يستخدم عقد A2A 0.1 القديم (مسار agent.json وtasks/send)، ولذلك لم يتم وصله بالتشغيل. بدلًا منه أضيف عميل LUNA أصلي محدود يطابق A2A v1.0.1:
 
 - اكتشاف Agent Card من /.well-known/agent-card.json.
 - اختيار أول واجهة JSONRPC المعلنة بالإصدار 1.0، مع التحقق من HTTPS العام وتقييد endpoint إلى نفس origin الخاص ببطاقة الوكيل.
@@ -203,6 +203,7 @@
 
 أضيفت tests/test_a2a_client.py لاختبار الاكتشاف والإرسال والمتابعة وبروتوكول JSON-RPC وترويسة الإصدار، ورفض البطاقات الموقعة والتحويلات وتغيير origin، واستهلاك الموافقات الحقيقية عبر ExecutionGate وPermissionManager. وأضيف اختبار في tests/test_tool_agent_permission_gate.py ليثبت أن ToolAgent ينشئ نفس أوصاف الموافقة.
 
-المواصفة المرجعية: https://a2a-protocol.org/v1.0.0/specification/ . الحقول المستخدمة تشمل supportedInterfaces وprotocolBinding=JSONRPC وprotocolVersion=1.0، وSendMessage، وMessage.role=ROLE_USER، وترويسة A2A-Version. بطاقة الوكيل الموقعة تُرفض حاليًا حتى يضاف تحقق JWS/JCS.
+المواصفة المرجعية: https://a2a-protocol.org/v1.0.1/specification/ . الحقول المستخدمة تشمل supportedInterfaces وprotocolBinding=JSONRPC وprotocolVersion=1.0، وSendMessage، وMessage.role=ROLE_USER، وترويسة A2A-Version. بطاقة الوكيل الموقعة تُرفض حاليًا حتى يضاف تحقق JWS/JCS.
 
 إعداد يدوي اختياري موثق في third_party/README.md؛ لا يوجد اكتشاف تلقائي لوكلاء الإنترنت ولا اتصال عند بدء LUNA.
+- تم تحديث مرجع المواصفة إلى A2A v1.0.1 (آخر إصدار منشور وقت المراجعة). ترويسة `A2A-Version` وقيمة `protocolVersion` تظلان `1.0`؛ فروق patch لا تغيّر مستوى التوافق. يلتزم JSON-RPC binding بـ`application/json`.
