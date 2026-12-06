@@ -363,16 +363,38 @@ class ToolAgent:
                     server_name = str(args.get("server", "")).strip()
                     if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,40}", server_name):
                         return False, "invalid or missing MCP server name"
-                    if tool.name == "mcp_list_tools":
-                        operation = "tools/list"
-                    elif tool.name == "mcp_call":
-                        remote_tool = str(args.get("tool", "")).strip()
-                        if not remote_tool or len(remote_tool) > 256 or any(ord(ch) < 32 for ch in remote_tool):
-                            return False, "invalid or missing MCP tool name"
-                        operation = "tools/call:" + remote_tool
+                    if tool.name in ("a2a_discover", "a2a_send_message", "a2a_get_task"):
+                        agent_name = str(args.get("agent", "")).strip()
+                        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", agent_name):
+                            return False, "invalid or missing A2A agent name"
+                        if tool.name == "a2a_discover":
+                            operation = "agent-card:get"
+                        elif tool.name == "a2a_send_message":
+                            message = args.get("message")
+                            if not isinstance(message, str) or not message.strip() or len(message) > 10_000:
+                                return False, "invalid or oversized A2A message"
+                            digest = hashlib.sha256(message.strip().encode("utf-8")).hexdigest()[:20]
+                            operation = "message:send:" + digest
+                        else:
+                            task_id = str(args.get("task_id", "")).strip()
+                            if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,200}", task_id):
+                                return False, "invalid or missing A2A task id"
+                            operation = "task:get:" + task_id
+                        detail = f"A2A agent {agent_name}: {operation}"
                     else:
-                        return False, "unsupported network tool cannot receive a scoped approval"
-                    detail = f"MCP server {server_name}: {operation}"
+                        server_name = str(args.get("server", "")).strip()
+                        if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,40}", server_name):
+                            return False, "invalid or missing MCP server name"
+                        if tool.name == "mcp_list_tools":
+                            operation = "tools/list"
+                        elif tool.name == "mcp_call":
+                            remote_tool = str(args.get("tool", "")).strip()
+                            if not remote_tool or len(remote_tool) > 256 or any(ord(ch) < 32 for ch in remote_tool):
+                                return False, "invalid or missing MCP tool name"
+                            operation = "tools/call:" + remote_tool
+                        else:
+                            return False, "unsupported network tool cannot receive a scoped approval"
+                        detail = f"MCP server {server_name}: {operation}"
             else:
                 try:
                     detail = central_permission_description(tool.name, tool.description, args=args)
