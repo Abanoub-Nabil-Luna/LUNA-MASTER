@@ -1,0 +1,26 @@
+# Upstream provenance
+
+- Repository: https://github.com/modelcontextprotocol/python-sdk
+- Pinned commit: `77001c96f9507be0f4d009b83210a384a5e08bda`
+- Branch: `main`
+- Reviewed: 6 December 2026
+- License: MIT (see LICENSE).
+- Selected source files are references only; they are not imported by VEIO at runtime.
+- Selected upstream paths:
+  - `LICENSE`
+  - `pyproject.toml`
+  - `src/mcp/client/stdio.py`
+  - `src/mcp/client/streamable_http.py`
+  - `src/mcp/client/auth/oauth2.py`
+  - `src/mcp/client/auth/__init__.py`
+  - `src/mcp/client/_transport.py`
+  - `src/mcp/client/session.py`
+  - `src/mcp/os/posix/utilities.py`
+  - `src/mcp/os/win32/utilities.py`
+  - `src/mcp/shared/message.py`
+  - `src/mcp/shared/auth.py`
+  - `docs/client/transports.md`
+  - `docs/client/oauth-clients.md`
+  - `examples/snippets/clients/stdio_client.py`
+  - `tests/client/test_stdio.py`
+- The SDK is a multi-package workspace and requires its `mcp-types` package and third-party dependencies; the selected subset is not independently runnable.
