@@ -3,7 +3,7 @@
 **Upstream:** https://github.com/modelcontextprotocol/python-sdk  
 **Pinned commit:** `77001c96f9507be0f4d009b83210a384a5e08bda` (5 November 2026)  
 **License:** MIT; original `LICENSE` retained.  
-**Scope:** selected transport, session, OAuth, OS process-lifecycle, docs and test files.
+**Scope:** 38 exact upstream files: MCP v2 client transports, the complete selected `mcp-types` package, OAuth and client-credential/identity-assertion helpers, Windows/POSIX process lifecycle, and focused transport/auth tests and docs.
 
 ## Why this source is useful to VEIO
 
@@ -20,7 +20,7 @@ VEIO's existing `modules/core/luna_integrations.py` contains a LUNA-owned Stream
 
 ## Compatibility boundary
 
-This is a **selected reference snapshot, not a self-contained SDK distribution and not activated in the VEIO runtime**. The upstream SDK is a multi-package workspace; the selected files depend on additional package modules and the separate `mcp-types` workspace package, plus AnyIO, Pydantic, httpx2 and other dependencies. Do not copy a single file into `modules/` and assume it will run.
+This is a **selected reference snapshot, not a self-contained SDK distribution and not activated in the VEIO runtime**. The snapshot now includes all 11 files in the upstream `src/mcp-types/` package as well as selected client and test files. The overall SDK still depends on other workspace packages and third-party dependencies such as AnyIO, Pydantic and httpx2. Do not copy a single file into `modules/` and assume it will run.
 
 The upstream project requires Python >=3.11. This pinned version is the v2 API line and differs from earlier MCP Python SDK examples; do not combine v1 and v2 snippets or install it unpinned without reviewing the migration guide.
 
@@ -36,4 +36,4 @@ The upstream project requires Python >=3.11. This pinned version is the v2 API l
 
 ## Files included
 
-Original upstream paths are preserved beneath `source/`, except top-level `LICENSE` and `pyproject.toml`. This snapshot intentionally excludes the broader `mcp-types` package, server framework, CLI, examples gallery and unrelated server implementations.
+Original upstream paths are preserved beneath `source/`, except top-level `LICENSE` and `pyproject.toml`. This snapshot deliberately excludes the server framework, CLI, examples gallery, translations and unrelated server implementations. The selected files are still not a self-contained or activated SDK.
