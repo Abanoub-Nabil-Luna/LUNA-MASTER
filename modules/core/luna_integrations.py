@@ -395,6 +395,8 @@ class A2AClient:
         self.card_url = card_url
         self._card_origin = (parsed.scheme, (parsed.hostname or "").lower(), parsed.port or 443)
         self.headers = dict(headers or {})
+        if any(str(key).lower() in {"a2a-version", "content-type", "accept", "host"} for key in self.headers):
+            raise IntegrationError("ترويسة المصادقة في A2A تتعارض مع ترويسة بروتوكول محجوزة.")
         self.session = session
         self.timeout = max(5, min(int(timeout), 60))
         self.secrets = [str(value) for value in (secrets or []) if value]
