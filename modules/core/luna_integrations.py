@@ -193,15 +193,28 @@ class GitHubClient:
 class MCPClient:
     """Minimal MCP client over Streamable HTTP (JSON-RPC 2.0 via POST)."""
 
-    def __init__(self, url: str, headers: dict | None = None, session=None, timeout: int = 25, secrets: list[str] | None = None):
+    def __init__(self, url: str, headers: dict | None = None, session=None, timeout: int = 25,
+                 secrets: list[str] | None = None, authorize: Callable[[str], None] | None = None):
         self.url = _validate_mcp_url(url)
         self.headers = dict(headers or {})
         self.session = session
         self.timeout = timeout
         self.secrets = [s for s in (secrets or []) if s]
+        self.authorize = authorize
         self._id = 0
         self._session_id = ''
         self._ready = False
+
+    def _require_operation_approval(self, operation: str) -> None:
+        """Consume one central approval for one high-level MCP operation."""
+        if not callable(self.authorize):
+            raise IntegrationError("تم رفض عملية MCP: لا يوجد رابط موافقة مركزي.")
+        try:
+            self.authorize(operation)
+        except Exception as exc:
+            raise IntegrationError(
+                "تم رفض عملية MCP بواسطة بوابة الشبكة المركزية (%s)." % type(exc).__name__
+            ) from None
 
     def _post(self, payload: dict, expect_reply: bool = True):
         if self.session is None:
@@ -262,22 +275,31 @@ class MCPClient:
         self._id += 1
         return self._post({'jsonrpc': '2.0', 'id': self._id, 'method': method, 'params': params or {}})
 
-    def initialize(self) -> dict:
+    def _initialize_transport(self) -> dict:
         result = self._rpc('initialize', {'protocolVersion': MCP_PROTOCOL_VERSION, 'capabilities': {},
                                           'clientInfo': {'name': 'LUNA', 'version': '1.0'}})
         self._post({'jsonrpc': '2.0', 'method': 'notifications/initialized'}, expect_reply=False)
         self._ready = True
         return result or {}
 
+    def initialize(self) -> dict:
+        self._require_operation_approval("initialize")
+        return self._initialize_transport()
+
     def list_tools(self) -> list[dict]:
+        self._require_operation_approval("tools/list")
         if not self._ready:
-            self.initialize()
+            self._initialize_transport()
         return (self._rpc('tools/list') or {}).get('tools', [])
 
     def call_tool(self, name: str, arguments: dict | None = None) -> str:
+        tool_name = str(name or "").strip()
+        if not tool_name or len(tool_name) > 256 or any(ord(ch) < 32 for ch in tool_name):
+            raise IntegrationError("اسم أداة MCP غير صالح.")
+        self._require_operation_approval("tools/call:" + tool_name)
         if not self._ready:
-            self.initialize()
-        result = self._rpc('tools/call', {'name': name, 'arguments': arguments or {}}) or {}
+            self._initialize_transport()
+        result = self._rpc('tools/call', {'name': tool_name, 'arguments': arguments or {}}) or {}
         parts = [c.get('text', '') for c in result.get('content', []) if isinstance(c, dict) and c.get('type') == 'text']
         text = '\n'.join(p for p in parts if p) or json.dumps(result.get('structuredContent', result), ensure_ascii=False)
         if result.get('isError'):
@@ -435,8 +457,31 @@ class IntegrationHub:
             if not key and not spec.get('key_optional'):
                 raise IntegrationError(spec['help'])
             headers = {spec['key_header']: spec.get('key_prefix', '') + key} if key and spec.get('key_header') else {}
-            self._mcp[name] = MCPClient(spec['url'], headers, self.session, secrets=[key])
+            self._mcp[name] = MCPClient(
+                spec['url'], headers, self.session, secrets=[key],
+                authorize=lambda operation, server=name: self._authorize_mcp_operation(server, operation),
+            )
         return self._mcp[name]
+
+    @staticmethod
+    def _authorize_mcp_operation(server: str, operation: str) -> None:
+        """Consume the exact one-use network grant issued by ToolAgent or the UI."""
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", str(server or "")):
+            raise IntegrationError("اسم خادم MCP غير صالح.")
+        if operation not in ("initialize", "tools/list") and not (
+            operation.startswith("tools/call:")
+            and 1 <= len(operation[len("tools/call:"):]) <= 256
+            and not any(ord(ch) < 32 for ch in operation)
+        ):
+            raise IntegrationError("عملية MCP غير مدعومة.")
+        detail = f"MCP server {server}: {operation}"
+        try:
+            import luna_gate
+            luna_gate.require("network", detail, origin="agent")
+        except Exception as exc:
+            raise IntegrationError(
+                "تم رفض عملية MCP بواسطة بوابة الشبكة المركزية (%s)." % type(exc).__name__
+            ) from None
 
     def test(self, name: str) -> str:
         """Live connection test used by the UI's "test" button."""
