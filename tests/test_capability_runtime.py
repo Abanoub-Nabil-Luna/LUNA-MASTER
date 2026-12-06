@@ -136,6 +136,55 @@ def test_proactive_reminders_are_exposed_as_confirmed_local_tools():
     assert json.loads(specs["cancel_luna_reminder"]["fn"]({"id": "once-1"}))["cancelled"] is True
 
 
+def test_persistent_subagent_tools_reuse_orchestrator_and_require_approval(tmp_path):
+    runtime = CapabilityRuntime(project_root=tmp_path)
+    runtime.bind_agent_orchestrator(FakeOrchestrator())
+    specs = {item["name"]: item for item in runtime.tool_specs()}
+
+    expected = {
+        "create_luna_subagent_task",
+        "run_luna_subagent_task",
+        "list_luna_subagent_tasks",
+        "get_luna_subagent_task",
+        "cancel_luna_subagent_task",
+    }
+    assert expected <= set(specs)
+
+    assert specs["create_luna_subagent_task"]["always_confirm"] is True
+    assert specs["create_luna_subagent_task"]["permission"] == "fs_write"
+    assert specs["create_luna_subagent_task"]["local_only"] is True
+
+    assert specs["run_luna_subagent_task"]["risk"] == "costly"
+    assert specs["run_luna_subagent_task"]["always_confirm"] is True
+    assert specs["run_luna_subagent_task"]["local_only"] is False
+
+    for name in ("list_luna_subagent_tasks", "get_luna_subagent_task"):
+        assert specs[name]["risk"] == "read"
+        assert specs[name]["always_confirm"] is False
+        assert specs[name]["local_only"] is True
+
+    assert specs["cancel_luna_subagent_task"]["always_confirm"] is True
+    assert specs["cancel_luna_subagent_task"]["permission"] == "fs_write"
+
+    created = json.loads(specs["create_luna_subagent_task"]["fn"]({
+        "role": "researcher",
+        "task": "لخص الأدلة",
+        "context": "سياق مختصر",
+    }))
+    assert created["created"] is True
+    assert created["status"] == "queued"
+
+    completed = json.loads(specs["run_luna_subagent_task"]["fn"]({"id": created["id"]}))
+    assert completed["status"] == "completed"
+    assert completed["result"] == "researcher:لخص الأدلة:سياق مختصر"
+
+    listed = json.loads(specs["list_luna_subagent_tasks"]["fn"]({"limit": 5}))
+    assert listed[0]["id"] == created["id"]
+    fetched = json.loads(specs["get_luna_subagent_task"]["fn"]({"id": created["id"]}))
+    assert fetched["status"] == "completed"
+    assert fetched["task"] == "لخص الأدلة"
+
+
 def test_specialist_delegation_uses_the_existing_orchestrator():
     runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1])
     runtime.bind_agent_orchestrator(FakeOrchestrator())
