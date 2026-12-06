@@ -412,12 +412,12 @@ def test_main_keeps_only_local_integrations_in_privacy_mode():
 
 def test_integration_hub_consumes_one_use_central_approval_before_mcp_io(monkeypatch):
     import luna_gate
+    from modules.foundation.permissions import PermissionManager
+    from modules.integration.gates import ExecutionGate
 
-    approvals = []
-    def require(permission, description="", origin="agent"):
-        approvals.append((permission, description, origin))
-
-    monkeypatch.setattr(luna_gate, "require", require)
+    approvals = PermissionManager()
+    gate = ExecutionGate(approvals)
+    monkeypatch.setattr(luna_gate, "_gate", gate)
     session_calls = []
 
     class Session:
@@ -440,13 +440,23 @@ def test_integration_hub_consumes_one_use_central_approval_before_mcp_io(monkeyp
         li.WINDOWS_MCP_ENV_ENABLED: "1",
         li.WINDOWS_MCP_ENV_URL: "http://127.0.0.1:8765/mcp",
     }, session=Session())
+
+    # Simulate the exact one-use grants created after direct user confirmation.
+    approvals.approvals.grant(
+        "network", "MCP server windows_mcp: tools/list",
+        scope="once", bind_description=True,
+    )
     client = hub.mcp("windows_mcp")
     assert client.list_tools()[0]["name"] == "click"
+    assert not approvals.approvals.has_valid_approval("network")
+
+    # A separate operation needs a separate matching one-use grant.
+    approvals.approvals.grant(
+        "network", "MCP server windows_mcp: tools/call:click",
+        scope="once", bind_description=True,
+    )
     assert client.call_tool("click", {}) == "ok"
-    assert approvals == [
-        ("network", "MCP server windows_mcp: tools/list", "agent"),
-        ("network", "MCP server windows_mcp: tools/call:click", "agent"),
-    ]
+    assert not approvals.approvals.has_valid_approval("network")
     assert [method for method, _ in session_calls] == [
         "initialize", "notifications/initialized", "tools/list", "tools/call"
     ]
@@ -455,13 +465,11 @@ def test_integration_hub_consumes_one_use_central_approval_before_mcp_io(monkeyp
 
 def test_integration_hub_denied_central_approval_opens_no_mcp_transport(monkeypatch):
     import luna_gate
+    from modules.foundation.permissions import PermissionManager
+    from modules.integration.gates import ExecutionGate
 
-    attempts = []
-    def deny(permission, description="", origin="agent"):
-        attempts.append((permission, description, origin))
-        raise PermissionError("denied")
-
-    monkeypatch.setattr(luna_gate, "require", deny)
+    # A configured central gate with no matching one-use grant must deny before HTTP.
+    monkeypatch.setattr(luna_gate, "_gate", ExecutionGate(PermissionManager()))
 
     class Session:
         def __init__(self):
@@ -481,6 +489,5 @@ def test_integration_hub_denied_central_approval_opens_no_mcp_transport(monkeypa
     except li.IntegrationError as exc:
         assert "بوابة الشبكة المركزية" in str(exc)
     else:
-        raise AssertionError("MCP must fail closed when the central gate denies")
-    assert attempts == [("network", "MCP server windows_mcp: tools/list", "agent")]
+        raise AssertionError("MCP must fail closed when the central gate has no matching grant")
     assert session.calls == []
