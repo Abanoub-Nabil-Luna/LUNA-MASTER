@@ -471,7 +471,9 @@ class LocalKnowledgeBase:
     }
     SENSITIVE_NAMES = {
         ".env", ".env.local", ".env.production", "id_rsa", "id_ed25519",
-        "credentials.json", "secrets.json", "token.json",
+        "credentials.json", "secrets.json", "token.json", "knowledge_index.json",
+        "memory.json", "chat_history.json", "user_profile.json",
+        "provider_selection.json", "reminders.json", "integrations.json",
     }
     MAX_FILE_BYTES = 2 * 1024 * 1024
     MAX_TEXT_CHARS = 50_000
