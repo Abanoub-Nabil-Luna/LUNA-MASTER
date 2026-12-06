@@ -334,7 +334,7 @@ def test_mcp_client_never_follows_redirects_from_loopback_or_remote_servers():
             return FakeResponse(302, {}, text="", headers={"Location": "https://remote.example.com/mcp"})
 
     session = RedirectSession()
-    client = li.MCPClient("http://127.0.0.1:8765/mcp", session=session)
+    client = li.MCPClient("http://127.0.0.1:8765/mcp", session=session, authorize=lambda operation: None)
     try:
         client.list_tools()
     except li.IntegrationError as exc:

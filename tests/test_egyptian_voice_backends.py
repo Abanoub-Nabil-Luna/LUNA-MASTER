@@ -40,6 +40,7 @@ def test_qwencleo_requires_an_explicit_local_checkpoint(monkeypatch):
 
 def test_qwencleo_adapter_receives_only_the_local_checkpoint(monkeypatch, tmp_path):
     _reset_qwen()
+    monkeypatch.setenv("LOKY_ASR_BACKEND", "qwencleo")
     model_path = tmp_path / "qwencleo"
     model_path.mkdir()
     captured = {}
