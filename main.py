@@ -77,6 +77,7 @@ from loky_agent_loop import ToolAgent, Tool, math_tool_spec, central_permission_
 from loky_persona import persona_guidance, handle_command as persona_command
 from loky_extras import (export_office, parse_export_request, parse_office_request, build_office_prompt,
                          make_challenge, challenge_text, morning_brief, rewrite_explain_level, explain_screen)
+from loky_briefing import build_briefing, format_reminder_tasks
 from loky_eval import run_eval, save_history as save_eval_history, format_report as format_eval_report
 from proactive_engine import ProactiveEngine
 from autonomous_learning import AutonomousLearningEngine
@@ -2766,6 +2767,11 @@ ov_memory_value = _overview_row('الذاكرة')
 ov_system_value = _overview_row('حالة النظام')
 ov_pro_value = _overview_row('الخطة')
 ov_pro_value.setText('محلية بالكامل — بلا اشتراك')
+ov_brief_button = QPushButton('بريفينج الصباح'); ov_brief_button.setObjectName('cardAction')
+ov_brief_button.setCursor(Qt.PointingHandCursor)
+ov_brief_button.setToolTip('ملخص مصادرك المحلية — بدون موديل')
+ov_brief_button.clicked.connect(lambda: open_morning_briefing() if 'open_morning_briefing' in globals() else None)
+overview_layout.addWidget(ov_brief_button)
 ov_manage_button = QPushButton('إدارة النماذج'); ov_manage_button.setObjectName('cardAction')
 ov_manage_button.setCursor(Qt.PointingHandCursor)
 ov_manage_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else None)
@@ -4273,6 +4279,35 @@ def open_group_one_center():
     close = QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
     dialog.exec()
 
+
+
+def open_morning_briefing():
+    """بريفينج الصباح — مصادر محلية حقيقية فقط عبر loky_briefing.build_briefing.
+
+    بدون شبكة وبدون موديل؛ المصدر الغائب يظهر «غير متاح» بدل أرقام مخترعة
+    (سياسة الصدق). أي فشل في مصدر يتركه «غير متاح» ولا يُسقط النافذة.
+    """
+    tasks = None
+    try:
+        tasks = format_reminder_tasks(proactive.list_reminders())
+    except Exception:
+        tasks = None
+    try:
+        data = build_briefing(tasks=tasks, events=None, notes=None, now=datetime.now())
+    except Exception as e:
+        QMessageBox.warning(window, 'تعذر بناء البريفينج', str(e)); return
+    dialog = QDialog(window)
+    dialog.setWindowTitle('بريفينج الصباح')
+    dialog.resize(560, 500); dialog.setLayoutDirection(Qt.RightToLeft)
+    root = QVBoxLayout(dialog)
+    hour = datetime.now().hour
+    head = QLabel('☀ ' + ('صباح الخير' if hour < 12 else ('مساء الخير' if hour >= 17 else 'بريفينج اليوم')))
+    head.setObjectName('overviewTitle'); root.addWidget(head)
+    view = QTextBrowser(); view.setPlainText(data['text']); root.addWidget(view, 1)
+    foot = QLabel(f"مصادر محلية مباشرة · استدعاءات الموديل: {data['model_calls']}")
+    foot.setObjectName('overviewRowLabel'); root.addWidget(foot)
+    close = QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+    dialog.exec()
 
 
 def open_group_two_center():
@@ -6024,6 +6059,9 @@ def handle_media_study_command(message):
         add_chat_message('LOKY', morning_brief(datetime.now(), proactive.list_reminders(),
                                                len(STUDY_SUITE.list_flashcards(due_only=True)),
                                                STUDY_SUITE.streak.summary()), '#00d9ff')
+        finish_attached_files(); return True
+    if re.match(r'^(?:بريفينج|بريفينج\s+الصباح)$', text):
+        open_morning_briefing()
         finish_attached_files(); return True
     if re.match(r'^(?:ايه\s+الجديد|إيه\s+الجديد|اوامر\s+جديدة|الأوامر\s+الجديدة|المميزات\s+الجديدة)$', text):
         add_chat_message('LOKY', NEW_FEATURES_HELP, '#00d9ff'); finish_attached_files(); return True
