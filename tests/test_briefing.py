@@ -20,3 +20,23 @@ def test_briefing_missing_sources_shown_as_unavailable():
 def test_briefing_empty_tasks_clean_message():
     out = build_briefing(weather='صافي', tasks=[])
     assert 'مفيش مهام مسجلة' in out['text']
+
+
+from modules.core.loky_briefing import format_reminder_tasks
+
+
+def test_format_reminder_tasks_basic():
+    items = [{'content': 'مراجعة كيمياء', 'due': '2026-12-08T09:00'}, {'content': 'رياضة', 'due': ''}]
+    out = format_reminder_tasks(items)
+    assert out == ['[2026-12-08T09:00] مراجعة كيمياء', 'رياضة']
+
+
+def test_format_reminder_tasks_unexpected_returns_none():
+    assert format_reminder_tasks(None) is None
+    assert format_reminder_tasks('oops') is None
+    assert format_reminder_tasks([1, 2, 'x']) == []
+
+
+def test_format_reminder_tasks_skips_empty_and_limits():
+    items = [{'content': '', 'due': 'x'}, {'content': 'مهمة واحدة'}]
+    assert format_reminder_tasks(items, limit=5) == ['مهمة واحدة']

@@ -51,3 +51,23 @@ def build_briefing(*, weather: str | None = None, tasks: list | None = None,
         },
         'model_calls': 0,
     }
+
+
+def format_reminder_tasks(items: list | None, limit: int = 12) -> list[str] | None:
+    """يحوّل تذكيرات ProactiveEngine إلى أسطر مهام للبريفينج — بلا اختراع بيانات.
+
+    القواعد: مدخلات غير متوقعة ترجع None (تظهر «غير متاح»)؛ التذكير بلا محتوى
+    يُتجاهل؛ التاريخ يظهر بين قوسين فقط إن وُجد فعلًا.
+    """
+    if not isinstance(items, list):
+        return None
+    shown: list[str] = []
+    for item in items[:max(1, int(limit))]:
+        if not isinstance(item, dict):
+            continue
+        content = str(item.get('content', '') or '').strip()
+        if not content:
+            continue
+        due = str(item.get('due', '') or '').strip()
+        shown.append(f'[{due}] {content}' if due and due != 'None' else content)
+    return shown
