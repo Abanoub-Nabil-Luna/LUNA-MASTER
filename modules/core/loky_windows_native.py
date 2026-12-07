@@ -47,7 +47,11 @@ def _require_gate(permission: str, description: str) -> None:
     except Exception:
         class PermissionDenied(RuntimeError):  # type: ignore
             pass
-    luna_gate.require(permission, description, origin='agent')
+    try:
+        luna_gate.require(permission, description, origin='agent')
+    except PermissionDenied as gate_error:
+        # فشل مفتوح: أي رفض من البوابة يتحول لرفض صريح من هذه الطبقة.
+        raise WindowsNativeError(f'DENIED by central permissions: {gate_error}') from gate_error
 
 
 def list_windows() -> list[dict]:

@@ -5,9 +5,6 @@ providers:
   - id: python:evals/providers/veio_stub.py
 prompts:
   - "{{question}}"
-defaultTest:
-  options:
-    runSerially: true
 tests:
   - vars:
       question: "شغّل الحاسوب: افتح مجلد المستندات"
