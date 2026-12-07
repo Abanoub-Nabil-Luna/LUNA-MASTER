@@ -1,0 +1,89 @@
+# -*- coding: utf-8 -*-
+"""اختبارات عميل MCP: مصافحة، أدوات، وبوابة صلاحيات fail-closed — بدون عمليات حقيقية."""
+import pytest
+
+from modules.foundation.permissions import PermissionDenied
+from modules.integration.mcp_client import McpClient, McpError
+
+
+class FakeTransport:
+    """نقل مزيف: يرد برسائل محددة مسبقًا لكل إرسال بمعرف."""
+
+    def __init__(self, script):
+        self.script = list(script)
+        self.sent: list[dict] = []
+        self.closed = False
+        self._queue = None
+
+    def connect(self):
+        pass
+
+    def send(self, message):
+        self.sent.append(dict(message))
+        rid = message.get('id')
+        if rid is None:
+            self._queue = {'jsonrpc': '2.0', 'result': {}}
+            return
+        for exp_id, result in list(self.script):
+            if exp_id == rid:
+                self.script.remove((exp_id, result))
+                self._queue = {'jsonrpc': '2.0', 'id': rid, 'result': result}
+                return
+        self._queue = {'jsonrpc': '2.0', 'id': rid, 'result': {}}
+
+    def recv(self, timeout):
+        item = self._queue
+        self._queue = None
+        if item is None:
+            raise McpError('لا توجد رسالة في النقل المزيف.')
+        return item
+
+    def close(self):
+        self.closed = True
+
+
+class DenyGate:
+    def require(self, permission, description='', origin='agent'):
+        raise PermissionDenied(f'denied by test gate: {permission}')
+
+
+def make_client(script):
+    transport = FakeTransport(script)
+    return McpClient('test-server', ['fake-cmd'], transport=transport), transport
+
+
+def test_initialize_handshake():
+    client, transport = make_client([(1, {'serverInfo': {'name': 'fake', 'version': '1'}})])
+    client.start()
+    assert transport.sent[0]['method'] == 'initialize'
+    assert transport.sent[0]['params']['protocolVersion'] == '2024-11-05'
+    assert client._server_info == {'name': 'fake', 'version': '1'}
+    methods = [m['method'] for m in transport.sent]
+    assert 'notifications/initialized' in methods
+    client.close()
+    assert transport.closed
+
+
+def test_call_tool_requires_central_gate():
+    import luna_gate
+
+    client, transport = make_client([(1, {}), (2, {'tools': []}), (3, {'content': []})])
+    client.start()
+    luna_gate.configure(DenyGate())
+    try:
+        with pytest.raises(PermissionDenied):
+            client.call_tool('search', {'q': 'x'})
+    finally:
+        luna_gate.configure(None)
+    client.close()
+
+
+def test_command_validation():
+    from modules.integration.mcp_client import StdioMcpTransport
+
+    with pytest.raises(ValueError):
+        StdioMcpTransport('not-a-list')
+    with pytest.raises(ValueError):
+        StdioMcpTransport([])
+    with pytest.raises(ValueError):
+        StdioMcpTransport(['ok', 5])

@@ -65,6 +65,15 @@ def set_theme(name=DEFAULT_THEME, accent=None, font_scale=None):
     return WINDOW_QSS
 
 
+EXTERNAL_THEMES = {'material-dark', 'material-light', 'darktheme-dark', 'darktheme-light'}
+
+
+def set_external_theme(app, name):
+    'Apply an optional external theme (BSD/MIT) to the running QApplication; Frost stays default.'
+    from luna_design.external import apply_external
+
+    return apply_external(app, name)
+
 def composer_qss(focused=False):
     return _design.composer_qss(focused, _design.theme_name(), _design.accent_name(),
                                 _design.font_scale())
