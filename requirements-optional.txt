@@ -5,6 +5,13 @@ croniter>=2.0,<7.0
 playwright>=1.50,<2.0
 # After install, provision its browser once: python -m playwright install chromium
 
+# Optional deep browser-task engine (browser-use 1.x — MIT). Strict owner opt-in:
+# LUNA_BROWSER_ENGINE=browser_use plus an explicit LLM (local OpenAI-compatible
+# server such as Ollama by default). LUNA always launches Browser('chromium')
+# with its own profile dir, a seed-URL domain allowlist and block_ip_addresses,
+# and forces ANONYMIZED_TELEMETRY=false; Browser Use Cloud is never used.
+browser-use>=1.0.9,<2.0
+
 # Optional document reading and OCR
 pypdf>=4.0
 python-docx>=1.1

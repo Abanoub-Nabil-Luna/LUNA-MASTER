@@ -224,8 +224,8 @@ class CapabilityRuntime:
                 "key": "browser_use",
                 "name": "Browser Use — أتمتة المتصفح",
                 "state": "configured" if browser_ready and _project_module(root, "loky_browser_agent") else "needs_setup",
-                "detail": "Adapter Playwright الخاص بـLUNA جاهز عند تثبيت Playwright وChromium؛ التصفح منفصل عن ملف Chrome الشخصي.",
-                "runtime": "modules/core/loky_browser_agent.py",
+                "detail": "Adapter Playwright الخاص بـLUNA جاهز عند تثبيت Playwright وChromium؛ التصفح منفصل عن ملف Chrome الشخصي. محرك مهام عميق اختياري (browser-use 1.x — MIT): LUNA_BROWSER_ENGINE=browser_use فقط، بـLLM صريح (محلي مثل Ollama افتراضيًا)، متصفح محلي بملف تعريف خاص بـLUNA، قائمة نطاقات من رابط المهمة، حجب عناوين IP، وبلا تيليمتري ولا سحابة ولا بحث ويب.",
+                "runtime": "modules/core/loky_browser_agent.py + loky_browser_use.py (اختياري)",
             },
             {
                 "key": "crewai",
