@@ -16,7 +16,7 @@ MAIN = ROOT / 'main.py'
 
 
 def metrics(path=None):
-    """يرجع قاموس قياسات بنية الملف — قراءة و解析 فقط، لا تنفيذ."""
+    """يرجع قاموس قياسات بنية الملف — قراءة وتحليل فقط، لا تنفيذ."""
     source = (Path(path) if path else MAIN).read_text(encoding='utf-8')
     tree = ast.parse(source)
     names = {}
