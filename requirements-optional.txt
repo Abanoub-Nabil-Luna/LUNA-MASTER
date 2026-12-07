@@ -58,3 +58,14 @@ PySide6-DarkTheme>=0.1
 # Optional local vector memory (FastEmbed + sqlite-vec).
 fastembed>=0.4
 sqlite-vec>=0.1
+
+# Optional layered agent memory (mem0 — Apache-2.0). Requires an explicit LOCAL
+# LLM/embedder config (e.g. Ollama). No downloads, no network by default.
+mem0ai>=0.1
+
+# Optional native Windows UIA control layer (pywinauto — BSD-3-Clause).
+pywinauto>=0.6.8; sys_platform == 'win32'
+
+# Optional local ONNX runtime for smart-turn end-of-turn detection (BSD-2).
+# Weights must be provided locally via LOKY_SMART_TURN_MODEL_PATH — never downloaded.
+onnxruntime>=1.17

@@ -5600,6 +5600,37 @@ def _build_agent_tools(privacy_local):
         tools.append(Tool(spec['name'], spec['description'], spec['params'], spec['fn'],
                           risk=spec['risk'], always_confirm=spec['always_confirm'],
                           permission=spec.get('permission', '')))
+
+    # وكلاء متوازيون (اختياري، LOKY_PARALLEL_AGENTS=1): أداة قراءة فقط تشغّل
+    # نداءات فرعية بالتوازي عبر loky_parallel_agents — أدوات الكتابة مرفوضة هناك.
+    if os.getenv('LOKY_PARALLEL_AGENTS', '').strip().lower() in {'1', 'true', 'yes'}:
+        try:
+            from modules.core.loky_parallel_agents import run_read_tools_parallel
+        except Exception:  # noqa: BLE001
+            from loky_parallel_agents import run_read_tools_parallel  # type: ignore
+
+        def parallel_read(args):
+            tools_by_name = {t.name: t for t in tools}
+            specs = args.get('specs') if isinstance(args.get('specs'), list) else []
+            max_workers = args.get('max_workers', 4)
+            try:
+                max_workers = max(1, min(4, int(max_workers)))
+            except (TypeError, ValueError):
+                max_workers = 4
+            results = run_read_tools_parallel(tools_by_name, specs, max_workers=max_workers)
+            lines = []
+            for r in results:
+                if r.get('ok'):
+                    lines.append(f"[{r.get('tool', '')}] {str(r.get('result', ''))[:2000]}")
+                else:
+                    lines.append(f"[{r.get('tool', '')}] ERROR: {str(r.get('error', ''))}")
+            return '\n\n'.join(lines) if lines else 'لا نتائج.'
+
+        tools.append(Tool('parallel_read',
+                          'Run several READ-ONLY tool calls in parallel (e.g. multiple independent searches).',
+                          {'specs': 'list of {"tool": name, "args": {}} (max 12)',
+                           'max_workers': '1-4'},
+                          parallel_read, risk='read'))
     return tools
 
 

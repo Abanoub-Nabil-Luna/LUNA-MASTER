@@ -47,6 +47,7 @@ class UtteranceSegmenter:
         self._loud = 0
         self._silence = 0
         self._voiced = 0
+        self._extensions = 0  # تمديدات استماع مسموحة عبر كشف نهاية الدور
         self._frames: list = []
         self.preroll.clear()
 
@@ -92,6 +93,15 @@ class UtteranceSegmenter:
             return 'done'
         if self._silence >= self.end_frames:
             if self._voiced >= self.min_speech_frames:
+                try:
+                    from loky_turn_detection import should_close_utterance
+                    if not should_close_utterance(self._frames, self.end_frames, self._silence):
+                        if self._extensions < 2:
+                            self._extensions += 1
+                            self._silence = 0  # وقفة داخل الجملة: كمّل استماع (بحد أقصى تمديدين)
+                            return 'speaking'
+                except Exception:
+                    pass
                 return 'done'
             self.speaking = False  # نقرة/كحة قصيرة: اهملها وكمّل استماع
             self._loud = 0
