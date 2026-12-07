@@ -7,6 +7,12 @@ the accent family only, so brand identity stays coherent across themes.
 Identity — LUNA Jade: a calm nocturnal workspace. Cool graphite surfaces with
 a faint green undertone in the dark, a cool mist ground in the light, and a
 single jade signal colour. No paper, no editorial serif, no warm-clay accents.
+
+Identity — Mono Ink (default): paper and ink. The light theme is white paper
+with black lines; the dark theme is black ink ground with white lines. Pure
+monochrome with no hue signal: status roles become ink weights, hard 2px
+rules replace soft coloured borders, and depth comes from shadows and motion
+instead of colour.
 """
 from .tokens import contrast_ratio, mix_hex, readable_text
 
@@ -18,6 +24,8 @@ ACCENT_PRESETS = {
     'violet': {'base': '#8b7cf6', 'strong': '#6f5fd6', 'dim_bg': '#211a3d'},
     'rose': {'base': '#e85577', 'strong': '#c23d5d', 'dim_bg': '#331521'},
     'amber': {'base': '#d99a2b', 'strong': '#b37c1c', 'dim_bg': '#33260f'},
+    'ink': {'base': '#141414', 'strong': '#000000', 'dim_bg': '#ececec'},
+    'paper': {'base': '#fafafa', 'strong': '#ffffff', 'dim_bg': '#1a1a1a'},
 }
 
 DEFAULT_ACCENT = 'jade'
@@ -100,28 +108,72 @@ FROST_DARK = {
     'code_head': '#142a2e',
 }
 
-THEME_NAMES = ('dark', 'light', 'system', 'frost', 'frost_dark')
-THEME_LABELS = {'dark': 'داكن', 'light': 'فاتح', 'system': 'حسب النظام',
+# ---- Mono Ink identity: paper-and-ink (light) and ink-and-paper (dark) ----
+# Pure monochrome: white ground with black lines, black ground with white
+# lines. No hue signal; status roles become ink weights.
+MONO_LIGHT = {
+    'bg': '#ffffff',
+    'bg_elevated': '#ffffff',
+    'surface': '#ffffff',
+    'surface_alt': '#f4f4f4',
+    'border': '#141414',
+    'border_strong': '#000000',
+    'text': '#0a0a0a',
+    'text_secondary': '#3f3f3f',
+    'muted': '#6b6b6b',
+    'hover': '#f2f2f2',
+    'selected': '#e9e9e9',
+    'success': '#1a1a1a', 'success_dim': '#ececec',
+    'warn': '#3d3d3d', 'warn_dim': '#f2f2f2',
+    'danger': '#000000', 'danger_dim': '#e6e6e6',
+    'code_bg': '#f7f7f7',
+    'code_head': '#ededed',
+}
+
+MONO_DARK = {
+    'bg': '#0a0a0a',
+    'bg_elevated': '#111111',
+    'surface': '#151515',
+    'surface_alt': '#1d1d1d',
+    'border': '#5c5c5c',
+    'border_strong': '#f5f5f5',
+    'text': '#fafafa',
+    'text_secondary': '#c4c4c4',
+    'muted': '#8f8f8f',
+    'hover': '#1f1f1f',
+    'selected': '#282828',
+    'success': '#fafafa', 'success_dim': '#1f1f1f',
+    'warn': '#bfbfbf', 'warn_dim': '#242424',
+    'danger': '#ffffff', 'danger_dim': '#2a2a2a',
+    'code_bg': '#131313',
+    'code_head': '#1d1d1d',
+}
+
+THEME_NAMES = ('mono_dark', 'mono_light', 'dark', 'light', 'system', 'frost', 'frost_dark')
+THEME_LABELS = {'mono_dark': 'أسود نقي', 'mono_light': 'أبيض نقي', 'dark': 'داكن',
+                'light': 'فاتح', 'system': 'حسب النظام',
                 'frost': 'ثلجي فاتح', 'frost_dark': 'ثلجي داكن'}
-ACCENT_LABELS = {'jade': 'ياقوتي', 'ice': 'ثلجي', 'azure': 'أزرق ليلي', 'violet': 'بنفسجي',
-                 'rose': 'وردي', 'amber': 'عنبري'}
+ACCENT_LABELS = {'ink': 'حبر', 'paper': 'ورق', 'jade': 'ياقوتي', 'ice': 'ثلجي',
+                 'azure': 'أزرق ليلي', 'violet': 'بنفسجي', 'rose': 'وردي', 'amber': 'عنبري'}
 
 # Each frost theme defaults to the ice-cyan accent of the reference design.
-THEME_DEFAULT_ACCENT = {'frost': 'ice', 'frost_dark': 'ice'}
+THEME_DEFAULT_ACCENT = {'frost': 'ice', 'frost_dark': 'ice',
+                        'mono_light': 'ink', 'mono_dark': 'paper'}
 
-DEFAULT_THEME = 'dark'
+DEFAULT_THEME = 'mono_dark'
 ALL_THEME_KEYS = THEME_NAMES
 
 
 def build_theme(name: str = DEFAULT_THEME, accent: str | None = None) -> dict:
     """Materialise a full role palette for `name` (system resolves elsewhere) and `accent`."""
-    base = {'dark': DARK, 'light': LIGHT, 'frost': FROST, 'frost_dark': FROST_DARK}.get(name, DARK)
+    base = {'dark': DARK, 'light': LIGHT, 'frost': FROST, 'frost_dark': FROST_DARK,
+            'mono_light': MONO_LIGHT, 'mono_dark': MONO_DARK}.get(name, DARK)
     if accent is None or accent not in ACCENT_PRESETS:
         accent = THEME_DEFAULT_ACCENT.get(name, DEFAULT_ACCENT)
     accent_def = ACCENT_PRESETS[accent]
     theme = dict(base)
 
-    dark = name not in ('light', 'frost')
+    dark = name not in ('light', 'frost', 'mono_light')
     ink = DARK['bg'] if dark else LIGHT['text']
     if dark:
         theme['accent'] = accent_def['base']
@@ -130,7 +182,7 @@ def build_theme(name: str = DEFAULT_THEME, accent: str | None = None) -> dict:
     else:
         # Frost keeps the reference's electric cyan untouched; other light themes
         # get the usual darkening for legibility on bright surfaces.
-        keep_pure = (name == 'frost')
+        keep_pure = (name in ('frost', 'mono_light'))
         theme['accent'] = accent_def['base'] if keep_pure else mix_hex(accent_def['base'], '#000000', 0.12)
         theme['accent_strong'] = accent_def['strong']
         theme['accent_dim'] = accent_def['dim_bg'] if keep_pure else mix_hex(accent_def['dim_bg'], '#ffffff', 0.82)
