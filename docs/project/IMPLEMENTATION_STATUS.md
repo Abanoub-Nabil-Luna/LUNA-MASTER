@@ -17,7 +17,8 @@ INTEGRATION TESTED / WINDOWS VERIFIED / BLOCKED / ACCEPTED.
 | توحيد الكتالوجات (مصدر حاكم واحد + أرشفة V5-80 + حارس اختبار) | #95 | UNIT TESTED — تنتظر تشغيل محلي |
 | ذاكرة زمنية graphiti عبر مصنع build_memory_backend | #96 | UNIT TESTED (fakes) — NOT VERIFIED على Windows |
 | جسر deepeval كرأي ثانٍ للاختبار الذاتي (LOKY_DEEPEVAL=1) | #98 | UNIT TESTED (fakes) — NOT VERIFIED على Windows |
-| بوابة litellm كآخر احتياط (LOKY_PROVIDER_BACKEND=litellm — MIT للنواة، enterprise مستبعد) | PR الحالي | UNIT TESTED (fakes) — NOT VERIFIED على Windows |
+| بوابة litellm كآخر احتياط (LOKY_PROVIDER_BACKEND=litellm — MIT للنواة، enterprise مستبعد) | #99 |
+| تنظيف main.py: حذف الأجيال الميتة بعد أول sys.exit(app.exec()) + خفض خط أساس الحارس | PR الحالي | حذف بنيوي مُثبت (كود لا يُنفَّذ لا يغيّر السلوك) — INTEGRATION TESTED بالتحليل، تنتظر ast.parse على Windows | UNIT TESTED (fakes) — NOT VERIFIED على Windows |
 
 ## عوائق معلنة (لا تُخفى)
 
