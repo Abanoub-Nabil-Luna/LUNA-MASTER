@@ -69,3 +69,7 @@ pywinauto>=0.6.8; sys_platform == 'win32'
 # Optional local ONNX runtime for smart-turn end-of-turn detection (BSD-2).
 # Weights must be provided locally via LOKY_SMART_TURN_MODEL_PATH — never downloaded.
 onnxruntime>=1.17
+
+# Optional browser automation engine (MIT) — wired behind the central
+# permission gate and LOKY_BROWSER_AGENT=browser-use. Never auto-installed.
+browser-use>=0.1,<2
