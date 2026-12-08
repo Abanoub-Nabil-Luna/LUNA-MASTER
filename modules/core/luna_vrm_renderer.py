@@ -31,7 +31,10 @@ class VrmModelInfo:
     author: str
     spec_version: str
     file_size: int
+    license_name: str
     license_url: str
+    other_license_url: str
+    copyright_information: str
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -182,7 +185,10 @@ class LunaAvatarModelStore:
             author=str(meta.get("authors", meta.get("author", "")))[:120],
             spec_version=version_name[:16],
             file_size=size,
-            license_url=str(meta.get("licenseUrl") or meta.get("otherLicenseUrl") or "")[:500],
+            license_name=str(meta.get("licenseName") or "")[:120],
+            license_url=str(meta.get("licenseUrl") or "")[:500],
+            other_license_url=str(meta.get("otherLicenseUrl") or "")[:500],
+            copyright_information=str(meta.get("copyrightInformation") or "")[:500],
         )
 
     def import_model(self, source: str | Path) -> VrmModelInfo:
