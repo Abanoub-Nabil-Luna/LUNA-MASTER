@@ -150,15 +150,20 @@ class VectorMemoryIndex:
 
 
 def build_memory_backend(db_path: str = ''):
-    """محرك ذاكرة موحّد: الافتراضي الفهرس المتجهي المحلي، أو mem0 عند الطلب الصريح.
+    """محرك ذاكرة موحّد: الافتراضي الفهرس المتجهي المحلي، أو mem0/graphiti عند الطلب الصريح.
 
     LOKY_MEMORY_BACKEND=mem0 يُفعّل طبقة mem0 الاختيارية (Apache-2.0) بإعداد محلي
-    صارم بلا شبكة؛ أي قيمة أخرى تعيد الفهرس المتجهي المحلي كما هو.
+    صارم بلا شبكة؛ LOKY_MEMORY_BACKEND=graphiti يُفعّل الذاكرة الزمنية الاختيارية
+    (graphiti — Apache-2.0) فوق Neo4j صريح عبر LOKY_GRAPHITI_*؛ أي قيمة أخرى تعيد
+    الفهرس المتجهي المحلي كما هو.
     """
     backend = os.getenv('LOKY_MEMORY_BACKEND', '').strip().lower()
     if backend == 'mem0':
         from loky_memory_mem0 import Mem0Memory
         return Mem0Memory()
+    if backend == 'graphiti':
+        from loky_memory_graphiti import GraphitiMemory
+        return GraphitiMemory()
     path = str(db_path or '').strip() or os.getenv('LOKY_VECTOR_DB_PATH', '').strip() \
         or os.path.join(os.path.expanduser('~'), '.veio', 'vector_memory.sqlite')
     return VectorMemoryIndex(path)
