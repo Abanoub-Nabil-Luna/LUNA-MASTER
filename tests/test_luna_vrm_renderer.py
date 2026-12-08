@@ -354,3 +354,22 @@ def test_windows_package_builds_and_collects_the_local_viewer_bundle():
     assert 'ASSETS_DIR.rglob("*")' in spec
     assert "assets/luna_avatar/viewer.bundle.js" in workflow
     assert "npm run build" in workflow
+
+
+
+def test_viewer_deduplicates_vrm_blink_and_look_at_expression_channels():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    assert "hasCombinedBlink" in source
+    assert 'name === "blinkLeft" || name === "blinkRight"' in source
+    assert "hasVrmLookAt" in source
+    assert 'name.startsWith("eyeLook")' in source
+
+
+def test_viewer_uses_luna_shoulder_sway_channel():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    behavior = (root / "modules" / "core" / "luna_avatar_behavior.py").read_text(encoding="utf-8")
+    assert "body.shoulder_sway" in source
+    assert '"shoulder_sway"' in behavior
+    assert "leftShoulderNode" in source and "rightShoulderNode" in source
