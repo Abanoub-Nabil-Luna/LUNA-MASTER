@@ -1,4 +1,4 @@
-# حالة التنفيذ — VEIO (محدثة: 2026-12-08)
+successfully downloaded text file (SHA: 27cea7aac41cc1eb34ceeecbb641d19c889082e2)# حالة التنفيذ — VEIO (محدثة: 2026-12-08)
 
 الحالات وفق تصنيف الخطة (قسم 16.1): NOT VERIFIED / PLANNED / UNIT TESTED /
 INTEGRATION TESTED / WINDOWS VERIFIED / BLOCKED / ACCEPTED.
@@ -15,7 +15,8 @@ INTEGRATION TESTED / WINDOWS VERIFIED / BLOCKED / ACCEPTED.
 | حارس بنية main.py + structure_report | #92 | UNIT TESTED |
 | وكيل متصفح browser-use خلف البوابة | #94 | UNIT TESTED (fakes) — NOT VERIFIED على Windows |
 | توحيد الكتالوجات (مصدر حاكم واحد + أرشفة V5-80 + حارس اختبار) | #95 | UNIT TESTED — تنتظر تشغيل محلي |
-| ذاكرة زمنية graphiti عبر مصنع build_memory_backend | PR الحالي | UNIT TESTED (fakes) — NOT VERIFIED على Windows |
+| ذاكرة زمنية graphiti عبر مصنع build_memory_backend | #96 | UNIT TESTED (fakes) — NOT VERIFIED على Windows |
+| جسر deepeval كرأي ثانٍ للاختبار الذاتي (LOKY_DEEPEVAL=1) | PR الحالي | UNIT TESTED (fakes) — NOT VERIFIED على Windows |
 
 ## عوائق معلنة (لا تُخفى)
 
