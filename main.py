@@ -1,3 +1,4 @@
+import sys, os, html, json, re, uuid, psutil, subprocess, asyncio, tempfile, threading, time
 from pathlib import Path
 
 # --- Early startup diagnostics (post-merge repair) ---
@@ -244,7 +245,17 @@ except Exception as _autonomy_error:
     LOK.audit('autonomy_policy_fallback', {'error': str(_autonomy_error)[:200]})
 try:
     from loky_memory_plus import SemanticMemory
-    MEMORY_PLUS = SemanticMemory(BASE_DIR)
+    from loky_memory_factory import build_memory_backend, selected_backend
+    try:
+        # مصنع الذاكرة الموحد: الافتراضي زي ما هو، وmem0/graphiti اختياريان
+        # بمتغير البيئة LOKY_MEMORY_BACKEND. اختيار صريح غير جاهز يُسجَّل
+        # في audit ويرجع الافتراضي — التطبيق يفضل شغال في كل الحالات.
+        MEMORY_PLUS = build_memory_backend(BASE_DIR)
+    except Exception as _memory_backend_error:
+        LOK.audit('memory_backend_init_failed', {
+            'backend': selected_backend() or 'default',
+            'error': str(_memory_backend_error)[:250]})
+        MEMORY_PLUS = SemanticMemory(BASE_DIR)
 except Exception as _memory_plus_error:
     MEMORY_PLUS = None
     LOK.audit('memory_plus_init_failed', {'error': str(_memory_plus_error)[:250]})
@@ -1330,8 +1341,15 @@ class EvalWorker(QThread):
 
     def run(self):
         try:
-            report = run_eval(lambda messages, **kw: _luna_model_complete(messages, **kw),
-                              progress=self.progress_ready.emit)
+            if str(os.environ.get('LOKY_EVAL_BACKEND', '')).strip().lower() == 'deepeval':
+                # مسار تقييم بديل اختياري (DeepEval) — الافتراضي يفضل زي ما هو.
+                from loky_eval_deepeval import run_deepeval_eval
+                report = run_deepeval_eval(
+                    lambda messages, **kw: _luna_model_complete(messages, **kw),
+                    progress=self.progress_ready.emit)
+            else:
+                report = run_eval(lambda messages, **kw: _luna_model_complete(messages, **kw),
+                                  progress=self.progress_ready.emit)
             history = save_eval_history(BASE_DIR / 'eval_history.json', report,
                                         model=f'{MODEL_ROUTER.provider}/{MODEL_ROUTER.model}')
             self.result_ready.emit(format_eval_report(report, history))
@@ -6147,7 +6165,7 @@ def handle_media_study_command(message):
         finish_attached_files()
         return True
 
-    start_voice_match = re.match(r'^(?:شغّل|شغل|ابدأ|ابدئي)\s+(?:(?:خدمة|خادم)\s+)?(livekit|pipecat)\s*[:：]\s*(.+)$', text, re.S) or
+    tool_agent_match = (re.match(r'^(?:وكيل|الوكيل)\s*[:：]\s*(.+)$', text, re.S) or
                         re.match(r'^(?:فكر\s+وتصرف|اشتغل\s+على)\s*[:：]?\s*(.+)$', text, re.S))
     if tool_agent_match:
         _launch_tool_agent(tool_agent_match.group(1).strip())
