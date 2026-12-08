@@ -373,3 +373,19 @@ def test_viewer_uses_luna_shoulder_sway_channel():
     assert "body.shoulder_sway" in source
     assert '"shoulder_sway"' in behavior
     assert "leftShoulderNode" in source and "rightShoulderNode" in source
+
+
+
+def test_context_reactions_do_not_pause_the_idle_breathing_layer():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    idle = (root / "tools" / "luna-vrm-viewer" / "src" / "aiembodied" / "animations" / "idle-scheduler.ts").read_text(encoding="utf-8")
+    assert "idleScheduler.suspend" not in source
+    assert "idleScheduler?.update(delta)" in source
+    assert "this.startClip(handle)" in idle
+
+
+def test_renderable_bounds_skip_meshes_hidden_as_outliers():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    assert "|| !object.visible) return;" in source
