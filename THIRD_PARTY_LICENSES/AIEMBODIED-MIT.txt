@@ -9,6 +9,12 @@ Source files adapted into VEIO:
 - app/renderer/src/avatar/animations/index.ts
 - app/renderer/src/avatar/animations/idle-scheduler.ts
 
+Additional adapted helper routines in `tools/luna-vrm-viewer/src/main.js` from
+`app/renderer/src/avatar/vrm-avatar-helpers.ts`:
+- `createRightArmWaveClip` (adapted as the LUNA greeting wave).
+- `computeRenderableBounds`.
+- `suppressOutlierMeshes`.
+
 VEIO destinations:
 - tools/luna-vrm-viewer/src/aiembodied/pose-blend.ts
 - tools/luna-vrm-viewer/src/aiembodied/joint-limits.ts
