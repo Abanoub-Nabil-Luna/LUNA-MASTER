@@ -2,7 +2,11 @@
 import json
 import math
 
-from luna_avatar_behavior import (\n    LunaAvatarBehaviorEngine,\n    build_approximate_viseme_timeline,\n    build_viseme_timeline,\n)
+from luna_avatar_behavior import (
+    LunaAvatarBehaviorEngine,
+    build_approximate_viseme_timeline,
+    build_viseme_timeline,
+)
 
 
 def test_frame_exposes_vrm_arkit_gaze_and_body_contracts():
