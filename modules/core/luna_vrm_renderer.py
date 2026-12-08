@@ -109,18 +109,35 @@ class LunaAvatarModelStore:
         if not isinstance(humanoid, dict):
             raise AvatarModelError("نموذج VRM لا يحتوي على هيكل Humanoid المطلوب لتحريك الشخصية.")
         human_bones = humanoid.get("humanBones")
+        gltf_nodes = document.get("nodes")
+        gltf_nodes = gltf_nodes if isinstance(gltf_nodes, list) else []
+
+        def has_valid_node(record: Any) -> bool:
+            if not isinstance(record, dict):
+                return False
+            node_index = record.get("node")
+            return (
+                type(node_index) is int
+                and 0 <= node_index < len(gltf_nodes)
+            )
+
         if isinstance(vrmc, dict):
             # VRM 1.0 stores named bones in an object keyed by the human-bone name.
-            usable_bones = set(human_bones) if isinstance(human_bones, dict) else set()
+            usable_bones = {
+                name for name, record in human_bones.items()
+                if has_valid_node(record)
+            } if isinstance(human_bones, dict) else set()
         else:
             # VRM 0.x stores the same mapping as an array of {bone, node} records.
             usable_bones = {
                 str(item.get("bone"))
                 for item in human_bones
-                if isinstance(item, dict) and item.get("bone")
+                if isinstance(item, dict) and item.get("bone") and has_valid_node(item)
             } if isinstance(human_bones, list) else set()
         if not {"hips", "head"}.issubset(usable_bones):
-            raise AvatarModelError("هيكل LUNA غير مكتمل: يلزم وجود عظام hips وhead على الأقل.")
+            raise AvatarModelError(
+                "هيكل LUNA غير مكتمل: يلزم وجود عظام hips وhead مع مراجع عقد GLB صالحة."
+            )
 
         # A .vrm file should be self-contained. Reject external resource URLs so
         # the WebEngine viewer never needs network access or arbitrary file fetches.
