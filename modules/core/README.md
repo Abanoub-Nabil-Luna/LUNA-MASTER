@@ -9,7 +9,7 @@ This directory contains the desktop application's shared Python modules. It is i
 - **Capabilities and device integration:** `lok_capabilities.py`, `lok_partial_features.py`, `computer_control.py`, `loky_computer_agent.py`, `loky_pc_remote.py`, `loky_link.py`, `loky_group1.py` through `loky_group4.py`.
 - **Memory and adaptation:** `loky_daily_memory.py`, `loky_dialog_memory.py`, `loky_memory_plus.py`, `loky_social_engine.py`.
 - **Models, providers, and web:** `lok_model_router.py`, `loky_providers.py`, `lok_web.py`, `loky_v5_auto_router.py`, `loky_v5_capabilities.py`, `loky_system_registry.py`.
-- **Desktop presentation and interaction:** `lok_visual_avatar.py`, `lok_avatars.py`, `lok_brand.py`, `loky_speech.py`, `loky_notify.py`.
+- **Desktop presentation and interaction:** `lok_visual_avatar.py` (Qt fallback renderer and behavior bridge), `luna_avatar_behavior.py` (renderer-independent natural motion, VRM/ARKit expressions, gaze and visemes), `lok_avatars.py`, `lok_brand.py`, `loky_speech.py`, `loky_notify.py`.
 - **Documents, diagnostics, and evaluation support:** `loky_document_tools.py`, `lok_capabilities.py` (DocumentReader, SQLite/FTS5 local knowledge index, backups and process inventory), `luna_system_diagnostics.py` (read-only hardware/network status), `luna_docling.py` (strictly offline opt-in PDF layout/table extraction), `luna_data_analysis.py` (bounded local CSV profiles), `luna_windows_sandbox.py` (sanitized manual Windows Sandbox workspaces), `loky_extras.py`, `loky_chat_audit.py`, `loky_error_log.py`, `loky_finetuning.py`, `loky_quality_lab.py`, `lok_feature_catalog.py`.
 
 These labels describe the main responsibility, not exclusive dependencies. Some modules bridge multiple groups.

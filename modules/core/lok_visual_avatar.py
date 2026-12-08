@@ -30,6 +30,8 @@ from PySide6.QtCore import Qt, QTimer, QPointF, QRectF
 from PySide6.QtGui import QColor, QBrush, QPen, QPainter, QPainterPath, QRadialGradient, QCursor
 from PySide6.QtWidgets import QWidget, QMenu
 
+from luna_avatar_behavior import AvatarFrame, LunaAvatarBehaviorEngine
+
 
 # ---------------------------------------------------------------------------
 # small math helpers
@@ -793,8 +795,11 @@ class VisualAvatar(QWidget):
         super().__init__(parent)
         self._state = "ready"
         self._motion = AvatarMotion()
+        self._behavior = LunaAvatarBehaviorEngine()
+        self._behavior_frame = self._behavior.step(0.0)
         self._pose = Pose()
         self._follow_cursor = True
+        self._manual_attention = False
         self._last_tick = time.monotonic()
         self._last_click = 0.0
         self._greeted = False
@@ -822,6 +827,7 @@ class VisualAvatar(QWidget):
             return
         self._state = state
         self._motion.set_state(state)
+        self._behavior.set_state(state)
         self.setAccessibleDescription(self.STATE_TEXT[state])
         self.update()
 
@@ -840,6 +846,7 @@ class VisualAvatar(QWidget):
     def set_motion_enabled(self, enabled: bool) -> None:
         """Turn all movement off (calm static pose) or on; useful for reduced motion."""
         self._motion.set_enabled(bool(enabled))
+        self._behavior.set_enabled(bool(enabled))
         self._timer.setInterval(33 if enabled else 250)
         self.update()
 
@@ -849,8 +856,83 @@ class VisualAvatar(QWidget):
 
     def set_follow_cursor(self, follow: bool) -> None:
         self._follow_cursor = bool(follow)
-        if not self._follow_cursor:
+        if not self._follow_cursor and not self._manual_attention:
             self._motion.set_look_target(None)
+
+    def set_emotion(self, emotion: str, intensity: float = 0.55, confidence: float = 1.0,
+                    duration: float = 3.5) -> bool:
+        """Apply a contextual expression cue without diagnosing the user."""
+        changed = self._behavior.set_emotion(emotion, intensity, confidence, duration)
+        if changed:
+            self.update()
+        return changed
+
+    def observe_user_text(self, text: str):
+        """Use the existing local text cue engine to create a soft avatar reaction."""
+        try:
+            from loky_emotional_intelligence import analyze_emotion
+            result = analyze_emotion(str(text or ""))
+            data = result.to_dict()
+            emotion = str(data.get("emotion", "neutral"))
+            confidence = float(data.get("confidence", 0.0))
+            if emotion in {"neutral", "mixed"}:
+                self.set_emotion("neutral", intensity=0.0, confidence=1.0, duration=0.1)
+            else:
+                self.set_emotion(emotion, intensity=0.58, confidence=confidence, duration=3.8)
+            if emotion in {"sad", "anxious"} and confidence >= 0.30:
+                self.react("concerned", 0.34)
+            elif emotion == "curious" and confidence >= 0.30:
+                self.react("curious", 0.26)
+            return data
+        except Exception:
+            # Avatar cues are presentation-only and must never break message sending.
+            return None
+
+    def react(self, name: str, intensity: float = 1.0) -> bool:
+        started = self._behavior.trigger_reaction(name, intensity)
+        if started:
+            self.update()
+        return started
+
+    def set_attention_target(self, x, y=0.0) -> None:
+        self._manual_attention = x is not None
+        self._behavior.set_attention_target(x, y)
+        if x is not None:
+            self._motion.set_look_target(x, y)
+        else:
+            self._motion.set_look_target(None)
+        self.update()
+
+    def set_viseme(self, name: str | None, weight: float = 0.0) -> None:
+        self._behavior.set_viseme(name, weight)
+
+    def set_audio_level(self, level: float) -> None:
+        self._behavior.set_audio_level(level)
+
+    @property
+    def behavior_frame(self) -> dict:
+        """Latest renderer-neutral facial/body frame for a future 3D renderer."""
+        return self._behavior_frame.to_dict()
+
+    @staticmethod
+    def _apply_behavior_frame(pose: Pose, frame: AvatarFrame) -> None:
+        face = frame.arkit_blendshapes
+        smile = 0.5 * (face.get("mouthSmileLeft", 0.0) + face.get("mouthSmileRight", 0.0))
+        frown = 0.5 * (face.get("mouthFrownLeft", 0.0) + face.get("mouthFrownRight", 0.0))
+        brow_up = face.get("browInnerUp", 0.0)
+        pose.smile = _clamp(pose.smile + 0.72 * smile - 0.78 * frown, -1.0, 1.0)
+        pose.brow_l = _clamp(pose.brow_l + 0.48 * brow_up + 0.22 * face.get("browOuterUpLeft", 0.0)
+                             - 0.48 * face.get("browDownLeft", 0.0), -1.0, 1.0)
+        pose.brow_r = _clamp(pose.brow_r + 0.48 * brow_up
+                             - 0.48 * face.get("browDownRight", 0.0), -1.0, 1.0)
+        blink = max(face.get("eyeBlinkLeft", 0.0), face.get("eyeBlinkRight", 0.0))
+        pose.eye_open = _clamp(pose.eye_open * (1.0 - 0.94 * blink), 0.0, 1.3)
+        pose.mouth_open = max(pose.mouth_open, 0.58 * face.get("jawOpen", 0.0))
+        pose.head_dx += 0.24 * frame.head_rotation.get("yaw", 0.0) + 0.45 * frame.look_at.get("x", 0.0)
+        pose.head_dy += 0.20 * frame.head_rotation.get("pitch", 0.0) - 0.24 * frame.look_at.get("y", 0.0)
+        pose.head_tilt += 0.26 * frame.head_rotation.get("roll", 0.0)
+        pose.eye_dx = _clamp(pose.eye_dx + 0.10 * frame.look_at.get("x", 0.0), -1.0, 1.0)
+        pose.eye_dy = _clamp(pose.eye_dy + 0.10 * frame.look_at.get("y", 0.0), -1.0, 1.0)
 
     # -- frame loop -------------------------------------------------------
     def _cursor_target(self):
@@ -868,17 +950,20 @@ class VisualAvatar(QWidget):
         self._last_tick = now
         if not self.isVisible():
             return
-        if self._follow_cursor and self._motion.enabled:
+        if self._follow_cursor and self._motion.enabled and not self._manual_attention:
             target = self._cursor_target()
             if target is not None:
                 self._motion.set_look_target(target[0], target[1])
         self._pose = self._motion.step(dt)
+        self._behavior_frame = self._behavior.step(dt)
+        self._apply_behavior_frame(self._pose, self._behavior_frame)
         self.update()
 
     def showEvent(self, event):  # noqa: N802 - Qt override
         self._last_tick = time.monotonic()
         if not self._greeted:
             self._greeted = True
+            self.react("greeting", 0.55)
             QTimer.singleShot(1200, lambda: self.play_gesture("wave"))
         super().showEvent(event)
 
