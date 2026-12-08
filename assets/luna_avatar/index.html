@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'self' file: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>VEIO · LUNA Avatar</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%; margin: 0; overflow: hidden;
+      background: transparent; color: #e7f7ff;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+    }
+    #stage {
+      position: relative; width: 100%; height: 100%; min-height: 260px;
+      overflow: hidden; isolation: isolate; background: transparent;
+    }
+    #stage::before {
+      content: ""; position: absolute; inset: 3% 5%;
+      z-index: 0; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 48%, rgba(72, 178, 230, .18), rgba(18, 50, 83, .06) 43%, transparent 74%);
+      filter: blur(10px);
+    }
+    #avatar-canvas { position: absolute; inset: 0; z-index: 1; }
+    #avatar-canvas canvas { display: block; width: 100%; height: 100%; }
+    .scanlines {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      opacity: .16;
+      background: repeating-linear-gradient(
+        to bottom, rgba(190, 239, 255, .15) 0, rgba(190, 239, 255, .15) 1px,
+        transparent 1px, transparent 5px
+      );
+      mix-blend-mode: screen;
+    }
+    .edge-glow {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 53%, rgba(59, 164, 222, .08) 76%, transparent 100%);
+      box-shadow: inset 0 0 34px rgba(71, 183, 242, .08);
+    }
+    #avatar-status, #avatar-loading {
+      position: absolute; z-index: 4; left: 50%; transform: translateX(-50%);
+      max-width: 90%; padding: 6px 12px; border: 1px solid rgba(125, 214, 255, .20);
+      border-radius: 999px; background: rgba(5, 19, 33, .64);
+      color: rgba(221, 246, 255, .88); font-size: 11px; line-height: 1.5;
+      text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      backdrop-filter: blur(8px);
+    }
+    #avatar-status { top: 10px; }
+    #avatar-loading { bottom: 12px; }
+    #avatar-status.error { border-color: rgba(255, 126, 144, .44); color: #ffdce2; }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      .scanlines { opacity: .06; }
+    }
+  </style>
+</head>
+<body>
+  <main id="stage" aria-label="عارض شخصية LUNA ثلاثي الأبعاد">
+    <div id="avatar-canvas"></div>
+    <div class="scanlines"></div>
+    <div class="edge-glow"></div>
+    <div id="avatar-status" role="status" aria-live="polite">تهيئة عارض LUNA…</div>
+    <div id="avatar-loading" hidden>جارٍ تحميل شخصية LUNA…</div>
+  </main>
+  <script src="./viewer.bundle.js"></script>
+</body>
+</html>
