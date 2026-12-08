@@ -246,3 +246,27 @@ def test_incomplete_legacy_vrm_0_rig_is_rejected(tmp_path):
     )
     with pytest.raises(AvatarModelError, match="hips وhead"):
         LunaAvatarModelStore.validate(source)
+
+
+
+def test_unified_avatar_adapter_is_mounted_by_the_real_application():
+    root = Path(__file__).resolve().parents[1]
+    main_source = (root / "main.py").read_text(encoding="utf-8")
+    display_source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "from luna_avatar_display import LunaAvatarDisplay" in main_source
+    assert "ev_avatar = LunaAvatarDisplay(BASE_DIR)" in main_source
+    for method in (
+        "def set_state", "def set_emotion", "def observe_user_text",
+        "def react", "def set_viseme", "def set_attention_target",
+        "def show_fallback", "def load_model_file",
+    ):
+        assert method in display_source
+
+
+def test_avatar_display_preserves_behavior_when_3d_renderer_is_active():
+    root = Path(__file__).resolve().parents[1]
+    display_source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    qt_source = (root / "modules" / "core" / "lok_visual_avatar.py").read_text(encoding="utf-8")
+    assert "self._fallback.set_external_rendering(True)" in display_source
+    assert "self._fallback.behavior_frame" in display_source
+    assert "self._behavior.step(dt)" in qt_source
