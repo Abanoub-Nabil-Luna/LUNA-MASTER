@@ -85,6 +85,7 @@ from self_improvement import SelfImprovementEngine
 from lok_core import LOKCore
 from lok_assistant_profiles import AssistantProfileManager
 from lok_visual_avatar import VisualAvatar
+from luna_avatar_behavior import build_approximate_viseme_timeline, build_viseme_timeline
 from lok_wake_word import WakeWordWorker
 from loky_foundation import LOKYFoundation, AutonomyPolicy
 from loky_group1 import GroupOneServices
@@ -1767,6 +1768,7 @@ class TTSWorker(QThread):
         self.text, self.voice, self.rate = text, voice, rate
         self._cancelled = threading.Event()
         self.output_path = None
+        self.viseme_timeline = []
 
     def cancel(self):
         self._cancelled.set()
@@ -1810,18 +1812,32 @@ class TTSWorker(QThread):
             voices = [preferred, 'ar-EG-SalmaNeural' if preferred == 'ar-EG-ShakirNeural' else 'ar-EG-ShakirNeural']
             attempts = [(voices[0], self.rate), (voices[0], '-2%'), (voices[1], '-2%')]
             last_error = None
+            word_boundaries = []
             for attempt_voice, attempt_rate in attempts:
                 if self._cancelled.is_set() or self.isInterruptionRequested():
                     raise InterruptedError('تم إيقاف الرد الصوتي.')
                 audio_parts = []
+                attempt_boundaries = []
                 async def generate():
-                    communicate = edge_tts.Communicate(clean_text, attempt_voice, rate=attempt_rate, pitch='+0Hz')
+                    try:
+                        communicate = edge_tts.Communicate(clean_text, attempt_voice, rate=attempt_rate,
+                                                            pitch='+0Hz', boundary='WordBoundary')
+                    except TypeError:
+                        # Compatibility with older edge-tts releases that only expose sentence boundaries.
+                        communicate = edge_tts.Communicate(clean_text, attempt_voice, rate=attempt_rate,
+                                                            pitch='+0Hz')
                     async for chunk in communicate.stream():
                         if self._cancelled.is_set() or self.isInterruptionRequested():
                             return
                         if chunk.get('type') == 'audio':
                             data = chunk.get('data', b'')
                             if data: audio_parts.append(data)
+                        elif chunk.get('type') in ('WordBoundary', 'SentenceBoundary'):
+                            attempt_boundaries.append({
+                                'offset': chunk.get('offset', 0),
+                                'duration': chunk.get('duration', 0),
+                                'text': chunk.get('text', ''),
+                            })
                 try:
                     asyncio.run(generate())
                     audio_data = b''.join(audio_parts)
@@ -1829,6 +1845,7 @@ class TTSWorker(QThread):
                         raise RuntimeError('No audio was received')
                     with open(path, 'wb') as audio_file:
                         audio_file.write(audio_data)
+                    word_boundaries = attempt_boundaries
                     last_error = None
                     break
                 except InterruptedError:
@@ -1842,6 +1859,7 @@ class TTSWorker(QThread):
                 raise InterruptedError('تم إيقاف الرد الصوتي.')
             if not os.path.isfile(path) or os.path.getsize(path) < 1024:
                 raise RuntimeError('ملف الصوت الناتج غير صالح أو فارغ.')
+            self.viseme_timeline = build_viseme_timeline(word_boundaries)
             self.file_ready.emit(path)
         except InterruptedError:
             if path and os.path.exists(path):
@@ -3563,17 +3581,22 @@ message_input.files_received.connect(attach_paths)
 # ============================================================
 tts_workers = []
 current_audio_file = None
+current_viseme_timeline = []
+current_tts_text = ''
 interrupt_monitor = None
 wake_word_worker = None
 
 FORCE_VOICE_ONCE = False  # يضبطه زر «استماع» ليُشغَّل ردّ واحد حتى لو «الرد بالصوت» مغلق
 
 
-def play_audio(filename):
-    global current_audio_file, FORCE_VOICE_ONCE
+def play_audio(filename, viseme_timeline=None, spoken_text=''):
+    global current_audio_file, FORCE_VOICE_ONCE, current_viseme_timeline, current_tts_text
     voice_off = (not voice_reply_checkbox.isChecked()) and not FORCE_VOICE_ONCE
     FORCE_VOICE_ONCE = False
     if LOK.emergency_stopped or PARTIAL_FEATURES.state.get('privacy_mode') == 'private' or voice_off:
+        current_viseme_timeline = []
+        current_tts_text = ''
+        ev_avatar.set_viseme(None, 0.0)
         resume_continuous_voice()
         try: os.remove(filename)
         except OSError: pass
@@ -3581,23 +3604,60 @@ def play_audio(filename):
         return
     try:
         player.stop()
+        current_viseme_timeline = list(viseme_timeline or [])
+        current_tts_text = str(spoken_text or '')
         player.setSource(QUrl.fromLocalFile(os.path.abspath(filename)))
         current_audio_file = filename
         ev_avatar.set_state('speaking')
         player.play()
         start_speech_interrupt_monitor()
     except Exception as error:
+        current_viseme_timeline = []
+        current_tts_text = ''
+        ev_avatar.set_viseme(None, 0.0)
+        if ev_avatar.state == 'speaking':
+            ev_avatar.set_state('ready')
         add_chat_message('الصوت', 'تعذر تشغيل الصوت: ' + str(error), '#ff7777')
         resume_continuous_voice()
         QTimer.singleShot(300, start_wake_word_listener)
 
 
+def _on_audio_duration_changed(duration_ms):
+    global current_viseme_timeline
+    if not current_viseme_timeline and current_tts_text and duration_ms > 0:
+        current_viseme_timeline = build_approximate_viseme_timeline(current_tts_text, duration_ms)
+
+
+def _update_luna_lipsync(position_ms):
+    if ev_avatar.state != 'speaking':
+        return
+    position = float(position_ms)
+    for event in current_viseme_timeline:
+        start_ms = float(event.get('start_ms', 0.0))
+        end_ms = float(event.get('end_ms', 0.0))
+        if start_ms <= position < end_ms:
+            progress = max(0.0, min(1.0, (position - start_ms) / max(1.0, end_ms - start_ms)))
+            edge = min(1.0, progress / 0.18, (1.0 - progress) / 0.18)
+            weight = max(0.0, min(1.0, 0.78 * edge))
+            ev_avatar.set_viseme(event.get('viseme'), weight)
+            return
+    ev_avatar.set_viseme(None, 0.0)
+
+
 def on_audio_status_changed(status):
+    global current_viseme_timeline, current_tts_text
     if status in (QMediaPlayer.MediaStatus.EndOfMedia, QMediaPlayer.MediaStatus.InvalidMedia):
+        current_viseme_timeline = []
+        current_tts_text = ''
+        ev_avatar.set_viseme(None, 0.0)
+        if ev_avatar.state == 'speaking':
+            ev_avatar.set_state('ready')
         stop_speech_interrupt_monitor()
         resume_continuous_voice()
         QTimer.singleShot(300, start_wake_word_listener)
 
+player.positionChanged.connect(_update_luna_lipsync)
+player.durationChanged.connect(_on_audio_duration_changed)
 player.mediaStatusChanged.connect(on_audio_status_changed)
 
 def speak_text(text, force=False):
@@ -3626,7 +3686,7 @@ def speak_text(text, force=False):
         old_worker.cancel()
     tts = TTSWorker(text, voice_selector.currentData(), VOICE_RATE)
     tts_workers.append(tts)
-    tts.file_ready.connect(play_audio)
+    tts.file_ready.connect(lambda path, t=tts: play_audio(path, t.viseme_timeline, t.text))
     tts.error_ready.connect(lambda e: (add_chat_message('الصوت', 'تعذر إنشاء الصوت: ' + e, '#ff7777'), resume_continuous_voice(), QTimer.singleShot(300, start_wake_word_listener)))
     tts.finished.connect(lambda t=tts: tts_workers.remove(t) if t in tts_workers else None)
     tts.start()
@@ -3666,7 +3726,12 @@ def start_speech_interrupt_monitor():
     monitor.start()
 
 def stop_audio():
-    global current_audio_file
+    global current_audio_file, current_viseme_timeline, current_tts_text
+    current_viseme_timeline = []
+    current_tts_text = ''
+    ev_avatar.set_viseme(None, 0.0)
+    if ev_avatar.state == 'speaking':
+        ev_avatar.set_state('ready')
     stop_speech_interrupt_monitor()
     try:
         player.stop()
@@ -4919,6 +4984,10 @@ def on_ai_reply(answer, new_facts):
             MEMORY['facts'] = old; add_chat_message('الذاكرة', 'تعذر تحديث الذاكرة: ' + str(e), '#ff7777')
     conversation.append({'role':'assistant','content':answer})
     add_chat_message('LOKY', answer, '#00d9ff', ai=True)
+    try:
+        ev_avatar.react('acknowledge', 0.42)
+    except Exception:
+        pass
     notify_if_background('VEIO — اكتمل الرد', 'وصل رد جديد في المحادثة.')
     ev_state.setText('VEIO ONLINE  •  RESPONSE READY')
     speak_text(answer)
@@ -6712,6 +6781,13 @@ def send_message():
     message = normalize_input(message_input.toPlainText().strip())   # اسم LUNA الجديد يُحوّل داخليًا للأوامر القديمة دون تغيير المحركات
     if not message and not attached_files: return
     if worker is not None and worker.isRunning(): return
+    # Local, low-confidence emotion cues drive subtle LUNA facial reactions only.
+    # This is presentation state; it never changes permissions or model decisions.
+    try:
+        if message and hasattr(ev_avatar, 'observe_user_text'):
+            ev_avatar.observe_user_text(message)
+    except Exception:
+        pass
     _leveled = rewrite_explain_level(message)
     if _leveled:
         message = _leveled  # «اشرح X لمستوى ابتدائي» يتحول لتعليمة شرح كاملة
