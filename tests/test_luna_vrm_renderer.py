@@ -429,3 +429,14 @@ def test_low_memory_fallback_unloads_model_but_keeps_saved_model_restore():
     assert "self._fallback.set_saved_model_available(True)" in display
     assert "self._fallback.set_saved_model_available(False)" in display
     assert "عرض آخر شخصية LUNA محفوظة" in visual
+
+
+
+def test_legacy_vrm0_license_metadata_is_preserved(tmp_path):
+    source = _write_glb(tmp_path / "legacy-license.vrm", extension_name="VRM")
+    info = LunaAvatarModelStore.validate(source)
+    assert info.spec_version == "0.x"
+    assert info.license_name == "Test License"
+    assert info.license_url == "https://example.invalid/license"
+    assert info.other_license_url == "https://example.invalid/other"
+    assert info.copyright_information == "Test copyright notice"
