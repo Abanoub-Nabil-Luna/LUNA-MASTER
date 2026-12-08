@@ -93,6 +93,11 @@ class LunaAvatarModelStore:
         except (OSError, UnicodeDecodeError, json.JSONDecodeError, struct.error) as error:
             raise AvatarModelError(f"تعذر تحليل ملف VRM: {type(error).__name__}.") from None
 
+        asset = document.get("asset") if isinstance(document, dict) else None
+        asset = asset if isinstance(asset, dict) else {}
+        if asset.get("version") != "2.0":
+            raise AvatarModelError("ملف GLB لا يعلن إصدار glTF 2.0 المطلوب لملفات VRM.")
+
         extensions = document.get("extensions") if isinstance(document, dict) else None
         extensions = extensions if isinstance(extensions, dict) else {}
         vrmc = extensions.get("VRMC_vrm")
@@ -100,8 +105,12 @@ class LunaAvatarModelStore:
         if not isinstance(vrmc, dict) and not isinstance(legacy, dict):
             raise AvatarModelError("الملف GLB لكنه لا يحتوي على تعريف شخصية VRM 0.x أو VRM 1.0.")
         vrm_extension = vrmc if isinstance(vrmc, dict) else legacy
-        if not isinstance(vrm_extension.get("humanoid"), dict):
+        humanoid = vrm_extension.get("humanoid")
+        if not isinstance(humanoid, dict):
             raise AvatarModelError("نموذج VRM لا يحتوي على هيكل Humanoid المطلوب لتحريك الشخصية.")
+        human_bones = humanoid.get("humanBones")
+        if not isinstance(human_bones, dict) or not {"hips", "head"}.issubset(human_bones):
+            raise AvatarModelError("هيكل LUNA غير مكتمل: يلزم وجود عظام hips وhead على الأقل.")
 
         # A .vrm file should be self-contained. Reject external resource URLs so
         # the WebEngine viewer never needs network access or arbitrary file fetches.
@@ -244,6 +253,7 @@ class LunaVrmRenderer(QWidget):
         layout.addWidget(self._view)
         self._view.loadFinished.connect(self._on_load_finished)
         self._view.load(QUrl.fromLocalFile(str(self._index_file)))
+        self._page.titleChanged.connect(self._on_page_title_changed)
 
         self._frame_timer = QTimer(self)
         self._frame_timer.setInterval(self.FRAME_INTERVAL_MS)
@@ -261,6 +271,19 @@ class LunaVrmRenderer(QWidget):
         except Exception:
             return False, "QtWebEngine غير متاح في تثبيت PySide6 الحالي."
         return True, "جاهز"
+
+    def _on_page_title_changed(self, title: str) -> None:
+        prefix = "VEIO-LUNA-AVATAR:"
+        if not str(title).startswith(prefix):
+            return
+        payload = str(title)[len(prefix):]
+        status, separator, message = payload.partition(":")
+        if not separator:
+            return
+        if status == "error":
+            self.statusChanged.emit("تعذر عرض شخصية LUNA: " + message)
+        elif message:
+            self.statusChanged.emit(message)
 
     def _on_load_finished(self, ok: bool) -> None:
         self._page_ready = bool(ok)
