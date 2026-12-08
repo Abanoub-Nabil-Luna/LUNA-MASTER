@@ -1,0 +1,314 @@
+"""Optional local VRM renderer for LUNA.
+
+The renderer is intentionally lazy-loaded. VEIO continues to use the lightweight
+Qt painter avatar unless a user imports a valid VRM model and the local, bundled
+Three.js viewer has been built. No model or rendering data is sent over a network.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import struct
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtCore import QTimer, QUrl, Qt, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QVBoxLayout, QWidget
+
+
+class AvatarModelError(ValueError):
+    """A selected human avatar model is missing, unsafe, or not a supported VRM."""
+
+
+@dataclass(frozen=True)
+class VrmModelInfo:
+    path: str
+    file_name: str
+    title: str
+    author: str
+    spec_version: str
+    file_size: int
+    license_url: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+class LunaAvatarModelStore:
+    """Private, local storage for the user's own LUNA VRM model."""
+
+    MAX_MODEL_BYTES = 100 * 1024 * 1024
+    MAX_JSON_CHUNK_BYTES = 12 * 1024 * 1024
+    MODEL_NAME = "luna_avatar.vrm"
+
+    def __init__(self, base_dir: str | Path):
+        self.root = Path(base_dir).expanduser().resolve() / "lok_data" / "avatar_models"
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.model_path = self.root / self.MODEL_NAME
+        self.metadata_path = self.root / "luna_avatar.json"
+
+    @staticmethod
+    def validate(path: str | Path) -> VrmModelInfo:
+        """Validate a single-file VRM 0.x/1.0 GLB without loading textures into RAM."""
+        source = Path(path).expanduser().resolve()
+        if source.suffix.lower() != ".vrm":
+            raise AvatarModelError("اختَر ملف VRM بامتداد .vrm، وليس صورة أو ملف GLB عام.")
+        if not source.is_file():
+            raise AvatarModelError("ملف شخصية LUNA غير موجود.")
+        try:
+            size = source.stat().st_size
+        except OSError as error:
+            raise AvatarModelError(f"تعذر قراءة ملف الشخصية: {error}") from None
+        if size < 32:
+            raise AvatarModelError("ملف VRM صغير جدًا أو تالف.")
+        if size > LunaAvatarModelStore.MAX_MODEL_BYTES:
+            raise AvatarModelError("حجم النموذج يتجاوز 100 MB. اختر نسخة محسّنة وخفيفة لجهازك.")
+
+        try:
+            with source.open("rb") as stream:
+                header = stream.read(12)
+                if len(header) != 12:
+                    raise AvatarModelError("ترويسة GLB غير مكتملة.")
+                magic, version, declared_length = struct.unpack("<4sII", header)
+                if magic != b"glTF" or version != 2:
+                    raise AvatarModelError("الملف ليس GLB 2.0 صالحًا كما تتطلب ملفات VRM الحديثة.")
+                if declared_length != size:
+                    raise AvatarModelError("طول ملف VRM لا يطابق الترويسة؛ الملف قد يكون تالفًا.")
+                chunk_header = stream.read(8)
+                if len(chunk_header) != 8:
+                    raise AvatarModelError("كتلة بيانات VRM غير مكتملة.")
+                json_length, json_type = struct.unpack("<II", chunk_header)
+                if json_type != 0x4E4F534A:
+                    raise AvatarModelError("كتلة JSON الأساسية مفقودة من ملف VRM.")
+                if json_length <= 0 or json_length > LunaAvatarModelStore.MAX_JSON_CHUNK_BYTES:
+                    raise AvatarModelError("كتلة JSON في النموذج أكبر من الحد المسموح.")
+                raw_json = stream.read(json_length)
+                if len(raw_json) != json_length:
+                    raise AvatarModelError("تعذر قراءة بيانات تعريف نموذج VRM كاملة.")
+            document = json.loads(raw_json.decode("utf-8").rstrip("\x00 \t\r\n"))
+        except AvatarModelError:
+            raise
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, struct.error) as error:
+            raise AvatarModelError(f"تعذر تحليل ملف VRM: {type(error).__name__}.") from None
+
+        extensions = document.get("extensions") if isinstance(document, dict) else None
+        extensions = extensions if isinstance(extensions, dict) else {}
+        used = document.get("extensionsUsed", []) if isinstance(document, dict) else []
+        if not isinstance(used, list):
+            used = []
+        vrmc = extensions.get("VRMC_vrm")
+        legacy = extensions.get("VRM")
+        if not isinstance(vrmc, dict) and not isinstance(legacy, dict):
+            raise AvatarModelError("الملف GLB لكنه لا يحتوي على تعريف شخصية VRM 0.x أو VRM 1.0.")
+        vrm_extension = vrmc if isinstance(vrmc, dict) else legacy
+        if not isinstance(vrm_extension.get("humanoid"), dict):
+            raise AvatarModelError("نموذج VRM لا يحتوي على هيكل Humanoid المطلوب لتحريك الشخصية.")
+
+        # A .vrm file should be self-contained. Reject external resource URLs so
+        # the WebEngine viewer never needs network access or arbitrary file fetches.
+        for section in ("buffers", "images"):
+            items = document.get(section, [])
+            if not isinstance(items, list):
+                continue
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                uri = item.get("uri")
+                if uri and not str(uri).startswith("data:"):
+                    raise AvatarModelError("النموذج يشير إلى ملف خارجي. صدّره كملف VRM واحد مكتمل قبل استيراده.")
+
+        meta = vrm_extension.get("meta", {})
+        meta = meta if isinstance(meta, dict) else {}
+        version_name = str(vrm_extension.get("specVersion") or ("0.x" if legacy else "1.0"))
+        return VrmModelInfo(
+            path=str(source),
+            file_name=source.name,
+            title=str(meta.get("name") or meta.get("title") or source.stem)[:120],
+            author=str(meta.get("authors", meta.get("author", "")))[:120],
+            spec_version=version_name[:16],
+            file_size=size,
+            license_url=str(meta.get("licenseUrl") or meta.get("otherLicenseUrl") or "")[:500],
+        )
+
+    def import_model(self, source: str | Path) -> VrmModelInfo:
+        """Validate first, then copy into VEIO's ignored local avatar-data folder."""
+        info = self.validate(source)
+        target = self.model_path
+        if Path(info.path).resolve() != target.resolve():
+            temporary = target.with_suffix(".vrm.tmp")
+            try:
+                shutil.copyfile(info.path, temporary)
+                self.validate(temporary.with_suffix(".vrm")) if False else None
+                os.replace(temporary, target)
+            except OSError as error:
+                temporary.unlink(missing_ok=True)
+                raise AvatarModelError(f"تعذر حفظ نموذج LUNA محليًا: {error}") from None
+        saved = self.validate(target)
+        metadata = {
+            **saved.to_dict(),
+            "source_file_name": info.file_name,
+            "storage": "local-only",
+            "renderer": "three-vrm",
+        }
+        temporary_metadata = self.metadata_path.with_suffix(".json.tmp")
+        temporary_metadata.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary_metadata.replace(self.metadata_path)
+        return saved
+
+    def current_model(self) -> VrmModelInfo | None:
+        if not self.model_path.is_file():
+            return None
+        try:
+            return self.validate(self.model_path)
+        except AvatarModelError:
+            return None
+
+    def remove_model(self) -> None:
+        self.model_path.unlink(missing_ok=True)
+        self.metadata_path.unlink(missing_ok=True)
+
+
+class _LocalAvatarPage:
+    """Marker kept separate so the optional WebEngine import stays lazy."""
+
+
+class LunaVrmRenderer(QWidget):
+    """Local-only QWebEngine host for a bundled Three.js / three-vrm viewer."""
+
+    statusChanged = Signal(str)
+    contextMenuRequested = Signal()
+
+    FRAME_INTERVAL_MS = 33  # ~30fps bridge; the JS renderer uses the same cap.
+
+    def __init__(self, base_dir: str | Path, parent: QWidget | None = None):
+        super().__init__(parent)
+        try:
+            from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
+            from PySide6.QtWebEngineWidgets import QWebEngineView
+        except Exception as error:
+            raise RuntimeError("PySide6 QtWebEngine غير متاح في هذا التثبيت.") from error
+
+        self._project_root = Path(base_dir).expanduser().resolve()
+        self._assets_dir = self._project_root / "assets" / "luna_avatar"
+        self._index_file = self._assets_dir / "index.html"
+        self._bundle_file = self._assets_dir / "viewer.bundle.js"
+        if not self._index_file.is_file() or not self._bundle_file.is_file():
+            raise RuntimeError(
+                "عارض VRM لم يُبنَ بعد. شغّل tools\\build_luna_vrm_viewer.bat مرة واحدة."
+            )
+
+        self._frame: dict[str, Any] = {}
+        self._model_path: str | None = None
+        self._page_ready = False
+        self.setObjectName("lunaVrmRenderer")
+        self.setMinimumSize(260, 320)
+
+        class LocalOnlyPage(QWebEnginePage):
+            def acceptNavigationRequest(page_self, url, navigation_type, is_main_frame):
+                del page_self, navigation_type, is_main_frame
+                # The viewer and the selected model are local files. Never permit
+                # external web navigation from the avatar surface.
+                return url.scheme() in {"file", "about"}
+
+        self._view = QWebEngineView(self)
+        self._view.setObjectName("lunaVrmWebView")
+        self._view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+        self._view.setAcceptDrops(False)
+        self._profile = None
+        self._page = LocalOnlyPage(self._view)
+        self._view.setPage(self._page)
+        settings = self._view.settings()
+        attributes = QWebEngineSettings.WebAttribute
+        for name, value in (
+            ("JavascriptEnabled", True),
+            ("JavascriptCanOpenWindows", False),
+            ("JavascriptCanAccessClipboard", False),
+            ("LocalContentCanAccessFileUrls", True),
+            ("LocalContentCanAccessRemoteUrls", False),
+            ("PluginsEnabled", False),
+            ("FullScreenSupportEnabled", False),
+            ("WebGLEnabled", True),
+        ):
+            attribute = getattr(attributes, name, None)
+            if attribute is not None:
+                settings.setAttribute(attribute, value)
+        self._view.setStyleSheet("background: transparent; border: 0;")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self._view)
+        self._view.loadFinished.connect(self._on_load_finished)
+        self._view.load(QUrl.fromLocalFile(str(self._index_file)))
+
+        self._frame_timer = QTimer(self)
+        self._frame_timer.setInterval(self.FRAME_INTERVAL_MS)
+        self._frame_timer.timeout.connect(self._send_frame)
+        self._frame_timer.start()
+
+    @staticmethod
+    def is_available(base_dir: str | Path) -> tuple[bool, str]:
+        root = Path(base_dir).expanduser().resolve()
+        assets = root / "assets" / "luna_avatar"
+        if not (assets / "index.html").is_file() or not (assets / "viewer.bundle.js").is_file():
+            return False, "ملفات عارض 3D غير مبنية بعد."
+        try:
+            from PySide6.QtWebEngineWidgets import QWebEngineView  # noqa: F401
+        except Exception:
+            return False, "QtWebEngine غير متاح في تثبيت PySide6 الحالي."
+        return True, "جاهز"
+
+    def _on_load_finished(self, ok: bool) -> None:
+        self._page_ready = bool(ok)
+        if not ok:
+            self.statusChanged.emit("تعذر فتح واجهة عارض LUNA المحلية.")
+            return
+        self.statusChanged.emit("تم تشغيل عارض LUNA المحلي.")
+        if self._model_path:
+            self.set_model(self._model_path)
+
+    def set_model(self, model_path: str | Path) -> None:
+        info = LunaAvatarModelStore.validate(model_path)
+        self._model_path = info.path
+        if not self._page_ready:
+            return
+        url = QUrl.fromLocalFile(info.path).toString(QUrl.ComponentFormattingOption.FullyEncoded)
+        argument = json.dumps(url, ensure_ascii=True)
+        self._view.page().runJavaScript(
+            "if (window.veioLunaAvatar) { window.veioLunaAvatar.loadModel(" + argument + "); }"
+        )
+
+    def set_frame(self, frame: dict[str, Any]) -> None:
+        self._frame = frame if isinstance(frame, dict) else {}
+
+    def _send_frame(self) -> None:
+        if not self._page_ready or not self._frame or not self.isVisible():
+            return
+        try:
+            payload = json.dumps(self._frame, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+        except (TypeError, ValueError):
+            return
+        self._view.page().runJavaScript(
+            "if (window.veioLunaAvatar) { window.veioLunaAvatar.setFrame(" + payload + "); }"
+        )
+
+    def contextMenuEvent(self, event) -> None:  # noqa: N802 - Qt override
+        event.accept()
+        self.contextMenuRequested.emit()
+
+    def stop(self) -> None:
+        self._frame_timer.stop()
+        try:
+            self._view.stop()
+        except Exception:
+            pass
+
+
+__all__ = [
+    "AvatarModelError",
+    "LunaAvatarModelStore",
+    "LunaVrmRenderer",
+    "VrmModelInfo",
+]
