@@ -73,3 +73,8 @@ onnxruntime>=1.17
 # Optional browser automation engine (MIT) — wired behind the central
 # permission gate and LOKY_BROWSER_AGENT=browser-use. Never auto-installed.
 browser-use>=0.1,<2
+
+# Optional temporal knowledge-graph memory (graphiti — Apache-2.0). Requires an
+# explicit Neo4j server via LOKY_GRAPHITI_URI/USER/PASSWORD (localhost preferred).
+# No downloads, no network by default. Selected via LOKY_MEMORY_BACKEND=graphiti.
+graphiti-core>=0.1

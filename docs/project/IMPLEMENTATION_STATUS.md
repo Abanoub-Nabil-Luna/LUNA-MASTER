@@ -13,7 +13,9 @@ INTEGRATION TESTED / WINDOWS VERIFIED / BLOCKED / ACCEPTED.
 | mem0 + pywinauto/UIA + checkpoints + وكلاء متوازيون + smart-turn + promptfoo | #90 | UNIT TESTED (fakes) — ليست WINDOWS VERIFIED |
 | واجهة بريفينج الصباح (زر + أمر محادثة) | #91 | UNIT TESTED للوحدة — الواجهة NOT VERIFIED (تنتظر تشغيل المستخدم) |
 | حارس بنية main.py + structure_report | #92 | UNIT TESTED |
-| وكيل متصفح browser-use خلف البوابة | PR الحالي | UNIT TESTED (fakes) — NOT VERIFIED على Windows |
+| وكيل متصفح browser-use خلف البوابة | #94 | UNIT TESTED (fakes) — NOT VERIFIED على Windows |
+| توحيد الكتالوجات (مصدر حاكم واحد + أرشفة V5-80 + حارس اختبار) | #95 | UNIT TESTED — تنتظر تشغيل محلي |
+| ذاكرة زمنية graphiti عبر مصنع build_memory_backend | PR الحالي | UNIT TESTED (fakes) — NOT VERIFIED على Windows |
 
 ## عوائق معلنة (لا تُخفى)
 
