@@ -299,3 +299,42 @@ def test_vrm_bone_node_indices_must_reference_existing_glb_nodes(tmp_path):
     )
     with pytest.raises(AvatarModelError, match="مراجع عقد GLB صالحة"):
         LunaAvatarModelStore.validate(source)
+
+
+
+def test_model_store_falls_back_to_per_user_app_data_when_install_folder_is_read_only(monkeypatch, tmp_path):
+    from luna_vrm_renderer import QStandardPaths
+
+    def reject_install_path(path, *args, **kwargs):
+        if Path(path).name == "avatar_models":
+            raise PermissionError("read-only install directory")
+        return original_mkdir(path, *args, **kwargs)
+
+    original_mkdir = Path.mkdir
+    user_data = tmp_path / "user-data"
+    monkeypatch.setattr(
+        QStandardPaths,
+        "writableLocation",
+        lambda _location: str(user_data),
+    )
+    monkeypatch.setattr(Path, "mkdir", reject_install_path)
+
+    store = LunaAvatarModelStore(tmp_path / "read-only-install")
+    assert store.root == user_data / "lok_data" / "avatar_models"
+
+
+def test_model_replacement_uses_revision_and_load_generation_tokens():
+    root = Path(__file__).resolve().parents[1]
+    python_source = (root / "modules" / "core" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
+    js_source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    assert "veio_revision=" in python_source
+    assert "loadModel(" in python_source and "self._model_revision" in python_source
+    assert "loadGeneration" in js_source
+    assert "isCurrentLoad()" in js_source
+
+
+def test_avatar_display_restores_user_cursor_follow_preference():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "self._saved_follow_cursor = self._fallback.follow_cursor" in source
+    assert "self._fallback.set_follow_cursor(self._saved_follow_cursor)" in source
