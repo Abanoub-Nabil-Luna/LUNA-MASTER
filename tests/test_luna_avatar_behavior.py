@@ -2,7 +2,7 @@
 import json
 import math
 
-from luna_avatar_behavior import LunaAvatarBehaviorEngine
+from luna_avatar_behavior import (\n    LunaAvatarBehaviorEngine,\n    build_approximate_viseme_timeline,\n    build_viseme_timeline,\n)
 
 
 def test_frame_exposes_vrm_arkit_gaze_and_body_contracts():
@@ -167,3 +167,26 @@ def test_manual_attention_target_is_not_overwritten_by_cursor_tracking():
     ).read_text(encoding="utf-8")
     assert "self._manual_attention = x is not None" in source
     assert "and not self._manual_attention" in source
+
+
+
+def test_tts_word_boundaries_become_sorted_viseme_events_in_milliseconds():
+    timeline = build_viseme_timeline([
+        {"offset": 0, "duration": 5_000_000, "text": "Hello"},
+        {"offset": 5_500_000, "duration": 4_000_000, "text": "لونا"},
+    ])
+    assert timeline
+    assert timeline == sorted(timeline, key=lambda item: item["start_ms"])
+    assert timeline[0]["start_ms"] >= 0
+    assert timeline[-1]["end_ms"] <= 950
+    assert {item["viseme"] for item in timeline} <= {"aa", "ih", "ee", "oh", "ou"}
+    assert any(item["text"] == "لونا" and item["viseme"] == "ou" for item in timeline)
+
+
+def test_local_tts_without_timing_gets_duration_based_fallback():
+    timeline = build_approximate_viseme_timeline("Hello يا لونا", 1800)
+    assert timeline
+    assert timeline[0]["start_ms"] >= 0
+    assert timeline[-1]["end_ms"] <= 1800
+    assert all(item["end_ms"] > item["start_ms"] for item in timeline)
+    assert build_approximate_viseme_timeline("", 1000) == []
