@@ -4895,6 +4895,10 @@ def on_ai_reply(answer, new_facts):
             MEMORY['facts'] = old; add_chat_message('الذاكرة', 'تعذر تحديث الذاكرة: ' + str(e), '#ff7777')
     conversation.append({'role':'assistant','content':answer})
     add_chat_message('LOKY', answer, '#00d9ff', ai=True)
+    try:
+        ev_avatar.react('acknowledge', 0.42)
+    except Exception:
+        pass
     notify_if_background('VEIO — اكتمل الرد', 'وصل رد جديد في المحادثة.')
     ev_state.setText('VEIO ONLINE  •  RESPONSE READY')
     speak_text(answer)
@@ -6636,6 +6640,13 @@ def send_message():
     message = normalize_input(message_input.toPlainText().strip())   # اسم LUNA الجديد يُحوّل داخليًا للأوامر القديمة دون تغيير المحركات
     if not message and not attached_files: return
     if worker is not None and worker.isRunning(): return
+    # Local, low-confidence emotion cues drive subtle LUNA facial reactions only.
+    # This is presentation state; it never changes permissions or model decisions.
+    try:
+        if message and hasattr(ev_avatar, 'observe_user_text'):
+            ev_avatar.observe_user_text(message)
+    except Exception:
+        pass
     _leveled = rewrite_explain_level(message)
     if _leveled:
         message = _leveled  # «اشرح X لمستوى ابتدائي» يتحول لتعليمة شرح كاملة
