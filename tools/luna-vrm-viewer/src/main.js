@@ -183,29 +183,31 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
 
   function createContextReactionClip(vrm, reaction) {
     const humanoid = vrm.humanoid;
-    const head = humanoid?.getNormalizedBoneNode("head");
-    const neck = humanoid?.getNormalizedBoneNode("neck");
     const leftShoulder = humanoid?.getNormalizedBoneNode("leftShoulder");
     const rightShoulder = humanoid?.getNormalizedBoneNode("rightShoulder");
-    if (!head) return null;
+    const chest = humanoid?.getNormalizedBoneNode("upperChest")
+      || humanoid?.getNormalizedBoneNode("chest")
+      || humanoid?.getNormalizedBoneNode("spine");
 
+    // Head pose and facial expression remain owned by LunaAvatarBehaviorEngine.
+    // This clip only adds complementary shoulder/chest body language.
     const profiles = {
-      acknowledge: { yaw: 0.0, pitch: 0.052, roll: 0.0, hold: 0.22, settle: 0.02 },
-      encourage: { yaw: 0.0, pitch: 0.038, roll: 0.0, hold: 0.18, settle: 0.015 },
-      curious: { yaw: -0.105, pitch: -0.028, roll: -0.075, hold: 0.34, settle: 0.018 },
-      thinking: { yaw: -0.14, pitch: -0.062, roll: 0.038, hold: 0.46, settle: 0.02 },
-      listen: { yaw: 0.035, pitch: 0.032, roll: 0.025, hold: 0.24, settle: 0.012 },
-      concerned: { yaw: 0.0, pitch: 0.052, roll: 0.055, hold: 0.38, settle: 0.022 },
-      apologetic: { yaw: -0.035, pitch: 0.068, roll: -0.045, hold: 0.28, settle: 0.02 },
-      amused: { yaw: 0.035, pitch: 0.018, roll: -0.045, hold: 0.3, settle: 0.015 },
-      surprised: { yaw: 0.0, pitch: -0.072, roll: 0.0, hold: 0.12, settle: 0.012 },
+      acknowledge: { chestPitch: 0.012, chestRoll: 0.0, shoulder: 0.0, hold: 0.22 },
+      encourage: { chestPitch: -0.012, chestRoll: 0.0, shoulder: 0.010, hold: 0.18 },
+      curious: { chestPitch: -0.014, chestRoll: -0.012, shoulder: 0.0, hold: 0.34 },
+      thinking: { chestPitch: -0.022, chestRoll: 0.008, shoulder: 0.0, hold: 0.46 },
+      listen: { chestPitch: 0.010, chestRoll: 0.008, shoulder: 0.0, hold: 0.24 },
+      concerned: { chestPitch: 0.020, chestRoll: 0.018, shoulder: 0.022, hold: 0.38 },
+      apologetic: { chestPitch: 0.025, chestRoll: -0.012, shoulder: 0.014, hold: 0.28 },
+      amused: { chestPitch: -0.006, chestRoll: -0.012, shoulder: 0.012, hold: 0.3 },
+      surprised: { chestPitch: -0.016, chestRoll: 0.0, shoulder: 0.0, hold: 0.12 },
     };
     const profile = profiles[reaction];
-    if (!profile) return null;
+    if (!profile || (!chest && !leftShoulder && !rightShoulder)) return null;
 
-    // Small per-reaction variation prevents identical timing and amplitude on every trigger.
-    const variation = 0.91 + Math.random() * 0.18;
-    const tempo = 0.90 + Math.random() * 0.20;
+    // Subtle variation preserves naturalness without making gestures exaggerated.
+    const variation = 0.92 + Math.random() * 0.16;
+    const tempo = 0.92 + Math.random() * 0.16;
     const scale = (value) => value * variation;
     const times = [0, 0.18 * tempo, (0.18 + profile.hold) * tempo,
       (0.82 + profile.hold) * tempo, (1.08 + profile.hold) * tempo];
@@ -220,46 +222,40 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
       return new THREE.QuaternionKeyframeTrack(node.name + ".quaternion", times, values);
     };
 
-    const nod = scale(profile.pitch);
-    const headTrack = makeTrack(head, [
-      [0, 0, 0],
-      [nod, scale(profile.yaw), scale(profile.roll)],
-      [nod * 0.84, scale(profile.yaw), scale(profile.roll)],
-      [scale(profile.settle), scale(profile.yaw * 0.28), scale(profile.roll * 0.25)],
-      [0, 0, 0],
-    ]);
-    const tracks = [headTrack];
-    const neckTrack = makeTrack(neck, [
-      [0, 0, 0],
-      [nod * 0.22, scale(profile.yaw * 0.18), scale(profile.roll * 0.16)],
-      [nod * 0.18, scale(profile.yaw * 0.18), scale(profile.roll * 0.16)],
-      [0, 0, 0],
-      [0, 0, 0],
-    ]);
-    if (neckTrack) tracks.push(neckTrack);
-
-    if (reaction === "concerned" || reaction === "apologetic" || reaction === "amused") {
-      const shoulderAmount = reaction === "concerned" ? 0.022 : 0.012;
+    const tracks = [];
+    if (chest) {
+      const chestTrack = makeTrack(chest, [
+        [0, 0, 0],
+        [profile.chestPitch, 0, profile.chestRoll],
+        [profile.chestPitch * 0.82, 0, profile.chestRoll],
+        [profile.chestPitch * 0.18, 0, profile.chestRoll * 0.2],
+        [0, 0, 0],
+      ]);
+      if (chestTrack) tracks.push(chestTrack);
+    }
+    if (profile.shoulder > 0) {
       const leftTrack = makeTrack(leftShoulder, [
-        [0, 0, 0], [0, 0, scale(shoulderAmount)], [0, 0, scale(shoulderAmount)],
+        [0, 0, 0], [0, 0, scale(profile.shoulder)], [0, 0, scale(profile.shoulder)],
         [0, 0, 0], [0, 0, 0],
       ]);
       const rightTrack = makeTrack(rightShoulder, [
-        [0, 0, 0], [0, 0, scale(-shoulderAmount)], [0, 0, scale(-shoulderAmount)],
+        [0, 0, 0], [0, 0, scale(-profile.shoulder)], [0, 0, scale(-profile.shoulder)],
         [0, 0, 0], [0, 0, 0],
       ]);
       if (leftTrack) tracks.push(leftTrack);
       if (rightTrack) tracks.push(rightTrack);
     }
 
-    return new THREE.AnimationClip("luna_" + reaction, times[times.length - 1], tracks);
+    return tracks.length
+      ? new THREE.AnimationClip("luna_" + reaction, times[times.length - 1], tracks)
+      : null;
   }
 
   function gesturePoseBones() {
     if (!currentVrm?.humanoid) return [];
     return [
-      "head", "neck", "spine", "chest", "upperChest",
-      "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",
+      "spine", "chest", "upperChest",
+      "leftShoulder", "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",
     ].map((name) => currentVrm.humanoid.getNormalizedBoneNode(name)).filter(Boolean);
   }
 
