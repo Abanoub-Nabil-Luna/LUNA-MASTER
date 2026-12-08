@@ -183,7 +183,9 @@ class LunaAvatarBehaviorEngine:
         self._viseme_weight = 0.0
         self._audio_level = 0.0
         self._expression_values: dict[str, float] = {}
+        self._custom_values: dict[str, float] = {}
         self._arkit_values: dict[str, float] = {}
+        self._micro_sign = -1.0 if self._rng.random() < 0.5 else 1.0
 
         self._breath_period = self._rng.uniform(3.1, 4.4)
         self._breath_phase = self._rng.uniform(0.0, math.tau)
@@ -347,6 +349,7 @@ class LunaAvatarBehaviorEngine:
                 self._micro_elapsed = 0.0
                 self._micro_duration = self._rng.uniform(0.55, 1.35)
                 self._micro_amplitude = self._rng.uniform(0.65, 1.2)
+                self._micro_sign = -1.0 if self._rng.random() < 0.5 else 1.0
                 self._last_micro_kind = self._micro_kind
                 self._micro_remaining = self._rng.uniform(4.0, 9.0)
         if not self._micro_kind:
@@ -357,9 +360,9 @@ class LunaAvatarBehaviorEngine:
         amp = self._micro_amplitude * envelope
         yaw = pitch = roll = 0.0
         if self._micro_kind == "glance":
-            yaw = self._rng_glance_sign * 1.8 * amp
+            yaw = self._micro_sign * 1.8 * amp
         elif self._micro_kind == "tilt":
-            roll = self._rng_tilt_sign * 2.2 * amp
+            roll = self._micro_sign * 2.2 * amp
         elif self._micro_kind == "micro_nod":
             pitch = 1.1 * math.sin(math.pi * p) * amp
         elif self._micro_kind == "settle":
@@ -369,14 +372,6 @@ class LunaAvatarBehaviorEngine:
             self._micro_kind = ""
             self._micro_remaining = self._rng.uniform(4.0, 9.0)
         return yaw, pitch, roll
-
-    @property
-    def _rng_glance_sign(self) -> float:
-        return -1.0 if self._micro_amplitude < 0.92 else 1.0
-
-    @property
-    def _rng_tilt_sign(self) -> float:
-        return -1.0 if self._micro_amplitude < 0.92 else 1.0
 
     def _emotion_weight(self, dt: float) -> float:
         if self._emotion == "neutral":
