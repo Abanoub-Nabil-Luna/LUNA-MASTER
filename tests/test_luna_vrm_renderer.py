@@ -304,7 +304,7 @@ def test_vrm_bone_node_indices_must_reference_existing_glb_nodes(tmp_path):
 
 
 def test_model_store_falls_back_to_per_user_app_data_when_install_folder_is_read_only(monkeypatch, tmp_path):
-    from luna_vrm_renderer import QStandardPaths
+    import luna_vrm_renderer
 
     original_mkdir = Path.mkdir
     read_only_root = (tmp_path / "read-only-install" / "lok_data" / "avatar_models").resolve()
@@ -312,14 +312,11 @@ def test_model_store_falls_back_to_per_user_app_data_when_install_folder_is_read
 
     def reject_install_path(path, *args, **kwargs):
         if Path(path).resolve() == read_only_root:
+            original_mkdir(path, *args, **kwargs)
             raise PermissionError("read-only install directory")
         return original_mkdir(path, *args, **kwargs)
 
-    monkeypatch.setattr(
-        QStandardPaths,
-        "writableLocation",
-        lambda _location: str(user_data),
-    )
+    monkeypatch.setattr(luna_vrm_renderer, "_user_app_data_location", lambda: str(user_data))
     monkeypatch.setattr(Path, "mkdir", reject_install_path)
 
     store = LunaAvatarModelStore(tmp_path / "read-only-install")
