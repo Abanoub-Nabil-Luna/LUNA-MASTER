@@ -18,7 +18,7 @@
 |---|---|---|
 | وكيل المتصفح | REPLACE/IMPROVE — محرك browser-use خلف البوابة | أقوى مصدر مفتوح في الفئة (MIT، نشط يوميًا) |
 | الذاكرة | KEEP mem0 + مرشح Graphiti زمنيًا | mem0 معياري وGraphiti يغطي تطور الحقائق |
-| توجيه النماذج | KEEP المحلي — LiteLLL تحت المراجعة | ترخيص LiteLLM غير حاسم (NOASSERTION) |
+| توجيه النماذج | KEEP المحلي — LiteLLM تحت المراجعة | ترخيص LiteLLM غير حاسم (NOASSERTION) |
 | أتمتة Windows | KEEP pywinauto بنمط UFO² | UFO² (MIT) أعمق مرجع تكامل مع Windows |
 | التقييمات | KEEP promptfoo + مرشح DeepEval | متريكس Python-native مكمل |
 | فهم الشاشة بالرؤية | DEFER — OmniParser مرجع | حمل تشغيلي ثقيل + ترخيص كود CC-BY-4.0 |
