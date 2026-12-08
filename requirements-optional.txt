@@ -78,3 +78,8 @@ browser-use>=0.1,<2
 # explicit Neo4j server via LOKY_GRAPHITI_URI/USER/PASSWORD (localhost preferred).
 # No downloads, no network by default. Selected via LOKY_MEMORY_BACKEND=graphiti.
 graphiti-core>=0.1
+
+# Optional second-opinion eval metrics (deepeval — Apache-2.0). Runs only with
+# LOKY_DEEPEVAL=1 and is judged by the app's own LOCAL LLM callable — no cloud
+# APIs, no embedding-based metrics, telemetry silenced by default.
+deepeval>=1.0

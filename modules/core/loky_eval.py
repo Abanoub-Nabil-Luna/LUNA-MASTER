@@ -123,17 +123,24 @@ def run_eval(llm: Callable[..., str], cases: list[Case] | None = None,
         try:
             res = agent.run(case.prompt)
             ok, reason = case.check(res, env)
-            detail = {"id": case.id, "ok": bool(ok), "reason": reason, "steps": len(res.steps),
+            detail = {"id": case.id, "prompt": case.prompt[:200], "ok": bool(ok), "reason": reason, "steps": len(res.steps),
                       "tools": res.tools_used, "answer": res.text[:160], "seconds": round(time.time() - t0, 1)}
         except Exception as exc:  # noqa: BLE001
-            detail = {"id": case.id, "ok": False, "reason": f"خطأ: {type(exc).__name__}", "steps": 0,
+            detail = {"id": case.id, "prompt": case.prompt[:200], "ok": False, "reason": f"خطأ: {type(exc).__name__}", "steps": 0,
                       "tools": [], "answer": "", "seconds": round(time.time() - t0, 1)}
         results.append(detail)
         progress(f"{'✅' if detail['ok'] else '❌'} {case.id}")
     passed = sum(1 for r in results if r["ok"])
-    return {"time": datetime.now().isoformat(timespec="seconds"), "passed": passed, "total": len(results),
-            "score": round(100 * passed / max(1, len(results))), "seconds": round(time.time() - started, 1),
-            "results": results}
+    report = {"time": datetime.now().isoformat(timespec="seconds"), "passed": passed, "total": len(results),
+              "score": round(100 * passed / max(1, len(results))), "seconds": round(time.time() - started, 1),
+              "results": results}
+    try:
+        # رأي ثانٍ اختياري: LOKY_DEEPEVAL=1 + deepeval مثبت. بدون ذلك يُعاد التقرير كما هو تمامًا.
+        from loky_deepeval import enrich_report
+        report = enrich_report(report, llm)
+    except ImportError:
+        pass
+    return report
 
 
 def save_history(path: str | Path, report: dict, model: str = "") -> list[dict]:
