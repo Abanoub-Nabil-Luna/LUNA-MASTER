@@ -20,7 +20,12 @@ def _write_glb(
     if extension_name == "VRMC_vrm":
         extension["specVersion"] = "1.0"
     if include_humanoid:
-        extension["humanoid"] = {"humanBones": {}}
+        extension["humanoid"] = {
+            "humanBones": {
+                "hips": {"node": 0},
+                "head": {"node": 1},
+            }
+        }
 
     document = {
         "asset": {"version": "2.0"},
@@ -171,3 +176,46 @@ def test_webengine_renderer_disables_remote_content_and_network_navigation():
     assert '("LocalContentCanAccessRemoteUrls", False)' in source
     assert 'url.scheme() in {"file", "about"}' in source
     assert "MAX_MODEL_BYTES = 100 * 1024 * 1024" in source
+
+
+
+def test_viewer_pins_the_complete_offline_vrm_runtime():
+    root = Path(__file__).resolve().parents[1]
+    package = json.loads(
+        (root / "tools" / "luna-vrm-viewer" / "package.json").read_text(encoding="utf-8")
+    )
+    dependencies = package["dependencies"]
+    assert dependencies["@pixiv/three-vrm"] == "3.6.1"
+    assert dependencies["@pixiv/three-vrm-animation"] == "3.6.1"
+    assert dependencies["three"] == "0.186.0"
+    assert package["devDependencies"]["esbuild"] == "0.25.5"
+
+
+def test_three_vrm_viewer_uses_layered_idle_motion_and_joint_safety():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    assert "new IdleAnimationScheduler" in source
+    assert "new JointLimits" in source
+    assert "new PoseBlend" in source
+    assert "createContextReactionClip" in source
+    assert "suppressOutlierMeshes" in source
+    assert "VRMUtils.deepDispose" in source
+    assert "VRMUtils.rotateVRM0" in source
+    assert "enableMicroMovement: false" in source
+
+
+def test_renderer_forwards_webgl_and_model_errors_to_qt_fallback():
+    root = Path(__file__).resolve().parents[1]
+    python_source = (root / "modules" / "core" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
+    js_source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    assert "titleChanged.connect(self._on_page_title_changed)" in python_source
+    assert "def _on_page_title_changed" in python_source
+    assert "VEIO-LUNA-AVATAR:" in js_source
+
+
+def test_viewer_normalizes_model_height_and_cleans_up_replaced_models():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    assert "normalizeVrmScene(vrm, 1.6)" in source
+    assert "targetHeight / bounds.size.y" in source
+    assert "VRMUtils.deepDispose(currentVrm.scene)" in source
