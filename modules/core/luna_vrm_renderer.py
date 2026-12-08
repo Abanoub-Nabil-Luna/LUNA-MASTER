@@ -14,7 +14,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QTimer, QUrl, Signal
+from PySide6.QtCore import QStandardPaths, QTimer, QUrl, Signal
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 
@@ -44,8 +44,18 @@ class LunaAvatarModelStore:
     MODEL_NAME = "luna_avatar.vrm"
 
     def __init__(self, base_dir: str | Path):
-        self.root = Path(base_dir).expanduser().resolve() / "lok_data" / "avatar_models"
-        self.root.mkdir(parents=True, exist_ok=True)
+        preferred_root = Path(base_dir).expanduser().resolve() / "lok_data" / "avatar_models"
+        try:
+            preferred_root.mkdir(parents=True, exist_ok=True)
+            self.root = preferred_root
+        except OSError:
+            # Installed builds may live under Program Files or another read-only
+            # directory. Keep the model private under the per-user app-data folder.
+            app_data = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
+            if not app_data:
+                app_data = str(Path.home() / "AppData" / "Local" / "VEIO")
+            self.root = Path(app_data).expanduser().resolve() / "lok_data" / "avatar_models"
+            self.root.mkdir(parents=True, exist_ok=True)
         self.model_path = self.root / self.MODEL_NAME
         self.metadata_path = self.root / "luna_avatar.json"
 
@@ -232,6 +242,7 @@ class LunaVrmRenderer(QWidget):
 
         self._frame: dict[str, Any] = {}
         self._model_path: str | None = None
+        self._model_revision = 0
         self._page_ready = False
         self._active = True
         self.setObjectName("lunaVrmRenderer")
@@ -336,10 +347,17 @@ class LunaVrmRenderer(QWidget):
         self._model_path = info.path
         if not self._page_ready:
             return
-        url = QUrl.fromLocalFile(info.path).toString(QUrl.ComponentFormattingOption.FullyEncoded)
+        self._model_revision += 1
+        model_url = QUrl.fromLocalFile(info.path)
+        # The stored file name is intentionally stable. A revision query avoids
+        # stale local-file cache entries when replacing the user's avatar.
+        model_url.setQuery(f"veio_revision={self._model_revision}")
+        url = model_url.toString(QUrl.ComponentFormattingOption.FullyEncoded)
         argument = json.dumps(url, ensure_ascii=True)
+        revision = str(self._model_revision)
         self._view.page().runJavaScript(
-            "if (window.veioLunaAvatar) { window.veioLunaAvatar.loadModel(" + argument + "); }"
+            "if (window.veioLunaAvatar) { window.veioLunaAvatar.loadModel("
+            + argument + ", " + revision + "); }"
         )
 
     def set_frame(self, frame: dict[str, Any]) -> None:
