@@ -277,10 +277,11 @@ def test_avatar_display_preserves_behavior_when_3d_renderer_is_active():
 def test_viewer_cleans_up_superseded_and_failed_model_loads():
     root = Path(__file__).resolve().parents[1]
     source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
-    assert "modelUrl !== lastModelUrl" in source
+    assert "loadGeneration" in source
+    assert "const isCurrentLoad = () => !disposed && loadGeneration === generation;" in source
+    assert "if (!isCurrentLoad()) return;" in source
     assert "VRMUtils.deepDispose(gltf.scene)" in source
     assert "تعذر تجهيز نموذج LUNA:" in source
-    assert "if (disposed || modelUrl !== lastModelUrl) return;" in source
 
 
 
