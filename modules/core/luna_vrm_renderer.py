@@ -269,6 +269,10 @@ class LunaVrmRenderer(QWidget):
             self.statusChanged.emit("تعذر فتح واجهة عارض LUNA المحلية.")
             return
         self.statusChanged.emit("تم تشغيل عارض LUNA المحلي.")
+        active = "true" if self._active else "false"
+        self._view.page().runJavaScript(
+            "if (window.veioLunaAvatar) { window.veioLunaAvatar.setActive(" + active + "); }"
+        )
         if self._model_path:
             self.set_model(self._model_path)
 
