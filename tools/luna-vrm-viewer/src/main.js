@@ -455,8 +455,8 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
 
         try {
           try {
-            // Official three-vrm optimizations plus its VRM 0.0 orientation fix.
-            VRMUtils.rotateVRM0?.(vrm);
+            // Official three-vrm optimization plus the legacy VRM 0.x orientation fix.
+            if (vrm.meta?.metaVersion === "0") VRMUtils.rotateVRM0?.(vrm);
             VRMUtils.removeUnnecessaryVertices(gltf.scene);
             VRMUtils.combineSkeletons(gltf.scene);
             VRMUtils.combineMorphs(vrm);
@@ -537,11 +537,23 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     return true;
   }
 
+  let pendingHeadRotation = { pitch: 0, yaw: 0, roll: 0 };
+
+  function clearModel() {
+    // Invalidate callbacks from an in-flight loader before releasing the current rig.
+    loadGeneration += 1;
+    disposeCurrentModel();
+    latestFrame = null;
+    pendingHeadRotation = { pitch: 0, yaw: 0, roll: 0 };
+    updateLoading(null);
+    setStatus("تمت إزالة نموذج LUNA من الذاكرة.");
+    return true;
+  }
+
   function setFrame(frame) {
     latestFrame = frame && typeof frame === "object" ? frame : null;
   }
 
-  let pendingHeadRotation = { pitch: 0, yaw: 0, roll: 0 };
 
   function applyFrame(frame) {
     if (!currentVrm || !frame) return;
@@ -682,6 +694,7 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
 
   const api = {
     loadModel,
+    clearModel,
     setFrame,
     setActive(enabled) {
       const wasActive = active;
