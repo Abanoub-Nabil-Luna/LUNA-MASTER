@@ -28,7 +28,7 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
   let lastReaction = "";
   const poseBlend = new PoseBlend();
   let lastRenderTime = 0;
-  let lastModelUrl = "";
+  let loadGeneration = 0;
   let disposed = false;
   let active = true;
 
@@ -410,14 +410,18 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     lastReaction = "";
   }
 
-  function loadModel(url) {
+  function loadModel(url, requestedGeneration) {
     if (!initRenderer()) return false;
     const modelUrl = String(url || "");
     if (!modelUrl.startsWith("file:///")) {
       setStatus("يسمح عارض LUNA بتحميل ملفات VRM المحلية فقط.", true);
       return false;
     }
-    lastModelUrl = modelUrl;
+    const generation = Number.isSafeInteger(Number(requestedGeneration))
+      ? Number(requestedGeneration)
+      : loadGeneration + 1;
+    loadGeneration = Math.max(loadGeneration + 1, generation);
+    const isCurrentLoad = () => !disposed && loadGeneration === generation;
     updateLoading(0);
     setStatus("جارٍ تجهيز الشخصية…");
 
@@ -426,7 +430,7 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     loader.load(
       modelUrl,
       (gltf) => {
-        if (disposed || modelUrl !== lastModelUrl) {
+        if (!isCurrentLoad()) {
           // A newer import superseded this asynchronous load. Release its GPU
           // resources instead of leaving an unmounted model in WebGL memory.
           try { VRMUtils.deepDispose(gltf.scene); }
@@ -516,13 +520,13 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
         }
       },
       (progress) => {
-        if (disposed || modelUrl !== lastModelUrl) return;
+        if (!isCurrentLoad()) return;
         if (progress.total > 0) {
           updateLoading(progress.loaded / progress.total);
         }
       },
       (error) => {
-        if (disposed || modelUrl !== lastModelUrl) return;
+        if (!isCurrentLoad()) return;
         updateLoading(null);
         setStatus("تعذر تحميل نموذج VRM: " + (error?.message || "ملف غير مدعوم"), true);
       },
