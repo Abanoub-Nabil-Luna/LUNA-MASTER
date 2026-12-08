@@ -35,6 +35,7 @@ def _write_glb(
 
     document = {
         "asset": {"version": "2.0"},
+        "nodes": [{}, {}],
         "extensionsUsed": [extension_name],
         "extensions": {extension_name: extension},
     }
@@ -280,3 +281,21 @@ def test_viewer_cleans_up_superseded_and_failed_model_loads():
     assert "VRMUtils.deepDispose(gltf.scene)" in source
     assert "تعذر تجهيز نموذج LUNA:" in source
     assert "if (disposed || modelUrl !== lastModelUrl) return;" in source
+
+
+
+def test_vrm_bone_node_indices_must_reference_existing_glb_nodes(tmp_path):
+    source = _write_glb(tmp_path / "broken-node-reference.vrm")
+    document_bytes = source.read_bytes()
+    chunk_length = struct.unpack("<I", document_bytes[12:16])[0]
+    document = json.loads(document_bytes[20:20 + chunk_length].decode("utf-8"))
+    document["extensions"]["VRMC_vrm"]["humanoid"]["humanBones"]["head"]["node"] = 99
+    chunk = json.dumps(document, separators=(",", ":")).encode("utf-8")
+    chunk += b" " * ((-len(chunk)) % 4)
+    source.write_bytes(
+        struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(chunk))
+        + struct.pack("<II", len(chunk), 0x4E4F534A)
+        + chunk
+    )
+    with pytest.raises(AvatarModelError, match="مراجع عقد GLB صالحة"):
+        LunaAvatarModelStore.validate(source)
