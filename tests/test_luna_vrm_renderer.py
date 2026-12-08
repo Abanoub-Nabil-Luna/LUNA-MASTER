@@ -96,12 +96,12 @@ def test_non_self_contained_external_buffer_is_rejected(tmp_path):
 
 def test_bad_magic_and_wrong_glb_version_are_rejected(tmp_path):
     bad_magic = tmp_path / "bad-magic.vrm"
-    bad_magic.write_bytes(struct.pack("<4sII", b"NOPE", 2, 12) )
+    bad_magic.write_bytes(struct.pack("<4sII", b"NOPE", 2, 32) + (b" " * 20))
     with pytest.raises(AvatarModelError, match="GLB"):
         LunaAvatarModelStore.validate(bad_magic)
 
     wrong_version = tmp_path / "wrong-version.vrm"
-    wrong_version.write_bytes(struct.pack("<4sII", b"glTF", 1, 12))
+    wrong_version.write_bytes(struct.pack("<4sII", b"glTF", 1, 32) + (b" " * 20))
     with pytest.raises(AvatarModelError, match="GLB"):
         LunaAvatarModelStore.validate(wrong_version)
 
