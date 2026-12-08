@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 import random
+import unicodedata
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -531,4 +532,88 @@ class LunaAvatarBehaviorEngine:
         )
 
 
-__all__ = ["AvatarFrame", "LunaAvatarBehaviorEngine"]
+def _word_visemes(word: str) -> list[str]:
+    """Approximate mouth-shape sequence from visible Arabic/Latin vowel letters.
+
+    Word-boundary timestamps come from TTS. This lightweight phoneme heuristic
+    only subdivides each real word interval; it is not claimed to be forced
+    alignment or a phonemizer.
+    """
+    text = unicodedata.normalize("NFKC", str(word or "")).casefold()
+    mapping = {
+        "ا": "aa", "أ": "aa", "إ": "aa", "آ": "aa", "َ": "aa",
+        "ي": "ee", "ى": "ee", "ئ": "ee", "ِ": "ih",
+        "و": "ou", "ؤ": "ou", "ُ": "ou",
+        "a": "aa", "e": "ee", "i": "ih", "y": "ee",
+        "o": "oh", "u": "ou", "w": "ou",
+    }
+    sequence: list[str] = []
+    for char in text:
+        viseme = mapping.get(char)
+        if viseme and (not sequence or sequence[-1] != viseme):
+            sequence.append(viseme)
+    # Most Arabic text is written without short-vowel marks. Give words with
+    # no visible vowel a soft default opening instead of a permanently closed jaw.
+    return sequence or ["aa"]
+
+
+def build_viseme_timeline(word_boundaries: list[dict]) -> list[dict]:
+    """Convert Edge TTS word/sentence boundaries to millisecond viseme events.
+
+    Edge TTS offsets/durations are 100-nanosecond ticks. Each word interval is
+    split across its vowel shapes, with a small overlap-free gap for consonants.
+    SentenceBoundary is accepted as a coarse fallback for older edge-tts builds.
+    """
+    timeline: list[dict] = []
+    for boundary in word_boundaries or []:
+        try:
+            start_ms = max(0.0, float(boundary.get("offset", 0)) / 10_000.0)
+            duration_ms = max(20.0, float(boundary.get("duration", 0)) / 10_000.0)
+            word = str(boundary.get("text", "")).strip()
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if not word:
+            continue
+        visemes = _word_visemes(word)
+        slot = duration_ms / len(visemes)
+        for index, viseme in enumerate(visemes):
+            # Leave a little transition gap between shapes; the runtime eases
+            # the weight at either edge to avoid abrupt jaw/viseme changes.
+            slot_start = start_ms + index * slot
+            timeline.append({
+                "start_ms": round(slot_start + slot * 0.08, 2),
+                "end_ms": round(slot_start + slot * 0.88, 2),
+                "viseme": viseme,
+                "text": word,
+            })
+    timeline.sort(key=lambda event: (event["start_ms"], event["end_ms"]))
+    return timeline
+
+
+def build_approximate_viseme_timeline(text: str, duration_ms: float) -> list[dict]:
+    """Fallback timeline for local TTS backends that do not expose word timing."""
+    words = [word for word in str(text or "").split() if any(ch.isalnum() or '\u0600' <= ch <= '\u06ff' for ch in word)]
+    try:
+        total_ms = max(0.0, float(duration_ms))
+    except (TypeError, ValueError):
+        return []
+    if not words or total_ms <= 0.0:
+        return []
+    # Longer words receive proportionally more time; punctuation naturally
+    # remains in the gap between words.
+    weights = [max(1, len(word.strip(".,!?،؛:;؟")) ** 0.75) for word in words]
+    total_weight = sum(weights) or 1.0
+    boundaries: list[dict] = []
+    cursor_ms = 0.0
+    for word, weight in zip(words, weights):
+        word_duration = total_ms * weight / total_weight
+        boundaries.append({
+            "offset": int(cursor_ms * 10_000),
+            "duration": int(word_duration * 10_000),
+            "text": word,
+        })
+        cursor_ms += word_duration
+    return build_viseme_timeline(boundaries)
+
+
+__all__ = ["AvatarFrame", "LunaAvatarBehaviorEngine", "build_viseme_timeline", "build_approximate_viseme_timeline"]
