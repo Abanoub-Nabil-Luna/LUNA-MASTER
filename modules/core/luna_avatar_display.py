@@ -150,6 +150,8 @@ class LunaAvatarDisplay(QWidget):
 
     def remove_model(self) -> None:
         self.show_fallback()
+        if self._renderer is not None:
+            self._renderer.clear_model()
         self._store.remove_model()
 
     def _sync_frame(self) -> None:
