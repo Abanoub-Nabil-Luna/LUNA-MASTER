@@ -799,6 +799,7 @@ class VisualAvatar(QWidget):
         self._behavior_frame = self._behavior.step(0.0)
         self._pose = Pose()
         self._follow_cursor = True
+        self._manual_attention = False
         self._last_tick = time.monotonic()
         self._last_click = 0.0
         self._greeted = False
@@ -855,9 +856,8 @@ class VisualAvatar(QWidget):
 
     def set_follow_cursor(self, follow: bool) -> None:
         self._follow_cursor = bool(follow)
-        if not self._follow_cursor:
+        if not self._follow_cursor and not self._manual_attention:
             self._motion.set_look_target(None)
-            self._behavior.clear_attention_target()
 
     def set_emotion(self, emotion: str, intensity: float = 0.55, confidence: float = 1.0,
                     duration: float = 3.5) -> bool:
@@ -895,6 +895,7 @@ class VisualAvatar(QWidget):
         return started
 
     def set_attention_target(self, x, y=0.0) -> None:
+        self._manual_attention = x is not None
         self._behavior.set_attention_target(x, y)
         if x is not None:
             self._motion.set_look_target(x, y)
@@ -949,11 +950,10 @@ class VisualAvatar(QWidget):
         self._last_tick = now
         if not self.isVisible():
             return
-        if self._follow_cursor and self._motion.enabled:
+        if self._follow_cursor and self._motion.enabled and not self._manual_attention:
             target = self._cursor_target()
             if target is not None:
                 self._motion.set_look_target(target[0], target[1])
-                self._behavior.set_attention_target(target[0], target[1])
         self._pose = self._motion.step(dt)
         self._behavior_frame = self._behavior.step(dt)
         self._apply_behavior_frame(self._pose, self._behavior_frame)
