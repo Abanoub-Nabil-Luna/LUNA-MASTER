@@ -5,7 +5,7 @@
   "description": "Offline Three.js and three-vrm viewer bundled into VEIO's Windows application.",
   "license": "UNLICENSED",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --format=iife --target=chrome120 --minify --outfile=../../assets/luna_avatar/viewer.bundle.js"
+    "build": "esbuild src/main.js --bundle --format=iife --target=chrome100 --minify --outfile=../../assets/luna_avatar/viewer.bundle.js"
   },
   "dependencies": {
     "@pixiv/three-vrm": "3.6.1",
