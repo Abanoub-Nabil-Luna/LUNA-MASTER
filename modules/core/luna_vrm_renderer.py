@@ -296,8 +296,8 @@ class LunaVrmRenderer(QWidget):
         layout.setSpacing(0)
         layout.addWidget(self._view)
         self._view.loadFinished.connect(self._on_load_finished)
-        self._view.load(QUrl.fromLocalFile(str(self._index_file)))
         self._page.titleChanged.connect(self._on_page_title_changed)
+        self._view.load(QUrl.fromLocalFile(str(self._index_file)))
 
         self._frame_timer = QTimer(self)
         self._frame_timer.setInterval(self.FRAME_INTERVAL_MS)
@@ -359,6 +359,15 @@ class LunaVrmRenderer(QWidget):
             "if (window.veioLunaAvatar) { window.veioLunaAvatar.loadModel("
             + argument + ", " + revision + "); }"
         )
+
+    def clear_model(self) -> None:
+        """Unload the current VRM and invalidate pending loads, releasing GPU resources."""
+        self._model_path = None
+        self._model_revision += 1
+        if self._page_ready:
+            self._view.page().runJavaScript(
+                "if (window.veioLunaAvatar) { window.veioLunaAvatar.clearModel(); }"
+            )
 
     def set_frame(self, frame: dict[str, Any]) -> None:
         self._frame = frame if isinstance(frame, dict) else {}
