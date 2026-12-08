@@ -1,4 +1,4 @@
-# SOURCE REGISTER — Competitor Evolution Research
+successfully downloaded text file (SHA: 29bfbb1653479129831e1958931da5157b724f01)# SOURCE REGISTER — Competitor Evolution Research
 
 > مهمة: VEIO PROJECT PREPARATION — PHASE 8 (بحث تطور المنافسين)
 > الحالة: UNIT TESTED (مراجعة بشرية للمصادر والأدلة) — ليست "OFFICIALY VERIFIED" لأن معظم المصادر ليست استرجاعًا حيًّا.
@@ -92,7 +92,7 @@
 | livekit/agents | Apache-2.0 | 15,499 | 2026-12-07 | موجود في requirements اختياري |
 | pydantic/pydantic-ai | MIT | 21,568 | 2026-12-07 | لا تبنٍّ الآن — البوابة المركزية أهم |
 | langchain-ai/langgraph | MIT | 45,937 | 2026-12-07 | نمط checkpoints مُستعار فعلًا |
-| confident-ai/deepeval | Apache-2.0 | 19,939 | 2026-12-04 | مرشح — متريكس جنب promptfoo |
+| confident-ai/deepeval | Apache-2.0 | 19,965 | 2026-12-08 | مدموج فعليًا (جسر تقييم اختياري LOKY_DEEPEVAL=1 جنب promptfoo — فحص ترخيص حي 2026-12-08) |
 | BerriAI/litellm | NOASSERTION | 64,645 | 2026-12-07 | موقوف — مراجعة ترخيص قبل أي قرار |
 | microsoft/OmniParser | CC-BY-4.0 (كود) / MIT (أوزان v2) | 25,669 | 2026-11-25 | مرجع — تبنٍّ اختياري لاحقًا |
 
