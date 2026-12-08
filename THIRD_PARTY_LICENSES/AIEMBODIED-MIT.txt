@@ -1,0 +1,49 @@
+THIRD-PARTY SOURCE NOTICE — AIEMBODIED VRM ANIMATION HELPERS
+==============================================================
+
+Source project: https://github.com/silarsis/aiembodied
+Source revision inspected: 70467c88f0a05e1a9b18c2f486613711b38236d0
+Source files adapted into VEIO:
+- app/renderer/src/avatar/pose-blend.ts
+- app/renderer/src/avatar/joint-limits.ts
+- app/renderer/src/avatar/animations/index.ts
+- app/renderer/src/avatar/animations/idle-scheduler.ts
+
+Additional adapted helper routines in `tools/luna-vrm-viewer/src/main.js` from
+`app/renderer/src/avatar/vrm-avatar-helpers.ts`:
+- `createRightArmWaveClip` (adapted as the LUNA greeting wave).
+- `computeRenderableBounds`.
+- `suppressOutlierMeshes`.
+
+VEIO destinations:
+- tools/luna-vrm-viewer/src/aiembodied/pose-blend.ts
+- tools/luna-vrm-viewer/src/aiembodied/joint-limits.ts
+- tools/luna-vrm-viewer/src/aiembodied/animations/index.ts
+- tools/luna-vrm-viewer/src/aiembodied/animations/idle-scheduler.ts
+
+The files are retained with their MIT license attribution and are adapted for
+VEIO's local Three.js / three-vrm renderer. See the source project for context
+and upstream updates.
+
+---------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2025 Kevin Littlejohn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
