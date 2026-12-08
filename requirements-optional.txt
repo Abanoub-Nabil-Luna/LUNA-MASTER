@@ -83,3 +83,9 @@ graphiti-core>=0.1
 # LOKY_DEEPEVAL=1 and is judged by the app's own LOCAL LLM callable — no cloud
 # APIs, no embedding-based metrics, telemetry silenced by default.
 deepeval>=1.0
+
+# Optional unified provider gateway (litellm — MIT core only; the separate
+# litellm/enterprise/ directory under a commercial license is explicitly
+# excluded). Loaded only with LOKY_PROVIDER_BACKEND=litellm as a last-resort
+# provider; model string via LOKY_LITELLM_MODEL (e.g. groq/llama-3.3-70b).
+litellm>=1.0

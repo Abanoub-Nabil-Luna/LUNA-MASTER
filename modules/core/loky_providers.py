@@ -2,6 +2,8 @@
 * النموذج الحالي (Groq بالنموذج اللي في LOKY_CHAT_MODEL) هو الأول دايمًا ومبيتبدلش من غير إذنك.
 * مزودين إضافيين: OpenAI، Anthropic، Gemini، Ollama (محلي) — بيشتغلوا بس لو مفتاحهم في .env
   (أو Ollama شغال)، ومفيش مفتاح بيتكتب في ملف أو لوج.
+* بوابة litellm اختيارية (MIT للنواة؛ مجلد enterprise التجاري مستبعد): بتتضاف كآخر احتياط
+  فقط مع LOKY_PROVIDER_BACKEND=litellm، ومفيش أي استيراد ليها من غيره.
 * توجيه حسب نوع المهمة + تبديل تلقائي عند العطل/حد الاستخدام + قاطع دائرة مؤقت للمزوّد المعطّل.
 * وضع الخصوصية الخاص: المحلي بس (Ollama)، ولا حاجة تتبعت للسحابة.
 """
@@ -45,7 +47,7 @@ class ProviderError(Exception):
 @dataclass
 class ProviderSpec:
     name: str
-    kind: str                # openai | anthropic | gemini
+    kind: str                # openai | anthropic | gemini | litellm
     base_url: str
     model: str
     key_env: str = ''        # اسم متغير البيئة، مش المفتاح نفسه
@@ -56,7 +58,7 @@ class ProviderSpec:
 
 def default_specs() -> list[ProviderSpec]:
     # قرار المالك D-06/1 (2026-12-05): Gemini أساسي، المحلي (ollama) أول احتياط.
-    return [
+    specs = [
         ProviderSpec('gemini', 'gemini', 'https://generativelanguage.googleapis.com/v1beta',
                      os.getenv('LOKY_GEMINI_MODEL', 'gemini-2.0-flash'), 'GEMINI_API_KEY', tasks=('summary', 'vision')),
         ProviderSpec('ollama', 'openai', os.getenv('LOKY_OLLAMA_URL', 'http://localhost:11434/v1'),
@@ -68,6 +70,12 @@ def default_specs() -> list[ProviderSpec]:
         ProviderSpec('anthropic', 'anthropic', 'https://api.anthropic.com/v1',
                      os.getenv('LOKY_ANTHROPIC_MODEL', 'claude-sonnet-4-5'), 'ANTHROPIC_API_KEY', tasks=('code', 'reasoning', 'writing')),
     ]
+    # بوابة litellm (MIT للنواة) — آخر احتياط فقط عند الطلب الصريح، ومفيش استيراد بدونها.
+    if os.getenv('LOKY_PROVIDER_BACKEND', '').strip().lower() == 'litellm':
+        specs.append(ProviderSpec(
+            'litellm', 'litellm', '',
+            os.getenv('LOKY_LITELLM_MODEL', 'ollama/qwen2.5:7b'), ''))
+    return specs
 
 
 class ProviderRouter:
@@ -75,13 +83,15 @@ class ProviderRouter:
 
     def __init__(self, specs: list[ProviderSpec] | None = None, transport: Transport | None = None,
                  env: dict | None = None, clock: Callable[[], float] = time.monotonic,
-                 local_probe: Callable[[ProviderSpec], bool] | None = None):
+                 local_probe: Callable[[ProviderSpec], bool] | None = None,
+                 litellm_completion: Callable[..., str] | None = None):
         self.specs = specs or default_specs()
         self.transport = transport or default_transport
         self.env = env if env is not None else os.environ
         self.clock = clock
         self._down_until: dict[str, float] = {}
         self._local_probe = local_probe
+        self._litellm_completion = litellm_completion
         self.stats: dict[str, dict[str, Any]] = {}
 
     # ---- التوفر
@@ -93,6 +103,10 @@ class ProviderRouter:
             return False
         if not allow_cloud and not spec.local:
             return False
+        if spec.kind == 'litellm':
+            # بوابة litellm تقرأ مفاتيح env بنفسها عند الاستدعاء حسب بادئة الموديل؛
+            # التفعيل الصريح هو البوابة، وفشل الاستدعاء الفعلي يمر بقاطع الدائرة.
+            return True
         if spec.local:
             return self._local_probe(spec) if self._local_probe else True
         return bool(self._key(spec))
@@ -153,6 +167,13 @@ class ProviderRouter:
 
     def _call(self, spec: ProviderSpec, messages: list[dict], temperature: float, max_tokens: int, timeout: float) -> str:
         key = self._key(spec)
+        if spec.kind == 'litellm':
+            try:
+                from loky_litellm_backend import completion as litellm_completion
+            except ImportError as exc:
+                raise ProviderError('litellm غير مثبت (requirements-optional.txt).') from exc
+            call = self._litellm_completion or litellm_completion
+            return call(spec.model, messages, temperature=temperature, max_tokens=max_tokens, timeout=timeout)
         if spec.kind == 'openai':
             headers = {'Authorization': f'Bearer {key}'} if key else {}
             data = self.transport(spec.base_url.rstrip('/') + '/chat/completions', headers,

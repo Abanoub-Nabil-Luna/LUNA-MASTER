@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 29bfbb1653479129831e1958931da5157b724f01)# SOURCE REGISTER — Competitor Evolution Research
+successfully downloaded text file (SHA: 281467ebaa652c75d5c22436f3b2fab9512e6d4f)successfully downloaded text file (SHA: 29bfbb1653479129831e1958931da5157b724f01)# SOURCE REGISTER — Competitor Evolution Research
 
 > مهمة: VEIO PROJECT PREPARATION — PHASE 8 (بحث تطور المنافسين)
 > الحالة: UNIT TESTED (مراجعة بشرية للمصادر والأدلة) — ليست "OFFICIALY VERIFIED" لأن معظم المصادر ليست استرجاعًا حيًّا.
@@ -93,7 +93,7 @@ successfully downloaded text file (SHA: 29bfbb1653479129831e1958931da5157b724f01
 | pydantic/pydantic-ai | MIT | 21,568 | 2026-12-07 | لا تبنٍّ الآن — البوابة المركزية أهم |
 | langchain-ai/langgraph | MIT | 45,937 | 2026-12-07 | نمط checkpoints مُستعار فعلًا |
 | confident-ai/deepeval | Apache-2.0 | 19,965 | 2026-12-08 | مدموج فعليًا (جسر تقييم اختياري LOKY_DEEPEVAL=1 جنب promptfoo — فحص ترخيص حي 2026-12-08) |
-| BerriAI/litellm | NOASSERTION | 64,645 | 2026-12-07 | موقوف — مراجعة ترخيص قبل أي قرار |
+| BerriAI/litellm | MIT للنواة (ملف LICENSE الرسمي) / مجلد enterprise برخصة BerriAI التجارية | 64,745 | 2026-12-08 | مدموج فعليًا كآخر احتياط (LOKY_PROVIDER_BACKEND=litellm — مراجعة ترخيص حي 2026-12-08؛ enterprise مستبعد صراحة) |
 | microsoft/OmniParser | CC-BY-4.0 (كود) / MIT (أوزان v2) | 25,669 | 2026-11-25 | مرجع — تبنٍّ اختياري لاحقًا |
 
 قاعدة الاعتماد: MIT/Apache/BSD مسموح؛ AGPL مرجع قراءة فقط؛ GPLv3 مرفوض.
