@@ -96,9 +96,6 @@ class LunaAvatarModelStore:
 
         extensions = document.get("extensions") if isinstance(document, dict) else None
         extensions = extensions if isinstance(extensions, dict) else {}
-        used = document.get("extensionsUsed", []) if isinstance(document, dict) else []
-        if not isinstance(used, list):
-            used = []
         vrmc = extensions.get("VRMC_vrm")
         legacy = extensions.get("VRM")
         if not isinstance(vrmc, dict) and not isinstance(legacy, dict):
@@ -138,13 +135,15 @@ class LunaAvatarModelStore:
         info = self.validate(source)
         target = self.model_path
         if Path(info.path).resolve() != target.resolve():
-            temporary = target.with_suffix(".vrm.tmp")
+            temporary = target.with_name("luna_avatar.tmp.vrm")
             try:
                 shutil.copyfile(info.path, temporary)
-                self.validate(temporary.with_suffix(".vrm")) if False else None
+                self.validate(temporary)
                 os.replace(temporary, target)
-            except OSError as error:
+            except (OSError, AvatarModelError) as error:
                 temporary.unlink(missing_ok=True)
+                if isinstance(error, AvatarModelError):
+                    raise
                 raise AvatarModelError(f"تعذر حفظ نموذج LUNA محليًا: {error}") from None
         saved = self.validate(target)
         metadata = {
@@ -169,10 +168,6 @@ class LunaAvatarModelStore:
     def remove_model(self) -> None:
         self.model_path.unlink(missing_ok=True)
         self.metadata_path.unlink(missing_ok=True)
-
-
-class _LocalAvatarPage:
-    """Marker kept separate so the optional WebEngine import stays lazy."""
 
 
 class LunaVrmRenderer(QWidget):
