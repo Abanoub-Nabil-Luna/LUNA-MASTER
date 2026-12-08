@@ -270,3 +270,13 @@ def test_avatar_display_preserves_behavior_when_3d_renderer_is_active():
     assert "self._fallback.set_external_rendering(True)" in display_source
     assert "self._fallback.behavior_frame" in display_source
     assert "self._behavior.step(dt)" in qt_source
+
+
+
+def test_viewer_cleans_up_superseded_and_failed_model_loads():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    assert "modelUrl !== lastModelUrl" in source
+    assert "VRMUtils.deepDispose(gltf.scene)" in source
+    assert "تعذر تجهيز نموذج LUNA:" in source
+    assert "if (disposed || modelUrl !== lastModelUrl) return;" in source
