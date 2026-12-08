@@ -68,7 +68,15 @@ sqlite-vec>=0.1
 
 # Optional layered agent memory (mem0 — Apache-2.0). Requires an explicit LOCAL
 # LLM/embedder config (e.g. Ollama). No downloads, no network by default.
-mem0ai>=0.1
+# Select with LOKY_MEMORY_BACKEND=mem0 (loky_memory_factory); secrets are
+# rejected before any storage.
+mem0ai>=0.1,<2.0
+
+# Optional temporal memory graph (Graphiti — Apache-2.0). Strict owner opt-in:
+# LOKY_MEMORY_BACKEND=graphiti plus explicit LOKY_GRAPHITI_* config: a local
+# graph DB (Neo4j/FalkorDB) and an explicit LLM base URL. Nothing is downloaded
+# or contacted by default.
+graphiti-core>=0.17,<0.31
 
 # Optional native Windows UIA control layer (pywinauto — BSD-3-Clause).
 pywinauto>=0.6.8; sys_platform == 'win32'
@@ -76,3 +84,9 @@ pywinauto>=0.6.8; sys_platform == 'win32'
 # Optional local ONNX runtime for smart-turn end-of-turn detection (BSD-2).
 # Weights must be provided locally via LOKY_SMART_TURN_MODEL_PATH — never downloaded.
 onnxruntime>=1.17
+
+# Optional deeper LLM evals (DeepEval — Apache-2.0). Strict owner opt-in:
+# LOKY_EVAL_BACKEND=deepeval for the in-app «اختبر ذكاءك» command. The built-in
+# machine checks stay the ground truth; DeepEval adds an answer-quality GEval
+# score through the app's own model (no new providers or keys).
+deepeval>=2.5,<4.0
