@@ -2,8 +2,8 @@
 
 **التاريخ:** 8 ديسمبر 2026  
 **المستودع:** `Abanoub-Nabil-Luna/LUNA-MASTER`  
-**فرع العمل:** `feature/luna-natural-avatar-engine`  
-**Pull Request:** [#102](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/102)
+**فرع العمل:** `feature/luna-human-vrm-avatar`  
+**Pull Request:** [#104](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/104)
 
 ## ملخص القرار
 
@@ -21,12 +21,13 @@
 | `modules/core/luna_avatar_display.py` | لا يوجد بديل متوافق مباشرة مع غلاف PySide6 الحالي | الاحتفاظ به كطبقة تكامل تربط fallback و3D وتُبقي واجهة التطبيق ثابتة |
 | `tools/luna-vrm-viewer/src/main.js` | AIEmbodied AvatarActor وIdleAnimationScheduler وPoseBlend وJointLimits | تدعيم الرندر بطبقات idle، وحدود المفاصل، ومزج الوضعيات، وإيماءات بشرية؛ مع الاحتفاظ بجسر أحداث VEIO |
 | `luna_avatar_behavior.py` + TTS timing | AIEmbodied VisemeDriver | عدم استبدال توقيتات WordBoundary في Edge TTS بمؤشر RMS ذي خمسة مستويات؛ الاحتفاظ بمزامنة الكلمات كمسار رئيسي، والـRMS كخيار تقريبي فقط |
+| `main.py` | لا يلزم استبداله؛ واجهة العرض السابقة كانت VisualAvatar | استبدال إنشاء عنصر العرض فقط بـ`LunaAvatarDisplay(BASE_DIR)` مع الحفاظ على محرك LUNA وتوقيتات الصوت من `main` الحالي |
 | `tests/test_luna_vrm_renderer.py` | اختبارات AvatarActor في AIEmbodied | إضافة اختبارات مستقلة تناسب مخزن النماذج المحلي وأمان Qt والتكامل الفعلي في VEIO |
 
 ## ملفات MIT التي تم نقلها وتكييفها
 
 المصدر: [silarsis/aiembodied](https://github.com/silarsis/aiembodied)  
-المراجعة على commit: `70467c88f0a05e1a9b18c2f486613711b38236d0)  
+المراجعة على commit: `70467c88f0a05e1a9b18c2f486613711b38236d0`  
 الترخيص: MIT — تم حفظ نصه في `THIRD_PARTY_LICENSES/AIEMBODIED-MIT.txt`.
 
 | الملف الأصلي | ملف VEIO | ما الذي يضيفه؟ |
@@ -112,4 +113,4 @@ VEIO Chat / Voice
 3. لا يوجد حتى الآن إثبات تشغيل بصري على جهاز Windows الفعلي ذي 8GB RAM والرسوميات المدمجة.
 4. GitHub Actions في آخر المحاولات كان يتوقف قبل تخصيص Runner (`runner_id=0` وبدون خطوات)، لذلك لا توجد نتيجة CI ناجحة مثبتة لهذه الدفعة.
 
-**القرار:** الاحتفاظ بالتغييرات على فرع العمل وPR #102 كـDraft، وعدم دمجها في `main` قبل نجاح البناء والاختبارات وتشغيل نموذج VRM فعلي.
+**القرار:** PR #104 مفتوح كـDraft على `feature/luna-human-vrm-avatar`. لم يتم دمجه في `main`. لا يتم الدمج قبل نجاح الاختبارات والبناء وتشغيل نموذج VRM فعلي.
