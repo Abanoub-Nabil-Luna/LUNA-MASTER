@@ -20,12 +20,18 @@ def _write_glb(
     if extension_name == "VRMC_vrm":
         extension["specVersion"] = "1.0"
     if include_humanoid:
-        extension["humanoid"] = {
-            "humanBones": {
+        human_bones = (
+            [
+                {"bone": "hips", "node": 0},
+                {"bone": "head", "node": 1},
+            ]
+            if extension_name == "VRM"
+            else {
                 "hips": {"node": 0},
                 "head": {"node": 1},
             }
-        }
+        )
+        extension["humanoid"] = {"humanBones": human_bones}
 
     document = {
         "asset": {"version": "2.0"},
@@ -220,3 +226,23 @@ def test_viewer_normalizes_model_height_and_cleans_up_replaced_models():
     assert "normalizeVrmScene(vrm, 1.6)" in source
     assert "targetHeight / bounds.size.y" in source
     assert "VRMUtils.deepDispose(currentVrm.scene)" in source
+
+
+
+def test_incomplete_legacy_vrm_0_rig_is_rejected(tmp_path):
+    source = _write_glb(tmp_path / "legacy-without-head.vrm", extension_name="VRM")
+    document_bytes = source.read_bytes()
+    chunk_length = struct.unpack("<I", document_bytes[12:16])[0]
+    document = json.loads(document_bytes[20:20 + chunk_length].decode("utf-8"))
+    document["extensions"]["VRM"]["humanoid"]["humanBones"] = [
+        {"bone": "hips", "node": 0}
+    ]
+    chunk = json.dumps(document, separators=(",", ":")).encode("utf-8")
+    chunk += b" " * ((-len(chunk)) % 4)
+    source.write_bytes(
+        struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(chunk))
+        + struct.pack("<II", len(chunk), 0x4E4F534A)
+        + chunk
+    )
+    with pytest.raises(AvatarModelError, match="hips وhead"):
+        LunaAvatarModelStore.validate(source)
