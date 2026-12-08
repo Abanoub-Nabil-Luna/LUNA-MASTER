@@ -2543,12 +2543,12 @@ def make_rail_button(glyph, label, tooltip):
 
 home_nav_button = make_rail_button('\u2302', 'Home', '\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629')
 chat_nav_button = make_rail_button('\u275d', 'Chat', '\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0648\u0633\u062c\u0644 \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0627\u062a')
-voice_nav_button = make_rail_button('\u266a', 'Voice', '\u0627\u0644\u0635\u0648\u062a \u0648\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0627\u0644\u0635\u0648\u062a\u064a\u0629')
-vision_nav_button = make_rail_button('\u25d1', 'Vision', '\u0627\u0644\u0631\u0624\u064a\u0629 \u0648\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0635\u0648\u0631')
 agent_nav_button = make_rail_button('\u2295', 'Agents', '\u0627\u0644\u0648\u0643\u064a\u0644 \u0648\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u0647\u0627\u0645')
-files_nav_button = make_rail_button('\u25ad', 'Files', '\u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0648\u0627\u0644\u0645\u0631\u0641\u0642\u0627\u062a')
-study_nav_button = make_rail_button('\u2211', 'Study', '\u0627\u0644\u062f\u0631\u0627\u0633\u0629 \u0648\u0627\u0644\u062a\u0639\u0644\u0645')
 memory_nav_button = make_rail_button('\u2b22', 'Memory', '\u0627\u0644\u0630\u0627\u0643\u0631\u0629 \u0648\u0625\u062f\u0627\u0631\u062a\u0647\u0627')
+study_nav_button = make_rail_button('\u2211', 'Study', '\u0627\u0644\u062f\u0631\u0627\u0633\u0629 \u0648\u0627\u0644\u062a\u0639\u0644\u0645')
+voice_nav_button = make_rail_button('\u266a', 'Voice', '\u0627\u0644\u0635\u0648\u062a \u0648\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0627\u0644\u0635\u0648\u062a\u064a\u0629')
+files_nav_button = make_rail_button('\u25ad', 'Files', '\u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0648\u0627\u0644\u0645\u0631\u0641\u0642\u0627\u062a')
+vision_nav_button = make_rail_button('\u25d1', 'Vision', '\u0627\u0644\u0631\u0624\u064a\u0629 \u0648\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0635\u0648\u0631')
 # These legacy destinations remain available from the menu; the primary rail is kept focused.
 features_nav_button = make_rail_button('\u2736', 'Features', '\u0627\u0644\u0645\u0647\u0627\u0631\u0627\u062a \u0648\u0627\u0644\u0645\u064a\u0632\u0627\u062a'); features_nav_button.hide()
 learning_nav_button = make_rail_button('\u2197', 'Improve', '\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0637\u0648\u064a\u0631 \u0648\u0627\u0644\u0627\u0642\u062a\u0631\u0627\u062d\u0627\u062a'); learning_nav_button.hide()
@@ -2559,8 +2559,9 @@ rail_layout.addSpacing(8)
 # Motion: staggered entrance + hover depth on the rail (luna_design.motion).
 try:
     from luna_design.motion import attach_rail_motion
-    attach_rail_motion([home_nav_button, chat_nav_button, voice_nav_button, vision_nav_button,
-                        agent_nav_button, files_nav_button, study_nav_button, memory_nav_button,
+    attach_rail_motion([home_nav_button, chat_nav_button, agent_nav_button,
+                        memory_nav_button, study_nav_button, voice_nav_button,
+                        files_nav_button, vision_nav_button,
                         settings_nav_button])
 except Exception:
     pass
@@ -4022,8 +4023,12 @@ def open_integrations_center():
         result = _plain_label('', 'workspaceCardHint', wrap=True)
         test_button = QPushButton('اختبار الاتصال')
         test_button.setCursor(Qt.PointingHandCursor)
-        can_test = not is_local_record and item['state'] == 'ready' and _luna_allow_cloud()
-        test_button.setEnabled(can_test)
+        # السجلات المحلية (local/capability) بلا زر اختبار خارجي أصلًا؛
+        # الباقي: جاهز + سماح سحابي صريح فقط — حارس الخصوصية المركزي.
+        if not (item['kind'] in {'local', 'capability'}):
+            test_button.setEnabled(item['state'] == 'ready' and _luna_allow_cloud())
+        else:
+            test_button.setEnabled(False)
         if is_local_record:
             result.setText('سجل تشخيص محلي؛ لا ينفذ اتصالًا عند فتح هذه اللوحة.')
         elif not _luna_allow_cloud():
@@ -4044,7 +4049,7 @@ def open_integrations_center():
             def worker():
                 try:
                     if not _luna_allow_cloud():
-                        raise IntegrationError("وضع الخصوصية الخاص يمنع اختبار الاتصالات الخارجية.")
+                        raise IntegrationError("وضع الخصوصية الخاص يمنع اختبار اتصالات GitHub وGoogle Calendar وMCP.")
                     if kind == "mcp" and not _grant_agent_permission(
                         "network", f"MCP server {name}: tools/list"
                     ):
