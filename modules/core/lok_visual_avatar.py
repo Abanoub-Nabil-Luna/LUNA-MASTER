@@ -775,7 +775,7 @@ class VisualAvatar(QWidget):
     modelImportRequested = Signal()
     savedModelRequested = Signal()
     simpleAvatarRequested = Signal()
-    
+
     VALID_STATES = {"ready", "listening", "thinking", "speaking", "error", "offline"}
     STATE_TEXT = {
         "ready": "جاهز لمساعدتك",
