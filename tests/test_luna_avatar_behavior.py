@@ -136,3 +136,34 @@ def test_reduced_motion_returns_a_neutral_safe_frame():
     assert frame.emotion == "neutral"
     assert frame.speech_level == 0.0
     assert not any(frame.vrm_expressions.values())
+
+
+
+def test_existing_qt_avatar_is_wired_to_behavior_engine():
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "modules"
+        / "core"
+        / "lok_visual_avatar.py"
+    ).read_text(encoding="utf-8")
+    assert "LunaAvatarBehaviorEngine()" in source
+    assert "self._behavior_frame = self._behavior.step(dt)" in source
+    assert "def observe_user_text" in source
+    assert "def set_viseme" in source
+    assert "def set_attention_target" in source
+    assert "def behavior_frame" in source
+
+
+def test_manual_attention_target_is_not_overwritten_by_cursor_tracking():
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "modules"
+        / "core"
+        / "lok_visual_avatar.py"
+    ).read_text(encoding="utf-8")
+    assert "self._manual_attention = x is not None" in source
+    assert "and not self._manual_attention" in source
