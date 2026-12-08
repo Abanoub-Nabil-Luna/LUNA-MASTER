@@ -340,3 +340,17 @@ def test_avatar_display_restores_user_cursor_follow_preference():
     source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
     assert "self._saved_follow_cursor = self._fallback.follow_cursor" in source
     assert "self._fallback.set_follow_cursor(self._saved_follow_cursor)" in source
+
+
+
+def test_windows_package_builds_and_collects_the_local_viewer_bundle():
+    root = Path(__file__).resolve().parents[1]
+    package = json.loads(
+        (root / "tools" / "luna-vrm-viewer" / "package.json").read_text(encoding="utf-8")
+    )
+    spec = (root / "VEIO.spec").read_text(encoding="utf-8")
+    workflow = (root / ".github" / "workflows" / "windows-build.yml").read_text(encoding="utf-8")
+    assert "--target=chrome100" in package["scripts"]["build"]
+    assert 'ASSETS_DIR.rglob("*")' in spec
+    assert "assets/luna_avatar/viewer.bundle.js" in workflow
+    assert "npm run build" in workflow
