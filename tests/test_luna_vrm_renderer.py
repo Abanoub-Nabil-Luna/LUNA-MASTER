@@ -409,3 +409,15 @@ def test_vrm0_orientation_utility_is_not_applied_to_vrm1_models():
     root = Path(__file__).resolve().parents[1]
     source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
     assert 'if (vrm.meta?.metaVersion === "0") VRMUtils.rotateVRM0?.(vrm);' in source
+
+
+
+def test_low_memory_fallback_unloads_model_but_keeps_saved_model_restore():
+    root = Path(__file__).resolve().parents[1]
+    display = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    visual = (root / "modules" / "core" / "lok_visual_avatar.py").read_text(encoding="utf-8")
+    assert "self._renderer.clear_model()" in display
+    assert "def load_saved_model(self)" in display
+    assert "self._fallback.set_saved_model_available(True)" in display
+    assert "self._fallback.set_saved_model_available(False)" in display
+    assert "عرض آخر شخصية LUNA محفوظة" in visual
