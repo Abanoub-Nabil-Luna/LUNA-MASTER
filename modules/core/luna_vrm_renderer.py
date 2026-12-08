@@ -198,6 +198,7 @@ class LunaVrmRenderer(QWidget):
         self._frame: dict[str, Any] = {}
         self._model_path: str | None = None
         self._page_ready = False
+        self._active = True
         self.setObjectName("lunaVrmRenderer")
         self.setMinimumSize(260, 320)
 
@@ -208,9 +209,16 @@ class LunaVrmRenderer(QWidget):
                 # external web navigation from the avatar surface.
                 return url.scheme() in {"file", "about"}
 
-        self._view = QWebEngineView(self)
+        class LocalAvatarWebView(QWebEngineView):
+            contextMenuRequested = Signal()
+
+            def contextMenuEvent(view_self, event):
+                event.accept()
+                view_self.contextMenuRequested.emit()
+
+        self._view = LocalAvatarWebView(self)
         self._view.setObjectName("lunaVrmWebView")
-        self._view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+        self._view.contextMenuRequested.connect(self.contextMenuRequested.emit)
         self._view.setAcceptDrops(False)
         self._profile = None
         self._page = LocalOnlyPage(self._view)
@@ -278,8 +286,21 @@ class LunaVrmRenderer(QWidget):
     def set_frame(self, frame: dict[str, Any]) -> None:
         self._frame = frame if isinstance(frame, dict) else {}
 
+    def set_active(self, active: bool) -> None:
+        self._active = bool(active)
+        if self._active:
+            if not self._frame_timer.isActive():
+                self._frame_timer.start()
+        else:
+            self._frame_timer.stop()
+        if self._page_ready:
+            value = "true" if self._active else "false"
+            self._view.page().runJavaScript(
+                "if (window.veioLunaAvatar) { window.veioLunaAvatar.setActive(" + value + "); }"
+            )
+
     def _send_frame(self) -> None:
-        if not self._page_ready or not self._frame or not self.isVisible():
+        if not self._active or not self._page_ready or not self._frame or not self.isVisible():
             return
         try:
             payload = json.dumps(self._frame, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
@@ -294,7 +315,7 @@ class LunaVrmRenderer(QWidget):
         self.contextMenuRequested.emit()
 
     def stop(self) -> None:
-        self._frame_timer.stop()
+        self.set_active(False)
         try:
             self._view.stop()
         except Exception:
