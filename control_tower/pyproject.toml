@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "luna-control-tower"
+version = "0.1.0"
+description = "Local-first coordination core for LUNA LABS"
+readme = "README_AR.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary - LUNA LABS" }
+authors = [{ name = "LUNA LABS" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+luna-ct = "luna_control_tower.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
