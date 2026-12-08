@@ -19,8 +19,13 @@ Transport = Callable[[str, dict, dict, float], dict]
 
 
 def default_transport(url: str, headers: dict, payload: dict, timeout: float) -> dict:
+    # User-Agent صريح إلزامي: Cloudflare (منهج Groq) يحجب بصمة urllib العارية
+    # بـ HTTP 403 "error code: 1010" — متحقق منه فعليًا 2026-12-08. المزود يقدر
+    # يعيد تعريف الـUA عبر headers لاحقًا لأنه يُمرَّر بعد القيمة الافتراضية.
     req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'),
-                                 headers={'Content-Type': 'application/json', **headers}, method='POST')
+                                 headers={'Content-Type': 'application/json',
+                                          'User-Agent': 'LUNA-VEIO/1.0 (Windows desktop assistant)',
+                                          **headers}, method='POST')
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (URLs من إعداد المستخدم)
             return json.loads(resp.read().decode('utf-8'))

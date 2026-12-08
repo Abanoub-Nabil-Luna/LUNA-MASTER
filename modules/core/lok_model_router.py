@@ -17,13 +17,17 @@ from typing import Any, Iterable
 
 class ModelRouterError(RuntimeError):
     """Safe, user-facing provider error with secrets removed."""
+    def __init__(self, message: str, *, detail: str = ""):
+        super().__init__(message)
+        # الجسم الخام الكامل للاستجابة (بلا روابط أو مفاتيح) — للمعالجة الداخلية فقط.
+        self.detail = detail
 
 
 class ModelRouter:
     PROVIDER_ALIASES = {
         "groq": "groq", "openai": "openai", "anthropic": "anthropic",
         "claude": "anthropic", "gemini": "gemini", "google": "gemini",
-        "ollama": "ollama", "nvidia": "nvidia", "nvidia-nim": "nvidia", "nemotron": "nvidia",
+        "ollama": "ollama",
     }
     DEFAULTS = {
         "groq": ("openai/gpt-oss-20b", "https://api.groq.com/openai/v1"),
@@ -31,22 +35,20 @@ class ModelRouter:
         "anthropic": ("claude-3-5-haiku-latest", "https://api.anthropic.com/v1"),
         "gemini": ("gemini-3.8-flash", "https://generativelanguage.googleapis.com/v1beta"),
         "ollama": ("llama3.2", "http://127.0.0.1:11434"),
-        "nvidia": ("nvidia/nemotron-3-ultra-550b-a55b", "https://integrate.api.nvidia.com/v1"),
     }
     KEY_ENVS = {
         "groq": "GROQ_API_KEY", "openai": "OPENAI_API_KEY",
         "anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY",
-        "nvidia": "NVIDIA_API_KEY",
     }
     PROVIDER_ENV_MODELS = {
         "groq": "LOKY_GROQ_MODEL", "openai": "LOKY_OPENAI_MODEL",
         "anthropic": "LOKY_ANTHROPIC_MODEL", "gemini": "LOKY_GEMINI_MODEL",
-        "ollama": "LOKY_OLLAMA_MODEL", "nvidia": "LOKY_NVIDIA_MODEL",
+        "ollama": "LOKY_OLLAMA_MODEL",
     }
     PROVIDER_ENV_ENDPOINTS = {
         "groq": "LOKY_GROQ_BASE_URL", "openai": "LOKY_OPENAI_BASE_URL",
         "anthropic": "LOKY_ANTHROPIC_BASE_URL", "gemini": "LOKY_GEMINI_BASE_URL",
-        "ollama": "LOKY_OLLAMA_BASE_URL", "nvidia": "LOKY_NVIDIA_BASE_URL",
+        "ollama": "LOKY_OLLAMA_BASE_URL",
     }
 
     def __init__(self, provider: str = "groq", model: str | None = None,
@@ -96,7 +98,7 @@ class ModelRouter:
     def normalize_provider(cls, provider: str) -> str:
         name = str(provider or "").strip().lower()
         if name not in cls.PROVIDER_ALIASES:
-            raise ValueError(f"المزود غير مدعوم: {provider}. المتاح: Groq وOpenAI وAnthropic وGemini وOllama وNVIDIA NIM (Nemotron).")
+            raise ValueError(f"المزود غير مدعوم: {provider}. المتاح: Groq وOpenAI وAnthropic وGemini وOllama.")
         return cls.PROVIDER_ALIASES[name]
 
     def configure(self, provider: str, model: str | None = None,
@@ -528,10 +530,10 @@ class ModelRouter:
         except urllib.error.HTTPError as exc:
             # Avoid echoing request URLs, query parameters, or authorization headers.
             try:
-                detail = exc.read(1200).decode("utf-8", errors="replace")
+                detail = exc.read(65536).decode("utf-8", errors="replace")
             except Exception:
                 detail = ""
-            raise ModelRouterError(f"HTTP {exc.code}: {detail[:500]}") from None
+            raise ModelRouterError(f"HTTP {exc.code}: {detail[:500]}", detail=detail) from None
         except Exception as exc:
             raise ModelRouterError(f"تعذر الاتصال بالمزود: {type(exc).__name__}") from None
         try:
@@ -542,9 +544,48 @@ class ModelRouter:
             raise ModelRouterError("صيغة الاستجابة غير متوقعة.")
         return data
 
+    def _rescue_gptoss_tool_call(self, raw_detail: str) -> str | None:
+        """إنقاذ رد gpt-oss من جسم خطأ 400 tool_use_failed.
+
+        Groq يرفض استدعاء الأداة الأصلي لأن الطلب بلا tools، لكن failed_generation
+        يحمل توليد الموديل الفعلي بصيغة {"name": ..., "arguments": ...} — نحوّله
+        لبروتوكول الوكيل النصي {"thought": ..., "tool": ..., "args": ...} أو
+        {"final": ...}. يُرجع None لو ما قدرش ينقذ.
+        """
+        if not raw_detail:
+            return None
+        try:
+            body = json.loads(raw_detail)
+            fg = str((body.get("error") or {}).get("failed_generation", "")).strip()
+        except Exception:
+            return None
+        if not fg:
+            return None
+        obj = None
+        try:
+            obj = json.loads(fg)
+        except Exception:
+            start = fg.find("{")
+            end = fg.rfind("}")
+            if start >= 0 and end > start:
+                try:
+                    obj = json.loads(fg[start:end + 1])
+                except Exception:
+                    obj = None
+        if not isinstance(obj, dict):
+            return None
+        name = obj.get("name") or obj.get("tool")
+        args = obj.get("arguments") if isinstance(obj.get("arguments"), dict) else obj.get("args")
+        if name and isinstance(args, dict):
+            return json.dumps({"thought": str(obj.get("thought", "")), "tool": str(name), "args": args},
+                              ensure_ascii=False)
+        if isinstance(obj.get("final"), str):
+            return json.dumps({"final": obj["final"]}, ensure_ascii=False)
+        return None
+
     def _request(self, provider: str, model: str, endpoint: str, key: str,
                  messages: list[dict[str, Any]], temperature: float, max_tokens: int) -> str:
-        if provider in ("groq", "openai", "nvidia"):
+        if provider in ("groq", "openai"):
             payload: dict[str, Any] = {
                 "model": model,
                 "messages": messages,
@@ -562,31 +603,38 @@ class ModelRouter:
             else:
                 payload["max_tokens"] = max_tokens
 
-            if provider == "nvidia":
-                # NVIDIA's published Nemotron 3 Ultra cookbook uses the
-                # OpenAI-compatible Chat Completions API, top_p=0.95, and
-                # chat_template_kwargs.enable_thinking for an explicit OFF switch.
-                try:
-                    output_limit = int(os.getenv("LOKY_NVIDIA_MAX_OUTPUT_TOKENS", "32768"))
-                except ValueError:
-                    output_limit = 32768
-                output_limit = max(1, min(output_limit, 32768))
-                payload["max_tokens"] = min(int(max_tokens), output_limit)
-                try:
-                    top_p = float(os.getenv("LOKY_NVIDIA_TOP_P", "0.95"))
-                except ValueError:
-                    top_p = 0.95
-                if 0.0 < top_p <= 1.0:
-                    payload["top_p"] = top_p
-                thinking = os.getenv("LOKY_NVIDIA_ENABLE_THINKING", "on").strip().lower()
-                if thinking in {"0", "false", "off", "no", "disabled"}:
-                    payload["chat_template_kwargs"] = {"enable_thinking": False}
-
-            data = self._post_json(endpoint.rstrip("/") + "/chat/completions", payload,
-                                   {"Authorization": "Bearer " + key})
+            url = endpoint.rstrip("/") + "/chat/completions"
+            try:
+                data = self._post_json(url, payload, {"Authorization": "Bearer " + key})
+            except ModelRouterError as exc:
+                # gpt-oss مُدرَّب على استدعاء الأدوات: لو وصف النظام أدوات نصيًا (مسار
+                # الوكيل/التقييم) فقد يصدر استدعاء أداة بصيغته الأصلية بينما الطلب بلا
+                # tools → Groq يرفض بـ 400 tool_use_failed ("Tool choice is none, but
+                # model called a tool"). التوجيه النصي لا يمنعه (متحقق منه فعليًا
+                # 2026-12-08)، لذلك: ننقذ ردّه الفعلي من failed_generation ونحوّله
+                # لبروتوكول الوكيل النصي شفافًا، وإن تعذر ذلك نعيد المحاولة بتعليمة صريحة.
+                msg = str(exc)
+                if not (provider == "groq" and model.startswith("openai/gpt-oss")
+                        and "HTTP 400" in msg and "tool" in msg.lower()):
+                    raise
+                rescued = self._rescue_gptoss_tool_call(getattr(exc, "detail", "") or "")
+                if rescued is not None:
+                    data = {"choices": [{"message": {"content": rescued}, "finish_reason": "stop"}]}
+                else:
+                    patched = [dict(m) if isinstance(m, dict) else m for m in payload.get("messages", [])]
+                    for m in patched:
+                        if isinstance(m, dict) and m.get("role") == "system":
+                            m["content"] = (str(m.get("content", "")) +
+                                            "\n\nمهم جدًا: يُمنع نهائيًا استخدام صيغة استدعاء الأدوات الأصلية "
+                                            "(native tool/function calls). أجب بنص JSON عادي داخل ردّك النصي "
+                                            "وفق تعليمات النظام أعلاه فقط.")
+                            break
+                    retry_payload = dict(payload)
+                    retry_payload["messages"] = patched
+                    data = self._post_json(url, retry_payload, {"Authorization": "Bearer " + key})
             choices = data.get("choices")
             if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
-                raise ModelRouterError(f"{provider} لم يُرجع أي اختيار صالح. تحقق من استجابة API وسجل الاستخدام.")
+                raise ModelRouterError("Groq لم يُرجع أي اختيار صالح. تحقق من استجابة API وسجل الاستخدام.")
             choice = choices[0]
             message = choice.get("message") if isinstance(choice.get("message"), dict) else {}
             content = message.get("content")
@@ -604,15 +652,16 @@ class ModelRouter:
             finish_reason = str(choice.get("finish_reason") or "unknown")
             if message.get("tool_calls"):
                 raise ModelRouterError(
-                    f"{provider} أعاد استدعاء أداة دون نص نهائي؛ مسار المحادثة النصي الحالي لا ينفّذ هذا الاستدعاء."
+                    "Groq أعاد استدعاء أداة دون نص نهائي؛ مسار المحادثة النصي الحالي لا ينفّذ هذا الاستدعاء."
                 )
             if finish_reason == "length":
                 raise ModelRouterError(
                     "انتهت ميزانية التوليد قبل إنتاج إجابة ظاهرة. قلّل طول السياق أو ارفع حد التوليد."
                 )
             raise ModelRouterError(
-                f"{provider} أعاد محتوى نصيًا فارغًا (finish_reason={finish_reason}). "
-                "راجع حد التوليد أو سجل المزود أو جرّب طلبًا أقصر."
+                f"Groq أعاد محتوى نصيًا فارغًا (finish_reason={finish_reason}). "
+                "أُرسل الطلب مع include_reasoning=false وmax_completion_tokens؛ "
+                "راجع سجل المزود أو جرّب طلبًا أقصر."
             )
 
         if provider == "ollama":
@@ -690,8 +739,7 @@ class ModelRouter:
 
     def _safe_error(self, exc: Exception) -> str:
         message = str(exc).replace("\n", " ")[:600]
-        env_names = ["GROQ_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
-                      "NVIDIA_API_KEY", self.api_key_env]
+        env_names = ["GROQ_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", self.api_key_env]
         for env_name in env_names:
             secret = os.getenv(env_name)
             if secret:
