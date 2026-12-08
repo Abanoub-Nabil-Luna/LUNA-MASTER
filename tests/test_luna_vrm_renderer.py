@@ -174,7 +174,8 @@ def test_webengine_renderer_disables_remote_content_and_network_navigation():
     root = Path(__file__).resolve().parents[1]
     source = (root / "modules" / "core" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
     assert '("LocalContentCanAccessRemoteUrls", False)' in source
-    assert 'url.scheme() in {"file", "about"}' in source
+    assert 'url.scheme() != "file"' in source
+    assert 'Path(url.toLocalFile()).resolve() == self._index_file.resolve()' in source
     assert "MAX_MODEL_BYTES = 100 * 1024 * 1024" in source
 
 
