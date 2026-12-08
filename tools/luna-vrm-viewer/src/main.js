@@ -515,7 +515,7 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     latestFrame = frame && typeof frame === "object" ? frame : null;
   }
 
-  let pendingHeadRoll = 0;
+  let pendingHeadRotation = { pitch: 0, yaw: 0, roll: 0 };
 
   function applyFrame(frame) {
     if (!currentVrm || !frame) return;
@@ -548,17 +548,19 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     const head = frame.head_rotation || {};
     if (lookTarget && currentVrm.humanoid) {
       const height = currentVrm.scene.userData.veioAvatarHeight || 1.6;
-      // The VRM LookAt applier writes the head after normalized bones are synced.
-      // Blend head yaw/pitch into its target so gaze and head orientation agree.
-      const headYaw = THREE.MathUtils.degToRad(clamp(head.yaw, -12, 12)) * 0.48;
-      const headPitch = THREE.MathUtils.degToRad(clamp(head.pitch, -9, 9)) * 0.38;
+      // VRM LookAt controls the eyes/eye expressions. Head orientation is a
+      // separate layer applied to the raw head bone after VRM.update().
       lookTarget.position.set(
-        (clamp(gaze.x, -1, 1) * 0.32 + headYaw) * height,
-        height * (0.62 - clamp(gaze.y, -1, 1) * 0.22 - headPitch),
+        clamp(gaze.x, -1, 1) * height * 0.32,
+        height * (0.62 - clamp(gaze.y, -1, 1) * 0.22),
         height * 1.9,
       );
     }
-    pendingHeadRoll = THREE.MathUtils.degToRad(clamp(head.roll, -8, 8));
+    pendingHeadRotation = {
+      pitch: THREE.MathUtils.degToRad(clamp(head.pitch, -9, 9)),
+      yaw: THREE.MathUtils.degToRad(clamp(head.yaw, -12, 12)),
+      roll: THREE.MathUtils.degToRad(clamp(head.roll, -8, 8)),
+    };
 
     const body = frame.body_motion || {};
     if (chestNode) {
@@ -590,11 +592,16 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
       poseBlend.apply(delta);
       jointLimits?.apply();
       currentVrm.update(delta);
-      // VRM.update applies its LookAt applier after normalized bones are synced.
-      // Apply only the small roll offset to the raw head afterward to preserve it.
-      if (rawHeadNode && pendingHeadRoll !== 0) {
+      // VRM.update maps normalized bones and applies eye LookAt. Add the
+      // independent human head turn to the raw head bone after those systems.
+      if (rawHeadNode) {
         rawHeadNode.quaternion.multiply(
-          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, pendingHeadRoll, "XYZ"))
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(
+            pendingHeadRotation.pitch,
+            pendingHeadRotation.yaw,
+            pendingHeadRotation.roll,
+            "XYZ",
+          ))
         );
       }
       renderer.render(scene, camera);
