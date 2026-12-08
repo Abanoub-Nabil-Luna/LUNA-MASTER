@@ -875,7 +875,10 @@ class VisualAvatar(QWidget):
             data = result.to_dict()
             emotion = str(data.get("emotion", "neutral"))
             confidence = float(data.get("confidence", 0.0))
-            self.set_emotion(emotion, intensity=0.58, confidence=confidence, duration=3.8)
+            if emotion in {"neutral", "mixed"}:
+                self.set_emotion("neutral", intensity=0.0, confidence=1.0, duration=0.1)
+            else:
+                self.set_emotion(emotion, intensity=0.58, confidence=confidence, duration=3.8)
             if emotion in {"sad", "anxious"} and confidence >= 0.30:
                 self.react("concerned", 0.34)
             elif emotion == "curious" and confidence >= 0.30:
