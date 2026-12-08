@@ -78,7 +78,6 @@ def test_external_file_references_are_rejected(tmp_path):
 def test_non_self_contained_external_buffer_is_rejected(tmp_path):
     source = _write_glb(tmp_path / "external-buffer.vrm")
     document_bytes = source.read_bytes()
-    header = document_bytes[:12]
     chunk_header = document_bytes[12:20]
     chunk_length = struct.unpack("<I", chunk_header[:4])[0]
     document = json.loads(document_bytes[20:20 + chunk_length].decode("utf-8"))
