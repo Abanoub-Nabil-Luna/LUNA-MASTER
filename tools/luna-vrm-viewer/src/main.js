@@ -20,6 +20,8 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
   let lookTarget = null;
   let rawHeadNode = null;
   let chestNode = null;
+  let leftShoulderNode = null;
+  let rightShoulderNode = null;
   let mixer = null;
   let idleScheduler = null;
   let jointLimits = null;
@@ -407,6 +409,8 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     currentVrm = null;
     rawHeadNode = null;
     chestNode = null;
+    leftShoulderNode = null;
+    rightShoulderNode = null;
     lastReaction = "";
   }
 
@@ -476,6 +480,8 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
             currentVrm.humanoid?.getNormalizedBoneNode("chest") ||
             currentVrm.humanoid?.getNormalizedBoneNode("spine") ||
             null;
+          leftShoulderNode = currentVrm.humanoid?.getNormalizedBoneNode("leftShoulder") || null;
+          rightShoulderNode = currentVrm.humanoid?.getNormalizedBoneNode("rightShoulder") || null;
           if (currentVrm.lookAt) {
             currentVrm.lookAt.target = lookTarget;
             currentVrm.lookAt.autoUpdate = true;
@@ -548,12 +554,20 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
       expressions.resetValues();
       const preset = frame.vrm_expressions || {};
       const custom = frame.custom_expressions || {};
+      const hasCombinedBlink = Boolean(expressions.getExpression("blink"));
+      const hasVrmLookAt = Boolean(currentVrm.lookAt);
       const aliases = {
         curious: expressions.getExpression("surprised") ? "surprised" : "relaxed",
         concerned: "sad",
         focused: "relaxed",
       };
       for (const [name, value] of Object.entries(preset)) {
+        // Prefer the combined VRM blink expression when present. Applying it
+        // together with both side-specific expressions can close the eyelids twice.
+        if (hasCombinedBlink && (name === "blinkLeft" || name === "blinkRight")) continue;
+        // The VRM LookAt rig owns eye direction when present; don't also drive
+        // the same eyes through lookLeft/lookRight/lookUp/lookDown expressions.
+        if (hasVrmLookAt && ["lookLeft", "lookRight", "lookUp", "lookDown"].includes(name)) continue;
         const target = expressions.getExpression(name)
           ? name
           : (aliases[name] && expressions.getExpression(aliases[name]) ? aliases[name] : null);
@@ -570,6 +584,8 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
       // matching custom VRM expressions. Standard VRM presets remain the fallback.
       const arkit = frame.arkit_blendshapes || {};
       for (const [name, value] of Object.entries(arkit)) {
+        if (hasVrmLookAt && name.startsWith("eyeLook")) continue;
+        if (hasCombinedBlink && (name === "eyeBlinkLeft" || name === "eyeBlinkRight")) continue;
         if (expressions.getExpression(name)) {
           expressions.setValue(name, Math.max(expressions.getValue(name) || 0, clamp(value)));
         }
@@ -619,6 +635,12 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
       const lean = clamp(body.lean, -0.15, 0.15) * 0.12;
       chestNode.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean, 0, 0, "XYZ")));
     }
+    const shoulderSway = clamp(body.shoulder_sway, -0.025, 0.025);
+    const shoulderRotation = (value) => new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(0, 0, value, "XYZ")
+    );
+    if (leftShoulderNode) leftShoulderNode.quaternion.multiply(shoulderRotation(shoulderSway));
+    if (rightShoulderNode) rightShoulderNode.quaternion.multiply(shoulderRotation(-shoulderSway));
 
     const reaction = String(frame.reaction || "");
     if (reaction && reaction !== lastReaction) playReactionGesture(reaction);
