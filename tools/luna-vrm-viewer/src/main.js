@@ -38,9 +38,13 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     Math.max(low, Math.min(high, Number.isFinite(Number(value)) ? Number(value) : 0));
 
   function setStatus(message, isError = false) {
-    statusNode.textContent = String(message || "");
+    const text = String(message || "");
+    statusNode.textContent = text;
     statusNode.classList.toggle("error", Boolean(isError));
     statusNode.hidden = !message;
+    // QWebEngine forwards this local title to Qt so WebGL/model failures can
+    // automatically switch VEIO back to the lightweight renderer.
+    document.title = "VEIO-LUNA-AVATAR:" + (isError ? "error:" : "status:") + text;
   }
 
   function updateLoading(progress) {
