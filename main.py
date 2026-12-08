@@ -3589,6 +3589,11 @@ def play_audio(filename, viseme_timeline=None, spoken_text=''):
         player.play()
         start_speech_interrupt_monitor()
     except Exception as error:
+        current_viseme_timeline = []
+        current_tts_text = ''
+        ev_avatar.set_viseme(None, 0.0)
+        if ev_avatar.state == 'speaking':
+            ev_avatar.set_state('ready')
         add_chat_message('الصوت', 'تعذر تشغيل الصوت: ' + str(error), '#ff7777')
         resume_continuous_voice()
         QTimer.singleShot(300, start_wake_word_listener)
@@ -3698,7 +3703,12 @@ def start_speech_interrupt_monitor():
     monitor.start()
 
 def stop_audio():
-    global current_audio_file
+    global current_audio_file, current_viseme_timeline, current_tts_text
+    current_viseme_timeline = []
+    current_tts_text = ''
+    ev_avatar.set_viseme(None, 0.0)
+    if ev_avatar.state == 'speaking':
+        ev_avatar.set_state('ready')
     stop_speech_interrupt_monitor()
     try:
         player.stop()
