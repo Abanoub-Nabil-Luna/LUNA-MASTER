@@ -3558,17 +3558,22 @@ message_input.files_received.connect(attach_paths)
 # ============================================================
 tts_workers = []
 current_audio_file = None
+current_viseme_timeline = []
+current_tts_text = ''
 interrupt_monitor = None
 wake_word_worker = None
 
 FORCE_VOICE_ONCE = False  # يضبطه زر «استماع» ليُشغَّل ردّ واحد حتى لو «الرد بالصوت» مغلق
 
 
-def play_audio(filename):
-    global current_audio_file, FORCE_VOICE_ONCE
+def play_audio(filename, viseme_timeline=None, spoken_text=''):
+    global current_audio_file, FORCE_VOICE_ONCE, current_viseme_timeline, current_tts_text
     voice_off = (not voice_reply_checkbox.isChecked()) and not FORCE_VOICE_ONCE
     FORCE_VOICE_ONCE = False
     if LOK.emergency_stopped or PARTIAL_FEATURES.state.get('privacy_mode') == 'private' or voice_off:
+        current_viseme_timeline = []
+        current_tts_text = ''
+        ev_avatar.set_viseme(None, 0.0)
         resume_continuous_voice()
         try: os.remove(filename)
         except OSError: pass
@@ -3576,6 +3581,8 @@ def play_audio(filename):
         return
     try:
         player.stop()
+        current_viseme_timeline = list(viseme_timeline or [])
+        current_tts_text = str(spoken_text or '')
         player.setSource(QUrl.fromLocalFile(os.path.abspath(filename)))
         current_audio_file = filename
         ev_avatar.set_state('speaking')
@@ -3587,12 +3594,42 @@ def play_audio(filename):
         QTimer.singleShot(300, start_wake_word_listener)
 
 
+def _on_audio_duration_changed(duration_ms):
+    global current_viseme_timeline
+    if not current_viseme_timeline and current_tts_text and duration_ms > 0:
+        current_viseme_timeline = build_approximate_viseme_timeline(current_tts_text, duration_ms)
+
+
+def _update_luna_lipsync(position_ms):
+    if ev_avatar.state != 'speaking':
+        return
+    position = float(position_ms)
+    for event in current_viseme_timeline:
+        start_ms = float(event.get('start_ms', 0.0))
+        end_ms = float(event.get('end_ms', 0.0))
+        if start_ms <= position < end_ms:
+            progress = max(0.0, min(1.0, (position - start_ms) / max(1.0, end_ms - start_ms)))
+            edge = min(1.0, progress / 0.18, (1.0 - progress) / 0.18)
+            weight = max(0.0, min(1.0, 0.78 * edge))
+            ev_avatar.set_viseme(event.get('viseme'), weight)
+            return
+    ev_avatar.set_viseme(None, 0.0)
+
+
 def on_audio_status_changed(status):
+    global current_viseme_timeline, current_tts_text
     if status in (QMediaPlayer.MediaStatus.EndOfMedia, QMediaPlayer.MediaStatus.InvalidMedia):
+        current_viseme_timeline = []
+        current_tts_text = ''
+        ev_avatar.set_viseme(None, 0.0)
+        if ev_avatar.state == 'speaking':
+            ev_avatar.set_state('ready')
         stop_speech_interrupt_monitor()
         resume_continuous_voice()
         QTimer.singleShot(300, start_wake_word_listener)
 
+player.positionChanged.connect(_update_luna_lipsync)
+player.durationChanged.connect(_on_audio_duration_changed)
 player.mediaStatusChanged.connect(on_audio_status_changed)
 
 def speak_text(text, force=False):
@@ -3621,7 +3658,7 @@ def speak_text(text, force=False):
         old_worker.cancel()
     tts = TTSWorker(text, voice_selector.currentData(), VOICE_RATE)
     tts_workers.append(tts)
-    tts.file_ready.connect(play_audio)
+    tts.file_ready.connect(lambda path, t=tts: play_audio(path, t.viseme_timeline, t.text))
     tts.error_ready.connect(lambda e: (add_chat_message('الصوت', 'تعذر إنشاء الصوت: ' + e, '#ff7777'), resume_continuous_voice(), QTimer.singleShot(300, start_wake_word_listener)))
     tts.finished.connect(lambda t=tts: tts_workers.remove(t) if t in tts_workers else None)
     tts.start()
