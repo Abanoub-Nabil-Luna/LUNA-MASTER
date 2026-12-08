@@ -476,9 +476,14 @@ def create_realtimestt_recorder():
 
 def warm_up_asr() -> str:
     """Validate and warm the ASR backend chosen by the owner before continuous listening."""
-    backend = os.getenv('LOKY_ASR_BACKEND', 'faster-whisper').strip().lower()
+    backend_env = os.getenv('LOKY_ASR_BACKEND')
+    backend = (backend_env or 'faster-whisper').strip().lower()
     provider = os.getenv('LOKY_ASR_PROVIDER', 'auto').strip().lower()
-    if backend in {'qwencleo', 'qwen'} or provider == 'qwencleo':
+    qwen_selected = backend in {'qwencleo', 'qwen'} or provider == 'qwencleo'
+    if not qwen_selected and backend_env is None and provider in {'', 'auto'}:
+        # نقطة فحص محلية مهيأة دون تثبيت محرك آخر = اختيار المالك الصريح لـ QwenCleo.
+        qwen_selected = bool(os.getenv('LOKY_QWENCLEO_MODEL_PATH', '').strip().strip('"'))
+    if qwen_selected:
         adapter = _get_qwencleo_asr()
         loader = getattr(adapter, '_load_engine', None)
         if callable(loader):

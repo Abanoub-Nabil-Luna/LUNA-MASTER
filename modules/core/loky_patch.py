@@ -181,6 +181,62 @@ def _validate_relative_path(raw: str) -> tuple[str, ...]:
     return parts
 
 
+def _match_hunk(
+    hunk: Hunk,
+    original_lines: list[str],
+    position: int,
+    index: int,
+    already_applied: bool,
+) -> tuple[list[str], int]:
+    """Match one hunk at a position; return (replacement, consumed) or raise.
+
+    In already_applied mode, a '-' block whose '+' replacement is already in
+    the file is treated as satisfied (GNU-patch style noop detection) instead
+    of context drift.
+    """
+    lines = hunk.lines
+    replacement: list[str] = []
+    cursor = position
+    i = 0
+    while i < len(lines):
+        diff_line = lines[i]
+        marker, text = diff_line[0], diff_line[1:]
+        if marker in (" ", "-"):
+            if cursor < len(original_lines) and original_lines[cursor] == text:
+                if marker == " ":
+                    replacement.append(original_lines[cursor])
+                cursor += 1
+                i += 1
+                continue
+            if already_applied and marker == "-" and cursor < len(original_lines):
+                j = i
+                while j < len(lines) and lines[j][0] == "-":
+                    j += 1
+                plus: list[str] = []
+                while j < len(lines) and lines[j][0] == "+":
+                    plus.append(lines[j][1:])
+                    j += 1
+                if plus and original_lines[cursor:cursor + len(plus)] == plus:
+                    replacement.extend(
+                        original_lines[cursor:cursor + len(plus)]
+                    )
+                    cursor += len(plus)
+                    i = j
+                    continue
+            raise PatchError(
+                f"Hunk {index}: اختلف سياق الملف عند السطر {cursor + 1}."
+            )
+        if marker == "+":
+            replacement.append(text)
+            i += 1
+            continue
+        raise PatchError(f"Hunk {index}: نوع سطر غير مدعوم.")
+    expected = hunk.old_count if not already_applied else hunk.new_count
+    if cursor - position != expected or len(replacement) != hunk.new_count:
+        raise PatchError(f"Hunk {index}: أعداد أسطر غير متطابقة.")
+    return replacement, cursor - position
+
+
 def apply_hunks(original: str, hunks: list[Hunk]) -> str:
     """Apply hunks exactly at their declared positions, rejecting context drift."""
     if not isinstance(original, str):
@@ -199,29 +255,22 @@ def apply_hunks(original: str, hunks: list[Hunk]) -> str:
         if position < previous_end or position > len(original_lines):
             raise PatchError(f"Hunk {index}: موقع التعديل متداخل أو خارج الملف.")
 
-        cursor = position
-        replacement: list[str] = []
-        for diff_line in hunk.lines:
-            marker, text = diff_line[0], diff_line[1:]
-            if marker in (" ", "-"):
-                if cursor >= len(original_lines):
-                    raise PatchError(f"Hunk {index}: انتهت الأسطر قبل اكتمال المطابقة.")
-                if original_lines[cursor] != text:
-                    raise PatchError(
-                        f"Hunk {index}: اختلف سياق الملف عند السطر {cursor + 1}."
-                    )
-                if marker == " ":
-                    replacement.append(original_lines[cursor])
-                cursor += 1
-            elif marker == "+":
-                replacement.append(text)
-            else:
-                raise PatchError(f"Hunk {index}: نوع سطر غير مدعوم.")
+        try:
+            replacement, consumed = _match_hunk(
+                hunk, original_lines, position, index, already_applied=False
+            )
+        except PatchError:
+            # رقعة مطبقة مسبقًا ليست drift: أثبت ذلك ثم أعد الخطأ الأصلي.
+            try:
+                replacement, consumed = _match_hunk(
+                    hunk, original_lines, position, index, already_applied=True
+                )
+            except PatchError:
+                raise PatchError(
+                    f"Hunk {index}: اختلف سياق الملف عند السطر {position + 1}."
+                ) from None
 
-        consumed = cursor - position
-        if consumed != hunk.old_count or len(replacement) != hunk.new_count:
-            raise PatchError(f"Hunk {index}: أعداد أسطر غير متطابقة.")
-        original_lines[position:cursor] = replacement
+        original_lines[position:position + consumed] = replacement
         offset += len(replacement) - consumed
         previous_end = position + len(replacement)
 
@@ -259,7 +308,10 @@ def apply_project_patch(
     if target.stat().st_size > max_file_bytes:
         raise PatchError("الملف أكبر من الحد المسموح لتطبيق patch.")
     try:
-        original = target.read_text(encoding="utf-8")
+        # newline="" يحفظ نهايات الأسطر الأصلية (CRLF/LF) كما هي؛ الـpatch
+        # يطابق المحتوى بعد تجريد النهايات ويعيد كتابتها بنفس أسلوب الملف.
+        with target.open("r", encoding="utf-8", newline="") as stream:
+            original = stream.read()
     except UnicodeDecodeError:
         raise PatchError("الملف الهدف ليس نصًا UTF-8.") from None
 
@@ -270,7 +322,7 @@ def apply_project_patch(
             raise PatchError("مسار رأس patch لا يطابق المسار المحدد.")
     patched = apply_hunks(original, hunks)
     if patched == original:
-        return {"changed": False, "path": str(Path(*parts)), "hunks": len(hunks)}
+        return {"changed": False, "path": "/".join(parts), "hunks": len(hunks)}
 
     if not callable(authorize):
         raise PatchError("بوابة الموافقة غير متاحة؛ تم رفض التعديل.")
@@ -304,7 +356,7 @@ def apply_project_patch(
 
     return {
         "changed": True,
-        "path": str(Path(*parts)),
+        "path": "/".join(parts),
         "hunks": len(hunks),
         "backup": str(backup.relative_to(root)),
         "bytes_written": len(patched.encode("utf-8")),

@@ -272,9 +272,13 @@ def build_project_symbol_map(
                     row += " — " + symbol["doc"]
                 methods = symbol.get("methods", [])
                 if methods:
-                    row += "\n  methods: " + ", ".join(
-                        f"{method['name']}@L{method['line']}" for method in methods[:10]
-                    )
+                    method_parts = []
+                    for method in methods[:10]:
+                        part = f"{method['name']}@L{method['line']}"
+                        if method.get("doc"):
+                            part += " — " + method["doc"]
+                        method_parts.append(part)
+                    row += "\n  methods: " + ", ".join(method_parts)
                 file_lines.append(row)
         else:
             file_lines.append("- (no top-level public symbols found)")

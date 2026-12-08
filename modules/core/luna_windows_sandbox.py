@@ -39,7 +39,7 @@ class LunaWindowsSandbox:
         "credentials.json", "secrets.json", "token.json",
         "google_calendar_token.json", "id_rsa", "id_ed25519",
         "authorized_keys", "subagent_tasks.json", "reminders.json",
-        "integrations.json", "provider_selection.json",
+        "integrations.json", "provider_selection.json", "memory.json",
     }
     SENSITIVE_SUFFIXES = {
         ".pem", ".key", ".p12", ".pfx", ".ppk", ".kdbx",

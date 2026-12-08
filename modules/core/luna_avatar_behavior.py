@@ -380,7 +380,7 @@ class LunaAvatarBehaviorEngine:
         if self._emotion_remaining > 0.0:
             self._emotion_remaining = max(0.0, self._emotion_remaining - dt)
         else:
-            self._emotion_intensity = _approach(self._emotion_intensity, 0.0, 0.8, dt)
+            self._emotion_intensity = _approach(self._emotion_intensity, 0.0, 0.9, dt)
             if self._emotion_intensity < 0.008:
                 self._emotion = "neutral"
                 self._emotion_intensity = 0.0
@@ -477,6 +477,16 @@ class LunaAvatarBehaviorEngine:
         vrm = self._smooth_values("vrm", vrm, dt, rate=9.0)
         custom = self._smooth_values("custom", custom, dt, rate=7.5)
         arkit = self._smooth_values("arkit", arkit, dt, rate=9.0)
+        # Bridge contract: the VRM preset channels are always present (zeros
+        # included) so renderers can bind once and never re-scan key sets;
+        # jawOpen is the ARKit channel the lip-sync bridge always reads.
+        vrm = {name: _clamp(vrm.get(name, 0.0)) for name in _VRM_PRESETS}
+        arkit["jawOpen"] = _clamp(arkit.get("jawOpen", 0.0))
+        # الرمشة رِفلَكس سريع (0.115-0.185 ثانية): التنعيم بيبلّط قمّتها،
+        # فبتتمرّر خام لتفضل واضحة ومقروءة للريندرر.
+        raw_blink = _clamp(blink)
+        vrm["blink"] = vrm["blinkLeft"] = vrm["blinkRight"] = raw_blink
+        arkit["eyeBlinkLeft"] = arkit["eyeBlinkRight"] = raw_blink
 
         breath = math.sin(math.tau * self._time / self._breath_period + self._breath_phase)
         idle_sway = math.sin(self._time / 4.7) * 0.45 if self._state == "ready" else 0.18 * math.sin(self._time / 5.2)

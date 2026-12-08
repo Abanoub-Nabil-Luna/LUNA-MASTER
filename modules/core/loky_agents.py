@@ -91,10 +91,17 @@ AGENTS: dict[str, AgentSpec] = {a.key: a for a in (
 )}
 
 
+def _keyword_hit(keyword: str, low: str) -> bool:
+    """الكلمات اللاتينية تُطابق بحدود كلمة حتى لا يلتقط 'bug' من داخل 'debug'."""
+    if keyword.isascii():
+        return re.search(rf"\b{re.escape(keyword)}\b", low) is not None
+    return keyword in low
+
+
 def route(task: str, max_agents: int = 2) -> list[str]:
     """يختار الوكلاء الأنسب بترتيب الصلة؛ الافتراضي: الكاتب للمحادثات العامة."""
     low = str(task or '').lower()
-    scores = {k: sum(1 for w in a.keywords if w in low) for k, a in AGENTS.items() if k != 'verifier'}
+    scores = {k: sum(1 for w in a.keywords if _keyword_hit(w, low)) for k, a in AGENTS.items() if k != 'verifier'}
     ranked = [k for k, s in sorted(scores.items(), key=lambda x: (-x[1], x[0])) if s > 0][:max_agents]
     return ranked or ['writer']
 

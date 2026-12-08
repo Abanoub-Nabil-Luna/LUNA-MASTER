@@ -282,6 +282,8 @@ class LUNAAccuracyEngine:
                     candidate = revised
                     corrected = True
                     local_issues = []
+                    # الخطأ اترمم؛ لا يظهر كقضية قائمة في التقرير النهائي.
+                    findings = [x for x in findings if x.get("code") != "python_syntax_error"]
             except Exception:
                 pass
 

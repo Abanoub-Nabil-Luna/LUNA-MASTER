@@ -243,7 +243,7 @@ class LunaSubagentManager:
             if row["status"] not in RUNNABLE_STATES:
                 raise SubagentTaskError("المهمة ليست في حالة تسمح بالتشغيل أو الاستئناف.")
             if row["attempts"] >= self.max_attempts:
-                raise SubagentTaskError("وصلت المهمة للحد الأقصى من المحاولات.")
+                raise SubagentTaskError("وصلت المهمة إلى الحد الأقصى من المحاولات.")
             previous = dict(row)
             row["status"] = "running"
             row["attempts"] += 1

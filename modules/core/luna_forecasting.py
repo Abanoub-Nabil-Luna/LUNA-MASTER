@@ -114,7 +114,7 @@ def parse_series_forecast_request(text: str) -> dict[str, Any] | None:
 
     value = str(text or "")
     match = re.search(
-        r"(?:السلسلة|البيانات|القيم|values|series)\s*(?:هي|=|:)\s*"
+        r"(?:السلسلة|لسلسلة|البيانات|القيم|values|series)\s*(?:هي|=|:)\s*"
         r"([-+0-9٠-٩.,،;\s]+)",
         value,
         re.I,
