@@ -302,21 +302,85 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     action.play();
   }
 
-  function fitModel(vrm) {
-    const bounds = new THREE.Box3().setFromObject(vrm.scene);
-    const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
-    const height = Math.max(size.y, 1.0);
-    vrm.scene.userData.veioAvatarHeight = height;
+  // Renderable-bounds and outlier handling adapted from AIEmbodied's MIT-licensed
+  // vrm-avatar-helpers.ts. It avoids letting stray meshes frame the entire avatar.
+  function computeRenderableBounds(root) {
+    const box = new THREE.Box3();
+    let hasBounds = false;
+    root.updateWorldMatrix(true, true);
+    root.traverse((object) => {
+      if (!object.isMesh && !object.isSkinnedMesh) return;
+      const geometry = object.geometry;
+      if (!geometry) return;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      if (!geometry.boundingBox) return;
+      const worldBox = geometry.boundingBox.clone().applyMatrix4(object.matrixWorld);
+      if (!hasBounds) {
+        box.copy(worldBox);
+        hasBounds = true;
+      } else {
+        box.union(worldBox);
+      }
+    });
+    if (!hasBounds || box.isEmpty()) return null;
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    return { box, size, center };
+  }
 
-    // Keep feet on the lower edge of the holographic stage and center the body.
-    vrm.scene.position.set(-center.x, -bounds.min.y, -center.z);
-    camera.position.set(0, height * 0.52, height * 2.05);
-    camera.lookAt(0, height * 0.52, 0);
-    camera.near = Math.max(0.01, height / 200);
-    camera.far = Math.max(30, height * 20);
+  function suppressOutlierMeshes(root, maximumDimension) {
+    let hidden = 0;
+    const worldBox = new THREE.Box3();
+    const size = new THREE.Vector3();
+    root.updateWorldMatrix(true, true);
+    root.traverse((object) => {
+      if (!object.isMesh && !object.isSkinnedMesh) return;
+      worldBox.setFromObject(object);
+      if (worldBox.isEmpty()) return;
+      worldBox.getSize(size);
+      if (Math.max(size.x, size.y, size.z) > maximumDimension) {
+        object.visible = false;
+        hidden += 1;
+        console.warn("LUNA avatar: hidden oversized mesh", object.name);
+      }
+    });
+    return hidden;
+  }
+
+  function normalizeVrmScene(vrm, targetHeight = 1.6) {
+    const maximumDimension = targetHeight * 6;
+    const hiddenMeshes = suppressOutlierMeshes(vrm.scene, maximumDimension);
+    let bounds = computeRenderableBounds(vrm.scene);
+    if (!bounds || !Number.isFinite(bounds.size.y) || bounds.size.y <= 0) {
+      throw new Error("نموذج LUNA لا يحتوي على جسم ثلاثي الأبعاد قابل للعرض.");
+    }
+    const scale = Math.max(0.1, Math.min(5.0, targetHeight / bounds.size.y));
+    vrm.scene.scale.setScalar(scale);
+    vrm.scene.updateWorldMatrix(true, true);
+    bounds = computeRenderableBounds(vrm.scene);
+    if (!bounds) throw new Error("تعذر حساب أبعاد نموذج LUNA بعد ضبط الحجم.");
+    vrm.scene.position.x -= bounds.center.x;
+    vrm.scene.position.y -= bounds.box.min.y;
+    vrm.scene.position.z -= bounds.center.z;
+    vrm.scene.updateWorldMatrix(true, true);
+    vrm.scene.userData.veioAvatarHeight = targetHeight;
+    return { bounds: computeRenderableBounds(vrm.scene), hiddenMeshes };
+  }
+
+  function fitModel(vrm) {
+    const normalized = normalizeVrmScene(vrm, 1.6);
+    const bounds = normalized.bounds;
+    if (!bounds) throw new Error("تعذر تحديد أبعاد شخصية LUNA.");
+    const { size, center } = bounds;
+    const maximumDimension = Math.max(size.x, size.y, size.z);
+    const distance = (maximumDimension * 1.28) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    camera.position.set(center.x, center.y + size.y * 0.12, center.z + distance);
+    camera.near = Math.max(0.01, distance / 100);
+    camera.far = Math.max(30, distance * 10);
     camera.updateProjectionMatrix();
-    if (lookTarget) lookTarget.position.set(0, height * 0.62, height * 1.9);
+    camera.lookAt(center);
+    if (lookTarget) lookTarget.position.set(0, size.y * 0.62, size.y * 1.9);
+    return normalized;
   }
 
   function disposeCurrentModel() {
@@ -337,6 +401,9 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     poseBlend.cancel();
     if (!currentVrm) return;
     scene.remove(currentVrm.scene);
+    // Release geometries, materials and textures when changing the user's model.
+    try { VRMUtils.deepDispose(currentVrm.scene); }
+    catch (error) { console.warn("LUNA avatar resource cleanup skipped:", error); }
     currentVrm = null;
     rawHeadNode = null;
     chestNode = null;
@@ -367,8 +434,15 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
           return;
         }
 
+        if (!vrm.humanoid) {
+          updateLoading(null);
+          setStatus("نموذج LUNA لا يحتوي على هيكل بشري قابل للتحريك.", true);
+          return;
+        }
+
         try {
-          // These optimizations are applied once after import, not every frame.
+          // Official three-vrm optimizations plus its required VRM 0.0 orientation fix.
+          VRMUtils.rotateVRM0?.(vrm);
           VRMUtils.removeUnnecessaryVertices(gltf.scene);
           VRMUtils.combineSkeletons(gltf.scene);
           VRMUtils.combineMorphs(vrm);
