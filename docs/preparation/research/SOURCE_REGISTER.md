@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 281467ebaa652c75d5c22436f3b2fab9512e6d4f)successfully downloaded text file (SHA: 29bfbb1653479129831e1958931da5157b724f01)# SOURCE REGISTER — Competitor Evolution Research
+# SOURCE REGISTER — Competitor Evolution Research
 
 > مهمة: VEIO PROJECT PREPARATION — PHASE 8 (بحث تطور المنافسين)
 > الحالة: UNIT TESTED (مراجعة بشرية للمصادر والأدلة) — ليست "OFFICIALY VERIFIED" لأن معظم المصادر ليست استرجاعًا حيًّا.

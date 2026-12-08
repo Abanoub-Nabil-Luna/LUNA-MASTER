@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: e826fa39250044237b91885977a86739d4575db3)successfully downloaded text file (SHA: 27cea7aac41cc1eb34ceeecbb641d19c889082e2)# حالة التنفيذ — VEIO (محدثة: 2026-12-08)
+# حالة التنفيذ — VEIO (محدثة: 2026-12-08)
 
 الحالات وفق تصنيف الخطة (قسم 16.1): NOT VERIFIED / PLANNED / UNIT TESTED /
 INTEGRATION TESTED / WINDOWS VERIFIED / BLOCKED / ACCEPTED.
