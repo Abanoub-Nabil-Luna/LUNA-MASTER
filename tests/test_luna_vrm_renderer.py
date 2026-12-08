@@ -15,7 +15,14 @@ def _write_glb(
     include_humanoid: bool = True,
     external_uri: str | None = None,
 ) -> Path:
-    metadata = {"name": "LUNA Test", "authors": ["VEIO tests"], "licenseUrl": "https://example.invalid/license"}
+    metadata = {
+        "name": "LUNA Test",
+        "authors": ["VEIO tests"],
+        "licenseName": "Test License",
+        "licenseUrl": "https://example.invalid/license",
+        "otherLicenseUrl": "https://example.invalid/other",
+        "copyrightInformation": "Test copyright notice",
+    }
     extension = {"meta": metadata}
     if extension_name == "VRMC_vrm":
         extension["specVersion"] = "1.0"
@@ -61,6 +68,10 @@ def test_vrm_1_model_metadata_is_read_without_loading_texture_data(tmp_path):
     assert info.author == "['VEIO tests']"
     assert info.spec_version == "1.0"
     assert info.file_size == source.stat().st_size
+    assert info.license_name == "Test License"
+    assert info.license_url == "https://example.invalid/license"
+    assert info.other_license_url == "https://example.invalid/other"
+    assert info.copyright_information == "Test copyright notice"
 
 
 def test_legacy_vrm_0_model_is_supported(tmp_path):
