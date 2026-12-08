@@ -22,6 +22,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
   let lastRenderTime = 0;
   let lastModelUrl = "";
   let disposed = false;
+  let active = true;
 
   const MAX_FPS = 24;
   const FRAME_INTERVAL = 1000 / MAX_FPS;
@@ -265,7 +266,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
   }
 
   function animate(now) {
-    if (disposed) return;
+    if (disposed || !active) return;
     requestAnimationFrame(animate);
     if (now - lastRenderTime < FRAME_INTERVAL) return;
 
@@ -286,6 +287,14 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
   const api = {
     loadModel,
     setFrame,
+    setActive(enabled) {
+      const wasActive = active;
+      active = Boolean(enabled);
+      if (active && !wasActive) {
+        lastRenderTime = 0;
+        requestAnimationFrame(animate);
+      }
+    },
     getStatus: () => ({
       loaded: Boolean(currentVrm),
       model: currentVrm?.meta?.name || "",
