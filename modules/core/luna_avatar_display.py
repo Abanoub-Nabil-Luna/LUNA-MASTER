@@ -20,6 +20,7 @@ class LunaAvatarDisplay(QWidget):
         self._store = LunaAvatarModelStore(self._base_dir)
         self._fallback = VisualAvatar()
         self._renderer: LunaVrmRenderer | None = None
+        self._saved_follow_cursor = self._fallback.follow_cursor
 
         self.setObjectName("lunaAvatarDisplay")
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -117,6 +118,7 @@ class LunaAvatarDisplay(QWidget):
                 self._stack.addWidget(renderer)
                 self._renderer = renderer
             self._renderer.set_model(model.path)
+            self._saved_follow_cursor = self._fallback.follow_cursor
             self._fallback.set_external_rendering(True)
             self._stack.setCurrentWidget(self._renderer)
             self.setFixedSize(276, 360)
@@ -142,6 +144,7 @@ class LunaAvatarDisplay(QWidget):
         if self._renderer is not None:
             self._renderer.set_active(False)
         self._fallback.set_external_rendering(False)
+        self._fallback.set_follow_cursor(self._saved_follow_cursor)
         self._stack.setCurrentWidget(self._fallback)
         self.setFixedSize(120, 140)
 
