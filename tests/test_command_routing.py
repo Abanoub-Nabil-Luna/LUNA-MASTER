@@ -37,6 +37,16 @@ for name in ['add_chat_message', 'finish_attached_files', '_run_func', '_launch_
 ns['_last_image_context'] = lambda *a, **k: None
 ns['_confirm_dialog'] = lambda q: (calls.append('confirm'), True)[1]
 ns['active_session'] = lambda: {'messages': [{'sender': 'LOKY', 'message': '# عنوان\n' + 'نص طويل كفاية للتحويل ' * 5}]}
+# مطابقات أوامر خدمات الصوت الحقيقية: handle_media_study_command بيوجّه كل رسالة
+# خلالها أولًا، والـMagicMock الافتراضي كان بيرجّع قيمة صادقة فبيسرق التوجيه.
+try:
+    from loky_voice_services import (match_voice_start_command as _vstart,
+                                     match_voice_stop_command as _vstop)
+except ImportError:
+    _vstart = lambda text: None
+    _vstop = lambda text: None
+ns['match_voice_start_command'] = _vstart
+ns['match_voice_stop_command'] = _vstop
 ns['MEDIA_STUDY'] = MagicMock(); ns['MEDIA_STUDY'].image_gallery.return_value = [{'kind': 'generate', 'prompt': 'قطة', 'path': 'x'}]
 ns['MEDIA_STUDY'].image_usage_text.return_value = 'u'
 ns['STUDY_SUITE'] = MagicMock(); ns['STUDY_SUITE'].list_flashcards.return_value = []

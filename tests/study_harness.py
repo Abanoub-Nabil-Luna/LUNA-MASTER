@@ -41,6 +41,15 @@ def load(base_dir, llm=None, privacy=None):
         elif isinstance(node, ast.ClassDef) and node.name in WANT_CLASSES: body.append(node)
         elif isinstance(node, ast.Assign) and any(getattr(t, 'id', '') == '_PENDING_IMAGE' for t in node.targets): body.append(node)
     mod = ast.Module(body=body, type_ignores=[])
+    # توجيه أوامر خدمات الصوت يعيش في main.py خلف استيراد حقيقي؛ harness بيجلب
+    # المطابقات الحقيقية ليبقى الاختبار على نفس عقد التوجيه، مع بديل محايد لو
+    # الوحدة الاختيارية غير المتاحة.
+    try:
+        from loky_voice_services import (match_voice_start_command,
+                                         match_voice_stop_command)
+    except ImportError:
+        match_voice_start_command = lambda text: None
+        match_voice_stop_command = lambda text: None
     log = {'chat': [], 'launched': [], 'results': [], 'errors': []}
     ns = {
         're': re, 'Path': Path, 'datetime': datetime, 'QThread': QThread, 'Signal': Signal,
@@ -58,6 +67,9 @@ def load(base_dir, llm=None, privacy=None):
         'add_chat_message': lambda who, text, color=None: log['chat'].append((who, text)),
         'finish_attached_files': lambda: None, 'set_busy': lambda b: None,
         'notify_if_background': lambda *a, **k: None,
+        'match_voice_start_command': match_voice_start_command,
+        'match_voice_stop_command': match_voice_stop_command,
+        '_launch_tool_agent': lambda prompt: log['launched'].append(('tool_agent', prompt)),
         'show_study_focus_timer': lambda m=25: log['launched'].append(('timer', m)),
     }
     exec(compile(mod, 'main_extract', 'exec'), ns)
