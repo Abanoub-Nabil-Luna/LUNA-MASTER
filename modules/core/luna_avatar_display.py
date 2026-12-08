@@ -33,6 +33,7 @@ class LunaAvatarDisplay(QWidget):
         self._stack.setCurrentWidget(self._fallback)
 
         self._fallback.modelImportRequested.connect(self.choose_model)
+        self._fallback.savedModelRequested.connect(self.load_saved_model)
         self._fallback.simpleAvatarRequested.connect(self.show_fallback)
 
         self._sync_timer = QTimer(self)
@@ -43,6 +44,7 @@ class LunaAvatarDisplay(QWidget):
         # A user-imported model is restored only when the optional renderer assets
         # are already present. A clean install remains lightweight and starts as 2D.
         saved_model = self._store.current_model()
+        self._fallback.set_saved_model_available(saved_model is not None)
         if saved_model and LunaVrmRenderer.is_available(self._base_dir)[0]:
             self.load_model_file(saved_model.path, show_errors=False)
 
@@ -111,6 +113,7 @@ class LunaAvatarDisplay(QWidget):
 
         try:
             model = self._store.import_model(file_path)
+            self._fallback.set_saved_model_available(True)
             if self._renderer is None:
                 renderer = LunaVrmRenderer(self._base_dir, self)
                 renderer.contextMenuRequested.connect(self._show_avatar_menu)
@@ -130,6 +133,14 @@ class LunaAvatarDisplay(QWidget):
                 QMessageBox.warning(self, "تعذر تحميل شخصية LUNA", str(error))
             return False
 
+    def load_saved_model(self) -> None:
+        model = self._store.current_model()
+        self._fallback.set_saved_model_available(model is not None)
+        if model is None:
+            QMessageBox.information(self, "شخصية LUNA", "لا توجد شخصية VRM محفوظة على هذا الجهاز.")
+            return
+        self.load_model_file(model.path)
+
     def choose_model(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
             self,
@@ -143,6 +154,7 @@ class LunaAvatarDisplay(QWidget):
     def show_fallback(self) -> None:
         if self._renderer is not None:
             self._renderer.set_active(False)
+            self._renderer.clear_model()
         self._fallback.set_external_rendering(False)
         self._fallback.set_follow_cursor(self._saved_follow_cursor)
         self._stack.setCurrentWidget(self._fallback)
@@ -150,9 +162,8 @@ class LunaAvatarDisplay(QWidget):
 
     def remove_model(self) -> None:
         self.show_fallback()
-        if self._renderer is not None:
-            self._renderer.clear_model()
         self._store.remove_model()
+        self._fallback.set_saved_model_available(False)
 
     def _sync_frame(self) -> None:
         if self._renderer is None or self._stack.currentWidget() is not self._renderer:
