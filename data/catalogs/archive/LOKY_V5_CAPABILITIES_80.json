@@ -1,0 +1,1296 @@
+{
+  "schema_version": 1,
+  "project": "LOKY V5",
+  "catalog_name": "80 requested capabilities (original IDs 11-90)",
+  "source_selection": {
+    "primary": "كلود.zip",
+    "operational_overlay": "LOKY2(2).zip",
+    "supplemental": "كلود1(2).zip",
+    "fallback": "LOK.zip",
+    "latest_patch_overlay": "LOKY_FIXED_2026-11-09.zip",
+    "phase_overlay": "LOKY_PHASES_1_2_3_2026-11-09.zip",
+    "chat_avatar_overlay": "LOKY_CHAT_AVATARS_2026-11-09.zip"
+  },
+  "capabilities": [
+    {
+      "number": 11,
+      "id": "CAP-011",
+      "name_en": "Autonomous Coding",
+      "name_ar": "البرمجة الذاتية",
+      "group": "هندسة البرمجيات",
+      "description_ar": "إنشاء وتعديل الشيفرة ضمن مساحة عمل ومراجعة تغييراتها.",
+      "core_systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 12,
+      "id": "CAP-012",
+      "name_en": "Project Understanding",
+      "name_ar": "فهم المشروع",
+      "group": "هندسة البرمجيات",
+      "description_ar": "قراءة بنية المشروع واعتمادياته وتدفق التنفيذ.",
+      "core_systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 13,
+      "id": "CAP-013",
+      "name_en": "Code Refactoring",
+      "name_ar": "إعادة هيكلة الكود",
+      "group": "هندسة البرمجيات",
+      "description_ar": "تحسين تنظيم الشيفرة مع الحفاظ على السلوك.",
+      "core_systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 14,
+      "id": "CAP-014",
+      "name_en": "Bug Hunter",
+      "name_ar": "صائد الأخطاء",
+      "group": "هندسة البرمجيات",
+      "description_ar": "اكتشاف الأخطاء المحتملة وتحليل أسبابها.",
+      "core_systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 15,
+      "id": "CAP-015",
+      "name_en": "Auto Bug Fixing",
+      "name_ar": "الإصلاح التلقائي للأخطاء",
+      "group": "هندسة البرمجيات",
+      "description_ar": "اقتراح وإجراء إصلاحات محدودة بعد نسخة احتياطية وموافقة.",
+      "core_systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 16,
+      "id": "CAP-016",
+      "name_en": "Test Generator",
+      "name_ar": "مولد الاختبارات",
+      "group": "هندسة البرمجيات",
+      "description_ar": "إنشاء اختبارات وحدات وتكامل للحالات المتوقعة.",
+      "core_systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 17,
+      "id": "CAP-017",
+      "name_en": "Test Runner",
+      "name_ar": "مشغل الاختبارات",
+      "group": "هندسة البرمجيات",
+      "description_ar": "تشغيل الاختبارات وعرض النتائج والإخفاقات.",
+      "core_systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 18,
+      "id": "CAP-018",
+      "name_en": "Code Reviewer",
+      "name_ar": "مراجع الكود",
+      "group": "هندسة البرمجيات",
+      "description_ar": "مراجعة الجودة والأمان وقابلية الصيانة.",
+      "core_systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 19,
+      "id": "CAP-019",
+      "name_en": "Dependency Manager",
+      "name_ar": "مدير الاعتماديات",
+      "group": "هندسة البرمجيات",
+      "description_ar": "فحص المكتبات والإصدارات والتعارضات.",
+      "core_systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 20,
+      "id": "CAP-020",
+      "name_en": "Software Architect",
+      "name_ar": "مهندس المعمارية البرمجية",
+      "group": "هندسة البرمجيات",
+      "description_ar": "اقتراح بنية وحدود وحدات وتدفقات تكامل.",
+      "core_systems": [
+        "cognitive_core",
+        "action_tool_layer",
+        "reliability_recovery",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 21,
+      "id": "CAP-021",
+      "name_en": "Desktop Vision",
+      "name_ar": "رؤية سطح المكتب",
+      "group": "التحكم بالكمبيوتر",
+      "description_ar": "تحليل لقطة شاشة يطلبها المستخدم مع مراعاة الخصوصية.",
+      "core_systems": [
+        "action_tool_layer",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 22,
+      "id": "CAP-022",
+      "name_en": "Smart Mouse Control",
+      "name_ar": "التحكم الذكي بالماوس",
+      "group": "التحكم بالكمبيوتر",
+      "description_ar": "تنفيذ نقرات وحركة مؤشر بعد إذن واضح.",
+      "core_systems": [
+        "action_tool_layer",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 23,
+      "id": "CAP-023",
+      "name_en": "Smart Keyboard Control",
+      "name_ar": "التحكم الذكي بلوحة المفاتيح",
+      "group": "التحكم بالكمبيوتر",
+      "description_ar": "إدخال نصوص واختصارات بموافقة المستخدم.",
+      "core_systems": [
+        "action_tool_layer",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 24,
+      "id": "CAP-024",
+      "name_en": "Window Manager",
+      "name_ar": "مدير النوافذ",
+      "group": "التحكم بالكمبيوتر",
+      "description_ar": "إدارة النوافذ المفتوحة والتنقل بينها.",
+      "core_systems": [
+        "action_tool_layer",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 25,
+      "id": "CAP-025",
+      "name_en": "Application Manager",
+      "name_ar": "مدير التطبيقات",
+      "group": "التحكم بالكمبيوتر",
+      "description_ar": "اكتشاف التطبيقات وفتحها وإدارتها بأمان.",
+      "core_systems": [
+        "action_tool_layer",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 26,
+      "id": "CAP-026",
+      "name_en": "Process Intelligence",
+      "name_ar": "ذكاء العمليات",
+      "group": "التحكم بالكمبيوتر",
+      "description_ar": "عرض العمليات واستهلاك الموارد والتنبيه للمشكلات.",
+      "core_systems": [
+        "action_tool_layer",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 27,
+      "id": "CAP-027",
+      "name_en": "Smart Task Execution",
+      "name_ar": "تنفيذ المهام الذكي",
+      "group": "التحكم بالكمبيوتر",
+      "description_ar": "تحويل الطلب إلى خطوات قابلة للتحقق.",
+      "core_systems": [
+        "action_tool_layer",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 28,
+      "id": "CAP-028",
+      "name_en": "Workflow Automation",
+      "name_ar": "أتمتة سير العمل",
+      "group": "التحكم بالكمبيوتر",
+      "description_ar": "تنسيق مهام متسلسلة مع بوابات موافقة.",
+      "core_systems": [
+        "action_tool_layer",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 29,
+      "id": "CAP-029",
+      "name_en": "Desktop Macro Builder",
+      "name_ar": "منشئ ماكرو سطح المكتب",
+      "group": "التحكم بالكمبيوتر",
+      "description_ar": "إنشاء تسلسلات محلية قابلة للمراجعة والتشغيل اليدوي.",
+      "core_systems": [
+        "action_tool_layer",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 30,
+      "id": "CAP-030",
+      "name_en": "Computer Recovery Assistant",
+      "name_ar": "مساعد استعادة الكمبيوتر",
+      "group": "التحكم بالكمبيوتر",
+      "description_ar": "تشخيص أعطال التشغيل واقتراح خطوات استعادة آمنة.",
+      "core_systems": [
+        "action_tool_layer",
+        "security_governance",
+        "runtime_resource"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 31,
+      "id": "CAP-031",
+      "name_en": "Semantic File Search",
+      "name_ar": "البحث الدلالي عن الملفات",
+      "group": "الملفات والبيانات",
+      "description_ar": "العثور على الملفات بحسب المحتوى والمعنى عند توفر الفهرسة.",
+      "core_systems": [
+        "action_tool_layer",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 32,
+      "id": "CAP-032",
+      "name_en": "Smart File Organizer",
+      "name_ar": "منظم الملفات الذكي",
+      "group": "الملفات والبيانات",
+      "description_ar": "اقتراح تنظيم الملفات دون نقلها دون إذن.",
+      "core_systems": [
+        "action_tool_layer",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 33,
+      "id": "CAP-033",
+      "name_en": "Duplicate Intelligence",
+      "name_ar": "ذكاء الملفات المكررة",
+      "group": "الملفات والبيانات",
+      "description_ar": "اكتشاف النسخ المتكررة ومقارنة البصمات.",
+      "core_systems": [
+        "action_tool_layer",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 34,
+      "id": "CAP-034",
+      "name_en": "File Relationship Mapping",
+      "name_ar": "رسم علاقات الملفات",
+      "group": "الملفات والبيانات",
+      "description_ar": "ربط المستندات والمشاريع والملفات ذات الصلة.",
+      "core_systems": [
+        "action_tool_layer",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 35,
+      "id": "CAP-035",
+      "name_en": "Smart Archive Manager",
+      "name_ar": "مدير الأرشيف الذكي",
+      "group": "الملفات والبيانات",
+      "description_ar": "فهرسة الأرشيفات وفحص محتوياتها واستخراجها بحذر.",
+      "core_systems": [
+        "action_tool_layer",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 36,
+      "id": "CAP-036",
+      "name_en": "Version History",
+      "name_ar": "سجل الإصدارات",
+      "group": "الملفات والبيانات",
+      "description_ar": "حفظ ومقارنة إصدارات الملفات والتغييرات.",
+      "core_systems": [
+        "action_tool_layer",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 37,
+      "id": "CAP-037",
+      "name_en": "File Recovery Assistant",
+      "name_ar": "مساعد استعادة الملفات",
+      "group": "الملفات والبيانات",
+      "description_ar": "البحث عن نسخ احتياطية ونسخ سابقة قابلة للاستعادة.",
+      "core_systems": [
+        "action_tool_layer",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 38,
+      "id": "CAP-038",
+      "name_en": "Data Extraction Engine",
+      "name_ar": "محرك استخراج البيانات",
+      "group": "الملفات والبيانات",
+      "description_ar": "استخراج النص والجداول والبيانات من الملفات المدعومة.",
+      "core_systems": [
+        "action_tool_layer",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 39,
+      "id": "CAP-039",
+      "name_en": "Batch File Processing",
+      "name_ar": "معالجة الملفات بالجملة",
+      "group": "الملفات والبيانات",
+      "description_ar": "تطبيق عمليات موحدة على مجموعة ملفات بمراجعة مسبقة.",
+      "core_systems": [
+        "action_tool_layer",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 40,
+      "id": "CAP-040",
+      "name_en": "Smart Storage Analyzer",
+      "name_ar": "محلل التخزين الذكي",
+      "group": "الملفات والبيانات",
+      "description_ar": "تحليل استخدام المساحة وتحديد الملفات الكبيرة.",
+      "core_systems": [
+        "action_tool_layer",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 41,
+      "id": "CAP-041",
+      "name_en": "Multi-Search Engine",
+      "name_ar": "محرك البحث المتعدد",
+      "group": "الإنترنت والبحث",
+      "description_ar": "البحث عبر مصادر متعددة ومقارنة النتائج.",
+      "core_systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 42,
+      "id": "CAP-042",
+      "name_en": "Source Verification",
+      "name_ar": "التحقق من المصادر",
+      "group": "الإنترنت والبحث",
+      "description_ar": "فحص موثوقية المصدر وتاريخ المعلومة وسياقها.",
+      "core_systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 43,
+      "id": "CAP-043",
+      "name_en": "Research Agent",
+      "name_ar": "وكيل البحث",
+      "group": "الإنترنت والبحث",
+      "description_ar": "تنفيذ بحث متعدد الخطوات مع حفظ المراجع.",
+      "core_systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 44,
+      "id": "CAP-044",
+      "name_en": "Website Intelligence",
+      "name_ar": "ذكاء المواقع",
+      "group": "الإنترنت والبحث",
+      "description_ar": "قراءة الصفحات واستخراج المعلومات ذات الصلة.",
+      "core_systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 45,
+      "id": "CAP-045",
+      "name_en": "Web Comparison",
+      "name_ar": "مقارنة الويب",
+      "group": "الإنترنت والبحث",
+      "description_ar": "مقارنة منتجات أو خدمات أو معلومات من صفحات مختلفة.",
+      "core_systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 46,
+      "id": "CAP-046",
+      "name_en": "Live Information Monitor",
+      "name_ar": "مراقب المعلومات الحية",
+      "group": "الإنترنت والبحث",
+      "description_ar": "متابعة مصادر محددة وفق تكرار يحدده المستخدم.",
+      "core_systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 47,
+      "id": "CAP-047",
+      "name_en": "Research Reports",
+      "name_ar": "تقارير البحث",
+      "group": "الإنترنت والبحث",
+      "description_ar": "إنتاج تقارير منظمة بمصادر واستنتاجات وحدود.",
+      "core_systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 48,
+      "id": "CAP-048",
+      "name_en": "Knowledge Collector",
+      "name_ar": "جامع المعرفة",
+      "group": "الإنترنت والبحث",
+      "description_ar": "حفظ معلومات منتقاة في قاعدة معرفة محلية.",
+      "core_systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 49,
+      "id": "CAP-049",
+      "name_en": "Smart Browser Assistant",
+      "name_ar": "مساعد المتصفح الذكي",
+      "group": "الإنترنت والبحث",
+      "description_ar": "مساعدة المستخدم في التنقل وفهم صفحات المتصفح.",
+      "core_systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 50,
+      "id": "CAP-050",
+      "name_en": "Fact Checking Engine",
+      "name_ar": "محرك تدقيق الحقائق",
+      "group": "الإنترنت والبحث",
+      "description_ar": "مقارنة الادعاءات بأدلة مستقلة وإظهار درجة اليقين.",
+      "core_systems": [
+        "knowledge_truth",
+        "unified_memory",
+        "security_governance"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 51,
+      "id": "CAP-051",
+      "name_en": "PDF Intelligence",
+      "name_ar": "ذكاء ملفات PDF",
+      "group": "الدراسة",
+      "description_ar": "قراءة وتلخيص وتحليل ملفات PDF المدعومة.",
+      "core_systems": [
+        "cognitive_core",
+        "unified_memory",
+        "experience_layer"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 52,
+      "id": "CAP-052",
+      "name_en": "Lecture Analyzer",
+      "name_ar": "محلل المحاضرات",
+      "group": "الدراسة",
+      "description_ar": "تفريغ المحاضرات وتلخيصها واستخراج محاورها.",
+      "core_systems": [
+        "cognitive_core",
+        "unified_memory",
+        "experience_layer"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 53,
+      "id": "CAP-053",
+      "name_en": "Smart Quiz Generator",
+      "name_ar": "مولد الاختبارات الذكي",
+      "group": "الدراسة",
+      "description_ar": "إنشاء أسئلة تدريبية من مادة يحددها المستخدم.",
+      "core_systems": [
+        "cognitive_core",
+        "unified_memory",
+        "experience_layer"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 54,
+      "id": "CAP-054",
+      "name_en": "Adaptive Learning",
+      "name_ar": "التعلم التكيفي",
+      "group": "الدراسة",
+      "description_ar": "تعديل الشرح والتدريب وفق مستوى التقدم.",
+      "core_systems": [
+        "cognitive_core",
+        "unified_memory",
+        "experience_layer"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 55,
+      "id": "CAP-055",
+      "name_en": "Knowledge Flashcards",
+      "name_ar": "بطاقات المعرفة",
+      "group": "الدراسة",
+      "description_ar": "إنشاء بطاقات مراجعة مع جدولة متباعدة.",
+      "core_systems": [
+        "cognitive_core",
+        "unified_memory",
+        "experience_layer"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 56,
+      "id": "CAP-056",
+      "name_en": "Concept Mapping",
+      "name_ar": "خرائط المفاهيم",
+      "group": "الدراسة",
+      "description_ar": "تحويل الموضوعات إلى خرائط وعلاقات مفاهيمية.",
+      "core_systems": [
+        "cognitive_core",
+        "unified_memory",
+        "experience_layer"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 57,
+      "id": "CAP-057",
+      "name_en": "Research Paper Assistant",
+      "name_ar": "مساعد الأبحاث العلمية",
+      "group": "الدراسة",
+      "description_ar": "تنظيم قراءة الأوراق العلمية وتلخيص منهجيتها.",
+      "core_systems": [
+        "cognitive_core",
+        "unified_memory",
+        "experience_layer"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 58,
+      "id": "CAP-058",
+      "name_en": "Citation Manager",
+      "name_ar": "مدير المراجع",
+      "group": "الدراسة",
+      "description_ar": "تنظيم بيانات المراجع والاستشهادات.",
+      "core_systems": [
+        "cognitive_core",
+        "unified_memory",
+        "experience_layer"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 59,
+      "id": "CAP-059",
+      "name_en": "Study Progress Tracker",
+      "name_ar": "متتبع تقدم الدراسة",
+      "group": "الدراسة",
+      "description_ar": "تسجيل الجلسات والإنجاز والفجوات التعليمية.",
+      "core_systems": [
+        "cognitive_core",
+        "unified_memory",
+        "experience_layer"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 60,
+      "id": "CAP-060",
+      "name_en": "Smart Productivity Planner",
+      "name_ar": "مخطط الإنتاجية الذكي",
+      "group": "الدراسة",
+      "description_ar": "إنشاء خطط واقعية للوقت والمهام.",
+      "core_systems": [
+        "cognitive_core",
+        "unified_memory",
+        "experience_layer"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 61,
+      "id": "CAP-061",
+      "name_en": "AI Image Studio",
+      "name_ar": "استوديو الصور بالذكاء الاصطناعي",
+      "group": "الوسائط",
+      "description_ar": "إنشاء صور عبر مزود مضبوط ومتاح.",
+      "core_systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 62,
+      "id": "CAP-062",
+      "name_en": "Image Editing Agent",
+      "name_ar": "وكيل تعديل الصور",
+      "group": "الوسائط",
+      "description_ar": "تطبيق تعديلات صور يطلبها المستخدم.",
+      "core_systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 63,
+      "id": "CAP-063",
+      "name_en": "Thumbnail Creator",
+      "name_ar": "منشئ الصور المصغرة",
+      "group": "الوسائط",
+      "description_ar": "تصميم صور مصغرة للمحتوى الرقمي.",
+      "core_systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 64,
+      "id": "CAP-064",
+      "name_en": "Video Summarizer",
+      "name_ar": "ملخص الفيديو",
+      "group": "الوسائط",
+      "description_ar": "تفريغ الفيديو وتلخيص محتواه عند توفر الأدوات.",
+      "core_systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 65,
+      "id": "CAP-065",
+      "name_en": "Video Production Assistant",
+      "name_ar": "مساعد إنتاج الفيديو",
+      "group": "الوسائط",
+      "description_ar": "تنظيم النص والمشاهد والمواد اللازمة للفيديو.",
+      "core_systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 66,
+      "id": "CAP-066",
+      "name_en": "Subtitle Generator",
+      "name_ar": "مولد الترجمة النصية",
+      "group": "الوسائط",
+      "description_ar": "إنشاء ملفات ترجمة متزامنة للصوت والفيديو.",
+      "core_systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 67,
+      "id": "CAP-067",
+      "name_en": "Audio Intelligence",
+      "name_ar": "ذكاء الصوت",
+      "group": "الوسائط",
+      "description_ar": "تحليل الصوت والتفريغ والتعرف على خصائصه.",
+      "core_systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 68,
+      "id": "CAP-068",
+      "name_en": "Voice Studio",
+      "name_ar": "استوديو الصوت",
+      "group": "الوسائط",
+      "description_ar": "إنتاج وتحسين الكلام الصوتي عبر الأدوات المتاحة.",
+      "core_systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 69,
+      "id": "CAP-069",
+      "name_en": "Presentation Designer",
+      "name_ar": "مصمم العروض التقديمية",
+      "group": "الوسائط",
+      "description_ar": "إنشاء عروض منظمة من محتوى يحدده المستخدم.",
+      "core_systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 70,
+      "id": "CAP-070",
+      "name_en": "Content Studio",
+      "name_ar": "استوديو المحتوى",
+      "group": "الوسائط",
+      "description_ar": "تنسيق النصوص والأفكار والمواد متعددة الوسائط.",
+      "core_systems": [
+        "multimodal_perception",
+        "action_tool_layer",
+        "extensibility_platform"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 71,
+      "id": "CAP-071",
+      "name_en": "Security Scanner",
+      "name_ar": "ماسح الأمان",
+      "group": "الأمان",
+      "description_ar": "فحص إعدادات وملفات المشروع بحثًا عن مخاطر.",
+      "core_systems": [
+        "security_governance",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 72,
+      "id": "CAP-072",
+      "name_en": "Suspicious File Analyzer",
+      "name_ar": "محلل الملفات المشبوهة",
+      "group": "الأمان",
+      "description_ar": "تحليل مؤشرات الملفات دون تشغيلها.",
+      "core_systems": [
+        "security_governance",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 73,
+      "id": "CAP-073",
+      "name_en": "Link Safety Checker",
+      "name_ar": "فاحص سلامة الروابط",
+      "group": "الأمان",
+      "description_ar": "تحليل الروابط ومؤشرات الخطر قبل فتحها.",
+      "core_systems": [
+        "security_governance",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 74,
+      "id": "CAP-074",
+      "name_en": "Permission Auditor",
+      "name_ar": "مدقق الصلاحيات",
+      "group": "الأمان",
+      "description_ar": "مراجعة أذونات التطبيقات والملفات.",
+      "core_systems": [
+        "security_governance",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 75,
+      "id": "CAP-075",
+      "name_en": "Secret Scanner",
+      "name_ar": "كاشف الأسرار",
+      "group": "الأمان",
+      "description_ar": "البحث عن مفاتيح ورموز حساسة لمنع تسريبها.",
+      "core_systems": [
+        "security_governance",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 76,
+      "id": "CAP-076",
+      "name_en": "Network Monitor",
+      "name_ar": "مراقب الشبكة",
+      "group": "الأمان",
+      "description_ar": "عرض اتصالات الشبكة ومؤشرات الاستخدام غير المعتاد.",
+      "core_systems": [
+        "security_governance",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 77,
+      "id": "CAP-077",
+      "name_en": "Privacy Auditor",
+      "name_ar": "مدقق الخصوصية",
+      "group": "الأمان",
+      "description_ar": "مراجعة البيانات التي قد تغادر الجهاز وإعدادات الخصوصية.",
+      "core_systems": [
+        "security_governance",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 78,
+      "id": "CAP-078",
+      "name_en": "Security Report Generator",
+      "name_ar": "مولد تقارير الأمان",
+      "group": "الأمان",
+      "description_ar": "إنتاج تقرير بالمخاطر والأدلة والإجراءات المقترحة.",
+      "core_systems": [
+        "security_governance",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 79,
+      "id": "CAP-079",
+      "name_en": "Backup Guardian",
+      "name_ar": "حارس النسخ الاحتياطي",
+      "group": "الأمان",
+      "description_ar": "إنشاء نسخ احتياطية والتحقق من سلامتها.",
+      "core_systems": [
+        "security_governance",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 80,
+      "id": "CAP-080",
+      "name_en": "Emergency Lockdown",
+      "name_ar": "الإغلاق الطارئ",
+      "group": "الأمان",
+      "description_ar": "إيقاف المهام الحساسة وتعطيل التنفيذ الخارجي عند الطوارئ.",
+      "core_systems": [
+        "security_governance",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 81,
+      "id": "CAP-081",
+      "name_en": "Multi-Agent Team",
+      "name_ar": "فريق الوكلاء المتعدد",
+      "group": "الوكلاء المستقلون",
+      "description_ar": "توزيع المهمة على وكلاء متخصصين.",
+      "core_systems": [
+        "agent_orchestrator",
+        "cognitive_core",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 82,
+      "id": "CAP-082",
+      "name_en": "Agent Manager",
+      "name_ar": "مدير الوكلاء",
+      "group": "الوكلاء المستقلون",
+      "description_ar": "إدارة تعريفات الوكلاء وحالاتهم وصلاحياتهم.",
+      "core_systems": [
+        "agent_orchestrator",
+        "cognitive_core",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 83,
+      "id": "CAP-083",
+      "name_en": "Agent Communication",
+      "name_ar": "اتصال الوكلاء",
+      "group": "الوكلاء المستقلون",
+      "description_ar": "تمرير النتائج المنظمة بين الوكلاء.",
+      "core_systems": [
+        "agent_orchestrator",
+        "cognitive_core",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 84,
+      "id": "CAP-084",
+      "name_en": "Agent Debate",
+      "name_ar": "مناظرة الوكلاء",
+      "group": "الوكلاء المستقلون",
+      "description_ar": "مقارنة تحليلات متعددة وكشف الاختلافات.",
+      "core_systems": [
+        "agent_orchestrator",
+        "cognitive_core",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 85,
+      "id": "CAP-085",
+      "name_en": "Task Scheduler",
+      "name_ar": "مجدول المهام",
+      "group": "الوكلاء المستقلون",
+      "description_ar": "جدولة المهام المحلية وفق الوقت والموافقة.",
+      "core_systems": [
+        "agent_orchestrator",
+        "cognitive_core",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 86,
+      "id": "CAP-086",
+      "name_en": "Long-Running Tasks",
+      "name_ar": "المهام طويلة التشغيل",
+      "group": "الوكلاء المستقلون",
+      "description_ar": "متابعة المهام الطويلة مع حفظ حالتها.",
+      "core_systems": [
+        "agent_orchestrator",
+        "cognitive_core",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 87,
+      "id": "CAP-087",
+      "name_en": "Failure Recovery",
+      "name_ar": "التعافي من الفشل",
+      "group": "الوكلاء المستقلون",
+      "description_ar": "التقاط الفشل ومحاولة استعادة آمنة ومحدودة.",
+      "core_systems": [
+        "agent_orchestrator",
+        "cognitive_core",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 88,
+      "id": "CAP-088",
+      "name_en": "Human Approval System",
+      "name_ar": "نظام موافقة المستخدم",
+      "group": "الوكلاء المستقلون",
+      "description_ar": "طلب موافقة صريحة قبل الإجراءات الحساسة.",
+      "core_systems": [
+        "agent_orchestrator",
+        "cognitive_core",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 89,
+      "id": "CAP-089",
+      "name_en": "Autonomous Workflow Builder",
+      "name_ar": "منشئ سير العمل المستقل",
+      "group": "الوكلاء المستقلون",
+      "description_ar": "تركيب خطوات العمل مع حدود صلاحيات واضحة.",
+      "core_systems": [
+        "agent_orchestrator",
+        "cognitive_core",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    },
+    {
+      "number": 90,
+      "id": "CAP-090",
+      "name_en": "Mission Control Center",
+      "name_ar": "مركز قيادة المهام",
+      "group": "الوكلاء المستقلون",
+      "description_ar": "عرض المهام والوكلاء والتقدم والأخطاء في لوحة واحدة.",
+      "core_systems": [
+        "agent_orchestrator",
+        "cognitive_core",
+        "reliability_recovery"
+      ],
+      "implementation_status": "needs_runtime_audit",
+      "status_ar": "يحتاج تدقيقًا تشغيليًا",
+      "status_note_ar": "وجود المواصفة في الكتالوج لا يثبت اكتمال تنفيذها."
+    }
+  ]
+}
