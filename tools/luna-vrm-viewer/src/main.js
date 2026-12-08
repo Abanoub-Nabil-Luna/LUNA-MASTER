@@ -430,80 +430,103 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     loader.load(
       modelUrl,
       (gltf) => {
-        if (disposed || modelUrl !== lastModelUrl) return;
+        if (disposed || modelUrl !== lastModelUrl) {
+          // A newer import superseded this asynchronous load. Release its GPU
+          // resources instead of leaving an unmounted model in WebGL memory.
+          try { VRMUtils.deepDispose(gltf.scene); }
+          catch (error) { console.warn("LUNA stale model cleanup skipped:", error); }
+          return;
+        }
         const vrm = gltf.userData?.vrm;
         if (!vrm) {
+          try { VRMUtils.deepDispose(gltf.scene); } catch { /* best-effort cleanup */ }
           updateLoading(null);
           setStatus("الملف لا يحتوي على نموذج VRM يمكن عرضه.", true);
           return;
         }
 
         if (!vrm.humanoid) {
+          try { VRMUtils.deepDispose(gltf.scene); } catch { /* best-effort cleanup */ }
           updateLoading(null);
           setStatus("نموذج LUNA لا يحتوي على هيكل بشري قابل للتحريك.", true);
           return;
         }
 
         try {
-          // Official three-vrm optimizations plus its required VRM 0.0 orientation fix.
-          VRMUtils.rotateVRM0?.(vrm);
-          VRMUtils.removeUnnecessaryVertices(gltf.scene);
-          VRMUtils.combineSkeletons(gltf.scene);
-          VRMUtils.combineMorphs(vrm);
+          try {
+            // Official three-vrm optimizations plus its VRM 0.0 orientation fix.
+            VRMUtils.rotateVRM0?.(vrm);
+            VRMUtils.removeUnnecessaryVertices(gltf.scene);
+            VRMUtils.combineSkeletons(gltf.scene);
+            VRMUtils.combineMorphs(vrm);
+          } catch (error) {
+            // Keep the model usable if an optional optimization is unsupported.
+            console.warn("LUNA avatar optimization skipped:", error);
+          }
+
+          disposeCurrentModel();
+          currentVrm = vrm;
+          currentVrm.scene.traverse((object) => {
+            if (object.isMesh) object.frustumCulled = false;
+          });
+
+          rawHeadNode = currentVrm.humanoid?.getRawBoneNode("head") || null;
+          chestNode =
+            currentVrm.humanoid?.getNormalizedBoneNode("upperChest") ||
+            currentVrm.humanoid?.getNormalizedBoneNode("chest") ||
+            currentVrm.humanoid?.getNormalizedBoneNode("spine") ||
+            null;
+          if (currentVrm.lookAt) {
+            currentVrm.lookAt.target = lookTarget;
+            currentVrm.lookAt.autoUpdate = true;
+          }
+
+          scene.add(currentVrm.scene);
+          fitModel(currentVrm);
+          mixer = createMixerForVrm(currentVrm);
+          idleScheduler = new IdleAnimationScheduler({
+            mixer,
+            vrm: currentVrm,
+            config: {
+              enableBreathing: true,
+              // Natural, irregular head micro-movement comes from the behavior engine.
+              // Avoid a fixed repeating head loop that would look robotic.
+              enableMicroMovement: false,
+              enableBlink: false,
+              additionalClips: [],
+            },
+            options: {
+              breathingWeight: 0.38,
+              headMovementWeight: 0.18,
+              blinkWeight: 0,
+              blinkInterval: [3.0, 5.8],
+            },
+          });
+          jointLimits = new JointLimits(currentVrm.humanoid, currentVrm.meta?.metaVersion === "0");
+          lastReaction = "";
+          updateLoading(null);
+          setStatus("LUNA جاهزة");
         } catch (error) {
-          // Keep the model usable if an optional optimization is unsupported.
-          console.warn("LUNA avatar optimization skipped:", error);
+          // A rig can pass structural validation yet still lack usable render bounds
+          // or a runtime component. Fall back cleanly and release partially created state.
+          if (currentVrm === vrm) {
+            disposeCurrentModel();
+          } else {
+            try { VRMUtils.deepDispose(gltf.scene); }
+            catch (cleanupError) { console.warn("LUNA failed model cleanup skipped:", cleanupError); }
+          }
+          updateLoading(null);
+          setStatus("تعذر تجهيز نموذج LUNA: " + (error?.message || error), true);
         }
-
-        disposeCurrentModel();
-        currentVrm = vrm;
-        currentVrm.scene.traverse((object) => {
-          if (object.isMesh) object.frustumCulled = false;
-        });
-
-        rawHeadNode = currentVrm.humanoid?.getRawBoneNode("head") || null;
-        chestNode =
-          currentVrm.humanoid?.getNormalizedBoneNode("upperChest") ||
-          currentVrm.humanoid?.getNormalizedBoneNode("chest") ||
-          currentVrm.humanoid?.getNormalizedBoneNode("spine") ||
-          null;
-        if (currentVrm.lookAt) {
-          currentVrm.lookAt.target = lookTarget;
-          currentVrm.lookAt.autoUpdate = true;
-        }
-
-        scene.add(currentVrm.scene);
-        fitModel(currentVrm);
-        mixer = createMixerForVrm(currentVrm);
-        idleScheduler = new IdleAnimationScheduler({
-          mixer,
-          vrm: currentVrm,
-          config: {
-            enableBreathing: true,
-            // Natural, irregular head micro-movement comes from the behavior engine.
-            // Avoid a fixed repeating head loop that would look robotic.
-            enableMicroMovement: false,
-            enableBlink: false,
-            additionalClips: [],
-          },
-          options: {
-            breathingWeight: 0.38,
-            headMovementWeight: 0.18,
-            blinkWeight: 0,
-            blinkInterval: [3.0, 5.8],
-          },
-        });
-        jointLimits = new JointLimits(currentVrm.humanoid, currentVrm.meta?.metaVersion === "0");
-        lastReaction = "";
-        updateLoading(null);
-        setStatus("LUNA جاهزة");
       },
       (progress) => {
+        if (disposed || modelUrl !== lastModelUrl) return;
         if (progress.total > 0) {
           updateLoading(progress.loaded / progress.total);
         }
       },
       (error) => {
+        if (disposed || modelUrl !== lastModelUrl) return;
         updateLoading(null);
         setStatus("تعذر تحميل نموذج VRM: " + (error?.message || "ملف غير مدعوم"), true);
       },
