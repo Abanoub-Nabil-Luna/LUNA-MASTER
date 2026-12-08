@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import struct
+import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,11 @@ class VrmModelInfo:
         return asdict(self)
 
 
+def _user_app_data_location() -> str:
+    """Return the per-user app-data root used when the install folder is read-only."""
+    return QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
+
+
 class LunaAvatarModelStore:
     """Private, local storage for the user's own LUNA VRM model."""
 
@@ -47,11 +53,15 @@ class LunaAvatarModelStore:
         preferred_root = Path(base_dir).expanduser().resolve() / "lok_data" / "avatar_models"
         try:
             preferred_root.mkdir(parents=True, exist_ok=True)
+            # mkdir(exist_ok=True) can succeed for an existing read-only folder.
+            # Probe actual write access before selecting it as persistent storage.
+            with tempfile.NamedTemporaryFile(prefix=".veio-avatar-write-", dir=preferred_root):
+                pass
             self.root = preferred_root
         except OSError:
             # Installed builds may live under Program Files or another read-only
             # directory. Keep the model private under the per-user app-data folder.
-            app_data = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
+            app_data = _user_app_data_location()
             if not app_data:
                 app_data = str(Path.home() / "AppData" / "Local" / "VEIO")
             self.root = Path(app_data).expanduser().resolve() / "lok_data" / "avatar_models"
