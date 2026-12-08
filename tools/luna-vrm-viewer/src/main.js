@@ -270,7 +270,6 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     const previousClip = previous.action.getClip();
     previous.action.stop();
     mixer.uncacheAction(previousClip, currentVrm?.scene);
-    previous.releaseIdle?.();
   }
 
   function playReactionGesture(reaction) {
@@ -282,7 +281,6 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
 
     stopActiveGesture(true);
     const action = mixer.clipAction(clip);
-    const releaseIdle = idleScheduler.suspend(5);
     const onFinished = (event) => {
       if (event.action !== action || activeGesture?.action !== action) return;
       mixer.removeEventListener("finished", onFinished);
@@ -290,9 +288,8 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
       action.stop();
       mixer.uncacheAction(clip, currentVrm?.scene);
       activeGesture = null;
-      releaseIdle();
     };
-    activeGesture = { action, onFinished, releaseIdle };
+    activeGesture = { action, onFinished };
     action.reset();
     action.enabled = true;
     action.setLoop(THREE.LoopOnce, 1);
@@ -311,7 +308,7 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     let hasBounds = false;
     root.updateWorldMatrix(true, true);
     root.traverse((object) => {
-      if (!object.isMesh && !object.isSkinnedMesh) return;
+      if ((!object.isMesh && !object.isSkinnedMesh) || !object.visible) return;
       const geometry = object.geometry;
       if (!geometry) return;
       if (!geometry.boundingBox) geometry.computeBoundingBox();
