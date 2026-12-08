@@ -6,9 +6,16 @@ This folder builds VEIO's local-only Three.js renderer bundle.
 
 - `three@0.186.0`
 - `@pixiv/three-vrm@3.6.1`
-- `esbuild@0.25.5`
+- `@pixiv/three-vrm-animation@3.6.1`
+- `esbuild@0.25.5` (build-time only)
 
-The `@pixiv/three-vrm` package is MIT-licensed. The resulting bundle is stored at
+The viewer also uses MIT-licensed AIEmbodied helper modules for VRM idle
+animation, joint limits and pose blending. Their source revision and notices are
+recorded in `THIRD_PARTY_LICENSES/AIEMBODIED-MIT.txt`. The upstream Capri
+procedural animator was reviewed for architecture only; its GPL-3.0 code was
+not copied into VEIO.
+
+The Pixiv packages and Three.js are MIT-licensed. The resulting bundle is stored at
 `assets/luna_avatar/viewer.bundle.js` and is loaded from the local filesystem.
 The viewer does not use a CDN or make network requests at runtime.
 
