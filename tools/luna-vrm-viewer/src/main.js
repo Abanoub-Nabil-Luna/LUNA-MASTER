@@ -18,8 +18,7 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
   let camera = null;
   let currentVrm = null;
   let lookTarget = null;
-  let headNode = null;
-  let neckNode = null;
+  let rawHeadNode = null;
   let chestNode = null;
   let mixer = null;
   let idleScheduler = null;
@@ -178,28 +177,6 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     return new THREE.AnimationClip("luna_greeting_wave", times[times.length - 1], tracks);
   }
 
-  function createAcknowledgementClip(vrm) {
-    const humanoid = vrm.humanoid;
-    const head = humanoid?.getNormalizedBoneNode("head");
-    const neck = humanoid?.getNormalizedBoneNode("neck");
-    if (!head) return null;
-    const times = [0, 0.22, 0.46, 0.72, 0.95];
-    const makeTrack = (node, angles) => {
-      const rest = node.quaternion.clone();
-      const values = angles.map(([pitch, yaw, roll]) =>
-        rest.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll)))
-      ).flatMap(quaternionValues);
-      return new THREE.QuaternionKeyframeTrack(node.name + ".quaternion", times, values);
-    };
-    const tracks = [makeTrack(head, [
-      [0, 0, 0], [0.055, 0, 0], [-0.035, 0, 0], [0.025, 0, 0], [0, 0, 0],
-    ])];
-    if (neck) tracks.push(makeTrack(neck, [
-      [0, 0, 0], [0.018, 0, 0], [-0.012, 0, 0], [0.009, 0, 0], [0, 0, 0],
-    ]));
-    return new THREE.AnimationClip("luna_acknowledgement", times[times.length - 1], tracks);
-  }
-
   function createContextReactionClip(vrm, reaction) {
     const humanoid = vrm.humanoid;
     const head = humanoid?.getNormalizedBoneNode("head");
@@ -224,8 +201,10 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
 
     // Small per-reaction variation prevents identical timing and amplitude on every trigger.
     const variation = 0.91 + Math.random() * 0.18;
+    const tempo = 0.90 + Math.random() * 0.20;
     const scale = (value) => value * variation;
-    const times = [0, 0.18, 0.18 + profile.hold, 0.82 + profile.hold, 1.08 + profile.hold];
+    const times = [0, 0.18 * tempo, (0.18 + profile.hold) * tempo,
+      (0.82 + profile.hold) * tempo, (1.08 + profile.hold) * tempo];
     const makeTrack = (node, poses) => {
       if (!node) return null;
       const rest = node.quaternion.clone();
@@ -286,7 +265,9 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     activeGesture = null;
     mixer.removeEventListener("finished", previous.onFinished);
     if (blendOut) poseBlend.capture(gesturePoseBones(), 0.24);
+    const previousClip = previous.action.getClip();
     previous.action.stop();
+    mixer.uncacheAction(previousClip, currentVrm?.scene);
     previous.releaseIdle?.();
   }
 
@@ -305,6 +286,7 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
       mixer.removeEventListener("finished", onFinished);
       poseBlend.capture(gesturePoseBones(), 0.34);
       action.stop();
+      mixer.uncacheAction(clip, currentVrm?.scene);
       activeGesture = null;
       releaseIdle();
     };
@@ -356,8 +338,7 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     if (!currentVrm) return;
     scene.remove(currentVrm.scene);
     currentVrm = null;
-    headNode = null;
-    neckNode = null;
+    rawHeadNode = null;
     chestNode = null;
     lastReaction = "";
   }
@@ -402,8 +383,7 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
           if (object.isMesh) object.frustumCulled = false;
         });
 
-        headNode = currentVrm.humanoid?.getNormalizedBoneNode("head") || null;
-        neckNode = currentVrm.humanoid?.getNormalizedBoneNode("neck") || null;
+        rawHeadNode = currentVrm.humanoid?.getRawBoneNode("head") || null;
         chestNode =
           currentVrm.humanoid?.getNormalizedBoneNode("upperChest") ||
           currentVrm.humanoid?.getNormalizedBoneNode("chest") ||
@@ -457,7 +437,9 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     latestFrame = frame && typeof frame === "object" ? frame : null;
   }
 
-  function applyFrame(frame, elapsed) {
+  let pendingHeadRoll = 0;
+
+  function applyFrame(frame) {
     if (!currentVrm || !frame) return;
 
     const expressions = currentVrm.expressionManager;
@@ -485,27 +467,20 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     }
 
     const gaze = frame.look_at || {};
+    const head = frame.head_rotation || {};
     if (lookTarget && currentVrm.humanoid) {
       const height = currentVrm.scene.userData.veioAvatarHeight || 1.6;
+      // The VRM LookAt applier writes the head after normalized bones are synced.
+      // Blend head yaw/pitch into its target so gaze and head orientation agree.
+      const headYaw = THREE.MathUtils.degToRad(clamp(head.yaw, -12, 12)) * 0.48;
+      const headPitch = THREE.MathUtils.degToRad(clamp(head.pitch, -9, 9)) * 0.38;
       lookTarget.position.set(
-        clamp(gaze.x, -1, 1) * height * 0.32,
-        height * (0.62 - clamp(gaze.y, -1, 1) * 0.22),
+        (clamp(gaze.x, -1, 1) * 0.32 + headYaw) * height,
+        height * (0.62 - clamp(gaze.y, -1, 1) * 0.22 - headPitch),
         height * 1.9,
       );
     }
-
-    const head = frame.head_rotation || {};
-    if (headNode) {
-      // AnimationMixer writes the current idle/gesture base first; apply behavior as an
-      // additive offset so the procedural gaze/head layer does not erase a body animation.
-      const rotation = new THREE.Euler(
-        THREE.MathUtils.degToRad(clamp(head.pitch, -9, 9)),
-        THREE.MathUtils.degToRad(clamp(head.yaw, -12, 12)),
-        THREE.MathUtils.degToRad(clamp(head.roll, -8, 8)),
-        "XYZ",
-      );
-      headNode.quaternion.multiply(new THREE.Quaternion().setFromEuler(rotation));
-    }
+    pendingHeadRoll = THREE.MathUtils.degToRad(clamp(head.roll, -8, 8));
 
     const body = frame.body_motion || {};
     if (chestNode) {
@@ -533,10 +508,17 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
       jointLimits?.restore();
       mixer?.update(delta);
       idleScheduler?.update(delta);
-      applyFrame(latestFrame, now / 1000);
+      applyFrame(latestFrame);
       poseBlend.apply(delta);
       jointLimits?.apply();
       currentVrm.update(delta);
+      // VRM.update applies its LookAt applier after normalized bones are synced.
+      // Apply only the small roll offset to the raw head afterward to preserve it.
+      if (rawHeadNode && pendingHeadRoll !== 0) {
+        rawHeadNode.quaternion.multiply(
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, pendingHeadRoll, "XYZ"))
+        );
+      }
       renderer.render(scene, camera);
     } else if (renderer && scene && camera) {
       renderer.render(scene, camera);
