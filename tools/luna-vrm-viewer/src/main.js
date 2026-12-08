@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+import { createMixerForVrm } from "./aiembodied/animations/index.ts";
+import { IdleAnimationScheduler } from "./aiembodied/animations/idle-scheduler.ts";
+import { JointLimits } from "./aiembodied/joint-limits.ts";
+import { PoseBlend } from "./aiembodied/pose-blend.ts";
 
 (() => {
   "use strict";
@@ -15,10 +19,15 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
   let currentVrm = null;
   let lookTarget = null;
   let headNode = null;
+  let neckNode = null;
   let chestNode = null;
-  let headRest = null;
-  let chestRest = null;
+  let mixer = null;
+  let idleScheduler = null;
+  let jointLimits = null;
   let latestFrame = null;
+  let activeGesture = null;
+  let lastReaction = "";
+  const poseBlend = new PoseBlend();
   let lastRenderTime = 0;
   let lastModelUrl = "";
   let disposed = false;
@@ -113,6 +122,133 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     camera.updateProjectionMatrix();
   }
 
+  function multiplyQuaternion(base, delta) {
+    return base.clone().multiply(new THREE.Quaternion().setFromEuler(delta));
+  }
+
+  function quaternionValues(quaternion) {
+    return [quaternion.x, quaternion.y, quaternion.z, quaternion.w];
+  }
+
+  function createGreetingWaveClip(vrm) {
+    const humanoid = vrm.humanoid;
+    if (!humanoid) return null;
+    const upperArm = humanoid.getNormalizedBoneNode("rightUpperArm");
+    const lowerArm = humanoid.getNormalizedBoneNode("rightLowerArm");
+    const hand = humanoid.getNormalizedBoneNode("rightHand");
+    if (!upperArm || !lowerArm) return null;
+
+    // Adapted from AIEmbodied's VRM wave rig. VRM 0 and VRM 1 have different
+    // normalized arm bases, so the raised pose is authored per spec version.
+    const times = [0, 0.35, 0.7, 1.05, 1.4];
+    const upperRest = upperArm.quaternion.clone();
+    const lowerRest = lowerArm.quaternion.clone();
+    const handRest = hand?.quaternion.clone() ?? null;
+    const isVrm1 = vrm.meta?.metaVersion === "1";
+    const upperRaised = isVrm1
+      ? new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -1.1))
+      : multiplyQuaternion(upperRest, new THREE.Euler(-0.9, 0.25, 0));
+    const lowerRaised = isVrm1
+      ? new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -1.2))
+      : multiplyQuaternion(lowerRest, new THREE.Euler(-0.7, 0.15, 0));
+    const handRaised = handRest ? multiplyQuaternion(handRest, new THREE.Euler(0, 0.4, 0)) : null;
+    const upperOut = multiplyQuaternion(upperRaised, new THREE.Euler(0.2, 0, 0.3));
+    const upperIn = multiplyQuaternion(upperRaised, new THREE.Euler(-0.2, 0, -0.3));
+    const lowerOut = multiplyQuaternion(lowerRaised, new THREE.Euler(0.35, 0, 0.2));
+    const lowerIn = multiplyQuaternion(lowerRaised, new THREE.Euler(-0.35, 0, -0.2));
+    const handOut = handRaised ? multiplyQuaternion(handRaised, new THREE.Euler(0, 0.25, 0.15)) : null;
+    const handIn = handRaised ? multiplyQuaternion(handRaised, new THREE.Euler(0, -0.25, -0.15)) : null;
+
+    const tracks = [
+      new THREE.QuaternionKeyframeTrack(
+        upperArm.name + ".quaternion", times,
+        [upperRest, upperRaised, upperOut, upperIn, upperRest].flatMap(quaternionValues),
+      ),
+      new THREE.QuaternionKeyframeTrack(
+        lowerArm.name + ".quaternion", times,
+        [lowerRest, lowerRaised, lowerOut, lowerIn, lowerRest].flatMap(quaternionValues),
+      ),
+    ];
+    if (hand && handRest && handRaised && handOut && handIn) {
+      tracks.push(new THREE.QuaternionKeyframeTrack(
+        hand.name + ".quaternion", times,
+        [handRest, handRaised, handOut, handIn, handRest].flatMap(quaternionValues),
+      ));
+    }
+    return new THREE.AnimationClip("luna_greeting_wave", times[times.length - 1], tracks);
+  }
+
+  function createAcknowledgementClip(vrm) {
+    const humanoid = vrm.humanoid;
+    const head = humanoid?.getNormalizedBoneNode("head");
+    const neck = humanoid?.getNormalizedBoneNode("neck");
+    if (!head) return null;
+    const times = [0, 0.22, 0.46, 0.72, 0.95];
+    const makeTrack = (node, angles) => {
+      const rest = node.quaternion.clone();
+      const values = angles.map(([pitch, yaw, roll]) =>
+        rest.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll)))
+      ).flatMap(quaternionValues);
+      return new THREE.QuaternionKeyframeTrack(node.name + ".quaternion", times, values);
+    };
+    const tracks = [makeTrack(head, [
+      [0, 0, 0], [0.055, 0, 0], [-0.035, 0, 0], [0.025, 0, 0], [0, 0, 0],
+    ])];
+    if (neck) tracks.push(makeTrack(neck, [
+      [0, 0, 0], [0.018, 0, 0], [-0.012, 0, 0], [0.009, 0, 0], [0, 0, 0],
+    ]));
+    return new THREE.AnimationClip("luna_acknowledgement", times[times.length - 1], tracks);
+  }
+
+  function gesturePoseBones() {
+    if (!currentVrm?.humanoid) return [];
+    return [
+      "head", "neck", "spine", "chest", "upperChest",
+      "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",
+    ].map((name) => currentVrm.humanoid.getNormalizedBoneNode(name)).filter(Boolean);
+  }
+
+  function stopActiveGesture(blendOut = true) {
+    if (!activeGesture || !mixer) return;
+    const previous = activeGesture;
+    activeGesture = null;
+    mixer.removeEventListener("finished", previous.onFinished);
+    if (blendOut) poseBlend.capture(gesturePoseBones(), 0.24);
+    previous.action.stop();
+    previous.releaseIdle?.();
+  }
+
+  function playReactionGesture(reaction) {
+    if (!mixer || !idleScheduler || !currentVrm) return;
+    const clip = reaction === "greeting"
+      ? createGreetingWaveClip(currentVrm)
+      : (["acknowledge", "encourage"].includes(reaction) ? createAcknowledgementClip(currentVrm) : null);
+    if (!clip) return;
+
+    stopActiveGesture(false);
+    poseBlend.cancel();
+    const action = mixer.clipAction(clip);
+    const releaseIdle = idleScheduler.suspend(5);
+    const onFinished = (event) => {
+      if (event.action !== action || activeGesture?.action !== action) return;
+      mixer.removeEventListener("finished", onFinished);
+      poseBlend.capture(gesturePoseBones(), 0.34);
+      action.stop();
+      activeGesture = null;
+      releaseIdle();
+    };
+    activeGesture = { action, onFinished, releaseIdle };
+    action.reset();
+    action.enabled = true;
+    action.setLoop(THREE.LoopOnce, 1);
+    action.setEffectiveWeight(1);
+    action.setEffectiveTimeScale(1);
+    action.clampWhenFinished = true;
+    action.fadeIn(0.22);
+    mixer.addEventListener("finished", onFinished);
+    action.play();
+  }
+
   function fitModel(vrm) {
     const bounds = new THREE.Box3().setFromObject(vrm.scene);
     const size = bounds.getSize(new THREE.Vector3());
@@ -126,16 +262,32 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     camera.near = Math.max(0.01, height / 200);
     camera.far = Math.max(30, height * 20);
     camera.updateProjectionMatrix();
+    if (lookTarget) lookTarget.position.set(0, height * 0.62, height * 1.9);
   }
 
   function disposeCurrentModel() {
+    if (activeGesture && mixer) {
+      mixer.removeEventListener("finished", activeGesture.onFinished);
+      activeGesture.action.stop();
+      activeGesture.releaseIdle?.();
+      activeGesture = null;
+    }
+    idleScheduler?.dispose();
+    idleScheduler = null;
+    if (mixer) {
+      mixer.stopAllAction();
+      if (currentVrm) mixer.uncacheRoot(currentVrm.scene);
+    }
+    mixer = null;
+    jointLimits = null;
+    poseBlend.cancel();
     if (!currentVrm) return;
     scene.remove(currentVrm.scene);
     currentVrm = null;
     headNode = null;
+    neckNode = null;
     chestNode = null;
-    headRest = null;
-    chestRest = null;
+    lastReaction = "";
   }
 
   function loadModel(url) {
@@ -179,13 +331,12 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
         });
 
         headNode = currentVrm.humanoid?.getNormalizedBoneNode("head") || null;
+        neckNode = currentVrm.humanoid?.getNormalizedBoneNode("neck") || null;
         chestNode =
           currentVrm.humanoid?.getNormalizedBoneNode("upperChest") ||
           currentVrm.humanoid?.getNormalizedBoneNode("chest") ||
           currentVrm.humanoid?.getNormalizedBoneNode("spine") ||
           null;
-        headRest = headNode ? headNode.quaternion.clone() : null;
-        chestRest = chestNode ? chestNode.quaternion.clone() : null;
         if (currentVrm.lookAt) {
           currentVrm.lookAt.target = lookTarget;
           currentVrm.lookAt.autoUpdate = true;
@@ -193,6 +344,25 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 
         scene.add(currentVrm.scene);
         fitModel(currentVrm);
+        mixer = createMixerForVrm(currentVrm);
+        idleScheduler = new IdleAnimationScheduler({
+          mixer,
+          vrm: currentVrm,
+          config: {
+            enableBreathing: true,
+            enableMicroMovement: true,
+            enableBlink: false,
+            additionalClips: [],
+          },
+          options: {
+            breathingWeight: 0.38,
+            headMovementWeight: 0.18,
+            blinkWeight: 0,
+            blinkInterval: [3.0, 5.8],
+          },
+        });
+        jointLimits = new JointLimits(currentVrm.humanoid, currentVrm.meta?.metaVersion === "0");
+        lastReaction = "";
         updateLoading(null);
         setStatus("LUNA جاهزة");
       },
@@ -221,48 +391,58 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
       expressions.resetValues();
       const preset = frame.vrm_expressions || {};
       const custom = frame.custom_expressions || {};
+      const aliases = {
+        curious: expressions.getExpression("surprised") ? "surprised" : "relaxed",
+        concerned: "sad",
+        focused: "relaxed",
+      };
       for (const [name, value] of Object.entries(preset)) {
-        if (expressions.getExpression(name)) {
-          expressions.setValue(name, clamp(value));
-        }
+        const target = expressions.getExpression(name)
+          ? name
+          : (aliases[name] && expressions.getExpression(aliases[name]) ? aliases[name] : null);
+        if (target) expressions.setValue(target, Math.max(expressions.getValue(target) || 0, clamp(value)));
       }
       for (const [name, value] of Object.entries(custom)) {
-        if (expressions.getExpression(name)) {
-          expressions.setValue(name, clamp(value));
-        }
+        const target = expressions.getExpression(name)
+          ? name
+          : (aliases[name] && expressions.getExpression(aliases[name]) ? aliases[name] : null);
+        if (target) expressions.setValue(target, Math.max(expressions.getValue(target) || 0, clamp(value)));
       }
     }
 
     const gaze = frame.look_at || {};
-    if (lookTarget) {
+    if (lookTarget && currentVrm.humanoid) {
+      const height = currentVrm.scene.userData.veioAvatarHeight || 1.6;
       lookTarget.position.set(
-        clamp(gaze.x, -1, 1) * 0.48,
-        1.42 - clamp(gaze.y, -1, 1) * 0.34,
-        3.0,
+        clamp(gaze.x, -1, 1) * height * 0.32,
+        height * (0.62 - clamp(gaze.y, -1, 1) * 0.22),
+        height * 1.9,
       );
     }
 
     const head = frame.head_rotation || {};
-    if (headNode && headRest) {
+    if (headNode) {
+      // AnimationMixer writes the current idle/gesture base first; apply behavior as an
+      // additive offset so the procedural gaze/head layer does not erase a body animation.
       const rotation = new THREE.Euler(
         THREE.MathUtils.degToRad(clamp(head.pitch, -9, 9)),
         THREE.MathUtils.degToRad(clamp(head.yaw, -12, 12)),
         THREE.MathUtils.degToRad(clamp(head.roll, -8, 8)),
         "XYZ",
       );
-      const offset = new THREE.Quaternion().setFromEuler(rotation);
-      headNode.quaternion.copy(headRest).multiply(offset);
+      headNode.quaternion.multiply(new THREE.Quaternion().setFromEuler(rotation));
     }
 
     const body = frame.body_motion || {};
-    if (chestNode && chestRest) {
-      const breath = (clamp(body.breath) - 0.5) * 0.014;
+    if (chestNode) {
+      // Breathing is provided by the layered idle scheduler; only apply task-specific lean here.
       const lean = clamp(body.lean, -0.15, 0.15) * 0.12;
-      const rotation = new THREE.Euler(breath + lean, 0, 0, "XYZ");
-      chestNode.quaternion
-        .copy(chestRest)
-        .multiply(new THREE.Quaternion().setFromEuler(rotation));
+      chestNode.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean, 0, 0, "XYZ")));
     }
+
+    const reaction = String(frame.reaction || "");
+    if (reaction && reaction !== lastReaction) playReactionGesture(reaction);
+    lastReaction = reaction;
   }
 
   function animate(now) {
@@ -276,7 +456,12 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     lastRenderTime = now;
 
     if (currentVrm) {
+      jointLimits?.restore();
+      mixer?.update(delta);
+      idleScheduler?.update(delta);
       applyFrame(latestFrame, now / 1000);
+      poseBlend.apply(delta);
+      jointLimits?.apply();
       currentVrm.update(delta);
       renderer.render(scene, camera);
     } else if (renderer && scene && camera) {
