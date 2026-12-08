@@ -390,3 +390,22 @@ def test_renderable_bounds_skip_meshes_hidden_as_outliers():
     root = Path(__file__).resolve().parents[1]
     source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
     assert "|| !object.visible) return;" in source
+
+
+
+def test_remove_model_unloads_vrm_and_invalidates_pending_renderer_loads():
+    root = Path(__file__).resolve().parents[1]
+    python_source = (root / "modules" / "core" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
+    display_source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    js_source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    assert "def clear_model(self)" in python_source
+    assert "self._renderer.clear_model()" in display_source
+    assert "function clearModel()" in js_source
+    assert "loadGeneration += 1" in js_source
+    assert "VRMUtils.deepDispose(currentVrm.scene)" in js_source
+
+
+def test_vrm0_orientation_utility_is_not_applied_to_vrm1_models():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    assert 'if (vrm.meta?.metaVersion === "0") VRMUtils.rotateVRM0?.(vrm);' in source
