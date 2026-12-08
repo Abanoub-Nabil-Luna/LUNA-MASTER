@@ -212,10 +212,16 @@ class LunaVrmRenderer(QWidget):
 
         class LocalOnlyPage(QWebEnginePage):
             def acceptNavigationRequest(page_self, url, navigation_type, is_main_frame):
-                del page_self, navigation_type, is_main_frame
-                # The viewer and the selected model are local files. Never permit
-                # external web navigation from the avatar surface.
-                return url.scheme() in {"file", "about"}
+                del page_self, navigation_type
+                # Only the bundled viewer document can navigate. VRM data is
+                # fetched locally by GLTFLoader, never navigated as a page.
+                if not is_main_frame:
+                    return False
+                if url.scheme() == "about":
+                    return url.toString() == "about:blank"
+                if url.scheme() != "file":
+                    return False
+                return Path(url.toLocalFile()).resolve() == self._index_file.resolve()
 
         class LocalAvatarWebView(QWebEngineView):
             contextMenuRequested = Signal()
