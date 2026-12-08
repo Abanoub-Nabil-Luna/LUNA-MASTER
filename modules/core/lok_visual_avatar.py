@@ -773,8 +773,9 @@ class VisualAvatar(QWidget):
     """Lightweight Qt fallback avatar and renderer-independent behavior source."""
 
     modelImportRequested = Signal()
+    savedModelRequested = Signal()
     simpleAvatarRequested = Signal()
-
+    
     VALID_STATES = {"ready", "listening", "thinking", "speaking", "error", "offline"}
     STATE_TEXT = {
         "ready": "جاهز لمساعدتك",
@@ -804,6 +805,7 @@ class VisualAvatar(QWidget):
         self._follow_cursor = True
         self._manual_attention = False
         self._external_rendering = False
+        self._has_saved_3d_model = False
         self._last_tick = time.monotonic()
         self._last_click = 0.0
         self._greeted = False
@@ -862,6 +864,9 @@ class VisualAvatar(QWidget):
         self._follow_cursor = bool(follow)
         if not self._follow_cursor and not self._manual_attention:
             self._motion.set_look_target(None)
+
+    def set_saved_model_available(self, available: bool) -> None:
+        self._has_saved_3d_model = bool(available)
 
     def set_external_rendering(self, enabled: bool) -> None:
         """Keep the shared behavior simulation alive while a 3D view is visible."""
@@ -1011,6 +1016,9 @@ class VisualAvatar(QWidget):
         menu.addSeparator()
         load_model = menu.addAction("تحميل / تغيير شخصية LUNA ثلاثية الأبعاد…")
         load_model.triggered.connect(self.modelImportRequested.emit)
+        saved_model = menu.addAction("عرض آخر شخصية LUNA محفوظة")
+        saved_model.setEnabled(self._has_saved_3d_model)
+        saved_model.triggered.connect(self.savedModelRequested.emit)
         simple_model = menu.addAction("العودة للأفاتار الخفيف")
         simple_model.triggered.connect(self.simpleAvatarRequested.emit)
         menu.exec(event.globalPos())
