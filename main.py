@@ -84,7 +84,7 @@ from autonomous_learning import AutonomousLearningEngine
 from self_improvement import SelfImprovementEngine
 from lok_core import LOKCore
 from lok_assistant_profiles import AssistantProfileManager
-from lok_visual_avatar import VisualAvatar
+from luna_avatar_display import LunaAvatarDisplay
 from luna_avatar_behavior import build_approximate_viseme_timeline, build_viseme_timeline
 from lok_wake_word import WakeWordWorker
 from loky_foundation import LOKYFoundation, AutonomyPolicy
@@ -2882,7 +2882,7 @@ empty_page = QWidget(); empty_layout = QVBoxLayout(empty_page)
 empty_layout.setContentsMargins(0, 0, 0, 0); empty_layout.setSpacing(8)
 empty_layout.addStretch(2)
 # الشخصية المرئية: رسم Qt محلي خفيف، بلا صور أو موديلات خارجية.
-ev_avatar = VisualAvatar()
+ev_avatar = LunaAvatarDisplay(BASE_DIR)
 empty_layout.addWidget(ev_avatar, 0, Qt.AlignHCenter)
 welcome = QLabel(UI.greeting()); welcome.setObjectName('welcomeTitle'); welcome.setAlignment(Qt.AlignCenter)
 welcome_sub = QLabel('أنا LUNA، أقدر أساعدك في إيه؟'); welcome_sub.setObjectName('welcomeSub'); welcome_sub.setAlignment(Qt.AlignCenter)
