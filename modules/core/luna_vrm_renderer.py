@@ -109,7 +109,17 @@ class LunaAvatarModelStore:
         if not isinstance(humanoid, dict):
             raise AvatarModelError("نموذج VRM لا يحتوي على هيكل Humanoid المطلوب لتحريك الشخصية.")
         human_bones = humanoid.get("humanBones")
-        if not isinstance(human_bones, dict) or not {"hips", "head"}.issubset(human_bones):
+        if isinstance(vrmc, dict):
+            # VRM 1.0 stores named bones in an object keyed by the human-bone name.
+            usable_bones = set(human_bones) if isinstance(human_bones, dict) else set()
+        else:
+            # VRM 0.x stores the same mapping as an array of {bone, node} records.
+            usable_bones = {
+                str(item.get("bone"))
+                for item in human_bones
+                if isinstance(item, dict) and item.get("bone")
+            } if isinstance(human_bones, list) else set()
+        if not {"hips", "head"}.issubset(usable_bones):
             raise AvatarModelError("هيكل LUNA غير مكتمل: يلزم وجود عظام hips وhead على الأقل.")
 
         # A .vrm file should be self-contained. Reject external resource URLs so
