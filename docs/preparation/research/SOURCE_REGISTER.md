@@ -87,7 +87,7 @@
 | browser-use/browser-use | MIT | 122,927 | 2026-12-07 | تبنٍّ — محرك وكيل متصفح |
 | microsoft/UFO | MIT | 10,270 | 2026-10-30 | مرجع معماري — Windows UIA |
 | mem0ai/mem0 | Apache-2.0 | 70,148 | 2026-12-04 | مدموج فعلًا (LOKY_MEMORY_BACKEND=mem0) |
-| getzep/graphiti | Apache-2.0 | 33,365 | 2026-12-07 | مرشح — ذاكرة زمنية عبر مصنع الذاكرة |
+| getzep/graphiti | Apache-2.0 | 33,391 | 2026-12-08 | مدموج فعلًا (LOKY_MEMORY_BACKEND=graphiti — فحص ترخيص حي 2026-12-08) |
 | pipecat-ai/pipecat | BSD-2-Clause | 17,640 | 2026-12-07 | موجود في requirements اختياري |
 | livekit/agents | Apache-2.0 | 15,499 | 2026-12-07 | موجود في requirements اختياري |
 | pydantic/pydantic-ai | MIT | 21,568 | 2026-12-07 | لا تبنٍّ الآن — البوابة المركزية أهم |
