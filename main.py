@@ -5666,6 +5666,32 @@ def _build_agent_tools(privacy_local):
                           {'specs': 'list of {"tool": name, "args": {}} (max 12)',
                            'max_workers': '1-4'},
                           parallel_read, risk='read'))
+
+    # وكيل متصفح اختياري (LOKY_BROWSER_AGENT=browser-use): كل مهمة تمر عبر
+    # الصلاحية المركزية app_control قبل أي حركة، والمحرك browser-use (MIT)
+    # إن كان مثبتًا — وإلا تعلن الأداة عدم توفرها بصراحة بدل ادعاء التنفيذ.
+    if os.getenv('LOKY_BROWSER_AGENT', '').strip().lower() == 'browser-use':
+        try:
+            from modules.core.loky_browser_use import run_browser_task
+        except Exception:  # noqa: BLE001
+            from loky_browser_use import run_browser_task  # type: ignore
+
+        def browser_task(args):
+            _require_agent_tool_permission(
+                'app_control', 'browser_task',
+                'تنفيذ مهمة متصفح آلية عبر browser-use — قد يفتح مواقع وينفذ إجراءات نيابة عنك.')
+            out = run_browser_task(str(args.get('task', '')),
+                                   max_steps=args.get('max_steps', 12))
+            if out.get('ok'):
+                return 'ناتج مهمة المتصفح:\n' + str(out.get('result', ''))
+            return 'FAILED: ' + str(out.get('error', ''))
+
+        tools.append(Tool('browser_task',
+                          'Run a browser automation task via the browser-use engine (optional install).',
+                          {'task': 'plain description of what to do in the browser',
+                           'max_steps': 'safety cap on agent steps (1-30)'},
+                          browser_task, risk='costly', always_confirm=True,
+                          permission='app_control'))
     return tools
 
 
