@@ -200,6 +200,78 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     return new THREE.AnimationClip("luna_acknowledgement", times[times.length - 1], tracks);
   }
 
+  function createContextReactionClip(vrm, reaction) {
+    const humanoid = vrm.humanoid;
+    const head = humanoid?.getNormalizedBoneNode("head");
+    const neck = humanoid?.getNormalizedBoneNode("neck");
+    const leftShoulder = humanoid?.getNormalizedBoneNode("leftShoulder");
+    const rightShoulder = humanoid?.getNormalizedBoneNode("rightShoulder");
+    if (!head) return null;
+
+    const profiles = {
+      acknowledge: { yaw: 0.0, pitch: 0.052, roll: 0.0, hold: 0.22, settle: 0.02 },
+      encourage: { yaw: 0.0, pitch: 0.038, roll: 0.0, hold: 0.18, settle: 0.015 },
+      curious: { yaw: -0.105, pitch: -0.028, roll: -0.075, hold: 0.34, settle: 0.018 },
+      thinking: { yaw: -0.14, pitch: -0.062, roll: 0.038, hold: 0.46, settle: 0.02 },
+      listen: { yaw: 0.035, pitch: 0.032, roll: 0.025, hold: 0.24, settle: 0.012 },
+      concerned: { yaw: 0.0, pitch: 0.052, roll: 0.055, hold: 0.38, settle: 0.022 },
+      apologetic: { yaw: -0.035, pitch: 0.068, roll: -0.045, hold: 0.28, settle: 0.02 },
+      amused: { yaw: 0.035, pitch: 0.018, roll: -0.045, hold: 0.3, settle: 0.015 },
+      surprised: { yaw: 0.0, pitch: -0.072, roll: 0.0, hold: 0.12, settle: 0.012 },
+    };
+    const profile = profiles[reaction];
+    if (!profile) return null;
+
+    // Small per-reaction variation prevents identical timing and amplitude on every trigger.
+    const variation = 0.91 + Math.random() * 0.18;
+    const scale = (value) => value * variation;
+    const times = [0, 0.18, 0.18 + profile.hold, 0.82 + profile.hold, 1.08 + profile.hold];
+    const makeTrack = (node, poses) => {
+      if (!node) return null;
+      const rest = node.quaternion.clone();
+      const values = poses.map(([pitch, yaw, roll]) =>
+        rest.clone().multiply(new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(scale(pitch), scale(yaw), scale(roll))
+        ))
+      ).flatMap(quaternionValues);
+      return new THREE.QuaternionKeyframeTrack(node.name + ".quaternion", times, values);
+    };
+
+    const nod = scale(profile.pitch);
+    const headTrack = makeTrack(head, [
+      [0, 0, 0],
+      [nod, scale(profile.yaw), scale(profile.roll)],
+      [nod * 0.84, scale(profile.yaw), scale(profile.roll)],
+      [scale(profile.settle), scale(profile.yaw * 0.28), scale(profile.roll * 0.25)],
+      [0, 0, 0],
+    ]);
+    const tracks = [headTrack];
+    const neckTrack = makeTrack(neck, [
+      [0, 0, 0],
+      [nod * 0.22, scale(profile.yaw * 0.18), scale(profile.roll * 0.16)],
+      [nod * 0.18, scale(profile.yaw * 0.18), scale(profile.roll * 0.16)],
+      [0, 0, 0],
+      [0, 0, 0],
+    ]);
+    if (neckTrack) tracks.push(neckTrack);
+
+    if (reaction === "concerned" || reaction === "apologetic" || reaction === "amused") {
+      const shoulderAmount = reaction === "concerned" ? 0.022 : 0.012;
+      const leftTrack = makeTrack(leftShoulder, [
+        [0, 0, 0], [0, 0, scale(shoulderAmount)], [0, 0, scale(shoulderAmount)],
+        [0, 0, 0], [0, 0, 0],
+      ]);
+      const rightTrack = makeTrack(rightShoulder, [
+        [0, 0, 0], [0, 0, scale(-shoulderAmount)], [0, 0, scale(-shoulderAmount)],
+        [0, 0, 0], [0, 0, 0],
+      ]);
+      if (leftTrack) tracks.push(leftTrack);
+      if (rightTrack) tracks.push(rightTrack);
+    }
+
+    return new THREE.AnimationClip("luna_" + reaction, times[times.length - 1], tracks);
+  }
+
   function gesturePoseBones() {
     if (!currentVrm?.humanoid) return [];
     return [
@@ -222,11 +294,10 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     if (!mixer || !idleScheduler || !currentVrm) return;
     const clip = reaction === "greeting"
       ? createGreetingWaveClip(currentVrm)
-      : (["acknowledge", "encourage"].includes(reaction) ? createAcknowledgementClip(currentVrm) : null);
+      : createContextReactionClip(currentVrm, reaction);
     if (!clip) return;
 
-    stopActiveGesture(false);
-    poseBlend.cancel();
+    stopActiveGesture(true);
     const action = mixer.clipAction(clip);
     const releaseIdle = idleScheduler.suspend(5);
     const onFinished = (event) => {
@@ -254,6 +325,7 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
     const height = Math.max(size.y, 1.0);
+    vrm.scene.userData.veioAvatarHeight = height;
 
     // Keep feet on the lower edge of the holographic stage and center the body.
     vrm.scene.position.set(-center.x, -bounds.min.y, -center.z);
@@ -350,7 +422,9 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
           vrm: currentVrm,
           config: {
             enableBreathing: true,
-            enableMicroMovement: true,
+            // Natural, irregular head micro-movement comes from the behavior engine.
+            // Avoid a fixed repeating head loop that would look robotic.
+            enableMicroMovement: false,
             enableBlink: false,
             additionalClips: [],
           },
