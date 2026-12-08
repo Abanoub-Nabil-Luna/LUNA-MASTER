@@ -244,8 +244,8 @@ try:
 except Exception as _autonomy_error:
     LOK.audit('autonomy_policy_fallback', {'error': str(_autonomy_error)[:200]})
 try:
-    from loky_memory_plus import SemanticMemory
-    MEMORY_PLUS = SemanticMemory(BASE_DIR)
+    from loky_memory_factory import build_memory_backend
+    MEMORY_PLUS = build_memory_backend(BASE_DIR)
 except Exception as _memory_plus_error:
     MEMORY_PLUS = None
     LOK.audit('memory_plus_init_failed', {'error': str(_memory_plus_error)[:250]})
@@ -1331,8 +1331,13 @@ class EvalWorker(QThread):
 
     def run(self):
         try:
-            report = run_eval(lambda messages, **kw: _luna_model_complete(messages, **kw),
-                              progress=self.progress_ready.emit)
+            if str(os.environ.get('LOKY_EVAL_BACKEND', '')).strip().lower() == 'deepeval':
+                from loky_eval_deepeval import run_deepeval_eval
+                report = run_deepeval_eval(lambda messages, **kw: _luna_model_complete(messages, **kw),
+                                           progress=self.progress_ready.emit)
+            else:
+                report = run_eval(lambda messages, **kw: _luna_model_complete(messages, **kw),
+                                  progress=self.progress_ready.emit)
             history = save_eval_history(BASE_DIR / 'eval_history.json', report,
                                         model=f'{MODEL_ROUTER.provider}/{MODEL_ROUTER.model}')
             self.result_ready.emit(format_eval_report(report, history))

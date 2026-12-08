@@ -294,7 +294,7 @@ class CapabilityRuntime:
                 "key": "mem0",
                 "name": "Mem0 — الذاكرة الدلالية",
                 "state": "ready" if embedding_ready else "partial",
-                "detail": "الذاكرة الدلالية المحلية تعمل بتطبيق LUNA؛ الاسترجاع المتجهي عبر Ollama يتطلب ضبط LOKY_EMBEDDING_PROVIDER=ollama وتثبيت النموذج محليًا.",
+                "detail": "الذاكرة الدلالية المحلية تعمل بتطبيق LUNA؛ الاسترجاع المتجهي عبر Ollama يتطلب ضبط LOKY_EMBEDDING_PROVIDER=ollama وتثبيت النموذج محليًا. ويمكن اختيار محرك ذاكرة أعلى مستوى عبر LOKY_MEMORY_BACKEND (mem0 أو graphiti الزمنية) — افتراضيًا الذاكرة المحلية بدون أي شبكة.",
                 "runtime": "loky_memory_plus.py + loky_embeddings.py",
             },
             {
