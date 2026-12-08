@@ -542,6 +542,34 @@ import { PoseBlend } from "./aiembodied/pose-blend.ts";
           : (aliases[name] && expressions.getExpression(aliases[name]) ? aliases[name] : null);
         if (target) expressions.setValue(target, Math.max(expressions.getValue(target) || 0, clamp(value)));
       }
+
+      // Preserve detailed ARKit coefficients when the imported model exposes
+      // matching custom VRM expressions. Standard VRM presets remain the fallback.
+      const arkit = frame.arkit_blendshapes || {};
+      for (const [name, value] of Object.entries(arkit)) {
+        if (expressions.getExpression(name)) {
+          expressions.setValue(name, Math.max(expressions.getValue(name) || 0, clamp(value)));
+        }
+      }
+
+      const smile = Math.max(
+        clamp(arkit.mouthSmileLeft),
+        clamp(arkit.mouthSmileRight),
+      );
+      const frown = Math.max(
+        clamp(arkit.mouthFrownLeft),
+        clamp(arkit.mouthFrownRight),
+      );
+      const jaw = clamp(arkit.jawOpen);
+      if (smile > 0 && expressions.getExpression("happy")) {
+        expressions.setValue("happy", Math.max(expressions.getValue("happy") || 0, smile * 0.42));
+      }
+      if (frown > 0 && expressions.getExpression("sad")) {
+        expressions.setValue("sad", Math.max(expressions.getValue("sad") || 0, frown * 0.34));
+      }
+      if (jaw > 0 && expressions.getExpression("aa")) {
+        expressions.setValue("aa", Math.max(expressions.getValue("aa") || 0, jaw * 0.62));
+      }
     }
 
     const gaze = frame.look_at || {};
