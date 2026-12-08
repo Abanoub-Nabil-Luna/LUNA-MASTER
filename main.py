@@ -84,6 +84,7 @@ from self_improvement import SelfImprovementEngine
 from lok_core import LOKCore
 from lok_assistant_profiles import AssistantProfileManager
 from lok_visual_avatar import VisualAvatar
+from luna_avatar_behavior import build_approximate_viseme_timeline, build_viseme_timeline
 from lok_wake_word import WakeWordWorker
 from loky_foundation import LOKYFoundation, AutonomyPolicy
 from loky_group1 import GroupOneServices
@@ -1744,6 +1745,7 @@ class TTSWorker(QThread):
         self.text, self.voice, self.rate = text, voice, rate
         self._cancelled = threading.Event()
         self.output_path = None
+        self.viseme_timeline = []
 
     def cancel(self):
         self._cancelled.set()
@@ -1787,18 +1789,32 @@ class TTSWorker(QThread):
             voices = [preferred, 'ar-EG-SalmaNeural' if preferred == 'ar-EG-ShakirNeural' else 'ar-EG-ShakirNeural']
             attempts = [(voices[0], self.rate), (voices[0], '-2%'), (voices[1], '-2%')]
             last_error = None
+            word_boundaries = []
             for attempt_voice, attempt_rate in attempts:
                 if self._cancelled.is_set() or self.isInterruptionRequested():
                     raise InterruptedError('تم إيقاف الرد الصوتي.')
                 audio_parts = []
+                attempt_boundaries = []
                 async def generate():
-                    communicate = edge_tts.Communicate(clean_text, attempt_voice, rate=attempt_rate, pitch='+0Hz')
+                    try:
+                        communicate = edge_tts.Communicate(clean_text, attempt_voice, rate=attempt_rate,
+                                                            pitch='+0Hz', boundary='WordBoundary')
+                    except TypeError:
+                        # Compatibility with older edge-tts releases that only expose sentence boundaries.
+                        communicate = edge_tts.Communicate(clean_text, attempt_voice, rate=attempt_rate,
+                                                            pitch='+0Hz')
                     async for chunk in communicate.stream():
                         if self._cancelled.is_set() or self.isInterruptionRequested():
                             return
                         if chunk.get('type') == 'audio':
                             data = chunk.get('data', b'')
                             if data: audio_parts.append(data)
+                        elif chunk.get('type') in ('WordBoundary', 'SentenceBoundary'):
+                            attempt_boundaries.append({
+                                'offset': chunk.get('offset', 0),
+                                'duration': chunk.get('duration', 0),
+                                'text': chunk.get('text', ''),
+                            })
                 try:
                     asyncio.run(generate())
                     audio_data = b''.join(audio_parts)
@@ -1806,6 +1822,7 @@ class TTSWorker(QThread):
                         raise RuntimeError('No audio was received')
                     with open(path, 'wb') as audio_file:
                         audio_file.write(audio_data)
+                    word_boundaries = attempt_boundaries
                     last_error = None
                     break
                 except InterruptedError:
@@ -1819,6 +1836,7 @@ class TTSWorker(QThread):
                 raise InterruptedError('تم إيقاف الرد الصوتي.')
             if not os.path.isfile(path) or os.path.getsize(path) < 1024:
                 raise RuntimeError('ملف الصوت الناتج غير صالح أو فارغ.')
+            self.viseme_timeline = build_viseme_timeline(word_boundaries)
             self.file_ready.emit(path)
         except InterruptedError:
             if path and os.path.exists(path):
