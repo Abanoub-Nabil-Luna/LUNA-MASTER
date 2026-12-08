@@ -1,0 +1,174 @@
+"""Safety and persistence tests for LUNA's local VRM model store."""
+import json
+import struct
+from pathlib import Path
+
+import pytest
+
+from luna_vrm_renderer import AvatarModelError, LunaAvatarModelStore
+
+
+def _write_glb(
+    path: Path,
+    *,
+    extension_name: str = "VRMC_vrm",
+    include_humanoid: bool = True,
+    external_uri: str | None = None,
+) -> Path:
+    metadata = {"name": "LUNA Test", "authors": ["VEIO tests"], "licenseUrl": "https://example.invalid/license"}
+    extension = {"meta": metadata}
+    if extension_name == "VRMC_vrm":
+        extension["specVersion"] = "1.0"
+    if include_humanoid:
+        extension["humanoid"] = {"humanBones": {}}
+
+    document = {
+        "asset": {"version": "2.0"},
+        "extensionsUsed": [extension_name],
+        "extensions": {extension_name: extension},
+    }
+    if external_uri:
+        document["images"] = [{"uri": external_uri}]
+
+    json_chunk = json.dumps(document, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    json_chunk += b" " * ((-len(json_chunk)) % 4)
+    total_length = 12 + 8 + len(json_chunk)
+    path.write_bytes(
+        struct.pack("<4sII", b"glTF", 2, total_length)
+        + struct.pack("<II", len(json_chunk), 0x4E4F534A)
+        + json_chunk
+    )
+    return path
+
+
+def test_vrm_1_model_metadata_is_read_without_loading_texture_data(tmp_path):
+    source = _write_glb(tmp_path / "LUNA.vrm")
+    info = LunaAvatarModelStore.validate(source)
+
+    assert info.title == "LUNA Test"
+    assert info.author == "['VEIO tests']"
+    assert info.spec_version == "1.0"
+    assert info.file_size == source.stat().st_size
+
+
+def test_legacy_vrm_0_model_is_supported(tmp_path):
+    source = _write_glb(tmp_path / "LUNA-Legacy.vrm", extension_name="VRM")
+    info = LunaAvatarModelStore.validate(source)
+    assert info.spec_version == "0.x"
+
+
+def test_regular_glb_without_vrm_extension_is_rejected(tmp_path):
+    source = _write_glb(tmp_path / "not-an-avatar.vrm", extension_name="EXT_meshopt_compression")
+    with pytest.raises(AvatarModelError, match="لا يحتوي"):
+        LunaAvatarModelStore.validate(source)
+
+
+def test_vrm_without_humanoid_skeleton_is_rejected(tmp_path):
+    source = _write_glb(tmp_path / "missing-rig.vrm", include_humanoid=False)
+    with pytest.raises(AvatarModelError, match="Humanoid"):
+        LunaAvatarModelStore.validate(source)
+
+
+def test_external_file_references_are_rejected(tmp_path):
+    source = _write_glb(tmp_path / "external.vrm", external_uri="file:///C:/private/texture.png")
+    with pytest.raises(AvatarModelError, match="ملف خارجي"):
+        LunaAvatarModelStore.validate(source)
+
+
+def test_non_self_contained_external_buffer_is_rejected(tmp_path):
+    source = _write_glb(tmp_path / "external-buffer.vrm")
+    document_bytes = source.read_bytes()
+    header = document_bytes[:12]
+    chunk_header = document_bytes[12:20]
+    chunk_length = struct.unpack("<I", chunk_header[:4])[0]
+    document = json.loads(document_bytes[20:20 + chunk_length].decode("utf-8"))
+    document["buffers"] = [{"uri": "outside.bin", "byteLength": 4}]
+    chunk = json.dumps(document, separators=(",", ":")).encode("utf-8")
+    chunk += b" " * ((-len(chunk)) % 4)
+    source.write_bytes(
+        struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(chunk))
+        + struct.pack("<II", len(chunk), 0x4E4F534A)
+        + chunk
+    )
+    with pytest.raises(AvatarModelError, match="ملف خارجي"):
+        LunaAvatarModelStore.validate(source)
+
+
+def test_bad_magic_and_wrong_glb_version_are_rejected(tmp_path):
+    bad_magic = tmp_path / "bad-magic.vrm"
+    bad_magic.write_bytes(struct.pack("<4sII", b"NOPE", 2, 12) )
+    with pytest.raises(AvatarModelError, match="GLB"):
+        LunaAvatarModelStore.validate(bad_magic)
+
+    wrong_version = tmp_path / "wrong-version.vrm"
+    wrong_version.write_bytes(struct.pack("<4sII", b"glTF", 1, 12))
+    with pytest.raises(AvatarModelError, match="GLB"):
+        LunaAvatarModelStore.validate(wrong_version)
+
+
+def test_oversized_model_is_rejected_before_parsing(tmp_path):
+    source = tmp_path / "too-large.vrm"
+    with source.open("wb") as stream:
+        stream.truncate(LunaAvatarModelStore.MAX_MODEL_BYTES + 1)
+    with pytest.raises(AvatarModelError, match="100 MB"):
+        LunaAvatarModelStore.validate(source)
+
+
+def test_import_copies_model_into_private_local_data_and_can_restore_it(tmp_path):
+    source = _write_glb(tmp_path / "selected.vrm")
+    app_root = tmp_path / "project"
+    store = LunaAvatarModelStore(app_root)
+
+    imported = store.import_model(source)
+    assert Path(imported.path) == store.model_path
+    assert store.model_path.is_file()
+    assert store.metadata_path.is_file()
+    assert store.current_model() == imported
+    metadata = json.loads(store.metadata_path.read_text(encoding="utf-8"))
+    assert metadata["storage"] == "local-only"
+    assert metadata["source_file_name"] == "selected.vrm"
+    assert store.root.parts[-2:] == ("lok_data", "avatar_models")
+
+
+def test_invalid_model_is_never_copied_into_user_data(tmp_path):
+    source = tmp_path / "invalid.vrm"
+    source.write_bytes(b"not a VRM")
+    store = LunaAvatarModelStore(tmp_path / "project")
+
+    with pytest.raises(AvatarModelError):
+        store.import_model(source)
+
+    assert not store.model_path.exists()
+    assert not store.metadata_path.exists()
+
+
+def test_removing_model_clears_only_avatar_model_files(tmp_path):
+    source = _write_glb(tmp_path / "selected.vrm")
+    store = LunaAvatarModelStore(tmp_path / "project")
+    store.import_model(source)
+    unrelated = store.root / "keep.txt"
+    unrelated.write_text("keep", encoding="utf-8")
+
+    store.remove_model()
+    assert not store.model_path.exists()
+    assert not store.metadata_path.exists()
+    assert unrelated.read_text(encoding="utf-8") == "keep"
+
+
+def test_local_viewer_uses_no_remote_scripts_or_runtime_cdn():
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "assets" / "luna_avatar" / "index.html").read_text(encoding="utf-8")
+    source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    assert "viewer.bundle.js" in html
+    assert "https://" not in html and "http://" not in html
+    assert "https://" not in source and "http://" not in source
+    assert "powerPreference: \"low-power\"" in source
+    assert "MAX_FPS = 24" in source
+
+
+def test_webengine_renderer_disables_remote_content_and_network_navigation():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "core" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
+    assert '("LocalContentCanAccessRemoteUrls", False)' in source
+    assert 'url.scheme() in {"file", "about"}' in source
+    assert "MAX_MODEL_BYTES = 100 * 1024 * 1024" in source
