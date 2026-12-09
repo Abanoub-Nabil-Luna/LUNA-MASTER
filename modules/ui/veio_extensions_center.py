@@ -586,6 +586,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     store_category.addItem("المال والميزانية", "finance")
     store_category.addItem("المنزل الذكي", "home")
     store_category.addItem("الطعام والوجبات", "food")
+    store_category.addItem("التصميم", "design")
     store_category.addItem("التطوير والمشاريع", "development")
     store_category.addItem("البحث والويب", "web")
     store_category.addItem("قواعد البيانات", "database")
@@ -810,6 +811,45 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     catalog_status.setObjectName("workspaceCardHint")
     catalog_layout.addWidget(catalog_status)
     tabs.addTab(catalog_page, "اكتشف مهارات")
+
+    # ------------------------------ Live MCP repository discovery
+    mcp_catalog_page = QWidget()
+    mcp_catalog_layout = QVBoxLayout(mcp_catalog_page)
+    mcp_catalog_intro = QLabel(
+        "ابحث في مستودعات GitHub عن خوادم MCP الحقيقية. النتائج مرتبة بالشعبية العامة، "
+        "وليست توصية أمنية أو ضمان توافق. افتح README والترخيص وطريقة النقل والمصادقة قبل الربط."
+    )
+    mcp_catalog_intro.setWordWrap(True)
+    mcp_catalog_intro.setObjectName("workspaceCardHint")
+    mcp_catalog_layout.addWidget(mcp_catalog_intro)
+    mcp_catalog_search_row = QHBoxLayout()
+    mcp_catalog_query = QLineEdit()
+    mcp_catalog_query.setPlaceholderText("مثال: Slack، Figma، database، browser، email...")
+    search_mcp_catalog_button = QPushButton("بحث عن خوادم MCP")
+    mcp_catalog_search_row.addWidget(mcp_catalog_query, 1)
+    mcp_catalog_search_row.addWidget(search_mcp_catalog_button)
+    mcp_catalog_layout.addLayout(mcp_catalog_search_row)
+    mcp_repository_list = QListWidget()
+    mcp_repository_list.setMinimumHeight(250)
+    mcp_catalog_layout.addWidget(QLabel("مستودعات MCP التي عُثر عليها"))
+    mcp_catalog_layout.addWidget(mcp_repository_list, 1)
+    mcp_catalog_actions = QHBoxLayout()
+    open_mcp_repository_button = QPushButton("فتح المستودع وقراءة README")
+    open_mcp_repository_button.setObjectName("extensionSecondaryAction")
+    open_mcp_repository_button.setEnabled(False)
+    prepare_mcp_repository_button = QPushButton("تجهيز نموذج ربط يدوي")
+    prepare_mcp_repository_button.setObjectName("extensionPrimaryAction")
+    prepare_mcp_repository_button.setEnabled(False)
+    mcp_catalog_actions.addWidget(open_mcp_repository_button)
+    mcp_catalog_actions.addWidget(prepare_mcp_repository_button)
+    mcp_catalog_layout.addLayout(mcp_catalog_actions)
+    mcp_catalog_status = QLabel(
+        "البحث يقرأ بيانات GitHub العامة فقط. لن يتم تثبيت خادم أو الاتصال به تلقائيًا."
+    )
+    mcp_catalog_status.setWordWrap(True)
+    mcp_catalog_status.setObjectName("workspaceCardHint")
+    mcp_catalog_layout.addWidget(mcp_catalog_status)
+    tabs.addTab(mcp_catalog_page, "اكتشف خوادم MCP")
 
     # ------------------------------ Python plugins (experimental WASM only)
     plugins_page = QWidget()
