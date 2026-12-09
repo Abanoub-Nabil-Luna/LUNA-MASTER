@@ -86,7 +86,13 @@ from lok_core import LOKCore
 from lok_assistant_profiles import AssistantProfileManager
 from luna_avatar_display import LunaAvatarDisplay
 from luna_avatar_companion import LunaAvatarCompanionController
-from luna_avatar_behavior import build_approximate_viseme_timeline, build_viseme_timeline
+from luna_avatar_behavior import (
+    build_approximate_viseme_timeline,
+    build_viseme_timeline,
+    build_approximate_speech_prosody_timeline,
+    build_speech_prosody_timeline,
+    speech_prosody_at,
+)
 from lok_wake_word import WakeWordWorker
 from loky_foundation import LOKYFoundation, AutonomyPolicy
 from loky_group1 import GroupOneServices
@@ -1847,6 +1853,7 @@ class TTSWorker(QThread):
         self._cancelled = threading.Event()
         self.output_path = None
         self.viseme_timeline = []
+        self.prosody_timeline = []
 
     def cancel(self):
         self._cancelled.set()
@@ -1938,6 +1945,7 @@ class TTSWorker(QThread):
             if not os.path.isfile(path) or os.path.getsize(path) < 1024:
                 raise RuntimeError('ملف الصوت الناتج غير صالح أو فارغ.')
             self.viseme_timeline = build_viseme_timeline(word_boundaries)
+            self.prosody_timeline = build_speech_prosody_timeline(word_boundaries)
             self.file_ready.emit(path)
         except InterruptedError:
             if path and os.path.exists(path):
@@ -3666,6 +3674,7 @@ message_input.files_received.connect(attach_paths)
 tts_workers = []
 current_audio_file = None
 current_viseme_timeline = []
+current_speech_prosody_timeline = []
 current_tts_text = ''
 interrupt_monitor = None
 wake_word_worker = None
@@ -3673,14 +3682,17 @@ wake_word_worker = None
 FORCE_VOICE_ONCE = False  # يضبطه زر «استماع» ليُشغَّل ردّ واحد حتى لو «الرد بالصوت» مغلق
 
 
-def play_audio(filename, viseme_timeline=None, spoken_text=''):
-    global current_audio_file, FORCE_VOICE_ONCE, current_viseme_timeline, current_tts_text
+def play_audio(filename, viseme_timeline=None, spoken_text='', prosody_timeline=None):
+    global current_audio_file, FORCE_VOICE_ONCE
+    global current_viseme_timeline, current_speech_prosody_timeline, current_tts_text
     voice_off = (not voice_reply_checkbox.isChecked()) and not FORCE_VOICE_ONCE
     FORCE_VOICE_ONCE = False
     if LOK.emergency_stopped or PARTIAL_FEATURES.state.get('privacy_mode') == 'private' or voice_off:
         current_viseme_timeline = []
+        current_speech_prosody_timeline = []
         current_tts_text = ''
         ev_avatar.set_viseme(None, 0.0)
+        ev_avatar.set_speech_prosody()
         resume_continuous_voice()
         try: os.remove(filename)
         except OSError: pass
@@ -3689,7 +3701,9 @@ def play_audio(filename, viseme_timeline=None, spoken_text=''):
     try:
         player.stop()
         current_viseme_timeline = list(viseme_timeline or [])
+        current_speech_prosody_timeline = list(prosody_timeline or [])
         current_tts_text = str(spoken_text or '')
+        ev_avatar.set_speech_prosody()
         player.setSource(QUrl.fromLocalFile(os.path.abspath(filename)))
         current_audio_file = filename
         ev_avatar.set_state('speaking')
@@ -3697,8 +3711,10 @@ def play_audio(filename, viseme_timeline=None, spoken_text=''):
         start_speech_interrupt_monitor()
     except Exception as error:
         current_viseme_timeline = []
+        current_speech_prosody_timeline = []
         current_tts_text = ''
         ev_avatar.set_viseme(None, 0.0)
+        ev_avatar.set_speech_prosody()
         if ev_avatar.state == 'speaking':
             ev_avatar.set_state('ready')
         add_chat_message('الصوت', 'تعذر تشغيل الصوت: ' + str(error), '#ff7777')
@@ -3706,13 +3722,29 @@ def play_audio(filename, viseme_timeline=None, spoken_text=''):
         QTimer.singleShot(300, start_wake_word_listener)
 
 
+
 def _on_audio_duration_changed(duration_ms):
-    global current_viseme_timeline
+    global current_viseme_timeline, current_speech_prosody_timeline
     if not current_viseme_timeline and current_tts_text and duration_ms > 0:
         current_viseme_timeline = build_approximate_viseme_timeline(current_tts_text, duration_ms)
+    if not current_speech_prosody_timeline and current_tts_text and duration_ms > 0:
+        current_speech_prosody_timeline = build_approximate_speech_prosody_timeline(
+            current_tts_text, duration_ms
+        )
+
+
+def _update_luna_speech_prosody(position_ms):
+    if ev_avatar.state != 'speaking':
+        ev_avatar.set_speech_prosody()
+        return
+    pace, energy, emphasis, pause = speech_prosody_at(
+        position_ms, current_speech_prosody_timeline
+    )
+    ev_avatar.set_speech_prosody(pace, energy, emphasis, pause)
 
 
 def _update_luna_lipsync(position_ms):
+    _update_luna_speech_prosody(position_ms)
     if ev_avatar.state != 'speaking':
         return
     position = float(position_ms)
@@ -3729,11 +3761,13 @@ def _update_luna_lipsync(position_ms):
 
 
 def on_audio_status_changed(status):
-    global current_viseme_timeline, current_tts_text
+    global current_viseme_timeline, current_speech_prosody_timeline, current_tts_text
     if status in (QMediaPlayer.MediaStatus.EndOfMedia, QMediaPlayer.MediaStatus.InvalidMedia):
         current_viseme_timeline = []
+        current_speech_prosody_timeline = []
         current_tts_text = ''
         ev_avatar.set_viseme(None, 0.0)
+        ev_avatar.set_speech_prosody()
         if ev_avatar.state == 'speaking':
             ev_avatar.set_state('ready')
         stop_speech_interrupt_monitor()
@@ -3770,7 +3804,9 @@ def speak_text(text, force=False):
         old_worker.cancel()
     tts = TTSWorker(text, voice_selector.currentData(), VOICE_RATE)
     tts_workers.append(tts)
-    tts.file_ready.connect(lambda path, t=tts: play_audio(path, t.viseme_timeline, t.text))
+    tts.file_ready.connect(
+        lambda path, t=tts: play_audio(path, t.viseme_timeline, t.text, t.prosody_timeline)
+    )
     tts.error_ready.connect(lambda e: (add_chat_message('الصوت', 'تعذر إنشاء الصوت: ' + e, '#ff7777'), resume_continuous_voice(), QTimer.singleShot(300, start_wake_word_listener)))
     tts.finished.connect(lambda t=tts: tts_workers.remove(t) if t in tts_workers else None)
     tts.start()
@@ -3810,10 +3846,12 @@ def start_speech_interrupt_monitor():
     monitor.start()
 
 def stop_audio():
-    global current_audio_file, current_viseme_timeline, current_tts_text
+    global current_audio_file, current_viseme_timeline, current_speech_prosody_timeline, current_tts_text
     current_viseme_timeline = []
+    current_speech_prosody_timeline = []
     current_tts_text = ''
     ev_avatar.set_viseme(None, 0.0)
+    ev_avatar.set_speech_prosody()
     if ev_avatar.state == 'speaking':
         ev_avatar.set_state('ready')
     stop_speech_interrupt_monitor()
@@ -6069,6 +6107,23 @@ def _gallery_text():
     return '\n'.join(lines)
 
 
+def _luna_focus_screen_pointer(require_explicit_cloud_permission: bool = True) -> bool:
+    """Let LUNA look toward the pointer only after the screen permission checks."""
+    if LOK.emergency_stopped or PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+        return False
+    if not CAPABILITIES.enabled('screen_understanding'):
+        return False
+    if require_explicit_cloud_permission:
+        gates = PARTIAL_FEATURES.state.setdefault('permission_gates', {})
+        if not gates.get('screen_view', False):
+            return False
+    try:
+        point = QCursor.pos()
+        return bool(ev_avatar.look_at_screen_point(point.x(), point.y(), 1250))
+    except (AttributeError, RuntimeError, TypeError, ValueError):
+        return False
+
+
 def _launch_screen_explain(question):
     gates = PARTIAL_FEATURES.state.setdefault('permission_gates', {})
     if not gates.get('screen_view', False):
@@ -6083,6 +6138,7 @@ def _launch_screen_explain(question):
         import pyautogui  # noqa: F401
     except ImportError:
         add_chat_message('LOKY', 'محتاج تثبّت pyautogui الأول:  pip install pyautogui', '#ff7777'); return False
+    _luna_focus_screen_pointer(require_explicit_cloud_permission=True)
     _run_func(lambda progress: '🖥️ ' + explain_screen(PyAutoGuiDriver(), GeminiVision(key), question),
               'هصغّر نافذتي وأبص على شاشتك…', delay_ms=900, minimize=True)
     return True
