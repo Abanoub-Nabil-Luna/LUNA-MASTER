@@ -141,6 +141,20 @@ DEFAULT_CATALOGS = (
         "license": "Apache-2.0",
         "description": "خادم Supabase الرسمي؛ CLI المحلي يقدم subset محدودًا عبر http://127.0.0.1:54321/mcp ولا يستخدم OAuth 2.1.",
     },
+    {
+        "name": "Slack Skills and MCP",
+        "kind": "slack",
+        "url": "https://github.com/slackapi/slack-skills-plugin",
+        "license": "MIT",
+        "description": "ست مهارات رسمية لمراسلات Slack والبحث وWeb API وCLI وإنشاء التطبيقات وBlock Kit؛ خادم Slack المستضاف منفصل ويتطلب تطبيقًا معتمدًا وOAuth.",
+    },
+    {
+        "name": "Atlassian MCP Server",
+        "kind": "atlassian",
+        "url": "https://github.com/atlassian/atlassian-mcp-server",
+        "license": "Apache-2.0",
+        "description": "الخادم الرسمي لـJira وConfluence وJSM وBitbucket وCompass وLoom عبر Streamable HTTP؛ يدعم OAuth 2.1 أو API tokens عند سماح مسؤول المؤسسة.",
+    },
 )
 
 
