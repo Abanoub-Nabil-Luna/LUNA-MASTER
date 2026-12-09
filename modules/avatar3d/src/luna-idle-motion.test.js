@@ -28,7 +28,7 @@ describe("LunaIdleMotion", () => {
     expect(adapter.setBoneOffset).toHaveBeenCalled();
     idle.dispose();
   });
-});
+
 
 
 
@@ -56,3 +56,4 @@ describe("LunaIdleMotion", () => {
     expect(motion.body.play).toHaveBeenCalledWith("soft_emphasis");
     idle.dispose();
   });
+});
