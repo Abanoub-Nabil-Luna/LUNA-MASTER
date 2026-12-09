@@ -160,7 +160,17 @@ class LunaAvatarDisplay(QWidget):
 
     def set_scene_prop(self, name: str) -> bool:
         if self._active_renderer == "talkinghead":
-            return self._talkinghead.set_scene_prop(name)
+            if self._talkinghead.renderer_mode in {"3d", "3d-loading"}:
+                return self._talkinghead.set_scene_prop(name)
+        return False
+
+    def play_scene_gesture(self, name: str) -> bool:
+        """Use the same gesture names in the 3D and low-resource Qt renderers."""
+        selected = str(name or "").strip().lower()
+        if self._active_renderer == "talkinghead" and self._talkinghead.renderer_mode in {"3d", "3d-loading"}:
+            return self._talkinghead.play_scene_gesture(selected)
+        if selected in VisualAvatar.GESTURES:
+            return self._fallback.play_gesture(selected)
         return False
 
     def set_viseme(self, name: str | None, weight: float = 0.0) -> None:
@@ -312,7 +322,7 @@ class LunaAvatarDisplay(QWidget):
         gestures_menu = menu.addMenu("حركات الجسم")
         for label, gesture in (("اشرح بيديك", "explain"), ("قدّم/أشر إلى شيء", "present"), ("إبراز نقطة", "soft_emphasis"), ("لوّح", "wave"), ("هز الرأس بالموافقة", "nod")):
             action = gestures_menu.addAction(label)
-            action.triggered.connect(lambda checked=False, selected=gesture: self._talkinghead.play_scene_gesture(selected))
+            action.triggered.connect(lambda checked=False, selected=gesture: self.play_scene_gesture(selected))
         menu.addSeparator()
         fallback = menu.addAction("العودة إلى الأفاتار الخفيف")
         fallback.triggered.connect(self.show_fallback)
