@@ -329,6 +329,7 @@ async function validateGlbHeader(file) {
 }
 
 async function loadModelFile(file) {
+  pendingLookFile = null;
   try {
     await validateGlbHeader(file);
   } catch (error) {
@@ -378,9 +379,15 @@ async function saveCurrentLookProfile() {
     showNotice("حمّل ملف GLB أولًا، ثم احفظه كمظهر يومي أو رسمي.");
     return false;
   }
+  const selectedSlot = String(lookSlotNode?.value || activeLookSlot);
+  if (!isLunaLookSlot(selectedSlot)) {
+    showNotice("اختيار المظهر غير صالح.");
+    return false;
+  }
+  activeLookSlot = selectedSlot;
   try {
-    await saveLunaLook(activeLookSlot, pendingLookFile);
-    showNotice("تم حفظ المظهر " + (activeLookSlot === "daily" ? "اليومي" : "الرسمي") + " محليًا على هذا الجهاز.");
+    await saveLunaLook(selectedSlot, pendingLookFile);
+    showNotice("تم حفظ المظهر " + (selectedSlot === "daily" ? "اليومي" : "الرسمي") + " محليًا على هذا الجهاز.");
     return true;
   } catch (error) {
     showNotice(error.message || "تعذر حفظ المظهر محليًا.");
