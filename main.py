@@ -216,7 +216,7 @@ from PySide6.QtCore import (Qt, QTimer, QThread, Signal, QUrl, QPointF, QRectF, 
                             QPropertyAnimation, QEasingCurve, QAbstractAnimation, QEvent)
 from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon,
                            QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence,
-                           QFontDatabase)
+                           QFontDatabase, QCursor)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 
 # ============================================================
@@ -6043,6 +6043,23 @@ def _gallery_text():
     return '\n'.join(lines)
 
 
+def _luna_focus_screen_pointer(require_explicit_cloud_permission: bool = True) -> bool:
+    """Let LUNA look toward the current pointer only after the screen permission checks."""
+    if LOK.emergency_stopped or PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+        return False
+    if not CAPABILITIES.enabled('screen_understanding'):
+        return False
+    if require_explicit_cloud_permission:
+        gates = PARTIAL_FEATURES.state.setdefault('permission_gates', {})
+        if not gates.get('screen_view', False):
+            return False
+    try:
+        point = QCursor.pos()
+        return bool(ev_avatar.look_at_screen_point(point.x(), point.y(), 1250))
+    except (AttributeError, RuntimeError, TypeError, ValueError):
+        return False
+
+
 def _launch_screen_explain(question):
     gates = PARTIAL_FEATURES.state.setdefault('permission_gates', {})
     if not gates.get('screen_view', False):
@@ -6057,6 +6074,9 @@ def _launch_screen_explain(question):
         import pyautogui  # noqa: F401
     except ImportError:
         add_chat_message('LOKY', 'محتاج تثبّت pyautogui الأول:  pip install pyautogui', '#ff7777'); return False
+    # The user has already granted screen_view and left private mode above.
+    # LUNA looks toward the pointer position used as the screen-understanding cue.
+    _luna_focus_screen_pointer(require_explicit_cloud_permission=True)
     _run_func(lambda progress: '🖥️ ' + explain_screen(PyAutoGuiDriver(), GeminiVision(key), question),
               'هصغّر نافذتي وأبص على شاشتك…', delay_ms=900, minimize=True)
     return True
@@ -7129,6 +7149,7 @@ def send_message():
         if LOK.emergency_stopped or not CAPABILITIES.enabled('screen_understanding') or not CAPABILITIES.enabled('ocr'):
             answer = 'فعّل مهارة فهم الشاشة وOCR من مركز المهارات أولًا، وثبّت متطلباتهما الاختيارية.'
         else:
+            _luna_focus_screen_pointer(require_explicit_cloud_permission=False)
             try:
                 screen_text = ScreenReader.capture_text()
                 answer = screen_text if screen_text.strip() else 'لم يتم العثور على نص واضح في الشاشة.'
