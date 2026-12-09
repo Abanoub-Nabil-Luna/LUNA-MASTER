@@ -109,53 +109,135 @@ class WindowsNativeControl:
         self._win = best
         return best
 
+    @staticmethod
+    def _is_password_control(node) -> bool:
+        """Detect secure UIA edit controls without reading their value."""
+        for owner in (node, getattr(node, 'element_info', None)):
+            if owner is None:
+                continue
+            try:
+                value = getattr(owner, 'is_password', False)
+                if callable(value):
+                    value = value()
+                if bool(value):
+                    return True
+            except Exception:
+                continue
+        return False
+
+    @staticmethod
+    def _bounds(node) -> dict | None:
+        """Return a plain physical-pixel rectangle; never expose a live UIA object."""
+        try:
+            rect = node.rectangle()
+            left, top = int(rect.left), int(rect.top)
+            right, bottom = int(rect.right), int(rect.bottom)
+            if right <= left or bottom <= top:
+                return None
+            return {
+                'left': left, 'top': top, 'right': right, 'bottom': bottom,
+                'width': right - left, 'height': bottom - top,
+            }
+        except Exception:
+            return None
+
+    def _element_record(self, node) -> dict:
+        """Bounded, serializable UIA metadata with password content redacted."""
+        secure = self._is_password_control(node)
+        try:
+            title = '[حقل كلمة مرور محجوب]' if secure else str(node.window_text() or '')[:180]
+        except Exception:
+            title = '[نص غير متاح]'
+        element_info = getattr(node, 'element_info', None)
+        try:
+            control_type = str(getattr(element_info, 'control_type', '') or '')[:60]
+        except Exception:
+            control_type = ''
+        try:
+            automation_id = str(getattr(element_info, 'automation_id', '') or '')[:120]
+        except Exception:
+            automation_id = ''
+        try:
+            enabled = bool(node.is_enabled())
+        except Exception:
+            enabled = None
+        try:
+            visible = bool(node.is_visible())
+        except Exception:
+            visible = None
+        return {
+            'title': title,
+            'control_type': control_type,
+            'automation_id': automation_id,
+            'is_password': secure,
+            'enabled': enabled,
+            'visible': visible,
+            'bounds': self._bounds(node),
+        }
+
     def _resolve(self, steps: list):
+        if not isinstance(steps, list) or not steps or len(steps) > 8:
+            raise WindowsNativeError('مسار عناصر الواجهة يجب أن يحتوي من خطوة إلى 8 خطوات.')
         node = self._window()
         trail: list[str] = [self._title]
-        for step in steps or []:
+        for step in steps:
             if not isinstance(step, dict):
                 raise WindowsNativeError('كل خطوة مسار يجب أن تكون dict فيها title و/أو control_type.')
-            want_title = str(step.get('title', '')).casefold()
-            want_type = str(step.get('control_type', '')).casefold()
-            children = list(node.children())
+            want_title = str(step.get('title', '')).strip().casefold()
+            want_type = str(step.get('control_type', '')).strip().casefold()
+            if not want_title and not want_type:
+                raise WindowsNativeError('حدد title أو control_type في كل خطوة مسار.')
+            try:
+                children = list(node.children())[:80]
+            except Exception as exc:
+                raise WindowsNativeError(f'تعذر قراءة عناصر النافذة: {type(exc).__name__}') from exc
             match = None
             for ch in children:
                 try:
-                    ch_title = str(ch.window_text() or '').casefold()
+                    secure = self._is_password_control(ch)
+                    ch_title = '' if secure else str(ch.window_text() or '').casefold()
                     ch_type = str(getattr(ch.element_info, 'control_type', '') or '').casefold()
                 except Exception:
                     continue
                 if (not want_title or want_title in ch_title) and (not want_type or want_type == ch_type):
                     match = ch
-                    trail.append(f'{ch_type}:{ch_title}')
+                    trail.append(f'{ch_type}:{("[password]" if secure else ch_title[:80])}')
                     break
             if match is None:
                 raise WindowsNativeError('لم يُعثر على عنصر في المسار: ' + ' > '.join(trail))
             node = match
         return node, ' > '.join(trail)
 
-    def walk(self, max_depth: int = 4) -> dict:
-        """شجرة عناصر النافذة للقراءة — بلا بوابة، مع تسجيل."""
+    def walk(self, max_depth: int = 3) -> dict:
+        """شجرة UIA محلية للقراءة، بحدود وAutomation IDs مع حجب حقول كلمة المرور."""
         node = self._window()
+        try:
+            depth_limit = max(1, min(3, int(max_depth)))
+        except (TypeError, ValueError):
+            depth_limit = 3
 
         def rec(w, depth):
-            try:
-                info = {
-                    'title': str(w.window_text() or ''),
-                    'control_type': str(getattr(w.element_info, 'control_type', '') or ''),
-                }
-            except Exception:
-                return {}
-            if depth < max(1, int(max_depth)):
+            info = self._element_record(w)
+            if depth < depth_limit:
                 try:
-                    info['children'] = [rec(c, depth + 1) for c in list(w.children())[:40]]
+                    children = list(w.children())[:30]
+                    info['children'] = [rec(child, depth + 1) for child in children]
                 except Exception:
                     info['children'] = []
             return info
 
         tree = rec(node, 1)
-        _audit('windows_native_walk', {'window': self._title})
+        _audit('windows_native_walk', {'window': self._title, 'max_depth': depth_limit})
         return tree
+
+    def element_bounds(self, steps: list) -> dict:
+        """Resolve one UIA element and return its screen rectangle for avatar gaze."""
+        node, trail = self._resolve(steps)
+        bounds = self._bounds(node)
+        if not bounds:
+            raise WindowsNativeError('العنصر المحدد لا يملك مساحة مرئية قابلة للتركيز.')
+        bounds['path'] = trail
+        return bounds
 
     def invoke(self, steps: list) -> str:
         """استدعاء عنصر (نقر افتراضي عبر UIA) — عبر البوابة المركزية."""
@@ -172,12 +254,17 @@ class WindowsNativeControl:
         return f'invoked: {trail}'
 
     def set_text(self, steps: list, text: str) -> str:
-        """كتابة نص في عنصر تحرير — عبر البوابة المركزية."""
+        """كتابة نص في عنصر تحرير غير حساس — عبر البوابة المركزية."""
         node, trail = self._resolve(steps)
+        if self._is_password_control(node):
+            raise WindowsNativeError('رفضت الكتابة في حقل كلمة مرور أو حقل حساس.')
+        value = str(text or '')
+        if len(value) > 2000:
+            raise WindowsNativeError('النص أطول من الحد المسموح (2000 حرف).')
         _require_gate('app_control', f'UIA set_text: {trail}')
         try:
-            node.set_edit_text(str(text or ''))
+            node.set_edit_text(value)
         except Exception as exc:
             raise WindowsNativeError(f'تعذر كتابة النص: {type(exc).__name__}') from exc
-        _audit('windows_native_set_text', {'path': trail, 'chars': len(str(text or ''))})
+        _audit('windows_native_set_text', {'path': trail, 'chars': len(value)})
         return f'set_text: {trail}'
