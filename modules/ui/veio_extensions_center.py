@@ -887,6 +887,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     mcp_layout.addWidget(remove_mcp_button)
     tabs.addTab(mcp_page, "خوادم MCP")
 
+    store_card_rows = []
     pending_preview = {"value": None, "closed": False}
     workers = []
     bridges = []
@@ -1385,6 +1386,324 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             "اضغط «فحص المصدر ومعاينته» لمراجعة الملفات ونتيجة الأمان قبل التثبيت."
         )
 
+    def _open_source_url(url):
+        if url:
+            QDesktopServices.openUrl(QUrl(str(url)))
+
+    def open_skill_discovery():
+        tabs.setCurrentWidget(catalog_page)
+        catalog_query.setText("agent skills")
+        search_catalog()
+
+    def open_skill_install():
+        tabs.setCurrentWidget(skills_page)
+        source_input.setFocus()
+
+    def open_mcp_management():
+        tabs.setCurrentWidget(mcp_page)
+
+    def open_python_import():
+        if plugin_runtime is None:
+            QMessageBox.information(
+                dialog,
+                "إضافات Python",
+                "مشغل إضافات Python غير مهيأ في هذه النسخة.",
+            )
+            return
+        try:
+            from loky_plugin_signatures import SigstorePluginVerifier
+            if not SigstorePluginVerifier.is_available():
+                raise RuntimeError("الاعتماد الاختياري Sigstore غير مثبت.")
+        except Exception:
+            tabs.setCurrentWidget(plugins_page)
+            QMessageBox.information(
+                dialog,
+                "التحقق من التوقيع غير متاح",
+                "لتفعيل استيراد الحزم الموقّعة، ثبّت الاعتماد الاختياري من "
+                "requirements-plugin-verification.txt. يمكنك مراجعة الإضافات المحلية "
+                "من صفحة إضافات Python، لكن الاستيراد المحلي لا يثبت هوية الناشر.",
+            )
+            return
+        open_signed_plugin_import_dialog(dialog, plugin_runtime, refresh_plugins)
+
+    def refresh_installed_overview():
+        skills_count, skills_summary, skills_list_widget, _ = skills_installed_group[1:]
+        mcp_count, mcp_summary, mcp_list_widget, _ = mcp_installed_group[1:]
+        python_count, python_summary, python_list_widget, _ = python_installed_group[1:]
+
+        for widget in (skills_list_widget, mcp_list_widget, python_list_widget):
+            widget.clear()
+
+        try:
+            skill_rows = manager.list_installed_skills()
+        except Exception as exc:
+            skill_rows = []
+            skills_summary.setText("تعذر قراءة المهارات: " + str(exc)[:180])
+        else:
+            skills_summary.setText(f"{len(skill_rows)} مهارة متاحة في سجل LUNA.")
+        skills_count.setText(str(len(skill_rows)))
+        for row in skill_rows[:80]:
+            name = str(row.get("name", "مهارة"))
+            state = "مثبتة" if row.get("managed_by_veio") else "مدمجة"
+            skills_list_widget.addItem(QListWidgetItem(f"{name}  ·  {state}"))
+
+        try:
+            mcp_rows = manager.list_mcp_servers()
+        except Exception as exc:
+            mcp_rows = []
+            mcp_summary.setText("تعذر قراءة إعدادات MCP: " + str(exc)[:180])
+        else:
+            mcp_summary.setText(f"{len(mcp_rows)} خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا.")
+        mcp_count.setText(str(len(mcp_rows)))
+        for row in mcp_rows[:80]:
+            label = str(row.get("label") or row.get("name") or "MCP")
+            configured = "المفتاح مضبوط" if row.get("configured") else "متغير المفتاح غير مضبوط"
+            mcp_list_widget.addItem(QListWidgetItem(f"{label}  ·  {configured}"))
+
+        try:
+            python_rows = plugin_runtime.list_plugins() if plugin_runtime is not None else []
+        except Exception as exc:
+            python_rows = []
+            python_summary.setText("تعذر قراءة إضافات Python: " + str(exc)[:180])
+        else:
+            python_summary.setText(
+                "إضافات محلية مثبتة؛ التشغيل يحتاج Eryx وموافقة مستقلة."
+                if python_rows else
+                "لا توجد إضافات Python مثبتة حاليًا."
+            )
+        python_count.setText(str(len(python_rows)))
+        for row in python_rows[:80]:
+            python_list_widget.addItem(
+                QListWidgetItem(f"{row.get('name', row.get('id', 'Python'))}  ·  v{row.get('version', '?')}")
+            )
+
+    def show_store_details(item):
+        details = QDialog(dialog)
+        details.setWindowTitle("تفاصيل المكوّن — " + item["title"])
+        details.setMinimumWidth(470)
+        details.setLayoutDirection(Qt.RightToLeft)
+        details_layout = QVBoxLayout(details)
+        details_title = QLabel(item["title"])
+        details_title.setObjectName("pageTitle")
+        details_layout.addWidget(details_title)
+        category_label = QLabel(item["category_label"])
+        category_label.setStyleSheet("color:#76ced8;font-size:11px;font-weight:700;")
+        details_layout.addWidget(category_label)
+        description = QLabel(item["description"])
+        description.setWordWrap(True)
+        details_layout.addWidget(description)
+        source_label = QLabel("المصدر: " + item.get("url", "ميزة داخل VEIO"))
+        source_label.setWordWrap(True)
+        source_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        source_label.setObjectName("workspaceCardHint")
+        details_layout.addWidget(source_label)
+        license_label = QLabel("الترخيص: " + item.get("license", "غير منطبق"))
+        license_label.setWordWrap(True)
+        license_label.setObjectName("workspaceCardHint")
+        details_layout.addWidget(license_label)
+        trust_label = QLabel(item.get("trust_note", "راجع المصدر والصلاحيات قبل الإضافة."))
+        trust_label.setWordWrap(True)
+        trust_label.setStyleSheet("color:#a8bac7;background:#142637;border:1px solid #2a4559;border-radius:9px;padding:10px;")
+        details_layout.addWidget(trust_label)
+        actions = QHBoxLayout()
+        primary = QPushButton(item["action_label"])
+        primary.setObjectName("extensionPrimaryAction")
+        primary.setEnabled(bool(item.get("enabled", True)))
+        primary.clicked.connect(lambda: (details.accept(), item["action"]()))
+        actions.addWidget(primary)
+        if item.get("url"):
+            open_source = QPushButton("فتح المصدر")
+            open_source.setObjectName("extensionSecondaryAction")
+            open_source.clicked.connect(lambda: _open_source_url(item["url"]))
+            actions.addWidget(open_source)
+        close_details = QPushButton("إغلاق")
+        close_details.setObjectName("extensionSecondaryAction")
+        close_details.clicked.connect(details.accept)
+        actions.addWidget(close_details)
+        details_layout.addLayout(actions)
+        details.exec()
+
+    def build_store_card(item, index):
+        card = QFrame()
+        card.setObjectName("extensionStoreCard")
+        card.setMinimumHeight(188)
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(14, 13, 14, 13)
+        card_layout.setSpacing(9)
+
+        top = QHBoxLayout()
+        icon = QLabel(item["icon"])
+        icon.setObjectName("extensionStoreIcon")
+        icon.setAlignment(Qt.AlignCenter)
+        icon.setFixedSize(48, 48)
+        top.addWidget(icon)
+        title_column = QVBoxLayout()
+        name = QLabel(item["title"])
+        name.setObjectName("extensionStoreName")
+        name.setWordWrap(True)
+        category = QLabel(item["category_label"])
+        category.setObjectName("extensionStoreMeta")
+        title_column.addWidget(name)
+        title_column.addWidget(category)
+        top.addLayout(title_column, 1)
+        top.addStretch(1)
+        card_layout.addLayout(top)
+
+        description = QLabel(item["short_description"])
+        description.setObjectName("extensionStoreDescription")
+        description.setWordWrap(True)
+        description.setMinimumHeight(46)
+        card_layout.addWidget(description, 1)
+
+        footer = QHBoxLayout()
+        action = QPushButton(item["action_label"])
+        action.setObjectName("extensionPrimaryAction")
+        action.setEnabled(bool(item.get("enabled", True)))
+        if not item.get("enabled", True):
+            action.setToolTip(item.get("disabled_reason", "هذا الخيار غير متاح حاليًا."))
+        action.clicked.connect(item["action"])
+        details = QPushButton("التفاصيل")
+        details.setObjectName("extensionSecondaryAction")
+        details.clicked.connect(lambda _checked=False, item=item: show_store_details(item))
+        footer.addWidget(action)
+        footer.addStretch(1)
+        footer.addWidget(details)
+        card_layout.addLayout(footer)
+        return card
+
+    def refresh_store_cards():
+        query = store_search.text().strip().casefold()
+        selected_category = store_category.currentData()
+        visible = 0
+        for card, item in store_card_rows:
+            haystack = " ".join((
+                item["title"],
+                item["description"],
+                item["category_label"],
+                " ".join(item.get("tags", [])),
+                item.get("url", ""),
+            )).casefold()
+            matches_query = not query or query in haystack
+            matches_category = selected_category == "all" or item["category"] == selected_category
+            card.setVisible(matches_query and matches_category)
+            if matches_query and matches_category:
+                visible += 1
+        store_empty_state.setVisible(visible == 0)
+
+    def initialize_store():
+        sources = {row.get("kind"): row for row in manager.catalog_sources()}
+        skill_source = sources.get("skills", {})
+        mcp_source = sources.get("mcp", {})
+        reference_source = sources.get("reference", {})
+
+        try:
+            from loky_plugin_signatures import SigstorePluginVerifier
+            signature_available = SigstorePluginVerifier.is_available()
+        except Exception:
+            signature_available = False
+
+        store_items = [
+            {
+                "title": "Anthropic Agent Skills",
+                "icon": "✦",
+                "category": "skills",
+                "category_label": "مهارات وتعليمات LUNA",
+                "short_description": "مستودع مفتوح لمهارات SKILL.md. استكشف المهارات واختر ما تحتاجه بعد فحص المصدر.",
+                "description": skill_source.get("description", "مهارات معيارية بصيغة SKILL.md."),
+                "url": skill_source.get("url", "https://github.com/anthropics/skills"),
+                "license": skill_source.get("license", "راجع ترخيص كل مهارة قبل إعادة التوزيع."),
+                "trust_note": "المهارات تعليمات غير موثوقة وليست ملفات تنفيذ. يراجع VEIO محتواها قبل التثبيت ولا يشغّل scripts.",
+                "action_label": "استكشف المهارات",
+                "action": open_skill_discovery,
+                "tags": ["anthropic", "skills", "agent", "design", "coding", "research"],
+                "enabled": True,
+            },
+            {
+                "title": "MCP Servers Directory",
+                "icon": "⌘",
+                "category": "mcp",
+                "category_label": "أدوات وتوصيلات",
+                "short_description": "فهرس لاكتشاف خوادم MCP. تصفح المصدر، ثم أضف الخادم يدويًا بعد مراجعة ناشره وصلاحياته.",
+                "description": mcp_source.get("description", "فهرس لاكتشاف خوادم MCP؛ تراخيص الخوادم تختلف."),
+                "url": mcp_source.get("url", "https://github.com/mcpHQ/awesome-mcp-servers"),
+                "license": mcp_source.get("license", "تراخيص الخوادم المدرجة تختلف ويجب مراجعتها لكل مشروع."),
+                "trust_note": "إضافة عنوان الخادم لا تبدأ الاتصال. اختبار الاتصال أو استخدام الأدوات يخضع لموافقات VEIO المركزية.",
+                "action_label": "إدارة خوادم MCP",
+                "action": open_mcp_management,
+                "tags": ["mcp", "tools", "servers", "integrations"],
+                "enabled": True,
+            },
+            {
+                "title": "OpenVoiceOS Skill Lifecycle",
+                "icon": "◈",
+                "category": "reference",
+                "category_label": "مرجع معماري",
+                "short_description": "مرجع مفتوح لدورة حياة المهارات وإدارتها. يُستخدم للاستلهام والمقارنة، وليس للتثبيت داخل VEIO.",
+                "description": reference_source.get("description", "مرجع لدورة حياة المهارات والتحديث."),
+                "url": reference_source.get("url", "https://github.com/OpenVoiceOS/ovos-core"),
+                "license": reference_source.get("license", "راجع ترخيص المصدر الأصلي."),
+                "trust_note": "هذا مرجع برمجي فقط. المتجر لا يثبت runtime الخاص بـOpenVoiceOS ولا ينسخ صلاحياته.",
+                "action_label": "فتح المرجع",
+                "action": lambda: _open_source_url(reference_source.get("url", "https://github.com/OpenVoiceOS/ovos-core")),
+                "tags": ["openvoiceos", "skills", "lifecycle", "reference"],
+                "enabled": True,
+            },
+            {
+                "title": "إضافة مهارة من رابط GitHub",
+                "icon": "＋",
+                "category": "skills",
+                "category_label": "إضافة مهارة",
+                "short_description": "أدخل رابط مجلد مهارة محدد، ثم اعرض الملفات ونتيجة الفحص قبل التثبيت.",
+                "description": "مسار التثبيت الحالي يقبل رابط GitHub مباشرًا، ويفحص بنية المهارة ومحتوياتها قبل أي تثبيت.",
+                "url": "https://github.com/anthropics/skills",
+                "license": "يعتمد على ترخيص كل مستودع ومهارة.",
+                "trust_note": "لن يتم تثبيت شيء بمجرد فتح الصفحة. يجب تنفيذ المعاينة ومراجعة نتيجة الفحص ثم تأكيد التثبيت.",
+                "action_label": "إضافة برابط",
+                "action": open_skill_install,
+                "tags": ["skills", "github", "install", "link"],
+                "enabled": True,
+            },
+            {
+                "title": "إضافات Python الموقّعة",
+                "icon": "⌘",
+                "category": "python",
+                "category_label": "Python داخل WebAssembly",
+                "short_description": "استيراد حزمة ZIP موثقة بهوية GitHub Actions وتوقيع Sigstore قبل المعاينة والتثبيت.",
+                "description": "يقبل VEIO ملفي veio-plugin.json وplugin.py فقط بعد التحقق من توقيع الحزمة وهوية المستودع وملف Workflow ووسم الإصدار.",
+                "url": "https://github.com/sigstore/sigstore-python",
+                "license": "Apache-2.0 (Sigstore Python).",
+                "trust_note": "التوقيع يثبت المصدر وسلامة الملف، ولا يثبت خلو الكود من السلوك الضار. فحص الكود وموافقة المستخدم مطلوبان، والتشغيل يحتاج Eryx.",
+                "action_label": "استيراد حزمة موقّعة",
+                "action": open_python_import,
+                "tags": ["python", "sigstore", "wasm", "eryx", "signed"],
+                "enabled": signature_available and plugin_runtime is not None,
+                "disabled_reason": "ثبّت requirements-plugin-verification.txt وتأكد من تهيئة مشغل Python لتفعيل هذا المسار.",
+            },
+        ]
+
+        for index, item in enumerate(store_items):
+            card = build_store_card(item, index)
+            store_card_rows.append((card, item))
+            store_grid.addWidget(card, index // 2, index % 2)
+
+    def manage_installed_skills():
+        tabs.setCurrentWidget(skills_page)
+
+    def manage_installed_mcp():
+        tabs.setCurrentWidget(mcp_page)
+
+    def manage_installed_python():
+        tabs.setCurrentWidget(plugins_page)
+
+    def manage_installed_skills():
+        tabs.setCurrentWidget(skills_page)
+
+    def manage_installed_mcp():
+        tabs.setCurrentWidget(mcp_page)
+
+    def manage_installed_python():
+        tabs.setCurrentWidget(plugins_page)
+
     def selected_skill_name():
         selected = skills_list.currentItem()
         return selected.data(Qt.UserRole) if selected else None
@@ -1524,6 +1843,27 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     refresh_skills()
     refresh_mcp()
     refresh_plugins()
+
+    skills_installed_group[4].clicked.connect(manage_installed_skills)
+    mcp_installed_group[4].clicked.connect(manage_installed_mcp)
+    python_installed_group[4].clicked.connect(manage_installed_python)
+    add_menu = QMenu(add_menu_button)
+    add_menu.addAction("إضافة مهارة من رابط GitHub", open_skill_install)
+    add_menu.addAction("اكتشاف مهارات GitHub", open_skill_discovery)
+    add_menu.addAction("إدارة خادم MCP", open_mcp_management)
+    add_menu.addAction("استيراد إضافة Python موقّعة", open_python_import)
+    add_menu_button.clicked.connect(
+        lambda: add_menu.exec(add_menu_button.mapToGlobal(add_menu_button.rect().bottomLeft()))
+    )
+    store_search.textChanged.connect(lambda *_args: refresh_store_cards())
+    store_category.currentIndexChanged.connect(lambda *_args: refresh_store_cards())
+    tabs.currentChanged.connect(
+        lambda _index: refresh_installed_overview()
+        if tabs.currentWidget() is installed_page else None
+    )
+    initialize_store()
+    refresh_store_cards()
+    refresh_installed_overview()
 
     close_button = QPushButton("إغلاق")
     close_button.clicked.connect(dialog.accept)
