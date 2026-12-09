@@ -119,6 +119,7 @@ def test_walk_includes_screen_bounds_and_automation_id(fake_uia):
 def test_password_fields_are_redacted_and_cannot_be_written(fake_uia):
     fake_uia._child._title = 'do-not-leak-this-password'
     fake_uia._child._is_password = True
+    fake_uia._child._ctype = 'Edit'
     ctrl = W.WindowsNativeControl('محرر النصوص')
     tree = ctrl.walk(max_depth=2)
     password_field = tree['children'][0]
@@ -126,7 +127,7 @@ def test_password_fields_are_redacted_and_cannot_be_written(fake_uia):
     assert password_field['title'] == '[حقل كلمة مرور محجوب]'
     assert 'do-not-leak-this-password' not in repr(tree)
     with pytest.raises(W.WindowsNativeError, match='كلمة مرور'):
-        ctrl.set_text([{'title': 'do-not-leak-this-password'}], 'secret')
+        ctrl.set_text([{'control_type': 'Edit', 'automation_id': 'saveButton'}], 'secret')
 
 
 def test_element_bounds_resolves_a_bounded_focus_region(fake_uia):
@@ -143,5 +144,6 @@ def test_agent_tools_require_local_screen_consent_and_memory_opt_in():
     assert "CAPABILITIES.enabled('screen_understanding')" in main
     assert "Tool('screen_inspect_window'" in main
     assert "Tool('screen_click'" in main
+    assert "automation_id" in main
     assert "memory_auto_consent" in main
     assert "MEMORY_PLUS.observe(message, source='chat')" in main
