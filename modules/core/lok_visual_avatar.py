@@ -26,7 +26,7 @@ import random
 import time
 from dataclasses import dataclass
 
-from PySide6.QtCore import Qt, QTimer, QPointF, QRectF
+from PySide6.QtCore import Qt, QTimer, QPointF, QRectF, Signal
 from PySide6.QtGui import QColor, QBrush, QPen, QPainter, QPainterPath, QRadialGradient, QCursor
 from PySide6.QtWidgets import QWidget, QMenu
 
@@ -770,7 +770,11 @@ def _arc_path_up(ex: float, ey: float) -> QPainterPath:
 # the widget
 # ---------------------------------------------------------------------------
 class VisualAvatar(QWidget):
-    """Animated robot companion with ready/listening/thinking/speaking states."""
+    """Lightweight Qt fallback avatar and renderer-independent behavior source."""
+
+    modelImportRequested = Signal()
+    savedModelRequested = Signal()
+    simpleAvatarRequested = Signal()
 
     VALID_STATES = {"ready", "listening", "thinking", "speaking", "error", "offline"}
     STATE_TEXT = {
@@ -800,6 +804,8 @@ class VisualAvatar(QWidget):
         self._pose = Pose()
         self._follow_cursor = True
         self._manual_attention = False
+        self._external_rendering = False
+        self._has_saved_3d_model = False
         self._last_tick = time.monotonic()
         self._last_click = 0.0
         self._greeted = False
@@ -858,6 +864,18 @@ class VisualAvatar(QWidget):
         self._follow_cursor = bool(follow)
         if not self._follow_cursor and not self._manual_attention:
             self._motion.set_look_target(None)
+
+    def set_saved_model_available(self, available: bool) -> None:
+        self._has_saved_3d_model = bool(available)
+
+    def set_external_rendering(self, enabled: bool) -> None:
+        """Keep the shared behavior simulation alive while a 3D view is visible."""
+        self._external_rendering = bool(enabled)
+        if self._external_rendering:
+            self.set_follow_cursor(False)
+        else:
+            self.set_follow_cursor(True)
+        self._last_tick = time.monotonic()
 
     def set_emotion(self, emotion: str, intensity: float = 0.55, confidence: float = 1.0,
                     duration: float = 3.5) -> bool:
@@ -948,7 +966,7 @@ class VisualAvatar(QWidget):
         now = time.monotonic()
         dt = now - self._last_tick
         self._last_tick = now
-        if not self.isVisible():
+        if not self.isVisible() and not self._external_rendering:
             return
         if self._follow_cursor and self._motion.enabled and not self._manual_attention:
             target = self._cursor_target()
@@ -995,6 +1013,14 @@ class VisualAvatar(QWidget):
         follow.setCheckable(True)
         follow.setChecked(self._follow_cursor)
         follow.toggled.connect(self.set_follow_cursor)
+        menu.addSeparator()
+        load_model = menu.addAction("تحميل / تغيير شخصية LUNA ثلاثية الأبعاد…")
+        load_model.triggered.connect(self.modelImportRequested.emit)
+        saved_model = menu.addAction("عرض آخر شخصية LUNA محفوظة")
+        saved_model.setEnabled(self._has_saved_3d_model)
+        saved_model.triggered.connect(self.savedModelRequested.emit)
+        simple_model = menu.addAction("العودة للأفاتار الخفيف")
+        simple_model.triggered.connect(self.simpleAvatarRequested.emit)
         menu.exec(event.globalPos())
 
     # -- painting ---------------------------------------------------------

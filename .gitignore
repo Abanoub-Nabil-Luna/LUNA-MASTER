@@ -45,3 +45,7 @@ knowledge_index.sqlite3-*
 
 # Legacy private local knowledge index (SQLite migration source)
 knowledge_index.json
+
+# Optional local LUNA VRM viewer dependencies and generated bundle
+node_modules/
+assets/luna_avatar/viewer.bundle.js
