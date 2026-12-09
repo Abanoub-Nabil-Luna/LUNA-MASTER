@@ -1,6 +1,18 @@
 import { TalkingHead } from "../vendor/talkinghead/modules/talkinghead.mjs";
 import { MotionEngine } from "../vendor/motion-engine/src/index.js";
 import { applyBehaviorEyeFrame } from "./behavior-bridge.js";
+import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
+import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
+import { LunaIdleMotion } from "./luna-idle-motion.js";
+import { LunaSceneProps } from "./luna-scene-props.js";
+import {
+  getActiveLunaLookSlot,
+  getLunaLook,
+  isLunaLookSlot,
+  saveLunaLook,
+  setActiveLunaLookSlot,
+  validateLunaLookFile
+} from "./luna-look-store.js";
 import lunaModelUrl from "../assets/LUNA.glb?url";
 import "./style.css";
 
@@ -9,6 +21,10 @@ const mount = document.getElementById("avatar-canvas");
 const modelInput = document.getElementById("model-file");
 const loadButton = document.getElementById("load-model");
 const resetButton = document.getElementById("reset-view");
+const lookSlotNode = document.getElementById("look-slot");
+const saveLookButton = document.getElementById("save-look");
+const scenePropNode = document.getElementById("scene-prop");
+const setScenePropButton = document.getElementById("set-scene-prop");
 const statusNode = document.getElementById("model-status");
 const stateNode = document.getElementById("state-indicator");
 const moodNode = document.getElementById("mood-readout");
@@ -29,6 +45,10 @@ let activeBehaviorEyeMorphs = new Set();
 let currentView = "upper";
 let currentAvatarState = "ready";
 let noticeTimer = 0;
+let sceneProps = null;
+let pendingLookFile = null;
+let activeLookSlot = "daily";
+let latestBehaviorFrame = {};
 
 function showNotice(message) {
   noticeNode.textContent = String(message || "");
@@ -131,6 +151,7 @@ function applyState(payload) {
   if (!payload || typeof payload !== "object") return;
   pendingState = payload;
   const frame = payload.frame || {};
+  latestBehaviorFrame = frame;
   currentAvatarState = payload.state || frame.state || "ready";
   setStateLabel(currentAvatarState, frame.emotion);
 
@@ -145,14 +166,36 @@ function applyState(payload) {
 
 function createMotionEngine(avatarHead) {
   const engine = new MotionEngine(avatarHead, {
+    face: {
+      facs: buildLunaFacsCatalog(),
+      fade: 460,
+      sustain: 0.76,
+      speechMouth: 0.22,
+      speechSmile: 0.42
+    },
+    body: {
+      gestures: buildLunaGestureCatalog(),
+      fadeIn: 620,
+      fadeOut: 900,
+      cutFade: 120,
+      settle: 760
+    },
     director: {
       minConfidence: { expression: 0.28, head: 0.42, hands: 0.50 },
+      cooldown: { head: 1900, hands: 3000 },
       relaxAfter: 4200
     }
   });
   // VEIO plays audio in Qt, so expose its real state to MotionEngine's Director.
   engine.director.busy = () => currentAvatarState === "speaking";
   engine.director.talking = () => currentAvatarState === "speaking";
+
+  // Secondary posture movement runs after MotionEngine's authored head/hand
+  // animation and touches only hips/spine/shoulders to avoid gesture conflicts.
+  engine.lunaIdleMotion = new LunaIdleMotion(engine.adapter);
+  engine.lunaIdleCleanup = engine.adapter.onFrame((dt) => {
+    engine.lunaIdleMotion.update(dt, latestBehaviorFrame, engine.body.current);
+  });
   return engine;
 }
 
@@ -182,7 +225,7 @@ function initializeTalkingHead() {
   }
 }
 
-async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
+async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false, options = {}) {
   if (!head || !webglAvailable) {
     modelReady = false;
     modelLoading = false;
@@ -206,7 +249,13 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
   modelLoadError = "";
   setModelStatus("LOADING · " + fileName.toUpperCase().slice(0, 22));
   showNotice("جارٍ تحميل الشخصية محليًا. الملف لا يُرفع إلى أي خادم.");
+  if (sceneProps) {
+    sceneProps.dispose();
+    sceneProps = null;
+  }
   if (motion) {
+    motion.lunaIdleCleanup?.();
+    motion.lunaIdleMotion?.dispose();
     motion.dispose();
     motion = null;
   }
@@ -218,12 +267,20 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
       lipsyncLang: "en"
     });
 
+    const requiredBones = ["Hips", "Head", "LeftEye", "RightEye", "LeftHand", "RightHand"];
+    const missingBones = requiredBones.filter((name) => !head.armature?.getObjectByName(name));
+    if (missingBones.length) {
+      throw new Error("هيكل الشخصية لا يحتوي على العظام المطلوبة: " + missingBones.join(", "));
+    }
+
     if (loadedFileUrl) URL.revokeObjectURL(loadedFileUrl);
     loadedFileUrl = ownsObjectUrl ? nextUrl : null;
     lastDecisionSignature = "";
     activeVisemes.clear();
     activeBehaviorEyeMorphs = new Set();
+    latestBehaviorFrame = {};
     motion = createMotionEngine(head);
+    sceneProps = new LunaSceneProps(head);
     motion.face.play("neutral");
     head.setView(currentView);
     head.makeEyeContact(700);
@@ -231,8 +288,11 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     modelLoading = false;
     modelLoadError = "";
     setModelStatus("LUNA MODEL READY · " + fileName.toUpperCase().slice(0, 18));
-    showNotice("تم تحميل الهيكل ثلاثي الأبعاد. تعبيرات FACS وحركات الرأس واليدين جاهزة.");
+    showNotice("تم تحميل الشخصية. تعبيرات الوجه، الإيماءات، الوقفة الطبيعية والعناصر الافتراضية جاهزة.");
     if (pendingState) applyState(pendingState);
+    if (options.restoreProfileAfter) {
+      void restoreSavedLookProfile();
+    }
   } catch (error) {
     console.error("TalkingHead model load failed:", error);
     modelReady = false;
@@ -240,20 +300,126 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     modelLoadError = String(error?.message || "GLB model failed to load");
     if (ownsObjectUrl) URL.revokeObjectURL(nextUrl);
     if (head?.armature && !motion) {
-      try { motion = createMotionEngine(head); } catch { motion = null; }
+      try {
+        motion = createMotionEngine(head);
+        sceneProps = new LunaSceneProps(head);
+      } catch {
+        motion = null;
+        sceneProps = null;
+      }
     }
     setModelStatus("MODEL LOAD FAILED");
     showNotice("الملف لا يطابق هيكل TalkingHead المطلوب: " + (error?.message || "GLB غير متوافق"));
   }
 }
 
-async function loadModelFile(file) {
-  if (!file || !String(file.name || "").toLowerCase().endsWith(".glb")) {
-    showNotice("TalkingHead يحتاج ملف GLB كاملًا.");
-    return;
+async function validateGlbHeader(file) {
+  validateLunaLookFile(file);
+  const header = await file.slice(0, 12).arrayBuffer();
+  if (header.byteLength !== 12) throw new Error("ملف GLB غير مكتمل.");
+  const bytes = new Uint8Array(header);
+  if (bytes[0] !== 0x67 || bytes[1] !== 0x6c || bytes[2] !== 0x54 || bytes[3] !== 0x46) {
+    throw new Error("ملف الشخصية ليس GLB صالحًا.");
   }
+  const view = new DataView(header);
+  if (view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== file.size) {
+    throw new Error("إصدار GLB أو طوله غير صالح.");
+  }
+  return true;
+}
+
+async function loadModelFile(file) {
+  try {
+    await validateGlbHeader(file);
+  } catch (error) {
+    showNotice(error.message || "ملف الشخصية غير صالح.");
+    return false;
+  }
+  pendingLookFile = file;
   const nextUrl = URL.createObjectURL(file);
   return loadModelUrl(nextUrl, file.name, true);
+}
+
+async function loadLookProfile(slot, notify = true) {
+  if (!isLunaLookSlot(slot)) return false;
+  activeLookSlot = slot;
+  if (lookSlotNode) lookSlotNode.value = slot;
+  await setActiveLunaLookSlot(slot);
+  const record = await getLunaLook(slot);
+  if (!record?.blob) {
+    if (notify) showNotice("لا يوجد مظهر محفوظ في هذا الاختيار بعد. حمّل شخصية ثم اضغط «حفظ المظهر».");
+    return false;
+  }
+  const url = URL.createObjectURL(record.blob);
+  await loadModelUrl(url, record.name || (slot + ".glb"), true, { skipProfileRestore: true });
+  return Boolean(modelReady);
+}
+
+async function restoreSavedLookProfile() {
+  try {
+    const slot = await getActiveLunaLookSlot();
+    activeLookSlot = slot;
+    if (lookSlotNode) lookSlotNode.value = slot;
+    const record = await getLunaLook(slot);
+    if (!record?.blob) return false;
+    const url = URL.createObjectURL(record.blob);
+    await loadModelUrl(url, record.name || (slot + ".glb"), true, { skipProfileRestore: true });
+    return Boolean(modelReady);
+  } catch (error) {
+    // IndexedDB is a convenience layer. The bundled GLB must still work when
+    // a host WebEngine profile disables persistent browser storage.
+    console.warn("LUNA look storage is unavailable:", error);
+    return false;
+  }
+}
+
+async function saveCurrentLookProfile() {
+  if (!pendingLookFile) {
+    showNotice("حمّل ملف GLB أولًا، ثم احفظه كمظهر يومي أو رسمي.");
+    return false;
+  }
+  try {
+    await saveLunaLook(activeLookSlot, pendingLookFile);
+    showNotice("تم حفظ المظهر " + (activeLookSlot === "daily" ? "اليومي" : "الرسمي") + " محليًا على هذا الجهاز.");
+    return true;
+  } catch (error) {
+    showNotice(error.message || "تعذر حفظ المظهر محليًا.");
+    return false;
+  }
+}
+
+function setSceneProp(kind) {
+  if (!modelReady || !motion || !sceneProps) {
+    showNotice("العناصر الافتراضية تحتاج عارض LUNA ثلاثي الأبعاد جاهزًا.");
+    return false;
+  }
+  const selected = String(kind || "none").toLowerCase();
+  if (!sceneProps.set(selected)) {
+    showNotice("تعذر وضع العنصر؛ تأكد أن الشخصية تحتوي على الهيكل البشري الكامل.");
+    return false;
+  }
+  const gesture = { mug: "hold_mug", phone: "phone_hold", keyboard: "typing" }[selected];
+  if (gesture) {
+    void motion.body.play(gesture);
+    showNotice(selected === "mug" ? "LUNA مسكت الكوب." : selected === "phone" ? "LUNA بقت ماسكة الهاتف." : "LUNA بدأت تكتب على لوحة المفاتيح.");
+  } else {
+    motion.body.stop("hands");
+    showNotice("تمت إزالة العنصر الافتراضي.");
+  }
+  return true;
+}
+
+function playGesture(name) {
+  if (!modelReady || !motion) return false;
+  return Boolean(motion.body.play(String(name || "")));
+}
+
+function lookAtScreen(x, y, duration = 850) {
+  if (!modelReady || !head || !head.armature) return false;
+  const px = Number(x), py = Number(y), ms = Math.max(100, Math.min(2500, Number(duration) || 850));
+  if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
+  head.lookAt(px, py, ms);
+  return true;
 }
 
 function resetView() {
@@ -266,8 +432,16 @@ function resetView() {
 loadButton.addEventListener("click", () => modelInput.click());
 modelInput.addEventListener("change", (event) => {
   const file = event.target.files?.[0];
-  if (file) loadModelFile(file);
+  if (file) void loadModelFile(file);
   modelInput.value = "";
+});
+saveLookButton?.addEventListener("click", () => void saveCurrentLookProfile());
+lookSlotNode?.addEventListener("change", (event) => {
+  const slot = String(event.target.value || "daily");
+  void loadLookProfile(slot);
+});
+setScenePropButton?.addEventListener("click", () => {
+  setSceneProp(scenePropNode?.value || "none");
 });
 resetButton.addEventListener("click", resetView);
 for (const button of viewButtons) {
@@ -284,6 +458,10 @@ window.addEventListener("drop", (event) => {
 window.VEIOAvatar = {
   applyState,
   loadModelFile,
+  loadLookProfile,
+  setProp: setSceneProp,
+  playGesture,
+  lookAtScreen,
   resetView,
   getStatus() {
     return {
@@ -291,13 +469,22 @@ window.VEIOAvatar = {
       loaded: modelReady,
       loading: modelLoading,
       modelError: modelLoadError,
+      props: sceneProps?.kind || "none",
+      activeLookSlot,
+      expressionCatalog: "MotionEngine FACS + LUNA asymmetric extras",
+      gestureCatalog: "MotionEngine gestures + LUNA interaction gestures",
       mode: modelReady ? "talkinghead" : "waiting-for-glb",
       talkingHeadVersion: "v1.7.0",
       motionEngineVersion: "2.3.2"
     };
   },
   dispose() {
-    if (motion) motion.dispose();
+    if (sceneProps) sceneProps.dispose();
+    if (motion) {
+      motion.lunaIdleCleanup?.();
+      motion.lunaIdleMotion?.dispose();
+      motion.dispose();
+    }
     if (head) head.dispose();
     motion = null;
     head = null;
@@ -308,8 +495,9 @@ window.VEIOAvatar = {
 
 initializeTalkingHead();
 if (webglAvailable) {
-  // Vite inlines the GLB as a data URL, keeping the packaged file:// page offline.
-  void loadModelUrl(lunaModelUrl, "LUNA.glb");
+  // The default model is bundled in the offline page. Only after it loads do we
+  // restore the user's private Daily/Formal GLB profile from local IndexedDB.
+  void loadModelUrl(lunaModelUrl, "LUNA.glb", false, { restoreProfileAfter: true });
 }
 
 window.addEventListener("beforeunload", () => {
