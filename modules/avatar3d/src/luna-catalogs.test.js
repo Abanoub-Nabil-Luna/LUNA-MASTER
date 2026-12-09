@@ -15,6 +15,9 @@ describe("LUNA expression and gesture extensions", () => {
     expect(facs.expressions.smirk_left.aus.AU12_L).toBeGreaterThan(facs.expressions.smirk_left.aus.AU12_R || 0);
     expect(facs.expressions.one_brow_left.kind).toBe("beat");
     expect(facs.expressions.one_brow_right.kind).toBe("beat");
+    expect(facs.expressions.skeptical_smile_right.aus.AU2_R).toBeGreaterThan(
+      facs.expressions.skeptical_smile_right.aus.AU2_L || 0
+    );
 
     // Match MotionEngine's per-avatar AU limits and its prohibited combinations.
     for (const [name, expression] of Object.entries(facs.expressions)) {
