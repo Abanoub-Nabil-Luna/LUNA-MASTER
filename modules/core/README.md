@@ -71,3 +71,13 @@ The legacy `LOK/` application has its own source tree and remains separate from 
 - The avatar widget is reparented between layouts; no second Three.js WebEngine or VRM model is created.
 - The initial floating position is at the bottom-right of the cursor's current screen. The user can drag it to any screen position; always-on-top is enabled by default and saved in user settings.
 - `Ctrl+Shift+L` or the main menu action opens the floating companion while the main window remains open.
+
+## LUNA conversational behavior — stage 1
+
+The shared `LunaAvatarBehaviorEngine` remains the renderer-neutral behavior source. It supplies calibrated FACS/ARKit face values, Oculus visemes, state-aware blink timing, natural saccades, and a smooth normalized attention target.
+
+The 3D path reuses the vendored MIT MotionEngine FACS compositor, gesture catalog and Director. `luna-expression-catalog.js` preserves its upstream AU mappings/limits and adds only eight LUNA-specific recipes: left/right smirk, left/right one-brow beat, embarrassed, uncertain and two skeptical half-smiles. The Qt painter receives the same FACS mood names instead of flattening them into generic happy/sad/concerned states.
+
+`luna-gesture-catalog.js` adds three conversation-only combinations on top of the upstream calibrated poses: `explain`, `present`, and `soft_emphasis`. Timed speech prosody comes from the TTS word-boundary stream where available; local TTS falls back to a conservative text/duration estimate. The Qt fallback reuses its existing `nod` and `soft_emphasis` gestures on strong emphasis peaks, while the 3D Director owns its own per-channel cooldowns.
+
+When an approved screen-understanding action requests a gaze cue, `look_at_screen_point` or `focus_screen_region` directs the shared behavior frame and TalkingHead's `lookAt` target. A generation token clears the target after the requested interval. The helper does not grant screen access: the caller must pass the existing emergency-stop, privacy-mode, capability and permission checks first.
