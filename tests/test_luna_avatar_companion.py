@@ -76,3 +76,10 @@ def test_floating_window_does_not_disable_real_application_shutdown_hooks():
     assert "app.aboutToQuit.connect(persist_chats)" in main
     assert "def shutdown(self)" in source
     assert "def exit_application(self)" in source
+
+
+def test_windows_packaging_includes_the_background_companion_controller():
+    spec = (ROOT / "VEIO.spec").read_text(encoding="utf-8")
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert '"luna_avatar_companion"' in spec
+    assert "from luna_avatar_companion import LunaAvatarCompanionController" in main
