@@ -132,6 +132,11 @@ jobs:
         continue-on-error: true
         run: python -m pip_audit -r requirements-docling.txt -f json -o pip-audit-docling-report.json --progress-spinner off
 
+      - name: pip-audit optional Sigstore verification stack (non-blocking)
+        if: always()
+        continue-on-error: true
+        run: python -m pip_audit -r requirements-plugin-verification.txt -f json -o pip-audit-plugin-verification-report.json --progress-spinner off
+
       - name: Run the complete test suite
         shell: pwsh
         run: |
