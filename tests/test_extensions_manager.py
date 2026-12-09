@@ -213,6 +213,31 @@ def test_mcp_server_validation_rejects_remote_http_and_reserved_headers(tmp_path
         manager.add_mcp_server("context7", "https://mcp.example.com/mcp")
 
 
+@pytest.mark.parametrize(
+    ("name", "url", "key_env"),
+    [
+        ("firecrawl", "https://mcp.firecrawl.dev/v2/mcp", ""),
+        ("outlook_personal", "http://127.0.0.1:8000/mcp", "VEIO_OUTLOOK_MCP_HTTP_TOKEN"),
+        ("supabase_local", "http://127.0.0.1:54321/mcp", ""),
+    ],
+)
+def test_marketplace_mcp_templates_validate_and_save_without_network(
+    tmp_path, name, url, key_env
+):
+    manager, _, hub, session = _manager(tmp_path, env={})
+    saved = manager.add_mcp_server(
+        name=name,
+        label=name,
+        url=url,
+        key_env=key_env,
+    )
+
+    assert saved["name"] == name
+    assert any(row["name"] == name and row["url"] == url for row in manager.list_mcp_servers())
+    assert hub.reload_count == 1
+    assert session.calls == []
+
+
 def test_mcp_server_configuration_does_not_connect_on_add(tmp_path):
     manager, _, hub, session = _manager(tmp_path)
     manager.add_mcp_server("my_docs", "https://mcp.example.com/mcp")
