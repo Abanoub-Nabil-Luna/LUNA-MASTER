@@ -1845,6 +1845,7 @@ class SpeechInterruptMonitor(QThread):
 
 class TTSWorker(QThread):
     file_ready = Signal(str)
+    viseme_ready = Signal(list)
     error_ready = Signal(str)
 
     def __init__(self, text, voice, rate='-5%'):
@@ -1858,6 +1859,24 @@ class TTSWorker(QThread):
     def cancel(self):
         self._cancelled.set()
         self.requestInterruption()
+
+    def _emit_optional_arabic_alignment(self, audio_path, transcript):
+        if not PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False):
+            return
+        if not re.search(r'[\\u0600-\\u06ff]', str(transcript or '')):
+            return
+        if self._cancelled.is_set() or self.isInterruptionRequested():
+            return
+        try:
+            from loky_speech import align_arabic_tts_file
+            timeline = align_arabic_tts_file(audio_path, transcript)
+            if timeline and not self._cancelled.is_set() and not self.isInterruptionRequested():
+                self.viseme_ready.emit(timeline)
+        except Exception as error:
+            LOK.audit('arabic_tts_alignment_fallback', {
+                'error': type(error).__name__,
+                'message': str(error)[:180],
+            })
 
     def run(self):
         path = None
@@ -1877,6 +1896,7 @@ class TTSWorker(QThread):
                 if self._cancelled.is_set() or self.isInterruptionRequested():
                     raise InterruptedError('تم إيقاف الرد الصوتي.')
                 self.file_ready.emit(path)
+                self._emit_optional_arabic_alignment(path, clean_text)
                 return
             if selected_tts in {'kokoro', 'kokoro-onnx', 'kokoro-tts'}:
                 fd, path = tempfile.mkstemp(suffix='.wav')
@@ -1887,6 +1907,7 @@ class TTSWorker(QThread):
                 if self._cancelled.is_set() or self.isInterruptionRequested():
                     raise InterruptedError('تم إيقاف الرد الصوتي.')
                 self.file_ready.emit(path)
+                self._emit_optional_arabic_alignment(path, clean_text)
                 return
             fd, path = tempfile.mkstemp(suffix='.mp3')
             os.close(fd)
@@ -1947,6 +1968,7 @@ class TTSWorker(QThread):
             self.viseme_timeline = build_viseme_timeline(word_boundaries)
             self.prosody_timeline = build_speech_prosody_timeline(word_boundaries)
             self.file_ready.emit(path)
+            self._emit_optional_arabic_alignment(path, clean_text)
         except InterruptedError:
             if path and os.path.exists(path):
                 try: os.remove(path)
@@ -3778,6 +3800,22 @@ player.positionChanged.connect(_update_luna_lipsync)
 player.durationChanged.connect(_on_audio_duration_changed)
 player.mediaStatusChanged.connect(on_audio_status_changed)
 
+def _apply_async_tts_viseme_alignment(worker, timeline):
+    """Use late character-aligned visemes only while this worker's audio is playing."""
+    global current_viseme_timeline
+    try:
+        if (not timeline or not current_audio_file or not worker.output_path
+                or ev_avatar.state != 'speaking' or LOK.emergency_stopped
+                or PARTIAL_FEATURES.state.get('privacy_mode') == 'private'):
+            return
+        current_path = os.path.normcase(os.path.abspath(current_audio_file))
+        worker_path = os.path.normcase(os.path.abspath(worker.output_path))
+        if current_path == worker_path:
+            current_viseme_timeline = list(timeline)
+    except Exception as error:
+        LOK.audit('arabic_tts_alignment_apply_error', {'error': type(error).__name__})
+
+
 def speak_text(text, force=False):
     global FORCE_VOICE_ONCE
     # force=True: زر «استماع» تحت الرد؛ يتجاوز خيار «الرد بالصوت» فقط، ويحترم الطوارئ والخصوصية وصلاحية الصوت.
@@ -3807,6 +3845,7 @@ def speak_text(text, force=False):
     tts.file_ready.connect(
         lambda path, t=tts: play_audio(path, t.viseme_timeline, t.text, t.prosody_timeline)
     )
+    tts.viseme_ready.connect(lambda timeline, t=tts: _apply_async_tts_viseme_alignment(t, timeline))
     tts.error_ready.connect(lambda e: (add_chat_message('الصوت', 'تعذر إنشاء الصوت: ' + e, '#ff7777'), resume_continuous_voice(), QTimer.singleShot(300, start_wake_word_listener)))
     tts.finished.connect(lambda t=tts: tts_workers.remove(t) if t in tts_workers else None)
     tts.start()
@@ -8557,7 +8596,13 @@ settings_privacy_note.setObjectName('workspaceCardHint'); settings_privacy_note.
 settings_audio_card, settings_audio_layout = _workspace_card(settings_page_layout, 'الصوت')
 settings_wake_toggle = QCheckBox('كلمة التنشيط «LUNA»'); settings_wake_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
 settings_voice_reply_toggle = QCheckBox('الرد بالصوت'); settings_voice_reply_toggle.setChecked(voice_reply_checkbox.isChecked())
+settings_arabic_align_toggle = QCheckBox('محاذاة حروف العربية لتحسين حركة الفم')
+settings_arabic_align_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False)))
 settings_audio_layout.addWidget(settings_wake_toggle); settings_audio_layout.addWidget(settings_voice_reply_toggle)
+settings_audio_layout.addWidget(settings_arabic_align_toggle)
+settings_arabic_align_note = QLabel('اختياري وثقيل على المعالج: يستخدم WhisperX ونموذج العربية الموجود مسبقًا في الكاش فقط. لن ينزّل أوزانًا أو ملفات تلقائيًا. عند عدم وجود النموذج أو ملفات Punkt يرجع إلى WordBoundary الحالي. المسار الاختياري للنموذج: LOKY_WHISPERX_ALIGN_MODEL_DIR.')
+settings_arabic_align_note.setObjectName('workspaceCardHint'); settings_arabic_align_note.setWordWrap(True)
+settings_audio_layout.addWidget(settings_arabic_align_note)
 settings_actions_card, settings_actions_layout = _workspace_card(settings_page_layout, 'الأمان والصلاحيات')
 settings_features_button = _workspace_button('إدارة المهارات والصلاحيات')
 settings_emergency_button = _workspace_button('تفعيل / إلغاء إيقاف الطوارئ')
@@ -8578,12 +8623,21 @@ def settings_wake_changed(enabled):
 def settings_voice_reply_changed(enabled):
     voice_reply_checkbox.setChecked(bool(enabled))
 
+def settings_arabic_align_changed(enabled):
+    PARTIAL_FEATURES.state['arabic_tts_alignment_enabled'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    settings_feedback.setText(
+        'تم تفعيل محاذاة الحروف العربية الاختيارية؛ ستستخدم النموذج المحلي المخزّن فقط.'
+        if enabled else 'تم إيقاف محاذاة الحروف العربية؛ ستظل محاذاة WordBoundary الحالية.'
+    )
+
 settings_theme_combo.currentIndexChanged.connect(settings_theme_changed)
 settings_accent_combo.currentIndexChanged.connect(settings_accent_changed)
 settings_font_combo.currentIndexChanged.connect(settings_font_changed)
 settings_privacy_combo.currentIndexChanged.connect(settings_privacy_changed)
 settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
+settings_arabic_align_toggle.toggled.connect(settings_arabic_align_changed)
 voice_reply_checkbox.toggled.connect(lambda value: (settings_voice_reply_toggle.blockSignals(True), settings_voice_reply_toggle.setChecked(value), settings_voice_reply_toggle.blockSignals(False)))
 settings_features_button.clicked.connect(open_features_center)
 settings_emergency_button.clicked.connect(toggle_emergency_stop)
@@ -8611,6 +8665,8 @@ def _sync_workspace_controls():
     settings_privacy_combo.blockSignals(False)
     voice_reply_value = voice_reply_checkbox.isChecked()
     settings_voice_reply_toggle.blockSignals(True); settings_voice_reply_toggle.setChecked(voice_reply_value); settings_voice_reply_toggle.blockSignals(False)
+    arabic_align_value = bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False))
+    settings_arabic_align_toggle.blockSignals(True); settings_arabic_align_toggle.setChecked(arabic_align_value); settings_arabic_align_toggle.blockSignals(False)
 
 workspace_sync_timer = QTimer(window); workspace_sync_timer.setInterval(900)
 workspace_sync_timer.timeout.connect(_sync_workspace_controls); workspace_sync_timer.start()
