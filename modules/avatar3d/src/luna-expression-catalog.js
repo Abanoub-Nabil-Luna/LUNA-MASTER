@@ -22,5 +22,6 @@ export const LUNA_EXPRESSION_NAMES = Object.freeze([
   "one_brow_right",
   "embarrassed",
   "uncertain",
-  "skeptical_smile"
+  "skeptical_smile",
+  "skeptical_smile_right"
 ]);
