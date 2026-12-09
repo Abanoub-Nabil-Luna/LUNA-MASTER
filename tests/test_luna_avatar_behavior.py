@@ -425,3 +425,21 @@ def test_qt_fallback_renders_asymmetric_mouth_and_timed_speech_cues():
     assert "pose.mouth_asymmetry = _clamp(" in source
     assert "face.get(\"browOuterUpRight\", 0.0)" in source
     assert "speech_emphasis = _clamp(body.get(\"speech_emphasis\"" in source
+
+
+
+def test_shared_behavior_engine_accepts_all_new_full_body_gestures():
+    cases = {
+        "explain": ("arm_lift_left", "arm_lift_right"),
+        "present": ("arm_lift_right",),
+        "soft_emphasis": ("arm_lift_right",),
+        "phone_hold": ("arm_lift_right",),
+        "hold_mug": ("arm_lift_right",),
+        "typing": ("arm_lift_left", "arm_lift_right"),
+    }
+    for gesture, channels in cases.items():
+        engine = LunaAvatarBehaviorEngine(seed=77)
+        assert engine.set_gesture(gesture)
+        frame = engine.step(0.04)
+        assert frame.gesture == gesture
+        assert all(frame.body_motion[channel] > 0.0 for channel in channels)
