@@ -4,13 +4,30 @@ from __future__ import annotations
 
 import json
 
-from PySide6.QtCore import Qt, QThread, Signal, Slot, QObject, QUrl
+from PySide6.QtCore import QObject, QThread, Qt, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-    QTabWidget, QWidget, QListWidget, QListWidgetItem, QTextEdit,
-    QFormLayout, QMessageBox, QGroupBox, QComboBox, QCheckBox, QFileDialog,
-    QFrame, QGridLayout, QScrollArea, QMenu,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QFormLayout,
+    QFrame,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QTabWidget,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
 )
 
 
@@ -560,6 +577,8 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     store_grid.setContentsMargins(0, 0, 0, 0)
     store_grid.setHorizontalSpacing(12)
     store_grid.setVerticalSpacing(12)
+    store_grid.setColumnStretch(0, 1)
+    store_grid.setColumnStretch(1, 1)
     store_content_layout.addWidget(store_grid)
     store_empty_state = QLabel("لا توجد نتائج مطابقة. جرّب كلمة بحث أو تصنيفًا آخر.")
     store_empty_state.setAlignment(Qt.AlignCenter)
