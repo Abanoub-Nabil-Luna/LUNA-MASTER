@@ -23,10 +23,11 @@ class LunaAvatarDisplay(QWidget):
         self._talkinghead = LunaAvatarHost(self, controller=self._fallback)
         self._renderer: LunaVrmRenderer | None = None
         self._active_renderer = "talkinghead"
+        self._companion_scale = 1.0
 
         self.setObjectName("lunaAvatarDisplay")
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        self.setFixedSize(276, 360)
+        self._set_renderer_size(276, 360)
 
         self._stack = QStackedLayout(self)
         self._stack.setContentsMargins(0, 0, 0, 0)
@@ -54,6 +55,29 @@ class LunaAvatarDisplay(QWidget):
             if self.load_model_file(saved_model.path, show_errors=False):
                 return
         self.show_talkinghead()
+
+    def _set_renderer_size(self, width: int, height: int) -> None:
+        scale = max(0.65, min(1.50, float(self._companion_scale)))
+        self.setFixedSize(round(width * scale), round(height * scale))
+
+    def set_companion_scale(self, scale: float) -> None:
+        """Scale only while LUNA is in its desktop companion; restore 1.0 in VEIO."""
+        try:
+            value = float(scale)
+        except (TypeError, ValueError, OverflowError):
+            return
+        self._companion_scale = max(0.65, min(1.50, value))
+        if self._active_renderer == "qt" or (
+            self._active_renderer == "talkinghead"
+            and self._talkinghead.renderer_mode not in {"3d", "3d-loading"}
+        ):
+            self._set_renderer_size(120, 140)
+        else:
+            self._set_renderer_size(276, 360)
+
+    @property
+    def companion_scale(self) -> float:
+        return self._companion_scale
 
     @property
     def state(self) -> str:
@@ -170,7 +194,7 @@ class LunaAvatarDisplay(QWidget):
             self._renderer.set_active(True)
             self._stack.setCurrentWidget(self._renderer)
             self._active_renderer = "vrm"
-            self.setFixedSize(276, 360)
+            self._set_renderer_size(276, 360)
             self._sync_frame()
             return True
         except (AvatarModelError, RuntimeError, OSError) as error:
@@ -204,7 +228,7 @@ class LunaAvatarDisplay(QWidget):
         self._talkinghead.show_qt_fallback()
         self._stack.setCurrentWidget(self._talkinghead)
         self._active_renderer = "qt"
-        self.setFixedSize(120, 140)
+        self._set_renderer_size(120, 140)
 
     def remove_model(self) -> None:
         self._store.remove_model()
@@ -220,9 +244,9 @@ class LunaAvatarDisplay(QWidget):
         if self._active_renderer != "talkinghead":
             return
         if mode in {"3d", "3d-loading"}:
-            self.setFixedSize(276, 360)
+            self._set_renderer_size(276, 360)
         else:
-            self.setFixedSize(120, 140)
+            self._set_renderer_size(120, 140)
 
     def _on_renderer_status(self, message: str) -> None:
         if str(message).startswith("تعذر"):
