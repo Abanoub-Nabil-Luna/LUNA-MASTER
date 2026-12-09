@@ -1593,7 +1593,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     def refresh_store_cards():
         query = store_search.text().strip().casefold()
         selected_category = store_category.currentData()
-        visible = 0
+        visible_cards = []
+        for card, _item in store_card_rows:
+            store_grid.removeWidget(card)
         for card, item in store_card_rows:
             haystack = " ".join((
                 item["title"],
@@ -1606,8 +1608,10 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             matches_category = selected_category == "all" or item["category"] == selected_category
             card.setVisible(matches_query and matches_category)
             if matches_query and matches_category:
-                visible += 1
-        store_empty_state.setVisible(visible == 0)
+                visible_cards.append(card)
+        for index, card in enumerate(visible_cards):
+            store_grid.addWidget(card, index // 2, index % 2)
+        store_empty_state.setVisible(not visible_cards)
 
     def initialize_store():
         sources = {row.get("kind"): row for row in manager.catalog_sources()}
