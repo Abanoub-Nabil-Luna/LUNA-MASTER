@@ -368,6 +368,51 @@ def test_search_github_skill_repositories_returns_validated_repository_metadata(
     assert "design" in session.calls[0][0]
 
 
+def test_search_github_mcp_repositories_returns_validated_live_server_metadata(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    manager.http_session = _ApiSession({
+        "items": [
+            {
+                "full_name": "acme/linear-mcp-server",
+                "html_url": "https://github.com/acme/linear-mcp-server",
+                "description": "A Linear Model Context Protocol MCP server.",
+                "stargazers_count": 456,
+                "default_branch": "main",
+                "license": {"spdx_id": "MIT"},
+                "updated_at": "2026-12-08T00:00:00Z",
+                "archived": False,
+            },
+            {
+                "full_name": "acme/old-mcp-server",
+                "html_url": "https://github.com/acme/old-mcp-server",
+                "description": "Archived server.",
+                "stargazers_count": 9000,
+                "default_branch": "main",
+                "license": {"spdx_id": "MIT"},
+                "archived": True,
+            },
+            {
+                "full_name": "acme/random-tools",
+                "html_url": "https://github.com/acme/random-tools",
+                "description": "A random toolbox.",
+                "stargazers_count": 20,
+                "default_branch": "main",
+                "license": {"spdx_id": "MIT"},
+                "archived": False,
+            },
+        ]
+    })
+    rows = manager.search_github_mcp_repositories("linear")
+    assert len(rows) == 1
+    assert rows[0]["full_name"] == "acme/linear-mcp-server"
+    assert rows[0]["stars"] == 456
+    assert rows[0]["license"] == "MIT"
+    assert "linear%20MCP%20server" in manager.http_session.calls[0][0]
+
+    with pytest.raises(ExtensionError):
+        manager.search_github_mcp_repositories("x\ninjection")
+
+
 def test_repository_tree_discovery_returns_exact_skill_folder_urls(tmp_path):
     manager, _, _, _ = _manager(tmp_path)
     manager.http_session = _ApiSequenceSession(
