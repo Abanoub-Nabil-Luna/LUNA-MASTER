@@ -299,6 +299,8 @@ def test_identical_reactions_and_gestures_obey_cooldowns():
     assert not engine.trigger_reaction("greeting")
     assert engine.set_gesture("wave")
     assert not engine.set_gesture("wave")
+    assert not engine.set_gesture("nod")  # Do not interrupt a different active gesture.
+    assert engine.set_gesture("nod", force=True)
 
     # Cooldowns age with simulated time and permit the same action again later.
     for _ in range(80):
@@ -330,11 +332,22 @@ def test_arabic_word_timeline_includes_consonant_viseme_classes_and_short_vowels
 
 
 def test_arabic_shadda_lengthens_a_repeated_consonant_pose():
-    single = build_viseme_timeline([{"offset": 0, "duration": 2_000_000, "text": "ب"}])
-    doubled = build_viseme_timeline([{"offset": 0, "duration": 2_000_000, "text": "بّ"}])
+    single = build_viseme_timeline([{"offset": 0, "duration": 2_000_000, "text": "بف"}])
+    doubled = build_viseme_timeline([{"offset": 0, "duration": 2_000_000, "text": "بّف"}])
     single_pp = next(event for event in single if event["viseme"] == "PP")
     doubled_pp = next(event for event in doubled if event["viseme"] == "PP")
     assert doubled_pp["end_ms"] - doubled_pp["start_ms"] > single_pp["end_ms"] - single_pp["start_ms"]
+
+
+def test_sentence_boundary_fallback_splits_coarse_timing_across_words():
+    timeline = build_viseme_timeline([
+        {"offset": 1_000_000, "duration": 6_000_000, "text": "بَس لونا"}
+    ])
+    assert {event["text"] for event in timeline} == {"بَس", "لونا"}
+    assert min(event["start_ms"] for event in timeline) >= 100.0
+    assert max(event["end_ms"] for event in timeline) <= 700.0
+    assert timeline == sorted(timeline, key=lambda event: event["start_ms"])
+    assert all(left["end_ms"] <= right["start_ms"] for left, right in zip(timeline, timeline[1:]))
 
 
 def test_edge_tts_word_boundaries_are_retained_for_avatar_lipsync():
