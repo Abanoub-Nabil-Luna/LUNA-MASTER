@@ -57,7 +57,7 @@ class LunaAvatarDisplay(QWidget):
         self.show_talkinghead()
 
     def _set_renderer_size(self, width: int, height: int) -> None:
-        scale = max(0.65, min(1.50, float(self._companion_scale)))
+        scale = max(0.40, min(1.50, float(self._companion_scale)))
         self.setFixedSize(round(width * scale), round(height * scale))
 
     def set_companion_scale(self, scale: float) -> None:
