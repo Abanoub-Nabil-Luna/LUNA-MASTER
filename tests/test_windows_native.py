@@ -147,3 +147,5 @@ def test_agent_tools_require_local_screen_consent_and_memory_opt_in():
     assert "automation_id" in main
     assert "memory_auto_consent" in main
     assert "MEMORY_PLUS.observe(message, source='chat')" in main
+    assert "if PARTIAL_FEATURES.state.get('memory_auto_consent', False):" in main
+    assert "memory_context = HUB.context_for(message, limit=3)" in main
