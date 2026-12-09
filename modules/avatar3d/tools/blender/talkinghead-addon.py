@@ -547,24 +547,137 @@ class OPERATIONS_OT_build_targets(bpy.types.Operator):
 class OPERATIONS_OT_apply_modifiers(bpy.types.Operator):
     bl_idname = "talkinghead.apply_modifiers"
     bl_label = "Apply modifiers"
-    bl_description = "Apply modifiers with shape keys to selected object."
+    bl_description = "Safely apply modifiers with shape keys using a temporary working copy."
+
     @classmethod
     def poll(cls, context):
-        selected = context.selected_objects
-        return len(selected) == 1 and selected[0].type == 'MESH'
+        selected = context.selected_objects or []
+        return (
+            context.mode == 'OBJECT'
+            and len(selected) == 1
+            and selected[0].type == 'MESH'
+        )
+
     def execute(self, context):
-        selected = context.selected_objects
+        selected = list(context.selected_objects or [])
+        if context.mode != 'OBJECT':
+            self.report({"ERROR"}, "Switch to Object Mode before applying modifiers.")
+            return {"CANCELLED"}
         if len(selected) != 1 or selected[0].type != 'MESH':
-            self.report({"ERROR"}, "Select only one mesh object")
+            self.report({"ERROR"}, "Select only one mesh object.")
             return {"CANCELLED"}
-        modifiers = find_modifier_names(selected[0], ["delete", "hide helpers"])
+
+        target = selected[0]
+        modifiers = find_modifier_names(target, ["delete", "hide helpers"])
         if not modifiers:
-            self.report({"ERROR"}, "The mesh has no 'delete' or 'hide helpers' modifiers")
+            self.report(
+                {"ERROR"},
+                "The mesh has no 'delete' or 'hide helpers' modifiers.",
+            )
             return {"CANCELLED"}
-        self.report({"INFO"}, "Started applying modifiers...")
-        apply_modifiers(context, modifiers)
-        self.report({"INFO"}, "Modifiers applied for all selected objects")
-        return {"FINISHED"}
+
+        original_active = context.view_layer.objects.active
+        original_selection = list(selected)
+        preexisting_object_ids = {
+            obj.as_pointer() for obj in bpy.data.objects
+        }
+        original_mesh = target.data
+        working = None
+        committed = False
+
+        try:
+            # All destructive shape-key operations happen on an isolated copy.
+            working = target.copy()
+            working.data = target.data.copy()
+            working.name = f"{target.name}_TalkingHead_Working"
+
+            target_collections = list(target.users_collection)
+            if target_collections:
+                for collection in target_collections:
+                    collection.objects.link(working)
+            else:
+                context.scene.collection.objects.link(working)
+
+            bpy.ops.object.select_all(action='DESELECT')
+            working.select_set(True)
+            context.view_layer.objects.active = working
+
+            self.report({"INFO"}, "Applying modifiers to a temporary copy...")
+            success, error_info = apply_modifiers(context, modifiers)
+            if not success:
+                raise RuntimeError(
+                    error_info or "The modifier conversion did not complete."
+                )
+
+            # Confirm the target still has every modifier before committing.
+            missing = [
+                name for name in modifiers
+                if target.modifiers.get(name) is None
+            ]
+            if missing:
+                raise RuntimeError(
+                    "The original modifier stack changed unexpectedly: "
+                    + ", ".join(missing)
+                )
+
+            converted_mesh = working.data.copy()
+            target.data = converted_mesh
+            try:
+                for name in modifiers:
+                    modifier = target.modifiers.get(name)
+                    if modifier is not None:
+                        target.modifiers.remove(modifier)
+            except Exception:
+                # Do not leave the target pointing at a partially committed mesh.
+                target.data = original_mesh
+                if converted_mesh.users == 0:
+                    bpy.data.meshes.remove(converted_mesh)
+                raise
+
+            committed = True
+            if original_mesh.users == 0:
+                bpy.data.meshes.remove(original_mesh)
+
+            self.report(
+                {"INFO"},
+                f"Successfully applied {len(modifiers)} modifier(s).",
+            )
+            return {"FINISHED"}
+
+        except Exception as exc:
+            self.report(
+                {"ERROR"},
+                f"Modifier conversion cancelled; the original mesh was preserved: {exc}",
+            )
+            return {"CANCELLED"}
+
+        finally:
+            # The source helper may leave temporary duplicates behind on error.
+            # Remove every object created during this operator invocation.
+            for obj in list(bpy.data.objects):
+                if obj.as_pointer() in preexisting_object_ids:
+                    continue
+                mesh_data = obj.data if obj.type == 'MESH' else None
+                bpy.data.objects.remove(obj, do_unlink=True)
+                if mesh_data is not None and mesh_data.users == 0:
+                    bpy.data.meshes.remove(mesh_data)
+
+            live_object_ids = {
+                obj.as_pointer() for obj in bpy.data.objects
+            }
+            for obj in list(context.view_layer.objects):
+                if obj.select_get():
+                    obj.select_set(False)
+            for obj in original_selection:
+                if obj.as_pointer() in live_object_ids:
+                    obj.select_set(True)
+            if (
+                original_active is not None
+                and original_active.as_pointer() in live_object_ids
+            ):
+                context.view_layer.objects.active = original_active
+            else:
+                context.view_layer.objects.active = None
 
 # Operator: Scale character
 class OPERATIONS_OT_scale_character(bpy.types.Operator):
