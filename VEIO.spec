@@ -17,6 +17,7 @@ ASSETS_DIR = PROJECT_ROOT / "assets"
 AVATAR3D_ROOT = PROJECT_ROOT / "modules" / "avatar3d"
 AVATAR3D_DIST = AVATAR3D_ROOT / "dist"
 FACS_CATALOG = AVATAR3D_ROOT / "vendor" / "motion-engine" / "src" / "facs.json"
+LUNA_FACS_EXTRAS = AVATAR3D_ROOT / "src" / "luna-facs-extras.json"
 SKILLS_DIR = PROJECT_ROOT / "skills"
 skill_datas = [
     (str(path), str(path.parent.relative_to(PROJECT_ROOT)))
@@ -60,6 +61,9 @@ avatar3d_datas = [
 avatar_facs_datas = [
     (str(FACS_CATALOG), "modules/avatar3d/vendor/motion-engine/src")
 ] if FACS_CATALOG.is_file() else []
+avatar_facs_extras_datas = [
+    (str(LUNA_FACS_EXTRAS), "modules/avatar3d/src")
+] if LUNA_FACS_EXTRAS.is_file() else []
 
 # Collect optional adapters which are imported dynamically by IntegrationHub or
 # the selected voice backend. Only packages installed in this build environment
@@ -153,6 +157,7 @@ datas = [
     *asset_datas,
     *avatar3d_datas,
     *avatar_facs_datas,
+    *avatar_facs_extras_datas,
     *skill_datas,
     *forecast_datas,
     *google_datas,
