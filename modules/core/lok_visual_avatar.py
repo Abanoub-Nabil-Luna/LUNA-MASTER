@@ -976,6 +976,11 @@ class VisualAvatar(QWidget):
     def set_audio_level(self, level: float) -> None:
         self._behavior.set_audio_level(level)
 
+    def set_speech_prosody(
+        self, pace: float = 1.0, energy: float = 0.0, emphasis: float = 0.0, pause: float = 0.0
+    ) -> None:
+        self._behavior.set_speech_prosody(pace, energy, emphasis, pause)
+
     @property
     def behavior_frame(self) -> dict:
         """Latest renderer-neutral facial/body frame for a future 3D renderer."""
