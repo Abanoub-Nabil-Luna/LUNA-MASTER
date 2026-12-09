@@ -295,8 +295,10 @@ class LunaAvatarHost(QWidget):
         argument = json.dumps(slot, ensure_ascii=True)
         self._view.page().runJavaScript(
             "(() => { const s=document.getElementById('look-slot');"
-            "if(s){s.value=" + argument + ";s.dispatchEvent(new Event('change'));}"
-            "document.getElementById('save-look')?.click(); })();"
+            "if(s){s.value=" + argument + ";}"
+            "window.VEIOAvatar && window.VEIOAvatar.saveLookProfile"
+            " ? window.VEIOAvatar.saveLookProfile(" + argument + ")"
+            " : document.getElementById('save-look')?.click(); })();"
         )
         return True
 
