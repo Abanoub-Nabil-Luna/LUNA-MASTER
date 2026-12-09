@@ -1285,7 +1285,12 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             mcp_servers.addItem("تعذر قراءة إعدادات الخوادم: " + str(exc)[:300])
             return
         for item in rows:
-            configured = "المفتاح موجود" if item.get("configured") else "متغير المفتاح غير مضبوط"
+            if not item.get("key_env"):
+                configured = "لا يحتاج مفتاحًا في VEIO"
+            elif item.get("configured"):
+                configured = "متغير البيئة مضبوط"
+            else:
+                configured = "متغير البيئة غير مضبوط"
             row = QListWidgetItem(
                 f"{item.get('label')} [{item.get('name')}] — {configured}\n{item.get('url')}"
             )
@@ -1740,7 +1745,12 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         mcp_count.setText(str(len(mcp_rows)))
         for row in mcp_rows[:80]:
             label = str(row.get("label") or row.get("name") or "MCP")
-            configured = "المفتاح مضبوط" if row.get("configured") else "متغير المفتاح غير مضبوط"
+            if not row.get("key_env"):
+                configured = "لا يحتاج مفتاحًا في VEIO"
+            elif row.get("configured"):
+                configured = "متغير البيئة مضبوط"
+            else:
+                configured = "متغير البيئة غير مضبوط"
             mcp_list_widget.addItem(QListWidgetItem(f"{label}  ·  {configured}"))
 
         try:
