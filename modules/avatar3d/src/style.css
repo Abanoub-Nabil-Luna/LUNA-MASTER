@@ -245,3 +245,113 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; }
 }
+
+
+/* LUNA's local, non-interactive-by-default task readout */
+.task-panel {
+  position: absolute;
+  inset: 54px 13px auto 13px;
+  z-index: 4;
+  padding: 9px 11px;
+  border: 1px solid rgba(101, 234, 255, .28);
+  border-radius: 11px;
+  background: rgba(3, 14, 26, .78);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .22), inset 0 0 18px rgba(53, 188, 228, .07);
+  backdrop-filter: blur(16px);
+  pointer-events: none;
+}
+.task-panel[hidden] { display: none; }
+.task-panel-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: #e5faff;
+  font-size: 8px;
+}
+.task-panel-heading strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-panel-heading > span:last-child {
+  flex: 0 0 auto;
+  color: #8fe9ff;
+  font-size: 7px;
+  letter-spacing: .03em;
+}
+.task-panel-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #65eaff;
+  box-shadow: 0 0 10px #65eaff;
+}
+.task-panel[data-stage="completed"] .task-panel-dot { background: #69e2b3; box-shadow: 0 0 10px #69e2b3; }
+.task-panel[data-stage="failed"] .task-panel-dot,
+.task-panel[data-stage="stopped"] .task-panel-dot { background: #ff9b78; box-shadow: 0 0 10px #ff9b78; }
+.task-panel p {
+  margin: 6px 0 7px;
+  color: rgba(205, 239, 248, .78);
+  font-size: 7px;
+  line-height: 1.45;
+}
+.task-progress-track {
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(122, 219, 242, .13);
+}
+.task-progress-track > span {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #32bfe8, #9af4ff);
+  box-shadow: 0 0 8px rgba(101, 234, 255, .68);
+  transition: width .24s ease;
+}
+.task-panel[data-stage="completed"] .task-progress-track > span {
+  background: linear-gradient(90deg, #3acb9a, #a1f4d6);
+}
+
+/* Compact avatar-owned props: no external models, textures or remote assets. */
+.prop-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.prop-tools-label {
+  color: rgba(201, 239, 247, .55);
+  font-size: 7px;
+  text-align: center;
+}
+.prop-tools-row {
+  display: flex;
+  gap: 4px;
+}
+.prop-tools-row button {
+  padding: 4px 4px;
+  font-size: 7px;
+  border-color: rgba(101, 234, 255, .20);
+  background: rgba(16, 55, 76, .42);
+}
+.prop-tools-row button[aria-pressed="true"] {
+  border-color: rgba(101, 234, 255, .72);
+  background: rgba(34, 148, 185, .38);
+  color: #f0fdff;
+}
+.prop-tools-row button:last-child {
+  flex: 0 0 auto;
+  min-width: 34px;
+  color: rgba(255, 198, 180, .9);
+  border-color: rgba(255, 165, 132, .3);
+}
+@media (max-height: 340px) {
+  .prop-tools { display: none; }
+  .task-panel { top: 42px; padding: 6px 8px; }
+}
