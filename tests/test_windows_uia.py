@@ -161,7 +161,11 @@ def test_input_validation_limits_window_title(ui):
 def test_tools_are_local_only_and_require_privacy_read(ui):
     inspector, _desktop, _approvals, _controls = ui
     specs = {item["name"]: item for item in inspector.tool_specs()}
-    assert set(specs) == {"windows_ui_list", "windows_ui_inspect"}
+    assert set(specs) == {
+        "windows_ui_list",
+        "windows_ui_inspect",
+        "windows_ui_focus",
+    }
     assert all(item["permission"] == "privacy_read" for item in specs.values())
     assert all(item["always_confirm"] is True for item in specs.values())
     assert all(item["local_only"] is True for item in specs.values())
