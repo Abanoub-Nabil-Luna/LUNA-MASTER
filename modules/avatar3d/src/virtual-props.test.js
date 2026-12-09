@@ -77,6 +77,9 @@ describe("VirtualPropController", () => {
     controller.show("phone", "right");
     const first = controller.active.object;
     const geometries = [];
+    const materials = (first.userData.veioMaterials || []).map((material) =>
+      vi.spyOn(material, "dispose"),
+    );
     first.traverse((node) => {
       if (node.isMesh) geometries.push(vi.spyOn(node.geometry, "dispose"));
     });
@@ -86,6 +89,8 @@ describe("VirtualPropController", () => {
     expect(first.parent).toBeNull();
     expect(geometries.length).toBeGreaterThan(0);
     expect(geometries.every((spy) => spy.mock.calls.length === 1)).toBe(true);
+    expect(materials.length).toBeGreaterThan(0);
+    expect(materials.every((spy) => spy.mock.calls.length === 1)).toBe(true);
     expect(controller.status).toEqual({ active: true, prop: "cup", hand: "left", ikApplied: true });
     expect(head.stopGesture).toHaveBeenCalled();
   });
