@@ -25,6 +25,19 @@
         <span id="state-indicator" class="state-indicator">ONLINE</span>
       </header>
 
+      <section id="task-panel" class="task-panel" aria-live="polite" aria-atomic="true" hidden>
+        <div class="task-panel-heading">
+          <span class="task-panel-dot"></span>
+          <strong id="task-panel-title">LUNA — مهمة الكمبيوتر</strong>
+          <span id="task-panel-stage">جاهزة</span>
+        </div>
+        <p id="task-panel-detail">في انتظار مهمة جديدة</p>
+        <div class="task-progress-track" role="progressbar" aria-label="تقدم مهمة الكمبيوتر"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="task-progress">
+          <span id="task-progress-fill"></span>
+        </div>
+      </section>
+
       <div class="side-readout left-readout" aria-hidden="true">
         <span>VEIO / AVATAR 01</span>
         <i></i>
@@ -35,6 +48,16 @@
         <div class="model-status">
           <span class="status-dot"></span>
           <span id="model-status">PREPARING LUNA MODEL · 52 ARKIT / 15 VISEMES</span>
+        </div>
+        <div class="prop-tools" role="group" aria-label="أشياء افتراضية تمسكها LUNA">
+          <span class="prop-tools-label">أشياء افتراضية</span>
+          <div class="prop-tools-row">
+            <button type="button" data-avatar-prop="phone">هاتف</button>
+            <button type="button" data-avatar-prop="tablet">لوحي</button>
+            <button type="button" data-avatar-prop="cup">كوب</button>
+            <button type="button" data-avatar-prop="hologram">هولوجرام</button>
+            <button type="button" id="clear-avatar-prop" aria-label="ترك العنصر">ترك</button>
+          </div>
         </div>
         <div class="view-controls" role="group" aria-label="زاوية عرض الشخصية">
           <button type="button" data-avatar-view="head" aria-pressed="false">وجه</button>
