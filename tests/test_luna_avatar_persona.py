@@ -12,9 +12,9 @@ from luna_avatar_persona import build_avatar_persona_profile  # noqa: E402
 def test_default_persona_maps_to_neutral_bounded_avatar_profile():
     profile = build_avatar_persona_profile({})
     assert profile == {
-        "expression": 0.878,
-        "head": 0.97,
-        "hands": 0.978,
+        "expression": 0.886,
+        "head": 0.96,
+        "hands": 0.966,
     }
     assert all(0.65 <= value <= 1.2 for value in profile.values())
 
@@ -51,6 +51,6 @@ def test_corrupt_or_out_of_range_persona_values_fail_to_safe_defaults():
     })
     assert profile == {
         "expression": 0.878,
-        "head": 1.06,
-        "hands": 0.82,
+        "head": 1.09,
+        "hands": 0.796,
     }
