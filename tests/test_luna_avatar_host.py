@@ -255,3 +255,16 @@ def test_late_model_ready_callback_does_not_reactivate_talkinghead_after_qt_fall
     assert "self.renderer_mode = \"2d\"" in inactive
     assert "return" in inactive
     assert "self._web_ready = True" in inactive
+
+
+
+def test_host_maps_only_an_explicit_screen_target_into_talkinghead_look_at():
+    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    avatar_main = (AVATAR / "src" / "main.js").read_text(encoding="utf-8")
+    assert "def look_at_screen_point(" in host
+    assert "self._view.mapFromGlobal(QPoint(int(global_x), int(global_y)))" in host
+    assert "window.VEIOAvatar && window.VEIOAvatar.lookAtScreen(" in host
+    assert "function lookAtScreen(x, y, duration = 850)" in avatar_main
+    assert "head.lookAt(px, py, ms)" in avatar_main
+    assert "screenFocusUntil = Date.now() + ms" in avatar_main
+    assert "{ skipGaze: Date.now() < screenFocusUntil }" in avatar_main
