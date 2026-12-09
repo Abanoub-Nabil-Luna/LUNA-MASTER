@@ -36,7 +36,9 @@ Use **تحميل شخصية** to replace the default with another local `.glb` f
 
 A generic VRM file or face-only GLB is not sufficient. The sample avatar `brunette.glb` is not included because its upstream terms are non-commercial. Supply a model that you own or have permission to use.
 
-The selected replacement GLB is parsed locally through a Blob URL; it is not uploaded or persisted. Qt keeps its lightweight renderer visible until the default GLB and MotionEngine are fully ready, and continues polling model health so a failed user replacement returns to Qt instead of leaving a blank canvas. The pinned default LUNA model loads automatically on startup.
+The selected replacement GLB is parsed locally through a Blob URL and is never uploaded. The optional **Daily** and **Formal** look slots store a validated GLB Blob locally in the WebEngine profile's IndexedDB store; the active slot is restored on the next launch. Each file is limited to 20 MB. If IndexedDB is unavailable, the bundled default still loads and the look-storage feature reports that it is unavailable.
+
+These are **two complete compatible character-model profiles**, not independent hair/clothing meshes that can be mixed and matched. To use a different hairstyle or outfit today, save a complete compatible GLB that already contains that appearance in the selected slot. A modular wardrobe requires licensed clothing/hair assets rigged and weighted for this exact skeleton; no such redistributable, rig-compatible set was found in the reviewed repositories, so VEIO does not bundle unverified marketplace assets. Qt keeps its lightweight renderer visible until the default GLB and MotionEngine are fully ready, and a failed replacement returns to Qt instead of leaving a blank canvas. The pinned default LUNA model loads automatically on startup.
 
 ## Interactions
 
@@ -48,6 +50,25 @@ The selected replacement GLB is parsed locally through a Blob URL; it is not upl
 - Existing VEIO viseme events are forwarded to TalkingHead's viseme morph targets.
 - Natural blink timing and small gaze shifts from `LunaAvatarBehaviorEngine` are forwarded through the separate ARKit eye morph channels; active channels are reset cleanly when they return to neutral.
 - The Qt painter fallback maps MotionEngine expression names such as `tender` and `pensive` to the fallback's supported expression vocabulary, while the 3D path keeps the original upstream answer names.
+
+## Human expressions, gaze and gestures
+
+- `luna-expression-catalog.js` merges LUNA's asymmetric FACS recipes into MotionEngine's existing MIT FACS library rather than modifying the vendored file. The extra recipes include left/right smirks, one-brow beats, embarrassment, uncertainty and a skeptical half-smile.
+- `luna-gesture-catalog.js` extends the upstream humanoid hand-pose set with explain, present, soft-emphasis, phone-hold, mug-hold and typing gestures. Existing MotionEngine head and hand channels remain the animation owner.
+- `luna-idle-motion.js` adds low-amplitude hips, spine and shoulder settling to the current TalkingHead adapter. It reduces its gain during authored gestures and high-intensity states so posture movement does not fight hand/head animation.
+- The Qt painter fallback implements corresponding lightweight explanatory, presenting, emphasis, phone, mug and typing poses; the shared behavior controller decides whether a gesture may start.
+- Screen-directed gaze uses the pointer/region coordinates passed by VEIO's existing screen-understanding path. The cloud screen path still requires the existing screen-view permission and private-mode/emergency checks; this feature does not add background screenshots or independent screen recording.
+
+## Local props and appearance profiles
+
+- `luna-scene-props.js` builds a mug, phone and small keyboard from local Three.js primitives and attaches them to the existing RightHand/Hips rig bones. No external models, textures or network assets are downloaded.
+- **Daily** and **Formal** profiles each store one complete compatible GLB file locally in IndexedDB. Profile files are not uploaded. The profile switch changes the full character model; independent clothing, hair and accessory mesh swapping is not included yet because it needs a properly licensed, rig-compatible asset set.
+- The 3D context menu and model HUD expose profile and prop choices. Prop menus are disabled when the 3D model is not ready; the low-resource painter keeps its own gesture controls.
+
+## Speech-driven body rhythm
+
+- Edge TTS word-boundary timing also drives a restrained prosody timeline for the body: relative pace, punctuation pauses and occasional text-emphasis beats. Local audio engines without word timings use a duration-weighted fallback.
+- These are timing/text-derived animation cues, not measured voice pitch, loudness or a claim of acoustic emotion recognition. The TalkingHead path turns occasional emphasis into separate head/hand gesture beats; idle movement remains low-amplitude.
 
 ## Speech and language
 
