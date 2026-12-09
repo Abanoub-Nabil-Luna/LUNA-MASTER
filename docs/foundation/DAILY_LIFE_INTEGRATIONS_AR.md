@@ -49,33 +49,7 @@
 | Figma Desktop | قراءة سياق التصميمات المفتوحة محليًا | `http://127.0.0.1:3845/mcp` | Figma Desktop وDev Mode وتفعيل Desktop MCP server؛ Dev أو Full seat في خطة مؤهلة. لا يدعم كتابة Canvas. |
 | Linear Read-only | قراءة الفرق والمشاريع والتذاكر والتعليقات | `https://mcp.linear.app/mcp/readonly` | Linear API Key بصلاحية Read فقط في ترويسة Bearer؛ لا يحتاج OAuth لهذا المسار. |
 | Atlassian | Jira وConfluence وJSM وBitbucket وCompass وLoom | `https://mcp.atlassian.com/v2/mcp` | خادم Atlassian الرسمي؛ OAuth 2.1 أو Personal API Token Basic عند سماح مسؤول المؤسسة. |
-| Figma Desktop | قراءة سياق ملفات التصميم المفتوحة في تطبيق Figma المحلي | `http://127.0.0.1:3845/mcp` | تطبيق Figma Desktop، Dev Mode، تفعيل Desktop MCP server، وDev أو Full seat في خطة مؤهلة. لا يدعم Desktop MCP الكتابة على Canvas. |
 | Linear (Read-only) | البحث في الفرق والمشاريع والتذاكر والتعليقات | `https://mcp.linear.app/mcp/readonly` | Linear API Key بصلاحية Read فقط في `Authorization: Bearer`؛ لا يحتاج OAuth في هذا المسار. |
-| Atlassian | Jira وConfluence وJSM وBitbucket وCompass وLoom | `https://mcp.atlassian.com/v2/mcp` | خادم Atlassian الرسمي. OAuth 2.1 أو API Token؛ Personal API Token يحتاج Base64(email:token) بصيغة Basic، إذا سمح مسؤول المؤسسة بالمصادقة عبر API token. |
-
-### Figma Desktop — figma-mcp-server
-- المصدر: https://developers.figma.com/docs/figma-mcp-server/
-- افتح Figma Desktop وملف Design، فعّل Dev Mode بـShift+D، ثم فعّل **Enable desktop MCP server**.
-- عنوان الخادم المحلي: `http://127.0.0.1:3845/mcp`. لا يستخدم VEIO خادم Figma المستضاف على `https://mcp.figma.com/mcp` لأن Figma يقصره على عملاء مدرجة في كتالوجه، ويطلب من العملاء الجديدة التقدم عبر قائمة انتظار.
-- Desktop MCP لا يدعم الكتابة إلى Canvas ولا إرسال UI إلى Figma. يبقى الاتصال محليًا على loopback ولا يحتاج سرًا في VEIO.
-
-**Linear — الخادم الرسمي المستضاف**
-- الوثائق: https://linear.app/docs/mcp
-- المسار الموصى به للقراءة فقط: `https://mcp.linear.app/mcp/readonly`.
-- أنشئ API Key من Linear بصلاحية **Read** فقط، ثم خزّنه خارج `integrations.json` باسم `VEIO_LINEAR_READONLY_TOKEN`. VEIO يرسل المفتاح في ترويسة Bearer.
-- لا تستخدم مفتاحًا بصلاحية Write مع بطاقة القراءة فقط. لا يتم تنفيذ أدوات إنشاء/تحديث التذاكر عبر مسار `/readonly`.
-
-**Atlassian — الخادم الرسمي**
-- المصدر: https://github.com/atlassian/atlassian-mcp-server
-- الترخيص: Apache-2.0. العنوان الموصى به: `https://mcp.atlassian.com/v2/mcp`.
-- يدعم OAuth 2.1 أو API Tokens عند تمكين المسؤول لهذه الطريقة. لإنشاء Personal API Token استخدم أقل scopes مطلوبة، ثم كوّن النص `email:api_token` إلى Base64. احفظ Base64 فقط في `VEIO_ATLASSIAN_BASIC_TOKEN`؛ يرسل VEIO `Authorization: Basic <value>`.
-- لا تحفظ البريد أو الرمز الخام في `integrations.json`. راجع صلاحيات المستخدم والـscopes، لأن خادم Atlassian يرى فقط ما يسمح به حسابك لكنه قد يدعم الإنشاء والتعديل والحذف.
-
-**Slack — خادم Slack الرسمي**
-- الوثائق: https://docs.slack.dev/ai/slack-mcp-server/
-- عنوان Streamable HTTP: `https://mcp.slack.com/mcp`. يحتاج تطبيق Slack مسجلًا بهوية ثابتة وClient ID/Secret وOAuth، وموافقة مسؤول مساحة العمل. لا يدعم Dynamic Client Registration.
-- الخادم يحتوي أدوات قراءة وكتابة: البحث والرسائل والقنوات والملفات وCanvas والقوائم. لا تفعّله قبل تطبيق تدفق OAuth وفصل الأدوات ذات الأثر الكتابي وطلب موافقتك.
-- مستودع المهارات الرسمي: https://github.com/slackapi/slack-skills-plugin — ترخيص MIT. يحتوي ست مهارات تعليمية: slack-messaging وslack-search وslack-api وslack-cli وcreate-slack-app وblock-kit. يمكن تثبيت كل مهارة عبر محمّل VEIO بعد فحصها، دون تثبيت خادم Slack أو ربط مساحة العمل.
 
 ### Figma Desktop — خادم Figma المحلي
 - الوثائق: https://developers.figma.com/docs/figma-mcp-server/
@@ -100,6 +74,8 @@
 - العنوان `https://mcp.slack.com/mcp` يستخدم Streamable HTTP، لكنه يتطلب Slack App مسجلًا بمعرّف ثابت وClient ID/Secret وOAuth، وموافقة مسؤول مساحة العمل. لا يدعم Dynamic Client Registration؛ لذلك بطاقة اتصال Slack في VEIO معطلة حتى إضافة تدفق OAuth مناسب.
 - مستودع المهارات: https://github.com/slackapi/slack-skills-plugin — MIT. يحتوي ست مهارات: `slack-messaging` و`slack-search` و`slack-api` و`slack-cli` و`create-slack-app` و`block-kit`. يمكن معاينتها وتثبيتها واحدة تلو الأخرى دون ربط مساحة Slack.
 
+| Discord Local | قراءة القنوات والرسائل والتفاعل عبر بوت Discord | `http://127.0.0.1:8085/mcp` | خادم SaseQ/discord-mcp المجتمعي (MIT)، Docker محلي، و`DISCORD_TOKEN` داخل الخادم. لا توجد مصادقة MCP داخلية؛ انشر المنفذ على loopback فقط. |
+| Telegram Local (Read-only) | البحث في محادثاتك وقراءة الرسائل والجهات والوسائط | `http://127.0.0.1:3002/mcp` | `@safra36/telegram-mcp-server`، Node.js 20+، `TG_API_ID` و`TG_API_HASH` وملف جلسة، `TG_MODE=read-only`، وBearer عبر `TG_HTTP_TOKEN`. |
 ### إعدادات الأمان الموصى بها
 
 **Firecrawl — firecrawl/firecrawl-mcp-server**
@@ -123,6 +99,21 @@
 - الترخيص: Apache-2.0.
 - ابدأ Supabase محليًا من CLI، ثم استخدم `http://127.0.0.1:54321/mcp`. نسخة CLI الحالية توفر مجموعة أدوات محدودة ولا تستخدم OAuth 2.1.
 - لا تستخدم هذا الإعداد ضد مشروع إنتاج. ابدأ بمشروع تطوير تجريبي، وفعل أقل صلاحيات ممكنة داخل Postgres وRLS قبل إتاحة أدوات الكتابة.
+
+**Discord — SaseQ/discord-mcp (مجتمعي)**
+- المصدر: https://github.com/SaseQ/discord-mcp
+- الترخيص: MIT.
+- خادم Docker يوفر Streamable HTTP محليًا على `127.0.0.1:8085/mcp`. شغّله مع نشر منفذ loopback فقط: `-p 127.0.0.1:8085:8085`؛ لا تستخدم `-p 8085:8085` لأنه ينشره على واجهات المضيف.
+- أنشئ Discord Bot منفصلًا وامنحه أقل أذونات ممكنة، ولا تمنحه Administrator. ضع `DISCORD_TOKEN` في بيئة حاوية الخادم وليس داخل VEIO أو `integrations.json`.
+- تنبيه: هذا الخادم لا يقدم مصادقة HTTP مدمجة لنقطة MCP. loopback يقلل الوصول الشبكي لكنه لا يحمي من البرامج المحلية على الجهاز؛ لذلك يلزم الحفاظ على بوابة موافقات VEIO وعدم استخدامه على جهاز مشترك أو كشفه على LAN/الإنترنت.
+
+**Telegram — safra36/telegram-mcp-server (حساب شخصي، وليس Bot)**
+- المصدر: https://github.com/safra36/telegram-mcp-server
+- الترخيص: MIT؛ الحزمة `@safra36/telegram-mcp-server` تتطلب Node.js 20+.
+- أنشئ `api_id` و`api_hash` من https://my.telegram.org/apps، ثم ثبّت الخادم بـ`npm install -g @safra36/telegram-mcp-server`.
+- خزّن `TG_API_ID` و`TG_API_HASH` و`TG_SESSION` في بيئة الخادم، ثم نفّذ `telegram-mcp-server login` مرة واحدة. ملف الجلسة يمنح وصولًا كاملًا لحسابك؛ عامله ككلمة مرور ولا ترفعه إلى Git أو Drive/OneDrive أو أي مزامنة سحابية.
+- قبل التشغيل، اجعل `TG_MODE=read-only`، و`TG_HTTP_HOST=127.0.0.1`، و`TG_HTTP_PORT=3002`، و`TG_HTTP_TOKEN` رمزًا عشوائيًا بطول 16 حرفًا على الأقل. ابدأ الخدمة بـ`telegram-mcp-server start`، وخزّن الرمز نفسه في VEIO باسم `VEIO_TELEGRAM_HTTP_TOKEN`.
+- في read-only لا تُسجّل أدوات الكتابة أصلًا. اترك allowlists send/delete/admin فارغة، واستفد من حدود المعدل وميزة log redaction. مع ذلك، قراءة المحادثات نفسها تكشف محتواها للمساعد بعد موافقة VEIO؛ لا تربط الحساب إلا إذا كنت موافقًا على هذا النطاق.
 
 **Google Workspace — snickery/google-accounts-mcp**
 - المصدر: https://github.com/snickery/google-accounts-mcp
@@ -155,6 +146,9 @@
 ## بطاقات ظاهرة لكنها مقفولة حاليًا
 
 - **Slack MCP** — خادم Slack الرسمي على `https://mcp.slack.com/mcp` يستخدم Streamable HTTP، لكنه يحتاج تطبيقًا مسجلًا بهوية ثابتة وClient Secret وتدفق OAuth/PKCE وموافقة مسؤول مساحة العمل. عميل VEIO لا يملك تدفق OAuth بعد؛ لذلك بطاقة الاتصال مقفولة. مهارات Slack الست متاحة بشكل منفصل عبر Agent Skills.
+
+- **Trello MCP** — الخادم الرسمي `https://mcp.trello.com/v1` سحابي ويعتمد OAuth 2.0 consent. توثيق Atlassian يؤكد أنه لا يدعم Personal API Tokens لمصادقة MCP؛ بطاقة VEIO مقفولة حتى إضافة OAuth browser flow وتخزين refresh tokens آمنًا. https://github.com/atlassian/trello-mcp-server
+- **WhatsApp MCP Stream** — المصدر المجتمعي `loglux/whatsapp-mcp-stream` يستخدم Baileys ويقدم QR ولوحة إدارة وStreamable HTTP، لكن README يصرّح أن مصادقة MCP المدمجة غير موجودة. حماية رفع الملفات الاختيارية ليست حماية لنقطة MCP. البطاقة مقفولة حتى مراجعة بوابة مصادقة مستقلة وحماية لوحة الإدارة والوسائط. https://github.com/loglux/whatsapp-mcp-stream
 
 هذه الخدمات موجودة في المتجر للتخطيط، لكنها لا تملك زر اتصال نشطًا في هذه المرحلة:
 
