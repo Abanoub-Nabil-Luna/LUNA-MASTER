@@ -246,3 +246,12 @@ def test_talkinghead_model_host_waits_for_an_actual_model_not_only_webgl():
     assert 'status.get("modelError")' in host
     assert "modelLoading = true" in main
     assert "loading: modelLoading" in main
+
+def test_late_model_ready_callback_does_not_reactivate_talkinghead_after_qt_fallback():
+    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    block = host.split("if status.get(\"webgl\") is True and status.get(\"loaded\") is True:", 1)[1]
+    inactive = block.split("self.renderer_mode = \"3d\"", 1)[0]
+    assert "if not self._active:" in inactive
+    assert "self.renderer_mode = \"2d\"" in inactive
+    assert "return" in inactive
+    assert "self._web_ready = True" in inactive
