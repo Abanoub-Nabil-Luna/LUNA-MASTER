@@ -43,7 +43,9 @@
 
 ## لماذا لم نُضمّن Pluggy أو OpenVoiceOS runtime؟
 
-إطار Pluggy مناسب لإضافات Python داخل العملية، وهذا يعني تشغيل كود الإضافة بصلاحيات VEIO نفسها. أما OpenVoiceOS فيعتمد تثبيت مهارات Python عبر مدير حزم، وهو نموذج لا نفعّله داخل VEIO حاليًا. لذلك اعتمدنا صيغة المهارات غير التنفيذية وMCP كحدود تكامل، واستفدنا من أنماط دورة الحياة فقط. أُضيف لاحقًا backend تجريبي منفصل في modules/core/loky_plugin_runtime.py يستخدم Eryx/WebAssembly لإضافة Python أحادية الملف دون ملفات أو شبكة أو callbacks. يظل هذا backend غير موصول بواجهة المستخدم أو بوابة الموافقات؛ راجع docs/foundation/PYTHON_PLUGIN_SANDBOX_AR.md قبل اعتباره جاهزًا.
+إطار Pluggy مناسب لإضافات Python داخل العملية، وهذا يعني تشغيل كود الإضافة بصلاحيات VEIO نفسها. أما OpenVoiceOS فيعتمد تثبيت مهارات Python عبر مدير حزم، وهو نموذج لا نفعّله داخل VEIO. بدل تكرار runtime داخلي، نستخدم Eryx/WebAssembly لتشغيل Python في Guest محدود، ولا يوجد fallback إلى تشغيل محلي.
+
+للاستيراد من الإصدارات المنشورة، أضفنا تحققًا منفصلًا من Sigstore. لا نعتمد على اسم مستودع يكتبه المستخدم فقط؛ التوقيع يجب أن يطابق GitHub Actions issuer ومستودع الناشر وملف Workflow وحدث release ووسم Tag. بعد تحقق توقيع ZIP، يقبل VEIO ملفي manifest وplugin.py فقط، ثم يستخدم نفس مدقق ومثبّت الإضافات الحاليين. لا يتم تشغيل الكود أثناء الفحص أو التثبيت. التفاصيل وحدود الثقة في [وثيقة مشغل Python وSigstore](PYTHON_PLUGIN_SANDBOX_AR.md).
 
 ## مراجع المصدر المفتوح والتراخيص
 
@@ -59,9 +61,11 @@
 - modules/core/luna_integrations.py — أضيف reload_custom_config() لإعادة تحميل إعدادات MCP/A2A دون تهيئة اتصال جديد.
 - main.py — تهيئة ExtensionManager وربطه بالقائمة الرئيسية ومحمّل المهارات الحالي.
 - tests/test_extensions_manager.py — 20 اختبارًا مستهدفًا للروابط، أرشيف ZIP، المسارات والروابط الرمزية، دورة المهارات، البحث والاكتشاف، التحديث، التفضيلات، وإعداد MCP.
-- modules/core/loky_plugin_runtime.py — backend اختياري وتجريبي لتشغيل إضافات Python داخل Eryx/WASM دون صلاحيات مضيف في v1؛ لا يستبدل PluginRegistry ولا يفعّل التنفيذ من مركز الإضافات.
+- modules/core/loky_plugin_runtime.py — مشغل إضافات Python تجريبي عبر Eryx/WASM؛ لا يستبدل PluginRegistry، والتنفيذ يحتاج بوابة موافقات VEIO المركزية.
+- modules/core/loky_plugin_signatures.py — واجهة Sigstore للتحقق من توقيع ZIP وهوية GitHub Actions، وفحص الأرشيف دون استخراج مسارات عشوائية، ثم إعادة استخدام مثبّت VEIO الحالي.
 - requirements-plugin-runtime.txt — اعتماد pyeryx اختياري لـWindows x64 وPython 3.12+ فقط.
-- tests/test_plugin_runtime.py — اختبارات عقد العزل والموافقة والبصمات والتحقق من الحزمة وحدود الإدخال/النتيجة، باستخدام محرك وهمي دون تشغيل كود خارجي.
+- requirements-plugin-verification.txt — اعتماد Sigstore الاختياري لـPython 3.11+، ويستخدم python-tuf الذي يأتي ضمن اعتمادية Sigstore.
+- tests/test_plugin_runtime.py وtests/test_plugin_signatures.py — اختبارات عقد العزل والموافقة والبصمات والتحقق من التوقيع وبنية ZIP، باستخدام محركات وهمية دون تشغيل كود خارجي.
 
 
 ## إضافات Python التجريبية
