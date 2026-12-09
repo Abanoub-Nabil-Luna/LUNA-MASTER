@@ -530,9 +530,27 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
 
     signed_plugin_row = QHBoxLayout()
     signed_import_plugin_button = QPushButton("استيراد حزمة ZIP موقّعة من GitHub")
-    signed_import_plugin_button.setEnabled(plugin_runtime is not None)
+    signature_runtime_available = False
+    try:
+        from loky_plugin_signatures import SigstorePluginVerifier
+        signature_runtime_available = SigstorePluginVerifier.is_available()
+    except Exception:
+        signature_runtime_available = False
+    signed_import_plugin_button.setEnabled(
+        plugin_runtime is not None and signature_runtime_available
+    )
+    if not signature_runtime_available:
+        signed_import_plugin_button.setToolTip(
+            "ثبّت الاعتماد الاختياري من requirements-plugin-verification.txt لتفعيل التحقق."
+        )
     signed_plugin_row.addWidget(signed_import_plugin_button)
-    signed_plugin_row.addStretch()
+    signed_plugin_status = QLabel(
+        "التحقق بـSigstore متاح."
+        if signature_runtime_available
+        else "الاستيراد الموقّع متوقف حتى تثبيت Sigstore الاختياري."
+    )
+    signed_plugin_status.setObjectName("workspaceCardHint")
+    signed_plugin_row.addWidget(signed_plugin_status, 1)
     plugins_layout.addLayout(signed_plugin_row)
 
     plugin_source_group = QGroupBox("استيراد إضافة Python محلية")
