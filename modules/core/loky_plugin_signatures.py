@@ -318,8 +318,9 @@ class SignedPluginPackageManager:
         workflow_name: str,
         workflow_ref: str,
         expected_source_sha256: str,
+        expected_archive_sha256: str,
     ) -> dict[str, Any]:
-        """Re-verify at install time and reuse the existing atomic local installer."""
+        """Re-verify the exact reviewed archive before using the existing atomic installer."""
         _archive, verification, plugin_id, manifest_bytes, source_bytes = self._verified_workspace(
             archive_path,
             bundle_path,
@@ -328,6 +329,8 @@ class SignedPluginPackageManager:
             workflow_ref=workflow_ref,
         )
         source_sha256 = hashlib.sha256(source_bytes).hexdigest()
+        if verification.get("archive_sha256") != expected_archive_sha256:
+            raise PluginSignatureError("تغير ملف ZIP بعد المعاينة؛ أعد التحقق قبل التثبيت.")
         if source_sha256 != expected_source_sha256:
             raise PluginSignatureError("تغير كود الإضافة بعد المعاينة؛ أعد الفحص قبل التثبيت.")
 
