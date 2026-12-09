@@ -69,7 +69,7 @@ def test_qt_fallback_maps_motionengine_names_to_supported_cues():
     sad = build_motionengine_answers("user", "sad", 0.91, "أنا زعلان")
     sad_cues = build_qt_fallback_cues(sad)
     assert sad_cues == {
-        "emotion": "concerned",
+        "emotion": "tender",
         "confidence": 0.91,
         "head": "tilt",
         "hands": None,
@@ -82,7 +82,7 @@ def test_qt_fallback_maps_motionengine_names_to_supported_cues():
     assert greeting_cues["hands"] == "wave"
 
     avatar_anger = build_motionengine_answers("avatar", "angry", 0.88, "أنا غاضبة")
-    assert build_qt_fallback_cues(avatar_anger)["emotion"] == "focused"
+    assert build_qt_fallback_cues(avatar_anger)["emotion"] == "skeptical"
 
 def test_qt_fallback_rejects_malformed_and_non_finite_values():
     import math
@@ -188,3 +188,33 @@ def test_qt_fallback_keeps_left_and_right_smirk_recipes_asymmetric():
             }
         })
         assert cue["emotion"] == expression
+
+
+
+def test_motionengine_facs_moods_are_not_collapsed_to_generic_qt_emotions():
+    for expression in (
+        "tender", "wistful", "skeptical", "amused", "shy",
+        "pensive", "proud", "relieved", "confused", "nervous",
+    ):
+        cues = build_qt_fallback_cues({
+            "answers": {
+                "expression": {"choice": expression, "confidence": 0.9},
+                "head": {"choice": "none"},
+                "hands": {"choice": "none"},
+            }
+        })
+        assert cues["emotion"] == expression
+
+
+def test_playful_and_skeptical_text_uses_asymmetric_facs_recipes_without_repeating_one_side():
+    left_brow = choices(build_motionengine_answers("avatar", "neutral", 0.0, "بجد؟", variation=0))
+    right_brow = choices(build_motionengine_answers("avatar", "neutral", 0.0, "بجد؟", variation=1))
+    left_smirk = choices(build_motionengine_answers("user", "neutral", 0.0, "حلوة دي", variation=0))
+    right_smirk = choices(build_motionengine_answers("user", "neutral", 0.0, "حلوة دي", variation=1))
+    skeptical = choices(build_motionengine_answers("user", "neutral", 0.0, "انت متأكد من ده؟"))
+
+    assert left_brow["expression"]["choice"] == "one_brow_left"
+    assert right_brow["expression"]["choice"] == "one_brow_right"
+    assert left_smirk["expression"]["choice"] == "smirk_left"
+    assert right_smirk["expression"]["choice"] == "smirk_right"
+    assert skeptical["expression"]["choice"] == "skeptical_smile"
