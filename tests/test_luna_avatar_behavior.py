@@ -7,6 +7,7 @@ from luna_avatar_behavior import (
     build_approximate_viseme_timeline,
     build_approximate_speech_prosody_timeline,
     build_speech_prosody_timeline,
+    speech_prosody_at,
     build_viseme_timeline,
     build_viseme_timeline_from_arrays,
 )
@@ -458,3 +459,49 @@ def test_custom_asymmetric_facs_moods_drive_the_qt_expression_frame():
         frame = engine.step(0.04)
         assert frame.facs_action_units
         assert frame.arkit_blendshapes[left_shape] > frame.arkit_blendshapes[right_shape]
+
+
+
+def test_tts_prosody_applies_punctuation_pause_between_words_not_during_them():
+    timeline = build_speech_prosody_timeline([
+        {"offset": 0, "duration": 1_000_000, "text": "بالضبط،"},
+        {"offset": 1_300_000, "duration": 1_200_000, "text": "ده"},
+        {"offset": 2_900_000, "duration": 1_500_000, "text": "مهم!"},
+    ])
+
+    during_first_word = speech_prosody_at(50, timeline)
+    after_comma = speech_prosody_at(115, timeline)
+    during_second_word = speech_prosody_at(160, timeline)
+    after_final_word = speech_prosody_at(450, timeline)
+
+    assert during_first_word[3] == 0.08
+    assert after_comma[3] >= 0.38
+    assert during_second_word[3] == 0.08
+    assert after_final_word[3] >= 0.78
+
+
+def test_approximate_tts_prosody_reserves_time_for_estimated_punctuation_gaps():
+    timeline = build_approximate_speech_prosody_timeline("كلام سريع، وبعده تأكيد مهم!", 1400)
+    assert timeline
+    assert timeline[-1]["end_ms"] <= 1400.1
+    assert any(
+        timeline[index]["end_ms"] < timeline[index + 1]["start_ms"]
+        for index in range(len(timeline) - 1)
+    )
+    assert speech_prosody_at(1390, timeline)[3] >= 0.46
+
+
+def test_main_audio_clock_routes_timed_prosody_to_the_shared_avatar_controller():
+    from pathlib import Path
+
+    main = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "speech_prosody_at," in main
+    assert "pace, energy, emphasis, pause = speech_prosody_at(" in main
+    assert "ev_avatar.set_speech_prosody(pace, energy, emphasis, pause)" in main
+    host = (
+        Path(__file__).resolve().parents[1]
+        / "modules"
+        / "core"
+        / "luna_avatar_host.py"
+    ).read_text(encoding="utf-8")
+    assert '"frame": self._controller.behavior_frame' in host
