@@ -227,9 +227,11 @@ class ComputerAgent:
                  should_stop: Callable[[], bool] = lambda: False,
                  launch_app: Callable[[str], tuple[bool, str]] | None = None,
                  log_dir: str | Path | None = None,
-                 max_steps: int | None = None, max_seconds: int | None = None) -> None:
+                 max_steps: int | None = None, max_seconds: int | None = None,
+                 lifecycle: Callable[[dict[str, Any]], None] | None = None) -> None:
         self.driver, self.vision, self.confirm = driver, vision, confirm
         self.progress, self.should_stop, self.launch_app = progress, should_stop, launch_app
+        self.lifecycle = lifecycle if callable(lifecycle) else None
         self.max_steps = max_steps or int(os.getenv("LOKY_AGENT_MAX_STEPS", "30"))
         self.max_seconds = max_seconds or int(os.getenv("LOKY_AGENT_MAX_SECONDS", "600"))
         self.log_path: Path | None = None
@@ -238,6 +240,56 @@ class ComputerAgent:
             self.log_path = Path(log_dir) / f"agent_{datetime.now():%Y%m%d_%H%M%S}.jsonl"
 
     # ---- helpers
+    def _emit_lifecycle(
+        self,
+        stage: str,
+        *,
+        step: int = 0,
+        action: str = "",
+        progress: float | None = None,
+    ) -> None:
+        """Send presentation-only lifecycle metadata; never include prompts, typed text or screenshots."""
+        callback = self.lifecycle
+        if callback is None:
+            return
+        if stage not in {
+            "starting", "observing", "reasoning", "awaiting_approval",
+            "executing", "verifying", "completed", "failed", "stopped",
+        }:
+            return
+        payload: dict[str, Any] = {"stage": stage}
+        try:
+            value = int(step)
+            if 0 <= value <= self.max_steps:
+                payload["step"] = value
+        except (TypeError, ValueError, OverflowError):
+            pass
+        try:
+            maximum = int(self.max_steps)
+            if 1 <= maximum <= 1000:
+                payload["max_steps"] = maximum
+        except (TypeError, ValueError, OverflowError):
+            pass
+        allowed_actions = {
+            "click", "double_click", "right_click", "move", "type", "key",
+            "scroll", "drag", "wait", "open_app", "open_url", "shell", "observe",
+        }
+        safe_action = str(action or "").strip().lower()
+        if safe_action in allowed_actions:
+            payload["action"] = safe_action
+        if progress is not None:
+            try:
+                ratio = float(progress)
+                if 0.0 <= ratio <= 1.0:
+                    payload["progress"] = ratio
+            except (TypeError, ValueError, OverflowError):
+                pass
+        try:
+            callback(payload)
+        except Exception:
+            # Presentation failures must never interrupt existing safety gates or the task.
+            return
+
     def _log(self, entry: dict) -> None:
         if not self.log_path:
             return
@@ -428,16 +480,22 @@ class ComputerAgent:
         if not task:
             return "اكتب المهمة المطلوبة على الجهاز."
         started = time.time()
+        self._emit_lifecycle("starting", step=0, progress=0.0)
         history: list[str] = []
         last_hash, same_count, bad_json = "", 0, 0
         last_key_esc = False
         for step in range(1, self.max_steps + 1):
             if self.should_stop():
-                return self._finish("تم الإيقاف بناءً على طلبك.", step - 1)
+                return self._finish("تم الإيقاف بناءً على طلبك.", step - 1, stage="stopped")
             if getattr(self.driver, "escape_held", lambda: False)() and not last_key_esc:
-                return self._finish("تم الإيقاف (ضغطت Esc).", step - 1)
+                return self._finish("تم الإيقاف (ضغطت Esc).", step - 1, stage="stopped")
             if time.time() - started > self.max_seconds:
                 return self._finish("توقفت لتجاوز الحد الزمني للمهمة.", step - 1)
+            self._emit_lifecycle(
+                "observing",
+                step=step,
+                progress=min(0.88, max(0.0, (step - 1) / max(1, self.max_steps))),
+            )
             try:
                 jpeg, digest = self._snapshot()
             except Exception as exc:
@@ -450,6 +508,11 @@ class ComputerAgent:
             prompt = (f"USER TASK: {task}\n\nSTEP {step} of max {self.max_steps}.{note}\n"
                       "PREVIOUS ACTIONS (oldest first):\n" + ("\n".join(history[-10:]) or "(none yet)") +
                       "\n\nLook at the screenshot and output the next JSON action.")
+            self._emit_lifecycle(
+                "reasoning",
+                step=step,
+                progress=min(0.90, max(0.0, (step - 0.5) / max(1, self.max_steps))),
+            )
             try:
                 raw = self.vision(SYSTEM_PROMPT, prompt, jpeg)
             except AgentError as exc:
@@ -472,28 +535,54 @@ class ComputerAgent:
             if name == "fail":
                 return self._finish("تعذر إكمال المهمة: " + str(act.get("reason", "")), step)
             if name == "ask_user":
-                return self._finish("محتاج منك: " + str(act.get("question", "")), step)
+                return self._finish("محتاج منك: " + str(act.get("question", "")), step, stage="stopped")
             reason = self._needs_confirm(act)
             if reason:
+                self._emit_lifecycle(
+                    "awaiting_approval",
+                    step=step,
+                    action=name,
+                    progress=min(0.92, step / max(1, self.max_steps)),
+                )
                 question = (f"LOKY عايز ينفّذ خطوة حساسة ({reason}):\n\n"
                             f"{self._describe(act)}\n\nالسبب: {act.get('thought', '')}\n\nتسمح؟")
                 if not self.confirm(question):
                     self._log({"step": step, "denied": True})
-                    return self._finish("وقفت لأنك رفضت خطوة حساسة: " + self._describe(act), step)
+                    return self._finish("وقفت لأنك رفضت خطوة حساسة: " + self._describe(act), step, stage="stopped")
+            self._emit_lifecycle(
+                "executing",
+                step=step,
+                action=name,
+                progress=min(0.94, step / max(1, self.max_steps)),
+            )
             self.progress(f"خطوة {step}: {act.get('thought') or self._describe(act)}")
             try:
                 result = self._execute(act)
             except Exception as exc:  # includes pyautogui.FailSafeException
                 if type(exc).__name__ == "FailSafeException":
-                    return self._finish("تم الإيقاف (حركت الماوس لركن الشاشة).", step)
+                    return self._finish("تم الإيقاف (حركت الماوس لركن الشاشة).", step, stage="stopped")
                 result = f"error {type(exc).__name__}: {str(exc)[:150]}"
             last_key_esc = name == "key" and str(act.get("keys", "")).lower() == "esc"
             self._log({"step": step, "result": result})
+            self._emit_lifecycle(
+                "verifying",
+                step=step,
+                action=name,
+                progress=min(0.96, step / max(1, self.max_steps)),
+            )
             history.append(f"{step}. {self._describe(act)} -> {result}")
             time.sleep(0.7)  # let the UI settle before the next screenshot
         return self._finish(f"وصلت للحد الأقصى ({self.max_steps} خطوة) دون إتمام المهمة.", self.max_steps)
 
-    def _finish(self, message: str, steps: int, ok: bool = False) -> str:
+    def _finish(
+        self, message: str, steps: int, ok: bool = False, stage: str | None = None
+    ) -> str:
         self._log({"finished": message, "steps": steps, "ok": ok})
+        final_stage = stage or ("completed" if ok else "failed")
+        self._emit_lifecycle(
+            final_stage,
+            step=steps,
+            progress=1.0 if ok else min(0.99, max(0.0, steps / max(1, self.max_steps))),
+        )
         tail = f"\n\n({steps} خطوة" + (f" • السجل: {self.log_path.name}" if self.log_path else "") + ")"
         return ("✅ " if ok else "⚠️ ") + message + tail
