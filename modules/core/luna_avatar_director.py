@@ -82,18 +82,30 @@ def build_motionengine_answers(speaker: str, emotion: str, confidence: float, te
     elif _contains_any(normalized, ("مبروك", "تهانينا", "congratulations", "well done")):
         expression, hands = "excited", "celebrate"
         confidence = max(confidence, 0.76)
+    elif speaker == "avatar" and _contains_any(normalized, ("كسفتيني", "بتكسفني", "احرجتيني", "مكسوف", "محرجة", "shy", "embarrassed", "you flatter me")):
+        expression, head = "embarrassed", "tilt"
+        confidence = max(confidence, 0.76)
+    elif speaker == "avatar" and _contains_any(normalized, ("بجد؟", "فعلا؟", "really?", "you sure?")):
+        expression, head = "one_brow_left", "tilt"
+        confidence = max(confidence, 0.70)
+    elif speaker == "avatar" and _contains_any(normalized, ("مش متأكدة", "مش متاكد", "مش واثقة", "مش واثق", "لست متأكدة", "not sure", "i'm uncertain")):
+        expression, head = "uncertain", "tilt"
+        confidence = max(confidence, 0.72)
+    elif _contains_any(normalized, ("ايه ده", "يا نهار", "مش معقول", "واو", "مذهل", "wow", "no way", "what happened")):
+        expression, head = "surprise", "nod_small"
+        confidence = max(confidence, 0.72)
     elif _contains_any(normalized, ("ليه", "ازاي", "كيف", "لماذا", "هل", "فين", "اين", "امتى", "متى", "what", "why", "how", "where", "when")):
         expression, head = "curious", "tilt"
         confidence = max(confidence, 0.62)
     elif _contains_any(normalized, ("مش فاهم", "مش فاهمة", "مش مفهوم", "انا تايه", "i don't understand", "i am confused")):
-        expression, head = "tender", "tilt"
-        confidence = max(confidence, 0.66)
+        expression, head = ("uncertain" if speaker == "avatar" else "tender"), "tilt"
+        confidence = max(confidence, 0.68)
     elif _contains_any(normalized, ("هههه", "ضحك", "ضحكت", "haha", "hehe", "lol", "lmao")):
-        expression, head = "happy", "nod_small"
-        confidence = max(confidence, 0.66)
+        expression, head = ("laugh" if speaker == "avatar" else "happy"), "nod_small"
+        confidence = max(confidence, 0.68)
     elif _contains_any(normalized, ("بحبك", "احبك", "بحب", "love you", "i love you")):
-        expression, hands = "happy", "hand_on_heart"
-        confidence = max(confidence, 0.72)
+        expression, hands = ("embarrassed" if speaker == "avatar" else "happy"), "hand_on_heart"
+        confidence = max(confidence, 0.74)
     elif _contains_any(normalized, ("مع السلامة", "تصبح على خير", "باي", "goodbye", "bye")):
         expression, hands = "happy", "wave"
         confidence = max(confidence, 0.68)
@@ -123,6 +135,15 @@ _FALLBACK_EMOTION_ALIASES = {
     "tender": "concerned",
     "wistful": "sad",
     "skeptical": "focused",
+    "skeptical_smile": "focused",
+    "smirk_left": "happy",
+    "smirk_right": "happy",
+    "one_brow_left": "focused",
+    "one_brow_right": "focused",
+    "uncertain": "focused",
+    "embarrassed": "relaxed",
+    "surprise": "surprised",
+    "laugh": "happy",
     "sleepy": "relaxed",
     "pensive": "focused",
 }
