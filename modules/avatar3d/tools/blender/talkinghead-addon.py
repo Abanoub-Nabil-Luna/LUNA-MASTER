@@ -543,6 +543,7 @@ class OPERATIONS_OT_build_targets(bpy.types.Operator):
         self.report({"INFO"}, "Targets built for all selected objects")
         return {"FINISHED"}
 
+# VEIO safety adaptation: apply modifiers on a temporary copy and commit only on success.
 # Operator: Apply modifiers
 class OPERATIONS_OT_apply_modifiers(bpy.types.Operator):
     bl_idname = "talkinghead.apply_modifiers"
@@ -583,7 +584,6 @@ class OPERATIONS_OT_apply_modifiers(bpy.types.Operator):
         }
         original_mesh = target.data
         working = None
-        committed = False
 
         try:
             # All destructive shape-key operations happen on an isolated copy.
@@ -634,7 +634,6 @@ class OPERATIONS_OT_apply_modifiers(bpy.types.Operator):
                     bpy.data.meshes.remove(converted_mesh)
                 raise
 
-            committed = True
             if original_mesh.users == 0:
                 bpy.data.meshes.remove(original_mesh)
 
