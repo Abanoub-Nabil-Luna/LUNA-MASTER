@@ -3,6 +3,7 @@ import { MotionEngine } from "../vendor/motion-engine/src/index.js";
 import { applyBehaviorEyeFrame } from "./behavior-bridge.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
+import { LunaPropController } from "./luna-prop-controller.js";
 import lunaModelUrl from "../assets/LUNA.glb?url";
 import "./style.css";
 
@@ -16,9 +17,19 @@ const stateNode = document.getElementById("state-indicator");
 const moodNode = document.getElementById("mood-readout");
 const noticeNode = document.getElementById("notice");
 const viewButtons = [...document.querySelectorAll("[data-avatar-view]")];
+const propButtons = [...document.querySelectorAll("[data-avatar-prop]")];
+const clearPropButton = document.getElementById("clear-avatar-prop");
+const taskPanel = document.getElementById("task-panel");
+const taskPanelTitle = document.getElementById("task-panel-title");
+const taskPanelStage = document.getElementById("task-panel-stage");
+const taskPanelDetail = document.getElementById("task-panel-detail");
+const taskProgress = document.getElementById("task-progress");
+const taskProgressFill = document.getElementById("task-progress-fill");
 
 let head = null;
 let motion = null;
+let propController = null;
+let taskPanelHideTimer = 0;
 let webglAvailable = false;
 let modelReady = false;
 let modelLoading = false;
@@ -43,6 +54,130 @@ function showNotice(message) {
 
 function setModelStatus(message) {
   statusNode.textContent = String(message || "");
+}
+
+const TASK_STAGE_LABELS = Object.freeze({
+  starting: "بدء المهمة",
+  observing: "فحص الشاشة",
+  reasoning: "تحليل الخطوة",
+  awaiting_approval: "بانتظار موافقتك",
+  executing: "تنفيذ الخطوة",
+  verifying: "التحقق من النتيجة",
+  completed: "اكتملت المهمة",
+  failed: "تعذر إكمال المهمة",
+  stopped: "توقفت المهمة"
+});
+
+const TASK_STAGE_DETAILS = Object.freeze({
+  starting: "تجهز LUNA المهمة وتتحقق من حالة التحكم.",
+  observing: "LUNA تراجع حالة الشاشة قبل اختيار الخطوة التالية.",
+  reasoning: "يجري تحليل الخطوة التالية قبل أي إجراء.",
+  awaiting_approval: "هناك خطوة حساسة؛ لن تُنفذ قبل موافقتك.",
+  executing: "LUNA تنفذ خطوة واحدة ضمن حدود الصلاحيات.",
+  verifying: "LUNA تفحص النتيجة قبل متابعة المهمة.",
+  completed: "انتهى التنفيذ. راجع النتيجة في المحادثة.",
+  failed: "توقفت المهمة. راجع سبب التوقف في المحادثة.",
+  stopped: "تم إيقاف المهمة أو إلغاؤها."
+});
+
+const SAFE_ACTION_LABELS = Object.freeze({
+  click: "نقر عنصر",
+  type: "كتابة نص",
+  hotkey: "اختصار لوحة مفاتيح",
+  scroll: "تمرير",
+  move: "تحريك المؤشر",
+  open_app: "فتح تطبيق",
+  wait: "انتظار",
+  observe: "مراجعة الشاشة"
+});
+
+function setTaskContext(context) {
+  if (!taskPanel || !context || typeof context !== "object") return false;
+  const stage = String(context.stage || "").trim().toLowerCase();
+  if (stage === "idle" || stage === "clear") {
+    taskPanel.hidden = true;
+    window.clearTimeout(taskPanelHideTimer);
+    taskPanelHideTimer = 0;
+    return true;
+  }
+  if (!Object.prototype.hasOwnProperty.call(TASK_STAGE_LABELS, stage)) return false;
+
+  window.clearTimeout(taskPanelHideTimer);
+  taskPanel.dataset.stage = stage;
+  taskPanel.hidden = false;
+  taskPanelTitle.textContent = "مهمة الكمبيوتر — LUNA";
+  taskPanelStage.textContent = TASK_STAGE_LABELS[stage];
+
+  const action = SAFE_ACTION_LABELS[String(context.action || "").toLowerCase()] || "";
+  const step = Number.isFinite(Number(context.step)) && Number(context.step) > 0
+    ? Math.floor(Number(context.step))
+    : null;
+  const maxSteps = Number.isFinite(Number(context.max_steps)) && Number(context.max_steps) > 0
+    ? Math.floor(Number(context.max_steps))
+    : null;
+  const progress = Number.isFinite(Number(context.progress))
+    ? Math.max(0, Math.min(1, Number(context.progress)))
+    : null;
+
+  let detail = TASK_STAGE_DETAILS[stage];
+  if (action && (stage === "executing" || stage === "verifying")) {
+    detail = action + " — " + detail;
+  }
+  if (step !== null && maxSteps !== null) {
+    detail = "الخطوة " + step + " من " + maxSteps + " — " + detail;
+  } else if (step !== null) {
+    detail = "الخطوة " + step + " — " + detail;
+  }
+  taskPanelDetail.textContent = detail;
+
+  const percent = progress === null ? (stage === "completed" ? 100 : 0) : Math.round(progress * 100);
+  taskProgressFill.style.width = percent + "%";
+  taskProgress.setAttribute("aria-valuenow", String(percent));
+  if (stage === "completed" || stage === "failed" || stage === "stopped") {
+    taskPanelHideTimer = window.setTimeout(() => {
+      taskPanel.hidden = true;
+    }, 5000);
+  }
+  return true;
+}
+
+function updatePropButtons(activeName = "") {
+  for (const button of propButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.avatarProp === activeName));
+  }
+}
+
+function attachAvatarProp(name) {
+  if (!modelReady || !propController) {
+    showNotice("حمّل شخصية TalkingHead ثلاثية الأبعاد أولًا.");
+    return false;
+  }
+  const result = propController.attach(name);
+  if (!result.ok) {
+    showNotice(result.message);
+    return false;
+  }
+  updatePropButtons(result.name);
+  // Reuse the calibrated MotionEngine presentation gesture; no new animation rig.
+  motion?.director?.apply(
+    { hands: { choice: "present", confidence: 0.76 } },
+    "avatar"
+  );
+  showNotice("LUNA أمسكت " + ({
+    phone: "الهاتف",
+    tablet: "الجهاز اللوحي",
+    cup: "الكوب",
+    hologram: "الهولوجرام"
+  }[result.name] || "العنصر"));
+  return true;
+}
+
+function clearAvatarProp() {
+  if (!propController) return false;
+  propController.clear();
+  updatePropButtons("");
+  motion?.director?.scheduleRelax();
+  return true;
 }
 
 function setStateLabel(state, emotion) {
@@ -245,6 +380,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
   }
 
   const previousModelReady = modelReady;
+  if (propController) { propController.dispose(); propController = null; updatePropButtons(""); }
   modelLoading = true;
   if (!previousModelReady) modelReady = false;
   modelLoadError = "";
@@ -268,6 +404,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     activeVisemes.clear();
     activeBehaviorEyeMorphs = new Set();
     motion = createMotionEngine(head);
+    propController = new LunaPropController(head);
     motion.face.play("neutral");
     head.setView(currentView);
     head.makeEyeContact(700);
@@ -324,6 +461,10 @@ modelInput.addEventListener("change", (event) => {
   modelInput.value = "";
 });
 resetButton.addEventListener("click", resetView);
+for (const button of propButtons) {
+  button.addEventListener("click", () => attachAvatarProp(button.dataset.avatarProp));
+}
+clearPropButton?.addEventListener("click", clearAvatarProp);
 for (const button of viewButtons) {
   button.addEventListener("click", () => setView(button.dataset.avatarView));
 }
@@ -339,6 +480,9 @@ window.VEIOAvatar = {
   applyState,
   loadModelFile,
   lookAtScreen,
+  setProp: attachAvatarProp,
+  clearProp: clearAvatarProp,
+  setTaskContext,
   resetView,
   getStatus() {
     return {
@@ -352,6 +496,9 @@ window.VEIOAvatar = {
     };
   },
   dispose() {
+    if (propController) propController.dispose();
+    propController = null;
+    window.clearTimeout(taskPanelHideTimer);
     if (motion) motion.dispose();
     if (head) head.dispose();
     motion = null;
