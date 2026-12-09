@@ -65,6 +65,7 @@ class LunaFloatingAvatarWindow(QWidget):
         self.setAccessibleDescription("Moveable, always-on-top LUNA avatar")
         self._always_on_top = bool(always_on_top)
         self._avatar: QWidget | None = None
+        self._position_initialized = False
 
         flags = Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
         if self._always_on_top:
@@ -121,7 +122,7 @@ class LunaFloatingAvatarWindow(QWidget):
         self._drag_handle = _DragHandle(self)
         drag_layout = QHBoxLayout(self._drag_handle)
         drag_layout.setContentsMargins(3, 0, 0, 0)
-        self._title = QLabel("LUNA  ·  DESKTOP COMPANION")
+        self._title = QLabel("LUNA  ·  عايمة على سطح المكتب")
         self._title.setObjectName("lunaFloatingTitle")
         drag_layout.addWidget(self._title)
         header.addWidget(self._drag_handle, 1)
@@ -220,7 +221,8 @@ class LunaFloatingAvatarWindow(QWidget):
 
     def showEvent(self, event):  # noqa: N802 - Qt override
         super().showEvent(event)
-        if self.pos().isNull():
+        if not self._position_initialized:
+            self._position_initialized = True
             screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
             if screen is not None:
                 area = screen.availableGeometry()
