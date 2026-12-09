@@ -281,3 +281,104 @@ def test_unopened_companion_does_not_claim_the_desktop_origin(qt_application, mo
     controller.shutdown()
     main_window.deleteLater()
     qt_application.processEvents()
+
+
+
+def test_compact_mode_preserves_the_expanded_avatar_scale(qt_application, monkeypatch):
+    _force_no_system_tray(monkeypatch)
+    main_window, _home_layout, _avatar, controller = _make_companion(qt_application)
+    floating = controller.floating_window
+    floating.set_avatar_scale(1.25)
+    floating.set_compact_mode(True)
+    assert floating.compact_mode is True
+    assert floating.avatar_scale == 0.45
+    assert floating.expanded_avatar_scale == 1.25
+
+    floating.set_compact_mode(False)
+    assert floating.compact_mode is False
+    assert floating.avatar_scale == 1.25
+    controller.shutdown()
+    main_window.deleteLater()
+    qt_application.processEvents()
+
+
+def test_drag_snap_keeps_the_companion_inside_the_available_work_area(qt_application, monkeypatch):
+    _force_no_system_tray(monkeypatch)
+    main_window, _home_layout, _avatar, controller = _make_companion(qt_application)
+    from PySide6.QtGui import QGuiApplication
+
+    screen = QGuiApplication.primaryScreen()
+    assert screen is not None
+    area = screen.availableGeometry()
+    floating = controller.floating_window
+    floating.move(area.left() + 3, area.top() + 90)
+    assert floating.snap_to_nearest_edge(distance=20)
+    assert floating.frameGeometry().left() == area.left()
+    assert area.contains(floating.frameGeometry().topLeft())
+    controller.shutdown()
+    main_window.deleteLater()
+    qt_application.processEvents()
+
+
+def test_fullscreen_hide_mode_restores_only_when_fullscreen_ends(qt_application, monkeypatch):
+    import luna_avatar_companion as module
+
+    _force_no_system_tray(monkeypatch)
+    monkeypatch.setattr(module, "_foreground_is_fullscreen", lambda: True)
+    main_window, _home_layout, _avatar, controller = _make_companion(qt_application)
+    controller.show_floating(hide_main=True)
+    assert controller.floating_window.isVisible()
+
+    controller.set_fullscreen_behavior("hide")
+    assert controller.floating_window.isHidden()
+    assert controller._fullscreen_auto_hidden is True
+
+    monkeypatch.setattr(module, "_foreground_is_fullscreen", lambda: False)
+    controller._sync_fullscreen_behavior()
+    assert controller.floating_window.isVisible()
+    assert controller._fullscreen_auto_hidden is False
+
+    controller.hide_companion()
+    assert controller.floating_window.isHidden()
+    controller._sync_fullscreen_behavior()
+    assert controller.floating_window.isHidden()  # A manual hide is not auto-undone.
+    controller.shutdown()
+    main_window.deleteLater()
+    qt_application.processEvents()
+
+
+def test_fullscreen_compact_mode_restores_the_users_manual_choice(qt_application, monkeypatch):
+    import luna_avatar_companion as module
+
+    _force_no_system_tray(monkeypatch)
+    monkeypatch.setattr(module, "_foreground_is_fullscreen", lambda: True)
+    main_window, _home_layout, _avatar, controller = _make_companion(qt_application)
+    controller.show_floating(hide_main=True)
+    controller.set_fullscreen_behavior("compact")
+    assert controller.floating_window.compact_mode is True
+
+    monkeypatch.setattr(module, "_foreground_is_fullscreen", lambda: False)
+    controller._sync_fullscreen_behavior()
+    assert controller.floating_window.compact_mode is False
+
+    controller.set_manual_compact(True)
+    monkeypatch.setattr(module, "_foreground_is_fullscreen", lambda: True)
+    controller._sync_fullscreen_behavior()
+    monkeypatch.setattr(module, "_foreground_is_fullscreen", lambda: False)
+    controller._sync_fullscreen_behavior()
+    assert controller.floating_window.compact_mode is True
+    controller.shutdown()
+    main_window.deleteLater()
+    qt_application.processEvents()
+
+
+def test_wake_word_and_saved_presence_modes_are_connected_to_companion():
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "companion_controller.show_floating(hide_main=False, bypass_fullscreen=True)" in main
+    assert "'avatar_companion_compact'" in main
+    assert "'avatar_fullscreen_behavior'" in main
+    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    assert "def set_fullscreen_behavior(self, mode: str)" in source
+    assert "def _foreground_is_fullscreen() -> bool" in source
+    assert "self._fullscreen_timer.setInterval(900)" in source
+    assert "self._fullscreen_timer.stop()" in source
