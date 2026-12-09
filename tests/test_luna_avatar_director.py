@@ -136,3 +136,40 @@ def test_question_detection_requires_a_complete_word():
     direct = choices(build_motionengine_answers("user", "neutral", 0.0, "هل ده سهل؟"))
     assert ordinary["expression"]["choice"] == "none"
     assert direct["expression"]["choice"] == "curious"
+
+
+
+def test_ambiguous_surprise_embarrassment_and_one_sided_smile_have_specific_recipes():
+    surprise = choices(build_motionengine_answers("avatar", "neutral", 0.0, "يا نهار أبيض!"))
+    bashful = choices(build_motionengine_answers("avatar", "neutral", 0.0, "إنت بتكسفني"))
+    skeptical = choices(build_motionengine_answers("avatar", "neutral", 0.0, "بجد؟"))
+
+    assert surprise["expression"]["choice"] == "surprise"
+    assert bashful["expression"]["choice"] == "embarrassed"
+    assert bashful["hands"]["choice"] == "none"
+    assert skeptical["expression"]["choice"] == "one_brow_left"
+    assert skeptical["head"]["choice"] == "tilt"
+
+
+def test_uncertain_avatar_uses_dedicated_uncertain_face_not_generic_sadness():
+    answer = choices(build_motionengine_answers("avatar", "neutral", 0.0, "أنا مش متأكدة من الإجابة"))
+    assert answer["expression"]["choice"] == "uncertain"
+    assert answer["head"]["choice"] == "tilt"
+
+
+def test_qt_fallback_maps_new_facial_beats_to_supported_soft_expressions():
+    for expression, expected in (
+        ("embarrassed", "relaxed"),
+        ("uncertain", "focused"),
+        ("surprise", "surprised"),
+        ("smirk_left", "happy"),
+        ("one_brow_right", "focused"),
+    ):
+        cues = build_qt_fallback_cues({
+            "answers": {
+                "expression": {"choice": expression, "confidence": 0.9},
+                "head": {"choice": "none"},
+                "hands": {"choice": "none"},
+            }
+        })
+        assert cues["emotion"] == expected
