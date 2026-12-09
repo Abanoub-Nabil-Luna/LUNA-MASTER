@@ -355,31 +355,6 @@ def _g_soft_emphasis(pose, p, e, tl):
     pose.smile = _lerp(pose.smile, 0.52, 0.45 * e)
 
 
-def _g_phone_hold(pose, p, e, tl):
-    """Raise the right hand to hold an imaginary phone near the chest."""
-    pose.arm_r = _lerp(pose.arm_r, 34.0, e)
-    pose.fore_r = _lerp(pose.fore_r, -58.0, e)
-    pose.head_dx += 1.1 * e
-    pose.eye_dx = _lerp(pose.eye_dx, 0.28, 0.5 * e)
-
-
-def _g_hold_mug(pose, p, e, tl):
-    """Hold a small mug in the right hand without large body motion."""
-    pose.arm_r = _lerp(pose.arm_r, 24.0, e)
-    pose.fore_r = _lerp(pose.fore_r, -42.0, e)
-    pose.smile = _lerp(pose.smile, 0.48, 0.45 * e)
-
-
-def _g_typing(pose, p, e, tl):
-    """Bring both forearms forward for a short typing-like idle."""
-    tick = math.sin(math.tau * 4.0 * tl)
-    pose.arm_l = _lerp(pose.arm_l, 72.0, e)
-    pose.arm_r = _lerp(pose.arm_r, 72.0, e)
-    pose.fore_l = _lerp(pose.fore_l, -26.0 + 2.4 * tick, e)
-    pose.fore_r = _lerp(pose.fore_r, -26.0 - 2.4 * tick, e)
-    pose.head_dy += 0.7 * math.sin(math.tau * 2.0 * tl) * e
-
-
 # name -> (duration seconds, function, fade in, fade out, Arabic label)
 _GESTURES = {
     "wave": (2.0, _g_wave, 0.15, 0.15, "لوّح"),
@@ -395,9 +370,6 @@ _GESTURES = {
     "explain": (2.0, _g_explain, 0.22, 0.24, "اشرح بيديك"),
     "present": (1.55, _g_present, 0.18, 0.22, "قدّم شيئًا"),
     "soft_emphasis": (0.92, _g_soft_emphasis, 0.10, 0.18, "أبرز نقطة"),
-    "phone_hold": (2.2, _g_phone_hold, 0.20, 0.22, "امسك الهاتف"),
-    "hold_mug": (2.4, _g_hold_mug, 0.20, 0.22, "امسك الكوب"),
-    "typing": (2.0, _g_typing, 0.18, 0.22, "اكتب"),
     "open_palms": (1.55, _g_open_palms, 0.20, 0.24, "افتح كفيك"),
     "shrug": (1.0, _g_shrug, 0.12, 0.18, "ارفع كتفيك"),
     "think": (1.4, _g_think, 0.22, 0.24, "فكر وضع يدك على ذقنك"),
