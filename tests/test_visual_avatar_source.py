@@ -13,3 +13,18 @@ def test_avatar_uses_no_external_assets_or_network():
     assert "http://" not in source and "https://" not in source
     assert "load(" not in source
     assert "qtimer" in source and "qpainter" in source
+
+
+
+def test_qt_fallback_uses_existing_speech_emphasis_gestures_without_double_driving_3d():
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "modules"
+        / "core"
+        / "lok_visual_avatar.py"
+    ).read_text(encoding="utf-8")
+    assert "def _drive_qt_speech_emphasis(" in source
+    assert "if not self._external_rendering:" in source
+    assert 'gesture = "soft_emphasis" if energy >= 0.62 else "nod"' in source
+    assert "self._last_speech_emphasis_gesture_at" in source
+    assert "cooldown = 2.35 / max(0.8, min(1.3, pace))" in source

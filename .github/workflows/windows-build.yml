@@ -92,6 +92,7 @@ jobs:
           modules/core/luna_system_diagnostics.py
           modules/core/luna_windows_sandbox.py
           modules/core/luna_avatar_behavior.py
+          modules/core/lok_visual_avatar.py
           modules/core/luna_vrm_renderer.py
           modules/core/luna_avatar_display.py
           modules/core/luna_avatar_director.py
@@ -104,6 +105,7 @@ jobs:
           tests/test_luna_windows_sandbox.py
           tests/test_luna_avatar_behavior.py
           tests/test_luna_avatar_director.py
+          tests/test_visual_avatar_source.py
           tests/test_luna_avatar_display.py
           tests/test_luna_avatar_host.py
           tests/test_luna_avatar_companion.py
