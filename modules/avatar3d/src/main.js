@@ -253,6 +253,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false, options = 
   modelLoading = true;
   if (!previousModelReady) modelReady = false;
   modelLoadError = "";
+  screenFocusUntil = 0;
   setModelStatus("LOADING · " + fileName.toUpperCase().slice(0, 22));
   showNotice("جارٍ تحميل الشخصية محليًا. الملف لا يُرفع إلى أي خادم.");
   if (sceneProps) {
