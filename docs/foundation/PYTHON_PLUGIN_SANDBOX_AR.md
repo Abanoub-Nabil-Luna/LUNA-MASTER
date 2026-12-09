@@ -27,7 +27,7 @@
 
 - نستخدم مكتبة [Sigstore Python](https://github.com/sigstore/sigstore-python) الرسمية، الإصدار **4.6.0**، بترخيص Apache-2.0.
 - الواجهة المستخدمة هي Bundle.from_json() وVerifier.production() وverify_artifact() مع policy.AllOf.
-- السياسة تشترط معًا: GitHub Actions OIDC issuer، حدث release، مستودع owner/repository، مسار Workflow الدقيق، ومرجع Tag الدقيق مثل refs/tags/v1.2.3.
+- السياسة تشترط معًا: GitHub Actions OIDC issuer، حدث release، مستودع owner/repository، اسم Workflow كما في خاصية name، مسار ملف YAML نفسه، ورابط إعداد البناء الذي يطابق المستودع والملف والوسم؛ إضافة إلى مرجع Tag الدقيق مثل refs/tags/v1.2.3.
 - Sigstore يتحقق من شهادة التوقيع وسلسلتها الزمنية وسجل الشفافية والتوقيع وبصمة **بايتات ZIP نفسها**. أي اختلاف في الملف أو المستودع أو الـWorkflow أو الحدث أو الوسم يرفض الحزمة.
 - Sigstore يعتمد داخليًا على python-tuf لتحديث جذر الثقة؛ لذلك لا نضيف TUF كاعتماد مكرر ولا نكتب آلية توقيع أو تحقق من الصفر.
 - الاعتماد اختياري ومنفصل في requirements-plugin-verification.txt، ولا يُثبت في إعداد VEIO الأساسي. يتطلب Python 3.11+.
@@ -35,18 +35,26 @@
 لإنشاء bundle على مستودع ناشر الإضافة، يمكن استخدام GitHub Action الرسمية [sigstore/gh-action-sigstore-python](https://github.com/sigstore/gh-action-sigstore-python):
 
 ~~~yaml
-permissions:
-  contents: write
-  id-token: write
+on:
+  release:
+    types: [published]
 
-# بعد تجهيز dist/plugin.zip:
-- uses: sigstore/gh-action-sigstore-python@v3.4.0
-  with:
-    inputs: dist/plugin.zip
-    release-signing-artifacts: true
+jobs:
+  sign-plugin:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      # أضف خطوة تجهيز dist/plugin.zip هنا.
+      - uses: sigstore/gh-action-sigstore-python@v3.4.0
+        with:
+          inputs: dist/plugin.zip
+          release-signing-artifacts: true
 ~~~
 
-تُرفق الـAction ملف التوقيع مع أصول الإصدار المنشور. في VEIO اختر ملف ZIP وملف .sigstore.json، ثم أدخل نفس المستودع ومسار Workflow ووسم الإصدار. مسار Workflow المقصود هو مساره داخل المستودع مثل .github/workflows/release.yml، وليس عنوانًا تسويقيًا للـWorkflow.
+تُرفق الـAction ملف التوقيع مع أصول الإصدار المنشور. في VEIO اختر ملف ZIP وملف .sigstore.json، ثم أدخل المستودع واسم Workflow كما في خاصية name داخل YAML (مثل release)، ومسار الملف مثل .github/workflows/release.yml، ووسم الإصدار. يتحقق VEIO من الاسمين معًا ومن Build Config URI الكامل للمستودع والملف والوسم.
 
 بعد نجاح التحقق فقط، يفحص VEIO محتويات ZIP ويسمح بملفين في الجذر لا غير: veio-plugin.json وplugin.py. يُرفض أي مجلد أو ملف زائد أو مسار traversal أو رابط رمزي أو ملف مضغوط غير مسموح. يتم التحقق مرة أخرى عند التثبيت، ثم يستخدم VEIO نفس مثبّت Eryx الحالي؛ ولا يُشغّل الكود أثناء المعاينة أو التثبيت.
 
