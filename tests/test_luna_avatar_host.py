@@ -193,13 +193,15 @@ def test_webengine_waits_for_completed_glb_load_before_activating_3d():
     host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
     main = (AVATAR / "src" / "main.js").read_text(encoding="utf-8")
 
-    assert "self._model_status_timer.setInterval(250)" in host
+    assert "self._model_status_timer.setInterval(500)" in host
     assert "self._model_status_timer.start()" in host
     assert "self._poll_web_status()" in host
     assert 'status.get("loaded") is True' in host
     assert 'status.get("modelError")' in host
     assert "self._model_status_attempts >= 240" in host
     assert "modelReady = true" in main
+    assert "modelLoading = true" in main
+    assert "loading: modelLoading" in main
     assert "modelLoadError = String(error?.message" in main
     assert "loaded: modelReady" in main
 
@@ -214,3 +216,12 @@ def test_model_failure_and_webgl_failure_return_to_the_qt_fallback():
     fallback = host.split("def _use_qt_fallback", 1)[1].split("def _sync_frame_to_web", 1)[0]
     assert "status_timer.stop()" in fallback
     assert "self._stack.setCurrentWidget(self._controller)" in fallback
+
+def test_host_keeps_monitoring_replacement_models_and_removes_duplicate_picker_methods():
+    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    assert host.count("def open_model_picker(self)") == 1
+    assert host.count("def reset_model_view(self)") == 1
+    ready = host.split("def _on_web_capability_checked", 1)[1].split("def _use_qt_fallback", 1)[0]
+    assert "if self._web_ready:" in ready
+    assert "return" in ready
+    assert "self._model_status_timer.stop()" not in ready
