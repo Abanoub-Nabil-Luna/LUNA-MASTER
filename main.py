@@ -220,6 +220,7 @@ from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktop
                            QFontDatabase)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
+from luna_holographic_control_room import HolographicControlRoom
 
 # ============================================================
 # إعدادات ومسارات
@@ -8558,11 +8559,101 @@ settings_audio_card, settings_audio_layout = _workspace_card(settings_page_layou
 settings_wake_toggle = QCheckBox('كلمة التنشيط «LUNA»'); settings_wake_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
 settings_voice_reply_toggle = QCheckBox('الرد بالصوت'); settings_voice_reply_toggle.setChecked(voice_reply_checkbox.isChecked())
 settings_audio_layout.addWidget(settings_wake_toggle); settings_audio_layout.addWidget(settings_voice_reply_toggle)
+settings_room_card, settings_room_layout = _workspace_card(settings_page_layout, 'غرفة التحكم الهولوجرافية')
+settings_room_button = _workspace_button('فتح غرفة التحكم الهولوجرافية')
+settings_room_description = QLabel('مركز متابعة مباشر لحالة الذكاء الاصطناعي والأفاتار والصوت والوكيل والذاكرة والخصوصية، مع اختصارات تشغيلية متصلة بالتطبيق.')
+settings_room_description.setObjectName('workspaceCardHint'); settings_room_description.setWordWrap(True)
+settings_room_layout.addWidget(settings_room_description); settings_room_layout.addWidget(settings_room_button)
 settings_actions_card, settings_actions_layout = _workspace_card(settings_page_layout, 'الأمان والصلاحيات')
 settings_features_button = _workspace_button('إدارة المهارات والصلاحيات')
 settings_emergency_button = _workspace_button('تفعيل / إلغاء إيقاف الطوارئ')
 settings_actions_layout.addWidget(settings_features_button); settings_actions_layout.addWidget(settings_emergency_button)
 settings_feedback = QLabel(''); settings_feedback.setObjectName('workspaceCardHint'); settings_actions_layout.addWidget(settings_feedback)
+
+_control_room_dialog = None
+
+def _control_room_worker_running(worker):
+    try:
+        return bool(worker is not None and worker.isRunning())
+    except Exception:
+        return False
+
+def _control_room_snapshot():
+    provider_name = str(getattr(MODEL_ROUTER, 'provider', '') or MODEL or 'غير محدد').upper()
+    try:
+        provider_ready = bool(MODEL_ROUTER.is_ready('chat'))
+    except Exception:
+        provider_ready = False
+    renderer = str(getattr(ev_avatar, 'renderer_mode', getattr(ev_avatar, '_active_renderer', 'غير معروف')))
+    avatar_state = str(getattr(ev_avatar, 'state', 'غير معروف')).upper()
+    motion_enabled = bool(getattr(ev_avatar, 'motion_enabled', False))
+    wake_enabled = bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False))
+    continuous_running = _control_room_worker_running(continuous_voice_worker)
+    voice_reply_enabled = bool(voice_reply_checkbox.isChecked())
+    agent_running = _control_room_worker_running(tool_agent_worker)
+    council_running = _control_room_worker_running(council_worker)
+    memory_ready = MEMORY_PLUS is not None
+    privacy_mode = str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal')).lower()
+    emergency = bool(getattr(LOK, 'emergency_stopped', False))
+    return {
+        'ai': {
+            'value': provider_name[:32],
+            'detail': f"النموذج: {MODEL} · " + ('مفتاح الاتصال جاهز' if provider_ready else 'يحتاج مفتاح اتصال'),
+            'tone': 'online' if provider_ready else 'warning',
+        },
+        'avatar': {
+            'value': avatar_state,
+            'detail': f"العارض: {renderer} · الحركة: " + ('مفعّلة' if motion_enabled else 'متوقفة'),
+            'tone': 'online' if renderer in {'3d', 'talkinghead', 'vrm'} else 'warning',
+        },
+        'voice': {
+            'value': 'يعمل' if continuous_running or voice_reply_enabled else 'جاهز',
+            'detail': f"الاستماع المستمر: {'يعمل' if continuous_running else 'متوقف'} · كلمة التنشيط: {'مفعّلة' if wake_enabled else 'متوقفة'} · الرد: {'صوتي' if voice_reply_enabled else 'نصي'}",
+            'tone': 'online' if continuous_running or voice_reply_enabled else 'neutral',
+        },
+        'agent': {
+            'value': 'ينفّذ مهمة' if agent_running else ('مراجعة جارية' if council_running else 'جاهز'),
+            'detail': f"وكيل الأدوات: {'نشط' if agent_running else 'متوقف'} · مجلس المراجعة: {'نشط' if council_running else 'متوقف'}",
+            'tone': 'online' if agent_running or council_running else 'neutral',
+        },
+        'memory': {
+            'value': 'متاح' if memory_ready else 'غير متاح',
+            'detail': 'محرك الذاكرة الدلالية ' + ('محمّل داخل التطبيق.' if memory_ready else 'غير محمّل.'),
+            'tone': 'online' if memory_ready else 'warning',
+        },
+        'security': {
+            'value': 'إيقاف طوارئ' if emergency else ('وضع خاص' if privacy_mode == 'private' else 'الحماية نشطة'),
+            'detail': f"الخصوصية: {privacy_mode} · إيقاف الطوارئ: {'مفعّل' if emergency else 'غير مفعّل'}",
+            'tone': 'danger' if emergency else ('warning' if privacy_mode == 'private' else 'online'),
+        },
+    }
+
+def _control_room_open_page(page):
+    pages.setCurrentWidget(page)
+    window.show()
+    window.raise_()
+    window.activateWindow()
+    return 'تم فتح القسم المحدد.'
+
+def open_control_room():
+    global _control_room_dialog
+    if _control_room_dialog is None:
+        actions = {
+            'chat': lambda: _control_room_open_page(chat_page),
+            'vision': lambda: _control_room_open_page(vision_page),
+            'agent': lambda: _control_room_open_page(agent_page),
+            'settings': lambda: _control_room_open_page(settings_page),
+            'companion': lambda: companion_controller.show_floating(hide_main=False),
+            'skills': open_features_center,
+            'emergency': toggle_emergency_stop,
+        }
+        _control_room_dialog = HolographicControlRoom(_control_room_snapshot, actions, window)
+        _control_room_dialog.destroyed.connect(lambda _obj=None: globals().__setitem__('_control_room_dialog', None))
+    _control_room_dialog.refresh()
+    _control_room_dialog.show()
+    _control_room_dialog.raise_()
+    _control_room_dialog.activateWindow()
+    return _control_room_dialog
 
 def settings_privacy_changed(_index):
     mode = settings_privacy_combo.currentData()
@@ -8582,6 +8673,7 @@ settings_theme_combo.currentIndexChanged.connect(settings_theme_changed)
 settings_accent_combo.currentIndexChanged.connect(settings_accent_changed)
 settings_font_combo.currentIndexChanged.connect(settings_font_changed)
 settings_privacy_combo.currentIndexChanged.connect(settings_privacy_changed)
+settings_room_button.clicked.connect(open_control_room)
 settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
 voice_reply_checkbox.toggled.connect(lambda value: (settings_voice_reply_toggle.blockSignals(True), settings_voice_reply_toggle.setChecked(value), settings_voice_reply_toggle.blockSignals(False)))
@@ -8612,6 +8704,7 @@ def _sync_workspace_controls():
     voice_reply_value = voice_reply_checkbox.isChecked()
     settings_voice_reply_toggle.blockSignals(True); settings_voice_reply_toggle.setChecked(voice_reply_value); settings_voice_reply_toggle.blockSignals(False)
 
+QShortcut(QKeySequence('Ctrl+Shift+H'), window).activated.connect(open_control_room)
 workspace_sync_timer = QTimer(window); workspace_sync_timer.setInterval(900)
 workspace_sync_timer.timeout.connect(_sync_workspace_controls); workspace_sync_timer.start()
 _sync_workspace_controls()
@@ -8633,6 +8726,7 @@ def _build_palette_commands():
         dict(section='التنقل', label='الدراسة', run=lambda: pages.setCurrentWidget(study_page)),
         dict(section='التنقل', label='الملفات', run=lambda: pages.setCurrentWidget(files_page)),
         dict(section='التنقل', label='الإعدادات', hint='Ctrl+,', run=lambda: pages.setCurrentWidget(settings_page)),
+        dict(section='النظام', label='غرفة التحكم الهولوجرافية', hint='Ctrl+Shift+H', run=open_control_room),
         dict(section='أوامر', label='محادثة جديدة', hint='Ctrl+N', run=new_chat),
         dict(section='أوامر', label='البحث في المحادثات', hint='Ctrl+F',
              run=lambda: (pages.setCurrentWidget(chat_page), chat_search.setFocus(), chat_search.selectAll())),
