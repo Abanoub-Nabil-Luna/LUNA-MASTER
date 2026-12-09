@@ -483,5 +483,79 @@
     "javascript": "Three.js 0.180.0, Vite 8.3.4, Vitest 5.0.5",
     "python_optional": "PySide6-WebEngine>=6.10,<7.0",
     "model": "User-owned/licensed Mixamo-compatible GLB with ARKit facial morph targets and 15 Oculus visemes."
+  },
+  "talkinghead_v1_8_2_model_preparation": {
+    "repository": "https://github.com/met4citizen/TalkingHead",
+    "tag": "v1.8.2",
+    "commit": "46b32ee539c41eb7c6b41fcfc74ae030d1b800a7",
+    "license": "MIT",
+    "reused_license": {
+      "source_path": "LICENSE",
+      "local_path": "modules/avatar3d/vendor/talkinghead/LICENSE",
+      "upstream_blob_sha": "183221df3d801fc7f1a4d03682a186ccfdbceab3",
+      "local_blob_sha": "183221df3d801fc7f1a4d03682a186ccfdbceab3",
+      "status": "reused_existing_mit_license"
+    },
+    "files": [
+      {
+        "source_path": "blender/VRoid/rename-vroid-bones.py",
+        "local_path": "modules/avatar3d/tools/blender/vroid/rename-vroid-bones.py",
+        "upstream_blob_sha": "890a296787a6f96e8f61c0c5f357052e20e60d0f",
+        "local_blob_sha": "890a296787a6f96e8f61c0c5f357052e20e60d0f",
+        "status": "identical"
+      },
+      {
+        "source_path": "blender/VRoid/build-vroid-eyes.py",
+        "local_path": "modules/avatar3d/tools/blender/vroid/build-vroid-eyes.py",
+        "upstream_blob_sha": "2aff5218039f40674124a9e88886fd10b5e37228",
+        "local_blob_sha": "2aff5218039f40674124a9e88886fd10b5e37228",
+        "status": "identical"
+      },
+      {
+        "source_path": "blender/VRoid/build-vroid-shapekeys.py",
+        "local_path": "modules/avatar3d/tools/blender/vroid/build-vroid-shapekeys.py",
+        "upstream_blob_sha": "a23ee4a3c662293bec1970fa830d1247ac873b77",
+        "local_blob_sha": "a23ee4a3c662293bec1970fa830d1247ac873b77",
+        "status": "identical"
+      },
+      {
+        "source_path": "blender/MPFB/talkinghead-addon.py",
+        "local_path": "modules/avatar3d/tools/blender/talkinghead-addon.py",
+        "upstream_blob_sha": "aeee33ce05f5f717bc6d66850e31fa522a1541a0",
+        "local_blob_sha": "aeee33ce05f5f717bc6d66850e31fa522a1541a0",
+        "status": "identical"
+      },
+      {
+        "source_path": "blender/VRoid/VROID.md",
+        "local_path": "modules/avatar3d/tools/blender/vroid/README.md",
+        "upstream_blob_sha": "8f33eae5bed5369df2e7902fe8f6a4fa3e4cca68",
+        "local_blob_sha": "2de852f11fbeb5b71c939cdb931e3f99306f9add",
+        "status": "adapted_for_veio"
+      }
+    ],
+    "notes": [
+      "Four original Blender source files copied byte-for-byte and verified by Git blob SHA.",
+      "The VRoid guide was adapted to VEIO's local paths and current pinned runtime; its upstream source is recorded above.",
+      "This adds optional Blender model-preparation tools only; no VEIO runtime dependency or Three.js upgrade.",
+      "The upstream shape-key builder documents several unfinished ARKit mappings and has OVERRIDE=true; the adapted guide warns about placeholder keys and destructive overwrite behavior.",
+      "Meshopt compression is intentionally not recommended while VEIO remains on TalkingHead v1.7.0.",
+      "The bundled Blender add-on adapts its apply_modifiers helper from przemir/ApplyModifierForObjectWithShapeKeys; its separate full MIT notice is retained under THIRD_PARTY_LICENSES."
+    ],
+    "additional_embedded_components": [
+      {
+        "repository": "https://github.com/przemir/ApplyModifierForObjectWithShapeKeys",
+        "ref": "master",
+        "source_file": "ApplyModifierForObjectWithShapeKeys.py",
+        "source_license_path": "LICENSE",
+        "source_license_blob_sha": "2cd22414d4f3c8f168c044da1718588e1dcc456f",
+        "local_license_path": "THIRD_PARTY_LICENSES/ApplyModifierForObjectWithShapeKeys-MIT.txt",
+        "local_license_blob_sha": "2cd22414d4f3c8f168c044da1718588e1dcc456f",
+        "license": "MIT",
+        "copyright": "Copyright (c) 2015 Przemysław Bągard",
+        "adapted_in": "modules/avatar3d/tools/blender/talkinghead-addon.py",
+        "adapted_function": "apply_modifiers",
+        "status": "adapted_helper_notice_preserved"
+      }
+    ]
   }
 }
