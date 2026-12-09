@@ -575,6 +575,8 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     store_category.setObjectName("extensionStoreCategory")
     store_category.addItem("كل الأنواع", "all")
     store_category.addItem("المهارات", "skills")
+    store_category.addItem("التسوق والمقارنة", "shopping")
+    store_category.addItem("السفر والتخطيط", "travel")
     store_category.addItem("التواصل", "communication")
     store_category.addItem("التعلم والمذاكرة", "learning")
     store_category.addItem("تنظيم اليوم", "daily")
@@ -1472,6 +1474,14 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 f"لم تظهر المهارة {skill_name} في سجل المهارات؛ حدّث القائمة وافحص تشخيصات المهارات."
             )
 
+    def open_research_focus(label, guidance):
+        open_bundled_skill("web-researcher")
+        preview_text.setPlainText(
+            f"مسار {label} جاهز باستخدام مهارة البحث المدمجة.\n\n"
+            f"{guidance}\n\n"
+            "ستحتاج إلى طلب البحث في المحادثة؛ فتح البطاقة لا يبدأ بحثًا ولا ينفذ حجزًا أو شراءً."
+        )
+
     def configure_mcp_template(
         name,
         label,
@@ -1838,6 +1848,40 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "action_label": "افتح مهارات البحث",
                 "action": lambda _checked=False: open_bundled_skill("web-researcher"),
                 "tags": ["research", "web", "shopping", "travel", "comparison", "fact-check"],
+                "enabled": True,
+            },
+            {
+                "title": "تخطيط السفر والرحلات",
+                "icon": "✈",
+                "category": "travel",
+                "category_label": "سفر وتخطيط",
+                "short_description": "مقارنة الوجهات وأوقات الزيارة وخطط التنقل والإقامة وتجهيز برنامج رحلة يناسب وقتك.",
+                "description": "يعيد استخدام web-researcher الموجود في VEIO للبحث عن وجهات ومصادر حديثة وبناء برنامج قابل للتعديل. الحجوزات والدفع لا تتم من البطاقة.",
+                "license": "مهارة بحث مدمجة في VEIO",
+                "trust_note": "يجب التحقق من الأسعار والتوافر من مزود الخدمة وقت الحجز. لا تحفظ البطاقة بيانات جواز أو دفع ولا تنفذ حجزًا تلقائيًا.",
+                "action_label": "خطط رحلة",
+                "action": lambda _checked=False: open_research_focus(
+                    "السفر",
+                    "اطلب من LUNA مقارنة الوجهات والطقس والمواصلات وأماكن الزيارة، ثم بناء برنامج يومي مع الروابط والتكاليف المؤكدة فقط."
+                ),
+                "tags": ["travel", "trip", "flight", "hotel", "itinerary", "transport"],
+                "enabled": True,
+            },
+            {
+                "title": "مساعد التسوق والمقارنة",
+                "icon": "◇",
+                "category": "shopping",
+                "category_label": "تسوق وقرارات شراء",
+                "short_description": "مقارنة المنتجات والمواصفات والأسعار والمراجعات والعثور على بدائل قبل الشراء.",
+                "description": "يعيد استخدام مهارة web-researcher والبحث عن المنتجات المتاح في VEIO؛ لا يضيف متجرًا أو بوابة دفع جديدة.",
+                "license": "مهارة بحث مدمجة في VEIO",
+                "trust_note": "الأسعار والمخزون تتغير؛ راجع المتجر الأصلي وشروط الضمان والشحن. لا تتم أي عملية شراء أو مشاركة بيانات دفع تلقائيًا.",
+                "action_label": "قارن المنتجات",
+                "action": lambda _checked=False: open_research_focus(
+                    "التسوق",
+                    "اطلب من LUNA مقارنة الخيارات حسب الميزانية والمواصفات والضمان والشحن، مع روابط مصادر وأسعار مؤرخة إن توفرت."
+                ),
+                "tags": ["shopping", "products", "price", "comparison", "reviews", "budget"],
                 "enabled": True,
             },
             {
