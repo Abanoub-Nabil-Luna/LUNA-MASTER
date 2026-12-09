@@ -56,7 +56,13 @@ def _contains_any(normalized: str, candidates: tuple[str, ...]) -> bool:
     )
 
 
-def build_motionengine_answers(speaker: str, emotion: str, confidence: float, text: str = "") -> dict:
+def build_motionengine_answers(
+    speaker: str,
+    emotion: str,
+    confidence: float,
+    text: str = "",
+    variation: int = 0,
+) -> dict:
     """Return the exact answer shape expected by MotionEngine Director.apply().
 
     No gesture engine, face compositor, timers or cooldowns are reimplemented
@@ -85,8 +91,29 @@ def build_motionengine_answers(speaker: str, emotion: str, confidence: float, te
     elif speaker == "avatar" and _contains_any(normalized, ("كسفتيني", "بتكسفني", "احرجتيني", "مكسوف", "محرجة", "shy", "embarrassed", "you flatter me")):
         expression, head = "embarrassed", "tilt"
         confidence = max(confidence, 0.76)
+    elif _contains_any(normalized, (
+        "انت متاكد", "انتي متاكدة", "متاكد من ده", "مش مقتنع", "مش مقتنعة",
+        "مش مصدق", "مش مصدقة", "بتهزر", "بتتكلم جد", "are you sure",
+        "you must be joking", "you're kidding", "i doubt that"
+    )):
+        expression, head = "skeptical_smile", "tilt"
+        confidence = max(confidence, 0.74)
+    elif _contains_any(normalized, (
+        "حلوة دي", "ماشي يا سيدي", "يا ذكي", "يا عبقري", "شاطر اوي",
+        "nice one", "good one", "well played", "clever move", "nice try"
+    )):
+        try:
+            side = "left" if int(variation) % 2 == 0 else "right"
+        except (TypeError, ValueError, OverflowError):
+            side = "left"
+        expression, head = "smirk_" + side, "tilt"
+        confidence = max(confidence, 0.70)
     elif speaker == "avatar" and _contains_any(normalized, ("بجد", "فعلا", "really", "you sure")):
-        expression, head = "one_brow_left", "tilt"
+        try:
+            side = "left" if int(variation) % 2 == 0 else "right"
+        except (TypeError, ValueError, OverflowError):
+            side = "left"
+        expression, head = "one_brow_" + side, "tilt"
         confidence = max(confidence, 0.70)
     elif speaker == "avatar" and _contains_any(normalized, ("مش متأكدة", "مش متاكد", "مش واثقة", "مش واثق", "لست متأكدة", "not sure", "i'm uncertain")):
         expression, head = "uncertain", "tilt"
@@ -131,20 +158,19 @@ def build_motionengine_answers(speaker: str, emotion: str, confidence: float, te
 
 
 _FALLBACK_EMOTION_ALIASES = {
-    "excited": "happy",
-    "tender": "concerned",
-    "wistful": "sad",
-    "skeptical": "focused",
+    # Brief FACS beats have no held Qt equivalent; actual FACS moods pass through.
     "one_brow_left": "skeptical_smile",
     "one_brow_right": "skeptical_smile_right",
     "surprise": "surprised",
-    "laugh": "happy",
-    "sleepy": "relaxed",
-    "pensive": "focused",
+    "laugh": "amused",
 }
 _FALLBACK_EMOTIONS = {
-    "happy", "sad", "angry", "relaxed", "surprised", "curious", "concerned", "focused",
-    "smirk_left", "smirk_right", "skeptical_smile", "skeptical_smile_right", "embarrassed", "uncertain",
+    "happy", "sad", "angry", "fear", "disgust", "contempt", "excited", "amused",
+    "wistful", "tender", "love", "proud", "relieved", "shy", "curious", "skeptical",
+    "confused", "pensive", "nervous", "disappointed", "sleepy", "pain", "pleading",
+    "relaxed", "surprised", "concerned", "focused",
+    "smirk_left", "smirk_right", "skeptical_smile", "skeptical_smile_right",
+    "embarrassed", "uncertain",
 }
 
 
