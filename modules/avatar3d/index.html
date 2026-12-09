@@ -41,12 +41,29 @@
           <button type="button" data-avatar-view="upper" class="selected" aria-pressed="true">نصفي</button>
           <button type="button" data-avatar-view="full" aria-pressed="false">كامل</button>
         </div>
+        <div class="personal-controls" aria-label="تخصيص وتفاعل LUNA">
+          <label class="visually-hidden" for="look-slot">مظهر LUNA</label>
+          <select id="look-slot" aria-label="المظهر المحفوظ">
+            <option value="daily">يومي</option>
+            <option value="formal">رسمي</option>
+          </select>
+          <button id="save-look" type="button" title="حفظ ملف الشخصية الحالي في المظهر المختار">حفظ المظهر</button>
+          <label class="visually-hidden" for="scene-prop">عنصر افتراضي</label>
+          <select id="scene-prop" aria-label="عنصر افتراضي">
+            <option value="none">بدون عنصر</option>
+            <option value="mug">كوب</option>
+            <option value="phone">هاتف</option>
+            <option value="keyboard">لوحة مفاتيح</option>
+          </select>
+          <button id="set-scene-prop" type="button" title="اجعل LUNA تتفاعل مع العنصر المختار">تطبيق</button>
+        </div>
         <div class="controls">
           <button id="load-model" type="button" title="تحميل شخصية GLB متوافقة من جهازك">تحميل شخصية</button>
           <button id="reset-view" type="button" title="إعادة ضبط زاوية الكاميرا">إعادة ضبط</button>
         </div>
       </div>
       <input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden />
+      <p class="visually-hidden">يتم حفظ المظهرين اليومي والرسمي محليًا داخل ملف تعريف WebEngine الخاص بهذا المستخدم. لا تُرفع ملفات GLB إلى الشبكة.</p>
       <div id="notice" class="notice" role="status" aria-live="polite"></div>
       <div class="corner corner-tl"></div>
       <div class="corner corner-tr"></div>
