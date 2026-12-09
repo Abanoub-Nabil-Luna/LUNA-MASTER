@@ -48,7 +48,7 @@ script and model.
 
 ## VRoid / VRM model preparation (TalkingHead v1.8.2 tools)
 
-A second, optional preparation path is available under `vroid/` for a character authored in VRoid Studio and exported as VRM 1.0. The original bone-renaming, eye-shape and ARKit/Oculus shape-key scripts are copied byte-for-byte from TalkingHead v1.8.2; the matching TalkingHead Blender add-on is also included at `talkinghead-addon.py`.
+A second, optional preparation path is available under `vroid/` for a character authored in VRoid Studio and exported as VRM 1.0. The original bone-renaming, eye-shape and ARKit/Oculus shape-key scripts are copied byte-for-byte from TalkingHead v1.8.2; the matching TalkingHead Blender add-on is included at `talkinghead-addon.py` with a VEIO safety adaptation: its Apply modifiers operator works on an isolated object copy, reports failure instead of claiming success, removes temporary objects, and commits the converted mesh only after success.
 
 See [vroid/README.md](vroid/README.md) for the conversion sequence, required Blender/VRM setup, destructive-operation warning, and the known incomplete shape-key mappings. This is an authoring toolchain only: it does not add Python, Blender, VRoid, or C++ dependencies to VEIO's runtime.
 

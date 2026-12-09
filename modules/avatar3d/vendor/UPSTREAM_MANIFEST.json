@@ -522,8 +522,8 @@
         "source_path": "blender/MPFB/talkinghead-addon.py",
         "local_path": "modules/avatar3d/tools/blender/talkinghead-addon.py",
         "upstream_blob_sha": "aeee33ce05f5f717bc6d66850e31fa522a1541a0",
-        "local_blob_sha": "aeee33ce05f5f717bc6d66850e31fa522a1541a0",
-        "status": "identical"
+        "local_blob_sha": "55788cb5607ec6147bddb492dcf4a9c359dd149c",
+        "status": "adapted_for_transactional_safety"
       },
       {
         "source_path": "blender/VRoid/VROID.md",
@@ -539,7 +539,8 @@
       "This adds optional Blender model-preparation tools only; no VEIO runtime dependency or Three.js upgrade.",
       "The upstream shape-key builder documents several unfinished ARKit mappings and has OVERRIDE=true; the adapted guide warns about placeholder keys and destructive overwrite behavior.",
       "Meshopt compression is intentionally not recommended while VEIO remains on TalkingHead v1.7.0.",
-      "The bundled Blender add-on adapts its apply_modifiers helper from przemir/ApplyModifierForObjectWithShapeKeys; its separate full MIT notice is retained under THIRD_PARTY_LICENSES."
+      "The bundled Blender add-on adapts its apply_modifiers helper from przemir/ApplyModifierForObjectWithShapeKeys; its separate full MIT notice is retained under THIRD_PARTY_LICENSES.",
+      "The TalkingHead Blender add-on keeps its upstream source hash in the manifest, but the local apply-modifiers operator is adapted to process a temporary object copy, propagate conversion failures, clean up temporary objects, and commit the converted mesh only after success."
     ],
     "additional_embedded_components": [
       {
