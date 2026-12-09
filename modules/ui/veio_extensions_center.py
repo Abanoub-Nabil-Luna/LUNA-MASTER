@@ -575,6 +575,14 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     store_category.setObjectName("extensionStoreCategory")
     store_category.addItem("كل الأنواع", "all")
     store_category.addItem("المهارات", "skills")
+    store_category.addItem("التواصل", "communication")
+    store_category.addItem("التعلم والمذاكرة", "learning")
+    store_category.addItem("تنظيم اليوم", "daily")
+    store_category.addItem("خدمات Google", "google_workspace")
+    store_category.addItem("الملاحظات", "notes")
+    store_category.addItem("المال والميزانية", "finance")
+    store_category.addItem("المنزل الذكي", "home")
+    store_category.addItem("الطعام والوجبات", "food")
     store_category.addItem("خوادم MCP", "mcp")
     store_category.addItem("مراجع التطوير", "reference")
     store_category.addItem("إضافات Python", "python")
@@ -1444,6 +1452,55 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     def open_mcp_management():
         tabs.setCurrentWidget(mcp_page)
 
+    def open_bundled_skill(skill_name):
+        refresh_skills()
+        tabs.setCurrentWidget(skills_page)
+        selected = None
+        for index in range(skills_list.count()):
+            item = skills_list.item(index)
+            if item.data(Qt.UserRole) == skill_name:
+                selected = item
+                break
+        if selected is not None:
+            skills_list.setCurrentItem(selected)
+            preview_text.setPlainText(
+                f"مهارة {skill_name} مدمجة داخل VEIO ومتاحة لـLUNA. "
+                "استخدم اسم المهارة أو اطلب من LUNA تنفيذ المهمة المناسبة."
+            )
+        else:
+            preview_text.setPlainText(
+                f"لم تظهر المهارة {skill_name} في سجل المهارات؛ حدّث القائمة وافحص تشخيصات المهارات."
+            )
+
+    def configure_mcp_template(
+        name,
+        label,
+        endpoint,
+        token_env,
+        setup_notes,
+        security_note,
+    ):
+        server_name.setText(name)
+        server_label.setText(label)
+        server_url.setText(endpoint)
+        key_env.setText(token_env)
+        key_header.setText("Authorization")
+        key_prefix.setText("Bearer ")
+        mcp_note.setText(
+            "قالب جاهز من متجر VEIO. " + setup_notes + " "
+            "لا تكتب قيمة أي سر هنا؛ اكتب اسم متغير البيئة فقط. " + security_note
+        )
+        tabs.setCurrentWidget(mcp_page)
+        server_url.setFocus()
+        QMessageBox.information(
+            dialog,
+            "تم تجهيز إعداد التكامل",
+            f"تم ملء بيانات {label} فقط. لم يتم حفظها أو الاتصال بالخادم.\n\n"
+            f"شغّل الخادم أولًا وفق متطلباته، وضع السر في متغير البيئة المحلي "
+            f"{token_env or '(لا يحتاج VEIO إلى ترويسة سر)'}، ثم راجع العنوان واضغط «إضافة الخادم». "
+            "اختبار الاتصال واستخدام الأدوات سيظلان خاضعين لموافقات VEIO."
+        )
+
     def open_python_import():
         if plugin_runtime is None:
             QMessageBox.information(
@@ -1724,6 +1781,181 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "tags": ["python", "sigstore", "wasm", "eryx", "signed"],
                 "enabled": signature_available and plugin_runtime is not None,
                 "disabled_reason": "ثبّت requirements-plugin-verification.txt وتأكد من تهيئة مشغل Python لتفعيل هذا المسار.",
+            },
+            {
+                "title": "تذكيرات ومواعيد LUNA",
+                "icon": "◷",
+                "category": "daily",
+                "category_label": "تنظيم اليوم",
+                "short_description": "إنشاء تذكيرات لمرة واحدة أو متكررة ومراجعة المواعيد وإلغاء التذكير المحدد.",
+                "description": "ميزة holix-cron المدمجة تستخدم مدير تذكيرات LUNA الدائم وموافقات الكتابة المركزية. لا تنشئ مهامًا عشوائية في الخلفية ولا تشغّل كودًا مجدولًا.",
+                "license": "ميزة مدمجة في VEIO",
+                "trust_note": "إنشاء أو إلغاء التذكير يحتاج موافقتك الحية. لن نقول إن التذكير حُفظ إلا بعد رجوع معرّف فعلي من أداة LUNA.",
+                "action_label": "فتح مهارة التذكيرات",
+                "action": lambda _checked=False: open_bundled_skill("holix-cron"),
+                "tags": ["reminder", "calendar", "routine", "daily", "schedule"],
+                "enabled": True,
+            },
+            {
+                "title": "التواصل والرسائل",
+                "icon": "✉",
+                "category": "communication",
+                "category_label": "كتابة وتواصل",
+                "short_description": "صياغة رسائل البريد، تحديثات العمل، النشرات، الأسئلة الشائعة، ورسائل المتابعة.",
+                "description": "مهارة internal-comms المدمجة من مصدر Anthropic Apache-2.0، ومكيّفة للونا وVEIO واللغة العربية والإنجليزية.",
+                "url": "https://github.com/anthropics/skills/tree/main/skills/internal-comms",
+                "license": "Apache-2.0",
+                "trust_note": "تجهز المسودات فقط. الإرسال أو النشر لا يحدث إلا عبر أداة متصلة وبموافقتك الصريحة على النص والجهات.",
+                "action_label": "استخدم مهارة التواصل",
+                "action": lambda _checked=False: open_bundled_skill("internal-comms"),
+                "tags": ["email", "message", "writing", "newsletter", "faq", "communication"],
+                "enabled": True,
+            },
+            {
+                "title": "مدرس المذاكرة الذكي",
+                "icon": "▤",
+                "category": "learning",
+                "category_label": "تعلم ومذاكرة",
+                "short_description": "تحويل ملفات الدراسة إلى شرح منظم واختبارات وبطاقات مراجعة وخطة لمواضع الضعف.",
+                "description": "نسخة VEIO المكيّفة من Study Guide Tutor؛ تقرأ المادة قبل الشرح، وتحافظ على مصطلحات المصدر وأرقامه، وتفصل بين محتوى المادة وأي معلومات خارجية.",
+                "url": "https://github.com/bassem-elsodany/study-guide-tutor-skill",
+                "license": "Apache-2.0؛ LICENSE وNOTICE محفوظان",
+                "trust_note": "تم نقل المنهج والمراجع النصية فقط. لم ننقل أو نشغّل سكريبتات المصدر أو مشغل الدراسة التفاعلي.",
+                "action_label": "استخدم مدرس المذاكرة",
+                "action": lambda _checked=False: open_bundled_skill("study-guide-tutor"),
+                "tags": ["study", "learning", "quiz", "flashcards", "exam", "revision"],
+                "enabled": True,
+            },
+            {
+                "title": "بحث ومقارنة يومية",
+                "icon": "⌕",
+                "category": "daily",
+                "category_label": "بحث وقرارات",
+                "short_description": "البحث في الويب، مقارنة المعلومات، والتحقق من المصادر قبل اتخاذ قرار.",
+                "description": "يعرض مهارتي web-researcher وevidence-first-research الموجودتين بالفعل داخل VEIO، بدون إضافة اعتماد جديد.",
+                "license": "مهارات مدمجة في VEIO",
+                "trust_note": "مراجعة المصادر لا تعني ضمان صحة كل موقع؛ تظل الروابط والادعاءات قابلة للفحص.",
+                "action_label": "افتح مهارات البحث",
+                "action": lambda _checked=False: open_bundled_skill("web-researcher"),
+                "tags": ["research", "web", "shopping", "travel", "comparison", "fact-check"],
+                "enabled": True,
+            },
+            {
+                "title": "الملفات والمستندات",
+                "icon": "▧",
+                "category": "daily",
+                "category_label": "ملفات وإنتاجية",
+                "short_description": "قراءة وإنشاء ومعالجة ملفات PDF وWord وExcel وPowerPoint والملفات النصية.",
+                "description": "اختصارات للمهارات المدمجة docx وpdf وxlsx وpptx وmarkitdown. لا يتم استيراد إطار مستندات جديد.",
+                "license": "مهارات مدمجة في VEIO",
+                "trust_note": "تظل قراءة الملفات مقيدة بما يستطيع إصدار VEIO الحالي فتحه. لا يتم تشغيل سكريبتات داخل حزم المهارات.",
+                "action_label": "افتح مهارات الملفات",
+                "action": lambda _checked=False: open_bundled_skill("docx"),
+                "tags": ["files", "pdf", "word", "excel", "powerpoint", "documents"],
+                "enabled": True,
+            },
+            {
+                "title": "Google Workspace",
+                "icon": "G",
+                "category": "google_workspace",
+                "category_label": "Gmail · Drive · Calendar · Tasks",
+                "short_description": "بريد Gmail وملفات Drive والتقويم والمهام وجهات الاتصال من خادم MCP واحد.",
+                "description": "مشروع snickery/google-accounts-mcp (MIT) يوفّر 51 أداة عبر Streamable HTTP وBearer auth. يتطلب OAuth Client وPython 3.12+ وتشغيل خدمة خارج VEIO.",
+                "url": "https://github.com/snickery/google-accounts-mcp",
+                "license": "MIT",
+                "trust_note": "الخادم الرسمي للمشروع غير تابع أو معتمد من Google، ويستمع على 0.0.0.0 افتراضيًا. عند تشغيله داخل Docker اربط المنفذ بالـloopback فقط (127.0.0.1:8321:8321) أو احجب الاتصالات الواردة بجدار الحماية. لا تشارك OAuth secrets أو Bearer token.",
+                "action_label": "تجهيز اتصال Google",
+                "action": lambda _checked=False: configure_mcp_template(
+                    "google_workspace",
+                    "Google Workspace",
+                    "http://127.0.0.1:8321/mcp",
+                    "VEIO_GOOGLE_WORKSPACE_TOKEN",
+                    "جهّز OAuth Client في Google، وشغّل google-accounts-mcp على المنفذ 8321 مع MCP_BEARER_TOKEN. الخدمة تحتاج Python 3.12+ منفصلًا عن VEIO.",
+                    "اربط منفذ Docker على 127.0.0.1 فقط؛ المستودع يذكر أن عنوان الاستماع الداخلي 0.0.0.0 افتراضيًا.",
+                ),
+                "tags": ["gmail", "google", "drive", "calendar", "tasks", "contacts", "workspace"],
+                "enabled": True,
+            },
+            {
+                "title": "Obsidian — ملاحظاتك ومعرفتك",
+                "icon": "◈",
+                "category": "notes",
+                "category_label": "ملاحظات وذاكرة",
+                "short_description": "البحث داخل Vault وقراءة الملاحظات وتحريرها وإدارة الوسوم والخصائص.",
+                "description": "cyanheads/obsidian-mcp-server (Apache-2.0) يدعم Streamable HTTP على المنفذ 3010 والمسار /mcp، ويتصل بإضافة Obsidian Local REST API.",
+                "url": "https://github.com/cyanheads/obsidian-mcp-server",
+                "license": "Apache-2.0",
+                "trust_note": "ابدأ بمتغير OBSIDIAN_READ_ONLY=true، وحدد OBSIDIAN_READ_PATHS وOBSIDIAN_DENY_PATHS قبل السماح بالكتابة. مفتاح OBSIDIAN_API_KEY يبقى في بيئة الخادم لا في VEIO. احجب المنفذ عن الشبكات غير الموثوقة.",
+                "action_label": "تجهيز اتصال Obsidian",
+                "action": lambda _checked=False: configure_mcp_template(
+                    "obsidian",
+                    "Obsidian",
+                    "http://127.0.0.1:3010/mcp",
+                    "",
+                    "ثبّت إضافة Local REST API داخل Obsidian، ثم شغّل obsidian-mcp-server مع MCP_TRANSPORT_TYPE=http وMCP_HTTP_PORT=3010 وOBSIDIAN_API_KEY.",
+                    "اجعل OBSIDIAN_READ_ONLY=true كبداية، وحدد مسارات القراءة المسموحة. لا تفعّل أوامر Obsidian الغامضة في البداية.",
+                ),
+                "tags": ["notes", "obsidian", "knowledge", "vault", "search"],
+                "enabled": True,
+            },
+            {
+                "title": "Actual Budget — الميزانية والمصروفات",
+                "icon": "＄",
+                "category": "finance",
+                "category_label": "ميزانية شخصية",
+                "short_description": "مراجعة الميزانية والحركات والتصنيفات والاتجاهات ومتابعة المصروفات.",
+                "description": "agigante80/actual-mcp-server (MIT) يدعم Streamable HTTP مع Bearer token. عنوانه الافتراضي /http على المنفذ 3600، ويمكنه إخفاء عمليات الكتابة بوضع القراءة فقط.",
+                "url": "https://github.com/agigante80/actual-mcp-server",
+                "license": "MIT",
+                "trust_note": "شغّل الخادم على 127.0.0.1 فقط باستخدام MCP_BRIDGE_BIND_HOST=127.0.0.1 وابدأ بـMCP_READ_ONLY=true. لا تضع كلمة مرور الميزانية أو Sync ID أو Token في عنوان URL أو ملف VEIO.",
+                "action_label": "تجهيز اتصال الميزانية",
+                "action": lambda _checked=False: configure_mcp_template(
+                    "actual_budget",
+                    "Actual Budget",
+                    "http://127.0.0.1:3600/http",
+                    "VEIO_ACTUAL_BUDGET_TOKEN",
+                    "شغّل actual-mcp-server بنمط HTTP على المنفذ 3600، واضبط MCP_HTTP_PATH=/http وMCP_SSE_AUTHORIZATION في بيئة الخادم. يلزم أيضًا إعداد ACTUAL_SERVER_URL وبيانات الوصول إلى ميزانيتك.",
+                    "اضبط MCP_BRIDGE_BIND_HOST=127.0.0.1 وMCP_READ_ONLY=true أولًا؛ لا تسمح بتعديل أو حذف الحركات قبل مراجعة الصلاحيات.",
+                ),
+                "tags": ["budget", "finance", "expenses", "transactions", "actual"],
+                "enabled": True,
+            },
+            {
+                "title": "Home Assistant — المنزل الذكي",
+                "icon": "⌂",
+                "category": "home",
+                "category_label": "تحكم منزلي متقدم",
+                "short_description": "حالة الأجهزة والإضاءة والمناخ والمشاهد والمفاتيح والأتمتة المنزلية.",
+                "description": "driin0/ha-mcp-server يدعم Streamable HTTP على المنفذ 47821 والمسار /. المصدر AGPL-3.0 ويعرض واجهة واسعة للتحكم في Home Assistant.",
+                "url": "https://github.com/driin0/ha-mcp-server",
+                "license": "AGPL-3.0",
+                "trust_note": "متقدم وخطير نسبيًا: الخدمة تربط 0.0.0.0 وتملك قدرات منزلية حساسة. استخدم MCP_SECRET قويًا، واحجب المنفذ عن الشبكة، واضبط MCP_ENABLE_PHYSICAL_SECURITY=false قبل الربط. الترخيص AGPL-3.0 ويجب مراجعته قبل توزيع نسخة معدلة.",
+                "action_label": "تجهيز اتصال المنزل",
+                "action": lambda _checked=False: configure_mcp_template(
+                    "home_assistant",
+                    "Home Assistant",
+                    "http://127.0.0.1:47821/",
+                    "VEIO_HOME_ASSISTANT_TOKEN",
+                    "جهّز HA_URL وHA_TOKEN وMCP_SECRET وMCP_PORT=47821 في خدمة Home Assistant MCP. ينقل الخادم عمليات التحكم إلى Home Assistant.",
+                    "المصدر يربط 0.0.0.0 افتراضيًا؛ احجب الاتصالات الواردة بجدار حماية Windows. عطّل أدوات lock/alarm بوضع MCP_ENABLE_PHYSICAL_SECURITY=false قبل الاستخدام.",
+                ),
+                "tags": ["home", "smart-home", "home-assistant", "lights", "climate", "automation"],
+                "enabled": True,
+            },
+            {
+                "title": "Mealie — الوصفات والتسوق",
+                "icon": "♨",
+                "category": "food",
+                "category_label": "وجبات وقوائم مشتريات",
+                "short_description": "حفظ الوصفات، تنظيم خطط الوجبات، وإعداد قوائم مشتريات الطعام.",
+                "description": "mgummich/mcp-mealie (MIT) يوفر أدوات عملية لـMealie، لكن README الحالي يذكر أن النقل المدعوم هو STDIO فقط.",
+                "url": "https://github.com/mgummich/mcp-mealie",
+                "license": "MIT",
+                "trust_note": "مرجع موثوق المصدر لكنه غير قابل للتوصيل مباشرةً الآن؛ عميل VEIO الحالي يدعم Streamable HTTP ولا يشغّل خوادم STDIO. لم أضع زر اتصال وهميًا.",
+                "action_label": "عرض مشروع Mealie",
+                "action": lambda _checked=False: _open_source_url("https://github.com/mgummich/mcp-mealie"),
+                "tags": ["food", "recipes", "meal-planning", "shopping-list", "mealie"],
+                "enabled": True,
             },
         ]
 
