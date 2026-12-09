@@ -72,8 +72,16 @@ class LunaFloatingAvatarWindow(QWidget):
         self.setAccessibleDescription("Moveable, always-on-top LUNA avatar")
         self._always_on_top = bool(always_on_top)
         self._avatar: QWidget | None = None
-        self._avatar_scale = max(0.65, min(1.50, float(avatar_scale)))
-        self._opacity = max(0.45, min(1.0, float(opacity)))
+        try:
+            parsed_scale = float(avatar_scale)
+        except (TypeError, ValueError, OverflowError):
+            parsed_scale = 1.0
+        try:
+            parsed_opacity = float(opacity)
+        except (TypeError, ValueError, OverflowError):
+            parsed_opacity = 0.92
+        self._avatar_scale = max(0.65, min(1.50, parsed_scale))
+        self._opacity = max(0.45, min(1.0, parsed_opacity))
         try:
             self._saved_position = QPoint(int(position[0]), int(position[1])) if position is not None else None
         except (TypeError, ValueError, IndexError):
