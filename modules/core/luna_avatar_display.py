@@ -176,6 +176,8 @@ class LunaAvatarDisplay(QWidget):
         except (AvatarModelError, RuntimeError, OSError) as error:
             if show_errors:
                 QMessageBox.warning(self, "تعذر تحميل شخصية LUNA", str(error))
+            # Do not leave the WebEngine page paused after a failed VRM import.
+            self.show_talkinghead()
             return False
 
     def load_saved_model(self) -> None:
