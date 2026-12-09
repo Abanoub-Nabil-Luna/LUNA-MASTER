@@ -175,3 +175,82 @@ def test_authorization_description_is_passed_unchanged_for_exact_gate_binding():
     )
     inspector._approve("windows_ui_list", "Read visible windows only.")
     assert seen == [("windows_ui_list", "Read visible windows only.")]
+
+
+
+def test_focus_control_uses_only_safe_bounds_and_moves_luna_gaze(ui):
+    inspector, desktop, approvals, controls = ui
+    focused = []
+    inspector.set_avatar_focus_callback(
+        lambda x, y, duration: focused.append((x, y, duration)) or True
+    )
+
+    result = inspector.focus_control("LUNA Settings", 1)
+    assert "وجّهت نظر LUNA" in result
+    assert focused == [(110, 40, 1100)]
+    assert approvals[-1][0] == "windows_ui_focus"
+    assert desktop.window_calls[-1] == {
+        "title": "LUNA Settings",
+        "visible_only": True,
+    }
+    assert all(not control.invoked for control in controls)
+    assert "screenshot" in approvals[-1][1].lower()
+
+
+def test_focus_control_refuses_text_fields_and_sensitive_controls(ui):
+    inspector, _desktop, approvals, _controls = ui
+    focused = []
+    inspector.set_avatar_focus_callback(
+        lambda x, y, duration: focused.append((x, y, duration)) or True
+    )
+
+    private_field = inspector.focus_control("LUNA Settings", 2)
+    sensitive = inspector.focus_control("LUNA Settings", 4)
+
+    assert "حقل" in private_field
+    assert "حساسة" in sensitive
+    assert focused == []
+    assert [name for name, _ in approvals] == [
+        "windows_ui_focus",
+        "windows_ui_focus",
+    ]
+
+
+def test_focus_control_requires_unique_window_and_existing_control(ui):
+    inspector, _desktop, _approvals, _controls = ui
+    focused = []
+    inspector.set_avatar_focus_callback(
+        lambda x, y, duration: focused.append((x, y, duration)) or True
+    )
+
+    inspector._desktop_factory = lambda: FakeDesktop([
+        FakeWindow("Duplicate"), FakeWindow("Duplicate")
+    ])
+    ambiguous = inspector.focus_control("Duplicate", 1)
+    assert json.loads(ambiguous)["error"] == "ambiguous_title"
+
+    inspector._desktop_factory = lambda: FakeDesktop([FakeWindow("LUNA Settings", [])])
+    missing = inspector.focus_control("LUNA Settings", 1)
+    assert "لم يعد موجودًا" in missing
+    assert focused == []
+
+
+def test_focus_control_fails_closed_without_avatar_callback(ui):
+    inspector, _desktop, _approvals, _controls = ui
+    result = inspector.focus_control("LUNA Settings", 1)
+    assert "جسر نظر LUNA غير متصل" in result
+
+
+def test_focus_tool_is_local_confirmed_and_uses_privacy_read(ui):
+    inspector, _desktop, _approvals, _controls = ui
+    specs = {item["name"]: item for item in inspector.tool_specs()}
+    assert set(specs) == {
+        "windows_ui_list",
+        "windows_ui_inspect",
+        "windows_ui_focus",
+    }
+    focus = specs["windows_ui_focus"]
+    assert focus["permission"] == "privacy_read"
+    assert focus["always_confirm"] is True
+    assert focus["local_only"] is True
+    assert set(focus["params"]) == {"title", "control_id", "duration_ms"}
