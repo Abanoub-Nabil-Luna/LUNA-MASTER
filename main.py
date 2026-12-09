@@ -7570,6 +7570,10 @@ def wake_word_detected():
     stop_wake_word_listener()
     if LOK.emergency_stopped or PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
         return
+    # Wake word is an explicit summon: restore the same avatar without stealing
+    # keyboard focus, even when the main VEIO workspace was closed to the tray.
+    if not window.isVisible():
+        companion_controller.show_floating(hide_main=False, bypass_fullscreen=True)
     add_chat_message('الصوت', 'سمعت كلمة «لوك». اتفضل، أنا سامعك.', '#7ee7cf')
     QTimer.singleShot(180, start_voice)
 
@@ -8662,6 +8666,8 @@ companion_controller = LunaAvatarCompanionController(
         'scale': PARTIAL_FEATURES.state.get('avatar_companion_scale', 1.0),
         'opacity': PARTIAL_FEATURES.state.get('avatar_companion_opacity', 0.92),
         'always_on_top': bool(PARTIAL_FEATURES.state.get('avatar_always_on_top', True)),
+        'compact': bool(PARTIAL_FEATURES.state.get('avatar_companion_compact', False)),
+        'fullscreen_behavior': PARTIAL_FEATURES.state.get('avatar_fullscreen_behavior', 'off'),
     },
 )
 
@@ -8677,6 +8683,11 @@ def _save_avatar_companion_settings(settings):
         PARTIAL_FEATURES.state['avatar_companion_scale'] = float(settings.get('scale', 1.0))
         PARTIAL_FEATURES.state['avatar_companion_opacity'] = float(settings.get('opacity', 0.92))
         PARTIAL_FEATURES.state['avatar_always_on_top'] = bool(settings.get('always_on_top', True))
+        PARTIAL_FEATURES.state['avatar_companion_compact'] = bool(settings.get('compact', False))
+        fullscreen_mode = str(settings.get('fullscreen_behavior', 'off')).lower()
+        PARTIAL_FEATURES.state['avatar_fullscreen_behavior'] = (
+            fullscreen_mode if fullscreen_mode in {'off', 'hide', 'compact'} else 'off'
+        )
         PARTIAL_FEATURES._save()
     except (TypeError, ValueError, OSError):
         pass
