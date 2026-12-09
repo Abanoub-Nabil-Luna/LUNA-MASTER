@@ -46,6 +46,9 @@
 | Firecrawl | بحث الويب واستخراج الصفحات وتحويلها إلى نص/بيانات | `https://mcp.firecrawl.dev/v2/mcp` | خادم Hosted رسمي. الخطة المجانية بلا مفتاح توفر search وscrape وparse فقط؛ الأدوات الإضافية تحتاج API key أو OAuth. |
 | Outlook الشخصي | البريد والتقويم وجهات الاتصال وTo Do | `http://127.0.0.1:8000/mcp` | خدمة مستقلة من `outlook-graph-mcp`، Python 3.10+، تسجيل دخول Device Code، وStreamable HTTP محلي مع Bearer token. حسابات Outlook.com/Hotmail/Live الشخصية فقط. |
 | Supabase Local | أدوات تطوير قواعد البيانات والمخطط والسجلات | `http://127.0.0.1:54321/mcp` | Supabase CLI ومشروع محلي يعمل. نسخة CLI تقدم مجموعة أدوات محدودة ولا تدعم OAuth 2.1. لا تستخدمها على إنتاج. |
+| Figma Desktop | قراءة سياق التصميمات المفتوحة محليًا | `http://127.0.0.1:3845/mcp` | Figma Desktop وDev Mode وتفعيل Desktop MCP server؛ Dev أو Full seat في خطة مؤهلة. لا يدعم كتابة Canvas. |
+| Linear Read-only | قراءة الفرق والمشاريع والتذاكر والتعليقات | `https://mcp.linear.app/mcp/readonly` | Linear API Key بصلاحية Read فقط في ترويسة Bearer؛ لا يحتاج OAuth لهذا المسار. |
+| Atlassian | Jira وConfluence وJSM وBitbucket وCompass وLoom | `https://mcp.atlassian.com/v2/mcp` | خادم Atlassian الرسمي؛ OAuth 2.1 أو Personal API Token Basic عند سماح مسؤول المؤسسة. |
 | Figma Desktop | قراءة سياق ملفات التصميم المفتوحة في تطبيق Figma المحلي | `http://127.0.0.1:3845/mcp` | تطبيق Figma Desktop، Dev Mode، تفعيل Desktop MCP server، وDev أو Full seat في خطة مؤهلة. لا يدعم Desktop MCP الكتابة على Canvas. |
 | Linear (Read-only) | البحث في الفرق والمشاريع والتذاكر والتعليقات | `https://mcp.linear.app/mcp/readonly` | Linear API Key بصلاحية Read فقط في `Authorization: Bearer`؛ لا يحتاج OAuth في هذا المسار. |
 | Atlassian | Jira وConfluence وJSM وBitbucket وCompass وLoom | `https://mcp.atlassian.com/v2/mcp` | خادم Atlassian الرسمي. OAuth 2.1 أو API Token؛ Personal API Token يحتاج Base64(email:token) بصيغة Basic، إذا سمح مسؤول المؤسسة بالمصادقة عبر API token. |
@@ -73,6 +76,29 @@
 - عنوان Streamable HTTP: `https://mcp.slack.com/mcp`. يحتاج تطبيق Slack مسجلًا بهوية ثابتة وClient ID/Secret وOAuth، وموافقة مسؤول مساحة العمل. لا يدعم Dynamic Client Registration.
 - الخادم يحتوي أدوات قراءة وكتابة: البحث والرسائل والقنوات والملفات وCanvas والقوائم. لا تفعّله قبل تطبيق تدفق OAuth وفصل الأدوات ذات الأثر الكتابي وطلب موافقتك.
 - مستودع المهارات الرسمي: https://github.com/slackapi/slack-skills-plugin — ترخيص MIT. يحتوي ست مهارات تعليمية: slack-messaging وslack-search وslack-api وslack-cli وcreate-slack-app وblock-kit. يمكن تثبيت كل مهارة عبر محمّل VEIO بعد فحصها، دون تثبيت خادم Slack أو ربط مساحة العمل.
+
+### Figma Desktop — خادم Figma المحلي
+- الوثائق: https://developers.figma.com/docs/figma-mcp-server/
+- افتح Figma Desktop وملف Design، فعّل Dev Mode بـShift+D، ثم فعّل **Enable desktop MCP server**.
+- يعمل الخادم محليًا على `http://127.0.0.1:3845/mcp`. لا نستخدم الخادم المستضاف `https://mcp.figma.com/mcp` لأن Figma يقصره على العملاء المعتمدة في كتالوجه ويطلب من العملاء الجديدة التقدم عبر قائمة انتظار.
+- Desktop MCP لا يدعم الكتابة إلى Canvas أو إرسال UI إلى Figma. لا يحتاج سرًا في VEIO، ويظل على loopback فقط.
+
+**Linear — الخادم الرسمي**
+- الوثائق: https://linear.app/docs/mcp
+- المسار المختار للبطاقة هو `https://mcp.linear.app/mcp/readonly`؛ هذا المسار لا يعرض أدوات كتابة.
+- أنشئ API Key في Linear بصلاحية **Read** فقط واحفظ قيمته في `VEIO_LINEAR_READONLY_TOKEN` ببيئة VEIO. يرسل العميل المفتاح في ترويسة Bearer.
+- لا تستخدم مفتاحًا بصلاحية Write مع هذا القالب، ولا تستبدل مسار `/readonly` بالمسار العام إن كان المطلوب قراءة فقط.
+
+**Atlassian — الخادم الرسمي**
+- المصدر: https://github.com/atlassian/atlassian-mcp-server
+- الترخيص Apache-2.0، والـendpoint الموصى به `https://mcp.atlassian.com/v2/mcp`.
+- يدعم OAuth 2.1 أو API Token إذا فعّل مسؤول المؤسسة هذه الطريقة. بالنسبة إلى Personal API Token، كوّن النص `email:api_token` إلى Base64 واحفظ Base64 فقط في `VEIO_ATLASSIAN_BASIC_TOKEN`. يرسل VEIO `Authorization: Basic <value>`.
+- استخدم أقل scopes ممكنة. لا تحفظ البريد أو التوكن الخام في `integrations.json`. قد يدعم الخادم الإنشاء والتعديل والحذف، لذلك راجع صلاحيات المستخدم قبل استخدام أي أداة.
+
+**Slack — الخادم والمهارات الرسمية**
+- الخادم: https://docs.slack.dev/ai/slack-mcp-server/
+- العنوان `https://mcp.slack.com/mcp` يستخدم Streamable HTTP، لكنه يتطلب Slack App مسجلًا بمعرّف ثابت وClient ID/Secret وOAuth، وموافقة مسؤول مساحة العمل. لا يدعم Dynamic Client Registration؛ لذلك بطاقة اتصال Slack في VEIO معطلة حتى إضافة تدفق OAuth مناسب.
+- مستودع المهارات: https://github.com/slackapi/slack-skills-plugin — MIT. يحتوي ست مهارات: `slack-messaging` و`slack-search` و`slack-api` و`slack-cli` و`create-slack-app` و`block-kit`. يمكن معاينتها وتثبيتها واحدة تلو الأخرى دون ربط مساحة Slack.
 
 ### إعدادات الأمان الموصى بها
 
@@ -127,6 +153,8 @@
 - `HA_TOKEN` هو مفتاح الخادم للاتصال بـHome Assistant، بينما `MCP_SECRET` هو الرمز الذي يقدمه عميل VEIO؛ لا تخلط بين الاثنين. واجهة لوحة حالة الخادم لها `UI_SECRET` منفصل.
 
 ## بطاقات ظاهرة لكنها مقفولة حاليًا
+
+- **Slack MCP** — خادم Slack الرسمي على `https://mcp.slack.com/mcp` يستخدم Streamable HTTP، لكنه يحتاج تطبيقًا مسجلًا بهوية ثابتة وClient Secret وتدفق OAuth/PKCE وموافقة مسؤول مساحة العمل. عميل VEIO لا يملك تدفق OAuth بعد؛ لذلك بطاقة الاتصال مقفولة. مهارات Slack الست متاحة بشكل منفصل عبر Agent Skills.
 
 هذه الخدمات موجودة في المتجر للتخطيط، لكنها لا تملك زر اتصال نشطًا في هذه المرحلة:
 
