@@ -951,6 +951,7 @@ class VisualAvatar(QWidget):
         self._has_saved_3d_model = False
         self._last_tick = time.monotonic()
         self._last_click = 0.0
+        self._last_speech_emphasis_gesture_at = -10.0
         self._greeted = False
         self._rng = random.Random()
         self.setObjectName("lunaVisualAvatar")
@@ -1039,14 +1040,16 @@ class VisualAvatar(QWidget):
         # Only translate VEIO's local emotion result. The vendored MotionEngine
         # Director owns expression validation, confidence thresholds, gesture
         # scheduling, per-channel cooldowns and relaxation for the 3D renderer.
+        next_sequence = self.last_motion_decision_sequence + 1
         decision = build_motionengine_answers(
             speaker,
             data.get("emotion", "neutral"),
             data.get("confidence", 0.0),
             text,
+            variation=next_sequence,
         )
         self.last_motion_decision = decision
-        self.last_motion_decision_sequence += 1
+        self.last_motion_decision_sequence = next_sequence
 
         # Keep the existing lightweight Qt renderer as a functional fallback.
         # MotionEngine's answer names are translated to Qt's supported vocabulary;
@@ -1182,6 +1185,27 @@ class VisualAvatar(QWidget):
             pose.mouth_open = max(pose.mouth_open, 0.58 * face.get("jawOpen", 0.0))
 
     # -- frame loop -------------------------------------------------------
+    def _drive_qt_speech_emphasis(self, frame: AvatarFrame) -> bool:
+        """Use existing Qt gesture clips on provider-timed speech emphasis peaks."""
+        if frame.state != "speaking" or not self._motion.enabled:
+            return False
+        body = frame.body_motion
+        energy = _clamp(body.get("speech_energy", 0.0))
+        emphasis = _clamp(body.get("speech_emphasis", 0.0))
+        pause = _clamp(body.get("speech_pause", 0.0))
+        pace = _clamp(body.get("speech_pace", 1.0), 0.65, 1.5)
+        if emphasis < 0.72 or energy < 0.48 or pause >= 0.45:
+            return False
+        cooldown = 2.35 / max(0.8, min(1.3, pace))
+        if frame.time - self._last_speech_emphasis_gesture_at < cooldown:
+            return False
+        # Energy selects amplitude; this uses existing gesture definitions only.
+        gesture = "soft_emphasis" if energy >= 0.62 else "nod"
+        if not self.play_gesture(gesture):
+            return False
+        self._last_speech_emphasis_gesture_at = frame.time
+        return True
+
     def _cursor_target(self):
         try:
             local = self.mapFromGlobal(QCursor.pos())
@@ -1203,6 +1227,10 @@ class VisualAvatar(QWidget):
                 self._motion.set_look_target(target[0], target[1])
         self._pose = self._motion.step(dt)
         self._behavior_frame = self._behavior.step(dt)
+        # The 3D MotionEngine path has its own timed prosody director. Only the
+        # lightweight Qt fallback needs this bridge into its existing gestures.
+        if not self._external_rendering:
+            self._drive_qt_speech_emphasis(self._behavior_frame)
         self._apply_behavior_frame(self._pose, self._behavior_frame)
         if self.isVisible():
             self.update()
