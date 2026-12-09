@@ -109,19 +109,16 @@
 
 ## بطاقات ظاهرة لكنها مقفولة حاليًا
 
-- **Slack MCP** — خادم Slack الرسمي على `https://mcp.slack.com/mcp` يستخدم Streamable HTTP، لكنه يحتاج تطبيقًا مسجلًا بهوية ثابتة وClient Secret وتدفق OAuth/PKCE وموافقة مسؤول مساحة العمل. عميل VEIO لا يملك تدفق OAuth بعد؛ لذلك بطاقة الاتصال مقفولة. مهارات Slack الست متاحة بشكل منفصل عبر Agent Skills.
+- **Slack MCP** — الخادم الرسمي `https://mcp.slack.com/mcp` يحتاج Slack App بهوية ثابتة وClient ID/Secret وOAuth/PKCE وموافقة مسؤول مساحة العمل. عميل VEIO لا يملك تدفق OAuth بعد؛ مهارات Slack الست متاحة منفصلة عن ربط مساحة العمل. https://docs.slack.dev/ai/slack-mcp-server/
+- **Trello MCP** — خادم Atlassian الرسمي سحابي ويعتمد OAuth 2.0 consent، ولا يدعم Personal API Tokens لمصادقة MCP. يظل مقفولًا حتى دعم OAuth browser flow وتخزين refresh tokens بشكل آمن. https://github.com/atlassian/trello-mcp-server
+- **WhatsApp MCP Stream** — مشروع `loglux/whatsapp-mcp-stream` يستخدم Baileys وStreamable HTTP، لكن README يصرح أن مصادقة MCP المدمجة غير موجودة. رمز رفع الملفات الاختياري لا يحمي نقطة MCP. البطاقة مقفولة حتى مراجعة بوابة مصادقة مستقلة وحماية لوحة الإدارة والوسائط. https://github.com/loglux/whatsapp-mcp-stream
+- **Notion** — الخدمة المستضافة `https://mcp.notion.com/mcp` تتطلب OAuth 2.0 Authorization Code مع PKCE وتجديد الرموز وتخزينًا آمنًا. VEIO لا يطبق هذا التدفق بعد. https://github.com/makenotion/notion-cookbook/blob/main/docs/mcp-client-integration.md
+- **Vercel** — الخادم الرسمي `https://mcp.vercel.com` يستخدم OAuth ويقصر الاتصال على عملاء تمت مراجعتهم واعتمادهم. https://vercel.com/docs/agent-resources/vercel-mcp
+- **Remote Desktop Commander** — الخدمة المستضافة beta تستخدم OAuth PKCE وتطبيق جهاز مقترنًا، وتمنح المساعد صلاحيات الملفات والطرفية. المستودع العام يحتوي الوثائق والـmanifests فقط، والتنفيذ المستضاف proprietary. https://github.com/desktop-commander/remote-desktop-commander
+- **Shop MCP** — خادم Shopify الرسمي `https://mcp.shop.com/` يتطلب MCP protocol `2026-07-28` وOAuth. عميل VEIO الحالي ينفذ `2025-03-26` ويرفض أي إصدار غير مدعوم. لا يوجد Checkout أو دفع في VEIO حاليًا. https://github.com/Shopify/shop
+- **TinyFish** — مشروع proxy في prerelease ويتطلب Node.js 22+ ومفتاح API عند الاستخدام المحلي. لم نفعّله قبل ثبات الإصدار ومراجعة سلوك نقل بيانات الويب. https://github.com/tinyfish-io/tinyfish-mcp-server
 
-- **Trello MCP** — الخادم الرسمي `https://mcp.trello.com/v1` سحابي ويعتمد OAuth 2.0 consent. توثيق Atlassian يؤكد أنه لا يدعم Personal API Tokens لمصادقة MCP؛ بطاقة VEIO مقفولة حتى إضافة OAuth browser flow وتخزين refresh tokens آمنًا. https://github.com/atlassian/trello-mcp-server
-- **WhatsApp MCP Stream** — المصدر المجتمعي `loglux/whatsapp-mcp-stream` يستخدم Baileys ويقدم QR ولوحة إدارة وStreamable HTTP، لكن README يصرّح أن مصادقة MCP المدمجة غير موجودة. حماية رفع الملفات الاختيارية ليست حماية لنقطة MCP. البطاقة مقفولة حتى مراجعة بوابة مصادقة مستقلة وحماية لوحة الإدارة والوسائط. https://github.com/loglux/whatsapp-mcp-stream
-
-هذه الخدمات موجودة في المتجر للتخطيط، لكنها لا تملك زر اتصال نشطًا في هذه المرحلة:
-
-- **Slack MCP** — الخادم الرسمي `https://mcp.slack.com/mcp` يستخدم Streamable HTTP، لكنه يحتاج تطبيقًا مسجلًا بمعرّف ثابت وClient Secret وOAuth/PKCE وموافقة مسؤول مساحة العمل. عميل VEIO لا يملك تدفق OAuth بعد؛ لذلك بطاقة الاتصال مقفولة. مهارات Slack الست متاحة منفصلة عن الاتصال.
-- **Notion** — الخدمة المستضافة `https://mcp.notion.com/mcp` تتطلب OAuth 2.0 Authorization Code مع PKCE وتجديد الرموز وتخزينًا آمنًا. VEIO لا يطبق هذا التدفق بعد. دليل Notion: https://github.com/makenotion/notion-cookbook/blob/main/docs/mcp-client-integration.md
-- **Vercel** — الخادم الرسمي `https://mcp.vercel.com` يستخدم OAuth ويقصر الاتصال على عملاء تمت مراجعتهم واعتمادهم. VEIO غير مدرج في قائمة العملاء التي راجعناها. https://vercel.com/docs/agent-resources/vercel-mcp
-- **Remote Desktop Commander** — الخدمة المستضافة beta تستخدم OAuth PKCE وتطبيق جهاز مقترنًا، وتمنح المساعد صلاحيات المستخدم على الملفات والطرفية. المستودع العام يحتوي وثائق وmanifests؛ تنفيذ الخدمة المستضافة proprietary. https://github.com/desktop-commander/remote-desktop-commander
-- **Shop MCP** — خادم Shopify الرسمي `https://mcp.shop.com/` يتطلب MCP protocol version `2026-07-28` وOAuth. عميل VEIO الحالي يعلن `2025-03-26`؛ لا يتوفر Checkout أو الدفع داخل VEIO حاليًا. https://github.com/Shopify/shop
-- **TinyFish** — مشروع proxy في prerelease ويتطلب Node.js 22+ ومفتاح API عند استخدامه محليًا. لم نفعّله قبل ثبات الإصدار ومراجعة سلوك نقل بيانات الويب. https://github.com/tinyfish-io/tinyfish-mcp-server
+هذه البطاقات مقفولة عمدًا، وليس بها زر اتصال نشط. لا يتم تجاوز القفل بإدخال URL يدويًا في نموذج MCP.
 
 ## مصدر موجود لكنه غير قابل للاتصال حاليًا
 
