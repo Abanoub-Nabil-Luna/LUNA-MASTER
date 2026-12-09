@@ -1565,6 +1565,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         item = QListWidgetItem("slackapi/slack-skills-plugin  ·  MIT")
         item.setData(Qt.UserRole, row)
         repository_list.addItem(item)
+        repository_list.setCurrentItem(item)
         catalog_status.setText(
             "مصدر Slack الرسمي للمهارات. اضغط استكشاف المهارات داخل المستودع لعرض SKILL.md ثم اختر المهارة للمعاينة."
         )
