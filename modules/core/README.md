@@ -69,5 +69,15 @@ The legacy `LOK/` application has its own source tree and remains separate from 
 - `QApplication.setQuitOnLastWindowClosed(False)` keeps the event loop alive while the workspace is hidden. The normal `aboutToQuit` shutdown hooks still run when the user chooses Exit.
 - If a system tray is unavailable, the hide button is disabled and the floating window retains visible Open and Exit controls, so the user cannot lose the application.
 - The avatar widget is reparented between layouts; no second Three.js WebEngine or VRM model is created.
-- The initial floating position is at the bottom-right of the cursor's current screen. The user can drag it to any screen position; always-on-top is enabled by default and saved in user settings.
+- The first position defaults to the bottom-right of the cursor's screen; after that, the last position is saved and restored when it still intersects an available display. Restored coordinates are clamped to the current work area, so removing a monitor does not strand LUNA off-screen.
+- The floating header has **A− / A+** avatar-size controls (65–150%) and a quick opacity cycle. Context menus provide size presets (75/100/125/150%) and window-opacity presets (60/75/88/100%). These alter only the companion size; moving LUNA back into VEIO restores its normal workspace size.
+- Position, scale, opacity and Always-on-top are saved through the existing private `lok_data/partial_features.json` state. Geometry writes are debounced to avoid saving on every mouse-move event.
 - `Ctrl+Shift+L` or the main menu action opens the floating companion while the main window remains open.
+
+## Conversational motion and Arabic lip sync
+
+- `luna_avatar_behavior.py` ages per-action cooldowns using animation time, prevents the same gesture from repeating too quickly, and avoids interrupting an active body gesture unless a caller explicitly forces it.
+- Blink timing, double-blink probability and gaze range vary with **listening**, **thinking** and **speaking** states. Idle micro-movements remain separate from deliberate conversational reactions.
+- `luna_avatar_director.py` adds lightweight local text cues for questions, confusion, laughter, affection and goodbyes, on top of the existing greeting, thanks, apology and congratulation cues. These cues only drive presentation; they do not change model decisions or permissions.
+- Edge TTS word-boundary offsets and durations remain the source of word-level timing. Within each word, VEIO estimates mouth-shape classes from Arabic/Latin graphemes (including common consonant groups, short-vowel marks and shadda); older sentence-boundary-only streams are split across visible words as a coarse fallback.
+- The within-word sequence is still an articulation-based estimate, not Arabic phoneme-level forced alignment. No extra speech model or cloud classifier is added; the current implementation reuses the TTS timing stream and local behavior engine.
