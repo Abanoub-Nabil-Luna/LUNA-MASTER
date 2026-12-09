@@ -112,7 +112,7 @@ DEFAULT_CATALOGS = (
         "url": "https://github.com/mgummich/mcp-mealie",
         "license": "MIT",
         "description": "وصفات وقوائم تسوق وخطط وجبات. المشروع الذي تمت مراجعته يعمل عبر STDIO فقط؛ لا يمكن توصيله بعميل VEIO الحالي الذي يدعم Streamable HTTP.",
-    },,
+    },
     {
         "name": "GitHub Native Read-only API",
         "kind": "github_native",
