@@ -248,3 +248,24 @@ def test_qt_companion_restores_and_persists_appearance_and_location(qt_applicati
     main_window.hide()
     main_window.deleteLater()
     qt_application.processEvents()
+
+
+
+def test_corrupt_saved_companion_appearance_uses_safe_defaults(qt_application, monkeypatch):
+    _force_no_system_tray(monkeypatch)
+    main_window, _home_layout, _avatar, controller = _make_companion(
+        qt_application,
+        settings={
+            "scale": "not-a-number",
+            "opacity": None,
+            "always_on_top": True,
+            "x": "bad",
+            "y": None,
+        },
+    )
+    floating = controller.floating_window
+    assert floating.avatar_scale == 1.0
+    assert floating.opacity_level == 0.92
+    controller.shutdown()
+    main_window.deleteLater()
+    qt_application.processEvents()
