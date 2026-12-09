@@ -64,6 +64,55 @@ DEFAULT_CATALOGS = (
         "license": "راجع ترخيص المصدر upstream",
         "description": "مرجع لدورة حياة المهارات والتحديث؛ لا نثبت runtime الخاص به داخل VEIO.",
     },
+    {
+        "name": "Internal Comms",
+        "kind": "communication",
+        "url": "https://github.com/anthropics/skills/tree/main/skills/internal-comms",
+        "license": "Apache-2.0",
+        "description": "مهارة كتابة تحديثات العمل والرسائل والنشرات والأسئلة الشائعة؛ تم تكييف نسخة مدمجة داخل VEIO.",
+    },
+    {
+        "name": "Study Guide Tutor",
+        "kind": "learning",
+        "url": "https://github.com/bassem-elsodany/study-guide-tutor-skill",
+        "license": "Apache-2.0",
+        "description": "منهج للمذاكرة المبنية على المصدر والاختبارات وبطاقات التذكر والمراجعة المتباعدة؛ نسخة VEIO مكيّفة لا تشغّل سكريبتات المصدر.",
+    },
+    {
+        "name": "Google Accounts MCP",
+        "kind": "google_workspace",
+        "url": "https://github.com/snickery/google-accounts-mcp",
+        "license": "MIT",
+        "description": "خادم MCP غير رسمي يجمع Gmail وGoogle Drive وCalendar وTasks وContacts عبر Streamable HTTP مع Bearer auth؛ يتطلب OAuth وPython 3.12+ وخدمة منفصلة.",
+    },
+    {
+        "name": "Obsidian MCP Server",
+        "kind": "obsidian",
+        "url": "https://github.com/cyanheads/obsidian-mcp-server",
+        "license": "Apache-2.0",
+        "description": "بحث وقراءة وتحرير ملاحظات Obsidian ووسومها وخصائصها عبر Streamable HTTP؛ يتطلب إضافة Local REST API ومفتاحها، ويدعم read-only وتقييد مسارات vault.",
+    },
+    {
+        "name": "Actual Budget MCP",
+        "kind": "actual_budget",
+        "url": "https://github.com/agigante80/actual-mcp-server",
+        "license": "MIT",
+        "description": "تكامل ميزانية شخصية لإدارة الحسابات والمعاملات والجداول والقواعد؛ يدعم Streamable HTTP وBearer auth ووضع read-only.",
+    },
+    {
+        "name": "Home Assistant MCP",
+        "kind": "home_assistant",
+        "url": "https://github.com/driin0/ha-mcp-server",
+        "license": "AGPL-3.0",
+        "description": "تحكم متقدم في المنزل الذكي عبر Streamable HTTP. الخادم واسع الصلاحيات ويستمع على كل الواجهات افتراضيًا؛ يتطلب Bearer secret وجدار حماية، مع تعطيل أدوات الأمن الفيزيائي مبدئيًا.",
+    },
+    {
+        "name": "Mealie MCP",
+        "kind": "mealie",
+        "url": "https://github.com/mgummich/mcp-mealie",
+        "license": "MIT",
+        "description": "وصفات وقوائم تسوق وخطط وجبات. المشروع الذي تمت مراجعته يعمل عبر STDIO فقط؛ لا يمكن توصيله بعميل VEIO الحالي الذي يدعم Streamable HTTP.",
+    },
 )
 
 
