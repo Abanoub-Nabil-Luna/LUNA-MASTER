@@ -31,9 +31,31 @@ def _load_facs_catalog() -> dict:
     for candidate in candidates:
         try:
             if candidate.is_file():
-                return json.loads(candidate.read_text(encoding="utf-8"))
+                catalog = json.loads(candidate.read_text(encoding="utf-8"))
+                break
         except (OSError, json.JSONDecodeError):
-            continue
+            catalog = None
+    else:
+        catalog = None
+
+    # LUNA's additions are shared with the WebEngine MotionEngine catalog. Keep
+    # the upstream FACS AU map intact and merge only the extra expression recipes.
+    if catalog is not None:
+        extras = [
+            Path(__file__).resolve().parents[1] / "avatar3d" / "src" / "luna-facs-extras.json",
+        ]
+        if frozen_root:
+            extras.append(Path(frozen_root) / "modules" / "avatar3d" / "src" / "luna-facs-extras.json")
+        for candidate in extras:
+            try:
+                if candidate.is_file():
+                    data = json.loads(candidate.read_text(encoding="utf-8"))
+                    catalog.setdefault("expressions", {}).update(data.get("expressions", {}))
+                    break
+            except (OSError, json.JSONDecodeError, TypeError):
+                continue
+        return catalog
+
     # The behavior engine remains usable with its compact built-in fallback profiles.
     return {"au_map": {}, "expressions": {}}
 
