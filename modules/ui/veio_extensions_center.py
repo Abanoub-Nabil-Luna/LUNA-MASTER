@@ -1411,7 +1411,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
 
     def open_skill_discovery():
         tabs.setCurrentWidget(catalog_page)
-        catalog_query.setText("agent skills")
+        catalog_query.setText("Anthropic")
         search_catalog()
 
     def open_skill_install():
