@@ -78,6 +78,17 @@
         "AU12_R": 0.25,
         "AU14_R": 0.17
       }
+    },
+    "skeptical_smile_right": {
+      "kind": "mood",
+      "description": "A skeptical half-smile with the right eyebrow raised; use for light disbelief or a doubtful claim, not anger.",
+      "aus": {
+        "AU2_R": 0.48,
+        "AU4_L": 0.28,
+        "AU7": 0.2,
+        "AU12_L": 0.25,
+        "AU14_L": 0.17
+      }
     }
   }
 }
