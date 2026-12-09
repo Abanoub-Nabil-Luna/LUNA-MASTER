@@ -128,3 +128,11 @@ def test_laughter_affection_and_goodbye_have_distinct_social_cues():
     assert laughter["head"]["choice"] == "nod_small"
     assert affection["hands"]["choice"] == "hand_on_heart"
     assert goodbye["hands"]["choice"] == "wave"
+
+
+
+def test_question_detection_requires_a_complete_word():
+    ordinary = choices(build_motionengine_answers("user", "neutral", 0.0, "ده شيء سهل"))
+    direct = choices(build_motionengine_answers("user", "neutral", 0.0, "هل ده سهل؟"))
+    assert ordinary["expression"]["choice"] == "none"
+    assert direct["expression"]["choice"] == "curious"
