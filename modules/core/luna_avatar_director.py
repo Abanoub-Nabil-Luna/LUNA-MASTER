@@ -135,20 +135,16 @@ _FALLBACK_EMOTION_ALIASES = {
     "tender": "concerned",
     "wistful": "sad",
     "skeptical": "focused",
-    "skeptical_smile": "focused",
-    "smirk_left": "happy",
-    "smirk_right": "happy",
-    "one_brow_left": "focused",
-    "one_brow_right": "focused",
-    "uncertain": "focused",
-    "embarrassed": "relaxed",
+    "one_brow_left": "skeptical_smile",
+    "one_brow_right": "uncertain",
     "surprise": "surprised",
     "laugh": "happy",
     "sleepy": "relaxed",
     "pensive": "focused",
 }
 _FALLBACK_EMOTIONS = {
-    "happy", "sad", "angry", "relaxed", "surprised", "curious", "concerned", "focused"
+    "happy", "sad", "angry", "relaxed", "surprised", "curious", "concerned", "focused",
+    "smirk_left", "smirk_right", "skeptical_smile", "embarrassed", "uncertain",
 }
 
 
