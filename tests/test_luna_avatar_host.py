@@ -227,3 +227,22 @@ def test_host_keeps_monitoring_replacement_models_and_removes_duplicate_picker_m
     assert "return" in ready
     loaded_branch = ready.split('if status.get("webgl") is True and status.get("loaded") is True:', 1)[1]
     assert "self._model_status_timer.stop()" not in loaded_branch
+
+def test_threejs_license_matches_the_pinned_runtime_dependency():
+    package = json.loads((AVATAR / "package.json").read_text(encoding="utf-8"))
+    license_text = (ROOT / "THIRD_PARTY_LICENSES" / "three-js-MIT.txt").read_text(encoding="utf-8")
+    version = package["dependencies"]["three"]
+    assert version == "0.180.0"
+    assert "tree/r180" in license_text
+    assert f"Package: three {version}" in license_text
+    assert "Package: three 0.186.0" not in license_text
+
+
+def test_talkinghead_model_host_waits_for_an_actual_model_not_only_webgl():
+    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    main = (AVATAR / "src" / "main.js").read_text(encoding="utf-8")
+    assert "window.VEIOAvatar.getStatus()" in host
+    assert 'status.get("loaded") is True' in host
+    assert 'status.get("modelError")' in host
+    assert "modelLoading = true" in main
+    assert "loading: modelLoading" in main
