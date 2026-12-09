@@ -50,11 +50,12 @@ describe("VirtualPropController", () => {
     const hand = head.armature.getObjectByName("RightHand");
     const attached = hand.children.find((node) => node.name === "VEIO_PROP_" + id.toUpperCase());
 
-    expect(status).toEqual({ active: true, prop: id, hand: "right" });
+    expect(status).toEqual({ active: true, prop: id, hand: "right", ikApplied: true });
     expect(attached).toBeTruthy();
     expect(attached.children.length).toBeGreaterThan(0);
     expect(controller.status).toEqual(status);
     expect(head.playGesture).toHaveBeenCalledWith("ok", 0, true, 650);
+    expect(status.ikApplied).toBe(true);
   });
 
   it("uses TalkingHead's existing IK chain and mirrored hand limits", () => {
@@ -84,9 +85,8 @@ describe("VirtualPropController", () => {
 
     expect(first.parent).toBeNull();
     expect(geometries.length).toBeGreaterThan(0);
-    expect(geometries.every((spy) => spy).length).toBe(geometries.length);
     expect(geometries.every((spy) => spy.mock.calls.length === 1)).toBe(true);
-    expect(controller.status).toEqual({ active: true, prop: "cup", hand: "left" });
+    expect(controller.status).toEqual({ active: true, prop: "cup", hand: "left", ikApplied: true });
     expect(head.stopGesture).toHaveBeenCalled();
   });
 
@@ -96,7 +96,7 @@ describe("VirtualPropController", () => {
 
     expect(controller.clear()).toBe(true);
     expect(object.parent).toBeNull();
-    expect(controller.status).toEqual({ active: false, prop: null, hand: null });
+    expect(controller.status).toEqual({ active: false, prop: null, hand: null, ikApplied: false });
     expect(head.stopGesture).toHaveBeenCalledWith(650);
   });
 
@@ -111,6 +111,20 @@ describe("VirtualPropController", () => {
     const instance = new VirtualPropController(incomplete);
 
     expect(() => instance.show("phone", "right")).toThrow("RightHand bone");
+  });
+
+
+  it("rolls back the attached prop and gesture when IK fails", () => {
+    head.ikSolve.mockImplementation(() => {
+      throw new Error("IK failed");
+    });
+
+    expect(() => controller.show("phone", "right")).toThrow("IK failed");
+    expect(controller.status).toEqual({
+      active: false, prop: null, hand: null, ikApplied: false,
+    });
+    expect(head.armature.getObjectByName("RightHand").children).toHaveLength(1);
+    expect(head.stopGesture).toHaveBeenCalled();
   });
 
   it("is safe to clear or dispose more than once", () => {
