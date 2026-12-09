@@ -151,7 +151,8 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
     bundle_path.setPlaceholderText("اختر ملف .sigstore.json المصاحب")
     repository = QLineEdit()
     repository.setPlaceholderText("owner/repository")
-    workflow_name = QLineEdit(".github/workflows/release.yml")
+    workflow_name = QLineEdit("release")
+    workflow_path = QLineEdit(".github/workflows/release.yml")
     workflow_ref = QLineEdit()
     workflow_ref.setPlaceholderText("refs/tags/v1.0.0")
 
@@ -166,7 +167,8 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
     form.addRow("حزمة الإضافة", archive_row)
     form.addRow("ملف Sigstore", bundle_row)
     form.addRow("مستودع GitHub", repository)
-    form.addRow("مسار Workflow", workflow_name)
+    form.addRow("اسم Workflow (خاصية name)", workflow_name)
+    form.addRow("مسار ملف Workflow", workflow_path)
     form.addRow("وسم الإصدار", workflow_ref)
     form.addRow("حدث GitHub", QLabel("release فقط"))
     layout.addWidget(form_group)
@@ -206,7 +208,7 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
         state["request"] = None
         install_button.setEnabled(False)
 
-    for field in (archive_path, bundle_path, repository, workflow_name, workflow_ref):
+    for field in (archive_path, bundle_path, repository, workflow_name, workflow_path, workflow_ref):
         field.textChanged.connect(invalidate_preview)
 
     def browse_archive():
@@ -247,15 +249,17 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
         bundle = bundle_path.text().strip()
         repo = repository.text().strip()
         workflow = workflow_name.text().strip()
+        workflow_file = workflow_path.text().strip()
         ref = workflow_ref.text().strip()
-        if not all((archive, bundle, repo, workflow, ref)):
-            QMessageBox.information(dialog, "بيانات ناقصة", "اختر ملف ZIP وملف التوقيع واكتب المستودع ومسار Workflow ووسم الإصدار.")
+        if not all((archive, bundle, repo, workflow, workflow_file, ref)):
+            QMessageBox.information(dialog, "بيانات ناقصة", "اختر ملف ZIP وملف التوقيع واكتب المستودع واسم Workflow ومسار ملفه ووسم الإصدار.")
             return
         request = {
             "archive_path": archive,
             "bundle_path": bundle,
             "repository": repo,
             "workflow_name": workflow,
+            "workflow_path": workflow_file,
             "workflow_ref": ref,
         }
         preview_button.setEnabled(False)
@@ -277,7 +281,8 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
                 f"بصمة ZIP الموقّع: {verification['archive_sha256']}\n\n"
                 "هوية الناشر التي تم التحقق منها:\n"
                 f"المستودع: {verification['repository']}\n"
-                f"Workflow: {verification['workflow_name']}\n"
+                f"اسم Workflow: {verification['workflow_name']}\n"
+                f"ملف Workflow: {verification['workflow_path']}\n"
                 f"المرجع: {verification['workflow_ref']}\n"
                 f"الحدث: {verification['workflow_trigger']}\n"
                 f"الطريقة: {verification['method']}\n\n"
@@ -299,7 +304,8 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
             "تأكيد تثبيت حزمة موثّقة",
             f"تثبيت {preview['name']} ({preview['id']}) الإصدار {preview['version']}؟\n\n"
             f"المستودع: {request['repository']}\n"
-            f"Workflow: {request['workflow_name']}\n"
+            f"اسم Workflow: {request['workflow_name']}\n"
+            f"ملفه: {request['workflow_path']}\n"
             f"الوسم: {request['workflow_ref']}\n\n"
             "سيُعاد التحقق من التوقيع قبل التثبيت. لن يتم تشغيل الإضافة.",
             QMessageBox.Yes | QMessageBox.Cancel,
