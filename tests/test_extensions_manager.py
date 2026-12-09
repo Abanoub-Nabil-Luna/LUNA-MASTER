@@ -446,3 +446,16 @@ def test_update_restores_previous_skill_when_atomic_swap_fails(tmp_path, monkeyp
     assert (installed / "SKILL.md").read_text(encoding="utf-8") == original_text
     assert (installed / ".veio-extension.json").is_file()
     assert replace_calls["count"] == 3
+
+
+def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url():
+    sources = ExtensionManager.catalog_sources()
+    by_kind = {row["kind"]: row for row in sources}
+
+    assert {"skills", "mcp", "reference"} <= set(by_kind)
+    for kind in ("skills", "mcp", "reference"):
+        row = by_kind[kind]
+        assert row["name"].strip()
+        assert row["description"].strip()
+        assert row["license"].strip()
+        assert row["url"].startswith("https://github.com/")
