@@ -1523,7 +1523,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         details_layout.addLayout(actions)
         details.exec()
 
-    def build_store_card(item, index):
+    def build_store_card(item):
         card = QFrame()
         card.setObjectName("extensionStoreCard")
         card.setMinimumHeight(188)
@@ -1682,18 +1682,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         ]
 
         for index, item in enumerate(store_items):
-            card = build_store_card(item, index)
+            card = build_store_card(item)
             store_card_rows.append((card, item))
             store_grid.addWidget(card, index // 2, index % 2)
-
-    def manage_installed_skills():
-        tabs.setCurrentWidget(skills_page)
-
-    def manage_installed_mcp():
-        tabs.setCurrentWidget(mcp_page)
-
-    def manage_installed_python():
-        tabs.setCurrentWidget(plugins_page)
 
     def manage_installed_skills():
         tabs.setCurrentWidget(skills_page)
