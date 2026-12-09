@@ -82,6 +82,7 @@ class _FakeVerifier:
 
 
 def _fake_sigstore_api():
+    _FakeVerifier.instance = None
     _FakeVerifier.failure = None
     _FakeBundle.received = None
     return SimpleNamespace(
