@@ -64,6 +64,10 @@ class _FakePolicy:
         return ("ref", value)
 
     @staticmethod
+    def OIDCIssuerV2(value):
+        return ("issuer-v2", value)
+
+    @staticmethod
     def OIDCBuildSignerURI(value):
         return ("build-signer", value)
 
@@ -181,6 +185,7 @@ def test_sigstore_verifier_applies_exact_github_release_identity():
             ("repository", REPOSITORY),
             ("workflow", WORKFLOW_NAME),
             ("ref", WORKFLOW_REF),
+            ("issuer-v2", "https://token.actions.githubusercontent.com"),
             ("build-signer", f"https://github.com/{REPOSITORY}/{WORKFLOW_PATH}@{WORKFLOW_REF}"),
             ("build-config", f"https://github.com/{REPOSITORY}/{WORKFLOW_PATH}@{WORKFLOW_REF}"),
             ("build-trigger", "release"),
