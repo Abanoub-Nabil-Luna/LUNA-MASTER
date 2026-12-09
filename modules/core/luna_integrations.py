@@ -236,6 +236,10 @@ class MCPClient:
         if self.session is None:
             self.session = _default_session()
         headers = {'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream', **self.headers}
+        # Streamable HTTP requires the negotiated protocol version on every
+        # request after initialize, including notifications/initialized.
+        if payload.get("method") != "initialize":
+            headers["MCP-Protocol-Version"] = MCP_PROTOCOL_VERSION
         if self._session_id:
             headers['Mcp-Session-Id'] = self._session_id
         try:
