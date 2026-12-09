@@ -254,6 +254,33 @@ class LunaAvatarHost(QWidget):
         if self._web_ready and self._view is not None:
             self._view.page().runJavaScript("window.VEIOAvatar && window.VEIOAvatar.resetView();")
 
+    def show_virtual_prop(self, prop: str, hand: str = "right") -> bool:
+        """Ask the bundled TalkingHead page to attach a procedural prop to one hand."""
+        prop_id = str(prop or "").strip().lower()
+        hand_id = str(hand or "right").strip().lower()
+        if prop_id not in {"phone", "tablet", "cup", "stylus"} or hand_id not in {"left", "right"}:
+            return False
+        if not self._web_ready or self._view is None:
+            return False
+        self._view.page().runJavaScript(
+            "window.VEIOAvatar && window.VEIOAvatar.showVirtualProp("
+            + json.dumps(prop_id) + "," + json.dumps(hand_id) + ");"
+        )
+        return True
+
+    def clear_virtual_prop(self) -> bool:
+        """Remove the current procedural hand prop from the bundled TalkingHead page."""
+        if not self._web_ready or self._view is None:
+            return False
+        self._view.page().runJavaScript(
+            "window.VEIOAvatar && window.VEIOAvatar.clearVirtualProp();"
+        )
+        return True
+
+    def get_virtual_prop_status(self) -> dict:
+        """Return the latest known WebEngine availability; status is queried in-page."""
+        return {"renderer_ready": bool(self._web_ready and self._view is not None)}
+
     def look_at_screen_point(self, global_x: int, global_y: int, duration_ms: int = 850) -> bool:
         """Look toward a screen point selected by an approved screen-aware tool."""
         if not self._web_ready or self._view is None:
