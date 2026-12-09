@@ -89,6 +89,7 @@ class Pose:
     brow_r: float = 0.0
     mouth_open: float = 0.0     # 0..1
     smile: float = 0.4          # -1 frown .. +1 big smile
+    mouth_asymmetry: float = 0.0  # -1..1, different left/right mouth corners
     arm_l: float = 14.0         # degrees from hanging straight down
     arm_r: float = 14.0
     fore_l: float = 4.0         # forearm bend relative to the upper arm
@@ -124,6 +125,7 @@ def _clamp_pose(p: Pose) -> Pose:
     p.brow_r = _clamp(p.brow_r, -1.0, 1.0)
     p.mouth_open = _clamp(p.mouth_open, 0.0, 1.0)
     p.smile = _clamp(p.smile, -1.0, 1.0)
+    p.mouth_asymmetry = _clamp(p.mouth_asymmetry, -1.0, 1.0)
     p.arm_l = _clamp(p.arm_l, -5.0, 170.0)
     p.arm_r = _clamp(p.arm_r, -5.0, 170.0)
     p.fore_l = _clamp(p.fore_l, -60.0, 90.0)
@@ -734,8 +736,11 @@ def paint_pose(painter: QPainter, pose: Pose, color: QColor, width: float, heigh
         painter.drawEllipse(QPointF(0.0, mouth_y), 4.5 + 1.5 * pose.mouth_open, 1.2 + 5.0 * pose.mouth_open)
     else:
         mouth = QPainterPath()
-        mouth.moveTo(-7.0, mouth_y)
-        mouth.quadTo(0.0, mouth_y + 9.0 * pose.smile, 7.0, mouth_y)
+        asym = 2.6 * pose.mouth_asymmetry
+        mouth.moveTo(-7.0, mouth_y + asym)
+        mouth.cubicTo(-3.8, mouth_y + 8.5 * pose.smile + asym,
+                      3.8, mouth_y + 8.5 * pose.smile - asym,
+                      7.0, mouth_y - asym)
         _stroke(painter, mouth, _pen(eye_color, 1.8))
 
     # head effects: listening waves and thinking dots
@@ -994,18 +999,42 @@ class VisualAvatar(QWidget):
         and head sway. The renderer-neutral frame retains those channels for 3D.
         """
         face = frame.arkit_blendshapes
-        smile = 0.5 * (face.get("mouthSmileLeft", 0.0) + face.get("mouthSmileRight", 0.0))
-        frown = 0.5 * (face.get("mouthFrownLeft", 0.0) + face.get("mouthFrownRight", 0.0))
+        smile_l = face.get("mouthSmileLeft", 0.0)
+        smile_r = face.get("mouthSmileRight", 0.0)
+        frown_l = face.get("mouthFrownLeft", 0.0)
+        frown_r = face.get("mouthFrownRight", 0.0)
+        smile = 0.5 * (smile_l + smile_r)
+        frown = 0.5 * (frown_l + frown_r)
         brow_up = face.get("browInnerUp", 0.0)
         pose.smile = _clamp(pose.smile + 0.72 * smile - 0.78 * frown, -1.0, 1.0)
+        pose.mouth_asymmetry = _clamp(
+            pose.mouth_asymmetry + 0.74 * ((smile_l - smile_r) - (frown_l - frown_r)),
+            -1.0, 1.0,
+        )
         pose.brow_l = _clamp(pose.brow_l + 0.48 * brow_up + 0.22 * face.get("browOuterUpLeft", 0.0)
                              - 0.48 * face.get("browDownLeft", 0.0), -1.0, 1.0)
-        pose.brow_r = _clamp(pose.brow_r + 0.48 * brow_up
+        pose.brow_r = _clamp(pose.brow_r + 0.48 * brow_up + 0.22 * face.get("browOuterUpRight", 0.0)
                              - 0.48 * face.get("browDownRight", 0.0), -1.0, 1.0)
         eye_squint = 0.5 * (face.get("eyeSquintLeft", 0.0) + face.get("eyeSquintRight", 0.0))
         eye_wide = 0.5 * (face.get("eyeWideLeft", 0.0) + face.get("eyeWideRight", 0.0))
         # Emotional eyelid shaping is separate from the old renderer's blink cycle.
         pose.eye_open = _clamp(pose.eye_open * (1.0 - 0.30 * eye_squint + 0.24 * eye_wide), 0.0, 1.3)
+
+        body = frame.body_motion
+        speech_energy = _clamp(body.get("speech_energy", 0.0))
+        speech_emphasis = _clamp(body.get("speech_emphasis", 0.0))
+        speech_pace = _clamp(body.get("speech_pace", 1.0), 0.65, 1.5)
+        pulse = 0.5 + 0.5 * math.sin(frame.time * 2.6 * speech_pace)
+        if frame.state == "speaking":
+            level = 0.10 + 0.62 * speech_energy * (0.45 + 0.55 * pulse)
+            pose.eq = tuple(_clamp(level * (0.76 + 0.08 * index)) for index in range(5))
+            pose.arm_l += 0.35 * speech_energy
+            pose.arm_r += 0.35 * speech_energy
+            pose.head_tilt += 0.7 * speech_emphasis * math.sin(frame.time * 1.8)
+            pose.glow = max(pose.glow, 0.38 + 0.28 * speech_energy)
+        else:
+            pose.eq = tuple(0.15 for _ in range(5))
+
         if frame.state == "speaking":
             # Override the legacy pseudo-speech oscillator with the current
             # phoneme/viseme, so lips can close for P/B/M and rest between words.
