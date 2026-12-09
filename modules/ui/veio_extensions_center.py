@@ -1490,6 +1490,90 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             "اضغط «فحص المصدر ومعاينته» لمراجعة الملفات ونتيجة الأمان قبل التثبيت."
         )
 
+    def search_mcp_catalog():
+        query = mcp_catalog_query.text().strip()
+        mcp_repository_list.clear()
+        open_mcp_repository_button.setEnabled(False)
+        prepare_mcp_repository_button.setEnabled(False)
+        search_mcp_catalog_button.setEnabled(False)
+        mcp_catalog_status.setText("جارٍ البحث في مستودعات GitHub عن خوادم MCP...")
+        def success(rows):
+            search_mcp_catalog_button.setEnabled(True)
+            mcp_repository_list.clear()
+            for row in rows:
+                item = QListWidgetItem(
+                    f"{row['full_name']}  ★ {row['stars']}\n"
+                    f"{row['description']}\nالترخيص: {row['license']} · الفرع: {row['default_branch']}"
+                )
+                item.setData(Qt.UserRole, row)
+                mcp_repository_list.addItem(item)
+            mcp_catalog_status.setText(
+                f"تم العثور على {len(rows)} مستودع مرشح. افتح README وافحص النقل والمصادقة والترخيص قبل الربط."
+                if rows else "لم تظهر نتائج مطابقة. جرّب كلمات مثل database أو browser أو slack."
+            )
+        def failure(message):
+            search_mcp_catalog_button.setEnabled(True)
+            mcp_catalog_status.setText("تعذر البحث عن خوادم MCP: " + message)
+        _run_async("search_github_mcp_repositories", (query, 20), success, failure)
+
+    def open_selected_mcp_repository():
+        selected = mcp_repository_list.currentItem()
+        row = selected.data(Qt.UserRole) if selected else None
+        if isinstance(row, dict):
+            _open_source_url(row.get("url", ""))
+
+    def prepare_selected_mcp_repository():
+        selected = mcp_repository_list.currentItem()
+        row = selected.data(Qt.UserRole) if selected else None
+        if not isinstance(row, dict):
+            return
+        slug = (
+            "mcp_" + str(row.get("full_name", "community")).lower()
+            .replace("/", "_").replace("-", "_").replace(".", "_")
+        )[:40]
+        server_name.setText(slug)
+        server_label.setText(str(row.get("full_name", "خادم MCP")))
+        server_url.clear()
+        key_env.clear()
+        key_header.setText("Authorization")
+        key_prefix.setText("Bearer ")
+        mcp_note.setText(
+            "تم تجهيز اسم الخادم فقط من مستودع GitHub. افتح README والترخيص وابحث عن "
+            "عنوان Streamable HTTP الفعلي وطريقة المصادقة وإصدارات MCP المدعومة. "
+            "أدخل العنوان النهائي بنفسك؛ لا تستخدم عنوان GitHub كمضيف MCP. "
+            "احفظ قيمة السر في متغير بيئة، ثم أضف الخادم بعد مراجعة صلاحيات أدواته."
+        )
+        tabs.setCurrentWidget(mcp_page)
+        server_url.setFocus()
+
+    def open_mcp_discovery():
+        tabs.setCurrentWidget(mcp_catalog_page)
+        if not mcp_catalog_query.text().strip():
+            mcp_catalog_query.setText("MCP server")
+        search_mcp_catalog()
+
+    def open_slack_skills_discovery():
+        tabs.setCurrentWidget(catalog_page)
+        repository_list.clear()
+        available_skills_list.clear()
+        row = {
+            "full_name": "slackapi/slack-skills-plugin",
+            "url": "https://github.com/slackapi/slack-skills-plugin",
+            "description": "Slack official developer skills and MCP integration instructions.",
+            "stars": 0,
+            "default_branch": "main",
+            "license": "MIT",
+        }
+        item = QListWidgetItem("slackapi/slack-skills-plugin  ·  MIT")
+        item.setData(Qt.UserRole, row)
+        repository_list.addItem(item)
+        catalog_status.setText(
+            "مصدر Slack الرسمي للمهارات. اضغط استكشاف المهارات داخل المستودع لعرض SKILL.md ثم اختر المهارة للمعاينة."
+        )
+        inspect_repository_button.setEnabled(True)
+        use_catalog_skill_button.setEnabled(False)
+        inspect_repository()
+
     def _open_source_url(url):
         if url:
             QDesktopServices.openUrl(QUrl(str(url)))
@@ -1548,13 +1632,15 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         token_env,
         setup_notes,
         security_note,
+        key_header_value="Authorization",
+        key_prefix_value="Bearer ",
     ):
         server_name.setText(name)
         server_label.setText(label)
         server_url.setText(endpoint)
         key_env.setText(token_env)
-        key_header.setText("Authorization")
-        key_prefix.setText("Bearer ")
+        key_header.setText(key_header_value)
+        key_prefix.setText(key_prefix_value)
         mcp_note.setText(
             "قالب جاهز من متجر VEIO. " + setup_notes + " "
             "لا تكتب قيمة أي سر هنا؛ اكتب اسم متغير البيئة فقط. " + security_note
