@@ -801,3 +801,197 @@ def synthesize_voicetut(text: str, output_path: str, speaker: str = 'Sarah', rat
     if not destination.is_file() or destination.stat().st_size <= 44:
         raise RuntimeError('VoiceTuT لم ينتج ملف WAV صالحًا.')
     return str(destination)
+
+
+# ------------------------------------------------------------------ Arabic character alignment for LUNA lip-sync
+_ARABIC_ALIGN_LOCK = threading.RLock()
+_ARABIC_ALIGN_MODEL = None
+_ARABIC_ALIGN_METADATA = None
+_ARABIC_ALIGN_FUNCTION = None
+
+# Grapheme -> closest existing Oculus viseme. WhisperX provides character timing,
+# not phoneme labels or missing Arabic vowel diacritics, so this mapping remains
+# an approximation until LUNA's Egyptian Arabic voice/model is calibrated.
+_ARABIC_CHAR_VISEMES = {
+    **{char: "PP" for char in "بم"},
+    "ف": "FF",
+    **{char: "TH" for char in "ثذظ"},
+    **{char: "DD" for char in "تدطض"},
+    **{char: "KK" for char in "كقخغج"},
+    **{char: "SS" for char in "سزصش"},
+    "ن": "NN",
+    "ر": "RR",
+    **{char: "AA" for char in "اٱأإآءعحهة"},
+    "ي": "I",
+    "ئ": "I",
+    "ى": "AA",
+    "و": "U",
+    "ؤ": "U",
+    "َ": "AA",
+    "ً": "AA",
+    "ِ": "I",
+    "ٍ": "I",
+    "ُ": "U",
+    "ٌ": "U",
+}
+
+
+def arabic_character_viseme(char: str) -> str | None:
+    """Return the nearest available Oculus viseme for one Arabic grapheme."""
+    import unicodedata
+
+    value = unicodedata.normalize("NFKC", str(char or ""))
+    if not value or value in {"ـ", " ", "\\t", "\\n", "\\r"}:
+        return None
+    direct = _ARABIC_CHAR_VISEMES.get(value)
+    if direct:
+        return direct
+    for part in value:
+        direct = _ARABIC_CHAR_VISEMES.get(part)
+        if direct:
+            return direct
+    return None
+
+
+def build_arabic_character_viseme_timeline(char_segments, *, merge_gap_ms: float = 18.0) -> list[dict]:
+    """Convert WhisperX character timestamps (seconds) to the existing TTS timeline."""
+    import math
+
+    events = []
+    for item in char_segments or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            start = float(item.get("start"))
+            end = float(item.get("end"))
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start:
+            continue
+        viseme = arabic_character_viseme(item.get("char", ""))
+        if viseme:
+            events.append({
+                "start_ms": round(start * 1000.0, 2),
+                "end_ms": round(end * 1000.0, 2),
+                "viseme": viseme,
+            })
+
+    events.sort(key=lambda row: (row["start_ms"], row["end_ms"]))
+    merged = []
+    gap_limit = max(0.0, float(merge_gap_ms))
+    for event in events:
+        if (merged and merged[-1]["viseme"] == event["viseme"]
+                and event["start_ms"] <= merged[-1]["end_ms"] + gap_limit):
+            merged[-1]["end_ms"] = max(merged[-1]["end_ms"], event["end_ms"])
+        else:
+            merged.append(dict(event))
+    return merged
+
+
+def align_arabic_tts_file(audio_path: str, transcript: str, *,
+                          max_chars: int = 900, max_audio_seconds: float = 45.0) -> list[dict]:
+    """Lazy, CPU-only WhisperX Arabic alignment from a locally cached model.
+
+    No model weights or NLTK data are downloaded. Errors are raised so the caller
+    can keep the existing Edge-TTS WordBoundary timeline as a graceful fallback.
+    """
+    from pathlib import Path
+    import inspect
+
+    text = str(transcript or "").strip()
+    audio_file = Path(str(audio_path or "")).expanduser()
+    if not text or len(text) > max(1, int(max_chars)):
+        raise ValueError("نص محاذاة العربية فارغ أو أطول من الحد المسموح.")
+    if not audio_file.is_file() or audio_file.stat().st_size < 1024:
+        raise ValueError("ملف صوت محاذاة العربية غير موجود أو غير صالح.")
+
+    try:
+        import nltk
+        from whisperx.alignment import align, load_align_model
+        from whisperx.audio import load_audio
+    except ImportError as error:
+        raise RuntimeError("محاذاة العربية تحتاج تثبيت WhisperX الاختياري.") from error
+
+    # Current WhisperX alignment uses the English Punkt splitter as the fallback
+    # for Arabic. Check the local data first because align() may otherwise download it.
+    punkt_available = False
+    for resource in (
+        "tokenizers/punkt_tab/english.pickle",
+        "tokenizers/punkt/english.pickle",
+    ):
+        try:
+            nltk.data.find(resource)
+            punkt_available = True
+            break
+        except LookupError:
+            continue
+    if not punkt_available:
+        raise RuntimeError(
+            "ملف NLTK Punkt المحلي غير موجود؛ ثبّته يدويًا قبل المحاذاة. لن يتم تنزيله تلقائيًا."
+        )
+
+    try:
+        import numpy as np
+        audio = np.asarray(load_audio(str(audio_file)), dtype="float32").reshape(-1)
+    except Exception as error:
+        raise RuntimeError(f"تعذر فك ملف الصوت لمحاذاة العربية: {type(error).__name__}") from error
+    if audio.size < SAMPLE_RATE // 4:
+        raise ValueError("ملف الصوت أقصر من الحد الأدنى للمحاذاة.")
+    duration = float(audio.size) / float(SAMPLE_RATE)
+    if duration > max(1.0, float(max_audio_seconds)):
+        raise ValueError("ملف الصوت أطول من الحد المسموح للمحاذاة الاختيارية.")
+
+    global _ARABIC_ALIGN_MODEL, _ARABIC_ALIGN_METADATA, _ARABIC_ALIGN_FUNCTION
+    with _ARABIC_ALIGN_LOCK:
+        if _ARABIC_ALIGN_MODEL is None:
+            if "model_cache_only" not in inspect.signature(load_align_model).parameters:
+                raise RuntimeError(
+                    "إصدار WhisperX لا يدعم التحميل المحلي الإجباري؛ حدّث WhisperX قبل تفعيل المحاذاة."
+                )
+            configured_dir = os.getenv("LOKY_WHISPERX_ALIGN_MODEL_DIR", "").strip()
+            model_dir = None
+            if configured_dir:
+                model_dir_path = Path(configured_dir).expanduser().resolve()
+                if not model_dir_path.is_dir():
+                    raise RuntimeError("مسار LOKY_WHISPERX_ALIGN_MODEL_DIR غير موجود.")
+                model_dir = str(model_dir_path)
+            try:
+                _ARABIC_ALIGN_MODEL, _ARABIC_ALIGN_METADATA = load_align_model(
+                    language_code="ar",
+                    device="cpu",
+                    model_dir=model_dir,
+                    model_cache_only=True,
+                )
+            except Exception as error:
+                _ARABIC_ALIGN_MODEL = None
+                _ARABIC_ALIGN_METADATA = None
+                raise RuntimeError(
+                    "نموذج المحاذاة العربي غير موجود في الكاش المحلي أو تعذر تحميله. لم أحاول تنزيله."
+                ) from error
+            _ARABIC_ALIGN_FUNCTION = align
+
+        try:
+            aligned = _ARABIC_ALIGN_FUNCTION(
+                [{"start": 0.0, "end": duration, "text": text}],
+                _ARABIC_ALIGN_MODEL,
+                _ARABIC_ALIGN_METADATA,
+                audio,
+                "cpu",
+                return_char_alignments=True,
+                print_progress=False,
+            )
+            segments = aligned.get("segments", []) if isinstance(aligned, dict) else []
+            chars = segments[0].get("chars", []) if segments else []
+            return build_arabic_character_viseme_timeline(chars)
+        finally:
+            # Free the relatively large CTC model after each utterance on low-RAM
+            # devices. Set LOKY_WHISPERX_KEEP_MODEL=1 to retain it for repeated use.
+            if os.getenv("LOKY_WHISPERX_KEEP_MODEL", "0").strip().lower() not in {"1", "true", "yes"}:
+                _ARABIC_ALIGN_MODEL = None
+                _ARABIC_ALIGN_METADATA = None
+                _ARABIC_ALIGN_FUNCTION = None
+                try:
+                    import gc
+                    gc.collect()
+                except Exception:
+                    pass
