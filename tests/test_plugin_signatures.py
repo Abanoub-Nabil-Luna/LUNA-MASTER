@@ -12,7 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "modules" / "core"))
 
-from loky_plugin_runtime import WasmPluginRuntime  # noqa: E402
+from loky_plugin_runtime import PluginValidationError, WasmPluginRuntime  # noqa: E402
 from loky_plugin_signatures import (  # noqa: E402
     MAX_SIGSTORE_BUNDLE_BYTES,
     PluginSignatureError,
@@ -396,7 +396,7 @@ def test_manifest_contract_is_checked_by_existing_runtime(tmp_path):
         WasmPluginRuntime(tmp_path / "installed"),
         signature_verifier=_AcceptingVerifier(),
     )
-    with pytest.raises(Exception):
+    with pytest.raises(PluginValidationError):
         manager.preview_signed_archive(
             archive_path,
             bundle_path,
