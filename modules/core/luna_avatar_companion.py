@@ -260,7 +260,7 @@ class LunaFloatingAvatarWindow(QWidget):
         self._emit_settings_changed()
 
     def _cycle_opacity(self) -> None:
-        presets = (1.0, 0.88, 0.75, 0.62)
+        presets = (1.0, 0.88, 0.75, 0.60, 0.45)
         next_value = next(
             (value for value in presets if value < self._opacity - 0.04),
             presets[0],
@@ -443,7 +443,7 @@ class LunaAvatarCompanionController(QObject):
                 lambda checked=False, scale=value: self._floating.set_avatar_scale(scale)
             )
         opacity_menu = menu.addMenu("شفافية النافذة")
-        for label, value in (("شفافة — 60%", 0.60), ("متوازنة — 75%", 0.75), ("واضحة — 88%", 0.88), ("معتمة — 100%", 1.0)):
+        for label, value in (("شفافية منخفضة — 45%", 0.45), ("شفافة — 60%", 0.60), ("متوازنة — 75%", 0.75), ("واضحة — 88%", 0.88), ("معتمة — 100%", 1.0)):
             action = opacity_menu.addAction(label)
             action.triggered.connect(
                 lambda checked=False, opacity=value: self._floating.set_opacity_level(opacity)
