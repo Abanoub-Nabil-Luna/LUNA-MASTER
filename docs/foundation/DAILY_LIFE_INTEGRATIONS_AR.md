@@ -142,5 +142,5 @@
 - `skills/internal-comms/`: مقتبسة ومكيّفة من Anthropic Agent Skills، Apache-2.0. تم حفظ LICENSE وملفات الإرشاد ومصدر النسخة في UPSTREAM.md.
 - `skills/study-guide-tutor/`: مقتبسة ومكيّفة من bassem-elsodany/study-guide-tutor-skill، Apache-2.0. تم حفظ LICENSE وNOTICE ومصدر النسخة في UPSTREAM.md. لم تُنقل سكريبتات المشروع.
 - `modules/core/loky_extensions.py`: بطاقات مصادر يومية مع التصنيفات والوصف والترخيص ومتطلبات الربط.
-- `modules/ui/veio_extensions_center.py`: بطاقات التواصل والتعلم والتذكيرات والبحث والسفر والتسوق والملفات وGoogle Workspace وGoogle Calendar وGitHub وFirecrawl وOutlook وSupabase المحلي وObsidian وActual وHome Assistant وMealie، مع بطاقات OAuth المقفولة.
+- `modules/ui/veio_extensions_center.py`: متجر الخدمات والمهارات، بما في ذلك Google Workspace/Calendar وGitHub وFirecrawl وOutlook وSupabase وFigma وLinear وAtlassian وSlack Skills وDiscord وTelegram، مع بطاقات OAuth أو الأمان المقفولة لـSlack/Trello/WhatsApp وغيرها.
 - لا تمت إضافة مكتبات تشغيل جديدة للمتطلبات الأساسية، ولا تم حفظ مفاتيح أو حسابات المستخدم.
