@@ -45,6 +45,8 @@ def test_arabic_graphemes_map_to_existing_oculus_viseme_channels():
     assert {char: speech.arabic_character_viseme(char) for char in expected} == expected
     assert speech.arabic_character_viseme(" ") is None
     assert speech.arabic_character_viseme("ـ") is None
+    assert speech.arabic_character_viseme("\\t") is None
+    assert speech.arabic_character_viseme("ل") == "DD"
     assert speech.arabic_character_viseme("؟") is None
 
 
@@ -180,6 +182,6 @@ def test_main_keeps_arabic_alignment_optional_and_preserves_word_boundary_fallba
     assert "settings_arabic_align_toggle" in source
     assert "align_arabic_tts_file(audio_path, transcript)" in source
     assert "self._emit_optional_arabic_alignment(path, clean_text)" in source
-    assert "self.viseme_ready.connect" in source
+    assert "tts.viseme_ready.connect" in source
     assert "build_viseme_timeline(word_boundaries)" in source
     assert "LOKY_WHISPERX_ALIGN_MODEL_DIR" in source
