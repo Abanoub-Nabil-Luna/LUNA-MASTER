@@ -1548,7 +1548,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             "1) أنشئ OAuth Desktop App من Google Cloud Console وفعّل Google Calendar API.\n"
             "2) احفظ ملف credentials JSON خارج مستودع VEIO.\n"
             "3) عيّن LUNA_GOOGLE_OAUTH_CLIENT_FILE إلى مسار الملف في بيئة تشغيل VEIO.\n"
-            "4) ثبّت اعتماد Google Calendar الاختياري من requirements-optional.txt.\n\n"
+            "4) ثبّت الاعتمادات المحددة فقط: python -m pip install google-api-python-client google-auth-oauthlib google-auth-httplib2.\n\n"
             "لا يضيف هذا التكامل أحداثًا أو يعدلها، وكل قراءة تحتاج موافقة الشبكة المركزية.",
         )
         _open_source_url("https://console.cloud.google.com/apis/credentials")
