@@ -3,7 +3,6 @@ import * as THREE from "three";
 const PALETTE = {
   ink: 0x0a1726,
   cyan: 0x63dff0,
-  metal: 0x91aeb8,
   ceramic: 0xe4edf0,
   coffee: 0x563421,
   glass: 0x28495e
