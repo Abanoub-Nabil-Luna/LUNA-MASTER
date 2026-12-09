@@ -159,11 +159,13 @@ def test_uncertain_avatar_uses_dedicated_uncertain_face_not_generic_sadness():
 
 def test_qt_fallback_maps_new_facial_beats_to_supported_soft_expressions():
     for expression, expected in (
-        ("embarrassed", "relaxed"),
-        ("uncertain", "focused"),
+        ("embarrassed", "embarrassed"),
+        ("uncertain", "uncertain"),
         ("surprise", "surprised"),
-        ("smirk_left", "happy"),
-        ("one_brow_right", "focused"),
+        ("smirk_left", "smirk_left"),
+        ("smirk_right", "smirk_right"),
+        ("one_brow_left", "skeptical_smile"),
+        ("one_brow_right", "uncertain"),
     ):
         cues = build_qt_fallback_cues({
             "answers": {
@@ -173,3 +175,16 @@ def test_qt_fallback_maps_new_facial_beats_to_supported_soft_expressions():
             }
         })
         assert cues["emotion"] == expected
+
+
+
+def test_qt_fallback_keeps_left_and_right_smirk_recipes_asymmetric():
+    for expression in ("smirk_left", "smirk_right", "embarrassed", "uncertain"):
+        cue = build_qt_fallback_cues({
+            "answers": {
+                "expression": {"choice": expression, "confidence": 0.9},
+                "head": {"choice": "none"},
+                "hands": {"choice": "none"},
+            }
+        })
+        assert cue["emotion"] == expression
