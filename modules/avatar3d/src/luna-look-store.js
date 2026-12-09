@@ -57,8 +57,14 @@ function transact(storeName, mode, action) {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("تعذر تنفيذ عملية التخزين المحلي."));
     transaction.oncomplete = () => database.close();
-    transaction.onerror = () => reject(transaction.error || new Error("فشلت معاملة المظهر المحلي."));
-    transaction.onabort = () => reject(transaction.error || new Error("تم إلغاء معاملة المظهر المحلي."));
+    transaction.onerror = () => {
+      database.close();
+      reject(transaction.error || new Error("فشلت معاملة المظهر المحلي."));
+    };
+    transaction.onabort = () => {
+      database.close();
+      reject(transaction.error || new Error("تم إلغاء معاملة المظهر المحلي."));
+    };
   }));
 }
 
