@@ -248,6 +248,8 @@ def test_mcp_server_validation_rejects_remote_http_and_reserved_headers(tmp_path
         ("figma_desktop", "http://127.0.0.1:3845/mcp", "", "Bearer "),
         ("linear", "https://mcp.linear.app/mcp/readonly", "VEIO_LINEAR_READONLY_TOKEN", "Bearer "),
         ("atlassian", "https://mcp.atlassian.com/v2/mcp", "VEIO_ATLASSIAN_BASIC_TOKEN", "Basic "),
+        ("discord_local", "http://127.0.0.1:8085/mcp", "", "Bearer "),
+        ("telegram_local", "http://127.0.0.1:3002/mcp", "VEIO_TELEGRAM_HTTP_TOKEN", "Bearer "),
     ],
 )
 def test_marketplace_mcp_templates_validate_and_save_without_network(
@@ -557,6 +559,7 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
         "skills", "mcp", "reference", "communication", "learning",
         "google_workspace", "obsidian", "actual_budget", "home_assistant", "mealie",
         "github_native", "firecrawl", "outlook", "supabase_local", "slack", "atlassian",
+        "discord", "telegram", "trello", "whatsapp",
     }
     assert expected <= set(by_kind)
     assert len(by_kind) == len(sources)
@@ -578,3 +581,7 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
     assert "54321/mcp" in by_kind["supabase_local"]["description"]
     assert "ست مهارات" in by_kind["slack"]["description"]
     assert "OAuth" in by_kind["atlassian"]["description"]
+    assert "DISCORD_TOKEN" in by_kind["discord"]["description"]
+    assert "read-only" in by_kind["telegram"]["description"]
+    assert "OAuth 2.0" in by_kind["trello"]["description"]
+    assert "لا يقدم مصادقة HTTP مدمجة" in by_kind["whatsapp"]["description"]
