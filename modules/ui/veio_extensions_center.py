@@ -232,7 +232,7 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
             preview_button.setEnabled(True),
             install_button.setEnabled(False),
         )
-        worker = _SignedPluginOperationWorker(operation, dialog)
+        worker = _SignedPluginOperationWorker(operation)
         workers.append(worker)
         worker.result_ready.connect(bridge.deliver_preview)
         worker.failed.connect(bridge.deliver_failure)
