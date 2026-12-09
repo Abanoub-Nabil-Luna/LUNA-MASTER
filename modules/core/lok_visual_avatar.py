@@ -256,6 +256,19 @@ def _g_tilt(pose, p, e, tl):
     pose.antenna += 8.0 * math.sin(math.tau * 1.2 * tl) * e
 
 
+def _g_hand_on_heart(pose, p, e, tl):
+    """Soft, centered hand-to-heart pose for gratitude and affectionate cues."""
+    pulse = 0.025 * math.sin(math.tau * 1.2 * tl)
+    pose.arm_l = _lerp(pose.arm_l, -48.0, e)
+    pose.arm_r = _lerp(pose.arm_r, -48.0, e)
+    pose.fore_l = _lerp(pose.fore_l, 23.0 + pulse * 100.0, e)
+    pose.fore_r = _lerp(pose.fore_r, 23.0 - pulse * 100.0, e)
+    pose.head_tilt += 1.8 * e
+    pose.smile = _lerp(pose.smile, 0.82, e)
+    pose.eye_happy = max(pose.eye_happy, 0.35 * e)
+    pose.glow = min(1.0, pose.glow + 0.08 * e)
+
+
 # name -> (duration seconds, function, fade in, fade out, Arabic label)
 _GESTURES = {
     "wave": (2.0, _g_wave, 0.15, 0.15, "لوّح"),
@@ -267,6 +280,7 @@ _GESTURES = {
     "celebrate": (2.4, _g_celebrate, 0.12, 0.12, "احتفل"),
     "perk_up": (0.8, _g_perk_up, 0.2, 0.3, "انتبه"),
     "tilt": (1.8, _g_tilt, 0.25, 0.25, "مال براسك"),
+    "hand_on_heart": (1.35, _g_hand_on_heart, 0.20, 0.24, "ضع يدك على قلبك"),
 }
 GESTURES = tuple(_GESTURES)
 GESTURE_LABELS = {name: spec[4] for name, spec in _GESTURES.items()}
@@ -843,12 +857,14 @@ class VisualAvatar(QWidget):
 
     # -- motion controls --------------------------------------------------
     def play_gesture(self, name: str) -> bool:
-        """Play the same gesture in the Qt fallback and renderer-neutral 3D frame."""
-        motion_started = self._motion.play(name)
+        """Let the shared behavior controller approve before either renderer animates."""
         behavior_started = self._behavior.set_gesture(name)
-        if motion_started or behavior_started:
-            self.update()
-        return motion_started or behavior_started
+        if not behavior_started:
+            return False
+        # The Qt painter only implements a subset; 3D still receives the complete frame.
+        self._motion.play(name)
+        self.update()
+        return True
 
     @property
     def motion_enabled(self) -> bool:
