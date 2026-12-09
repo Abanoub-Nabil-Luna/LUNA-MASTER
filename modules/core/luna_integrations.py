@@ -207,6 +207,7 @@ class MCPClient:
         self.authorize = authorize
         self._id = 0
         self._session_id = ''
+        self._protocol_version: str | None = None
         self._ready = False
 
     def _require_operation_approval(self, operation: str) -> None:
@@ -239,7 +240,7 @@ class MCPClient:
         # Streamable HTTP requires the negotiated protocol version on every
         # request after initialize, including notifications/initialized.
         if payload.get("method") != "initialize":
-            headers["MCP-Protocol-Version"] = MCP_PROTOCOL_VERSION
+            headers["MCP-Protocol-Version"] = self._protocol_version or MCP_PROTOCOL_VERSION
         if self._session_id:
             headers['Mcp-Session-Id'] = self._session_id
         try:
@@ -297,7 +298,15 @@ class MCPClient:
 
     def _initialize_transport(self) -> dict:
         result = self._rpc('initialize', {'protocolVersion': MCP_PROTOCOL_VERSION, 'capabilities': {},
-                                          'clientInfo': {'name': 'LUNA', 'version': '1.0'}})
+                                          'clientInfo': {'name': 'VEIO', 'version': '1.0'}})
+        negotiated = result.get("protocolVersion") if isinstance(result, dict) else None
+        if negotiated != MCP_PROTOCOL_VERSION:
+            raise IntegrationError(
+                "خادم MCP تفاوض على إصدار بروتوكول غير مدعوم في VEIO "
+                f"({str(negotiated)[:40] or 'غير محدد'}). "
+                f"الإصدار المدعوم حاليًا هو {MCP_PROTOCOL_VERSION}."
+            )
+        self._protocol_version = negotiated
         self._post({'jsonrpc': '2.0', 'method': 'notifications/initialized'}, expect_reply=False)
         self._ready = True
         return result or {}
