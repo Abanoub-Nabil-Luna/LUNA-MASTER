@@ -3,14 +3,16 @@ import * as THREE from "three";
 const PROP_IDS = new Set(["phone", "tablet", "cup", "stylus"]);
 const HANDS = new Set(["left", "right"]);
 
-const MATERIALS = {
-  body: new THREE.MeshStandardMaterial({ color: 0x142a3e, metalness: 0.58, roughness: 0.32 }),
-  glass: new THREE.MeshStandardMaterial({ color: 0x06131f, metalness: 0.34, roughness: 0.16 }),
-  accent: new THREE.MeshStandardMaterial({ color: 0x5bdfff, emissive: 0x092c39, metalness: 0.44, roughness: 0.25 }),
-  ceramic: new THREE.MeshStandardMaterial({ color: 0xb8d5df, metalness: 0.08, roughness: 0.28 }),
-  coffee: new THREE.MeshStandardMaterial({ color: 0x38251e, roughness: 0.92 }),
-  steel: new THREE.MeshStandardMaterial({ color: 0x8ba6b2, metalness: 0.82, roughness: 0.22 }),
-};
+function createMaterials() {
+  return {
+    body: new THREE.MeshStandardMaterial({ color: 0x142a3e, metalness: 0.58, roughness: 0.32 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x06131f, metalness: 0.34, roughness: 0.16 }),
+    accent: new THREE.MeshStandardMaterial({ color: 0x5bdfff, emissive: 0x092c39, metalness: 0.44, roughness: 0.25 }),
+    ceramic: new THREE.MeshStandardMaterial({ color: 0xb8d5df, metalness: 0.08, roughness: 0.28 }),
+    coffee: new THREE.MeshStandardMaterial({ color: 0x38251e, roughness: 0.92 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0x8ba6b2, metalness: 0.82, roughness: 0.22 }),
+  };
+}
 
 function mesh(geometry, material, name) {
   const item = new THREE.Mesh(geometry, material);
@@ -20,53 +22,53 @@ function mesh(geometry, material, name) {
   return item;
 }
 
-function buildPhone(scale) {
+function buildPhone(scale, materials) {
   const root = new THREE.Group();
   root.name = "VEIO_PROP_PHONE";
-  const body = mesh(new THREE.BoxGeometry(0.072 * scale, 0.145 * scale, 0.009 * scale), MATERIALS.body, "phone-body");
-  const screen = mesh(new THREE.BoxGeometry(0.064 * scale, 0.132 * scale, 0.0015 * scale), MATERIALS.glass, "phone-screen");
+  const body = mesh(new THREE.BoxGeometry(0.072 * scale, 0.145 * scale, 0.009 * scale), materials.body, "phone-body");
+  const screen = mesh(new THREE.BoxGeometry(0.064 * scale, 0.132 * scale, 0.0015 * scale), materials.glass, "phone-screen");
   screen.position.z = 0.0055 * scale;
-  const camera = mesh(new THREE.CircleGeometry(0.003 * scale, 12), MATERIALS.accent, "phone-camera");
+  const camera = mesh(new THREE.CircleGeometry(0.003 * scale, 12), materials.accent, "phone-camera");
   camera.position.set(-0.025 * scale, 0.064 * scale, 0.0065 * scale);
   root.add(body, screen, camera);
   return root;
 }
 
-function buildTablet(scale) {
+function buildTablet(scale, materials) {
   const root = new THREE.Group();
   root.name = "VEIO_PROP_TABLET";
-  const body = mesh(new THREE.BoxGeometry(0.13 * scale, 0.19 * scale, 0.009 * scale), MATERIALS.body, "tablet-body");
-  const screen = mesh(new THREE.BoxGeometry(0.119 * scale, 0.176 * scale, 0.0015 * scale), MATERIALS.glass, "tablet-screen");
+  const body = mesh(new THREE.BoxGeometry(0.13 * scale, 0.19 * scale, 0.009 * scale), materials.body, "tablet-body");
+  const screen = mesh(new THREE.BoxGeometry(0.119 * scale, 0.176 * scale, 0.0015 * scale), materials.glass, "tablet-screen");
   screen.position.z = 0.0055 * scale;
-  const indicator = mesh(new THREE.CircleGeometry(0.0025 * scale, 12), MATERIALS.accent, "tablet-camera");
+  const indicator = mesh(new THREE.CircleGeometry(0.0025 * scale, 12), materials.accent, "tablet-camera");
   indicator.position.set(0, 0.089 * scale, 0.0065 * scale);
   root.add(body, screen, indicator);
   return root;
 }
 
-function buildCup(scale) {
+function buildCup(scale, materials) {
   const root = new THREE.Group();
   root.name = "VEIO_PROP_CUP";
-  const body = mesh(new THREE.CylinderGeometry(0.035 * scale, 0.028 * scale, 0.09 * scale, 24, 1, true), MATERIALS.ceramic, "cup-body");
+  const body = mesh(new THREE.CylinderGeometry(0.035 * scale, 0.028 * scale, 0.09 * scale, 24, 1, true), materials.ceramic, "cup-body");
   body.position.y = 0.005 * scale;
-  const base = mesh(new THREE.CylinderGeometry(0.028 * scale, 0.028 * scale, 0.008 * scale, 24), MATERIALS.ceramic, "cup-base");
+  const base = mesh(new THREE.CylinderGeometry(0.028 * scale, 0.028 * scale, 0.008 * scale, 24), materials.ceramic, "cup-base");
   base.position.y = -0.041 * scale;
-  const liquid = mesh(new THREE.CircleGeometry(0.032 * scale, 24), MATERIALS.coffee, "cup-coffee");
+  const liquid = mesh(new THREE.CircleGeometry(0.032 * scale, 24), materials.coffee, "cup-coffee");
   liquid.rotation.x = -Math.PI / 2;
   liquid.position.y = 0.042 * scale;
-  const handle = mesh(new THREE.TorusGeometry(0.027 * scale, 0.006 * scale, 8, 20, Math.PI * 1.72), MATERIALS.ceramic, "cup-handle");
+  const handle = mesh(new THREE.TorusGeometry(0.027 * scale, 0.006 * scale, 8, 20, Math.PI * 1.72), materials.ceramic, "cup-handle");
   handle.position.set(0.039 * scale, 0.008 * scale, 0);
   handle.rotation.z = -Math.PI / 2;
   root.add(body, base, liquid, handle);
   return root;
 }
 
-function buildStylus(scale) {
+function buildStylus(scale, materials) {
   const root = new THREE.Group();
   root.name = "VEIO_PROP_STYLUS";
-  const barrel = mesh(new THREE.CylinderGeometry(0.0045 * scale, 0.0045 * scale, 0.15 * scale, 12), MATERIALS.steel, "stylus-barrel");
+  const barrel = mesh(new THREE.CylinderGeometry(0.0045 * scale, 0.0045 * scale, 0.15 * scale, 12), materials.steel, "stylus-barrel");
   barrel.rotation.z = Math.PI / 2;
-  const tip = mesh(new THREE.ConeGeometry(0.0045 * scale, 0.016 * scale, 12), MATERIALS.body, "stylus-tip");
+  const tip = mesh(new THREE.ConeGeometry(0.0045 * scale, 0.016 * scale, 12), materials.body, "stylus-tip");
   tip.rotation.z = -Math.PI / 2;
   tip.position.x = 0.082 * scale;
   root.add(barrel, tip);
@@ -106,8 +108,8 @@ export class VirtualPropController {
 
   get status() {
     return this.active
-      ? { active: true, prop: this.active.id, hand: this.active.hand }
-      : { active: false, prop: null, hand: null };
+      ? { active: true, prop: this.active.id, hand: this.active.hand, ikApplied: this.active.ikApplied }
+      : { active: false, prop: null, hand: null, ikApplied: false };
   }
 
   _handBone(hand) {
@@ -120,7 +122,10 @@ export class VirtualPropController {
   _build(id) {
     const heightScale = Math.max(0.72, Math.min(1.45, Number(this.head.avatarHeight || 1.7) / 1.7));
     const customScale = Math.max(0.75, Math.min(1.25, Number(this.options.scale) || 1));
-    return BUILDERS[id](heightScale * customScale);
+    const materials = createMaterials();
+    const object = BUILDERS[id](heightScale * customScale, materials);
+    object.userData.veioMaterials = Object.values(materials);
+    return object;
   }
 
   _targetFor(hand) {
@@ -177,15 +182,20 @@ export class VirtualPropController {
     object.position.set(...offsets[propId]);
     object.rotation.set(...rotations[propId]);
     handBone.add(object);
-    this.active = { id: propId, hand: selectedHand, object, handBone };
+    this.active = { id: propId, hand: selectedHand, object, handBone, ikApplied: false };
 
     // The built-in "ok" pose curls the other fingers; the existing IK then
     // moves the palm toward the prop. Final grip tuning belongs to rig calibration.
-    if (typeof this.head.playGesture === "function") {
-      this.head.playGesture("ok", 0, selectedHand === "right", this.options.gripDurationMs);
+    try {
+      if (typeof this.head.playGesture === "function") {
+        this.head.playGesture("ok", 0, selectedHand === "right", this.options.gripDurationMs);
+      }
+      this.active.ikApplied = this._solveGrip(selectedHand);
+      return this.status;
+    } catch (error) {
+      this.clear();
+      throw error;
     }
-    this._solveGrip(selectedHand);
-    return this.status;
   }
 
   clear() {
@@ -193,10 +203,9 @@ export class VirtualPropController {
     const { object } = this.active;
     object.parent?.remove(object);
     object.traverse((node) => {
-      if (!node.isMesh) return;
-      node.geometry?.dispose?.();
-      // Materials are shared constants; do not dispose shared materials here.
+      if (node.isMesh) node.geometry?.dispose?.();
     });
+    for (const material of object.userData.veioMaterials || []) material.dispose?.();
     this.active = null;
     if (typeof this.head.stopGesture === "function") {
       this.head.stopGesture(this.options.gripDurationMs);
