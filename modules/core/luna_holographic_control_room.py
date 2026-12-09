@@ -27,6 +27,7 @@ PANEL_DEFINITIONS = (
     ("agent", "الوكيل والمهام", "عمليات الوكيل ومجلس المراجعة"),
     ("memory", "الذاكرة", "توفر مخزن الذاكرة التكيفي"),
     ("security", "الخصوصية والأمان", "وضع الخصوصية وإيقاف الطوارئ"),
+    ("device", "موارد الجهاز", "استهلاك المعالج والذاكرة"),
 )
 
 ALLOWED_TONES = {"online", "warning", "danger", "off", "neutral"}
@@ -62,6 +63,7 @@ class HolographicControlRoom(QDialog):
         self._status_provider = status_provider
         self._actions = dict(actions or {})
         self._cards: dict[str, tuple[QLabel, QLabel, QLabel]] = {}
+        self._action_buttons: dict[str, QPushButton] = {}
         self._timer = QTimer(self)
         self._timer.setInterval(max(500, min(5000, int(refresh_ms))))
         self._timer.timeout.connect(self.refresh)
@@ -197,7 +199,7 @@ class HolographicControlRoom(QDialog):
             ("settings", "الإعدادات", False),
             ("companion", "إظهار LUNA العائمة", False),
             ("skills", "إدارة المهارات", False),
-            ("emergency", "إيقاف الطوارئ", True),
+            ("emergency", "تفعيل إيقاف الطوارئ", True),
             ("close", "إغلاق الغرفة", False),
         )
         for index, (key, label, dangerous) in enumerate(action_specs):
@@ -206,6 +208,7 @@ class HolographicControlRoom(QDialog):
             button.setEnabled(key == "close" or callable(self._actions.get(key)))
             button.clicked.connect(lambda _checked=False, action_key=key: self._run_action(action_key))
             buttons.addWidget(button, index // 4, index % 4)
+            self._action_buttons[key] = button
         actions_layout.addLayout(buttons)
         self._feedback = QLabel("الحالة تتحدث تلقائيًا.")
         self._feedback.setObjectName("roomFeedback")
@@ -241,6 +244,13 @@ class HolographicControlRoom(QDialog):
                 }[normalized["tone"]]
                 dot_label.setStyleSheet(f"color: {color};")
                 value_label.setStyleSheet(f"color: {color if normalized['tone'] == 'danger' else '#ecfbff'};")
+            security_status = normalize_panel_status(snapshot.get("security", {}))
+            emergency_button = self._action_buttons.get("emergency")
+            if emergency_button is not None:
+                emergency_button.setText(
+                    "إلغاء إيقاف الطوارئ" if security_status["tone"] == "danger"
+                    else "تفعيل إيقاف الطوارئ"
+                )
             self._sync_label.setText("● LIVE SYNC")
             self._feedback.setToolTip("آخر تحديث ناجح من حالة التطبيق.")
         except Exception as error:
