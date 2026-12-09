@@ -94,6 +94,262 @@ class _PluginExecutionWorker(QThread):
             self.failed.emit(str(exc)[:1400])
 
 
+
+class _SignedPluginOperationWorker(QThread):
+    """Run Sigstore/TUF network verification away from the Qt GUI thread."""
+
+    result_ready = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, operation, parent=None):
+        super().__init__(parent)
+        self.operation = operation
+
+    def run(self):
+        try:
+            self.result_ready.emit(self.operation())
+        except Exception as exc:
+            self.failed.emit(str(exc)[:1400])
+
+
+def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
+    """Import a GitHub-release plugin only after Sigstore identity verification."""
+    if plugin_runtime is None:
+        QMessageBox.warning(parent, "استيراد إضافة موقّعة", "محرك إضافات Python غير متاح.")
+        return
+    try:
+        from loky_plugin_signatures import SignedPluginPackageManager
+    except Exception:
+        QMessageBox.warning(parent, "استيراد إضافة موقّعة", "وحدة التحقق الاختيارية غير متاحة في هذه النسخة.")
+        return
+
+    manager = SignedPluginPackageManager(plugin_runtime)
+    dialog = QDialog(parent)
+    dialog.setWindowTitle("استيراد حزمة Python موقّعة — VEIO")
+    dialog.setMinimumWidth(680)
+    dialog.resize(760, 680)
+    dialog.setLayoutDirection(Qt.RightToLeft)
+    layout = QVBoxLayout(dialog)
+
+    title = QLabel("استيراد إضافة من إصدار GitHub موثّق")
+    title.setObjectName("pageTitle")
+    layout.addWidget(title)
+    description = QLabel(
+        "لا يتم فك الحزمة أو تثبيتها قبل نجاح Sigstore. يجب أن يطابق التوقيع مستودع GitHub "
+        "وملف Workflow وحدث release ووسم الإصدار المحددين أدناه. بعد التحقق، يتم قبول "
+        "veio-plugin.json وplugin.py فقط، ثم تمر الإضافة عبر نفس مدقق ومثبّت VEIO الحالي."
+    )
+    description.setWordWrap(True)
+    description.setObjectName("workspaceCardHint")
+    layout.addWidget(description)
+
+    form_group = QGroupBox("ملفات الحزمة وهوية الناشر")
+    form = QFormLayout(form_group)
+    archive_path = QLineEdit()
+    archive_path.setPlaceholderText("اختر ملف ZIP الموقّع")
+    bundle_path = QLineEdit()
+    bundle_path.setPlaceholderText("اختر ملف .sigstore.json المصاحب")
+    repository = QLineEdit()
+    repository.setPlaceholderText("owner/repository")
+    workflow_name = QLineEdit(".github/workflows/release.yml")
+    workflow_ref = QLineEdit()
+    workflow_ref.setPlaceholderText("refs/tags/v1.0.0")
+
+    archive_row = QHBoxLayout()
+    archive_row.addWidget(archive_path, 1)
+    archive_browse = QPushButton("اختيار ZIP")
+    archive_row.addWidget(archive_browse)
+    bundle_row = QHBoxLayout()
+    bundle_row.addWidget(bundle_path, 1)
+    bundle_browse = QPushButton("اختيار التوقيع")
+    bundle_row.addWidget(bundle_browse)
+    form.addRow("حزمة الإضافة", archive_row)
+    form.addRow("ملف Sigstore", bundle_row)
+    form.addRow("مستودع GitHub", repository)
+    form.addRow("مسار Workflow", workflow_name)
+    form.addRow("وسم الإصدار", workflow_ref)
+    form.addRow("حدث GitHub", QLabel("release فقط"))
+    layout.addWidget(form_group)
+
+    note = QLabel(
+        "التوقيع يثبت أن هذه البايتات صدرت عن Workflow المطابق للهوية المحددة؛ "
+        "ولا يعني أن الكود خالٍ من السلوك الضار. التثبيت لا يشغّل الكود."
+    )
+    note.setWordWrap(True)
+    note.setObjectName("workspaceCardHint")
+    layout.addWidget(note)
+
+    preview_button = QPushButton("التحقق من التوقيع ومعاينة الإضافة")
+    preview_button.setEnabled(False)
+    install_button = QPushButton("تثبيت الحزمة بعد التحقق")
+    install_button.setEnabled(False)
+    actions = QHBoxLayout()
+    actions.addWidget(preview_button)
+    actions.addWidget(install_button)
+    actions.addStretch()
+    layout.addLayout(actions)
+
+    status = QLabel("اختر الملفين وأدخل هوية Workflow التي وقّعت الإصدار.")
+    status.setWordWrap(True)
+    layout.addWidget(status)
+    preview_text = QTextEdit()
+    preview_text.setReadOnly(True)
+    preview_text.setPlaceholderText("ستظهر هنا نتيجة التحقق وبصمة الحزمة ومعاينة ملفات الإضافة.")
+    layout.addWidget(preview_text, 1)
+
+    state = {"closed": False, "preview": None, "request": None}
+    workers = []
+    bridges = []
+
+    def invalidate_preview(*_args):
+        state["preview"] = None
+        state["request"] = None
+        install_button.setEnabled(False)
+
+    for field in (archive_path, bundle_path, repository, workflow_name, workflow_ref):
+        field.textChanged.connect(invalidate_preview)
+
+    def browse_archive():
+        path, _kind = QFileDialog.getOpenFileName(
+            dialog, "اختيار حزمة إضافة", "", "Plugin packages (*.zip);;All files (*.*)"
+        )
+        if path:
+            archive_path.setText(path)
+
+    def browse_bundle():
+        path, _kind = QFileDialog.getOpenFileName(
+            dialog, "اختيار توقيع Sigstore", "", "Sigstore bundles (*.sigstore.json *.json);;All files (*.*)"
+        )
+        if path:
+            bundle_path.setText(path)
+
+    def run_background(operation, on_success):
+        bridge = _PreviewBridge(dialog)
+        bridges.append(bridge)
+        bridge.ready_callback = on_success
+        bridge.failed_callback = lambda message: (
+            status.setText("فشل التحقق أو التثبيت: " + message),
+            preview_button.setEnabled(True),
+            install_button.setEnabled(False),
+        )
+        worker = _SignedPluginOperationWorker(operation, dialog)
+        workers.append(worker)
+        worker.result_ready.connect(bridge.deliver_preview)
+        worker.failed.connect(bridge.deliver_failure)
+        _ACTIVE_EXTENSION_WORKERS.add(worker)
+        worker.finished.connect(lambda worker=worker: _ACTIVE_EXTENSION_WORKERS.discard(worker))
+        worker.finished.connect(lambda worker=worker: workers.remove(worker) if worker in workers else None)
+        worker.start()
+
+    def start_preview():
+        invalidate_preview()
+        archive = archive_path.text().strip()
+        bundle = bundle_path.text().strip()
+        repo = repository.text().strip()
+        workflow = workflow_name.text().strip()
+        ref = workflow_ref.text().strip()
+        if not all((archive, bundle, repo, workflow, ref)):
+            QMessageBox.information(dialog, "بيانات ناقصة", "اختر ملف ZIP وملف التوقيع واكتب المستودع ومسار Workflow ووسم الإصدار.")
+            return
+        request = {
+            "archive_path": archive,
+            "bundle_path": bundle,
+            "repository": repo,
+            "workflow_name": workflow,
+            "workflow_ref": ref,
+        }
+        preview_button.setEnabled(False)
+        status.setText("جارٍ التحقق من Sigstore وجذر الثقة وسجل الشفافية...")
+        preview_text.setPlainText("لم يتم تثبيت شيء. يتم التحقق من الملف المحدد في الخلفية.")
+        def operation():
+            return manager.preview_signed_archive(**request)
+        def succeeded(result):
+            if state["closed"]:
+                return
+            state["preview"] = result
+            state["request"] = request
+            verification = result["signature_verification"]
+            preview_text.setPlainText(
+                f"الإضافة: {result['name']} ({result['id']})\n"
+                f"الإصدار: {result['version']}\n"
+                f"بصمة مصدر Python: {result['source_sha256']}\n"
+                f"بصمة manifest: {result['manifest_sha256']}\n"
+                f"بصمة ZIP الموقّع: {verification['archive_sha256']}\n\n"
+                "هوية الناشر التي تم التحقق منها:\n"
+                f"المستودع: {verification['repository']}\n"
+                f"Workflow: {verification['workflow_name']}\n"
+                f"المرجع: {verification['workflow_ref']}\n"
+                f"الحدث: {verification['workflow_trigger']}\n"
+                f"الطريقة: {verification['method']}\n\n"
+                "معاينة plugin.py (لم يتم تشغيله):\n"
+                f"{result['source_preview']}"
+            )
+            status.setText("نجح التحقق من توقيع وهوية الإصدار. راجع الكود قبل التثبيت.")
+            preview_button.setEnabled(True)
+            install_button.setEnabled(True)
+        run_background(operation, succeeded)
+
+    def start_install():
+        preview = state["preview"]
+        request = state["request"]
+        if not isinstance(preview, dict) or not isinstance(request, dict):
+            return
+        answer = QMessageBox.warning(
+            dialog,
+            "تأكيد تثبيت حزمة موثّقة",
+            f"تثبيت {preview['name']} ({preview['id']}) الإصدار {preview['version']}؟\n\n"
+            f"المستودع: {request['repository']}\n"
+            f"Workflow: {request['workflow_name']}\n"
+            f"الوسم: {request['workflow_ref']}\n\n"
+            "سيُعاد التحقق من التوقيع قبل التثبيت. لن يتم تشغيل الإضافة.",
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        install_button.setEnabled(False)
+        preview_button.setEnabled(False)
+        status.setText("جارٍ إعادة التحقق من التوقيع ثم تثبيت الملفين المسموحين...")
+        def operation():
+            return manager.install_signed_archive(
+                **request,
+                expected_source_sha256=preview["source_sha256"],
+            )
+        def succeeded(result):
+            if state["closed"]:
+                return
+            state["preview"] = None
+            state["request"] = None
+            preview_button.setEnabled(True)
+            install_button.setEnabled(False)
+            status.setText("تم التحقق والتثبيت بنجاح. لم يتم تشغيل الإضافة.")
+            preview_text.setPlainText(
+                f"تم تثبيت {result['name']} ({result['id']}) الإصدار {result['version']}.\n"
+                f"بصمة المصدر: {result['source_sha256']}\n"
+                f"الناشر: {result['signature_verification']['repository']}\n"
+                "التشغيل ما زال يحتاج محرك Eryx وموافقة VEIO المنفصلة لكل تشغيل."
+            )
+            if callable(on_installed):
+                on_installed()
+        run_background(operation, succeeded)
+
+    archive_browse.clicked.connect(browse_archive)
+    bundle_browse.clicked.connect(browse_bundle)
+    preview_button.clicked.connect(start_preview)
+    install_button.clicked.connect(start_install)
+
+    def mark_closed(_result):
+        state["closed"] = True
+        for bridge in bridges:
+            bridge.closed = True
+
+    dialog.finished.connect(mark_closed)
+    close_button = QPushButton("إغلاق")
+    close_button.clicked.connect(dialog.accept)
+    layout.addWidget(close_button)
+    dialog.exec()
+
+
 def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugin_execution=None):
     """Open the user-facing manager; opening it never executes a skill or plugin."""
     if manager is None:
@@ -264,6 +520,13 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     plugin_intro.setWordWrap(True)
     plugin_intro.setObjectName("workspaceCardHint")
     plugins_layout.addWidget(plugin_intro)
+
+    signed_plugin_row = QHBoxLayout()
+    signed_import_plugin_button = QPushButton("استيراد حزمة ZIP موقّعة من GitHub")
+    signed_import_plugin_button.setEnabled(plugin_runtime is not None)
+    signed_plugin_row.addWidget(signed_import_plugin_button)
+    signed_plugin_row.addStretch()
+    plugins_layout.addLayout(signed_plugin_row)
 
     plugin_source_group = QGroupBox("استيراد إضافة Python محلية")
     plugin_source_layout = QVBoxLayout(plugin_source_group)
@@ -963,6 +1226,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         except Exception as exc:
             QMessageBox.critical(dialog, "تعذر إزالة الخادم", str(exc)[:800])
 
+    signed_import_plugin_button.clicked.connect(
+        lambda: open_signed_plugin_import_dialog(dialog, plugin_runtime, refresh_plugins)
+    )
     browse_plugin_button.clicked.connect(browse_plugin_directory)
     preview_plugin_button.clicked.connect(preview_plugin_package)
     install_plugin_button.clicked.connect(install_plugin_package)
