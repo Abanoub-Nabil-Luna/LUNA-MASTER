@@ -2125,7 +2125,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                     "Outlook الشخصي",
                     "http://127.0.0.1:8000/mcp",
                     "VEIO_OUTLOOK_MCP_HTTP_TOKEN",
-                    "ثبّت الخدمة منفصلة: pipx install outlook-graph-mcp. أنشئ ~/.outlook-mcp/config.json يتضمن client_id وtenant_id=consumers وtimezone وread_only=true. نفّذ outlook-mcp auth ثم شغّل الخدمة بمتغيرات OUTLOOK_MCP_TRANSPORT=streamable-http وOUTLOOK_MCP_HTTP_HOST=127.0.0.1 وOUTLOOK_MCP_HTTP_PORT=8000 وOUTLOOK_MCP_HTTP_TOKEN=<secret> ثم outlook-mcp serve. يجب أن تكون قيمة VEIO_OUTLOOK_MCP_HTTP_TOKEN هي نفس الرمز.",
+                    "ثبّت الخدمة منفصلة: pipx install outlook-graph-mcp. أنشئ ~/.outlook-mcp/config.json يتضمن client_id وtenant_id=consumers وtimezone وread_only=true. نفّذ outlook-mcp auth ثم شغّل الخدمة بمتغيرات OUTLOOK_MCP_TRANSPORT=streamable-http وOUTLOOK_MCP_HTTP_HOST=127.0.0.1 وOUTLOOK_MCP_HTTP_PORT=8000. أنشئ الرمز بـpython -c 'import secrets; print(secrets.token_urlsafe(32))' وضعه في OUTLOOK_MCP_HTTP_TOKEN ثم outlook-mcp serve. يجب أن تكون قيمة VEIO_OUTLOOK_MCP_HTTP_TOKEN هي نفس الرمز.",
                     "اقصر الخدمة على 127.0.0.1. read_only=true يمنع أدوات الكتابة لكنه لا يحد وحده من OAuth scopes؛ راجع شاشة موافقة Microsoft بعناية. المشروع مخصص للحسابات الشخصية فقط وليس حسابات Microsoft 365 للعمل أو الدراسة.",
                 ),
                 "tags": ["outlook", "microsoft", "email", "calendar", "contacts", "todo", "mcp"],
