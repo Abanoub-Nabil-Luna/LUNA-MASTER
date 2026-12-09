@@ -24,6 +24,7 @@ class LunaAvatarDisplay(QWidget):
         self._renderer: LunaVrmRenderer | None = None
         self._active_renderer = "talkinghead"
         self._companion_scale = 1.0
+        self._screen_focus_generation = 0
 
         self.setObjectName("lunaAvatarDisplay")
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -141,14 +142,22 @@ class LunaAvatarDisplay(QWidget):
         self._fallback.set_attention_target(x, y)
 
     def look_at_screen_point(self, global_x: int, global_y: int, duration_ms: int = 850) -> bool:
-        """Aim LUNA toward an explicitly approved screen coordinate or object center."""
-        self._fallback.set_attention_target(
-            max(-1.0, min(1.0, (float(global_x) - self.mapToGlobal(self.rect().center()).x()) / max(1.0, self.width() * 0.72))),
-            max(-1.0, min(1.0, (float(global_y) - self.mapToGlobal(self.rect().center()).y()) / max(1.0, self.height() * 0.72))),
-        )
+        """Aim LUNA at an approved screen point, then restore natural eye contact."""
+        duration = max(100, min(2500, int(duration_ms)))
+        center = self.mapToGlobal(self.rect().center())
+        x = max(-1.0, min(1.0, (float(global_x) - center.x()) / max(1.0, self.width() * 0.72)))
+        y = max(-1.0, min(1.0, (float(global_y) - center.y()) / max(1.0, self.height() * 0.72)))
+        self._fallback.set_attention_target(x, y)
+        self._screen_focus_generation += 1
+        generation = self._screen_focus_generation
+        QTimer.singleShot(duration, lambda token=generation: self._clear_screen_focus(token))
         if self._active_renderer == "talkinghead":
-            return self._talkinghead.look_at_screen_point(global_x, global_y, duration_ms)
-        return self._active_renderer == "vrm"
+            return self._talkinghead.look_at_screen_point(global_x, global_y, duration)
+        return self._active_renderer in {"qt", "vrm"}
+
+    def _clear_screen_focus(self, generation: int) -> None:
+        if generation == self._screen_focus_generation:
+            self._fallback.set_attention_target(None, 0.0)
 
     def focus_screen_region(
         self, global_x: int, global_y: int, width: int, height: int, duration_ms: int = 850
