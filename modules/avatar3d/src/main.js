@@ -1,6 +1,8 @@
 import { TalkingHead } from "../vendor/talkinghead/modules/talkinghead.mjs";
 import { MotionEngine } from "../vendor/motion-engine/src/index.js";
 import { applyBehaviorEyeFrame } from "./behavior-bridge.js";
+import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
+import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
 import lunaModelUrl from "../assets/LUNA.glb?url";
 import "./style.css";
 
@@ -29,6 +31,8 @@ let activeBehaviorEyeMorphs = new Set();
 let currentView = "upper";
 let currentAvatarState = "ready";
 let noticeTimer = 0;
+let screenFocusUntil = 0;
+let lastSpeechGestureAt = -10;
 
 function showNotice(message) {
   noticeNode.textContent = String(message || "");
@@ -127,6 +131,25 @@ function applyVisemes(frame) {
   activeVisemes = new Set(target.keys());
 }
 
+function applySpeechEmphasis(frame) {
+  if (!motion || frame?.state !== "speaking") return false;
+  const body = frame.body_motion || {};
+  const energy = Math.max(0, Math.min(1, Number(body.speech_energy) || 0));
+  const emphasis = Math.max(0, Math.min(1, Number(body.speech_emphasis) || 0));
+  const pause = Math.max(0, Math.min(1, Number(body.speech_pause) || 0));
+  const pace = Math.max(0.65, Math.min(1.5, Number(body.speech_pace) || 1));
+  if (emphasis < 0.72 || energy < 0.48 || pause >= 0.45) return false;
+  const now = Number(frame.time) || 0;
+  const cooldown = 2.35 / Math.max(0.8, Math.min(1.3, pace));
+  if (now - lastSpeechGestureAt < cooldown) return false;
+  const action = energy >= 0.62
+    ? { hands: { choice: "soft_emphasis", confidence: 0.92 } }
+    : { head: { choice: "nod_small", confidence: 0.86 } };
+  const applied = motion.director.apply(action, "avatar").some((item) => item.applied);
+  if (applied) lastSpeechGestureAt = now;
+  return applied;
+}
+
 function applyState(payload) {
   if (!payload || typeof payload !== "object") return;
   pendingState = payload;
@@ -140,13 +163,34 @@ function applyState(payload) {
     : null);
 
   applyVisemes(frame);
-  activeBehaviorEyeMorphs = applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs);
+  applySpeechEmphasis(frame);
+  activeBehaviorEyeMorphs = applyBehaviorEyeFrame(
+    head,
+    frame,
+    activeBehaviorEyeMorphs,
+    { skipGaze: Date.now() < screenFocusUntil }
+  );
 }
 
 function createMotionEngine(avatarHead) {
   const engine = new MotionEngine(avatarHead, {
+    face: {
+      facs: buildLunaFacsCatalog(),
+      fade: 460,
+      sustain: 0.76,
+      speechMouth: 0.22,
+      speechSmile: 0.42
+    },
+    body: {
+      gestures: buildLunaGestureCatalog(),
+      fadeIn: 620,
+      fadeOut: 900,
+      cutFade: 120,
+      settle: 760
+    },
     director: {
       minConfidence: { expression: 0.28, head: 0.42, hands: 0.50 },
+      cooldown: { head: 1900, hands: 3000 },
       relaxAfter: 4200
     }
   });
@@ -256,6 +300,16 @@ async function loadModelFile(file) {
   return loadModelUrl(nextUrl, file.name, true);
 }
 
+function lookAtScreen(x, y, duration = 850) {
+  if (!modelReady || !head || !head.armature) return false;
+  const px = Number(x), py = Number(y);
+  const ms = Math.max(100, Math.min(2500, Number(duration) || 850));
+  if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
+  screenFocusUntil = Date.now() + ms;
+  head.lookAt(px, py, ms);
+  return true;
+}
+
 function resetView() {
   if (!head || !head.armature) return;
   setView("upper");
@@ -284,6 +338,7 @@ window.addEventListener("drop", (event) => {
 window.VEIOAvatar = {
   applyState,
   loadModelFile,
+  lookAtScreen,
   resetView,
   getStatus() {
     return {
