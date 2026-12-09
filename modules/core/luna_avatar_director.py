@@ -47,6 +47,15 @@ def _choice(name: str, confidence: float) -> dict:
     return {"choice": name or "none", "confidence": max(0.0, min(1.0, float(confidence)))}
 
 
+def _contains_any(normalized: str, candidates: tuple[str, ...]) -> bool:
+    """Match single words as tokens and multi-word phrases without partial-word hits."""
+    tokens = set(normalized.split())
+    return any(
+        candidate in normalized if " " in candidate else candidate in tokens
+        for candidate in candidates
+    )
+
+
 def build_motionengine_answers(speaker: str, emotion: str, confidence: float, text: str = "") -> dict:
     """Return the exact answer shape expected by MotionEngine Director.apply().
 
@@ -61,31 +70,31 @@ def build_motionengine_answers(speaker: str, emotion: str, confidence: float, te
     normalized = _normalize(text)
     expression, head, hands = "none", "none", "none"
 
-    if any(word in normalized for word in ("صباح الخير", "مساء الخير", "اهلا", "مرحبا", "ازيك", "hello", "hi there")):
+    if _contains_any(normalized, ("صباح الخير", "مساء الخير", "اهلا", "مرحبا", "ازيك", "hello", "hi there")):
         expression, head, hands = "happy", "nod_small", "wave"
         confidence = max(confidence, 0.72)
-    elif any(word in normalized for word in ("شكرا", "متشكر", "thank you", "thanks")):
+    elif _contains_any(normalized, ("شكرا", "متشكر", "thank you", "thanks")):
         expression, head = "happy", "nod_small"
         confidence = max(confidence, 0.70)
-    elif any(word in normalized for word in ("اسف", "اعتذر", "معلش", "sorry", "i apologize")):
+    elif _contains_any(normalized, ("اسف", "اعتذر", "معلش", "sorry", "i apologize")):
         expression, head = "tender", "tilt"
         confidence = max(confidence, 0.74)
-    elif any(word in normalized for word in ("مبروك", "تهانينا", "congratulations", "well done")):
+    elif _contains_any(normalized, ("مبروك", "تهانينا", "congratulations", "well done")):
         expression, hands = "excited", "celebrate"
         confidence = max(confidence, 0.76)
-    elif any(word in normalized for word in ("ليه", "ازاي", "كيف", "لماذا", "هل", "فين", "اين", "امتى", "متى", "what", "why", "how", "where", "when")):
+    elif _contains_any(normalized, ("ليه", "ازاي", "كيف", "لماذا", "هل", "فين", "اين", "امتى", "متى", "what", "why", "how", "where", "when")):
         expression, head = "curious", "tilt"
         confidence = max(confidence, 0.62)
-    elif any(word in normalized for word in ("مش فاهم", "مش فاهمة", "مش مفهوم", "انا تايه", "i don't understand", "i am confused")):
+    elif _contains_any(normalized, ("مش فاهم", "مش فاهمة", "مش مفهوم", "انا تايه", "i don't understand", "i am confused")):
         expression, head = "tender", "tilt"
         confidence = max(confidence, 0.66)
-    elif any(word in normalized for word in ("هههه", "ضحك", "ضحكت", "haha", "hehe", "lol", "lmao")):
+    elif _contains_any(normalized, ("هههه", "ضحك", "ضحكت", "haha", "hehe", "lol", "lmao")):
         expression, head = "happy", "nod_small"
         confidence = max(confidence, 0.66)
-    elif any(word in normalized for word in ("بحبك", "احبك", "بحب", "love you", "i love you")):
+    elif _contains_any(normalized, ("بحبك", "احبك", "بحب", "love you", "i love you")):
         expression, hands = "happy", "hand_on_heart"
         confidence = max(confidence, 0.72)
-    elif any(word in normalized for word in ("مع السلامة", "تصبح على خير", "باي", "goodbye", "bye")):
+    elif _contains_any(normalized, ("مع السلامة", "تصبح على خير", "باي", "goodbye", "bye")):
         expression, hands = "happy", "wave"
         confidence = max(confidence, 0.68)
     else:
