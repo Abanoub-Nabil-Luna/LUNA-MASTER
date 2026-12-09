@@ -83,3 +83,109 @@ def test_windows_packaging_includes_the_background_companion_controller():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     assert '"luna_avatar_companion"' in spec
     assert "from luna_avatar_companion import LunaAvatarCompanionController" in main
+
+
+# These runtime tests exercise real Qt window reparenting and close-event flow.
+# CI sets QT_QPA_PLATFORM=offscreen so they do not require an interactive desktop.
+import os
+
+import pytest
+
+
+@pytest.fixture(scope="module")
+def qt_application():
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication([])
+    previous_quit_policy = app.quitOnLastWindowClosed()
+    app.setQuitOnLastWindowClosed(False)
+    yield app
+    app.setQuitOnLastWindowClosed(previous_quit_policy)
+    app.processEvents()
+
+
+def _force_no_system_tray(monkeypatch):
+    from PySide6.QtWidgets import QSystemTrayIcon
+
+    monkeypatch.setattr(
+        QSystemTrayIcon,
+        "isSystemTrayAvailable",
+        staticmethod(lambda: False),
+    )
+
+
+def _make_companion(qt_application):
+    from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+
+    from luna_avatar_companion import LunaAvatarCompanionController
+
+    main_window = QWidget()
+    home_layout = QVBoxLayout(main_window)
+    home_layout.addWidget(QLabel("Welcome"))
+    avatar = QLabel("LUNA")
+    home_layout.addWidget(avatar)
+    home_layout.addWidget(QLabel("Footer"))
+    controller = LunaAvatarCompanionController(
+        app=qt_application,
+        main_window=main_window,
+        avatar=avatar,
+        home_layout=home_layout,
+        home_layout_index=1,
+        always_on_top=True,
+    )
+    return main_window, home_layout, avatar, controller
+
+
+def test_qt_close_reparents_the_same_avatar_and_reopens_veio(qt_application, monkeypatch):
+    _force_no_system_tray(monkeypatch)
+    main_window, home_layout, avatar, controller = _make_companion(qt_application)
+    main_window.show()
+    qt_application.processEvents()
+
+    main_window.close()
+    qt_application.processEvents()
+
+    assert not main_window.isVisible()
+    assert controller.floating_window.isVisible()
+    assert controller.floating_window.avatar is avatar
+    assert avatar.parentWidget() is controller.floating_window._surface
+
+    controller.show_main_window()
+    qt_application.processEvents()
+
+    assert main_window.isVisible()
+    assert controller.floating_window.isHidden()
+    assert home_layout.indexOf(avatar) == 1
+    assert avatar.parentWidget() is main_window
+
+    controller.shutdown()
+    main_window.hide()
+    main_window.deleteLater()
+    qt_application.processEvents()
+
+
+def test_qt_floating_close_without_tray_restores_the_main_window(qt_application, monkeypatch):
+    _force_no_system_tray(monkeypatch)
+    main_window, _home_layout, avatar, controller = _make_companion(qt_application)
+    main_window.show()
+    qt_application.processEvents()
+
+    controller.show_floating(hide_main=True)
+    qt_application.processEvents()
+    assert not main_window.isVisible()
+    assert controller.floating_window.avatar is avatar
+
+    controller.floating_window.close()
+    qt_application.processEvents()
+
+    assert main_window.isVisible()
+    assert controller.floating_window.isHidden()
+    assert avatar.parentWidget() is main_window
+
+    controller.shutdown()
+    main_window.hide()
+    main_window.deleteLater()
+    qt_application.processEvents()
