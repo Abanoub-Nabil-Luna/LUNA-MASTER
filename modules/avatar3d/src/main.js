@@ -232,7 +232,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false, options = 
     modelLoadError = "WebGL is unavailable.";
     if (ownsObjectUrl) URL.revokeObjectURL(nextUrl);
     showNotice("عارض 3D غير متاح حاليًا؛ استخدم أفاتار Qt الاحتياطي.");
-    return;
+    return false;
   }
   if (!String(fileName || "").toLowerCase().endsWith(".glb")) {
     modelReady = false;
@@ -240,7 +240,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false, options = 
     modelLoadError = "TalkingHead requires a GLB file.";
     if (ownsObjectUrl) URL.revokeObjectURL(nextUrl);
     showNotice("TalkingHead يحتاج ملف GLB كاملًا.");
-    return;
+    return false;
   }
 
   const previousModelReady = modelReady;
@@ -293,12 +293,16 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false, options = 
     if (options.restoreProfileAfter) {
       void restoreSavedLookProfile();
     }
+    return true;
   } catch (error) {
     console.error("TalkingHead model load failed:", error);
     modelReady = false;
     modelLoading = false;
     modelLoadError = String(error?.message || "GLB model failed to load");
     if (ownsObjectUrl) URL.revokeObjectURL(nextUrl);
+    if (pendingLookFile && String(pendingLookFile.name) === String(fileName)) {
+      pendingLookFile = null;
+    }
     if (head?.armature && !motion) {
       try {
         motion = createMotionEngine(head);
@@ -310,6 +314,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false, options = 
     }
     setModelStatus("MODEL LOAD FAILED");
     showNotice("الملف لا يطابق هيكل TalkingHead المطلوب: " + (error?.message || "GLB غير متوافق"));
+    return false;
   }
 }
 
@@ -336,9 +341,10 @@ async function loadModelFile(file) {
     showNotice(error.message || "ملف الشخصية غير صالح.");
     return false;
   }
-  pendingLookFile = file;
   const nextUrl = URL.createObjectURL(file);
-  return loadModelUrl(nextUrl, file.name, true);
+  const loaded = await loadModelUrl(nextUrl, file.name, true);
+  pendingLookFile = loaded ? file : null;
+  return Boolean(loaded);
 }
 
 async function loadLookProfile(slot, notify = true) {
@@ -348,12 +354,21 @@ async function loadLookProfile(slot, notify = true) {
   await setActiveLunaLookSlot(slot);
   const record = await getLunaLook(slot);
   if (!record?.blob) {
+    pendingLookFile = null;
     if (notify) showNotice("لا يوجد مظهر محفوظ في هذا الاختيار بعد. حمّل شخصية ثم اضغط «حفظ المظهر».");
     return false;
   }
   const url = URL.createObjectURL(record.blob);
-  await loadModelUrl(url, record.name || (slot + ".glb"), true, { skipProfileRestore: true });
-  return Boolean(modelReady);
+  const name = record.name || (slot + ".glb");
+  const loaded = await loadModelUrl(url, name, true, { skipProfileRestore: true });
+  if (loaded) {
+    try {
+      pendingLookFile = new File([record.blob], name, { type: "model/gltf-binary" });
+    } catch {
+      pendingLookFile = null;
+    }
+  }
+  return Boolean(loaded);
 }
 
 async function restoreSavedLookProfile() {
@@ -362,10 +377,21 @@ async function restoreSavedLookProfile() {
     activeLookSlot = slot;
     if (lookSlotNode) lookSlotNode.value = slot;
     const record = await getLunaLook(slot);
-    if (!record?.blob) return false;
+    if (!record?.blob) {
+      pendingLookFile = null;
+      return false;
+    }
     const url = URL.createObjectURL(record.blob);
-    await loadModelUrl(url, record.name || (slot + ".glb"), true, { skipProfileRestore: true });
-    return Boolean(modelReady);
+    const name = record.name || (slot + ".glb");
+    const loaded = await loadModelUrl(url, name, true, { skipProfileRestore: true });
+    if (loaded) {
+      try {
+        pendingLookFile = new File([record.blob], name, { type: "model/gltf-binary" });
+      } catch {
+        pendingLookFile = null;
+      }
+    }
+    return Boolean(loaded);
   } catch (error) {
     // IndexedDB is a convenience layer. The bundled GLB must still work when
     // a host WebEngine profile disables persistent browser storage.
