@@ -314,6 +314,7 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
             return manager.install_signed_archive(
                 **request,
                 expected_source_sha256=preview["source_sha256"],
+                expected_archive_sha256=preview["signature_verification"]["archive_sha256"],
             )
         def succeeded(result):
             if state["closed"]:
