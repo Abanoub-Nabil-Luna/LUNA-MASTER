@@ -60,6 +60,10 @@ class LunaAvatarHost(QWidget):
         self._view = None
         self._web_ready = False
         self._active = True
+        self._model_status_attempts = 0
+        self._model_status_timer = QTimer(self)
+        self._model_status_timer.setInterval(250)
+        self._model_status_timer.timeout.connect(self._poll_web_status)
         self.renderer_mode = "2d"
 
         page_path = _avatar_page_path()
@@ -109,13 +113,35 @@ class LunaAvatarHost(QWidget):
         if not success or self._view is None:
             self._use_qt_fallback()
             return
+        # Page load completion is not model readiness: TalkingHead loads the
+        # GLB asynchronously. Keep Qt visible until the model and MotionEngine
+        # are both ready, otherwise a failed GLB leaves a blank 3D surface.
+        self._model_status_attempts = 0
+        self._model_status_timer.start()
+        self._poll_web_status()
+
+    def _poll_web_status(self) -> None:
+        if self._view is None:
+            self._model_status_timer.stop()
+            return
+        self._model_status_attempts += 1
         self._view.page().runJavaScript(
-            "Boolean(window.VEIOAvatar && window.VEIOAvatar.getStatus && window.VEIOAvatar.getStatus().webgl)",
+            "window.VEIOAvatar && window.VEIOAvatar.getStatus ? window.VEIOAvatar.getStatus() : null",
             self._on_web_capability_checked,
         )
+        if self._model_status_attempts >= 240 and not self._web_ready:
+            self._model_status_timer.stop()
+            self._use_qt_fallback()
 
-    def _on_web_capability_checked(self, available) -> None:
-        if available is True:
+    def _on_web_capability_checked(self, status) -> None:
+        if not isinstance(status, dict):
+            return
+        if status.get("webgl") is False or status.get("modelError"):
+            self._model_status_timer.stop()
+            self._use_qt_fallback()
+            return
+        if status.get("webgl") is True and status.get("loaded") is True:
+            self._model_status_timer.stop()
             self._web_ready = True
             self.renderer_mode = "3d"
             self._controller.set_external_renderer_active(True)
@@ -125,8 +151,6 @@ class LunaAvatarHost(QWidget):
                     self._bridge_timer.start()
             self.rendererModeChanged.emit(self.renderer_mode)
             self._sync_frame_to_web()
-        else:
-            self._use_qt_fallback()
 
     def _use_qt_fallback(self) -> None:
         was_active = self._active
@@ -135,6 +159,9 @@ class LunaAvatarHost(QWidget):
         bridge_timer = getattr(self, "_bridge_timer", None)
         if bridge_timer is not None:
             bridge_timer.stop()
+        status_timer = getattr(self, "_model_status_timer", None)
+        if status_timer is not None:
+            status_timer.stop()
         self.renderer_mode = "2d"
         # If TalkingHead is inactive because VRM is currently rendering, the
         # shared behavior controller must keep ticking for that other renderer.
@@ -270,17 +297,6 @@ class LunaAvatarHost(QWidget):
     def last_motion_decision(self):
         return self._controller.last_motion_decision
 
-    def open_model_picker(self) -> None:
-        if self._web_ready and self._view is not None:
-            self._view.page().runJavaScript(
-                "document.getElementById('model-file')?.click();"
-            )
-
-    def reset_model_view(self) -> None:
-        if self._web_ready and self._view is not None:
-            self._view.page().runJavaScript(
-                "window.VEIOAvatar && window.VEIOAvatar.resetView();"
-            )
 
     def showEvent(self, event):  # noqa: N802 - Qt override
         super().showEvent(event)
