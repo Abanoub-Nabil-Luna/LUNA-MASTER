@@ -194,7 +194,7 @@ def test_sigstore_verifier_applies_exact_github_release_identity():
 
 
 @pytest.mark.parametrize(
-    ("repository", "workflow_name", "workflow_ref"),
+    ("repository", "workflow_name", "workflow_path", "workflow_ref"),
     [
         ("owner", WORKFLOW_NAME, WORKFLOW_PATH, WORKFLOW_REF),
         (REPOSITORY, "", WORKFLOW_PATH, WORKFLOW_REF),
@@ -408,6 +408,14 @@ def test_install_rejects_changed_source_after_preview(tmp_path):
         WasmPluginRuntime(tmp_path / "installed"),
         signature_verifier=_AcceptingVerifier(),
     )
+    preview = manager.preview_signed_archive(
+        archive_path,
+        bundle_path,
+        repository=REPOSITORY,
+        workflow_name=WORKFLOW_NAME,
+        workflow_path=WORKFLOW_PATH,
+        workflow_ref=WORKFLOW_REF,
+    )
     with pytest.raises(PluginSignatureError, match="تغير"):
         manager.install_signed_archive(
             archive_path,
@@ -417,7 +425,7 @@ def test_install_rejects_changed_source_after_preview(tmp_path):
             workflow_path=WORKFLOW_PATH,
             workflow_ref=WORKFLOW_REF,
             expected_source_sha256="0" * 64,
-            expected_archive_sha256="0" * 64,
+            expected_archive_sha256=preview["signature_verification"]["archive_sha256"],
         )
     assert not (tmp_path / "installed" / "com.example.signed").exists()
 
