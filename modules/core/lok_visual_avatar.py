@@ -1150,12 +1150,15 @@ class VisualAvatar(QWidget):
         speech_energy = _clamp(body.get("speech_energy", 0.0))
         speech_emphasis = _clamp(body.get("speech_emphasis", 0.0))
         speech_pace = _clamp(body.get("speech_pace", 1.0), 0.65, 1.5)
+        speech_pause = _clamp(body.get("speech_pause", 0.0))
         pulse = 0.5 + 0.5 * math.sin(frame.time * 2.6 * speech_pace)
         if frame.state == "speaking":
             level = 0.10 + 0.62 * speech_energy * (0.45 + 0.55 * pulse)
+            level *= 1.0 - 0.34 * speech_pause
             pose.eq = tuple(_clamp(level * (0.76 + 0.08 * index)) for index in range(5))
-            pose.arm_l += 0.35 * speech_energy
-            pose.arm_r += 0.35 * speech_energy
+            arm_drive = speech_energy * (1.0 - 0.72 * speech_pause)
+            pose.arm_l += 0.35 * arm_drive
+            pose.arm_r += 0.35 * arm_drive
             pose.head_tilt += 0.7 * speech_emphasis * math.sin(frame.time * 1.8)
             pose.glow = max(pose.glow, 0.38 + 0.28 * speech_energy)
         else:
