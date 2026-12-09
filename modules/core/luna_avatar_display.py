@@ -66,7 +66,7 @@ class LunaAvatarDisplay(QWidget):
             value = float(scale)
         except (TypeError, ValueError, OverflowError):
             return
-        self._companion_scale = max(0.65, min(1.50, value))
+        self._companion_scale = max(0.40, min(1.50, value))
         if self._active_renderer == "qt" or (
             self._active_renderer == "talkinghead"
             and self._talkinghead.renderer_mode not in {"3d", "3d-loading"}
