@@ -47,7 +47,22 @@ def _choice(name: str, confidence: float) -> dict:
     return {"choice": name or "none", "confidence": max(0.0, min(1.0, float(confidence)))}
 
 
-def build_motionengine_answers(speaker: str, emotion: str, confidence: float, text: str = "") -> dict:
+def _contains_any(normalized: str, candidates: tuple[str, ...]) -> bool:
+    """Match single words as tokens and multi-word phrases without partial-word hits."""
+    tokens = set(normalized.split())
+    return any(
+        candidate in normalized if " " in candidate else candidate in tokens
+        for candidate in candidates
+    )
+
+
+def build_motionengine_answers(
+    speaker: str,
+    emotion: str,
+    confidence: float,
+    text: str = "",
+    variation: int = 0,
+) -> dict:
     """Return the exact answer shape expected by MotionEngine Director.apply().
 
     No gesture engine, face compositor, timers or cooldowns are reimplemented
@@ -61,18 +76,66 @@ def build_motionengine_answers(speaker: str, emotion: str, confidence: float, te
     normalized = _normalize(text)
     expression, head, hands = "none", "none", "none"
 
-    if any(word in normalized for word in ("صباح الخير", "مساء الخير", "اهلا", "مرحبا", "ازيك", "hello", "hi there")):
+    if _contains_any(normalized, ("صباح الخير", "مساء الخير", "اهلا", "مرحبا", "ازيك", "hello", "hi there")):
         expression, head, hands = "happy", "nod_small", "wave"
         confidence = max(confidence, 0.72)
-    elif any(word in normalized for word in ("شكرا", "متشكر", "thank you", "thanks")):
+    elif _contains_any(normalized, ("شكرا", "متشكر", "thank you", "thanks")):
         expression, head = "happy", "nod_small"
         confidence = max(confidence, 0.70)
-    elif any(word in normalized for word in ("اسف", "اعتذر", "معلش", "sorry", "i apologize")):
+    elif _contains_any(normalized, ("اسف", "اعتذر", "معلش", "sorry", "i apologize")):
         expression, head = "tender", "tilt"
         confidence = max(confidence, 0.74)
-    elif any(word in normalized for word in ("مبروك", "تهانينا", "congratulations", "well done")):
+    elif _contains_any(normalized, ("مبروك", "تهانينا", "congratulations", "well done")):
         expression, hands = "excited", "celebrate"
         confidence = max(confidence, 0.76)
+    elif speaker == "avatar" and _contains_any(normalized, ("كسفتيني", "بتكسفني", "احرجتيني", "مكسوف", "محرجة", "shy", "embarrassed", "you flatter me")):
+        expression, head = "embarrassed", "tilt"
+        confidence = max(confidence, 0.76)
+    elif _contains_any(normalized, (
+        "انت متاكد", "انتي متاكدة", "متاكد من ده", "مش مقتنع", "مش مقتنعة",
+        "مش مصدق", "مش مصدقة", "بتهزر", "بتتكلم جد", "are you sure",
+        "you must be joking", "you're kidding", "i doubt that"
+    )):
+        expression, head = "skeptical_smile", "tilt"
+        confidence = max(confidence, 0.74)
+    elif _contains_any(normalized, (
+        "حلوة دي", "ماشي يا سيدي", "يا ذكي", "يا عبقري", "شاطر اوي",
+        "nice one", "good one", "well played", "clever move", "nice try"
+    )):
+        try:
+            side = "left" if int(variation) % 2 == 0 else "right"
+        except (TypeError, ValueError, OverflowError):
+            side = "left"
+        expression, head = "smirk_" + side, "tilt"
+        confidence = max(confidence, 0.70)
+    elif speaker == "avatar" and _contains_any(normalized, ("بجد", "فعلا", "really", "you sure")):
+        try:
+            side = "left" if int(variation) % 2 == 0 else "right"
+        except (TypeError, ValueError, OverflowError):
+            side = "left"
+        expression, head = "one_brow_" + side, "tilt"
+        confidence = max(confidence, 0.70)
+    elif speaker == "avatar" and _contains_any(normalized, ("مش متأكدة", "مش متاكد", "مش واثقة", "مش واثق", "لست متأكدة", "not sure", "i'm uncertain")):
+        expression, head = "uncertain", "tilt"
+        confidence = max(confidence, 0.72)
+    elif _contains_any(normalized, ("ايه ده", "يا نهار", "مش معقول", "واو", "مذهل", "wow", "no way", "what happened")):
+        expression, head = "surprise", "nod_small"
+        confidence = max(confidence, 0.72)
+    elif _contains_any(normalized, ("ليه", "ازاي", "كيف", "لماذا", "هل", "فين", "اين", "امتى", "متى", "what", "why", "how", "where", "when")):
+        expression, head = "curious", "tilt"
+        confidence = max(confidence, 0.62)
+    elif _contains_any(normalized, ("مش فاهم", "مش فاهمة", "مش مفهوم", "انا تايه", "i don't understand", "i am confused")):
+        expression, head = ("uncertain" if speaker == "avatar" else "tender"), "tilt"
+        confidence = max(confidence, 0.68)
+    elif _contains_any(normalized, ("هههه", "ضحك", "ضحكت", "haha", "hehe", "lol", "lmao")):
+        expression, head = ("laugh" if speaker == "avatar" else "happy"), "nod_small"
+        confidence = max(confidence, 0.68)
+    elif _contains_any(normalized, ("بحبك", "احبك", "بحب", "love you", "i love you")):
+        expression, hands = ("embarrassed" if speaker == "avatar" else "happy"), "hand_on_heart"
+        confidence = max(confidence, 0.74)
+    elif _contains_any(normalized, ("مع السلامة", "تصبح على خير", "باي", "goodbye", "bye")):
+        expression, hands = "happy", "wave"
+        confidence = max(confidence, 0.68)
     else:
         mapping = _USER_MAP if speaker == "user" else _AVATAR_MAP
         selected = mapping.get(str(emotion or "neutral").strip().lower())
@@ -95,15 +158,19 @@ def build_motionengine_answers(speaker: str, emotion: str, confidence: float, te
 
 
 _FALLBACK_EMOTION_ALIASES = {
-    "excited": "happy",
-    "tender": "concerned",
-    "wistful": "sad",
-    "skeptical": "focused",
-    "sleepy": "relaxed",
-    "pensive": "focused",
+    # Brief FACS beats have no held Qt equivalent; actual FACS moods pass through.
+    "one_brow_left": "skeptical_smile",
+    "one_brow_right": "skeptical_smile_right",
+    "surprise": "surprised",
+    "laugh": "amused",
 }
 _FALLBACK_EMOTIONS = {
-    "happy", "sad", "angry", "relaxed", "surprised", "curious", "concerned", "focused"
+    "happy", "sad", "angry", "fear", "disgust", "contempt", "excited", "amused",
+    "wistful", "tender", "love", "proud", "relieved", "shy", "curious", "skeptical",
+    "confused", "pensive", "nervous", "disappointed", "sleepy", "pain", "pleading",
+    "relaxed", "surprised", "concerned", "focused",
+    "smirk_left", "smirk_right", "skeptical_smile", "skeptical_smile_right",
+    "embarrassed", "uncertain",
 }
 
 
