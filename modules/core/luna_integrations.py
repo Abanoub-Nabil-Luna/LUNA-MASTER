@@ -863,10 +863,12 @@ class IntegrationHub:
         session=None,
         custom_path: Path | str | None = None,
         network_authorizer: Callable[[str, str], Any] | None = None,
+        avatar_focus: Callable[[int, int, int], bool] | None = None,
     ):
         self.env = os.environ if env is None else env
         self.session = session
         self._network_authorizer = network_authorizer
+        self._avatar_focus = avatar_focus if callable(avatar_focus) else None
         self.custom_path = Path(custom_path).expanduser() if custom_path is not None else None
         self._google_calendar = None
         self.specs = dict(PRESETS)
@@ -1219,6 +1221,14 @@ class IntegrationHub:
                 "تعذر تثبيت موافقة المتصفح لتشغيل مهام browser-use (%s)." % type(exc).__name__
             ) from None
 
+    def set_avatar_focus_callback(
+        self, callback: Callable[[int, int, int], bool] | None
+    ) -> None:
+        """Attach LUNA's existing local gaze bridge after the avatar widget is created."""
+        self._avatar_focus = callback if callable(callback) else None
+        if self._windows_ui_inspector is not None:
+            self._windows_ui_inspector.set_avatar_focus_callback(self._avatar_focus)
+
     @staticmethod
     def _authorize_windows_ui_tool(tool_name: str, description: str) -> None:
         """Consume the exact one-use local privacy-read grant at effect time."""
@@ -1385,7 +1395,8 @@ class IntegrationHub:
                 try:
                     from loky_windows_uia import LUNAWindowsUIInspector
                     self._windows_ui_inspector = LUNAWindowsUIInspector(
-                        authorize=self._authorize_windows_ui_tool
+                        authorize=self._authorize_windows_ui_tool,
+                        avatar_focus=self._avatar_focus,
                     )
                 except Exception as exc:
                     raise IntegrationError(
