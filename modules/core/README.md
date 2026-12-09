@@ -58,3 +58,16 @@ The legacy `LOK/` application has its own source tree and remains separate from 
 - `lok_visual_avatar.py` keeps the low-resource Qt painter available when WebEngine or WebGL cannot run.
 
 `luna_avatar_behavior.py` produces the renderer-neutral FACS/ARKit/Oculus frame; `luna_avatar_director.py` maps VEIO's local emotion result to MotionEngine's answer contract and translates cues for the Qt fallback. Switching a renderer does not create a second behavior engine.
+
+## LUNA desktop companion
+
+`luna_avatar_companion.py` keeps the same `LunaAvatarDisplay` widget alive when the user closes the main VEIO workspace:
+
+- Main-window **X / Alt+F4** hides the workspace and moves the existing avatar widget into a transparent, frameless, draggable desktop window with `WindowStaysOnTopHint`.
+- A Windows system-tray icon provides **Open VEIO**, **Show LUNA**, **Hide LUNA**, **Always on top**, and **Exit VEIO** actions.
+- The floating surface has direct controls to reopen VEIO, hide to tray, or exit completely; a context menu provides the same actions.
+- `QApplication.setQuitOnLastWindowClosed(False)` keeps the event loop alive while the workspace is hidden. The normal `aboutToQuit` shutdown hooks still run when the user chooses Exit.
+- If a system tray is unavailable, the hide button is disabled and the floating window retains visible Open and Exit controls, so the user cannot lose the application.
+- The avatar widget is reparented between layouts; no second Three.js WebEngine or VRM model is created.
+- The initial floating position is at the bottom-right of the cursor's current screen. The user can drag it to any screen position; always-on-top is enabled by default and saved in user settings.
+- `Ctrl+Shift+L` or the main menu action opens the floating companion while the main window remains open.
