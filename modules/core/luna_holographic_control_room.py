@@ -252,6 +252,7 @@ class HolographicControlRoom(QDialog):
                     else "تفعيل إيقاف الطوارئ"
                 )
             self._sync_label.setText("● LIVE SYNC")
+            self._sync_label.setStyleSheet("color: #6ce7c1;")
             self._feedback.setToolTip("آخر تحديث ناجح من حالة التطبيق.")
         except Exception as error:
             self._sync_label.setText("● SYNC WARNING")
