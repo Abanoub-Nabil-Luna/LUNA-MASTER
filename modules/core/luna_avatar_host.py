@@ -61,6 +61,7 @@ class LunaAvatarHost(QWidget):
         self._web_ready = False
         self._active = True
         self._task_context = {"stage": "idle"}
+        self._persona_profile = {"expression": 1.0, "head": 1.0, "hands": 1.0}
         self._model_status_attempts = 0
         self._model_status_timer = QTimer(self)
         self._model_status_timer.setInterval(500)
@@ -159,6 +160,7 @@ class LunaAvatarHost(QWidget):
             self.rendererModeChanged.emit(self.renderer_mode)
             self._sync_frame_to_web()
             self._push_task_context()
+            self._push_persona_profile()
 
     def _use_qt_fallback(self) -> None:
         was_active = self._active
@@ -225,6 +227,37 @@ class LunaAvatarHost(QWidget):
             }
             self._controller.setToolTip(labels[stage])
         return True
+
+    def set_persona_profile(self, profile: dict | None) -> bool:
+        """Store explicit style multipliers and forward them to the local renderer."""
+        raw = profile if isinstance(profile, dict) else {}
+        safe = {}
+        for channel in ("expression", "head", "hands"):
+            try:
+                value = float(raw.get(channel, 1.0))
+            except (TypeError, ValueError, OverflowError):
+                value = 1.0
+            safe[channel] = max(0.65, min(1.2, value))
+        self._persona_profile = safe
+        return self._push_persona_profile() if self._web_ready else True
+
+    def _push_persona_profile(self) -> bool:
+        if not self._web_ready or self._view is None:
+            return False
+        try:
+            encoded = json.dumps(
+                self._persona_profile,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
+            self._view.page().runJavaScript(
+                "window.VEIOAvatar && window.VEIOAvatar.setPersonaProfile("
+                + encoded + ");"
+            )
+            return True
+        except (TypeError, ValueError, RuntimeError):
+            return False
 
     def _push_task_context(self) -> bool:
         if not self._web_ready or self._view is None:
