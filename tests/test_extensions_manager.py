@@ -214,15 +214,18 @@ def test_mcp_server_validation_rejects_remote_http_and_reserved_headers(tmp_path
 
 
 @pytest.mark.parametrize(
-    ("name", "url", "key_env"),
+    ("name", "url", "key_env", "key_prefix"),
     [
-        ("firecrawl", "https://mcp.firecrawl.dev/v2/mcp", ""),
-        ("outlook_personal", "http://127.0.0.1:8000/mcp", "VEIO_OUTLOOK_MCP_HTTP_TOKEN"),
-        ("supabase_local", "http://127.0.0.1:54321/mcp", ""),
+        ("firecrawl", "https://mcp.firecrawl.dev/v2/mcp", "", "Bearer "),
+        ("outlook_personal", "http://127.0.0.1:8000/mcp", "VEIO_OUTLOOK_MCP_HTTP_TOKEN", "Bearer "),
+        ("supabase_local", "http://127.0.0.1:54321/mcp", "", "Bearer "),
+        ("figma_desktop", "http://127.0.0.1:3845/mcp", "", "Bearer "),
+        ("linear", "https://mcp.linear.app/mcp/readonly", "VEIO_LINEAR_READONLY_TOKEN", "Bearer "),
+        ("atlassian", "https://mcp.atlassian.com/v2/mcp", "VEIO_ATLASSIAN_BASIC_TOKEN", "Basic "),
     ],
 )
 def test_marketplace_mcp_templates_validate_and_save_without_network(
-    tmp_path, name, url, key_env
+    tmp_path, name, url, key_env, key_prefix
 ):
     manager, _, hub, session = _manager(tmp_path, env={})
     saved = manager.add_mcp_server(
@@ -230,9 +233,11 @@ def test_marketplace_mcp_templates_validate_and_save_without_network(
         label=name,
         url=url,
         key_env=key_env,
+        key_prefix=key_prefix,
     )
 
     assert saved["name"] == name
+    assert saved["key_prefix"] == key_prefix
     assert any(row["name"] == name and row["url"] == url for row in manager.list_mcp_servers())
     assert hub.reload_count == 1
     assert session.calls == []
