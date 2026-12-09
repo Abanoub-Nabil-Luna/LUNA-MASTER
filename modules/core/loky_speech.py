@@ -821,6 +821,7 @@ _ARABIC_CHAR_VISEMES = {
     **{char: "SS" for char in "سزصش"},
     "ن": "NN",
     "ر": "RR",
+    "ل": "DD",
     **{char: "AA" for char in "اٱأإآءعحهة"},
     "ي": "I",
     "ئ": "I",
@@ -841,7 +842,7 @@ def arabic_character_viseme(char: str) -> str | None:
     import unicodedata
 
     value = unicodedata.normalize("NFKC", str(char or ""))
-    if not value or value in {"ـ", " ", "\\t", "\\n", "\\r"}:
+    if not value or value == "ـ" or value.isspace():
         return None
     direct = _ARABIC_CHAR_VISEMES.get(value)
     if direct:
@@ -914,17 +915,11 @@ def align_arabic_tts_file(audio_path: str, transcript: str, *,
 
     # Current WhisperX alignment uses the English Punkt splitter as the fallback
     # for Arabic. Check the local data first because align() may otherwise download it.
-    punkt_available = False
-    for resource in (
-        "tokenizers/punkt_tab/english.pickle",
-        "tokenizers/punkt/english.pickle",
-    ):
-        try:
-            nltk.data.find(resource)
-            punkt_available = True
-            break
-        except LookupError:
-            continue
+    try:
+        nltk.data.find("tokenizers/punkt_tab/english.pickle")
+        punkt_available = True
+    except LookupError:
+        punkt_available = False
     if not punkt_available:
         raise RuntimeError(
             "ملف NLTK Punkt المحلي غير موجود؛ ثبّته يدويًا قبل المحاذاة. لن يتم تنزيله تلقائيًا."
