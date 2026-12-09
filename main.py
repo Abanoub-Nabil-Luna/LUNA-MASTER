@@ -2975,6 +2975,8 @@ empty_layout.setContentsMargins(0, 0, 0, 0); empty_layout.setSpacing(8)
 empty_layout.addStretch(2)
 # الشخصية المرئية: رسم Qt محلي خفيف، بلا صور أو موديلات خارجية.
 ev_avatar = LunaAvatarDisplay(BASE_DIR)
+# Connect approved UIA element geometry to LUNA's local gaze; no screenshot is captured here.
+INTEGRATIONS.set_avatar_focus_callback(ev_avatar.look_at_screen_point)
 empty_layout.addWidget(ev_avatar, 0, Qt.AlignHCenter)
 welcome = QLabel(UI.greeting()); welcome.setObjectName('welcomeTitle'); welcome.setAlignment(Qt.AlignCenter)
 welcome_sub = QLabel('أنا LUNA، أقدر أساعدك في إيه؟'); welcome_sub.setObjectName('welcomeSub'); welcome_sub.setAlignment(Qt.AlignCenter)
