@@ -56,7 +56,9 @@ export class LunaIdleMotion {
       error: 0.0,
       offline: 0.0
     }[state] ?? 0.5;
-    const motionGain = gestureActive ? 0.18 : stateGain;
+    const speechPause = Math.max(0, Math.min(1, Number(body.speech_pause || 0)));
+    const speechMotionGain = state === "speaking" ? 1 - 0.34 * speechPause : 1;
+    const motionGain = gestureActive ? 0.18 : stateGain * speechMotionGain;
     this._blend += (motionGain - this._blend) * (1 - Math.exp(-dt * 2.4));
 
     this._wait -= dt;
@@ -99,9 +101,11 @@ export class LunaIdleMotion {
     }
     const paceScale = 0.82 + speechPace * 0.18;
     const shift = this._targetAmplitude * settle * this._amplitude * this._blend * paceScale;
-    const breathOffset = breathWave * (0.006 + speechEnergy * 0.0025) * this._blend;
+    const breathOffset = breathWave * (0.006 + speechEnergy * 0.0025)
+      * (1 - 0.24 * speechPause) * this._blend;
     const gestureBounce = Number(body.gesture_body_bounce || 0) * 0.08
-      + speechEnergy * 0.0012 * Math.sin(this.time * 2.6 * speechPace) * this._blend;
+      + speechEnergy * 0.0012 * (1 - 0.8 * speechPause)
+      * Math.sin(this.time * 2.6 * speechPace) * this._blend;
 
     // Hips slowly transfer weight. Spine/shoulders counterbalance so the torso
     // remains upright; tiny breath movement is layered over the same base pose.
