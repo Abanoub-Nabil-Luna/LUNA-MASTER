@@ -6,7 +6,7 @@ frameless, always-on-top desktop window. The system tray owns restore/exit.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QCursor, QGuiApplication, QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -56,8 +56,15 @@ class LunaFloatingAvatarWindow(QWidget):
 
     contextMenuRequested = Signal()
     closeRequested = Signal()
+    settingsChanged = Signal(dict)
 
-    def __init__(self, always_on_top: bool = True):
+    def __init__(
+        self,
+        always_on_top: bool = True,
+        avatar_scale: float = 1.0,
+        opacity: float = 0.92,
+        position: tuple[int, int] | None = None,
+    ):
         super().__init__(None)
         self.setObjectName("lunaFloatingAvatarWindow")
         self.setWindowTitle("LUNA — VEIO Desktop Companion")
@@ -65,6 +72,12 @@ class LunaFloatingAvatarWindow(QWidget):
         self.setAccessibleDescription("Moveable, always-on-top LUNA avatar")
         self._always_on_top = bool(always_on_top)
         self._avatar: QWidget | None = None
+        self._avatar_scale = max(0.65, min(1.50, float(avatar_scale)))
+        self._opacity = max(0.45, min(1.0, float(opacity)))
+        try:
+            self._saved_position = QPoint(int(position[0]), int(position[1])) if position is not None else None
+        except (TypeError, ValueError, IndexError):
+            self._saved_position = None
         self._position_initialized = False
 
         flags = Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
@@ -74,6 +87,7 @@ class LunaFloatingAvatarWindow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         # Let the app behind LUNA keep keyboard focus when the companion first appears.
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        self.setWindowOpacity(self._opacity)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(lambda _point: self.contextMenuRequested.emit())
 
@@ -128,6 +142,27 @@ class LunaFloatingAvatarWindow(QWidget):
         drag_layout.addWidget(self._title)
         header.addWidget(self._drag_handle, 1)
 
+        self._smaller_button = QPushButton("A−")
+        self._smaller_button.setObjectName("lunaFloatingControl")
+        self._smaller_button.setToolTip("تصغير LUNA")
+        self._smaller_button.setAccessibleName("تصغير حجم LUNA")
+        self._smaller_button.clicked.connect(lambda: self.set_avatar_scale(self._avatar_scale - 0.10))
+        header.addWidget(self._smaller_button)
+
+        self._larger_button = QPushButton("A+")
+        self._larger_button.setObjectName("lunaFloatingControl")
+        self._larger_button.setToolTip("تكبير LUNA")
+        self._larger_button.setAccessibleName("تكبير حجم LUNA")
+        self._larger_button.clicked.connect(lambda: self.set_avatar_scale(self._avatar_scale + 0.10))
+        header.addWidget(self._larger_button)
+
+        self._opacity_button = QPushButton("◐")
+        self._opacity_button.setObjectName("lunaFloatingControl")
+        self._opacity_button.setToolTip("تغيير شفافية نافذة LUNA")
+        self._opacity_button.setAccessibleName("تغيير شفافية LUNA")
+        self._opacity_button.clicked.connect(self._cycle_opacity)
+        header.addWidget(self._opacity_button)
+
         self._open_button = QPushButton("↗")
         self._open_button.setObjectName("lunaFloatingControl")
         self._open_button.setToolTip("فتح نافذة VEIO")
@@ -167,6 +202,57 @@ class LunaFloatingAvatarWindow(QWidget):
     def always_on_top(self) -> bool:
         return self._always_on_top
 
+    @property
+    def avatar_scale(self) -> float:
+        return self._avatar_scale
+
+    @property
+    def opacity_level(self) -> float:
+        return self._opacity
+
+    def settings_snapshot(self) -> dict:
+        return {
+            "x": int(self.x()),
+            "y": int(self.y()),
+            "scale": round(self._avatar_scale, 3),
+            "opacity": round(self._opacity, 3),
+            "always_on_top": bool(self._always_on_top),
+        }
+
+    def _emit_settings_changed(self) -> None:
+        if self._position_initialized:
+            self.settingsChanged.emit(self.settings_snapshot())
+
+    def set_avatar_scale(self, scale: float) -> None:
+        try:
+            value = float(scale)
+        except (TypeError, ValueError, OverflowError):
+            return
+        self._avatar_scale = max(0.65, min(1.50, value))
+        if self._avatar is not None:
+            setter = getattr(self._avatar, "set_companion_scale", None)
+            if callable(setter):
+                setter(self._avatar_scale)
+        self.adjustSize()
+        self._emit_settings_changed()
+
+    def set_opacity_level(self, opacity: float) -> None:
+        try:
+            value = float(opacity)
+        except (TypeError, ValueError, OverflowError):
+            return
+        self._opacity = max(0.45, min(1.0, value))
+        self.setWindowOpacity(self._opacity)
+        self._emit_settings_changed()
+
+    def _cycle_opacity(self) -> None:
+        presets = (1.0, 0.88, 0.75, 0.62)
+        next_value = next(
+            (value for value in presets if value < self._opacity - 0.04),
+            presets[0],
+        )
+        self.set_opacity_level(next_value)
+
     def set_hide_allowed(self, allowed: bool) -> None:
         self._hide_button.setEnabled(bool(allowed))
         self._hide_button.setToolTip(
@@ -189,6 +275,9 @@ class LunaFloatingAvatarWindow(QWidget):
             self._avatar_layout.removeWidget(self._avatar)
             self._avatar.setParent(None)
         self._avatar = avatar
+        setter = getattr(avatar, "set_companion_scale", None)
+        if callable(setter):
+            setter(self._avatar_scale)
         self._avatar_layout.addWidget(avatar, 0, Qt.AlignmentFlag.AlignHCenter)
         avatar.show()
         self.adjustSize()
@@ -197,6 +286,9 @@ class LunaFloatingAvatarWindow(QWidget):
         avatar = self._avatar
         if avatar is not None:
             self._avatar_layout.removeWidget(avatar)
+            setter = getattr(avatar, "set_companion_scale", None)
+            if callable(setter):
+                setter(1.0)
             avatar.setParent(None)
             self._avatar = None
         self.adjustSize()
@@ -223,11 +315,31 @@ class LunaFloatingAvatarWindow(QWidget):
     def showEvent(self, event):  # noqa: N802 - Qt override
         super().showEvent(event)
         if not self._position_initialized:
-            self._position_initialized = True
-            screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+            screen = None
+            if self._saved_position is not None:
+                screen = next(
+                    (
+                        candidate
+                        for candidate in QGuiApplication.screens()
+                        if candidate.availableGeometry().contains(self._saved_position)
+                    ),
+                    None,
+                )
+            screen = screen or QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
             if screen is not None:
                 area = screen.availableGeometry()
-                self.move(area.right() - self.width() - 24, area.bottom() - self.height() - 36)
+                if self._saved_position is not None and area.contains(self._saved_position):
+                    x = min(max(self._saved_position.x(), area.left()), max(area.left(), area.right() - self.width() + 1))
+                    y = min(max(self._saved_position.y(), area.top()), max(area.top(), area.bottom() - self.height() + 1))
+                    self.move(x, y)
+                else:
+                    self.move(area.right() - self.width() - 24, area.bottom() - self.height() - 36)
+            self._position_initialized = True
+            self._emit_settings_changed()
+
+    def moveEvent(self, event):  # noqa: N802 - Qt override
+        super().moveEvent(event)
+        self._emit_settings_changed()
 
     def contextMenuEvent(self, event):  # noqa: N802 - Qt override
         event.accept()
@@ -243,6 +355,7 @@ class LunaAvatarCompanionController(QObject):
     """Moves one avatar widget between VEIO's welcome page and a desktop overlay."""
 
     alwaysOnTopChanged = Signal(bool)
+    settingsChanged = Signal(dict)
     companionVisibilityChanged = Signal(bool)
     trayAvailabilityChanged = Signal(bool)
 
@@ -255,6 +368,7 @@ class LunaAvatarCompanionController(QObject):
         icon: QIcon | None = None,
         home_layout_index: int = 1,
         always_on_top: bool = True,
+        settings: dict | None = None,
     ):
         super().__init__(main_window)
         self._app = app
@@ -266,12 +380,27 @@ class LunaAvatarCompanionController(QObject):
         self._tray: QSystemTrayIcon | None = None
         self._tray_menu: QMenu | None = None
         self._tray_available = bool(QSystemTrayIcon.isSystemTrayAvailable())
+        saved = dict(settings or {})
+        saved_position = None
+        if saved.get("x") is not None and saved.get("y") is not None:
+            saved_position = (saved.get("x"), saved.get("y"))
+        self._pending_settings: dict = {}
+        self._settings_timer = QTimer(self)
+        self._settings_timer.setSingleShot(True)
+        self._settings_timer.setInterval(450)
+        self._settings_timer.timeout.connect(self._flush_settings_save)
 
         # Hidden windows must not terminate the Qt event loop; the tray/overlay
         # remain the user's visible controls while the main workspace is closed.
         self._app.setQuitOnLastWindowClosed(False)
 
-        self._floating = LunaFloatingAvatarWindow(always_on_top=always_on_top)
+        self._floating = LunaFloatingAvatarWindow(
+            always_on_top=bool(saved.get("always_on_top", always_on_top)),
+            avatar_scale=saved.get("scale", 1.0),
+            opacity=saved.get("opacity", 0.92),
+            position=saved_position,
+        )
+        self._floating.settingsChanged.connect(self._queue_settings_save)
         self._floating.set_actions(self.show_main_window, self.hide_companion, self.exit_application)
         self._floating.contextMenuRequested.connect(self._show_companion_menu)
         self._floating.closeRequested.connect(self._on_floating_close)
@@ -291,6 +420,30 @@ class LunaAvatarCompanionController(QObject):
     @property
     def is_floating(self) -> bool:
         return self._floating.isVisible() and self._floating.avatar is self._avatar
+
+    def _add_appearance_actions(self, menu: QMenu) -> None:
+        size_menu = menu.addMenu("حجم LUNA")
+        for label, value in (("صغير — 75%", 0.75), ("عادي — 100%", 1.0), ("كبير — 125%", 1.25), ("أكبر — 150%", 1.50)):
+            action = size_menu.addAction(label)
+            action.triggered.connect(
+                lambda checked=False, scale=value: self._floating.set_avatar_scale(scale)
+            )
+        opacity_menu = menu.addMenu("شفافية النافذة")
+        for label, value in (("شفافة — 60%", 0.60), ("متوازنة — 75%", 0.75), ("واضحة — 88%", 0.88), ("معتمة — 100%", 1.0)):
+            action = opacity_menu.addAction(label)
+            action.triggered.connect(
+                lambda checked=False, opacity=value: self._floating.set_opacity_level(opacity)
+            )
+
+    def _queue_settings_save(self, settings: dict) -> None:
+        self._pending_settings = dict(settings or {})
+        if not self._exit_requested:
+            self._settings_timer.start()
+
+    def _flush_settings_save(self) -> None:
+        if self._pending_settings:
+            self.settingsChanged.emit(dict(self._pending_settings))
+            self._pending_settings.clear()
 
     def _create_tray_icon(self, icon: QIcon | None) -> None:
         if not self._tray_available:
@@ -313,6 +466,7 @@ class LunaAvatarCompanionController(QObject):
         self._top_action.setCheckable(True)
         self._top_action.setChecked(self._floating.always_on_top)
         self._top_action.toggled.connect(self.set_always_on_top)
+        self._add_appearance_actions(self._tray_menu)
         self._tray_menu.addSeparator()
         exit_action = self._tray_menu.addAction("إنهاء VEIO بالكامل")
         exit_action.triggered.connect(self.exit_application)
@@ -379,6 +533,7 @@ class LunaAvatarCompanionController(QObject):
             self._top_action.setChecked(bool(enabled))
             self._top_action.blockSignals(False)
         self.alwaysOnTopChanged.emit(bool(enabled))
+        self._queue_settings_save(self._floating.settings_snapshot())
 
     def eventFilter(self, watched, event):  # noqa: N802 - Qt override
         if (
@@ -411,6 +566,7 @@ class LunaAvatarCompanionController(QObject):
         top_action.setCheckable(True)
         top_action.setChecked(self._floating.always_on_top)
         top_action.toggled.connect(self.set_always_on_top)
+        self._add_appearance_actions(menu)
         menu.addSeparator()
         exit_action = menu.addAction("إنهاء VEIO بالكامل")
         exit_action.triggered.connect(self.exit_application)
@@ -425,6 +581,9 @@ class LunaAvatarCompanionController(QObject):
     def exit_application(self) -> None:
         if self._exit_requested:
             return
+        self._queue_settings_save(self._floating.settings_snapshot())
+        self._settings_timer.stop()
+        self._flush_settings_save()
         self._exit_requested = True
         self._main_window.removeEventFilter(self)
         if self._tray is not None:
@@ -433,7 +592,10 @@ class LunaAvatarCompanionController(QObject):
         self._app.quit()
 
     def shutdown(self) -> None:
-        """Release the tray/window hooks when VEIO really exits."""
+        """Persist the final companion settings and release the tray/window hooks."""
+        self._queue_settings_save(self._floating.settings_snapshot())
+        self._settings_timer.stop()
+        self._flush_settings_save()
         self._exit_requested = True
         self._main_window.removeEventFilter(self)
         if self._tray is not None:
