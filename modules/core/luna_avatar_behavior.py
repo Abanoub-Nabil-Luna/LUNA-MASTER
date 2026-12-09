@@ -1095,8 +1095,58 @@ def build_speech_prosody_timeline(word_boundaries: list[dict]) -> list[dict]:
     return timeline
 
 
+def speech_prosody_at(position_ms: float, timeline: list[dict]) -> tuple[float, float, float, float]:
+    """Return pace, energy, emphasis and pause for one audio playback position.
+
+    A punctuation pause is applied only after its word ends and before the next
+    word starts; it is never applied while the next word is being pronounced.
+    """
+    try:
+        position = max(0.0, float(position_ms))
+    except (TypeError, ValueError):
+        return 1.0, 0.0, 0.0, 0.0
+    events = sorted(
+        (event for event in timeline or [] if isinstance(event, dict)),
+        key=lambda event: float(event.get("start_ms", 0.0)),
+    )
+    for index, event in enumerate(events):
+        try:
+            start_ms = float(event.get("start_ms", 0.0))
+            end_ms = float(event.get("end_ms", start_ms))
+        except (TypeError, ValueError):
+            continue
+        if end_ms <= start_ms:
+            continue
+        if start_ms <= position < end_ms:
+            span = max(1.0, end_ms - start_ms)
+            progress = max(0.0, min(1.0, (position - start_ms) / span))
+            try:
+                pace = _clamp(float(event.get("pace", 1.0)), 0.65, 1.5)
+                energy = _clamp(float(event.get("energy", 0.0)))
+                emphasis = _clamp(float(event.get("emphasis", 0.0)))
+            except (TypeError, ValueError):
+                pace, energy, emphasis = 1.0, 0.0, 0.0
+            emphasis *= max(0.0, min(1.0, 1.0 - abs(progress - 0.52) / 0.52))
+            return pace, energy, emphasis, 0.08
+
+        next_start = float("inf")
+        if index + 1 < len(events):
+            try:
+                next_start = float(events[index + 1].get("start_ms", end_ms))
+            except (TypeError, ValueError):
+                next_start = end_ms
+        if end_ms <= position < next_start:
+            try:
+                pause = _clamp(float(event.get("pause", 0.0)))
+            except (TypeError, ValueError):
+                pause = 0.0
+            return 1.0, 0.04, 0.0, pause
+
+    return 1.0, 0.0, 0.0, 0.0
+
+
 def build_approximate_speech_prosody_timeline(text: str, duration_ms: float) -> list[dict]:
-    """Approximate the same prosody cues for local TTS engines without word timing."""
+    """Approximate prosody for local TTS and preserve estimated punctuation gaps."""
     words = [word for word in str(text or "").split() if word]
     try:
         total_ms = max(0.0, float(duration_ms))
@@ -1104,18 +1154,36 @@ def build_approximate_speech_prosody_timeline(text: str, duration_ms: float) -> 
         return []
     if not words or total_ms <= 0.0:
         return []
+
     weights = [max(1.0, len(re.sub(r"[^\w]", "", word)) ** 0.75) for word in words]
     total_weight = sum(weights) or 1.0
+    pause_after = []
+    for word in words:
+        if re.search(r"[.!؟…]", word):
+            pause_after.append(min(180.0, total_ms * 0.12))
+        elif re.search(r"[,،;؛:]", word):
+            pause_after.append(min(95.0, total_ms * 0.07))
+        else:
+            pause_after.append(0.0)
+
+    total_pause = sum(pause_after)
+    pause_budget = total_ms * 0.22
+    if total_pause > pause_budget > 0:
+        factor = pause_budget / total_pause
+        pause_after = [value * factor for value in pause_after]
+        total_pause = pause_budget
+
+    speech_duration = max(0.0, total_ms - total_pause)
     boundaries = []
     cursor = 0.0
-    for word, weight in zip(words, weights):
-        span = total_ms * weight / total_weight
+    for word, weight, gap in zip(words, weights, pause_after):
+        span = speech_duration * weight / total_weight
         boundaries.append({
             "offset": int(cursor * 10_000),
             "duration": int(span * 10_000),
             "text": word,
         })
-        cursor += span
+        cursor += span + gap
     return build_speech_prosody_timeline(boundaries)
 
 
@@ -1145,4 +1213,4 @@ def build_approximate_viseme_timeline(text: str, duration_ms: float) -> list[dic
     return build_viseme_timeline(boundaries)
 
 
-__all__ = ["AvatarFrame", "LunaAvatarBehaviorEngine", "build_viseme_timeline", "build_viseme_timeline_from_arrays", "build_approximate_viseme_timeline", "build_speech_prosody_timeline", "build_approximate_speech_prosody_timeline"]
+__all__ = ["AvatarFrame", "LunaAvatarBehaviorEngine", "build_viseme_timeline", "build_viseme_timeline_from_arrays", "build_approximate_viseme_timeline", "build_speech_prosody_timeline", "build_approximate_speech_prosody_timeline", "speech_prosody_at"]
