@@ -106,3 +106,25 @@ def test_qt_fallback_rejects_malformed_and_non_finite_values():
     assert build_qt_fallback_cues({
         "answers": {"expression": {"choice": "happy", "confidence": 8.0}}
     })["confidence"] == 1.0
+
+
+
+def test_contextual_questions_and_confusion_trigger_soft_reactions():
+    question = choices(build_motionengine_answers("user", "neutral", 0.0, "ازاي اعمل ده؟"))
+    confusion = choices(build_motionengine_answers("avatar", "neutral", 0.0, "أنا مش فاهم المشكلة"))
+    assert question["expression"]["choice"] == "curious"
+    assert question["head"]["choice"] == "tilt"
+    assert question["expression"]["confidence"] >= 0.62
+    assert confusion["expression"]["choice"] == "tender"
+    assert confusion["head"]["choice"] == "tilt"
+
+
+def test_laughter_affection_and_goodbye_have_distinct_social_cues():
+    laughter = choices(build_motionengine_answers("user", "neutral", 0.0, "هههه ده مضحك"))
+    affection = choices(build_motionengine_answers("avatar", "neutral", 0.0, "بحبك"))
+    goodbye = choices(build_motionengine_answers("avatar", "neutral", 0.0, "مع السلامة"))
+
+    assert laughter["expression"]["choice"] == "happy"
+    assert laughter["head"]["choice"] == "nod_small"
+    assert affection["hands"]["choice"] == "hand_on_heart"
+    assert goodbye["hands"]["choice"] == "wave"
