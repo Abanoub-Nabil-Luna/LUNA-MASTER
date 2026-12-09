@@ -69,6 +69,7 @@ local_adapter_hiddenimports = [
     "loky_browser_agent",
     "loky_windows_uia",
     "modules.voice.service_manager",
+    "luna_avatar_companion",
 ]
 optional_runtime_binaries, optional_runtime_datas, optional_runtime_hiddenimports = [], [], []
 optional_runtime_modules = (
