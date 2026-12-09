@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 
-from PySide6.QtCore import Qt, QThread, Signal, Slot, QObject
+from PySide6.QtCore import Qt, QThread, Signal, Slot, QObject, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
     QTabWidget, QWidget, QListWidget, QListWidgetItem, QTextEdit,
     QFormLayout, QMessageBox, QGroupBox, QComboBox, QCheckBox, QFileDialog,
+    QFrame, QGridLayout, QScrollArea, QMenu,
 )
 
 
@@ -364,24 +366,253 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         return
 
     dialog = QDialog(parent)
-    dialog.setWindowTitle("مركز الإضافات والمكونات — VEIO")
-    dialog.resize(820, 760)
+    dialog.setObjectName("veioExtensionsCenter")
+    dialog.setWindowTitle("متجر الإضافات والمكونات — VEIO")
+    dialog.resize(1060, 740)
+    dialog.setMinimumSize(820, 620)
     dialog.setLayoutDirection(Qt.RightToLeft)
+    dialog.setStyleSheet("""
+        QDialog#veioExtensionsCenter {
+            background: #0b1420;
+            color: #e8f3fb;
+        }
+        QLabel#pageTitle {
+            color: #f4f8fc;
+            font-size: 23px;
+            font-weight: 700;
+        }
+        QLabel#workspaceCardHint {
+            color: #a6b8c8;
+            font-size: 12px;
+        }
+        QTabWidget::pane {
+            border: 1px solid #26394a;
+            border-radius: 14px;
+            background: rgba(14, 25, 38, 238);
+            top: -1px;
+        }
+        QTabBar::tab {
+            color: #9eafbf;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 11px;
+            padding: 9px 16px;
+            margin: 4px 3px;
+        }
+        QTabBar::tab:selected {
+            color: #f5fbff;
+            background: #1b3447;
+            border-color: #2c7181;
+        }
+        QFrame#extensionStoreCard {
+            background: rgba(19, 34, 49, 246);
+            border: 1px solid #263f53;
+            border-radius: 16px;
+        }
+        QFrame#extensionStoreCard:hover {
+            background: rgba(23, 43, 59, 250);
+            border-color: #3b94a5;
+        }
+        QLabel#extensionStoreIcon {
+            background: #1b3548;
+            border: 1px solid #31576b;
+            border-radius: 12px;
+            color: #77d9e4;
+            font-size: 23px;
+            font-weight: 700;
+        }
+        QLabel#extensionStoreName {
+            color: #eff7fc;
+            font-size: 15px;
+            font-weight: 700;
+        }
+        QLabel#extensionStoreMeta {
+            color: #82cbd4;
+            font-size: 11px;
+        }
+        QLabel#extensionStoreDescription {
+            color: #b4c3ce;
+            font-size: 12px;
+        }
+        QLineEdit#extensionStoreSearch, QComboBox#extensionStoreCategory {
+            color: #eaf3f9;
+            background: #101f2e;
+            border: 1px solid #30475a;
+            border-radius: 18px;
+            padding: 9px 13px;
+            min-height: 22px;
+        }
+        QLineEdit#extensionStoreSearch:focus, QComboBox#extensionStoreCategory:focus {
+            border-color: #53b9c6;
+        }
+        QPushButton#extensionPrimaryAction {
+            color: #07161d;
+            background: #6bd0d8;
+            border: 1px solid #83dce2;
+            border-radius: 10px;
+            padding: 8px 13px;
+            font-weight: 700;
+        }
+        QPushButton#extensionPrimaryAction:hover { background: #91e0e5; }
+        QPushButton#extensionPrimaryAction:disabled {
+            color: #72848e;
+            background: #253743;
+            border-color: #344955;
+        }
+        QPushButton#extensionSecondaryAction {
+            color: #d7e6ee;
+            background: #172a3a;
+            border: 1px solid #30485a;
+            border-radius: 10px;
+            padding: 8px 12px;
+        }
+        QPushButton#extensionSecondaryAction:hover {
+            background: #203b4e;
+            border-color: #477487;
+        }
+        QGroupBox {
+            color: #e6f1f8;
+            border: 1px solid #263d50;
+            border-radius: 13px;
+            margin-top: 12px;
+            padding: 12px 10px 10px 10px;
+            font-weight: 600;
+        }
+        QGroupBox::title { subcontrol-origin: margin; right: 14px; padding: 0 5px; }
+        QListWidget, QTextEdit {
+            color: #dce9f1;
+            background: #0e1b29;
+            border: 1px solid #273d50;
+            border-radius: 10px;
+            padding: 7px;
+        }
+        QScrollArea { background: transparent; border: none; }
+        QScrollBar:vertical { background: #0d1b29; width: 9px; margin: 3px; }
+        QScrollBar::handle:vertical { background: #36566a; border-radius: 4px; min-height: 24px; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+        QPushButton {
+            color: #e0edf4;
+            background: #192b3b;
+            border: 1px solid #30485a;
+            border-radius: 9px;
+            padding: 7px 12px;
+        }
+        QPushButton:hover { background: #234155; border-color: #477487; }
+        QPushButton:disabled { color: #6c7d89; background: #17232d; border-color: #26323c; }
+    """)
     outer = QVBoxLayout(dialog)
+    outer.setContentsMargins(18, 16, 18, 14)
+    outer.setSpacing(9)
 
-    heading = QLabel("وسّع قدرات LUNA من غير تعديل البرنامج الأساسي")
+    heading = QLabel("متجر الإضافات والمكونات")
     heading.setObjectName("pageTitle")
     outer.addWidget(heading)
     intro = QLabel(
-        "يدير هذا المركز مهارات Agent Skills وخوادم MCP وإضافات Python التجريبية. "
-        "المهارات تعليمات غير تنفيذية، وإضافات Python لا تعمل إلا داخل WebAssembly وبموافقة مستقلة."
+        "اكتشف مهارات LUNA ومصادر الأدوات والإضافات. كل بطاقة توضح المصدر وطريقة الإضافة؛ "
+        "لن يتم تثبيت أو تشغيل أي مكوّن لمجرد فتح المتجر."
     )
     intro.setWordWrap(True)
     intro.setObjectName("workspaceCardHint")
     outer.addWidget(intro)
 
     tabs = QTabWidget()
+    tabs.setDocumentMode(True)
     outer.addWidget(tabs, 1)
+
+    # ------------------------------ Marketplace home
+    store_page = QWidget()
+    store_layout = QVBoxLayout(store_page)
+    store_layout.setContentsMargins(14, 12, 14, 12)
+    store_layout.setSpacing(12)
+
+    store_toolbar = QHBoxLayout()
+    store_search = QLineEdit()
+    store_search.setObjectName("extensionStoreSearch")
+    store_search.setPlaceholderText("ابحث في الإضافات والمصادر...")
+    store_search.setClearButtonEnabled(True)
+    store_search.setMinimumWidth(260)
+    store_category = QComboBox()
+    store_category.setObjectName("extensionStoreCategory")
+    store_category.addItem("كل الأنواع", "all")
+    store_category.addItem("المهارات", "skills")
+    store_category.addItem("خوادم MCP", "mcp")
+    store_category.addItem("مراجع التطوير", "reference")
+    store_category.addItem("إضافات Python", "python")
+    add_menu_button = QPushButton("إضافة  ▾")
+    add_menu_button.setObjectName("extensionPrimaryAction")
+    store_toolbar.addWidget(store_search, 1)
+    store_toolbar.addWidget(store_category)
+    store_toolbar.addWidget(add_menu_button)
+    store_layout.addLayout(store_toolbar)
+
+    store_scroll = QScrollArea()
+    store_scroll.setWidgetResizable(True)
+    store_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    store_content = QWidget()
+    store_content_layout = QVBoxLayout(store_content)
+    store_content_layout.setContentsMargins(2, 2, 2, 12)
+    store_content_layout.setSpacing(12)
+    store_section_heading = QLabel("مصادر جاهزة للاستكشاف")
+    store_section_heading.setStyleSheet("color:#eef7fb;font-size:17px;font-weight:700;padding:4px 2px;")
+    store_content_layout.addWidget(store_section_heading)
+    store_grid_host = QWidget()
+    store_grid = QGridLayout(store_grid_host)
+    store_grid.setContentsMargins(0, 0, 0, 0)
+    store_grid.setHorizontalSpacing(12)
+    store_grid.setVerticalSpacing(12)
+    store_content_layout.addWidget(store_grid)
+    store_empty_state = QLabel("لا توجد نتائج مطابقة. جرّب كلمة بحث أو تصنيفًا آخر.")
+    store_empty_state.setAlignment(Qt.AlignCenter)
+    store_empty_state.setObjectName("workspaceCardHint")
+    store_empty_state.setMinimumHeight(90)
+    store_empty_state.hide()
+    store_content_layout.addWidget(store_empty_state)
+    store_content_layout.addStretch(1)
+    store_scroll.setWidget(store_content)
+    store_layout.addWidget(store_scroll, 1)
+    tabs.addTab(store_page, "المتجر")
+
+    # ------------------------------ Installed overview
+    installed_page = QWidget()
+    installed_layout = QVBoxLayout(installed_page)
+    installed_layout.setContentsMargins(14, 12, 14, 12)
+    installed_heading = QLabel("الإضافات المثبتة على جهازك")
+    installed_heading.setStyleSheet("color:#eef7fb;font-size:17px;font-weight:700;")
+    installed_layout.addWidget(installed_heading)
+    installed_hint = QLabel("من هنا تراجع ما أضفته إلى VEIO وتنتقل إلى صفحة إدارة كل نوع.")
+    installed_hint.setObjectName("workspaceCardHint")
+    installed_layout.addWidget(installed_hint)
+    installed_grid = QGridLayout()
+    installed_grid.setHorizontalSpacing(12)
+    installed_grid.setVerticalSpacing(12)
+    installed_layout.addLayout(installed_grid, 1)
+
+    def _installed_group(title, summary, manage_label):
+        group = QGroupBox(title)
+        group_layout = QVBoxLayout(group)
+        count_label = QLabel("0")
+        count_label.setStyleSheet("color:#79d5df;font-size:22px;font-weight:700;")
+        group_layout.addWidget(count_label)
+        summary_label = QLabel(summary)
+        summary_label.setObjectName("workspaceCardHint")
+        summary_label.setWordWrap(True)
+        group_layout.addWidget(summary_label)
+        list_widget = QListWidget()
+        list_widget.setMinimumHeight(150)
+        group_layout.addWidget(list_widget, 1)
+        manage_button = QPushButton(manage_label)
+        manage_button.setObjectName("extensionSecondaryAction")
+        group_layout.addWidget(manage_button)
+        return group, count_label, summary_label, list_widget, manage_button
+
+    skills_installed_group = _installed_group("مهارات LUNA", "تعليمات ومهارات متاحة للمحادثة والمهام.", "إدارة المهارات")
+    mcp_installed_group = _installed_group("خوادم MCP", "خوادم خارجية محفوظة في إعدادات التكاملات.", "إدارة خوادم MCP")
+    python_installed_group = _installed_group("إضافات Python", "إضافات محلية؛ تشغيلها يحتاج Eryx وموافقة منفصلة.", "إدارة إضافات Python")
+    installed_grid.addWidget(skills_installed_group[0], 0, 0)
+    installed_grid.addWidget(mcp_installed_group[0], 0, 1)
+    installed_grid.addWidget(python_installed_group[0], 1, 0, 1, 2)
+    installed_layout.addStretch(1)
+    tabs.addTab(installed_page, "المثبتة")
 
     # ------------------------------ Agent Skills
     skills_page = QWidget()
