@@ -8625,12 +8625,12 @@ def _control_room_snapshot():
             'tone': 'online' if renderer in {'talkinghead', 'vrm'} else 'warning',
         },
         'voice': {
-            'value': 'يعمل' if continuous_running or voice_reply_enabled else 'جاهز',
+            'value': 'استماع نشط' if continuous_running else ('الرد الصوتي مفعّل' if voice_reply_enabled else ('التنشيط مفعّل' if wake_enabled else 'غير نشط')),
             'detail': f"الاستماع المستمر: {'يعمل' if continuous_running else 'متوقف'} · كلمة التنشيط: {'مفعّلة' if wake_enabled else 'متوقفة'} · الرد: {'صوتي' if voice_reply_enabled else 'نصي'}",
-            'tone': 'online' if continuous_running or voice_reply_enabled else 'neutral',
+            'tone': 'online' if continuous_running or voice_reply_enabled or wake_enabled else 'neutral',
         },
         'agent': {
-            'value': 'ينفّذ مهمة' if agent_running else ('مراجعة جارية' if council_running else 'جاهز'),
+            'value': 'ينفّذ مهمة' if agent_running else ('مراجعة جارية' if council_running else 'لا توجد مهمة'),
             'detail': f"وكيل الأدوات: {'نشط' if agent_running else 'متوقف'} · مجلس المراجعة: {'نشط' if council_running else 'متوقف'}",
             'tone': 'online' if agent_running or council_running else 'neutral',
         },
