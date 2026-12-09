@@ -45,11 +45,19 @@ class LUNAWindowsUIInspector:
         self,
         authorize: Callable[[str, str], None],
         desktop_factory: Callable[[], Any] | None = None,
+        avatar_focus: Callable[[int, int, int], bool] | None = None,
     ) -> None:
         if not callable(authorize):
             raise ValueError("A central privacy authorization callback is required.")
         self._authorize = authorize
         self._desktop_factory = desktop_factory
+        self._avatar_focus = avatar_focus
+
+    def set_avatar_focus_callback(
+        self, callback: Callable[[int, int, int], bool] | None
+    ) -> None:
+        """Attach the already-authorized visual attention bridge without adding screen capture."""
+        self._avatar_focus = callback if callable(callback) else None
 
     def _desktop(self):
         if os.name != "nt" and self._desktop_factory is None:
@@ -212,6 +220,90 @@ class LUNAWindowsUIInspector:
         }
         return json.dumps(result, ensure_ascii=False, indent=2)[:MAX_OUTPUT]
 
+    def focus_control(self, title: str, control_id: int, duration_ms: int = 1100) -> str:
+        """Point LUNA's gaze at one approved, non-text UIA control. No capture or action."""
+        requested = str(title or "").strip()
+        if not requested or len(requested) > 180:
+            raise WindowsUIAError("اكتب عنوان النافذة المطلوب التركيز عليها (حتى 180 حرفًا).")
+        try:
+            index = int(control_id)
+        except (TypeError, ValueError, OverflowError):
+            raise WindowsUIAError("معرّف العنصر غير صالح.") from None
+        if index < 1 or index > MAX_CONTROLS:
+            raise WindowsUIAError(f"معرّف العنصر يجب أن يكون بين 1 و{MAX_CONTROLS}.")
+        try:
+            duration = max(250, min(2500, int(duration_ms)))
+        except (TypeError, ValueError, OverflowError):
+            duration = 1100
+
+        description = (
+            "Read only the screen rectangle of one non-text Windows UIA control "
+            f"from the exact visible window title {requested!r}, control id {index}, "
+            "then move the local LUNA avatar gaze to its center. No screenshot, "
+            "OCR, field value, click, keyboard input, or remote data transfer."
+        )
+        self._approve("windows_ui_focus", description)
+
+        desktop = self._desktop()
+        records = self._window_records(desktop)
+        matches = [
+            row for row in records
+            if row["title"].casefold() == requested.casefold()
+        ]
+        if not matches:
+            return "لم أجد نافذة ظاهرة بعنوان مطابق؛ اعرض النوافذ من جديد."
+        if len(matches) > 1:
+            return json.dumps(
+                {"error": "ambiguous_title", "matches": matches},
+                ensure_ascii=False,
+            )[:MAX_OUTPUT]
+
+        try:
+            window = desktop.window(title=requested, visible_only=True)
+            if hasattr(window, "exists") and not window.exists(timeout=2):
+                return "النافذة لم تعد موجودة؛ اعرض عناصرها من جديد."
+            controls = list(window.descendants() or [])[:MAX_CONTROLS]
+        except Exception as exc:
+            raise WindowsUIAError(
+                f"تعذر الوصول إلى بنية النافذة ({type(exc).__name__})."
+            ) from None
+        if index > len(controls):
+            return "معرّف العنصر لم يعد موجودًا؛ أعد فحص النافذة."
+
+        record = self._control_record(controls[index - 1], index)
+        if record is None:
+            return "تعذر تحديد حدود العنصر بأمان."
+        if record["control_type"] in VALUE_CONTROL_TYPES:
+            return "لن أوجّه النظر إلى حقل قد يحتوي على نص أو بيانات خاصة."
+        if record["name"] == "[redacted sensitive label]":
+            return "العنصر يحمل تسمية حساسة؛ لن أوجّه النظر إليه."
+        if record["enabled"] is False:
+            return "العنصر غير مفعّل؛ لن أوجّه النظر إليه."
+        rect = record.get("rectangle")
+        if not isinstance(rect, dict):
+            return "العنصر لا يملك حدودًا مرئية صالحة."
+        left, top = int(rect["left"]), int(rect["top"])
+        right, bottom = int(rect["right"]), int(rect["bottom"])
+        if right <= left or bottom <= top:
+            return "حدود العنصر غير صالحة."
+        focus = self._avatar_focus
+        if not callable(focus):
+            return "تم فحص حدود العنصر، لكن جسر نظر LUNA غير متصل في هذه الجلسة."
+        x, y = (left + right) // 2, (top + bottom) // 2
+        try:
+            focused = bool(focus(x, y, duration))
+        except Exception as exc:
+            raise WindowsUIAError(
+                f"تعذر توجيه نظر LUNA ({type(exc).__name__})."
+            ) from None
+        if not focused:
+            return "لم يستطع عارض LUNA استقبال نقطة التركيز الحالية."
+        label = record["name"] or record["control_type"]
+        return (
+            f"وجّهت نظر LUNA إلى {label!r} في نافذة {requested!r}. "
+            "قرأت حدود العنصر فقط؛ لم ألتقط الشاشة ولم أنقر أو أكتب."
+        )
+
     def tool_specs(self) -> list[dict[str, Any]]:
         def guarded(fn):
             def run(args: dict) -> str:
@@ -250,6 +342,28 @@ class LUNAWindowsUIInspector:
                 "permission": "privacy_read",
                 "local_only": True,
                 "fn": guarded(lambda args: self.inspect_window(str(args.get("title", "")))),
+            },
+            {
+                "name": "windows_ui_focus",
+                "description": (
+                    "Move LUNA's eyes toward the center of one non-text Windows UIA control. "
+                    "Use windows_ui_inspect first and pass its exact window title and control id. "
+                    "Reads only the safe rectangle; never captures the screen, reads text values, clicks, or types."
+                ),
+                "params": {
+                    "title": "exact visible window title returned by windows_ui_list",
+                    "control_id": "numeric id returned by windows_ui_inspect",
+                    "duration_ms": "optional gaze duration from 250 to 2500 milliseconds",
+                },
+                "risk": "costly",
+                "always_confirm": True,
+                "permission": "privacy_read",
+                "local_only": True,
+                "fn": guarded(lambda args: self.focus_control(
+                    str(args.get("title", "")),
+                    args.get("control_id"),
+                    args.get("duration_ms", 1100),
+                )),
             },
         ]
 
