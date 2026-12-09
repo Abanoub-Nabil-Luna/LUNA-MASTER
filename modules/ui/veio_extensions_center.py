@@ -1483,6 +1483,13 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             "ستحتاج إلى طلب البحث في المحادثة؛ فتح البطاقة لا يبدأ بحثًا ولا ينفذ حجزًا أو شراءً."
         )
 
+    def open_routine_skill():
+        open_bundled_skill("holix-cron")
+        preview_text.setPlainText(
+            "مهارة التذكيرات مدمجة في LUNA. استخدم المحادثة لتحديد التذكيرات والعادات العامة "
+            "التي تريد تنظيمها، وسيطلب النظام موافقتك قبل حفظ أي تذكير."
+        )
+
     def configure_mcp_template(
         name,
         label,
@@ -1817,10 +1824,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "license": "ميزة تذكيرات مدمجة في VEIO",
                 "trust_note": "يمكنك استخدامه لعادات عامة فقط. لا تضع بيانات صحية حساسة في التذكير، وأي إنشاء أو إلغاء يحتاج موافقتك.",
                 "action_label": "نظّم روتينك",
-                "action": lambda _checked=False: open_research_focus(
-                    "العادات اليومية",
-                    "ساعدني في تنظيم تذكيرات عامة لعاداتي اليومية مثل الاستراحة والنوم والحركة وشرب الماء. لا تقدم تشخيصًا أو علاجًا طبيًا."
-                ),
+                "action": lambda _checked=False: open_routine_skill(),
                 "tags": ["habits", "routine", "wellbeing", "sleep", "hydration", "breaks"],
                 "enabled": True,
             },
