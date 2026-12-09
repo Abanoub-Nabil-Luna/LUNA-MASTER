@@ -2979,6 +2979,20 @@ empty_layout.setContentsMargins(0, 0, 0, 0); empty_layout.setSpacing(8)
 empty_layout.addStretch(2)
 # الشخصية المرئية: رسم Qt محلي خفيف، بلا صور أو موديلات خارجية.
 ev_avatar = LunaAvatarDisplay(BASE_DIR)
+from luna_avatar_persona import build_avatar_persona_profile
+
+
+def _sync_luna_avatar_persona():
+    try:
+        ev_avatar.set_persona_profile(build_avatar_persona_profile(PARTIAL_FEATURES.state))
+    except (AttributeError, RuntimeError, TypeError, ValueError):
+        # Persona presentation is optional and must never block the chat.
+        return False
+    return True
+
+
+# Apply only explicit, saved TARS sliders; no emotion or memory is inferred here.
+_sync_luna_avatar_persona()
 # Connect approved UIA element geometry to LUNA's local gaze; no screenshot is captured here.
 INTEGRATIONS.set_avatar_focus_callback(ev_avatar.look_at_screen_point)
 empty_layout.addWidget(ev_avatar, 0, Qt.AlignHCenter)
@@ -6997,6 +7011,7 @@ def send_message():
         if persona_changed:
             PARTIAL_FEATURES._save()
             refresh_system_prompt()
+            _sync_luna_avatar_persona()
         add_chat_message('LOKY', persona_reply, '#00d9ff'); finish_attached_files(); return
     _att_img = next((x['path'] for x in attached_files if Path(str(x.get('path', ''))).suffix.lower() in
                      ('.png', '.jpg', '.jpeg', '.webp', '.bmp')), None)
