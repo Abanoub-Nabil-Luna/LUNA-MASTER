@@ -328,7 +328,22 @@ class LunaAvatarDisplay(QWidget):
             action = props_menu.addAction(label)
             action.triggered.connect(lambda checked=False, selected=prop: self.set_scene_prop(selected))
         gestures_menu = menu.addMenu("حركات الجسم")
-        for label, gesture in (("اشرح بيديك", "explain"), ("قدّم/أشر إلى شيء", "present"), ("إبراز نقطة", "soft_emphasis"), ("لوّح", "wave"), ("هز الرأس بالموافقة", "nod")):
+        for label, gesture in (
+            ("افتح كفيك", "open_palms"),
+            ("ارفع كتفيك", "shrug"),
+            ("فكر وضع يدك على ذقنك", "think"),
+            ("ضع يدك على وجهك", "facepalm"),
+            ("أشر إلى شيء", "point"),
+            ("اشرح بيديك", "explain"),
+            ("قدّم/أشر إلى شيء", "present"),
+            ("إبراز نقطة", "soft_emphasis"),
+            ("ضع يدك على قلبك", "hand_on_heart"),
+            ("امسك الهاتف", "phone_hold"),
+            ("امسك الكوب", "hold_mug"),
+            ("اكتب", "typing"),
+            ("لوّح", "wave"),
+            ("هز الرأس بالموافقة", "nod"),
+        ):
             action = gestures_menu.addAction(label)
             action.triggered.connect(lambda checked=False, selected=gesture: self.play_scene_gesture(selected))
         menu.addSeparator()
