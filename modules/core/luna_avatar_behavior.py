@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import math
 import random
+import re
 import sys
 import unicodedata
 from dataclasses import asdict, dataclass
@@ -287,6 +288,10 @@ class LunaAvatarBehaviorEngine:
         self._oculus_viseme = ""
         self._viseme_weight = 0.0
         self._audio_level = 0.0
+        self._speech_pace = 1.0
+        self._speech_energy = 0.0
+        self._speech_emphasis = 0.0
+        self._speech_pause = 0.0
         self._expression_values: dict[str, float] = {}
         self._custom_values: dict[str, float] = {}
         self._arkit_values: dict[str, float] = {}
@@ -335,6 +340,7 @@ class LunaAvatarBehaviorEngine:
             self._oculus_viseme = ""
             self._viseme_weight = 0.0
             self._audio_level = 0.0
+            self.set_speech_prosody()
         elif changed and state == "listening":
             self.trigger_reaction("listen")
         elif changed and state == "thinking":
@@ -431,6 +437,23 @@ class LunaAvatarBehaviorEngine:
     def set_audio_level(self, level: float) -> None:
         """Fallback mouth activity from normalized audio RMS when phonemes are absent."""
         self._audio_level = _clamp(level)
+
+    def set_speech_prosody(
+        self,
+        pace: float = 1.0,
+        energy: float = 0.0,
+        emphasis: float = 0.0,
+        pause: float = 0.0,
+    ) -> None:
+        """Apply a lightweight TTS-timed prosody cue for synchronized body language.
+
+        These are timing/text-derived cues, not a claim of acoustic pitch or RMS
+        measurement. Call with defaults to smoothly return to the resting rhythm.
+        """
+        self._speech_pace = _clamp(pace, 0.65, 1.5)
+        self._speech_energy = _clamp(energy)
+        self._speech_emphasis = _clamp(emphasis)
+        self._speech_pause = _clamp(pause)
 
     def _tick_cooldowns(self, dt: float) -> None:
         """Age action cooldowns with simulation time, not wall-clock time."""
@@ -714,6 +737,10 @@ class LunaAvatarBehaviorEngine:
             "gesture_head_yaw": 0.0,
             "gesture_head_roll": 0.0,
             "gesture_body_bounce": 0.0,
+            "speech_pace": self._speech_pace if self._state == "speaking" else 1.0,
+            "speech_energy": self._speech_energy if self._state == "speaking" else 0.0,
+            "speech_emphasis": self._speech_emphasis if self._state == "speaking" else 0.0,
+            "speech_pause": self._speech_pause if self._state == "speaking" else 0.0,
         }
         gesture_name = self._gesture
         if self._gesture and self._gesture in _GESTURES:
@@ -782,7 +809,8 @@ class LunaAvatarBehaviorEngine:
                          "elbow_bend_left": 0.0, "elbow_bend_right": 0.0,
                          "hand_wave_right": 0.0, "gesture_head_pitch": 0.0,
                          "gesture_head_yaw": 0.0, "gesture_head_roll": 0.0,
-                         "gesture_body_bounce": 0.0},
+                         "gesture_body_bounce": 0.0, "speech_pace": 1.0,
+                         "speech_energy": 0.0, "speech_emphasis": 0.0, "speech_pause": 0.0},
             speech_level=0.0,
         )
 
@@ -978,6 +1006,113 @@ def build_viseme_timeline_from_arrays(visemes: list[str], times_ms: list[float],
     return sorted(timeline, key=lambda event: (event["start_ms"], event["end_ms"]))
 
 
+def _prosody_word_records(word_boundaries: list[dict]) -> list[tuple[str, float, float]]:
+    """Expand provider word/sentence boundaries into sequential timed word records."""
+    records: list[tuple[str, float, float]] = []
+    for boundary in word_boundaries or []:
+        try:
+            start_ms = max(0.0, float(boundary.get("offset", 0)) / 10_000.0)
+            duration_ms = max(20.0, float(boundary.get("duration", 0)) / 10_000.0)
+            text = str(boundary.get("text", "")).strip()
+        except (TypeError, ValueError, AttributeError):
+            continue
+        words = [word for word in text.split() if word]
+        if not words:
+            continue
+        weights = [max(1.0, len(re.sub(r"[^\w]", "", word)) ** 0.75) for word in words]
+        total = sum(weights) or 1.0
+        cursor = start_ms
+        for word, weight in zip(words, weights):
+            span = duration_ms * weight / total
+            records.append((word, cursor, max(20.0, span)))
+            cursor += span
+    records.sort(key=lambda record: (record[1], record[1] + record[2]))
+    return records
+
+
+def _prosody_values(word: str, duration_ms: float, median_ms: float) -> tuple[float, float, float, float]:
+    """Convert visible TTS word timing and punctuation into restrained prosody cues."""
+    normalized = unicodedata.normalize("NFKC", str(word or "")).casefold()
+    clean = normalized.strip(" \t.,!?،؛:;؟…ـ—-")
+    ratio = max(0.45, min(2.0, float(duration_ms) / max(1.0, median_ms)))
+    # Longer timed words are generally slower; brief words generally faster.
+    pace = max(0.68, min(1.42, 1.08 / (ratio ** 0.24)))
+    energy = 0.28 + max(0.0, min(0.34, (ratio - 0.85) * 0.22))
+    emphasis = 0.0
+    emphatic_words = {
+        "مهم", "أكيد", "طبعا", "بالضبط", "فعلا", "بالتأكيد", "أبدا", "مستحيل",
+        "great", "exactly", "important", "absolutely", "never", "yes",
+    }
+    if clean in emphatic_words:
+        emphasis = 0.82
+        energy = min(1.0, energy + 0.18)
+    elif len(clean) >= 7:
+        emphasis = 0.18
+    if re.search(r"[!?؟!]", normalized):
+        emphasis = max(emphasis, 0.46)
+        energy = min(1.0, energy + 0.12)
+    if re.search(r"[.!؟…]", normalized):
+        pause = 0.78
+    elif re.search(r"[,،;؛:]", normalized):
+        pause = 0.38
+    else:
+        pause = 0.08
+    if not clean:
+        energy = 0.0
+        emphasis = 0.0
+    return round(pace, 3), round(max(0.0, min(1.0, energy)), 3), round(emphasis, 3), pause
+
+
+def build_speech_prosody_timeline(word_boundaries: list[dict]) -> list[dict]:
+    """Build conservative body-rhythm cues from Edge TTS timed word boundaries.
+
+    Timing is provider-sourced. Energy/emphasis are inferred from relative word
+    duration and punctuation, not waveform amplitude, pitch tracking, or emotion.
+    """
+    records = _prosody_word_records(word_boundaries)
+    if not records:
+        return []
+    durations = sorted(record[2] for record in records)
+    median = durations[len(durations) // 2]
+    timeline = []
+    for word, start_ms, duration_ms in records:
+        pace, energy, emphasis, pause = _prosody_values(word, duration_ms, median)
+        timeline.append({
+            "start_ms": round(start_ms, 2),
+            "end_ms": round(start_ms + duration_ms, 2),
+            "word": word,
+            "pace": pace,
+            "energy": energy,
+            "emphasis": emphasis,
+            "pause": pause,
+        })
+    return timeline
+
+
+def build_approximate_speech_prosody_timeline(text: str, duration_ms: float) -> list[dict]:
+    """Approximate the same prosody cues for local TTS engines without word timing."""
+    words = [word for word in str(text or "").split() if word]
+    try:
+        total_ms = max(0.0, float(duration_ms))
+    except (TypeError, ValueError):
+        return []
+    if not words or total_ms <= 0.0:
+        return []
+    weights = [max(1.0, len(re.sub(r"[^\w]", "", word)) ** 0.75) for word in words]
+    total_weight = sum(weights) or 1.0
+    boundaries = []
+    cursor = 0.0
+    for word, weight in zip(words, weights):
+        span = total_ms * weight / total_weight
+        boundaries.append({
+            "offset": int(cursor * 10_000),
+            "duration": int(span * 10_000),
+            "text": word,
+        })
+        cursor += span
+    return build_speech_prosody_timeline(boundaries)
+
+
 def build_approximate_viseme_timeline(text: str, duration_ms: float) -> list[dict]:
     """Fallback timeline for local TTS backends that do not expose word timing."""
     words = [word for word in str(text or "").split() if any(ch.isalnum() or '\u0600' <= ch <= '\u06ff' for ch in word)]
@@ -1004,4 +1139,4 @@ def build_approximate_viseme_timeline(text: str, duration_ms: float) -> list[dic
     return build_viseme_timeline(boundaries)
 
 
-__all__ = ["AvatarFrame", "LunaAvatarBehaviorEngine", "build_viseme_timeline", "build_viseme_timeline_from_arrays", "build_approximate_viseme_timeline"]
+__all__ = ["AvatarFrame", "LunaAvatarBehaviorEngine", "build_viseme_timeline", "build_viseme_timeline_from_arrays", "build_approximate_viseme_timeline", "build_speech_prosody_timeline", "build_approximate_speech_prosody_timeline"]
