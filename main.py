@@ -91,6 +91,7 @@ from luna_avatar_behavior import (
     build_viseme_timeline,
     build_approximate_speech_prosody_timeline,
     build_speech_prosody_timeline,
+    speech_prosody_at,
 )
 from lok_wake_word import WakeWordWorker
 from loky_foundation import LOKYFoundation, AutonomyPolicy
@@ -3656,26 +3657,10 @@ def _update_luna_speech_prosody(position_ms):
     if ev_avatar.state != 'speaking':
         ev_avatar.set_speech_prosody()
         return
-    position = float(position_ms)
-    for event in current_speech_prosody_timeline:
-        start_ms = float(event.get('start_ms', 0.0))
-        end_ms = float(event.get('end_ms', 0.0))
-        if start_ms <= position < end_ms:
-            span = max(1.0, end_ms - start_ms)
-            progress = max(0.0, min(1.0, (position - start_ms) / span))
-            emphasis = float(event.get('emphasis', 0.0))
-            # Emphasis peaks around the middle of the word and settles before
-            # the next one; the provider still owns the word start/end timing.
-            emphasis *= max(0.0, min(1.0, 1.0 - abs(progress - 0.52) / 0.52))
-            ev_avatar.set_speech_prosody(
-                float(event.get('pace', 1.0)),
-                float(event.get('energy', 0.0)),
-                emphasis,
-                float(event.get('pause', 0.0)),
-            )
-            return
-    # Gaps between words are intentional: relax the hands and torso slightly.
-    ev_avatar.set_speech_prosody(1.0, 0.08, 0.0, 0.42)
+    pace, energy, emphasis, pause = speech_prosody_at(
+        position_ms, current_speech_prosody_timeline
+    )
+    ev_avatar.set_speech_prosody(pace, energy, emphasis, pause)
 
 
 
