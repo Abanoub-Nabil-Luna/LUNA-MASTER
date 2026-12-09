@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' blob: data:; script-src 'self' blob: data:; worker-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="theme-color" content="#07111e" />
+    <title>VEIO — LUNA Digital Human</title>
+  </head>
+  <body>
+    <main id="avatar-shell" aria-label="LUNA 3D avatar">
+      <div id="avatar-canvas" aria-label="LUNA full-body 3D avatar"></div>
+      <div class="scanlines" aria-hidden="true"></div>
+      <header class="hud">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <span>
+            <strong>LUNA</strong>
+            <small>DIGITAL HUMAN</small>
+          </span>
+        </div>
+        <span id="state-indicator" class="state-indicator">ONLINE</span>
+      </header>
+
+      <div class="side-readout left-readout" aria-hidden="true">
+        <span>VEIO / AVATAR 01</span>
+        <i></i>
+        <span id="mood-readout">NEUTRAL</span>
+      </div>
+
+      <div class="bottom-hud">
+        <div class="model-status">
+          <span class="status-dot"></span>
+          <span id="model-status">PREPARING LUNA MODEL · 52 ARKIT / 15 VISEMES</span>
+        </div>
+        <div class="view-controls" role="group" aria-label="زاوية عرض الشخصية">
+          <button type="button" data-avatar-view="head" aria-pressed="false">وجه</button>
+          <button type="button" data-avatar-view="upper" class="selected" aria-pressed="true">نصفي</button>
+          <button type="button" data-avatar-view="full" aria-pressed="false">كامل</button>
+        </div>
+        <div class="controls">
+          <button id="load-model" type="button" title="تحميل شخصية GLB متوافقة من جهازك">تحميل شخصية</button>
+          <button id="reset-view" type="button" title="إعادة ضبط زاوية الكاميرا">إعادة ضبط</button>
+        </div>
+      </div>
+      <input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden />
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+      <div class="corner corner-tl"></div>
+      <div class="corner corner-tr"></div>
+      <div class="corner corner-bl"></div>
+      <div class="corner corner-br"></div>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

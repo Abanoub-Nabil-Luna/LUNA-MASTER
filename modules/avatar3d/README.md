@@ -1,0 +1,89 @@
+# LUNA full-body avatar runtime
+
+VEIO uses two upstream open-source projects as its 3D avatar foundation. Their original runtime modules, catalogs, tests and MIT license files are vendored under `vendor/`; VEIO only supplies a thin host/decision bridge.
+
+## Pinned upstream components
+
+- **TalkingHead Git tag `v1.7.0`** — package metadata version `1.6.0`, MIT. Full-body Three.js renderer, humanoid animation, idle motion, eye contact, camera views, gesture and speech/lip-sync hooks.
+- **MotionEngine `v2.3.2`** — MIT. FACS face compositor, face mood/beat scheduling, separate head and hands channels, confidence thresholds, gesture cooldowns, and speaker-aware Director.
+- **Three.js `0.180.0`** — aligned with the TalkingHead v1.7.0 package dependency.
+
+MotionEngine 2.3.2 declares TalkingHead tag v1.7.0 in its development dependency and its upstream adapter contract tests. VEIO therefore pins that exact source tag rather than mixing it with newer TalkingHead main-branch files.
+
+## What VEIO adds
+
+- `modules/core/luna_avatar_host.py`: Qt WebEngine host with a QPainter fallback.
+- `modules/avatar3d/src/main.js`: local front-end entry point that loads the vendored TalkingHead and MotionEngine modules and automatically mounts the prepared LUNA model.
+- `modules/avatar3d/scripts/prepare-luna-model.mjs`: downloads the pinned MIT model once, verifies its Git object SHA and GLB contract, patches required node names, then caches it locally.
+- `modules/avatar3d/assets/LUNA.glb`: generated/cached Rocketbox Female_Adult_07 base avatar (52 ARKit + 15 Oculus visemes); intentionally ignored by Git because the bootstrap retrieves it from a pinned immutable source.
+- `modules/avatar3d/src/behavior-bridge.js`: forwards VEIO's independent ARKit eye-blink and gaze/saccade channels into TalkingHead without replacing MotionEngine's facial expression compositor.
+- `modules/core/luna_avatar_director.py`: a small adapter that maps VEIO's existing local emotion result into the upstream MotionEngine `Director.apply()` answer contract. It does not implement facial animation, body animation, confidence filtering, or gesture cooldowns.
+- Existing VEIO audio playback remains in Qt. The host forwards timed viseme values into the avatar frame; the 3D front end maps supported Oculus/VRM viseme names to TalkingHead morph targets.
+
+The upstream MotionEngine `Director`, `Face`, `Body`, and `TalkingHeadAdapter` are the actual 3D behavior/render path. VEIO does not configure the optional Jev/OpenRouter classifier and does not send conversation text to an external classifier.
+
+## Default LUNA model
+
+The default prototype uses Microsoft Rocketbox Female_Adult_07, converted to a compact 4.48 MB GLB. It contains all 52 ARKit blendshapes and 15 Oculus visemes. The prepare:model script downloads the pinned MIT source once and patches the three node names TalkingHead requires (Armature, LeftEye, RightEye). The model is cached locally and embedded into the desktop renderer at build time; no model download is needed when VEIO is running. See assets/LUNA_MODEL_PROVENANCE.md for the exact upstream commit and licensing.
+
+## Model requirement
+
+Use **تحميل شخصية** to replace the default with another local `.glb` file. It must be a compatible full-body human model with:
+
+- A Mixamo-compatible humanoid skeleton and expected Armature root.
+- The 52 ARKit facial blend shapes and 15 Oculus viseme blend shapes used by TalkingHead/MotionEngine.
+- A compatible face mesh and complete upper-body/hand rig.
+
+A generic VRM file or face-only GLB is not sufficient. The sample avatar `brunette.glb` is not included because its upstream terms are non-commercial. Supply a model that you own or have permission to use.
+
+The selected replacement GLB is parsed locally through a Blob URL; it is not uploaded or persisted. The pinned default LUNA model loads automatically on startup.
+
+## Interactions
+
+- **وجه / نصفي / كامل** switches the camera view.
+- Drag in the 3D view to orbit; use the mouse wheel to zoom.
+- **إعادة ضبط** returns to the upper-body camera view and restores eye contact.
+- LUNA's local emotion result is mapped to the upstream MotionEngine Director answer contract.
+- MotionEngine decides whether a face/head/hand action passes its catalog, confidence and cooldown rules.
+- Existing VEIO viseme events are forwarded to TalkingHead's viseme morph targets.
+- Natural blink timing and small gaze shifts from `LunaAvatarBehaviorEngine` are forwarded through the separate ARKit eye morph channels; active channels are reset cleanly when they return to neutral.
+- The Qt painter fallback maps MotionEngine expression names such as `tender` and `pensive` to the fallback's supported expression vocabulary, while the 3D path keeps the original upstream answer names.
+
+## Speech and language
+
+The pinned TalkingHead v1.7.0 source includes English, German, Finnish, French and Lithuanian lip-sync modules. It does not include an Arabic phonemizer. VEIO can forward its local timed viseme values directly to the 15 Oculus blend shapes, but the current Arabic letter-based estimate is approximate; it is not phoneme-level Arabic alignment.
+
+## Development
+
+Requires Node.js 22 and npm:
+
+```powershell
+cd modules/avatar3d
+npm install --no-audit --no-fund
+npm run test:motion
+npm run build
+```
+
+The build inlines the local scripts/styles into a single HTML page and uses a SHA-256 CSP allowlist. Vite's asset inlining keeps the AudioWorklet local, so Qt WebEngine can keep local-file URL access disabled. No CDN is used in the runtime page.
+
+The Windows workflow is configured to run the eight upstream MotionEngine tests, the VEIO eye-behavior bridge tests, and build this offline page before packaging VEIO. A passing workflow on the latest PR commit is still required before merge.
+
+## Performance
+
+The renderer is configured for a 0.9 pixel ratio and 24 FPS model update target to reduce load on integrated graphics. Actual performance must still be measured on the target Windows machine; a compatible GLB's polygon count and textures strongly affect memory and frame rate.
+
+The Rocketbox Female_Adult_07 model is a technical prototype base, not the final approved LUNA art direction. The generated binary is cached locally and ignored by Git; first preparation requires internet, while subsequent builds and application runtime use the cached/offline asset.
+
+
+## Full model-preparation and calibration toolchain
+
+The source projects' development tools are included for preparing and tuning a licensed LUNA GLB:
+
+- Original TalkingHead v1.7.0 Blender scripts are under `tools/blender/`: Mixamo bone renaming, model-specific ARKit shape-key renaming, extra blendshape creation and experimental Oculus viseme derivation.
+- MotionEngine v2.3.2's original face/body calibration lab is under `vendor/motion-engine/lab/`. It produces expression sheets and gesture filmstrips and measures eyelids, teeth visibility, hand reach and motion speed against the actual GLB.
+- The shared prepared model is `assets/LUNA.glb`; run `npm run lab:motion` from this directory. The lab binds to `127.0.0.1`, serves the local avatar assets directory and saves generated sheets under `lab/out/`.
+- Run `npm run lint:motion`, `npm run format:check:motion` and `npm run test:motion` to work with the upstream MotionEngine code and tests.
+
+The upstream demo assets are intentionally excluded. MotionEngine's `female_1.glb` is CC BY-NC-SA 4.0; TalkingHead's `brunette.glb` is CC BY-NC 4.0; Mixamo raw FBX sample files have separate distribution restrictions. None of these are suitable as a redistributable VEIO production character.
+
+The exact upstream tags, license files, source file hashes and local adaptations are tracked in `vendor/UPSTREAM_MANIFEST.json`.

@@ -47,3 +47,14 @@ The legacy `LOK/` application has its own source tree and remains separate from 
 
 - `modules/foundation/outbound_guard.py` is a separate foundation-layer safeguard used by `loky_agent_loop.py`. It blocks common credential patterns in network/browser tool arguments before confirmation; it is heuristic rather than a complete DLP engine.
 - `luna_windows_sandbox.py` only prepares a clean source snapshot and a hardened `.wsb` config. VEIO never launches the sandbox or runs commands.
+
+
+## Unified LUNA avatar renderers
+
+`luna_avatar_display.py` is the stable UI entry point. It shares one `VisualAvatar` behavior controller across three presentation modes:
+
+- `luna_avatar_host.py` hosts the default offline TalkingHead GLB renderer.
+- `luna_vrm_renderer.py` loads and stores a user-selected local VRM as an alternate model.
+- `lok_visual_avatar.py` keeps the low-resource Qt painter available when WebEngine or WebGL cannot run.
+
+`luna_avatar_behavior.py` produces the renderer-neutral FACS/ARKit/Oculus frame; `luna_avatar_director.py` maps VEIO's local emotion result to MotionEngine's answer contract and translates cues for the Qt fallback. Switching a renderer does not create a second behavior engine.

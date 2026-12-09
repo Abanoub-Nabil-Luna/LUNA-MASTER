@@ -30,6 +30,30 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Set up Node.js for the offline 3D avatar renderer
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test and build local TalkingHead and MotionEngine avatar
+        shell: pwsh
+        run: |
+          Push-Location modules/avatar3d
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:motion
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run lint:motion
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run format:check:motion
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+          if (-not (Test-Path "modules/avatar3d/dist/index.html" -PathType Leaf)) {
+            throw "The offline LUNA GLB avatar page was not generated."
+          }
+
       - name: Guard against tracked runtime state
         shell: pwsh
         run: |
@@ -66,12 +90,18 @@ jobs:
           modules/core/luna_avatar_behavior.py
           modules/core/luna_vrm_renderer.py
           modules/core/luna_avatar_display.py
+          modules/core/luna_avatar_director.py
+          modules/core/luna_avatar_host.py
           modules/foundation/outbound_guard.py
           tests/test_luna_docling.py
           tests/test_luna_system_diagnostics.py
           tests/test_luna_data_analysis.py
           tests/test_luna_windows_sandbox.py
           tests/test_luna_avatar_behavior.py
+          tests/test_luna_avatar_director.py
+          tests/test_luna_avatar_display.py
+          tests/test_luna_avatar_host.py
+          tests/test_luna_avatar_rocketbox_asset.py
           tests/test_luna_vrm_renderer.py
           tests/test_outbound_guard.py
           tests/test_agent_skills.py
@@ -186,6 +216,19 @@ jobs:
             throw "The local LUNA VRM viewer bundle was not generated."
           }
 
+      - name: Build local TalkingHead and MotionEngine offline avatar page
+        shell: pwsh
+        run: |
+          Push-Location modules/avatar3d
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+          if (-not (Test-Path "modules/avatar3d/dist/index.html" -PathType Leaf)) {
+            throw "The local TalkingHead GLB page was not generated."
+          }
+
       - name: Install Windows packager
         run: python -m pip install "pyinstaller>=6.0"
 
@@ -199,6 +242,8 @@ jobs:
         run: |
           $exe = Join-Path $PWD "dist/VEIO/VEIO.exe"
           $catalog = Join-Path $PWD "dist/VEIO/data/catalogs/LOKY_ARCHITECTURE_MANIFEST_AR.json"
+          $avatar3dPage = Join-Path $PWD "dist/VEIO/modules/avatar3d/dist/index.html"
+          $avatarFACS = Join-Path $PWD "dist/VEIO/modules/avatar3d/vendor/motion-engine/src/facs.json"
           $starter = Join-Path $PWD "dist/VEIO/Start_VEIO.bat"
           $envTemplate = Join-Path $PWD "dist/VEIO/.env.example"
           $version = Join-Path $PWD "dist/VEIO/VERSION"
@@ -211,7 +256,7 @@ jobs:
             "dist/VEIO/skills/xlsx/SKILL.md",
             "dist/VEIO/skills/markitdown/SKILL.md"
           )
-          foreach ($path in (@($exe, $catalog, $starter, $envTemplate, $version) + $skills)) {
+          foreach ($path in (@($exe, $catalog, $avatar3dPage, $avatarFACS, $starter, $envTemplate, $version) + $skills)) {
             if (-not (Test-Path $path -PathType Leaf)) {
               throw "Required packaged file is missing: $path"
             }

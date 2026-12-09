@@ -165,3 +165,30 @@ Edge TTS WordBoundary يوفر توقيت كلمة، وليس phoneme alignment 
 أضيف وضع ذاكرة أخف: الرجوع إلى Qt fallback يوقف العارض ويفرغ نموذج 3D وموارده، مع الاحتفاظ بملف VRM محليًا وإتاحة استعادته من قائمة الأفاتار. إزالة النموذج تمسح الملف وتفرغه من الذاكرة. كما تم توصيل حركة الكتفين، ومنع ازدواج الرمش والنظر، وإبقاء التنفس أثناء الإيماءات.
 
 **حالة الدمج:** PR #104 ما زال Draft ومفتوحًا على `feature/luna-human-vrm-avatar`، ولم يُدمج في `main`. ولا يزال نموذج VRM بشري مرخّص ومجهز للتحريك مطلوبًا قبل التحقق البصري النهائي.
+
+
+# توحيد TalkingHead وVRM وQt — 9 ديسمبر 2026
+
+## البنية الناتجة
+
+لم يتم حذف عارض VRM الذي أُضيف إلى `main` في PR #104. أصبح `LunaAvatarDisplay` واجهة موحدة فوق ثلاثة أوضاع: TalkingHead مع Rocketbox GLB كشخصية بشرية افتراضية، واستيراد VRM محلي اختياري، وQt painter خفيف كـfallback عند تعذر WebEngine أو WebGL.
+
+الأوضاع الثلاثة تستخدم كائن `VisualAvatar` واحدًا لمحرك السلوك. لا يتم إنشاء محرك عاطفة أو إيماءات جديد عند تبديل الـRenderer. يمرر محرك السلوك FACS/ARKit/Oculus visemes والنظرة والرمش والإيماءات إلى العرض النشط.
+
+## أصل نموذج GLB الافتراضي
+
+النموذج هو Microsoft Rocketbox `Female_Adult_07` المحوّل إلى GLB في مشروع `927tanmay/react-ai-voice-avatar`، مع ترخيص MIT موثق في `assets/avatars/LICENSE.md` لذلك المشروع. المصدر مثبت على commit `fc1398c2f8ba600c3676a5277684ed4f3e2731d7` وبصمة Git blob `41e05337ee06a1b12dc9e76ecce07508ea7fdd1a`.
+
+فحص ملف GLB الفعلي أظهر 52 قناة ARKit و15 قناة Oculus viseme، و82 عقدة، وهيكلًا بشريًا مع skin joints المطلوبة. سكربت التحضير يعيد تسمية عقد الجذر والعينين فقط لتطابق TalkingHead، ثم يتحقق من الجذر والـskin وجميع morph targets. حجم المصدر نحو 4.48 MB.
+
+## دورة البناء والحزمة
+
+لا نضع GLB الخام في Git. عند أول بناء، يجلب `modules/avatar3d/scripts/prepare-luna-model.mjs` الملف المثبت ويتحقق من الحجم وبصمة Git SHA1، ثم يحفظ cache محليًا في `modules/avatar3d/assets/LUNA.glb` (مستبعد من Git). Vite يضمّنه داخل `modules/avatar3d/dist/index.html`؛ بعد ذلك يعمل داخل حزمة Windows محليًا دون CDN أو تنزيل عند التشغيل.
+
+يجب أن تضمّن حزمة PyInstaller صفحة TalkingHead المبنية وملف FACS JSON الذي يقرأه محرك Python، مع الإبقاء على أصول عارض VRM القديم. يختبر Windows workflow اختبارات Vitest وPython والبناء والتحقق من هذه الملفات.
+
+## الحدود المتبقية
+
+- دعم مزامنة الفم بالعربية لا يزال تقريبيًا؛ وحدات TalkingHead المرفقة لا تتضمن Arabic phonemizer.
+- لم يتم بعد قياس الأداء على جهاز Windows المستهدف أو اختبار النموذج داخل EXE مبني فعليًا.
+- لا تُعتبر المرحلة مغلقة قبل نجاح Windows Actions على Runner فعلي واختبار تشغيل الحزمة.

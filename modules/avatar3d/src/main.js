@@ -1,0 +1,296 @@
+import { TalkingHead } from "../vendor/talkinghead/modules/talkinghead.mjs";
+import { MotionEngine } from "../vendor/motion-engine/src/index.js";
+import { applyBehaviorEyeFrame } from "./behavior-bridge.js";
+import lunaModelUrl from "../assets/LUNA.glb?url";
+import "./style.css";
+
+const shell = document.getElementById("avatar-shell");
+const mount = document.getElementById("avatar-canvas");
+const modelInput = document.getElementById("model-file");
+const loadButton = document.getElementById("load-model");
+const resetButton = document.getElementById("reset-view");
+const statusNode = document.getElementById("model-status");
+const stateNode = document.getElementById("state-indicator");
+const moodNode = document.getElementById("mood-readout");
+const noticeNode = document.getElementById("notice");
+const viewButtons = [...document.querySelectorAll("[data-avatar-view]")];
+
+let head = null;
+let motion = null;
+let webglAvailable = false;
+let loadedFileUrl = null;
+let pendingState = null;
+let lastDecisionSignature = "";
+let activeVisemes = new Set();
+let activeBehaviorEyeMorphs = new Set();
+let currentView = "upper";
+let currentAvatarState = "ready";
+let noticeTimer = 0;
+
+function showNotice(message) {
+  noticeNode.textContent = String(message || "");
+  noticeNode.classList.add("visible");
+  window.clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(() => noticeNode.classList.remove("visible"), 4800);
+}
+
+function setModelStatus(message) {
+  statusNode.textContent = String(message || "");
+}
+
+function setStateLabel(state, emotion) {
+  const labels = {
+    ready: "ONLINE",
+    listening: "LISTENING",
+    thinking: "THINKING",
+    speaking: "SPEAKING",
+    error: "ATTENTION",
+    offline: "OFFLINE"
+  };
+  stateNode.textContent = labels[state] || "ONLINE";
+  moodNode.textContent = String(emotion || "NEUTRAL").toUpperCase();
+}
+
+function setView(view) {
+  if (!["full", "mid", "upper", "head"].includes(view)) return;
+  currentView = view;
+  for (const button of viewButtons) {
+    button.classList.toggle("selected", button.dataset.avatarView === view);
+    button.setAttribute("aria-pressed", String(button.dataset.avatarView === view));
+  }
+  if (head && head.armature) head.setView(view);
+}
+
+function applyDecision(decision) {
+  if (!motion || !decision || !decision.answers) return;
+  const signature = decision.sequence === undefined
+    ? JSON.stringify(decision.answers)
+    : String(decision.sequence);
+  if (signature === lastDecisionSignature) return;
+  lastDecisionSignature = signature;
+
+  const speaker = decision.speaker === "user" ? "user" : "avatar";
+  // MotionEngine 2.3.2 owns FACS validation, confidence thresholds,
+  // head/hand channels, gesture cooldowns and neutral relaxation.
+  motion.director.apply(decision.answers, speaker);
+  motion.director.scheduleRelax();
+}
+
+const OCULUS_TO_MORPH = {
+  PP: "viseme_PP",
+  FF: "viseme_FF",
+  TH: "viseme_TH",
+  DD: "viseme_DD",
+  KK: "viseme_kk",
+  CH: "viseme_CH",
+  SS: "viseme_SS",
+  NN: "viseme_nn",
+  RR: "viseme_RR",
+  AA: "viseme_aa",
+  E: "viseme_E",
+  I: "viseme_I",
+  O: "viseme_O",
+  U: "viseme_U"
+};
+
+const VRM_TO_MORPH = {
+  aa: "viseme_aa",
+  ee: "viseme_E",
+  ih: "viseme_I",
+  oh: "viseme_O",
+  ou: "viseme_U"
+};
+
+function applyVisemes(frame) {
+  if (!head || !head.armature || !frame) return;
+  const target = new Map();
+  for (const [name, value] of Object.entries(frame.oculus_visemes || {})) {
+    const morph = OCULUS_TO_MORPH[String(name).toUpperCase()];
+    if (morph) target.set(morph, Math.max(0, Math.min(1, Number(value) || 0)));
+  }
+  if (!target.size) {
+    for (const [name, morph] of Object.entries(VRM_TO_MORPH)) {
+      const value = Number(frame.vrm_expressions?.[name] || 0);
+      if (value > 0.001) target.set(morph, Math.max(0, Math.min(1, value)));
+    }
+  }
+
+  for (const morph of activeVisemes) {
+    if (!target.has(morph)) head.setValue(morph, 0, 0);
+  }
+  for (const [morph, value] of target) {
+    head.setValue(morph, value, 0);
+  }
+  activeVisemes = new Set(target.keys());
+}
+
+function applyState(payload) {
+  if (!payload || typeof payload !== "object") return;
+  pendingState = payload;
+  const frame = payload.frame || {};
+  currentAvatarState = payload.state || frame.state || "ready";
+  setStateLabel(currentAvatarState, frame.emotion);
+
+  if (!head || !head.armature || !motion) return;
+  applyDecision(payload.decision
+    ? { ...payload.decision, sequence: payload.decision_id }
+    : null);
+
+  applyVisemes(frame);
+  activeBehaviorEyeMorphs = applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs);
+}
+
+function createMotionEngine(avatarHead) {
+  const engine = new MotionEngine(avatarHead, {
+    director: {
+      minConfidence: { expression: 0.28, head: 0.42, hands: 0.50 },
+      relaxAfter: 4200
+    }
+  });
+  // VEIO plays audio in Qt, so expose its real state to MotionEngine's Director.
+  engine.director.busy = () => currentAvatarState === "speaking";
+  engine.director.talking = () => currentAvatarState === "speaking";
+  return engine;
+}
+
+function initializeTalkingHead() {
+  try {
+    head = new TalkingHead(mount, {
+      modelPixelRatio: 0.9,
+      modelFPS: 24,
+      cameraView: currentView,
+      cameraRotateEnable: true,
+      cameraPanEnable: false,
+      cameraZoomEnable: true,
+      dracoEnabled: false,
+      avatarMute: true,
+      avatarIdleEyeContact: 0.58,
+      avatarIdleHeadMove: 0.32,
+      avatarSpeakingEyeContact: 0.5,
+      avatarSpeakingHeadMove: 0.35
+    });
+    webglAvailable = true;
+    setModelStatus("TALKINGHEAD v1.7.0 · PREPARING LUNA");
+  } catch (error) {
+    console.error("TalkingHead WebGL initialization failed:", error);
+    webglAvailable = false;
+    setModelStatus("WEBGL UNAVAILABLE");
+    showNotice("تعذر تشغيل محرك 3D على هذا الجهاز. سيظل أفاتار Qt الاحتياطي متاحًا.");
+  }
+}
+
+async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
+  if (!head || !webglAvailable) {
+    if (ownsObjectUrl) URL.revokeObjectURL(nextUrl);
+    showNotice("عارض 3D غير متاح حاليًا؛ استخدم أفاتار Qt الاحتياطي.");
+    return;
+  }
+  if (!String(fileName || "").toLowerCase().endsWith(".glb")) {
+    if (ownsObjectUrl) URL.revokeObjectURL(nextUrl);
+    showNotice("TalkingHead يحتاج ملف GLB كاملًا.");
+    return;
+  }
+
+  setModelStatus("LOADING · " + fileName.toUpperCase().slice(0, 22));
+  showNotice("جارٍ تحميل الشخصية محليًا. الملف لا يُرفع إلى أي خادم.");
+  if (motion) {
+    motion.dispose();
+    motion = null;
+  }
+  try {
+    await head.showAvatar({
+      url: nextUrl,
+      body: "F",
+      avatarMood: "neutral",
+      lipsyncLang: "en"
+    });
+
+    if (loadedFileUrl) URL.revokeObjectURL(loadedFileUrl);
+    loadedFileUrl = ownsObjectUrl ? nextUrl : null;
+    lastDecisionSignature = "";
+    activeVisemes.clear();
+    activeBehaviorEyeMorphs = new Set();
+    motion = createMotionEngine(head);
+    motion.face.play("neutral");
+    head.setView(currentView);
+    head.makeEyeContact(700);
+    setModelStatus("LUNA MODEL READY · " + fileName.toUpperCase().slice(0, 18));
+    showNotice("تم تحميل الهيكل ثلاثي الأبعاد. تعبيرات FACS وحركات الرأس واليدين جاهزة.");
+    if (pendingState) applyState(pendingState);
+  } catch (error) {
+    console.error("TalkingHead model load failed:", error);
+    if (ownsObjectUrl) URL.revokeObjectURL(nextUrl);
+    if (head?.armature && !motion) {
+      try { motion = createMotionEngine(head); } catch { motion = null; }
+    }
+    setModelStatus("MODEL LOAD FAILED");
+    showNotice("الملف لا يطابق هيكل TalkingHead المطلوب: " + (error?.message || "GLB غير متوافق"));
+  }
+}
+
+async function loadModelFile(file) {
+  if (!file || !String(file.name || "").toLowerCase().endsWith(".glb")) {
+    showNotice("TalkingHead يحتاج ملف GLB كاملًا.");
+    return;
+  }
+  const nextUrl = URL.createObjectURL(file);
+  return loadModelUrl(nextUrl, file.name, true);
+}
+
+function resetView() {
+  if (!head || !head.armature) return;
+  setView("upper");
+  head.makeEyeContact(500);
+  showNotice("تمت إعادة ضبط زاوية الشخصية.");
+}
+
+loadButton.addEventListener("click", () => modelInput.click());
+modelInput.addEventListener("change", (event) => {
+  const file = event.target.files?.[0];
+  if (file) loadModelFile(file);
+  modelInput.value = "";
+});
+resetButton.addEventListener("click", resetView);
+for (const button of viewButtons) {
+  button.addEventListener("click", () => setView(button.dataset.avatarView));
+}
+
+window.addEventListener("dragover", (event) => event.preventDefault());
+window.addEventListener("drop", (event) => {
+  event.preventDefault();
+  const file = event.dataTransfer?.files?.[0];
+  if (file) loadModelFile(file);
+});
+
+window.VEIOAvatar = {
+  applyState,
+  loadModelFile,
+  resetView,
+  getStatus() {
+    return {
+      webgl: webglAvailable,
+      loaded: Boolean(head?.armature),
+      mode: head?.armature ? "talkinghead" : "waiting-for-glb",
+      talkingHeadVersion: "v1.7.0",
+      motionEngineVersion: "2.3.2"
+    };
+  },
+  dispose() {
+    if (motion) motion.dispose();
+    if (head) head.dispose();
+    motion = null;
+    head = null;
+    if (loadedFileUrl) URL.revokeObjectURL(loadedFileUrl);
+    loadedFileUrl = null;
+  }
+};
+
+initializeTalkingHead();
+if (webglAvailable) {
+  // Vite inlines the GLB as a data URL, keeping the packaged file:// page offline.
+  void loadModelUrl(lunaModelUrl, "LUNA.glb");
+}
+
+window.addEventListener("beforeunload", () => {
+  window.VEIOAvatar.dispose();
+});

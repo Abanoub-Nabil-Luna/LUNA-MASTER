@@ -1,0 +1,295 @@
+"""Local TalkingHead full-body renderer host for LUNA with the Qt avatar as fallback.
+
+The web renderer is bundled with VEIO and never loads scripts from a CDN.
+A user-selected GLB file is parsed in the local WebEngine page and is not
+uploaded to a server. The user remains responsible for the model's license.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QStackedLayout, QWidget
+
+from lok_visual_avatar import VisualAvatar
+
+try:
+    from PySide6.QtWebEngineCore import QWebEngineSettings
+    from PySide6.QtWebEngineWidgets import QWebEngineView
+
+    WEBENGINE_AVAILABLE = True
+except ImportError:
+    QWebEngineSettings = None
+    QWebEngineView = None
+    WEBENGINE_AVAILABLE = False
+
+
+def _avatar_page_path() -> Path:
+    """Return the bundled page in frozen builds or the Vite output in source builds."""
+    frozen_root = getattr(sys, "_MEIPASS", None)
+    if frozen_root:
+        return Path(frozen_root) / "modules" / "avatar3d" / "dist" / "index.html"
+    return Path(__file__).resolve().parents[1] / "avatar3d" / "dist" / "index.html"
+
+
+class LunaAvatarHost(QWidget):
+    """TalkingHead surface that shares the same behavior controller as VRM and Qt."""
+
+    contextMenuRequested = Signal()
+    rendererModeChanged = Signal(str)
+
+    def __init__(self, parent=None, controller: VisualAvatar | None = None):
+        super().__init__(parent)
+        self.setObjectName("lunaAvatarHost")
+        self.setAccessibleName("LUNA 3D digital human")
+        self.setAccessibleDescription("3D avatar preview with a local Mixamo GLB model loader")
+        self.setFixedSize(276, 360)
+
+        self._controller = controller or VisualAvatar(self)
+        self._controller.setFixedSize(120, 140)
+        self._controller.hide()
+        self._controller.set_external_renderer_active(False)
+
+        self._stack = QStackedLayout(self)
+        self._stack.setContentsMargins(0, 0, 0, 0)
+        self._stack.addWidget(self._controller)
+
+        self._view = None
+        self._web_ready = False
+        self._active = True
+        self.renderer_mode = "2d"
+
+        page_path = _avatar_page_path()
+        if WEBENGINE_AVAILABLE and page_path.is_file():
+            self._create_web_view(page_path)
+        else:
+            self._stack.setCurrentWidget(self._controller)
+            if not WEBENGINE_AVAILABLE:
+                self.setToolTip("عارض 3D اختياري: ثبّت PySide6-WebEngine؛ سيظل عارض Qt متاحًا.")
+            else:
+                self.setToolTip("ابنِ الواجهة المحلية من modules/avatar3d باستخدام npm run build.")
+
+        self._bridge_timer = QTimer(self)
+        self._bridge_timer.setInterval(40)
+        self._bridge_timer.timeout.connect(self._sync_frame_to_web)
+        self._bridge_timer.start()
+
+    def _create_web_view(self, page_path: Path) -> None:
+        try:
+            view = QWebEngineView(self)
+            settings = view.settings()
+            if QWebEngineSettings is not None:
+                settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptEnabled, True)
+                settings.setAttribute(QWebEngineSettings.WebAttribute.WebGLEnabled, True)
+                settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
+                settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, False)
+            view.page().setBackgroundColor(QColor(0, 0, 0, 0))
+            view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            view.customContextMenuRequested.connect(lambda _pos: self.contextMenuRequested.emit())
+            view.loadFinished.connect(self._on_web_load_finished)
+            self._stack.addWidget(view)
+            self._view = view
+            view.setUrl(QUrl.fromLocalFile(str(page_path.resolve())))
+            if self._active:
+                self._stack.setCurrentWidget(view)
+            self.renderer_mode = "3d-loading"
+            self.rendererModeChanged.emit(self.renderer_mode)
+            self.setToolTip("LUNA 3D — اسحب ملف GLB متوافق إلى الشخصية أو اضغط اختيار موديل")
+        except Exception:
+            self._view = None
+            self.renderer_mode = "2d"
+            self._controller.set_external_renderer_active(False)
+            self._stack.setCurrentWidget(self._controller)
+
+    def _on_web_load_finished(self, success: bool) -> None:
+        self._web_ready = False
+        if not success or self._view is None:
+            self._use_qt_fallback()
+            return
+        self._view.page().runJavaScript(
+            "Boolean(window.VEIOAvatar && window.VEIOAvatar.getStatus && window.VEIOAvatar.getStatus().webgl)",
+            self._on_web_capability_checked,
+        )
+
+    def _on_web_capability_checked(self, available) -> None:
+        if available is True:
+            self._web_ready = True
+            self.renderer_mode = "3d"
+            self._controller.set_external_renderer_active(True)
+            if self._active:
+                self._stack.setCurrentWidget(self._view)
+                if not self._bridge_timer.isActive():
+                    self._bridge_timer.start()
+            self.rendererModeChanged.emit(self.renderer_mode)
+            self._sync_frame_to_web()
+        else:
+            self._use_qt_fallback()
+
+    def _use_qt_fallback(self) -> None:
+        was_active = self._active
+        self._web_ready = False
+        self._active = False
+        bridge_timer = getattr(self, "_bridge_timer", None)
+        if bridge_timer is not None:
+            bridge_timer.stop()
+        self.renderer_mode = "2d"
+        # If TalkingHead is inactive because VRM is currently rendering, the
+        # shared behavior controller must keep ticking for that other renderer.
+        if was_active:
+            self._controller.set_external_renderer_active(False)
+        self._stack.setCurrentWidget(self._controller)
+        self.setFixedSize(120, 140)
+        self.rendererModeChanged.emit(self.renderer_mode)
+        self.setToolTip("عارض 3D غير متاح؛ يعمل أفاتار Qt الاحتياطي.")
+
+    def _sync_frame_to_web(self) -> None:
+        if not self._active or not self._web_ready or self._view is None:
+            return
+        try:
+            payload = {
+                "state": self._controller.state,
+                "decision_id": self._controller.last_motion_decision_sequence,
+                "decision": self._controller.last_motion_decision,
+                "frame": self._controller.behavior_frame,
+            }
+            encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            self._view.page().runJavaScript(
+                "window.VEIOAvatar && window.VEIOAvatar.applyState(" + encoded + ");"
+            )
+        except (TypeError, ValueError, RuntimeError):
+            # A frame is presentation data; a bridge hiccup must not interrupt VEIO.
+            return
+
+
+    def set_active(self, active: bool) -> None:
+        """Switch WebEngine visibility without replacing the shared behavior controller."""
+        self._active = bool(active)
+        if self._active:
+            self.setFixedSize(276, 360)
+            if self._web_ready and self._view is not None:
+                self._stack.setCurrentWidget(self._view)
+                if not self._bridge_timer.isActive():
+                    self._bridge_timer.start()
+                self.renderer_mode = "3d"
+            elif self._view is not None:
+                self._stack.setCurrentWidget(self._controller)
+                self.renderer_mode = "3d-loading"
+        else:
+            self._bridge_timer.stop()
+            self._stack.setCurrentWidget(self._controller)
+        self.rendererModeChanged.emit(self.renderer_mode)
+
+    def show_qt_fallback(self) -> None:
+        self._active = False
+        self._bridge_timer.stop()
+        self._controller.set_external_renderer_active(False)
+        self._stack.setCurrentWidget(self._controller)
+        self.renderer_mode = "2d"
+        self.setFixedSize(120, 140)
+        self.rendererModeChanged.emit(self.renderer_mode)
+
+    def show_talkinghead(self) -> None:
+        if self._view is None:
+            self.show_qt_fallback()
+            return
+        self._active = True
+        self._controller.set_external_renderer_active(True)
+        self.setFixedSize(276, 360)
+        if self._web_ready:
+            self._stack.setCurrentWidget(self._view)
+            if not self._bridge_timer.isActive():
+                self._bridge_timer.start()
+            self.renderer_mode = "3d"
+        else:
+            self._stack.setCurrentWidget(self._controller)
+            self.renderer_mode = "3d-loading"
+        self.rendererModeChanged.emit(self.renderer_mode)
+
+    def open_model_picker(self) -> None:
+        if self._web_ready and self._view is not None:
+            self._view.page().runJavaScript("document.getElementById('model-file')?.click();")
+
+    def reset_model_view(self) -> None:
+        if self._web_ready and self._view is not None:
+            self._view.page().runJavaScript("window.VEIOAvatar && window.VEIOAvatar.resetView();")
+
+    @property
+    def state(self) -> str:
+        return self._controller.state
+
+    def set_state(self, state: str) -> None:
+        self._controller.set_state(state)
+
+    def play_gesture(self, name: str) -> bool:
+        return self._controller.play_gesture(name)
+
+    @property
+    def motion_enabled(self) -> bool:
+        return self._controller.motion_enabled
+
+    def set_motion_enabled(self, enabled: bool) -> None:
+        self._controller.set_motion_enabled(enabled)
+
+    @property
+    def follow_cursor(self) -> bool:
+        return self._controller.follow_cursor
+
+    def set_follow_cursor(self, follow: bool) -> None:
+        self._controller.set_follow_cursor(follow)
+
+    def set_emotion(self, emotion: str, intensity: float = 0.55, confidence: float = 1.0,
+                    duration: float = 3.5) -> bool:
+        return self._controller.set_emotion(emotion, intensity, confidence, duration)
+
+    def observe_user_text(self, text: str):
+        return self._controller.observe_user_text(text)
+
+    def observe_avatar_text(self, text: str):
+        return self._controller.observe_avatar_text(text)
+
+    def react(self, name: str, intensity: float = 1.0) -> bool:
+        return self._controller.react(name, intensity)
+
+    def set_attention_target(self, x, y=0.0) -> None:
+        self._controller.set_attention_target(x, y)
+
+    def set_viseme(self, name: str | None, weight: float = 0.0) -> None:
+        self._controller.set_viseme(name, weight)
+
+    def set_audio_level(self, level: float) -> None:
+        self._controller.set_audio_level(level)
+
+    @property
+    def behavior_frame(self) -> dict:
+        return self._controller.behavior_frame
+
+    @property
+    def last_motion_decision(self):
+        return self._controller.last_motion_decision
+
+    def open_model_picker(self) -> None:
+        if self._web_ready and self._view is not None:
+            self._view.page().runJavaScript(
+                "document.getElementById('model-file')?.click();"
+            )
+
+    def reset_model_view(self) -> None:
+        if self._web_ready and self._view is not None:
+            self._view.page().runJavaScript(
+                "window.VEIOAvatar && window.VEIOAvatar.resetView();"
+            )
+
+    def showEvent(self, event):  # noqa: N802 - Qt override
+        super().showEvent(event)
+        if not self._controller._greeted:
+            self._controller._greeted = True
+            self._controller.react("greeting", 0.48)
+            QTimer.singleShot(900, lambda: self._controller.play_gesture("wave"))
+
+    def closeEvent(self, event):  # noqa: N802 - Qt override
+        self._bridge_timer.stop()
+        self._controller.set_external_renderer_active(False)
+        super().closeEvent(event)

@@ -1,0 +1,47 @@
+# Blender preparation tools copied from TalkingHead v1.7.0
+
+These are the original upstream Blender Python scripts, copied without rewriting their geometry operations:
+
+- `rename-mixamo-bones.py` — normalize Mixamo bone names to the humanoid naming expected by TalkingHead.
+- `rename-avatarsdk-shapekeys.py` — rename Avatar SDK/MetaPerson facial shape keys.
+- `rename-cc4-shapekeys.py` — rename Character Creator 4 facial shape keys.
+- `rename-rocketbox-shapekeys.py` — rename Microsoft Rocketbox facial shape keys.
+- `rename-tomcat-shapekeys.py` — rename Tomcat facial shape keys.
+- `build-extras-from-arkit.py` — derive TalkingHead extra controls (mouthOpen, mouthSmile, eyesClosed, eyesLookUp, eyesLookDown) from ARKit blendshapes.
+- `build-visemes-from-arkit.py` — experimental Oculus viseme derivation from ARKit shape keys.
+
+## How to use
+
+1. Open a **copy** of your own licensed Blender project; never run a batch shape-key operation on your only source file.
+2. Confirm that the model has a Mixamo-compatible armature and the 52 ARKit facial shape keys before deriving extra controls.
+3. Run only the matching rename script for the model source.
+4. Run `build-extras-from-arkit.py` when the extra TalkingHead controls are missing.
+5. Run `build-visemes-from-arkit.py` only on a copy. The upstream source labels this script experimental; inspect every generated mouth shape and adjust the weights for LUNA's face.
+6. Export GLB and validate the facial morph target names/values in the MotionEngine calibration lab.
+
+These scripts require Blender's embedded Python and the `bpy` module. They do not run in VEIO's normal Python process. They are tooling for preparing a model, not runtime dependencies.
+
+## Upstream and license
+
+Source: https://github.com/met4citizen/TalkingHead/tree/v1.7.0/blender
+
+The scripts are covered by the vendored TalkingHead MIT license at `modules/avatar3d/vendor/talkinghead/LICENSE`. Their upstream file SHA values are recorded in `modules/avatar3d/vendor/UPSTREAM_MANIFEST.json`.
+
+No sample Ready Player Me model or Mixamo animation file is included. The example Ready Player Me avatar is CC BY-NC 4.0 and is not suitable for use in a commercial VEIO release; Mixamo raw animation files also have distribution restrictions stated in the upstream README.
+
+## Rocketbox conversion pipeline
+
+convert-rocketbox.py is the MIT-licensed conversion pipeline adapted from
+927tanmay/react-ai-voice-avatar. It imports a Rocketbox *_facial.fbx, normalizes
+the Biped skeleton to TalkingHead names (including Armature, LeftEye, and
+RightEye), retains the 52 ARKit shapes and 15 Oculus visemes, drops unused
+morphs, relaxes the arm/hand rest pose, downsizes textures, and exports a GLB.
+
+Example command (run in Blender's bundled Python environment):
+
+    blender --background --python modules/avatar3d/tools/blender/convert-rocketbox.py -- --input path/to/Female_Adult_07_facial.fbx --output modules/avatar3d/assets/LUNA.glb --texture-size 1024
+
+Keep the source avatar's sibling Textures folder beside the FBX. The script
+fails early if the required TalkingHead bones, ARKit shapes, or Oculus visemes
+are missing. MIT notices for the tool and source avatar are kept beside the
+script and model.

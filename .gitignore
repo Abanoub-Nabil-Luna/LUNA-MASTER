@@ -49,3 +49,6 @@ knowledge_index.json
 # Optional local LUNA VRM viewer dependencies and generated bundle
 node_modules/
 assets/luna_avatar/viewer.bundle.js
+
+# Pinned MIT Rocketbox model cache; downloaded at build time and embedded in the offline renderer.
+modules/avatar3d/assets/LUNA.glb

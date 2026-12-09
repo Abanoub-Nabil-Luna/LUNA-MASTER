@@ -4990,7 +4990,7 @@ def on_ai_reply(answer, new_facts):
     conversation.append({'role':'assistant','content':answer})
     add_chat_message('LOKY', answer, '#00d9ff', ai=True)
     try:
-        ev_avatar.react('acknowledge', 0.42)
+        ev_avatar.observe_avatar_text(answer)
     except Exception:
         pass
     notify_if_background('VEIO — اكتمل الرد', 'وصل رد جديد في المحادثة.')

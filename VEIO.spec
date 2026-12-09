@@ -14,6 +14,9 @@ MODULE_PATHS = [
 ]
 CATALOG_DIR = PROJECT_ROOT / "data" / "catalogs"
 ASSETS_DIR = PROJECT_ROOT / "assets"
+AVATAR3D_ROOT = PROJECT_ROOT / "modules" / "avatar3d"
+AVATAR3D_DIST = AVATAR3D_ROOT / "dist"
+FACS_CATALOG = AVATAR3D_ROOT / "vendor" / "motion-engine" / "src" / "facs.json"
 SKILLS_DIR = PROJECT_ROOT / "skills"
 skill_datas = [
     (str(path), str(path.parent.relative_to(PROJECT_ROOT)))
@@ -42,6 +45,21 @@ asset_datas = [
     for path in ASSETS_DIR.rglob("*")
     if path.is_file()
 ]
+
+# Self-contained offline TalkingHead page; preserve the dist directory in the EXE.
+avatar3d_datas = [
+    (
+        str(path),
+        str(Path("modules") / "avatar3d" / "dist" / path.relative_to(AVATAR3D_DIST).parent),
+    )
+    for path in AVATAR3D_DIST.rglob("*")
+    if path.is_file()
+] if AVATAR3D_DIST.is_dir() else []
+
+# Python behavior uses the original MotionEngine FACS catalog at runtime.
+avatar_facs_datas = [
+    (str(FACS_CATALOG), "modules/avatar3d/vendor/motion-engine/src")
+] if FACS_CATALOG.is_file() else []
 
 # Collect optional adapters which are imported dynamically by IntegrationHub or
 # the selected voice backend. Only packages installed in this build environment
@@ -129,6 +147,8 @@ datas = [
     (str(PROJECT_ROOT / "packaging" / "windows" / "check_device_requirements.ps1"), "."),
     *catalog_datas,
     *asset_datas,
+    *avatar3d_datas,
+    *avatar_facs_datas,
     *skill_datas,
     *forecast_datas,
     *google_datas,

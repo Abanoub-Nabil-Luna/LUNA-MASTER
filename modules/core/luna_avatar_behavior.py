@@ -9,14 +9,36 @@ a compatibility adapter; a future VRM/3D renderer can consume the same frame.
 """
 from __future__ import annotations
 
+import json
 import math
 import random
+import sys
 import unicodedata
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
 
 _STATES = {"ready", "listening", "thinking", "speaking", "error", "offline"}
+
+
+def _load_facs_catalog() -> dict:
+    relative_catalog = Path("avatar3d") / "vendor" / "motion-engine" / "src" / "facs.json"
+    candidates = [Path(__file__).resolve().parents[1] / relative_catalog]
+    frozen_root = getattr(sys, "_MEIPASS", None)
+    if frozen_root:
+        candidates.append(Path(frozen_root) / "modules" / relative_catalog)
+    for candidate in candidates:
+        try:
+            if candidate.is_file():
+                return json.loads(candidate.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+    # The behavior engine remains usable with its compact built-in fallback profiles.
+    return {"au_map": {}, "expressions": {}}
+
+
+_FACS_CATALOG = _load_facs_catalog()
 _VRM_PRESETS = (
     "neutral", "happy", "angry", "sad", "relaxed", "surprised",
     "aa", "ih", "ou", "ee", "oh", "blink", "blinkLeft", "blinkRight",
@@ -29,11 +51,12 @@ _VISEMES = {
     "o": "oh", "oh": "oh",
 }
 _EMOTION_ALIASES = {
-    "excited": "happy", "joy": "happy", "glad": "happy",
-    "anxious": "concerned", "worried": "concerned", "concern": "concerned",
+    "joy": "happy", "glad": "happy",
+    "anxious": "tender", "worried": "tender", "concern": "tender", "concerned": "tender",
     "curiosity": "curious", "interested": "curious",
-    "concentration": "focused", "thinking": "focused",
-    "tired": "relaxed", "calm": "relaxed", "neutral": "neutral",
+    "concentration": "pensive", "thinking": "pensive", "focused": "pensive",
+    "tired": "sleepy", "calm": "neutral", "relaxed": "neutral",
+    "neutral": "neutral",
     "mixed": "neutral",
 }
 _EMOTIONS = {
@@ -100,6 +123,28 @@ _REACTIONS = {
 }
 
 
+_GESTURES = {
+    "wave": {"duration": 1.45, "channels": {"arm_lift_right": 0.82, "elbow_bend_right": 0.78, "hand_wave_right": 1.0}},
+    "celebrate": {"duration": 1.25, "channels": {"arm_lift_left": 0.92, "arm_lift_right": 0.92, "elbow_bend_left": 0.22, "elbow_bend_right": 0.22}},
+    "shrug": {"duration": 1.0, "channels": {"arm_lift_left": 0.40, "arm_lift_right": 0.40, "elbow_bend_left": 0.58, "elbow_bend_right": 0.58}},
+    "open_palms": {"duration": 1.55, "channels": {"arm_lift_left": 0.32, "arm_lift_right": 0.32, "elbow_bend_left": 0.62, "elbow_bend_right": 0.62}},
+    "hand_raise": {"duration": 1.15, "channels": {"arm_lift_right": 0.95, "elbow_bend_right": 0.10}},
+    "perk_up": {"duration": 0.95, "channels": {"arm_lift_left": 0.16, "arm_lift_right": 0.16, "gesture_head_pitch": 0.05}},
+    "point": {"duration": 1.0, "channels": {"arm_lift_right": 0.46, "elbow_bend_right": 0.24}},
+    "wait": {"duration": 1.1, "channels": {"arm_lift_right": 0.55, "elbow_bend_right": 0.55}},
+    "think": {"duration": 1.4, "channels": {"arm_lift_right": 0.34, "elbow_bend_right": 0.82}},
+    "facepalm": {"duration": 1.0, "channels": {"arm_lift_right": 0.82, "elbow_bend_right": 0.90}},
+    "hand_on_heart": {"duration": 1.3, "channels": {"arm_lift_right": 0.30, "elbow_bend_right": 0.88}},
+    "nod": {"duration": 0.72, "channels": {"gesture_head_pitch": 0.14}},
+    "shake": {"duration": 0.88, "channels": {"gesture_head_yaw": 0.14}},
+    "tilt": {"duration": 1.35, "channels": {"gesture_head_roll": 0.13}},
+    "look_around": {"duration": 1.4, "channels": {"gesture_head_yaw": 0.18}},
+    "jump": {"duration": 0.9, "channels": {"gesture_body_bounce": 0.08}},
+    "dance": {"duration": 2.2, "channels": {"gesture_head_roll": 0.08, "gesture_head_yaw": 0.09, "gesture_body_bounce": 0.035, "hand_wave_right": 0.55}},
+}
+_GESTURE_OSCILLATIONS = {"shake", "look_around", "dance"}
+
+
 def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, float(value)))
 
@@ -113,6 +158,33 @@ def _smooth01(value: float) -> float:
     return value * value * (3.0 - 2.0 * value)
 
 
+def _facs_profile(emotion: str, intensity: float) -> tuple[dict[str, float], dict[str, float]]:
+    """Resolve one FACS recipe into Action Units and calibrated ARKit channels.
+
+    Blendshape coefficients are starter values from the MIT MotionEngine catalog;
+    every production 3D avatar still needs per-rig visual calibration.
+    """
+    profile = _FACS_CATALOG.get("expressions", {}).get(emotion)
+    if not profile or profile.get("kind", "mood") != "mood":
+        return {}, {}
+    action_units: dict[str, float] = {}
+    blendshapes: dict[str, float] = {}
+    au_map = _FACS_CATALOG.get("au_map", {})
+    for au_name, level in profile.get("aus", {}).items():
+        base_name, _, side = au_name.partition("_")
+        weight = _clamp(float(level) * intensity)
+        if weight <= 0.0:
+            continue
+        action_units[au_name] = weight
+        for morph, multiplier in au_map.get(base_name, {}).items():
+            if side == "L" and not morph.endswith("Left"):
+                continue
+            if side == "R" and not morph.endswith("Right"):
+                continue
+            blendshapes[morph] = _clamp(blendshapes.get(morph, 0.0) + weight * float(multiplier))
+    return action_units, blendshapes
+
+
 @dataclass(frozen=True)
 class AvatarFrame:
     """One renderer-neutral animation frame.
@@ -124,9 +196,12 @@ class AvatarFrame:
     state: str
     emotion: str
     reaction: str
+    gesture: str
     vrm_expressions: dict[str, float]
     custom_expressions: dict[str, float]
     arkit_blendshapes: dict[str, float]
+    facs_action_units: dict[str, float]
+    oculus_visemes: dict[str, float]
     look_at: dict[str, float]
     head_rotation: dict[str, float]
     body_motion: dict[str, float]
@@ -161,6 +236,10 @@ class LunaAvatarBehaviorEngine:
         self._reaction_duration = 0.0
         self._reaction_intensity = 0.0
         self._last_reaction = ""
+        self._gesture = ""
+        self._gesture_elapsed = 0.0
+        self._gesture_duration = 0.0
+        self._gesture_intensity = 0.0
 
         self._attention_target: tuple[float, float] | None = None
         self._gaze = [0.0, 0.0]
@@ -181,6 +260,7 @@ class LunaAvatarBehaviorEngine:
         self._last_micro_kind = ""
 
         self._viseme = ""
+        self._oculus_viseme = ""
         self._viseme_weight = 0.0
         self._audio_level = 0.0
         self._expression_values: dict[str, float] = {}
@@ -207,10 +287,12 @@ class LunaAvatarBehaviorEngine:
         self._enabled = bool(enabled)
         if not self._enabled:
             self._reaction = ""
+            self._gesture = ""
             self._micro_kind = ""
             self._blink_elapsed = None
             self._blink_weight = 0.0
             self._viseme = ""
+            self._oculus_viseme = ""
             self._viseme_weight = 0.0
             self._audio_level = 0.0
 
@@ -222,9 +304,11 @@ class LunaAvatarBehaviorEngine:
         self._state = state
         if state == "offline":
             self._reaction = ""
+            self._gesture = ""
             self._micro_kind = ""
             self.clear_attention_target()
             self._viseme = ""
+            self._oculus_viseme = ""
             self._viseme_weight = 0.0
             self._audio_level = 0.0
         elif changed and state == "listening":
@@ -243,7 +327,8 @@ class LunaAvatarBehaviorEngine:
         """Set a soft expression cue; uncertain classifier output is ignored."""
         key = str(emotion or "neutral").strip().lower()
         key = _EMOTION_ALIASES.get(key, key)
-        if key not in _EMOTIONS:
+        known_facs_mood = key in _FACS_CATALOG.get("expressions", {}) and _FACS_CATALOG["expressions"][key].get("kind", "mood") == "mood"
+        if key not in _EMOTIONS and not known_facs_mood:
             return False
         confidence = _clamp(confidence)
         if confidence < 0.30:
@@ -269,7 +354,19 @@ class LunaAvatarBehaviorEngine:
         self._last_reaction = name
         return True
 
-    def set_attention_target(self, x: float | None, y: float | None = None) -> None:
+    def set_gesture(self, name: str, intensity: float = 1.0) -> bool:
+        """Play a short, renderer-neutral upper-body gesture on a humanoid rig."""
+        key = str(name or "").strip().lower()
+        profile = _GESTURES.get(key)
+        if profile is None or not self._enabled or self._state == "offline":
+            return False
+        self._gesture = key
+        self._gesture_elapsed = 0.0
+        self._gesture_duration = profile["duration"] * self._rng.uniform(0.94, 1.08)
+        self._gesture_intensity = _clamp(intensity)
+        return True
+
+    def set_attention_target(self, x: float | None, y: float | None) -> None:
         """Set a normalized gaze target. None returns to natural gaze exploration."""
         if x is None:
             self._attention_target = None
@@ -281,9 +378,22 @@ class LunaAvatarBehaviorEngine:
 
     def set_viseme(self, name: str | None, weight: float = 0.0) -> None:
         """Set a VRM phoneme (aa/ih/ee/oh/ou), typically from TTS alignment."""
-        key = str(name or "").strip().lower()
-        self._viseme = _VISEMES.get(key, key if key in {"aa", "ih", "ee", "oh", "ou"} else "")
-        self._viseme_weight = _clamp(weight) if self._viseme else 0.0
+        raw = str(name or "").strip()
+        key = raw.upper()
+        oculus_names = {"PP", "FF", "TH", "DD", "KK", "CH", "SS", "NN", "RR", "AA", "E", "I", "O", "U"}
+        self._oculus_viseme = key if key in oculus_names else ""
+        if key == "SIL":
+            self._viseme = ""
+            self._oculus_viseme = ""
+            self._viseme_weight = 0.0
+            return
+        vrm_map = {"AA": "aa", "E": "ee", "I": "ih", "O": "oh", "U": "ou"}
+        if self._oculus_viseme:
+            self._viseme = vrm_map.get(key, "")
+        else:
+            normalized = raw.casefold()
+            self._viseme = _VISEMES.get(normalized, normalized if normalized in {"aa", "ih", "ee", "oh", "ou"} else "")
+        self._viseme_weight = _clamp(weight) if (self._viseme or self._oculus_viseme) else 0.0
 
     def set_audio_level(self, level: float) -> None:
         """Fallback mouth activity from normalized audio RMS when phonemes are absent."""
@@ -380,7 +490,7 @@ class LunaAvatarBehaviorEngine:
         if self._emotion_remaining > 0.0:
             self._emotion_remaining = max(0.0, self._emotion_remaining - dt)
         else:
-            self._emotion_intensity = _approach(self._emotion_intensity, 0.0, 0.9, dt)
+            self._emotion_intensity = _approach(self._emotion_intensity, 0.0, 0.8, dt)
             if self._emotion_intensity < 0.008:
                 self._emotion = "neutral"
                 self._emotion_intensity = 0.0
@@ -401,17 +511,34 @@ class LunaAvatarBehaviorEngine:
         vrm = {name: 0.0 for name in _VRM_PRESETS}
         custom: dict[str, float] = {}
         arkit: dict[str, float] = {}
+        facs_action_units: dict[str, float] = {}
 
-        for name, value in _EMOTIONS[self._emotion].items():
-            target = emotion_weight * value
-            if name.startswith("custom:"):
-                custom[name.split(":", 1)[1]] = target
-            elif name in vrm:
-                vrm[name] = target
-
-        emotion_face = _ARKIT_EMOTIONS.get(self._emotion, {})
-        for name, value in emotion_face.items():
-            arkit[name] = value * emotion_weight
+        facs_aus, facs_face = _facs_profile(self._emotion, emotion_weight)
+        if facs_aus or self._emotion in _FACS_CATALOG.get("expressions", {}):
+            facs_action_units.update(facs_aus)
+            arkit.update(facs_face)
+            # VRM 1.0 preset expressions are a coarse alternate output to
+            # the detailed ARKit/FACS channels. Renderers should choose one
+            # calibrated facial path rather than applying both on top of each other.
+            vrm_preset = {
+                "happy": "happy", "excited": "happy", "amused": "happy",
+                "love": "happy", "proud": "happy", "relieved": "happy",
+                "sad": "sad", "wistful": "sad", "disappointed": "sad",
+                "angry": "angry", "surprise": "surprised",
+                "fear": "surprised", "curious": "surprised",
+                "sleepy": "relaxed", "tender": "relaxed",
+            }.get(self._emotion)
+            if vrm_preset:
+                vrm[vrm_preset] = emotion_weight
+        else:
+            for name, value in _EMOTIONS.get(self._emotion, {}).items():
+                target = emotion_weight * value
+                if name.startswith("custom:"):
+                    custom[name.split(":", 1)[1]] = target
+                elif name in vrm:
+                    vrm[name] = target
+            for name, value in _ARKIT_EMOTIONS.get(self._emotion, {}).items():
+                arkit[name] = value * emotion_weight
 
         reaction_yaw = reaction_pitch = reaction_roll = reaction_nod = 0.0
         reaction_name = self._reaction
@@ -422,15 +549,23 @@ class LunaAvatarBehaviorEngine:
             envelope = math.sin(math.pi * p) ** 0.85
             weight = envelope * self._reaction_intensity
             reaction_emotion = profile["emotion"]
-            for name, value in _EMOTIONS[reaction_emotion].items():
-                target = weight * profile["weight"] * value
-                if name.startswith("custom:"):
-                    key = name.split(":", 1)[1]
-                    custom[key] = max(custom.get(key, 0.0), target)
-                else:
-                    vrm[name] = max(vrm.get(name, 0.0), target)
-            for name, value in _ARKIT_EMOTIONS[reaction_emotion].items():
-                arkit[name] = max(arkit.get(name, 0.0), value * weight * profile["weight"])
+            reaction_weight = weight * profile["weight"]
+            reaction_aus, reaction_face = _facs_profile(_EMOTION_ALIASES.get(reaction_emotion, reaction_emotion), reaction_weight)
+            if reaction_aus:
+                for name, value in reaction_aus.items():
+                    facs_action_units[name] = max(facs_action_units.get(name, 0.0), value)
+                for name, value in reaction_face.items():
+                    arkit[name] = max(arkit.get(name, 0.0), value)
+            else:
+                for name, value in _EMOTIONS.get(reaction_emotion, {}).items():
+                    target = reaction_weight * value
+                    if name.startswith("custom:"):
+                        key = name.split(":", 1)[1]
+                        custom[key] = max(custom.get(key, 0.0), target)
+                    else:
+                        vrm[name] = max(vrm.get(name, 0.0), target)
+                for name, value in _ARKIT_EMOTIONS.get(reaction_emotion, {}).items():
+                    arkit[name] = max(arkit.get(name, 0.0), value * reaction_weight)
             reaction_yaw = profile["yaw"] * weight
             reaction_pitch = profile["pitch"] * weight
             reaction_roll = profile["roll"] * weight
@@ -446,8 +581,9 @@ class LunaAvatarBehaviorEngine:
         vrm["blinkRight"] = blink
         if self._viseme:
             vrm[self._viseme] = self._viseme_weight
+        oculus_visemes = {self._oculus_viseme: self._viseme_weight} if self._oculus_viseme else {}
         speech_level = max(self._audio_level, self._viseme_weight)
-        if not self._viseme:
+        if not self._viseme and not self._oculus_viseme:
             # RMS fallback is intentionally subtle; a TTS phoneme stream wins.
             vrm["aa"] = max(vrm["aa"], speech_level * 0.52)
 
@@ -468,25 +604,20 @@ class LunaAvatarBehaviorEngine:
         arkit["eyeLookOutRight"] = max(0.0, -gaze_x)
         arkit["eyeLookUpLeft"] = arkit["eyeLookUpRight"] = max(0.0, -gaze_y)
         arkit["eyeLookDownLeft"] = arkit["eyeLookDownRight"] = max(0.0, gaze_y)
-        arkit["jawOpen"] = max(arkit.get("jawOpen", 0.0), speech_level * 0.62)
-        if self._viseme:
-            # Viseme channels are also retained by name for ARKit/custom rigs.
+        if self._oculus_viseme:
+            # Oculus channels already encode the mouth pose, including closed
+            # bilabial consonants; don't add a generic jaw-open signal on top.
+            arkit["viseme_" + self._oculus_viseme] = self._viseme_weight
+        elif self._viseme:
+            # Generic VRM phoneme channel; this remains an approximation without a phoneme aligner.
             arkit["viseme_" + self._viseme] = self._viseme_weight
+        else:
+            arkit["jawOpen"] = max(arkit.get("jawOpen", 0.0), speech_level * 0.62)
 
         # Smooth expression channels to avoid snapping between facial poses.
         vrm = self._smooth_values("vrm", vrm, dt, rate=9.0)
         custom = self._smooth_values("custom", custom, dt, rate=7.5)
         arkit = self._smooth_values("arkit", arkit, dt, rate=9.0)
-        # Bridge contract: the VRM preset channels are always present (zeros
-        # included) so renderers can bind once and never re-scan key sets;
-        # jawOpen is the ARKit channel the lip-sync bridge always reads.
-        vrm = {name: _clamp(vrm.get(name, 0.0)) for name in _VRM_PRESETS}
-        arkit["jawOpen"] = _clamp(arkit.get("jawOpen", 0.0))
-        # الرمشة رِفلَكس سريع (0.115-0.185 ثانية): التنعيم بيبلّط قمّتها،
-        # فبتتمرّر خام لتفضل واضحة ومقروءة للريندرر.
-        raw_blink = _clamp(blink)
-        vrm["blink"] = vrm["blinkLeft"] = vrm["blinkRight"] = raw_blink
-        arkit["eyeBlinkLeft"] = arkit["eyeBlinkRight"] = raw_blink
 
         breath = math.sin(math.tau * self._time / self._breath_period + self._breath_phase)
         idle_sway = math.sin(self._time / 4.7) * 0.45 if self._state == "ready" else 0.18 * math.sin(self._time / 5.2)
@@ -499,15 +630,49 @@ class LunaAvatarBehaviorEngine:
             "breath": 0.5 + 0.5 * breath,
             "lean": _clamp((reaction_pitch * 0.025), -0.15, 0.15),
             "shoulder_sway": math.sin(self._time / 5.1) * 0.018 if self._state != "offline" else 0.0,
+            "arm_lift_left": 0.0,
+            "arm_lift_right": 0.0,
+            "elbow_bend_left": 0.0,
+            "elbow_bend_right": 0.0,
+            "hand_wave_right": 0.0,
+            "gesture_head_pitch": 0.0,
+            "gesture_head_yaw": 0.0,
+            "gesture_head_roll": 0.0,
+            "gesture_body_bounce": 0.0,
         }
+        gesture_name = self._gesture
+        if self._gesture and self._gesture in _GESTURES:
+            self._gesture_elapsed += dt
+            progress = _clamp(self._gesture_elapsed / max(0.01, self._gesture_duration))
+            gesture_envelope = math.sin(math.pi * progress) ** 0.72
+            gesture_strength = gesture_envelope * self._gesture_intensity
+            for channel, amount in _GESTURES[self._gesture]["channels"].items():
+                if channel == "hand_wave_right":
+                    body[channel] = math.sin(self._gesture_elapsed * 13.5) * float(amount) * gesture_strength
+                elif self._gesture in _GESTURE_OSCILLATIONS and channel.startswith("gesture_head_"):
+                    body[channel] = math.sin(progress * math.tau * 2.0) * float(amount) * gesture_strength
+                elif self._gesture == "dance" and channel == "gesture_body_bounce":
+                    body[channel] = (0.5 + 0.5 * math.sin(progress * math.tau * 2.0)) * float(amount) * gesture_strength
+                else:
+                    body[channel] = _clamp(float(amount) * gesture_strength)
+            if progress >= 1.0:
+                self._gesture = ""
+        else:
+            gesture_name = ""
+        head["pitch"] = _clamp(head["pitch"] + body["gesture_head_pitch"] * 35.0, -14.0, 14.0)
+        head["yaw"] = _clamp(head["yaw"] + body["gesture_head_yaw"] * 35.0, -16.0, 16.0)
+        head["roll"] = _clamp(head["roll"] + body["gesture_head_roll"] * 35.0, -12.0, 12.0)
         return AvatarFrame(
             time=round(self._time, 4),
             state=self._state,
             emotion=self._emotion,
             reaction=reaction_name,
+            gesture=gesture_name,
             vrm_expressions={k: _clamp(v) for k, v in vrm.items()},
             custom_expressions={k: _clamp(v) for k, v in custom.items()},
             arkit_blendshapes={k: _clamp(v) for k, v in arkit.items()},
+            facs_action_units={k: _clamp(v) for k, v in facs_action_units.items()},
+            oculus_visemes={k: _clamp(v) for k, v in oculus_visemes.items()},
             look_at={"x": _clamp(gaze_x, -1.0, 1.0), "y": _clamp(gaze_y, -1.0, 1.0)},
             head_rotation=head,
             body_motion=body,
@@ -534,10 +699,15 @@ class LunaAvatarBehaviorEngine:
         zero_vrm = {name: 0.0 for name in _VRM_PRESETS}
         return AvatarFrame(
             time=round(self._time, 4), state=self._state, emotion="neutral",
-            reaction="", vrm_expressions=zero_vrm, custom_expressions={},
-            arkit_blendshapes={}, look_at={"x": 0.0, "y": 0.0},
+            reaction="", gesture="", vrm_expressions=zero_vrm, custom_expressions={},
+            arkit_blendshapes={}, facs_action_units={}, oculus_visemes={}, look_at={"x": 0.0, "y": 0.0},
             head_rotation={"yaw": 0.0, "pitch": 0.0, "roll": 0.0},
-            body_motion={"breath": 0.0, "lean": 0.0, "shoulder_sway": 0.0},
+            body_motion={"breath": 0.0, "lean": 0.0, "shoulder_sway": 0.0,
+                         "arm_lift_left": 0.0, "arm_lift_right": 0.0,
+                         "elbow_bend_left": 0.0, "elbow_bend_right": 0.0,
+                         "hand_wave_right": 0.0, "gesture_head_pitch": 0.0,
+                         "gesture_head_yaw": 0.0, "gesture_head_roll": 0.0,
+                         "gesture_body_bounce": 0.0},
             speech_level=0.0,
         )
 
@@ -600,6 +770,28 @@ def build_viseme_timeline(word_boundaries: list[dict]) -> list[dict]:
     return timeline
 
 
+def build_viseme_timeline_from_arrays(visemes: list[str], times_ms: list[float], durations_ms: list[float]) -> list[dict]:
+    """Convert timestamped Oculus visemes (TalkingHead/HeadTTS contract) to events.
+
+    This preserves phoneme labels and timing exactly; a renderer may apply the
+    full Oculus blendshape set or map it to the five VRM vowel presets.
+    """
+    timeline: list[dict] = []
+    for name, start, duration in zip(visemes or [], times_ms or [], durations_ms or []):
+        key = str(name or "").strip().upper()
+        if key not in {"PP", "FF", "TH", "DD", "KK", "CH", "SS", "NN", "RR", "AA", "E", "I", "O", "U"}:
+            continue
+        try:
+            start_ms = max(0.0, float(start))
+            duration_ms = max(0.0, float(duration))
+        except (TypeError, ValueError):
+            continue
+        if duration_ms <= 0.0:
+            continue
+        timeline.append({"start_ms": round(start_ms, 2), "end_ms": round(start_ms + duration_ms, 2), "viseme": key})
+    return sorted(timeline, key=lambda event: (event["start_ms"], event["end_ms"]))
+
+
 def build_approximate_viseme_timeline(text: str, duration_ms: float) -> list[dict]:
     """Fallback timeline for local TTS backends that do not expose word timing."""
     words = [word for word in str(text or "").split() if any(ch.isalnum() or '\u0600' <= ch <= '\u06ff' for ch in word)]
@@ -626,4 +818,4 @@ def build_approximate_viseme_timeline(text: str, duration_ms: float) -> list[dic
     return build_viseme_timeline(boundaries)
 
 
-__all__ = ["AvatarFrame", "LunaAvatarBehaviorEngine", "build_viseme_timeline", "build_approximate_viseme_timeline"]
+__all__ = ["AvatarFrame", "LunaAvatarBehaviorEngine", "build_viseme_timeline", "build_viseme_timeline_from_arrays", "build_approximate_viseme_timeline"]
