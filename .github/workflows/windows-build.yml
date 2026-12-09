@@ -93,6 +93,7 @@ jobs:
           modules/core/luna_avatar_director.py
           modules/core/luna_avatar_host.py
           modules/core/luna_avatar_companion.py
+          modules/core/lok_visual_avatar.py
           modules/foundation/outbound_guard.py
           tests/test_luna_docling.py
           tests/test_luna_system_diagnostics.py
