@@ -120,7 +120,7 @@ def test_preview_and_install_skill_without_executing_scripts(tmp_path):
 def test_nested_skill_install_preserves_repository_root_license_and_notice(tmp_path):
     license_text = "MIT License\nCopyright (c) Example\n"
     notice_text = "Upstream notices are retained.\n"
-    manager, registry, _, _ = _manager(
+    manager, _, _, _ = _manager(
         tmp_path,
         _skill_zip(extra_files={
             "repo-main/LICENSE": license_text,
