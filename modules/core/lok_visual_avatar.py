@@ -994,8 +994,14 @@ class VisualAvatar(QWidget):
         # the 3D page continues to receive the original decision unchanged.
         fallback = build_qt_fallback_cues(decision)
         if fallback["emotion"]:
-            self.set_emotion(fallback["emotion"], intensity=0.48,
-                             confidence=fallback["confidence"], duration=3.4)
+            expression_name = str(decision.get("answers", {}).get("expression", {}).get("choice", ""))
+            expression_duration = 1.15 if expression_name.startswith("one_brow_") else 3.4
+            self.set_emotion(
+                fallback["emotion"],
+                intensity=0.48,
+                confidence=fallback["confidence"],
+                duration=expression_duration,
+            )
         for channel in ("head", "hands"):
             gesture = fallback[channel]
             if gesture:
