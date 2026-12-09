@@ -144,10 +144,25 @@ class WindowsNativeControl:
     def _element_record(self, node) -> dict:
         """Bounded, serializable UIA metadata with password content redacted."""
         secure = self._is_password_control(node)
-        try:
-            title = '[حقل كلمة مرور محجوب]' if secure else str(node.window_text() or '')[:180]
-        except Exception:
-            title = '[نص غير متاح]'
+        if secure:
+            title = '[حقل كلمة مرور محجوب]'
+        else:
+            title = ''
+            try:
+                title = str(node.window_text() or '')
+            except Exception:
+                pass
+            if not title:
+                try:
+                    title = str(node.get_value() or '')
+                except Exception:
+                    pass
+            if not title:
+                try:
+                    title = str(getattr(node.element_info, 'name', '') or '')
+                except Exception:
+                    pass
+            title = title[:180] if title else '[نص غير متاح]'
         element_info = getattr(node, 'element_info', None)
         try:
             control_type = str(getattr(element_info, 'control_type', '') or '')[:60]
