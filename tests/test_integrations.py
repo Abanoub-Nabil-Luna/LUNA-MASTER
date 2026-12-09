@@ -120,6 +120,11 @@ def test_mcp_client_streamable_http_roundtrip_uses_json_rpc_and_no_redirects():
     ]
     assert all(call["allow_redirects"] is False for call in session.calls)
     assert session.calls[-1]["headers"]["Mcp-Session-Id"] == "session-1"
+    assert "MCP-Protocol-Version" not in session.calls[0]["headers"]
+    assert all(
+        call["headers"]["MCP-Protocol-Version"] == li.MCP_PROTOCOL_VERSION
+        for call in session.calls[1:]
+    )
 
 
 def test_mcp_client_real_streamable_http_roundtrip_on_loopback():
