@@ -7,8 +7,11 @@
  * arm/hand bones to prevent conflicts with the gesture catalog.
  */
 export class LunaIdleMotion {
-  constructor(adapter, seed = 0x51a7) {
+  constructor(adapter, motion = null, seed = 0x51a7) {
     this.adapter = adapter;
+    this.motion = motion;
+    this._lastEmphasisAt = -Infinity;
+    this._lastHandEmphasisAt = -Infinity;
     this.time = 0;
     this._seed = seed >>> 0;
     this._wait = 4.5;
@@ -78,9 +81,27 @@ export class LunaIdleMotion {
     const breathWave = (breath - 0.5) * 2;
     const sway = Number(body.shoulder_sway || 0);
     const lean = Number(body.lean || 0);
-    const shift = this._targetAmplitude * settle * this._amplitude * this._blend;
-    const breathOffset = breathWave * 0.006 * this._blend;
-    const gestureBounce = Number(body.gesture_body_bounce || 0) * 0.08;
+    const speechEnergy = Math.max(0, Math.min(1, Number(body.speech_energy || 0)));
+    const speechEmphasis = Math.max(0, Math.min(1, Number(body.speech_emphasis || 0)));
+    const speechPace = Math.max(0.65, Math.min(1.5, Number(body.speech_pace || 1)));
+
+    // Use the provider-timed emphasis peak for occasional small gestures.
+    // Head and hands are separate MotionEngine channels; existing gestures win.
+    if (this.motion && state === "speaking" && speechEmphasis >= 0.68 && this.time - this._lastEmphasisAt > 1.9) {
+      if (!this.motion.body.current.head) {
+        void this.motion.body.play("nod");
+        this._lastEmphasisAt = this.time;
+      }
+      if (!this.motion.body.current.hands && speechEnergy >= 0.62 && this.time - this._lastHandEmphasisAt > 4.8) {
+        void this.motion.body.play("soft_emphasis");
+        this._lastHandEmphasisAt = this.time;
+      }
+    }
+    const paceScale = 0.82 + speechPace * 0.18;
+    const shift = this._targetAmplitude * settle * this._amplitude * this._blend * paceScale;
+    const breathOffset = breathWave * (0.006 + speechEnergy * 0.0025) * this._blend;
+    const gestureBounce = Number(body.gesture_body_bounce || 0) * 0.08
+      + speechEnergy * 0.0012 * Math.sin(this.time * 2.6 * speechPace) * this._blend;
 
     // Hips slowly transfer weight. Spine/shoulders counterbalance so the torso
     // remains upright; tiny breath movement is layered over the same base pose.
@@ -97,5 +118,6 @@ export class LunaIdleMotion {
     this._disposed = true;
     this._resetOffsets();
     this.adapter = null;
+    this.motion = null;
   }
 }
