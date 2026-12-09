@@ -269,3 +269,15 @@ def test_corrupt_saved_companion_appearance_uses_safe_defaults(qt_application, m
     controller.shutdown()
     main_window.deleteLater()
     qt_application.processEvents()
+
+
+
+def test_unopened_companion_does_not_claim_the_desktop_origin(qt_application, monkeypatch):
+    _force_no_system_tray(monkeypatch)
+    main_window, _home_layout, _avatar, controller = _make_companion(qt_application)
+    snapshot = controller.floating_window.settings_snapshot()
+    assert snapshot["x"] is None
+    assert snapshot["y"] is None
+    controller.shutdown()
+    main_window.deleteLater()
+    qt_application.processEvents()
