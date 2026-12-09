@@ -45,6 +45,14 @@ def _foreground_is_fullscreen() -> bool:
             ]
 
         user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.GetForegroundWindow.restype = ctypes.c_void_p
+        user32.GetWindowThreadProcessId.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong)]
+        user32.GetWindowRect.argtypes = [ctypes.c_void_p, ctypes.POINTER(RECT)]
+        user32.GetWindowRect.restype = ctypes.c_int
+        user32.MonitorFromWindow.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+        user32.MonitorFromWindow.restype = ctypes.c_void_p
+        user32.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.POINTER(MONITORINFO)]
+        user32.GetMonitorInfoW.restype = ctypes.c_int
         hwnd = user32.GetForegroundWindow()
         if not hwnd:
             return False
@@ -338,6 +346,7 @@ class LunaFloatingAvatarWindow(QWidget):
     def _apply_compact_visibility(self) -> None:
         for widget in (self._title, self._smaller_button, self._larger_button, self._opacity_button):
             widget.setVisible(not self._compact_mode)
+        self.setMinimumSize(110, 135) if self._compact_mode else self.setMinimumSize(150, 190)
         self._compact_button.setToolTip(
             "العودة للحجم العادي" if self._compact_mode else "تصغير LUNA إلى وضع مصغّر"
         )
