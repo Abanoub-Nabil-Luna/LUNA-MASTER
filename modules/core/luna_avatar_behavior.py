@@ -367,6 +367,9 @@ class LunaAvatarBehaviorEngine:
             return False
         if not force and self._gesture_cooldowns.get(key, 0.0) > 0.0:
             return False
+        # Do not stack or abruptly replace a still-playing body gesture.
+        if not force and self._gesture:
+            return False
         self._gesture = key
         self._gesture_elapsed = 0.0
         self._gesture_duration = profile["duration"] * self._rng.uniform(0.92, 1.10)
