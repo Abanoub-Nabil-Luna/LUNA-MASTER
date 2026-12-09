@@ -1,0 +1,5 @@
+# Optional signature verification for manually selected GitHub release bundles.
+# Sigstore 4.6.0 verifies the artifact, GitHub Actions certificate identity,
+# transparency-log inclusion and trusted root. Sigstore depends on python-tuf.
+# Not installed in VEIO's default setup; requires Python 3.11+.
+sigstore==4.6.0; python_version >= "3.11"
