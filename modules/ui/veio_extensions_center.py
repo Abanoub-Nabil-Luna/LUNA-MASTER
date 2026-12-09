@@ -462,6 +462,29 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         QLineEdit#extensionStoreSearch:focus, QComboBox#extensionStoreCategory:focus {
             border-color: #53b9c6;
         }
+        QComboBox QAbstractItemView {
+            color: #eaf3f9;
+            background: #101f2e;
+            border: 1px solid #30475a;
+            selection-background-color: #234b60;
+            selection-color: #ffffff;
+            padding: 5px;
+        }
+        QMenu {
+            color: #eaf3f9;
+            background: #101f2e;
+            border: 1px solid #30475a;
+            border-radius: 10px;
+            padding: 5px;
+        }
+        QMenu::item {
+            padding: 8px 22px;
+            border-radius: 6px;
+        }
+        QMenu::item:selected {
+            color: #ffffff;
+            background: #234b60;
+        }
         QPushButton#extensionPrimaryAction {
             color: #07161d;
             background: #6bd0d8;
