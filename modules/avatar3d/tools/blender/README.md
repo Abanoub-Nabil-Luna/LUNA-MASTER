@@ -45,3 +45,14 @@ Keep the source avatar's sibling Textures folder beside the FBX. The script
 fails early if the required TalkingHead bones, ARKit shapes, or Oculus visemes
 are missing. MIT notices for the tool and source avatar are kept beside the
 script and model.
+
+## VRoid / VRM model preparation (TalkingHead v1.8.2 tools)
+
+A second, optional preparation path is available under `vroid/` for a character authored in VRoid Studio and exported as VRM 1.0. The original bone-renaming, eye-shape and ARKit/Oculus shape-key scripts are copied byte-for-byte from TalkingHead v1.8.2; the matching TalkingHead Blender add-on is also included at `talkinghead-addon.py`.
+
+See [vroid/README.md](vroid/README.md) for the conversion sequence, required Blender/VRM setup, destructive-operation warning, and the known incomplete shape-key mappings. This is an authoring toolchain only: it does not add Python, Blender, VRoid, or C++ dependencies to VEIO's runtime.
+
+**Important:** the upstream v1.8.2 guide explicitly marks several ARKit mappings as TODO. The generated file may contain empty placeholder shape keys; it must not be described as a fully calibrated 52-shape model until checked in the MotionEngine calibration lab. Run all scripts on a duplicate `.blend` file because the upstream shape-key builder has `OVERRIDE = True` and can replace matching keys.
+
+The bundled add-on includes an adapted `apply_modifiers` helper from `przemir/ApplyModifierForObjectWithShapeKeys`. Its separate MIT copyright and permission notice is preserved at `THIRD_PARTY_LICENSES/ApplyModifierForObjectWithShapeKeys-MIT.txt`; this is in addition to the TalkingHead MIT license.
+
