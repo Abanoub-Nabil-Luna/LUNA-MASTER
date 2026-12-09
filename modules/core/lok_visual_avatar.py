@@ -283,6 +283,60 @@ def _g_explain(pose, p, e, tl):
     pose.smile = _lerp(pose.smile, 0.52, 0.55 * e)
 
 
+def _g_open_palms(pose, p, e, tl):
+    """Raise both forearms with open, welcoming palms."""
+    pulse = math.sin(math.tau * 0.8 * tl)
+    pose.arm_l = _lerp(pose.arm_l, 48.0 + 3.0 * pulse, e)
+    pose.arm_r = _lerp(pose.arm_r, 48.0 - 3.0 * pulse, e)
+    pose.fore_l = _lerp(pose.fore_l, -32.0, e)
+    pose.fore_r = _lerp(pose.fore_r, -32.0, e)
+    pose.smile = _lerp(pose.smile, 0.56, 0.45 * e)
+
+
+def _g_shrug(pose, p, e, tl):
+    """Lift both shoulders and open the hands for a small, questioning shrug."""
+    pulse = math.sin(math.pi * min(1.0, p))
+    pose.arm_l = _lerp(pose.arm_l, 60.0, e)
+    pose.arm_r = _lerp(pose.arm_r, 60.0, e)
+    pose.fore_l = _lerp(pose.fore_l, -28.0, e)
+    pose.fore_r = _lerp(pose.fore_r, -28.0, e)
+    pose.head_dy -= 1.8 * pulse * e
+    pose.head_tilt += 2.0 * e
+    pose.brow_l += 0.25 * e
+    pose.brow_r += 0.25 * e
+
+
+def _g_think(pose, p, e, tl):
+    """Rest a hand near the chin and direct the eyes slightly upward."""
+    pose.arm_r = _lerp(pose.arm_r, 28.0, e)
+    pose.fore_r = _lerp(pose.fore_r, -54.0, e)
+    pose.head_tilt += 3.2 * e
+    pose.eye_dy = _lerp(pose.eye_dy, -0.28, 0.65 * e)
+    pose.eye_dx = _lerp(pose.eye_dx, 0.12, 0.65 * e)
+    pose.brow_l += 0.22 * e
+    pose.brow_r += 0.22 * e
+    pose.smile = _lerp(pose.smile, 0.18, 0.35 * e)
+
+
+def _g_facepalm(pose, p, e, tl):
+    """Cover the upper face briefly, with a small downward head tilt."""
+    pose.arm_r = _lerp(pose.arm_r, -58.0, e)
+    pose.fore_r = _lerp(pose.fore_r, 48.0, e)
+    pose.head_dy += 2.2 * e
+    pose.head_tilt += 3.0 * e
+    pose.eye_open *= 1.0 - 0.42 * e
+    pose.brow_l -= 0.18 * e
+    pose.brow_r -= 0.18 * e
+
+
+def _g_point(pose, p, e, tl):
+    """Extend the right forearm to direct attention to an object or region."""
+    pose.arm_r = _lerp(pose.arm_r, 108.0, e)
+    pose.fore_r = _lerp(pose.fore_r, -2.0, e)
+    pose.head_dx += 1.4 * e
+    pose.eye_dx = _lerp(pose.eye_dx, 0.36, 0.7 * e)
+
+
 def _g_present(pose, p, e, tl):
     """Present something to the right with a relaxed open hand."""
     pose.arm_r = _lerp(pose.arm_r, 102.0, e)
@@ -344,6 +398,11 @@ _GESTURES = {
     "phone_hold": (2.2, _g_phone_hold, 0.20, 0.22, "امسك الهاتف"),
     "hold_mug": (2.4, _g_hold_mug, 0.20, 0.22, "امسك الكوب"),
     "typing": (2.0, _g_typing, 0.18, 0.22, "اكتب"),
+    "open_palms": (1.55, _g_open_palms, 0.20, 0.24, "افتح كفيك"),
+    "shrug": (1.0, _g_shrug, 0.12, 0.18, "ارفع كتفيك"),
+    "think": (1.4, _g_think, 0.22, 0.24, "فكر وضع يدك على ذقنك"),
+    "facepalm": (1.0, _g_facepalm, 0.10, 0.20, "ضع يدك على وجهك"),
+    "point": (1.0, _g_point, 0.16, 0.18, "أشر إلى شيء"),
 }
 GESTURES = tuple(_GESTURES)
 GESTURE_LABELS = {name: spec[4] for name, spec in _GESTURES.items()}
