@@ -388,3 +388,25 @@ jobs:
           if ($uploadOutcome -ne "success") {
             Write-Warning "Package upload did not succeed; the verified ZIP exists only inside this runner."
           }
+
+  avatar_vroid_static:
+    name: VRoid source, license and Python syntax (Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install test runner
+        run: python -m pip install --disable-pip-version-check pytest
+
+      - name: Verify upstream hashes, notices and safety documentation
+        run: python -m pytest -q tests/test_avatar3d_vroid_tools.py
+
+      - name: Compile Blender tools without importing Blender modules
+        run: python -m compileall -q modules/avatar3d/tools/blender
