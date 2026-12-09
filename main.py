@@ -3642,9 +3642,14 @@ def _update_luna_lipsync(position_ms):
         start_ms = float(event.get('start_ms', 0.0))
         end_ms = float(event.get('end_ms', 0.0))
         if start_ms <= position < end_ms:
-            progress = max(0.0, min(1.0, (position - start_ms) / max(1.0, end_ms - start_ms)))
-            edge = min(1.0, progress / 0.18, (1.0 - progress) / 0.18)
-            weight = max(0.0, min(1.0, 0.78 * edge))
+            event_duration = max(1.0, end_ms - start_ms)
+            attack_ms = max(8.0, min(42.0, float(event.get('attack_ms', event_duration * 0.22))))
+            release_ms = max(8.0, min(46.0, float(event.get('release_ms', event_duration * 0.24))))
+            attack = max(0.0, min(1.0, (position - start_ms) / attack_ms))
+            release = max(0.0, min(1.0, (end_ms - position) / release_ms))
+            edge = min(attack, release)
+            smooth = edge * edge * (3.0 - 2.0 * edge)
+            weight = max(0.0, min(1.0, 0.88 * smooth))
             ev_avatar.set_viseme(event.get('viseme'), weight)
             return
     ev_avatar.set_viseme(None, 0.0)
@@ -8578,18 +8583,31 @@ companion_controller = LunaAvatarCompanionController(
     icon=_VEIO_ICON,
     home_layout_index=1,
     always_on_top=bool(PARTIAL_FEATURES.state.get('avatar_always_on_top', True)),
+    settings={
+        'x': PARTIAL_FEATURES.state.get('avatar_companion_x'),
+        'y': PARTIAL_FEATURES.state.get('avatar_companion_y'),
+        'scale': PARTIAL_FEATURES.state.get('avatar_companion_scale', 1.0),
+        'opacity': PARTIAL_FEATURES.state.get('avatar_companion_opacity', 0.92),
+        'always_on_top': bool(PARTIAL_FEATURES.state.get('avatar_always_on_top', True)),
+    },
 )
 
 
-def _save_avatar_companion_topmost(enabled):
-    PARTIAL_FEATURES.state['avatar_always_on_top'] = bool(enabled)
+def _save_avatar_companion_settings(settings):
+    if not isinstance(settings, dict):
+        return
     try:
+        PARTIAL_FEATURES.state['avatar_companion_x'] = int(settings.get('x', 0))
+        PARTIAL_FEATURES.state['avatar_companion_y'] = int(settings.get('y', 0))
+        PARTIAL_FEATURES.state['avatar_companion_scale'] = float(settings.get('scale', 1.0))
+        PARTIAL_FEATURES.state['avatar_companion_opacity'] = float(settings.get('opacity', 0.92))
+        PARTIAL_FEATURES.state['avatar_always_on_top'] = bool(settings.get('always_on_top', True))
         PARTIAL_FEATURES._save()
-    except Exception:
+    except (TypeError, ValueError, OSError):
         pass
 
 
-companion_controller.alwaysOnTopChanged.connect(_save_avatar_companion_topmost)
+companion_controller.settingsChanged.connect(_save_avatar_companion_settings)
 desktop_companion_action.triggered.connect(
     lambda checked=False: companion_controller.show_floating(hide_main=False)
 )
