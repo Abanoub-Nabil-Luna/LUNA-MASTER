@@ -51,3 +51,26 @@ def test_failed_vrm_import_restores_the_default_glb_mode():
     display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
     error_block = display.split("except (AvatarModelError, RuntimeError, OSError) as error:", 1)[1]
     assert "self.show_talkinghead()" in error_block
+
+
+
+def test_screen_gaze_uses_the_shared_controller_and_expires_back_to_natural_gaze():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    host = (CORE / "luna_avatar_host.py").read_text(encoding="utf-8")
+    assert "def look_at_screen_point(" in display
+    assert "def focus_screen_region(" in display
+    assert "self._fallback.set_attention_target(x, y)" in display
+    assert "QTimer.singleShot(duration" in display
+    assert "self._clear_screen_focus(token)" in display
+    assert "self._talkinghead.look_at_screen_point(global_x, global_y, duration)" in display
+    assert "self._view.mapFromGlobal(QPoint" in host
+    assert "window.VEIOAvatar && window.VEIOAvatar.lookAtScreen(" in host
+
+
+def test_speech_prosody_is_forwarded_to_the_same_shared_behavior_controller():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    visual = (CORE / "lok_visual_avatar.py").read_text(encoding="utf-8")
+    assert "def set_speech_prosody(" in display
+    assert "self._fallback.set_speech_prosody(pace, energy, emphasis, pause)" in display
+    assert "def _drive_qt_speech_emphasis(" in visual
+    assert "if not self._external_rendering:" in visual
