@@ -18,6 +18,8 @@ const viewButtons = [...document.querySelectorAll("[data-avatar-view]")];
 let head = null;
 let motion = null;
 let webglAvailable = false;
+let modelReady = false;
+let modelLoadError = "";
 let loadedFileUrl = null;
 let pendingState = null;
 let lastDecisionSignature = "";
@@ -181,16 +183,22 @@ function initializeTalkingHead() {
 
 async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
   if (!head || !webglAvailable) {
+    modelReady = false;
+    modelLoadError = "WebGL is unavailable.";
     if (ownsObjectUrl) URL.revokeObjectURL(nextUrl);
     showNotice("عارض 3D غير متاح حاليًا؛ استخدم أفاتار Qt الاحتياطي.");
     return;
   }
   if (!String(fileName || "").toLowerCase().endsWith(".glb")) {
+    modelReady = false;
+    modelLoadError = "TalkingHead requires a GLB file.";
     if (ownsObjectUrl) URL.revokeObjectURL(nextUrl);
     showNotice("TalkingHead يحتاج ملف GLB كاملًا.");
     return;
   }
 
+  modelReady = false;
+  modelLoadError = "";
   setModelStatus("LOADING · " + fileName.toUpperCase().slice(0, 22));
   showNotice("جارٍ تحميل الشخصية محليًا. الملف لا يُرفع إلى أي خادم.");
   if (motion) {
@@ -214,11 +222,15 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     motion.face.play("neutral");
     head.setView(currentView);
     head.makeEyeContact(700);
+    modelReady = true;
+    modelLoadError = "";
     setModelStatus("LUNA MODEL READY · " + fileName.toUpperCase().slice(0, 18));
     showNotice("تم تحميل الهيكل ثلاثي الأبعاد. تعبيرات FACS وحركات الرأس واليدين جاهزة.");
     if (pendingState) applyState(pendingState);
   } catch (error) {
     console.error("TalkingHead model load failed:", error);
+    modelReady = false;
+    modelLoadError = String(error?.message || "GLB model failed to load");
     if (ownsObjectUrl) URL.revokeObjectURL(nextUrl);
     if (head?.armature && !motion) {
       try { motion = createMotionEngine(head); } catch { motion = null; }
@@ -269,8 +281,9 @@ window.VEIOAvatar = {
   getStatus() {
     return {
       webgl: webglAvailable,
-      loaded: Boolean(head?.armature),
-      mode: head?.armature ? "talkinghead" : "waiting-for-glb",
+      loaded: modelReady,
+      modelError: modelLoadError,
+      mode: modelReady ? "talkinghead" : "waiting-for-glb",
       talkingHeadVersion: "v1.7.0",
       motionEngineVersion: "2.3.2"
     };
