@@ -80,3 +80,16 @@ def test_screen_attention_api_uses_explicit_screen_coordinates_and_regions():
     assert "QCursor.pos()" in helper
     assert "_luna_focus_screen_pointer(require_explicit_cloud_permission=True)" in main
     assert "_luna_focus_screen_pointer(require_explicit_cloud_permission=False)" in main
+
+
+
+def test_avatar_menu_routes_gestures_to_the_active_renderer_and_guards_3d_only_actions():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    block = display.split("def play_scene_gesture(", 1)[1].split("def showEvent(", 1)[0]
+    assert "self._talkinghead.play_scene_gesture(selected)" in block
+    assert "self._fallback.play_gesture(selected)" in block
+    menu = display.split("def _show_avatar_menu(", 1)[1].split("def contextMenuEvent(", 1)[0]
+    assert "self.play_scene_gesture(selected)" in menu
+    assert 'self._talkinghead.renderer_mode == "3d"' in menu
+    assert "props_menu.setEnabled" in menu
+    assert "looks_menu.setEnabled" in menu
