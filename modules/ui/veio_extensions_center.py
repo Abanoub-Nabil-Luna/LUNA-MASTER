@@ -2,11 +2,13 @@
 """VEIO Extensions Center — UI for skill installs and MCP configuration."""
 from __future__ import annotations
 
+import json
+
 from PySide6.QtCore import Qt, QThread, Signal, Slot, QObject
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
     QTabWidget, QWidget, QListWidget, QListWidgetItem, QTextEdit,
-    QFormLayout, QMessageBox, QGroupBox, QComboBox, QCheckBox,
+    QFormLayout, QMessageBox, QGroupBox, QComboBox, QCheckBox, QFileDialog,
 )
 
 
@@ -68,8 +70,32 @@ class _ExtensionOperationWorker(QThread):
             self.failed.emit(str(exc)[:1400])
 
 
-def open_extensions_dialog(parent, manager):
-    """Open the user-facing manager; no remote connection is made just by opening it."""
+
+class _PluginExecutionWorker(QThread):
+    result_ready = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, runtime, plugin_id: str, payload: dict, authorize_request, parent=None):
+        super().__init__(parent)
+        self.runtime = runtime
+        self.plugin_id = plugin_id
+        self.payload = dict(payload)
+        self.authorize_request = authorize_request
+
+    def run(self):
+        try:
+            result = self.runtime.execute(
+                self.plugin_id,
+                self.payload,
+                authorize_request=self.authorize_request,
+            )
+            self.result_ready.emit(result)
+        except Exception as exc:
+            self.failed.emit(str(exc)[:1400])
+
+
+def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugin_execution=None):
+    """Open the user-facing manager; opening it never executes a skill or plugin."""
     if manager is None:
         QMessageBox.warning(parent, "مركز الإضافات", "مدير الإضافات غير متاح في هذه النسخة.")
         return
@@ -84,8 +110,8 @@ def open_extensions_dialog(parent, manager):
     heading.setObjectName("pageTitle")
     outer.addWidget(heading)
     intro = QLabel(
-        "يدير هذا المركز مهارات Agent Skills وخوادم MCP. المهارات تعليمات غير موثوقة ولا تشغّل "
-        "سكريبتاتها. إضافة خادم MCP لا تتصل به تلقائيًا؛ كل عملية تظل خاضعة لموافقة VEIO."
+        "يدير هذا المركز مهارات Agent Skills وخوادم MCP وإضافات Python التجريبية. "
+        "المهارات تعليمات غير تنفيذية، وإضافات Python لا تعمل إلا داخل WebAssembly وبموافقة مستقلة."
     )
     intro.setWordWrap(True)
     intro.setObjectName("workspaceCardHint")
@@ -227,6 +253,76 @@ def open_extensions_dialog(parent, manager):
     catalog_layout.addWidget(catalog_status)
     tabs.addTab(catalog_page, "اكتشف مهارات")
 
+    # ------------------------------ Python plugins (experimental WASM only)
+    plugins_page = QWidget()
+    plugins_layout = QVBoxLayout(plugins_page)
+    plugin_intro = QLabel(
+        "إضافات Python هنا غير موثوقة. يتم فحصها ثم نسخ ملفي manifest وplugin.py فقط. "
+        "التشغيل اختياري داخل WebAssembly بلا ملفات مضيف أو شبكة أو مفاتيح أو أدوات VEIO، "
+        "وبموافقة منفصلة لكل نسخة كود ومدخلات. لا يوجد fallback لتشغيل Python محليًا."
+    )
+    plugin_intro.setWordWrap(True)
+    plugin_intro.setObjectName("workspaceCardHint")
+    plugins_layout.addWidget(plugin_intro)
+
+    plugin_source_group = QGroupBox("استيراد إضافة Python محلية")
+    plugin_source_layout = QVBoxLayout(plugin_source_group)
+    plugin_path_row = QHBoxLayout()
+    plugin_source_path = QLineEdit()
+    plugin_source_path.setPlaceholderText("اختر مجلدًا يحتوي veio-plugin.json وplugin.py فقط")
+    browse_plugin_button = QPushButton("اختيار مجلد")
+    plugin_path_row.addWidget(plugin_source_path, 1)
+    plugin_path_row.addWidget(browse_plugin_button)
+    plugin_source_layout.addLayout(plugin_path_row)
+    plugin_action_row = QHBoxLayout()
+    preview_plugin_button = QPushButton("فحص ومعاينة")
+    install_plugin_button = QPushButton("تثبيت الإضافة")
+    install_plugin_button.setEnabled(False)
+    refresh_plugins_button = QPushButton("تحديث القائمة")
+    plugin_action_row.addWidget(preview_plugin_button)
+    plugin_action_row.addWidget(install_plugin_button)
+    plugin_action_row.addWidget(refresh_plugins_button)
+    plugin_source_layout.addLayout(plugin_action_row)
+    plugin_preview_text = QTextEdit()
+    plugin_preview_text.setReadOnly(True)
+    plugin_preview_text.setPlaceholderText("ستظهر بيانات الإضافة ومعاينة كودها هنا. لن يتم تشغيل الكود أثناء الفحص.")
+    plugin_preview_text.setMinimumHeight(120)
+    plugin_source_layout.addWidget(plugin_preview_text)
+    plugins_layout.addWidget(plugin_source_group)
+
+    installed_plugins_group = QGroupBox("إضافات Python المثبتة")
+    installed_plugins_layout = QVBoxLayout(installed_plugins_group)
+    installed_plugins_list = QListWidget()
+    installed_plugins_list.setMinimumHeight(110)
+    installed_plugins_layout.addWidget(installed_plugins_list)
+    plugin_management_row = QHBoxLayout()
+    remove_plugin_button = QPushButton("إزالة الإضافة المحددة")
+    run_plugin_button = QPushButton("تشغيل بموافقة منفصلة")
+    run_plugin_button.setEnabled(False)
+    plugin_management_row.addWidget(run_plugin_button)
+    plugin_management_row.addWidget(remove_plugin_button)
+    plugin_management_row.addStretch()
+    installed_plugins_layout.addLayout(plugin_management_row)
+    plugin_runtime_status = QLabel()
+    plugin_runtime_status.setWordWrap(True)
+    plugin_runtime_status.setObjectName("workspaceCardHint")
+    installed_plugins_layout.addWidget(plugin_runtime_status)
+    plugins_layout.addWidget(installed_plugins_group, 1)
+
+    plugin_input_group = QGroupBox("مدخلات التشغيل — JSON فقط")
+    plugin_input_layout = QVBoxLayout(plugin_input_group)
+    plugin_input_text = QTextEdit()
+    plugin_input_text.setPlainText("{}")
+    plugin_input_text.setMaximumHeight(90)
+    plugin_input_layout.addWidget(plugin_input_text)
+    plugin_output_text = QTextEdit()
+    plugin_output_text.setReadOnly(True)
+    plugin_output_text.setPlaceholderText("نتيجة الإضافة أو سبب الرفض سيظهر هنا.")
+    plugin_output_text.setMaximumHeight(120)
+    plugin_input_layout.addWidget(plugin_output_text)
+    plugins_layout.addWidget(plugin_input_group)
+    tabs.addTab(plugins_page, "إضافات Python")
+    
     # ------------------------------ MCP servers
     mcp_page = QWidget()
     mcp_layout = QVBoxLayout(mcp_page)
@@ -276,8 +372,11 @@ def open_extensions_dialog(parent, manager):
     workers = []
     bridges = []
     installed_cache = {}
+    pending_plugin_preview = {"value": None, "closed": False}
+    installed_plugin_cache = {}
     def mark_bridges_closed(_result):
         pending_preview["closed"] = True
+        pending_plugin_preview["closed"] = True
         for bridge in bridges:
             bridge.closed = True
     dialog.finished.connect(mark_bridges_closed)
@@ -331,6 +430,228 @@ def open_extensions_dialog(parent, manager):
                 widget.setToolTip(str(item["source"]))
             skills_list.addItem(widget)
         refresh_skill_actions()
+
+    def _plugin_runtime_is_available():
+        if plugin_runtime is None:
+            return False
+        try:
+            return bool(plugin_runtime.runtime_available())
+        except Exception:
+            return False
+
+    def selected_plugin_id():
+        item = installed_plugins_list.currentItem()
+        return item.data(Qt.UserRole) if item else None
+
+    def refresh_plugins():
+        installed_plugins_list.clear()
+        installed_plugin_cache.clear()
+        if plugin_runtime is None:
+            plugin_runtime_status.setText("محرك إضافات Python غير متاح في هذه النسخة.")
+            run_plugin_button.setEnabled(False)
+            install_plugin_button.setEnabled(False)
+            return
+        try:
+            rows = plugin_runtime.list_plugins()
+        except Exception as exc:
+            plugin_runtime_status.setText("تعذر قراءة إضافات Python: " + str(exc)[:500])
+            run_plugin_button.setEnabled(False)
+            return
+        for row in rows:
+            plugin_id = str(row.get("id", ""))
+            if not plugin_id:
+                continue
+            installed_plugin_cache[plugin_id] = row
+            item = QListWidgetItem(
+                f"{row.get('name')} — {plugin_id} · v{row.get('version')}\n"
+                f"SHA-256: {str(row.get('source_sha256', ''))[:16]}…"
+            )
+            item.setData(Qt.UserRole, plugin_id)
+            installed_plugins_list.addItem(item)
+        available = _plugin_runtime_is_available()
+        plugin_runtime_status.setText(
+            "محرك Eryx/WebAssembly متاح. التشغيل ما زال تجريبيًا ومحدودًا بلا صلاحيات مضيف."
+            if available else
+            "محرك Eryx/WebAssembly غير مثبت أو غير متوافق. الفحص والتثبيت المحلي متاحان، "
+            "لكن التشغيل معطّل. الاعتماد اختياري لـWindows x64 وPython 3.12+."
+        )
+        run_plugin_button.setEnabled(bool(selected_plugin_id()) and available and callable(authorize_plugin_execution))
+
+    def browse_plugin_directory():
+        folder = QFileDialog.getExistingDirectory(dialog, "اختيار مجلد إضافة Python")
+        if folder:
+            plugin_source_path.setText(folder)
+            pending_plugin_preview["value"] = None
+            install_plugin_button.setEnabled(False)
+
+    def preview_plugin_package():
+        folder = plugin_source_path.text().strip()
+        if not folder:
+            QMessageBox.information(dialog, "إضافة Python", "اختر مجلد الإضافة أولًا.")
+            return
+        if plugin_runtime is None:
+            QMessageBox.warning(dialog, "إضافة Python", "محرك إدارة الإضافات غير متاح.")
+            return
+        pending_plugin_preview["value"] = None
+        install_plugin_button.setEnabled(False)
+        preview_plugin_button.setEnabled(False)
+        plugin_preview_text.setPlainText("جارٍ فحص manifest وكود الإضافة...")
+        try:
+            info = plugin_runtime.preview_plugin_directory(folder)
+            pending_plugin_preview["value"] = info
+            summary = (
+                f"الاسم: {info['name']}\n"
+                f"المعرّف: {info['id']}\n"
+                f"الإصدار: {info['version']} · API: {info['api_version']}\n"
+                f"الصلاحيات المطلوبة: {info['capabilities']}\n"
+                f"بصمة الكود SHA-256: {info['source_sha256']}\n"
+                "الصلاحيات المتاحة فعليًا في v1: لا ملفات مضيف، لا شبكة، لا متغيرات بيئة، "
+                "لا MCP، لا callbacks، لا shell.\n\n"
+                "معاينة الكود غير المنفذ (حتى 8000 حرف):\n"
+                f"{info['source_preview']}"
+            )
+            if info.get("source_preview_truncated"):
+                summary += "\n[المعاينة مقتطعة؛ تمت مراجعة الحجم والبصمة فقط.]"
+            plugin_preview_text.setPlainText(summary)
+            install_plugin_button.setEnabled(True)
+        except Exception as exc:
+            plugin_preview_text.setPlainText("تم رفض الحزمة أو تعذر فحصها:\n" + str(exc)[:1000])
+        finally:
+            preview_plugin_button.setEnabled(True)
+
+    def install_plugin_package():
+        preview = pending_plugin_preview.get("value")
+        if not isinstance(preview, dict) or plugin_runtime is None:
+            return
+        answer = QMessageBox.warning(
+            dialog,
+            "تأكيد تثبيت إضافة غير موثوقة",
+            f"تثبيت {preview['name']} ({preview['id']}) الإصدار {preview['version']}؟\n\n"
+            f"بصمة الكود: {preview['source_sha256']}\n"
+            "التثبيت ينسخ ملفي manifest وplugin.py فقط ولا يشغّل أي كود. "
+            "فحص المصدر لا يضمن خلوه من السلوك الضار.",
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            result = plugin_runtime.install_plugin_directory(
+                plugin_source_path.text().strip(),
+                expected_source_sha256=preview["source_sha256"],
+            )
+            pending_plugin_preview["value"] = None
+            install_plugin_button.setEnabled(False)
+            refresh_plugins()
+            plugin_output_text.setPlainText(
+                f"تم تثبيت {result['name']} بنجاح. لم يتم تشغيل الإضافة."
+            )
+        except Exception as exc:
+            plugin_output_text.setPlainText("تعذر تثبيت الإضافة:\n" + str(exc)[:1000])
+
+    def show_selected_plugin_source():
+        plugin_id = selected_plugin_id()
+        row = installed_plugin_cache.get(plugin_id, {})
+        if not plugin_id or plugin_runtime is None:
+            run_plugin_button.setEnabled(False)
+            remove_plugin_button.setEnabled(False)
+            return
+        try:
+            source = plugin_runtime.read_plugin_source(plugin_id)
+            plugin_preview_text.setPlainText(
+                f"الإضافة المثبتة: {row.get('name')} ({plugin_id})\n"
+                f"الإصدار: {row.get('version')}\n"
+                f"بصمة المصدر: {row.get('source_sha256')}\n\n"
+                "معاينة كود غير منفذ:\n" + source
+            )
+        except Exception as exc:
+            plugin_preview_text.setPlainText("تعذر قراءة معاينة الإضافة: " + str(exc)[:700])
+        remove_plugin_button.setEnabled(True)
+        run_plugin_button.setEnabled(
+            _plugin_runtime_is_available() and callable(authorize_plugin_execution)
+        )
+
+    def remove_selected_plugin():
+        plugin_id = selected_plugin_id()
+        if not plugin_id or plugin_runtime is None:
+            return
+        answer = QMessageBox.question(
+            dialog,
+            "إزالة إضافة Python",
+            f"إزالة {plugin_id} من مساحة إضافات المستخدم؟",
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            plugin_runtime.remove_plugin(plugin_id)
+            refresh_plugins()
+            plugin_preview_text.clear()
+            plugin_output_text.setPlainText(f"تمت إزالة {plugin_id}.")
+        except Exception as exc:
+            QMessageBox.critical(dialog, "تعذر إزالة الإضافة", str(exc)[:800])
+
+    def run_selected_plugin():
+        plugin_id = selected_plugin_id()
+        if not plugin_id or plugin_runtime is None:
+            return
+        if not _plugin_runtime_is_available():
+            QMessageBox.warning(
+                dialog, "محرك التشغيل غير متاح",
+                "ثبت الاعتماد الاختياري المتوافق مع Windows x64 وPython 3.12+ أولًا. "
+                "لن يتم تشغيل كود الإضافة محليًا كبديل.",
+            )
+            return
+        if not callable(authorize_plugin_execution):
+            QMessageBox.warning(dialog, "بوابة الأمان غير متاحة", "لا توجد موافقات مركزية؛ تم تعطيل التنفيذ.")
+            return
+        try:
+            payload = json.loads(plugin_input_text.toPlainText() or "{}")
+        except (ValueError, TypeError):
+            QMessageBox.warning(dialog, "مدخلات غير صالحة", "أدخل كائن JSON صالحًا.")
+            return
+        if not isinstance(payload, dict):
+            QMessageBox.warning(dialog, "مدخلات غير صالحة", "يجب أن تكون المدخلات كائن JSON يبدأ بـ {}.")
+            return
+        try:
+            request = plugin_runtime.prepare_execution_request(plugin_id, payload)
+        except Exception as exc:
+            QMessageBox.warning(dialog, "تعذر تجهيز التشغيل", str(exc)[:900])
+            return
+        authorize = authorize_plugin_execution(request, dialog)
+        if not callable(authorize):
+            plugin_output_text.setPlainText("لم تتم الموافقة. لم يتم تشغيل الإضافة.")
+            return
+
+        run_plugin_button.setEnabled(False)
+        remove_plugin_button.setEnabled(False)
+        plugin_output_text.setPlainText("جارٍ تشغيل الإضافة داخل WebAssembly بحدود الموارد...")
+        worker = _PluginExecutionWorker(plugin_runtime, plugin_id, payload, authorize)
+        bridge = _PreviewBridge(dialog)
+        bridges.append(bridge)
+        workers.append(worker)
+
+        def succeeded(result):
+            if pending_plugin_preview.get("closed"):
+                return
+            plugin_output_text.setPlainText(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+            refresh_plugins()
+
+        def failed(message):
+            if pending_plugin_preview.get("closed"):
+                return
+            plugin_output_text.setPlainText("فشل التنفيذ أو رُفض بواسطة بوابة الأمان:\n" + message)
+            refresh_plugins()
+
+        bridge.ready_callback = succeeded
+        bridge.failed_callback = failed
+        worker.result_ready.connect(bridge.deliver_preview)
+        worker.failed.connect(bridge.deliver_failure)
+        _ACTIVE_EXTENSION_WORKERS.add(worker)
+        worker.finished.connect(lambda worker=worker: _ACTIVE_EXTENSION_WORKERS.discard(worker))
+        worker.finished.connect(lambda: workers.remove(worker) if worker in workers else None)
+        worker.start()
 
     def refresh_mcp():
         mcp_servers.clear()
@@ -642,6 +963,13 @@ def open_extensions_dialog(parent, manager):
         except Exception as exc:
             QMessageBox.critical(dialog, "تعذر إزالة الخادم", str(exc)[:800])
 
+    browse_plugin_button.clicked.connect(browse_plugin_directory)
+    preview_plugin_button.clicked.connect(preview_plugin_package)
+    install_plugin_button.clicked.connect(install_plugin_package)
+    refresh_plugins_button.clicked.connect(refresh_plugins)
+    remove_plugin_button.clicked.connect(remove_selected_plugin)
+    run_plugin_button.clicked.connect(run_selected_plugin)
+    installed_plugins_list.currentItemChanged.connect(lambda *_args: show_selected_plugin_source())
     preview_button.clicked.connect(preview_skill)
     install_button.clicked.connect(install_preview)
     refresh_skills_button.clicked.connect(refresh_skills)
@@ -673,6 +1001,7 @@ def open_extensions_dialog(parent, manager):
     remove_mcp_button.clicked.connect(remove_mcp)
     refresh_skills()
     refresh_mcp()
+    refresh_plugins()
 
     close_button = QPushButton("إغلاق")
     close_button.clicked.connect(dialog.accept)

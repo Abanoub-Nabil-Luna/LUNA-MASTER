@@ -27,6 +27,7 @@ SHELL = 'shell'
 NETWORK = 'network'
 MEMORY_WRITE = 'memory_write'
 PRIVACY_READ = 'privacy_read'
+PLUGIN_EXECUTE = 'plugin_execute'
 
 # تصنيف مخاطر افتراضي — يحدد إن كان الفعل يحتاج موافقة صريحة.
 RISK_LEVELS: dict = {
@@ -39,11 +40,12 @@ RISK_LEVELS: dict = {
     SHELL: 'critical',
     NETWORK: 'high',
     PRIVACY_READ: 'medium',
+    PLUGIN_EXECUTE: 'critical',
 }
 
 # المستويات التي تتطلب موافقة مستخدم صريحة قبل أول استخدام في الجلسة —
 # كل مستوى خطر متوسط فأعلى (كتابة ملفات/ذاكرة/تطبيقات/متصفح/شبكة/أوامر).
-APPROVAL_REQUIRED = {'fs_write', 'memory_write', 'shell', 'app_control', 'browser', 'network', 'privacy_read'}
+APPROVAL_REQUIRED = {'fs_write', 'memory_write', 'shell', 'app_control', 'browser', 'network', 'privacy_read', 'plugin_execute'}
 
 
 class PermissionDenied(PermissionError):

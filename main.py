@@ -345,6 +345,19 @@ except Exception as _extension_manager_error:
     except Exception:
         pass
 
+# Python plugins use an optional WASM-only backend. The dependency is loaded lazily,
+# plugin files stay in the user's VEIO data directory, and no code runs at startup.
+try:
+    from loky_plugin_runtime import WasmPluginRuntime
+    _USER_PLUGINS_ROOT = _USER_SKILLS_ROOT.parent / 'plugins'
+    WASM_PLUGIN_RUNTIME = WasmPluginRuntime(_USER_PLUGINS_ROOT)
+except Exception as _plugin_runtime_init_error:
+    WASM_PLUGIN_RUNTIME = None
+    try:
+        LOK.audit('wasm_plugin_runtime_init_failed', {'error': type(_plugin_runtime_init_error).__name__})
+    except Exception:
+        pass
+
 API_KEY = os.getenv('GROQ_API_KEY')  # يبقى للخدمات القديمة التي تعتمد على Groq، مثل تحليل الصور.
 try:
     MODEL_ROUTER = ModelRouter.from_env()
@@ -407,7 +420,7 @@ else:
 
 def _grant_agent_permission(permission, description):
     """Grant a one-use central permission only after a direct user confirmation."""
-    if (permission not in {"network", "fs_write", "memory_write", "shell", "browser", "privacy_read"}
+    if (permission not in {"network", "fs_write", "memory_write", "shell", "browser", "privacy_read", "plugin_execute"}
             or APP_FOUNDATION is None or LOK.emergency_stopped
             or (permission in {"network", "browser"} and not _luna_allow_cloud())):
         try:
@@ -436,6 +449,53 @@ def _grant_agent_permission(permission, description):
         except Exception:
             pass
         return False
+
+
+def _confirm_plugin_execution(request, parent=None):
+    """Ask once, then return a closure that consumes the exact central approval in the worker."""
+    if (
+        APP_FOUNDATION is None or _EXECUTION_GATE is None
+        or LOK.emergency_stopped or request is None
+        or not getattr(request, 'permission_description', '')
+    ):
+        return None
+
+    description = request.permission_description
+    prompt = (
+        f"تشغيل إضافة Python: {request.name} ({request.plugin_id}) الإصدار {request.version}\n\n"
+        "الكود سيعمل داخل WebAssembly بمهلة 5 ثوانٍ وحد ذاكرة 128 MiB. "
+        "لن يحصل على ملفات الجهاز أو الشبكة أو مفاتيح VEIO أو أدوات MCP.\n\n"
+        f"بصمة الكود SHA-256:\n{request.source_sha256}\n\n"
+        f"بصمة المدخلات SHA-256:\n{request.input_sha256}\n\n"
+        "الموافقة لمرة واحدة لهذا الكود والمدخلات فقط. أي تعديل يتطلب موافقة جديدة."
+    )
+    answer = QMessageBox.warning(
+        parent or QApplication.activeWindow(),
+        "موافقة تشغيل إضافة غير موثوقة",
+        prompt,
+        QMessageBox.Yes | QMessageBox.Cancel,
+        QMessageBox.Cancel,
+    )
+    if answer != QMessageBox.Yes:
+        return None
+    if not _grant_agent_permission('plugin_execute', description):
+        return None
+
+    def consume_exact_approval(actual_request):
+        if (
+            actual_request != request
+            or APP_FOUNDATION is None
+            or _EXECUTION_GATE is None
+            or LOK.emergency_stopped
+        ):
+            return False
+        try:
+            _EXECUTION_GATE.require('plugin_execute', description, origin='user')
+            return True
+        except Exception:
+            return False
+
+    return consume_exact_approval
 
 
 def _publish_foundation_event(name, payload):
@@ -4744,7 +4804,11 @@ features_action.triggered.connect(lambda checked=False: features_button.click())
 feature_help_action.triggered.connect(lambda checked=False: (message_input.setPlainText('اعرض أوامر الميزات'), send_message()))
 improvement_action.triggered.connect(lambda checked=False: brain_button.click())
 integrations_action.triggered.connect(lambda checked=False: open_integrations_center())
-extensions_action.triggered.connect(lambda checked=False: open_extensions_dialog(window, EXTENSION_MANAGER))
+extensions_action.triggered.connect(
+    lambda checked=False: open_extensions_dialog(
+        window, EXTENSION_MANAGER, WASM_PLUGIN_RUNTIME, _confirm_plugin_execution
+    )
+)
 learning_action.triggered.connect(lambda checked=False: learning_toggle.click())
 emergency_action.triggered.connect(lambda checked=False: emergency_button.click())
 privacy_normal_action.triggered.connect(lambda checked=False: (message_input.setPlainText('الخصوصية عادي'), send_message()))

@@ -390,3 +390,41 @@ def test_outbound_guard_does_not_block_non_secret_cloud_content():
     assert agent._permission(tool, {"message": "ابحث عن مواعيد المتحف يوم الجمعة"}) == (True, "")
     assert len(prompts) == 1
     assert grants == ["network"]
+
+
+
+def test_plugin_execution_requires_a_one_use_approval_bound_to_code_and_input():
+    import pytest
+    from modules.foundation.permissions import PermissionDenied, PermissionManager
+    from modules.integration.gates import ExecutionGate
+
+    permissions = PermissionManager()
+    gate = ExecutionGate(permissions)
+    detail = (
+        "VEIO Python plugin com.example.echo@1.2.3 "
+        "source:" + "a" * 64 + " input:" + "b" * 64
+    )
+
+    with pytest.raises(PermissionDenied):
+        gate.require("plugin_execute", detail, origin="user")
+
+    permissions.approvals.grant(
+        "plugin_execute", detail, scope="once", ttl_minutes=2,
+        bind_description=True,
+    )
+    with pytest.raises(PermissionDenied):
+        gate.require("plugin_execute", detail.replace("input:" + "b" * 64, "input:" + "c" * 64), origin="user")
+
+    gate.require("plugin_execute", detail, origin="user")
+    with pytest.raises(PermissionDenied):
+        gate.require("plugin_execute", detail, origin="user")
+
+
+def test_plugin_execution_permission_is_high_risk_and_not_default_allowed():
+    from modules.foundation.contracts import PERMISSION_LEVELS
+    from modules.foundation.permissions import PermissionManager
+
+    manager = PermissionManager()
+    assert "plugin_execute" in PERMISSION_LEVELS
+    assert manager.risk_of("plugin_execute") == "critical"
+    assert not manager.is_allowed("plugin_execute", "unapproved plugin")

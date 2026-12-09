@@ -9,7 +9,10 @@ from __future__ import annotations
 import hashlib
 import importlib
 import json
+import os
 import re
+import shutil
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -74,6 +77,14 @@ class PluginExecutionRequest:
     input_bytes: int
     capabilities: tuple[str, ...]
 
+    @property
+    def permission_description(self) -> str:
+        """Stable, non-secret descriptor bound to the exact code and input."""
+        return (
+            f"VEIO Python plugin {self.plugin_id}@{self.version} "
+            f"source:{self.source_sha256} input:{self.input_sha256}"
+        )
+
 
 class WasmPluginRuntime:
     """Runs single-file, capability-free Python plugins inside Eryx/WASM.
@@ -88,7 +99,8 @@ class WasmPluginRuntime:
         *,
         sandbox_module=None,
     ) -> None:
-        self.plugins_root = Path(plugins_root).expanduser().resolve()
+        # Preserve a final symlink for detection; never silently resolve it away.
+        self.plugins_root = Path(plugins_root).expanduser().absolute()
         self._sandbox_module = sandbox_module
 
     @staticmethod
@@ -105,7 +117,7 @@ class WasmPluginRuntime:
                 sort_keys=True,
                 separators=(",", ":"),
             ).encode("utf-8")
-        except (TypeError, ValueError, UnicodeError):
+        except (TypeError, ValueError, UnicodeError, RecursionError):
             raise PluginValidationError(f"{label} must contain finite JSON data only.") from None
         if len(encoded) > max_bytes:
             raise PluginValidationError(f"{label} exceeds the {max_bytes}-byte limit.")
@@ -122,7 +134,7 @@ class WasmPluginRuntime:
             data = json.loads(raw, parse_constant=cls._reject_json_constant)
         except PluginValidationError:
             raise
-        except (OSError, UnicodeError, ValueError, TypeError):
+        except (OSError, UnicodeError, ValueError, TypeError, RecursionError):
             raise PluginValidationError("Plugin manifest is not valid UTF-8 JSON.") from None
 
         required = {
@@ -165,16 +177,26 @@ class WasmPluginRuntime:
         root = self.plugins_root
         if root.is_symlink() or not root.is_dir():
             raise PluginValidationError("Plugin storage directory is unavailable or unsafe.")
+        try:
+            resolved_root = root.resolve(strict=True)
+        except (OSError, RuntimeError):
+            raise PluginValidationError("Plugin storage directory cannot be resolved safely.") from None
         folder = root / plugin_id
         if folder.is_symlink() or not folder.is_dir():
             raise PluginValidationError("Plugin folder is missing or unsafe.")
         try:
             resolved_folder = folder.resolve(strict=True)
-            if resolved_folder.parent != root:
+            if resolved_folder.parent != resolved_root:
                 raise PluginValidationError("Plugin folder escapes plugin storage.")
         except (OSError, RuntimeError):
             raise PluginValidationError("Plugin folder cannot be resolved safely.") from None
 
+        try:
+            entries = list(folder.iterdir())
+        except OSError:
+            raise PluginValidationError("Plugin folder cannot be inspected safely.") from None
+        if len(entries) != 2 or {item.name for item in entries} != {MANIFEST_NAME, ENTRYPOINT_NAME}:
+            raise PluginValidationError("A v1 plugin folder must contain only veio-plugin.json and plugin.py.")
         manifest = self._decode_manifest(folder / MANIFEST_NAME, plugin_id)
         source_path = folder / ENTRYPOINT_NAME
         if source_path.is_symlink() or not source_path.is_file():
@@ -207,6 +229,143 @@ class WasmPluginRuntime:
             "execution_enabled": False,
         }
 
+    @staticmethod
+    def _source_folder_runtime(source_folder: str | Path) -> tuple["WasmPluginRuntime", str]:
+        raw = Path(source_folder).expanduser().absolute()
+        if raw.is_symlink() or not raw.is_dir():
+            raise PluginValidationError("Selected plugin folder is missing or unsafe.")
+        plugin_id = raw.name
+        if not PLUGIN_ID_RE.fullmatch(plugin_id):
+            raise PluginValidationError("The selected folder name must match a valid plugin ID.")
+        runtime = WasmPluginRuntime(raw.parent)
+        runtime._plugin_files(plugin_id)
+        return runtime, plugin_id
+
+    def preview_plugin_directory(self, source_folder: str | Path) -> dict[str, Any]:
+        """Validate a local package and return metadata plus a bounded source preview."""
+        source_runtime, plugin_id = self._source_folder_runtime(source_folder)
+        info = source_runtime.inspect_plugin(plugin_id)
+        _manifest, source, _digest = source_runtime._plugin_files(plugin_id)
+        info["source_preview"] = source[:8_000]
+        info["source_preview_truncated"] = len(source) > 8_000
+        return info
+
+    def install_plugin_directory(
+        self, source_folder: str | Path, *, expected_source_sha256: str | None = None
+    ) -> dict[str, Any]:
+        """Copy a reviewed two-file plugin package into VEIO user storage atomically."""
+        source_runtime, plugin_id = self._source_folder_runtime(source_folder)
+        manifest, source, source_digest = source_runtime._plugin_files(plugin_id)
+        if expected_source_sha256 is not None and source_digest != expected_source_sha256:
+            raise PluginValidationError("Plugin source changed after preview; inspect it again.")
+        if self.plugins_root.is_symlink():
+            raise PluginValidationError("Plugin storage root must not be a symlink.")
+        self.plugins_root.mkdir(parents=True, exist_ok=True)
+        try:
+            resolved_root = self.plugins_root.resolve(strict=True)
+        except (OSError, RuntimeError):
+            raise PluginValidationError("Plugin storage root cannot be resolved safely.") from None
+        destination = self.plugins_root / plugin_id
+        if destination.exists() or destination.is_symlink():
+            raise PluginValidationError("A plugin with this ID is already installed.")
+
+        staging_root = Path(tempfile.mkdtemp(prefix=".veio-plugin-stage-", dir=str(resolved_root)))
+        staged_plugin = staging_root / plugin_id
+        try:
+            staged_plugin.mkdir()
+            source_dir = source_runtime.plugins_root / plugin_id
+            for filename in (MANIFEST_NAME, ENTRYPOINT_NAME):
+                source_path = source_dir / filename
+                if source_path.is_symlink() or not source_path.is_file():
+                    raise PluginValidationError("Plugin package changed during installation.")
+                limit = MAX_MANIFEST_BYTES if filename == MANIFEST_NAME else MAX_SOURCE_BYTES
+                raw = source_path.read_bytes()
+                if len(raw) > limit:
+                    raise PluginValidationError(f"{filename} exceeds its size limit.")
+                (staged_plugin / filename).write_bytes(raw)
+
+            staged_runtime = WasmPluginRuntime(staging_root)
+            staged_manifest, _staged_source, staged_digest = staged_runtime._plugin_files(plugin_id)
+            if staged_manifest != manifest or staged_digest != source_digest:
+                raise PluginValidationError("Plugin package changed after preview; inspect it again.")
+            if destination.exists() or destination.is_symlink():
+                raise PluginValidationError("A plugin with this ID is already installed.")
+            os.replace(staged_plugin, destination)
+        except PluginRuntimeError:
+            raise
+        except Exception:
+            raise PluginValidationError("Plugin could not be installed safely.") from None
+        finally:
+            shutil.rmtree(staging_root, ignore_errors=True)
+
+        return self.inspect_plugin(plugin_id)
+
+    def list_plugins(self) -> list[dict[str, Any]]:
+        """List valid user plugins without loading or executing their source."""
+        root = self.plugins_root
+        if root.is_symlink():
+            raise PluginValidationError("Plugin storage root must not be a symlink.")
+        if not root.exists():
+            return []
+        if not root.is_dir():
+            raise PluginValidationError("Plugin storage root is not a directory.")
+        rows = []
+        for folder in sorted(root.iterdir(), key=lambda item: item.name.casefold()):
+            if folder.name.startswith(".") or not folder.is_dir() or folder.is_symlink():
+                continue
+            try:
+                rows.append(self.inspect_plugin(folder.name))
+            except PluginRuntimeError:
+                continue
+        return rows
+
+    def read_plugin_source(self, plugin_id: str, max_chars: int = 8_000) -> str:
+        """Return a bounded plain-text preview of installed source for human review."""
+        _manifest, source, _digest = self._plugin_files(plugin_id)
+        limit = max(1, min(int(max_chars), 8_000))
+        return source[:limit] + ("\n[تم اقتطاع معاينة المصدر]" if len(source) > limit else "")
+
+    def remove_plugin(self, plugin_id: str) -> bool:
+        """Remove only the two regular files of one VEIO-managed plugin folder."""
+        _manifest, _source, _digest = self._plugin_files(plugin_id)
+        root = self.plugins_root
+        resolved_root = root.resolve(strict=True)
+        folder = root / plugin_id
+        if folder.is_symlink() or folder.resolve(strict=True).parent != resolved_root:
+            raise PluginValidationError("Plugin folder is outside the managed storage root.")
+        (folder / ENTRYPOINT_NAME).unlink()
+        (folder / MANIFEST_NAME).unlink()
+        folder.rmdir()
+        return True
+
+    def prepare_execution_request(
+        self, plugin_id: str, payload: dict[str, Any]
+    ) -> PluginExecutionRequest:
+        """Build the exact code/input approval record without executing plugin code."""
+        manifest, _source, source_digest = self._plugin_files(plugin_id)
+        if not isinstance(payload, dict):
+            raise PluginValidationError("Plugin input must be a JSON object.")
+        _input_json, input_bytes = self._encode_json(
+            payload, max_bytes=MAX_INPUT_BYTES, label="Plugin input"
+        )
+        return PluginExecutionRequest(
+            plugin_id=manifest.plugin_id,
+            name=manifest.name,
+            version=manifest.version,
+            source_sha256=source_digest,
+            input_sha256=hashlib.sha256(input_bytes).hexdigest(),
+            input_bytes=len(input_bytes),
+            capabilities=manifest.capabilities,
+        )
+
+    def runtime_available(self) -> bool:
+        """Check the optional runtime without installing or starting anything."""
+        try:
+            self._load_engine()
+            return True
+        except PluginRuntimeUnavailable:
+            return False
+
     def _load_engine(self):
         if self._sandbox_module is not None:
             engine = self._sandbox_module
@@ -237,6 +396,17 @@ class WasmPluginRuntime:
             + "__veio_result = main(__veio_runtime_json.loads(__veio_input_json))\n"
         )
 
+    @staticmethod
+    def _result_text(result: Any, text_attr: str, raw_attr: str) -> str:
+        """Read Eryx's decoded text fields, with a compatibility fallback for test doubles."""
+        decoded = getattr(result, text_attr, None)
+        if isinstance(decoded, str):
+            return decoded
+        raw = getattr(result, raw_attr, b"")
+        if isinstance(raw, bytes):
+            return raw.decode("utf-8", errors="replace")
+        return str(raw or "")
+
     def execute(
         self,
         plugin_id: str,
@@ -244,25 +414,13 @@ class WasmPluginRuntime:
         *,
         authorize_request: Callable[[PluginExecutionRequest], bool] | None = None,
     ) -> dict[str, Any]:
-        """Execute after explicit caller authorization for the exact code/input digest.
-
-        The callback is the integration point for VEIO's central permission UI.
-        This backend intentionally refuses to execute when no callback is supplied.
-        """
+        """Execute after central, one-use authorization for the exact code/input digests."""
         manifest, source, source_digest = self._plugin_files(plugin_id)
-        if not isinstance(payload, dict):
-            raise PluginValidationError("Plugin input must be a JSON object.")
-        input_json, input_bytes = self._encode_json(
+        request = self.prepare_execution_request(plugin_id, payload)
+        if request.source_sha256 != source_digest:
+            raise PluginValidationError("Plugin source changed while preparing execution.")
+        input_json, _input_bytes = self._encode_json(
             payload, max_bytes=MAX_INPUT_BYTES, label="Plugin input"
-        )
-        request = PluginExecutionRequest(
-            plugin_id=manifest.plugin_id,
-            name=manifest.name,
-            version=manifest.version,
-            source_sha256=source_digest,
-            input_sha256=hashlib.sha256(input_bytes).hexdigest(),
-            input_bytes=len(input_bytes),
-            capabilities=manifest.capabilities,
         )
         if authorize_request is None:
             raise PluginApprovalRequired("A central approval callback is required before execution.")
@@ -314,8 +472,8 @@ class WasmPluginRuntime:
             "plugin_id": manifest.plugin_id,
             "plugin_version": manifest.version,
             "result": plugin_result,
-            "stdout": str(getattr(result, "stdout", "") or "")[:MAX_STDIO_CHARS],
-            "stderr": str(getattr(result, "stderr", "") or "")[:MAX_STDIO_CHARS],
+            "stdout": self._result_text(result, "stdout_text", "stdout")[:MAX_STDIO_CHARS],
+            "stderr": self._result_text(result, "stderr_text", "stderr")[:MAX_STDIO_CHARS],
             "duration_ms": getattr(result, "duration_ms", None),
             "peak_memory_bytes": getattr(result, "peak_memory_bytes", None),
             "source_sha256": source_digest,

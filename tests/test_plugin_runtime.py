@@ -310,3 +310,72 @@ def test_stdlib_and_limits_are_declared_in_one_runtime_contract():
     assert EXECUTION_TIMEOUT_MS == 5000
     assert CALLBACK_TIMEOUT_MS == 1000
     assert MAX_MEMORY_BYTES == 128 * 1024 * 1024
+
+
+
+def test_plugin_install_is_atomic_and_copies_only_the_two_contract_files(tmp_path):
+    source_root = tmp_path / "source"
+    source_folder = _plugin(source_root)
+    installed_root = tmp_path / "installed"
+    runtime = WasmPluginRuntime(installed_root, sandbox_module=_fake_engine())
+
+    preview = runtime.preview_plugin_directory(source_folder)
+    installed = runtime.install_plugin_directory(
+        source_folder,
+        expected_source_sha256=preview["source_sha256"],
+    )
+
+    plugin_folder = installed_root / "com.example.echo"
+    assert installed["source_sha256"] == preview["source_sha256"]
+    assert sorted(item.name for item in plugin_folder.iterdir()) == [
+        "plugin.py", "veio-plugin.json"
+    ]
+    assert runtime.list_plugins()[0]["id"] == "com.example.echo"
+    assert runtime.remove_plugin("com.example.echo") is True
+    assert not plugin_folder.exists()
+
+
+def test_plugin_install_refuses_source_changed_after_preview(tmp_path):
+    source_root = tmp_path / "source"
+    source_folder = _plugin(source_root)
+    runtime = WasmPluginRuntime(tmp_path / "installed", sandbox_module=_fake_engine())
+    preview = runtime.preview_plugin_directory(source_folder)
+    (source_folder / "plugin.py").write_text(
+        "def main(payload): return {'changed': True}\n", encoding="utf-8"
+    )
+    with pytest.raises(PluginValidationError, match="changed after preview"):
+        runtime.install_plugin_directory(
+            source_folder,
+            expected_source_sha256=preview["source_sha256"],
+        )
+
+
+def test_plugin_runtime_reads_the_real_eryx_result_text_properties():
+    actual_api_result = SimpleNamespace(
+        stdout=b"guest stdout\n",
+        stderr=b"guest stderr\n",
+        stdout_text="guest stdout\n",
+        stderr_text="guest stderr\n",
+    )
+    assert WasmPluginRuntime._result_text(
+        actual_api_result, "stdout_text", "stdout"
+    ) == "guest stdout\n"
+    assert WasmPluginRuntime._result_text(
+        actual_api_result, "stderr_text", "stderr"
+    ) == "guest stderr\n"
+
+
+def test_extensions_center_exposes_python_plugins_only_through_eryx_and_central_gate():
+    ui_path = ROOT / "modules" / "ui" / "veio_extensions_center.py"
+    main_path = ROOT / "main.py"
+    ui = ui_path.read_text(encoding="utf-8")
+    main = main_path.read_text(encoding="utf-8")
+
+    assert 'tabs.addTab(plugins_page, "إضافات Python")' in ui
+    assert "plugin_runtime.execute(" not in ui
+    assert "_PluginExecutionWorker(plugin_runtime, plugin_id, payload, authorize)" in ui
+    assert "authorize_plugin_execution(request, dialog)" in ui
+    assert "network=None" not in ui  # capabilities are enforced in the runtime, not UI flags
+    assert "def _confirm_plugin_execution(request, parent=None):" in main
+    assert "'plugin_execute'" in main
+    assert "_EXECUTION_GATE.require('plugin_execute', description, origin='user')" in main
