@@ -545,5 +545,5 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
     assert "Streamable HTTP" in by_kind["firecrawl"]["description"]
     assert "Python 3.10+" in by_kind["outlook"]["description"]
     assert "54321/mcp" in by_kind["supabase_local"]["description"]
-    assert "six" in by_kind["slack"]["description"]
+    assert "ست مهارات" in by_kind["slack"]["description"]
     assert "OAuth" in by_kind["atlassian"]["description"]
