@@ -5,6 +5,8 @@ import math
 from luna_avatar_behavior import (
     LunaAvatarBehaviorEngine,
     build_approximate_viseme_timeline,
+    build_approximate_speech_prosody_timeline,
+    build_speech_prosody_timeline,
     build_viseme_timeline,
     build_viseme_timeline_from_arrays,
 )
@@ -160,6 +162,7 @@ def test_existing_qt_avatar_is_wired_to_behavior_engine():
     assert "def set_viseme" in source
     assert "def set_attention_target" in source
     assert "def behavior_frame" in source
+    assert "def set_speech_prosody(" in source
     assert "behavior_started = self._behavior.set_gesture(name)" in source
     assert "if not behavior_started:" in source
     assert '"hand_on_heart": (1.35' in source
@@ -365,3 +368,60 @@ def test_edge_tts_word_boundaries_are_retained_for_avatar_lipsync():
     assert "attempt_boundaries.append({" in main
     assert "self.viseme_timeline = build_viseme_timeline(word_boundaries)" in main
     assert "build_approximate_viseme_timeline(current_tts_text, duration_ms)" in main
+
+
+
+def test_tts_prosody_timeline_preserves_provider_word_timing_and_punctuation():
+    timeline = build_speech_prosody_timeline([
+        {"offset": 0, "duration": 4_000_000, "text": "بالضبط،"},
+        {"offset": 4_600_000, "duration": 5_000_000, "text": "ده مهم!"},
+    ])
+    assert len(timeline) == 2
+    assert timeline[0]["start_ms"] == 0.0
+    assert timeline[1]["start_ms"] == 460.0
+    assert timeline[0]["pause"] >= 0.38
+    assert timeline[1]["emphasis"] >= 0.46
+    assert all(0.65 <= item["pace"] <= 1.5 for item in timeline)
+    assert all(0.0 <= item["energy"] <= 1.0 for item in timeline)
+
+
+def test_local_tts_prosody_fallback_stays_inside_audio_duration():
+    timeline = build_approximate_speech_prosody_timeline("كلام سريع، وبعده تأكيد مهم!", 1400)
+    assert timeline
+    assert timeline[0]["start_ms"] == 0.0
+    assert timeline[-1]["end_ms"] <= 1400.1
+    assert any(item["emphasis"] >= 0.46 for item in timeline)
+    assert any(item["pause"] >= 0.38 for item in timeline)
+
+
+def test_speech_prosody_reaches_body_frame_and_resets_outside_speaking():
+    engine = LunaAvatarBehaviorEngine(seed=66)
+    assert engine.set_state("speaking")
+    engine.set_speech_prosody(pace=1.32, energy=0.91, emphasis=0.84, pause=0.42)
+    speaking = engine.step(0.03)
+    assert speaking.body_motion["speech_pace"] == 1.32
+    assert speaking.body_motion["speech_energy"] == 0.91
+    assert speaking.body_motion["speech_emphasis"] == 0.84
+    assert speaking.body_motion["speech_pause"] == 0.42
+
+    assert engine.set_state("ready")
+    resting = engine.step(0.03)
+    assert resting.body_motion["speech_pace"] == 1.0
+    assert resting.body_motion["speech_energy"] == 0.0
+    assert resting.body_motion["speech_emphasis"] == 0.0
+    assert resting.body_motion["speech_pause"] == 0.0
+
+
+def test_qt_fallback_renders_asymmetric_mouth_and_timed_speech_cues():
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "modules"
+        / "core"
+        / "lok_visual_avatar.py"
+    ).read_text(encoding="utf-8")
+    assert "mouth_asymmetry: float = 0.0" in source
+    assert "pose.mouth_asymmetry = _clamp(" in source
+    assert "face.get(\"browOuterUpRight\", 0.0)" in source
+    assert "speech_emphasis = _clamp(body.get(\"speech_emphasis\"" in source
