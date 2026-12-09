@@ -85,6 +85,7 @@ from self_improvement import SelfImprovementEngine
 from lok_core import LOKCore
 from lok_assistant_profiles import AssistantProfileManager
 from luna_avatar_display import LunaAvatarDisplay
+from luna_avatar_companion import LunaAvatarCompanionController
 from luna_avatar_behavior import build_approximate_viseme_timeline, build_viseme_timeline
 from lok_wake_word import WakeWordWorker
 from loky_foundation import LOKYFoundation, AutonomyPolicy
@@ -2142,6 +2143,8 @@ def apply_card_shadow(widget, blur=28, offset_y=8, alpha=22):
 # التطبيق والستايل
 # ============================================================
 app = QApplication(sys.argv)
+# Hiding the workspace window keeps LUNA alive in the desktop companion/tray.
+app.setQuitOnLastWindowClosed(False)
 
 # جسر Qt للأساس — مستقبِل تشخيصي صادق فقط: يحصي الأحداث الواصلة في حدود 50 حَدَثًا
 # ولا يرسم واجهة مزيفة؛ التحديثات تصل عبر signal (queued تلقائيًا بين الخيوط).
@@ -2330,6 +2333,8 @@ wake_word_action.setCheckable(True)
 wake_word_action.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
 hamburger_menu.addSeparator()
 show_history_action = hamburger_menu.addAction('إظهار / إخفاء سجل المحادثات')
+hamburger_menu.addSeparator()
+desktop_companion_action = hamburger_menu.addAction('إظهار LUNA العائمة فوق سطح المكتب')
 appearance_menu = hamburger_menu.addMenu('المظهر')
 _theme_mode_actions = {}
 for _theme_key in tuple(UI.THEME_LABELS):
@@ -2488,7 +2493,7 @@ _max_button.setToolTip('تكبير / استعادة'); _max_button.setCursor(Qt.
 _max_button.setFixedSize(30, 26)
 _max_button.clicked.connect(_toggle_window_maximized)
 _close_button = QPushButton('✕'); _close_button.setObjectName('windowCloseButton')
-_close_button.setToolTip('إغلاق'); _close_button.setCursor(Qt.PointingHandCursor)
+_close_button.setToolTip('إخفاء VEIO وإظهار LUNA عائمة فوق سطح المكتب'); _close_button.setCursor(Qt.PointingHandCursor)
 _close_button.setFixedSize(30, 26)
 _close_button.clicked.connect(window.close)
 header.addWidget(_min_button); header.addWidget(_max_button); header.addWidget(_close_button)
@@ -8496,6 +8501,8 @@ def _build_palette_commands():
              run=lambda: (pages.setCurrentWidget(chat_page), message_input.setFocus())),
         dict(section='أوامر', label='إظهار / إخفاء سجل المحادثات',
              run=lambda: sidebar.setVisible(not sidebar.isVisible())),
+        dict(section='أوامر', label='إظهار LUNA العائمة فوق سطح المكتب',
+             run=lambda: companion_controller.show_floating(hide_main=False)),
         dict(section='أوامر', label='إظهار / إخفاء هامش المصادر', run=_toggle_sources_panel),
         dict(section='أوامر', label='تكبير الخط', hint='Ctrl+=', run=lambda: bump_font_scale(+1)),
         dict(section='أوامر', label='تصغير الخط', hint='Ctrl+-', run=lambda: bump_font_scale(-1)),
@@ -8540,6 +8547,7 @@ def _install_shortcuts():
     _shortcut('Ctrl+=', lambda: bump_font_scale(+1))
     _shortcut('Ctrl+-', lambda: bump_font_scale(-1))
     _shortcut('Ctrl+0', lambda: bump_font_scale(0))
+    _shortcut('Ctrl+Shift+L', lambda: companion_controller.show_floating(hide_main=False))
 
     def _escape_pressed():
         try:
@@ -8559,6 +8567,33 @@ _install_shortcuts()
 
 refresh_suggestions()
 
+
+# LUNA desktop companion: the exact same avatar widget moves out of the welcome
+# page when the main workspace is closed; no duplicate WebEngine/model is created.
+companion_controller = LunaAvatarCompanionController(
+    app=app,
+    main_window=window,
+    avatar=ev_avatar,
+    home_layout=empty_layout,
+    icon=_VEIO_ICON,
+    home_layout_index=1,
+    always_on_top=bool(PARTIAL_FEATURES.state.get('avatar_always_on_top', True)),
+)
+
+
+def _save_avatar_companion_topmost(enabled):
+    PARTIAL_FEATURES.state['avatar_always_on_top'] = bool(enabled)
+    try:
+        PARTIAL_FEATURES._save()
+    except Exception:
+        pass
+
+
+companion_controller.alwaysOnTopChanged.connect(_save_avatar_companion_topmost)
+desktop_companion_action.triggered.connect(
+    lambda checked=False: companion_controller.show_floating(hide_main=False)
+)
+app.aboutToQuit.connect(companion_controller.shutdown)
 
 # افتح VEIO مكبّرة حتى تشغل مساحة العمل أكبر مساحة ممكنة وتظهر الرسائل بوضوح.
 window.showMaximized()
