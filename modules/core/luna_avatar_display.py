@@ -169,6 +169,11 @@ class LunaAvatarDisplay(QWidget):
     def set_audio_level(self, level: float) -> None:
         self._fallback.set_audio_level(level)
 
+    def set_speech_prosody(
+        self, pace: float = 1.0, energy: float = 0.0, emphasis: float = 0.0, pause: float = 0.0
+    ) -> None:
+        self._fallback.set_speech_prosody(pace, energy, emphasis, pause)
+
     def show_talkinghead(self) -> None:
         """Select the bundled Rocketbox GLB as the default human character."""
         if self._renderer is not None:
