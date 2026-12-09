@@ -137,6 +137,16 @@ class LunaFloatingAvatarWindow(QWidget):
         self._hide_button.setToolTip("إخفاء LUNA إلى شريط النظام")
         self._hide_button.setAccessibleName("إخفاء LUNA")
         header.addWidget(self._hide_button)
+
+        self._exit_button = QPushButton("×")
+        self._exit_button.setObjectName("lunaFloatingControl")
+        self._exit_button.setToolTip("إنهاء VEIO بالكامل")
+        self._exit_button.setAccessibleName("إنهاء VEIO بالكامل")
+        self._exit_button.setStyleSheet(
+            "QPushButton#lunaFloatingControl { color: #FFB9C1; }"
+            "QPushButton#lunaFloatingControl:hover { background: rgba(224, 80, 100, 130); }"
+        )
+        header.addWidget(self._exit_button)
         self._layout.addLayout(header)
 
         self._avatar_layout = QVBoxLayout()
@@ -164,6 +174,7 @@ class LunaFloatingAvatarWindow(QWidget):
     def set_actions(self, show_main, hide_companion, request_exit) -> None:
         self._open_button.clicked.connect(show_main)
         self._hide_button.clicked.connect(hide_companion)
+        self._exit_button.clicked.connect(request_exit)
         self._show_main = show_main
         self._hide_companion = hide_companion
         self._request_exit = request_exit
