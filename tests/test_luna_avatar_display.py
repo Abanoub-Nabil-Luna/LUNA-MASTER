@@ -58,8 +58,25 @@ def test_companion_scale_changes_only_the_floating_surface_size():
     display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
     companion = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
     assert "self._companion_scale = 1.0" in display
-    assert "scale = max(0.65, min(1.50, float(self._companion_scale)))" in display
+    assert "scale = max(0.40, min(1.50, float(self._companion_scale)))" in display
     assert "setter(self._avatar_scale)" in companion
     assert "setter(1.0)" in companion
     assert "self._set_renderer_size(276, 360)" in display
     assert "self._set_renderer_size(120, 140)" in display
+
+
+
+def test_screen_attention_api_uses_explicit_screen_coordinates_and_regions():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    host = (CORE / "luna_avatar_host.py").read_text(encoding="utf-8")
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "def look_at_screen_point(" in display
+    assert "def focus_screen_region(" in display
+    assert "head.lookAt(px, py, ms)" in host
+    assert "def _luna_focus_screen_pointer(" in main
+    helper = main.split("def _luna_focus_screen_pointer(", 1)[1].split("def _launch_screen_explain(", 1)[0]
+    assert "privacy_mode') == 'private'" in helper
+    assert "gates.get('screen_view', False)" in helper
+    assert "QCursor.pos()" in helper
+    assert "_luna_focus_screen_pointer(require_explicit_cloud_permission=True)" in main
+    assert "_luna_focus_screen_pointer(require_explicit_cloud_permission=False)" in main
