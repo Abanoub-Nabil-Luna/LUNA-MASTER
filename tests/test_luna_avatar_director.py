@@ -69,7 +69,7 @@ def test_qt_fallback_maps_motionengine_names_to_supported_cues():
     sad = build_motionengine_answers("user", "sad", 0.91, "أنا زعلان")
     sad_cues = build_qt_fallback_cues(sad)
     assert sad_cues == {
-        "emotion": "concerned",
+        "emotion": "tender",
         "confidence": 0.91,
         "head": "tilt",
         "hands": None,
@@ -82,7 +82,7 @@ def test_qt_fallback_maps_motionengine_names_to_supported_cues():
     assert greeting_cues["hands"] == "wave"
 
     avatar_anger = build_motionengine_answers("avatar", "angry", 0.88, "أنا غاضبة")
-    assert build_qt_fallback_cues(avatar_anger)["emotion"] == "focused"
+    assert build_qt_fallback_cues(avatar_anger)["emotion"] == "skeptical"
 
 def test_qt_fallback_rejects_malformed_and_non_finite_values():
     import math
@@ -106,3 +106,115 @@ def test_qt_fallback_rejects_malformed_and_non_finite_values():
     assert build_qt_fallback_cues({
         "answers": {"expression": {"choice": "happy", "confidence": 8.0}}
     })["confidence"] == 1.0
+
+
+
+def test_contextual_questions_and_confusion_trigger_soft_reactions():
+    question = choices(build_motionengine_answers("user", "neutral", 0.0, "ازاي اعمل ده؟"))
+    confusion = choices(build_motionengine_answers("avatar", "neutral", 0.0, "أنا مش فاهم المشكلة"))
+    assert question["expression"]["choice"] == "curious"
+    assert question["head"]["choice"] == "tilt"
+    assert question["expression"]["confidence"] >= 0.62
+    assert confusion["expression"]["choice"] == "tender"
+    assert confusion["head"]["choice"] == "tilt"
+
+
+def test_laughter_affection_and_goodbye_have_distinct_social_cues():
+    laughter = choices(build_motionengine_answers("user", "neutral", 0.0, "هههه ده مضحك"))
+    affection = choices(build_motionengine_answers("avatar", "neutral", 0.0, "بحبك"))
+    goodbye = choices(build_motionengine_answers("avatar", "neutral", 0.0, "مع السلامة"))
+
+    assert laughter["expression"]["choice"] == "happy"
+    assert laughter["head"]["choice"] == "nod_small"
+    assert affection["hands"]["choice"] == "hand_on_heart"
+    assert goodbye["hands"]["choice"] == "wave"
+
+
+
+def test_question_detection_requires_a_complete_word():
+    ordinary = choices(build_motionengine_answers("user", "neutral", 0.0, "ده شيء سهل"))
+    direct = choices(build_motionengine_answers("user", "neutral", 0.0, "هل ده سهل؟"))
+    assert ordinary["expression"]["choice"] == "none"
+    assert direct["expression"]["choice"] == "curious"
+
+
+
+def test_ambiguous_surprise_embarrassment_and_one_sided_smile_have_specific_recipes():
+    surprise = choices(build_motionengine_answers("avatar", "neutral", 0.0, "يا نهار أبيض!"))
+    bashful = choices(build_motionengine_answers("avatar", "neutral", 0.0, "إنت بتكسفني"))
+    skeptical = choices(build_motionengine_answers("avatar", "neutral", 0.0, "بجد؟"))
+
+    assert surprise["expression"]["choice"] == "surprise"
+    assert bashful["expression"]["choice"] == "embarrassed"
+    assert bashful["hands"]["choice"] == "none"
+    assert skeptical["expression"]["choice"] == "one_brow_left"
+    assert skeptical["head"]["choice"] == "tilt"
+
+
+def test_uncertain_avatar_uses_dedicated_uncertain_face_not_generic_sadness():
+    answer = choices(build_motionengine_answers("avatar", "neutral", 0.0, "أنا مش متأكدة من الإجابة"))
+    assert answer["expression"]["choice"] == "uncertain"
+    assert answer["head"]["choice"] == "tilt"
+
+
+def test_qt_fallback_maps_new_facial_beats_to_supported_soft_expressions():
+    for expression, expected in (
+        ("embarrassed", "embarrassed"),
+        ("uncertain", "uncertain"),
+        ("surprise", "surprised"),
+        ("smirk_left", "smirk_left"),
+        ("smirk_right", "smirk_right"),
+        ("one_brow_left", "skeptical_smile"),
+        ("one_brow_right", "skeptical_smile_right"),
+    ):
+        cues = build_qt_fallback_cues({
+            "answers": {
+                "expression": {"choice": expression, "confidence": 0.9},
+                "head": {"choice": "none"},
+                "hands": {"choice": "none"},
+            }
+        })
+        assert cues["emotion"] == expected
+
+
+
+def test_qt_fallback_keeps_left_and_right_smirk_recipes_asymmetric():
+    for expression in ("smirk_left", "smirk_right", "skeptical_smile", "skeptical_smile_right", "embarrassed", "uncertain"):
+        cue = build_qt_fallback_cues({
+            "answers": {
+                "expression": {"choice": expression, "confidence": 0.9},
+                "head": {"choice": "none"},
+                "hands": {"choice": "none"},
+            }
+        })
+        assert cue["emotion"] == expression
+
+
+
+def test_motionengine_facs_moods_are_not_collapsed_to_generic_qt_emotions():
+    for expression in (
+        "tender", "wistful", "skeptical", "amused", "shy",
+        "pensive", "proud", "relieved", "confused", "nervous",
+    ):
+        cues = build_qt_fallback_cues({
+            "answers": {
+                "expression": {"choice": expression, "confidence": 0.9},
+                "head": {"choice": "none"},
+                "hands": {"choice": "none"},
+            }
+        })
+        assert cues["emotion"] == expression
+
+
+def test_playful_and_skeptical_text_uses_asymmetric_facs_recipes_without_repeating_one_side():
+    left_brow = choices(build_motionengine_answers("avatar", "neutral", 0.0, "بجد؟", variation=0))
+    right_brow = choices(build_motionengine_answers("avatar", "neutral", 0.0, "بجد؟", variation=1))
+    left_smirk = choices(build_motionengine_answers("user", "neutral", 0.0, "حلوة دي", variation=0))
+    right_smirk = choices(build_motionengine_answers("user", "neutral", 0.0, "حلوة دي", variation=1))
+    skeptical = choices(build_motionengine_answers("user", "neutral", 0.0, "انت متأكد من ده؟"))
+
+    assert left_brow["expression"]["choice"] == "one_brow_left"
+    assert right_brow["expression"]["choice"] == "one_brow_right"
+    assert left_smirk["expression"]["choice"] == "smirk_left"
+    assert right_smirk["expression"]["choice"] == "smirk_right"
+    assert skeptical["expression"]["choice"] == "skeptical_smile"
