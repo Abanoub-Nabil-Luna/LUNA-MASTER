@@ -63,3 +63,4 @@ def test_control_room_refresh_is_timer_driven_and_non_modal():
     assert "self._timer.timeout.connect(self.refresh)" in source
     assert "def showEvent(self, event)" in source
     assert "def closeEvent(self, event)" in source
+    assert "setStyleSheet(\"color: #6ce7c1;\")" in source
