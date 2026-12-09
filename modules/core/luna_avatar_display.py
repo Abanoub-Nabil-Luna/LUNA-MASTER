@@ -133,6 +133,28 @@ class LunaAvatarDisplay(QWidget):
             self._talkinghead.look_at_screen_point(global_x, global_y, duration)
         return self._active_renderer in {"talkinghead", "qt", "vrm"}
 
+    def set_task_context(self, context: dict | None) -> bool:
+        """Forward task lifecycle to 3D; show a concise tooltip on the lightweight fallback."""
+        payload = context if isinstance(context, dict) else {"stage": "idle"}
+        self._task_context = dict(payload)
+        if self._active_renderer == "talkinghead":
+            return self._talkinghead.set_task_context(payload)
+        stage = str(payload.get("stage", "idle"))
+        labels = {
+            "starting": "LUNA تجهز مهمة الكمبيوتر",
+            "observing": "LUNA تفحص الشاشة",
+            "reasoning": "LUNA تحلل الخطوة",
+            "awaiting_approval": "LUNA تنتظر موافقتك",
+            "executing": "LUNA تنفذ خطوة",
+            "verifying": "LUNA تتحقق من النتيجة",
+            "completed": "اكتملت مهمة الكمبيوتر",
+            "failed": "تعذرت مهمة الكمبيوتر",
+            "stopped": "توقفت مهمة الكمبيوتر",
+            "idle": "LUNA جاهزة",
+        }
+        self.setToolTip(labels.get(stage, "LUNA جاهزة"))
+        return True
+
     def _clear_screen_focus(self, generation: int) -> None:
         if generation == self._screen_focus_generation:
             self._fallback.set_attention_target(None, 0.0)
