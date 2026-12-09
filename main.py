@@ -217,8 +217,9 @@ from PySide6.QtCore import (Qt, QTimer, QThread, Signal, QUrl, QPointF, QRectF, 
                             QPropertyAnimation, QEasingCurve, QAbstractAnimation, QEvent)
 from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon,
                            QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence,
-                           QFontDatabase, QCursor)
+                           QFontDatabase)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
+from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
 
 # ============================================================
 # إعدادات ومسارات
@@ -333,6 +334,35 @@ except Exception as _capability_binding_error:
     except Exception:
         pass
 
+# مدير الإضافات: يثبت مهارات Agent Skills الآمنة ويدير خوادم MCP المخصصة.
+# لا يتم الاتصال بأي مصدر أو تشغيل كود خارجي عند بدء VEIO.
+try:
+    from loky_extensions import ExtensionManager
+    EXTENSION_MANAGER = ExtensionManager(
+        skills_root=_USER_SKILLS_ROOT,
+        skill_registry=SKILL_REGISTRY,
+        integrations_path=BASE_DIR / 'integrations.json',
+        integration_hub=INTEGRATIONS,
+    )
+except Exception as _extension_manager_error:
+    EXTENSION_MANAGER = None
+    try:
+        LOK.audit('extension_manager_init_failed', {'error': type(_extension_manager_error).__name__})
+    except Exception:
+        pass
+
+# Python plugins use an optional WASM-only backend. The dependency is loaded lazily,
+# plugin files stay in the user's VEIO data directory, and no code runs at startup.
+try:
+    from loky_plugin_runtime import WasmPluginRuntime
+    _USER_PLUGINS_ROOT = _USER_SKILLS_ROOT.parent / 'plugins'
+    WASM_PLUGIN_RUNTIME = WasmPluginRuntime(_USER_PLUGINS_ROOT)
+except Exception as _plugin_runtime_init_error:
+    WASM_PLUGIN_RUNTIME = None
+    try:
+        LOK.audit('wasm_plugin_runtime_init_failed', {'error': type(_plugin_runtime_init_error).__name__})
+    except Exception:
+        pass
 
 API_KEY = os.getenv('GROQ_API_KEY')  # يبقى للخدمات القديمة التي تعتمد على Groq، مثل تحليل الصور.
 try:
@@ -396,7 +426,7 @@ else:
 
 def _grant_agent_permission(permission, description):
     """Grant a one-use central permission only after a direct user confirmation."""
-    if (permission not in {"network", "fs_write", "memory_write", "shell", "browser", "privacy_read"}
+    if (permission not in {"network", "fs_write", "memory_write", "shell", "browser", "privacy_read", "plugin_execute"}
             or APP_FOUNDATION is None or LOK.emergency_stopped
             or (permission in {"network", "browser"} and not _luna_allow_cloud())):
         try:
@@ -425,6 +455,53 @@ def _grant_agent_permission(permission, description):
         except Exception:
             pass
         return False
+
+
+def _confirm_plugin_execution(request, parent=None):
+    """Ask once, then return a closure that consumes the exact central approval in the worker."""
+    if (
+        APP_FOUNDATION is None or _EXECUTION_GATE is None
+        or LOK.emergency_stopped or request is None
+        or not getattr(request, 'permission_description', '')
+    ):
+        return None
+
+    description = request.permission_description
+    prompt = (
+        f"تشغيل إضافة Python: {request.name} ({request.plugin_id}) الإصدار {request.version}\n\n"
+        "الكود سيعمل داخل WebAssembly بمهلة 5 ثوانٍ وحد ذاكرة 128 MiB. "
+        "لن يحصل على ملفات الجهاز أو الشبكة أو مفاتيح VEIO أو أدوات MCP.\n\n"
+        f"بصمة الكود SHA-256:\n{request.source_sha256}\n\n"
+        f"بصمة المدخلات SHA-256:\n{request.input_sha256}\n\n"
+        "الموافقة لمرة واحدة لهذا الكود والمدخلات فقط. أي تعديل يتطلب موافقة جديدة."
+    )
+    answer = QMessageBox.warning(
+        parent or QApplication.activeWindow(),
+        "موافقة تشغيل إضافة غير موثوقة",
+        prompt,
+        QMessageBox.Yes | QMessageBox.Cancel,
+        QMessageBox.Cancel,
+    )
+    if answer != QMessageBox.Yes:
+        return None
+    if not _grant_agent_permission('plugin_execute', description):
+        return None
+
+    def consume_exact_approval(actual_request):
+        if (
+            actual_request != request
+            or APP_FOUNDATION is None
+            or _EXECUTION_GATE is None
+            or LOK.emergency_stopped
+        ):
+            return False
+        try:
+            _EXECUTION_GATE.require('plugin_execute', description, origin='user')
+            return True
+        except Exception:
+            return False
+
+    return consume_exact_approval
 
 
 def _publish_foundation_event(name, payload):
@@ -2319,6 +2396,7 @@ features_action = hamburger_menu.addAction('المهارات والميزات')
 feature_help_action = hamburger_menu.addAction('أوامر الميزات')
 improvement_action = hamburger_menu.addAction('مركز التطوير الذاتي')
 integrations_action = hamburger_menu.addAction('التكاملات (GitHub / MCP)')
+extensions_action = hamburger_menu.addAction('مركز الإضافات / المتجر')
 learning_action = hamburger_menu.addAction('▶ تشغيل التعلم')
 emergency_action = hamburger_menu.addAction('⛔ إيقاف طوارئ')
 privacy_menu = hamburger_menu.addMenu('وضع الخصوصية')
@@ -3605,7 +3683,8 @@ FORCE_VOICE_ONCE = False  # يضبطه زر «استماع» ليُشغَّل ر
 
 
 def play_audio(filename, viseme_timeline=None, spoken_text='', prosody_timeline=None):
-    global current_audio_file, FORCE_VOICE_ONCE, current_viseme_timeline, current_speech_prosody_timeline, current_tts_text
+    global current_audio_file, FORCE_VOICE_ONCE
+    global current_viseme_timeline, current_speech_prosody_timeline, current_tts_text
     voice_off = (not voice_reply_checkbox.isChecked()) and not FORCE_VOICE_ONCE
     FORCE_VOICE_ONCE = False
     if LOK.emergency_stopped or PARTIAL_FEATURES.state.get('privacy_mode') == 'private' or voice_off:
@@ -3643,6 +3722,7 @@ def play_audio(filename, viseme_timeline=None, spoken_text='', prosody_timeline=
         QTimer.singleShot(300, start_wake_word_listener)
 
 
+
 def _on_audio_duration_changed(duration_ms):
     global current_viseme_timeline, current_speech_prosody_timeline
     if not current_viseme_timeline and current_tts_text and duration_ms > 0:
@@ -3663,7 +3743,6 @@ def _update_luna_speech_prosody(position_ms):
     ev_avatar.set_speech_prosody(pace, energy, emphasis, pause)
 
 
-
 def _update_luna_lipsync(position_ms):
     _update_luna_speech_prosody(position_ms)
     if ev_avatar.state != 'speaking':
@@ -3673,14 +3752,9 @@ def _update_luna_lipsync(position_ms):
         start_ms = float(event.get('start_ms', 0.0))
         end_ms = float(event.get('end_ms', 0.0))
         if start_ms <= position < end_ms:
-            event_duration = max(1.0, end_ms - start_ms)
-            attack_ms = max(8.0, min(42.0, float(event.get('attack_ms', event_duration * 0.22))))
-            release_ms = max(8.0, min(46.0, float(event.get('release_ms', event_duration * 0.24))))
-            attack = max(0.0, min(1.0, (position - start_ms) / attack_ms))
-            release = max(0.0, min(1.0, (end_ms - position) / release_ms))
-            edge = min(attack, release)
-            smooth = edge * edge * (3.0 - 2.0 * edge)
-            weight = max(0.0, min(1.0, 0.88 * smooth))
+            progress = max(0.0, min(1.0, (position - start_ms) / max(1.0, end_ms - start_ms)))
+            edge = min(1.0, progress / 0.18, (1.0 - progress) / 0.18)
+            weight = max(0.0, min(1.0, 0.78 * edge))
             ev_avatar.set_viseme(event.get('viseme'), weight)
             return
     ev_avatar.set_viseme(None, 0.0)
@@ -4768,6 +4842,11 @@ features_action.triggered.connect(lambda checked=False: features_button.click())
 feature_help_action.triggered.connect(lambda checked=False: (message_input.setPlainText('اعرض أوامر الميزات'), send_message()))
 improvement_action.triggered.connect(lambda checked=False: brain_button.click())
 integrations_action.triggered.connect(lambda checked=False: open_integrations_center())
+extensions_action.triggered.connect(
+    lambda checked=False: open_extensions_dialog(
+        window, EXTENSION_MANAGER, WASM_PLUGIN_RUNTIME, _confirm_plugin_execution
+    )
+)
 learning_action.triggered.connect(lambda checked=False: learning_toggle.click())
 emergency_action.triggered.connect(lambda checked=False: emergency_button.click())
 privacy_normal_action.triggered.connect(lambda checked=False: (message_input.setPlainText('الخصوصية عادي'), send_message()))
@@ -6029,7 +6108,7 @@ def _gallery_text():
 
 
 def _luna_focus_screen_pointer(require_explicit_cloud_permission: bool = True) -> bool:
-    """Let LUNA look toward the current pointer only after the screen permission checks."""
+    """Let LUNA look toward the pointer only after the screen permission checks."""
     if LOK.emergency_stopped or PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
         return False
     if not CAPABILITIES.enabled('screen_understanding'):
@@ -6059,8 +6138,6 @@ def _launch_screen_explain(question):
         import pyautogui  # noqa: F401
     except ImportError:
         add_chat_message('LOKY', 'محتاج تثبّت pyautogui الأول:  pip install pyautogui', '#ff7777'); return False
-    # The user has already granted screen_view and left private mode above.
-    # LUNA looks toward the pointer position used as the screen-understanding cue.
     _luna_focus_screen_pointer(require_explicit_cloud_permission=True)
     _run_func(lambda progress: '🖥️ ' + explain_screen(PyAutoGuiDriver(), GeminiVision(key), question),
               'هصغّر نافذتي وأبص على شاشتك…', delay_ms=900, minimize=True)
@@ -7134,7 +7211,6 @@ def send_message():
         if LOK.emergency_stopped or not CAPABILITIES.enabled('screen_understanding') or not CAPABILITIES.enabled('ocr'):
             answer = 'فعّل مهارة فهم الشاشة وOCR من مركز المهارات أولًا، وثبّت متطلباتهما الاختيارية.'
         else:
-            _luna_focus_screen_pointer(require_explicit_cloud_permission=False)
             try:
                 screen_text = ScreenReader.capture_text()
                 answer = screen_text if screen_text.strip() else 'لم يتم العثور على نص واضح في الشاشة.'
@@ -7555,10 +7631,6 @@ def wake_word_detected():
     stop_wake_word_listener()
     if LOK.emergency_stopped or PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
         return
-    # Wake word is an explicit summon: restore the same avatar without stealing
-    # keyboard focus, even when the main VEIO workspace was closed to the tray.
-    if not window.isVisible() or window.isMinimized():
-        companion_controller.show_floating(hide_main=False, bypass_fullscreen=True)
     add_chat_message('الصوت', 'سمعت كلمة «لوك». اتفضل، أنا سامعك.', '#7ee7cf')
     QTimer.singleShot(180, start_voice)
 
@@ -8645,40 +8717,18 @@ companion_controller = LunaAvatarCompanionController(
     icon=_VEIO_ICON,
     home_layout_index=1,
     always_on_top=bool(PARTIAL_FEATURES.state.get('avatar_always_on_top', True)),
-    settings={
-        'x': PARTIAL_FEATURES.state.get('avatar_companion_x'),
-        'y': PARTIAL_FEATURES.state.get('avatar_companion_y'),
-        'scale': PARTIAL_FEATURES.state.get('avatar_companion_scale', 1.0),
-        'opacity': PARTIAL_FEATURES.state.get('avatar_companion_opacity', 0.92),
-        'always_on_top': bool(PARTIAL_FEATURES.state.get('avatar_always_on_top', True)),
-        'compact': bool(PARTIAL_FEATURES.state.get('avatar_companion_compact', False)),
-        'fullscreen_behavior': PARTIAL_FEATURES.state.get('avatar_fullscreen_behavior', 'off'),
-    },
 )
 
 
-def _save_avatar_companion_settings(settings):
-    if not isinstance(settings, dict):
-        return
+def _save_avatar_companion_topmost(enabled):
+    PARTIAL_FEATURES.state['avatar_always_on_top'] = bool(enabled)
     try:
-        saved_x, saved_y = settings.get('x'), settings.get('y')
-        if saved_x is not None and saved_y is not None:
-            PARTIAL_FEATURES.state['avatar_companion_x'] = int(saved_x)
-            PARTIAL_FEATURES.state['avatar_companion_y'] = int(saved_y)
-        PARTIAL_FEATURES.state['avatar_companion_scale'] = float(settings.get('scale', 1.0))
-        PARTIAL_FEATURES.state['avatar_companion_opacity'] = float(settings.get('opacity', 0.92))
-        PARTIAL_FEATURES.state['avatar_always_on_top'] = bool(settings.get('always_on_top', True))
-        PARTIAL_FEATURES.state['avatar_companion_compact'] = bool(settings.get('compact', False))
-        fullscreen_mode = str(settings.get('fullscreen_behavior', 'off')).lower()
-        PARTIAL_FEATURES.state['avatar_fullscreen_behavior'] = (
-            fullscreen_mode if fullscreen_mode in {'off', 'hide', 'compact'} else 'off'
-        )
         PARTIAL_FEATURES._save()
-    except (TypeError, ValueError, OSError):
+    except Exception:
         pass
 
 
-companion_controller.settingsChanged.connect(_save_avatar_companion_settings)
+companion_controller.alwaysOnTopChanged.connect(_save_avatar_companion_topmost)
 desktop_companion_action.triggered.connect(
     lambda checked=False: companion_controller.show_floating(hide_main=False)
 )
