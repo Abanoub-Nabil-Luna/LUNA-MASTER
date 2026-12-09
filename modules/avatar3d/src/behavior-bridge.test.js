@@ -58,4 +58,30 @@ describe("applyBehaviorEyeFrame", () => {
     const unchanged = applyBehaviorEyeFrame(null, {}, active);
     expect(unchanged).toBe(active);
   });
+  it("keeps blinks active while explicit screen focus owns eye direction", () => {
+    const setValue = vi.fn();
+    const head = { armature: {}, setValue };
+    const previous = new Set(["eyeBlinkLeft", "eyeLookInRight"]);
+    const active = applyBehaviorEyeFrame(
+      head,
+      {
+        arkit_blendshapes: {
+          eyeBlinkLeft: 0.65,
+          eyeBlinkRight: 0.2,
+          eyeLookOutLeft: 0.85,
+          eyeLookUpRight: 0.4
+        }
+      },
+      previous,
+      { skipGaze: true }
+    );
+
+    expect(setValue.mock.calls).toEqual([
+      ["eyeBlinkLeft", 0.65, 0],
+      ["eyeLookInRight", 0, 0],
+      ["eyeBlinkRight", 0.2, 0]
+    ]);
+    expect([...active]).toEqual(["eyeBlinkLeft", "eyeBlinkRight"]);
+  });
+
 });
