@@ -482,3 +482,36 @@ def test_resource_reader_revokes_access_after_skill_manifest_is_removed(tmp_path
         pass
     else:
         raise AssertionError("resource remained readable after the skill manifest was removed")
+
+
+def test_veio_adapted_design_and_mcp_skills_are_bundled_and_read_only():
+    registry = SkillRegistry(builtin_roots=[ROOT / "skills"])
+    catalog = {item["name"]: item for item in registry.list_skills()}
+    assert "frontend-design" in catalog
+    assert "mcp-builder" in catalog
+
+    design = registry._get("frontend-design")
+    mcp = registry._get("mcp-builder")
+    assert design.scope == "builtin"
+    assert mcp.scope == "builtin"
+    assert dict(design.metadata)["category"] == "design"
+    assert dict(mcp.metadata)["category"] == "development"
+    assert dict(design.metadata)["upstream_commit"] == "c82f95bc9d46711013adb11f692bcd915f559ce0"
+    assert dict(mcp.metadata)["upstream_commit"] == "c82f95bc9d46711013adb11f692bcd915f559ce0"
+
+    design_guidance = registry.read_skill("frontend-design")
+    mcp_guidance = registry.read_skill("mcp-builder")
+    assert "Arabic RTL" in design_guidance
+    assert "PySide6" in design_guidance
+    assert "IntegrationHub" in mcp_guidance
+    assert "operation-bound central network approval" in mcp_guidance
+
+    boundary_reference = registry.read_resource(
+        "mcp-builder", "references/veio-mcp-boundaries.md"
+    )
+    assert "No MCP connection during VEIO startup" in boundary_reference
+    assert "key_env" in boundary_reference
+
+    specs = registry.tool_specs()
+    assert all(item["risk"] == "read" for item in specs)
+    assert all("permission" not in item for item in specs)
