@@ -188,3 +188,29 @@ def test_3d_avatar_loads_a_pinned_local_model_by_default():
     assert "SOURCE_GIT_BLOB_SHA1" in model_preparer
     assert "LeftEye" in model_preparer and "RightEye" in model_preparer
     assert "MAX_INLINE_MODEL_BYTES" in model_preparer
+
+def test_webengine_waits_for_completed_glb_load_before_activating_3d():
+    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    main = (AVATAR / "src" / "main.js").read_text(encoding="utf-8")
+
+    assert "self._model_status_timer.setInterval(250)" in host
+    assert "self._model_status_timer.start()" in host
+    assert "self._poll_web_status()" in host
+    assert 'status.get("loaded") is True' in host
+    assert 'status.get("modelError")' in host
+    assert "self._model_status_attempts >= 240" in host
+    assert "modelReady = true" in main
+    assert "modelLoadError = String(error?.message" in main
+    assert "loaded: modelReady" in main
+
+
+def test_model_failure_and_webgl_failure_return_to_the_qt_fallback():
+    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    block = host.split("def _on_web_capability_checked", 1)[1].split("def _use_qt_fallback", 1)[0]
+    assert 'status.get("webgl") is False' in block
+    assert 'status.get("modelError")' in block
+    assert "self._use_qt_fallback()" in block
+
+    fallback = host.split("def _use_qt_fallback", 1)[1].split("def _sync_frame_to_web", 1)[0]
+    assert "status_timer.stop()" in fallback
+    assert "self._stack.setCurrentWidget(self._controller)" in fallback
