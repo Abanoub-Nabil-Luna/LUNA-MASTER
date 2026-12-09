@@ -60,6 +60,7 @@ class LunaAvatarHost(QWidget):
         self._view = None
         self._web_ready = False
         self._active = True
+        self._task_context = {"stage": "idle"}
         self._model_status_attempts = 0
         self._model_status_timer = QTimer(self)
         self._model_status_timer.setInterval(500)
@@ -157,6 +158,7 @@ class LunaAvatarHost(QWidget):
                 self._bridge_timer.start()
             self.rendererModeChanged.emit(self.renderer_mode)
             self._sync_frame_to_web()
+            self._push_task_context()
 
     def _use_qt_fallback(self) -> None:
         was_active = self._active
@@ -177,6 +179,70 @@ class LunaAvatarHost(QWidget):
         self.setFixedSize(120, 140)
         self.rendererModeChanged.emit(self.renderer_mode)
         self.setToolTip("عارض 3D غير متاح؛ يعمل أفاتار Qt الاحتياطي.")
+
+    def set_task_context(self, context: dict | None) -> bool:
+        """Show a privacy-minimal task stage in the local avatar HUD."""
+        raw = context if isinstance(context, dict) else {}
+        allowed_stages = {
+            "idle", "starting", "observing", "reasoning", "awaiting_approval",
+            "executing", "verifying", "completed", "failed", "stopped",
+        }
+        stage = str(raw.get("stage", "idle")).strip().lower()
+        if stage not in allowed_stages:
+            stage = "idle"
+        action = str(raw.get("action", "")).strip().lower()
+        if action not in {"click", "type", "hotkey", "scroll", "move", "open_app", "wait", "observe"}:
+            action = ""
+        payload = {"stage": stage, "action": action}
+        for key in ("step", "max_steps"):
+            try:
+                value = int(raw.get(key))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if 0 <= value <= 1000:
+                payload[key] = value
+        try:
+            progress = float(raw.get("progress"))
+            if 0.0 <= progress <= 1.0:
+                payload["progress"] = progress
+        except (TypeError, ValueError, OverflowError):
+            pass
+        self._task_context = payload
+        if self._web_ready and self._view is not None:
+            self._push_task_context()
+        else:
+            labels = {
+                "starting": "LUNA تجهز مهمة الكمبيوتر",
+                "observing": "LUNA تفحص الشاشة",
+                "reasoning": "LUNA تحلل الخطوة",
+                "awaiting_approval": "LUNA تنتظر موافقتك",
+                "executing": "LUNA تنفذ خطوة",
+                "verifying": "LUNA تتحقق من النتيجة",
+                "completed": "اكتملت مهمة الكمبيوتر",
+                "failed": "تعذرت مهمة الكمبيوتر",
+                "stopped": "توقفت مهمة الكمبيوتر",
+                "idle": "LUNA جاهزة",
+            }
+            self._controller.setToolTip(labels[stage])
+        return True
+
+    def _push_task_context(self) -> bool:
+        if not self._web_ready or self._view is None:
+            return False
+        try:
+            encoded = json.dumps(
+                self._task_context,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
+            self._view.page().runJavaScript(
+                "window.VEIOAvatar && window.VEIOAvatar.setTaskContext("
+                + encoded + ");"
+            )
+            return True
+        except (TypeError, ValueError, RuntimeError):
+            return False
 
     def _sync_frame_to_web(self) -> None:
         if not self._active or not self._web_ready or self._view is None:
