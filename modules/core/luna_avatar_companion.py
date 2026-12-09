@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QPushButton,
     QSystemTrayIcon,
+    QStyle,
     QVBoxLayout,
     QWidget,
 )
@@ -154,6 +155,12 @@ class LunaFloatingAvatarWindow(QWidget):
     def always_on_top(self) -> bool:
         return self._always_on_top
 
+    def set_hide_allowed(self, allowed: bool) -> None:
+        self._hide_button.setEnabled(bool(allowed))
+        self._hide_button.setToolTip(
+            "إخفاء LUNA إلى شريط النظام" if allowed else "شريط النظام غير متاح؛ استخدم قائمة الشخصية لفتح VEIO أو إنهائه"
+        )
+
     def set_actions(self, show_main, hide_companion, request_exit) -> None:
         self._open_button.clicked.connect(show_main)
         self._hide_button.clicked.connect(hide_companion)
@@ -257,7 +264,7 @@ class LunaAvatarCompanionController(QObject):
 
         self._main_window.installEventFilter(self)
         self._create_tray_icon(icon or self._app.windowIcon())
-        self._refresh_hide_button()
+        self._floating.set_hide_allowed(self._tray_available)
 
     @property
     def tray_available(self) -> bool:
@@ -276,7 +283,7 @@ class LunaAvatarCompanionController(QObject):
             self.trayAvailabilityChanged.emit(False)
             return
         tray_icon = icon if icon is not None and not icon.isNull() else self._app.style().standardIcon(
-            self._app.style().StandardPixmap.SP_ComputerIcon
+            QStyle.StandardPixmap.SP_ComputerIcon
         )
         self._tray = QSystemTrayIcon(tray_icon, self)
         self._tray.setToolTip("LUNA — VEIO desktop companion")
