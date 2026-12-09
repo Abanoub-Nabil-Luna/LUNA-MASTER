@@ -140,6 +140,29 @@ class LunaAvatarDisplay(QWidget):
     def set_attention_target(self, x, y=0.0) -> None:
         self._fallback.set_attention_target(x, y)
 
+    def look_at_screen_point(self, global_x: int, global_y: int, duration_ms: int = 850) -> bool:
+        """Aim LUNA toward an explicitly approved screen coordinate or object center."""
+        self._fallback.set_attention_target(
+            max(-1.0, min(1.0, (float(global_x) - self.mapToGlobal(self.rect().center()).x()) / max(1.0, self.width() * 0.72))),
+            max(-1.0, min(1.0, (float(global_y) - self.mapToGlobal(self.rect().center()).y()) / max(1.0, self.height() * 0.72))),
+        )
+        if self._active_renderer == "talkinghead":
+            return self._talkinghead.look_at_screen_point(global_x, global_y, duration_ms)
+        return self._active_renderer == "vrm"
+
+    def focus_screen_region(
+        self, global_x: int, global_y: int, width: int, height: int, duration_ms: int = 850
+    ) -> bool:
+        """Focus the center of a screen region supplied by the approved vision tool."""
+        center_x = int(global_x + max(0, width) / 2)
+        center_y = int(global_y + max(0, height) / 2)
+        return self.look_at_screen_point(center_x, center_y, duration_ms)
+
+    def set_scene_prop(self, name: str) -> bool:
+        if self._active_renderer == "talkinghead":
+            return self._talkinghead.set_scene_prop(name)
+        return False
+
     def set_viseme(self, name: str | None, weight: float = 0.0) -> None:
         self._fallback.set_viseme(name, weight)
 
@@ -267,6 +290,24 @@ class LunaAvatarDisplay(QWidget):
         if self._store.current_model() is not None:
             remove_vrm = menu.addAction("إزالة شخصية VRM المحفوظة")
             remove_vrm.triggered.connect(self.remove_model)
+        menu.addSeparator()
+        looks_menu = menu.addMenu("مظهر LUNA")
+        daily_look = looks_menu.addAction("المظهر اليومي")
+        daily_look.triggered.connect(lambda: self._talkinghead.load_look_profile("daily"))
+        formal_look = looks_menu.addAction("المظهر الرسمي")
+        formal_look.triggered.connect(lambda: self._talkinghead.load_look_profile("formal"))
+        save_daily = looks_menu.addAction("حفظ الشخصية الحالية كمظهر يومي")
+        save_daily.triggered.connect(lambda: self._talkinghead.save_current_look_profile("daily"))
+        save_formal = looks_menu.addAction("حفظ الشخصية الحالية كمظهر رسمي")
+        save_formal.triggered.connect(lambda: self._talkinghead.save_current_look_profile("formal"))
+        props_menu = menu.addMenu("تفاعل مع عنصر افتراضي")
+        for label, prop in (("بدون عنصر", "none"), ("كوب", "mug"), ("هاتف", "phone"), ("لوحة مفاتيح", "keyboard")):
+            action = props_menu.addAction(label)
+            action.triggered.connect(lambda checked=False, selected=prop: self.set_scene_prop(selected))
+        gestures_menu = menu.addMenu("حركات الجسم")
+        for label, gesture in (("اشرح بيديك", "explain"), ("قدّم/أشر إلى شيء", "present"), ("إبراز نقطة", "soft_emphasis"), ("لوّح", "wave"), ("هز الرأس بالموافقة", "nod")):
+            action = gestures_menu.addAction(label)
+            action.triggered.connect(lambda checked=False, selected=gesture: self._talkinghead.play_scene_gesture(selected))
         menu.addSeparator()
         fallback = menu.addAction("العودة إلى الأفاتار الخفيف")
         fallback.triggered.connect(self.show_fallback)
