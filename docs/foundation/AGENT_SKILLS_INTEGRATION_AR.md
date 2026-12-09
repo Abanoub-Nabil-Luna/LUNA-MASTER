@@ -42,6 +42,14 @@ The VEIO Extensions Center now provides a reviewed GitHub installation flow for 
 
 The manager never executes package lifecycle scripts, bundled scripts, setup.py, or pip. Files in scripts/ remain inert. It keeps source provenance in .veio-extension.json. The manager limits downloads, file counts, individual file sizes, total skill size, and supported text file types.
 
+## Discovery, preferences and updates
+
+The Extensions Center searches public GitHub repositories through the Search API, then inspects the selected repository tree for files named SKILL.md. This is repository discovery, not an automatic trust decision: stars indicate popularity only, and every selected skill still goes through the same preview and security audit. GitHub's unauthenticated search rate limit may temporarily restrict searches.
+
+Installed skills can be filtered locally by name/description/category. Favorite markers and one-to-five-star personal ratings are stored in a separate user-level extensions_state.json file; they are private local preferences, not community ratings.
+
+A skill update is available only when the skill was installed by VEIO and has valid manager provenance metadata. VEIO fetches the recorded GitHub source, verifies that the skill name is unchanged, re-runs the audit, stages the new files and swaps the directory atomically. If replacement fails, the previous directory is restored; if automatic restoration itself fails, the backup folder is deliberately preserved for manual recovery. Updating replaces the managed skill folder, so user edits inside that folder should be backed up first.
+
 ## Explicitly unsupported
 
 This release does not install native Python plugins or execute third-party package code inside the VEIO process. Such plugins would run with the application's permissions and must wait for a separate-process sandbox, resource limits, permission broker, and Windows lifecycle tests. It also does not trust project-provided skill folders automatically.

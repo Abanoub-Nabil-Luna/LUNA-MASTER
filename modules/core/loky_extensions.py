@@ -7,6 +7,7 @@ This module never imports or executes third-party Python packages.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -16,6 +17,7 @@ import stat
 import tempfile
 import zipfile
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import quote, unquote, urlparse
@@ -96,6 +98,7 @@ class ExtensionManager:
         integration_hub=None,
         env=None,
         http_session=None,
+        state_path: str | Path | None = None,
     ):
         self.skills_root = Path(skills_root).expanduser()
         self.skill_registry = skill_registry
@@ -103,12 +106,284 @@ class ExtensionManager:
         self.integration_hub = integration_hub
         self.env = os.environ if env is None else env
         self.http_session = http_session
+        self.state_path = Path(state_path).expanduser() if state_path is not None else self.skills_root.parent / "extensions_state.json"
 
     @staticmethod
     def catalog_sources() -> list[dict[str, str]]:
         return [dict(item) for item in DEFAULT_CATALOGS]
 
     @staticmethod
+
+    def search_github_skill_repositories(self, query: str = "", limit: int = 12) -> list[dict[str, Any]]:
+        """Search public GitHub repositories for Agent Skills collections."""
+        term = str(query or "").strip()
+        if len(term) > 80 or any(ord(ch) < 32 for ch in term):
+            raise ExtensionError("عبارة البحث طويلة أو تحتوي محارف غير مسموحة.")
+        try:
+            count = max(1, min(int(limit), 20))
+        except (TypeError, ValueError):
+            count = 12
+        search_terms = (term + " agent skills").strip() if term else "agent skills"
+        url = (
+            "https://api.github.com/search/repositories?q="
+            + quote(search_terms, safe="")
+            + f"&sort=stars&order=desc&per_page={count}"
+        )
+        try:
+            response = self._session().get(
+                url,
+                headers={"Accept": "application/vnd.github+json", "User-Agent": "VEIO-Extensions"},
+                timeout=(5, 15),
+                allow_redirects=False,
+            )
+        except Exception as exc:
+            raise ExtensionError(f"تعذر البحث في GitHub ({type(exc).__name__}).") from None
+        status = getattr(response, "status_code", 0)
+        if status == 403 or status == 429:
+            raise ExtensionError("GitHub حدّ طلبات البحث مؤقتًا. جرّب بعد قليل أو استخدم رابط المستودع مباشرة.")
+        if status != 200:
+            raise ExtensionError(f"فشل البحث في GitHub (HTTP {status}).")
+        try:
+            payload = response.json()
+            items = payload.get("items", [])
+        except Exception:
+            raise ExtensionError("استجابة بحث GitHub غير صالحة.") from None
+        if not isinstance(items, list):
+            raise ExtensionError("نتائج بحث GitHub غير صالحة.")
+        rows = []
+        for item in items[:count]:
+            if not isinstance(item, dict):
+                continue
+            full_name = str(item.get("full_name", "") or "")
+            try:
+                owner, repository, _, _ = self._parse_github_source(
+                    str(item.get("html_url", "") or "")
+                )
+            except ExtensionError:
+                continue
+            if full_name.casefold() != f"{owner}/{repository}".casefold():
+                continue
+            license_info = item.get("license") if isinstance(item.get("license"), dict) else {}
+            rows.append({
+                "full_name": full_name,
+                "url": f"https://github.com/{owner}/{repository}",
+                "description": str(item.get("description") or "لا يوجد وصف للمستودع.")[:500],
+                "stars": max(0, int(item.get("stargazers_count") or 0)) if str(item.get("stargazers_count") or "0").isdigit() else 0,
+                "default_branch": str(item.get("default_branch") or "main")[:200],
+                "license": str(license_info.get("spdx_id") or "غير محدد"),
+                "updated_at": str(item.get("updated_at") or ""),
+            })
+        return rows
+
+    def list_repository_skills(self, repository_url: str, revision: str | None = None) -> list[dict[str, Any]]:
+        """Inspect a repository tree and return exact folders containing SKILL.md."""
+        owner, repository, linked_revision, linked_path = self._parse_github_source(repository_url, revision)
+        if linked_path:
+            raise ExtensionError("استخدم رابط المستودع نفسه عند استكشاف جميع المهارات.")
+        selected_revision = linked_revision or self._default_branch(owner, repository)
+        headers = {"Accept": "application/vnd.github+json", "User-Agent": "VEIO-Extensions"}
+        commit_url = (
+            f"https://api.github.com/repos/{owner}/{repository}/commits/"
+            f"{quote(selected_revision, safe='')}"
+        )
+        try:
+            commit_response = self._session().get(
+                commit_url, headers=headers, timeout=(5, 15), allow_redirects=False,
+            )
+        except Exception as exc:
+            raise ExtensionError(f"تعذر تحديد إصدار المستودع ({type(exc).__name__}).") from None
+        commit_status = getattr(commit_response, "status_code", 0)
+        if commit_status == 403 or commit_status == 429:
+            raise ExtensionError("GitHub حدّ طلبات الفحص مؤقتًا. استخدم رابط المهارة المباشر لاحقًا.")
+        if commit_status != 200:
+            raise ExtensionError(f"تعذر تحديد الفرع أو الإصدار (HTTP {commit_status}).")
+        try:
+            commit_payload = commit_response.json()
+            tree_sha = str(commit_payload.get("commit", {}).get("tree", {}).get("sha", "") or "")
+        except Exception:
+            tree_sha = ""
+        if not re.fullmatch(r"[0-9a-fA-F]{40}", tree_sha):
+            raise ExtensionError("GitHub لم يرجع معرّف شجرة صالحًا لهذا الإصدار.")
+        url = f"https://api.github.com/repos/{owner}/{repository}/git/trees/{tree_sha}?recursive=1"
+        try:
+            response = self._session().get(
+                url,
+                headers=headers,
+                timeout=(5, 20),
+                allow_redirects=False,
+            )
+        except Exception as exc:
+            raise ExtensionError(f"تعذر فحص ملفات المستودع ({type(exc).__name__}).") from None
+        status = getattr(response, "status_code", 0)
+        if status == 403 or status == 429:
+            raise ExtensionError("GitHub حدّ طلبات الفحص مؤقتًا. استخدم رابط المهارة المباشر لاحقًا.")
+        if status != 200:
+            raise ExtensionError(f"تعذر قراءة شجرة المستودع (HTTP {status}).")
+        try:
+            payload = response.json()
+            entries = payload.get("tree", [])
+            truncated = bool(payload.get("truncated", False))
+        except Exception:
+            raise ExtensionError("استجابة شجرة GitHub غير صالحة.") from None
+        if not isinstance(entries, list):
+            raise ExtensionError("قائمة ملفات GitHub غير صالحة.")
+        found = {}
+        for entry in entries:
+            if not isinstance(entry, dict) or entry.get("type") != "blob":
+                continue
+            path = str(entry.get("path", "") or "")
+            pure = PurePosixPath(path)
+            if pure.name.casefold() != "skill.md":
+                continue
+            try:
+                parts = self._safe_archive_path(path)
+            except ExtensionError:
+                continue
+            if len(parts) < 2:
+                continue
+            folder = PurePosixPath(*parts[:-1]).as_posix()
+            name = PurePosixPath(folder).name
+            if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
+                continue
+            skill_url = (
+                f"https://github.com/{owner}/{repository}/tree/"
+                f"{quote(selected_revision, safe='')}/{quote(folder, safe='/')}"
+            )
+            found[folder] = {
+                "name": name,
+                "folder": folder,
+                "url": skill_url,
+                "repository": f"{owner}/{repository}",
+                "revision": selected_revision,
+            }
+        rows = [found[key] for key in sorted(found, key=str.casefold)]
+        if truncated:
+            for row in rows:
+                row["tree_truncated"] = True
+        return rows
+
+    def _read_state(self) -> dict[str, Any]:
+        path = self.state_path
+        if path.is_symlink():
+            raise ExtensionError("ملف تفضيلات الإضافات رابط رمزي؛ تم رفض استخدامه.")
+        if not path.exists():
+            return {"favorites": [], "ratings": {}}
+        try:
+            if not path.is_file() or path.stat().st_size > 256 * 1024:
+                raise ExtensionError("ملف تفضيلات الإضافات غير صالح أو تجاوز الحجم.")
+            value = json.loads(path.read_text(encoding="utf-8"))
+        except ExtensionError:
+            raise
+        except (OSError, ValueError):
+            raise ExtensionError("ملف تفضيلات الإضافات غير صالح؛ لم يتم استبداله.")
+        if not isinstance(value, dict):
+            raise ExtensionError("بنية تفضيلات الإضافات غير صالحة.")
+        favorites = value.get("favorites", [])
+        ratings = value.get("ratings", {})
+        if not isinstance(favorites, list) or not isinstance(ratings, dict):
+            raise ExtensionError("قائمة المفضلة أو التقييمات غير صالحة.")
+        clean_favorites = [
+            item for item in favorites
+            if isinstance(item, str) and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", item)
+        ][:500]
+        clean_ratings = {}
+        for name, rating in list(ratings.items())[:500]:
+            if (
+                isinstance(name, str)
+                and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name)
+                and isinstance(rating, int)
+                and not isinstance(rating, bool)
+                and 1 <= rating <= 5
+            ):
+                clean_ratings[name] = rating
+        return {"favorites": sorted(set(clean_favorites)), "ratings": clean_ratings}
+
+    def _write_state(self, state: dict[str, Any]) -> None:
+        path = self.state_path
+        if path.is_symlink():
+            raise ExtensionError("ملف تفضيلات الإضافات رابط رمزي؛ تم رفض تعديله.")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp_path = None
+        try:
+            fd, raw_temp = tempfile.mkstemp(prefix=".extensions-state-", suffix=".tmp", dir=str(path.parent))
+            temp_path = Path(raw_temp)
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+                json.dump(state, stream, ensure_ascii=False, indent=2)
+                stream.write("\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(str(temp_path), str(path))
+        except Exception as exc:
+            if temp_path is not None:
+                try:
+                    temp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise ExtensionError(f"تعذر حفظ تفضيلات الإضافات ({type(exc).__name__}).") from None
+
+    def get_skill_preferences(self, name: str) -> dict[str, Any]:
+        key = str(name or "").strip()
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key):
+            raise ExtensionError("اسم المهارة غير صالح.")
+        state = self._read_state()
+        return {"favorite": key in state["favorites"], "rating": state["ratings"].get(key)}
+
+    def set_skill_favorite(self, name: str, favorite: bool) -> bool:
+        key = str(name or "").strip()
+        if not isinstance(favorite, bool):
+            raise ExtensionError("قيمة المفضلة يجب أن تكون تشغيلًا أو إيقافًا.")
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key):
+            raise ExtensionError("اسم المهارة غير صالح.")
+        state = self._read_state()
+        favorites = set(state["favorites"])
+        if favorite:
+            favorites.add(key)
+        else:
+            favorites.discard(key)
+        state["favorites"] = sorted(favorites)
+        self._write_state(state)
+        return favorite
+
+    def set_skill_rating(self, name: str, rating: int) -> int:
+        key = str(name or "").strip()
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key):
+            raise ExtensionError("اسم المهارة غير صالح.")
+        if not isinstance(rating, int) or isinstance(rating, bool) or not 1 <= rating <= 5:
+            raise ExtensionError("التقييم يجب أن يكون رقمًا من 1 إلى 5.")
+        state = self._read_state()
+        state["ratings"][key] = rating
+        self._write_state(state)
+        return rating
+
+    @staticmethod
+    def _category_for_skill(name: str, description: str, explicit: str = "") -> str:
+        key = str(explicit or "").strip().lower()
+        aliases = {
+            "dev": "development", "coding": "development", "programming": "development",
+            "ui": "design", "ux": "design", "visual": "design",
+            "analysis": "research", "study": "research",
+            "office": "productivity", "workflow": "productivity",
+            "video": "media", "audio": "media", "image": "media",
+        }
+        key = aliases.get(key, key)
+        allowed = {"development", "design", "research", "productivity", "media"}
+        if key in allowed:
+            return key
+        text = f"{name} {description}".casefold()
+        categories = (
+            ("development", ("code", "coding", "program", "developer", "debug", "git", "test", "api", "software")),
+            ("design", ("design", "figma", "ui", "ux", "css", "layout", "icon", "avatar", "visual")),
+            ("research", ("research", "analyze", "analysis", "data", "paper", "academic", "science", "web search")),
+            ("productivity", ("office", "document", "pdf", "docx", "spreadsheet", "calendar", "email", "task", "plan")),
+            ("media", ("image", "video", "audio", "music", "voice", "podcast", "animation", "photo")),
+        )
+        for category, words in categories:
+            for word in words:
+                pattern = r"(?<![a-z0-9])" + re.escape(word) + r"(?![a-z0-9])"
+                if re.search(pattern, text):
+                    return category
+        return "other"
+
     def _parse_github_source(source_url: str, branch: str | None = None) -> tuple[str, str, str | None, str | None]:
         raw = str(source_url or "").strip()
         parsed = urlparse(raw)
@@ -459,8 +734,9 @@ class ExtensionManager:
         try:
             staged.mkdir()
             for relative, data in preview.files:
-                safe = PurePosixPath(relative)
-                if safe.is_absolute() or any(part in {"", ".", ".."} for part in safe.parts):
+                raw_relative = str(relative)
+                safe = PurePosixPath(raw_relative)
+                if "\\" in raw_relative or "\x00" in raw_relative or safe.is_absolute() or any(part in {"", ".", ".."} for part in safe.parts):
                     raise ExtensionError("المعاينة تحتوي مسار ملف غير آمن.")
                 target = staged.joinpath(*safe.parts)
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -471,6 +747,7 @@ class ExtensionManager:
                 "repository": f"{preview.owner}/{preview.repository}",
                 "revision": preview.revision,
                 "installed_name": preview.name,
+                "installed_at": datetime.now(timezone.utc).isoformat(),
             }
             (staged / ".veio-extension.json").write_text(
                 json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -482,7 +759,7 @@ class ExtensionManager:
             final_audit = scan_skill_directory(staged)
             if final_audit.get("risk_level") in {"critical", "unknown"}:
                 raise ExtensionError("فشل فحص أمان الملفات بعد تجهيزها.")
-            if final_audit.get("risk_level") == "high" and not allow_high_risk:
+            if (final_audit.get("risk_level") == "high" or final_audit.get("truncated")) and not allow_high_risk:
                 raise ExtensionError("نتيجة الفحص بعد التجهيز تتطلب تأكيدًا إضافيًا.")
             os.replace(str(staged), str(destination))
         except ExtensionError:
@@ -504,23 +781,175 @@ class ExtensionManager:
             "skipped_files": len(preview.skipped_files),
         }
 
+    def update_installed_skill(self, name: str, allow_high_risk: bool = False) -> dict[str, Any]:
+        """Fetch and atomically update a VEIO-managed skill from its recorded GitHub source."""
+        key = str(name or "").strip()
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key):
+            raise ExtensionError("اسم المهارة غير صالح.")
+        root_raw = self.skills_root
+        if root_raw.is_symlink():
+            raise ExtensionError("مجلد مهارات المستخدم رابط رمزي؛ تم رفض التحديث.")
+        try:
+            root = root_raw.resolve(strict=True)
+            target = root / key
+            target.resolve(strict=True).relative_to(root)
+        except (OSError, ValueError):
+            raise ExtensionError("المهارة غير موجودة داخل مساحة المستخدم.")
+        if target.is_symlink() or not target.is_dir():
+            raise ExtensionError("المهارة غير مثبتة في مساحة المستخدم.")
+        for path in target.rglob("*"):
+            if path.is_symlink():
+                raise ExtensionError("المهارة تحتوي رابطًا رمزيًا؛ تم رفض التحديث الآمن.")
+        metadata_path = target / ".veio-extension.json"
+        if metadata_path.is_symlink() or not metadata_path.is_file():
+            raise ExtensionError("المهارة لم يثبتها مدير VEIO؛ لن نغيّر ملفاتها.")
+        try:
+            installed_metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise ExtensionError("بيانات مصدر المهارة غير صالحة؛ لن يتم تحديثها.")
+        if not isinstance(installed_metadata, dict) or installed_metadata.get("manager") != "VEIO Extension Manager":
+            raise ExtensionError("المهارة ليست ضمن الإضافات التي يديرها VEIO.")
+        source = str(installed_metadata.get("source", "") or "")
+        if not source:
+            raise ExtensionError("المهارة لا تحتوي رابط مصدر موثوقًا للتحديث.")
+        preview = self.preview_skill_from_github(source)
+        if preview.name != key:
+            raise ExtensionError("اسم المهارة في المصدر تغيّر؛ تم رفض استبدال المهارة الحالية.")
+        risk = str(preview.audit.get("risk_level", "unknown"))
+        if risk in {"critical", "unknown"}:
+            raise ExtensionError("تم رفض التحديث بسبب مؤشرات أمان حرجة أو فحص غير معروف.")
+        if (risk == "high" or preview.audit.get("truncated")) and not allow_high_risk:
+            raise ExtensionError("التحديث يحمل مؤشرات مرتفعة أو فحصًا غير مكتمل؛ يلزم تأكيد إضافي.")
+
+        current_files = {}
+        current_total = 0
+        for path in target.rglob("*"):
+            if not path.is_file() or path.name == ".veio-extension.json":
+                continue
+            if path.stat().st_size > MAX_SKILL_FILE_BYTES:
+                raise ExtensionError("المهارة الحالية تحتوي ملفًا يدويًا أكبر من حد التحديث؛ لم يتم تغييرها.")
+            current_total += path.stat().st_size
+            if current_total > MAX_SKILL_TOTAL_BYTES:
+                raise ExtensionError("حجم مجلد المهارة الحالي تجاوز حد التحديث؛ لم يتم تغييره.")
+            relative = path.relative_to(target).as_posix()
+            current_files[relative] = path.read_bytes()
+        new_files = dict(preview.files)
+        current_digest = {
+            relative: hashlib.sha256(data).hexdigest() for relative, data in current_files.items()
+        }
+        new_digest = {
+            relative: hashlib.sha256(data).hexdigest() for relative, data in new_files.items()
+        }
+        if current_digest == new_digest:
+            return {
+                "name": key,
+                "updated": False,
+                "revision": preview.revision,
+                "risk_level": risk,
+                "message": "المهارة محدثة بالفعل؛ لا توجد تغييرات في الملفات.",
+            }
+
+        temp_root = Path(tempfile.mkdtemp(prefix=".veio-update-", dir=str(root)))
+        staged = temp_root / "staged"
+        backup = temp_root / "backup"
+        moved_old = False
+        installed_new = False
+        preserve_backup = False
+        try:
+            staged.mkdir()
+            for relative, data in preview.files:
+                safe = PurePosixPath(relative)
+                if safe.is_absolute() or any(part in {"", ".", ".."} for part in safe.parts):
+                    raise ExtensionError("المصدر يحتوي مسار ملف غير آمن.")
+                output = staged.joinpath(*safe.parts)
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_bytes(data)
+            installed_metadata.update({
+                "source": preview.source_url,
+                "repository": f"{preview.owner}/{preview.repository}",
+                "revision": preview.revision,
+                "installed_name": key,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "previous_revision": installed_metadata.get("revision", ""),
+            })
+            (staged / ".veio-extension.json").write_text(
+                json.dumps(installed_metadata, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            SkillRegistry._parse_manifest(
+                staged / "SKILL.md", key, "user",
+                max_manifest_bytes=64 * 1024, max_body_chars=50_000,
+            )
+            final_audit = scan_skill_directory(staged)
+            if final_audit.get("risk_level") in {"critical", "unknown"}:
+                raise ExtensionError("فشل فحص الأمان بعد تجهيز الملفات الجديدة.")
+            if (final_audit.get("risk_level") == "high" or final_audit.get("truncated")) and not allow_high_risk:
+                raise ExtensionError("نتيجة الفحص النهائية تتطلب تأكيدًا إضافيًا.")
+            os.replace(str(target), str(backup))
+            moved_old = True
+            os.replace(str(staged), str(target))
+            installed_new = True
+        except Exception as exc:
+            if moved_old and not installed_new and backup.exists() and not target.exists():
+                try:
+                    os.replace(str(backup), str(target))
+                except OSError:
+                    preserve_backup = True
+                    raise ExtensionError("فشل التحديث، وتعذر إرجاع النسخة السابقة تلقائيًا؛ احتفظ بمجلد النسخة الاحتياطية: " + str(backup)) from None
+            if isinstance(exc, ExtensionError):
+                raise
+            raise ExtensionError(f"فشل تحديث المهارة ({type(exc).__name__}).") from None
+        finally:
+            if not preserve_backup:
+                shutil.rmtree(temp_root, ignore_errors=True)
+
+        return {
+            "name": key,
+            "updated": True,
+            "revision": preview.revision,
+            "risk_level": final_audit.get("risk_level", "unknown"),
+            "files": len(preview.files),
+            "message": "تم تحديث المهارة بعد فحص النسخة الجديدة واستبدالها ذريًا.",
+        }
+
     def list_installed_skills(self) -> list[dict[str, Any]]:
         if self.skill_registry is None:
             return []
         self.skill_registry.refresh()
+        state = self._read_state()
+        favorites = set(state["favorites"])
         rows = []
         for item in self.skill_registry.list_skills():
             row = dict(item)
             row["managed_by_veio"] = item.get("scope") == "user"
+            row["favorite"] = item["name"] in favorites
+            row["rating"] = state["ratings"].get(item["name"])
+            metadata = {}
             if row["managed_by_veio"]:
-                origin = self.skills_root / item["name"] / ".veio-extension.json"
+                skill_dir = self.skills_root / item["name"]
+                origin = skill_dir / ".veio-extension.json"
                 try:
                     data = json.loads(origin.read_text(encoding="utf-8"))
                     row["source"] = str(data.get("source", ""))[:300]
+                    row["revision"] = str(data.get("revision", ""))[:200]
+                    row["updated_at"] = str(data.get("updated_at", data.get("installed_at", "")))[:80]
                 except (OSError, ValueError):
                     row["source"] = ""
+                    row["revision"] = ""
+                try:
+                    record = SkillRegistry._parse_manifest(
+                        skill_dir / "SKILL.md", item["name"], "user",
+                        max_manifest_bytes=64 * 1024, max_body_chars=50_000,
+                    )
+                    metadata = dict(record.metadata)
+                except (OSError, ValueError, SkillRegistryError):
+                    metadata = {}
+            row["category"] = self._category_for_skill(
+                item["name"], item.get("description", ""), metadata.get("category", "")
+            )
             rows.append(row)
         return rows
+
 
     def uninstall_skill(self, name: str) -> bool:
         key = str(name or "").strip()
@@ -546,7 +975,11 @@ class ExtensionManager:
         for path in target.rglob("*"):
             if path.is_symlink():
                 raise ExtensionError("المهارة تحتوي رابطًا رمزيًا؛ تم رفض الإزالة الآمنة.")
+        state = self._read_state()
         shutil.rmtree(target)
+        state["favorites"] = [item for item in state["favorites"] if item != key]
+        state["ratings"].pop(key, None)
+        self._write_state(state)
         if self.skill_registry is not None:
             self.skill_registry.refresh()
         return True

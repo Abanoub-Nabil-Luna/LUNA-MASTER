@@ -16,13 +16,13 @@ from loky_extensions import ExtensionError, ExtensionManager  # noqa: E402
 from loky_skills import SkillRegistry  # noqa: E402
 
 
-def _skill_zip(*, extra_files=None, malicious_path=False, symlink=False):
+def _skill_zip(*, extra_files=None, malicious_path=False, symlink=False, skill_body="Use this guidance for a focused task.\n"):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(
             "repo-main/skills/demo-skill/SKILL.md",
             "---\nname: demo-skill\ndescription: A safe example skill for VEIO.\n---\n\n"
-            "Use this guidance for a focused task.\n",
+            + skill_body,
         )
         archive.writestr(
             "repo-main/skills/demo-skill/scripts/example.py",
@@ -136,9 +136,12 @@ def test_uninstall_only_removes_user_installed_skill(tmp_path):
         "https://github.com/acme/skills/tree/main/skills/demo-skill"
     )
     manager.install_skill_preview(preview)
+    manager.set_skill_favorite("demo-skill", True)
+    manager.set_skill_rating("demo-skill", 4)
     assert manager.uninstall_skill("demo-skill") is True
     registry.refresh()
     assert "demo-skill" not in {row["name"] for row in registry.list_skills()}
+    assert manager.get_skill_preferences("demo-skill") == {"favorite": False, "rating": None}
 
 
 def test_zip_path_traversal_is_rejected(tmp_path):
@@ -245,3 +248,201 @@ def test_integration_hub_reload_refreshes_custom_mcp_definitions(tmp_path):
         assert "context7" in hub.specs
     finally:
         hub.close()
+
+
+class _JsonResponse:
+    def __init__(self, payload, url, status=200):
+        self.payload = payload
+        self.url = url
+        self.status_code = status
+        self.headers = {}
+
+    def json(self):
+        return self.payload
+
+
+class _ApiSession:
+    def __init__(self, payload):
+        self.payload = payload
+        self.calls = []
+
+    def get(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        return _JsonResponse(self.payload, url)
+
+
+class _ApiSequenceSession:
+    def __init__(self, *payloads):
+        self.payloads = list(payloads)
+        self.calls = []
+
+    def get(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        if not self.payloads:
+            raise AssertionError("Unexpected extra API request in test.")
+        return _JsonResponse(self.payloads.pop(0), url)
+
+
+def test_skill_favorites_ratings_and_categories_persist_locally(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    preview = manager.preview_skill_from_github(
+        "https://github.com/acme/skills/tree/main/skills/demo-skill"
+    )
+    manager.install_skill_preview(preview)
+
+    assert manager.set_skill_favorite("demo-skill", True) is True
+    assert manager.set_skill_rating("demo-skill", 5) == 5
+    preferences = manager.get_skill_preferences("demo-skill")
+    assert preferences == {"favorite": True, "rating": 5}
+
+    rows = manager.list_installed_skills()
+    row = next(item for item in rows if item["name"] == "demo-skill")
+    assert row["favorite"] is True
+    assert row["rating"] == 5
+    assert row["category"] == "other"
+    assert ExtensionManager._category_for_skill("python-helper", "Writes software code") == "development"
+
+    # A fresh manager instance reads the same user preference file.
+    second = ExtensionManager(
+        skills_root=tmp_path / "user-skills",
+        skill_registry=SkillRegistry(user_roots=[tmp_path / "user-skills"]),
+        integrations_path=tmp_path / "integrations.json",
+    )
+    assert second.get_skill_preferences("demo-skill") == {"favorite": True, "rating": 5}
+
+
+def test_skill_rating_rejects_values_outside_one_to_five(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    with pytest.raises(ExtensionError):
+        manager.set_skill_rating("demo-skill", 0)
+    with pytest.raises(ExtensionError):
+        manager.set_skill_rating("demo-skill", 6)
+    with pytest.raises(ExtensionError):
+        manager.set_skill_rating("demo-skill", True)
+
+
+def test_search_github_skill_repositories_returns_validated_repository_metadata(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    session = _ApiSession({
+        "items": [{
+            "full_name": "acme/awesome-skills",
+            "html_url": "https://github.com/acme/awesome-skills",
+            "description": "A collection of Agent Skills.",
+            "stargazers_count": 1234,
+            "default_branch": "main",
+            "license": {"spdx_id": "MIT"},
+            "updated_at": "2026-12-01T00:00:00Z",
+        }]
+    })
+    manager.http_session = session
+    results = manager.search_github_skill_repositories("design")
+    assert len(results) == 1
+    assert results[0]["full_name"] == "acme/awesome-skills"
+    assert results[0]["stars"] == 1234
+    assert results[0]["license"] == "MIT"
+    assert "design" in session.calls[0][0]
+
+
+def test_repository_tree_discovery_returns_exact_skill_folder_urls(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    manager.http_session = _ApiSequenceSession(
+        {"commit": {"tree": {"sha": "a" * 40}}},
+        {
+        "truncated": False,
+        "tree": [
+            {"path": "skills/design-review/SKILL.md", "type": "blob"},
+            {"path": "skills/research-helper/SKILL.md", "type": "blob"},
+            {"path": "README.md", "type": "blob"},
+            {"path": "tools/not-a-skill.txt", "type": "blob"},
+        ]
+        },
+    )
+    rows = manager.list_repository_skills("https://github.com/acme/skills", revision="main")
+    assert [item["name"] for item in rows] == ["design-review", "research-helper"]
+    assert rows[0]["url"] == (
+        "https://github.com/acme/skills/tree/main/skills/design-review"
+    )
+    assert len(manager.http_session.calls) == 2
+    assert "a" * 40 in manager.http_session.calls[1][0]
+
+
+def test_update_managed_skill_replaces_files_only_after_preview_and_audit(tmp_path):
+    manager, registry, _, _ = _manager(tmp_path)
+    source = "https://github.com/acme/skills/tree/main/skills/demo-skill"
+    first = manager.preview_skill_from_github(source)
+    manager.install_skill_preview(first)
+
+    manager.http_session = _FakeSession(
+        _skill_zip(skill_body="Updated guidance from the reviewed upstream revision.\n")
+    )
+    result = manager.update_installed_skill("demo-skill")
+    installed = tmp_path / "user-skills" / "demo-skill"
+    assert result["updated"] is True
+    assert "Updated guidance" in (installed / "SKILL.md").read_text(encoding="utf-8")
+    assert ".veio-extension.json" in [path.name for path in installed.iterdir()]
+    assert "demo-skill" in {item["name"] for item in registry.list_skills()}
+
+
+def test_update_refuses_skills_not_managed_by_veio(tmp_path):
+    manager, registry, _, _ = _manager(tmp_path)
+    user_root = tmp_path / "user-skills"
+    folder = user_root / "manual-skill"
+    folder.mkdir(parents=True)
+    (folder / "SKILL.md").write_text(
+        "---\nname: manual-skill\ndescription: Installed manually.\n---\n\nInstructions.\n",
+        encoding="utf-8",
+    )
+    registry.refresh()
+    with pytest.raises(ExtensionError, match="لم يثبتها|ليست ضمن"):
+        manager.update_installed_skill("manual-skill")
+
+
+def test_update_returns_without_replacing_when_upstream_files_are_unchanged(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    preview = manager.preview_skill_from_github(
+        "https://github.com/acme/skills/tree/main/skills/demo-skill"
+    )
+    manager.install_skill_preview(preview)
+    result = manager.update_installed_skill("demo-skill")
+    assert result["updated"] is False
+    assert "محدثة بالفعل" in result["message"]
+
+
+def test_catalog_search_rejects_control_characters_and_oversized_queries(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    with pytest.raises(ExtensionError):
+        manager.search_github_skill_repositories("x" * 81)
+    with pytest.raises(ExtensionError):
+        manager.search_github_skill_repositories("design\ninjection")
+
+
+def test_update_restores_previous_skill_when_atomic_swap_fails(tmp_path, monkeypatch):
+    import loky_extensions as extension_module
+
+    manager, _, _, _ = _manager(tmp_path)
+    preview = manager.preview_skill_from_github(
+        "https://github.com/acme/skills/tree/main/skills/demo-skill"
+    )
+    manager.install_skill_preview(preview)
+    installed = tmp_path / "user-skills" / "demo-skill"
+    original_text = (installed / "SKILL.md").read_text(encoding="utf-8")
+
+    manager.http_session = _FakeSession(
+        _skill_zip(skill_body="A newer version that must not replace the current skill.\\n")
+    )
+    original_replace = extension_module.os.replace
+    replace_calls = {"count": 0}
+
+    def fail_second_replace(source, destination):
+        replace_calls["count"] += 1
+        if replace_calls["count"] == 2:
+            raise OSError("simulated second-stage replacement failure")
+        return original_replace(source, destination)
+
+    monkeypatch.setattr(extension_module.os, "replace", fail_second_replace)
+    with pytest.raises(ExtensionError, match="فشل تحديث"):
+        manager.update_installed_skill("demo-skill")
+
+    assert (installed / "SKILL.md").read_text(encoding="utf-8") == original_text
+    assert (installed / ".veio-extension.json").is_file()
+    assert replace_calls["count"] == 3
