@@ -37,3 +37,17 @@ def test_main_keeps_the_vrm_store_and_defaults_new_sessions_to_the_glb_avatar():
     assert "def observe_avatar_text" in display
     assert "avatar3d_datas" in spec and "*avatar3d_datas" in spec
     assert "avatar_facs_datas" in spec and "*avatar_facs_datas" in spec
+
+
+def test_failed_hidden_talkinghead_does_not_pause_vrm_behavior():
+    host = (CORE / "luna_avatar_host.py").read_text(encoding="utf-8")
+    block = host.split("def _use_qt_fallback", 1)[1].split("def _sync_frame_to_web", 1)[0]
+    assert "was_active = self._active" in block
+    assert "if was_active:" in block
+    assert "self._controller.set_external_renderer_active(False)" in block
+
+
+def test_failed_vrm_import_restores_the_default_glb_mode():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    error_block = display.split("except (AvatarModelError, RuntimeError, OSError) as error:", 1)[1]
+    assert "self.show_talkinghead()" in error_block
