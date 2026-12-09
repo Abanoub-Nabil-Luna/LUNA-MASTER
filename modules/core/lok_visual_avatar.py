@@ -89,6 +89,7 @@ class Pose:
     brow_r: float = 0.0
     mouth_open: float = 0.0     # 0..1
     smile: float = 0.4          # -1 frown .. +1 big smile
+    mouth_asymmetry: float = 0.0  # -1..1, different left/right mouth corners
     arm_l: float = 14.0         # degrees from hanging straight down
     arm_r: float = 14.0
     fore_l: float = 4.0         # forearm bend relative to the upper arm
@@ -124,6 +125,7 @@ def _clamp_pose(p: Pose) -> Pose:
     p.brow_r = _clamp(p.brow_r, -1.0, 1.0)
     p.mouth_open = _clamp(p.mouth_open, 0.0, 1.0)
     p.smile = _clamp(p.smile, -1.0, 1.0)
+    p.mouth_asymmetry = _clamp(p.mouth_asymmetry, -1.0, 1.0)
     p.arm_l = _clamp(p.arm_l, -5.0, 170.0)
     p.arm_r = _clamp(p.arm_r, -5.0, 170.0)
     p.fore_l = _clamp(p.fore_l, -60.0, 90.0)
@@ -256,6 +258,103 @@ def _g_tilt(pose, p, e, tl):
     pose.antenna += 8.0 * math.sin(math.tau * 1.2 * tl) * e
 
 
+def _g_hand_on_heart(pose, p, e, tl):
+    """Soft, centered hand-to-heart pose for gratitude and affectionate cues."""
+    pulse = 0.025 * math.sin(math.tau * 1.2 * tl)
+    pose.arm_l = _lerp(pose.arm_l, -48.0, e)
+    pose.arm_r = _lerp(pose.arm_r, -48.0, e)
+    pose.fore_l = _lerp(pose.fore_l, 23.0 + pulse * 100.0, e)
+    pose.fore_r = _lerp(pose.fore_r, 23.0 - pulse * 100.0, e)
+    pose.head_tilt += 1.8 * e
+    pose.smile = _lerp(pose.smile, 0.82, e)
+    pose.eye_happy = max(pose.eye_happy, 0.35 * e)
+    pose.glow = min(1.0, pose.glow + 0.08 * e)
+
+
+
+def _g_explain(pose, p, e, tl):
+    """Open the forearms and palms in a calm explanatory rhythm."""
+    wave = math.sin(math.tau * 1.2 * tl)
+    pose.arm_l = _lerp(pose.arm_l, 64.0 + 5.0 * wave, e)
+    pose.arm_r = _lerp(pose.arm_r, 64.0 - 5.0 * wave, e)
+    pose.fore_l = _lerp(pose.fore_l, -42.0, e)
+    pose.fore_r = _lerp(pose.fore_r, -42.0, e)
+    pose.head_tilt += 1.5 * math.sin(math.tau * 0.8 * tl) * e
+    pose.smile = _lerp(pose.smile, 0.52, 0.55 * e)
+
+
+def _g_open_palms(pose, p, e, tl):
+    """Raise both forearms with open, welcoming palms."""
+    pulse = math.sin(math.tau * 0.8 * tl)
+    pose.arm_l = _lerp(pose.arm_l, 48.0 + 3.0 * pulse, e)
+    pose.arm_r = _lerp(pose.arm_r, 48.0 - 3.0 * pulse, e)
+    pose.fore_l = _lerp(pose.fore_l, -32.0, e)
+    pose.fore_r = _lerp(pose.fore_r, -32.0, e)
+    pose.smile = _lerp(pose.smile, 0.56, 0.45 * e)
+
+
+def _g_shrug(pose, p, e, tl):
+    """Lift both shoulders and open the hands for a small, questioning shrug."""
+    pulse = math.sin(math.pi * min(1.0, p))
+    pose.arm_l = _lerp(pose.arm_l, 60.0, e)
+    pose.arm_r = _lerp(pose.arm_r, 60.0, e)
+    pose.fore_l = _lerp(pose.fore_l, -28.0, e)
+    pose.fore_r = _lerp(pose.fore_r, -28.0, e)
+    pose.head_dy -= 1.8 * pulse * e
+    pose.head_tilt += 2.0 * e
+    pose.brow_l += 0.25 * e
+    pose.brow_r += 0.25 * e
+
+
+def _g_think(pose, p, e, tl):
+    """Rest a hand near the chin and direct the eyes slightly upward."""
+    pose.arm_r = _lerp(pose.arm_r, 28.0, e)
+    pose.fore_r = _lerp(pose.fore_r, -54.0, e)
+    pose.head_tilt += 3.2 * e
+    pose.eye_dy = _lerp(pose.eye_dy, -0.28, 0.65 * e)
+    pose.eye_dx = _lerp(pose.eye_dx, 0.12, 0.65 * e)
+    pose.brow_l += 0.22 * e
+    pose.brow_r += 0.22 * e
+    pose.smile = _lerp(pose.smile, 0.18, 0.35 * e)
+
+
+def _g_facepalm(pose, p, e, tl):
+    """Cover the upper face briefly, with a small downward head tilt."""
+    pose.arm_r = _lerp(pose.arm_r, -58.0, e)
+    pose.fore_r = _lerp(pose.fore_r, 48.0, e)
+    pose.head_dy += 2.2 * e
+    pose.head_tilt += 3.0 * e
+    pose.eye_open *= 1.0 - 0.42 * e
+    pose.brow_l -= 0.18 * e
+    pose.brow_r -= 0.18 * e
+
+
+def _g_point(pose, p, e, tl):
+    """Extend the right forearm to direct attention to an object or region."""
+    pose.arm_r = _lerp(pose.arm_r, 108.0, e)
+    pose.fore_r = _lerp(pose.fore_r, -2.0, e)
+    pose.head_dx += 1.4 * e
+    pose.eye_dx = _lerp(pose.eye_dx, 0.36, 0.7 * e)
+
+
+def _g_present(pose, p, e, tl):
+    """Present something to the right with a relaxed open hand."""
+    pose.arm_r = _lerp(pose.arm_r, 102.0, e)
+    pose.fore_r = _lerp(pose.fore_r, -8.0, e)
+    pose.head_dx += 1.8 * e
+    pose.eye_dx = _lerp(pose.eye_dx, 0.32, 0.7 * e)
+    pose.smile = _lerp(pose.smile, 0.48, 0.6 * e)
+
+
+def _g_soft_emphasis(pose, p, e, tl):
+    """Short, low-amplitude hand beat for one spoken point."""
+    pulse = math.sin(math.pi * min(1.0, p))
+    pose.arm_r = _lerp(pose.arm_r, 46.0, e)
+    pose.fore_r = _lerp(pose.fore_r, -16.0, e)
+    pose.head_dy -= 1.2 * pulse * e
+    pose.smile = _lerp(pose.smile, 0.52, 0.45 * e)
+
+
 # name -> (duration seconds, function, fade in, fade out, Arabic label)
 _GESTURES = {
     "wave": (2.0, _g_wave, 0.15, 0.15, "لوّح"),
@@ -267,6 +366,15 @@ _GESTURES = {
     "celebrate": (2.4, _g_celebrate, 0.12, 0.12, "احتفل"),
     "perk_up": (0.8, _g_perk_up, 0.2, 0.3, "انتبه"),
     "tilt": (1.8, _g_tilt, 0.25, 0.25, "مال براسك"),
+    "hand_on_heart": (1.35, _g_hand_on_heart, 0.20, 0.24, "ضع يدك على قلبك"),
+    "explain": (2.0, _g_explain, 0.22, 0.24, "اشرح بيديك"),
+    "present": (1.55, _g_present, 0.18, 0.22, "قدّم شيئًا"),
+    "soft_emphasis": (0.92, _g_soft_emphasis, 0.10, 0.18, "أبرز نقطة"),
+    "open_palms": (1.55, _g_open_palms, 0.20, 0.24, "افتح كفيك"),
+    "shrug": (1.0, _g_shrug, 0.12, 0.18, "ارفع كتفيك"),
+    "think": (1.4, _g_think, 0.22, 0.24, "فكر وضع يدك على ذقنك"),
+    "facepalm": (1.0, _g_facepalm, 0.10, 0.20, "ضع يدك على وجهك"),
+    "point": (1.0, _g_point, 0.16, 0.18, "أشر إلى شيء"),
 }
 GESTURES = tuple(_GESTURES)
 GESTURE_LABELS = {name: spec[4] for name, spec in _GESTURES.items()}
@@ -720,8 +828,11 @@ def paint_pose(painter: QPainter, pose: Pose, color: QColor, width: float, heigh
         painter.drawEllipse(QPointF(0.0, mouth_y), 4.5 + 1.5 * pose.mouth_open, 1.2 + 5.0 * pose.mouth_open)
     else:
         mouth = QPainterPath()
-        mouth.moveTo(-7.0, mouth_y)
-        mouth.quadTo(0.0, mouth_y + 9.0 * pose.smile, 7.0, mouth_y)
+        asym = 2.6 * pose.mouth_asymmetry
+        mouth.moveTo(-7.0, mouth_y + asym)
+        mouth.cubicTo(-3.8, mouth_y + 8.5 * pose.smile + asym,
+                      3.8, mouth_y + 8.5 * pose.smile - asym,
+                      7.0, mouth_y - asym)
         _stroke(painter, mouth, _pen(eye_color, 1.8))
 
     # head effects: listening waves and thinking dots
@@ -812,6 +923,7 @@ class VisualAvatar(QWidget):
         self._has_saved_3d_model = False
         self._last_tick = time.monotonic()
         self._last_click = 0.0
+        self._last_speech_emphasis_gesture_at = -10.0
         self._greeted = False
         self._rng = random.Random()
         self.setObjectName("lunaVisualAvatar")
@@ -843,12 +955,14 @@ class VisualAvatar(QWidget):
 
     # -- motion controls --------------------------------------------------
     def play_gesture(self, name: str) -> bool:
-        """Play the same gesture in the Qt fallback and renderer-neutral 3D frame."""
-        motion_started = self._motion.play(name)
+        """Let the shared behavior controller approve before either renderer animates."""
         behavior_started = self._behavior.set_gesture(name)
-        if motion_started or behavior_started:
-            self.update()
-        return motion_started or behavior_started
+        if not behavior_started:
+            return False
+        # The Qt painter only implements a subset; 3D still receives the complete frame.
+        self._motion.play(name)
+        self.update()
+        return True
 
     @property
     def motion_enabled(self) -> bool:
@@ -898,22 +1012,30 @@ class VisualAvatar(QWidget):
         # Only translate VEIO's local emotion result. The vendored MotionEngine
         # Director owns expression validation, confidence thresholds, gesture
         # scheduling, per-channel cooldowns and relaxation for the 3D renderer.
+        next_sequence = self.last_motion_decision_sequence + 1
         decision = build_motionengine_answers(
             speaker,
             data.get("emotion", "neutral"),
             data.get("confidence", 0.0),
             text,
+            variation=next_sequence,
         )
         self.last_motion_decision = decision
-        self.last_motion_decision_sequence += 1
+        self.last_motion_decision_sequence = next_sequence
 
         # Keep the existing lightweight Qt renderer as a functional fallback.
         # MotionEngine's answer names are translated to Qt's supported vocabulary;
         # the 3D page continues to receive the original decision unchanged.
         fallback = build_qt_fallback_cues(decision)
         if fallback["emotion"]:
-            self.set_emotion(fallback["emotion"], intensity=0.48,
-                             confidence=fallback["confidence"], duration=3.4)
+            expression_name = str(decision.get("answers", {}).get("expression", {}).get("choice", ""))
+            expression_duration = 1.15 if expression_name.startswith("one_brow_") else 3.4
+            self.set_emotion(
+                fallback["emotion"],
+                intensity=0.48,
+                confidence=fallback["confidence"],
+                duration=expression_duration,
+            )
         for channel in ("head", "hands"):
             gesture = fallback[channel]
             if gesture:
@@ -960,6 +1082,11 @@ class VisualAvatar(QWidget):
     def set_audio_level(self, level: float) -> None:
         self._behavior.set_audio_level(level)
 
+    def set_speech_prosody(
+        self, pace: float = 1.0, energy: float = 0.0, emphasis: float = 0.0, pause: float = 0.0
+    ) -> None:
+        self._behavior.set_speech_prosody(pace, energy, emphasis, pause)
+
     @property
     def behavior_frame(self) -> dict:
         """Latest renderer-neutral facial/body frame for a future 3D renderer."""
@@ -973,18 +1100,45 @@ class VisualAvatar(QWidget):
         and head sway. The renderer-neutral frame retains those channels for 3D.
         """
         face = frame.arkit_blendshapes
-        smile = 0.5 * (face.get("mouthSmileLeft", 0.0) + face.get("mouthSmileRight", 0.0))
-        frown = 0.5 * (face.get("mouthFrownLeft", 0.0) + face.get("mouthFrownRight", 0.0))
+        smile_l = face.get("mouthSmileLeft", 0.0)
+        smile_r = face.get("mouthSmileRight", 0.0)
+        frown_l = face.get("mouthFrownLeft", 0.0)
+        frown_r = face.get("mouthFrownRight", 0.0)
+        smile = 0.5 * (smile_l + smile_r)
+        frown = 0.5 * (frown_l + frown_r)
         brow_up = face.get("browInnerUp", 0.0)
         pose.smile = _clamp(pose.smile + 0.72 * smile - 0.78 * frown, -1.0, 1.0)
+        pose.mouth_asymmetry = _clamp(
+            pose.mouth_asymmetry + 0.74 * ((smile_l - smile_r) - (frown_l - frown_r)),
+            -1.0, 1.0,
+        )
         pose.brow_l = _clamp(pose.brow_l + 0.48 * brow_up + 0.22 * face.get("browOuterUpLeft", 0.0)
                              - 0.48 * face.get("browDownLeft", 0.0), -1.0, 1.0)
-        pose.brow_r = _clamp(pose.brow_r + 0.48 * brow_up
+        pose.brow_r = _clamp(pose.brow_r + 0.48 * brow_up + 0.22 * face.get("browOuterUpRight", 0.0)
                              - 0.48 * face.get("browDownRight", 0.0), -1.0, 1.0)
         eye_squint = 0.5 * (face.get("eyeSquintLeft", 0.0) + face.get("eyeSquintRight", 0.0))
         eye_wide = 0.5 * (face.get("eyeWideLeft", 0.0) + face.get("eyeWideRight", 0.0))
         # Emotional eyelid shaping is separate from the old renderer's blink cycle.
         pose.eye_open = _clamp(pose.eye_open * (1.0 - 0.30 * eye_squint + 0.24 * eye_wide), 0.0, 1.3)
+
+        body = frame.body_motion
+        speech_energy = _clamp(body.get("speech_energy", 0.0))
+        speech_emphasis = _clamp(body.get("speech_emphasis", 0.0))
+        speech_pace = _clamp(body.get("speech_pace", 1.0), 0.65, 1.5)
+        speech_pause = _clamp(body.get("speech_pause", 0.0))
+        pulse = 0.5 + 0.5 * math.sin(frame.time * 2.6 * speech_pace)
+        if frame.state == "speaking":
+            level = 0.10 + 0.62 * speech_energy * (0.45 + 0.55 * pulse)
+            level *= 1.0 - 0.34 * speech_pause
+            pose.eq = tuple(_clamp(level * (0.76 + 0.08 * index)) for index in range(5))
+            arm_drive = speech_energy * (1.0 - 0.72 * speech_pause)
+            pose.arm_l += 0.35 * arm_drive
+            pose.arm_r += 0.35 * arm_drive
+            pose.head_tilt += 0.7 * speech_emphasis * math.sin(frame.time * 1.8)
+            pose.glow = max(pose.glow, 0.38 + 0.28 * speech_energy)
+        else:
+            pose.eq = tuple(0.15 for _ in range(5))
+
         if frame.state == "speaking":
             # Override the legacy pseudo-speech oscillator with the current
             # phoneme/viseme, so lips can close for P/B/M and rest between words.
@@ -1003,6 +1157,27 @@ class VisualAvatar(QWidget):
             pose.mouth_open = max(pose.mouth_open, 0.58 * face.get("jawOpen", 0.0))
 
     # -- frame loop -------------------------------------------------------
+    def _drive_qt_speech_emphasis(self, frame: AvatarFrame) -> bool:
+        """Use existing Qt gesture clips on provider-timed speech emphasis peaks."""
+        if frame.state != "speaking" or not self._motion.enabled:
+            return False
+        body = frame.body_motion
+        energy = _clamp(body.get("speech_energy", 0.0))
+        emphasis = _clamp(body.get("speech_emphasis", 0.0))
+        pause = _clamp(body.get("speech_pause", 0.0))
+        pace = _clamp(body.get("speech_pace", 1.0), 0.65, 1.5)
+        if emphasis < 0.72 or energy < 0.48 or pause >= 0.45:
+            return False
+        cooldown = 2.35 / max(0.8, min(1.3, pace))
+        if frame.time - self._last_speech_emphasis_gesture_at < cooldown:
+            return False
+        # Energy selects amplitude; this uses existing gesture definitions only.
+        gesture = "soft_emphasis" if energy >= 0.62 else "nod"
+        if not self.play_gesture(gesture):
+            return False
+        self._last_speech_emphasis_gesture_at = frame.time
+        return True
+
     def _cursor_target(self):
         try:
             local = self.mapFromGlobal(QCursor.pos())
@@ -1024,6 +1199,10 @@ class VisualAvatar(QWidget):
                 self._motion.set_look_target(target[0], target[1])
         self._pose = self._motion.step(dt)
         self._behavior_frame = self._behavior.step(dt)
+        # The 3D MotionEngine path has its own timed prosody director. Only the
+        # lightweight Qt fallback needs this bridge into its existing gestures.
+        if not self._external_rendering:
+            self._drive_qt_speech_emphasis(self._behavior_frame)
         self._apply_behavior_frame(self._pose, self._behavior_frame)
         if self.isVisible():
             self.update()
