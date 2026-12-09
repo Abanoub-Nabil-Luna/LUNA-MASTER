@@ -46,6 +46,33 @@
 | Firecrawl | بحث الويب واستخراج الصفحات وتحويلها إلى نص/بيانات | `https://mcp.firecrawl.dev/v2/mcp` | خادم Hosted رسمي. الخطة المجانية بلا مفتاح توفر search وscrape وparse فقط؛ الأدوات الإضافية تحتاج API key أو OAuth. |
 | Outlook الشخصي | البريد والتقويم وجهات الاتصال وTo Do | `http://127.0.0.1:8000/mcp` | خدمة مستقلة من `outlook-graph-mcp`، Python 3.10+، تسجيل دخول Device Code، وStreamable HTTP محلي مع Bearer token. حسابات Outlook.com/Hotmail/Live الشخصية فقط. |
 | Supabase Local | أدوات تطوير قواعد البيانات والمخطط والسجلات | `http://127.0.0.1:54321/mcp` | Supabase CLI ومشروع محلي يعمل. نسخة CLI تقدم مجموعة أدوات محدودة ولا تدعم OAuth 2.1. لا تستخدمها على إنتاج. |
+| Figma Desktop | قراءة سياق ملفات التصميم المفتوحة في تطبيق Figma المحلي | `http://127.0.0.1:3845/mcp` | تطبيق Figma Desktop، Dev Mode، تفعيل Desktop MCP server، وDev أو Full seat في خطة مؤهلة. لا يدعم Desktop MCP الكتابة على Canvas. |
+| Linear (Read-only) | البحث في الفرق والمشاريع والتذاكر والتعليقات | `https://mcp.linear.app/mcp/readonly` | Linear API Key بصلاحية Read فقط في `Authorization: Bearer`؛ لا يحتاج OAuth في هذا المسار. |
+| Atlassian | Jira وConfluence وJSM وBitbucket وCompass وLoom | `https://mcp.atlassian.com/v2/mcp` | خادم Atlassian الرسمي. OAuth 2.1 أو API Token؛ Personal API Token يحتاج Base64(email:token) بصيغة Basic، إذا سمح مسؤول المؤسسة بالمصادقة عبر API token. |
+
+### Figma Desktop — figma-mcp-server
+- المصدر: https://developers.figma.com/docs/figma-mcp-server/
+- افتح Figma Desktop وملف Design، فعّل Dev Mode بـShift+D، ثم فعّل **Enable desktop MCP server**.
+- عنوان الخادم المحلي: `http://127.0.0.1:3845/mcp`. لا يستخدم VEIO خادم Figma المستضاف على `https://mcp.figma.com/mcp` لأن Figma يقصره على عملاء مدرجة في كتالوجه، ويطلب من العملاء الجديدة التقدم عبر قائمة انتظار.
+- Desktop MCP لا يدعم الكتابة إلى Canvas ولا إرسال UI إلى Figma. يبقى الاتصال محليًا على loopback ولا يحتاج سرًا في VEIO.
+
+**Linear — الخادم الرسمي المستضاف**
+- الوثائق: https://linear.app/docs/mcp
+- المسار الموصى به للقراءة فقط: `https://mcp.linear.app/mcp/readonly`.
+- أنشئ API Key من Linear بصلاحية **Read** فقط، ثم خزّنه خارج `integrations.json` باسم `VEIO_LINEAR_READONLY_TOKEN`. VEIO يرسل المفتاح في ترويسة Bearer.
+- لا تستخدم مفتاحًا بصلاحية Write مع بطاقة القراءة فقط. لا يتم تنفيذ أدوات إنشاء/تحديث التذاكر عبر مسار `/readonly`.
+
+**Atlassian — الخادم الرسمي**
+- المصدر: https://github.com/atlassian/atlassian-mcp-server
+- الترخيص: Apache-2.0. العنوان الموصى به: `https://mcp.atlassian.com/v2/mcp`.
+- يدعم OAuth 2.1 أو API Tokens عند تمكين المسؤول لهذه الطريقة. لإنشاء Personal API Token استخدم أقل scopes مطلوبة، ثم كوّن النص `email:api_token` إلى Base64. احفظ Base64 فقط في `VEIO_ATLASSIAN_BASIC_TOKEN`؛ يرسل VEIO `Authorization: Basic <value>`.
+- لا تحفظ البريد أو الرمز الخام في `integrations.json`. راجع صلاحيات المستخدم والـscopes، لأن خادم Atlassian يرى فقط ما يسمح به حسابك لكنه قد يدعم الإنشاء والتعديل والحذف.
+
+**Slack — خادم Slack الرسمي**
+- الوثائق: https://docs.slack.dev/ai/slack-mcp-server/
+- عنوان Streamable HTTP: `https://mcp.slack.com/mcp`. يحتاج تطبيق Slack مسجلًا بهوية ثابتة وClient ID/Secret وOAuth، وموافقة مسؤول مساحة العمل. لا يدعم Dynamic Client Registration.
+- الخادم يحتوي أدوات قراءة وكتابة: البحث والرسائل والقنوات والملفات وCanvas والقوائم. لا تفعّله قبل تطبيق تدفق OAuth وفصل الأدوات ذات الأثر الكتابي وطلب موافقتك.
+- مستودع المهارات الرسمي: https://github.com/slackapi/slack-skills-plugin — ترخيص MIT. يحتوي ست مهارات تعليمية: slack-messaging وslack-search وslack-api وslack-cli وcreate-slack-app وblock-kit. يمكن تثبيت كل مهارة عبر محمّل VEIO بعد فحصها، دون تثبيت خادم Slack أو ربط مساحة العمل.
 
 ### إعدادات الأمان الموصى بها
 
@@ -103,6 +130,7 @@
 
 هذه الخدمات موجودة في المتجر للتخطيط، لكنها لا تملك زر اتصال نشطًا في هذه المرحلة:
 
+- **Slack MCP** — الخادم الرسمي `https://mcp.slack.com/mcp` يستخدم Streamable HTTP، لكنه يحتاج تطبيقًا مسجلًا بمعرّف ثابت وClient Secret وOAuth/PKCE وموافقة مسؤول مساحة العمل. عميل VEIO لا يملك تدفق OAuth بعد؛ لذلك بطاقة الاتصال مقفولة. مهارات Slack الست متاحة منفصلة عن الاتصال.
 - **Notion** — الخدمة المستضافة `https://mcp.notion.com/mcp` تتطلب OAuth 2.0 Authorization Code مع PKCE وتجديد الرموز وتخزينًا آمنًا. VEIO لا يطبق هذا التدفق بعد. دليل Notion: https://github.com/makenotion/notion-cookbook/blob/main/docs/mcp-client-integration.md
 - **Vercel** — الخادم الرسمي `https://mcp.vercel.com` يستخدم OAuth ويقصر الاتصال على عملاء تمت مراجعتهم واعتمادهم. VEIO غير مدرج في قائمة العملاء التي راجعناها. https://vercel.com/docs/agent-resources/vercel-mcp
 - **Remote Desktop Commander** — الخدمة المستضافة beta تستخدم OAuth PKCE وتطبيق جهاز مقترنًا، وتمنح المساعد صلاحيات المستخدم على الملفات والطرفية. المستودع العام يحتوي وثائق وmanifests؛ تنفيذ الخدمة المستضافة proprietary. https://github.com/desktop-commander/remote-desktop-commander
