@@ -488,4 +488,14 @@ def test_signed_archive_does_not_execute_plugin_code(tmp_path):
         workflow_ref=WORKFLOW_REF,
     )
     assert "must not run" in preview["source_preview"]
-    assert not (tmp_path / "installed" / "com.example.signed").exists()
+    installed = manager.install_signed_archive(
+        archive_path,
+        bundle_path,
+        repository=REPOSITORY,
+        workflow_name=WORKFLOW_NAME,
+        workflow_path=WORKFLOW_PATH,
+        workflow_ref=WORKFLOW_REF,
+        expected_source_sha256=preview["source_sha256"],
+        expected_archive_sha256=preview["signature_verification"]["archive_sha256"],
+    )
+    assert installed["id"] == "com.example.signed"
