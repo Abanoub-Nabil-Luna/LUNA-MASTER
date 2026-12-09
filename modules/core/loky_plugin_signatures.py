@@ -47,6 +47,15 @@ class SigstorePluginVerifier:
     def __init__(self, *, sigstore_api: Any | None = None) -> None:
         self._sigstore_api = sigstore_api
 
+    @classmethod
+    def is_available(cls) -> bool:
+        """Return whether the optional Sigstore API is importable and compatible."""
+        try:
+            cls()._load_api()
+        except PluginSignatureRuntimeUnavailable:
+            return False
+        return True
+
     @staticmethod
     def _validate_identity(
         repository: str,
