@@ -155,6 +155,34 @@ DEFAULT_CATALOGS = (
         "license": "Apache-2.0",
         "description": "الخادم الرسمي لـJira وConfluence وJSM وBitbucket وCompass وLoom عبر Streamable HTTP؛ يدعم OAuth 2.1 أو API tokens عند سماح مسؤول المؤسسة.",
     },
+    {
+        "name": "Discord MCP Server",
+        "kind": "discord",
+        "url": "https://github.com/SaseQ/discord-mcp",
+        "license": "MIT",
+        "description": "خادم مجتمعي لـDiscord Bot عبر Streamable HTTP محلي على المنفذ 8085؛ يحتاج DISCORD_TOKEN وصلاحيات بوت محدودة، ولا يقدم مصادقة HTTP مدمجة.",
+    },
+    {
+        "name": "Telegram MCP Server",
+        "kind": "telegram",
+        "url": "https://github.com/safra36/telegram-mcp-server",
+        "license": "MIT",
+        "description": "خادم مجتمعي لحساب Telegram الشخصي، Node.js 20+، Streamable HTTP مع Bearer token، ووضع read-only يخفي أدوات الكتابة لكنه يحتاج حماية ملف الجلسة.",
+    },
+    {
+        "name": "Trello MCP Server",
+        "kind": "trello",
+        "url": "https://github.com/atlassian/trello-mcp-server",
+        "license": "Apache-2.0",
+        "description": "الخادم الرسمي المستضاف لـTrello عبر OAuth 2.0؛ لا يدعم API-token auth، لذلك يبقى غير قابل للربط قبل دعم OAuth في VEIO.",
+    },
+    {
+        "name": "WhatsApp MCP Stream",
+        "kind": "whatsapp",
+        "url": "https://github.com/loglux/whatsapp-mcp-stream",
+        "license": "MIT",
+        "description": "خادم مجتمعي عبر Baileys وStreamable HTTP، لكن README يذكر عدم وجود مصادقة مدمجة لخادم MCP؛ لا يوصى بتوصيله دون بوابة مصادقة مستقلة.",
+    },
 )
 
 
