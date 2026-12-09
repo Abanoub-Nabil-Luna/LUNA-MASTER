@@ -1554,6 +1554,7 @@ class ComputerAgentWorker(QThread):
     error_ready = Signal(str)
     progress_ready = Signal(str)
     confirm_requested = Signal(str)
+    lifecycle_ready = Signal(dict)
 
     def __init__(self, task: str, api_key: str):
         super().__init__()
@@ -1583,11 +1584,14 @@ class ComputerAgentWorker(QThread):
                 should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
                 launch_app=_cc_launch_app,
                 log_dir=BASE_DIR / 'agent_logs',
+                lifecycle=self.lifecycle_ready.emit,
             )
             self.result_ready.emit(agent.run(self.task))
         except AgentError as exc:
+            self.lifecycle_ready.emit({"stage": "failed"})
             self.error_ready.emit(str(exc))
         except Exception as exc:
+            self.lifecycle_ready.emit({"stage": "failed"})
             self.error_ready.emit(f'{type(exc).__name__}: {exc}')
 
 
@@ -5454,6 +5458,7 @@ def _launch_computer_agent(task):
     worker = ComputerAgentWorker(task, api_key)
     computer_agent_worker = worker
     worker.confirm_requested.connect(lambda q, w=worker: w.answer_confirm(_confirm_dialog(q)))
+    worker.lifecycle_ready.connect(ev_avatar.set_task_context)
     worker.progress_ready.connect(lambda t: add_chat_message('LOKY', '🖱️ ' + str(t), '#8fd3ff', save=False))
     worker.result_ready.connect(_on_agent_reply)
     worker.error_ready.connect(lambda t: add_chat_message('خطأ', 'تعذر تنفيذ المهمة على الجهاز: ' + str(t), '#ff7777'))
