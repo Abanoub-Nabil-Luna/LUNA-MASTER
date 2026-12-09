@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QPoint, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QStackedLayout, QWidget
 
@@ -253,6 +253,20 @@ class LunaAvatarHost(QWidget):
     def reset_model_view(self) -> None:
         if self._web_ready and self._view is not None:
             self._view.page().runJavaScript("window.VEIOAvatar && window.VEIOAvatar.resetView();")
+
+    def look_at_screen_point(self, global_x: int, global_y: int, duration_ms: int = 850) -> bool:
+        """Look toward a screen point selected by an approved screen-aware tool."""
+        if not self._web_ready or self._view is None:
+            return False
+        point = self._view.mapFromGlobal(QPoint(int(global_x), int(global_y)))
+        x = max(-2400, min(4800, int(point.x())))
+        y = max(-1800, min(3600, int(point.y())))
+        duration = max(100, min(2500, int(duration_ms)))
+        self._view.page().runJavaScript(
+            "window.VEIOAvatar && window.VEIOAvatar.lookAtScreen("
+            + str(x) + "," + str(y) + "," + str(duration) + ");"
+        )
+        return True
 
     @property
     def state(self) -> str:
