@@ -574,6 +574,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     store_category = QComboBox()
     store_category.setObjectName("extensionStoreCategory")
     store_category.addItem("كل الأنواع", "all")
+    store_category.addItem("الصحة والعادات العامة", "wellness")
     store_category.addItem("المهارات", "skills")
     store_category.addItem("التسوق والمقارنة", "shopping")
     store_category.addItem("السفر والتخطيط", "travel")
@@ -1804,6 +1805,23 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "action_label": "فتح مهارة التذكيرات",
                 "action": lambda _checked=False: open_bundled_skill("holix-cron"),
                 "tags": ["reminder", "calendar", "routine", "daily", "schedule"],
+                "enabled": True,
+            },
+            {
+                "title": "العادات والروتين اليومي",
+                "icon": "◉",
+                "category": "wellness",
+                "category_label": "عادات وصحة عامة",
+                "short_description": "تنظيم تذكيرات للاستراحة والحركة والنوم وشرب الماء والعادات التي تريد الاستمرار عليها.",
+                "description": "يعيد استخدام مدير التذكيرات المحلي في LUNA عبر holix-cron. لا يحتاج متعقبًا صحيًا أو حسابًا خارجيًا، ولا يقدم تشخيصًا أو توصيات طبية.",
+                "license": "ميزة تذكيرات مدمجة في VEIO",
+                "trust_note": "يمكنك استخدامه لعادات عامة فقط. لا تضع بيانات صحية حساسة في التذكير، وأي إنشاء أو إلغاء يحتاج موافقتك.",
+                "action_label": "نظّم روتينك",
+                "action": lambda _checked=False: open_research_focus(
+                    "العادات اليومية",
+                    "ساعدني في تنظيم تذكيرات عامة لعاداتي اليومية مثل الاستراحة والنوم والحركة وشرب الماء. لا تقدم تشخيصًا أو علاجًا طبيًا."
+                ),
+                "tags": ["habits", "routine", "wellbeing", "sleep", "hydration", "breaks"],
                 "enabled": True,
             },
             {
