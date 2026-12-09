@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QPoint, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QStackedLayout, QWidget
 
@@ -253,6 +253,66 @@ class LunaAvatarHost(QWidget):
     def reset_model_view(self) -> None:
         if self._web_ready and self._view is not None:
             self._view.page().runJavaScript("window.VEIOAvatar && window.VEIOAvatar.resetView();")
+
+    def set_scene_prop(self, name: str) -> bool:
+        if not self._web_ready or self._view is None:
+            return False
+        import json
+
+        argument = json.dumps(str(name or "none"), ensure_ascii=True)
+        self._view.page().runJavaScript(
+            "window.VEIOAvatar && window.VEIOAvatar.setProp(" + argument + ");"
+        )
+        return True
+
+    def play_scene_gesture(self, name: str) -> bool:
+        if not self._web_ready or self._view is None:
+            return False
+        import json
+
+        argument = json.dumps(str(name or ""), ensure_ascii=True)
+        self._view.page().runJavaScript(
+            "window.VEIOAvatar && window.VEIOAvatar.playGesture(" + argument + ");"
+        )
+        return True
+
+    def load_look_profile(self, slot: str) -> bool:
+        if not self._web_ready or self._view is None or slot not in {"daily", "formal"}:
+            return False
+        import json
+
+        argument = json.dumps(slot, ensure_ascii=True)
+        self._view.page().runJavaScript(
+            "window.VEIOAvatar && window.VEIOAvatar.loadLookProfile(" + argument + ");"
+        )
+        return True
+
+    def save_current_look_profile(self, slot: str) -> bool:
+        if not self._web_ready or self._view is None or slot not in {"daily", "formal"}:
+            return False
+        import json
+
+        argument = json.dumps(slot, ensure_ascii=True)
+        self._view.page().runJavaScript(
+            "(() => { const s=document.getElementById('look-slot');"
+            "if(s){s.value=" + argument + ";s.dispatchEvent(new Event('change'));}"
+            "document.getElementById('save-look')?.click(); })();"
+        )
+        return True
+
+    def look_at_screen_point(self, global_x: int, global_y: int, duration_ms: int = 850) -> bool:
+        """Look toward a screen point already selected by an approved screen-aware tool."""
+        if not self._web_ready or self._view is None:
+            return False
+        point = self._view.mapFromGlobal(QPoint(int(global_x), int(global_y)))
+        x = max(-2400, min(4800, int(point.x())))
+        y = max(-1800, min(3600, int(point.y())))
+        duration = max(100, min(2500, int(duration_ms)))
+        self._view.page().runJavaScript(
+            "window.VEIOAvatar && window.VEIOAvatar.lookAtScreen("
+            + str(x) + "," + str(y) + "," + str(duration) + ");"
+        )
+        return True
 
     @property
     def state(self) -> str:
