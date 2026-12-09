@@ -8579,9 +8579,14 @@ def _control_room_worker_running(worker):
         return False
 
 def _control_room_snapshot():
-    provider_name = str(getattr(MODEL_ROUTER, 'provider', '') or MODEL or 'غير محدد').upper()
     try:
-        provider_ready = bool(MODEL_ROUTER.is_ready('chat'))
+        router_status = MODEL_ROUTER.status()
+    except Exception:
+        router_status = {}
+    provider_name = str(router_status.get('provider') or getattr(MODEL_ROUTER, 'provider', '') or 'غير محدد').upper()
+    provider_model = str(router_status.get('model') or MODEL or 'غير محدد')
+    try:
+        provider_ready = bool(_luna_model_is_ready('chat'))
     except Exception:
         provider_ready = False
     renderer = str(getattr(ev_avatar, 'renderer_mode', getattr(ev_avatar, '_active_renderer', 'غير معروف')))
@@ -8598,13 +8603,13 @@ def _control_room_snapshot():
     return {
         'ai': {
             'value': provider_name[:32],
-            'detail': f"النموذج: {MODEL} · " + ('مفتاح الاتصال جاهز' if provider_ready else 'يحتاج مفتاح اتصال'),
+            'detail': f"النموذج: {provider_model} · " + ('المزوّد جاهز لهذا الوضع' if provider_ready else 'يحتاج مفتاح اتصال أو مسارًا محليًا'),
             'tone': 'online' if provider_ready else 'warning',
         },
         'avatar': {
             'value': avatar_state,
             'detail': f"العارض: {renderer} · الحركة: " + ('مفعّلة' if motion_enabled else 'متوقفة'),
-            'tone': 'online' if renderer in {'3d', 'talkinghead', 'vrm'} else 'warning',
+            'tone': 'online' if renderer in {'talkinghead', 'vrm'} else 'warning',
         },
         'voice': {
             'value': 'يعمل' if continuous_running or voice_reply_enabled else 'جاهز',
