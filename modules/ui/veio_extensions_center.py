@@ -666,9 +666,15 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     skills_installed_group = _installed_group("مهارات LUNA", "تعليمات ومهارات متاحة للمحادثة والمهام.", "إدارة المهارات")
     mcp_installed_group = _installed_group("خوادم MCP", "خوادم خارجية محفوظة في إعدادات التكاملات.", "إدارة خوادم MCP")
     python_installed_group = _installed_group("إضافات Python", "إضافات محلية؛ تشغيلها يحتاج Eryx وموافقة منفصلة.", "إدارة إضافات Python")
+    native_integrations_group = _installed_group(
+        "التكاملات الأصلية ومحركات VEIO",
+        "GitHub وGoogle Calendar والمتصفح وفاحص Windows ومحركات القدرات المدمجة.",
+        "تحديث الحالة",
+    )
     installed_grid.addWidget(skills_installed_group[0], 0, 0)
     installed_grid.addWidget(mcp_installed_group[0], 0, 1)
     installed_grid.addWidget(python_installed_group[0], 1, 0, 1, 2)
+    installed_grid.addWidget(native_integrations_group[0], 2, 0, 1, 2)
     installed_layout.addStretch(1)
     tabs.addTab(installed_page, "المثبتة")
 
@@ -1581,8 +1587,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         skills_count, skills_summary, skills_list_widget, _ = skills_installed_group[1:]
         mcp_count, mcp_summary, mcp_list_widget, _ = mcp_installed_group[1:]
         python_count, python_summary, python_list_widget, _ = python_installed_group[1:]
+        native_count, native_summary, native_list_widget, _ = native_integrations_group[1:]
 
-        for widget in (skills_list_widget, mcp_list_widget, python_list_widget):
+        for widget in (skills_list_widget, mcp_list_widget, python_list_widget, native_list_widget):
             widget.clear()
 
         try:
@@ -1627,6 +1634,39 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             python_list_widget.addItem(
                 QListWidgetItem(f"{row.get('name', row.get('id', 'Python'))}  ·  v{row.get('version', '?')}")
             )
+
+        try:
+            hub = getattr(manager, "integration_hub", None)
+            native_rows = hub.status() if hub is not None else []
+            custom_names = {str(row.get("name", "")) for row in mcp_rows}
+            visible_native_rows = [
+                row for row in native_rows
+                if isinstance(row, dict) and (
+                    row.get("kind") in {"github", "google_calendar", "local", "capability"}
+                    or (row.get("kind") in {"mcp", "a2a"} and str(row.get("name", "")) not in custom_names)
+                )
+            ]
+        except Exception as exc:
+            visible_native_rows = []
+            native_summary.setText("تعذر قراءة حالة التكاملات الأصلية: " + str(exc)[:180])
+        else:
+            native_summary.setText(
+                f"{len(visible_native_rows)} تكامل/محرك أصلي؛ الحالة لا تعني بدء اتصال."
+            )
+        native_count.setText(str(len(visible_native_rows)))
+        state_labels = {
+            "ready": "جاهز",
+            "missing_key": "المفتاح غير مضبوط",
+            "needs_setup": "يحتاج إعداد",
+            "unsupported": "غير مدعوم",
+            "misconfigured": "إعداد غير مكتمل",
+        }
+        for row in visible_native_rows[:100]:
+            label = str(row.get("label") or row.get("name") or "تكامل VEIO")
+            state = state_labels.get(str(row.get("state", "")), str(row.get("state", "غير معروف")))
+            list_item = QListWidgetItem(f"{label}  ·  {state}")
+            list_item.setToolTip(str(row.get("detail", ""))[:1200])
+            native_list_widget.addItem(list_item)
 
     def show_store_details(item):
         details = QDialog(dialog)
@@ -2392,6 +2432,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     skills_installed_group[4].clicked.connect(manage_installed_skills)
     mcp_installed_group[4].clicked.connect(manage_installed_mcp)
     python_installed_group[4].clicked.connect(manage_installed_python)
+    native_integrations_group[4].clicked.connect(refresh_installed_overview)
     add_menu = QMenu(add_menu_button)
     add_menu.addAction("إضافة مهارة من رابط GitHub", open_skill_install)
     add_menu.addAction("اكتشاف مهارات GitHub", open_skill_discovery)
