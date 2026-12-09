@@ -160,6 +160,9 @@ def test_existing_qt_avatar_is_wired_to_behavior_engine():
     assert "def set_viseme" in source
     assert "def set_attention_target" in source
     assert "def behavior_frame" in source
+    assert "behavior_started = self._behavior.set_gesture(name)" in source
+    assert "if not behavior_started:" in source
+    assert '"hand_on_heart": (1.35' in source
 
 
 def test_manual_attention_target_is_not_overwritten_by_cursor_tracking():
