@@ -21,6 +21,35 @@
 
 إعداد التطوير الحالي في GitHub Actions يستخدم Python 3.11؛ ولذلك اختبارات عقد المشغل تستخدم محركًا وهميًا ولا تتطلب تثبيت Eryx. سيظل التشغيل الحقيقي غير متاح في هذه البيئة حتى يتم بناء VEIO على Python متوافق وتجربة الحزمة على Windows فعليًا.
 
+## التحقق من ناشر الحزم — Sigstore
+
+أضفنا مسار استيراد منفصل يقبل حزمة ZIP موقعة من إصدار GitHub. لا ننشئ نظام تشفير خاصًا:
+
+- نستخدم مكتبة [Sigstore Python](https://github.com/sigstore/sigstore-python) الرسمية، الإصدار **4.6.0**، بترخيص Apache-2.0.
+- الواجهة المستخدمة هي Bundle.from_json() وVerifier.production() وverify_artifact() مع policy.AllOf.
+- السياسة تشترط معًا: GitHub Actions OIDC issuer، حدث release، مستودع owner/repository، مسار Workflow الدقيق، ومرجع Tag الدقيق مثل refs/tags/v1.2.3.
+- Sigstore يتحقق من شهادة التوقيع وسلسلتها الزمنية وسجل الشفافية والتوقيع وبصمة **بايتات ZIP نفسها**. أي اختلاف في الملف أو المستودع أو الـWorkflow أو الحدث أو الوسم يرفض الحزمة.
+- Sigstore يعتمد داخليًا على python-tuf لتحديث جذر الثقة؛ لذلك لا نضيف TUF كاعتماد مكرر ولا نكتب آلية توقيع أو تحقق من الصفر.
+- الاعتماد اختياري ومنفصل في requirements-plugin-verification.txt، ولا يُثبت في إعداد VEIO الأساسي. يتطلب Python 3.11+.
+
+لإنشاء bundle على مستودع ناشر الإضافة، يمكن استخدام GitHub Action الرسمية [sigstore/gh-action-sigstore-python](https://github.com/sigstore/gh-action-sigstore-python):
+
+~~~yaml
+permissions:
+  contents: write
+  id-token: write
+
+# بعد تجهيز dist/plugin.zip:
+- uses: sigstore/gh-action-sigstore-python@v3.4.0
+  with:
+    inputs: dist/plugin.zip
+    release-signing-artifacts: true
+~~~
+
+تُرفق الـAction ملف التوقيع مع أصول الإصدار المنشور. في VEIO اختر ملف ZIP وملف .sigstore.json، ثم أدخل نفس المستودع ومسار Workflow ووسم الإصدار. مسار Workflow المقصود هو مساره داخل المستودع مثل .github/workflows/release.yml، وليس عنوانًا تسويقيًا للـWorkflow.
+
+بعد نجاح التحقق فقط، يفحص VEIO محتويات ZIP ويسمح بملفين في الجذر لا غير: veio-plugin.json وplugin.py. يُرفض أي مجلد أو ملف زائد أو مسار traversal أو رابط رمزي أو ملف مضغوط غير مسموح. يتم التحقق مرة أخرى عند التثبيت، ثم يستخدم VEIO نفس مثبّت Eryx الحالي؛ ولا يُشغّل الكود أثناء المعاينة أو التثبيت.
+
 ## عقد إضافة VEIO v1
 
 كل إضافة هي مجلد باسم المعرّف يحتوي ملفين فقط:
@@ -51,14 +80,16 @@
 
 ## ما الذي لم نفعّله بعد؟
 
-- لم نفعّل سوق إضافات Python عن بعد أو تثبيت حزم من GitHub. الاستيراد حاليًا من مجلد محلي يراجعه المستخدم بنفسه.
-- لا يوجد توقيع ناشر Ed25519 للحزم في v1؛ لذلك لا نعرضها على أنها إضافات موثوقة أو موقعة. موافقة المستخدم مرتبطة بمحتوى الكود المحدد فقط.
+- الاستيراد المحلي ما زال متاحًا للمجلدات التي يختارها المستخدم، لكنه لا يثبت هوية ناشر. مسار ZIP الموقّع هو المسار الموصى به للحزم المنشورة من GitHub.
+- لا يوجد تثبيت تلقائي أو بحث/تنزيل تلقائي لحزم Python من السوق؛ المستخدم يختار ملف ZIP وملف Sigstore bundle بنفسه ويحدد هوية الناشر المتوقعة.
+- Sigstore يثبت أصالة الملف وسياق Workflow المحدد، لكنه لا يثبت أن الكود آمن أو خالٍ من السلوك الضار. مراجعة الكود والموافقة قبل التثبيت تظلان مطلوبتين.
+- مسار الإصدار الحالي يقيّد المستودع وملف Workflow وحدث release ووسم Tag، لكنه لا يطبق سياسة TUF خاصة بكتالوج VEIO أو حماية مستقلة من إعادة تثبيت إصدار قديم موقّع. اختيار الوسم يظل مسؤولية المستخدم.
+- لا نُضمّن Sigstore في تثبيت VEIO الأساسي. إذا لم يكن مثبتًا، يظل الاستيراد الموقّع معطّلًا برسالة واضحة؛ ولا يوجد fallback غير آمن.
 - هذا عزل WebAssembly داخل عملية VEIO، وليس Windows AppContainer أو عملية نظام تشغيل منفصلة. يظل اختبار Eryx على Windows وتدقيق تحديثاته مطلوبين قبل تعميم الميزة.
-- إذا لم يتوفر Eryx، لا يوجد fallback إلى `subprocess` أو `import` محلي.
-
+- إذا لم يتوفر Eryx، لا يوجد fallback إلى subprocess أو import محلي.
 ## لماذا لم ننسخ محرك Borg؟
 
-راجعنا [Borg](https://github.com/adelphidata/borg)، وبالأخص `crates/plugins/src/wasm/` بترخيص MIT. لديه تصميم متقدم لتوقيع الناشر وSHA-256 وHMAC محلي والتحقق الساكن وقدرات WASM، لكنه يستقبل إضافات أدوات مبنية كملفات WASM بواجهة ABI خاصة، وليس ملفات Python. لم نضف Rust/Wasmtime crate كاملًا إلى تطبيق PySide6 لأن Eryx هو محرك موجود ومخصص مباشرة لتشغيل Python داخل WASM. نحتفظ بنموذج Borg لتوقيع الناشر والتحقق من الحزم كمرحلة تالية قبل فتح سوق تنزيلات عامة.
+راجعنا [Borg](https://github.com/adelphidata/borg)، وبالأخص `crates/plugins/src/wasm/` بترخيص MIT. لديه تصميم متقدم لتوقيع الناشر وSHA-256 وHMAC محلي والتحقق الساكن وقدرات WASM، لكنه يستقبل إضافات أدوات مبنية كملفات WASM بواجهة ABI خاصة، وليس ملفات Python. لم نضف Rust/Wasmtime crate كاملًا إلى تطبيق PySide6 لأن Eryx هو محرك موجود ومخصص مباشرة لتشغيل Python داخل WASM. استخدمنا Sigstore فعليًا للتحقق من حزم GitHub Actions لأن واجهته تدعم ملفات Python مباشرةً وبصورة أقرب لاحتياج VEIO. يظل Borg مرجعًا لتصميم حزم WASM الموقعة إذا انتقل VEIO مستقبلًا إلى ABI موحد لملفات WASM.
 
 ## الملفات
 
@@ -68,3 +99,6 @@
 - `main.py`: ربط الموافقة مع `ExecutionGate` واستهلاكها مرة واحدة.
 - `tests/test_plugin_runtime.py`: اختبارات العقد والتحقق من الملفات والموافقة وعدم الاستيراد داخل المضيف، باستخدام محرك وهمي.
 - `requirements-plugin-runtime.txt`: الاعتماد الاختياري لـWindows x64/Python 3.12+.
+- `modules/core/loky_plugin_signatures.py`: تحقق Sigstore من هوية GitHub وتوقيع الأرشيف، وفحص ZIP وتوجيهه إلى مثبّت VEIO الحالي.
+- `requirements-plugin-verification.txt`: اعتماد Sigstore الاختياري لـPython 3.11+، ويجلب python-tuf ضمن اعتماديته.
+- `tests/test_plugin_signatures.py`: اختبارات سياسة الهوية، رفض الحزم والتوقيعات غير المطابقة، ومنع ZIP غير المسموح.
