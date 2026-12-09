@@ -165,7 +165,7 @@ def test_qt_fallback_maps_new_facial_beats_to_supported_soft_expressions():
         ("smirk_left", "smirk_left"),
         ("smirk_right", "smirk_right"),
         ("one_brow_left", "skeptical_smile"),
-        ("one_brow_right", "uncertain"),
+        ("one_brow_right", "skeptical_smile_right"),
     ):
         cues = build_qt_fallback_cues({
             "answers": {
@@ -179,7 +179,7 @@ def test_qt_fallback_maps_new_facial_beats_to_supported_soft_expressions():
 
 
 def test_qt_fallback_keeps_left_and_right_smirk_recipes_asymmetric():
-    for expression in ("smirk_left", "smirk_right", "embarrassed", "uncertain"):
+    for expression in ("smirk_left", "smirk_right", "skeptical_smile", "skeptical_smile_right", "embarrassed", "uncertain"):
         cue = build_qt_fallback_cues({
             "answers": {
                 "expression": {"choice": expression, "confidence": 0.9},
