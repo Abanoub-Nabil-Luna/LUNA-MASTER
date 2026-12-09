@@ -213,6 +213,7 @@ from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktop
                            QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence,
                            QFontDatabase)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
+from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
 
 # ============================================================
 # إعدادات ومسارات
@@ -327,6 +328,22 @@ except Exception as _capability_binding_error:
     except Exception:
         pass
 
+# مدير الإضافات: يثبت مهارات Agent Skills الآمنة ويدير خوادم MCP المخصصة.
+# لا يتم الاتصال بأي مصدر أو تشغيل كود خارجي عند بدء VEIO.
+try:
+    from loky_extensions import ExtensionManager
+    EXTENSION_MANAGER = ExtensionManager(
+        skills_root=_USER_SKILLS_ROOT,
+        skill_registry=SKILL_REGISTRY,
+        integrations_path=BASE_DIR / 'integrations.json',
+        integration_hub=INTEGRATIONS,
+    )
+except Exception as _extension_manager_error:
+    EXTENSION_MANAGER = None
+    try:
+        LOK.audit('extension_manager_init_failed', {'error': type(_extension_manager_error).__name__})
+    except Exception:
+        pass
 
 API_KEY = os.getenv('GROQ_API_KEY')  # يبقى للخدمات القديمة التي تعتمد على Groq، مثل تحليل الصور.
 try:
@@ -2311,6 +2328,7 @@ features_action = hamburger_menu.addAction('المهارات والميزات')
 feature_help_action = hamburger_menu.addAction('أوامر الميزات')
 improvement_action = hamburger_menu.addAction('مركز التطوير الذاتي')
 integrations_action = hamburger_menu.addAction('التكاملات (GitHub / MCP)')
+extensions_action = hamburger_menu.addAction('مركز الإضافات / المتجر')
 learning_action = hamburger_menu.addAction('▶ تشغيل التعلم')
 emergency_action = hamburger_menu.addAction('⛔ إيقاف طوارئ')
 privacy_menu = hamburger_menu.addMenu('وضع الخصوصية')
@@ -4726,6 +4744,7 @@ features_action.triggered.connect(lambda checked=False: features_button.click())
 feature_help_action.triggered.connect(lambda checked=False: (message_input.setPlainText('اعرض أوامر الميزات'), send_message()))
 improvement_action.triggered.connect(lambda checked=False: brain_button.click())
 integrations_action.triggered.connect(lambda checked=False: open_integrations_center())
+extensions_action.triggered.connect(lambda checked=False: open_extensions_dialog(window, EXTENSION_MANAGER))
 learning_action.triggered.connect(lambda checked=False: learning_toggle.click())
 emergency_action.triggered.connect(lambda checked=False: emergency_button.click())
 privacy_normal_action.triggered.connect(lambda checked=False: (message_input.setPlainText('الخصوصية عادي'), send_message()))

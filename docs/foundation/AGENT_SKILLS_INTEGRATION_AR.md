@@ -29,6 +29,19 @@ The loader accepts only the standard frontmatter fields: name, description, lice
 - Project-provided skills are not loaded by default because an untrusted repository could inject instructions into the agent.
 - Every file write, shell execution, and network call remains subject to LUNA's existing central permission gate.
 
-## Not included in this iteration
+## Extension Center update
 
-This version discovers and reads local skills only. It does not download skills from GitHub or the internet, install ZIP bundles, or provide a trust/install UI. Those operations need a trusted source, a file preview, and explicit confirmation before writing into user directories.
+The VEIO Extensions Center now provides a reviewed GitHub installation flow for user-level Agent Skills:
+
+1. It accepts HTTPS links from github.com pointing to a repository or a specific folder containing SKILL.md.
+2. It downloads a bounded codeload archive, rejects symlinks and path traversal, and selects only the requested skill folder.
+3. It validates the manifest with the same SkillRegistry parser and performs the existing read-only heuristic security audit before installation.
+4. Installation is explicit and atomic. Critical/unknown audit results are rejected; high-risk or incomplete scans require an additional confirmation.
+5. The installed skill is added to the existing user skill root and becomes visible after SkillRegistry.refresh(). The current LUNA capability runtime already consumes this registry.
+6. User-installed skills can be removed from the Extensions Center; bundled and project skills cannot be removed there.
+
+The manager never executes package lifecycle scripts, bundled scripts, setup.py, or pip. Files in scripts/ remain inert. It keeps source provenance in .veio-extension.json. The manager limits downloads, file counts, individual file sizes, total skill size, and supported text file types.
+
+## Explicitly unsupported
+
+This release does not install native Python plugins or execute third-party package code inside the VEIO process. Such plugins would run with the application's permissions and must wait for a separate-process sandbox, resource limits, permission broker, and Windows lifecycle tests. It also does not trust project-provided skill folders automatically.

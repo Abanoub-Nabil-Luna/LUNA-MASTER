@@ -867,12 +867,13 @@ class IntegrationHub:
         self.env = os.environ if env is None else env
         self.session = session
         self._network_authorizer = network_authorizer
+        self.custom_path = Path(custom_path).expanduser() if custom_path is not None else None
         self._google_calendar = None
         self.specs = dict(PRESETS)
-        if custom_path:
-            self.specs.update(load_custom_servers(custom_path))
+        if self.custom_path:
+            self.specs.update(load_custom_servers(self.custom_path))
             # A2A agents must not silently shadow a server/preset with the same normalized name.
-            for agent_name, agent_spec in load_custom_agents(custom_path).items():
+            for agent_name, agent_spec in load_custom_agents(self.custom_path).items():
                 if agent_name not in self.specs:
                     self.specs[agent_name] = agent_spec
         windows = windows_mcp_spec(self.env)
@@ -896,6 +897,33 @@ class IntegrationHub:
         except Exception as exc:
             self._capability_runtime = None
             self._capability_runtime_error = type(exc).__name__
+
+    def reload_custom_config(self) -> list[str]:
+        """Reload owner-managed MCP/A2A definitions after the Extensions Center edits JSON.
+
+        Existing remote sessions are closed before replacing their definitions.
+        Built-in presets, the Windows-MCP opt-in, and the local capability runtime
+        remain owned by this hub and are reconstructed without opening a connection.
+        """
+        for client in list(self._mcp.values()):
+            try:
+                close = getattr(client, "close", None)
+                if callable(close):
+                    close()
+            except Exception:
+                pass
+        self._mcp.clear()
+        self._a2a.clear()
+        self.specs = dict(PRESETS)
+        if self.custom_path:
+            self.specs.update(load_custom_servers(self.custom_path))
+            for agent_name, agent_spec in load_custom_agents(self.custom_path).items():
+                if agent_name not in self.specs:
+                    self.specs[agent_name] = agent_spec
+        windows = windows_mcp_spec(self.env)
+        if windows:
+            self.specs[WINDOWS_MCP_NAME] = windows
+        return sorted(self.specs)
 
     def _require_capability_runtime(self):
         if self._capability_runtime is None:

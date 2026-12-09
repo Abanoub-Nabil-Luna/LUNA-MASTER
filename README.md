@@ -43,6 +43,8 @@
 
 ## التوثيق
 
+- [مركز الإضافات وإدارة المهارات وخوادم MCP](docs/foundation/EXTENSIONS_CENTER_AR.md)
+
 - **دليل المستخدم:** [docs/guides/](docs/guides/) — البدء، مركز الدراسة، أدوات الوسائط والدراسة، ذكاء الويب.
 - **دليل المطور:** [docs/guides/DEV_GUIDE_AR.md](docs/guides/DEV_GUIDE_AR.md)
 - **فهرس التوثيق:** [docs/README.md](docs/README.md)
