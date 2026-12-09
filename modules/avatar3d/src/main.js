@@ -4,6 +4,7 @@ import { applyBehaviorEyeFrame } from "./behavior-bridge.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
 import { LunaPropController } from "./luna-prop-controller.js";
+import { normalizePersonaProfile, applyPersonaProfileToDecision } from "./persona-bridge.js";
 import lunaModelUrl from "../assets/LUNA.glb?url";
 import "./style.css";
 
@@ -143,13 +144,8 @@ function setTaskContext(context) {
 }
 
 function setPersonaProfile(profile) {
-  if (!profile || typeof profile !== "object") return false;
-  const next = {};
-  for (const channel of ["expression", "head", "hands"]) {
-    const value = Number(profile[channel]);
-    if (!Number.isFinite(value)) return false;
-    next[channel] = Math.max(0.65, Math.min(1.2, value));
-  }
+  const next = normalizePersonaProfile(profile);
+  if (!next) return false;
   personaProfile = next;
   return true;
 }
@@ -227,19 +223,10 @@ function applyDecision(decision) {
   const speaker = decision.speaker === "user" ? "user" : "avatar";
   // The saved persona changes presentation strength only; it never changes
   // the semantic cue, safety policy, memory or model-generated answer.
-  const styledAnswers = {};
-  for (const channel of ["expression", "head", "hands"]) {
-    const cue = decision.answers[channel];
-    if (!cue || typeof cue !== "object") continue;
-    const multiplier = Number(personaProfile[channel]) || 1;
-    styledAnswers[channel] = {
-      ...cue,
-      confidence: Math.max(
-        0,
-        Math.min(1, (Number(cue.confidence) || 0) * multiplier)
-      )
-    };
-  }
+  const styledAnswers = applyPersonaProfileToDecision(
+    decision.answers,
+    personaProfile
+  );
   // MotionEngine 2.3.2 still owns validation, cooldowns and relaxation.
   motion.director.apply(styledAnswers, speaker);
   motion.director.scheduleRelax();
