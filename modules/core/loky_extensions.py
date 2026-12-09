@@ -828,6 +828,8 @@ class ExtensionManager:
                     continue
                 if legal_info.file_size < 0 or legal_info.file_size > 64 * 1024:
                     raise ExtensionError("ملف الترخيص في جذر المستودع أكبر من الحد المسموح.")
+                if legal_info.file_size and legal_info.compress_size == 0:
+                    raise ExtensionError("ملف الترخيص في جذر المستودع يحتوي نسبة ضغط غير صالحة.")
                 if legal_info.compress_size and legal_info.file_size > legal_info.compress_size * 1000:
                     raise ExtensionError("ملف الترخيص في جذر المستودع يحتوي نسبة ضغط غير آمنة.")
                 try:
