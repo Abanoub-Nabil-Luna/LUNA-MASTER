@@ -869,47 +869,64 @@ def _word_visemes(word: str) -> list[tuple[str, float]]:
 
 
 def build_viseme_timeline(word_boundaries: list[dict]) -> list[dict]:
-    """Turn TTS word timestamps into a richer Arabic/Latin viseme stream.
+    """Turn TTS timestamps into a richer Arabic/Latin viseme stream.
 
-    The outer word timing remains sourced from Edge TTS (100-nanosecond ticks).
-    Within each word, graphemes are grouped by visible articulation class and
-    proportionally placed in that measured interval. This is more informative
-    than vowel-letter-only timing, but remains an estimate inside each word.
+    WordBoundary timings are retained as supplied by Edge TTS (100-nanosecond
+    ticks). SentenceBoundary is a coarse compatibility fallback: VEIO splits
+    that interval across its visible words before estimating each word's
+    grapheme-level mouth poses. Within-word phone timing remains approximate.
     """
     timeline: list[dict] = []
     for boundary in word_boundaries or []:
         try:
             start_ms = max(0.0, float(boundary.get("offset", 0)) / 10_000.0)
             duration_ms = max(20.0, float(boundary.get("duration", 0)) / 10_000.0)
-            word = str(boundary.get("text", "")).strip()
+            text = str(boundary.get("text", "")).strip()
         except (TypeError, ValueError, AttributeError):
             continue
-        if not word:
+        if not text:
             continue
 
-        units = _word_visemes(word)
-        total_weight = sum(weight for _, weight in units) or 1.0
-        cursor_ms = start_ms
-        for viseme, weight in units:
-            slot_ms = duration_ms * weight / total_weight
-            # Keep the event within the provider's word interval and leave a
-            # tiny neutral transition between shapes to soften coarticulation.
-            attack_gap = min(5.0, slot_ms * 0.055)
-            release_gap = min(7.0, slot_ms * 0.075)
-            event_start = cursor_ms + attack_gap
-            event_end = cursor_ms + slot_ms - release_gap
-            if event_end <= event_start:
-                event_start = cursor_ms
-                event_end = cursor_ms + slot_ms
-            timeline.append({
-                "start_ms": round(event_start, 2),
-                "end_ms": round(event_end, 2),
-                "viseme": viseme,
-                "text": word,
-                "attack_ms": round(min(30.0, slot_ms * 0.24), 2),
-                "release_ms": round(min(32.0, slot_ms * 0.25), 2),
-            })
-            cursor_ms += slot_ms
+        words = [word for word in text.split() if word]
+        if not words:
+            continue
+        if len(words) == 1:
+            timed_words = [(words[0], start_ms, duration_ms)]
+        else:
+            weights = [
+                max(1.0, len(word.strip(".,!?،؛:;؟")) ** 0.75)
+                for word in words
+            ]
+            total_weight = sum(weights) or 1.0
+            cursor = start_ms
+            timed_words = []
+            for word, weight in zip(words, weights):
+                word_duration = duration_ms * weight / total_weight
+                timed_words.append((word, cursor, word_duration))
+                cursor += word_duration
+
+        for word, word_start, word_duration in timed_words:
+            units = _word_visemes(word)
+            total_weight = sum(weight for _, weight in units) or 1.0
+            cursor_ms = word_start
+            for viseme, weight in units:
+                slot_ms = word_duration * weight / total_weight
+                attack_gap = min(5.0, slot_ms * 0.055)
+                release_gap = min(7.0, slot_ms * 0.075)
+                event_start = cursor_ms + attack_gap
+                event_end = cursor_ms + slot_ms - release_gap
+                if event_end <= event_start:
+                    event_start = cursor_ms
+                    event_end = cursor_ms + slot_ms
+                timeline.append({
+                    "start_ms": round(event_start, 2),
+                    "end_ms": round(event_end, 2),
+                    "viseme": viseme,
+                    "text": word,
+                    "attack_ms": round(min(30.0, slot_ms * 0.24), 2),
+                    "release_ms": round(min(32.0, slot_ms * 0.25), 2),
+                })
+                cursor_ms += slot_ms
     timeline.sort(key=lambda event: (event["start_ms"], event["end_ms"]))
     return timeline
 
