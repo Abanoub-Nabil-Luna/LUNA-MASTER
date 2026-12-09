@@ -452,10 +452,21 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
     sources = ExtensionManager.catalog_sources()
     by_kind = {row["kind"]: row for row in sources}
 
-    assert {"skills", "mcp", "reference"} <= set(by_kind)
-    for kind in ("skills", "mcp", "reference"):
-        row = by_kind[kind]
+    expected = {
+        "skills", "mcp", "reference", "communication", "learning",
+        "google_workspace", "obsidian", "actual_budget", "home_assistant", "mealie",
+    }
+    assert expected <= set(by_kind)
+    assert len(by_kind) == len(sources)
+
+    for row in sources:
         assert row["name"].strip()
         assert row["description"].strip()
         assert row["license"].strip()
         assert row["url"].startswith("https://github.com/")
+
+    assert "Gmail" in by_kind["google_workspace"]["description"]
+    assert "read-only" in by_kind["actual_budget"]["description"]
+    assert "Local REST API" in by_kind["obsidian"]["description"]
+    assert by_kind["home_assistant"]["license"] == "AGPL-3.0"
+    assert "STDIO" in by_kind["mealie"]["description"]
