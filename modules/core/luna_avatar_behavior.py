@@ -236,10 +236,12 @@ class LunaAvatarBehaviorEngine:
         self._reaction_duration = 0.0
         self._reaction_intensity = 0.0
         self._last_reaction = ""
+        self._reaction_cooldowns: dict[str, float] = {}
         self._gesture = ""
         self._gesture_elapsed = 0.0
         self._gesture_duration = 0.0
         self._gesture_intensity = 0.0
+        self._gesture_cooldowns: dict[str, float] = {}
 
         self._attention_target: tuple[float, float] | None = None
         self._gaze = [0.0, 0.0]
@@ -341,29 +343,35 @@ class LunaAvatarBehaviorEngine:
         self._emotion_remaining = max(0.0, min(float(duration), 30.0))
         return True
 
-    def trigger_reaction(self, name: str, intensity: float = 1.0) -> bool:
-        """Start an interruptible reaction; timing and amplitude vary slightly."""
+    def trigger_reaction(self, name: str, intensity: float = 1.0, force: bool = False) -> bool:
+        """Start a varied reaction, with a per-reaction cooldown against repetition."""
         name = str(name or "").strip().lower()
         profile = _REACTIONS.get(name)
         if profile is None or not self._enabled or self._state == "offline":
             return False
+        if not force and self._reaction_cooldowns.get(name, 0.0) > 0.0:
+            return False
         self._reaction = name
         self._reaction_elapsed = 0.0
-        self._reaction_duration = profile["duration"] * self._rng.uniform(0.90, 1.12)
-        self._reaction_intensity = _clamp(intensity)
+        self._reaction_duration = profile["duration"] * self._rng.uniform(0.90, 1.14)
+        self._reaction_intensity = _clamp(intensity * self._rng.uniform(0.94, 1.06))
         self._last_reaction = name
+        self._reaction_cooldowns[name] = max(1.7, profile["duration"] * 1.35)
         return True
 
-    def set_gesture(self, name: str, intensity: float = 1.0) -> bool:
-        """Play a short, renderer-neutral upper-body gesture on a humanoid rig."""
+    def set_gesture(self, name: str, intensity: float = 1.0, force: bool = False) -> bool:
+        """Play a varied humanoid gesture; repeated identical gestures are rate-limited."""
         key = str(name or "").strip().lower()
         profile = _GESTURES.get(key)
         if profile is None or not self._enabled or self._state == "offline":
             return False
+        if not force and self._gesture_cooldowns.get(key, 0.0) > 0.0:
+            return False
         self._gesture = key
         self._gesture_elapsed = 0.0
-        self._gesture_duration = profile["duration"] * self._rng.uniform(0.94, 1.08)
-        self._gesture_intensity = _clamp(intensity)
+        self._gesture_duration = profile["duration"] * self._rng.uniform(0.92, 1.10)
+        self._gesture_intensity = _clamp(intensity * self._rng.uniform(0.92, 1.08))
+        self._gesture_cooldowns[key] = max(2.6, profile["duration"] * 1.45)
         return True
 
     def set_attention_target(self, x: float | None, y: float | None) -> None:
@@ -399,6 +407,26 @@ class LunaAvatarBehaviorEngine:
         """Fallback mouth activity from normalized audio RMS when phonemes are absent."""
         self._audio_level = _clamp(level)
 
+    def _tick_cooldowns(self, dt: float) -> None:
+        """Age action cooldowns with simulation time, not wall-clock time."""
+        for clocks in (self._reaction_cooldowns, self._gesture_cooldowns):
+            for name, remaining in tuple(clocks.items()):
+                next_value = remaining - dt
+                if next_value <= 0.0:
+                    clocks.pop(name, None)
+                else:
+                    clocks[name] = next_value
+
+    def _next_blink_interval(self) -> float:
+        """Use different natural blink rhythms while listening, thinking and speaking."""
+        ranges = {
+            "listening": (2.0, 4.1),
+            "thinking": (1.8, 3.5),
+            "speaking": (2.7, 5.0),
+        }
+        low, high = ranges.get(self._state, (2.2, 5.6))
+        return self._rng.uniform(low, high)
+
     def _update_blink(self, dt: float) -> float:
         if not self._enabled or self._state == "offline":
             self._blink_weight = 0.0
@@ -419,8 +447,13 @@ class LunaAvatarBehaviorEngine:
                 self._blink_remaining = self._rng.uniform(0.08, 0.18)
                 self._double_blink_pending = False
             else:
-                self._double_blink_pending = self._rng.random() < 0.14
-                self._blink_remaining = self._rng.uniform(2.2, 5.6)
+                chance = {
+                    "listening": 0.17,
+                    "thinking": 0.19,
+                    "speaking": 0.09,
+                }.get(self._state, 0.14)
+                self._double_blink_pending = self._rng.random() < chance
+                self._blink_remaining = self._next_blink_interval()
                 if self._double_blink_pending:
                     self._blink_remaining = self._rng.uniform(0.08, 0.18)
         return self._blink_weight
@@ -431,18 +464,34 @@ class LunaAvatarBehaviorEngine:
         elif self._attention_target is not None:
             goal = self._attention_target
         elif self._state == "thinking":
-            goal = (-0.35 + 0.18 * math.sin(self._time / 2.3), -0.48)
+            # A brief upper-side focus reads as thought, without exaggerated eye rolling.
+            goal = (-0.28 + 0.12 * math.sin(self._time / 2.3), -0.34)
         else:
             self._saccade_remaining -= dt
             if self._saccade_remaining <= 0.0:
-                # Small, irregular saccades; avoid constant left/right scanning.
-                self._gaze_goal = [
-                    self._rng.uniform(-0.34, 0.34),
-                    self._rng.uniform(-0.20, 0.20),
-                ]
-                self._saccade_remaining = self._rng.uniform(0.9, 3.1)
+                if self._state == "listening":
+                    self._gaze_goal = [
+                        self._rng.uniform(-0.11, 0.11),
+                        self._rng.uniform(-0.07, 0.07),
+                    ]
+                    self._saccade_remaining = self._rng.uniform(1.7, 3.8)
+                elif self._state == "speaking":
+                    self._gaze_goal = [
+                        self._rng.uniform(-0.17, 0.17),
+                        self._rng.uniform(-0.09, 0.08),
+                    ]
+                    self._saccade_remaining = self._rng.uniform(2.0, 4.4)
+                else:
+                    # Idle glances are wider and less regular than conversational eye contact.
+                    self._gaze_goal = [
+                        self._rng.uniform(-0.34, 0.34),
+                        self._rng.uniform(-0.20, 0.20),
+                    ]
+                    self._saccade_remaining = self._rng.uniform(0.9, 3.1)
             goal = tuple(self._gaze_goal)
-        rate = 11.0 if self._attention_target is not None else 6.5
+        rate = 11.0 if self._attention_target is not None else (
+            7.2 if self._state in {"listening", "speaking"} else 6.5
+        )
         self._gaze[0] = _approach(self._gaze[0], goal[0], rate, dt)
         self._gaze[1] = _approach(self._gaze[1], goal[1], rate, dt)
         return self._gaze[0], self._gaze[1]
@@ -500,6 +549,7 @@ class LunaAvatarBehaviorEngine:
         """Advance the behavior simulation and return one normalized frame."""
         dt = max(0.0, min(float(dt), 0.1))
         self._time += dt
+        self._tick_cooldowns(dt)
         if not self._enabled:
             return self._neutral_frame()
 
@@ -712,37 +762,119 @@ class LunaAvatarBehaviorEngine:
         )
 
 
-def _word_visemes(word: str) -> list[str]:
-    """Approximate mouth-shape sequence from visible Arabic/Latin vowel letters.
+def _word_visemes(word: str) -> list[tuple[str, float]]:
+    """Map Arabic/Latin graphemes to approximate visible mouth-shape units.
 
-    Word-boundary timestamps come from TTS. This lightweight phoneme heuristic
-    only subdivides each real word interval; it is not claimed to be forced
-    alignment or a phonemizer.
+    Edge TTS supplies real word start/end timestamps. It does not supply Arabic
+    phone-level timestamps here, so the units inside each word are a local
+    articulation-based estimate, not forced phoneme alignment.
     """
     text = unicodedata.normalize("NFKC", str(word or "")).casefold()
-    mapping = {
-        "ا": "aa", "أ": "aa", "إ": "aa", "آ": "aa", "َ": "aa",
-        "ي": "ee", "ى": "ee", "ئ": "ee", "ِ": "ih",
-        "و": "ou", "ؤ": "ou", "ُ": "ou",
-        "a": "aa", "e": "ee", "i": "ih", "y": "ee",
-        "o": "oh", "u": "ou", "w": "ou",
+    units: list[tuple[str, float]] = []
+    has_vowel = False
+
+    weights = {
+        "PP": 0.78, "FF": 0.88, "TH": 0.72, "DD": 0.62,
+        "KK": 0.66, "CH": 0.76, "SS": 0.70, "NN": 0.74,
+        "RR": 0.72, "SIL": 0.30,
+        "aa": 1.55, "ih": 1.25, "ee": 1.28, "oh": 1.40, "ou": 1.45,
     }
-    sequence: list[str] = []
-    for char in text:
-        viseme = mapping.get(char)
-        if viseme and (not sequence or sequence[-1] != viseme):
-            sequence.append(viseme)
-    # Most Arabic text is written without short-vowel marks. Give words with
-    # no visible vowel a soft default opening instead of a permanently closed jaw.
-    return sequence or ["aa"]
+
+    def push(label: str, multiplier: float = 1.0) -> None:
+        weight = weights[label] * max(0.25, float(multiplier))
+        if units and units[-1][0] == label:
+            previous_label, previous_weight = units[-1]
+            units[-1] = (previous_label, previous_weight + weight)
+        else:
+            units.append((label, weight))
+
+    arabic_consonants = {
+        "ب": "PP", "م": "PP",
+        "ف": "FF",
+        "ث": "TH", "ذ": "TH", "ظ": "TH",
+        "ت": "DD", "د": "DD", "ط": "DD", "ض": "DD", "ل": "DD", "ة": "DD",
+        "ك": "KK", "ق": "KK", "خ": "KK", "غ": "KK",
+        "ج": "CH", "ش": "CH",
+        "س": "SS", "ز": "SS", "ص": "SS",
+        "ن": "NN", "ر": "RR",
+        # Throat/glottal sounds have little stable lip evidence; SIL avoids
+        # inventing a strong mouth pose for them.
+        "ء": "SIL", "ه": "SIL", "ح": "SIL", "ع": "SIL",
+    }
+    arabic_vowels = {
+        "ا": "aa", "أ": "aa", "إ": "aa", "آ": "aa", "ٱ": "aa",
+        "َ": "aa", "ً": "aa", "ٰ": "aa",
+        "ِ": "ih", "ٍ": "ih",
+        "ُ": "ou", "ٌ": "ou",
+        "ي": "ih", "ى": "ih", "ئ": "ih",
+        "و": "ou", "ؤ": "ou",
+    }
+    latin_consonants = {
+        "b": "PP", "p": "PP", "m": "PP",
+        "f": "FF", "v": "FF",
+        "t": "DD", "d": "DD", "l": "DD",
+        "k": "KK", "g": "KK", "q": "KK",
+        "j": "CH", "s": "SS", "z": "SS",
+        "n": "NN", "r": "RR",
+        "h": "SIL",
+    }
+    latin_vowels = {"a": "aa", "e": "ee", "i": "ih", "o": "oh", "u": "ou", "y": "ee", "w": "ou"}
+    digraphs = {"sh": "CH", "ch": "CH", "th": "TH", "dh": "TH", "ph": "FF"}
+
+    index = 0
+    while index < len(text):
+        pair = text[index:index + 2]
+        if pair in digraphs:
+            push(digraphs[pair])
+            index += 2
+            continue
+
+        char = text[index]
+        if char == "ّ":
+            if units:
+                label, prior = units[-1]
+                units[-1] = (label, prior * 1.45)
+            index += 1
+            continue
+        if char in {"ْ", "ـ"} or char.isspace() or unicodedata.category(char).startswith("P"):
+            index += 1
+            continue
+
+        label = arabic_vowels.get(char)
+        if label is not None:
+            push(label)
+            has_vowel = True
+        elif char in arabic_consonants:
+            push(arabic_consonants[char])
+        elif char in latin_vowels:
+            push(latin_vowels[char])
+            has_vowel = True
+        elif char in latin_consonants:
+            push(latin_consonants[char])
+        index += 1
+
+    # Unvocalized Arabic spelling omits short vowels. Add only a restrained
+    # helper vowel in otherwise all-consonant words; explicit long/short
+    # vowels always take precedence and are never doubled by this fallback.
+    contains_arabic = any("\u0600" <= char <= "\u06ff" for char in text)
+    if contains_arabic and not has_vowel and len(units) >= 2:
+        expanded: list[tuple[str, float]] = []
+        for position, unit in enumerate(units):
+            expanded.append(unit)
+            if position % 2 == 0 and position < len(units) - 1:
+                expanded.append(("aa", weights["aa"] * 0.42))
+        units = expanded
+
+    return units or [("aa", weights["aa"])]
 
 
 def build_viseme_timeline(word_boundaries: list[dict]) -> list[dict]:
-    """Convert Edge TTS word/sentence boundaries to millisecond viseme events.
+    """Turn TTS word timestamps into a richer Arabic/Latin viseme stream.
 
-    Edge TTS offsets/durations are 100-nanosecond ticks. Each word interval is
-    split across its vowel shapes, with a small overlap-free gap for consonants.
-    SentenceBoundary is accepted as a coarse fallback for older edge-tts builds.
+    The outer word timing remains sourced from Edge TTS (100-nanosecond ticks).
+    Within each word, graphemes are grouped by visible articulation class and
+    proportionally placed in that measured interval. This is more informative
+    than vowel-letter-only timing, but remains an estimate inside each word.
     """
     timeline: list[dict] = []
     for boundary in word_boundaries or []:
@@ -754,18 +886,30 @@ def build_viseme_timeline(word_boundaries: list[dict]) -> list[dict]:
             continue
         if not word:
             continue
-        visemes = _word_visemes(word)
-        slot = duration_ms / len(visemes)
-        for index, viseme in enumerate(visemes):
-            # Leave a little transition gap between shapes; the runtime eases
-            # the weight at either edge to avoid abrupt jaw/viseme changes.
-            slot_start = start_ms + index * slot
+
+        units = _word_visemes(word)
+        total_weight = sum(weight for _, weight in units) or 1.0
+        cursor_ms = start_ms
+        for viseme, weight in units:
+            slot_ms = duration_ms * weight / total_weight
+            # Keep the event within the provider's word interval and leave a
+            # tiny neutral transition between shapes to soften coarticulation.
+            attack_gap = min(5.0, slot_ms * 0.055)
+            release_gap = min(7.0, slot_ms * 0.075)
+            event_start = cursor_ms + attack_gap
+            event_end = cursor_ms + slot_ms - release_gap
+            if event_end <= event_start:
+                event_start = cursor_ms
+                event_end = cursor_ms + slot_ms
             timeline.append({
-                "start_ms": round(slot_start + slot * 0.08, 2),
-                "end_ms": round(slot_start + slot * 0.88, 2),
+                "start_ms": round(event_start, 2),
+                "end_ms": round(event_end, 2),
                 "viseme": viseme,
                 "text": word,
+                "attack_ms": round(min(30.0, slot_ms * 0.24), 2),
+                "release_ms": round(min(32.0, slot_ms * 0.25), 2),
             })
+            cursor_ms += slot_ms
     timeline.sort(key=lambda event: (event["start_ms"], event["end_ms"]))
     return timeline
 
