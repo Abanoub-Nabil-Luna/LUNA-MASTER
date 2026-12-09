@@ -197,7 +197,7 @@ class WindowsNativeControl:
         trail: list[str] = [self._title]
         for step in steps:
             if not isinstance(step, dict):
-                raise WindowsNativeError('كل خطوة مسار يجب أن تكون dict فيها title و/أو control_type.')
+                raise WindowsNativeError('كل خطوة مسار يجب أن تكون dict فيها title و/أو control_type و/أو automation_id.')
             want_title = str(step.get('title', '')).strip().casefold()
             want_type = str(step.get('control_type', '')).strip().casefold()
             want_auto_id = str(step.get('automation_id', '')).strip().casefold()
