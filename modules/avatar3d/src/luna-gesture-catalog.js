@@ -44,7 +44,7 @@ export function buildLunaGestureCatalog() {
       description: "Presenting a relevant item or area: extend one hand toward it, then relax into open palms. Use when directing attention to something visible.",
       dt: [180, 720, 480, 420],
       rescale: [0, 1],
-      vs: { gesture: [["point_forward", null, true, 620], ["palms_out", null, false, 500], null] },
+      vs: { gesture: [["point_forward", null, true, 620], ["palms_out", null, false, 500], ["palms_out", null, false, 420], null] },
       overlay: {
         bones: {"RightForeArm": {"freq": 1.8, "amp": [0.04, 0.0, 0.025], "phase": 0.0}},
         delay: 620,
