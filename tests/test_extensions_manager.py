@@ -117,6 +117,32 @@ def test_preview_and_install_skill_without_executing_scripts(tmp_path):
     assert json.loads((installed / ".veio-extension.json").read_text(encoding="utf-8"))["repository"] == "acme/skills"
 
 
+def test_nested_skill_install_preserves_repository_root_license_and_notice(tmp_path):
+    license_text = "MIT License\\nCopyright (c) Example\\n"
+    notice_text = "Upstream notices are retained.\\n"
+    manager, registry, _, _ = _manager(
+        tmp_path,
+        _skill_zip(extra_files={
+            "repo-main/LICENSE": license_text,
+            "repo-main/NOTICE.txt": notice_text,
+            "repo-main/README.md": "Repository README should not be copied into a nested skill.\\n",
+        }),
+    )
+    preview = manager.preview_skill_from_github(
+        "https://github.com/acme/skills/tree/main/skills/demo-skill"
+    )
+    preview_files = dict(preview.files)
+    assert preview_files["LICENSE"].decode("utf-8") == license_text
+    assert preview_files["NOTICE.txt"].decode("utf-8") == notice_text
+    assert "README.md" not in preview_files
+
+    manager.install_skill_preview(preview)
+    installed = tmp_path / "user-skills" / "demo-skill"
+    assert (installed / "LICENSE").read_text(encoding="utf-8") == license_text
+    assert (installed / "NOTICE.txt").read_text(encoding="utf-8") == notice_text
+    assert (installed / ".veio-extension.json").is_file()
+
+
 def test_install_never_overwrites_existing_user_skill(tmp_path):
     manager, _, _, _ = _manager(tmp_path)
     preview = manager.preview_skill_from_github(
