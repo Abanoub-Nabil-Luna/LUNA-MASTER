@@ -2,12 +2,32 @@
 """VEIO Extensions Center — UI for skill installs and MCP configuration."""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import Qt, QThread, Signal, Slot, QObject
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
     QTabWidget, QWidget, QListWidget, QListWidgetItem, QTextEdit,
     QFormLayout, QMessageBox, QGroupBox,
 )
+
+
+class _PreviewBridge(QObject):
+    """Deliver background-worker results on the dialog's GUI thread."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.ready_callback = None
+        self.failed_callback = None
+        self.closed = False
+
+    @Slot(object)
+    def deliver_preview(self, preview):
+        if not self.closed and callable(self.ready_callback):
+            self.ready_callback(preview)
+
+    @Slot(str)
+    def deliver_failure(self, message):
+        if not self.closed and callable(self.failed_callback):
+            self.failed_callback(message)
 
 
 class _SkillPreviewWorker(QThread):
@@ -154,7 +174,12 @@ def open_extensions_dialog(parent, manager):
 
     pending_preview = {"value": None, "closed": False}
     workers = []
-    dialog.finished.connect(lambda _result: pending_preview.__setitem__("closed", True))
+    bridges = []
+    def mark_bridges_closed(_result):
+        pending_preview["closed"] = True
+        for bridge in bridges:
+            bridge.closed = True
+    dialog.finished.connect(mark_bridges_closed)
 
     def refresh_skills():
         skills_list.clear()
@@ -198,6 +223,8 @@ def open_extensions_dialog(parent, manager):
         preview_button.setEnabled(False)
         preview_text.setPlainText("جارٍ تنزيل المصدر والتحقق من بنية المهارة وفحص الملفات...")
         worker = _SkillPreviewWorker(manager, url)
+        bridge = _PreviewBridge(dialog)
+        bridges.append(bridge)
         workers.append(worker)
 
         def ready(preview):
@@ -226,8 +253,10 @@ def open_extensions_dialog(parent, manager):
             install_button.setEnabled(False)
             preview_button.setEnabled(True)
 
-        worker.preview_ready.connect(ready)
-        worker.failed.connect(failed)
+        bridge.ready_callback = ready
+        bridge.failed_callback = failed
+        worker.preview_ready.connect(bridge.deliver_preview)
+        worker.failed.connect(bridge.deliver_failure)
         worker.finished.connect(lambda: workers.remove(worker) if worker in workers else None)
         worker.start()
 
