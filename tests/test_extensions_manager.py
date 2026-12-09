@@ -118,14 +118,14 @@ def test_preview_and_install_skill_without_executing_scripts(tmp_path):
 
 
 def test_nested_skill_install_preserves_repository_root_license_and_notice(tmp_path):
-    license_text = "MIT License\\nCopyright (c) Example\\n"
-    notice_text = "Upstream notices are retained.\\n"
+    license_text = "MIT License\nCopyright (c) Example\n"
+    notice_text = "Upstream notices are retained.\n"
     manager, registry, _, _ = _manager(
         tmp_path,
         _skill_zip(extra_files={
             "repo-main/LICENSE": license_text,
             "repo-main/NOTICE.txt": notice_text,
-            "repo-main/README.md": "Repository README should not be copied into a nested skill.\\n",
+            "repo-main/README.md": "Repository README should not be copied into a nested skill.\n",
         }),
     )
     preview = manager.preview_skill_from_github(
