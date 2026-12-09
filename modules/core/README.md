@@ -70,9 +70,23 @@ The legacy `LOK/` application has its own source tree and remains separate from 
 - If a system tray is unavailable, the hide button is disabled and the floating window retains visible Open and Exit controls, so the user cannot lose the application.
 - The avatar widget is reparented between layouts; no second Three.js WebEngine or VRM model is created.
 - The first position defaults to the bottom-right of the cursor's screen; after that, the last position is saved and restored when it still intersects an available display. Restored coordinates are clamped to the current work area, so removing a monitor does not strand LUNA off-screen.
-- The floating header has **A− / A+** avatar-size controls (65–150%) and a quick opacity cycle. Context menus provide size presets (75/100/125/150%) and window-opacity presets (45/60/75/88/100%). These alter only the companion size; moving LUNA back into VEIO restores its normal workspace size.
-- Position, scale, opacity and Always-on-top are saved through the existing private `lok_data/partial_features.json` state. Geometry writes are debounced to avoid saving on every mouse-move event.
+- After a drag, LUNA snaps to a nearby screen edge when the dropped position is close enough.
+- The floating header has **A− / A+** avatar-size controls (65–150%), a quick opacity cycle and a compact toggle. Context menus provide size presets (75/100/125/150%) and window-opacity presets (45/60/75/88/100%). The compact state is independent from the stored expanded size.
+- The **While fullscreen** preference is off by default; users may keep LUNA visible, hide it while a different app covers the whole monitor, or compact it. Fullscreen detection is a read-only Win32 foreground-window bounds check; it does not capture screen pixels, titles or app contents. A manual hide is never auto-undone.
+- The existing wake-word handler can summon the same floating LUNA again without opening the main workspace. The tray and context menu still provide a manual restore.
+- Position, expanded scale, opacity, compact mode, fullscreen preference and Always-on-top are saved through the existing private `lok_data/partial_features.json` state. Geometry writes are debounced to avoid saving on every mouse-move event.
 - `Ctrl+Shift+L` or the main menu action opens the floating companion while the main window remains open.
+
+## LUNA's eight avatar upgrades
+
+- **Face:** the upstream FACS catalog is extended with asymmetric smirks, one-sided brow beats, embarrassment and uncertainty. The Qt painter also draws asymmetric mouth corners and asymmetric brow movement.
+- **Gaze:** conversation eye-contact and saccades remain state-aware. During an approved screen-understanding/reading request, LUNA can look toward the current pointer position; cloud screen reading keeps the existing screen-view permission gate, and private mode/emergency stop disables it.
+- **Body language:** MotionEngine's existing head/hands channels and pose catalog are reused for open palms, shrug, facepalm, hand-on-heart, pointing, explanation, presenting and short emphasis gestures. The Qt fallback has matching lightweight poses for core actions.
+- **Voice rhythm:** timed word boundaries and punctuation supply conservative pace/pause/emphasis cues for torso and occasional hand/head beats. These are not acoustic pitch/loudness measurements.
+- **Waiting posture:** a small secondary-motion layer shifts hips, spine and shoulders and modulates breathing. It yields to authored gestures and higher-priority states.
+- **Appearance:** the 3D renderer supports two local whole-GLB profiles (Daily/Formal). It does not yet support interchangeable hair/clothing meshes; those require separately licensed and rig-compatible assets.
+- **Props:** mug, phone and keyboard primitives attach to the existing humanoid hand/hips bones and trigger a corresponding pose.
+- **Desktop:** compact mode, edge snap, persisted fullscreen preference (off/hide/compact) and wake-word summon extend the original floating companion.
 
 ## Conversational motion and Arabic lip sync
 
