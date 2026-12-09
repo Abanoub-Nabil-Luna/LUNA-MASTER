@@ -8597,8 +8597,10 @@ def _save_avatar_companion_settings(settings):
     if not isinstance(settings, dict):
         return
     try:
-        PARTIAL_FEATURES.state['avatar_companion_x'] = int(settings.get('x', 0))
-        PARTIAL_FEATURES.state['avatar_companion_y'] = int(settings.get('y', 0))
+        saved_x, saved_y = settings.get('x'), settings.get('y')
+        if saved_x is not None and saved_y is not None:
+            PARTIAL_FEATURES.state['avatar_companion_x'] = int(saved_x)
+            PARTIAL_FEATURES.state['avatar_companion_y'] = int(saved_y)
         PARTIAL_FEATURES.state['avatar_companion_scale'] = float(settings.get('scale', 1.0))
         PARTIAL_FEATURES.state['avatar_companion_opacity'] = float(settings.get('opacity', 0.92))
         PARTIAL_FEATURES.state['avatar_always_on_top'] = bool(settings.get('always_on_top', True))
