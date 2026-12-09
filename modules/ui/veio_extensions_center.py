@@ -586,6 +586,11 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     store_category.addItem("المال والميزانية", "finance")
     store_category.addItem("المنزل الذكي", "home")
     store_category.addItem("الطعام والوجبات", "food")
+    store_category.addItem("التطوير والمشاريع", "development")
+    store_category.addItem("البحث والويب", "web")
+    store_category.addItem("قواعد البيانات", "database")
+    store_category.addItem("التحكم في الكمبيوتر", "desktop")
+    store_category.addItem("الإنتاجية والتقويم", "productivity")
     store_category.addItem("خوادم MCP", "mcp")
     store_category.addItem("مراجع التطوير", "reference")
     store_category.addItem("إضافات Python", "python")
@@ -1519,6 +1524,35 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             "اختبار الاتصال واستخدام الأدوات سيظلان خاضعين لموافقات VEIO."
         )
 
+    def open_github_native_setup():
+        answer = QMessageBox.question(
+            dialog,
+            "ربط GitHub في VEIO",
+            "VEIO يحتوي بالفعل على عميل GitHub أصلي للقراءة فقط: معلومات المستودعات، "
+            "قضايا وPull Requests، استعراض المجلدات وقراءة الملفات النصية.\n\n"
+            "للتفعيل، أنشئ Fine-grained Personal Access Token بصلاحيات قراءة فقط "
+            "(Metadata وContents وIssues وPull requests)، ثم احفظه باسم GITHUB_TOKEN "
+            "في ملف .env قبل تشغيل VEIO. لا تضع المفتاح هنا أو داخل integrations.json.\n\n"
+            "هل تفتح صفحة إنشاء Fine-grained token؟",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer == QMessageBox.Yes:
+            _open_source_url("https://github.com/settings/personal-access-tokens/new")
+
+    def open_google_calendar_setup():
+        QMessageBox.information(
+            dialog,
+            "Google Calendar — قراءة فقط",
+            "يوجد في VEIO تكامل Google Calendar أصلي يقرأ أحداث التقويم الأساسي فقط.\n\n"
+            "1) أنشئ OAuth Desktop App من Google Cloud Console وفعّل Google Calendar API.\n"
+            "2) احفظ ملف credentials JSON خارج مستودع VEIO.\n"
+            "3) عيّن LUNA_GOOGLE_OAUTH_CLIENT_FILE إلى مسار الملف في بيئة تشغيل VEIO.\n"
+            "4) ثبّت اعتماد Google Calendar الاختياري من requirements-optional.txt.\n\n"
+            "لا يضيف هذا التكامل أحداثًا أو يعدلها، وكل قراءة تحتاج موافقة الشبكة المركزية.",
+        )
+        _open_source_url("https://console.cloud.google.com/apis/credentials")
+
     def open_python_import():
         if plugin_runtime is None:
             QMessageBox.information(
@@ -2024,7 +2058,183 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "enabled": True,
             },
         ]
-
+,
+            {
+                "title": "GitHub — المستودعات والقضايا",
+                "icon": "⌘",
+                "category": "development",
+                "category_label": "تطوير وإدارة المشاريع",
+                "short_description": "استعرض المستودعات والفروع والملفات والقضايا وطلبات الدمج من داخل LUNA.",
+                "description": "يستخدم عميل GitHub الأصلي في modules/core/luna_integrations.py. النطاق الحالي للقراءة فقط، ويتطلب GITHUB_TOKEN مع صلاحيات Metadata وContents وIssues وPull requests للقراءة.",
+                "url": "https://github.com/github/github-mcp-server",
+                "license": "عميل GitHub الأصلي في VEIO؛ مرجع GitHub MCP Server الرسمي MIT.",
+                "trust_note": "لا يكتب ملفات ولا يدمج Pull Requests من هذه البطاقة. استخدم Fine-grained token للقراءة فقط واحفظه في GITHUB_TOKEN خارج integrations.json.",
+                "action_label": "متطلبات الربط",
+                "action": open_github_native_setup,
+                "tags": ["github", "git", "repositories", "issues", "pull-requests", "development"],
+                "enabled": True,
+            },
+            {
+                "title": "Google Calendar — قراءة فقط",
+                "icon": "31",
+                "category": "productivity",
+                "category_label": "تقويم ومواعيد",
+                "short_description": "اعرض أحداث التقويم الأساسي والفترة القادمة من غير إنشاء أو تعديل مواعيد.",
+                "description": "تكامل Google Calendar الأصلي الموجود في IntegrationHub؛ OAuth Desktop App وGoogle Calendar API، مع نطاق calendar.readonly فقط وموافقة شبكة لكل قراءة.",
+                "url": "https://developers.google.com/calendar/api",
+                "license": "عميل Google API اختياري؛ لا توجد مكتبة واجهات إضافية.",
+                "trust_note": "قراءة فقط. ملف OAuth يبقى خارج المستودع، وملف token محفوظ محليًا. لا توجد عمليات إرسال أو تعديل أو حذف أحداث.",
+                "action_label": "تجهيز Google Calendar",
+                "action": open_google_calendar_setup,
+                "tags": ["google", "calendar", "events", "schedule", "oauth", "read-only"],
+                "enabled": True,
+            },
+            {
+                "title": "Firecrawl — بحث واستخراج الويب",
+                "icon": "🔥",
+                "category": "web",
+                "category_label": "بحث وبيانات ويب",
+                "short_description": "ابحث في الويب، اقرأ الصفحات واستخرج محتواها المنظم ليتحقق LUNA من المصادر.",
+                "description": "الخادم الرسمي firecrawl/firecrawl-mcp-server (MIT) يوفّر Hosted Streamable HTTP على https://mcp.firecrawl.dev/v2/mcp. الخطة المجانية بلا مفتاح تتيح firecrawl_search وfirecrawl_scrape وfirecrawl_parse مع حدود استخدام.",
+                "url": "https://github.com/firecrawl/firecrawl-mcp-server",
+                "license": "MIT",
+                "trust_note": "يُرسل عنوان الصفحة والطلب إلى Firecrawl. ابدأ بالوصول المجاني المحدود بلا API key؛ الأدوات الأوسع تحتاج حسابًا ومفتاحًا، وOAuth hosted لا يدعمه VEIO حاليًا. كل نداء يحتاج موافقة الشبكة.",
+                "action_label": "إضافة Firecrawl",
+                "action": lambda _checked=False: configure_mcp_template(
+                    "firecrawl",
+                    "Firecrawl",
+                    "https://mcp.firecrawl.dev/v2/mcp",
+                    "",
+                    "هذا اتصال Hosted مجاني محدود بلا مفتاح: Search وScrape وParse. استخدمه أولًا من غير بيانات اعتماد. الأدوات الإضافية تحتاج API key أو OAuth؛ OAuth غير متاح حاليًا داخل VEIO.",
+                    "تحقق من نطاق mcp.firecrawl.dev. لا ترسل صفحات تحتوي معلومات خاصة أو جلسات تسجيل دخول. وافق على كل عملية شبكة عند استخدامها.",
+                ),
+                "tags": ["firecrawl", "web", "search", "scrape", "extract", "research"],
+                "enabled": True,
+            },
+            {
+                "title": "Microsoft Outlook — البريد والتقويم",
+                "icon": "O",
+                "category": "communication",
+                "category_label": "بريد وتقويم ومهام",
+                "short_description": "اجمع رسائل Outlook ومواعيده وجهات الاتصال وTo Do في تكامل واحد.",
+                "description": "المشروع المجتمعي mpalermiti/outlook-mcp (MIT) مستقر ويعمل على Python 3.10+. يوفّر Streamable HTTP محليًا على 127.0.0.1:8000/mcp بعد تشغيل الخدمة منفصلًا. يدعم حسابات Outlook.com وHotmail وLive الشخصية فقط.",
+                "url": "https://github.com/mpalermiti/outlook-mcp",
+                "license": "MIT",
+                "trust_note": "فعّل read_only=true في ~/.outlook-mcp/config.json. انتبه: هذا يقيد الأدوات لكنه لا يقلل صلاحيات OAuth التي يطلبها التطبيق افتراضيًا؛ أول موافقة قد تطلب صلاحيات قراءة وكتابة. المشروع غير تابع لمايكروسوفت. خزّن OUTLOOK_MCP_HTTP_TOKEN في متغير بيئة VEIO_OUTLOOK_MCP_HTTP_TOKEN.",
+                "action_label": "تجهيز اتصال Outlook",
+                "action": lambda _checked=False: configure_mcp_template(
+                    "outlook_personal",
+                    "Outlook الشخصي",
+                    "http://127.0.0.1:8000/mcp",
+                    "VEIO_OUTLOOK_MCP_HTTP_TOKEN",
+                    "ثبّت الخدمة منفصلة: pipx install outlook-graph-mcp. أنشئ ~/.outlook-mcp/config.json يتضمن client_id وtenant_id=consumers وtimezone وread_only=true. نفّذ outlook-mcp auth ثم شغّل الخدمة بمتغيرات OUTLOOK_MCP_TRANSPORT=streamable-http وOUTLOOK_MCP_HTTP_HOST=127.0.0.1 وOUTLOOK_MCP_HTTP_PORT=8000 وOUTLOOK_MCP_HTTP_TOKEN=<secret> ثم outlook-mcp serve. يجب أن تكون قيمة VEIO_OUTLOOK_MCP_HTTP_TOKEN هي نفس الرمز.",
+                    "اقصر الخدمة على 127.0.0.1. read_only=true يمنع أدوات الكتابة لكنه لا يحد وحده من OAuth scopes؛ راجع شاشة موافقة Microsoft بعناية. المشروع مخصص للحسابات الشخصية فقط وليس حسابات Microsoft 365 للعمل أو الدراسة.",
+                ),
+                "tags": ["outlook", "microsoft", "email", "calendar", "contacts", "todo", "mcp"],
+                "enabled": True,
+            },
+            {
+                "title": "Supabase Local — قواعد البيانات",
+                "icon": "⚡",
+                "category": "database",
+                "category_label": "قواعد بيانات وتطوير",
+                "short_description": "اربط مشروع Supabase المحلي لفحص المخطط والجداول والسجلات وسجلات التشغيل.",
+                "description": "الخادم الرسمي supabase/mcp يوفّر MCP محليًا عبر Supabase CLI على http://127.0.0.1:54321/mcp. مسار CLI يقدم مجموعة أدوات محدودة ولا يستخدم OAuth 2.1.",
+                "url": "https://github.com/supabase/mcp",
+                "license": "Apache-2.0",
+                "trust_note": "هذا اتصال محلي فقط. بيانات قواعد البيانات حساسة؛ ابدأ ببيئة تطوير غير إنتاجية، واستخدم سياسات قراءة فقط/صلاحيات محدودة من قاعدة البيانات نفسها قبل السماح بأدوات التغيير.",
+                "action_label": "إضافة Supabase المحلي",
+                "action": lambda _checked=False: configure_mcp_template(
+                    "supabase_local",
+                    "Supabase Local",
+                    "http://127.0.0.1:54321/mcp",
+                    "",
+                    "ثبّت Supabase CLI وسجّل الدخول ثم شغّل مشروع تطوير محليًا بـsupabase start. خدمة MCP المحلية تظهر على http://127.0.0.1:54321/mcp. نسخة CLI تعطي مجموعة أدوات محدودة ولا تدعم OAuth 2.1؛ لا تستخدمها مع قاعدة إنتاج.",
+                    "ابقَ على 127.0.0.1 فقط. راجع صلاحيات قاعدة البيانات وRLS، وابدأ بمشروع تجريبي غير إنتاجي. عمليات الأدوات تمر عبر موافقات VEIO المركزية.",
+                ),
+                "tags": ["supabase", "database", "postgres", "sql", "backend", "local"],
+                "enabled": True,
+            },
+            {
+                "title": "Notion — الصفحات وقواعد المعرفة",
+                "icon": "N",
+                "category": "productivity",
+                "category_label": "ملاحظات وإنتاجية",
+                "short_description": "ابحث في مساحة Notion، اقرأ الصفحات وعدّل محتواها عبر خادم Notion الرسمي.",
+                "description": "خادم Notion Hosted الرسمي على https://mcp.notion.com/mcp يستخدم OAuth 2.0 Authorization Code مع PKCE وتحديث الرموز. عميل VEIO الحالي لا ينفذ OAuth discovery/PKCE أو token refresh.",
+                "url": "https://github.com/makenotion/notion-cookbook/blob/main/docs/mcp-client-integration.md",
+                "license": "خدمة Notion الرسمية؛ دليل التكامل من Notion Cookbook.",
+                "trust_note": "لم أضع زر اتصال غير عامل. تفعيل Notion يتطلب إكمال OAuth PKCE وتخزين الرموز بشكل آمن داخل VEIO؛ خادم Notion self-hosted القديم لم يعد موصى به من المشروع.",
+                "action_label": "يتطلب دعم OAuth",
+                "action": lambda: None,
+                "tags": ["notion", "notes", "knowledge", "workspace", "oauth", "pkce"],
+                "enabled": False,
+                "disabled_reason": "يحتاج OAuth 2.0 PKCE وتحديث الرموز؛ غير مدعوم بعد في عميل VEIO الحالي.",
+            },
+            {
+                "title": "Vercel — المشاريع والنشر",
+                "icon": "▲",
+                "category": "development",
+                "category_label": "تطوير ونشر التطبيقات",
+                "short_description": "استكشف مشاريع Vercel وافحص سجلات النشر والوثائق من مساعدك.",
+                "description": "خادم Vercel MCP الرسمي متاح على https://mcp.vercel.com ويستخدم OAuth. Vercel يقصر الاتصال على عملاء راجعتهم ووافقت عليهم؛ VEIO ليس ضمن قائمة العملاء المدعومة التي راجعناها.",
+                "url": "https://vercel.com/docs/agent-resources/vercel-mcp",
+                "license": "خدمة Vercel الرسمية؛ Beta.",
+                "trust_note": "لا يمكن اعتبار إضافة URL وحدها اتصالًا صالحًا. يلزم اعتماد VEIO كعميل مدعوم وإكمال OAuth قبل التفعيل. موافقة الحساب تمنح المساعد صلاحيات حساب Vercel نفسه.",
+                "action_label": "يتطلب اعتماد العميل وOAuth",
+                "action": lambda: None,
+                "tags": ["vercel", "deploy", "hosting", "logs", "projects", "oauth"],
+                "enabled": False,
+                "disabled_reason": "Vercel MCP يتطلب OAuth وعميلًا معتمدًا من Vercel؛ غير متاح حاليًا لعميل VEIO.",
+            },
+            {
+                "title": "Remote Desktop Commander",
+                "icon": "▣",
+                "category": "desktop",
+                "category_label": "التحكم في الكمبيوتر",
+                "short_description": "اربط جهازك بمساعدك للوصول عن بُعد إلى الملفات والطرفية والعمليات.",
+                "description": "الخدمة المستضافة beta على https://mcp.desktopcommander.app/mcp تستخدم OAuth 2.0 PKCE وتطبيقًا محليًا مقترنًا بالجهاز. مستودع GitHub المنشور يحتوي الوثائق والـmanifests فقط؛ تنفيذ الخدمة المستضافة ليس مفتوح المصدر.",
+                "url": "https://github.com/desktop-commander/remote-desktop-commander",
+                "license": "MIT للوثائق والـmanifests فقط؛ خدمة الاستضافة نفسها proprietary.",
+                "trust_note": "الخدمة تمنح المساعد نفس صلاحيات حساب المستخدم على الملفات والطرفية وتشغيل الأوامر. لا نفعّلها حتى نوفر OAuth PKCE وحدود صلاحيات مستقلة ومراجعة جهاز واضح؛ أدوات VEIO المحلية تظل المسار الحالي.",
+                "action_label": "يتطلب OAuth وحدود صلاحيات",
+                "action": lambda: None,
+                "tags": ["remote-desktop", "desktop-commander", "computer", "terminal", "files", "oauth"],
+                "enabled": False,
+                "disabled_reason": "OAuth PKCE والاقتران بالجهاز غير مدعومين بعد، كما أن التنفيذ المستضاف ليس مفتوح المصدر.",
+            },
+            {
+                "title": "Shop MCP — كتالوج وتسوق",
+                "icon": "🛍",
+                "category": "shopping",
+                "category_label": "تسوق وتجارة إلكترونية",
+                "short_description": "ابحث في كتالوج منتجات Shopify وأنشئ سلة وتسوقًا من خلال Shop.",
+                "description": "Shop MCP الرسمي يعمل على https://mcp.shop.com/ بلا مفتاح للبحث، لكنه يحتاج OAuth لربط حساب Shop ويشترط إصدار MCP 2026-07-28. عميل VEIO الحالي يعلن 2025-03-26 ولا يملك OAuth PKCE.",
+                "url": "https://github.com/Shopify/shop",
+                "license": "Shop MCP الرسمي؛ مستودع Shopify/shop مفتوح المصدر.",
+                "trust_note": "لم نفعّل الشراء أو Checkout. التفعيل مستقبلًا يحتاج ترقية MCP وOAuth وموافقة شراء منفصلة تعرض السلة والإجمالي والشحن قبل أي دفع.",
+                "action_label": "يتطلب ترقية MCP وOAuth",
+                "action": lambda: None,
+                "tags": ["shopify", "shop", "commerce", "catalog", "checkout", "oauth"],
+                "enabled": False,
+                "disabled_reason": "Shop MCP يحتاج MCP 2026-07-28 وOAuth، وهما غير متاحين في عميل VEIO الحالي.",
+            },
+            {
+                "title": "TinyFish — أتمتة الويب",
+                "icon": "🐟",
+                "category": "web",
+                "category_label": "بحث وتصفح آلي",
+                "short_description": "بحث وجلب صفحات وأتمتة خطوات الويب مع تقارير تقدم.",
+                "description": "المصدر tinyfish-io/tinyfish-mcp-server يوفّر proxy محليًا على 127.0.0.1:3711/mcp، لكنه ما زال prerelease ويتطلب Node.js 22+ ومفتاح TinyFish API في وضع المفتاح المحلي.",
+                "url": "https://github.com/tinyfish-io/tinyfish-mcp-server",
+                "license": "MIT",
+                "trust_note": "لم أفعّله تلقائيًا بسبب حالة prerelease ومتطلبات Node 22 وإرسال عمليات الويب إلى خدمة TinyFish. VEIO لديه أصلًا متصفحًا معزولًا؛ يمكن إعادة تقييم TinyFish بعد استقرار الحزمة ومراجعة الأذونات.",
+                "action_label": "بانتظار إصدار مستقر",
+                "action": lambda: None,
+                "tags": ["tinyfish", "browser", "web", "automation", "search", "node"],
+                "enabled": False,
+                "disabled_reason": "المشروع prerelease، ويحتاج Node.js 22+ وخادم proxy محليًا.",
+            }
         for index, item in enumerate(store_items):
             card = build_store_card(item)
             store_card_rows.append((card, item))
