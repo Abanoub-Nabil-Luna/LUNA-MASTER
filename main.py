@@ -8600,6 +8600,19 @@ def _control_room_snapshot():
     memory_ready = MEMORY_PLUS is not None
     privacy_mode = str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal')).lower()
     emergency = bool(getattr(LOK, 'emergency_stopped', False))
+    try:
+        cpu_percent = float(psutil.cpu_percent(interval=None))
+        memory = psutil.virtual_memory()
+        memory_percent = float(memory.percent)
+        memory_used_mb = int(memory.used / (1024 * 1024))
+        memory_total_mb = int(memory.total / (1024 * 1024))
+        device_tone = 'warning' if cpu_percent >= 85 or memory_percent >= 88 else 'online'
+        device_value = f"CPU {cpu_percent:.0f}% · RAM {memory_percent:.0f}%"
+        device_detail = f"الذاكرة المستخدمة: {memory_used_mb:,} / {memory_total_mb:,} MB"
+    except Exception as device_error:
+        device_tone = 'warning'
+        device_value = 'غير متاح'
+        device_detail = f"تعذر قراءة موارد الجهاز: {type(device_error).__name__}"
     return {
         'ai': {
             'value': provider_name[:32],
@@ -8630,6 +8643,11 @@ def _control_room_snapshot():
             'value': 'إيقاف طوارئ' if emergency else ('وضع خاص' if privacy_mode == 'private' else 'الحماية نشطة'),
             'detail': f"الخصوصية: {privacy_mode} · إيقاف الطوارئ: {'مفعّل' if emergency else 'غير مفعّل'}",
             'tone': 'danger' if emergency else ('warning' if privacy_mode == 'private' else 'online'),
+        },
+        'device': {
+            'value': device_value,
+            'detail': device_detail,
+            'tone': device_tone,
         },
     }
 
