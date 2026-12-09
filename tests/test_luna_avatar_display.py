@@ -93,3 +93,18 @@ def test_avatar_menu_routes_gestures_to_the_active_renderer_and_guards_3d_only_a
     assert 'self._talkinghead.renderer_mode == "3d"' in menu
     assert "props_menu.setEnabled" in menu
     assert "looks_menu.setEnabled" in menu
+
+
+
+def test_screen_gaze_is_temporary_and_does_not_leave_manual_attention_stuck():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    host = (CORE / "luna_avatar_host.py").read_text(encoding="utf-8")
+    bridge = (ROOT / "modules" / "avatar3d" / "src" / "behavior-bridge.js").read_text(encoding="utf-8")
+    page = (ROOT / "modules" / "avatar3d" / "src" / "main.js").read_text(encoding="utf-8")
+    assert "self._screen_focus_generation += 1" in display
+    assert "QTimer.singleShot(duration, lambda token=generation: self._clear_screen_focus(token))" in display
+    assert "self._fallback.set_attention_target(None, 0.0)" in display
+    assert "head.lookAt(x, y, ms)" in host
+    assert "skipGaze: Date.now() < screenFocusUntil" in page
+    assert "if (skipGaze && morph.startsWith(\"eyeLook\"))" in bridge
+    assert 'if (previouslyActive.has(morph)) head.setValue(morph, 0, 0)' in bridge
