@@ -2057,8 +2057,6 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "tags": ["food", "recipes", "meal-planning", "shopping-list", "mealie"],
                 "enabled": True,
             },
-        ]
-,
             {
                 "title": "GitHub — المستودعات والقضايا",
                 "icon": "⌘",
@@ -2235,6 +2233,8 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "enabled": False,
                 "disabled_reason": "المشروع prerelease، ويحتاج Node.js 22+ وخادم proxy محليًا.",
             }
+        ]
+
         for index, item in enumerate(store_items):
             card = build_store_card(item)
             store_card_rows.append((card, item))
