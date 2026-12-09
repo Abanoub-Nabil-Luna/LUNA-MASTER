@@ -70,7 +70,7 @@ The legacy `LOK/` application has its own source tree and remains separate from 
 - If a system tray is unavailable, the hide button is disabled and the floating window retains visible Open and Exit controls, so the user cannot lose the application.
 - The avatar widget is reparented between layouts; no second Three.js WebEngine or VRM model is created.
 - The first position defaults to the bottom-right of the cursor's screen; after that, the last position is saved and restored when it still intersects an available display. Restored coordinates are clamped to the current work area, so removing a monitor does not strand LUNA off-screen.
-- The floating header has **A− / A+** avatar-size controls (65–150%) and a quick opacity cycle. Context menus provide size presets (75/100/125/150%) and window-opacity presets (60/75/88/100%). These alter only the companion size; moving LUNA back into VEIO restores its normal workspace size.
+- The floating header has **A− / A+** avatar-size controls (65–150%) and a quick opacity cycle. Context menus provide size presets (75/100/125/150%) and window-opacity presets (45/60/75/88/100%). These alter only the companion size; moving LUNA back into VEIO restores its normal workspace size.
 - Position, scale, opacity and Always-on-top are saved through the existing private `lok_data/partial_features.json` state. Geometry writes are debounced to avoid saving on every mouse-move event.
 - `Ctrl+Shift+L` or the main menu action opens the floating companion while the main window remains open.
 
