@@ -259,6 +259,7 @@ def test_signed_archive_preview_and_install_reuse_existing_runtime(tmp_path):
         workflow_name=WORKFLOW,
         workflow_ref=WORKFLOW_REF,
         expected_source_sha256=preview["source_sha256"],
+        expected_archive_sha256=preview["signature_verification"]["archive_sha256"],
     )
     assert installed["signature_verified"] is True
     assert installed["source_sha256"] == preview["source_sha256"]
@@ -377,9 +378,42 @@ def test_install_rejects_changed_source_after_preview(tmp_path):
             workflow_name=WORKFLOW,
             workflow_ref=WORKFLOW_REF,
             expected_source_sha256="0" * 64,
+            expected_archive_sha256="0" * 64,
         )
     assert not (tmp_path / "installed" / "com.example.signed").exists()
 
+
+
+def test_install_rejects_changed_archive_even_when_plugin_source_matches(tmp_path):
+    archive_path, bundle_path = _write_inputs(tmp_path, _plugin_archive())
+    manager = SignedPluginPackageManager(
+        WasmPluginRuntime(tmp_path / "installed"),
+        signature_verifier=_AcceptingVerifier(),
+    )
+    preview = manager.preview_signed_archive(
+        archive_path,
+        bundle_path,
+        repository=REPOSITORY,
+        workflow_name=WORKFLOW,
+        workflow_ref=WORKFLOW_REF,
+    )
+    changed_manifest = {
+        "schema_version": 1, "id": "com.example.signed", "name": "Changed display name",
+        "version": "1.2.3", "api_version": "1", "description": "Changed metadata",
+        "entrypoint": "plugin.py", "capabilities": [],
+    }
+    archive_path.write_bytes(_plugin_archive(manifest_override=changed_manifest))
+    with pytest.raises(PluginSignatureError, match="ZIP"):
+        manager.install_signed_archive(
+            archive_path,
+            bundle_path,
+            repository=REPOSITORY,
+            workflow_name=WORKFLOW,
+            workflow_ref=WORKFLOW_REF,
+            expected_source_sha256=preview["source_sha256"],
+            expected_archive_sha256=preview["signature_verification"]["archive_sha256"],
+        )
+    assert not (tmp_path / "installed" / "com.example.signed").exists()
 
 def test_signed_archive_does_not_execute_plugin_code(tmp_path):
     archive_path, bundle_path = _write_inputs(
