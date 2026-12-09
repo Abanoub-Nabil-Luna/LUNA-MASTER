@@ -6,6 +6,7 @@ runtime. It does not implement signature cryptography or execute package code.
 from __future__ import annotations
 
 import hashlib
+from io import BytesIO
 import json
 import re
 import stat
@@ -71,7 +72,8 @@ class SigstorePluginVerifier:
             or "//" in tag
             or ".." in tag
             or any(char.isspace() or ord(char) < 32 for char in tag)
-            or any(char in tag for char in "~^:?*[\\")
+            or any(char in tag for char in "~^:?*[")
+            or chr(92) in tag
         ):
             raise PluginSignatureError("اسم Tag الإصدار غير صالح.")
 
@@ -206,7 +208,7 @@ class SignedPluginPackageManager:
     def _decode_archive(cls, archive_bytes: bytes) -> tuple[str, bytes, bytes]:
         """Read only exact manifest and source entries; never extract arbitrary ZIP paths."""
         try:
-            with zipfile.ZipFile(__import__("io").BytesIO(archive_bytes), "r") as archive:
+            with zipfile.ZipFile(BytesIO(archive_bytes), "r") as archive:
                 entries = archive.infolist()
                 allowed = {MANIFEST_NAME, ENTRYPOINT_NAME}
                 names = [entry.filename for entry in entries]
