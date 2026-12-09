@@ -421,6 +421,13 @@ function playGesture(name) {
   return Boolean(motion.body.play(String(name || "")));
 }
 
+async function saveLookProfile(slot) {
+  if (!isLunaLookSlot(slot)) return false;
+  activeLookSlot = slot;
+  if (lookSlotNode) lookSlotNode.value = slot;
+  return saveCurrentLookProfile();
+}
+
 function lookAtScreen(x, y, duration = 850) {
   if (!modelReady || !head || !head.armature) return false;
   const px = Number(x), py = Number(y), ms = Math.max(100, Math.min(2500, Number(duration) || 850));
@@ -466,6 +473,7 @@ window.VEIOAvatar = {
   applyState,
   loadModelFile,
   loadLookProfile,
+  saveLookProfile,
   setProp: setSceneProp,
   playGesture,
   lookAtScreen,
