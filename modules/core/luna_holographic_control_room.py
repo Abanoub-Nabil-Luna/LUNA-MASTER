@@ -248,6 +248,11 @@ class HolographicControlRoom(QDialog):
             self._sync_label.setStyleSheet("color: #ffca74;")
             self._feedback.setText(f"تعذر تحديث الحالة: {type(error).__name__}")
 
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().showEvent(event)
+        self.refresh()
+        self._timer.start()
+
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
         self._timer.stop()
         super().closeEvent(event)
