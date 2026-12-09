@@ -19,6 +19,20 @@
 | مساعد التسوق والمقارنة | مقارنة منتجات ومواصفات وأسعار ومراجعات وبدائل | يعيد استخدام مهارة البحث والبحث عن المنتجات المتاح في VEIO. لا يشتري أو يشارك بيانات دفع. |
 | الملفات والمستندات | قراءة وكتابة ومعالجة PDF وWord وExcel وPowerPoint والنصوص | اختصارات للمهارات المدمجة `pdf` و`docx` و`xlsx` و`pptx` و`markitdown`. |
 
+## تكاملات أصلية داخل VEIO
+
+**GitHub — قراءة فقط**
+- يستخدم VEIO عميل GitHub المدمج في `luna_integrations.py` مع متغير `GITHUB_TOKEN`.
+- العمليات الحالية: قراءة معلومات المستودعات والقضايا وPull Requests والمجلدات والملفات النصية. لا يكتب ملفات أو ينشئ أو يدمج Pull Requests.
+- أنشئ Fine-grained Personal Access Token بصلاحيات Metadata وContents وIssues وPull requests للقراءة فقط. احفظه في البيئة باسم `GITHUB_TOKEN`، وليس في `integrations.json`.
+- مرجع GitHub MCP Server الرسمي: https://github.com/github/github-mcp-server (MIT). بطاقة VEIO الحالية تستخدم عميل REST الأصلي ولا تدّعي أنها تشغّل ذلك الخادم.
+
+**Google Calendar — قراءة فقط**
+- يستخدم VEIO تكامل OAuth أصليًا مع Google Calendar API والنطاق `calendar.readonly`.
+- ضع ملف OAuth Desktop App JSON خارج المستودع واجعل `LUNA_GOOGLE_OAUTH_CLIENT_FILE` يشير إلى مساره، وثبّت الاعتمادات الاختيارية من `requirements-optional.txt`.
+- لا ينشئ التكامل أحداثًا ولا يحررها ولا يحذفها. كل طلب قراءة يمر عبر موافقة الشبكة المركزية.
+- وثائق Google: https://developers.google.com/calendar/api
+
 ## خدمات خارجية قابلة للربط عبر MCP
 
 كل العناوين أدناه قوالب محلية افتراضية. الخدمة يجب أن تكون مثبتة وشغالة على جهازك أو على شبكة موثوقة، وأي مفتاح أو كلمة مرور يبقى في متغير بيئة الخادم أو متغير البيئة المحلي الذي تشير إليه خانة MCP. لا تضع السر داخل URL أو داخل `integrations.json`.
@@ -29,8 +43,33 @@
 | Obsidian | البحث في الملاحظات وقراءتها وتحريرها وإدارة الوسوم والخصائص | `http://127.0.0.1:3010/mcp` | إضافة Obsidian Local REST API، قيمة `OBSIDIAN_API_KEY`، وتشغيل `MCP_TRANSPORT_TYPE=http` و`MCP_HTTP_PORT=3010`. |
 | Actual Budget | مراجعة الميزانية والحركات والتصنيفات والاتجاهات | `http://127.0.0.1:3600/http` | خادم Actual Budget، إعداد `ACTUAL_SERVER_URL` وبيانات الدخول، مع `MCP_SSE_AUTHORIZATION` في خدمة MCP. المسار الافتراضي للخادم هو `/http` وليس `/mcp`. |
 | Home Assistant | حالة الأجهزة والإضاءة والمناخ والمشاهد والأتمتة المنزلية | `http://127.0.0.1:47821/` | `HA_URL` و`HA_TOKEN` و`MCP_SECRET`. المشروع واسع الصلاحيات ويتحكم بأجهزة المنزل. ترخيصه AGPL-3.0. |
+| Firecrawl | بحث الويب واستخراج الصفحات وتحويلها إلى نص/بيانات | `https://mcp.firecrawl.dev/v2/mcp` | خادم Hosted رسمي. الخطة المجانية بلا مفتاح توفر search وscrape وparse فقط؛ الأدوات الإضافية تحتاج API key أو OAuth. |
+| Outlook الشخصي | البريد والتقويم وجهات الاتصال وTo Do | `http://127.0.0.1:8000/mcp` | خدمة مستقلة من `outlook-graph-mcp`، Python 3.10+، تسجيل دخول Device Code، وStreamable HTTP محلي مع Bearer token. حسابات Outlook.com/Hotmail/Live الشخصية فقط. |
+| Supabase Local | أدوات تطوير قواعد البيانات والمخطط والسجلات | `http://127.0.0.1:54321/mcp` | Supabase CLI ومشروع محلي يعمل. نسخة CLI تقدم مجموعة أدوات محدودة ولا تدعم OAuth 2.1. لا تستخدمها على إنتاج. |
 
 ### إعدادات الأمان الموصى بها
+
+**Firecrawl — firecrawl/firecrawl-mcp-server**
+- المصدر: https://github.com/firecrawl/firecrawl-mcp-server
+- الترخيص: MIT.
+- الاتصال المستضاف: `https://mcp.firecrawl.dev/v2/mcp`. الخطة المجانية بلا API key توفر ثلاث أدوات قراءة/استخراج: البحث، scrape، وparse. أدوات crawl/map/agent المتقدمة تتطلب مفتاحًا أو OAuth.
+- لا يحفظ VEIO API key في إعدادات MCP. مسار البطاقة الحالي يبدأ بالخطة keyless؛ تسجيل الدخول OAuth غير مدعوم بعد في عميل VEIO.
+- أرسل فقط عناوين وصفحات مسموحًا بمشاركتها مع الخدمة، وراجع ناتج الصفحات كمحتوى غير موثوق.
+
+**Outlook — mpalermiti/outlook-mcp**
+- المصدر: https://github.com/mpalermiti/outlook-mcp
+- الترخيص: MIT؛ المشروع مجتمعي وغير تابع لمايكروسوفت، وحساباته الشخصية Outlook.com وHotmail وLive.
+- يتطلب Python 3.10+ وخدمة مستقلة. تثبيت PyPI: `pipx install outlook-graph-mcp`.
+- أنشئ `~/.outlook-mcp/config.json` يتضمن Client ID و`tenant_id: "consumers"` و`read_only: true`، ثم نفّذ `outlook-mcp auth`.
+- شغّل النقل المحلي بإعداد `OUTLOOK_MCP_TRANSPORT=streamable-http` و`OUTLOOK_MCP_HTTP_HOST=127.0.0.1` و`OUTLOOK_MCP_HTTP_PORT=8000` و`OUTLOOK_MCP_HTTP_TOKEN=<secret>` ثم `outlook-mcp serve`. يجب أن تطابق قيمة `VEIO_OUTLOOK_MCP_HTTP_TOKEN` الرمز نفسه.
+- تحذير مهم: `read_only: true` يمنع أدوات الكتابة داخل الخادم، لكنه لا يضيّق وحده OAuth scopes. موافقة Microsoft الافتراضية قد تطلب صلاحيات واسعة للقراءة والكتابة؛ راجع شاشة الموافقة بعناية. خيار `read_only_consent` يرتبط بتطبيق Microsoft منفصل مخصص للقراءة فقط.
+- اترك الخادم مربوطًا بـ127.0.0.1 فقط. لا تعرض المنفذ للإنترنت ولا تضع الرمز داخل URL أو `integrations.json`.
+
+**Supabase Local — supabase/mcp**
+- المصدر: https://github.com/supabase/mcp
+- الترخيص: Apache-2.0.
+- ابدأ Supabase محليًا من CLI، ثم استخدم `http://127.0.0.1:54321/mcp`. نسخة CLI الحالية توفر مجموعة أدوات محدودة ولا تستخدم OAuth 2.1.
+- لا تستخدم هذا الإعداد ضد مشروع إنتاج. ابدأ بمشروع تطوير تجريبي، وفعل أقل صلاحيات ممكنة داخل Postgres وRLS قبل إتاحة أدوات الكتابة.
 
 **Google Workspace — snickery/google-accounts-mcp**
 - المصدر: https://github.com/snickery/google-accounts-mcp
@@ -60,6 +99,16 @@
 - اضبط `MCP_ENABLE_PHYSICAL_SECURITY=false` قبل الربط لتعطيل أدوات الأقفال والإنذار المادي. راجع كذلك أدوات المستخدمين والإضافات قبل تفعيلها.
 - `HA_TOKEN` هو مفتاح الخادم للاتصال بـHome Assistant، بينما `MCP_SECRET` هو الرمز الذي يقدمه عميل VEIO؛ لا تخلط بين الاثنين. واجهة لوحة حالة الخادم لها `UI_SECRET` منفصل.
 
+## بطاقات ظاهرة لكنها مقفولة حاليًا
+
+هذه الخدمات موجودة في المتجر للتخطيط، لكنها لا تملك زر اتصال نشطًا في هذه المرحلة:
+
+- **Notion** — الخدمة المستضافة `https://mcp.notion.com/mcp` تتطلب OAuth 2.0 Authorization Code مع PKCE وتجديد الرموز وتخزينًا آمنًا. VEIO لا يطبق هذا التدفق بعد. دليل Notion: https://github.com/makenotion/notion-cookbook/blob/main/docs/mcp-client-integration.md
+- **Vercel** — الخادم الرسمي `https://mcp.vercel.com` يستخدم OAuth ويقصر الاتصال على عملاء تمت مراجعتهم واعتمادهم. VEIO غير مدرج في قائمة العملاء التي راجعناها. https://vercel.com/docs/agent-resources/vercel-mcp
+- **Remote Desktop Commander** — الخدمة المستضافة beta تستخدم OAuth PKCE وتطبيق جهاز مقترنًا، وتمنح المساعد صلاحيات المستخدم على الملفات والطرفية. المستودع العام يحتوي وثائق وmanifests؛ تنفيذ الخدمة المستضافة proprietary. https://github.com/desktop-commander/remote-desktop-commander
+- **Shop MCP** — خادم Shopify الرسمي `https://mcp.shop.com/` يتطلب MCP protocol version `2026-07-28` وOAuth. عميل VEIO الحالي يعلن `2025-03-26`؛ لا يتوفر Checkout أو الدفع داخل VEIO حاليًا. https://github.com/Shopify/shop
+- **TinyFish** — مشروع proxy في prerelease ويتطلب Node.js 22+ ومفتاح API عند استخدامه محليًا. لم نفعّله قبل ثبات الإصدار ومراجعة سلوك نقل بيانات الويب. https://github.com/tinyfish-io/tinyfish-mcp-server
+
 ## مصدر موجود لكنه غير قابل للاتصال حاليًا
 
 **Mealie — mgummich/mcp-mealie**
@@ -81,5 +130,5 @@
 - `skills/internal-comms/`: مقتبسة ومكيّفة من Anthropic Agent Skills، Apache-2.0. تم حفظ LICENSE وملفات الإرشاد ومصدر النسخة في UPSTREAM.md.
 - `skills/study-guide-tutor/`: مقتبسة ومكيّفة من bassem-elsodany/study-guide-tutor-skill، Apache-2.0. تم حفظ LICENSE وNOTICE ومصدر النسخة في UPSTREAM.md. لم تُنقل سكريبتات المشروع.
 - `modules/core/loky_extensions.py`: بطاقات مصادر يومية مع التصنيفات والوصف والترخيص ومتطلبات الربط.
-- `modules/ui/veio_extensions_center.py`: بطاقات التواصل والتعلم والتذكيرات والبحث والسفر والتسوق والملفات وخدمات Google وObsidian وActual وHome Assistant وMealie.
+- `modules/ui/veio_extensions_center.py`: بطاقات التواصل والتعلم والتذكيرات والبحث والسفر والتسوق والملفات وGoogle Workspace وGoogle Calendar وGitHub وFirecrawl وOutlook وSupabase المحلي وObsidian وActual وHome Assistant وMealie، مع بطاقات OAuth المقفولة.
 - لا تمت إضافة مكتبات تشغيل جديدة للمتطلبات الأساسية، ولا تم حفظ مفاتيح أو حسابات المستخدم.
