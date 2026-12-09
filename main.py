@@ -5951,8 +5951,8 @@ def _build_agent_tools(privacy_local):
                 Tool('screen_list_windows', 'List visible Windows application windows via local UI Automation. No screenshot is captured.', {}, screen_list_windows, risk='read'),
                 Tool('screen_inspect_window', 'Read a bounded UI Automation tree for one selected window. Password fields are redacted; extracted UI text may be sent to the currently selected AI provider for this task; maximum depth is 3.', {'window_title': 'exact or partial title from screen_list_windows', 'max_depth': '1-3'}, screen_inspect_window, risk='read'),
                 Tool('screen_focus_element', 'Make LUNA look at the screen rectangle of a selected UI Automation element. This only moves the avatar gaze.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_focus_element, risk='read'),
-                Tool('screen_click', 'Click one selected UI Automation element. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type} path steps'}, screen_click, risk='write', always_confirm=True),
-                Tool('screen_type', 'Type into one selected non-password UI Automation edit field. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type} path steps', 'text': 'text to enter; maximum 2000 characters'}, screen_type, risk='write', always_confirm=True),
+                Tool('screen_click', 'Click one selected UI Automation element. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_click, risk='write', always_confirm=True),
+                Tool('screen_type', 'Type into one selected non-password UI Automation edit field. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps', 'text': 'text to enter; maximum 2000 characters'}, screen_type, risk='write', always_confirm=True),
             ])
 
     # وكلاء متوازيون (اختياري، LOKY_PARALLEL_AGENTS=1): أداة قراءة فقط تشغّل
@@ -7483,12 +7483,14 @@ def send_message():
 
     if PARTIAL_FEATURES.state.get('privacy_mode') != 'private' and message.strip():
         try:
-            memory_context = HUB.context_for(message, limit=3)
-            if MEMORY_PLUS is not None and PARTIAL_FEATURES.state.get('memory_auto_consent', False):
-                _plus_context = MEMORY_PLUS.context_block(message, limit=3)
-                if _plus_context:
-                    memory_context = (memory_context + '\n' + _plus_context).strip() if memory_context else _plus_context
-                MEMORY_PLUS.observe(message, source='chat')
+            memory_context = ''
+            if PARTIAL_FEATURES.state.get('memory_auto_consent', False):
+                memory_context = HUB.context_for(message, limit=3)
+                if MEMORY_PLUS is not None:
+                    _plus_context = MEMORY_PLUS.context_block(message, limit=3)
+                    if _plus_context:
+                        memory_context = (memory_context + '\n' + _plus_context).strip() if memory_context else _plus_context
+                    MEMORY_PLUS.observe(message, source='chat')
             if memory_context:
                 full_message += '\n\n' + memory_context
         except Exception as memory_error:
