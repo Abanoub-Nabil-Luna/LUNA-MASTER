@@ -831,6 +831,7 @@ class LunaAvatarCompanionController(QObject):
         self._settings_timer.stop()
         self._flush_settings_save()
         self._exit_requested = True
+        self._fullscreen_timer.stop()
         self._main_window.removeEventFilter(self)
         if self._tray is not None:
             self._tray.hide()
