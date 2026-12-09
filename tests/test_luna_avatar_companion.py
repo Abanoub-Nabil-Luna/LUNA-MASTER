@@ -30,6 +30,7 @@ def test_floating_window_is_transparent_frameless_draggable_and_always_on_top():
     assert "Qt.WindowType.FramelessWindowHint" in source
     assert "Qt.WindowType.WindowStaysOnTopHint" in source
     assert "Qt.WidgetAttribute.WA_TranslucentBackground" in source
+    assert "Qt.WidgetAttribute.WA_ShowWithoutActivating, True" in source
     assert "event.globalPosition().toPoint()" in source
     assert "def set_always_on_top(self, enabled: bool)" in source
     assert "QGuiApplication.primaryScreen()" in source
@@ -65,6 +66,7 @@ def test_main_integrates_close_behavior_tray_menu_and_shortcut():
     assert "home_layout=empty_layout" in main
     assert "app.aboutToQuit.connect(companion_controller.shutdown)" in main
     assert "Ctrl+Shift+L" in main
+    assert "PARTIAL_FEATURES.state['avatar_always_on_top']" in main
 
 
 def test_floating_window_does_not_disable_real_application_shutdown_hooks():
