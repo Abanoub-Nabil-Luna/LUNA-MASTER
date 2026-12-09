@@ -307,6 +307,10 @@ class LunaAvatarDisplay(QWidget):
             remove_vrm.triggered.connect(self.remove_model)
         menu.addSeparator()
         looks_menu = menu.addMenu("مظهر LUNA")
+        looks_menu.setEnabled(
+            self._active_renderer == "talkinghead"
+            and self._talkinghead.renderer_mode in {"3d", "3d-loading"}
+        )
         daily_look = looks_menu.addAction("المظهر اليومي")
         daily_look.triggered.connect(lambda: self._talkinghead.load_look_profile("daily"))
         formal_look = looks_menu.addAction("المظهر الرسمي")
@@ -316,6 +320,10 @@ class LunaAvatarDisplay(QWidget):
         save_formal = looks_menu.addAction("حفظ الشخصية الحالية كمظهر رسمي")
         save_formal.triggered.connect(lambda: self._talkinghead.save_current_look_profile("formal"))
         props_menu = menu.addMenu("تفاعل مع عنصر افتراضي")
+        props_menu.setEnabled(
+            self._active_renderer == "talkinghead"
+            and self._talkinghead.renderer_mode == "3d"
+        )
         for label, prop in (("بدون عنصر", "none"), ("كوب", "mug"), ("هاتف", "phone"), ("لوحة مفاتيح", "keyboard")):
             action = props_menu.addAction(label)
             action.triggered.connect(lambda checked=False, selected=prop: self.set_scene_prop(selected))
