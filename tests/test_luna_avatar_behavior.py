@@ -443,3 +443,18 @@ def test_shared_behavior_engine_accepts_all_new_full_body_gestures():
         frame = engine.step(0.04)
         assert frame.gesture == gesture
         assert all(frame.body_motion[channel] > 0.0 for channel in channels)
+
+
+
+def test_custom_asymmetric_facs_moods_drive_the_qt_expression_frame():
+    for expression, left_shape, right_shape in (
+        ("smirk_left", "mouthSmileLeft", "mouthSmileRight"),
+        ("smirk_right", "mouthSmileRight", "mouthSmileLeft"),
+        ("embarrassed", "mouthSmileLeft", "mouthSmileRight"),
+        ("uncertain", "browOuterUpRight", "browOuterUpLeft"),
+    ):
+        engine = LunaAvatarBehaviorEngine(seed=303)
+        assert engine.set_emotion(expression, intensity=0.8, confidence=1.0)
+        frame = engine.step(0.04)
+        assert frame.facs_action_units
+        assert frame.arkit_blendshapes[left_shape] > frame.arkit_blendshapes[right_shape]
