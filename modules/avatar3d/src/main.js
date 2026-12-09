@@ -39,6 +39,7 @@ let pendingState = null;
 let lastDecisionSignature = "";
 let activeVisemes = new Set();
 let activeBehaviorEyeMorphs = new Set();
+let personaProfile = { expression: 1.0, head: 1.0, hands: 1.0 };
 let currentView = "upper";
 let currentAvatarState = "ready";
 let noticeTimer = 0;
@@ -141,6 +142,18 @@ function setTaskContext(context) {
   return true;
 }
 
+function setPersonaProfile(profile) {
+  if (!profile || typeof profile !== "object") return false;
+  const next = {};
+  for (const channel of ["expression", "head", "hands"]) {
+    const value = Number(profile[channel]);
+    if (!Number.isFinite(value)) return false;
+    next[channel] = Math.max(0.65, Math.min(1.2, value));
+  }
+  personaProfile = next;
+  return true;
+}
+
 function updatePropButtons(activeName = "") {
   for (const button of propButtons) {
     button.setAttribute("aria-pressed", String(button.dataset.avatarProp === activeName));
@@ -212,9 +225,23 @@ function applyDecision(decision) {
   lastDecisionSignature = signature;
 
   const speaker = decision.speaker === "user" ? "user" : "avatar";
-  // MotionEngine 2.3.2 owns FACS validation, confidence thresholds,
-  // head/hand channels, gesture cooldowns and neutral relaxation.
-  motion.director.apply(decision.answers, speaker);
+  // The saved persona changes presentation strength only; it never changes
+  // the semantic cue, safety policy, memory or model-generated answer.
+  const styledAnswers = {};
+  for (const channel of ["expression", "head", "hands"]) {
+    const cue = decision.answers[channel];
+    if (!cue || typeof cue !== "object") continue;
+    const multiplier = Number(personaProfile[channel]) || 1;
+    styledAnswers[channel] = {
+      ...cue,
+      confidence: Math.max(
+        0,
+        Math.min(1, (Number(cue.confidence) || 0) * multiplier)
+      )
+    };
+  }
+  // MotionEngine 2.3.2 still owns validation, cooldowns and relaxation.
+  motion.director.apply(styledAnswers, speaker);
   motion.director.scheduleRelax();
 }
 
@@ -483,6 +510,7 @@ window.VEIOAvatar = {
   setProp: attachAvatarProp,
   clearProp: clearAvatarProp,
   setTaskContext,
+  setPersonaProfile,
   resetView,
   getStatus() {
     return {
