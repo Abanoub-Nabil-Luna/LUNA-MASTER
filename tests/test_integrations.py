@@ -127,6 +127,33 @@ def test_mcp_client_streamable_http_roundtrip_uses_json_rpc_and_no_redirects():
     )
 
 
+def test_mcp_client_rejects_unimplemented_negotiated_protocol_version():
+    class FutureProtocolSession:
+        def __init__(self):
+            self.calls = []
+
+        def post(self, url, data=None, headers=None, timeout=None, allow_redirects=True):
+            payload = json.loads(data)
+            self.calls.append(payload)
+            wrapped = {
+                "jsonrpc": "2.0",
+                "id": payload["id"],
+                "result": {"protocolVersion": "2026-07-28", "capabilities": {}},
+            }
+            return FakeResponse(200, wrapped, headers={})
+
+    session = FutureProtocolSession()
+    client = li.MCPClient(
+        "https://mcp.example.com/mcp",
+        session=session,
+        authorize=lambda _operation: None,
+    )
+    with pytest.raises(li.IntegrationError, match="إصدار بروتوكول غير مدعوم"):
+        client.list_tools()
+    assert [call["method"] for call in session.calls] == ["initialize"]
+    assert client._ready is False
+
+
 def test_mcp_client_real_streamable_http_roundtrip_on_loopback():
     import asyncio
     import socket
