@@ -23,6 +23,7 @@ class LunaAvatarDisplay(QWidget):
         self._talkinghead = LunaAvatarHost(self, controller=self._fallback)
         self._renderer: LunaVrmRenderer | None = None
         self._active_renderer = "talkinghead"
+        self._screen_focus_generation = 0
 
         self.setObjectName("lunaAvatarDisplay")
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -116,11 +117,44 @@ class LunaAvatarDisplay(QWidget):
     def set_attention_target(self, x, y=0.0) -> None:
         self._fallback.set_attention_target(x, y)
 
+    def look_at_screen_point(self, global_x: int, global_y: int, duration_ms: int = 850) -> bool:
+        """Aim LUNA at an approved screen point, then return to natural eye contact."""
+        duration = max(100, min(2500, int(duration_ms)))
+        center = self.mapToGlobal(self.rect().center())
+        x = max(-1.0, min(1.0, (float(global_x) - center.x()) / max(1.0, self.width() * 0.72)))
+        y = max(-1.0, min(1.0, (float(global_y) - center.y()) / max(1.0, self.height() * 0.72)))
+        self._fallback.set_attention_target(x, y)
+        self._screen_focus_generation += 1
+        generation = self._screen_focus_generation
+        QTimer.singleShot(duration, lambda token=generation: self._clear_screen_focus(token))
+        if self._active_renderer == "talkinghead":
+            # The shared behavior frame serves Qt/VRM; TalkingHead gets the same
+            # target through its own lookAt path when the WebEngine is ready.
+            self._talkinghead.look_at_screen_point(global_x, global_y, duration)
+        return self._active_renderer in {"talkinghead", "qt", "vrm"}
+
+    def _clear_screen_focus(self, generation: int) -> None:
+        if generation == self._screen_focus_generation:
+            self._fallback.set_attention_target(None, 0.0)
+
+    def focus_screen_region(
+        self, global_x: int, global_y: int, width: int, height: int, duration_ms: int = 850
+    ) -> bool:
+        """Focus the center of a region provided by an approved screen-understanding tool."""
+        center_x = int(global_x + max(0, width) / 2)
+        center_y = int(global_y + max(0, height) / 2)
+        return self.look_at_screen_point(center_x, center_y, duration_ms)
+
     def set_viseme(self, name: str | None, weight: float = 0.0) -> None:
         self._fallback.set_viseme(name, weight)
 
     def set_audio_level(self, level: float) -> None:
         self._fallback.set_audio_level(level)
+
+    def set_speech_prosody(
+        self, pace: float = 1.0, energy: float = 0.0, emphasis: float = 0.0, pause: float = 0.0
+    ) -> None:
+        self._fallback.set_speech_prosody(pace, energy, emphasis, pause)
 
     def show_talkinghead(self) -> None:
         """Select the bundled Rocketbox GLB as the default human character."""
