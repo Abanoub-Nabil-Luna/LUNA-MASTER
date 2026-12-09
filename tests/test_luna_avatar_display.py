@@ -51,3 +51,15 @@ def test_failed_vrm_import_restores_the_default_glb_mode():
     display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
     error_block = display.split("except (AvatarModelError, RuntimeError, OSError) as error:", 1)[1]
     assert "self.show_talkinghead()" in error_block
+
+
+
+def test_companion_scale_changes_only_the_floating_surface_size():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    companion = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    assert "self._companion_scale = 1.0" in display
+    assert "scale = max(0.65, min(1.50, float(self._companion_scale)))" in display
+    assert "setter(self._avatar_scale)" in companion
+    assert "setter(1.0)" in companion
+    assert "self._set_renderer_size(276, 360)" in display
+    assert "self._set_renderer_size(120, 140)" in display
