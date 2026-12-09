@@ -73,6 +73,21 @@ def build_motionengine_answers(speaker: str, emotion: str, confidence: float, te
     elif any(word in normalized for word in ("مبروك", "تهانينا", "congratulations", "well done")):
         expression, hands = "excited", "celebrate"
         confidence = max(confidence, 0.76)
+    elif any(word in normalized for word in ("ليه", "ازاي", "كيف", "لماذا", "هل", "فين", "اين", "امتى", "متى", "what", "why", "how", "where", "when")):
+        expression, head = "curious", "tilt"
+        confidence = max(confidence, 0.62)
+    elif any(word in normalized for word in ("مش فاهم", "مش فاهمة", "مش مفهوم", "انا تايه", "i don't understand", "i am confused")):
+        expression, head = "tender", "tilt"
+        confidence = max(confidence, 0.66)
+    elif any(word in normalized for word in ("هههه", "ضحك", "ضحكت", "haha", "hehe", "lol", "lmao")):
+        expression, head = "happy", "nod_small"
+        confidence = max(confidence, 0.66)
+    elif any(word in normalized for word in ("بحبك", "احبك", "بحب", "love you", "i love you")):
+        expression, hands = "happy", "hand_on_heart"
+        confidence = max(confidence, 0.72)
+    elif any(word in normalized for word in ("مع السلامة", "تصبح على خير", "باي", "goodbye", "bye")):
+        expression, hands = "happy", "wave"
+        confidence = max(confidence, 0.68)
     else:
         mapping = _USER_MAP if speaker == "user" else _AVATAR_MAP
         selected = mapping.get(str(emotion or "neutral").strip().lower())
