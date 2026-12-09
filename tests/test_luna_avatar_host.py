@@ -222,6 +222,8 @@ def test_host_keeps_monitoring_replacement_models_and_removes_duplicate_picker_m
     assert host.count("def open_model_picker(self)") == 1
     assert host.count("def reset_model_view(self)") == 1
     ready = host.split("def _on_web_capability_checked", 1)[1].split("def _use_qt_fallback", 1)[0]
+    assert 'if status.get("webgl") is False or status.get("modelError")' in ready
     assert "if self._web_ready:" in ready
     assert "return" in ready
-    assert "self._model_status_timer.stop()" not in ready
+    loaded_branch = ready.split('if status.get("webgl") is True and status.get("loaded") is True:', 1)[1]
+    assert "self._model_status_timer.stop()" not in loaded_branch
