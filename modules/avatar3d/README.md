@@ -95,3 +95,15 @@ VEIO uses the vendored MIT MotionEngine compositor and Director rather than a pa
 `src/luna-gesture-catalog.js` adds explanatory, presenting and restrained speech-emphasis combinations using existing MotionEngine pose names and bone overlays. The Director continues to own confidence thresholds, channel cooldowns and gesture interruption policy. TTS word timing supplies pace/energy/emphasis/pause cues; these are presentation cues derived from text and provider timing, not acoustic pitch or emotion measurements.
 
 Screen gaze is opt-in at the application layer. The approved screen-aware caller passes a screen point to the Qt host, which maps it into the local TalkingHead view and calls `head.lookAt`. During that interval, the eye bridge releases gaze morphs but continues blink morphs so two controllers do not fight over eye direction.
+
+## Additional VRoid preparation path
+
+The optional [VRoid-to-VEIO guide](tools/blender/vroid/README.md) and its Blender scripts are sourced from **TalkingHead v1.8.2 (MIT)**. They provide a practical path for converting a user-owned VRoid Studio character into a TalkingHead-style humanoid GLB: bone-name normalization, eye-look shape-key baking, and Oculus viseme/ARKit shape-key generation. The accompanying TalkingHead Blender add-on is included separately under `tools/blender/talkinghead-addon.py`.
+
+This is **not** a runtime upgrade. VEIO remains pinned to TalkingHead v1.7.0 and Three.js 0.180.0 until a complete compatibility review and passing build/test run are available. In particular, do not apply Meshopt compression from the upstream v1.8.2 guide to the current VEIO model: the pinned v1.7.0 runtime does not register the v1.8.2 Meshopt decoder.
+
+The upstream VRoid shape-key builder itself marks these mappings as unfinished: `jawForward`, `jawLeft`, `jawRight`, `jawOpen`, `mouthShrugLower`, `mouthShrugUpper`, `mouthUpperUpLeft`, `mouthUpperUpRight`, `cheekPuff`, `cheekSquintLeft/Right`, `noseSneerLeft/Right`, and `tongueOut`. Some can therefore be emitted as neutral placeholders. The builder creates the 15 Oculus viseme names, but their actual deformation still depends on the source VRoid mouth keys and needs visual calibration. No claim of a complete 52-shape, production-ready face is made by this toolchain.
+
+The scripts run only inside Blender's Python environment, not VEIO's Python process. Keep a backup of the original `.blend` project: the upstream shape-key builder has `OVERRIDE = True` and can remove/rebuild existing keys with matching names.
+
+The bundled TalkingHead Blender add-on also contains an adapted helper from `przemir/ApplyModifierForObjectWithShapeKeys` (MIT). Its separate full copyright and permission notice is preserved in `THIRD_PARTY_LICENSES/ApplyModifierForObjectWithShapeKeys-MIT.txt` and listed in `vendor/UPSTREAM_MANIFEST.json`.
