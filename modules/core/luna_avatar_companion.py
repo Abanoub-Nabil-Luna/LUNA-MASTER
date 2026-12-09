@@ -6,6 +6,9 @@ frameless, always-on-top desktop window. The system tray owns restore/exit.
 """
 from __future__ import annotations
 
+import os
+import time
+
 from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QCursor, QGuiApplication, QIcon
 from PySide6.QtWidgets import (
@@ -20,6 +23,60 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+
+def _foreground_is_fullscreen() -> bool:
+    """Read-only Windows query for a foreground window covering its whole monitor."""
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+
+        class RECT(ctypes.Structure):
+            _fields_ = [
+                ("left", ctypes.c_long), ("top", ctypes.c_long),
+                ("right", ctypes.c_long), ("bottom", ctypes.c_long),
+            ]
+
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", ctypes.c_ulong), ("rcMonitor", RECT),
+                ("rcWork", RECT), ("dwFlags", ctypes.c_ulong),
+            ]
+
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        hwnd = user32.GetForegroundWindow()
+        if not hwnd:
+            return False
+        process_id = ctypes.c_ulong()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(process_id))
+        if int(process_id.value) == os.getpid():
+            return False
+        rect = RECT()
+        if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+            return False
+        monitor = user32.MonitorFromWindow(hwnd, 2)
+        if not monitor:
+            return False
+        info = MONITORINFO()
+        info.cbSize = ctypes.sizeof(MONITORINFO)
+        if not user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+            return False
+        bounds = info.rcMonitor
+        width = max(1, bounds.right - bounds.left)
+        height = max(1, bounds.bottom - bounds.top)
+        area = width * height
+        coverage = max(0, rect.right - rect.left) * max(0, rect.bottom - rect.top)
+        tolerance = 4
+        covers_monitor = (
+            rect.left <= bounds.left + tolerance
+            and rect.top <= bounds.top + tolerance
+            and rect.right >= bounds.right - tolerance
+            and rect.bottom >= bounds.bottom - tolerance
+        )
+        return covers_monitor and coverage >= area * 0.985
+    except (AttributeError, OSError, TypeError, ValueError):
+        return False
 
 
 class _DragHandle(QFrame):
@@ -47,8 +104,11 @@ class _DragHandle(QFrame):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):  # noqa: N802 - Qt override
+        was_dragging = self._drag_offset is not None
         self._drag_offset = None
         super().mouseReleaseEvent(event)
+        if was_dragging:
+            self._owner.snap_to_nearest_edge()
 
 
 class LunaFloatingAvatarWindow(QWidget):
@@ -56,6 +116,7 @@ class LunaFloatingAvatarWindow(QWidget):
 
     contextMenuRequested = Signal()
     closeRequested = Signal()
+    compactRequested = Signal()
     settingsChanged = Signal(dict)
 
     def __init__(
@@ -64,6 +125,7 @@ class LunaFloatingAvatarWindow(QWidget):
         avatar_scale: float = 1.0,
         opacity: float = 0.92,
         position: tuple[int, int] | None = None,
+        compact: bool = False,
     ):
         super().__init__(None)
         self.setObjectName("lunaFloatingAvatarWindow")
@@ -80,7 +142,9 @@ class LunaFloatingAvatarWindow(QWidget):
             parsed_opacity = float(opacity)
         except (TypeError, ValueError, OverflowError):
             parsed_opacity = 0.92
-        self._avatar_scale = max(0.65, min(1.50, parsed_scale))
+        self._expanded_scale = max(0.65, min(1.50, parsed_scale))
+        self._compact_mode = bool(compact)
+        self._avatar_scale = 0.45 if self._compact_mode else self._expanded_scale
         self._opacity = max(0.45, min(1.0, parsed_opacity))
         try:
             self._saved_position = QPoint(int(position[0]), int(position[1])) if position is not None else None
@@ -150,6 +214,13 @@ class LunaFloatingAvatarWindow(QWidget):
         drag_layout.addWidget(self._title)
         header.addWidget(self._drag_handle, 1)
 
+        self._compact_button = QPushButton("▣")
+        self._compact_button.setObjectName("lunaFloatingControl")
+        self._compact_button.setToolTip("التبديل بين الوضع المصغّر والعادي")
+        self._compact_button.setAccessibleName("تبديل حجم نافذة LUNA")
+        self._compact_button.clicked.connect(self.compactRequested.emit)
+        header.addWidget(self._compact_button)
+
         self._smaller_button = QPushButton("A−")
         self._smaller_button.setObjectName("lunaFloatingControl")
         self._smaller_button.setToolTip("تصغير LUNA")
@@ -193,6 +264,7 @@ class LunaFloatingAvatarWindow(QWidget):
         )
         header.addWidget(self._exit_button)
         self._layout.addLayout(header)
+        self._apply_compact_visibility()
 
         self._avatar_layout = QVBoxLayout()
         self._avatar_layout.setContentsMargins(0, 0, 0, 0)
@@ -215,6 +287,14 @@ class LunaFloatingAvatarWindow(QWidget):
         return self._avatar_scale
 
     @property
+    def expanded_avatar_scale(self) -> float:
+        return self._expanded_scale
+
+    @property
+    def compact_mode(self) -> bool:
+        return self._compact_mode
+
+    @property
     def opacity_level(self) -> float:
         return self._opacity
 
@@ -228,8 +308,9 @@ class LunaFloatingAvatarWindow(QWidget):
         return {
             "x": x,
             "y": y,
-            "scale": round(self._avatar_scale, 3),
+            "scale": round(self._expanded_scale, 3),
             "opacity": round(self._opacity, 3),
+            "compact": bool(self._compact_mode),
             "always_on_top": bool(self._always_on_top),
         }
 
@@ -242,11 +323,36 @@ class LunaFloatingAvatarWindow(QWidget):
             value = float(scale)
         except (TypeError, ValueError, OverflowError):
             return
-        self._avatar_scale = max(0.65, min(1.50, value))
+        self._expanded_scale = max(0.65, min(1.50, value))
+        self._avatar_scale = 0.45 if self._compact_mode else self._expanded_scale
+        self._apply_avatar_scale()
+        self.adjustSize()
+        self._emit_settings_changed()
+
+    def _apply_avatar_scale(self) -> None:
         if self._avatar is not None:
             setter = getattr(self._avatar, "set_companion_scale", None)
             if callable(setter):
                 setter(self._avatar_scale)
+
+    def _apply_compact_visibility(self) -> None:
+        for widget in (self._title, self._smaller_button, self._larger_button, self._opacity_button):
+            widget.setVisible(not self._compact_mode)
+        self._compact_button.setToolTip(
+            "العودة للحجم العادي" if self._compact_mode else "تصغير LUNA إلى وضع مصغّر"
+        )
+        self._compact_button.setAccessibleName(
+            "العودة للحجم العادي" if self._compact_mode else "تصغير LUNA"
+        )
+
+    def set_compact_mode(self, enabled: bool) -> None:
+        enabled = bool(enabled)
+        if enabled == self._compact_mode:
+            return
+        self._compact_mode = enabled
+        self._avatar_scale = 0.45 if enabled else self._expanded_scale
+        self._apply_avatar_scale()
+        self._apply_compact_visibility()
         self.adjustSize()
         self._emit_settings_changed()
 
@@ -266,6 +372,36 @@ class LunaFloatingAvatarWindow(QWidget):
             presets[0],
         )
         self.set_opacity_level(next_value)
+
+    def snap_to_nearest_edge(self, distance: int = 28) -> bool:
+        """Snap the companion to its nearest work-area edge after a user drag."""
+        screen = QGuiApplication.screenAt(self.frameGeometry().center()) or QGuiApplication.primaryScreen()
+        if screen is None:
+            return False
+        area = screen.availableGeometry()
+        frame = self.frameGeometry()
+        candidates = (
+            ("left", abs(frame.left() - area.left())),
+            ("right", abs(area.right() - frame.right())),
+            ("top", abs(frame.top() - area.top())),
+            ("bottom", abs(area.bottom() - frame.bottom())),
+        )
+        edge, gap = min(candidates, key=lambda item: item[1])
+        if gap > max(0, int(distance)):
+            return False
+        x, y = self.x(), self.y()
+        if edge == "left":
+            x = area.left()
+        elif edge == "right":
+            x = area.right() - self.width() + 1
+        elif edge == "top":
+            y = area.top()
+        else:
+            y = area.bottom() - self.height() + 1
+        x = min(max(x, area.left()), max(area.left(), area.right() - self.width() + 1))
+        y = min(max(y, area.top()), max(area.top(), area.bottom() - self.height() + 1))
+        self.move(x, y)
+        return True
 
     def set_hide_allowed(self, allowed: bool) -> None:
         self._hide_button.setEnabled(bool(allowed))
