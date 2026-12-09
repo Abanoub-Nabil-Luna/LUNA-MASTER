@@ -592,8 +592,6 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     store_category.addItem("قواعد البيانات", "database")
     store_category.addItem("التحكم في الكمبيوتر", "desktop")
     store_category.addItem("الإنتاجية والتقويم", "productivity")
-    store_category.addItem("تواصل ومجتمعات", "communication")
-    store_category.addItem("مشاريع ولوحات مهام", "productivity")
     store_category.addItem("خوادم MCP", "mcp")
     store_category.addItem("مراجع التطوير", "reference")
     store_category.addItem("إضافات Python", "python")
