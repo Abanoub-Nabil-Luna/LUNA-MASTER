@@ -815,6 +815,32 @@ class ExtensionManager:
                     skipped.append(relative)
                     continue
                 selected[relative] = data
+
+            # Preserve repository-level license/notice files when a skill is
+            # installed from a nested folder (for example Slack's MIT plugin).
+            # Only a small allowlist of UTF-8 legal text files is copied.
+            for legal_name in (
+                "LICENSE", "LICENSE.txt", "LICENSE.md",
+                "NOTICE", "NOTICE.txt", "COPYING", "COPYING.txt",
+            ):
+                legal_info = indexed.get(legal_name)
+                if legal_info is None or legal_name in selected:
+                    continue
+                if legal_info.file_size < 0 or legal_info.file_size > 64 * 1024:
+                    raise ExtensionError("ملف الترخيص في جذر المستودع أكبر من الحد المسموح.")
+                if legal_info.compress_size and legal_info.file_size > legal_info.compress_size * 1000:
+                    raise ExtensionError("ملف الترخيص في جذر المستودع يحتوي نسبة ضغط غير آمنة.")
+                try:
+                    legal_data = archive.read(legal_info)
+                    legal_data.decode("utf-8")
+                except Exception as exc:
+                    raise ExtensionError(f"تعذر قراءة ملف الترخيص من المصدر ({type(exc).__name__}).") from None
+                if len(legal_data) != legal_info.file_size or b"\x00" in legal_data[:4096]:
+                    raise ExtensionError("ملف الترخيص في جذر المستودع ليس نص UTF-8 صالحًا.")
+                selected_total += legal_info.file_size
+                if selected_total > MAX_SKILL_TOTAL_BYTES:
+                    raise ExtensionError("إجمالي ملفات المهارة والترخيص تجاوز الحد المسموح (3MB).")
+                selected[legal_name] = legal_data
         finally:
             archive.close()
 
