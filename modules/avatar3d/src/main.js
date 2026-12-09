@@ -192,7 +192,7 @@ function createMotionEngine(avatarHead) {
 
   // Secondary posture movement runs after MotionEngine's authored head/hand
   // animation and touches only hips/spine/shoulders to avoid gesture conflicts.
-  engine.lunaIdleMotion = new LunaIdleMotion(engine.adapter);
+  engine.lunaIdleMotion = new LunaIdleMotion(engine.adapter, engine);
   engine.lunaIdleCleanup = engine.adapter.onFrame((dt) => {
     engine.lunaIdleMotion.update(dt, latestBehaviorFrame, engine.body.current);
   });
