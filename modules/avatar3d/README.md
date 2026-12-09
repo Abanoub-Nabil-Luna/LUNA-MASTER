@@ -36,7 +36,7 @@ Use **تحميل شخصية** to replace the default with another local `.glb` f
 
 A generic VRM file or face-only GLB is not sufficient. The sample avatar `brunette.glb` is not included because its upstream terms are non-commercial. Supply a model that you own or have permission to use.
 
-The selected replacement GLB is parsed locally through a Blob URL; it is not uploaded or persisted. The pinned default LUNA model loads automatically on startup.
+The selected replacement GLB is parsed locally through a Blob URL; it is not uploaded or persisted. Qt keeps its lightweight renderer visible until the default GLB and MotionEngine are fully ready, and continues polling model health so a failed user replacement returns to Qt instead of leaving a blank canvas. The pinned default LUNA model loads automatically on startup.
 
 ## Interactions
 
