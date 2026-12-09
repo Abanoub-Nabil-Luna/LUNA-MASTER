@@ -525,7 +525,7 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
     expected = {
         "skills", "mcp", "reference", "communication", "learning",
         "google_workspace", "obsidian", "actual_budget", "home_assistant", "mealie",
-        "github_native", "firecrawl", "outlook", "supabase_local",
+        "github_native", "firecrawl", "outlook", "supabase_local", "slack", "atlassian",
     }
     assert expected <= set(by_kind)
     assert len(by_kind) == len(sources)
@@ -545,3 +545,5 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
     assert "Streamable HTTP" in by_kind["firecrawl"]["description"]
     assert "Python 3.10+" in by_kind["outlook"]["description"]
     assert "54321/mcp" in by_kind["supabase_local"]["description"]
+    assert "six" in by_kind["slack"]["description"]
+    assert "OAuth" in by_kind["atlassian"]["description"]
