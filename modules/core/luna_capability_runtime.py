@@ -111,6 +111,7 @@ class CapabilityRuntime:
         uia_ready = windows and _module_available("pywinauto")
         whisper_ready = _module_available("faster_whisper")
         audio_ready = _module_available("sounddevice")
+        eryx_installed = _module_available("eryx")
         computer_ready = (
             windows
             and _project_module(root, "loky_computer_agent")
@@ -324,6 +325,13 @@ class CapabilityRuntime:
                 "state": "configured" if markitdown_installed and _project_module(root, "lok_capabilities") else "needs_setup",
                 "detail": "DocumentReader يستخدم حزمة MarkItDown اختيارياً لامتدادات محلية محددة فقط، مع تعطيل plugins وحد حجم؛ ملفات third_party مرجع ولا تُستورد مباشرة.",
                 "runtime": "modules/core/lok_capabilities.py::DocumentReader + requirements-optional.txt",
+            },
+            {
+                "key": "wasm_plugin_runtime",
+                "name": "Python Plugin Runtime — WebAssembly (Eryx)",
+                "state": "partial" if eryx_installed else "needs_setup",
+                "detail": "محرك اختياري تجريبي لتشغيل ملف Python واحد داخل WASM؛ لا يمنح ملفات أو شبكة أو env أو callbacks أو MCP. يحتاج pyeryx على Windows x64 وPython 3.12+؛ الموافقات المركزية وواجهة التشغيل لم تُوصلا بعد. غياب المحرك يمنع التنفيذ ولا يوجد fallback إلى subprocess أو import محلي.",
+                "runtime": "modules/core/loky_plugin_runtime.py + pyeryx (اختياري)",
             },
             {
                 "key": "windows_sandbox",

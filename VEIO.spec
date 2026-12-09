@@ -74,6 +74,9 @@ local_adapter_hiddenimports = [
 optional_runtime_binaries, optional_runtime_datas, optional_runtime_hiddenimports = [], [], []
 optional_runtime_modules = (
     "playwright",
+    # Optional Eryx/WASM guest runtime; collected only when installed in the release build env.
+    "eryx",
+    "eryx_run",
     "pywinauto",
     "openwakeword",
     "RealtimeSTT",

@@ -1,0 +1,312 @@
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "modules" / "core"))
+
+from loky_plugin_runtime import (  # noqa: E402
+    MAX_INPUT_BYTES,
+    MAX_MEMORY_BYTES,
+    MAX_RESULT_BYTES,
+    MAX_SOURCE_BYTES,
+    PluginApprovalRequired,
+    PluginExecutionError,
+    PluginRuntimeUnavailable,
+    PluginValidationError,
+    WasmPluginRuntime,
+)
+
+
+def _plugin(root: Path, *, source: str = "def main(payload):\n    return {'echo': payload}\n",
+            capabilities=None, entrypoint="plugin.py", plugin_id="com.example.echo") -> Path:
+    folder = root / plugin_id
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "veio-plugin.json").write_text(
+        json.dumps({
+            "schema_version": 1,
+            "id": plugin_id,
+            "name": "Echo plugin",
+            "version": "1.2.3",
+            "api_version": "1",
+            "description": "A test plugin.",
+            "entrypoint": entrypoint,
+            "capabilities": [] if capabilities is None else capabilities,
+        }),
+        encoding="utf-8",
+    )
+    (folder / "plugin.py").write_text(source, encoding="utf-8")
+    return folder
+
+
+class FakeLimits:
+    def __init__(self, **kwargs):
+        self.kwargs = kwargs
+
+
+class FakeSandbox:
+    instances = []
+
+    def __init__(self, **kwargs):
+        self.kwargs = kwargs
+        self.program = None
+        self.__class__.instances.append(self)
+
+    def execute(self, program):
+        self.program = program
+        return SimpleNamespace(
+            result={"answer": 42, "ok": True},
+            result_error=None,
+            stdout="plugin output",
+            stderr="",
+            duration_ms=3.5,
+            peak_memory_bytes=1024,
+        )
+
+
+def _fake_engine():
+    FakeSandbox.instances = []
+    return SimpleNamespace(Sandbox=FakeSandbox, ResourceLimits=FakeLimits)
+
+
+def test_inspect_plugin_validates_manifest_without_executing(tmp_path):
+    _plugin(tmp_path)
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=_fake_engine())
+    info = runtime.inspect_plugin("com.example.echo")
+    assert info["name"] == "Echo plugin"
+    assert info["capabilities"] == []
+    assert info["execution_enabled"] is False
+    assert len(info["source_sha256"]) == 64
+    assert FakeSandbox.instances == []
+
+
+def test_execution_requires_approval_and_does_not_start_guest(tmp_path):
+    _plugin(tmp_path)
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=_fake_engine())
+    with pytest.raises(PluginApprovalRequired):
+        runtime.execute("com.example.echo", {"hello": "world"})
+    assert FakeSandbox.instances == []
+
+
+def test_execution_denial_and_approval_callback_errors_fail_closed(tmp_path):
+    _plugin(tmp_path)
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=_fake_engine())
+    with pytest.raises(PluginApprovalRequired):
+        runtime.execute("com.example.echo", {}, authorize_request=lambda _request: False)
+
+    def broken(_request):
+        raise RuntimeError("approval UI failed")
+
+    with pytest.raises(PluginApprovalRequired):
+        runtime.execute("com.example.echo", {}, authorize_request=broken)
+    assert FakeSandbox.instances == []
+
+
+def test_execution_binds_approval_to_code_and_input_hashes(tmp_path):
+    _plugin(tmp_path)
+    engine = _fake_engine()
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=engine)
+    seen = []
+
+    result = runtime.execute(
+        "com.example.echo",
+        {"hello": "عالم"},
+        authorize_request=lambda request: seen.append(request) or True,
+    )
+
+    assert len(seen) == 1
+    assert seen[0].plugin_id == "com.example.echo"
+    assert seen[0].input_bytes > 0
+    assert len(seen[0].source_sha256) == 64
+    assert len(seen[0].input_sha256) == 64
+    assert result["result"] == {"answer": 42, "ok": True}
+    assert result["runtime"] == "eryx-wasm"
+    assert result["capabilities"] == []
+    assert result["stdout"] == "plugin output"
+
+
+def test_guest_engine_is_created_with_no_host_capabilities_and_bounded_limits(tmp_path):
+    _plugin(tmp_path)
+    engine = _fake_engine()
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=engine)
+    runtime.execute("com.example.echo", {}, authorize_request=lambda _request: True)
+
+    kwargs = FakeSandbox.instances[0].kwargs
+    assert kwargs["language"] == "python"
+    assert kwargs["network"] is None
+    assert kwargs["callbacks"] is None
+    assert kwargs["mcp"] is None
+    assert kwargs["secrets"] is None
+    assert kwargs["env"] is None
+    assert kwargs["volumes"] is None
+    assert kwargs["result_variable"] == "__veio_result"
+    limits = kwargs["resource_limits"].kwargs
+    assert limits["execution_timeout_ms"] == 5000
+    assert limits["callback_timeout_ms"] == 1000
+    assert limits["max_memory_bytes"] == MAX_MEMORY_BYTES
+
+
+def test_guest_receives_json_payload_as_data_not_executable_source(tmp_path):
+    _plugin(tmp_path, source="def main(payload):\n    return {'received': payload['text']}\n")
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=_fake_engine())
+    runtime.execute(
+        "com.example.echo",
+        {"text": "'); import os; print('not host code"},
+        authorize_request=lambda _request: True,
+    )
+    program = FakeSandbox.instances[0].program
+    assert "not host code" in program
+    assert "main(__veio_runtime_json.loads(__veio_input_json))" in program
+
+
+@pytest.mark.parametrize("plugin_id", ["../escape", "UpperCase", "bad/name", ""])
+def test_invalid_plugin_ids_are_rejected(tmp_path, plugin_id):
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=_fake_engine())
+    with pytest.raises(PluginValidationError):
+        runtime.inspect_plugin(plugin_id)
+
+
+def test_unknown_manifest_fields_and_nonempty_capabilities_are_rejected(tmp_path):
+    folder = _plugin(tmp_path)
+    manifest_path = folder / "veio-plugin.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["host_access"] = True
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=_fake_engine())
+    with pytest.raises(PluginValidationError):
+        runtime.inspect_plugin("com.example.echo")
+
+    manifest.pop("host_access")
+    manifest["capabilities"] = ["filesystem"]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(PluginValidationError):
+        runtime.inspect_plugin("com.example.echo")
+
+
+def test_manifest_entrypoint_is_fixed_to_one_python_file(tmp_path):
+    _plugin(tmp_path, entrypoint="../outside.py")
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=_fake_engine())
+    with pytest.raises(PluginValidationError):
+        runtime.inspect_plugin("com.example.echo")
+
+
+def test_manifest_id_must_match_the_plugin_folder(tmp_path):
+    folder = _plugin(tmp_path)
+    path = folder / "veio-plugin.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest["id"] = "com.example.other"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=_fake_engine())
+    with pytest.raises(PluginValidationError):
+        runtime.inspect_plugin("com.example.echo")
+
+
+def test_symlinked_plugin_files_are_rejected(tmp_path):
+    folder = _plugin(tmp_path)
+    external = tmp_path / "external.py"
+    external.write_text("def main(payload): return payload\n", encoding="utf-8")
+    source = folder / "plugin.py"
+    source.unlink()
+    try:
+        source.symlink_to(external)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is unavailable on this platform.")
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=_fake_engine())
+    with pytest.raises(PluginValidationError):
+        runtime.inspect_plugin("com.example.echo")
+
+
+def test_source_manifest_and_input_size_limits_are_enforced(tmp_path):
+    folder = _plugin(tmp_path)
+    (folder / "plugin.py").write_text("#" + ("x" * MAX_SOURCE_BYTES), encoding="utf-8")
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=_fake_engine())
+    with pytest.raises(PluginValidationError):
+        runtime.inspect_plugin("com.example.echo")
+
+    folder = _plugin(tmp_path / "other")
+    (folder / "veio-plugin.json").write_text(" " * (16 * 1024 + 1), encoding="utf-8")
+    runtime = WasmPluginRuntime(tmp_path / "other", sandbox_module=_fake_engine())
+    with pytest.raises(PluginValidationError):
+        runtime.inspect_plugin("com.example.echo")
+
+    folder = _plugin(tmp_path / "payload")
+    runtime = WasmPluginRuntime(tmp_path / "payload", sandbox_module=_fake_engine())
+    with pytest.raises(PluginValidationError):
+        runtime.execute(
+            "com.example.echo", {"text": "x" * MAX_INPUT_BYTES},
+            authorize_request=lambda _request: True,
+        )
+
+
+def test_non_json_and_oversized_results_are_rejected(tmp_path):
+    _plugin(tmp_path)
+    class InvalidResultSandbox(FakeSandbox):
+        def execute(self, _program):
+            return SimpleNamespace(result={"large": "x" * MAX_RESULT_BYTES}, result_error=None)
+
+    engine = SimpleNamespace(Sandbox=InvalidResultSandbox, ResourceLimits=FakeLimits)
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=engine)
+    with pytest.raises(PluginExecutionError):
+        runtime.execute("com.example.echo", {}, authorize_request=lambda _request: True)
+
+
+def test_missing_eryx_runtime_fails_closed_without_subprocess_fallback(tmp_path, monkeypatch):
+    _plugin(tmp_path)
+    runtime = WasmPluginRuntime(tmp_path)
+    monkeypatch.setitem(sys.modules, "eryx", None)
+    with pytest.raises(PluginRuntimeUnavailable):
+        runtime.execute("com.example.echo", {}, authorize_request=lambda _request: True)
+
+
+def test_guest_runtime_errors_are_sanitized(tmp_path):
+    _plugin(tmp_path)
+
+    class BrokenSandbox(FakeSandbox):
+        def execute(self, _program):
+            raise RuntimeError("private guest traceback text")
+
+    engine = SimpleNamespace(Sandbox=BrokenSandbox, ResourceLimits=FakeLimits)
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=engine)
+    with pytest.raises(PluginExecutionError) as exc:
+        runtime.execute("com.example.echo", {}, authorize_request=lambda _request: True)
+    assert "private guest traceback text" not in str(exc.value)
+
+
+def test_plugin_result_must_be_json_serializable_and_finite(tmp_path):
+    _plugin(tmp_path)
+
+    class NonFiniteSandbox(FakeSandbox):
+        def execute(self, _program):
+            return SimpleNamespace(result={"value": float("nan")}, result_error=None)
+
+    engine = SimpleNamespace(Sandbox=NonFiniteSandbox, ResourceLimits=FakeLimits)
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=engine)
+    with pytest.raises(PluginExecutionError):
+        runtime.execute("com.example.echo", {}, authorize_request=lambda _request: True)
+
+
+def test_guest_source_is_never_imported_into_the_host_process(tmp_path):
+    marker = tmp_path / "host-imported.txt"
+    source = (
+        "from pathlib import Path\n"
+        f"Path({str(marker)!r}).write_text('host import happened')\n"
+        "def main(payload): return payload\n"
+    )
+    _plugin(tmp_path, source=source)
+    runtime = WasmPluginRuntime(tmp_path, sandbox_module=_fake_engine())
+    runtime.inspect_plugin("com.example.echo")
+    assert not marker.exists()
+
+
+def test_stdlib_and_limits_are_declared_in_one_runtime_contract():
+    from loky_plugin_runtime import (
+        CALLBACK_TIMEOUT_MS, EXECUTION_TIMEOUT_MS, MAX_MEMORY_BYTES,
+    )
+    assert EXECUTION_TIMEOUT_MS == 5000
+    assert CALLBACK_TIMEOUT_MS == 1000
+    assert MAX_MEMORY_BYTES == 128 * 1024 * 1024

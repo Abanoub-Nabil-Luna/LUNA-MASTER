@@ -66,6 +66,7 @@ EXPECTED = {
     "docling",
     "data_science",
     "windows_sandbox",
+    "wasm_plugin_runtime",
     "outbound_credential_guard",
 }
 
@@ -75,6 +76,16 @@ def test_capability_registry_covers_all_reviewed_projects():
     rows = runtime.snapshot()
     assert {row["key"] for row in rows} == EXPECTED
     assert all(row["name"] and row["state"] and row["detail"] for row in rows)
+
+
+def test_optional_wasm_plugin_runtime_is_truthfully_reported():
+    runtime = CapabilityRuntime(project_root=Path(__file__).resolve().parents[1], env={})
+    rows = {row["key"]: row for row in runtime.snapshot()}
+    row = rows["wasm_plugin_runtime"]
+    assert row["state"] in {"partial", "needs_setup"}
+    assert "لا يوجد fallback" in row["detail"]
+    assert "callbacks" in row["detail"]
+    assert "pyeryx" in row["runtime"]
 
 
 def test_capability_status_is_json_and_can_filter_by_key():
