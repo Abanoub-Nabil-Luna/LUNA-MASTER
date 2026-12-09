@@ -7572,7 +7572,7 @@ def wake_word_detected():
         return
     # Wake word is an explicit summon: restore the same avatar without stealing
     # keyboard focus, even when the main VEIO workspace was closed to the tray.
-    if not window.isVisible():
+    if not window.isVisible() or window.isMinimized():
         companion_controller.show_floating(hide_main=False, bypass_fullscreen=True)
     add_chat_message('الصوت', 'سمعت كلمة «لوك». اتفضل، أنا سامعك.', '#7ee7cf')
     QTimer.singleShot(180, start_voice)
