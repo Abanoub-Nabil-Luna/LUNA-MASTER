@@ -87,3 +87,11 @@ The source projects' development tools are included for preparing and tuning a l
 The upstream demo assets are intentionally excluded. MotionEngine's `female_1.glb` is CC BY-NC-SA 4.0; TalkingHead's `brunette.glb` is CC BY-NC 4.0; Mixamo raw FBX sample files have separate distribution restrictions. None of these are suitable as a redistributable VEIO production character.
 
 The exact upstream tags, license files, source file hashes and local adaptations are tracked in `vendor/UPSTREAM_MANIFEST.json`.
+
+## Conversational face and body behavior
+
+VEIO uses the vendored MIT MotionEngine compositor and Director rather than a parallel face/gesture engine. The original `facs.json` AU recipes, per-avatar limits, avoid rules, cross-fades and short beat envelopes remain intact. `src/luna-facs-extras.json` adds a small set of LUNA-specific asymmetric expressions (left/right smirks and eyebrow raises, embarrassment, uncertainty and skeptical smiles); it is merged on top of the upstream catalog.
+
+`src/luna-gesture-catalog.js` adds explanatory, presenting and restrained speech-emphasis combinations using existing MotionEngine pose names and bone overlays. The Director continues to own confidence thresholds, channel cooldowns and gesture interruption policy. TTS word timing supplies pace/energy/emphasis/pause cues; these are presentation cues derived from text and provider timing, not acoustic pitch or emotion measurements.
+
+Screen gaze is opt-in at the application layer. The approved screen-aware caller passes a screen point to the Qt host, which maps it into the local TalkingHead view and calls `head.lookAt`. During that interval, the eye bridge releases gaze morphs but continues blink morphs so two controllers do not fight over eye direction.
