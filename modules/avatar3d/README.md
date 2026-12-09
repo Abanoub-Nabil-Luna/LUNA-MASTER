@@ -51,7 +51,9 @@ The selected replacement GLB is parsed locally through a Blob URL; it is not upl
 
 ## Speech and language
 
-The pinned TalkingHead v1.7.0 source includes English, German, Finnish, French and Lithuanian lip-sync modules. It does not include an Arabic phonemizer. VEIO can forward its local timed viseme values directly to the 15 Oculus blend shapes, but the current Arabic letter-based estimate is approximate; it is not phoneme-level Arabic alignment.
+The pinned TalkingHead v1.7.0 source includes English, German, Finnish, French and Lithuanian lip-sync modules. It does not include an Arabic phonemizer. VEIO now keeps Edge TTS `WordBoundary` offsets/durations as real word-level timing and locally subdivides each Arabic/Latin word into visible mouth-shape classes: bilabial, labiodental, dental, alveolar, velar/uvular, palato-alveolar and vowel groups. Short-vowel marks and shadda influence the estimate; the resulting stream drives the model's Oculus viseme targets and the Qt fallback's mouth opening.
+
+This is deliberately lightweight and adds no speech model or phoneme-alignment service. The word start/end values come from TTS, but the exact timing of consonants and vowels **inside** a word is estimated from graphemes and relative weights. Older TTS builds that expose only sentence boundaries are handled by dividing the sentence interval across visible words. This is more expressive than selecting only visible vowel letters, but it is not a phoneme-level forced aligner; coarticulation and pronunciation still require calibration against recorded Egyptian Arabic samples.
 
 ## Development
 
