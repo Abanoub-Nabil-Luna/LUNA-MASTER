@@ -185,8 +185,9 @@ class WindowsNativeControl:
                 raise WindowsNativeError('كل خطوة مسار يجب أن تكون dict فيها title و/أو control_type.')
             want_title = str(step.get('title', '')).strip().casefold()
             want_type = str(step.get('control_type', '')).strip().casefold()
-            if not want_title and not want_type:
-                raise WindowsNativeError('حدد title أو control_type في كل خطوة مسار.')
+            want_auto_id = str(step.get('automation_id', '')).strip().casefold()
+            if not want_title and not want_type and not want_auto_id:
+                raise WindowsNativeError('حدد title أو control_type أو automation_id في كل خطوة مسار.')
             try:
                 children = list(node.children())[:80]
             except Exception as exc:
@@ -196,12 +197,16 @@ class WindowsNativeControl:
                 try:
                     secure = self._is_password_control(ch)
                     ch_title = '' if secure else str(ch.window_text() or '').casefold()
-                    ch_type = str(getattr(ch.element_info, 'control_type', '') or '').casefold()
+                    ch_info = ch.element_info
+                    ch_type = str(getattr(ch_info, 'control_type', '') or '').casefold()
+                    ch_auto_id = str(getattr(ch_info, 'automation_id', '') or '').casefold()
                 except Exception:
                     continue
-                if (not want_title or want_title in ch_title) and (not want_type or want_type == ch_type):
+                if ((not want_title or want_title in ch_title)
+                        and (not want_type or want_type == ch_type)
+                        and (not want_auto_id or want_auto_id == ch_auto_id)):
                     match = ch
-                    trail.append(f'{ch_type}:{("[password]" if secure else ch_title[:80])}')
+                    trail.append(f'{ch_type}:{("[password]" if secure else ch_title[:80])}:{ch_auto_id[:80]}')
                     break
             if match is None:
                 raise WindowsNativeError('لم يُعثر على عنصر في المسار: ' + ' > '.join(trail))
@@ -216,18 +221,26 @@ class WindowsNativeControl:
         except (TypeError, ValueError):
             depth_limit = 3
 
+        budget = {'remaining': 120}
+
         def rec(w, depth):
+            if budget['remaining'] <= 0:
+                return {'truncated': True}
+            budget['remaining'] -= 1
             info = self._element_record(w)
-            if depth < depth_limit:
+            if depth < depth_limit and budget['remaining'] > 0:
                 try:
-                    children = list(w.children())[:30]
-                    info['children'] = [rec(child, depth + 1) for child in children]
+                    children = list(w.children())
+                    take = min(20, budget['remaining'], len(children))
+                    info['children'] = [rec(child, depth + 1) for child in children[:take]]
+                    if len(children) > take:
+                        info['children_truncated'] = len(children) - take
                 except Exception:
                     info['children'] = []
             return info
 
         tree = rec(node, 1)
-        _audit('windows_native_walk', {'window': self._title, 'max_depth': depth_limit})
+        _audit('windows_native_walk', {'window': self._title, 'max_depth': depth_limit, 'max_nodes': 120})
         return tree
 
     def element_bounds(self, steps: list) -> dict:
