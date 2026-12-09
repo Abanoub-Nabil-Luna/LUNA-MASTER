@@ -216,7 +216,33 @@ def test_bundled_luna_skills_follow_the_portable_frontmatter_contract():
     assert {item["name"] for item in registry.list_skills()} == {
         "safe-project-audit", "evidence-first-research",
         "pdf", "docx", "pptx", "xlsx", "markitdown",
+        "frontend-design", "mcp-builder",
+        "holix-cron", "holix-extensions", "holix-sdd-propose",
+        "holix-self-diagnose", "holix-subagents", "web-researcher",
+        "internal-comms", "study-guide-tutor",
     }
+
+
+def test_daily_life_skills_expose_safe_references_without_executing_scripts():
+    registry = SkillRegistry(builtin_roots=[ROOT / "skills"])
+    names = {item["name"] for item in registry.list_skills()}
+    assert {"internal-comms", "study-guide-tutor", "holix-cron"} <= names
+
+    comms = registry.read_skill("internal-comms")
+    study = registry.read_skill("study-guide-tutor")
+    assert "Never send, publish" in comms
+    assert "material-only" in study
+    assert "scripts are not included or executed" in study
+
+    assert "Progress, Plans, Problems" in registry.read_resource(
+        "internal-comms", "references/3p-updates.md"
+    )
+    assert "spaced review" in registry.read_resource(
+        "study-guide-tutor", "references/learning-science.md"
+    ).lower()
+    assert "fact ledger" in registry.read_resource(
+        "study-guide-tutor", "references/source-fidelity.md"
+    ).lower()
 
 
 def test_skill_activation_includes_heuristic_audit_without_executing_scripts(tmp_path):
