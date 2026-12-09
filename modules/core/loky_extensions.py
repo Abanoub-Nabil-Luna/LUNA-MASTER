@@ -112,6 +112,34 @@ DEFAULT_CATALOGS = (
         "url": "https://github.com/mgummich/mcp-mealie",
         "license": "MIT",
         "description": "وصفات وقوائم تسوق وخطط وجبات. المشروع الذي تمت مراجعته يعمل عبر STDIO فقط؛ لا يمكن توصيله بعميل VEIO الحالي الذي يدعم Streamable HTTP.",
+    },,
+    {
+        "name": "GitHub Native Read-only API",
+        "kind": "github_native",
+        "url": "https://github.com/github/github-mcp-server",
+        "license": "عميل GitHub الأصلي في VEIO؛ مرجع GitHub MCP Server الرسمي MIT",
+        "description": "قراءة المستودعات والقضايا وPull Requests والمجلدات والملفات النصية عبر GITHUB_TOKEN؛ لا توجد عمليات كتابة في هذا العميل.",
+    },
+    {
+        "name": "Firecrawl MCP Server",
+        "kind": "firecrawl",
+        "url": "https://github.com/firecrawl/firecrawl-mcp-server",
+        "license": "MIT",
+        "description": "بحث واستخراج صفحات الويب عبر Hosted Streamable HTTP؛ الخطة المجانية بلا مفتاح توفر search وscrape وparse فقط.",
+    },
+    {
+        "name": "Outlook Graph MCP",
+        "kind": "outlook",
+        "url": "https://github.com/mpalermiti/outlook-mcp",
+        "license": "MIT",
+        "description": "خادم مجتمع لحسابات Outlook.com وHotmail وLive الشخصية؛ Python 3.10+ مع Streamable HTTP محلي اختياري.",
+    },
+    {
+        "name": "Supabase MCP",
+        "kind": "supabase_local",
+        "url": "https://github.com/supabase/mcp",
+        "license": "Apache-2.0",
+        "description": "خادم Supabase الرسمي؛ CLI المحلي يقدم subset محدودًا عبر http://127.0.0.1:54321/mcp ولا يستخدم OAuth 2.1.",
     },
 )
 
