@@ -1548,8 +1548,6 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
 
     def open_mcp_discovery():
         tabs.setCurrentWidget(mcp_catalog_page)
-        if not mcp_catalog_query.text().strip():
-            mcp_catalog_query.setText("MCP server")
         search_mcp_catalog()
 
     def open_slack_skills_discovery():
@@ -2675,11 +2673,23 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     add_menu = QMenu(add_menu_button)
     add_menu.addAction("إضافة مهارة من رابط GitHub", open_skill_install)
     add_menu.addAction("اكتشاف مهارات GitHub", open_skill_discovery)
+    add_menu.addAction("استكشاف مهارات Slack الرسمية", open_slack_skills_discovery)
+    add_menu.addAction("اكتشاف خوادم MCP من GitHub", open_mcp_discovery)
     add_menu.addAction("إدارة خادم MCP", open_mcp_management)
     add_menu.addAction("استيراد إضافة Python موقّعة", open_python_import)
     add_menu_button.clicked.connect(
         lambda: add_menu.exec(add_menu_button.mapToGlobal(add_menu_button.rect().bottomLeft()))
     )
+    search_mcp_catalog_button.clicked.connect(search_mcp_catalog)
+    mcp_repository_list.itemSelectionChanged.connect(
+        lambda: (
+            open_mcp_repository_button.setEnabled(mcp_repository_list.currentItem() is not None),
+            prepare_mcp_repository_button.setEnabled(mcp_repository_list.currentItem() is not None),
+        )
+    )
+    open_mcp_repository_button.clicked.connect(open_selected_mcp_repository)
+    prepare_mcp_repository_button.clicked.connect(prepare_selected_mcp_repository)
+    mcp_repository_list.itemDoubleClicked.connect(lambda *_args: open_selected_mcp_repository())
     store_search.textChanged.connect(lambda *_args: refresh_store_cards())
     store_category.currentIndexChanged.connect(lambda *_args: refresh_store_cards())
     tabs.currentChanged.connect(
