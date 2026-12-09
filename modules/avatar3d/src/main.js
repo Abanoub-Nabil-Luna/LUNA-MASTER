@@ -49,6 +49,7 @@ let sceneProps = null;
 let pendingLookFile = null;
 let activeLookSlot = "daily";
 let latestBehaviorFrame = {};
+let screenFocusUntil = 0;
 
 function showNotice(message) {
   noticeNode.textContent = String(message || "");
@@ -161,7 +162,12 @@ function applyState(payload) {
     : null);
 
   applyVisemes(frame);
-  activeBehaviorEyeMorphs = applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs);
+  activeBehaviorEyeMorphs = applyBehaviorEyeFrame(
+    head,
+    frame,
+    activeBehaviorEyeMorphs,
+    { skipGaze: Date.now() < screenFocusUntil }
+  );
 }
 
 function createMotionEngine(avatarHead) {
@@ -458,6 +464,7 @@ function lookAtScreen(x, y, duration = 850) {
   if (!modelReady || !head || !head.armature) return false;
   const px = Number(x), py = Number(y), ms = Math.max(100, Math.min(2500, Number(duration) || 850));
   if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
+  screenFocusUntil = Date.now() + ms;
   head.lookAt(px, py, ms);
   return true;
 }
