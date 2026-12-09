@@ -219,9 +219,15 @@ class LunaFloatingAvatarWindow(QWidget):
         return self._opacity
 
     def settings_snapshot(self) -> dict:
+        if self._position_initialized:
+            x, y = int(self.x()), int(self.y())
+        elif self._saved_position is not None:
+            x, y = self._saved_position.x(), self._saved_position.y()
+        else:
+            x = y = None
         return {
-            "x": int(self.x()),
-            "y": int(self.y()),
+            "x": x,
+            "y": y,
             "scale": round(self._avatar_scale, 3),
             "opacity": round(self._opacity, 3),
             "always_on_top": bool(self._always_on_top),
