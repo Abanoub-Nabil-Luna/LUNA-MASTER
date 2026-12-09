@@ -62,7 +62,7 @@ class LunaAvatarHost(QWidget):
         self._active = True
         self._model_status_attempts = 0
         self._model_status_timer = QTimer(self)
-        self._model_status_timer.setInterval(250)
+        self._model_status_timer.setInterval(500)
         self._model_status_timer.timeout.connect(self._poll_web_status)
         self.renderer_mode = "2d"
 
@@ -141,7 +141,9 @@ class LunaAvatarHost(QWidget):
             self._use_qt_fallback()
             return
         if status.get("webgl") is True and status.get("loaded") is True:
-            self._model_status_timer.stop()
+            self._model_status_attempts = 0
+            if self._web_ready:
+                return
             self._web_ready = True
             self.renderer_mode = "3d"
             self._controller.set_external_renderer_active(True)
@@ -212,6 +214,7 @@ class LunaAvatarHost(QWidget):
     def show_qt_fallback(self) -> None:
         self._active = False
         self._bridge_timer.stop()
+        self._model_status_timer.stop()
         self._controller.set_external_renderer_active(False)
         self._stack.setCurrentWidget(self._controller)
         self.renderer_mode = "2d"
@@ -223,6 +226,10 @@ class LunaAvatarHost(QWidget):
             self.show_qt_fallback()
             return
         self._active = True
+        if not self._model_status_timer.isActive():
+            self._model_status_attempts = 0
+            self._model_status_timer.start()
+            self._poll_web_status()
         self._controller.set_external_renderer_active(True)
         self.setFixedSize(276, 360)
         if self._web_ready:
