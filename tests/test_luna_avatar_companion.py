@@ -1,5 +1,8 @@
 """Desktop companion contracts: close-to-float, tray restore, one shared avatar."""
+import os
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "modules" / "core"
@@ -87,9 +90,6 @@ def test_windows_packaging_includes_the_background_companion_controller():
 
 # These runtime tests exercise real Qt window reparenting and close-event flow.
 # CI sets QT_QPA_PLATFORM=offscreen so they do not require an interactive desktop.
-import os
-
-import pytest
 
 
 @pytest.fixture(scope="module")
