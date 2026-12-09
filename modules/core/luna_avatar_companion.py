@@ -444,6 +444,49 @@ class LunaFloatingAvatarWindow(QWidget):
         self.adjustSize()
         return avatar
 
+    def toggle_compact_mode(self) -> None:
+        self.set_manual_compact(not self._manual_compact)
+
+    def set_manual_compact(self, enabled: bool) -> None:
+        self._manual_compact = bool(enabled)
+        if not (self._fullscreen_behavior == "compact" and _foreground_is_fullscreen()):
+            self._floating.set_compact_mode(self._manual_compact)
+        self._queue_settings_save(self._floating.settings_snapshot())
+
+    def set_fullscreen_behavior(self, mode: str) -> None:
+        value = str(mode or "off").lower()
+        if value not in {"off", "hide", "compact"}:
+            value = "off"
+        self._fullscreen_behavior = value
+        self._sync_fullscreen_behavior()
+        self._queue_settings_save(self._floating.settings_snapshot())
+
+    def _sync_fullscreen_behavior(self) -> None:
+        if self._exit_requested:
+            return
+        fullscreen = _foreground_is_fullscreen()
+        summoned = time.monotonic() < self._fullscreen_override_until
+        mode = self._fullscreen_behavior
+
+        if mode == "hide" and fullscreen and not summoned and self._floating.isVisible():
+            self._fullscreen_auto_hidden = True
+            self._floating.hide()
+            self.companionVisibilityChanged.emit(False)
+            return
+
+        if mode == "hide" and not fullscreen and self._fullscreen_auto_hidden:
+            self._fullscreen_auto_hidden = False
+            self.show_floating(hide_main=False)
+            return
+
+        if self._fullscreen_auto_hidden and (summoned or mode != "hide"):
+            self._fullscreen_auto_hidden = False
+            self.show_floating(hide_main=False)
+
+        self._floating.set_compact_mode(
+            True if mode == "compact" and fullscreen and not summoned else self._manual_compact
+        )
+
     def set_always_on_top(self, enabled: bool) -> None:
         enabled = bool(enabled)
         if enabled == self._always_on_top:
@@ -534,11 +577,20 @@ class LunaAvatarCompanionController(QObject):
         saved_position = None
         if saved.get("x") is not None and saved.get("y") is not None:
             saved_position = (saved.get("x"), saved.get("y"))
+        self._manual_compact = bool(saved.get("compact", False))
+        self._fullscreen_behavior = str(saved.get("fullscreen_behavior", "off")).lower()
+        if self._fullscreen_behavior not in {"off", "hide", "compact"}:
+            self._fullscreen_behavior = "off"
+        self._fullscreen_auto_hidden = False
+        self._fullscreen_override_until = 0.0
         self._pending_settings: dict = {}
         self._settings_timer = QTimer(self)
         self._settings_timer.setSingleShot(True)
         self._settings_timer.setInterval(450)
         self._settings_timer.timeout.connect(self._flush_settings_save)
+        self._fullscreen_timer = QTimer(self)
+        self._fullscreen_timer.setInterval(900)
+        self._fullscreen_timer.timeout.connect(self._sync_fullscreen_behavior)
 
         # Hidden windows must not terminate the Qt event loop; the tray/overlay
         # remain the user's visible controls while the main workspace is closed.
@@ -549,8 +601,10 @@ class LunaAvatarCompanionController(QObject):
             avatar_scale=saved.get("scale", 1.0),
             opacity=saved.get("opacity", 0.92),
             position=saved_position,
+            compact=self._manual_compact,
         )
         self._floating.settingsChanged.connect(self._queue_settings_save)
+        self._floating.compactRequested.connect(self.toggle_compact_mode)
         self._floating.set_actions(self.show_main_window, self.hide_companion, self.exit_application)
         self._floating.contextMenuRequested.connect(self._show_companion_menu)
         self._floating.closeRequested.connect(self._on_floating_close)
@@ -558,6 +612,7 @@ class LunaAvatarCompanionController(QObject):
         self._main_window.installEventFilter(self)
         self._create_tray_icon(icon or self._app.windowIcon())
         self._floating.set_hide_allowed(self._tray_available)
+        self._fullscreen_timer.start()
 
     @property
     def tray_available(self) -> bool:
@@ -587,6 +642,8 @@ class LunaAvatarCompanionController(QObject):
 
     def _queue_settings_save(self, settings: dict) -> None:
         self._pending_settings = dict(settings or {})
+        self._pending_settings["compact"] = bool(self._manual_compact)
+        self._pending_settings["fullscreen_behavior"] = self._fullscreen_behavior
         if not self._exit_requested:
             self._settings_timer.start()
 
@@ -594,6 +651,24 @@ class LunaAvatarCompanionController(QObject):
         if self._pending_settings:
             self.settingsChanged.emit(dict(self._pending_settings))
             self._pending_settings.clear()
+
+    def _add_presence_actions(self, menu: QMenu) -> None:
+        compact = menu.addAction("الوضع المصغّر")
+        compact.setCheckable(True)
+        compact.setChecked(self._manual_compact)
+        compact.toggled.connect(self.set_manual_compact)
+        fullscreen = menu.addMenu("أثناء ملء الشاشة")
+        for label, value in (
+            ("إبقاء LUNA ظاهرة", "off"),
+            ("إخفاء LUNA تلقائيًا", "hide"),
+            ("تصغير LUNA تلقائيًا", "compact"),
+        ):
+            action = fullscreen.addAction(label)
+            action.setCheckable(True)
+            action.setChecked(self._fullscreen_behavior == value)
+            action.triggered.connect(
+                lambda checked=False, selected=value: self.set_fullscreen_behavior(selected)
+            )
 
     def _create_tray_icon(self, icon: QIcon | None) -> None:
         if not self._tray_available:
@@ -617,6 +692,7 @@ class LunaAvatarCompanionController(QObject):
         self._top_action.setChecked(self._floating.always_on_top)
         self._top_action.toggled.connect(self.set_always_on_top)
         self._add_appearance_actions(self._tray_menu)
+        self._add_presence_actions(self._tray_menu)
         self._tray_menu.addSeparator()
         exit_action = self._tray_menu.addAction("إنهاء VEIO بالكامل")
         exit_action.triggered.connect(self.exit_application)
@@ -646,9 +722,12 @@ class LunaAvatarCompanionController(QObject):
         )
         avatar.show()
 
-    def show_floating(self, hide_main: bool = True) -> None:
+    def show_floating(self, hide_main: bool = True, bypass_fullscreen: bool = False) -> None:
         if self._exit_requested:
             return
+        if bypass_fullscreen:
+            self._fullscreen_override_until = time.monotonic() + 30.0
+            self._fullscreen_auto_hidden = False
         self._move_avatar_to_floating()
         self._floating.show()
         self._floating.raise_()
@@ -659,6 +738,8 @@ class LunaAvatarCompanionController(QObject):
     def show_main_window(self) -> None:
         if self._exit_requested:
             return
+        self._fullscreen_auto_hidden = False
+        self._floating.set_compact_mode(self._manual_compact)
         self._move_avatar_to_main()
         self._floating.hide()
         self._main_window.show()
@@ -669,6 +750,7 @@ class LunaAvatarCompanionController(QObject):
         self.companionVisibilityChanged.emit(False)
 
     def hide_companion(self) -> None:
+        self._fullscreen_auto_hidden = False
         self._floating.hide()
         if not self._tray_available:
             # Without a notification area there must always be a visible way back.
@@ -717,6 +799,7 @@ class LunaAvatarCompanionController(QObject):
         top_action.setChecked(self._floating.always_on_top)
         top_action.toggled.connect(self.set_always_on_top)
         self._add_appearance_actions(menu)
+        self._add_presence_actions(menu)
         menu.addSeparator()
         exit_action = menu.addAction("إنهاء VEIO بالكامل")
         exit_action.triggered.connect(self.exit_application)
@@ -735,6 +818,7 @@ class LunaAvatarCompanionController(QObject):
         self._settings_timer.stop()
         self._flush_settings_save()
         self._exit_requested = True
+        self._fullscreen_timer.stop()
         self._main_window.removeEventFilter(self)
         if self._tray is not None:
             self._tray.hide()
