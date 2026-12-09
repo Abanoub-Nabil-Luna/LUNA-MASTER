@@ -1,4 +1,4 @@
-"""Animated 2D avatar for the LOKY desktop interface.
+"""Animated Qt fallback avatar and shared behavior controller for the LUNA persona.
 
 Drop-in replacement for the previous ``lok_visual_avatar.py``: the public API
 (``VisualAvatar``, ``state``, ``set_state``) is unchanged, so ``main.py`` needs
@@ -31,6 +31,7 @@ from PySide6.QtGui import QColor, QBrush, QPen, QPainter, QPainterPath, QRadialG
 from PySide6.QtWidgets import QWidget, QMenu
 
 from luna_avatar_behavior import AvatarFrame, LunaAvatarBehaviorEngine
+from luna_avatar_director import build_motionengine_answers, build_qt_fallback_cues
 
 
 # ---------------------------------------------------------------------------
@@ -775,6 +776,7 @@ class VisualAvatar(QWidget):
     modelImportRequested = Signal()
     savedModelRequested = Signal()
     simpleAvatarRequested = Signal()
+    talkingHeadModelRequested = Signal()
 
     VALID_STATES = {"ready", "listening", "thinking", "speaking", "error", "offline"}
     STATE_TEXT = {
@@ -801,6 +803,8 @@ class VisualAvatar(QWidget):
         self._motion = AvatarMotion()
         self._behavior = LunaAvatarBehaviorEngine()
         self._behavior_frame = self._behavior.step(0.0)
+        self.last_motion_decision = None
+        self.last_motion_decision_sequence = 0
         self._pose = Pose()
         self._follow_cursor = True
         self._manual_attention = False
@@ -810,11 +814,11 @@ class VisualAvatar(QWidget):
         self._last_click = 0.0
         self._greeted = False
         self._rng = random.Random()
-        self.setObjectName("lokyVisualAvatar")
-        self.setAccessibleName("شخصية LOKY المرئية")
+        self.setObjectName("lunaVisualAvatar")
+        self.setAccessibleName("شخصية LUNA المرئية")
         self.setAccessibleDescription(self.STATE_TEXT[self._state])
         self.setFixedSize(120, 140)
-        self.setToolTip("شخصية LOKY المرئية — اضغط عليها عشان تتحرك، أو كليك يمين للقائمة")
+        self.setToolTip("شخصية LUNA المرئية — اضغط عليها عشان تتحرك، أو كليك يمين للقائمة")
         self._timer = QTimer(self)
         self._timer.setInterval(33)
         self._timer.timeout.connect(self._animate)
@@ -839,11 +843,12 @@ class VisualAvatar(QWidget):
 
     # -- motion controls --------------------------------------------------
     def play_gesture(self, name: str) -> bool:
-        """Play one of GESTURES (wave, nod, shake, jump, dance, ...)."""
-        started = self._motion.play(name)
-        if started:
+        """Play the same gesture in the Qt fallback and renderer-neutral 3D frame."""
+        motion_started = self._motion.play(name)
+        behavior_started = self._behavior.set_gesture(name)
+        if motion_started or behavior_started:
             self.update()
-        return started
+        return motion_started or behavior_started
 
     @property
     def motion_enabled(self) -> bool:
@@ -877,6 +882,10 @@ class VisualAvatar(QWidget):
             self.set_follow_cursor(True)
         self._last_tick = time.monotonic()
 
+    def set_external_renderer_active(self, enabled: bool) -> None:
+        """Compatibility alias used by the TalkingHead host."""
+        self.set_external_rendering(enabled)
+
     def set_emotion(self, emotion: str, intensity: float = 0.55, confidence: float = 1.0,
                     duration: float = 3.5) -> bool:
         """Apply a contextual expression cue without diagnosing the user."""
@@ -885,25 +894,49 @@ class VisualAvatar(QWidget):
             self.update()
         return changed
 
+    def _apply_motion_decision(self, speaker: str, text: str, data: dict):
+        # Only translate VEIO's local emotion result. The vendored MotionEngine
+        # Director owns expression validation, confidence thresholds, gesture
+        # scheduling, per-channel cooldowns and relaxation for the 3D renderer.
+        decision = build_motionengine_answers(
+            speaker,
+            data.get("emotion", "neutral"),
+            data.get("confidence", 0.0),
+            text,
+        )
+        self.last_motion_decision = decision
+        self.last_motion_decision_sequence += 1
+
+        # Keep the existing lightweight Qt renderer as a functional fallback.
+        # MotionEngine's answer names are translated to Qt's supported vocabulary;
+        # the 3D page continues to receive the original decision unchanged.
+        fallback = build_qt_fallback_cues(decision)
+        if fallback["emotion"]:
+            self.set_emotion(fallback["emotion"], intensity=0.48,
+                             confidence=fallback["confidence"], duration=3.4)
+        for channel in ("head", "hands"):
+            gesture = fallback[channel]
+            if gesture:
+                self.play_gesture(gesture)
+        return self.last_motion_decision
+
     def observe_user_text(self, text: str):
-        """Use the existing local text cue engine to create a soft avatar reaction."""
+        """Create a speaker-aware listening reaction using VEIO's local analyzer."""
         try:
             from loky_emotional_intelligence import analyze_emotion
             result = analyze_emotion(str(text or ""))
-            data = result.to_dict()
-            emotion = str(data.get("emotion", "neutral"))
-            confidence = float(data.get("confidence", 0.0))
-            if emotion in {"neutral", "mixed"}:
-                self.set_emotion("neutral", intensity=0.0, confidence=1.0, duration=0.1)
-            else:
-                self.set_emotion(emotion, intensity=0.58, confidence=confidence, duration=3.8)
-            if emotion in {"sad", "anxious"} and confidence >= 0.30:
-                self.react("concerned", 0.34)
-            elif emotion == "curious" and confidence >= 0.30:
-                self.react("curious", 0.26)
-            return data
+            return self._apply_motion_decision("user", str(text or ""), result.to_dict())
         except Exception:
             # Avatar cues are presentation-only and must never break message sending.
+            return None
+
+    def observe_avatar_text(self, text: str):
+        """Drive LUNA's own face/gesture from her generated reply, not the user's mood."""
+        try:
+            from loky_emotional_intelligence import analyze_emotion
+            result = analyze_emotion(str(text or ""))
+            return self._apply_motion_decision("avatar", str(text or ""), result.to_dict())
+        except Exception:
             return None
 
     def react(self, name: str, intensity: float = 1.0) -> bool:
@@ -934,6 +967,11 @@ class VisualAvatar(QWidget):
 
     @staticmethod
     def _apply_behavior_frame(pose: Pose, frame: AvatarFrame) -> None:
+        """Apply new facial cues to the legacy renderer without double-driving motion.
+
+        AvatarMotion remains the sole 2D controller for gaze, blinking, breathing
+        and head sway. The renderer-neutral frame retains those channels for 3D.
+        """
         face = frame.arkit_blendshapes
         smile = 0.5 * (face.get("mouthSmileLeft", 0.0) + face.get("mouthSmileRight", 0.0))
         frown = 0.5 * (face.get("mouthFrownLeft", 0.0) + face.get("mouthFrownRight", 0.0))
@@ -943,14 +981,26 @@ class VisualAvatar(QWidget):
                              - 0.48 * face.get("browDownLeft", 0.0), -1.0, 1.0)
         pose.brow_r = _clamp(pose.brow_r + 0.48 * brow_up
                              - 0.48 * face.get("browDownRight", 0.0), -1.0, 1.0)
-        blink = max(face.get("eyeBlinkLeft", 0.0), face.get("eyeBlinkRight", 0.0))
-        pose.eye_open = _clamp(pose.eye_open * (1.0 - 0.94 * blink), 0.0, 1.3)
-        pose.mouth_open = max(pose.mouth_open, 0.58 * face.get("jawOpen", 0.0))
-        pose.head_dx += 0.24 * frame.head_rotation.get("yaw", 0.0) + 0.45 * frame.look_at.get("x", 0.0)
-        pose.head_dy += 0.20 * frame.head_rotation.get("pitch", 0.0) - 0.24 * frame.look_at.get("y", 0.0)
-        pose.head_tilt += 0.26 * frame.head_rotation.get("roll", 0.0)
-        pose.eye_dx = _clamp(pose.eye_dx + 0.10 * frame.look_at.get("x", 0.0), -1.0, 1.0)
-        pose.eye_dy = _clamp(pose.eye_dy + 0.10 * frame.look_at.get("y", 0.0), -1.0, 1.0)
+        eye_squint = 0.5 * (face.get("eyeSquintLeft", 0.0) + face.get("eyeSquintRight", 0.0))
+        eye_wide = 0.5 * (face.get("eyeWideLeft", 0.0) + face.get("eyeWideRight", 0.0))
+        # Emotional eyelid shaping is separate from the old renderer's blink cycle.
+        pose.eye_open = _clamp(pose.eye_open * (1.0 - 0.30 * eye_squint + 0.24 * eye_wide), 0.0, 1.3)
+        if frame.state == "speaking":
+            # Override the legacy pseudo-speech oscillator with the current
+            # phoneme/viseme, so lips can close for P/B/M and rest between words.
+            viseme_opening = {
+                "PP": 0.0, "FF": 0.08, "TH": 0.16, "DD": 0.15, "KK": 0.27,
+                "CH": 0.20, "SS": 0.10, "NN": 0.08, "RR": 0.28, "AA": 0.72,
+                "E": 0.29, "I": 0.18, "O": 0.53, "U": 0.31,
+            }
+            mouth = max(0.58 * face.get("jawOpen", 0.0),
+                        *(value * weight for name, weight in frame.oculus_visemes.items()
+                          for value in [viseme_opening.get(name, 0.0)]))
+            if not frame.oculus_visemes:
+                mouth = max(mouth, 0.58 * frame.vrm_expressions.get("aa", 0.0))
+            pose.mouth_open = _clamp(mouth, 0.0, 1.0)
+        elif face.get("jawOpen", 0.0) > 0.0:
+            pose.mouth_open = max(pose.mouth_open, 0.58 * face.get("jawOpen", 0.0))
 
     # -- frame loop -------------------------------------------------------
     def _cursor_target(self):
@@ -968,14 +1018,15 @@ class VisualAvatar(QWidget):
         self._last_tick = now
         if not self.isVisible() and not self._external_rendering:
             return
-        if self._follow_cursor and self._motion.enabled and not self._manual_attention:
+        if self.isVisible() and self._follow_cursor and self._motion.enabled and not self._manual_attention:
             target = self._cursor_target()
             if target is not None:
                 self._motion.set_look_target(target[0], target[1])
         self._pose = self._motion.step(dt)
         self._behavior_frame = self._behavior.step(dt)
         self._apply_behavior_frame(self._pose, self._behavior_frame)
-        self.update()
+        if self.isVisible():
+            self.update()
 
     def showEvent(self, event):  # noqa: N802 - Qt override
         self._last_tick = time.monotonic()
@@ -1019,6 +1070,8 @@ class VisualAvatar(QWidget):
         saved_model = menu.addAction("عرض آخر شخصية LUNA محفوظة")
         saved_model.setEnabled(self._has_saved_3d_model)
         saved_model.triggered.connect(self.savedModelRequested.emit)
+        talking_head = menu.addAction("استخدام شخصية LUNA البشرية الافتراضية (GLB)")
+        talking_head.triggered.connect(self.talkingHeadModelRequested.emit)
         simple_model = menu.addAction("العودة للأفاتار الخفيف")
         simple_model.triggered.connect(self.simpleAvatarRequested.emit)
         menu.exec(event.globalPos())

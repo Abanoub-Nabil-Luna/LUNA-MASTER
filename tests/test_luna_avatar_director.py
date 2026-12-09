@@ -1,0 +1,108 @@
+"""Tests for the thin VEIO-to-MotionEngine answer adapter."""
+from luna_avatar_director import build_motionengine_answers, build_qt_fallback_cues
+
+
+def choices(decision):
+    return decision["answers"]
+
+
+def test_user_sadness_is_mapped_to_tender_listening_not_a_sad_mirror():
+    decision = build_motionengine_answers("user", "sad", 0.91, "أنا زعلان")
+    answer = choices(decision)
+
+    assert decision["speaker"] == "user"
+    assert answer["expression"]["choice"] == "tender"
+    assert answer["head"]["choice"] == "tilt"
+    assert answer["hands"]["choice"] == "none"
+    assert answer["clear"]["noul"] == 1
+
+
+def test_user_anger_is_mapped_to_calm_concern():
+    answer = choices(build_motionengine_answers("user", "angry", 0.88, "أنا غضبان"))
+    assert answer["expression"]["choice"] == "tender"
+    assert answer["head"]["choice"] == "tilt"
+
+
+def test_avatar_uses_its_own_expression_mapping():
+    answer = choices(build_motionengine_answers("avatar", "sad", 0.9, "أنا آسفة"))
+    assert answer["expression"]["choice"] == "wistful"
+    assert answer["head"]["choice"] == "tilt"
+
+
+def test_low_confidence_is_preserved_for_upstream_motionengine_thresholds():
+    decision = build_motionengine_answers("user", "curious", 0.12, "ممكن أفهم؟")
+    answer = choices(decision)
+    assert answer["expression"]["choice"] == "curious"
+    assert answer["expression"]["confidence"] == 0.12
+    assert answer["head"]["confidence"] == 0.12
+
+
+def test_neutral_lines_map_to_none_without_forcing_a_face_or_gesture():
+    answer = choices(build_motionengine_answers("avatar", "neutral", 0.95, "تمام"))
+    assert answer["expression"]["choice"] == "none"
+    assert answer["head"]["choice"] == "none"
+    assert answer["hands"]["choice"] == "none"
+
+
+def test_greeting_thanks_and_congratulations_have_semantic_answers():
+    hello = choices(build_motionengine_answers("user", "neutral", 0.0, "صباح الخير يا لونا"))
+    thanks = choices(build_motionengine_answers("avatar", "neutral", 0.0, "شكرًا إنك وضحتلي"))
+    congrats = choices(build_motionengine_answers("avatar", "neutral", 0.0, "مبروك"))
+
+    assert hello["expression"]["choice"] == "happy"
+    assert hello["head"]["choice"] == "nod_small"
+    assert hello["hands"]["choice"] == "wave"
+    assert thanks["head"]["choice"] == "nod_small"
+    assert congrats["expression"]["choice"] == "excited"
+    assert congrats["hands"]["choice"] == "celebrate"
+
+
+def test_invalid_speaker_is_rejected():
+    try:
+        build_motionengine_answers("system", "neutral", 1.0, "test")
+    except ValueError as error:
+        assert "speaker" in str(error)
+    else:
+        raise AssertionError("Unknown speaker must be rejected")
+
+def test_qt_fallback_maps_motionengine_names_to_supported_cues():
+    sad = build_motionengine_answers("user", "sad", 0.91, "أنا زعلان")
+    sad_cues = build_qt_fallback_cues(sad)
+    assert sad_cues == {
+        "emotion": "concerned",
+        "confidence": 0.91,
+        "head": "tilt",
+        "hands": None,
+    }
+
+    greeting = build_motionengine_answers("user", "neutral", 0.0, "صباح الخير يا لونا")
+    greeting_cues = build_qt_fallback_cues(greeting)
+    assert greeting_cues["emotion"] == "happy"
+    assert greeting_cues["head"] == "nod"
+    assert greeting_cues["hands"] == "wave"
+
+    avatar_anger = build_motionengine_answers("avatar", "angry", 0.88, "أنا غاضبة")
+    assert build_qt_fallback_cues(avatar_anger)["emotion"] == "focused"
+
+def test_qt_fallback_rejects_malformed_and_non_finite_values():
+    import math
+
+    assert build_qt_fallback_cues(None) == {
+        "emotion": None, "confidence": 0.0, "head": None, "hands": None
+    }
+    assert build_qt_fallback_cues({"answers": None}) == {
+        "emotion": None, "confidence": 0.0, "head": None, "hands": None
+    }
+    assert build_qt_fallback_cues({
+        "answers": {
+            "expression": {"choice": "happy", "confidence": math.nan},
+            "head": None,
+            "hands": {"choice": "wave"},
+        }
+    }) == {
+        "emotion": "happy", "confidence": 0.0, "head": None, "hands": "wave"
+    }
+
+    assert build_qt_fallback_cues({
+        "answers": {"expression": {"choice": "happy", "confidence": 8.0}}
+    })["confidence"] == 1.0

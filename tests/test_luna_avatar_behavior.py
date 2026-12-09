@@ -6,6 +6,7 @@ from luna_avatar_behavior import (
     LunaAvatarBehaviorEngine,
     build_approximate_viseme_timeline,
     build_viseme_timeline,
+    build_viseme_timeline_from_arrays,
 )
 
 
@@ -19,19 +20,20 @@ def test_frame_exposes_vrm_arkit_gaze_and_body_contracts():
     assert "jawOpen" in payload["arkit_blendshapes"]
     assert set(payload["look_at"]) == {"x", "y"}
     assert set(payload["head_rotation"]) == {"yaw", "pitch", "roll"}
-    assert set(payload["body_motion"]) == {"breath", "lean", "shoulder_sway"}
+    assert {"breath", "lean", "shoulder_sway"} <= set(payload["body_motion"])
+    assert {"arm_lift_left", "arm_lift_right", "elbow_bend_left", "elbow_bend_right"} <= set(payload["body_motion"])
     json.dumps(payload, ensure_ascii=False)
 
 
 def test_emotion_alias_and_low_confidence_handling():
     engine = LunaAvatarBehaviorEngine(seed=2)
     assert engine.set_emotion("excited", intensity=0.8, confidence=0.9)
-    assert engine.emotion == "happy"
-    before = engine.step(0.05).vrm_expressions["happy"]
+    assert engine.emotion == "excited"
+    before = engine.step(0.05).facs_action_units["AU12"]
 
     assert not engine.set_emotion("sad", intensity=1.0, confidence=0.1)
-    assert engine.emotion == "happy"
-    after = engine.step(0.05).vrm_expressions["happy"]
+    assert engine.emotion == "excited"
+    after = engine.step(0.05).facs_action_units["AU12"]
     assert after >= before
 
 
@@ -194,3 +196,92 @@ def test_local_tts_without_timing_gets_duration_based_fallback():
     assert timeline[-1]["end_ms"] <= 1800
     assert all(item["end_ms"] > item["start_ms"] for item in timeline)
     assert build_approximate_viseme_timeline("", 1000) == []
+
+
+
+def test_facs_catalog_drives_composed_expression_units_and_arkit_shapes():
+    engine = LunaAvatarBehaviorEngine(seed=20)
+    assert engine.set_emotion("happy", intensity=0.8, confidence=1.0, duration=1.0)
+    frame = engine.step(0.05)
+
+    assert frame.facs_action_units
+    assert frame.facs_action_units["AU12"] > 0.0
+    assert frame.arkit_blendshapes["mouthSmileLeft"] > 0.0
+    assert frame.arkit_blendshapes["mouthSmileRight"] > 0.0
+    # A smile is composed with the eye/lid action units, not only mouth corners.
+    assert frame.arkit_blendshapes["eyeSquintLeft"] > 0.0
+
+
+def test_surprise_beat_keeps_compact_fallback_mood_available():
+    engine = LunaAvatarBehaviorEngine(seed=21)
+    assert engine.set_emotion("surprised", intensity=0.7, confidence=1.0, duration=0.8)
+    frame = engine.step(0.05)
+    assert frame.vrm_expressions["surprised"] > 0.0
+
+
+def test_oculus_visemes_are_preserved_for_full_viseme_rigs():
+    engine = LunaAvatarBehaviorEngine(seed=22)
+    engine.set_viseme("PP", 0.82)
+    frame = engine.step(0.03)
+
+    assert frame.oculus_visemes == {"PP": frame.speech_level}
+    assert frame.arkit_blendshapes["viseme_PP"] > 0.0
+    # Bilabial consonants must not be turned into an open AA/jaw mouth.
+    assert frame.arkit_blendshapes.get("jawOpen", 0.0) == 0.0
+    assert frame.vrm_expressions["aa"] == 0.0
+
+
+def test_timestamped_oculus_viseme_arrays_keep_exact_labels_and_timing():
+    timeline = build_viseme_timeline_from_arrays(
+        ["PP", "AA", "E", "U", "BAD"],
+        [0, 105, 220, 340, 480],
+        [90, 100, 95, 120, 80],
+    )
+    assert [item["viseme"] for item in timeline] == ["PP", "AA", "E", "U"]
+    assert timeline[0] == {"start_ms": 0.0, "end_ms": 90.0, "viseme": "PP"}
+    assert timeline[2]["start_ms"] == 220.0
+    assert timeline[-1]["end_ms"] == 460.0
+
+
+
+def test_facs_catalog_is_loaded_from_the_vendored_motion_engine_for_windows_builds():
+    from pathlib import Path
+
+    project_root = Path(__file__).resolve().parents[1]
+    catalog = project_root / "modules" / "avatar3d" / "vendor" / "motion-engine" / "src" / "facs.json"
+    spec = (project_root / "VEIO.spec").read_text(encoding="utf-8")
+    behavior = (project_root / "modules" / "core" / "luna_avatar_behavior.py").read_text(encoding="utf-8")
+    assert catalog.is_file()
+    assert '"expressions"' in catalog.read_text(encoding="utf-8")
+    assert "avatar3d_datas" in spec
+    assert "AVATAR3D_DIST.rglob" in spec
+    assert "relative_catalog" in behavior
+    assert '"luna_avatar_behavior"' in spec
+    assert '"luna_avatar_director"' in spec
+
+
+
+def test_upper_body_gestures_emit_rig_channels_and_fade_out():
+    engine = LunaAvatarBehaviorEngine(seed=45)
+    assert engine.set_gesture("wave", intensity=0.85)
+    first = engine.step(0.05)
+
+    assert first.gesture == "wave"
+    assert first.body_motion["arm_lift_right"] > 0.0
+    assert first.body_motion["elbow_bend_right"] > 0.0
+
+    for _ in range(45):
+        last = engine.step(0.05)
+    assert last.gesture == ""
+    assert last.body_motion["arm_lift_right"] == 0.0
+    assert last.body_motion["hand_wave_right"] == 0.0
+
+
+def test_head_gestures_are_part_of_the_renderer_neutral_frame():
+    engine = LunaAvatarBehaviorEngine(seed=46)
+    assert engine.set_gesture("nod")
+    frame = engine.step(0.05)
+
+    assert frame.gesture == "nod"
+    assert frame.body_motion["gesture_head_pitch"] > 0.0
+    assert frame.head_rotation["pitch"] > 0.0
