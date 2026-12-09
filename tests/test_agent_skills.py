@@ -541,3 +541,31 @@ def test_veio_adapted_design_and_mcp_skills_are_bundled_and_read_only():
     specs = registry.tool_specs()
     assert all(item["risk"] == "read" for item in specs)
     assert all("permission" not in item for item in specs)
+
+
+def test_daily_life_skills_are_bundled_with_provenance_and_safe_references():
+    registry = SkillRegistry(builtin_roots=[ROOT / "skills"])
+    catalog = {item["name"]: item for item in registry.list_skills()}
+
+    assert {"internal-comms", "study-guide-tutor", "holix-cron"} <= set(catalog)
+    assert catalog["internal-comms"]["scope"] == "builtin"
+    assert catalog["study-guide-tutor"]["scope"] == "builtin"
+
+    comms = registry.read_skill("internal-comms")
+    study = registry.read_skill("study-guide-tutor")
+    assert "Never send, publish" in comms
+    assert "material-only" in study
+    assert "scripts are not included or executed" in study.lower()
+
+    progress = registry.read_resource(
+        "internal-comms", "references/3p-updates.md"
+    )
+    learning = registry.read_resource(
+        "study-guide-tutor", "references/learning-science.md"
+    )
+    fidelity = registry.read_resource(
+        "study-guide-tutor", "references/source-fidelity.md"
+    )
+    assert "Progress, Plans, Problems" in progress
+    assert "next day" in learning.lower()
+    assert "fact ledger" in fidelity.lower()
