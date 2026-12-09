@@ -22,6 +22,7 @@ def fake_uia(monkeypatch):
         def __init__(self, title, ctype):
             self._title = title
             self._ctype = ctype
+            self._is_password = False
 
         def window_text(self):
             return self._title
@@ -30,7 +31,18 @@ def fake_uia(monkeypatch):
         def element_info(self):
             ei = types.SimpleNamespace()
             ei.control_type = self._ctype
+            ei.automation_id = 'saveButton'
+            ei.is_password = self._is_password
             return ei
+
+        def rectangle(self):
+            return types.SimpleNamespace(left=10, top=20, right=110, bottom=60)
+
+        def is_enabled(self):
+            return True
+
+        def is_visible(self):
+            return True
 
         def invoke(self):
             _Child.invoked.append(self._title)
@@ -92,3 +104,44 @@ def test_invoke_passes_gate_and_executes(fake_uia, monkeypatch):
     result = ctrl.invoke([{'title': 'زر الحفظ'}])
     assert result.startswith('invoked:')
     assert seen['permission'] == 'app_control' and seen['origin'] == 'agent'
+
+def test_walk_includes_screen_bounds_and_automation_id(fake_uia):
+    ctrl = W.WindowsNativeControl('محرر النصوص')
+    tree = ctrl.walk(max_depth=2)
+    button = tree['children'][0]
+    assert button['automation_id'] == 'saveButton'
+    assert button['bounds'] == {
+        'left': 10, 'top': 20, 'right': 110, 'bottom': 60, 'width': 100, 'height': 40
+    }
+    assert button['enabled'] is True and button['visible'] is True
+
+
+def test_password_fields_are_redacted_and_cannot_be_written(fake_uia):
+    fake_uia._child._title = 'do-not-leak-this-password'
+    fake_uia._child._is_password = True
+    ctrl = W.WindowsNativeControl('محرر النصوص')
+    tree = ctrl.walk(max_depth=2)
+    password_field = tree['children'][0]
+    assert password_field['is_password'] is True
+    assert password_field['title'] == '[حقل كلمة مرور محجوب]'
+    assert 'do-not-leak-this-password' not in repr(tree)
+    with pytest.raises(W.WindowsNativeError, match='كلمة مرور'):
+        ctrl.set_text([{'title': 'do-not-leak-this-password'}], 'secret')
+
+
+def test_element_bounds_resolves_a_bounded_focus_region(fake_uia):
+    ctrl = W.WindowsNativeControl('محرر النصوص')
+    bounds = ctrl.element_bounds([{'title': 'زر الحفظ'}])
+    assert bounds['left'] == 10 and bounds['top'] == 20
+    assert bounds['width'] == 100 and bounds['height'] == 40
+    assert 'path' in bounds
+
+
+def test_agent_tools_require_local_screen_consent_and_memory_opt_in():
+    main = (ROOT / 'main.py').read_text(encoding='utf-8')
+    assert "screen_local_view_enabled" in main
+    assert "CAPABILITIES.enabled('screen_understanding')" in main
+    assert "Tool('screen_inspect_window'" in main
+    assert "Tool('screen_click'" in main
+    assert "memory_auto_consent" in main
+    assert "MEMORY_PLUS.observe(message, source='chat')" in main
