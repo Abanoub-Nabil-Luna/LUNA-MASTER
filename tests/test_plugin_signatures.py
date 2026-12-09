@@ -23,7 +23,8 @@ from loky_plugin_signatures import (  # noqa: E402
 
 
 REPOSITORY = "example-org/veio-plugins"
-WORKFLOW = ".github/workflows/release.yml"
+WORKFLOW_NAME = "release"
+WORKFLOW_PATH = ".github/workflows/release.yml"
 WORKFLOW_REF = "refs/tags/v1.2.3"
 BUNDLE_BYTES = b'{"mediaType":"application/vnd.dev.sigstore.bundle+json;version=0.3"}'
 
@@ -61,6 +62,26 @@ class _FakePolicy:
     @staticmethod
     def GitHubWorkflowRef(value):
         return ("ref", value)
+
+    @staticmethod
+    def OIDCBuildSignerURI(value):
+        return ("build-signer", value)
+
+    @staticmethod
+    def OIDCBuildConfigURI(value):
+        return ("build-config", value)
+
+    @staticmethod
+    def OIDCBuildTrigger(value):
+        return ("build-trigger", value)
+
+    @staticmethod
+    def OIDCSourceRepositoryURI(value):
+        return ("source-repository", value)
+
+    @staticmethod
+    def OIDCSourceRepositoryRef(value):
+        return ("source-ref", value)
 
 
 class _FakeVerifier:
@@ -144,7 +165,8 @@ def test_sigstore_verifier_applies_exact_github_release_identity():
         artifact,
         BUNDLE_BYTES,
         repository=REPOSITORY,
-        workflow_name=WORKFLOW,
+        workflow_name=WORKFLOW_NAME,
+        workflow_path=WORKFLOW_PATH,
         workflow_ref=WORKFLOW_REF,
     )
 
@@ -157,8 +179,13 @@ def test_sigstore_verifier_applies_exact_github_release_identity():
             ("issuer", "https://token.actions.githubusercontent.com"),
             ("trigger", "release"),
             ("repository", REPOSITORY),
-            ("workflow", WORKFLOW),
+            ("workflow", WORKFLOW_NAME),
             ("ref", WORKFLOW_REF),
+            ("build-signer", f"https://github.com/{REPOSITORY}/{WORKFLOW_PATH}@{WORKFLOW_REF}"),
+            ("build-config", f"https://github.com/{REPOSITORY}/{WORKFLOW_PATH}@{WORKFLOW_REF}"),
+            ("build-trigger", "release"),
+            ("source-repository", f"https://github.com/{REPOSITORY}"),
+            ("source-ref", WORKFLOW_REF),
         ],
     )
     assert result["verified"] is True
@@ -169,15 +196,16 @@ def test_sigstore_verifier_applies_exact_github_release_identity():
 @pytest.mark.parametrize(
     ("repository", "workflow_name", "workflow_ref"),
     [
-        ("owner", WORKFLOW, WORKFLOW_REF),
-        (REPOSITORY, "../release.yml", WORKFLOW_REF),
-        (REPOSITORY, ".github/workflows/release.yml", "refs/heads/main"),
-        (REPOSITORY, WORKFLOW, "refs/tags/a..b"),
-        (REPOSITORY, WORKFLOW, "refs/tags/*"),
+        ("owner", WORKFLOW_NAME, WORKFLOW_PATH, WORKFLOW_REF),
+        (REPOSITORY, "", WORKFLOW_PATH, WORKFLOW_REF),
+        (REPOSITORY, WORKFLOW_NAME, "../release.yml", WORKFLOW_REF),
+        (REPOSITORY, WORKFLOW_NAME, WORKFLOW_PATH, "refs/heads/main"),
+        (REPOSITORY, WORKFLOW_NAME, WORKFLOW_PATH, "refs/tags/a..b"),
+        (REPOSITORY, WORKFLOW_NAME, WORKFLOW_PATH, "refs/tags/*"),
     ],
 )
 def test_sigstore_verifier_rejects_unpinned_or_malformed_identity(
-    repository, workflow_name, workflow_ref
+    repository, workflow_name, workflow_path, workflow_ref
 ):
     verifier = SigstorePluginVerifier(sigstore_api=_fake_sigstore_api())
     with pytest.raises(PluginSignatureError):
@@ -186,6 +214,7 @@ def test_sigstore_verifier_rejects_unpinned_or_malformed_identity(
             BUNDLE_BYTES,
             repository=repository,
             workflow_name=workflow_name,
+            workflow_path=workflow_path,
             workflow_ref=workflow_ref,
         )
     assert _FakeVerifier.instance is None
@@ -199,7 +228,8 @@ def test_sigstore_verification_failure_is_fail_closed_and_sanitized():
             b"archive",
             BUNDLE_BYTES,
             repository=REPOSITORY,
-            workflow_name=WORKFLOW,
+            workflow_name=WORKFLOW_NAME,
+            workflow_path=WORKFLOW_PATH,
             workflow_ref=WORKFLOW_REF,
         )
     assert "private verifier traceback" not in str(exc.value)
@@ -212,7 +242,8 @@ def test_missing_or_incompatible_sigstore_api_fails_closed():
             b"archive",
             BUNDLE_BYTES,
             repository=REPOSITORY,
-            workflow_name=WORKFLOW,
+            workflow_name=WORKFLOW_NAME,
+            workflow_path=WORKFLOW_PATH,
             workflow_ref=WORKFLOW_REF,
         )
 
@@ -224,7 +255,8 @@ def test_sigstore_bundle_size_is_bounded_before_parsing():
             b"archive",
             b"x" * (MAX_SIGSTORE_BUNDLE_BYTES + 1),
             repository=REPOSITORY,
-            workflow_name=WORKFLOW,
+            workflow_name=WORKFLOW_NAME,
+            workflow_path=WORKFLOW_PATH,
             workflow_ref=WORKFLOW_REF,
         )
     assert _FakeBundle.received is None
@@ -244,7 +276,8 @@ def test_signed_archive_preview_and_install_reuse_existing_runtime(tmp_path):
         archive_path,
         bundle_path,
         repository=REPOSITORY,
-        workflow_name=WORKFLOW,
+        workflow_name=WORKFLOW_NAME,
+        workflow_path=WORKFLOW_PATH,
         workflow_ref=WORKFLOW_REF,
     )
     assert preview["id"] == "com.example.signed"
@@ -256,7 +289,8 @@ def test_signed_archive_preview_and_install_reuse_existing_runtime(tmp_path):
         archive_path,
         bundle_path,
         repository=REPOSITORY,
-        workflow_name=WORKFLOW,
+        workflow_name=WORKFLOW_NAME,
+        workflow_path=WORKFLOW_PATH,
         workflow_ref=WORKFLOW_REF,
         expected_source_sha256=preview["source_sha256"],
         expected_archive_sha256=preview["signature_verification"]["archive_sha256"],
@@ -280,7 +314,8 @@ def test_signature_is_verified_before_zip_is_parsed(tmp_path):
             archive_path,
             bundle_path,
             repository=REPOSITORY,
-            workflow_name=WORKFLOW,
+            workflow_name=WORKFLOW_NAME,
+            workflow_path=WORKFLOW_PATH,
             workflow_ref=WORKFLOW_REF,
         )
     assert signature_verifier.calls
@@ -307,7 +342,8 @@ def test_signed_archive_rejects_any_unlisted_zip_entry(tmp_path, extra):
             archive_path,
             bundle_path,
             repository=REPOSITORY,
-            workflow_name=WORKFLOW,
+            workflow_name=WORKFLOW_NAME,
+            workflow_path=WORKFLOW_PATH,
             workflow_ref=WORKFLOW_REF,
         )
 
@@ -336,7 +372,8 @@ def test_signed_archive_rejects_zip_symlink_entry(tmp_path):
             archive_path,
             bundle_path,
             repository=REPOSITORY,
-            workflow_name=WORKFLOW,
+            workflow_name=WORKFLOW_NAME,
+            workflow_path=WORKFLOW_PATH,
             workflow_ref=WORKFLOW_REF,
         )
 
@@ -359,7 +396,8 @@ def test_manifest_contract_is_checked_by_existing_runtime(tmp_path):
             archive_path,
             bundle_path,
             repository=REPOSITORY,
-            workflow_name=WORKFLOW,
+            workflow_name=WORKFLOW_NAME,
+            workflow_path=WORKFLOW_PATH,
             workflow_ref=WORKFLOW_REF,
         )
 
@@ -375,7 +413,8 @@ def test_install_rejects_changed_source_after_preview(tmp_path):
             archive_path,
             bundle_path,
             repository=REPOSITORY,
-            workflow_name=WORKFLOW,
+            workflow_name=WORKFLOW_NAME,
+            workflow_path=WORKFLOW_PATH,
             workflow_ref=WORKFLOW_REF,
             expected_source_sha256="0" * 64,
             expected_archive_sha256="0" * 64,
@@ -394,7 +433,8 @@ def test_install_rejects_changed_archive_even_when_plugin_source_matches(tmp_pat
         archive_path,
         bundle_path,
         repository=REPOSITORY,
-        workflow_name=WORKFLOW,
+        workflow_name=WORKFLOW_NAME,
+        workflow_path=WORKFLOW_PATH,
         workflow_ref=WORKFLOW_REF,
     )
     changed_manifest = {
@@ -408,7 +448,8 @@ def test_install_rejects_changed_archive_even_when_plugin_source_matches(tmp_pat
             archive_path,
             bundle_path,
             repository=REPOSITORY,
-            workflow_name=WORKFLOW,
+            workflow_name=WORKFLOW_NAME,
+            workflow_path=WORKFLOW_PATH,
             workflow_ref=WORKFLOW_REF,
             expected_source_sha256=preview["source_sha256"],
             expected_archive_sha256=preview["signature_verification"]["archive_sha256"],
@@ -429,7 +470,8 @@ def test_signed_archive_does_not_execute_plugin_code(tmp_path):
         archive_path,
         bundle_path,
         repository=REPOSITORY,
-        workflow_name=WORKFLOW,
+        workflow_name=WORKFLOW_NAME,
+        workflow_path=WORKFLOW_PATH,
         workflow_ref=WORKFLOW_REF,
     )
     assert "must not run" in preview["source_preview"]
