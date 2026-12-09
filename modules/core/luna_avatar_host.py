@@ -142,15 +142,19 @@ class LunaAvatarHost(QWidget):
             return
         if status.get("webgl") is True and status.get("loaded") is True:
             self._model_status_attempts = 0
-            if self._web_ready:
-                return
             self._web_ready = True
+            # A late JavaScript callback may arrive after the user explicitly
+            # selected Qt fallback. Cache readiness, but never reactivate 3D
+            # or resize the widget until TalkingHead is selected again.
+            if not self._active:
+                self.renderer_mode = "2d"
+                self.rendererModeChanged.emit(self.renderer_mode)
+                return
             self.renderer_mode = "3d"
             self._controller.set_external_renderer_active(True)
-            if self._active:
-                self._stack.setCurrentWidget(self._view)
-                if not self._bridge_timer.isActive():
-                    self._bridge_timer.start()
+            self._stack.setCurrentWidget(self._view)
+            if not self._bridge_timer.isActive():
+                self._bridge_timer.start()
             self.rendererModeChanged.emit(self.renderer_mode)
             self._sync_frame_to_web()
 
