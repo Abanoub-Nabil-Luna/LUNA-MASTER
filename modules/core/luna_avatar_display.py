@@ -100,6 +100,12 @@ class LunaAvatarDisplay(QWidget):
     def set_follow_cursor(self, follow: bool) -> None:
         self._fallback.set_follow_cursor(follow)
 
+    def set_persona_profile(self, profile: dict | None) -> None:
+        """Apply the user's explicit TARS style settings to both local and 3D renderers."""
+        self._fallback.set_persona_profile(profile)
+        if self._active_renderer == "talkinghead":
+            self._talkinghead.set_persona_profile(profile)
+
     def set_emotion(
         self, emotion: str, intensity: float = 0.55, confidence: float = 1.0, duration: float = 3.5
     ) -> bool:
