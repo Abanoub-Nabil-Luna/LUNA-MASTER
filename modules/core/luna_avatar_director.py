@@ -85,7 +85,7 @@ def build_motionengine_answers(speaker: str, emotion: str, confidence: float, te
     elif speaker == "avatar" and _contains_any(normalized, ("كسفتيني", "بتكسفني", "احرجتيني", "مكسوف", "محرجة", "shy", "embarrassed", "you flatter me")):
         expression, head = "embarrassed", "tilt"
         confidence = max(confidence, 0.76)
-    elif speaker == "avatar" and _contains_any(normalized, ("بجد؟", "فعلا؟", "really?", "you sure?")):
+    elif speaker == "avatar" and _contains_any(normalized, ("بجد", "فعلا", "really", "you sure")):
         expression, head = "one_brow_left", "tilt"
         confidence = max(confidence, 0.70)
     elif speaker == "avatar" and _contains_any(normalized, ("مش متأكدة", "مش متاكد", "مش واثقة", "مش واثق", "لست متأكدة", "not sure", "i'm uncertain")):
