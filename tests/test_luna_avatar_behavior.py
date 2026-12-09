@@ -185,8 +185,13 @@ def test_tts_word_boundaries_become_sorted_viseme_events_in_milliseconds():
     assert timeline == sorted(timeline, key=lambda item: item["start_ms"])
     assert timeline[0]["start_ms"] >= 0
     assert timeline[-1]["end_ms"] <= 950
-    assert {item["viseme"] for item in timeline} <= {"aa", "ih", "ee", "oh", "ou"}
+    assert {item["viseme"] for item in timeline} <= {
+        "aa", "ih", "ee", "oh", "ou", "PP", "FF", "TH", "DD",
+        "KK", "CH", "SS", "NN", "RR", "SIL",
+    }
     assert any(item["text"] == "لونا" and item["viseme"] == "ou" for item in timeline)
+    assert any(item["viseme"] == "NN" for item in timeline)
+    assert all(item["end_ms"] > item["start_ms"] for item in timeline)
 
 
 def test_local_tts_without_timing_gets_duration_based_fallback():
@@ -285,3 +290,58 @@ def test_head_gestures_are_part_of_the_renderer_neutral_frame():
     assert frame.gesture == "nod"
     assert frame.body_motion["gesture_head_pitch"] > 0.0
     assert frame.head_rotation["pitch"] > 0.0
+
+
+
+def test_identical_reactions_and_gestures_obey_cooldowns():
+    engine = LunaAvatarBehaviorEngine(seed=101)
+    assert engine.trigger_reaction("greeting")
+    assert not engine.trigger_reaction("greeting")
+    assert engine.set_gesture("wave")
+    assert not engine.set_gesture("wave")
+
+    # Cooldowns age with simulated time and permit the same action again later.
+    for _ in range(80):
+        engine.step(0.05)
+    assert engine.trigger_reaction("greeting")
+    assert engine.set_gesture("wave")
+
+
+def test_conversation_gaze_stays_near_the_camera_between_natural_saccades():
+    for state in ("listening", "speaking"):
+        engine = LunaAvatarBehaviorEngine(seed=202)
+        engine.set_state(state)
+        for _ in range(240):
+            frame = engine.step(0.025)
+        assert abs(frame.look_at["x"]) <= 0.18
+        assert abs(frame.look_at["y"]) <= 0.10
+
+
+def test_arabic_word_timeline_includes_consonant_viseme_classes_and_short_vowels():
+    timeline = build_viseme_timeline([
+        {"offset": 1_000_000, "duration": 5_000_000, "text": "بَفثتْكجشسرن"},
+    ])
+    labels = {event["viseme"] for event in timeline}
+    assert {"PP", "FF", "TH", "DD", "KK", "CH", "SS", "RR", "NN", "aa"} <= labels
+    assert min(event["start_ms"] for event in timeline) >= 100.0
+    assert max(event["end_ms"] for event in timeline) <= 600.0
+    assert timeline == sorted(timeline, key=lambda event: event["start_ms"])
+    assert all(left["end_ms"] <= right["start_ms"] for left, right in zip(timeline, timeline[1:]))
+
+
+def test_arabic_shadda_lengthens_a_repeated_consonant_pose():
+    single = build_viseme_timeline([{"offset": 0, "duration": 2_000_000, "text": "ب"}])
+    doubled = build_viseme_timeline([{"offset": 0, "duration": 2_000_000, "text": "بّ"}])
+    single_pp = next(event for event in single if event["viseme"] == "PP")
+    doubled_pp = next(event for event in doubled if event["viseme"] == "PP")
+    assert doubled_pp["end_ms"] - doubled_pp["start_ms"] > single_pp["end_ms"] - single_pp["start_ms"]
+
+
+def test_edge_tts_word_boundaries_are_retained_for_avatar_lipsync():
+    from pathlib import Path
+
+    main = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "boundary='WordBoundary'" in main
+    assert "attempt_boundaries.append({" in main
+    assert "self.viseme_timeline = build_viseme_timeline(word_boundaries)" in main
+    assert "build_approximate_viseme_timeline(current_tts_text, duration_ms)" in main
