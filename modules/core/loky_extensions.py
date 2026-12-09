@@ -252,6 +252,73 @@ class ExtensionManager:
             })
         return rows
 
+    def search_github_mcp_repositories(self, query: str = "", limit: int = 12) -> list[dict[str, Any]]:
+        """Search public GitHub repositories for MCP servers; discovery only, never auto-installs."""
+        term = str(query or "").strip()
+        if len(term) > 80 or any(ord(ch) < 32 for ch in term):
+            raise ExtensionError("عبارة البحث طويلة أو تحتوي محارف غير مسموحة.")
+        try:
+            count = max(1, min(int(limit), 20))
+        except (TypeError, ValueError):
+            count = 12
+        search_terms = (term + " MCP server").strip() if term else "MCP server"
+        url = (
+            "https://api.github.com/search/repositories?q="
+            + quote(search_terms, safe="")
+            + f"&sort=stars&order=desc&per_page={count}"
+        )
+        try:
+            response = self._session().get(
+                url,
+                headers={"Accept": "application/vnd.github+json", "User-Agent": "VEIO-Extensions"},
+                timeout=(5, 15),
+                allow_redirects=False,
+            )
+        except Exception as exc:
+            raise ExtensionError(f"تعذر البحث عن خوادم MCP في GitHub ({type(exc).__name__}).") from None
+        status = getattr(response, "status_code", 0)
+        if status in (403, 429):
+            raise ExtensionError("GitHub حدّ طلبات البحث مؤقتًا. جرّب لاحقًا أو افتح مستودع المصدر مباشرة.")
+        if status != 200:
+            raise ExtensionError(f"فشل البحث عن خوادم MCP في GitHub (HTTP {status}).")
+        try:
+            payload = response.json()
+            items = payload.get("items", [])
+        except Exception:
+            raise ExtensionError("استجابة بحث خوادم MCP من GitHub غير صالحة.") from None
+        if not isinstance(items, list):
+            raise ExtensionError("نتائج بحث خوادم MCP غير صالحة.")
+
+        rows = []
+        for item in items[:count]:
+            if not isinstance(item, dict) or item.get("archived") is True:
+                continue
+            full_name = str(item.get("full_name", "") or "")
+            try:
+                owner, repository, _, _ = self._parse_github_source(
+                    str(item.get("html_url", "") or "")
+                )
+            except ExtensionError:
+                continue
+            if full_name.casefold() != f"{owner}/{repository}".casefold():
+                continue
+            description = str(item.get("description") or "لا يوجد وصف للمستودع.")[:500]
+            # Keep the search focused on MCP-related repositories instead of
+            # turning arbitrary keyword matches into install suggestions.
+            if "mcp" not in (full_name + " " + description).casefold() and "model context protocol" not in description.casefold():
+                continue
+            license_info = item.get("license") if isinstance(item.get("license"), dict) else {}
+            rows.append({
+                "full_name": full_name,
+                "url": f"https://github.com/{owner}/{repository}",
+                "description": description,
+                "stars": max(0, int(item.get("stargazers_count") or 0)) if str(item.get("stargazers_count") or "0").isdigit() else 0,
+                "default_branch": str(item.get("default_branch") or "main")[:200],
+                "license": str(license_info.get("spdx_id") or "غير محدد"),
+                "updated_at": str(item.get("updated_at") or ""),
+            })
+        return rows
+
     def list_repository_skills(self, repository_url: str, revision: str | None = None) -> list[dict[str, Any]]:
         """Inspect a repository tree and return exact folders containing SKILL.md."""
         owner, repository, linked_revision, linked_path = self._parse_github_source(repository_url, revision)
