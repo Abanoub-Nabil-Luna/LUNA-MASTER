@@ -5021,7 +5021,7 @@ def handle_daily_memory_command(message):
         if text in ('الذاكرة المستمرة إيقاف', 'أوقف الذاكرة الدلالية التلقائية', 'أوقف ذاكرة LUNA المستمرة'):
             PARTIAL_FEATURES.state['memory_auto_consent'] = False
             PARTIAL_FEATURES._save()
-            return 'أوقفت الحفظ والاسترجاع التلقائيين. لم أحذف الذكريات السابقة؛ تظل محلية ولا أستخدمها تلقائيًا حتى تعيد التفعيل.'
+            return 'أوقفت الحفظ والاسترجاع التلقائيين. لم أحذف الذكريات السابقة؛ تظل محفوظة كما هي ولا أستخدمها تلقائيًا حتى تعيد التفعيل.'
     except DailyMemoryError as error:
         return str(error)
     except Exception as error:
@@ -5948,9 +5948,9 @@ def _build_agent_tools(privacy_local):
                 return _WindowsNativeControl(title).set_text(steps, value)
 
             tools.extend([
-                Tool('screen_list_windows', 'List visible Windows application windows locally. No screenshot or cloud upload.', {}, screen_list_windows, risk='read'),
-                Tool('screen_inspect_window', 'Read a bounded UI Automation tree for one selected window. Password fields are redacted; maximum depth is 3.', {'window_title': 'exact or partial title from screen_list_windows', 'max_depth': '1-3'}, screen_inspect_window, risk='read'),
-                Tool('screen_focus_element', 'Make LUNA look at the screen rectangle of a selected UI Automation element. This only moves the avatar gaze.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type} path steps'}, screen_focus_element, risk='read'),
+                Tool('screen_list_windows', 'List visible Windows application windows via local UI Automation. No screenshot is captured.', {}, screen_list_windows, risk='read'),
+                Tool('screen_inspect_window', 'Read a bounded UI Automation tree for one selected window. Password fields are redacted; extracted UI text may be sent to the currently selected AI provider for this task; maximum depth is 3.', {'window_title': 'exact or partial title from screen_list_windows', 'max_depth': '1-3'}, screen_inspect_window, risk='read'),
+                Tool('screen_focus_element', 'Make LUNA look at the screen rectangle of a selected UI Automation element. This only moves the avatar gaze.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_focus_element, risk='read'),
                 Tool('screen_click', 'Click one selected UI Automation element. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type} path steps'}, screen_click, risk='write', always_confirm=True),
                 Tool('screen_type', 'Type into one selected non-password UI Automation edit field. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type} path steps', 'text': 'text to enter; maximum 2000 characters'}, screen_type, risk='write', always_confirm=True),
             ])
@@ -8661,7 +8661,7 @@ settings_actions_layout.addWidget(settings_features_button); settings_actions_la
 settings_screen_local_toggle = QCheckBox('السماح بقراءة عناصر الشاشة محليًا عبر Windows UIA')
 settings_screen_local_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False)))
 settings_actions_layout.addWidget(settings_screen_local_toggle)
-settings_screen_local_note = QLabel('قراءة محلية لعناوين النوافذ وعناصرها فقط؛ لا تلتقط صورًا ولا ترسل محتوى الشاشة إلى السحابة. يلزم تفعيل مهارة «فهم الشاشة» أيضًا. أفعال النقر والكتابة تحتاج تأكيدًا وبوابة app_control.')
+settings_screen_local_note = QLabel('تُقرأ عناصر الواجهة محليًا دون التقاط صور. لكن النص المستخرج قد يدخل في طلب النموذج لدى مزوّد الذكاء الاصطناعي المختار عند تنفيذ المهمة. يلزم تفعيل مهارة «فهم الشاشة» أيضًا. أفعال النقر والكتابة تحتاج تأكيدًا وبوابة app_control.')
 settings_screen_local_note.setObjectName('workspaceCardHint'); settings_screen_local_note.setWordWrap(True)
 settings_actions_layout.addWidget(settings_screen_local_note)
 settings_feedback = QLabel(''); settings_feedback.setObjectName('workspaceCardHint'); settings_actions_layout.addWidget(settings_feedback)
@@ -8670,7 +8670,7 @@ settings_memory_card, settings_memory_layout = _workspace_card(settings_page_lay
 settings_memory_auto_toggle = QCheckBox('السماح بحفظ واسترجاع سياق المحادثات تلقائيًا')
 settings_memory_auto_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False)))
 settings_memory_layout.addWidget(settings_memory_auto_toggle)
-settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعيلها تُحفظ رسائلك في الذاكرة الدلالية المحلية ويُسترجع السياق تلقائيًا. إيقافها يوقف الحفظ والاسترجاع الآليين ولا يحذف الذكريات السابقة. الحفظ الصريح بقول «احفظ في ذاكرة...» يظل منفصلًا.')
+settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعيلها تُحفظ رسائلك في الذاكرة الدلالية المُهيأة داخل VEIO ويُسترجع السياق تلقائيًا. إيقافها يوقف الحفظ والاسترجاع الآليين ولا يحذف الذكريات السابقة. الحفظ الصريح بقول «احفظ في ذاكرة...» يظل منفصلًا.')
 settings_memory_note.setObjectName('workspaceCardHint'); settings_memory_note.setWordWrap(True)
 settings_memory_layout.addWidget(settings_memory_note)
 
