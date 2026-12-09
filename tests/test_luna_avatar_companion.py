@@ -117,7 +117,7 @@ def _force_no_system_tray(monkeypatch):
     )
 
 
-def _make_companion(qt_application):
+def _make_companion(qt_application, settings=None):
     from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
     from luna_avatar_companion import LunaAvatarCompanionController
@@ -135,6 +135,7 @@ def _make_companion(qt_application):
         home_layout=home_layout,
         home_layout_index=1,
         always_on_top=True,
+        settings=settings,
     )
     return main_window, home_layout, avatar, controller
 
@@ -186,6 +187,64 @@ def test_qt_floating_close_without_tray_restores_the_main_window(qt_application,
     assert avatar.parentWidget() is main_window
 
     controller.shutdown()
+    main_window.hide()
+    main_window.deleteLater()
+    qt_application.processEvents()
+
+
+
+def test_companion_exposes_scale_opacity_and_debounced_geometry_settings():
+    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "def set_avatar_scale(self, scale: float)" in source
+    assert "def set_opacity_level(self, opacity: float)" in source
+    assert "self.setWindowOpacity(self._opacity)" in source
+    assert "def moveEvent(self, event)" in source
+    assert "self._settings_timer.setInterval(450)" in source
+    assert "settingsChanged = Signal(dict)" in source
+    assert "def set_companion_scale(self, scale: float)" in display
+    assert "setter(1.0)" in source
+
+
+def test_qt_companion_restores_and_persists_appearance_and_location(qt_application, monkeypatch):
+    _force_no_system_tray(monkeypatch)
+    main_window, _home_layout, avatar, controller = _make_companion(
+        qt_application,
+        settings={
+            "x": 32,
+            "y": 42,
+            "scale": 1.20,
+            "opacity": 0.72,
+            "always_on_top": False,
+        },
+    )
+    saved = []
+    controller.settingsChanged.connect(saved.append)
+
+    controller.show_floating(hide_main=True)
+    qt_application.processEvents()
+
+    floating = controller.floating_window
+    assert floating.avatar is avatar
+    assert floating.avatar_scale == 1.20
+    assert floating.opacity_level == 0.72
+    assert floating.always_on_top is False
+    assert floating.pos().x() == 32
+    assert floating.pos().y() == 42
+
+    floating.set_avatar_scale(1.30)
+    floating.set_opacity_level(0.80)
+    floating.move(48, 64)
+    qt_application.processEvents()
+    controller.shutdown()
+
+    assert saved
+    latest = saved[-1]
+    assert latest["scale"] == 1.30
+    assert latest["opacity"] == 0.80
+    assert latest["x"] == 48
+    assert latest["y"] == 64
+
     main_window.hide()
     main_window.deleteLater()
     qt_application.processEvents()
