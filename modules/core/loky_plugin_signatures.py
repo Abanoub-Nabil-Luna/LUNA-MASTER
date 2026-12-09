@@ -48,17 +48,29 @@ class SigstorePluginVerifier:
         self._sigstore_api = sigstore_api
 
     @staticmethod
-    def _validate_identity(repository: str, workflow_name: str, workflow_ref: str) -> None:
+    def _validate_identity(
+        repository: str,
+        workflow_name: str,
+        workflow_path: str,
+        workflow_ref: str,
+    ) -> None:
         if not isinstance(repository, str) or not REPOSITORY_RE.fullmatch(repository):
             raise PluginSignatureError("اكتب مستودع GitHub بصيغة owner/repository صحيحة.")
-        if not isinstance(workflow_name, str) or not workflow_name.startswith(WORKFLOW_PATH_PREFIX):
-            raise PluginSignatureError("مسار Workflow يجب أن يبدأ بـ .github/workflows/.")
         if (
-            len(workflow_name) > 240
-            or "\\" in workflow_name
-            or any(part in {"", ".", ".."} for part in workflow_name.split("/"))
-            or not workflow_name.endswith((".yml", ".yaml"))
+            not isinstance(workflow_name, str)
+            or not workflow_name.strip()
+            or len(workflow_name) > 120
             or any(ord(char) < 32 for char in workflow_name)
+        ):
+            raise PluginSignatureError("اكتب اسم Workflow كما يظهر في خاصية name داخل ملف YAML.")
+        if not isinstance(workflow_path, str) or not workflow_path.startswith(WORKFLOW_PATH_PREFIX):
+            raise PluginSignatureError("مسار ملف Workflow يجب أن يبدأ بـ .github/workflows/.")
+        if (
+            len(workflow_path) > 240
+            or "\\" in workflow_path
+            or any(part in {"", ".", ".."} for part in workflow_path.split("/"))
+            or not workflow_path.endswith((".yml", ".yaml"))
+            or any(ord(char) < 32 for char in workflow_path)
         ):
             raise PluginSignatureError("مسار ملف Workflow غير صالح.")
         if not isinstance(workflow_ref, str) or not workflow_ref.startswith("refs/tags/"):
@@ -107,6 +119,11 @@ class SigstorePluginVerifier:
             callable(getattr(policy_api, "GitHubWorkflowRepository", None)),
             callable(getattr(policy_api, "GitHubWorkflowName", None)),
             callable(getattr(policy_api, "GitHubWorkflowRef", None)),
+            callable(getattr(policy_api, "OIDCBuildSignerURI", None)),
+            callable(getattr(policy_api, "OIDCBuildConfigURI", None)),
+            callable(getattr(policy_api, "OIDCBuildTrigger", None)),
+            callable(getattr(policy_api, "OIDCSourceRepositoryURI", None)),
+            callable(getattr(policy_api, "OIDCSourceRepositoryRef", None)),
         )
         if not all(required):
             raise PluginSignatureRuntimeUnavailable(
@@ -121,6 +138,7 @@ class SigstorePluginVerifier:
         *,
         repository: str,
         workflow_name: str,
+        workflow_path: str,
         workflow_ref: str,
     ) -> dict[str, Any]:
         """Verify exact archive bytes against a Sigstore bundle and strict release identity."""
@@ -133,8 +151,10 @@ class SigstorePluginVerifier:
         if len(bundle_bytes) > MAX_SIGSTORE_BUNDLE_BYTES:
             raise PluginSignatureError("ملف التوقيع أكبر من الحد المسموح.")
 
-        self._validate_identity(repository, workflow_name, workflow_ref)
+        self._validate_identity(repository, workflow_name, workflow_path, workflow_ref)
         bundle_type, verifier_type, policy_api = self._load_api()
+        build_config_uri = f"https://github.com/{repository}/{workflow_path}@{workflow_ref}"
+        source_repository_uri = f"https://github.com/{repository}"
         try:
             bundle = bundle_type.from_json(bundle_bytes)
             verifier = verifier_type.production(offline=False)
@@ -144,6 +164,11 @@ class SigstorePluginVerifier:
                 policy_api.GitHubWorkflowRepository(repository),
                 policy_api.GitHubWorkflowName(workflow_name),
                 policy_api.GitHubWorkflowRef(workflow_ref),
+                policy_api.OIDCBuildSignerURI(build_config_uri),
+                policy_api.OIDCBuildConfigURI(build_config_uri),
+                policy_api.OIDCBuildTrigger(GITHUB_RELEASE_TRIGGER),
+                policy_api.OIDCSourceRepositoryURI(source_repository_uri),
+                policy_api.OIDCSourceRepositoryRef(workflow_ref),
             ])
             verifier.verify_artifact(
                 input_=archive_bytes,
@@ -164,6 +189,7 @@ class SigstorePluginVerifier:
             "archive_sha256": hashlib.sha256(archive_bytes).hexdigest(),
             "repository": repository,
             "workflow_name": workflow_name,
+            "workflow_path": workflow_path,
             "workflow_ref": workflow_ref,
             "workflow_trigger": GITHUB_RELEASE_TRIGGER,
             "oidc_issuer": GITHUB_OIDC_ISSUER,
@@ -260,6 +286,7 @@ class SignedPluginPackageManager:
         *,
         repository: str,
         workflow_name: str,
+        workflow_path: str,
         workflow_ref: str,
     ):
         archive_bytes = self._read_regular_file(
@@ -273,6 +300,7 @@ class SignedPluginPackageManager:
             bundle_bytes,
             repository=repository,
             workflow_name=workflow_name,
+            workflow_path=workflow_path,
             workflow_ref=workflow_ref,
         )
         # No ZIP parsing or file write is attempted until the signature is accepted.
@@ -286,6 +314,7 @@ class SignedPluginPackageManager:
         *,
         repository: str,
         workflow_name: str,
+        workflow_path: str,
         workflow_ref: str,
     ) -> dict[str, Any]:
         """Verify provenance, then validate/preview with the existing plugin contract."""
@@ -294,6 +323,7 @@ class SignedPluginPackageManager:
             bundle_path,
             repository=repository,
             workflow_name=workflow_name,
+            workflow_path=workflow_path,
             workflow_ref=workflow_ref,
         )
         with tempfile.TemporaryDirectory(prefix="veio-signed-plugin-preview-") as temp:
@@ -316,6 +346,7 @@ class SignedPluginPackageManager:
         *,
         repository: str,
         workflow_name: str,
+        workflow_path: str,
         workflow_ref: str,
         expected_source_sha256: str,
         expected_archive_sha256: str,
@@ -326,6 +357,7 @@ class SignedPluginPackageManager:
             bundle_path,
             repository=repository,
             workflow_name=workflow_name,
+            workflow_path=workflow_path,
             workflow_ref=workflow_ref,
         )
         source_sha256 = hashlib.sha256(source_bytes).hexdigest()
