@@ -273,7 +273,9 @@ def test_facs_catalog_is_loaded_from_the_vendored_motion_engine_for_windows_buil
     extras = project_root / "modules" / "avatar3d" / "src" / "luna-facs-extras.json"
     assert extras.is_file()
     assert '"embarrassed"' in extras.read_text(encoding="utf-8")
-    assert '"LUNA_FACS_EXTRAS"' in spec
+    assert "LUNA_FACS_EXTRAS" in spec
+    assert "avatar_facs_extras_datas" in spec
+    assert "*avatar_facs_extras_datas" in spec
 
 
 
