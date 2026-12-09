@@ -5,6 +5,9 @@ import math
 from luna_avatar_behavior import (
     LunaAvatarBehaviorEngine,
     build_approximate_viseme_timeline,
+    build_approximate_speech_prosody_timeline,
+    build_speech_prosody_timeline,
+    speech_prosody_at,
     build_viseme_timeline,
     build_viseme_timeline_from_arrays,
 )
@@ -160,6 +163,10 @@ def test_existing_qt_avatar_is_wired_to_behavior_engine():
     assert "def set_viseme" in source
     assert "def set_attention_target" in source
     assert "def behavior_frame" in source
+    assert "def set_speech_prosody(" in source
+    assert "behavior_started = self._behavior.set_gesture(name)" in source
+    assert "if not behavior_started:" in source
+    assert '"hand_on_heart": (1.35' in source
 
 
 def test_manual_attention_target_is_not_overwritten_by_cursor_tracking():
@@ -185,8 +192,13 @@ def test_tts_word_boundaries_become_sorted_viseme_events_in_milliseconds():
     assert timeline == sorted(timeline, key=lambda item: item["start_ms"])
     assert timeline[0]["start_ms"] >= 0
     assert timeline[-1]["end_ms"] <= 950
-    assert {item["viseme"] for item in timeline} <= {"aa", "ih", "ee", "oh", "ou"}
+    assert {item["viseme"] for item in timeline} <= {
+        "aa", "ih", "ee", "oh", "ou", "PP", "FF", "TH", "DD",
+        "KK", "CH", "SS", "NN", "RR", "SIL",
+    }
     assert any(item["text"] == "لونا" and item["viseme"] == "ou" for item in timeline)
+    assert any(item["viseme"] == "NN" for item in timeline)
+    assert all(item["end_ms"] > item["start_ms"] for item in timeline)
 
 
 def test_local_tts_without_timing_gets_duration_based_fallback():
@@ -258,6 +270,10 @@ def test_facs_catalog_is_loaded_from_the_vendored_motion_engine_for_windows_buil
     assert "relative_catalog" in behavior
     assert '"luna_avatar_behavior"' in spec
     assert '"luna_avatar_director"' in spec
+    extras = project_root / "modules" / "avatar3d" / "src" / "luna-facs-extras.json"
+    assert extras.is_file()
+    assert '"embarrassed"' in extras.read_text(encoding="utf-8")
+    assert '"LUNA_FACS_EXTRAS"' in spec
 
 
 
@@ -285,3 +301,207 @@ def test_head_gestures_are_part_of_the_renderer_neutral_frame():
     assert frame.gesture == "nod"
     assert frame.body_motion["gesture_head_pitch"] > 0.0
     assert frame.head_rotation["pitch"] > 0.0
+
+
+
+def test_identical_reactions_and_gestures_obey_cooldowns():
+    engine = LunaAvatarBehaviorEngine(seed=101)
+    assert engine.trigger_reaction("greeting")
+    assert not engine.trigger_reaction("greeting")
+    assert engine.set_gesture("wave")
+    assert not engine.set_gesture("wave")
+    assert not engine.set_gesture("nod")  # Do not interrupt a different active gesture.
+    assert engine.set_gesture("nod", force=True)
+
+    # Cooldowns age with simulated time and permit the same action again later.
+    for _ in range(80):
+        engine.step(0.05)
+    assert engine.trigger_reaction("greeting")
+    assert engine.set_gesture("wave")
+
+
+def test_conversation_gaze_stays_near_the_camera_between_natural_saccades():
+    for state in ("listening", "speaking"):
+        engine = LunaAvatarBehaviorEngine(seed=202)
+        engine.set_state(state)
+        for _ in range(240):
+            frame = engine.step(0.025)
+        assert abs(frame.look_at["x"]) <= 0.18
+        assert abs(frame.look_at["y"]) <= 0.10
+
+
+def test_arabic_word_timeline_includes_consonant_viseme_classes_and_short_vowels():
+    timeline = build_viseme_timeline([
+        {"offset": 1_000_000, "duration": 5_000_000, "text": "بَفثتْكجشسرن"},
+    ])
+    labels = {event["viseme"] for event in timeline}
+    assert {"PP", "FF", "TH", "DD", "KK", "CH", "SS", "RR", "NN", "aa"} <= labels
+    assert min(event["start_ms"] for event in timeline) >= 100.0
+    assert max(event["end_ms"] for event in timeline) <= 600.0
+    assert timeline == sorted(timeline, key=lambda event: event["start_ms"])
+    assert all(left["end_ms"] <= right["start_ms"] for left, right in zip(timeline, timeline[1:]))
+
+
+def test_arabic_shadda_lengthens_a_repeated_consonant_pose():
+    single = build_viseme_timeline([{"offset": 0, "duration": 2_000_000, "text": "بف"}])
+    doubled = build_viseme_timeline([{"offset": 0, "duration": 2_000_000, "text": "بّف"}])
+    single_pp = next(event for event in single if event["viseme"] == "PP")
+    doubled_pp = next(event for event in doubled if event["viseme"] == "PP")
+    assert doubled_pp["end_ms"] - doubled_pp["start_ms"] > single_pp["end_ms"] - single_pp["start_ms"]
+
+
+def test_sentence_boundary_fallback_splits_coarse_timing_across_words():
+    timeline = build_viseme_timeline([
+        {"offset": 1_000_000, "duration": 6_000_000, "text": "بَس لونا"}
+    ])
+    assert {event["text"] for event in timeline} == {"بَس", "لونا"}
+    assert min(event["start_ms"] for event in timeline) >= 100.0
+    assert max(event["end_ms"] for event in timeline) <= 700.0
+    assert timeline == sorted(timeline, key=lambda event: event["start_ms"])
+    assert all(left["end_ms"] <= right["start_ms"] for left, right in zip(timeline, timeline[1:]))
+
+
+def test_edge_tts_word_boundaries_are_retained_for_avatar_lipsync():
+    from pathlib import Path
+
+    main = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "boundary='WordBoundary'" in main
+    assert "attempt_boundaries.append({" in main
+    assert "self.viseme_timeline = build_viseme_timeline(word_boundaries)" in main
+    assert "build_approximate_viseme_timeline(current_tts_text, duration_ms)" in main
+
+
+
+def test_tts_prosody_timeline_preserves_provider_word_timing_and_punctuation():
+    timeline = build_speech_prosody_timeline([
+        {"offset": 0, "duration": 4_000_000, "text": "بالضبط،"},
+        {"offset": 4_600_000, "duration": 5_000_000, "text": "ده مهم!"},
+    ])
+    assert len(timeline) == 2
+    assert timeline[0]["start_ms"] == 0.0
+    assert timeline[1]["start_ms"] == 460.0
+    assert timeline[0]["pause"] >= 0.38
+    assert timeline[1]["emphasis"] >= 0.46
+    assert all(0.65 <= item["pace"] <= 1.5 for item in timeline)
+    assert all(0.0 <= item["energy"] <= 1.0 for item in timeline)
+
+
+def test_local_tts_prosody_fallback_stays_inside_audio_duration():
+    timeline = build_approximate_speech_prosody_timeline("كلام سريع، وبعده تأكيد مهم!", 1400)
+    assert timeline
+    assert timeline[0]["start_ms"] == 0.0
+    assert timeline[-1]["end_ms"] <= 1400.1
+    assert any(item["emphasis"] >= 0.46 for item in timeline)
+    assert any(item["pause"] >= 0.38 for item in timeline)
+
+
+def test_speech_prosody_reaches_body_frame_and_resets_outside_speaking():
+    engine = LunaAvatarBehaviorEngine(seed=66)
+    assert engine.set_state("speaking")
+    engine.set_speech_prosody(pace=1.32, energy=0.91, emphasis=0.84, pause=0.42)
+    speaking = engine.step(0.03)
+    assert speaking.body_motion["speech_pace"] == 1.32
+    assert speaking.body_motion["speech_energy"] == 0.91
+    assert speaking.body_motion["speech_emphasis"] == 0.84
+    assert speaking.body_motion["speech_pause"] == 0.42
+
+    assert engine.set_state("ready")
+    resting = engine.step(0.03)
+    assert resting.body_motion["speech_pace"] == 1.0
+    assert resting.body_motion["speech_energy"] == 0.0
+    assert resting.body_motion["speech_emphasis"] == 0.0
+    assert resting.body_motion["speech_pause"] == 0.0
+
+
+def test_qt_fallback_renders_asymmetric_mouth_and_timed_speech_cues():
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "modules"
+        / "core"
+        / "lok_visual_avatar.py"
+    ).read_text(encoding="utf-8")
+    assert "mouth_asymmetry: float = 0.0" in source
+    assert "pose.mouth_asymmetry = _clamp(" in source
+    assert "face.get(\"browOuterUpRight\", 0.0)" in source
+    assert "speech_emphasis = _clamp(body.get(\"speech_emphasis\"" in source
+
+
+
+def test_shared_behavior_engine_accepts_all_new_full_body_gestures():
+    cases = {
+        "explain": ("arm_lift_left", "arm_lift_right"),
+        "present": ("arm_lift_right",),
+        "soft_emphasis": ("arm_lift_right",),
+        "phone_hold": ("arm_lift_right",),
+        "hold_mug": ("arm_lift_right",),
+        "typing": ("arm_lift_left", "arm_lift_right"),
+    }
+    for gesture, channels in cases.items():
+        engine = LunaAvatarBehaviorEngine(seed=77)
+        assert engine.set_gesture(gesture)
+        frame = engine.step(0.04)
+        assert frame.gesture == gesture
+        assert all(frame.body_motion[channel] > 0.0 for channel in channels)
+
+
+
+def test_custom_asymmetric_facs_moods_drive_the_qt_expression_frame():
+    for expression, left_shape, right_shape in (
+        ("smirk_left", "mouthSmileLeft", "mouthSmileRight"),
+        ("smirk_right", "mouthSmileRight", "mouthSmileLeft"),
+        ("embarrassed", "mouthSmileLeft", "mouthSmileRight"),
+        ("uncertain", "browOuterUpRight", "browOuterUpLeft"),
+    ):
+        engine = LunaAvatarBehaviorEngine(seed=303)
+        assert engine.set_emotion(expression, intensity=0.8, confidence=1.0)
+        frame = engine.step(0.04)
+        assert frame.facs_action_units
+        assert frame.arkit_blendshapes[left_shape] > frame.arkit_blendshapes[right_shape]
+
+
+
+def test_tts_prosody_applies_punctuation_pause_between_words_not_during_them():
+    timeline = build_speech_prosody_timeline([
+        {"offset": 0, "duration": 1_000_000, "text": "بالضبط،"},
+        {"offset": 1_300_000, "duration": 1_200_000, "text": "ده"},
+        {"offset": 2_900_000, "duration": 1_500_000, "text": "مهم!"},
+    ])
+
+    during_first_word = speech_prosody_at(50, timeline)
+    after_comma = speech_prosody_at(115, timeline)
+    during_second_word = speech_prosody_at(160, timeline)
+    after_final_word = speech_prosody_at(450, timeline)
+
+    assert during_first_word[3] == 0.08
+    assert after_comma[3] >= 0.38
+    assert during_second_word[3] == 0.08
+    assert after_final_word[3] >= 0.78
+
+
+def test_approximate_tts_prosody_reserves_time_for_estimated_punctuation_gaps():
+    timeline = build_approximate_speech_prosody_timeline("كلام سريع، وبعده تأكيد مهم!", 1400)
+    assert timeline
+    assert timeline[-1]["end_ms"] <= 1400.1
+    assert any(
+        timeline[index]["end_ms"] < timeline[index + 1]["start_ms"]
+        for index in range(len(timeline) - 1)
+    )
+    assert speech_prosody_at(1390, timeline)[3] >= 0.46
+
+
+def test_main_audio_clock_routes_timed_prosody_to_the_shared_avatar_controller():
+    from pathlib import Path
+
+    main = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "speech_prosody_at," in main
+    assert "pace, energy, emphasis, pause = speech_prosody_at(" in main
+    assert "ev_avatar.set_speech_prosody(pace, energy, emphasis, pause)" in main
+    host = (
+        Path(__file__).resolve().parents[1]
+        / "modules"
+        / "core"
+        / "luna_avatar_host.py"
+    ).read_text(encoding="utf-8")
+    assert '"frame": self._controller.behavior_frame' in host
