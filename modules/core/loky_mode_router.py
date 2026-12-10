@@ -274,12 +274,12 @@ def choose_mode(
                 text,
             )
         )
-    elif _FOCUS_INTENT.search(text):
-        mode, confidence, reason, requires_agent = "focus", 0.86, "focus_support_request", False
     elif _COMPUTER.search(text):
         mode, confidence, reason, requires_agent = "computer", 0.94, "explicit_computer_interaction", True
     elif _EXECUTION.search(text):
         mode, confidence, reason, requires_agent = "execution", 0.94, "explicit_implementation_request", True
+    elif _FOCUS_INTENT.search(text):
+        mode, confidence, reason, requires_agent = "focus", 0.86, "focus_support_request", False
     elif _RESEARCH.search(text):
         mode, confidence, reason = "research", 0.90, "explicit_research_request"
         requires_agent = bool(re.search(r"(?:ابحث|دور|قارن|تحقق|research|search|verify)", text))
