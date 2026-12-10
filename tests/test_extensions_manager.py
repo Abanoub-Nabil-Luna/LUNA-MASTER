@@ -249,7 +249,20 @@ def test_mcp_server_supports_oauth_pkce_configuration_without_persisting_secrets
     assert "secret value" not in path.read_text(encoding="utf-8")
     assert manager.list_mcp_servers()[0]["oauth_enabled"] is True
     assert manager.list_mcp_servers()[0]["oauth_session_saved"] is False
-    assert hub.reload_count == 1
+
+    manager.add_mcp_server(
+        name="todoist",
+        label="Todoist",
+        url="https://ai.todoist.net/mcp",
+        oauth_enabled=True,
+        oauth_auth_method="none",
+    )
+    todoist = next(row for row in manager.list_mcp_servers() if row["name"] == "todoist")
+    assert todoist["oauth_enabled"] is True
+    assert todoist["oauth_client_id_env"] == ""
+    assert todoist["configured"] is True
+    assert todoist["oauth_session_saved"] is False
+    assert hub.reload_count == 2
 
 
 def test_mcp_server_oauth_configuration_rejects_mixed_or_incomplete_credentials(tmp_path):
@@ -310,7 +323,6 @@ def test_mcp_server_validation_rejects_remote_http_and_reserved_headers(tmp_path
         ("atlassian", "https://mcp.atlassian.com/v2/mcp", "VEIO_ATLASSIAN_BASIC_TOKEN", "Basic "),
         ("discord_local", "http://127.0.0.1:8085/mcp", "", "Bearer "),
         ("telegram_local", "http://127.0.0.1:3002/mcp", "VEIO_TELEGRAM_HTTP_TOKEN", "Bearer "),
-        ("todoist", "https://ai.todoist.net/mcp", "", "Bearer "),
         ("n8n", "http://127.0.0.1:5678/mcp-server/http", "VEIO_N8N_MCP_TOKEN", "Bearer "),
     ],
 )
