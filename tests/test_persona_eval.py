@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 
 import loky_eval
-from loky_persona import DEFAULT, handle_command, persona_guidance
+from loky_persona import DEFAULT, handle_command, persona_guidance, persona_values
 
 
 # ---------------- persona ----------------
@@ -117,3 +117,29 @@ def test_history_saved_and_report_compares_with_previous():
     history = loky_eval.save_history(tmp, r2, "m2")
     text = loky_eval.format_report(r2, history)
     assert len(history) == 2 and "المرة اللي فاتت" in text and "100%" in text
+
+def test_persona_intermediate_slider_values_have_distinct_effects():
+    state = {}
+    handle_command("الشخصية مرح 35", state)
+    assert "لمسة دعابة خفيفة ونادرة" in persona_guidance(state)
+
+    state = {}
+    handle_command("الشخصية صراحة 35", state)
+    assert "لطيفًا ودبلوماسيًا" in persona_guidance(state)
+
+    state = {}
+    handle_command("الشخصية تفصيل 35", state)
+    assert "إجابات موجزة" in persona_guidance(state)
+
+    state = {}
+    handle_command("الشخصية رسمية 55", state)
+    assert "لغة عربية سهلة ومحايدة" in persona_guidance(state)
+
+
+def test_persona_values_returns_clamped_copy_without_mutating_state():
+    state = {"persona": {"humor": 140, "bluntness": -10, "detail": "75", "formality": "bad"}}
+    values = persona_values(state)
+    assert values == {"humor": 100, "bluntness": 0, "detail": 75, "formality": DEFAULT["formality"]}
+    assert state["persona"]["humor"] == 140
+    assert "لا تختلق معلومات" in persona_guidance(state)
+
