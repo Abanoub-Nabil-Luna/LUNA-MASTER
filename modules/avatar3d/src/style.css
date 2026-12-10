@@ -245,3 +245,140 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; }
 }
+
+.calibration-panel {
+  position: absolute;
+  z-index: 6;
+  inset: 43px 10px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid rgba(101, 234, 255, .40);
+  border-radius: 13px;
+  background: rgba(3, 13, 25, .96);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .42), inset 0 0 26px rgba(51, 184, 218, .08);
+  backdrop-filter: blur(18px);
+}
+.calibration-panel[hidden] { display: none !important; }
+.calibration-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.calibration-header strong {
+  display: block;
+  color: #e9fbff;
+  font-size: 11px;
+}
+.calibration-header small {
+  display: block;
+  margin-top: 3px;
+  color: rgba(192, 230, 241, .62);
+  font-size: 7px;
+  line-height: 1.45;
+}
+.calibration-close {
+  flex: 0 0 25px;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+}
+.calibration-selectors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  align-items: end;
+}
+.calibration-selectors label {
+  display: grid;
+  gap: 4px;
+  color: rgba(196, 234, 245, .72);
+  font-size: 8px;
+}
+.calibration-selectors select {
+  min-width: 0;
+  width: 100%;
+  padding: 6px 7px;
+  border: 1px solid rgba(101, 234, 255, .24);
+  border-radius: 7px;
+  background: rgba(10, 36, 55, .94);
+  color: #e7fbff;
+  font: inherit;
+  font-size: 9px;
+}
+.calibration-hands {
+  display: flex;
+  gap: 4px;
+}
+.calibration-hands button {
+  padding: 6px 4px;
+  font-size: 8px;
+}
+.calibration-hands button.selected {
+  background: rgba(38, 145, 181, .36);
+  border-color: rgba(101, 234, 255, .72);
+}
+.calibration-fields {
+  display: grid;
+  gap: 8px;
+}
+.calibration-group {
+  display: grid;
+  gap: 4px;
+  padding: 7px;
+  border: 1px solid rgba(101, 234, 255, .13);
+  border-radius: 8px;
+  background: rgba(9, 31, 48, .48);
+}
+.calibration-group-title {
+  color: #8deaff;
+  font-size: 8px;
+  font-weight: 700;
+}
+.calibration-axis {
+  display: grid;
+  grid-template-columns: 14px 1fr 43px;
+  align-items: center;
+  gap: 5px;
+  min-height: 19px;
+  color: rgba(199, 235, 245, .72);
+  font-size: 7px;
+}
+.calibration-axis input[type="range"] {
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  accent-color: #65eaff;
+  cursor: pointer;
+}
+.calibration-axis output {
+  color: #dffaff;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.calibration-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.calibration-actions button {
+  padding: 6px 4px;
+  font-size: 7px;
+}
+.calibration-actions button:first-child {
+  grid-column: 1 / -1;
+  background: rgba(38, 145, 181, .34);
+  border-color: rgba(101, 234, 255, .58);
+}
+.calibration-status {
+  margin: 0;
+  color: rgba(191, 228, 240, .65);
+  font-size: 7px;
+  line-height: 1.5;
+}
