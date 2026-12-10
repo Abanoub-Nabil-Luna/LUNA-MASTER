@@ -69,14 +69,14 @@ python -m pytest tests/test_luna_avatar_behavior.py tests/test_luna_avatar_behav
 
 تمت إضافة اختبارات الحركة الطبيعية إلى Windows workflow لتعمل قبل تجهيز/تنزيل نموذج Rocketbox، حتى يمكن فصل فشل اختبار الكود عن مشكلة تنزيل أصل النموذج.
 
-**تشغيل CI على الكود:** [GitHub Actions run 48672005136](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48672005136). فشل Windows وUbuntu قبل تخصيص Runner (`runner_id=0`، `steps=[]`، وقت فوترة صفر)، وتخطى بناء الحزمة؛ لم يبدأ Vitest أو Pytest.
+**تشغيل CI على الكود:** [GitHub Actions run 48675967406](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48675967406). فشل Windows وUbuntu قبل تخصيص Runner (`runner_id=0`، `steps=[]`، وقت فوترة صفر)، وتخطى بناء الحزمة؛ لم يبدأ Vitest أو Pytest.
 
 ## التحقق المتاح حاليًا
 
 - فحوص Node محلية: **11/11 PASS** على وحدات ملكية الحركة وجسر العين والحركة. شملت إزالة المسارات المكررة، إلغاء `lookat` وتحرير قنواته، استمرار الرمش والتنفس أثناء التركيز، مدة قفل الرأس الكاملة (750ms انتقال TalkingHead + مدة التثبيت)، واستعادة حركة الرأس واليد بعد التركيز.
 - هذه الفحوص Smoke harness محلية على نسخة من مصادر JavaScript المسحوبة؛ ليست تشغيلًا لأوامر Vitest الرسمية ولا تختبر واجهة Qt أو GLB الحقيقي.
 - اختبار GLB الجديد يثبت أن العظام التي يستعملها `chestInhale` (`Spine1`, `Neck`, `LeftArm`, `RightArm`) موجودة داخل مجموعة الهيكل المطلوبة. TalkingHead ينفذها عبر تعديل المقياس الهيكلي؛ لا يحتاج GLB إلى Morph باسم `chestInhale`.
-- لم تبدأ أوامر `npm run test:natural` أو Pytest؛ آخر تشغيل [GitHub Actions run 48672005136](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48672005136) سجّل `runner_id=0` واسم Runner فارغًا لكل من Windows وUbuntu، وقوائم خطوات فارغة، ووقت فوترة صفريًا. وظيفة الحزمة تم تخطيها.
+- لم تبدأ أوامر `npm run test:natural` أو Pytest؛ أحدث تشغيل [GitHub Actions run 48675967406](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48675967406) سجّل `runner_id=0` واسم Runner فارغًا لوظيفتي Windows وUbuntu، وقوائم خطوات فارغة ووقت فوترة صفريًا. وظيفة الحزمة تم تخطيها.
 - أُعيد تشغيل وظائف فاشلة من run [48671629344](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48671629344)؛ المحاولة الثانية فشلت بنفس العلامات قبل تخصيص Runner. المحاولة الأولى لإعادة تشغيل run [48671238700](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48671238700) أُلغيت عند وصول push أحدث للفرع، بسبب إعداد `cancel-in-progress: true`.
 - توجد بلاغات عامة حديثة من مستودعات أخرى بنفس البصمة تقريبًا: [GitHub Community #214765، 4 ديسمبر 2026](https://github.com/orgs/community/discussions/214765) و[Discussion #213180، 15 نوفمبر 2026](https://github.com/orgs/community/discussions/213180). هذه قرينة على احتمال مشكلة في تخصيص Hosted Runners أوسع من VEIO، وليست تأكيدًا لسبب المشكلة داخل هذا الحساب.
 - لا يظهر السبب الإداري الدقيق في بيانات المستودع. على مالك الحساب مراجعة Usage/Budgets ووسيلة الدفع وسياسة السماح بـGitHub-hosted runners، وإذا بقيت الحالة ففتح تذكرة GitHub Support وإرفاق run IDs أعلاه وبيانات `runner_id=0`.

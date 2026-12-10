@@ -207,6 +207,7 @@ function inspectSkeleton(document) {
   const skins = Array.isArray(document.skins) ? document.skins : [];
   const nodeNames = new Set(nodes.map(node => node?.name).filter(Boolean));
   const missingNodes = LUNA_REQUIRED_BONES.filter(name => !nodeNames.has(name));
+  const missingBreathingBones = LUNA_BREATHING_SUPPORT_BONES.filter(name => !nodeNames.has(name));
   const armatureIndex = nodes.findIndex(node => node?.name === "Armature");
   const activeSceneIndex = Number.isInteger(document.scene) ? document.scene : 0;
   const sceneRoots = Array.isArray(scenes[activeSceneIndex]?.nodes)
@@ -221,6 +222,8 @@ function inspectSkeleton(document) {
   return {
     nodeCount: nodes.length,
     missingNodes,
+    missingBreathingBones,
+    hasBreathingSupport: missingBreathingBones.length === 0,
     armatureIsSceneRoot,
     hasCompleteSkin: completeSkinIndices.length > 0,
     completeSkinIndices
@@ -387,6 +390,9 @@ export function inspectLunaGlb(input) {
   report.skeleton = inspectSkeleton(document);
   if (report.skeleton.missingNodes.length) {
     report.issues.push("Missing TalkingHead skeleton nodes: " + report.skeleton.missingNodes.join(", "));
+  }
+  if (!report.skeleton.hasBreathingSupport) {
+    report.issues.push("Missing bones required by TalkingHead chestInhale breathing: " + report.skeleton.missingBreathingBones.join(", "));
   }
   if (!report.skeleton.armatureIsSceneRoot) {
     report.issues.push("Armature is not a root node in the active glTF scene.");
