@@ -1071,7 +1071,15 @@ class IntegrationHub:
     def status(self) -> list[dict]:
         rows = []
         for name, spec in self.specs.items():
-            if spec.get('oauth'):
+            if isinstance(spec.get("oauth"), dict):
+                oauth_state = self.oauth_status(name)
+                if not oauth_state.get("client_configured"):
+                    state, detail = "missing_key", "اضبط متغيرات OAuth Client ID/Secret قبل تسجيل الدخول."
+                elif oauth_state.get("session_saved"):
+                    state, detail = "ready", "جلسة OAuth محفوظة في مخزن VEIO؛ لا يعني ذلك أن الخادم متصل الآن."
+                else:
+                    state, detail = "needs_auth", "ابدأ تسجيل الدخول من مركز الإضافات لإكمال OAuth 2.1 + PKCE."
+            elif spec.get('oauth'):
                 state, detail = 'unsupported', spec['help']
             elif spec['kind'] in ('mcp', 'a2a') and not spec.get('url'):
                 # مفعّل بلا عنوان صالح — fail-closed ولا اتصال.
