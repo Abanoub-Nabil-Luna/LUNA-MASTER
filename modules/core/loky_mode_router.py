@@ -144,7 +144,7 @@ _FOCUS_INTENT = re.compile(
     r"بدون مقاطعات|من غير مقاطعات|ركز معايا|"
     r"need to focus|help me focus|focus with me)"
     r".{0,30}(?:ار|ركز|تركيز|focus)|"
-    r"(?:اريد|عايز|عاوزه)\\s+(?:وقت|جلسه|جلسة)\\s+(?:تركيز|هدوء)"
+    r"(?:اريد|عايز|عاوزه)\s+(?:وقت|جلسه|جلسة)\s+(?:تركيز|هدوء)"
 )
 _DURATION = re.compile(r"(\d{1,3})\s*(?:دقيقه|دقائق|دقيقه|دقيق|minute|minutes|min)\b")
 _REMINDERS = re.compile(r"(?:اسمح|السماح|مع|ابق|ابقي)\s+(?:ب)?(?:التذكيرات|تذكيرات)|allow\s+reminders")
