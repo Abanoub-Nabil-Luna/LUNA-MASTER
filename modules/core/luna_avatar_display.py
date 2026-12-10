@@ -28,6 +28,7 @@ class LunaAvatarDisplay(QWidget):
         self._active_renderer = "talkinghead"
         self._gaze_policy = GazePolicy()
         self._gaze_policy_active = False
+        self._legacy_attention_active = False
         self._last_gaze_signature = None
         self._performance_profile: AvatarPerformanceProfile | None = None
 
@@ -52,6 +53,11 @@ class LunaAvatarDisplay(QWidget):
         self._sync_timer.setInterval(33)
         self._sync_timer.timeout.connect(self._sync_frame)
         self._sync_timer.start()
+
+        self._cursor_gaze_timer = QTimer(self)
+        self._cursor_gaze_timer.setInterval(140)
+        self._cursor_gaze_timer.timeout.connect(self._track_cursor_gaze)
+        self._cursor_gaze_timer.start()
 
         # Preserve a model explicitly saved by the user in the previous VRM viewer.
         # A fresh install uses the bundled Rocketbox GLB as its default character.
@@ -114,7 +120,13 @@ class LunaAvatarDisplay(QWidget):
         fps = max(10, min(60, int(profile.renderer_fps_cap)))
         frame_interval_ms = max(16, min(100, int(round(1000.0 / fps))))
         behavior_tick_ms = max(16, min(100, int(profile.behavior_tick_ms)))
-        self._fallback.set_performance_budget(frame_interval_ms, behavior_tick_ms)
+        self._fallback.set_performance_budget(
+            frame_interval_ms,
+            behavior_tick_ms,
+            effects_level=profile.effects_level,
+            idle_motion=profile.idle_motion,
+            viseme_smoothing_ms=profile.viseme_smoothing_ms,
+        )
         self._sync_timer.setInterval(frame_interval_ms)
         self._talkinghead.set_performance_budget(frame_interval_ms)
         self._performance_profile = profile
@@ -123,6 +135,9 @@ class LunaAvatarDisplay(QWidget):
             "renderer_fps_cap": fps,
             "frame_interval_ms": frame_interval_ms,
             "behavior_tick_ms": behavior_tick_ms,
+            "effects_level": profile.effects_level,
+            "idle_motion": profile.idle_motion,
+            "viseme_smoothing_ms": profile.viseme_smoothing_ms,
             "source": profile.source,
         }
 
@@ -147,8 +162,23 @@ class LunaAvatarDisplay(QWidget):
         # Keep the legacy normalized-target API for existing callers.
         self._gaze_policy.clear_all()
         self._gaze_policy_active = False
+        self._legacy_attention_active = x is not None
         self._last_gaze_signature = None
         self._fallback.set_attention_target(x, y)
+
+    def _track_cursor_gaze(self) -> None:
+        if self._legacy_attention_active:
+            return
+        if not self.isVisible() or not self._fallback.follow_cursor:
+            if self._gaze_policy.clear("cursor"):
+                self._sync_gaze_policy()
+            return
+        point = QCursor.pos()
+        self._gaze_policy.set_cursor(
+            point.x(), point.y(), now_ms=self._gaze_now_ms(), hold_ms=500
+        )
+        self._gaze_policy_active = True
+        self._sync_gaze_policy()
 
     @staticmethod
     def _gaze_now_ms() -> int:
