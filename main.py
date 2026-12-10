@@ -104,6 +104,7 @@ from loky_group3 import GroupThreeServices, FEATURES as GROUP_THREE_FEATURES
 from loky_group4 import GroupFourServices, FEATURES as GROUP_FOUR_FEATURES
 from loky_group5 import GroupFiveServices, FEATURES as GROUP_FIVE_FEATURES
 from loky_group6 import GroupSixServices, FEATURES as GROUP_SIX_FEATURES
+from loky_group7 import GroupSevenServices, FEATURES as GROUP_SEVEN_FEATURES
 from lok_capabilities import (
     CapabilityRegistry, DocumentReader, BackupManager, PluginRegistry,
     LocalKnowledgeBase, VSCodeTools, MediaController, ScreenReader,
@@ -320,6 +321,7 @@ GROUP_THREE = GroupThreeServices(BASE_DIR, KNOWLEDGE, FOUNDATION, PROFILE_MANAGE
 GROUP_FOUR = GroupFourServices(BASE_DIR)
 GROUP_FIVE = GroupFiveServices(BASE_DIR)
 GROUP_SIX = GroupSixServices(BASE_DIR)
+GROUP_SEVEN = GroupSevenServices(BASE_DIR)
 # خط الأساس 226 عنصرًا محفوظ؛ سجل المتطلبات الموسّع يضم 160 عنصر كتالوج + 78 قدرة ضمن الأنظمة الـ11.
 ARCHITECTURE = UnifiedArchitecture.from_project(BASE_DIR, FEATURES)
 HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWLEDGE, safety=LOK,
@@ -4456,6 +4458,12 @@ def open_features_center(embedded=False):
     else:
         group_six_button.clicked.connect(open_group_six_center)
     bulk_row.addWidget(group_six_button)
+    group_seven_button = QPushButton('فتح المجموعة السابعة: الاستمرارية والتحقق ←')
+    if embedded:
+        group_seven_button.clicked.connect(lambda: feature_sections.setCurrentIndex(7))
+    else:
+        group_seven_button.clicked.connect(open_group_seven_center)
+    bulk_row.addWidget(group_seven_button)
     outer.addLayout(bulk_row)
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
@@ -4484,9 +4492,12 @@ def open_features_center(embedded=False):
     group_six_toggle = QCheckBox('تشغيل ميزات المجموعة السادسة')
     group_six_toggle.setChecked(bool(GROUP_SIX.data.get('groups', {}).get('group6', True)))
     group_six_toggle.toggled.connect(GROUP_SIX.set_group_enabled)
-    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle)
+    group_seven_toggle = QCheckBox('تشغيل ميزات المجموعة السابعة')
+    group_seven_toggle.setChecked(bool(GROUP_SEVEN.data.get('groups', {}).get('group7', True)))
+    group_seven_toggle.toggled.connect(GROUP_SEVEN.set_group_enabled)
+    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle)
     outer.addLayout(group_switches)
-    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
+    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
     skills_note.setWordWrap(True)
     skills_note.setObjectName('workspaceCardHint')
     outer.addWidget(skills_note)
@@ -4541,6 +4552,7 @@ def open_features_center(embedded=False):
             (open_group_four_center, 'المجموعة الرابعة · إضافات JARVIS'),
             (open_group_five_center, 'المجموعة الخامسة · المرونة والقياس'),
             (open_group_six_center, 'المجموعة السادسة · الحوكمة والتعلم'),
+            (open_group_seven_center, 'المجموعة السابعة · الاستمرارية والتحقق'),
         )
         loaded_feature_groups = set()
         for _builder, _title in feature_groups:
@@ -5071,6 +5083,54 @@ def open_group_six_center(embedded=False):
     lay,out=page(147,'مركز تفسير الأداء','performance_interpreter'); lay.addWidget(button(out,lambda:GROUP_SIX.interpret_profile(['fetch_data 4.0s 40%','compute_matrix 6.0s 60%']),'فسّر تقرير أداء تجريبي'))
     def toggle_all(value):
         for _,_,key in GROUP_SIX_FEATURES: GROUP_SIX.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
+
+
+def open_group_seven_center(embedded=False):
+    if not GROUP_SEVEN.data.get('groups', {}).get('group7', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة السابعة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة السابعة: الاستمرارية والتحقق — 16 ميزة')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('خدمات استمرارية وتحقق محلية: النسخ الاحتياطي الذكي، مركز الإشعارات، التعافي الذاتي، مقياس الثقة، فروع التجارب، إثبات إنجاز المهام، التحديثات الذكية، سجل التجارب، الأوامر المركبة، الاستنتاج بالخبرات، الاكتشاف المستقل، الاستمرارية الشخصية، التحقق من الحقيقة، الحوار حسب الموقف، الاستمرارية بعد الكوارث، ومدير الإصدارات. كل شيء داخل مجلد المشروع وبدون تنفيذ تلقائي.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل ميزات المجموعة السابعة'); master.setChecked(all(x['enabled'] for x in GROUP_SEVEN.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_SEVEN.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_SEVEN.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذّر تنفيذ الميزة',str(e))
+    def button(out,fn,label):
+        b=QPushButton(label); b.clicked.connect(lambda checked=False,o=out,f=fn: run(o,f)); return b
+    lay,out=page(54,'مدير النسخ الاحتياطي الذكي','smart_backup_manager'); lay.addWidget(button(out,lambda:GROUP_SEVEN.plan_backup_schedule([{'path':str(BASE_DIR/'main.py'),'priority':'high','size_mb':2.5},{'path':str(BASE_DIR/'modules'),'priority':'normal','size_mb':120.0},{'path':str(BASE_DIR/'lok_data'),'priority':'low','size_mb':15.0}]),'خطّط جدول نسخ احتياطي لعيّنات المشروع'))
+    lay,out=page(54,'سياسة الاحتفاظ GFS','smart_backup_manager'); lay.addWidget(button(out,lambda:GROUP_SEVEN.retention_plan([{'id':i,'created_at':f'2026-12-{d:02d}T10:00:00'} for i,d in enumerate([1,2,3,5,8,10,12,15,18,20,22,25,27,28],1)]),'شغّل سياسة الاحتفاظ على 14 لقطة'))
+    lay,out=page(63,'مركز الإشعارات الذكي','smart_notification_center'); lay.addWidget(button(out,lambda:GROUP_SEVEN.push_notification('اكتمل الفحص','لا توجد مشاكل','normal'),'أرسل إشعارًا عاديًا'))
+    lay,out=page(63,'أثناء ساعات الهدوء','smart_notification_center'); lay.addWidget(button(out,lambda:GROUP_SEVEN.set_quiet_hours(23,7),'فعّل الهدوء من 23 إلى 7'))
+    lay,out=page(63,'الملخّص المجمّع','smart_notification_center'); lay.addWidget(button(out,GROUP_SEVEN.notification_digest,'اعرض ملخّص الإشعارات المؤجلة'))
+    lay,out=page(64,'التعافي الذاتي','self_healing'); lay.addWidget(button(out,lambda:GROUP_SEVEN.register_component('memory_cache',100,10) or GROUP_SEVEN.health_check({'memory_cache':200}),'سجّل مكوّنًا وافحص صحته'))
+    lay,out=page(72,'مقياس الثقة والشك','confidence_meter'); lay.addWidget(button(out,lambda:GROUP_SEVEN.score_claim('الاختبار ينجح',[{'kind':'direct_test','supports':True},{'kind':'code_read','supports':True},{'kind':'guess','supports':False}]),'قيّم ادعاءً بأدلّة متعددة'))
+    lay,out=page(75,'إدارة فروع التجارب','experiment_branches'); lay.addWidget(button(out,lambda:(GROUP_SEVEN.create_branch('baseline','control',baseline=True),GROUP_SEVEN.create_branch('variant-a','تسلسل جديد'),GROUP_SEVEN.record_branch_result('variant-a',{'accuracy':0.86}),GROUP_SEVEN.compare_branches('baseline','variant-a','accuracy'))[-1],'قارن فرعي تجربة على مقياس الدقة'))
+    lay,out=page(76,'إثبات إنجاز المهام','task_proof_ledger'); lay.addWidget(button(out,lambda:(GROUP_SEVEN.create_task('توصيل ميزة',['كود مكتوب','اختبار ناجح']),GROUP_SEVEN.attach_evidence(1,'code','تمت الكتابة'),GROUP_SEVEN.attach_evidence(1,'test','17 اختبار ناجح'),GROUP_SEVEN.verify_task(1))[-1],'أنشئ مهمة وأرفق الأدلّة وتحقّق'))
+    lay,out=page(77,'مدير التحديثات الذكي','smart_update_manager'); lay.addWidget(button(out,lambda:GROUP_SEVEN.plan_update('luna-core','1.2.3','2.0.0'),'قيّم تحديثًا رئيسيًا 1.2.3 → 2.0.0'))
+    lay,out=page(79,'سجل تجارب المستخدم','user_experiment_log'); lay.addWidget(button(out,lambda:(GROUP_SEVEN.log_event('search','جرّبنا بحث pdf'),GROUP_SEVEN.log_event('command','أمر مركب'),GROUP_SEVEN.experiment_summary())[-1],'سجّل تجربتين واعرض الملخّص'))
+    lay,out=page(82,'الأوامر المركبة الطبيعية','composite_commands'); q_comp=QLineEdit(); q_comp.setPlaceholderText('اكتب أمرًا مركبًا: مثال: افتح المتصفح ثم حمّل التقرير'); lay.addWidget(q_comp); lay.addWidget(button(out,lambda:GROUP_SEVEN.parse_composite_command(q_comp.text()),'حلّل الأمر المركب'))
+    lay,out=page(97,'الاستنتاج عبر الخبرات','experience_inference'); lay.addWidget(button(out,lambda:(GROUP_SEVEN.add_case('المشروع بطيء عند فتح التقرير','فعّل التخزين المؤقت للتقرير',tags=['تقرير']),GROUP_SEVEN.suggest_solution('المشروع بطيء عند فتح التقرير'))[-1],'أضف خبرة واطلب حلًّا مشابهًا'))
+    lay,out=page(100,'محرك الاكتشاف المستقل','independent_discovery'); lay.addWidget(button(out,lambda:GROUP_SEVEN.plan_discovery('تحسين البحث في الملفات المحلية',scope=['local_files','project_repo']),'خطّط اكتشافًا داخل نطاق آمن'))
+    lay,out=page(109,'الاستمرارية الشخصية','persona_continuity'); lay.addWidget(button(out,lambda:(GROUP_SEVEN.save_persona_state({'humor':60,'detail':70},traits=['صبور','مصّري']),GROUP_SEVEN.persona_diff())[-1],'احفظ حالة الشخصية واعرض الفروق'))
+    lay,out=page(113,'محرك التحقق من الحقيقة','fact_check_engine'); q_claim=QLineEdit(); q_claim.setPlaceholderText('اكتب ادعاءً: مثال: الأداء تحسّن 40%'); lay.addWidget(q_claim); lay.addWidget(button(out,lambda:GROUP_SEVEN.check_claim(q_claim.text()),'تحقّق من الادعاء'))
+    lay,out=page(121,'الحوار حسب الموقف','situational_dialogue'); lay.addWidget(button(out,lambda:(GROUP_SEVEN.set_dialogue_mode('focused'),GROUP_SEVEN.should_interrupt('urgent'),GROUP_SEVEN.dialogue_policy())[-1],'جرّب نمط التركيز وسياسة المقاطعة'))
+    lay,out=page(132,'الاستمرارية بعد الكوارث','disaster_continuity'); lay.addWidget(button(out,lambda:(GROUP_SEVEN.create_checkpoint({'tasks':3,'mode':'focused'}),GROUP_SEVEN.recovery_plan('انقطاع كهرباء'))[-1],'أنشئ نقطة استرجاع وخطة تعافٍ'))
+    lay,out=page(140,'مدير الإصدارات الاحترافي','release_manager'); lay.addWidget(button(out,lambda:(GROUP_SEVEN.bump_version('1.2.3','minor'),GROUP_SEVEN.generate_changelog(['feat(group7): ميزات الاستمرارية','fix: إصلاح مصفوفة التتبع','docs: تحديث دليل الإصدار'])),'ترقيم إصدار وولّد سجل تغييرات'))
+    def toggle_all(value):
+        for _,_,key in GROUP_SEVEN_FEATURES: GROUP_SEVEN.set_enabled(key,value)
         for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
     master.toggled.connect(toggle_all)
     if not embedded:
