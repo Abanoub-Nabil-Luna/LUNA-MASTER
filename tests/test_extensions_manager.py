@@ -227,6 +227,66 @@ def test_mcp_server_add_remove_preserves_other_integrations_and_secrets(tmp_path
     assert hub.reload_count == 2
 
 
+def test_mcp_server_supports_oauth_pkce_configuration_without_persisting_secrets(tmp_path):
+    manager, _, hub, _ = _manager(tmp_path, env={})
+    path = tmp_path / "integrations.json"
+
+    saved = manager.add_mcp_server(
+        name="notion",
+        label="Notion OAuth",
+        url="https://mcp.notion.com/mcp",
+        oauth_enabled=True,
+        oauth_auth_method="none",
+    )
+
+    document = json.loads(path.read_text(encoding="utf-8"))
+    row = document["servers"][0]
+    assert saved["name"] == "notion"
+    assert row["oauth_enabled"] is True
+    assert row["oauth_auth_method"] == "none"
+    assert row["oauth_client_id_env"] == ""
+    assert row["oauth_client_secret_env"] == ""
+    assert "secret value" not in path.read_text(encoding="utf-8")
+    assert manager.list_mcp_servers()[0]["oauth_enabled"] is True
+    assert manager.list_mcp_servers()[0]["oauth_session_saved"] is False
+    assert hub.reload_count == 1
+
+
+def test_mcp_server_oauth_configuration_rejects_mixed_or_incomplete_credentials(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+
+    with pytest.raises(ExtensionError, match="OAuth أو مفتاح API"):
+        manager.add_mcp_server(
+            "mixed_oauth", "https://mcp.example.com/mcp",
+            key_env="SERVICE_TOKEN", oauth_enabled=True,
+        )
+
+    with pytest.raises(ExtensionError, match="يتطلب متغير OAuth client ID"):
+        manager.add_mcp_server(
+            "orphan_secret", "https://mcp.example.com/mcp",
+            oauth_enabled=True,
+            oauth_client_secret_env="SERVICE_CLIENT_SECRET",
+            oauth_auth_method="client_secret_post",
+        )
+
+    with pytest.raises(ExtensionError, match="تتطلب متغير client secret"):
+        manager.add_mcp_server(
+            "missing_secret", "https://mcp.example.com/mcp",
+            oauth_enabled=True,
+            oauth_client_id_env="SERVICE_CLIENT_ID",
+            oauth_auth_method="client_secret_basic",
+        )
+
+    with pytest.raises(ExtensionError, match="لا يمكن استخدام Client Secret"):
+        manager.add_mcp_server(
+            "public_with_secret", "https://mcp.example.com/mcp",
+            oauth_enabled=True,
+            oauth_client_id_env="SERVICE_CLIENT_ID",
+            oauth_client_secret_env="SERVICE_CLIENT_SECRET",
+            oauth_auth_method="none",
+        )
+
+
 def test_mcp_server_validation_rejects_remote_http_and_reserved_headers(tmp_path):
     manager, _, _, _ = _manager(tmp_path)
     with pytest.raises(ExtensionError):
