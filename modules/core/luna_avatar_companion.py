@@ -6,7 +6,7 @@ frameless, always-on-top desktop window. The system tray owns restore/exit.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSettings, QTimer, Qt, Signal
 from PySide6.QtGui import QCursor, QGuiApplication, QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -48,6 +48,7 @@ class _DragHandle(QFrame):
 
     def mouseReleaseEvent(self, event):  # noqa: N802 - Qt override
         self._drag_offset = None
+        self._owner.finish_drag()
         super().mouseReleaseEvent(event)
 
 
@@ -57,8 +58,14 @@ class LunaFloatingAvatarWindow(QWidget):
     contextMenuRequested = Signal()
     closeRequested = Signal()
 
-    def __init__(self, always_on_top: bool = True):
+    def __init__(self, always_on_top: bool = True, settings: QSettings | None = None):
         super().__init__(None)
+        self._settings = settings or QSettings("VEIO", "VEIO")
+        self._snap_to_edge = bool(self._settings.value("avatar/floating_snap_to_edge", True, type=bool))
+        self._geometry_save_timer = QTimer(self)
+        self._geometry_save_timer.setSingleShot(True)
+        self._geometry_save_timer.setInterval(260)
+        self._geometry_save_timer.timeout.connect(self._save_geometry)
         self.setObjectName("lunaFloatingAvatarWindow")
         self.setWindowTitle("LUNA — VEIO Desktop Companion")
         self.setAccessibleName("LUNA floating desktop companion")
@@ -167,6 +174,101 @@ class LunaFloatingAvatarWindow(QWidget):
     def always_on_top(self) -> bool:
         return self._always_on_top
 
+    @property
+    def snap_to_edge(self) -> bool:
+        return self._snap_to_edge
+
+    def set_snap_to_edge(self, enabled: bool) -> None:
+        self._snap_to_edge = bool(enabled)
+        self._settings.setValue("avatar/floating_snap_to_edge", self._snap_to_edge)
+        if self._snap_to_edge and self.isVisible():
+            self.finish_drag()
+
+    def _screen_for_rect(self, rect: QRect | None = None):
+        screens = QGuiApplication.screens()
+        if not screens:
+            return QGuiApplication.primaryScreen()
+        rect = rect or self.frameGeometry()
+        ranked = []
+        for screen in screens:
+            intersection = rect.intersected(screen.availableGeometry())
+            area = max(0, intersection.width()) * max(0, intersection.height())
+            ranked.append((area, screen))
+        best_area, best_screen = max(ranked, key=lambda item: item[0])
+        if best_area > 0:
+            return best_screen
+        return (
+            QGuiApplication.screenAt(rect.center())
+            or QGuiApplication.screenAt(QCursor.pos())
+            or QGuiApplication.primaryScreen()
+        )
+
+    def _clamped_position(self, point: QPoint) -> QPoint:
+        rect = QRect(point, self.size())
+        screen = self._screen_for_rect(rect)
+        if screen is None:
+            return point
+        area = screen.availableGeometry()
+        max_x = max(area.left(), area.right() - self.width() + 1)
+        max_y = max(area.top(), area.bottom() - self.height() + 1)
+        return QPoint(
+            min(max(point.x(), area.left()), max_x),
+            min(max(point.y(), area.top()), max_y),
+        )
+
+    def finish_drag(self) -> None:
+        """Keep LUNA recoverable and optionally snap it to the nearest screen edge."""
+        point = self.pos()
+        rect = QRect(point, self.size())
+        screen = self._screen_for_rect(rect)
+        if screen is not None and self._snap_to_edge:
+            area = screen.availableGeometry()
+            candidates = [
+                (abs(rect.left() - area.left()), QPoint(area.left(), point.y())),
+                (abs(rect.right() - area.right()), QPoint(area.right() - self.width() + 1, point.y())),
+                (abs(rect.top() - area.top()), QPoint(point.x(), area.top())),
+                (abs(rect.bottom() - area.bottom()), QPoint(point.x(), area.bottom() - self.height() + 1)),
+            ]
+            distance, snapped = min(candidates, key=lambda item: item[0])
+            if distance <= 38:
+                point = snapped
+        self.move(self._clamped_position(point))
+        self._schedule_geometry_save()
+
+    def _schedule_geometry_save(self) -> None:
+        if getattr(self, "_position_initialized", False):
+            self._geometry_save_timer.start()
+
+    def _save_geometry(self) -> None:
+        self._settings.setValue("avatar/floating/x", self.x())
+        self._settings.setValue("avatar/floating/y", self.y())
+        self._settings.sync()
+
+    def _restore_position(self) -> None:
+        saved_x = self._settings.value("avatar/floating/x", None)
+        saved_y = self._settings.value("avatar/floating/y", None)
+        point = None
+        if saved_x is not None and saved_y is not None:
+            try:
+                point = QPoint(int(saved_x), int(saved_y))
+            except (TypeError, ValueError):
+                point = None
+        if point is None:
+            screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+            if screen is not None:
+                area = screen.availableGeometry()
+                point = QPoint(area.right() - self.width() - 24, area.bottom() - self.height() - 36)
+            else:
+                point = self.pos()
+        self.move(self._clamped_position(point))
+
+    def _on_screen_removed(self, _screen) -> None:
+        QTimer.singleShot(0, self._restore_position)
+
+    def moveEvent(self, event):  # noqa: N802 - Qt override
+        super().moveEvent(event)
+        self._schedule_geometry_save()
+
     def set_hide_allowed(self, allowed: bool) -> None:
         self._hide_button.setEnabled(bool(allowed))
         self._hide_button.setToolTip(
@@ -224,10 +326,13 @@ class LunaFloatingAvatarWindow(QWidget):
         super().showEvent(event)
         if not self._position_initialized:
             self._position_initialized = True
-            screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
-            if screen is not None:
-                area = screen.availableGeometry()
-                self.move(area.right() - self.width() - 24, area.bottom() - self.height() - 36)
+            app = QGuiApplication.instance()
+            if app is not None:
+                try:
+                    app.screenRemoved.connect(self._on_screen_removed)
+                except (AttributeError, RuntimeError):
+                    pass
+            self._restore_position()
 
     def contextMenuEvent(self, event):  # noqa: N802 - Qt override
         event.accept()
@@ -313,6 +418,10 @@ class LunaAvatarCompanionController(QObject):
         self._top_action.setCheckable(True)
         self._top_action.setChecked(self._floating.always_on_top)
         self._top_action.toggled.connect(self.set_always_on_top)
+        self._snap_action = self._tray_menu.addAction("التقاط LUNA عند حافة الشاشة")
+        self._snap_action.setCheckable(True)
+        self._snap_action.setChecked(self._floating.snap_to_edge)
+        self._snap_action.toggled.connect(self.set_snap_to_edge)
         self._tray_menu.addSeparator()
         exit_action = self._tray_menu.addAction("إنهاء VEIO بالكامل")
         exit_action.triggered.connect(self.exit_application)
@@ -379,6 +488,13 @@ class LunaAvatarCompanionController(QObject):
             self._top_action.blockSignals(False)
         self.alwaysOnTopChanged.emit(bool(enabled))
 
+    def set_snap_to_edge(self, enabled: bool) -> None:
+        self._floating.set_snap_to_edge(enabled)
+        if self._tray_menu is not None:
+            self._snap_action.blockSignals(True)
+            self._snap_action.setChecked(bool(enabled))
+            self._snap_action.blockSignals(False)
+
     def eventFilter(self, watched, event):  # noqa: N802 - Qt override
         if (
             watched is self._main_window
@@ -410,6 +526,10 @@ class LunaAvatarCompanionController(QObject):
         top_action.setCheckable(True)
         top_action.setChecked(self._floating.always_on_top)
         top_action.toggled.connect(self.set_always_on_top)
+        snap_action = menu.addAction("التقاط LUNA عند حافة الشاشة")
+        snap_action.setCheckable(True)
+        snap_action.setChecked(self._floating.snap_to_edge)
+        snap_action.toggled.connect(self.set_snap_to_edge)
         menu.addSeparator()
         exit_action = menu.addAction("إنهاء VEIO بالكامل")
         exit_action.triggered.connect(self.exit_application)
