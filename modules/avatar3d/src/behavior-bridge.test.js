@@ -58,6 +58,38 @@ describe("applyBehaviorEyeFrame", () => {
     const unchanged = applyBehaviorEyeFrame(null, {}, active);
     expect(unchanged).toBe(active);
   });
+  it("releases all blink and gaze morphs when motion is disabled", () => {
+    const setValue = vi.fn();
+    const head = { armature: {}, setValue };
+    const previous = new Set(["eyeBlinkLeft", "eyeLookInRight"]);
+    const active = applyBehaviorEyeFrame(
+      head,
+      {
+        enabled: false,
+        state: "ready",
+        arkit_blendshapes: { eyeBlinkLeft: 0.9, eyeLookOutRight: 0.7 }
+      },
+      previous
+    );
+
+    expect(setValue.mock.calls).toEqual([
+      ["eyeBlinkLeft", 0, 0],
+      ["eyeLookInRight", 0, 0]
+    ]);
+    expect([...active]).toEqual([]);
+  });
+
+  it("does not start new eye morphs while the avatar is offline", () => {
+    const setValue = vi.fn();
+    const head = { armature: {}, setValue };
+    const active = applyBehaviorEyeFrame(head, {
+      state: "offline",
+      arkit_blendshapes: { eyeBlinkLeft: 0.9, eyeLookOutLeft: 0.5 }
+    });
+    expect(setValue).not.toHaveBeenCalled();
+    expect([...active]).toEqual([]);
+  });
+
   it("keeps blinks active while explicit screen focus owns eye direction", () => {
     const setValue = vi.fn();
     const head = { armature: {}, setValue };
