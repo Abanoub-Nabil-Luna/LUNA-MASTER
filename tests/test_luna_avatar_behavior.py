@@ -5,6 +5,7 @@ import math
 from luna_avatar_behavior import (
     LunaAvatarBehaviorEngine,
     _respiration_envelope,
+    respiration_envelope,
     build_approximate_viseme_timeline,
     build_approximate_speech_prosody_timeline,
     build_speech_prosody_timeline,
@@ -106,6 +107,13 @@ def test_blink_is_irregular_and_automatic():
         samples.append(engine.step(0.05).vrm_expressions["blink"])
     assert max(samples) > 0.8
     assert sum(value > 0.8 for value in samples) < 20
+
+
+def test_public_respiration_curve_matches_private_engine_alias():
+    assert respiration_envelope is _respiration_envelope
+    assert respiration_envelope(0.34) == 1.0
+    assert respiration_envelope(0.40) == 1.0
+    assert respiration_envelope(0.90) == 0.0
 
 
 def test_breathing_curve_has_a_shorter_inhale_and_longer_smooth_exhale():

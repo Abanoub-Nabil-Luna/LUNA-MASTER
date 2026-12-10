@@ -184,7 +184,7 @@ def _smooth01(value: float) -> float:
     return value * value * (3.0 - 2.0 * value)
 
 
-def _respiration_envelope(phase: float) -> float:
+def respiration_envelope(phase: float) -> float:
     """Return a smooth inhale / short hold / longer exhale breathing curve."""
     phase = float(phase) % 1.0
     inhale_end = 0.34
@@ -198,6 +198,10 @@ def _respiration_envelope(phase: float) -> float:
         return 1.0 - _smooth01((phase - hold_end) / (exhale_end - hold_end))
     # Post-exhale recoil dips briefly below rest so breathing oscillates around 0.5.
     return -0.08 * math.sin(math.pi * (phase - exhale_end) / (1.0 - exhale_end))
+
+
+# Backward-compatible private alias used by focused engine tests.
+_respiration_envelope = respiration_envelope
 
 
 def _facs_profile(emotion: str, intensity: float) -> tuple[dict[str, float], dict[str, float]]:
@@ -854,7 +858,7 @@ class LunaAvatarBehaviorEngine:
         breath_phase = (
             self._time / self._breath_period + self._breath_phase / math.tau
         ) % 1.0
-        breath = _respiration_envelope(breath_phase)
+        breath = respiration_envelope(breath_phase)
         if self._state == "speaking" and self._speech_pause < 0.35:
             # Continuous speech slightly reduces chest excursion; pauses permit a fuller inhale.
             breath = 0.5 + (breath - 0.5) * 0.82

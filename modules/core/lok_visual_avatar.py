@@ -30,7 +30,7 @@ from PySide6.QtCore import Qt, QTimer, QPointF, QRectF, Signal
 from PySide6.QtGui import QColor, QBrush, QPen, QPainter, QPainterPath, QRadialGradient, QCursor
 from PySide6.QtWidgets import QWidget, QMenu
 
-from luna_avatar_behavior import AvatarFrame, LunaAvatarBehaviorEngine
+from luna_avatar_behavior import AvatarFrame, LunaAvatarBehaviorEngine, respiration_envelope
 from luna_avatar_director import build_motionengine_answers, build_qt_fallback_cues
 
 
@@ -421,8 +421,11 @@ class AvatarMotion:
         self._base = dict(_STATE_BASE["ready"])
         self._gesture = ""
         self._g_elapsed = 0.0
-        self._blink_in = self._rng.uniform(1.5, 4.0)
+        self._blink_in = self._next_blink_interval()
         self._blink_p = None
+        self._breath_period = self._rng.uniform(3.6, 4.6)
+        self._breath_target_period = self._breath_period
+        self._breath_phase = self._rng.random()
         self._idle_in = self._rng.uniform(6.0, 12.0)
         self._gaze = [0.0, 0.0]
         self._sacc = [0.0, 0.0]
@@ -445,9 +448,15 @@ class AvatarMotion:
         return self._gesture
 
     def set_enabled(self, enabled: bool) -> None:
+        was_enabled = self._enabled
         self._enabled = bool(enabled)
         if not self._enabled:
             self._gesture = ""
+            self._blink_p = None
+            self._blink_in = self._rng.uniform(2.0, 3.8)
+        elif not was_enabled:
+            self._blink_p = None
+            self._blink_in = self._rng.uniform(0.65, 1.35)
 
     def set_state(self, state: str) -> bool:
         state = str(state or "ready").strip().lower()
@@ -455,10 +464,17 @@ class AvatarMotion:
             state = "ready"
         if state == self._state:
             return False
+        previous_state = self._state
         self._state = state
+        self._breath_target_period = self._next_breath_period()
         self._idle_in = self._rng.uniform(6.0, 10.0)
         if state == "offline":
             self._gesture = ""
+            self._blink_p = None
+            self._blink_in = self._rng.uniform(2.0, 3.8)
+        elif previous_state == "offline":
+            self._blink_p = None
+            self._blink_in = self._rng.uniform(0.65, 1.35)
         elif self._enabled and state == "error":
             self._start("shake")
         elif self._enabled and state == "listening":
@@ -517,9 +533,15 @@ class AvatarMotion:
             pose.eq = tuple(self._eq_target(st, t, 0.0, calm=True))
             return _clamp_pose(pose)
 
-        # breathing and sway
+        # State-aware asymmetric breathing, shared with the 3D behavior engine.
+        self._breath_period = _approach(
+            self._breath_period, self._breath_target_period, 0.45, dt
+        )
+        breath_phase = (t / self._breath_period + self._breath_phase) % 1.0
+        breath = 2.0 * respiration_envelope(breath_phase) - 1.0
+        if st == "speaking":
+            breath *= 0.82
         calm = 0.6 if st == "offline" else 1.0
-        breath = math.sin(math.tau * t / 3.8)
         pose.body_sy = 1.0 + 0.02 * calm * breath
         pose.body_sx = 1.0 - 0.008 * calm * breath
         pose.head_dy -= 0.8 * calm * breath
@@ -589,6 +611,30 @@ class AvatarMotion:
             pose.gesture = self._gesture
         return _clamp_pose(pose)
 
+    def _next_breath_period(self) -> float:
+        ranges = {
+            "ready": (3.6, 4.8),
+            "listening": (3.4, 4.5),
+            "thinking": (3.8, 5.0),
+            "speaking": (3.2, 4.2),
+            "error": (3.3, 4.3),
+            "offline": (3.8, 4.8),
+        }
+        low, high = ranges.get(self._state, (3.6, 4.8))
+        return self._rng.uniform(low, high)
+
+    def _next_blink_interval(self) -> float:
+        ranges = {
+            "ready": (2.2, 5.6),
+            "listening": (2.0, 4.1),
+            "thinking": (1.8, 3.5),
+            "speaking": (2.7, 5.0),
+            "error": (1.8, 3.2),
+            "offline": (2.2, 4.8),
+        }
+        low, high = ranges.get(self._state, (2.2, 5.6))
+        return self._rng.uniform(low, high)
+
     def _fresh_look(self):
         if self._look is not None and (self._t - self._look_changed) < 6.0:
             return self._look
@@ -618,6 +664,9 @@ class AvatarMotion:
         return self._gaze[0], self._gaze[1]
 
     def _update_blink(self, dt: float) -> float:
+        if self._state == "offline":
+            self._blink_p = None
+            return 1.0
         if self._blink_p is None:
             self._blink_in -= dt
             if self._blink_in <= 0.0:
@@ -626,7 +675,7 @@ class AvatarMotion:
         self._blink_p += dt / 0.16
         if self._blink_p >= 1.0:
             self._blink_p = None
-            self._blink_in = 0.1 if self._rng.random() < 0.18 else self._rng.uniform(2.0, 5.5)
+            self._blink_in = 0.1 if self._rng.random() < 0.18 else self._next_blink_interval()
             return 1.0
         return 1.0 - math.sin(math.pi * self._blink_p)
 
