@@ -114,7 +114,7 @@ _MODE_LABELS = {
 }
 
 _EXPLICIT_MODES = {
-    "تعليمي": "teaching", "التعليم": "teaching", "شرح": "teaching",
+    "تعليمي": "teaching", "تعليم": "teaching", "التعليم": "teaching", "التعلم": "teaching", "شرح": "teaching",
     "مذاكره": "study", "دراسه": "study", "الدراسه": "study",
     "بحث": "research", "البحث": "research",
     "تخطيط": "planning", "التخطيط": "planning",
@@ -137,6 +137,13 @@ _FOCUS_STOP = re.compile(
 _FOCUS_STATUS = re.compile(
     r"(?:حاله|حالة|حاله وضع|حالة وضع|اعرض|عرض|ما هي|ايه|إيه)\s+"
     r"(?:وضع\s+)?(?:ال)?تركيز|focus\s+status"
+)
+_FOCUS_INTENT = re.compile(
+    r"(?:عايز|عاوزه|محتاج|محتاجه|ساعدني|ساعديني|خليني|خلينا|"
+    r"بدون مقاطعات|من غير مقاطعات|ركز معايا|"
+    r"need to focus|help me focus|focus with me)"
+    r".{0,30}(?:ار|ركز|تركيز|focus)|"
+    r"(?:اريد|عايز|عاوزه)\\s+(?:وقت|جلسه|جلسة)\\s+(?:تركيز|هدوء)"
 )
 _DURATION = re.compile(r"(\d{1,3})\s*(?:دقيقه|دقائق|دقيقه|دقيق|minute|minutes|min)\b")
 _REMINDERS = re.compile(r"(?:اسمح|السماح|مع|ابق|ابقي)\s+(?:ب)?(?:التذكيرات|تذكيرات)|allow\s+reminders")
@@ -233,9 +240,18 @@ def choose_mode(
         explicit_mode = _EXPLICIT_MODES.get(prefix.group(1), "")
     if explicit_mode:
         mode = explicit_mode
+        explicit_agent = mode in {"execution", "computer"}
+        if mode == "study":
+            explicit_agent = has_attachments or bool(re.search(
+                r"(?:من|في|داخل)\s+(?:ملف|ملفاتي|مصادري|المحاضره|المنصه)|"
+                r"(?:منصه|الكورس|الكورسات|محاضره|محاضرات|lectures|course platform|learning platform)",
+                text,
+            ))
+        elif mode == "research":
+            explicit_agent = bool(_RESEARCH.search(text))
         return ModeDecision(
             mode, _MODE_LABELS[mode], 0.98, "explicit_mode_prefix",
-            requires_agent=mode in {"execution", "computer"},
+            requires_agent=explicit_agent,
             explicit=True, guidance=_GUIDANCE[mode],
         )
 
@@ -256,6 +272,8 @@ def choose_mode(
                 text,
             )
         )
+    elif _FOCUS_INTENT.search(text):
+        mode, confidence, reason, requires_agent = "focus", 0.86, "focus_support_request", False
     elif _COMPUTER.search(text):
         mode, confidence, reason, requires_agent = "computer", 0.94, "explicit_computer_interaction", True
     elif _EXECUTION.search(text):
