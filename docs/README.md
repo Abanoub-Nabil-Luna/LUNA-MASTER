@@ -37,8 +37,5 @@
 - [تدقيق مسارات تنفيذ الأمان](preparation/SECURITY_EXECUTION_PATH_AUDIT.md)
 - [مستند طلب دعم GitHub لتنظيف البيانات التاريخية](support/GITHUB_SUPPORT_REQUEST_AR.md)
 
-## الأرشيف
-الملاحظات والتقارير التاريخية القديمة محفوظة في [archive/](archive/)، وليست جزءًا من مسار التشغيل. المشروع القديم LOK محفوظ منفصلًا في [legacy/](../legacy/README.md) ولا يدخل في تشغيل LUNA الحالي.
-
 ## الاختبارات
 اختبارات المشروع موجودة في [tests/](../tests/).
