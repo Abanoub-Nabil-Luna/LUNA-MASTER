@@ -190,7 +190,7 @@ def test_main_keeps_arabic_alignment_optional_and_preserves_word_boundary_fallba
 def test_late_alignment_is_ignored_if_the_user_turns_the_feature_off():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     block_start = source.index("def _apply_async_tts_viseme_alignment")
-    block_end = source.index("\\ndef speak_text", block_start)
+    block_end = source.index("def speak_text", block_start)
     block = source[block_start:block_end]
     assert "arabic_tts_alignment_enabled" in block
     assert "privacy_mode" in block
