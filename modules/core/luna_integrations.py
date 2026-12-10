@@ -723,33 +723,73 @@ PRESETS = {
 
 
 def load_custom_servers(path: Path | str) -> dict:
-    """Optional ``integrations.json``: {"servers":[{"name","url","key_env","key_header","key_prefix"}]}."""
+    """Load validated custom MCP definitions; secrets themselves never live in this file."""
     try:
-        data = json.loads(Path(path).read_text(encoding='utf-8'))
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     out = {}
-    for item in data.get('servers', []) if isinstance(data, dict) else []:
+    for item in data.get("servers", []) if isinstance(data, dict) else []:
         if not isinstance(item, dict):
             continue
-        name = re.sub(r'[^a-z0-9_]', '', str(item.get('name', '')).lower())
+        name = re.sub(r"[^a-z0-9_]", "", str(item.get("name", "")).lower())
         try:
-            url = _validate_mcp_url(str(item.get('url', '')))
+            url = _validate_mcp_url(str(item.get("url", "")))
         except IntegrationError:
             continue
-        key_env = str(item.get('key_env', '') or '').strip()
-        key_header = str(item.get('key_header', 'Authorization') or 'Authorization').strip()
-        if key_env and not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,127}', key_env):
+        key_env = str(item.get("key_env", "") or "").strip()
+        key_header = str(item.get("key_header", "Authorization") or "Authorization").strip()
+        if key_env and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", key_env):
             continue
-        if not re.fullmatch(r"[!#$%&'*+.^_`|~0-9A-Za-z-]{1,128}", key_header):
+        if not re.fullmatch(r"[!#$%&'*+.^_\x60|~0-9A-Za-z-]{1,128}", key_header):
             continue
-        if name and name not in PRESETS:
-            out[name] = {'label': str(item.get('label') or name), 'kind': 'mcp', 'url': url,
-                         'key_env': key_env, 'key_header': key_header,
-                         'key_prefix': str(item.get('key_prefix', 'Bearer '))[:80], 'key_optional': not key_env,
-                         'help': 'خادم MCP مخصص من integrations.json.'}
-    return out
 
+        oauth_enabled = item.get("oauth_enabled") is True
+        oauth_config = None
+        if oauth_enabled:
+            client_id_env = str(item.get("oauth_client_id_env", "") or "").strip()
+            client_secret_env = str(item.get("oauth_client_secret_env", "") or "").strip()
+            token_auth_method = str(item.get("oauth_auth_method", "none") or "none").strip()
+            scope = str(item.get("oauth_scope", "") or "").strip()
+            valid_env = lambda value: not value or bool(
+                re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", value)
+            )
+            if key_env or not valid_env(client_id_env) or not valid_env(client_secret_env):
+                continue
+            if token_auth_method not in {"none", "client_secret_post", "client_secret_basic"}:
+                continue
+            if client_secret_env and not client_id_env:
+                continue
+            if token_auth_method in {"client_secret_post", "client_secret_basic"} and client_id_env and not client_secret_env:
+                continue
+            if token_auth_method == "none" and client_secret_env:
+                continue
+            if len(scope) > 2000 or any(ord(ch) < 32 for ch in scope):
+                continue
+            oauth_config = {
+                "enabled": True,
+                "client_id_env": client_id_env,
+                "client_secret_env": client_secret_env,
+                "token_endpoint_auth_method": token_auth_method,
+                "scope": scope,
+            }
+
+        if name and name not in PRESETS:
+            out[name] = {
+                "label": str(item.get("label") or name)[:120],
+                "kind": "mcp",
+                "url": url,
+                "key_env": key_env,
+                "key_header": key_header,
+                "key_prefix": str(item.get("key_prefix", "Bearer "))[:80],
+                "key_optional": not key_env,
+                "oauth": oauth_config,
+                "help": (
+                    "خادم MCP مخصص يستخدم OAuth 2.1 وPKCE؛ بيانات العميل السرية تحفظ في متغيرات البيئة."
+                    if oauth_config else "خادم MCP مخصص من integrations.json."
+                ),
+            }
+    return out
 
 def load_custom_agents(path: Path | str) -> dict:
     """Optional integrations.json A2A agents: agents=[{name,card_url,key_env,key_header,key_prefix}]."""
@@ -1079,35 +1119,105 @@ class IntegrationHub:
 
         if _windows_uia_available():
             uia_state = 'ready'
-            uia_detail = 'فحص عناصر Windows UIA للقراءة فقط متاح. لا ينقر أو يكتب ولا يقرأ قيم الحقول.'
-        elif os.name == 'nt':
-            uia_state = 'needs_setup'
-            uia_detail = 'ثبّت pywinauto من requirements-optional.txt لتفعيل فحص Windows UIA للقراءة فقط.'
-        else:
-            uia_state = 'unsupported'
-            uia_detail = 'فحص Windows UIA متاح على Windows فقط.'
-        rows.append({
-            'name': 'windows_ui_inspector',
-            'label': 'فاحص واجهة Windows (قراءة فقط)',
-            'kind': 'local',
-            'state': uia_state,
-            'detail': uia_detail,
-        })
+            uia_detail     def mcp(self, name: str):
+        spec = self.specs.get(name)
+        if not spec or spec["kind"] != "mcp":
+            raise IntegrationError("خادم MCP غير معروف: %s" % name)
+        if not spec.get("url"):
+            raise IntegrationError("عنوان خادم MCP غير مضبوط — راجع إعدادات التكامل.")
+        if spec.get("local_only") and urlparse(spec["url"]).hostname not in WINDOWS_MCP_LOCAL_HOSTS:
+            raise IntegrationError("Windows MCP يعمل على جهازك فقط — العنوان يجب أن يكون localhost.")
 
-        if self._capability_runtime is not None:
-            for capability in self._capability_runtime.snapshot():
-                if capability['key'] == WINDOWS_MCP_NAME:
-                    # windows_mcp تكامل opt-in يملكه المحور حصرًا (windows_mcp_spec)؛
-                    # صف سجل القدرات لا يظهر هنا إطلاقًا حتى لا يُرى وهو معطّل.
-                    continue
-                rows.append({
-                    'name': capability['key'],
-                    'label': capability['name'],
-                    'kind': 'capability',
-                    'state': capability['state'],
-                    'detail': capability['detail'],
-                })
+        oauth_config = spec.get("oauth")
+        if oauth_config:
+            if not isinstance(oauth_config, dict) or not oauth_config.get("enabled"):
+                raise IntegrationError(spec.get("help", "إعداد OAuth غير صالح."))
+            if name not in self._mcp:
+                try:
+                    from luna_oauth import OAuthMCPClient
+                    self._mcp[name] = OAuthMCPClient(
+                        name,
+                        spec["url"],
+                        env=self.env,
+                        scope=oauth_config.get("scope", ""),
+                        client_id_env=oauth_config.get("client_id_env", ""),
+                        client_secret_env=oauth_config.get("client_secret_env", ""),
+                        token_endpoint_auth_method=oauth_config.get(
+                            "token_endpoint_auth_method", "none"
+                        ),
+                        authorize=lambda operation, server=name: self._authorize_mcp_operation(
+                            server, operation
+                        ),
+                    )
+                except Exception as exc:
+                    raise IntegrationError(
+                        "تعذر تجهيز OAuth لخادم MCP (%s)." % type(exc).__name__
+                    ) from None
+            return self._mcp[name]
+
+        if spec.get("oauth"):
+            raise IntegrationError(spec.get("help", "هذا الخادم يحتاج OAuth غير مهيأ."))
+        if name not in self._mcp:
+            key = self._key(name)
+            if not key and not spec.get("key_optional"):
+                raise IntegrationError(spec["help"])
+            headers = (
+                {spec["key_header"]: spec.get("key_prefix", "") + key}
+                if key and spec.get("key_header") else {}
+            )
+            self._mcp[name] = MCPClient(
+                spec["url"], headers, self.session, secrets=[key],
+                authorize=lambda operation, server=name: self._authorize_mcp_operation(
+                    server, operation
+                ),
+            )
+        return self._mcp[name]
+
+    def oauth_status(self, name: str) -> dict[str, bool]:
+        spec = self.specs.get(name)
+        if not spec or not isinstance(spec.get("oauth"), dict):
+            return {"enabled": False, "session_saved": False, "client_configured": False}
+        config = spec["oauth"]
+        client_id_env = str(config.get("client_id_env", "") or "")
+        client_secret_env = str(config.get("client_secret_env", "") or "")
+        client_configured = (
+            (not client_id_env or bool(self.env.get(client_id_env)))
+            and (not client_secret_env or bool(self.env.get(client_secret_env)))
+        )
+        client = self._mcp.get(name)
+        if client is not None and hasattr(client, "has_saved_session"):
+            session_saved = bool(client.has_saved_session())
         else:
+            try:
+                from luna_oauth import MCPTokenStorage
+                session_saved = MCPTokenStorage(
+                    name, spec["url"], env=self.env
+                ).has_saved_session()
+            except Exception:
+                session_saved = False
+        return {
+            "enabled": True,
+            "session_saved": session_saved,
+            "client_configured": bool(client_configured),
+        }
+
+    def clear_oauth_credentials(self, name: str) -> bool:
+        spec = self.specs.get(name)
+        if not spec or not isinstance(spec.get("oauth"), dict):
+            raise IntegrationError("الخادم المحدد لا يستخدم OAuth.")
+        client = self._mcp.pop(name, None)
+        try:
+            if client is not None and hasattr(client, "clear_credentials"):
+                client.clear_credentials()
+            else:
+                from luna_oauth import MCPTokenStorage
+                MCPTokenStorage(name, spec["url"], env=self.env).clear()
+        except Exception as exc:
+            raise IntegrationError(
+                "تعذر فصل جلسة OAuth (%s)." % type(exc).__name__
+            ) from None
+        return True
+       else:
             rows.append({
                 'name': 'capability_runtime',
                 'label': 'سجل قدرات LUNA',
