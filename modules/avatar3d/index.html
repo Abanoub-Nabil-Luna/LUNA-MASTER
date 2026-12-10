@@ -44,9 +44,40 @@
         <div class="controls">
           <button id="load-model" type="button" title="تحميل شخصية GLB متوافقة من جهازك">تحميل شخصية</button>
           <button id="reset-view" type="button" title="إعادة ضبط زاوية الكاميرا">إعادة ضبط</button>
+          <button id="calibrate-props" type="button" title="ضبط موضع الهاتف أو الكوب أو القلم في يد LUNA">ضبط القبضة</button>
         </div>
       </div>
       <input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden />
+      <section id="prop-calibration" class="calibration-panel" aria-label="معايرة إمساك الأشياء" hidden>
+        <header class="calibration-header">
+          <div>
+            <strong>معايرة إمساك LUNA</strong>
+            <small>تعديل موضع الغرض واتجاه اليد قبل اعتماد الشخصية النهائية</small>
+          </div>
+          <button id="close-prop-calibration" class="calibration-close" type="button" aria-label="إغلاق المعايرة">×</button>
+        </header>
+        <div class="calibration-selectors">
+          <label>الغرض
+            <select id="calibration-prop">
+              <option value="phone">هاتف</option>
+              <option value="tablet">تابلت</option>
+              <option value="cup">كوب</option>
+              <option value="stylus">قلم</option>
+            </select>
+          </label>
+          <div class="calibration-hands" role="group" aria-label="اختيار اليد">
+            <button id="calibration-left" type="button" aria-pressed="false">اليسرى</button>
+            <button id="calibration-right" type="button" class="selected" aria-pressed="true">اليمنى</button>
+          </div>
+        </div>
+        <div id="calibration-fields" class="calibration-fields"></div>
+        <div class="calibration-actions">
+          <button id="preview-prop" type="button">تجربة الإمساك</button>
+          <button id="reset-prop-calibration" type="button">إعادة ضبط هذا الغرض</button>
+          <button id="reset-all-prop-calibration" type="button">إعادة ضبط الكل</button>
+        </div>
+        <p id="calibration-status" class="calibration-status" aria-live="polite">التغييرات تُحفظ محليًا على هذا الجهاز عند توفر تخزين WebEngine.</p>
+      </section>
       <div id="notice" class="notice" role="status" aria-live="polite"></div>
       <div class="corner corner-tl"></div>
       <div class="corner corner-tr"></div>
