@@ -11,7 +11,7 @@ import os
 import shutil
 import struct
 import tempfile
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -35,9 +35,242 @@ class VrmModelInfo:
     license_url: str
     other_license_url: str
     copyright_information: str
+    facial_controls: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+
+_VRM1_FACIAL_PRESETS = {
+    "lip_sync": ("aa", "ih", "ou", "ee", "oh"),
+    "blink": ("blink", "blinkLeft", "blinkRight"),
+    "gaze": ("lookUp", "lookDown", "lookLeft", "lookRight"),
+    "emotion": ("happy", "angry", "sad", "relaxed", "surprised"),
+}
+_VRM0_FACIAL_PRESETS = {
+    "lip_sync": {"A": "aa", "I": "ih", "U": "ou", "E": "ee", "O": "oh"},
+    "blink": {"Blink": "blink", "Blink_L": "blinkLeft", "Blink_R": "blinkRight"},
+    "gaze": {
+        "LookUp": "lookUp",
+        "LookDown": "lookDown",
+        "LookLeft": "lookLeft",
+        "LookRight": "lookRight",
+    },
+    "emotion": {
+        "Joy": "happy",
+        "Angry": "angry",
+        "Sorrow": "sad",
+        "Fun": "relaxed",
+        "Surprised": "surprised",
+    },
+}
+
+
+def _valid_morph_weight(record: Any) -> bool:
+    if not isinstance(record, dict):
+        return False
+    try:
+        weight = float(record.get("weight"))
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return math.isfinite(weight) and weight > 0.0
+
+
+def _has_vrm1_morph_binding(
+    binding: Any,
+    nodes: list[Any],
+    meshes: list[Any],
+) -> bool:
+    if not isinstance(binding, dict) or not _valid_morph_weight(binding):
+        return False
+    node_index = binding.get("node")
+    morph_index = binding.get("index")
+    if type(node_index) is not int or type(morph_index) is not int or morph_index < 0:
+        return False
+    if not 0 <= node_index < len(nodes):
+        return False
+    node = nodes[node_index]
+    if not isinstance(node, dict):
+        return False
+    mesh_index = node.get("mesh")
+    if type(mesh_index) is not int or not 0 <= mesh_index < len(meshes):
+        return False
+    mesh = meshes[mesh_index]
+    primitives = mesh.get("primitives") if isinstance(mesh, dict) else None
+    if not isinstance(primitives, list):
+        return False
+    return any(
+        isinstance(primitive, dict)
+        and isinstance(primitive.get("targets"), list)
+        and morph_index < len(primitive["targets"])
+        for primitive in primitives
+    )
+
+
+def _has_vrm0_morph_binding(
+    binding: Any,
+    meshes: list[Any],
+) -> bool:
+    if not isinstance(binding, dict) or not _valid_morph_weight(binding):
+        return False
+    mesh_index = binding.get("mesh")
+    morph_index = binding.get("index")
+    if type(mesh_index) is not int or type(morph_index) is not int:
+        return False
+    if not 0 <= mesh_index < len(meshes) or morph_index < 0:
+        return False
+    mesh = meshes[mesh_index]
+    primitives = mesh.get("primitives") if isinstance(mesh, dict) else None
+    if not isinstance(primitives, list):
+        return False
+    return any(
+        isinstance(primitive, dict)
+        and isinstance(primitive.get("targets"), list)
+        and morph_index < len(primitive["targets"])
+        for primitive in primitives
+    )
+
+
+def analyze_vrm_facial_controls(document: dict[str, Any], vrm_version: str) -> dict[str, Any]:
+    """Report real, bound VRM facial controls without making them an import requirement.
+
+    VRM 1.0 expressions reference morph targets through node + index. VRM 0.x
+    blendshape binds reference mesh + index. A preset name without at least one
+    valid, non-zero morph-target binding is reported as declared-but-unbound.
+    Material-only expressions are intentionally not counted as facial morphs.
+    """
+    extensions = document.get("extensions") if isinstance(document, dict) else {}
+    extensions = extensions if isinstance(extensions, dict) else {}
+    nodes = document.get("nodes") if isinstance(document.get("nodes"), list) else []
+    meshes = document.get("meshes") if isinstance(document.get("meshes"), list) else []
+
+    supported = {group: set() for group in _VRM1_FACIAL_PRESETS}
+    declared = {group: set() for group in _VRM1_FACIAL_PRESETS}
+    custom_supported = 0
+    look_at_mode = "none"
+
+    vrmc = extensions.get("VRMC_vrm")
+    if isinstance(vrmc, dict):
+        expressions = vrmc.get("expressions")
+        expressions = expressions if isinstance(expressions, dict) else {}
+        presets = expressions.get("preset")
+        presets = presets if isinstance(presets, dict) else {}
+        custom = expressions.get("custom")
+        custom = custom if isinstance(custom, dict) else {}
+
+        for group, names in _VRM1_FACIAL_PRESETS.items():
+            for name in names:
+                if name not in presets:
+                    continue
+                declared[group].add(name)
+                expression = presets.get(name)
+                binds = expression.get("morphTargetBinds") if isinstance(expression, dict) else None
+                if isinstance(binds, list) and any(
+                    _has_vrm1_morph_binding(bind, nodes, meshes) for bind in binds
+                ):
+                    supported[group].add(name)
+
+        for expression in custom.values():
+            binds = expression.get("morphTargetBinds") if isinstance(expression, dict) else None
+            if isinstance(binds, list) and any(
+                _has_vrm1_morph_binding(bind, nodes, meshes) for bind in binds
+            ):
+                custom_supported += 1
+
+        look_at = vrmc.get("lookAt")
+        if isinstance(look_at, dict) and look_at.get("type") in {"bone", "expression"}:
+            look_at_mode = str(look_at.get("type"))
+
+    else:
+        legacy = extensions.get("VRM")
+        legacy = legacy if isinstance(legacy, dict) else {}
+        blend_master = legacy.get("blendShapeMaster")
+        blend_master = blend_master if isinstance(blend_master, dict) else {}
+        groups = blend_master.get("blendShapeGroups")
+        groups = groups if isinstance(groups, list) else []
+
+        reverse_maps = {
+            group: {preset_name: standard_name for preset_name, standard_name in mapping.items()}
+            for group, mapping in _VRM0_FACIAL_PRESETS.items()
+        }
+        known_legacy_names = {
+            preset_name for mapping in _VRM0_FACIAL_PRESETS.values() for preset_name in mapping
+        }
+        for blend_group in groups:
+            if not isinstance(blend_group, dict):
+                continue
+            preset_name = str(blend_group.get("presetName") or "")
+            standard_group = next(
+                (
+                    group for group, mapping in reverse_maps.items()
+                    if preset_name in mapping
+                ),
+                None,
+            )
+            binds = blend_group.get("binds")
+            has_binding = isinstance(binds, list) and any(
+                _has_vrm0_morph_binding(bind, meshes) for bind in binds
+            )
+            if standard_group is not None:
+                standard_name = reverse_maps[standard_group][preset_name]
+                declared[standard_group].add(standard_name)
+                if has_binding:
+                    supported[standard_group].add(standard_name)
+            elif has_binding and preset_name not in known_legacy_names:
+                custom_supported += 1
+
+    groups_report: dict[str, dict[str, Any]] = {}
+    for group, names in _VRM1_FACIAL_PRESETS.items():
+        available = [name for name in names if name in supported[group]]
+        missing = [name for name in names if name not in supported[group]]
+        unbound = [name for name in names if name in declared[group] and name not in supported[group]]
+        groups_report[group] = {
+            "required_presets": list(names),
+            "available": available,
+            "missing": missing,
+            "declared_but_unbound": unbound,
+            "complete": not missing,
+        }
+
+    morph_target_count = sum(
+        len(primitive.get("targets", []))
+        for mesh in meshes if isinstance(mesh, dict)
+        for primitive in (mesh.get("primitives") or []) if isinstance(primitive, dict)
+        and isinstance(primitive.get("targets"), list)
+    )
+    lip_sync_complete = groups_report["lip_sync"]["complete"]
+    blink_available = bool(groups_report["blink"]["available"])
+    basic_face_controls = bool(
+        any(supported[group] for group in ("lip_sync", "blink", "emotion"))
+    )
+    warnings: list[str] = []
+    if not groups_report["lip_sync"]["available"]:
+        warnings.append("لا توجد أشكال فم مربوطة فعليًا؛ مزامنة الشفاه لن تعمل على هذا الموديل.")
+    elif not lip_sync_complete:
+        warnings.append(
+            "أشكال الفم ناقصة: " + "، ".join(groups_report["lip_sync"]["missing"])
+        )
+    if not blink_available:
+        warnings.append("لا توجد أشكال رمش مربوطة؛ سيعتمد الرمش على العارض أو حركة العظام إن توفرت.")
+    if look_at_mode == "none" and not groups_report["gaze"]["available"]:
+        warnings.append("لا توجد قنوات نظرات Morph ولا إعداد LookAt معروف في ملف VRM.")
+    if not groups_report["emotion"]["available"]:
+        warnings.append("لا توجد تعبيرات عاطفية قياسية مربوطة؛ قد تعمل التعبيرات المخصصة فقط.")
+    warnings.append("وجود Morph Target لا يثبت جودة التشوه؛ يلزم معايرة بصرية على الشخصية نفسها.")
+
+    return {
+        "schema": "VRM 1.0" if isinstance(vrmc, dict) else "VRM 0.x",
+        "morph_target_count": morph_target_count,
+        "groups": groups_report,
+        "look_at_mode": look_at_mode,
+        "custom_expression_count": custom_supported,
+        "has_basic_face_controls": basic_face_controls,
+        "lip_sync_complete": lip_sync_complete,
+        "blink_available": blink_available,
+        "warnings": warnings,
+    }
+
 
 
 def _user_app_data_location() -> str:
@@ -178,6 +411,7 @@ class LunaAvatarModelStore:
         meta = vrm_extension.get("meta", {})
         meta = meta if isinstance(meta, dict) else {}
         version_name = str(vrm_extension.get("specVersion") or ("0.x" if legacy else "1.0"))
+        facial_controls = analyze_vrm_facial_controls(document, version_name)
         return VrmModelInfo(
             path=str(source),
             file_name=source.name,
@@ -189,6 +423,7 @@ class LunaAvatarModelStore:
             license_url=str(meta.get("licenseUrl") or "")[:500],
             other_license_url=str(meta.get("otherLicenseUrl") or "")[:500],
             copyright_information=str(meta.get("copyrightInformation") or "")[:500],
+            facial_controls=facial_controls,
         )
 
     def import_model(self, source: str | Path) -> VrmModelInfo:
