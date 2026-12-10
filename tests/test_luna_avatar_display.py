@@ -60,9 +60,10 @@ def test_screen_gaze_uses_the_shared_controller_and_expires_back_to_natural_gaze
     assert "def look_at_screen_point(" in display
     assert "def focus_screen_region(" in display
     assert "self._fallback.set_attention_target(x, y)" in display
-    assert "QTimer.singleShot(duration" in display
-    assert "self._clear_screen_focus(token)" in display
-    assert "self._talkinghead.look_at_screen_point(global_x, global_y, duration)" in display
+    assert "self._gaze_policy.set_task_point(" in display
+    assert "self._gaze_policy.set_element(" in display
+    assert "self._sync_gaze_policy()" in display
+    assert "self._talkinghead.look_at_screen_point(" in display
     assert "self._view.mapFromGlobal(QPoint" in host
     assert "window.VEIOAvatar && window.VEIOAvatar.lookAtScreen(" in host
 
@@ -92,9 +93,22 @@ def test_performance_profile_reaches_qt_vrm_and_talkinghead_update_cadence():
     visual = (CORE / "lok_visual_avatar.py").read_text(encoding="utf-8")
     host = (CORE / "luna_avatar_host.py").read_text(encoding="utf-8")
     assert "def apply_performance_profile(" in display
-    assert "self._fallback.set_performance_budget(frame_interval_ms, behavior_tick_ms)" in display
+    assert "self._fallback.set_performance_budget(" in display
+    assert "effects_level=profile.effects_level" in display
+    assert "idle_motion=profile.idle_motion" in display
+    assert "viseme_smoothing_ms=profile.viseme_smoothing_ms" in display
     assert "self._sync_timer.setInterval(frame_interval_ms)" in display
     assert "self._talkinghead.set_performance_budget(frame_interval_ms)" in display
     assert "def set_performance_budget(" in visual
     assert "def set_performance_budget(" in host
     assert "self._behavior_tick_ms" in visual
+    assert "self._behavior.set_performance_budget(" in visual
+
+
+def test_live_cursor_tracking_feeds_low_priority_gaze_without_overriding_manual_focus():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "self._cursor_gaze_timer.setInterval(140)" in display
+    assert "def _track_cursor_gaze(" in display
+    assert "self._gaze_policy.set_cursor(" in display
+    assert "if self._legacy_attention_active:" in display
+    assert "if not self.isVisible() or not self._fallback.follow_cursor:" in display
