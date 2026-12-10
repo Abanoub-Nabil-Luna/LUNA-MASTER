@@ -199,6 +199,7 @@ from lok_audio_studio import (AudioStudioError, probe_audio, trim_audio, change_
 from loky_dialog_memory import build_model_context  # ذاكرة المحادثة: كل الكلام السابق يفضل في السياق
 from loky_social_engine import SocialPersonalityEngine  # شخصية اجتماعية (محاكاة) + مبادرة بإذن
 import loky_notify as NOTIFY  # إعدادات الإشعارات وساعات الهدوء
+import loky_focus_mode as FOCUS  # جلسات تركيز محلية ومؤقتة
 from lok_avatars import AvatarStore  # صور دائرية قابلة للتغيير
 from lok_brand import brandify, normalize_input
 from loky_link import LinkManager  # ربط موبايل LOKY على نفس الواي فاي (شات + ذاكرة مشتركة)
@@ -245,6 +246,45 @@ KNOWLEDGE = LocalKnowledgeBase(BASE_DIR)
 USAGE = UsageAnalytics(BASE_DIR)
 PARTIAL_FEATURES = PartialFeatureSuite(BASE_DIR)
 SOCIAL = SocialPersonalityEngine(BASE_DIR)
+
+
+def start_focus_session(minutes=25, allow_reminders=False):
+    """Persist a bounded VEIO focus session; Windows Focus Assist is user-controlled separately."""
+    session = FOCUS.start(
+        PARTIAL_FEATURES.state,
+        minutes,
+        allow_reminders=allow_reminders,
+    )
+    PARTIAL_FEATURES._save()
+    try:
+        LOK.audit('focus_mode_started', {
+            'duration_minutes': session['duration_minutes'],
+            'allow_reminders': bool(allow_reminders),
+        })
+    except Exception:
+        pass
+    return FOCUS.describe(PARTIAL_FEATURES.state)
+
+
+def stop_focus_session():
+    result = FOCUS.stop(PARTIAL_FEATURES.state)
+    PARTIAL_FEATURES._save()
+    try:
+        LOK.audit('focus_mode_stopped', {'was_active': result['was_active']})
+    except Exception:
+        pass
+    return 'تم إيقاف وضع التركيز.' if result['was_active'] else 'وضع التركيز متوقف بالفعل.'
+
+
+def open_windows_focus_assist():
+    """Open the user's Windows Focus Assist settings; never toggle OS policy silently."""
+    if os.name != 'nt':
+        return 'إعدادات Focus Assist متاحة على Windows فقط.'
+    try:
+        os.startfile('ms-settings:quiethours')
+        return 'فتحت إعدادات Focus Assist في Windows. اختيار تشغيله أو إيقافه يظل بيدك.'
+    except Exception as error:
+        return 'تعذر فتح إعدادات Focus Assist: ' + type(error).__name__
 try:
     AVATARS = AvatarStore(BASE_DIR)
     UI.set_avatars(AVATARS.path('user'), AVATARS.path('luna'), AVATARS.enabled)
@@ -6503,12 +6543,38 @@ def _build_agent_tools(privacy_local):
                     return 'ERROR: يلزم window_title وsteps صالحان.'
                 return _WindowsNativeControl(title).set_text(steps, value)
 
+            def screen_activate_window(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                if not title:
+                    return 'ERROR: يلزم window_title من قائمة النوافذ.'
+                return _WindowsNativeControl(title).activate_window()
+
+            def screen_focus_control(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                steps = args.get('steps')
+                if not title or not isinstance(steps, list):
+                    return 'ERROR: يلزم window_title وsteps صالحان.'
+                return _WindowsNativeControl(title).focus_element(steps)
+
+            def screen_window_action(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                action = str(args.get('action', '')).strip().lower()
+                if not title or action not in {'minimize', 'maximize', 'restore'}:
+                    return 'ERROR: حدد window_title وإجراء minimize أو maximize أو restore.'
+                return _WindowsNativeControl(title).set_window_state(action)
+
             tools.extend([
                 Tool('screen_list_windows', 'List visible Windows application windows via local UI Automation. No screenshot is captured.', {}, screen_list_windows, risk='read'),
                 Tool('screen_inspect_window', 'Read a bounded UI Automation tree for one selected window. Password fields are redacted; extracted UI text may be sent to the currently selected AI provider for this task; maximum depth is 3.', {'window_title': 'exact or partial title from screen_list_windows', 'max_depth': '1-3'}, screen_inspect_window, risk='read'),
                 Tool('screen_focus_element', 'Make LUNA look at the screen rectangle of a selected UI Automation element. This only moves the avatar gaze.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_focus_element, risk='read'),
                 Tool('screen_click', 'Invoke one selected UI Automation element. Dispatch alone does not verify the resulting application state; re-inspect the window before claiming success. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_click, risk='write', always_confirm=True),
                 Tool('screen_type', 'Type into one selected non-password UI Automation edit field. Returns read-back status: verified, mismatch, or unavailable; re-inspect and resolve any mismatch/unavailable result before claiming success. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps', 'text': 'text to enter; maximum 2000 characters'}, screen_type, risk='write', always_confirm=True),
+                Tool('screen_activate_window', 'Bring one uniquely matched Windows window to the foreground. Ambiguous window titles are refused. Requires agent confirmation and the central app_control gate.', {'window_title': 'unique window title from screen_list_windows'}, screen_activate_window, risk='write', always_confirm=True),
+                Tool('screen_focus_control', 'Set actual keyboard focus to one selected UI Automation element. This is not avatar gaze and does not type or invoke the control. Requires agent confirmation and the central app_control gate.', {'window_title': 'unique window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_focus_control, risk='write', always_confirm=True),
+                Tool('screen_window_action', 'Minimize, maximize, or restore one uniquely matched Windows window. Closing windows is not supported. Requires agent confirmation and the central app_control gate.', {'window_title': 'unique window title', 'action': 'minimize, maximize, or restore'}, screen_window_action, risk='write', always_confirm=True),
             ])
 
     # وكلاء متوازيون (اختياري، LOKY_PARALLEL_AGENTS=1): أداة قراءة فقط تشغّل
