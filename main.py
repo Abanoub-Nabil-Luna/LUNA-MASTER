@@ -5818,8 +5818,8 @@ _LUNA_COURSE_PROGRESS = None
 
 def _luna_file_search_roots():
     home = Path.home()
-    return [BASE_DIR, home / 'Desktop', home / 'Downloads', home / 'Documents',
-            home / 'Pictures', home / 'Videos']
+    return [home / 'Desktop', home / 'Downloads', home / 'Documents',
+            home / 'Pictures', home / 'Videos', BASE_DIR]
 
 
 def _luna_course_progress_store():
@@ -5837,8 +5837,16 @@ def _get_luna_browser_agent():
         def authorize_browser_tool(tool_name, description):
             _luna_gate.require('browser', central_permission_description(tool_name, description), origin='agent')
 
+        def save_browser_checkpoint(course_name, page_url, page_title, entries):
+            store = _luna_course_progress_store()
+            store.merge_page(course_name, page_url, page_title, entries)
+            store.mark(course_name, status='in_progress', last_url=page_url)
+
         # Dedicated VEIO browser profile; never attaches to ordinary Chrome or imports its secrets.
-        _LUNA_BROWSER_AGENT = LUNABrowserAgent(authorize=authorize_browser_tool)
+        _LUNA_BROWSER_AGENT = LUNABrowserAgent(
+            authorize=authorize_browser_tool,
+            checkpoint_callback=save_browser_checkpoint,
+        )
     return _LUNA_BROWSER_AGENT
 
 
@@ -5942,7 +5950,8 @@ def _build_agent_tools(privacy_local):
         browser = _get_luna_browser_agent()
         progress_store = _luna_course_progress_store()
         for browser_spec in browser.tool_specs():
-            if browser_spec.get('name') == 'browser_collect_lectures':
+            tool_name = browser_spec.get('name')
+            if tool_name == 'browser_collect_lectures':
                 def collect_course_page(args, _browser=browser, _store=progress_store):
                     course_name = str(args.get('course', '') or '').strip()
                     try:
@@ -5957,6 +5966,8 @@ def _build_agent_tools(privacy_local):
                             selected_name, str(snapshot.get('page_url', '') or ''),
                             str(snapshot.get('page_title', '') or ''), entries,
                         )
+                        _store.mark(selected_name, status='in_progress',
+                                    last_url=str(snapshot.get('page_url', '') or ''))
                         rows = [
                             f"تم حفظ نتائج الصفحة للكورس: {summary['course_name']}",
                             f"العناصر المكتشفة في الصفحة: {len(entries)}",
@@ -5970,9 +5981,7 @@ def _build_agent_tools(privacy_local):
                                 for item in summary.get('lectures', [])[-len(entries):]
                             )
                         if snapshot.get('pagination'):
-                            rows.append('اكتشفت صفحة تالية؛ افتحها وافحصها أيضًا قبل إعلان اكتمال الكورس.')
-                        else:
-                            rows.append('لم يظهر رابط صفحة تالية واضح؛ افحص بقية القائمة والعناوين قبل إعلان الاكتمال.')
+                            rows.append('اكتشفت صفحة تالية؛ استخدم فحص الكورس الشامل لمتابعة الصفحات.')
                         return '\n'.join(rows)
                     except Exception as exc:
                         name = course_name or 'مهمة دراسة عبر المتصفح'
@@ -5985,14 +5994,84 @@ def _build_agent_tools(privacy_local):
                         return (
                             f"تعطلت قراءة صفحة المحاضرات ({type(exc).__name__}). "
                             f"تم الاحتفاظ بالتقدم السابق: {count} محاضرة. "
-                            "لا تعلن اكتمال المهمة. وضّح العائق للمستخدم، وبعد إصلاحه اقرأ التقدم المحفوظ وتابع."
+                            "لا تعلن اكتمال المهمة. وضّح العائق للمستخدم، وبعد إصلاحه استأنف من آخر صفحة محفوظة."
                         )
 
                 tools.append(Tool(
-                    'browser_collect_lectures',
-                    browser_spec['description'] + " Persist each page result locally. Follow all visible pagination and do not mark the course complete until the full list is checked.",
+                    tool_name, browser_spec['description'],
                     {'course': 'course name if it is not clear from the page'},
                     collect_course_page,
+                    risk=browser_spec.get('risk', 'costly'),
+                    always_confirm=browser_spec.get('always_confirm', True),
+                    permission=browser_spec.get('permission', 'browser'),
+                ))
+            elif tool_name == 'browser_scan_course':
+                def scan_course_task(args, _browser=browser, _store=progress_store):
+                    course_name = str(args.get('course', '') or '').strip()
+                    if not course_name and args.get('resume'):
+                        latest = _store.latest()
+                        course_name = str(latest[0].get('course_name', '') if latest else '')
+                    resume_url = ''
+                    if bool(args.get('resume')):
+                        saved = _store.get(course_name) if course_name else None
+                        resume_url = str(saved.get('last_url', '') if saved else '')
+                        if not resume_url:
+                            return 'لم أجد رابط صفحة محفوظًا لاستكمال هذا الكورس. افتح صفحة الكورس أولًا.'
+                    try:
+                        raw = _browser.scan_course(
+                            course_name,
+                            max_lectures=int(args.get('max_lectures', 50)),
+                            resume_url=resume_url,
+                        )
+                        result = json.loads(raw)
+                        selected_name = str(result.get('course_name') or course_name or 'مقرر دراسي')
+                        needs_user = bool(result.get('needs_user'))
+                        complete = bool(result.get('complete'))
+                        status = 'completed' if complete else ('needs_user' if needs_user else 'partial')
+                        warnings = result.get('warnings') if isinstance(result.get('warnings'), list) else []
+                        saved = _store.mark(
+                            selected_name,
+                            status=status,
+                            last_url=str(result.get('last_url') or resume_url),
+                            error='؛ '.join(str(item) for item in warnings[:5]),
+                        )
+                        rows = [
+                            f"الكورس: {selected_name}",
+                            f"صفحات القوائم التي تم فحصها: {result.get('pages_scanned', 0)}",
+                            f"عدد المحاضرات: {saved.get('lecture_count', result.get('lecture_count', 0))}",
+                            f"المدد التي تم التأكد منها: {saved.get('duration_count', result.get('duration_count', 0))}",
+                            f"إجمالي المدد المؤكدة: {saved.get('total_duration', 'غير محسوبة')}",
+                            f"الحالة: {'اكتمل الفحص' if complete else ('يحتاج تدخلك' if needs_user else 'جزئي — يمكن استكماله')}",
+                        ]
+                        for index, item in enumerate(result.get('lectures', [])[:100], 1):
+                            rows.append(f"{index}. {item.get('title', 'محاضرة')} — {item.get('duration', 'غير متاحة')}")
+                        rows.extend("تنبيه: " + str(item) for item in warnings[:15])
+                        if not complete and not needs_user:
+                            rows.append('التقدم محفوظ. عند عودة الاتصال أو حل المشكلة قل «كملي فحص الكورس» لاستئنافه.')
+                        return '\n'.join(rows)
+                    except Exception as exc:
+                        name = course_name or 'مهمة دراسة عبر المتصفح'
+                        try:
+                            saved = _store.mark(
+                                name, status='needs_user',
+                                last_url=resume_url,
+                                error=f"{type(exc).__name__}: {str(exc)[:220]}",
+                            )
+                        except Exception:
+                            saved = None
+                        count = saved.get('lecture_count', 0) if isinstance(saved, dict) else 0
+                        return (
+                            f"تعطل فحص الكورس ({type(exc).__name__}: {str(exc)[:180]}). "
+                            f"التقدم السابق محفوظ: {count} محاضرة. أصلح المشكلة ثم اطلب «كملي فحص الكورس»."
+                        )
+
+                tools.append(Tool(
+                    tool_name, browser_spec['description'],
+                    {
+                        **browser_spec.get('params', {}),
+                        'resume': 'true to resume from the last saved course page after the user fixes a blocker',
+                    },
+                    scan_course_task,
                     risk=browser_spec.get('risk', 'costly'),
                     always_confirm=browser_spec.get('always_confirm', True),
                     permission=browser_spec.get('permission', 'browser'),
