@@ -731,6 +731,15 @@ window.VEIOAvatar = {
     persistPropCalibration(normalized);
     return normalized;
   },
+  getMotionPreviewCatalog() {
+    return getMotionPreviewCatalog(motion);
+  },
+  previewMotion(request) {
+    return runAvatarMotionPreview(request || {});
+  },
+  resetMotionPreview() {
+    return resetAvatarMotionPreview();
+  },
   getStatus() {
     return {
       webgl: webglAvailable,
