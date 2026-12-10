@@ -466,6 +466,10 @@ class OAuthMCPClient:
             str(self.env.get(self.client_secret_env, "") or "").strip()
             if self.client_secret_env else ""
         )
+        if self.client_id_env and not client_id:
+            raise OAuthMCPError(
+                f"متغير OAuth Client ID غير مضبوط: {self.client_id_env}. لا تضع قيمته في integrations.json."
+            )
         if self.client_secret_env and not client_secret:
             raise OAuthMCPError(
                 f"متغير سر OAuth غير مضبوط: {self.client_secret_env}. لا تضع قيمته في integrations.json."
