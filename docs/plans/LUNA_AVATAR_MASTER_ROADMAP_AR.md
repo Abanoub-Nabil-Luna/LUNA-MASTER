@@ -35,7 +35,7 @@
 | 10. الأشياء الافتراضية | هاتف/تابلت/كوب/قلم وIK أولي + لوحة معايرة محلية لكل غرض/يد مدمجة | ضبط القبضة بصريًا على موديل LUNA النهائي، ثم دعم VRM/Qt |
 | 11. غرفة التحكم | غرفة Qt غير نمطية وحالات الأنظمة موجودة | تحسين التفاعل والقبول البصري؛ ليست مشهد 3D بعد |
 | 12. الشخصية والذاكرة | بحث/قائمة/حذف ID/تصدير JSON، وحفظ/استرجاع تلقائي opt-in | ربط الذاكرة بملف الشخصية وقواعد lifecycle موحدة |
-| 13. الصوت العربي | مسار WhisperX اختياري CPU وcharacter-to-viseme مدمج | لا يزال تقريبًا؛ اختبار مصري ومقارنة صوتية مطلوبة |
+| 13. الصوت العربي | Edge TTS WordBoundary + WhisperX اختياري character-to-viseme؛ تم تحديد مرشح مصري ONNX 317MB Apache-2.0 للقياس | اختبار مصري حقيقي وقياس RAM/الزمن؛ لا backend ONNX مدمج بعد |
 | 14. تنفيذ الكمبيوتر | ToolAgent + UIA + consent gates؛ الكتابة لها read-back status والنقر يعلن not_checked | رحلة end-to-end تتعامل مع mismatch/unavailable وتعيد الفحص قبل إعلان النجاح، مع الإلغاء والتقرير |
 
 
@@ -237,3 +237,6 @@
 - PR #110 — أدوات تحضير VRoid، Draft: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/110
 - تقرير السلوك والأفاتار: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/blob/main/docs/reports/LUNA_DIGITAL_HUMAN_AVATAR_AR.md
 - مراجعة مصادر GitHub والتراخيص: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/blob/main/docs/reports/LUNA_AVATAR_UPSTREAM_REVIEW_AR.md
+
+
+**ملاحظة صوتية محدثة:** النموذج المصري ONNX المرشح موثق في تقرير GitHub؛ حجمه 317MB على القرص، لكن peak RSS والدقة على صوت LUNA غير مقيسين بعد. لذلك لم يُدمج backend حتى اجتياز قياس جهاز 8GB.
