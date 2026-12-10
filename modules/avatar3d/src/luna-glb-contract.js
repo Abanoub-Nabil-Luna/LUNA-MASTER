@@ -35,6 +35,15 @@ export const LUNA_REQUIRED_BONES = Object.freeze([
   "LeftLeg", "RightLeg", "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase"
 ]);
 
+// TalkingHead's custom chestInhale channel scales these rig bones; it is not
+// a facial morph target that must be exported by the character authoring tool.
+export const LUNA_BREATHING_SUPPORT_BONES = Object.freeze([
+  "Spine1",
+  "Neck",
+  "LeftArm",
+  "RightArm"
+]);
+
 const GLB_MAGIC = 0x46546c67;
 const JSON_CHUNK = 0x4e4f534a;
 const BIN_CHUNK = 0x004e4942;
