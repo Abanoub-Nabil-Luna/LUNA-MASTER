@@ -4380,7 +4380,15 @@ def open_features_center(embedded=False):
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
     legacy_toggle.setChecked(bool(GROUP_TWO.data.get('groups', {}).get('group1', True)))
-    legacy_toggle.toggled.connect(lambda value: GROUP_TWO.set_group_enabled('group1', value))
+    def set_group_one_enabled(value):
+        GROUP_TWO.set_group_enabled('group1', value)
+        if feature_sections is not None:
+            group_page = feature_sections.widget(1)
+            if group_page is not None:
+                group_content = group_page.findChild(QWidget, 'featureGroupOneContent')
+                if group_content is not None:
+                    group_content.setEnabled(bool(value))
+    legacy_toggle.toggled.connect(set_group_one_enabled)
     group_two_toggle = QCheckBox('تشغيل ميزات المجموعة الثانية')
     group_two_toggle.setChecked(bool(GROUP_TWO.data.get('groups', {}).get('group2', True)))
     group_two_toggle.toggled.connect(lambda value: GROUP_TWO.set_group_enabled('group2', value))
@@ -4491,6 +4499,13 @@ def open_group_one_center(embedded=False):
     dialog.resize(900, 760)
     dialog.setLayoutDirection(Qt.RightToLeft)
     root = QVBoxLayout(dialog)
+    if embedded:
+        group_content = QWidget(dialog)
+        group_content.setObjectName('featureGroupOneContent')
+        group_content_layout = QVBoxLayout(group_content)
+        root.addWidget(group_content, 1)
+        group_content.setEnabled(bool(GROUP_TWO.data.get('groups', {}).get('group1', True)))
+        root = group_content_layout
     intro = QLabel('المجموعة الأولى — كل تبويب يحتوي أدوات فعلية. الإضافات والمهارات لا تشغّل أكوادًا خارجية؛ التنفيذ محصور في الإجراءات المحلية المسموح بها.')
     intro.setWordWrap(True); root.addWidget(intro)
     # Individual switches for the eight foundational skills.
