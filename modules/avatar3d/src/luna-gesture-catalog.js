@@ -40,9 +40,30 @@ export function buildLunaGestureCatalog() {
     }
   };
 
+  const extraHead = {
+    look_around: {
+      description: "A brief, natural glance to either side before returning attention to the person. Use when checking the surroundings, not as a repeated idle loop.",
+      dt: [180, 520, 620, 520, 420],
+      vs: {
+        headMove: [0],
+        headRotateY: [-0.10, -0.10, 0.10, 0.10, 0],
+        headRotateZ: [0.012, 0.012, -0.012, -0.012, 0]
+      }
+    },
+    perk_up: {
+      description: "A small alert lift of the head and upper torso when attention is caught or a useful idea appears.",
+      dt: [220, 420, 620],
+      vs: {
+        headMove: [0],
+        headRotateX: [-0.045, -0.045, 0],
+        bodyRotateX: [-0.018, -0.018, 0]
+      }
+    }
+  };
+
   return {
     ...BASE_GESTURES,
-    head: { ...BASE_GESTURES.head },
+    head: { ...BASE_GESTURES.head, ...extraHead },
     hands: { ...BASE_GESTURES.hands, ...extraHands },
     poses: { ...BASE_GESTURES.poses }
   };
