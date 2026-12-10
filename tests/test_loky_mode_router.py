@@ -209,3 +209,15 @@ def test_focus_phrase_does_not_swallow_an_explicit_implementation_request():
     decision = choose_mode("عايزك تركز معايا وتصلح الخطأ في المشروع")
     assert decision.mode == "execution"
     assert decision.requires_agent is True
+
+
+
+def test_english_file_and_course_requests_delegate_to_study_agent():
+    for prompt in (
+        "Search my files for the report",
+        "Check the course material and list every lecture",
+        "Open the learning platform and count the lectures",
+    ):
+        decision = choose_mode(prompt)
+        assert decision.mode == "study", prompt
+        assert decision.requires_agent is True
