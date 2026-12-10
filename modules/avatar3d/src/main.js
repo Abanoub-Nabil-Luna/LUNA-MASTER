@@ -483,6 +483,7 @@ function selectCalibrationHand(hand) {
 
 function openPropCalibration() {
   if (!calibrationPanel) return;
+  if (motionPreviewPanel) motionPreviewPanel.hidden = true;
   calibrationPanel.hidden = false;
   renderPropCalibrationControls();
   calibrationStatus.textContent = modelReady
@@ -515,6 +516,151 @@ function resetAllPropCalibration() {
   if (!saved.persisted) calibrationStatus.textContent += " التخزين الدائم غير متاح لهذه الجلسة.";
 }
 
+const MOTION_PREVIEW_LABELS = {
+  neutral: "الوضع الطبيعي",
+  happy: "ابتسامة سعيدة",
+  sad: "حزن",
+  angry: "غضب",
+  curious: "فضول",
+  surprise: "دهشة",
+  pensive: "تفكير",
+  tender: "تعاطف",
+  sleepy: "نعاس",
+  wistful: "حنين",
+  excited: "حماس",
+  smirk_left: "ابتسامة جانبية يسار",
+  smirk_right: "ابتسامة جانبية يمين",
+  one_brow_left: "رفع الحاجب الأيسر",
+  one_brow_right: "رفع الحاجب الأيمن",
+  embarrassed: "إحراج وخجل",
+  uncertain: "حيرة وتردد",
+  skeptical_smile: "ابتسامة متشككة يسار",
+  skeptical_smile_right: "ابتسامة متشككة يمين",
+  nod: "إيماءة موافقة",
+  nod_small: "إيماءة استماع صغيرة",
+  shake: "هز الرأس بالرفض",
+  tilt: "إمالة الرأس",
+  explain: "إيماءة شرح",
+  present: "تقديم وإشارة",
+  soft_emphasis: "تأكيد خفيف",
+  wave: "تلويح",
+  shrug: "هز الكتفين",
+  facepalm: "وضع اليد على الوجه",
+  hand_on_heart: "اليد على القلب",
+  think: "وضعية تفكير",
+};
+
+function motionPreviewLabel(name) {
+  return MOTION_PREVIEW_LABELS[name] || String(name).replaceAll("_", " ");
+}
+
+function fillMotionPreviewSelect(select, names, preferred) {
+  if (!select) return;
+  const previous = select.value;
+  select.replaceChildren();
+  if (!names.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "غير متاح قبل تحميل الشخصية";
+    select.append(option);
+    select.disabled = true;
+    return;
+  }
+  select.disabled = false;
+  for (const name of names) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = motionPreviewLabel(name);
+    select.append(option);
+  }
+  select.value = names.includes(previous)
+    ? previous
+    : names.includes(preferred) ? preferred : names[0];
+}
+
+function renderMotionPreviewOptions() {
+  const catalog = getMotionPreviewCatalog(motion);
+  fillMotionPreviewSelect(previewExpressionSelect, catalog.expressions, "smirk_left");
+  fillMotionPreviewSelect(previewHeadSelect, catalog.head, "nod");
+  fillMotionPreviewSelect(previewHandsSelect, catalog.hands, "wave");
+}
+
+function openMotionPreview() {
+  if (!motionPreviewPanel) return;
+  if (calibrationPanel) calibrationPanel.hidden = true;
+  motionPreviewPanel.hidden = false;
+  renderMotionPreviewOptions();
+  motionPreviewStatus.textContent = modelReady && motion
+    ? "اختر تعبيرًا أو حركة، ثم جرّبها. جميع الخيارات مأخوذة من كتالوج المحرك الحالي."
+    : "حمّل شخصية GLB متوافقة أولًا حتى نعرض التعبيرات والحركات المتاحة.";
+}
+
+function closeMotionPreview() {
+  if (motionPreviewPanel) motionPreviewPanel.hidden = true;
+}
+
+function runAvatarMotionPreview(request) {
+  if (!modelReady || !motion) {
+    if (motionPreviewStatus) motionPreviewStatus.textContent = "محرك الشخصية ثلاثي الأبعاد غير جاهز بعد.";
+    return { ok: false, reason: "avatar_not_ready" };
+  }
+  if (currentAvatarState === "speaking") {
+    motionPreviewStatus.textContent = "انتظر حتى ينتهي صوت LUNA قبل تجربة حركة يد أو تعبير جديد، حتى لا تتعارض المعاينة مع الكلام.";
+    return { ok: false, reason: "avatar_speaking" };
+  }
+
+  const result = playMotionPreview(motion, request);
+  if (!result.ok) {
+    motionPreviewStatus.textContent = result.errors?.length
+      ? "تعذر تشغيل بعض الخيارات: " + result.errors.join("، ")
+      : "لم يتم اختيار تعبير أو حركة صالحة.";
+    return result;
+  }
+
+  const names = [];
+  if (result.applied.expression) names.push(motionPreviewLabel(request.expression));
+  if (result.applied.head) names.push(motionPreviewLabel(request.head));
+  if (result.applied.hands) names.push(motionPreviewLabel(request.hands));
+  motionPreviewStatus.textContent = "جارٍ تجربة: " + names.join(" + ") + ".";
+  return result;
+}
+
+function resetAvatarMotionPreview() {
+  if (!motion) {
+    if (motionPreviewStatus) motionPreviewStatus.textContent = "حمّل الشخصية ثلاثية الأبعاد أولًا.";
+    return false;
+  }
+  const reset = resetMotionPreview(motion);
+  motionPreviewStatus.textContent = reset
+    ? "تم إيقاف إيماءات الرأس واليدين وإرجاع الوجه إلى الوضع الطبيعي."
+    : "تعذر إعادة ضبط حركة الشخصية.";
+  return reset;
+}
+
+function previewExpression() {
+  return runAvatarMotionPreview({ expression: previewExpressionSelect?.value });
+}
+
+function previewHeadGesture() {
+  return runAvatarMotionPreview({ head: previewHeadSelect?.value });
+}
+
+function previewHandGesture() {
+  return runAvatarMotionPreview({
+    hands: previewHandsSelect?.value,
+    mirror: Boolean(previewMirrorHand?.checked),
+  });
+}
+
+function previewCombinedMotion() {
+  return runAvatarMotionPreview({
+    expression: previewExpressionSelect?.value,
+    head: previewHeadSelect?.value,
+    hands: previewHandsSelect?.value,
+    mirror: Boolean(previewMirrorHand?.checked),
+  });
+}
+
 function resetView() {
   if (!head || !head.armature) return;
   setView("upper");
@@ -542,6 +688,13 @@ previewPropButton?.addEventListener("click", () => {
 });
 resetPropCalibrationButton?.addEventListener("click", resetCurrentPropCalibration);
 resetAllPropCalibrationButton?.addEventListener("click", resetAllPropCalibration);
+motionPreviewButton?.addEventListener("click", openMotionPreview);
+closeMotionPreviewButton?.addEventListener("click", closeMotionPreview);
+playPreviewExpressionButton?.addEventListener("click", previewExpression);
+playPreviewHeadButton?.addEventListener("click", previewHeadGesture);
+playPreviewHandsButton?.addEventListener("click", previewHandGesture);
+playPreviewComboButton?.addEventListener("click", previewCombinedMotion);
+resetPreviewMotionButton?.addEventListener("click", resetAvatarMotionPreview);
 for (const button of viewButtons) {
   button.addEventListener("click", () => setView(button.dataset.avatarView));
 }
