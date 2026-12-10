@@ -437,7 +437,7 @@ class OAuthMCPClient:
             raise OAuthMCPError("تم رفض اتصال OAuth: لا توجد موافقة شبكة مركزية.")
         self.authorize(operation)
 
-    def _prepare_provider(self):
+    async def _prepare_provider(self):
         import httpx2
         from pydantic import AnyUrl
         from mcp.client.auth import OAuthClientProvider
@@ -480,7 +480,7 @@ class OAuthMCPClient:
                 token_endpoint_auth_method=self.token_endpoint_auth_method,
                 application_type="native",
             )
-            self.storage.set_client_info(info)
+            await self.storage.set_client_info(info)
 
         callback = _LoopbackCallback(self.callback_port)
         provider = OAuthClientProvider(
@@ -496,7 +496,7 @@ class OAuthMCPClient:
         from mcp import Client
         from mcp.client.streamable_http import streamable_http_client
 
-        httpx2, provider, callback = self._prepare_provider()
+        httpx2, provider, callback = await self._prepare_provider()
         try:
             timeout = httpx2.Timeout(30.0, read=300.0)
             async with httpx2.AsyncClient(auth=provider, timeout=timeout) as http_client:
