@@ -472,13 +472,14 @@ class AvatarMotion:
             self._gesture = ""
             self._blink_p = None
             self._blink_in = self._rng.uniform(2.0, 3.8)
-        elif previous_state == "offline":
-            self._blink_p = None
-            self._blink_in = self._rng.uniform(0.65, 1.35)
-        elif self._enabled and state == "error":
-            self._start("shake")
-        elif self._enabled and state == "listening":
-            self._start("perk_up")
+        else:
+            if previous_state == "offline":
+                self._blink_p = None
+                self._blink_in = self._rng.uniform(0.65, 1.35)
+            if self._enabled and state == "error":
+                self._start("shake")
+            elif self._enabled and state == "listening":
+                self._start("perk_up")
         return True
 
     def play(self, name: str) -> bool:

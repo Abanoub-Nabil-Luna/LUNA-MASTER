@@ -47,5 +47,7 @@ def test_qt_fallback_uses_shared_asymmetric_breathing_and_state_aware_blinks():
     assert "self._breath_target_period = self._next_breath_period()" in source
     assert "def _next_blink_interval(self)" in source
     assert 'if self._state == "offline":' in source
+    assert "elif self._enabled and state == \"error\":" in source
+    assert "elif self._enabled and state == \"listening\":" in source
     assert "def respiration_envelope(phase: float) -> float:" in behavior
     assert "_respiration_envelope = respiration_envelope" in behavior
