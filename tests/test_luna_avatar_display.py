@@ -74,3 +74,27 @@ def test_speech_prosody_is_forwarded_to_the_same_shared_behavior_controller():
     assert "self._fallback.set_speech_prosody(pace, energy, emphasis, pause)" in display
     assert "def _drive_qt_speech_emphasis(" in visual
     assert "if not self._external_rendering:" in visual
+
+def test_policy_drives_screen_element_and_semantic_gaze_for_shared_renderers():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    host = (CORE / "luna_avatar_host.py").read_text(encoding="utf-8")
+    assert "self._gaze_policy = GazePolicy()" in display
+    assert "self._gaze_policy.resolve(now_ms=self._gaze_now_ms())" in display
+    assert "def set_semantic_gaze(" in display
+    assert "def set_cursor_gaze(" in display
+    assert "self._talkinghead.set_attention_target(x, y" in display
+    assert "self._fallback.set_attention_target(x, y)" in display
+    assert "def set_attention_target(self, x: float, y: float" in host
+
+
+def test_performance_profile_reaches_qt_vrm_and_talkinghead_update_cadence():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    visual = (CORE / "lok_visual_avatar.py").read_text(encoding="utf-8")
+    host = (CORE / "luna_avatar_host.py").read_text(encoding="utf-8")
+    assert "def apply_performance_profile(" in display
+    assert "self._fallback.set_performance_budget(frame_interval_ms, behavior_tick_ms)" in display
+    assert "self._sync_timer.setInterval(frame_interval_ms)" in display
+    assert "self._talkinghead.set_performance_budget(frame_interval_ms)" in display
+    assert "def set_performance_budget(" in visual
+    assert "def set_performance_budget(" in host
+    assert "self._behavior_tick_ms" in visual
