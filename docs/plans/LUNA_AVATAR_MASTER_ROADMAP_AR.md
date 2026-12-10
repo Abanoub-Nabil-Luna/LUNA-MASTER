@@ -303,6 +303,6 @@
 - أضيفت 10 اختبارات للفاحص، مع فحص حدود `bufferView` و`accessor` واشتراط إزاحة `POSITION` فعلية بدل الاكتفاء بتغير الـNormals. أصبح `prepare-luna-model.mjs` يستخدم عقد الفحص نفسه. تم تحديث اختبار Python حتى لا يشترط وجود Morphs الوجه على Mesh الشعر أو الملابس.
 - **الملف النهائي غير موجود بعد:** الموجود في المستودع وصفة تصميم فقط؛ وملف Rocketbox الحالي يظل نموذجًا تقنيًا تجريبيًا وليس الشكل البشري المعتمد. لم يتم إنشاء أو رفع ملف VRM/GLB النهائي من محرر الشخصية.
 - **القبول البصري غير منفذ:** لا توجد نسخة GLB نهائية لتشغيل لوحة المعايرة عليها، ولا توجد مراجعة على جهاز Windows الفعلي. لا نعلن اكتمال المهمة قبل هذه الخطوة.
-- آخر CI تمت مراجعته [48663256960](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48663256960) لم ينفذ خطوات الاختبار أو بناء Windows؛ تفاصيله موثقة في `docs/reports/LUNA_FINAL_MODEL_EXPORT_GATE_AR.md`.
+- آخر CI تمت مراجعته [48664108574](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48664108574) أُعيدت محاولته مرة؛ وظيفتا Windows وUbuntu انتهتا بلا خطوات أو Runner (Runner ID = 0)، فلا يوجد حكم اختبار. أضيف `npm run test:contract` المستقل وخطوة مبكرة في workflow، وما زال تشغيلهما ينتظر Runner صالحًا. التفاصيل في التقرير `docs/reports/LUNA_FINAL_MODEL_EXPORT_GATE_AR.md`.
 - التقرير الكامل: `docs/reports/LUNA_FINAL_MODEL_EXPORT_GATE_AR.md`.
 
