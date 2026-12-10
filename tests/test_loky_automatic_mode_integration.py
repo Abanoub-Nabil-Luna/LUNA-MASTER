@@ -38,3 +38,9 @@ def test_auto_mode_selection_does_not_persist_or_modify_user_permissions():
     assert "PARTIAL_FEATURES.state['automatic_mode']" not in MAIN
     assert "permission_gates" in MAIN
     assert "mode_guidance=mode_decision.guidance" in MAIN
+
+
+def test_web_context_is_added_without_dropping_selected_mode_guidance():
+    worker = _function_block(MAIN, "run") if "def run(self):" in MAIN else MAIN
+    assert "messages = list(messages)" in worker
+    assert "messages = list(self.messages)" not in worker
