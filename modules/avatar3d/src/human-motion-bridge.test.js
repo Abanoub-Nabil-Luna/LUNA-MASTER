@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
 import {
   HumanMotionBridge,
   HUMAN_MOTION_GESTURE_MAP,
@@ -75,7 +76,7 @@ describe("HumanMotionBridge", () => {
       "bodyRotateX", "bodyRotateY", "bodyRotateZ", "chestInhale"
     ]);
     expect(head.setValue).toHaveBeenCalledWith(
-      "headRotateX", expect.closeTo(6 * Math.PI / 180), 120
+      "headRotateX", 6 * Math.PI / 180, 120
     );
   });
 
@@ -145,6 +146,15 @@ describe("applyBehaviorGestureFrame", () => {
       }
     };
   }
+
+
+  it("maps every supported behavior gesture to a real active MotionEngine catalog entry", () => {
+    const catalog = buildLunaGestureCatalog();
+    for (const [name, mapped] of Object.entries(HUMAN_MOTION_GESTURE_MAP)) {
+      expect(catalog[mapped.channel]?.[mapped.name], name).toBeDefined();
+      expect(catalog[mapped.channel][mapped.name].description, name).toBeTruthy();
+    }
+  });
 
   it("maps procedural human gestures to existing MotionEngine channels", () => {
     const engine = fakeEngine();
