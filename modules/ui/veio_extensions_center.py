@@ -376,13 +376,13 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
     dialog.exec()
 
 
-def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugin_execution=None):
-    """Open the user-facing manager; opening it never executes a skill or plugin."""
+def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugin_execution=None, embedded=False):
+    """Open or embed the manager; opening it never executes a skill or plugin."""
     if manager is None:
         QMessageBox.warning(parent, "مركز الإضافات", "مدير الإضافات غير متاح في هذه النسخة.")
         return
 
-    dialog = QDialog(parent)
+    dialog = QWidget(parent) if embedded else QDialog(parent)
     dialog.setObjectName("veioExtensionsCenter")
     dialog.setWindowTitle("متجر الإضافات والمكونات — VEIO")
     dialog.resize(1060, 740)
@@ -1030,7 +1030,10 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         pending_plugin_preview["closed"] = True
         for bridge in bridges:
             bridge.closed = True
-    dialog.finished.connect(mark_bridges_closed)
+    if embedded:
+        dialog.destroyed.connect(mark_bridges_closed)
+    else:
+        dialog.finished.connect(mark_bridges_closed)
 
     def refresh_skill_actions():
         current = skills_list.currentItem()
@@ -3024,7 +3027,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     refresh_store_cards()
     refresh_installed_overview()
 
-    close_button = QPushButton("إغلاق")
-    close_button.clicked.connect(dialog.accept)
-    outer.addWidget(close_button)
-    dialog.exec()
+    if not embedded:
+        close_button = QPushButton("إغلاق")
+        close_button.clicked.connect(dialog.accept)
+        outer.addWidget(close_button)
+        dialog.exec()
+    return dialog
