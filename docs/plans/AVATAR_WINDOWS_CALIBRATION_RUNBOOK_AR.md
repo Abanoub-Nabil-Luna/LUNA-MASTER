@@ -10,15 +10,15 @@
 
 من PowerShell داخل مجلد المشروع:
 
-\`\`\`powershell
+```powershell
 .\tools\veio-avatar-windows-diagnostics.ps1
-\`\`\`
+```
 
-سينشئ التقرير ملف JSON داخل \`logs/\`. ويمكن تحديد مسار بديل:
+سينشئ التقرير ملف JSON داخل `logs/`. ويمكن تحديد مسار بديل:
 
-\`\`\`powershell
+```powershell
 .\tools\veio-avatar-windows-diagnostics.ps1 -OutputPath "$env:USERPROFILE\Desktop\veio-avatar-diagnostics.json"
-\`\`\`
+```
 
 يجمع التقرير مواصفات Windows والمعالج والذاكرة والرسوميات وأجهزة الصوت، ويتحقق من وجود Python ومكتبات VEIO وملفات العارض والموديل. الفحص لا يسجل من الميكروفون، ولا يشغّل صوتًا، ولا يثبت أو ينزل أي مكتبات أو نماذج، ولا يغيّر إعدادات Windows.
 
