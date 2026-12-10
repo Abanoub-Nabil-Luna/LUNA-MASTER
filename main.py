@@ -8695,6 +8695,20 @@ settings_audio_card, settings_audio_layout = _workspace_card(settings_page_layou
 settings_wake_toggle = QCheckBox('كلمة التنشيط «LUNA»'); settings_wake_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
 settings_voice_reply_toggle = QCheckBox('الرد بالصوت'); settings_voice_reply_toggle.setChecked(voice_reply_checkbox.isChecked())
 settings_audio_layout.addWidget(settings_wake_toggle); settings_audio_layout.addWidget(settings_voice_reply_toggle)
+settings_arabic_align_toggle = QCheckBox('تحسين مزامنة حروف العربية مع حركة الفم')
+settings_arabic_align_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False)))
+settings_audio_layout.addWidget(settings_arabic_align_toggle)
+settings_arabic_align_note = QLabel('خيار متقدم وثقيل نسبيًا: يستخدم WhisperX ونموذج العربية الموجود في الكاش فقط، دون تنزيل تلقائي. يلزم توفر ملفات Punkt محليًا. عند غيابها يستمر توقيت Edge TTS المعتاد. المسار الاختياري: LOKY_WHISPERX_ALIGN_MODEL_DIR.')
+settings_arabic_align_note.setObjectName('workspaceCardHint'); settings_arabic_align_note.setWordWrap(True)
+settings_audio_layout.addWidget(settings_arabic_align_note)
+settings_props_card, settings_props_layout = _workspace_card(settings_page_layout, 'الأشياء الافتراضية')
+settings_virtual_props_toggle = QCheckBox('السماح لـ LUNA بإمساك هاتف أو تابلت أو كوب أو قلم افتراضي')
+settings_virtual_props_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('virtual_props_enabled', False)))
+settings_props_layout.addWidget(settings_virtual_props_toggle)
+settings_props_note = QLabel('مجسمات Procedural محلية خفيفة في عارض TalkingHead فقط. الميزة متوقفة افتراضيًا، ووضع اليد يحتاج معايرة بصرية على موديل LUNA النهائي.')
+settings_props_note.setObjectName('workspaceCardHint'); settings_props_note.setWordWrap(True)
+settings_props_layout.addWidget(settings_props_note)
+
 settings_actions_card, settings_actions_layout = _workspace_card(settings_page_layout, 'الأمان والصلاحيات')
 settings_features_button = _workspace_button('إدارة المهارات والصلاحيات')
 settings_emergency_button = _workspace_button('تفعيل / إلغاء إيقاف الطوارئ')
@@ -8729,6 +8743,27 @@ def settings_wake_changed(enabled):
 def settings_voice_reply_changed(enabled):
     voice_reply_checkbox.setChecked(bool(enabled))
 
+def settings_arabic_align_changed(enabled):
+    PARTIAL_FEATURES.state['arabic_tts_alignment_enabled'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    settings_feedback.setText(
+        'تم تفعيل المحاذاة العربية الاختيارية؛ ستستخدم النموذج المحلي المخزّن فقط.'
+        if enabled else 'تم إيقاف المحاذاة العربية؛ سيظل WordBoundary مستخدمًا.'
+    )
+
+def settings_virtual_props_changed(enabled):
+    PARTIAL_FEATURES.state['virtual_props_enabled'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    if not enabled:
+        try:
+            ev_avatar.clear_virtual_prop()
+        except Exception:
+            pass
+    settings_feedback.setText(
+        'تم تفعيل الأشياء الافتراضية، وأوامر الإمساك تحتاج تأكيدًا.'
+        if enabled else 'تم إيقاف الأشياء الافتراضية.'
+    )
+
 def settings_screen_local_changed(enabled):
     PARTIAL_FEATURES.state['screen_local_view_enabled'] = bool(enabled)
     PARTIAL_FEATURES._save()
@@ -8751,6 +8786,8 @@ settings_font_combo.currentIndexChanged.connect(settings_font_changed)
 settings_privacy_combo.currentIndexChanged.connect(settings_privacy_changed)
 settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
+settings_arabic_align_toggle.toggled.connect(settings_arabic_align_changed)
+settings_virtual_props_toggle.toggled.connect(settings_virtual_props_changed)
 settings_screen_local_toggle.toggled.connect(settings_screen_local_changed)
 settings_memory_auto_toggle.toggled.connect(settings_memory_auto_changed)
 voice_reply_checkbox.toggled.connect(lambda value: (settings_voice_reply_toggle.blockSignals(True), settings_voice_reply_toggle.setChecked(value), settings_voice_reply_toggle.blockSignals(False)))
@@ -8782,6 +8819,10 @@ def _sync_workspace_controls():
     settings_voice_reply_toggle.blockSignals(True); settings_voice_reply_toggle.setChecked(voice_reply_value); settings_voice_reply_toggle.blockSignals(False)
     screen_local_value = bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False))
     settings_screen_local_toggle.blockSignals(True); settings_screen_local_toggle.setChecked(screen_local_value); settings_screen_local_toggle.blockSignals(False)
+    arabic_align_value = bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False))
+    settings_arabic_align_toggle.blockSignals(True); settings_arabic_align_toggle.setChecked(arabic_align_value); settings_arabic_align_toggle.blockSignals(False)
+    virtual_props_value = bool(PARTIAL_FEATURES.state.get('virtual_props_enabled', False))
+    settings_virtual_props_toggle.blockSignals(True); settings_virtual_props_toggle.setChecked(virtual_props_value); settings_virtual_props_toggle.blockSignals(False)
     memory_auto_value = bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False))
     settings_memory_auto_toggle.blockSignals(True); settings_memory_auto_toggle.setChecked(memory_auto_value); settings_memory_auto_toggle.blockSignals(False)
 
