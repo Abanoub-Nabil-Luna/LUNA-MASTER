@@ -199,6 +199,7 @@ from lok_audio_studio import (AudioStudioError, probe_audio, trim_audio, change_
 from loky_dialog_memory import build_model_context  # ذاكرة المحادثة: كل الكلام السابق يفضل في السياق
 from loky_social_engine import SocialPersonalityEngine  # شخصية اجتماعية (محاكاة) + مبادرة بإذن
 import loky_notify as NOTIFY  # إعدادات الإشعارات وساعات الهدوء
+import loky_focus_mode as FOCUS  # جلسات تركيز محلية ومؤقتة
 from lok_avatars import AvatarStore  # صور دائرية قابلة للتغيير
 from lok_brand import brandify, normalize_input
 from loky_link import LinkManager  # ربط موبايل LOKY على نفس الواي فاي (شات + ذاكرة مشتركة)
@@ -222,6 +223,7 @@ from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktop
                            QFontDatabase)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
+from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
 from luna_holographic_control_room import HolographicControlRoom
 from luna_avatar_performance import resolve_profile
 from agent_task_lifecycle import AgentTaskLifecycle
@@ -245,6 +247,39 @@ KNOWLEDGE = LocalKnowledgeBase(BASE_DIR)
 USAGE = UsageAnalytics(BASE_DIR)
 PARTIAL_FEATURES = PartialFeatureSuite(BASE_DIR)
 SOCIAL = SocialPersonalityEngine(BASE_DIR)
+
+
+def start_focus_session(minutes=25, allow_reminders=False):
+    session = FOCUS.start(PARTIAL_FEATURES.state, minutes, allow_reminders=allow_reminders)
+    PARTIAL_FEATURES._save()
+    try:
+        LOK.audit('focus_mode_started', {
+            'duration_minutes': session['duration_minutes'],
+            'allow_reminders': bool(allow_reminders),
+        })
+    except Exception:
+        pass
+    return FOCUS.describe(PARTIAL_FEATURES.state)
+
+
+def stop_focus_session():
+    result = FOCUS.stop(PARTIAL_FEATURES.state)
+    PARTIAL_FEATURES._save()
+    try:
+        LOK.audit('focus_mode_stopped', {'was_active': result['was_active']})
+    except Exception:
+        pass
+    return 'تم إيقاف وضع التركيز.' if result['was_active'] else 'وضع التركيز متوقف بالفعل.'
+
+
+def open_windows_focus_assist():
+    if os.name != 'nt':
+        return 'إعدادات Focus Assist متاحة على Windows فقط.'
+    try:
+        os.startfile('ms-settings:quiethours')
+        return 'فتحت إعدادات Focus Assist في Windows. اختيار تشغيله أو إيقافه يظل بيدك.'
+    except Exception as error:
+        return 'تعذر فتح إعدادات Focus Assist: ' + type(error).__name__
 try:
     AVATARS = AvatarStore(BASE_DIR)
     UI.set_avatars(AVATARS.path('user'), AVATARS.path('luna'), AVATARS.enabled)
@@ -6503,12 +6538,38 @@ def _build_agent_tools(privacy_local):
                     return 'ERROR: يلزم window_title وsteps صالحان.'
                 return _WindowsNativeControl(title).set_text(steps, value)
 
+            def screen_activate_window(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                if not title:
+                    return 'ERROR: يلزم window_title من قائمة النوافذ.'
+                return _WindowsNativeControl(title).activate_window()
+
+            def screen_focus_control(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                steps = args.get('steps')
+                if not title or not isinstance(steps, list):
+                    return 'ERROR: يلزم window_title وsteps صالحان.'
+                return _WindowsNativeControl(title).focus_element(steps)
+
+            def screen_window_action(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                action = str(args.get('action', '')).strip().lower()
+                if not title or action not in {'minimize', 'maximize', 'restore'}:
+                    return 'ERROR: حدد window_title وإجراء minimize أو maximize أو restore.'
+                return _WindowsNativeControl(title).set_window_state(action)
+
             tools.extend([
                 Tool('screen_list_windows', 'List visible Windows application windows via local UI Automation. No screenshot is captured.', {}, screen_list_windows, risk='read'),
                 Tool('screen_inspect_window', 'Read a bounded UI Automation tree for one selected window. Password fields are redacted; extracted UI text may be sent to the currently selected AI provider for this task; maximum depth is 3.', {'window_title': 'exact or partial title from screen_list_windows', 'max_depth': '1-3'}, screen_inspect_window, risk='read'),
                 Tool('screen_focus_element', 'Make LUNA look at the screen rectangle of a selected UI Automation element. This only moves the avatar gaze.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_focus_element, risk='read'),
                 Tool('screen_click', 'Invoke one selected UI Automation element. Dispatch alone does not verify the resulting application state; re-inspect the window before claiming success. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_click, risk='write', always_confirm=True),
                 Tool('screen_type', 'Type into one selected non-password UI Automation edit field. Returns read-back status: verified, mismatch, or unavailable; re-inspect and resolve any mismatch/unavailable result before claiming success. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps', 'text': 'text to enter; maximum 2000 characters'}, screen_type, risk='write', always_confirm=True),
+                Tool('screen_activate_window', 'Bring one uniquely matched Windows window to the foreground. Ambiguous titles are refused. Requires agent confirmation and app_control.', {'window_title': 'unique window title'}, screen_activate_window, risk='write', always_confirm=True),
+                Tool('screen_focus_control', 'Set actual keyboard focus to one selected UI Automation element; this is not avatar gaze. Requires agent confirmation and app_control.', {'window_title': 'unique window title', 'steps': 'ordered element path'}, screen_focus_control, risk='write', always_confirm=True),
+                Tool('screen_window_action', 'Minimize, maximize, or restore one uniquely matched window; closing is not supported. Requires agent confirmation and app_control.', {'window_title': 'unique window title', 'action': 'minimize, maximize, or restore'}, screen_window_action, risk='write', always_confirm=True),
             ])
 
     # وكلاء متوازيون (اختياري، LOKY_PARALLEL_AGENTS=1): أداة قراءة فقط تشغّل
@@ -7139,6 +7200,27 @@ def handle_media_study_command(message):
         finish_attached_files()
         return True
 
+    focus_start_match = re.match(r'^(?:ابدأ|شغل|فعل|فعّل)\s+وضع\s+التركيز(?:\s+(\d{1,3}))?$', text.strip(), re.I)
+    if focus_start_match:
+        try:
+            _focus_reply = start_focus_session(int(focus_start_match.group(1) or 25))
+        except ValueError as _focus_error:
+            _focus_reply = str(_focus_error)
+        add_chat_message('وضع التركيز', _focus_reply, '#00d9ff')
+        finish_attached_files()
+        return True
+    if re.match(r'^(?:أوقف|اوقف|وقف|الغ|الغي|ألغِ)\s+وضع\s+التركيز$', text.strip(), re.I):
+        add_chat_message('وضع التركيز', stop_focus_session(), '#00d9ff')
+        finish_attached_files()
+        return True
+    if re.match(r'^(?:اعرض|عرض|ما|ايه)\s+(?:هي\s+)?(?:حالة\s+)?وضع\s+التركيز$', text.strip(), re.I):
+        add_chat_message('وضع التركيز', FOCUS.describe(PARTIAL_FEATURES.state), '#00d9ff')
+        finish_attached_files()
+        return True
+    if re.match(r'^(?:افتح|اعرض)\s+(?:اعدادات|إعدادات)\s+(?:تركيز\s+)?(?:Windows|ويندوز|Focus Assist)$', text.strip(), re.I):
+        add_chat_message('Windows Focus Assist', open_windows_focus_assist(), '#00d9ff')
+        finish_attached_files()
+        return True
     focus_match = re.match(r'^(?:ابدأ|شغل)?\s*مؤقت\s+(?:مذاكرة|تركيز)(?:\s+(\d{1,3}))?$', text, re.I)
     if focus_match:
         show_study_focus_timer(int(focus_match.group(1) or 25))
@@ -8172,7 +8254,7 @@ def show_study_focus_timer(minutes=25):
         nonlocal remaining, elapsed, recorded
         remaining = max(0, remaining - 1); elapsed += 1; render()
         if remaining == 0:
-            timer.stop(); start_btn.setEnabled(False); status.setText('انتهت جلسة التركيز! خذ استراحة قصيرة.')
+            timer.stop(); stop_focus_session(); start_btn.setEnabled(False); status.setText('انتهت جلسة التركيز! خذ استراحة قصيرة.')
             try:
                 STUDY_SUITE.record_study_session('جلسة تركيز', max(1, elapsed // 60), 'اكتملت جلسة المؤقت'); recorded = True
             except Exception: pass
@@ -8181,9 +8263,15 @@ def show_study_focus_timer(minutes=25):
     def toggle():
         nonlocal paused
         if paused:
-            paused = False; timer.start(); start_btn.setText('إيقاف مؤقت'); status.setText('ركز في المهمة الحالية.')
+            try:
+                start_focus_session(max(1, (remaining + 59) // 60))
+            except ValueError as error:
+                QMessageBox.warning(dialog, 'تعذر بدء التركيز', str(error))
+                return
+            paused = False; timer.start(); start_btn.setText('إيقاف مؤقت'); status.setText('ركز في المهمة الحالية. إشعارات VEIO مكتومة.')
         else:
-            paused = True; timer.stop(); start_btn.setText('متابعة'); status.setText('المؤقت متوقف مؤقتًا.')
+            paused = True; timer.stop(); stop_focus_session()
+            start_btn.setText('متابعة'); status.setText('المؤقت متوقف مؤقتًا؛ أُعيدت إشعارات VEIO.')
 
     def flush_partial():
         # Closing or resetting early still counts the whole minutes already focused.
@@ -8195,13 +8283,14 @@ def show_study_focus_timer(minutes=25):
 
     def reset():
         nonlocal remaining, elapsed, paused, recorded
-        timer.stop(); flush_partial(); recorded = False; remaining = max(1, min(int(minutes), 180)) * 60; elapsed = 0; paused = True
+        timer.stop(); stop_focus_session(); flush_partial(); recorded = False; remaining = max(1, min(int(minutes), 180)) * 60; elapsed = 0; paused = True
         start_btn.setEnabled(True); start_btn.setText('بدء'); status.setText('تمت إعادة ضبط المؤقت.'); render()
 
     start_btn.clicked.connect(toggle); reset_btn.clicked.connect(reset); close_btn.clicked.connect(dialog.accept)
     timer.timeout.connect(tick)
+    dialog.finished.connect(lambda _result: stop_focus_session())
     render(); dialog.exec()
-    timer.stop(); flush_partial()
+    timer.stop(); stop_focus_session(); flush_partial()
 
 
 STUDY_MENU_ANCHOR = None
@@ -8836,7 +8925,7 @@ def social_tick(first_open=False):
             if NOTIFY.should_notify(_cat, state, now) and 'proactive' in globals():
                 _t, _b = NOTIFY.render(_cat, _title, _body, state)
                 proactive.send_notification(_t, _b)
-        if state.get('privacy_mode') != 'private':
+        if state.get('privacy_mode') != 'private' and not FOCUS.is_active(state, now):
             _quiet = NOTIFY.settings(state).get('quiet', {})
             _qs = (_quiet.get('start'), _quiet.get('end')) if _quiet.get('enabled') else ('00:00', '00:00')
             for _kind, _text in SOCIAL.due_messages(now, quiet=_qs):
@@ -9557,12 +9646,64 @@ settings_manage_runtime_layout.addStretch(1)
 settings_manage_tabs.addTab(settings_manage_runtime_page, 'غرفة التحكم وLUNA')
 settings_tabs.addTab(settings_management_tab, 'إدارة VEIO')
 
+
+# Windows and VEIO focus settings reuse the existing consent controls and services.
+settings_actions_layout.removeWidget(settings_screen_local_toggle)
+settings_actions_layout.removeWidget(settings_screen_local_note)
+
+def _windows_ui_status_for_settings():
+    try:
+        from loky_windows_native import is_available as _is_uia_available
+        ready, reason = _is_uia_available()
+    except Exception as error:
+        ready, reason = False, 'تعذر تحميل Windows UIA: ' + type(error).__name__
+    consent = bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False))
+    skill = bool(CAPABILITIES.enabled('screen_understanding'))
+    privacy_ok = PARTIAL_FEATURES.state.get('privacy_mode') != 'private'
+    allowed = bool(ready and consent and skill and privacy_ok and not LOK.emergency_stopped)
+    detail = (
+        ('UI Automation جاهز.' if ready else str(reason))
+        + f"\nالسماح المحلي: {'مفعّل' if consent else 'متوقف'}"
+        + f" · مهارة فهم الشاشة: {'مفعّلة' if skill else 'متوقفة'}"
+        + f" · الخصوصية: {'مسموح' if privacy_ok else 'وضع خاص'}"
+        + f" · إيقاف الطوارئ: {'مفعّل' if LOK.emergency_stopped else 'متوقف'}"
+    )
+    return allowed, detail
+
+def _list_windows_for_settings():
+    allowed, _detail = _windows_ui_status_for_settings()
+    if not allowed:
+        return 'الفحص غير متاح. تحقق من Windows وpywinauto والموافقة المحلية ومهارة فهم الشاشة.'
+    from loky_windows_native import list_windows as _list_windows
+    rows = _list_windows()
+    safe_rows = [
+        {'العنوان': str(row.get('title', ''))[:140],
+         'نوع النافذة': str(row.get('control_type', ''))[:40]}
+        for row in rows[:25]
+    ]
+    return json.dumps({'count': len(safe_rows), 'windows': safe_rows}, ensure_ascii=False, indent=2) if safe_rows else 'لا توجد نوافذ مرئية.'
+
+settings_windows_page = build_windows_settings_tab(
+    window, settings_screen_local_toggle, settings_screen_local_note,
+    _windows_ui_status_for_settings, _list_windows_for_settings,
+    lambda: open_settings_section('features'),
+)
+settings_tabs.addTab(settings_windows_page, 'Windows')
+
+settings_focus_page = build_focus_settings_tab(
+    window, FOCUS, PARTIAL_FEATURES.state,
+    lambda minutes, allow_reminders: start_focus_session(minutes, allow_reminders),
+    stop_focus_session, open_windows_focus_assist,
+)
+settings_tabs.addTab(settings_focus_page, 'التركيز')
+
 def open_settings_section(section='general'):
     pages.setCurrentWidget(settings_page)
     normalized_section = str(section or 'general').strip().lower()
     target = {
         'general': 0, 'audio': 1, 'improve': 2,
         'manage': 3, 'features': 3, 'integrations': 3, 'plugins': 3,
+        'windows': 4, 'focus': 5,
     }.get(normalized_section, 0)
     settings_tabs.setCurrentIndex(target)
     if normalized_section == 'features':
