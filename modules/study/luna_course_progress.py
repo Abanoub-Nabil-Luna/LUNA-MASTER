@@ -172,9 +172,29 @@ class CourseProgressStore:
             if safe_page:
                 course["source_url"] = course.get("source_url") or safe_page
             by_key = {}
+            # Re-key older saved rows using the current canonical URL identity so
+            # upgrading the store also merges duplicates created by tracking params.
             for item in course["lectures"]:
-                if isinstance(item, dict):
-                    by_key[str(item.get("key", ""))] = item
+                if not isinstance(item, dict):
+                    continue
+                old_title = str(item.get("title") or item.get("name") or "").strip()
+                old_url = _safe_url(item.get("url") or "")
+                old_seconds = item.get("duration_seconds")
+                try:
+                    old_seconds = int(old_seconds) if old_seconds is not None else None
+                except (TypeError, ValueError):
+                    old_seconds = None
+                if not old_title:
+                    continue
+                identity = _lecture_identity(old_title, old_url, old_seconds)
+                item_key = hashlib.sha256(identity.encode("utf-8", errors="replace")).hexdigest()[:24]
+                normalized_item = dict(item)
+                normalized_item.update({"key": item_key, "title": old_title[:220], "url": old_url})
+                existing = by_key.get(item_key)
+                if existing is None or (
+                    not existing.get("duration_seconds") and normalized_item.get("duration_seconds")
+                ):
+                    by_key[item_key] = normalized_item
             for raw in entries if isinstance(entries, list) else []:
                 if not isinstance(raw, dict):
                     continue
