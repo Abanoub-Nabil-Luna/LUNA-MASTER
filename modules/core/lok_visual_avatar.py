@@ -922,6 +922,9 @@ class VisualAvatar(QWidget):
         self._external_rendering = False
         self._has_saved_3d_model = False
         self._last_tick = time.monotonic()
+        self._frame_interval_ms = 33
+        self._behavior_tick_ms = 33
+        self._behavior_elapsed = 0.0
         self._last_click = 0.0
         self._last_speech_emphasis_gesture_at = -10.0
         self._greeted = False
@@ -932,7 +935,7 @@ class VisualAvatar(QWidget):
         self.setFixedSize(120, 140)
         self.setToolTip("شخصية LUNA المرئية — اضغط عليها عشان تتحرك، أو كليك يمين للقائمة")
         self._timer = QTimer(self)
-        self._timer.setInterval(33)
+        self._timer.setInterval(self._frame_interval_ms)
         self._timer.timeout.connect(self._animate)
         self._timer.start()
 
@@ -972,8 +975,16 @@ class VisualAvatar(QWidget):
         """Turn all movement off (calm static pose) or on; useful for reduced motion."""
         self._motion.set_enabled(bool(enabled))
         self._behavior.set_enabled(bool(enabled))
-        self._timer.setInterval(33 if enabled else 250)
+        self._timer.setInterval(self._frame_interval_ms if enabled else 250)
         self.update()
+
+    def set_performance_budget(self, frame_interval_ms: int, behavior_tick_ms: int) -> None:
+        """Apply a bounded renderer cadence without replacing the motion engine."""
+        self._frame_interval_ms = max(16, min(100, int(frame_interval_ms)))
+        self._behavior_tick_ms = max(16, min(100, int(behavior_tick_ms)))
+        self._behavior_elapsed = 0.0
+        if self._motion.enabled:
+            self._timer.setInterval(self._frame_interval_ms)
 
     @property
     def follow_cursor(self) -> bool:
@@ -1198,7 +1209,11 @@ class VisualAvatar(QWidget):
             if target is not None:
                 self._motion.set_look_target(target[0], target[1])
         self._pose = self._motion.step(dt)
-        self._behavior_frame = self._behavior.step(dt)
+        self._behavior_elapsed += max(0.0, dt)
+        if self._behavior_elapsed * 1000.0 >= self._behavior_tick_ms:
+            behavior_dt = min(0.1, self._behavior_elapsed)
+            self._behavior_elapsed = 0.0
+            self._behavior_frame = self._behavior.step(behavior_dt)
         # The 3D MotionEngine path has its own timed prosody director. Only the
         # lightweight Qt fallback needs this bridge into its existing gestures.
         if not self._external_rendering:
