@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-10T21:08:05.302641+00:00",
+  "generated_at_utc": "2026-12-10T21:24:49.506439+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,9 +12,9 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "partial": 92,
+    "partial": 108,
     "needs_setup": 6,
-    "specification_only": 74,
+    "specification_only": 58,
     "implemented_needs_device_test": 65
   },
   "total": 237,
@@ -1730,10 +1730,16 @@
       ],
       "owner": "reliability_recovery",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "مدير النسخ الاحتياطي الذكي",
+          "LOKY-054"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -1971,10 +1977,16 @@
       ],
       "owner": "runtime_resource",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "مركز الإشعارات الذكي",
+          "LOKY-063"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -1996,10 +2008,16 @@
       ],
       "owner": "reliability_recovery",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "التعافي الذاتي",
+          "LOKY-064"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -2206,10 +2224,16 @@
       ],
       "owner": "knowledge_truth",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "مقياس الثقة والشك",
+          "LOKY-072"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -2282,10 +2306,16 @@
       ],
       "owner": "reliability_recovery",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "إدارة فروع التجارب",
+          "LOKY-075"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -2308,10 +2338,14 @@
       ],
       "owner": "agent_orchestrator",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-076"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -2334,10 +2368,16 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "مدير التحديثات الذكي",
+          "LOKY-077"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -2385,10 +2425,16 @@
       ],
       "owner": "reliability_recovery",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "سجل تجارب المستخدم",
+          "LOKY-079"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -2474,10 +2520,16 @@
       ],
       "owner": "action_tool_layer",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "الأوامر المركبة الطبيعية",
+          "LOKY-082"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -2894,10 +2946,16 @@
       ],
       "owner": "cognitive_core",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "الاستنتاج عبر الخبرات",
+          "LOKY-097"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -2976,10 +3034,16 @@
       ],
       "owner": "knowledge_truth",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "محرك الاكتشاف المستقل",
+          "LOKY-100"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -3222,10 +3286,16 @@
       ],
       "owner": "experience_layer",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "الاستمرارية الشخصية",
+          "LOKY-109"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -3330,10 +3400,16 @@
       ],
       "owner": "knowledge_truth",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "محرك التحقق من الحقيقة",
+          "LOKY-113"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -3550,10 +3626,14 @@
       ],
       "owner": "experience_layer",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-121"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -3849,10 +3929,14 @@
       ],
       "owner": "reliability_recovery",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-132"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -4064,10 +4148,16 @@
       ],
       "owner": "reliability_recovery",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group7.py"
+        ],
+        "code_matched_needle": [
+          "مدير الإصدارات الاحترافي",
+          "LOKY-140"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -6738,9 +6828,11 @@
         "code_files": [
           "main.py",
           "modules/core/lok_capabilities.py",
+          "modules/core/loky_group7.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
+          "local_knowledge_base",
           "local_knowledge_base",
           "local_knowledge_base",
           "local_knowledge_base"
