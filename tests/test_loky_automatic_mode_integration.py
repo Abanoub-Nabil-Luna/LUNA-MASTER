@@ -29,7 +29,7 @@ def test_normal_chat_and_vision_receive_request_scoped_mode_guidance():
     assert "mode_label=mode_decision.label_ar" in MAIN
     assert "mode_decision.guidance" in MAIN
     assert "Mode guidance is request-scoped" in MAIN
-    assert "messages = list(self.messages)" in MAIN
+    assert "messages, web_sources = list(self.messages), []" in MAIN
 
 
 def test_auto_mode_selection_does_not_persist_or_modify_user_permissions():
