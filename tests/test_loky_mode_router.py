@@ -191,3 +191,21 @@ def test_focus_status_accepts_common_egyptian_phrasing():
         decision = choose_mode(prompt)
         assert decision.mode == "focus"
         assert decision.focus_action == "status"
+
+
+
+def test_study_platform_inventory_delegates_to_browser_agent():
+    decision = choose_mode("افتحي موقع المذاكرة وشوفي كام محاضرة")
+    assert decision.mode == "study"
+    assert decision.requires_agent is True
+
+
+def test_study_verb_without_source_is_recognized_as_study():
+    decision = choose_mode("ذاكرني قوانين الحركة")
+    assert decision.mode == "study"
+
+
+def test_focus_phrase_does_not_swallow_an_explicit_implementation_request():
+    decision = choose_mode("عايزك تركز معايا وتصلح الخطأ في المشروع")
+    assert decision.mode == "execution"
+    assert decision.requires_agent is True
