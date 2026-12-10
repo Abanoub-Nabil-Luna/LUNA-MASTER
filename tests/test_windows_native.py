@@ -23,7 +23,7 @@ def fake_uia(monkeypatch):
             self._title = title
             self._ctype = ctype
             self._is_password = False
-        self._value = ""
+            self._value = ""
 
         def window_text(self):
             return self._title

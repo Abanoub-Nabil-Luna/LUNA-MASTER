@@ -185,7 +185,7 @@ def test_action_fingerprint_is_argument_bound_and_does_not_expose_raw_values():
 
 def test_effect_time_gate_reuses_approved_action_fingerprint():
     from loky_agent_loop import central_permission_description
-    from modules.foundation.permissions import PermissionManager, PermissionDenied
+    from modules.foundation.permissions import PermissionManager
     from modules.integration.gates import ExecutionGate
 
     permissions = PermissionManager()

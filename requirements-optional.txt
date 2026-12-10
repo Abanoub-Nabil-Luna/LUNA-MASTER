@@ -56,7 +56,7 @@ whisperx>=3.3
 
 # Optional UI themes (permissive licenses; Frost stays the default).
 qt-material>=2.0
-PySide6-DarkTheme>=0.1
+pyqtdarktheme>=0.1
 
 # Optional local vector memory (FastEmbed + sqlite-vec).
 fastembed>=0.4

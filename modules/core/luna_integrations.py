@@ -751,9 +751,10 @@ def load_custom_servers(path: Path | str) -> dict:
             client_secret_env = str(item.get("oauth_client_secret_env", "") or "").strip()
             token_auth_method = str(item.get("oauth_auth_method", "none") or "none").strip()
             scope = str(item.get("oauth_scope", "") or "").strip()
-            valid_env = lambda value: not value or bool(
-                re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", value)
-            )
+            def valid_env(value: str) -> bool:
+                return not value or bool(
+                    re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", value)
+                )
             if key_env or not valid_env(client_id_env) or not valid_env(client_secret_env):
                 continue
             if token_auth_method not in {"none", "client_secret_post", "client_secret_basic"}:

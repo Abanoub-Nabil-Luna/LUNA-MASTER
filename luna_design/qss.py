@@ -624,7 +624,7 @@ QPushButton#send:hover {{
 
 
 def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None = None,
-                 font_scale: float = 1.0) -> str::
+                 font_scale: float = 1.0) -> str:
     """Public composer stylesheet; mono themes get stronger ink borders."""
     sheet = _composer_qss_base(focused, name, accent, font_scale)
     if str(name).startswith('mono'):

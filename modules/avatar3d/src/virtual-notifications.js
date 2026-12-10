@@ -127,7 +127,7 @@ export class VirtualNotificationLayer {
   _relayout() {
     const step = this.options.height + this.options.gap;
     this.items.forEach((item, index) => {
-      item.object.position.set(0, -index * step, 0);
+      item.object.position.set(0, index ? -index * step : 0, 0);
     });
   }
 

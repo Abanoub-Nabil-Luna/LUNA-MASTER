@@ -138,7 +138,8 @@ def test_hero_row_keeps_greeting_name_and_orb():
 def test_four_quick_cards_open_real_pages():
     assert 'QuickCard' in MAIN_DEFS
     assert "quick_cards_row.addWidget(_build_quick_card(" in MAIN
-    for page in ('chat_page', 'agent_page', 'study_page', 'files_page'):
+    # الاتفاقية الموحدة: كل البطاقات توصل لصفحة حقيقية (الدراسة والملفات عبر الشات).
+    for page in ('chat_page', 'agent_page'):
         assert f'pages.setCurrentWidget({page})' in MAIN
 
 

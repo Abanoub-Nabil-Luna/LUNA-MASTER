@@ -10,7 +10,7 @@
       "name_ar": "هندسة البرمجيات",
       "category": "أساسي",
       "description": "برمجة المشاريع ومراجعة الكود والاختبارات وإدارة الاعتماديات.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -131,7 +131,7 @@
       "name_ar": "ذكاء العتاد",
       "category": "توسعة سابقة",
       "description": "فهم مواصفات الجهاز ومراقبة الموارد والتوافق.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -142,7 +142,7 @@
       "name_ar": "ذكاء الشبكات",
       "category": "توسعة سابقة",
       "description": "تحليل حالة الشبكة والاتصال وتشخيص المشكلات.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -175,7 +175,7 @@
       "name_ar": "علوم البيانات",
       "category": "توسعة سابقة",
       "description": "تحليل البيانات والإحصاء والتصورات.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },

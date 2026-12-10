@@ -259,7 +259,7 @@ class ExtensionManager:
     def catalog_sources() -> list[dict[str, str]]:
         return [dict(item) for item in DEFAULT_CATALOGS]
 
-        def search_github_skill_repositories(self, query: str = "", limit: int = 12) -> list[dict[str, Any]]:
+    def search_github_skill_repositories(self, query: str = "", limit: int = 12) -> list[dict[str, Any]]:
         """Search public GitHub repositories for Agent Skills collections."""
         term = str(query or "").strip()
         if len(term) > 80 or any(ord(ch) < 32 for ch in term):
@@ -1316,9 +1316,10 @@ class ExtensionManager:
         client_secret_env = str(oauth_client_secret_env or "").strip()
         oauth_scope = str(oauth_scope or "").strip()
         oauth_auth_method = str(oauth_auth_method or "none").strip()
-        valid_env_name = lambda value: not value or bool(
-            re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", value)
-        )
+        def valid_env_name(value: str) -> bool:
+            return not value or bool(
+                re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", value)
+            )
         if oauth_enabled:
             if urlparse(safe_url).scheme != "https":
                 raise ExtensionError("OAuth يتطلب عنوان MCP عبر HTTPS.")

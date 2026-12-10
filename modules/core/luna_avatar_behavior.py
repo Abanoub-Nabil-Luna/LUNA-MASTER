@@ -590,7 +590,7 @@ class LunaAvatarBehaviorEngine:
         if self._emotion_remaining > 0.0:
             self._emotion_remaining = max(0.0, self._emotion_remaining - dt)
         else:
-            self._emotion_intensity = _approach(self._emotion_intensity, 0.0, 0.8, dt)
+            self._emotion_intensity = _approach(self._emotion_intensity, 0.0, 0.9, dt)
             if self._emotion_intensity < 0.008:
                 self._emotion = "neutral"
                 self._emotion_intensity = 0.0
@@ -719,6 +719,24 @@ class LunaAvatarBehaviorEngine:
         vrm = self._smooth_values("vrm", vrm, dt, rate=9.0)
         custom = self._smooth_values("custom", custom, dt, rate=7.5)
         arkit = self._smooth_values("arkit", arkit, dt, rate=9.0)
+        # Bridge contract: the VRM preset channels are always present (zeros
+        # included) so renderers can bind once and never re-scan key sets;
+        # jawOpen is the ARKit channel the lip-sync bridge always reads.
+        vrm = {name: _clamp(vrm.get(name, 0.0)) for name in _VRM_PRESETS}
+        arkit["jawOpen"] = _clamp(arkit.get("jawOpen", 0.0))
+        # الرمشة رِفلكس سريع (0.115-0.185 ثانية): التنعيم بيبطّل قيمتها،
+        # فبتتمرّر خام لتفضل واضحة ومقرؤة للريندرر.
+        raw_blink = _clamp(blink)
+        vrm["blink"] = vrm["blinkLeft"] = vrm["blinkRight"] = raw_blink
+        arkit["eyeBlinkLeft"] = arkit["eyeBlinkRight"] = raw_blink
+        # ARKit bridge contract: mirrored blendshape pairs are always both
+        # present so renderers can bind once; asymmetric moods keep the
+        # passive side explicitly at zero instead of a missing key.
+        for name in list(arkit):
+            if name.endswith("Left"):
+                arkit.setdefault(name[:-4] + "Right", 0.0)
+            elif name.endswith("Right"):
+                arkit.setdefault(name[:-5] + "Left", 0.0)
 
         breath = math.sin(math.tau * self._time / self._breath_period + self._breath_phase)
         idle_sway = math.sin(self._time / 4.7) * 0.45 if self._state == "ready" else 0.18 * math.sin(self._time / 5.2)
@@ -1010,7 +1028,7 @@ def build_viseme_timeline_from_arrays(visemes: list[str], times_ms: list[float],
 
 
 def _prosody_word_records(word_boundaries: list[dict]) -> list[tuple[str, float, float]]:
-    """Expand provider word/sentence boundaries into sequential timed word records."""
+    """Keep provider word boundaries one-to-one; timing stays provider-sourced."""
     records: list[tuple[str, float, float]] = []
     for boundary in word_boundaries or []:
         try:
@@ -1019,16 +1037,9 @@ def _prosody_word_records(word_boundaries: list[dict]) -> list[tuple[str, float,
             text = str(boundary.get("text", "")).strip()
         except (TypeError, ValueError, AttributeError):
             continue
-        words = [word for word in text.split() if word]
-        if not words:
+        if not text:
             continue
-        weights = [max(1.0, len(re.sub(r"[^\w]", "", word)) ** 0.75) for word in words]
-        total = sum(weights) or 1.0
-        cursor = start_ms
-        for word, weight in zip(words, weights):
-            span = duration_ms * weight / total
-            records.append((word, cursor, max(20.0, span)))
-            cursor += span
+        records.append((text, start_ms, duration_ms))
     records.sort(key=lambda record: (record[1], record[1] + record[2]))
     return records
 

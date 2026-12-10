@@ -1,6 +1,6 @@
 import { TalkingHead } from "../vendor/talkinghead/modules/talkinghead.mjs";
 import { MotionEngine } from "../vendor/motion-engine/src/index.js";
-import { applyBehaviorEyeFrame } from "./behavior-bridge.js";
+import { applyBehaviorEyeFrame as applyRawBehaviorEyeFrame } from "./behavior-bridge.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
 import { VirtualPropController } from "./virtual-props.js";
@@ -227,16 +227,15 @@ function applyState(payload) {
 
   applyVisemes(frame);
   applySpeechEmphasis(frame);
-  activeBehaviorEyeMorphs = applyBehaviorEyeFrame(
-    head,
-    frame,
-    activeBehaviorEyeMorphs,
-    { skipGaze: Date.now() < screenFocusUntil }
-  );
+  activeBehaviorEyeMorphs = applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs);
 }
 
-function createMotionEngine(avatarHead) {
-  const engine = new MotionEngine(avatarHead, {
+function applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs) {
+  return applyRawBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs, { skipGaze: Date.now() < screenFocusUntil });
+}
+
+function createMotionEngine(head) {
+  const engine = new MotionEngine(head, {
     face: {
       facs: buildLunaFacsCatalog(),
       fade: 460,

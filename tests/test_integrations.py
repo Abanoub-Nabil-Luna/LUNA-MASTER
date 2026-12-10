@@ -566,6 +566,8 @@ def test_browser_agent_tools_use_luna_central_permission_contract(monkeypatch):
     assert set(specs) == {
         "browser_open_page",
         "browser_inspect_page",
+        "browser_collect_lectures",
+        "browser_scan_course",
         "browser_click_element",
         "browser_type_text",
     }

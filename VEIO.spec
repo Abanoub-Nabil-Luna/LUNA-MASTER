@@ -74,6 +74,8 @@ local_adapter_hiddenimports = [
     "loky_windows_uia",
     "modules.voice.service_manager",
     "luna_avatar_companion",
+    "luna_avatar_behavior",
+    "luna_avatar_director",
 ]
 optional_runtime_binaries, optional_runtime_datas, optional_runtime_hiddenimports = [], [], []
 optional_runtime_modules = (

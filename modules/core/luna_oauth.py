@@ -428,7 +428,8 @@ class OAuthMCPClient:
             self.callback_port = int(raw_port)
         except (TypeError, ValueError):
             raise OAuthMCPError("منفذ رجوع OAuth غير صالح.") from None
-        if not 1024 <= self.callback_port <= 65535:
+        # المنفذ 0 = اختيار منفذ متاح تلقائيًا من نظام التشغيل عند بدء المستمع.
+        if self.callback_port != 0 and not 1024 <= self.callback_port <= 65535:
             raise OAuthMCPError("منفذ رجوع OAuth يجب أن يكون بين 1024 و65535.")
         if self.token_endpoint_auth_method not in {
             "none", "client_secret_post", "client_secret_basic"

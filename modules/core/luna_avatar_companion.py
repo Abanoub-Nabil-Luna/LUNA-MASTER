@@ -367,7 +367,6 @@ class LunaAvatarCompanionController(QObject):
     def hide_companion(self) -> None:
         self._floating.hide()
         if not self._tray_available:
-            # Without a notification area there must always be a visible way back.
             self.show_main_window()
         else:
             self.companionVisibilityChanged.emit(False)

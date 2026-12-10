@@ -39,7 +39,8 @@ def test_empty_task_rejected_without_any_run(monkeypatch):
     assert _FakeAgent.calls == []
 
 
-def test_missing_library_reported_honestly():
+def test_missing_library_reported_honestly(monkeypatch):
+    monkeypatch.setitem(sys.modules, 'browser_use', None)
     # بيئة الاختبار لا تحتوي browser-use: يجب إعلان الغياب لا ادعاء تنفيذ.
     out = run_browser_task('افتح مثال')
     assert out['ok'] is False

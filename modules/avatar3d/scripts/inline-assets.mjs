@@ -39,7 +39,7 @@ const securedPolicy = policy[2].replace(
 );
 html = html.replace(policy[0], policy[1] + securedPolicy + policy[3]);
 
-if (/\bsrc=["']\.\/assets\//i.test(html) || /rel=["']modulepreload["']/i.test(html)) {
+if (/\bsrc=["']\.\/assets\//i.test(html) || /<link\b[^>]*\brel=["']modulepreload["']/i.test(html)) {
   throw new Error("Renderer HTML still references an external Vite asset.");
 }
 await writeFile(htmlPath, html, "utf8");

@@ -140,6 +140,9 @@ class LunaAvatarHost(QWidget):
             self._model_status_timer.stop()
             self._use_qt_fallback()
             return
+        if self._web_ready:
+            # Duplicate "loaded" callbacks must not re-trigger mode switches.
+            return
         if status.get("webgl") is True and status.get("loaded") is True:
             self._model_status_attempts = 0
             self._web_ready = True

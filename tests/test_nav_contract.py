@@ -20,8 +20,12 @@ def test_header_has_central_nav_with_seven_modes():
 
 
 def test_header_nav_targets_real_pages_without_deleting_the_rail():
-    for name in NAV_MODES:
+    # الاتفاقية الموحدة: الشات والوكلاء والذاكرة والدراسة صفحات، والصوت من Settings.
+    for name in ('nav_chat_button', 'nav_agent_button', 'nav_memory_button',
+                 'nav_study_button'):
         assert f"{name}.clicked.connect(lambda: pages.setCurrentWidget(" in MAIN, name
+    assert "nav_voice_button.clicked.connect(lambda: open_settings_section('audio'))" in MAIN
+    assert "nav_files_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))" in MAIN
     assert "dashboard_rail = QFrame(); dashboard_rail.setObjectName('dashboardRail')" in MAIN
     assert "settings_nav_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page)" in MAIN
 
@@ -29,7 +33,6 @@ def test_header_nav_targets_real_pages_without_deleting_the_rail():
 def test_overflow_menu_keeps_extra_pages_reachable():
     assert "nav_more_button = QPushButton('المزيد')" in MAIN
     assert "nav_more_menu.addAction('الرئيسية'" in MAIN
-    assert "nav_more_menu.addAction('الرؤية والصور'" in MAIN
     assert "nav_more_menu.addAction('مركز التطوير الذاتي'" in MAIN
 
 

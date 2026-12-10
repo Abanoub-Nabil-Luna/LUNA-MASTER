@@ -47,14 +47,25 @@ class DenyGate:
         raise PermissionDenied(f'denied by test gate: {permission}')
 
 
+class AllowGate:
+    def require(self, permission, description='', origin='agent'):
+        return None
+
+
 def make_client(script):
     transport = FakeTransport(script)
     return McpClient('test-server', ['fake-cmd'], transport=transport), transport
 
 
 def test_initialize_handshake():
+    import luna_gate
+
     client, transport = make_client([(1, {'serverInfo': {'name': 'fake', 'version': '1'}})])
-    client.start()
+    luna_gate.configure(AllowGate())
+    try:
+        client.start()
+    finally:
+        luna_gate.configure(None)
     assert transport.sent[0]['method'] == 'initialize'
     assert transport.sent[0]['params']['protocolVersion'] == '2024-11-05'
     assert client._server_info == {'name': 'fake', 'version': '1'}
@@ -68,9 +79,10 @@ def test_call_tool_requires_central_gate():
     import luna_gate
 
     client, transport = make_client([(1, {}), (2, {'tools': []}), (3, {'content': []})])
-    client.start()
-    luna_gate.configure(DenyGate())
+    luna_gate.configure(AllowGate())
     try:
+        client.start()
+        luna_gate.configure(DenyGate())
         with pytest.raises(PermissionDenied):
             client.call_tool('search', {'q': 'x'})
     finally:

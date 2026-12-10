@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-08T22:15:20.943436+00:00",
+  "generated_at_utc": "2026-12-10T18:56:51.132663+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -4604,13 +4604,15 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
           "modules/core/lok_assistant_profiles.py",
           "modules/core/lok_capabilities.py",
           "modules/core/lok_visual_avatar.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/core/luna_avatar_display.py",
+          "modules/core/luna_avatar_host.py"
         ],
         "code_matched_needle": [
+          "visual_avatar",
           "visual_avatar",
           "visual_avatar",
           "visual_avatar",
@@ -4619,9 +4621,15 @@
         ],
         "test_files": [
           "tests/test_luna_avatar_behavior.py",
+          "tests/test_luna_avatar_display.py",
+          "tests/test_luna_avatar_host.py",
+          "tests/test_luna_vrm_renderer.py",
           "tests/test_visual_avatar_source.py"
         ],
         "test_matched_needle": [
+          "visual_avatar",
+          "visual_avatar",
+          "visual_avatar",
           "visual_avatar",
           "visual_avatar"
         ],
@@ -5322,6 +5330,7 @@
           "modules/core/computer_control.py",
           "modules/core/lok_capabilities.py",
           "modules/core/lok_core.py",
+          "modules/core/lok_web.py",
           "modules/core/loky_hub.py",
           "modules/core/loky_pc_remote.py",
           "modules/core/loky_system_registry.py",
@@ -5332,6 +5341,7 @@
         "code_matched_needle": [
           "computer_control",
           "فتح البرامج والمواقع والمجلدات",
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
@@ -5433,8 +5443,12 @@
           "screen_understanding",
           "screen_understanding"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_windows_native.py"
+        ],
+        "test_matched_needle": [
+          "screen_understanding"
+        ],
         "capability_label": "التقاط الشاشة وقراءة النصوص"
       },
       "verified_complete": false,
@@ -5600,9 +5614,11 @@
           "modules/core/loky_group3.py",
           "modules/core/loky_unified.py",
           "modules/core/luna_docling.py",
+          "modules/core/luna_file_search.py",
           "modules/study/loky_media_study_tools.py"
         ],
         "code_matched_needle": [
+          "ocr",
           "ocr",
           "ocr",
           "ocr",
@@ -5820,9 +5836,11 @@
           "modules/core/luna_capability_runtime.py",
           "modules/core/luna_windows_sandbox.py",
           "modules/learning/proactive_engine.py",
-          "modules/learning/self_improvement.py"
+          "modules/learning/self_improvement.py",
+          "modules/ui/veio_extensions_center.py"
         ],
         "code_matched_needle": [
+          "reminders",
           "reminders",
           "reminders",
           "reminders",
@@ -6064,6 +6082,7 @@
           "modules/core/lok_core.py",
           "modules/core/loky_foundation.py",
           "modules/core/loky_unified.py",
+          "modules/core/luna_holographic_control_room.py",
           "modules/integration/gates.py",
           "modules/learning/self_improvement.py"
         ],
@@ -6073,6 +6092,7 @@
           "emergency_stop",
           "emergency_stop",
           "emergency_stop",
+          "إيقاف الطوارئ",
           "emergency_stop",
           "إيقاف الطوارئ"
         ],
@@ -6302,10 +6322,12 @@
           "modules/core/loky_patch.py",
           "modules/core/loky_project_map.py",
           "modules/core/loky_unified.py",
+          "modules/core/luna_file_search.py",
           "modules/core/luna_windows_sandbox.py",
           "modules/learning/self_improvement.py"
         ],
         "code_matched_needle": [
+          "self_improvement",
           "self_improvement",
           "self_improvement",
           "self_improvement",

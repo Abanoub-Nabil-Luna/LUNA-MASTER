@@ -31,7 +31,22 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import Stats from 'three/addons/libs/stats.module.js';
 
 import{ DynamicBones } from './dynamicbones.mjs';
+import * as LipsyncDe from './lipsync-de.mjs';
+import * as LipsyncEn from './lipsync-en.mjs';
+import * as LipsyncFi from './lipsync-fi.mjs';
+import * as LipsyncFr from './lipsync-fr.mjs';
+import * as LipsyncLt from './lipsync-lt.mjs';
 const workletUrl = new URL('./playback-worklet.js', import.meta.url);
+
+// VEIO offline patch: static lipsync module loaders instead of runtime
+// dynamic import(), so the bundled build keeps working without network access.
+const lipsyncModuleLoaders = {
+  de: LipsyncDe,
+  en: LipsyncEn,
+  fi: LipsyncFi,
+  fr: LipsyncFr,
+  lt: LipsyncLt,
+};
 
 // Temporary objects for animation loop
 const q = new THREE.Quaternion();
@@ -2748,11 +2763,11 @@ class TalkingHead {
   */
   lipsyncGetProcessor(lang, path="./") {
     if ( !this.lipsync.hasOwnProperty(lang) ) {
-      const moduleName = path + 'lipsync-' + lang.toLowerCase() + '.mjs';
+      const module = lipsyncModuleLoaders[lang.toLowerCase()];
       const className = 'Lipsync' + lang.charAt(0).toUpperCase() + lang.slice(1);
-      import(moduleName).then( module => {
+      if ( module && module[className] ) {
         this.lipsync[lang] = new module[className];
-      });
+      }
     }
   }
 

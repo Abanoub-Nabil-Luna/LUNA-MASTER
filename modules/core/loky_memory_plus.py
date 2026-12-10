@@ -115,7 +115,9 @@ class SemanticMemory:
                 for it in self.items:
                     if it.get('slot') and it['slot'][0] == slot[0] and it.get('project') == project:
                         if normalize(it['slot'][1]) == normalize(slot[1]):
-                            it['hits'] = it.get('hits', 0) + 1; it['updated'] = self._now(); self._save()
+                            it['hits'] = it.get('hits', 0) + 1
+                            it['updated'] = self._now()
+                            self._save()
                             return {'action': 'duplicate', 'item': it}
                         prev = it['text']
                         it.setdefault('history', []).append({'text': prev, 'until': self._now()})
@@ -130,7 +132,9 @@ class SemanticMemory:
                 if sim >= self.DUP_THRESHOLD:
                     if len(text) > len(it['text']):
                         it['text'] = text
-                    it['hits'] = it.get('hits', 0) + 1; it['updated'] = self._now(); self._save()
+                    it['hits'] = it.get('hits', 0) + 1
+                    it['updated'] = self._now()
+                    self._save()
                     return {'action': 'merged' if sim < 0.999 else 'duplicate', 'item': it}
             item = {'id': uuid.uuid4().hex[:12], 'text': text, 'kind': kind, 'project': project, 'source': source,
                     'created': self._now(), 'updated': self._now(), 'hits': 0}

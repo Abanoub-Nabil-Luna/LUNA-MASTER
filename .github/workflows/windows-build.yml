@@ -41,6 +41,8 @@ jobs:
           Push-Location modules/avatar3d
           npm install --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run prepare:model
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:motion
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run lint:motion
@@ -249,6 +251,8 @@ jobs:
         run: |
           Push-Location modules/avatar3d
           npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run prepare:model
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

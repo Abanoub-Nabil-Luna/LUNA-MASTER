@@ -146,7 +146,7 @@ class SkillRegistry:
             raise SkillRegistryError("Skill description must contain 1-1024 characters.")
 
         license_name = metadata.get("license", "")
-        compatibility = metadata.get("compatibility", "")
+        compatibility = metadata.get("compatibility")
         allowed_tools = metadata.get("allowed-tools", "")
         if license_name is not None and (not isinstance(license_name, str) or len(license_name) > 256):
             raise SkillRegistryError("Skill license must be a short string.")

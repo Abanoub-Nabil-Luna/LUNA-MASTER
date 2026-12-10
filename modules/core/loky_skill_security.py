@@ -124,7 +124,7 @@ _RULES = (
           "The script contains a destructive Git operation."),
     # Network and process abuse.
     _rule("network.data_exfiltration", "network", "danger", _SHELL,
-          r"(?:curl\b[^\n]*(?:--data|-d\b)[^\n]*(?:\$HOME|\$\(cat|/etc/|\.ssh|passwd)|wget\b[^\n]*--post-data)",
+          r"(?:curl\b[^\n]*(?:--data|-d\b)[^\n]*(?:\$HOME|\$\(cat|/etc/|\.ssh|passwd)|wget\b[^\n]*--post-data|(?:\.ssh|/etc/passwd|\$HOME|\$\(cat)[^\n]*\bcurl\b[^\n]*(?:--data\b|-d\b))",
           "The command may upload local secrets or files to a remote endpoint."),
     _rule("network.webhook", "network", "warning", _SCRIPT,
           r"(?:discord\.com/api/webhooks|hooks\.slack\.com|api\.telegram\.org/bot|ngrok\.io|serveo\.net|localtunnel\.me|pastebin\.com)",
@@ -244,7 +244,21 @@ def _collect_files(root: Path, started: float) -> tuple[list[tuple[Path, str]], 
     return files, truncated
 
 
+def _strip_markdown_frontmatter(content: str) -> str:
+    if not content.startswith("---"):
+        return content
+    end = re.search(r"^---\s*$", content[3:], re.MULTILINE)
+    if not end:
+        return content
+    body_start = 3 + end.end()
+    if content[body_start:body_start + 1] == "\n":
+        body_start += 1
+    return content[body_start:]
+
+
 def _scan_text(relative: str, content: str) -> list[SkillFinding]:
+    if Path(relative).name.lower() == "skill.md":
+        content = _strip_markdown_frontmatter(content)
     suffix = Path(relative).suffix.lower()
     basename = Path(relative).name.lower()
     findings: list[SkillFinding] = []

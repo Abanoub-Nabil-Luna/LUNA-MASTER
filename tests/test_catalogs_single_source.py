@@ -36,9 +36,10 @@ def test_v5_engine_catalog_unchanged():
     assert len(caps.get('capabilities', [])) == 100
 
 
-def test_old_v5_snapshot_lives_only_in_archive():
+def test_old_v5_snapshot_removed_everywhere():
+    # لقطة V5-80 أُزيلت بالكامل (تنظيف ef786a24) — الحارس يمنع رجوعها لأي مكان.
     assert not (CAT / 'LOKY_V5_CAPABILITIES_80.json').exists()
-    assert (CAT / 'archive' / 'LOKY_V5_CAPABILITIES_80.json').is_file()
+    assert not (CAT / 'archive' / 'LOKY_V5_CAPABILITIES_80.json').exists()
 
 
 def test_no_code_reference_to_archived_snapshot():

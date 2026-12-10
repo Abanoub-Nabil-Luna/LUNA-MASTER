@@ -125,7 +125,7 @@ def build_motionengine_answers(
         expression, head = "curious", "tilt"
         confidence = max(confidence, 0.62)
     elif _contains_any(normalized, ("مش فاهم", "مش فاهمة", "مش مفهوم", "انا تايه", "i don't understand", "i am confused")):
-        expression, head = ("uncertain" if speaker == "avatar" else "tender"), "tilt"
+        expression, head = "tender", "tilt"
         confidence = max(confidence, 0.68)
     elif _contains_any(normalized, ("هههه", "ضحك", "ضحكت", "haha", "hehe", "lol", "lmao")):
         expression, head = ("laugh" if speaker == "avatar" else "happy"), "nod_small"

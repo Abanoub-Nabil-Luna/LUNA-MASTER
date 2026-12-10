@@ -52,18 +52,25 @@ def load_json(path: Path):
         return json.load(fh)
 
 
+EXCLUDED_DIRS = {"node_modules", "__pycache__", ".venv", "venv", "dist"}
+
+
+def _is_source_file(path: Path) -> bool:
+    return path.is_file() and not (set(path.parts) & EXCLUDED_DIRS)
+
+
 def repo_code_files():
     files = []
     for pattern in CODE_GLOBS:
         files.extend(BASE.glob(pattern))
-    return sorted({f for f in files if f.is_file()})
+    return sorted({f for f in files if _is_source_file(f)})
 
 
 def repo_test_files():
     files = []
     for pattern in TEST_GLOB:
         files.extend(BASE.glob(pattern))
-    return sorted({f for f in files if f.is_file()})
+    return sorted({f for f in files if _is_source_file(f)})
 
 
 def find_evidence(needles: list[str], files: list[Path]) -> tuple[list[str], list[str]]:

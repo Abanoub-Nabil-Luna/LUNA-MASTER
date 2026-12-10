@@ -81,7 +81,7 @@ def test_enrich_report_records_skip_when_not_installed(monkeypatch, fake_deepeva
 
 
 def test_evaluate_cases_requires_opt_in(fake_deepeval):
-    with pytest.raises(G.DeepEvalBridgeError):
+    with pytest.raises(G.DeepevalBridgeError):
         G.evaluate_cases([{'input': 'q', 'actual_output': 'a'}], lambda q: 'llm')
 
 
@@ -126,7 +126,7 @@ def test_judge_llm_rejects_non_json_with_schema(fake_deepeval):
     class _Schema:
         pass
 
-    with pytest.raises(G.DeepEvalBridgeError):
+    with pytest.raises(G.DeepevalBridgeError):
         judge.generate('p', schema=_Schema)
 
 

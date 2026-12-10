@@ -60,6 +60,7 @@ def test_factory_default_stays_local(monkeypatch):
 
 def test_factory_routes_graphiti_only_on_explicit_opt_in(monkeypatch, fake_pkg):
     monkeypatch.delenv('LOKY_MEMORY_BACKEND', raising=False)
+    monkeypatch.setenv('LOKY_VECTOR_EMBED_MODEL_PATH', '/tmp/fake-model')
     assert not isinstance(VM.build_memory_backend(), G.GraphitiMemory)
     monkeypatch.setenv('LOKY_MEMORY_BACKEND', 'graphiti')
     assert isinstance(VM.build_memory_backend(), G.GraphitiMemory)

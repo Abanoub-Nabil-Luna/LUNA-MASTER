@@ -37,19 +37,33 @@ export function applyBehaviorEyeFrame(head, frame, previouslyActive = new Set(),
   const active = new Set();
 
   const skipGaze = options?.skipGaze === true;
-  for (const morph of ARKIT_EYE_CHANNELS) {
+  const resolve = (morph) => {
+    const parsed = Number(targets[morph] ?? 0);
+    return Number.isFinite(parsed) ? Math.max(0, Math.min(1, parsed)) : 0;
+  };
+
+  // Previously written channels keep their relative order so resets land
+  // before newly activated morphs; TalkingHead safely ignores morph targets
+  // not present on the selected GLB.
+  for (const morph of previouslyActive) {
+    if (!ARKIT_EYE_CHANNELS.includes(morph)) continue;
     if (skipGaze && morph.startsWith("eyeLook")) {
       // Release any gaze morph written before the explicit screen focus, then
       // leave eye direction exclusively to TalkingHead.lookAt() until it ends.
-      if (previouslyActive.has(morph)) head.setValue(morph, 0, 0);
+      head.setValue(morph, 0, 0);
       continue;
     }
-    const parsed = Number(targets[morph] ?? 0);
-    const value = Number.isFinite(parsed) ? Math.max(0, Math.min(1, parsed)) : 0;
-
+    const value = resolve(morph);
     if (value > 0.001) active.add(morph);
-    if (previouslyActive.has(morph) || value > 0.001) {
-      // TalkingHead safely ignores morph targets not present on the selected GLB.
+    head.setValue(morph, value, 0);
+  }
+
+  for (const morph of ARKIT_EYE_CHANNELS) {
+    if (previouslyActive.has(morph)) continue;
+    if (skipGaze && morph.startsWith("eyeLook")) continue;
+    const value = resolve(morph);
+    if (value > 0.001) {
+      active.add(morph);
       head.setValue(morph, value, 0);
     }
   }

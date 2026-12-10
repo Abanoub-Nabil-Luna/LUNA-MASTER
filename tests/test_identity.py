@@ -17,8 +17,8 @@ from luna_design.themes import (
 BASE = Path(__file__).resolve().parent.parent
 
 
-def test_theme_names_are_the_five_official_themes():
-    assert THEME_NAMES == ('dark', 'light', 'system', 'frost', 'frost_dark')
+def test_theme_names_are_the_seven_official_themes():
+    assert THEME_NAMES == ('mono_dark', 'mono_light', 'dark', 'light', 'system', 'frost', 'frost_dark')
 
 
 def test_jade_is_the_default_accent():

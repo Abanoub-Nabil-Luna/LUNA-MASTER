@@ -11,24 +11,24 @@ VEIO adaptation: the lab binds only to loopback and loads the user-owned model f
 
 Sheets and data are saved under `lab/out/` (git-ignored) and previewed on the page. Keep the tab visible: Chrome stops rendering a hidden one. After editing `src/` or a catalog, reload the page by hand.
 
-| URL parameter | Meaning |
-| --- | --- |
-| `avatar` | Another `.glb` from `vendor/motion-engine/lab/models/` (default: `LUNA.glb`): `?avatar=./mine.glb`. |
-| `body` | `F` (default) or `M`, as in TalkingHead's `showAvatar`. |
-| `lids=0` | Without the live-like lids (see [Limits](#limits)). |
+| URL parameter | Meaning                                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| `avatar`      | Another `.glb` from `vendor/motion-engine/lab/models/` (default: `LUNA.glb`): `?avatar=./mine.glb`. |
+| `body`        | `F` (default) or `M`, as in TalkingHead's `showAvatar`.                                             |
+| `lids=0`      | Without the live-like lids (see [Limits](#limits)).                                                 |
 
 ## Faces
 
 The toolbar runs `review()` and `ladder()`; the rest is in the console as `lab`.
 
-| Call | Result |
-| --- | --- |
-| `lab.review({ dir })` | Every expression the classifier can pick: moods level, head down and talking; beats at their peak. Plus `faces.json`. |
-| `lab.ladder('AU12', { levels })` | One AU at rising levels, still and talking. `AU12_L` for one side. |
-| `lab.compare({ happy: { AU6: 0.3, AU12: 0.5 } })` | The catalog's recipe next to a new one, two names per sheet. |
-| `lab.sheet({ title, cols, rows, file })` | Any sheet. `cols`: `{ label, aus }` or `{ label, name }`; `rows`: `{ label, head: [pitch, yaw, roll], talk: 'aa' }`. |
-| `lab.show(aus)` | Puts a recipe on the face and leaves it there. |
-| `lab.measure.lids()`, `.teeth()` | The facts below, for the face as it is now. |
+| Call                                              | Result                                                                                                                |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `lab.review({ dir })`                             | Every expression the classifier can pick: moods level, head down and talking; beats at their peak. Plus `faces.json`. |
+| `lab.ladder('AU12', { levels })`                  | One AU at rising levels, still and talking. `AU12_L` for one side.                                                    |
+| `lab.compare({ happy: { AU6: 0.3, AU12: 0.5 } })` | The catalog's recipe next to a new one, two names per sheet.                                                          |
+| `lab.sheet({ title, cols, rows, file })`          | Any sheet. `cols`: `{ label, aus }` or `{ label, name }`; `rows`: `{ label, head: [pitch, yaw, roll], talk: 'aa' }`.  |
+| `lab.show(aus)`                                   | Puts a recipe on the face and leaves it there.                                                                        |
+| `lab.measure.lids()`, `.teeth()`                  | The facts below, for the face as it is now.                                                                           |
 
 A recipe can set a blendshape directly with `=name`: `{ AU12: 0.4, '=mouthRollLower': 0.3 }`.
 
@@ -46,12 +46,12 @@ Each sheet returns facts per cell:
 
 ## Gestures
 
-| Call | Result |
-| --- | --- |
-| `lab.review({ dir })` | Every gesture as a strip of stills, a table of its motion, and `motion.json`. |
-| `lab.film(names, { file, frames })` | The same for some gestures; without `file` it only measures. |
+| Call                                          | Result                                                                                                                                                          |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lab.review({ dir })`                         | Every gesture as a strip of stills, a table of its motion, and `motion.json`.                                                                                   |
+| `lab.film(names, { file, frames })`           | The same for some gestures; without `file` it only measures.                                                                                                    |
 | `lab.series(name, { track, axis, from, to })` | The last recording as `ms:value` pairs: a hand's distance from its start (m), or the head's pitch, yaw or roll (rad) with `track: 'head'` and `axis` 0, 1 or 2. |
-| `lab.rest()` | Back to the stance. |
+| `lab.rest()`                                  | Back to the stance.                                                                                                                                             |
 
 Per gesture: `reachM` (how far the hand travels), `handPeakMps` and `handPeakAtMs` (its fastest 100 ms), `headPeakRadps`.
 
