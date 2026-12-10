@@ -5890,7 +5890,7 @@ def _build_agent_tools(privacy_local):
         hits = STUDY_SUITE.search_sources(question, limit=5)
         if not hits:
             return 'لم أجد إجابة مطابقة في مصادر الدراسة المحفوظة.'
-        return '\\n\\n'.join(
+        return '\n\n'.join(
             f"{hit.get('source_name', 'مصدر')} — {hit.get('excerpt', '')[:900]}"
             for hit in hits
         )
@@ -5911,10 +5911,10 @@ def _build_agent_tools(privacy_local):
             return 'لم أجد تطابقًا في أسماء الملفات أو محتواها داخل مجلدات VEIO وDesktop وDownloads وDocuments وPictures وVideos.'
         rows = []
         for item in found:
-            rows.append(f"- {item['name']} — {item['match_type']}\\n  {item['path']}")
+            rows.append(f"- {item['name']} — {item['match_type']}\n  {item['path']}")
             if item.get('snippet'):
                 rows.append("  مقتطف: " + item['snippet'])
-        return '\\n'.join(rows)
+        return '\n'.join(rows)
 
     tools.append(Tool(
         'search_user_files',
@@ -5964,15 +5964,16 @@ def _build_agent_tools(privacy_local):
                             f"المدد المعروفة: {summary['duration_count']}",
                             f"إجمالي المدد المؤكدة: {summary['total_duration']}",
                         ]
-                        rows.extend(
-                            f"- {item.get('title', 'محاضرة')} — {item.get('duration', 'غير متاحة')}"
-                            for item in summary.get('lectures', [])[-len(entries):]
-                        )
+                        if entries:
+                            rows.extend(
+                                f"- {item.get('title', 'محاضرة')} — {item.get('duration', 'غير متاحة')}"
+                                for item in summary.get('lectures', [])[-len(entries):]
+                            )
                         if snapshot.get('pagination'):
                             rows.append('اكتشفت صفحة تالية؛ افتحها وافحصها أيضًا قبل إعلان اكتمال الكورس.')
                         else:
                             rows.append('لم يظهر رابط صفحة تالية واضح؛ افحص بقية القائمة والعناوين قبل إعلان الاكتمال.')
-                        return '\\n'.join(rows)
+                        return '\n'.join(rows)
                     except Exception as exc:
                         name = course_name or 'مهمة دراسة عبر المتصفح'
                         try:
@@ -6011,7 +6012,7 @@ def _build_agent_tools(privacy_local):
             latest = progress_store.latest()
             if not latest:
                 return 'لا يوجد تقدم محفوظ لمهام منصات الدراسة حتى الآن.'
-            return '\\n\\n'.join(_format_course_progress(item) for item in latest)
+            return '\n\n'.join(_format_course_progress(item) for item in latest)
 
         tools.append(Tool(
             'browser_get_course_progress',
@@ -7813,12 +7814,16 @@ def send_message():
         message.strip(),
     )
     if search_match:
-        query = search_match.group(1).strip()
+        query = re.sub(r'^(?:عن|داخل|باسم)\\s+', '', search_match.group(1).strip(), flags=re.I)
+        if not _grant_agent_permission('privacy_read', 'LUNA local file search: ' + query[:120]):
+            add_chat_message('نظام الخصوصية', 'لم يتم البحث في الملفات لأن إذن القراءة لم يُمنح.', '#ffcc66')
+            finish_attached_files()
+            return
         matches = _search_user_files(query, _luna_file_search_roots(), limit=20)
         if matches:
-            answer = "\\n".join(
-                f"• {item['name']} — {item['match_type']}\\n  {item['path']}"
-                + (f"\\n  مقتطف: {item['snippet']}" if item.get('snippet') else "")
+            answer = "\n".join(
+                f"• {item['name']} — {item['match_type']}\n  {item['path']}"
+                + (f"\n  مقتطف: {item['snippet']}" if item.get('snippet') else "")
                 for item in matches
             )
         else:
