@@ -57,6 +57,7 @@ class _TaskRecord:
     progress_events: int
     approval_requests: int
     verification: str
+    screen_evidence: bool
     error_type: str
     updated_at: float
 
@@ -87,6 +88,7 @@ class AgentTaskLifecycle:
                 progress_events=0,
                 approval_requests=0,
                 verification="not_reported",
+                screen_evidence=False,
                 error_type="",
                 updated_at=monotonic(),
             )
@@ -154,7 +156,12 @@ class AgentTaskLifecycle:
             record = self._get_active(task_id)
             return bool(record and self._transition(record, "verifying"))
 
-    def complete(self, task_id: int, verified: bool | None = None) -> bool:
+    def complete(
+        self,
+        task_id: int,
+        verified: bool | None = None,
+        screen_evidence: bool = False,
+    ) -> bool:
         with self._lock:
             record = self._get_active(task_id)
             if record is None or not self._transition(record, "completed"):
@@ -165,7 +172,14 @@ class AgentTaskLifecycle:
                 record.verification = "needs_review"
             else:
                 record.verification = "not_reported"
+            record.screen_evidence = bool(screen_evidence)
             return True
+
+    def block(self, task_id: int) -> bool:
+        """Mark a task that needs more user input or was denied authorization."""
+        with self._lock:
+            record = self._get_active(task_id)
+            return bool(record and self._transition(record, "blocked"))
 
     def fail(self, task_id: int, error_type: str = "Error") -> bool:
         """Retain only a sanitized exception class, never the exception message."""
@@ -216,7 +230,10 @@ class AgentTaskLifecycle:
                 f"طلبات موافقة: {record.approval_requests}",
             ]
             if record.phase == "completed":
-                detail_parts.append(_VERIFICATION_LABELS.get(record.verification, _VERIFICATION_LABELS["not_reported"]))
+                if record.screen_evidence:
+                    detail_parts.append("وكيل الكمبيوتر أبلغ عن دليل مرئي؛ لم يُجرَ تحقق مستقل")
+                else:
+                    detail_parts.append(_VERIFICATION_LABELS.get(record.verification, _VERIFICATION_LABELS["not_reported"]))
             elif record.phase == "failed" and record.error_type:
                 detail_parts.append(f"نوع الخطأ: {record.error_type}")
             if len(active) > 1:
