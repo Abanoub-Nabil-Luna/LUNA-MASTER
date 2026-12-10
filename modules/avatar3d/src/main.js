@@ -383,11 +383,17 @@ function getCurrentPropCalibration() {
 }
 
 function commitPropCalibration(calibration) {
-  const normalized = virtualProps
-    ? virtualProps.setCalibration(calibration)
-    : normalizeVirtualPropCalibration(calibration);
-  persistPropCalibration(normalized);
-  return normalized;
+  try {
+    const normalized = virtualProps
+      ? virtualProps.setCalibration(calibration)
+      : normalizeVirtualPropCalibration(calibration);
+    const persisted = persistPropCalibration(normalized);
+    return { normalized, persisted };
+  } catch (error) {
+    calibrationStatus.textContent =
+      "تعذر تطبيق المعايرة: " + String(error?.message || "خطأ في IK");
+    return null;
+  }
 }
 
 function formatCalibrationValue(value, unit) {
@@ -431,13 +437,17 @@ function renderPropCalibrationControls() {
         next.props[calibrationPropSelect.value][calibrationHand][groupConfig.key][index] =
           groupConfig.key === "rotation" ? value * Math.PI / 180 : value;
         const saved = commitPropCalibration(next);
+        if (!saved) {
+          renderPropCalibrationControls();
+          return;
+        }
         output.textContent = formatCalibrationValue(value, groupConfig.unit);
         calibrationStatus.textContent = virtualProps?.active?.id === calibrationPropSelect.value
           && virtualProps?.active?.hand === calibrationHand
-          ? "تم تطبيق التعديل على الغرض المعروض وحفظه محليًا."
-          : "تم حفظ المعايرة محليًا. اضغط «تجربة الإمساك» لمعاينتها.";
-        if (!saved) {
-          calibrationStatus.textContent += " التخزين الدائم غير متاح في ملف WebEngine الحالي؛ ستبقى القيم لهذه الجلسة فقط.";
+          ? "تم تطبيق التعديل على الغرض المعروض."
+          : "تم حفظ المعايرة. اضغط «تجربة الإمساك» لمعاينتها.";
+        if (!saved.persisted) {
+          calibrationStatus.textContent += " التخزين الدائم غير متاح؛ ستبقى القيم لهذه الجلسة فقط.";
         }
       });
 
@@ -475,16 +485,20 @@ function resetCurrentPropCalibration() {
   const calibration = getCurrentPropCalibration();
   const prop = calibrationPropSelect.value;
   calibration.props[prop][calibrationHand] = defaults.props[prop][calibrationHand];
-  commitPropCalibration(calibration);
+  const saved = commitPropCalibration(calibration);
+  if (!saved) return;
   renderPropCalibrationControls();
   calibrationStatus.textContent = "تمت إعادة معايرة " + prop + " لليد " + calibrationHand + " إلى الوضع الافتراضي.";
+  if (!saved.persisted) calibrationStatus.textContent += " التخزين الدائم غير متاح لهذه الجلسة.";
 }
 
 function resetAllPropCalibration() {
   const defaults = createDefaultVirtualPropCalibration();
-  commitPropCalibration(defaults);
+  const saved = commitPropCalibration(defaults);
+  if (!saved) return;
   renderPropCalibrationControls();
   calibrationStatus.textContent = "تمت إعادة جميع معايرات الأشياء الافتراضية.";
+  if (!saved.persisted) calibrationStatus.textContent += " التخزين الدائم غير متاح لهذه الجلسة.";
 }
 
 function resetView() {
