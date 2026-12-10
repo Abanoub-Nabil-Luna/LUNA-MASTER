@@ -4,7 +4,10 @@ import { applyBehaviorEyeFrame } from "./behavior-bridge.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
 import { VirtualPropController } from "./virtual-props.js";
-import { createDefaultVirtualPropCalibration } from "./virtual-prop-calibration.js";
+import {
+  createDefaultVirtualPropCalibration,
+  normalizeVirtualPropCalibration,
+} from "./virtual-prop-calibration.js";
 import lunaModelUrl from "../assets/LUNA.glb?url";
 import "./style.css";
 
@@ -18,6 +21,17 @@ const stateNode = document.getElementById("state-indicator");
 const moodNode = document.getElementById("mood-readout");
 const noticeNode = document.getElementById("notice");
 const viewButtons = [...document.querySelectorAll("[data-avatar-view]")];
+const calibrationButton = document.getElementById("calibrate-props");
+const calibrationPanel = document.getElementById("prop-calibration");
+const closeCalibrationButton = document.getElementById("close-prop-calibration");
+const calibrationPropSelect = document.getElementById("calibration-prop");
+const calibrationFields = document.getElementById("calibration-fields");
+const calibrationStatus = document.getElementById("calibration-status");
+const calibrationLeftButton = document.getElementById("calibration-left");
+const calibrationRightButton = document.getElementById("calibration-right");
+const previewPropButton = document.getElementById("preview-prop");
+const resetPropCalibrationButton = document.getElementById("reset-prop-calibration");
+const resetAllPropCalibrationButton = document.getElementById("reset-all-prop-calibration");
 
 let head = null;
 let motion = null;
@@ -36,6 +50,13 @@ let currentAvatarState = "ready";
 let noticeTimer = 0;
 let screenFocusUntil = 0;
 let lastSpeechGestureAt = -10;
+let calibrationHand = "right";
+
+const CALIBRATION_GROUPS = [
+  { key: "position", title: "موضع الغرض من راحة اليد", min: -0.25, max: 0.25, step: 0.005, scale: 1, unit: "m" },
+  { key: "rotation", title: "دوران الغرض", min: -180, max: 180, step: 1, scale: 180 / Math.PI, unit: "°" },
+  { key: "target", title: "هدف الذراع (IK)", min: -0.75, max: 0.75, step: 0.01, scale: 1, unit: "m" },
+];
 
 const PROP_CALIBRATION_STORAGE_KEY = "veio.luna.virtual-prop-calibration.v1";
 
@@ -355,6 +376,117 @@ function clearVirtualProp() {
   return virtualProps.clear();
 }
 
+function getCurrentPropCalibration() {
+  return virtualProps
+    ? virtualProps.getCalibration()
+    : normalizeVirtualPropCalibration(readSavedPropCalibration());
+}
+
+function commitPropCalibration(calibration) {
+  const normalized = virtualProps
+    ? virtualProps.setCalibration(calibration)
+    : normalizeVirtualPropCalibration(calibration);
+  persistPropCalibration(normalized);
+  return normalized;
+}
+
+function formatCalibrationValue(value, unit) {
+  const digits = unit === "°" ? 0 : 3;
+  return Number(value).toFixed(digits) + unit;
+}
+
+function renderPropCalibrationControls() {
+  if (!calibrationFields || !calibrationPropSelect) return;
+  const calibration = getCurrentPropCalibration();
+  const profile = calibration.props[calibrationPropSelect.value][calibrationHand];
+  calibrationFields.replaceChildren();
+
+  for (const groupConfig of CALIBRATION_GROUPS) {
+    const group = document.createElement("section");
+    group.className = "calibration-group";
+    const heading = document.createElement("div");
+    heading.className = "calibration-group-title";
+    heading.textContent = groupConfig.title;
+    group.append(heading);
+
+    ["X", "Y", "Z"].forEach((axis, index) => {
+      const row = document.createElement("label");
+      row.className = "calibration-axis";
+      const axisName = document.createElement("span");
+      axisName.textContent = axis;
+      const input = document.createElement("input");
+      input.type = "range";
+      input.min = String(groupConfig.min);
+      input.max = String(groupConfig.max);
+      input.step = String(groupConfig.step);
+      const currentValue = profile[groupConfig.key][index] * groupConfig.scale;
+      input.value = String(currentValue);
+      input.setAttribute("aria-label", groupConfig.title + " " + axis);
+      const output = document.createElement("output");
+      output.textContent = formatCalibrationValue(currentValue, groupConfig.unit);
+
+      input.addEventListener("input", () => {
+        const next = getCurrentPropCalibration();
+        const value = Number(input.value);
+        next.props[calibrationPropSelect.value][calibrationHand][groupConfig.key][index] =
+          groupConfig.key === "rotation" ? value * Math.PI / 180 : value;
+        const saved = commitPropCalibration(next);
+        output.textContent = formatCalibrationValue(value, groupConfig.unit);
+        calibrationStatus.textContent = virtualProps?.active?.id === calibrationPropSelect.value
+          && virtualProps?.active?.hand === calibrationHand
+          ? "تم تطبيق التعديل على الغرض المعروض وحفظه محليًا."
+          : "تم حفظ المعايرة محليًا. اضغط «تجربة الإمساك» لمعاينتها.";
+        if (!saved) {
+          calibrationStatus.textContent += " التخزين الدائم غير متاح في ملف WebEngine الحالي؛ ستبقى القيم لهذه الجلسة فقط.";
+        }
+      });
+
+      row.append(axisName, input, output);
+      group.append(row);
+    });
+    calibrationFields.append(group);
+  }
+}
+
+function selectCalibrationHand(hand) {
+  calibrationHand = hand === "left" ? "left" : "right";
+  calibrationLeftButton?.classList.toggle("selected", calibrationHand === "left");
+  calibrationRightButton?.classList.toggle("selected", calibrationHand === "right");
+  calibrationLeftButton?.setAttribute("aria-pressed", String(calibrationHand === "left"));
+  calibrationRightButton?.setAttribute("aria-pressed", String(calibrationHand === "right"));
+  renderPropCalibrationControls();
+}
+
+function openPropCalibration() {
+  if (!calibrationPanel) return;
+  calibrationPanel.hidden = false;
+  renderPropCalibrationControls();
+  calibrationStatus.textContent = modelReady
+    ? "عدّل المحاور ثم جرّب الإمساك. الإعدادات محفوظة محليًا."
+    : "يمكنك ضبط القيم الآن؛ حمّل موديل LUNA متوافقًا لمعاينة القبضة ثلاثية الأبعاد.";
+}
+
+function closePropCalibration() {
+  if (calibrationPanel) calibrationPanel.hidden = true;
+}
+
+function resetCurrentPropCalibration() {
+  const defaults = createDefaultVirtualPropCalibration();
+  const calibration = getCurrentPropCalibration();
+  const prop = calibrationPropSelect.value;
+  calibration.props[prop][calibrationHand] = defaults.props[prop][calibrationHand];
+  commitPropCalibration(calibration);
+  renderPropCalibrationControls();
+  calibrationStatus.textContent = "تمت إعادة معايرة " + prop + " لليد " + calibrationHand + " إلى الوضع الافتراضي.";
+}
+
+function resetAllPropCalibration() {
+  const defaults = createDefaultVirtualPropCalibration();
+  commitPropCalibration(defaults);
+  renderPropCalibrationControls();
+  calibrationStatus.textContent = "تمت إعادة جميع معايرات الأشياء الافتراضية.";
+}
+
 function resetView() {
   if (!head || !head.armature) return;
   setView("upper");
@@ -369,6 +501,19 @@ modelInput.addEventListener("change", (event) => {
   modelInput.value = "";
 });
 resetButton.addEventListener("click", resetView);
+calibrationButton?.addEventListener("click", openPropCalibration);
+closeCalibrationButton?.addEventListener("click", closePropCalibration);
+calibrationPropSelect?.addEventListener("change", renderPropCalibrationControls);
+calibrationLeftButton?.addEventListener("click", () => selectCalibrationHand("left"));
+calibrationRightButton?.addEventListener("click", () => selectCalibrationHand("right"));
+previewPropButton?.addEventListener("click", () => {
+  const result = showVirtualProp(calibrationPropSelect.value, calibrationHand);
+  calibrationStatus.textContent = result?.active
+    ? "تم عرض " + calibrationPropSelect.value + " في اليد " + calibrationHand + ". عدّل القيم لمعايرة القبضة."
+    : "حمّل موديل LUNA متوافقًا أولًا لمعاينة الأشياء الافتراضية.";
+});
+resetPropCalibrationButton?.addEventListener("click", resetCurrentPropCalibration);
+resetAllPropCalibrationButton?.addEventListener("click", resetAllPropCalibration);
 for (const button of viewButtons) {
   button.addEventListener("click", () => setView(button.dataset.avatarView));
 }
