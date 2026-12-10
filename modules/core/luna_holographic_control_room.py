@@ -5,19 +5,24 @@ application state and optional callbacks for navigation/actions.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Callable, Mapping, Any
 
 from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
+
+from luna_control_room_layout import ControlRoomLayoutManager
 
 
 PANEL_DEFINITIONS = (
@@ -58,10 +63,16 @@ class HolographicControlRoom(QDialog):
         actions: Mapping[str, Callable[[], Any]] | None = None,
         parent: QWidget | None = None,
         refresh_ms: int = 1100,
+        layout_path: str | Path | None = None,
     ):
         super().__init__(parent)
         self._status_provider = status_provider
         self._actions = dict(actions or {})
+        self._layout = ControlRoomLayoutManager(
+            [key for key, _title, _description in PANEL_DEFINITIONS],
+            persist_path=layout_path,
+        )
+        self._layout.load()
         self._cards: dict[str, tuple[QLabel, QLabel, QLabel]] = {}
         self._action_buttons: dict[str, QPushButton] = {}
         self._timer = QTimer(self)
@@ -98,6 +109,16 @@ class HolographicControlRoom(QDialog):
         QLabel#roomValue { color: #ecfbff; font-size: 22px; font-weight: 750; }
         QLabel#roomDetail { color: #91afbf; font-size: 11px; }
         QLabel#roomDot { color: #50d6f5; font-size: 15px; }
+        QPushButton#roomPanelHide {
+            background: transparent;
+            color: #7fb6c9;
+            border: 1px solid #1a5168;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 0px;
+        }
+        QPushButton#roomPanelHide:hover { background: #17405a; color: #ffd3dc; border-color: #63d9f1; }
         QFrame#roomActions {
             background: rgba(6, 22, 35, 235);
             border: 1px solid #16445b;
@@ -151,34 +172,14 @@ class HolographicControlRoom(QDialog):
         header.addWidget(self._sync_label, 0, Qt.AlignTop)
         root.addLayout(header)
 
-        grid = QGridLayout()
+        self._grid_host = QWidget()
+        grid = QGridLayout(self._grid_host)
+        grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(12)
         grid.setVerticalSpacing(12)
-        for index, (key, title_text, description) in enumerate(PANEL_DEFINITIONS):
-            card = QFrame()
-            card.setObjectName("roomCard")
-            layout = QVBoxLayout(card)
-            layout.setContentsMargins(16, 14, 16, 14)
-            layout.setSpacing(8)
-            top = QHBoxLayout()
-            title_label = QLabel(title_text)
-            title_label.setObjectName("roomCardTitle")
-            dot = QLabel("●")
-            dot.setObjectName("roomDot")
-            top.addWidget(title_label, 1)
-            top.addWidget(dot)
-            value_label = QLabel("—")
-            value_label.setObjectName("roomValue")
-            detail_label = QLabel(description)
-            detail_label.setObjectName("roomDetail")
-            detail_label.setWordWrap(True)
-            layout.addLayout(top)
-            layout.addWidget(value_label)
-            layout.addWidget(detail_label, 1)
-            row, column = divmod(index, 3)
-            grid.addWidget(card, row, column)
-            self._cards[key] = (value_label, detail_label, dot)
-        root.addLayout(grid, 1)
+        self._card_frames: dict[str, QFrame] = {}
+        self._build_cards(grid)
+        root.addWidget(self._grid_host, 1)
 
         actions_frame = QFrame()
         actions_frame.setObjectName("roomActions")
@@ -198,13 +199,14 @@ class HolographicControlRoom(QDialog):
             ("settings", "الإعدادات", False),
             ("companion", "إظهار LUNA العائمة", False),
             ("skills", "إدارة المهارات", False),
+            ("panels", "إظهار كل اللوحات", False),
             ("emergency", "تفعيل إيقاف الطوارئ", True),
             ("close", "إغلاق الغرفة", False),
         )
         for index, (key, label, dangerous) in enumerate(action_specs):
             button = QPushButton(label)
             button.setObjectName("roomDanger" if dangerous else "roomAction")
-            button.setEnabled(key == "close" or callable(self._actions.get(key)))
+            button.setEnabled(key in ("close", "panels") or callable(self._actions.get(key)))
             button.clicked.connect(lambda _checked=False, action_key=key: self._run_action(action_key))
             buttons.addWidget(button, index // 4, index % 4)
             self._action_buttons[key] = button
@@ -214,9 +216,105 @@ class HolographicControlRoom(QDialog):
         actions_layout.addWidget(self._feedback)
         root.addWidget(actions_frame)
 
+    def _build_cards(self, grid: QGridLayout) -> None:
+        definitions = {
+            key: (title_text, description)
+            for key, title_text, description in PANEL_DEFINITIONS
+        }
+        visible = self._layout.visible_keys()
+        for index, key in enumerate(visible):
+            title_text, description = definitions[key]
+            card = QFrame()
+            card.setObjectName("roomCard")
+            card.setContextMenuPolicy(Qt.CustomContextMenu)
+            card.customContextMenuRequested.connect(
+                lambda _pos, panel_key=key: self._show_panel_menu(panel_key)
+            )
+            layout = QVBoxLayout(card)
+            layout.setContentsMargins(16, 14, 16, 14)
+            layout.setSpacing(8)
+            top = QHBoxLayout()
+            title_label = QLabel(title_text)
+            title_label.setObjectName("roomCardTitle")
+            dot = QLabel("●")
+            dot.setObjectName("roomDot")
+            hide_button = QPushButton("–")
+            hide_button.setObjectName("roomPanelHide")
+            hide_button.setFixedSize(26, 22)
+            hide_button.setToolTip("إخفاء اللوحة — تُستعاد من أزرار التحكم السريع")
+            hide_button.clicked.connect(
+                lambda _checked=False, panel_key=key: self._set_panel_visible(panel_key, False)
+            )
+            top.addWidget(title_label, 1)
+            top.addWidget(dot)
+            top.addWidget(hide_button)
+            value_label = QLabel("—")
+            value_label.setObjectName("roomValue")
+            detail_label = QLabel(description)
+            detail_label.setObjectName("roomDetail")
+            detail_label.setWordWrap(True)
+            layout.addLayout(top)
+            layout.addWidget(value_label)
+            layout.addWidget(detail_label, 1)
+            row, column = divmod(index, 3)
+            grid.addWidget(card, row, column)
+            self._cards[key] = (value_label, detail_label, dot)
+            self._card_frames[key] = card
+        if not visible:
+            empty = QLabel("كل اللوحات مخفية — استخدم زر «إظهار كل اللوحات».")
+            empty.setObjectName("roomDetail")
+            empty.setAlignment(Qt.AlignCenter)
+            grid.addWidget(empty, 0, 0, 1, 3)
+
+    def _set_panel_visible(self, key: str, visible: bool) -> None:
+        try:
+            if visible:
+                self._layout.restore(key)
+            else:
+                self._layout.hide(key)
+        except KeyError:
+            return
+        self._layout.save()
+        self._rebuild_cards()
+        self.refresh()
+
+    def _move_panel(self, key: str, steps: int) -> None:
+        if self._layout.move(key, steps):
+            self._layout.save()
+            self._rebuild_cards()
+
+    def _show_panel_menu(self, key: str) -> None:
+        menu = QMenu(self)
+        menu.addAction("تحريك لليمين", lambda: self._move_panel(key, 1))
+        menu.addAction("تحريك لليسار", lambda: self._move_panel(key, -1))
+        menu.addSeparator()
+        menu.addAction("إخفاء اللوحة", lambda: self._set_panel_visible(key, False))
+        menu.exec(QCursor.pos())
+
+    def _rebuild_cards(self) -> None:
+        self._cards.clear()
+        self._card_frames.clear()
+        old_layout = self._grid_host.layout()
+        if old_layout is not None:
+            while old_layout.count():
+                item = old_layout.takeAt(0)
+                widget = item.widget()
+                if widget is not None:
+                    widget.deleteLater()
+        active_layout = self._grid_host.layout()
+        assert active_layout is not None
+        self._build_cards(active_layout)
+
     def _run_action(self, key: str) -> None:
         if key == "close":
             self.close()
+            return
+        if key == "panels":
+            if self._layout.restore_all():
+                self._layout.save()
+                self._rebuild_cards()
+                self.refresh()
+            self._feedback.setText("تم إظهار كل اللوحات.")
             return
         callback = self._actions.get(key)
         if not callable(callback):
@@ -270,6 +368,7 @@ class HolographicControlRoom(QDialog):
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
         self._timer.stop()
+        self._layout.save()
         super().closeEvent(event)
 
 
