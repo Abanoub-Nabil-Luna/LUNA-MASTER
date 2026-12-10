@@ -236,6 +236,42 @@ class SemanticMemory:
                 self._save()
             return {'merged': merged, 'total': len(self.items)}
 
+    def list_items(self, query: str = '', limit: int = 100,
+                   kind: str | None = None, project: str | None = None) -> list[dict[str, Any]]:
+        """Return bounded copies of local semantic-memory records for user review/export."""
+        query_norm = normalize(str(query or '')).strip()
+        try:
+            cap = max(1, min(1000, int(limit)))
+        except (TypeError, ValueError):
+            cap = 100
+        with self._lock:
+            rows = [
+                dict(item) for item in self.items
+                if (not kind or item.get('kind') == kind)
+                and (not project or item.get('project') == project)
+                and (not query_norm or query_norm in normalize(item.get('text', '')))
+            ]
+        rows.sort(key=lambda item: str(item.get('updated') or item.get('created') or ''), reverse=True)
+        return rows[:cap]
+
+    def delete_item(self, item_id: str) -> bool:
+        """Delete exactly one local semantic-memory record by its stable ID."""
+        key = str(item_id or '').strip()
+        if not key or len(key) > 64:
+            return False
+        with self._lock:
+            before = len(self.items)
+            kept = [item for item in self.items if str(item.get('id') or '') != key]
+            if len(kept) == before:
+                return False
+            self.items = kept
+            self._save()
+            return True
+
+    def export_items(self, limit: int = 1000) -> list[dict[str, Any]]:
+        """Return a bounded snapshot; caller chooses whether and where to write it."""
+        return self.list_items(limit=limit)
+
     def forget(self, keyword: str) -> int:
         kw = normalize(keyword).strip()
         if not kw:
