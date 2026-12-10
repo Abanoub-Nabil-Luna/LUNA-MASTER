@@ -85,6 +85,8 @@ jobs:
           python -m ruff check
           modules/core/luna_data_analysis.py
           modules/core/loky_extensions.py
+          modules/core/luna_integrations.py
+          modules/core/luna_oauth.py
           modules/core/loky_plugin_runtime.py
           modules/core/loky_plugin_signatures.py
           modules/ui/veio_extensions_center.py
@@ -113,6 +115,7 @@ jobs:
           tests/test_luna_vrm_renderer.py
           tests/test_outbound_guard.py
           tests/test_agent_skills.py
+          tests/test_luna_oauth.py
           tests/test_extensions_manager.py
           tests/test_plugin_runtime.py
           tests/test_plugin_signatures.py
