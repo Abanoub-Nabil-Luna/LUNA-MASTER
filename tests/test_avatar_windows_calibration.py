@@ -59,3 +59,23 @@ def test_windows_calibration_runbook_covers_real_device_acceptance_and_limitatio
     assert "Task Manager" in RUNBOOK
     assert "لم تُنفّذ جلسة قبول" in RUNBOOK
     assert "مزامنة العربية الحالية تقريبية" in RUNBOOK
+
+def test_diagnostics_reports_source_build_toolchain_without_installing_or_downloading():
+    lowered = DIAGNOSTICS.lower()
+    assert 'get-command "node.exe"' in lowered
+    assert 'get-command "npm.cmd"' in lowered
+    assert '"node_js"' in lowered
+    assert '"npm"' in lowered
+    assert 'required_for = "source_build_only"' in lowered
+    assert "node --version" not in lowered  # versions are queried through discovered executables
+    assert "invoke-webrequest" not in lowered
+    assert "npm install" not in lowered
+
+
+def test_runbook_distinguishes_packaged_and_source_avatar_setup():
+    assert "VEIO.exe" in RUNBOOK
+    assert "Node.js إصدار 22" in RUNBOOK
+    assert "npm run build" in RUNBOOK
+    assert "PySide6-WebEngine>=6.10,<7" in RUNBOOK
+    assert "4.27 MiB" in RUNBOOK
+    assert "غياب ملف النموذج المنفصل لا يعني وحده" in RUNBOOK
