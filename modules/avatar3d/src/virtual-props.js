@@ -16,6 +16,7 @@ function createMaterials() {
     ceramic: new THREE.MeshStandardMaterial({ color: 0xb8d5df, metalness: 0.08, roughness: 0.28 }),
     coffee: new THREE.MeshStandardMaterial({ color: 0x38251e, roughness: 0.92 }),
     steel: new THREE.MeshStandardMaterial({ color: 0x8ba6b2, metalness: 0.82, roughness: 0.22 }),
+    beam: new THREE.MeshStandardMaterial({ color: 0xff5e6c, emissive: 0xff2331, metalness: 0, roughness: 0.4 }),
   };
 }
 
@@ -80,11 +81,42 @@ function buildStylus(scale, materials) {
   return root;
 }
 
+function buildLaser(scale, materials) {
+  const root = new THREE.Group();
+  root.name = "VEIO_PROP_LASER";
+  const barrel = mesh(new THREE.CylinderGeometry(0.008 * scale, 0.008 * scale, 0.115 * scale, 14), materials.body, "laser-barrel");
+  barrel.rotation.z = Math.PI / 2;
+  const emitter = mesh(new THREE.CylinderGeometry(0.005 * scale, 0.005 * scale, 0.014 * scale, 12), materials.steel, "laser-emitter");
+  emitter.rotation.z = Math.PI / 2;
+  emitter.position.x = 0.062 * scale;
+  const button = mesh(new THREE.SphereGeometry(0.005 * scale, 10, 10), materials.accent, "laser-button");
+  button.position.set(-0.01 * scale, 0.009 * scale, 0);
+  const beam = mesh(new THREE.CylinderGeometry(0.0016 * scale, 0.0034 * scale, 0.85 * scale, 8, 1, true), materials.beam, "laser-beam");
+  beam.rotation.z = -Math.PI / 2;
+  beam.position.x = 0.5 * scale;
+  root.add(barrel, emitter, button, beam);
+  return root;
+}
+
+function buildCard(scale, materials) {
+  const root = new THREE.Group();
+  root.name = "VEIO_PROP_CARD";
+  const face = mesh(new THREE.BoxGeometry(0.105 * scale, 0.148 * scale, 0.0022 * scale), materials.glass, "card-face");
+  const frame = mesh(new THREE.BoxGeometry(0.111 * scale, 0.154 * scale, 0.0016 * scale), materials.accent, "card-frame");
+  frame.position.z = -0.0012 * scale;
+  const stripe = mesh(new THREE.BoxGeometry(0.088 * scale, 0.006 * scale, 0.0024 * scale), materials.accent, "card-stripe");
+  stripe.position.y = 0.05 * scale;
+  root.add(frame, face, stripe);
+  return root;
+}
+
 const BUILDERS = {
   phone: buildPhone,
   tablet: buildTablet,
   cup: buildCup,
   stylus: buildStylus,
+  laser: buildLaser,
+  card: buildCard,
 };
 
 /**
@@ -190,6 +222,29 @@ export class VirtualPropController {
       return this.status;
     } catch (error) {
       this.clear();
+      throw error;
+    }
+  }
+
+  /**
+   * Move the active prop to the other hand (or an explicit one) in one call.
+   * If the new grip fails, the original hand is restored so the avatar is
+   * never left empty-handed after a failed hand-over.
+   */
+  transfer(hand = null) {
+    if (!this.active) return this.status;
+    const targetHand = String(hand || (this.active.hand === "right" ? "left" : "right")).trim().toLowerCase();
+    if (!HANDS.has(targetHand)) throw new RangeError("Hand must be 'left' or 'right'.");
+    const previous = { id: this.active.id, hand: this.active.hand };
+    if (targetHand === previous.hand) return this.status;
+    try {
+      return this.show(previous.id, targetHand);
+    } catch (error) {
+      try {
+        this.show(previous.id, previous.hand);
+      } catch {
+        // Restoring the original grip failed too; surface the transfer error.
+      }
       throw error;
     }
   }
