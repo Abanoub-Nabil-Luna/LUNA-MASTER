@@ -130,6 +130,9 @@ jobs:
           tests/test_plugin_signatures.py
           tests/test_tool_agent_permission_gate.py
           tests/test_local_knowledge_properties.py
+          modules/core/loky_mode_router.py
+          tests/test_loky_mode_router.py
+          tests/test_loky_automatic_mode_integration.py
 
       - name: Bandit Python security report (non-blocking)
         if: always()
