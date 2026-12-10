@@ -2,13 +2,16 @@
 from __future__ import annotations
 
 from pathlib import Path
+from time import monotonic
 
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QStackedLayout, QSizePolicy, QWidget
 
 from lok_visual_avatar import VisualAvatar
+from luna_avatar_gaze import GazePolicy, semantic_offset
 from luna_avatar_host import LunaAvatarHost
+from luna_avatar_performance import AvatarPerformanceProfile
 from luna_vrm_renderer import AvatarModelError, LunaAvatarModelStore, LunaVrmRenderer
 
 
@@ -23,7 +26,10 @@ class LunaAvatarDisplay(QWidget):
         self._talkinghead = LunaAvatarHost(self, controller=self._fallback)
         self._renderer: LunaVrmRenderer | None = None
         self._active_renderer = "talkinghead"
-        self._screen_focus_generation = 0
+        self._gaze_policy = GazePolicy()
+        self._gaze_policy_active = False
+        self._last_gaze_signature = None
+        self._performance_profile: AvatarPerformanceProfile | None = None
 
         self.setObjectName("lunaAvatarDisplay")
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -97,6 +103,29 @@ class LunaAvatarDisplay(QWidget):
     def set_motion_enabled(self, enabled: bool) -> None:
         self._fallback.set_motion_enabled(enabled)
 
+    @property
+    def performance_profile(self) -> AvatarPerformanceProfile | None:
+        return self._performance_profile
+
+    def apply_performance_profile(self, profile: AvatarPerformanceProfile) -> dict[str, object]:
+        """Apply the same bounded update budget to Qt, VRM sync and TalkingHead bridge."""
+        if not isinstance(profile, AvatarPerformanceProfile):
+            raise TypeError("profile must be an AvatarPerformanceProfile")
+        fps = max(10, min(60, int(profile.renderer_fps_cap)))
+        frame_interval_ms = max(16, min(100, int(round(1000.0 / fps))))
+        behavior_tick_ms = max(16, min(100, int(profile.behavior_tick_ms)))
+        self._fallback.set_performance_budget(frame_interval_ms, behavior_tick_ms)
+        self._sync_timer.setInterval(frame_interval_ms)
+        self._talkinghead.set_performance_budget(frame_interval_ms)
+        self._performance_profile = profile
+        return {
+            "name": profile.name,
+            "renderer_fps_cap": fps,
+            "frame_interval_ms": frame_interval_ms,
+            "behavior_tick_ms": behavior_tick_ms,
+            "source": profile.source,
+        }
+
     def set_follow_cursor(self, follow: bool) -> None:
         self._fallback.set_follow_cursor(follow)
 
@@ -115,35 +144,91 @@ class LunaAvatarDisplay(QWidget):
         return self._fallback.react(name, intensity)
 
     def set_attention_target(self, x, y=0.0) -> None:
+        # Keep the legacy normalized-target API for existing callers.
+        self._gaze_policy.clear_all()
+        self._gaze_policy_active = False
+        self._last_gaze_signature = None
         self._fallback.set_attention_target(x, y)
+
+    @staticmethod
+    def _gaze_now_ms() -> int:
+        return int(monotonic() * 1000)
+
+    def _activate_gaze_policy(self) -> None:
+        self._gaze_policy_active = True
+        self._last_gaze_signature = None
+        self._sync_gaze_policy()
+
+    def _sync_gaze_policy(self) -> None:
+        if not self._gaze_policy_active:
+            return
+        decision = self._gaze_policy.resolve(now_ms=self._gaze_now_ms())
+        signature = (decision.source, decision.target, decision.semantic)
+        if signature == self._last_gaze_signature:
+            return
+        self._last_gaze_signature = signature
+        if decision.source == "neutral":
+            self._fallback.set_attention_target(None, 0.0)
+            self._gaze_policy_active = False
+            return
+        if decision.target is not None:
+            global_x, global_y = decision.target
+            center = self.mapToGlobal(self.rect().center())
+            x = max(-1.0, min(1.0, (float(global_x) - center.x()) / max(1.0, self.width() * 0.72)))
+            y = max(-1.0, min(1.0, (float(global_y) - center.y()) / max(1.0, self.height() * 0.72)))
+            self._fallback.set_attention_target(x, y)
+            if self._active_renderer == "talkinghead":
+                self._talkinghead.look_at_screen_point(
+                    int(round(global_x)), int(round(global_y)), max(100, decision.hold_remaining_ms)
+                )
+            return
+        if decision.semantic is not None:
+            x, y = semantic_offset(decision.semantic)
+            self._fallback.set_attention_target(x, y)
+            if self._active_renderer == "talkinghead":
+                self._talkinghead.set_attention_target(x, y, max(100, decision.hold_remaining_ms))
 
     def look_at_screen_point(self, global_x: int, global_y: int, duration_ms: int = 850) -> bool:
-        """Aim LUNA at an approved screen point, then return to natural eye contact."""
-        duration = max(100, min(2500, int(duration_ms)))
-        center = self.mapToGlobal(self.rect().center())
-        x = max(-1.0, min(1.0, (float(global_x) - center.x()) / max(1.0, self.width() * 0.72)))
-        y = max(-1.0, min(1.0, (float(global_y) - center.y()) / max(1.0, self.height() * 0.72)))
-        self._fallback.set_attention_target(x, y)
-        self._screen_focus_generation += 1
-        generation = self._screen_focus_generation
-        QTimer.singleShot(duration, lambda token=generation: self._clear_screen_focus(token))
-        if self._active_renderer == "talkinghead":
-            # The shared behavior frame serves Qt/VRM; TalkingHead gets the same
-            # target through its own lookAt path when the WebEngine is ready.
-            self._talkinghead.look_at_screen_point(global_x, global_y, duration)
+        """Aim LUNA at an approved screen point through the shared priority policy."""
+        duration = max(250, min(2500, int(duration_ms)))
+        self._gaze_policy.set_task_point(
+            global_x, global_y, now_ms=self._gaze_now_ms(), hold_ms=duration
+        )
+        self._activate_gaze_policy()
         return self._active_renderer in {"talkinghead", "qt", "vrm"}
-
-    def _clear_screen_focus(self, generation: int) -> None:
-        if generation == self._screen_focus_generation:
-            self._fallback.set_attention_target(None, 0.0)
 
     def focus_screen_region(
         self, global_x: int, global_y: int, width: int, height: int, duration_ms: int = 850
     ) -> bool:
-        """Focus the center of a region provided by an approved screen-understanding tool."""
-        center_x = int(global_x + max(0, width) / 2)
-        center_y = int(global_y + max(0, height) / 2)
-        return self.look_at_screen_point(center_x, center_y, duration_ms)
+        """Focus the center of an approved UIA/web region using the gaze priority policy."""
+        rect_width, rect_height = int(width), int(height)
+        if rect_width <= 0 or rect_height <= 0:
+            return False
+        duration = max(250, min(2500, int(duration_ms)))
+        self._gaze_policy.set_element(
+            (global_x, global_y, global_x + rect_width, global_y + rect_height),
+            now_ms=self._gaze_now_ms(),
+            hold_ms=duration,
+        )
+        self._activate_gaze_policy()
+        return self._active_renderer in {"talkinghead", "qt", "vrm"}
+
+    def set_semantic_gaze(self, direction: str, duration_ms: int = 1500) -> None:
+        self._gaze_policy.set_semantic(
+            direction, now_ms=self._gaze_now_ms(), hold_ms=max(250, min(2500, int(duration_ms)))
+        )
+        self._activate_gaze_policy()
+
+    def set_cursor_gaze(self, global_x: int, global_y: int, duration_ms: int = 1200) -> None:
+        self._gaze_policy.set_cursor(
+            global_x, global_y, now_ms=self._gaze_now_ms(), hold_ms=max(250, min(2500, int(duration_ms)))
+        )
+        self._activate_gaze_policy()
+
+    def clear_gaze_source(self, source: str) -> bool:
+        removed = self._gaze_policy.clear(source, now_ms=self._gaze_now_ms())
+        self._activate_gaze_policy()
+        return removed
 
     def set_viseme(self, name: str | None, weight: float = 0.0) -> None:
         self._fallback.set_viseme(name, weight)
@@ -257,6 +342,7 @@ class LunaAvatarDisplay(QWidget):
         self.show_talkinghead()
 
     def _sync_frame(self) -> None:
+        self._sync_gaze_policy()
         if self._renderer is None or self._active_renderer != "vrm":
             return
         self._renderer.set_frame(self._fallback.behavior_frame)
