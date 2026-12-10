@@ -10,7 +10,7 @@ EXTENSIONS = (ROOT / "modules" / "ui" / "veio_extensions_center.py").read_text(e
 
 def _function_block(source: str, name: str) -> str:
     start = source.index(f"def {name}(")
-    next_def = source.find("\\ndef ", start + 1)
+    next_def = source.find("\ndef ", start + 1)
     return source[start:] if next_def < 0 else source[start:next_def]
 
 
@@ -19,6 +19,9 @@ def test_features_center_contains_all_four_embedded_group_pages():
     assert "feature_sections.setObjectName('featuresCenterSections')" in feature_center
     assert "feature_sections.addTab(overview_page, 'نظرة عامة والميزات')" in feature_center
     assert "group_page = build_group_page(embedded=True)" in feature_center
+    assert "feature_sections.currentChanged.connect(load_feature_group_page)" in feature_center
+    assert "loaded_feature_groups = set()" in feature_center
+    assert "تُجهّز أدوات المجموعة عند فتح هذا التبويب أول مرة." in feature_center
 
     for builder in (
         "open_group_one_center",
