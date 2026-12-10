@@ -4194,8 +4194,8 @@ class _IntegrationTestBridge(QObject):
 _integration_bridge = _IntegrationTestBridge()
 
 
-def open_integrations_center():
-    dialog = QDialog(window)
+def open_integrations_center(embedded=False):
+    dialog = QWidget(window) if embedded else QDialog(window)
     dialog.setWindowTitle('التكاملات وحالة الأنظمة')
     dialog.resize(760, 760)
     dialog.setLayoutDirection(Qt.RightToLeft)
@@ -4294,15 +4294,20 @@ def open_integrations_center():
             except RuntimeError:  # أُغلقت النافذة قبل وصول النتيجة
                 pass
     _integration_bridge.finished.connect(show_result)
-    dialog.finished.connect(lambda _code: _integration_bridge.finished.disconnect(show_result))
+    if embedded:
+        dialog.destroyed.connect(lambda *_args: _integration_bridge.finished.disconnect(show_result))
+    else:
+        dialog.finished.connect(lambda _code: _integration_bridge.finished.disconnect(show_result))
+        close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
+        outer.addWidget(close_button)
     outer.addStretch()
-    close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
-    outer.addWidget(close_button)
-    dialog.exec()
+    if not embedded:
+        dialog.exec()
+    return dialog
 
 
-def open_features_center():
-    dialog = QDialog(window)
+def open_features_center(embedded=False):
+    dialog = QWidget(window) if embedded else QDialog(window)
     dialog.setWindowTitle('مركز مهارات VEIO')
     dialog.resize(680, 720)
     dialog.setLayoutDirection(Qt.RightToLeft)
@@ -4384,14 +4389,17 @@ def open_features_center():
             LOK.config.setdefault('features', {}).update(CAPABILITIES.data.get('features', {}))
             LOK.audit('feature_bulk_enable', {'count': count, 'scope': 'computer_only'})
             summary.setText(CAPABILITIES.summary() + '\nتم تفعيل مفاتيح الميزات ضمن نطاق الكمبيوتر. الصلاحيات الحساسة تظل منفصلة.')
-            dialog.accept()
+            if not embedded:
+                dialog.accept()
             QMessageBox.information(window, 'تم تفعيل الميزات', f'تم تفعيل {count} ميزة. يمكنك مراجعة مركز المهارات للتأكد من الإعدادات المطلوبة.')
         except Exception as error:
             QMessageBox.warning(dialog, 'تعذر التفعيل', str(error))
     accept_all_features_button.clicked.connect(accept_all_features)
-    close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
-    outer.addWidget(close_button)
-    dialog.exec()
+    if not embedded:
+        close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
+        outer.addWidget(close_button)
+        dialog.exec()
+    return dialog
 
 
 
