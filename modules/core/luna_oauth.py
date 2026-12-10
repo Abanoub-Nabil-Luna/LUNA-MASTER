@@ -50,8 +50,8 @@ def _dpapi_encrypt(payload: bytes) -> bytes:
         wintypes.LPVOID, wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(DataBlob),
     ]
     crypt32.CryptProtectData.restype = wintypes.BOOL
-    kernel32.LocalFree.argtypes = [wintypes.HLOCAL]
-    kernel32.LocalFree.restype = wintypes.HLOCAL
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
 
     source_buffer = ctypes.create_string_buffer(payload)
     entropy_buffer = ctypes.create_string_buffer(_DPAPI_ENTROPY)
@@ -205,6 +205,10 @@ class MCPTokenStorage:
         if len(raw) > _MAX_STORE_BYTES:
             raise OAuthMCPError("بيانات OAuth تجاوزت حد الحجم.")
         encoded = self._encode(raw)
+        try:
+            os.chmod(self.path.parent, 0o700)
+        except OSError:
+            pass
         fd, temporary = tempfile.mkstemp(prefix=".veio-oauth-", suffix=".tmp", dir=str(self.path.parent))
         try:
             try:
@@ -329,6 +333,8 @@ class _LoopbackCallback:
 
         try:
             self._server = HTTPServer(("127.0.0.1", self.port), Handler)
+            self.port = int(self._server.server_address[1])
+            self.redirect_uri = f"http://127.0.0.1:{self.port}/oauth/callback"
         except OSError:
             raise OAuthMCPError(
                 f"تعذر فتح منفذ رجوع OAuth المحلي {self.port}. أغلق التطبيق الذي يستخدمه ثم أعد المحاولة."
@@ -443,7 +449,9 @@ class OAuthMCPClient:
         from mcp.client.auth import OAuthClientProvider
         from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata
 
-        redirect_uri = AnyUrl(_LoopbackCallback(self.callback_port).redirect_uri)
+        callback = _LoopbackCallback(self.callback_port)
+        callback._start()
+        redirect_uri = AnyUrl(callback.redirect_uri)
         metadata = OAuthClientMetadata(
             client_name="VEIO",
             redirect_uris=[redirect_uri],
@@ -482,7 +490,6 @@ class OAuthMCPClient:
             )
             await self.storage.set_client_info(info)
 
-        callback = _LoopbackCallback(self.callback_port)
         provider = OAuthClientProvider(
             server_url=self.server_url,
             client_metadata=metadata,
@@ -532,18 +539,18 @@ class OAuthMCPClient:
             callback.close()
 
     @staticmethod
-    def _run_sync(coroutine):
+    def _run_sync(coroutine_factory):
         try:
             asyncio.get_running_loop()
         except RuntimeError:
-            return asyncio.run(coroutine)
+            return asyncio.run(coroutine_factory())
 
         result: list[Any] = []
         failure: list[BaseException] = []
 
         def run_in_thread():
             try:
-                result.append(asyncio.run(coroutine))
+                result.append(asyncio.run(coroutine_factory()))
             except BaseException as exc:
                 failure.append(exc)
 
@@ -557,7 +564,7 @@ class OAuthMCPClient:
     def list_tools(self) -> list[dict[str, Any]]:
         self._require_approval("tools/list")
         try:
-            return self._run_sync(self._perform("tools/list"))
+            return self._run_sync(lambda: self._perform("tools/list"))
         except OAuthMCPError:
             raise
         except Exception as exc:
@@ -571,7 +578,7 @@ class OAuthMCPClient:
             raise OAuthMCPError("اسم أداة MCP غير صالح.")
         self._require_approval("tools/call:" + tool_name)
         try:
-            return self._run_sync(self._perform("tools/call", tool_name, arguments))
+            return self._run_sync(lambda: self._perform("tools/call", tool_name, arguments))
         except OAuthMCPError:
             raise
         except Exception as exc:
