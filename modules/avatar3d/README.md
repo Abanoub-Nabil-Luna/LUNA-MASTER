@@ -126,3 +126,18 @@ npm test -- --run src/virtual-props.test.js
 ```
 
 A passing unit test only verifies procedural geometry, bone attachment, selector validation, the IK call contract and cleanup. It does not establish that the hand actually closes around the object on the final character. Visual Windows acceptance remains required.
+
+## Interactive prop-grip calibration
+
+The avatar view now includes **ضبط القبضة**. It lets the user choose phone/tablet/cup/stylus and left/right hand, then adjust:
+- The prop's local position relative to the palm (X/Y/Z, metres).
+- The prop's local rotation (X/Y/Z, degrees in the UI; radians in the stored profile).
+- The shoulder-relative IK target (X/Y/Z, metres).
+
+Calibration is a versioned local profile in `src/virtual-prop-calibration.js`. Each of the four props has an independent profile for each hand. Values are bounded before they reach the runtime: palm offsets ±0.25m, Euler rotations ±π, and IK target offsets ±0.75m. Invalid vectors fall back to safe defaults. Updating an active prop reapplies its transform and IK target; if IK rejects the change, the previous profile and transform are restored.
+
+When the Qt WebEngine profile allows local storage, profiles persist under `veio.luna.virtual-prop-calibration.v1` in that local browser profile. This data never leaves the device. If file-origin storage is unavailable, calibration still works for the current session and the UI reports that it could not persist.
+
+The JavaScript bridge exposes `getVirtualPropCalibration()`, `setVirtualPropCalibration(profile)`, and `resetVirtualPropCalibration()` through `window.VEIOAvatar`. The settings are calibration controls, not proof of a correct grip: final finger curl, wrist orientation, object collision/occlusion and arm reach still require visual acceptance on the approved LUNA GLB. No new dependency or Three.js upgrade was added.
+
+
