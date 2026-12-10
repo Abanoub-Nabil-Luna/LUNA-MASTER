@@ -264,6 +264,8 @@ class LunaAvatarHost(QWidget):
         WebEngine is not granted access to the original path or a remote URL.
         """
         source = Path(file_path).expanduser().resolve()
+        if self._view is None:
+            raise RuntimeError("عارض TalkingHead المحلي غير متاح؛ سيظل أفاتار Qt الاحتياطي يعمل.")
         if source.suffix.lower() != ".glb" or not source.is_file():
             raise ValueError("اختَر ملف GLB محليًا صالحًا.")
         size = source.stat().st_size

@@ -362,6 +362,7 @@ class LunaAvatarDisplay(QWidget):
                 raise ValueError("اختَر موديل GLB لعارض TalkingHead.")
             if self._renderer is not None:
                 self._renderer.set_active(False)
+                self._renderer.clear_model()
             self._fallback.set_external_rendering(True)
             self._talkinghead.show_talkinghead()
             if not self._talkinghead.load_model_file(source):
@@ -464,8 +465,12 @@ class LunaAvatarDisplay(QWidget):
         saved_vrm = menu.addAction("عرض شخصية VRM المحفوظة محليًا")
         saved_vrm.setEnabled(self._store.current_model() is not None)
         saved_vrm.triggered.connect(self.load_saved_model)
-        if self._store.current_model() is not None:
-            remove_vrm = menu.addAction("إزالة شخصية VRM المحفوظة")
+        saved_glb_path = str(self._settings.value("avatar/custom_glb_path", "") or "").strip()
+        saved_glb = menu.addAction("إعادة تحميل موديل GLB المحفوظ محليًا")
+        saved_glb.setEnabled(bool(saved_glb_path) and Path(saved_glb_path).is_file())
+        saved_glb.triggered.connect(self.load_saved_model)
+        if self._store.current_model() is not None or (saved_glb_path and Path(saved_glb_path).is_file()):
+            remove_vrm = menu.addAction("إزالة الموديل المخصص المحفوظ")
             remove_vrm.triggered.connect(self.remove_model)
         menu.addSeparator()
         fallback = menu.addAction("العودة إلى الأفاتار الخفيف")

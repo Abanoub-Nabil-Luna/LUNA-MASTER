@@ -137,3 +137,13 @@ def test_avatar_selection_restores_last_local_model_and_default_can_clear_it():
     assert 'self._settings.setValue("avatar/active_model_kind", "vrm")' in display
     assert 'self._settings.setValue("avatar/active_model_kind", "default")' in display
     assert 'self._settings.remove("avatar/custom_glb_path")' in display
+
+
+
+def test_glb_picker_fails_safely_without_webengine_and_offers_saved_glb():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    host = (CORE / "luna_avatar_host.py").read_text(encoding="utf-8")
+    assert "if self._view is None:" in host
+    assert "عارض TalkingHead المحلي غير متاح" in host
+    assert "إعادة تحميل موديل GLB المحفوظ محليًا" in display
+    assert "self._renderer.clear_model()" in display
