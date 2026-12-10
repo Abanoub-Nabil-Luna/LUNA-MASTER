@@ -381,6 +381,46 @@ def test_oauth_mcp_tools_are_hidden_until_a_session_is_saved(monkeypatch):
     hub.close()
 
 
+def test_hub_disconnect_removes_oauth_store_when_client_was_not_cached(tmp_path):
+    import asyncio
+    from mcp.shared.auth import OAuthToken
+    from luna_oauth import MCPTokenStorage
+
+    server_url = "https://mcp.slack.com/mcp"
+    env = {"XDG_CONFIG_HOME": str(tmp_path / "config")}
+    config = tmp_path / "integrations.json"
+    config.write_text(
+        json.dumps({
+            "servers": [{
+                "name": "slack",
+                "label": "Slack OAuth",
+                "url": server_url,
+                "key_env": "",
+                "oauth_enabled": True,
+                "oauth_auth_method": "none",
+            }]
+        }),
+        encoding="utf-8",
+    )
+    store = MCPTokenStorage("slack", server_url, env=env)
+    asyncio.run(store.set_tokens(OAuthToken(
+        access_token="token-for-disconnect",
+        refresh_token="refresh-for-disconnect",
+        expires_in=3600,
+    )))
+    assert store.has_saved_session() is True
+
+    hub = li.IntegrationHub(env=env, custom_path=config)
+    try:
+        assert "slack" not in hub._mcp
+        assert hub.oauth_status("slack")["session_saved"] is True
+        hub.clear_oauth_credentials("slack")
+        assert store.path.exists() is False
+        assert hub.oauth_status("slack")["session_saved"] is False
+    finally:
+        hub.close()
+
+
 def test_custom_servers_file_is_validated(tmp_path=None):
     import tempfile
     folder = Path(tempfile.mkdtemp())

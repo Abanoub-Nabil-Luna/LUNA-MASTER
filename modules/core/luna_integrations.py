@@ -1261,8 +1261,14 @@ class IntegrationHub:
             if client is not None and hasattr(client, "clear_credentials"):
                 client.clear_credentials()
             else:
-                from luna_oauth import MCPTokenStorage
-                MCPTokenStorage(name, spec["url"], env=self.env).clear()
+                from luna_oauth import OAuthMCPClient
+                # Constructing the adapter is local-only; clear_credentials awaits the
+                # encrypted store deletion without opening a network transport.
+                OAuthMCPClient(
+                    name,
+                    spec["url"],
+                    env=self.env,
+                ).clear_credentials()
         except Exception as exc:
             raise IntegrationError(
                 "تعذر فصل جلسة OAuth (%s)." % type(exc).__name__

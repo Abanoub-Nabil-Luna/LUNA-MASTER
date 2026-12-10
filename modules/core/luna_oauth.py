@@ -601,4 +601,4 @@ class OAuthMCPClient:
         return self.storage.has_saved_session()
 
     def clear_credentials(self) -> None:
-        self.storage.clear()
+        self._run_sync(lambda: self.storage.clear())
