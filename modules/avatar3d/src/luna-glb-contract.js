@@ -221,7 +221,7 @@ function inspectFacialMorphs(document, binary) {
       for (let i = 0; i < names.length; i += 1) {
         const name = names[i];
         const hasDelta = morphHasGeometryDelta(document, binary, targets[i]);
-        if (hasDelta === false || (hasDelta === null && name !== "viseme_sil")) {
+        if (name !== "viseme_sil" && hasDelta !== true) {
           (hasDelta === false ? nonDeforming : unchecked).push(name);
         }
       }
