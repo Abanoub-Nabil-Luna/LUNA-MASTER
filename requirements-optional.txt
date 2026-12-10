@@ -92,3 +92,12 @@ deepeval>=1.0
 # excluded). Loaded only with LOKY_PROVIDER_BACKEND=litellm as a last-resort
 # provider; model string via LOKY_LITELLM_MODEL (e.g. groq/llama-3.3-70b).
 litellm>=1.0
+
+# ------------------------------------------------------------------
+# Optional window/element control with recorded sessions (LOKY-066/068/069).
+# pywinauto (BSD-3-Clause). Read/enumerate, focus and move/resize only;
+# no keyboard injection, no process operations. Replay is dry_run by
+# default and requires explicit confirm=True. Loaded lazily; the app
+# stays fully functional without this package.
+# Activation gate for later wiring: LOKY_WINDOW_CONTROL=1.
+pywinauto>=0.6.8
