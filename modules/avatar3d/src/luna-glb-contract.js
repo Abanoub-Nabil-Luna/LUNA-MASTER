@@ -169,16 +169,26 @@ function inspectSkeleton(document) {
   const activeSceneIndex = Number.isInteger(document.scene) ? document.scene : 0;
   const sceneRoots = document.scenes?.[activeSceneIndex]?.nodes || [];
   const armatureIsSceneRoot = armatureIndex >= 0 && sceneRoots.includes(armatureIndex);
-  const hasCompleteSkin = (document.skins || []).some(skin => {
-    const joints = new Set((skin.joints || []).map(index => nodes[index]?.name).filter(Boolean));
-    return LUNA_REQUIRED_BONES.every(name => joints.has(name));
+  const completeSkinIndices = (document.skins || []).flatMap((skin, index) => {
+    const joints = new Set((skin.joints || []).map(nodeIndex => nodes[nodeIndex]?.name).filter(Boolean));
+    return LUNA_REQUIRED_BONES.every(name => joints.has(name)) ? [index] : [];
   });
   return {
     nodeCount: nodes.length,
     missingNodes,
     armatureIsSceneRoot,
-    hasCompleteSkin
+    hasCompleteSkin: completeSkinIndices.length > 0,
+    completeSkinIndices
   };
+}
+
+function skeletonSkinIsComplete(document, skinIndex) {
+  if (!Number.isInteger(skinIndex)) return false;
+  const nodes = document.nodes || [];
+  const skin = document.skins?.[skinIndex];
+  if (!skin) return false;
+  const joints = new Set((skin.joints || []).map(index => nodes[index]?.name).filter(Boolean));
+  return LUNA_REQUIRED_BONES.every(name => joints.has(name));
 }
 
 function inspectFacialMorphs(document, binary) {
@@ -193,6 +203,9 @@ function inspectFacialMorphs(document, binary) {
       const missingArkit = LUNA_ARKIT_CHANNELS.filter(name => !nameSet.has(name));
       const missingVisemes = LUNA_VISEME_CHANNELS.filter(name => !nameSet.has(name));
       const nameCountMatchesTargets = names.length === targets.length;
+      const skinnedOnCompleteHumanoid = (document.nodes || []).some(node =>
+        node?.mesh === meshIndex && skeletonSkinIsComplete(document, node?.skin)
+      );
       const nonDeforming = [];
       const unchecked = [];
 
@@ -211,6 +224,7 @@ function inspectFacialMorphs(document, binary) {
         targetCount: targets.length,
         namedTargetCount: names.length,
         nameCountMatchesTargets,
+        skinnedOnCompleteHumanoid,
         missingArkit,
         missingVisemes,
         nonDeforming,
@@ -222,6 +236,8 @@ function inspectFacialMorphs(document, binary) {
   candidates.sort((a, b) =>
     (a.missingArkit.length + a.missingVisemes.length) -
       (b.missingArkit.length + b.missingVisemes.length) ||
+    Number(b.nameCountMatchesTargets) - Number(a.nameCountMatchesTargets) ||
+    Number(b.skinnedOnCompleteHumanoid) - Number(a.skinnedOnCompleteHumanoid) ||
     (b.targetCount - a.targetCount)
   );
   const best = candidates[0] || null;
@@ -298,6 +314,9 @@ export function inspectLunaGlb(input) {
   } else {
     if (!face.nameCountMatchesTargets) {
       report.issues.push("Facial target names do not match the number of morph target arrays.");
+    }
+    if (!face.skinnedOnCompleteHumanoid) {
+      report.issues.push("The facial mesh is not attached to a skin containing the complete TalkingHead humanoid joint set.");
     }
     if (face.missingArkit.length) {
       report.issues.push("Missing ARKit channels: " + face.missingArkit.join(", "));
