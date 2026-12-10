@@ -9945,7 +9945,9 @@ for _persona_key, _persona_slider in _persona_sliders.items():
 def reset_luna_personality():
     for key, value in PERSONA_DEFAULT.items():
         _persona_sliders[key].setValue(value)
+    PARTIAL_FEATURES.state['persona'] = dict(PERSONA_DEFAULT)
     settings_persona_status.setText('تمت إعادة القيم الافتراضية؛ جارٍ حفظها...')
+    persona_save_timer.start()
 
 settings_persona_reset_button.clicked.connect(reset_luna_personality)
 settings_voice_preview_button.clicked.connect(preview_luna_voice)
@@ -10202,7 +10204,7 @@ def _sync_workspace_controls():
         settings_voice_speed_combo.blockSignals(True)
         settings_voice_speed_combo.setCurrentIndex(_saved_speed_index)
         settings_voice_speed_combo.blockSignals(False)
-    _current_volume = max(0, min(100, int(PARTIAL_FEATURES.state.get('voice_volume', VOICE_VOLUME))))
+    _current_volume = max(0, min(100, int(VOICE_VOLUME)))
     if settings_voice_volume_slider.value() != _current_volume:
         settings_voice_volume_slider.blockSignals(True)
         settings_voice_volume_slider.setValue(_current_volume)
