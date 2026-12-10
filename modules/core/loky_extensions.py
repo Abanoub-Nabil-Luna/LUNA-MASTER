@@ -183,6 +183,34 @@ DEFAULT_CATALOGS = (
         "license": "MIT",
         "description": "خادم مجتمعي عبر Baileys وStreamable HTTP، لكن README يذكر عدم وجود مصادقة مدمجة لخادم MCP؛ لا يوصى بتوصيله دون بوابة مصادقة مستقلة.",
     },
+    {
+        "name": "Todoist Official MCP",
+        "kind": "todoist",
+        "url": "https://github.com/todoist/todoist-mcp",
+        "license": "MIT",
+        "description": "خادم Todoist الرسمي المستضاف على https://ai.todoist.net/mcp عبر Streamable HTTP وOAuth؛ يدير المهام والمشروعات والبحث، ويحتاج موافقة حساب Todoist.",
+    },
+    {
+        "name": "Microsoft 365 MCP",
+        "kind": "microsoft365",
+        "url": "https://github.com/sapientsai/microsoft365-mcp-server",
+        "license": "MIT",
+        "description": "خادم MCP مجتمعي موحّد لـOneDrive وTo Do والبريد والتقويم وجهات الاتصال وOneNote وSharePoint؛ يدعم Streamable HTTP وOAuth proxy لكل مستخدم، وفلتر personal وread-only.",
+    },
+    {
+        "name": "Spotify Streamable MCP",
+        "kind": "spotify",
+        "url": "https://github.com/iceener/spotify-streamable-mcp-server",
+        "license": "MIT",
+        "description": "خادم Spotify عبر Streamable HTTP وOAuth proxy مع PKCE وتخزين مشفر للرموز. يمكنه التحكم في التشغيل وتعديل القوائم والمكتبة؛ يحتاج نشر نسخة مستقلة ومراجعة نطاقاته التسعة.",
+    },
+    {
+        "name": "n8n Instance MCP",
+        "kind": "n8n",
+        "url": "https://github.com/n8n-io/n8n",
+        "license": "n8n Sustainable Use License (fair-code)",
+        "description": "خادم MCP مدمج في n8n عبر /mcp-server/http وتوكن Bearer؛ يتطلب n8n 2.18.4+ وتفعيل Instance-level MCP وعرض workflows التي تسمح للوكيل بالوصول إليها.",
+    },
 )
 
 
@@ -231,9 +259,7 @@ class ExtensionManager:
     def catalog_sources() -> list[dict[str, str]]:
         return [dict(item) for item in DEFAULT_CATALOGS]
 
-    @staticmethod
-
-    def search_github_skill_repositories(self, query: str = "", limit: int = 12) -> list[dict[str, Any]]:
+        def search_github_skill_repositories(self, query: str = "", limit: int = 12) -> list[dict[str, Any]]:
         """Search public GitHub repositories for Agent Skills collections."""
         term = str(query or "").strip()
         if len(term) > 80 or any(ord(ch) < 32 for ch in term):
