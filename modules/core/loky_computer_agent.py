@@ -232,6 +232,7 @@ class ComputerAgent:
         self.progress, self.should_stop, self.launch_app = progress, should_stop, launch_app
         self.max_steps = max_steps or int(os.getenv("LOKY_AGENT_MAX_STEPS", "30"))
         self.max_seconds = max_seconds or int(os.getenv("LOKY_AGENT_MAX_SECONDS", "600"))
+        self.last_outcome: dict[str, Any] | None = None
         self.log_path: Path | None = None
         if log_dir:
             Path(log_dir).mkdir(parents=True, exist_ok=True)
@@ -494,6 +495,22 @@ class ComputerAgent:
         return self._finish(f"وصلت للحد الأقصى ({self.max_steps} خطوة) دون إتمام المهمة.", self.max_steps)
 
     def _finish(self, message: str, steps: int, ok: bool = False) -> str:
+        # Expose a small structured outcome to the UI; never include task text,
+        # screenshots, typed input, or raw action arguments in this summary.
+        normalized = str(message or "")
+        if ok:
+            status = "completed"
+        elif normalized.startswith("محتاج منك:") or "رفضت خطوة حساسة" in normalized:
+            status = "blocked"
+        elif normalized.startswith("تم الإيقاف"):
+            status = "cancelled"
+        else:
+            status = "failed"
+        self.last_outcome = {
+            "status": status,
+            "steps": max(0, int(steps)),
+            "screen_evidence": bool(ok and "الدليل من الشاشة:" in normalized),
+        }
         self._log({"finished": message, "steps": steps, "ok": ok})
         tail = f"\n\n({steps} خطوة" + (f" • السجل: {self.log_path.name}" if self.log_path else "") + ")"
         return ("✅ " if ok else "⚠️ ") + message + tail
