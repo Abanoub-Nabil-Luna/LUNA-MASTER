@@ -58,6 +58,102 @@ _MAX_INSPECT_ELEMENTS = 60
 _MAX_PAGE_TEXT = 8000
 
 
+_LECTURE_EXTRACT_SCRIPT = r"""
+() => {
+  const visible = (el) => {
+    const style = window.getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return style.display !== 'none' && style.visibility !== 'hidden' &&
+      rect.width > 0 && rect.height > 0;
+  };
+  const clean = (value, max = 320) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const durationFrom = (value) => {
+    const text = String(value || '');
+    const full = text.match(/(?:^|\\D)(\\d{1,2}:[0-5]\\d:[0-5]\\d)(?:\\D|$)/);
+    if (full) {
+      const p = full[1].split(':').map(Number);
+      return {label: full[1], seconds: p[0] * 3600 + p[1] * 60 + p[2]};
+    }
+    const short = text.match(/(?:^|\\D)(\\d{1,3}:[0-5]\\d)(?:\\D|$)/);
+    if (short) {
+      const p = short[1].split(':').map(Number);
+      return {label: short[1], seconds: p[0] * 60 + p[1]};
+    }
+    const iso = text.match(/PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?/i);
+    if (iso) {
+      const seconds = Number(iso[1] || 0) * 3600 + Number(iso[2] || 0) * 60 + Number(iso[3] || 0);
+      if (seconds > 0) return {label: text.slice(0, 40), seconds};
+    }
+    const local = text.match(/(?:(\\d+)\\s*(?:ساعة|ساعات|hours?|hrs?|hr|h))?\\s*(?:(\\d+)\\s*(?:دقيقة|دقائق|minutes?|mins?|min|m))?\\s*(?:(\\d+)\\s*(?:ثانية|ثواني|seconds?|secs?|sec))?/i);
+    if (local && local.slice(1).some(Boolean)) {
+      const seconds = Number(local[1] || 0) * 3600 + Number(local[2] || 0) * 60 + Number(local[3] || 0);
+      if (seconds > 0) return {label: text.slice(0, 40), seconds};
+    }
+    return null;
+  };
+  const safeHref = (el) => {
+    const raw = el && (el.getAttribute('href') || '');
+    if (!raw) return '';
+    try {
+      const u = new URL(raw, document.baseURI);
+      if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) return '';
+      return (u.origin + u.pathname).slice(0, 500);
+    } catch (_) { return ''; }
+  };
+  const candidates = new Set();
+  const selectors = 'li,article,tr,[role="listitem"],[data-testid*="lesson"],[data-testid*="lecture"],[class*="lesson"],[class*="lecture"],[class*="video"]';
+  document.querySelectorAll(selectors).forEach(el => { if (visible(el)) candidates.add(el); });
+  document.querySelectorAll('a[href]').forEach(a => {
+    if (!visible(a)) return;
+    const parent = a.closest(selectors) || a.parentElement;
+    if (parent && visible(parent)) candidates.add(parent);
+  });
+  const items = [];
+  const seen = new Set();
+  for (const el of Array.from(candidates).slice(0, 500)) {
+    const text = clean(el.innerText || el.textContent || '', 600);
+    if (!text || text.length < 3) continue;
+    const anchor = el.matches && el.matches('a[href]') ? el : el.querySelector('a[href]');
+    const href = safeHref(anchor);
+    const title = clean(anchor && (anchor.innerText || anchor.getAttribute('aria-label')) || text.split(/\\n/)[0], 220);
+    const duration = durationFrom(text) ||
+      durationFrom(el.querySelector('time')?.getAttribute('datetime') || '') ||
+      durationFrom(el.querySelector('[data-duration]')?.getAttribute('data-duration') || '');
+    const signal = /lecture|lesson|video|watch|chapter|unit|محاضرة|درس|فيديو|مشاهدة|وحدة|فصل/i.test(text + ' ' + href);
+    if (!duration && !signal) continue;
+    const identity = href || (title.toLowerCase() + '|' + (duration ? duration.seconds : ''));
+    if (!identity || seen.has(identity)) continue;
+    seen.add(identity);
+    items.push({title, url: href, duration_label: duration ? duration.label : '', duration_seconds: duration ? duration.seconds : null, status: duration ? 'observed' : 'duration_unavailable'});
+    if (items.length >= 250) break;
+  }
+  const videos = Array.from(document.querySelectorAll('video')).filter(visible).slice(0, 20).map(video => {
+    const seconds = Number(video.duration);
+    return Number.isFinite(seconds) && seconds > 0
+      ? {title: clean(document.querySelector('h1,h2')?.innerText || document.title, 220), duration_seconds: Math.round(seconds), duration_label: String(Math.round(seconds)) + ' seconds'}
+      : null;
+  }).filter(Boolean);
+  if (!items.length && videos.length) {
+    videos.forEach(video => items.push({...video, url: location.origin + location.pathname, status: 'observed'}));
+  }
+  const pagination = Array.from(document.querySelectorAll('a[href],button,[role="button"]'))
+    .filter(visible).map(el => ({
+      label: clean(el.innerText || el.getAttribute('aria-label') || el.getAttribute('title'), 90),
+      url: safeHref(el),
+      rel: el.getAttribute('rel') || ''
+    })).filter(item => item.url && (item.rel === 'next' || /^(next|التالي|التالى|›|»|>)+$/i.test(item.label)));
+  return {
+    page_title: clean(document.title, 180),
+    page_url: location.origin + location.pathname,
+    headings: Array.from(document.querySelectorAll('h1,h2,h3')).filter(visible).slice(0, 20).map(el => clean(el.innerText, 180)).filter(Boolean),
+    entries: items,
+    pagination,
+    visible_video_count: videos.length
+  };
+}
+"""
+
+
 def _safe_display_url(raw: str) -> str:
     """Expose only the navigational origin/path; never echo query or fragment tokens."""
     try:
@@ -346,6 +442,8 @@ class LUNABrowserAgent:
             return self._open_page(str(payload.get("url", "")))
         if operation == "inspect":
             return self._inspect_page()
+        if operation == "collect_lectures":
+            return self._collect_lecture_page()
         if operation == "click":
             return self._click_element(int(payload.get("element_id", 0)))
         if operation == "type":
@@ -449,6 +547,19 @@ class LUNABrowserAgent:
             + "\nملاحظة أمان: لم تُقرأ قيم الإدخال ولم تُعرض معاملات الاستعلام في الروابط."
         )
 
+    def _collect_lecture_page(self) -> str:
+        """Extract visible course lesson cards and video durations without interacting."""
+        page = self._require_page()
+        try:
+            snapshot = page.evaluate(_LECTURE_EXTRACT_SCRIPT)
+        except Exception as exc:
+            raise BrowserAgentError(self._safe_error(exc)) from None
+        if not isinstance(snapshot, dict):
+            raise BrowserAgentError("لم أستطع قراءة بيانات قائمة المحاضرات من الصفحة الحالية.")
+        # The DOM script intentionally returns only visible labels, durations and public paths.
+        import json
+        return json.dumps(snapshot, ensure_ascii=False)
+
     def _element(self, element_id: int):
         if element_id < 1 or element_id > _MAX_INSPECT_ELEMENTS:
             raise BrowserAgentError("رقم العنصر غير صالح؛ افحص الصفحة من جديد.")
@@ -522,6 +633,10 @@ class LUNABrowserAgent:
         self._authorize_tool("browser_inspect_page")
         return self._dispatch("inspect")
 
+    def collect_lecture_page(self) -> str:
+        self._authorize_tool("browser_collect_lectures")
+        return self._dispatch("collect_lectures")
+
     def click_element(self, element_id: int) -> str:
         self._authorize_tool("browser_click_element")
         return self._dispatch("click", element_id=element_id)
@@ -587,6 +702,19 @@ class LUNABrowserAgent:
                 "always_confirm": True,
                 "permission": "browser",
                 "fn": lambda _a: safe_call(self.inspect_page),
+            },
+            {
+                "name": "browser_collect_lectures",
+                "description": (
+                    "Read the current course page and extract visible lecture titles, links, "
+                    "and durations. Call after opening or inspecting a course/lecture list. "
+                    "Read-only: does not submit forms, change progress, or play videos."
+                ),
+                "params": {},
+                "risk": "costly",
+                "always_confirm": True,
+                "permission": "browser",
+                "fn": lambda _a: safe_call(self.collect_lecture_page),
             },
             {
                 "name": "browser_click_element",
