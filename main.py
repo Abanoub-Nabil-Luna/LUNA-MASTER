@@ -1543,6 +1543,8 @@ class ToolAgentWorker(QThread):
 
     def run(self):
         try:
+            if self._cancelled:
+                return
             agent = ToolAgent(
                 llm=lambda messages, **kw: _luna_model_complete(messages, **kw),
                 tools=self.tools, confirm=self._confirm, progress=self.progress_ready.emit,
@@ -1603,6 +1605,8 @@ class ComputerAgentWorker(QThread):
 
     def run(self):
         try:
+            if self._cancelled:
+                return
             agent = ComputerAgent(
                 driver=PyAutoGuiDriver(),
                 vision=GeminiVision(self.api_key),
@@ -5579,7 +5583,7 @@ def cancel_active_agent_tasks():
     requested = 0
     for worker in workers:
         try:
-            if worker is not None and worker.isRunning():
+            if worker is not None and not worker.isFinished():
                 cancel = getattr(worker, 'cancel', None)
                 if callable(cancel):
                     cancel()
@@ -8732,10 +8736,7 @@ agent_card_layout.addLayout(agent_badge_row)
 
 def sync_agent_state_badge(*_args):
     ready = MODEL_ROUTER.is_ready('chat')
-    agent_cancel_button.setEnabled(
-        bool(tool_agent_worker is not None and tool_agent_worker.isRunning())
-        or bool(computer_agent_worker is not None and computer_agent_worker.isRunning())
-    )
+    agent_cancel_button.setEnabled(AGENT_TASK_LIFECYCLE.panel_status().get('active_count', 0) > 0)
     agent_state_badge.setText('READY' if ready else 'SETUP NEEDED')
     agent_state_badge.setProperty('tone', 'success' if ready else 'warn')
     _repolish(agent_state_badge)
