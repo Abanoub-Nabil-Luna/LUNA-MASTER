@@ -1119,7 +1119,50 @@ class IntegrationHub:
 
         if _windows_uia_available():
             uia_state = 'ready'
-            uia_detail     def mcp(self, name: str):
+            uia_detail = 'فحص عناصر Windows UIA للقراءة فقط متاح. لا ينقر أو يكتب ولا يقرأ قيم الحقول.'
+        elif os.name == 'nt':
+            uia_state = 'needs_setup'
+            uia_detail = 'ثبّت pywinauto من requirements-optional.txt لتفعيل فحص Windows UIA للقراءة فقط.'
+        else:
+            uia_state = 'unsupported'
+            uia_detail = 'فحص Windows UIA متاح على Windows فقط.'
+        rows.append({
+            'name': 'windows_ui_inspector',
+            'label': 'فاحص واجهة Windows (قراءة فقط)',
+            'kind': 'local',
+            'state': uia_state,
+            'detail': uia_detail,
+        })
+
+        if self._capability_runtime is not None:
+            for capability in self._capability_runtime.snapshot():
+                if capability['key'] == WINDOWS_MCP_NAME:
+                    # windows_mcp تكامل opt-in يملكه المحور حصرًا (windows_mcp_spec)؛
+                    # صف سجل القدرات لا يظهر هنا إطلاقًا حتى لا يُرى وهو معطّل.
+                    continue
+                rows.append({
+                    'name': capability['key'],
+                    'label': capability['name'],
+                    'kind': 'capability',
+                    'state': capability['state'],
+                    'detail': capability['detail'],
+                })
+        else:
+            rows.append({
+                'name': 'capability_runtime',
+                'label': 'سجل قدرات LUNA',
+                'kind': 'capability',
+                'state': 'partial',
+                'detail': 'تعذر تهيئة سجل القدرات: ' + self._capability_runtime_error,
+            })
+        return rows
+
+    def github(self) -> GitHubClient:
+        if not self._key('github'):
+            raise IntegrationError(self.specs['github']['help'])
+        return GitHubClient(self._key('github'), self.session)
+
+    def mcp(self, name: str):
         spec = self.specs.get(name)
         if not spec or spec["kind"] != "mcp":
             raise IntegrationError("خادم MCP غير معروف: %s" % name)
@@ -1217,42 +1260,6 @@ class IntegrationHub:
                 "تعذر فصل جلسة OAuth (%s)." % type(exc).__name__
             ) from None
         return True
-       else:
-            rows.append({
-                'name': 'capability_runtime',
-                'label': 'سجل قدرات LUNA',
-                'kind': 'capability',
-                'state': 'partial',
-                'detail': 'تعذر تهيئة سجل القدرات: ' + self._capability_runtime_error,
-            })
-        return rows
-
-    def github(self) -> GitHubClient:
-        if not self._key('github'):
-            raise IntegrationError(self.specs['github']['help'])
-        return GitHubClient(self._key('github'), self.session)
-
-    def mcp(self, name: str) -> MCPClient:
-        spec = self.specs.get(name)
-        if not spec or spec['kind'] != 'mcp':
-            raise IntegrationError('خادم MCP غير معروف: %s' % name)
-        if spec.get('oauth'):
-            raise IntegrationError(spec['help'])
-        if not spec.get('url'):
-            raise IntegrationError('هذا الخادم مفعّل لكن عنوانه غير مضبوط أو غير محلي — راجع: ' + spec['help'])
-        if spec.get('local_only') and urlparse(spec['url']).hostname not in WINDOWS_MCP_LOCAL_HOSTS:
-            # دفاع عميق: مسار Windows MCP محلي حصرًا حتى لو عُدّلت المواصفة لاحقًا.
-            raise IntegrationError('Windows MCP يعمل على جهازك فقط — العنوان يجب أن يكون localhost.')
-        if name not in self._mcp:
-            key = self._key(name)
-            if not key and not spec.get('key_optional'):
-                raise IntegrationError(spec['help'])
-            headers = {spec['key_header']: spec.get('key_prefix', '') + key} if key and spec.get('key_header') else {}
-            self._mcp[name] = MCPClient(
-                spec['url'], headers, self.session, secrets=[key],
-                authorize=lambda operation, server=name: self._authorize_mcp_operation(server, operation),
-            )
-        return self._mcp[name]
 
     def a2a(self, name: str) -> A2AClient:
         spec = self.specs.get(name)
