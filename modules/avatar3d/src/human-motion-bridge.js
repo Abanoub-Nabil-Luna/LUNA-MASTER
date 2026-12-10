@@ -41,8 +41,8 @@ function finite(value, fallback = 0) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, finite(value)));
+function clamp(value, min, max, fallback = 0) {
+  return Math.max(min, Math.min(max, finite(value, fallback)));
 }
 
 /**
