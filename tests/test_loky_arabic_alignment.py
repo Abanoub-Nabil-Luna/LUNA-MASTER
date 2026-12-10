@@ -185,3 +185,9 @@ def test_main_keeps_arabic_alignment_optional_and_preserves_word_boundary_fallba
     assert "tts.viseme_ready.connect" in source
     assert "build_viseme_timeline(word_boundaries)" in source
     assert "LOKY_WHISPERX_ALIGN_MODEL_DIR" in source
+
+
+
+def test_tts_worker_uses_a_real_arabic_unicode_range_for_alignment():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "re.search(r'[\\u0600-\\u06ff]'" in source
