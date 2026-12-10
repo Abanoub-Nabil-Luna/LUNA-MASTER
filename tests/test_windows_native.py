@@ -23,6 +23,7 @@ def fake_uia(monkeypatch):
             self._title = title
             self._ctype = ctype
             self._is_password = False
+        self._value = ""
 
         def window_text(self):
             return self._title
@@ -47,7 +48,11 @@ def fake_uia(monkeypatch):
         def invoke(self):
             _Child.invoked.append(self._title)
 
+        def get_value(self):
+            return self._value
+
         def set_edit_text(self, text):
+            self._value = text
             _Child.edited.append((self._title, text))
 
     _Child.invoked = []
@@ -92,6 +97,60 @@ def test_invoke_denied_without_gate_approval(fake_uia, monkeypatch):
     with pytest.raises(W.WindowsNativeError):
         ctrl.invoke([{'title': 'زر الحفظ'}])
 
+
+
+def test_set_text_reads_back_value_before_reporting_verified(fake_uia, monkeypatch):
+    seen = {}
+
+    def _allow(permission, description, origin='agent'):
+        seen['permission'] = permission
+        seen['origin'] = origin
+
+    monkeypatch.setattr(luna_gate, 'require', _allow)
+    ctrl = W.WindowsNativeControl('محرر النصوص')
+    result = ctrl.set_text([{'title': 'زر الحفظ'}], 'نص تجريبي')
+
+    assert result.endswith('verification=verified')
+    assert seen['permission'] == 'app_control' and seen['origin'] == 'agent'
+
+
+def test_set_text_reports_mismatch_without_echoing_entered_text(fake_uia, monkeypatch):
+    def _allow(permission, description, origin='agent'):
+        return None
+
+    monkeypatch.setattr(luna_gate, 'require', _allow)
+    fake_uia._child._value = 'قيمة قديمة'
+    fake_uia._child.set_edit_text = lambda _text: None
+    ctrl = W.WindowsNativeControl('محرر النصوص')
+    result = ctrl.set_text([{'title': 'زر الحفظ'}], 'نص خاص لا يجب عرضه')
+
+    assert result.endswith('verification=mismatch')
+    assert 'نص خاص لا يجب عرضه' not in result
+
+
+def test_set_text_reports_unavailable_when_uia_cannot_read_value(fake_uia, monkeypatch):
+    def _allow(permission, description, origin='agent'):
+        return None
+
+    monkeypatch.setattr(luna_gate, 'require', _allow)
+    fake_uia._child.get_value = lambda: (_ for _ in ()).throw(RuntimeError('not supported'))
+    ctrl = W.WindowsNativeControl('محرر النصوص')
+    result = ctrl.set_text([{'title': 'زر الحفظ'}], 'نص جديد')
+
+    assert result.endswith('verification=unavailable')
+
+
+def test_invoke_explicitly_requests_follow_up_verification(fake_uia, monkeypatch):
+    def _allow(permission, description, origin='agent'):
+        return None
+
+    monkeypatch.setattr(luna_gate, 'require', _allow)
+    ctrl = W.WindowsNativeControl('محرر النصوص')
+    result = ctrl.invoke([{'title': 'زر الحفظ'}])
+
+    assert result.startswith('invoked:')
+    assert 'verification=not_checked' in result
+    assert 're-inspect the window' in result
 
 def test_invoke_passes_gate_and_executes(fake_uia, monkeypatch):
     seen = {}
