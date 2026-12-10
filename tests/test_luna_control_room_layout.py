@@ -50,9 +50,9 @@ def test_unknown_keys_are_rejected():
 
 def test_move_reorders_only_within_visible_panels():
     manager = make_manager()
-    assert manager.move("device", -3) is True
+    assert manager.move("device", -6) is True  # six positions from the last slot to the first
     assert manager.visible_keys().index("device") == 0
-    assert manager.move("device", -5) is False  # clamped at the edge
+    assert manager.move("device", -1) is False  # clamped at the edge
     manager.hide("ai")
     assert manager.move("ai", 1) is False  # hidden panels are not reordered
     assert manager.move("voice", 0) is False
