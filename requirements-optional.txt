@@ -92,3 +92,12 @@ deepeval>=1.0
 # excluded). Loaded only with LOKY_PROVIDER_BACKEND=litellm as a last-resort
 # provider; model string via LOKY_LITELLM_MODEL (e.g. groq/llama-3.3-70b).
 litellm>=1.0
+
+# ------------------------------------------------------------------
+# Optional multi-speaker overlap understanding (LOKY-119).
+# pyannote-audio (MIT) + whisperX (BSD-2-Clause). Local-only inference;
+# models are downloaded manually once (HuggingFace gating) and then run
+# offline with HF_HUB_OFFLINE=1. Loaded lazily only when overlap
+# analysis is requested; the app stays fully functional without them.
+pyannote-audio>=3.1
+whisperx>=3.1
