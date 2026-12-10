@@ -350,9 +350,28 @@ def test_custom_servers_file_is_validated(tmp_path=None):
                                             {'name': 'embedded', 'url': 'https://user:pass@example.com/mcp'},
                                             {'name': 'bad-env', 'url': 'https://docs.example.com/mcp', 'key_env': '../SECRET'},
                                             {'name': 'github', 'url': 'https://x.example.com/mcp'},
+                                            {
+                                                'name': 'slack',
+                                                'url': 'https://mcp.slack.com/mcp',
+                                                'oauth_enabled': True,
+                                                'oauth_client_id_env': 'VEIO_SLACK_OAUTH_CLIENT_ID',
+                                                'oauth_client_secret_env': 'VEIO_SLACK_OAUTH_CLIENT_SECRET',
+                                                'oauth_auth_method': 'client_secret_post',
+                                                'oauth_scope': 'channels:read channels:history',
+                                            },
+                                            {
+                                                'name': 'bad-oauth',
+                                                'url': 'https://mcp.example.com/mcp',
+                                                'oauth_enabled': True,
+                                                'oauth_client_secret_env': 'VEIO_SECRET',
+                                                'oauth_auth_method': 'client_secret_post',
+                                            },
                                             None]}), encoding='utf-8')
     servers = li.load_custom_servers(path)
-    assert list(servers) == ['mydocs']
+    assert list(servers) == ['mydocs', 'slack']
+    assert servers['slack']['oauth']['enabled'] is True
+    assert servers['slack']['oauth']['token_endpoint_auth_method'] == 'client_secret_post'
+    assert servers['slack']['oauth']['scope'] == 'channels:read channels:history'
     assert li.load_custom_servers(folder / 'missing.json') == {}
 
 
