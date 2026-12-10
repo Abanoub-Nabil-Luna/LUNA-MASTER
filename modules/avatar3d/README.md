@@ -127,6 +127,21 @@ npm test -- --run src/virtual-props.test.js
 
 A passing unit test only verifies procedural geometry, bone attachment, selector validation, the IK call contract and cleanup. It does not establish that the hand actually closes around the object on the final character. Visual Windows acceptance remains required.
 
+## Interactive expression and gesture preview
+
+The avatar view includes **تجربة الحركة**. Once a compatible GLB is loaded, the panel builds its selectors from the actual MotionEngine catalogs:
+- Face expressions are read from the active FACS expression catalog.
+- Head gestures and hand gestures are read from the active body gesture catalog.
+- The user can preview a facial expression, a head movement, a hand gesture, or all three together.
+- One-hand gestures can be mirrored to the other hand using MotionEngine's existing mirror support.
+- The reset action stops both body channels, clears transient facial beats, and returns the face to the neutral mood.
+
+The preview bridge is in `src/motion-preview.js`, with tests in `src/motion-preview.test.js`. The Qt/WebEngine bridge exposes `getMotionPreviewCatalog()`, `previewMotion(request)`, and `resetMotionPreview()` on `window.VEIOAvatar`.
+
+This panel is a visual calibration aid, not a second animation engine. It does not use a cloud classifier or send text to a provider. It refuses manual preview while LUNA is speaking to avoid fighting with live lip-sync and conversational motion. Catalog options refresh when a model is loaded or replaced. The panel is not proof of final visual quality; each expression and gesture still needs acceptance on the approved LUNA model and target Windows device.
+
+No new runtime dependency, model, or Three.js version was added.
+
 ## Interactive prop-grip calibration
 
 The avatar view now includes **ضبط القبضة**. It lets the user choose phone/tablet/cup/stylus and left/right hand, then adjust:
