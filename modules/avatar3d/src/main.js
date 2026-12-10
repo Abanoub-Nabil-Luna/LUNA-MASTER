@@ -2,6 +2,7 @@ import { TalkingHead } from "../vendor/talkinghead/modules/talkinghead.mjs";
 import { MotionEngine } from "../vendor/motion-engine/src/index.js";
 import { applyBehaviorEyeFrame as applyRawBehaviorEyeFrame } from "./behavior-bridge.js";
 import { HumanMotionBridge, applyBehaviorGestureFrame } from "./human-motion-bridge.js";
+import { configureLunaNaturalMotionOwnership } from "./natural-motion-ownership.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { FACE_MORPH_GROUPS, clampFaceMorphValue, createDefaultFaceCalibrationProfile, getFaceMorphGroups, inspectFaceCalibrationRig, normalizeFaceCalibrationProfile } from "./face-calibration.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
@@ -235,15 +236,30 @@ function applyState(payload) {
   setStateLabel(currentAvatarState, frame.emotion);
 
   if (!head || !head.armature || !motion) return;
+
+  applyVisemes(frame);
+  if (frame.enabled === false || frame.state === "offline") {
+    // Disabled/offline means a genuinely static pose, not a neutral frame that
+    // keeps writing chest/head channels or lets MotionEngine gestures continue.
+    motion.body.stop();
+    motion.face.play("neutral");
+    humanMotionBridge.reset(head);
+    activeBehaviorEyeMorphs = applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs);
+    behaviorGestureState.lastGesture = "";
+    lastDecisionSignature = "";
+    return;
+  }
+
   applyDecision(payload.decision
     ? { ...payload.decision, sequence: payload.decision_id }
     : null);
 
-  applyVisemes(frame);
   applySpeechEmphasis(frame);
   applyBehaviorGestureFrame(motion, frame, behaviorGestureState, payload.decision || null);
+  const screenFocusActive = Date.now() < screenFocusUntil;
   humanMotionBridge.apply(head, frame, {
-    headGestureActive: Boolean(motion.body.current.head)
+    headGestureActive: Boolean(motion.body.current.head),
+    headMotionBlocked: screenFocusActive
   });
   activeBehaviorEyeMorphs = applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs);
 }
@@ -318,11 +334,16 @@ function initializeTalkingHead() {
       cameraZoomEnable: true,
       dracoEnabled: false,
       avatarMute: true,
-      avatarIdleEyeContact: 0.58,
-      avatarIdleHeadMove: 0.32,
-      avatarSpeakingEyeContact: 0.5,
-      avatarSpeakingHeadMove: 0.35
+      // LUNA's behavior engine owns blink, gaze, breathing and head motion.
+      avatarIdleEyeContact: 0,
+      avatarIdleHeadMove: 0,
+      avatarSpeakingEyeContact: 0,
+      avatarSpeakingHeadMove: 0
     });
+    const naturalMotion = configureLunaNaturalMotionOwnership(head);
+    if (!naturalMotion.ok) {
+      throw new Error("Unable to establish a single LUNA natural-motion controller.");
+    }
     webglAvailable = true;
     setModelStatus("TALKINGHEAD v1.7.0 · PREPARING LUNA");
   } catch (error) {
@@ -399,7 +420,6 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     }
     motion.face.play("neutral");
     head.setView(currentView);
-    head.makeEyeContact(700);
     modelReady = true;
     modelLoading = false;
     if (motionPreviewPanel && !motionPreviewPanel.hidden) renderMotionPreviewOptions();
