@@ -1551,6 +1551,8 @@ class ToolAgentWorker(QThread):
                 should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
                 level=self.level, grant_permission=_grant_agent_permission)
             res = agent.run(self.task, self.context)
+            if self._cancelled or self.isInterruptionRequested():
+                return
             self.verification_ready.emit(res.verified)
             notes = []
             if res.tools_used:
@@ -1563,7 +1565,8 @@ class ToolAgentWorker(QThread):
                 notes.append('⚠️ المراجعة لقت ملاحظات')
             self.result_ready.emit(res.text + ('\n\n' + ' • '.join(notes) if notes else ''))
         except Exception as exc:
-            self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+            if not self._cancelled and not self.isInterruptionRequested():
+                self.error_ready.emit(f'{type(exc).__name__}: {exc}')
 
 
 class ComputerAgentWorker(QThread):
@@ -1616,11 +1619,16 @@ class ComputerAgentWorker(QThread):
                 launch_app=_cc_launch_app,
                 log_dir=BASE_DIR / 'agent_logs',
             )
-            self.result_ready.emit(agent.run(self.task))
+            result = agent.run(self.task)
+            if self._cancelled or self.isInterruptionRequested():
+                return
+            self.result_ready.emit(result)
         except AgentError as exc:
-            self.error_ready.emit(str(exc))
+            if not self._cancelled and not self.isInterruptionRequested():
+                self.error_ready.emit(str(exc))
         except Exception as exc:
-            self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+            if not self._cancelled and not self.isInterruptionRequested():
+                self.error_ready.emit(f'{type(exc).__name__}: {exc}')
 
 
 class ControlHud(QDialog):
