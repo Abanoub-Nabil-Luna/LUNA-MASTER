@@ -249,7 +249,7 @@ function applyState(payload) {
     // Disabled/offline means a genuinely static pose, not a neutral frame that
     // keeps writing chest/head channels or lets MotionEngine gestures continue.
     motion.body.stop();
-    motion.face.play("neutral");
+    motion.face.reset();
     humanMotionBridge.reset(head);
     activeBehaviorEyeMorphs = applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs);
     behaviorGestureState.lastGesture = "";
