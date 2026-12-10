@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-10T22:18:17.677511+00:00",
+  "generated_at_utc": "2026-12-10T23:40:14.628789+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -2322,10 +2322,12 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/loky_extra_hub.py",
           "modules/core/loky_group8.py",
           "modules/core/loky_parallel_solutions.py"
         ],
         "code_matched_needle": [
+          "الحلول المتوازية",
           "الحلول المتوازية",
           "LOKY-071",
           "LOKY-071"
@@ -3969,11 +3971,15 @@
       "status": "partial",
       "evidence": {
         "code_files": [
+          "main.py",
           "modules/core/loky_dialogue_context.py",
+          "modules/core/loky_extra_hub.py",
           "modules/core/loky_group7.py"
         ],
         "code_matched_needle": [
+          "إدارة الحوار حسب الموقف",
           "LOKY-121",
+          "إدارة الحوار حسب الموقف",
           "LOKY-121"
         ],
         "test_files": [

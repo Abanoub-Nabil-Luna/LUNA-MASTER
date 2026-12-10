@@ -108,6 +108,7 @@ from loky_group7 import GroupSevenServices, FEATURES as GROUP_SEVEN_FEATURES
 from loky_group8 import GroupEightServices, FEATURES as GROUP_EIGHT_FEATURES
 from loky_group9 import GroupNineServices, FEATURES as GROUP_NINE_FEATURES
 from loky_group10 import GroupTenServices, FEATURES as GROUP_TEN_FEATURES
+from loky_extra_hub import ExtraHubServices, FEATURES as EXTRA_FEATURES
 from lok_capabilities import (
     CapabilityRegistry, DocumentReader, BackupManager, PluginRegistry,
     LocalKnowledgeBase, VSCodeTools, MediaController, ScreenReader,
@@ -328,6 +329,7 @@ GROUP_SEVEN = GroupSevenServices(BASE_DIR)
 GROUP_EIGHT = GroupEightServices(BASE_DIR)
 GROUP_NINE = GroupNineServices(BASE_DIR)
 GROUP_TEN = GroupTenServices(BASE_DIR)
+EXTRA_HUB = ExtraHubServices(BASE_DIR)
 # خط الأساس 226 عنصرًا محفوظ؛ سجل المتطلبات الموسّع يضم 160 عنصر كتالوج + 78 قدرة ضمن الأنظمة الـ11.
 ARCHITECTURE = UnifiedArchitecture.from_project(BASE_DIR, FEATURES)
 HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWLEDGE, safety=LOK,
@@ -4488,6 +4490,12 @@ def open_features_center(embedded=False):
     else:
         group_ten_button.clicked.connect(open_group_ten_center)
     bulk_row.addWidget(group_ten_button)
+    extra_hub_button = QPushButton('فتح القدرات الإضافية: عقل لونا الموصول ←')
+    if embedded:
+        extra_hub_button.clicked.connect(lambda: feature_sections.setCurrentIndex(11))
+    else:
+        extra_hub_button.clicked.connect(open_extra_center)
+    bulk_row.addWidget(extra_hub_button)
     outer.addLayout(bulk_row)
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
@@ -4528,9 +4536,12 @@ def open_features_center(embedded=False):
     group_ten_toggle = QCheckBox('تشغيل ميزات المجموعة العاشرة')
     group_ten_toggle.setChecked(bool(GROUP_TEN.data.get('groups', {}).get('group10', True)))
     group_ten_toggle.toggled.connect(GROUP_TEN.set_group_enabled)
-    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle); group_switches.addWidget(group_eight_toggle); group_switches.addWidget(group_nine_toggle); group_switches.addWidget(group_ten_toggle)
+    extra_hub_toggle = QCheckBox('تشغيل القدرات الإضافية الموصولة')
+    extra_hub_toggle.setChecked(bool(EXTRA_HUB.data.get('groups', {}).get('extra', True)))
+    extra_hub_toggle.toggled.connect(EXTRA_HUB.set_group_enabled)
+    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle); group_switches.addWidget(group_eight_toggle); group_switches.addWidget(group_nine_toggle); group_switches.addWidget(group_ten_toggle); group_switches.addWidget(extra_hub_toggle)
     outer.addLayout(group_switches)
-    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة والثامنة والتاسعة والعاشرة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
+    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة والثامنة والتاسعة والعاشرة والقدرات الإضافية مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
     skills_note.setWordWrap(True)
     skills_note.setObjectName('workspaceCardHint')
     outer.addWidget(skills_note)
@@ -4589,6 +4600,7 @@ def open_features_center(embedded=False):
             (open_group_eight_center, 'المجموعة الثامنة · البيئة والاستقلال'),
             (open_group_nine_center, 'المجموعة التاسعة · الأنوية المحلية'),
             (open_group_ten_center, 'المجموعة العاشرة · المختبرات والخطط'),
+            (open_extra_center, 'القدرات الإضافية · عقل لونا الموصول'),
         )
         loaded_feature_groups = set()
         for _builder, _title in feature_groups:
@@ -5305,6 +5317,47 @@ def open_group_ten_center(embedded=False):
     lay,out=page(159,'LOKY Collaborative Workspace','workspace'); lay.addWidget(button(out,lambda:(GROUP_TEN.create_space('العمل',['أبانوب','لونا']),GROUP_TEN.post_note(1,'لونا','جاهزة للبدء'),GROUP_TEN.space_summary(1))[-1],'أنشئ مساحة عمل وابعت ملاحظة واعرض الملخص'))
     def toggle_all(value):
         for _,_,key in GROUP_TEN_FEATURES: GROUP_TEN.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
+
+
+def open_extra_center(embedded=False):
+    if not EXTRA_HUB.data.get('groups', {}).get('extra', True) and not embedded:
+        QMessageBox.information(window, 'القدرات الإضافية متوقفة', 'فعّل القدرات الإضافية من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('القدرات الإضافية: عقل لونا الموصول — 12 خدمة')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('طبقة الربط التي تجمع خدمات لونا المستقلة في عقل واحد قابل للاستخدام من هنا: مقياس ثقة للأدلّة، تعلّم تصحيحات، سجل قرارات بنتائجها، حوار حسب الموقف، فروع تجارب، ذاكرة علاقات ملفات، كشف اعتماديات خفية، مركز إشعارات بساعات هدوء، حلول متوازية منسّقة، مدير إصدارات ببوابة جاهزية، تقييم مهارات، وإدراك زمني لتوقيت الخطوات. كل شيء داخلي وبلا شبكة وبلا كود خارجي، والمكوّنات تتعاون مع بعضها في حزم جاهزة.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل القدرات الإضافية'); master.setChecked(all(x['enabled'] for x in EXTRA_HUB.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه القدرة'); c.setChecked(EXTRA_HUB.enabled(key)); c.toggled.connect(lambda value,k=key:EXTRA_HUB.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذّر تنفيذ القدرة',str(e))
+    def button(out,fn,label):
+        b=QPushButton(label); b.clicked.connect(lambda checked=False,o=out,f=fn: run(o,f)); return b
+    lay,out=page(1,'مقياس الثقة في الإجابات','confidence_meter'); lay.addWidget(button(out,lambda:(EXTRA_HUB.register_source('ذاكرة محلية',0.9),EXTRA_HUB.answer_confidence('المستخدم يفضّل الردود المختصرة ليلًا',[{'text':'سجل محادثات ليلي','supports':True,'source_reliability':0.9,'strength':0.8},{'text':'رد مطوّل مرّة واحدة','supports':False,'source_reliability':0.6,'strength':0.4}]))[-1],'قيّم ادّعاءً من دليلين متضادّين بعد تسجيل مصدر موثوق'))
+    lay,out=page(2,'تعلّم التصحيحات التلقائي','correction_learning'); lay.addWidget(button(out,lambda:(EXTRA_HUB.teach_correction('افتح الملف','افتح الملف المطلوب'),EXTRA_HUB.assist_turn('افتح الملف'))[-1],'علّم لونا تصحيحًا ثم جرّب الدور الحواري الذي يطبّقه ويخطّط الرد'))
+    lay,out=page(3,'سجل القرارات ونتائجها','decision_journal'); lay.addWidget(button(out,lambda:(EXTRA_HUB.record_decision('ترقية إصدار تجريبي',context='بعد نجاح الاختبارات',causes=['استقرار المحرّك'],alternatives=['التأجيل'],expected='تحسّن الأداء'),EXTRA_HUB.close_decision('D0001','ثبّت الأداء',True),EXTRA_HUB.decision_report())[-1],'سجّل قرارًا وأغلق حلقتها بنتيجة موثّقة واعرض الإحصاء'))
+    lay,out=page(4,'إدارة الحوار حسب الموقف','dialogue_context'); lay.addWidget(button(out,lambda:(EXTRA_HUB.dialogue_plan(mode='night',unread=5,active_task='تقرير'),EXTRA_HUB.dialogue_plan(mode='urgent',requested='detailed'),EXTRA_HUB.dialogue_history())[-1],'خطّط ردّين لموقفين (ليل مشغول، استعجال) واعرض السجل'))
+    lay,out=page(5,'فروع التجارب وترويجها','experiment_branches'); lay.addWidget(button(out,lambda:(EXTRA_HUB.create_branch('تجربة-أ','خط أساس'),EXTRA_HUB.create_branch('تجربة-ب','تحسين مقترح',parent='تجربة-أ'),EXTRA_HUB.promote_branch('تجربة-أ','نجحت'),EXTRA_HUB.branch_stats())[-1],'أنشئ شجرة تجارب وروّج الجذر واعرض الإحصاء'))
+    lay,out=page(6,'ذاكرة علاقات الملفات','file_relations'); lay.addWidget(button(out,lambda:(EXTRA_HUB.record_file_sequence(['docs/a.md','docs/b.xlsx','docs/a.md']),EXTRA_HUB.related_files('b.xlsx'))[-1],'سجّل فتح ملفات متتابعة واسأل عن ما يرتبط باسم ملف'))
+    lay,out=page(7,'كشف الاعتماديات الخفية','hidden_dependencies'); lay.addWidget(button(out,lambda:EXTRA_HUB.dependency_audit([{'name':'core','requires':[]},{'name':'voice','requires':['core','audio_lib']},{'name':'vision','requires':['core','video_lib']}],{'voice':['core'],'vision':['core']}),'راجع سجل اعتماديات معلَن واكتشف الخفي والحلقات'))
+    lay,out=page(8,'مركز الإشعارات وساعات الهدوء','notification_center'); lay.addWidget(button(out,lambda:(EXTRA_HUB.send_notification('تنبيه أول','جسم أول',2,'تنبيه-الذاكرة'),EXTRA_HUB.send_notification('تنبيه ثانٍ','جسم ثانٍ',2,'تنبيه-الذاكرة'),EXTRA_HUB.send_notification('تقرير جاهز','التفاصيل داخل',1),EXTRA_HUB.flush_notifications(23.0),EXTRA_HUB.flush_notifications(9.0))[-1],'ادفع ثلاثة إشعارات (اثنان متراكمان) وجرّب التسليم ليلًا ثم صباحًا'))
+    lay,out=page(9,'الحلول المتوازية المنسّقة','parallel_solutions'); lay.addWidget(button(out,lambda:EXTRA_HUB.solve_in_parallel('رتّب مجلد التنزيلات'),'شغّل دورة توليد وتنفيذ وتقييم محقونة واعرض الفائز وجدول المقارنة'))
+    lay,out=page(10,'مدير الإصدارات وبوابة الجاهزية','release_manager'); lay.addWidget(button(out,lambda:EXTRA_HUB.release_pack('patch','إصلاحات الجولة',True,True,True,[{'type':'fix','description':'إصلاح تنفّس الأفاتار'},{'type':'feat','description':'ربط القدرات الإضافية'}]),'أضف سجل تغييرات واقطع إصدارًا عبر بوابة الجاهزية الكاملة'))
+    lay,out=page(11,'تقييم مهارات لونا','skills_assessment'); lay.addWidget(button(out,lambda:(EXTRA_HUB.skill_evidence('memory','test','اجتياز اختبارات الذاكرة'),EXTRA_HUB.skill_evidence('automation','spec','مواصفة الأتمتة مغطاة'),EXTRA_HUB.skills_report())[-1],'أضف دليلَي اختبار ومواصفة واعرض تقرير الفجوات والقوة'))
+    lay,out=page(12,'الإدراك الزمني لتوقيت الخطوات','temporal_perception'); lay.addWidget(button(out,lambda:(EXTRA_HUB.workflow_eta(['جمع','تحليل','تقرير']),EXTRA_HUB.workflow_eta(['جمع','تحليل','تقرير']),EXTRA_HUB.workflow_eta(['جمع','تحليل','تقرير'],done=['جمع']))[-1],'لاحظ نمط سير عمل ثلاث مرات وتوقّع الخطوة التالية والزمن المتبقي'))
+    def toggle_all(value):
+        for _,_,key in EXTRA_FEATURES: EXTRA_HUB.set_enabled(key,value)
         for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
     master.toggled.connect(toggle_all)
     if not embedded:
