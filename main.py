@@ -8711,11 +8711,14 @@ voice_card_layout.addWidget(voice_page_status)
 def _sync_voice_page_status():
     wake = bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False))
     continuous = bool(continuous_voice_worker is not None and continuous_voice_worker.isRunning())
-    voice_page_status.setText(
+    status_text = (
         'الحالة: ' + ('كلمة التنشيط تعمل' if wake else 'كلمة التنشيط متوقفة') +
         '  ·  ' + ('الاستماع المستمر نشط' if continuous else 'الاستماع المستمر متوقف') +
         '  ·  ' + ('الرد الصوتي مفعّل' if voice_reply_checkbox.isChecked() else 'الرد الصوتي مكتوب فقط')
     )
+    voice_page_status.setText(status_text)
+    if 'settings_audio_status' in globals():
+        settings_audio_status.setText(status_text)
 
 def _voice_page_wake_changed(enabled):
     if wake_word_action.isChecked() != bool(enabled):
@@ -9188,8 +9191,27 @@ settings_privacy_note = QLabel('الوضع الخاص يوقف إرسال الم
 settings_privacy_note.setObjectName('workspaceCardHint'); settings_privacy_note.setWordWrap(True); settings_privacy_layout.addWidget(settings_privacy_note)
 settings_audio_card, settings_audio_layout = _workspace_card(settings_page_layout, 'الصوت')
 settings_wake_toggle = QCheckBox('كلمة التنشيط «LUNA»'); settings_wake_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
+settings_continuous_toggle = QCheckBox('الاستماع المستمر')
+settings_continuous_toggle.setChecked(bool(continuous_voice_worker is not None and continuous_voice_worker.isRunning()))
 settings_voice_reply_toggle = QCheckBox('الرد بالصوت'); settings_voice_reply_toggle.setChecked(voice_reply_checkbox.isChecked())
-settings_audio_layout.addWidget(settings_wake_toggle); settings_audio_layout.addWidget(settings_voice_reply_toggle)
+settings_audio_layout.addWidget(settings_wake_toggle)
+settings_audio_layout.addWidget(settings_continuous_toggle)
+settings_audio_layout.addWidget(settings_voice_reply_toggle)
+settings_voice_row = QHBoxLayout(); settings_voice_row.addWidget(QLabel('صوت LUNA'))
+settings_voice_selector = QComboBox()
+settings_voice_selector.addItem('بودي', 'ar-EG-ShakirNeural')
+settings_voice_selector.addItem('سلمى', 'ar-EG-SalmaNeural')
+settings_voice_selector.setCurrentIndex(max(0, voice_selector.currentIndex()))
+settings_voice_row.addWidget(settings_voice_selector, 1)
+settings_audio_layout.addLayout(settings_voice_row)
+settings_audio_actions = QHBoxLayout()
+settings_audio_stop_button = _workspace_button('إيقاف الرد الصوتي الحالي')
+settings_audio_stop_all_button = _workspace_button('إيقاف الاستماع المستمر')
+settings_audio_actions.addWidget(settings_audio_stop_button)
+settings_audio_actions.addWidget(settings_audio_stop_all_button)
+settings_audio_layout.addLayout(settings_audio_actions)
+settings_audio_status = QLabel(''); settings_audio_status.setObjectName('workspaceCardHint')
+settings_audio_status.setWordWrap(True); settings_audio_layout.addWidget(settings_audio_status)
 settings_arabic_align_toggle = QCheckBox('تحسين مزامنة حروف العربية مع حركة الفم')
 settings_arabic_align_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False)))
 settings_audio_layout.addWidget(settings_arabic_align_toggle)
@@ -9229,6 +9251,109 @@ settings_memory_layout.addWidget(settings_memory_auto_toggle)
 settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعيلها تُحفظ رسائلك في الذاكرة الدلالية المُهيأة داخل VEIO ويُسترجع السياق تلقائيًا. إيقافها يوقف الحفظ والاسترجاع الآليين ولا يحذف الذكريات السابقة. الحفظ الصريح بقول «احفظ في ذاكرة...» يظل منفصلًا.')
 settings_memory_note.setObjectName('workspaceCardHint'); settings_memory_note.setWordWrap(True)
 settings_memory_layout.addWidget(settings_memory_note)
+
+# All secondary management areas are grouped inside Settings.
+# Move the existing settings cards without rebuilding their underlying controls or state.
+settings_general_tab = QWidget()
+settings_general_layout = QVBoxLayout(settings_general_tab)
+settings_general_layout.setContentsMargins(4, 4, 4, 4)
+settings_general_layout.setSpacing(10)
+settings_audio_tab = QWidget()
+settings_audio_tab_layout = QVBoxLayout(settings_audio_tab)
+settings_audio_tab_layout.setContentsMargins(4, 4, 4, 4)
+settings_audio_tab_layout.setSpacing(10)
+while settings_page_layout.count():
+    _settings_item = settings_page_layout.takeAt(0)
+    _settings_widget = _settings_item.widget()
+    if _settings_widget is None:
+        continue
+    _settings_widget.setParent(None)
+    if _settings_widget is settings_audio_card:
+        settings_audio_tab_layout.addWidget(_settings_widget)
+    else:
+        settings_general_layout.addWidget(_settings_widget)
+settings_general_layout.addStretch(1)
+settings_audio_tab_layout.addStretch(1)
+
+settings_tabs = QTabWidget()
+settings_tabs.setObjectName('settingsSections')
+settings_page_layout.addWidget(settings_tabs)
+settings_tabs.addTab(settings_general_tab, 'عام')
+settings_tabs.addTab(settings_audio_tab, 'الصوت')
+
+# Improve is the existing live suggestions page, embedded as a Settings section.
+pages.removeWidget(improvement_page)
+settings_tabs.addTab(improvement_page, 'التطوير الذاتي')
+
+settings_management_tab = QWidget()
+settings_management_layout = QVBoxLayout(settings_management_tab)
+settings_management_layout.setContentsMargins(4, 4, 4, 4)
+settings_management_layout.setSpacing(10)
+settings_management_intro = QLabel('مركز إدارة VEIO: المهارات، التكاملات، الإضافات، غرفة التحكم وإعدادات رفيقة سطح المكتب LUNA.')
+settings_management_intro.setObjectName('workspaceCardHint')
+settings_management_intro.setWordWrap(True)
+settings_management_layout.addWidget(settings_management_intro)
+
+settings_manage_features_card, settings_manage_features_layout = _workspace_card(
+    settings_management_layout, 'المهارات والميزات — Features',
+    'استعرض حالة القدرات ومجموعاتها، وفعّل ما تحتاجه أو عطّله دون حذف إعداداته.'
+)
+settings_manage_features_button = _workspace_button('فتح إدارة المهارات والميزات')
+settings_manage_features_layout.addWidget(settings_manage_features_button)
+
+settings_manage_integrations_card, settings_manage_integrations_layout = _workspace_card(
+    settings_management_layout, 'التكاملات — Integrations',
+    'حالة GitHub وGoogle وMCP والخدمات المرتبطة، واختبار الاتصالات المتاحة.'
+)
+settings_manage_integrations_button = _workspace_button('إدارة التكاملات وخوادم MCP')
+settings_manage_integrations_layout.addWidget(settings_manage_integrations_button)
+
+settings_manage_plugins_card, settings_manage_plugins_layout = _workspace_card(
+    settings_management_layout, 'الإضافات والمتجر — Plugins',
+    'استكشف الإضافات والمهارات، عاينها وافحصها قبل التثبيت، وأدر الإضافات المثبتة.'
+)
+settings_manage_plugins_button = _workspace_button('فتح مركز الإضافات والمهارات')
+settings_manage_plugins_layout.addWidget(settings_manage_plugins_button)
+
+settings_manage_runtime_card, settings_manage_runtime_layout = _workspace_card(
+    settings_management_layout, 'غرفة التحكم الهولوجرافية',
+    'تظل نافذة مستقلة لمراقبة حالة VEIO، ويمكن فتحها من هذا القسم.'
+)
+settings_manage_runtime_button = _workspace_button('فتح غرفة التحكم')
+settings_manage_runtime_layout.addWidget(settings_manage_runtime_button)
+
+settings_manage_luna_card, settings_manage_luna_layout = _workspace_card(
+    settings_management_layout, 'الأفاتار العائم LUNA',
+    'LUNA تظل رفيقة سطح المكتب العائمة؛ هذا القسم يفتحها ولا يحولها إلى صفحة داخل التنقل.'
+)
+settings_manage_luna_button = _workspace_button('إظهار LUNA العائمة')
+settings_manage_luna_layout.addWidget(settings_manage_luna_button)
+settings_management_layout.addStretch(1)
+settings_tabs.addTab(settings_management_tab, 'إدارة VEIO')
+
+def open_settings_section(section='general'):
+    pages.setCurrentWidget(settings_page)
+    target = {
+        'general': 0, 'audio': 1, 'improve': 2, 'manage': 3,
+    }.get(str(section or 'general').strip().lower(), 0)
+    settings_tabs.setCurrentIndex(target)
+    if target == 2:
+        refresh_suggestions()
+    window.show()
+    window.raise_()
+    window.activateWindow()
+
+settings_manage_features_button.clicked.connect(open_features_center)
+settings_manage_integrations_button.clicked.connect(open_integrations_center)
+settings_manage_plugins_button.clicked.connect(
+    lambda: open_extensions_dialog(window, EXTENSION_MANAGER, WASM_PLUGIN_RUNTIME, _confirm_plugin_execution)
+)
+settings_manage_runtime_button.clicked.connect(open_control_room)
+settings_manage_luna_button.clicked.connect(lambda: companion_controller.show_floating(hide_main=False))
+settings_audio_stop_button.clicked.connect(stop_audio)
+settings_audio_stop_all_button.clicked.connect(lambda: stop_continuous_voice(show_message=True))
+settings_continuous_toggle.toggled.connect(_voice_page_continuous_changed)
+settings_voice_selector.currentIndexChanged.connect(voice_selector.setCurrentIndex)
 
 _control_room_dialog = None
 
@@ -9409,12 +9534,14 @@ settings_font_combo.currentIndexChanged.connect(settings_font_changed)
 settings_privacy_combo.currentIndexChanged.connect(settings_privacy_changed)
 settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
+settings_continuous_toggle.toggled.connect(_voice_page_continuous_changed)
 settings_arabic_align_toggle.toggled.connect(settings_arabic_align_changed)
 settings_virtual_props_toggle.toggled.connect(settings_virtual_props_changed)
 settings_room_button.clicked.connect(open_control_room)
 settings_screen_local_toggle.toggled.connect(settings_screen_local_changed)
 settings_memory_auto_toggle.toggled.connect(settings_memory_auto_changed)
 voice_reply_checkbox.toggled.connect(lambda value: (settings_voice_reply_toggle.blockSignals(True), settings_voice_reply_toggle.setChecked(value), settings_voice_reply_toggle.blockSignals(False)))
+voice_selector.currentIndexChanged.connect(lambda index: (settings_voice_selector.blockSignals(True), settings_voice_selector.setCurrentIndex(index), settings_voice_selector.blockSignals(False)))
 settings_features_button.clicked.connect(open_features_center)
 settings_emergency_button.clicked.connect(toggle_emergency_stop)
 pages.addWidget(settings_page)
@@ -9432,7 +9559,9 @@ def _sync_workspace_controls():
     running = bool(continuous_voice_worker is not None and continuous_voice_worker.isRunning())
     for control in (voice_wake_toggle, settings_wake_toggle):
         control.blockSignals(True); control.setChecked(wake); control.blockSignals(False)
-    voice_continuous_toggle.blockSignals(True); voice_continuous_toggle.setChecked(running); voice_continuous_toggle.blockSignals(False)
+    for control in (voice_continuous_toggle, settings_continuous_toggle):
+        control.blockSignals(True); control.setChecked(running); control.blockSignals(False)
+    settings_voice_selector.blockSignals(True); settings_voice_selector.setCurrentIndex(max(0, voice_selector.currentIndex())); settings_voice_selector.blockSignals(False)
     _sync_voice_page_status()
     sync_settings_provider_status()
     active_privacy = PARTIAL_FEATURES.state.get('privacy_mode', 'normal')
