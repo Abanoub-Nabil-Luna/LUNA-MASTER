@@ -4194,8 +4194,8 @@ class _IntegrationTestBridge(QObject):
 _integration_bridge = _IntegrationTestBridge()
 
 
-def open_integrations_center():
-    dialog = QDialog(window)
+def open_integrations_center(embedded=False):
+    dialog = QWidget(window) if embedded else QDialog(window)
     dialog.setWindowTitle('التكاملات وحالة الأنظمة')
     dialog.resize(760, 760)
     dialog.setLayoutDirection(Qt.RightToLeft)
@@ -4294,15 +4294,20 @@ def open_integrations_center():
             except RuntimeError:  # أُغلقت النافذة قبل وصول النتيجة
                 pass
     _integration_bridge.finished.connect(show_result)
-    dialog.finished.connect(lambda _code: _integration_bridge.finished.disconnect(show_result))
+    if embedded:
+        dialog.destroyed.connect(lambda *_args: _integration_bridge.finished.disconnect(show_result))
+    else:
+        dialog.finished.connect(lambda _code: _integration_bridge.finished.disconnect(show_result))
+        close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
+        outer.addWidget(close_button)
     outer.addStretch()
-    close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
-    outer.addWidget(close_button)
-    dialog.exec()
+    if not embedded:
+        dialog.exec()
+    return dialog
 
 
-def open_features_center():
-    dialog = QDialog(window)
+def open_features_center(embedded=False):
+    dialog = QWidget(window) if embedded else QDialog(window)
     dialog.setWindowTitle('مركز مهارات VEIO')
     dialog.resize(680, 720)
     dialog.setLayoutDirection(Qt.RightToLeft)
@@ -4384,14 +4389,17 @@ def open_features_center():
             LOK.config.setdefault('features', {}).update(CAPABILITIES.data.get('features', {}))
             LOK.audit('feature_bulk_enable', {'count': count, 'scope': 'computer_only'})
             summary.setText(CAPABILITIES.summary() + '\nتم تفعيل مفاتيح الميزات ضمن نطاق الكمبيوتر. الصلاحيات الحساسة تظل منفصلة.')
-            dialog.accept()
+            if not embedded:
+                dialog.accept()
             QMessageBox.information(window, 'تم تفعيل الميزات', f'تم تفعيل {count} ميزة. يمكنك مراجعة مركز المهارات للتأكد من الإعدادات المطلوبة.')
         except Exception as error:
             QMessageBox.warning(dialog, 'تعذر التفعيل', str(error))
     accept_all_features_button.clicked.connect(accept_all_features)
-    close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
-    outer.addWidget(close_button)
-    dialog.exec()
+    if not embedded:
+        close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
+        outer.addWidget(close_button)
+        dialog.exec()
+    return dialog
 
 
 
@@ -4932,11 +4940,11 @@ emergency_button.clicked.connect(toggle_emergency_stop)
 
 # القائمة الموحدة تستدعي نفس الأزرار الأصلية، وبالتالي لا تنشئ مسارات تنفيذ مكررة.
 new_chat_action.triggered.connect(lambda checked=False: new_chat_button.click())
-features_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
+features_action.triggered.connect(lambda checked=False: open_settings_section('features'))
 feature_help_action.triggered.connect(lambda checked=False: (message_input.setPlainText('اعرض أوامر الميزات'), send_message()))
 improvement_action.triggered.connect(lambda checked=False: open_settings_section('improve'))
-integrations_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
-extensions_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
+integrations_action.triggered.connect(lambda checked=False: open_settings_section('integrations'))
+extensions_action.triggered.connect(lambda checked=False: open_settings_section('plugins'))
 settings_management_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
 audio_settings_action.triggered.connect(lambda checked=False: open_settings_section('audio'))
 learning_action.triggered.connect(lambda checked=False: learning_toggle.click())
@@ -9379,65 +9387,68 @@ settings_management_tab = QWidget()
 settings_management_layout = QVBoxLayout(settings_management_tab)
 settings_management_layout.setContentsMargins(4, 4, 4, 4)
 settings_management_layout.setSpacing(10)
-settings_management_intro = QLabel('مركز إدارة VEIO: المهارات، التكاملات، الإضافات، غرفة التحكم وإعدادات رفيقة سطح المكتب LUNA.')
+settings_management_intro = QLabel('إدارة VEIO في مكان واحد: ميزات التطبيق، التكاملات، الإضافات، وغرفة التحكم ورفيقة سطح المكتب LUNA.')
 settings_management_intro.setObjectName('workspaceCardHint')
 settings_management_intro.setWordWrap(True)
 settings_management_layout.addWidget(settings_management_intro)
 
-settings_manage_features_card, settings_manage_features_layout = _workspace_card(
-    settings_management_layout, 'المهارات والميزات — Features',
-    'استعرض حالة القدرات ومجموعاتها، وفعّل ما تحتاجه أو عطّله دون حذف إعداداته.'
-)
-settings_manage_features_button = _workspace_button('فتح إدارة المهارات والميزات')
-settings_manage_features_layout.addWidget(settings_manage_features_button)
+# Embed the existing functional managers as nested Settings tabs instead of
+# opening duplicate management dialogs from outside the Settings page.
+settings_manage_tabs = QTabWidget()
+settings_manage_tabs.setObjectName('settingsManagementSections')
+settings_management_layout.addWidget(settings_manage_tabs, 1)
 
-settings_manage_integrations_card, settings_manage_integrations_layout = _workspace_card(
-    settings_management_layout, 'التكاملات — Integrations',
-    'حالة GitHub وGoogle وMCP والخدمات المرتبطة، واختبار الاتصالات المتاحة.'
-)
-settings_manage_integrations_button = _workspace_button('إدارة التكاملات وخوادم MCP')
-settings_manage_integrations_layout.addWidget(settings_manage_integrations_button)
+settings_manage_features_page = open_features_center(embedded=True)
+settings_manage_tabs.addTab(settings_manage_features_page, 'المهارات والميزات')
 
-settings_manage_plugins_card, settings_manage_plugins_layout = _workspace_card(
-    settings_management_layout, 'الإضافات والمتجر — Plugins',
-    'استكشف الإضافات والمهارات، عاينها وافحصها قبل التثبيت، وأدر الإضافات المثبتة.'
-)
-settings_manage_plugins_button = _workspace_button('فتح مركز الإضافات والمهارات')
-settings_manage_plugins_layout.addWidget(settings_manage_plugins_button)
+settings_manage_integrations_page = open_integrations_center(embedded=True)
+settings_manage_tabs.addTab(settings_manage_integrations_page, 'التكاملات وMCP')
 
-settings_manage_runtime_card, settings_manage_runtime_layout = _workspace_card(
-    settings_management_layout, 'غرفة التحكم الهولوجرافية',
-    'تظل نافذة مستقلة لمراقبة حالة VEIO، ويمكن فتحها من هذا القسم.'
+settings_manage_plugins_page = open_extensions_dialog(
+    window, EXTENSION_MANAGER, WASM_PLUGIN_RUNTIME, _confirm_plugin_execution, embedded=True
 )
-settings_manage_runtime_button = _workspace_button('فتح غرفة التحكم')
-settings_manage_runtime_layout.addWidget(settings_manage_runtime_button)
+settings_manage_tabs.addTab(settings_manage_plugins_page, 'الإضافات والمتجر')
 
-settings_manage_luna_card, settings_manage_luna_layout = _workspace_card(
-    settings_management_layout, 'الأفاتار العائم LUNA',
-    'LUNA تظل رفيقة سطح المكتب العائمة؛ هذا القسم يفتحها ولا يحولها إلى صفحة داخل التنقل.'
+settings_manage_runtime_page = QWidget()
+settings_manage_runtime_layout = QVBoxLayout(settings_manage_runtime_page)
+settings_manage_runtime_layout.setContentsMargins(8, 8, 8, 8)
+settings_manage_runtime_layout.setSpacing(10)
+settings_manage_runtime_card, settings_manage_runtime_card_layout = _workspace_card(
+    settings_manage_runtime_layout, 'غرفة التحكم الهولوجرافية',
+    'تظل نافذة مستقلة لمراقبة حالة VEIO؛ يمكنك فتحها من هنا دون تحويلها إلى صفحة رئيسية.'
+)
+settings_manage_runtime_button = _workspace_button('فتح غرفة التحكم الهولوجرافية')
+settings_manage_runtime_card_layout.addWidget(settings_manage_runtime_button)
+settings_manage_luna_card, settings_manage_luna_card_layout = _workspace_card(
+    settings_manage_runtime_layout, 'الأفاتار العائم LUNA',
+    'تظل LUNA رفيقة سطح المكتب العائمة؛ هذا القسم يدير الوصول إليها ولا يحولها إلى صفحة داخل التنقل.'
 )
 settings_manage_luna_button = _workspace_button('إظهار LUNA العائمة')
-settings_manage_luna_layout.addWidget(settings_manage_luna_button)
-settings_management_layout.addStretch(1)
+settings_manage_luna_card_layout.addWidget(settings_manage_luna_button)
+settings_manage_runtime_layout.addStretch(1)
+settings_manage_tabs.addTab(settings_manage_runtime_page, 'غرفة التحكم وLUNA')
 settings_tabs.addTab(settings_management_tab, 'إدارة VEIO')
 
 def open_settings_section(section='general'):
     pages.setCurrentWidget(settings_page)
+    normalized_section = str(section or 'general').strip().lower()
     target = {
-        'general': 0, 'audio': 1, 'improve': 2, 'manage': 3,
-    }.get(str(section or 'general').strip().lower(), 0)
+        'general': 0, 'audio': 1, 'improve': 2,
+        'manage': 3, 'features': 3, 'integrations': 3, 'plugins': 3,
+    }.get(normalized_section, 0)
     settings_tabs.setCurrentIndex(target)
+    if normalized_section == 'features':
+        settings_manage_tabs.setCurrentIndex(0)
+    elif normalized_section == 'integrations':
+        settings_manage_tabs.setCurrentIndex(1)
+    elif normalized_section == 'plugins':
+        settings_manage_tabs.setCurrentIndex(2)
     if target == 2:
         refresh_suggestions()
     window.show()
     window.raise_()
     window.activateWindow()
 
-settings_manage_features_button.clicked.connect(open_features_center)
-settings_manage_integrations_button.clicked.connect(open_integrations_center)
-settings_manage_plugins_button.clicked.connect(
-    lambda: open_extensions_dialog(window, EXTENSION_MANAGER, WASM_PLUGIN_RUNTIME, _confirm_plugin_execution)
-)
 settings_manage_runtime_button.clicked.connect(open_control_room)
 settings_manage_luna_button.clicked.connect(lambda: companion_controller.show_floating(hide_main=False))
 settings_audio_stop_button.clicked.connect(stop_audio)
