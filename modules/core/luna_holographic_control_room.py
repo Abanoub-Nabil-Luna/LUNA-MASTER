@@ -199,6 +199,7 @@ class HolographicControlRoom(QDialog):
             ("companion", "إظهار LUNA العائمة", False),
             ("skills", "إدارة المهارات", False),
             ("emergency", "تفعيل إيقاف الطوارئ", True),
+            ("cancel_agent", "إلغاء المهمة الحالية", True),
             ("close", "إغلاق الغرفة", False),
         )
         for index, (key, label, dangerous) in enumerate(action_specs):
@@ -244,6 +245,13 @@ class HolographicControlRoom(QDialog):
                 dot_label.setStyleSheet(f"color: {color};")
                 value_label.setStyleSheet(f"color: {color if normalized['tone'] == 'danger' else '#ecfbff'};")
             security_status = normalize_panel_status(snapshot.get("security", {}))
+            agent_snapshot = snapshot.get("agent", {})
+            cancel_agent_button = self._action_buttons.get("cancel_agent")
+            if cancel_agent_button is not None:
+                try:
+                    cancel_agent_button.setEnabled(int(agent_snapshot.get("active_count", 0)) > 0)
+                except (TypeError, ValueError, AttributeError):
+                    cancel_agent_button.setEnabled(False)
             emergency_button = self._action_buttons.get("emergency")
             if emergency_button is not None:
                 emergency_button.setText(
