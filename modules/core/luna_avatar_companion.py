@@ -47,8 +47,10 @@ class _DragHandle(QFrame):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):  # noqa: N802 - Qt override
+        was_dragging = self._drag_offset is not None
         self._drag_offset = None
-        self._owner.finish_drag()
+        if was_dragging:
+            self._owner.finish_drag()
         super().mouseReleaseEvent(event)
 
 

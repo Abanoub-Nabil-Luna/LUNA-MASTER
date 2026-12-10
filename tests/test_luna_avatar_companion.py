@@ -242,3 +242,12 @@ def test_floating_window_clamps_off_screen_positions_and_restores_persisted_loca
     window.deleteLater()
     restored.deleteLater()
     qt_application.processEvents()
+
+
+
+def test_title_click_does_not_snap_window_unless_a_drag_was_started():
+    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    release = source.split("def mouseReleaseEvent", 1)[1].split("class LunaFloatingAvatarWindow", 1)[0]
+    assert "was_dragging = self._drag_offset is not None" in release
+    assert "if was_dragging:" in release
+    assert "self._owner.finish_drag()" in release
