@@ -1,0 +1,40 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
+
+
+def test_mode_router_is_used_for_every_chat_request_and_focus_commands():
+    assert "from loky_mode_router import choose_mode" in MAIN
+    assert "mode_decision = choose_mode(" in MAIN
+    assert "if mode_decision.focus_action == 'start':" in MAIN
+    assert "if mode_decision.focus_action == 'stop':" in MAIN
+    assert "if mode_decision.focus_action == 'status':" in MAIN
+    assert "start_focus_session(" in MAIN
+    assert "stop_focus_session()" in MAIN
+
+
+def test_agent_delegation_uses_mode_decision_without_bypassing_existing_router():
+    assert "should_route_to_agent(message, has_attachments=bool(attached_files)) or mode_decision.requires_agent" in MAIN
+    assert "_launch_tool_agent(full_message, mode_decision=mode_decision)" in MAIN
+    assert "[LUNA AUTO MODE:" in MAIN
+    assert "لا يمنح أي صلاحية إضافية" in MAIN
+
+
+def test_normal_chat_and_vision_receive_request_scoped_mode_guidance():
+    assert "mode_guidance=mode_decision.guidance" in MAIN
+    assert "mode_label=mode_decision.label_ar" in MAIN
+    assert "mode_decision.guidance" in MAIN
+    assert "Mode guidance is request-scoped" in MAIN
+    assert "messages = list(self.messages)" in MAIN
+
+
+def test_auto_mode_selection_does_not_persist_or_modify_user_permissions():
+    # Router hints are passed as transient prompt context; no mode is written to
+    # settings or permission gates merely because a phrase matched.
+    assert "PARTIAL_FEATURES.state['automatic_mode']" not in MAIN
+    assert "permission_gates" in MAIN
+    assert "mode_guidance=mode_decision.guidance" in MAIN
