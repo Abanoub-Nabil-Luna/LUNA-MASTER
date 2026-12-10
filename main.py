@@ -105,6 +105,8 @@ from loky_group4 import GroupFourServices, FEATURES as GROUP_FOUR_FEATURES
 from loky_group5 import GroupFiveServices, FEATURES as GROUP_FIVE_FEATURES
 from loky_group6 import GroupSixServices, FEATURES as GROUP_SIX_FEATURES
 from loky_group7 import GroupSevenServices, FEATURES as GROUP_SEVEN_FEATURES
+from loky_group8 import GroupEightServices, FEATURES as GROUP_EIGHT_FEATURES
+from loky_group9 import GroupNineServices, FEATURES as GROUP_NINE_FEATURES
 from lok_capabilities import (
     CapabilityRegistry, DocumentReader, BackupManager, PluginRegistry,
     LocalKnowledgeBase, VSCodeTools, MediaController, ScreenReader,
@@ -322,6 +324,8 @@ GROUP_FOUR = GroupFourServices(BASE_DIR)
 GROUP_FIVE = GroupFiveServices(BASE_DIR)
 GROUP_SIX = GroupSixServices(BASE_DIR)
 GROUP_SEVEN = GroupSevenServices(BASE_DIR)
+GROUP_EIGHT = GroupEightServices(BASE_DIR)
+GROUP_NINE = GroupNineServices(BASE_DIR)
 # خط الأساس 226 عنصرًا محفوظ؛ سجل المتطلبات الموسّع يضم 160 عنصر كتالوج + 78 قدرة ضمن الأنظمة الـ11.
 ARCHITECTURE = UnifiedArchitecture.from_project(BASE_DIR, FEATURES)
 HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWLEDGE, safety=LOK,
@@ -4464,6 +4468,18 @@ def open_features_center(embedded=False):
     else:
         group_seven_button.clicked.connect(open_group_seven_center)
     bulk_row.addWidget(group_seven_button)
+    group_eight_button = QPushButton('فتح المجموعة الثامنة: البيئة والاستقلال ←')
+    if embedded:
+        group_eight_button.clicked.connect(lambda: feature_sections.setCurrentIndex(8))
+    else:
+        group_eight_button.clicked.connect(open_group_eight_center)
+    bulk_row.addWidget(group_eight_button)
+    group_nine_button = QPushButton('فتح المجموعة التاسعة: الأنوية المحلية ←')
+    if embedded:
+        group_nine_button.clicked.connect(lambda: feature_sections.setCurrentIndex(9))
+    else:
+        group_nine_button.clicked.connect(open_group_nine_center)
+    bulk_row.addWidget(group_nine_button)
     outer.addLayout(bulk_row)
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
@@ -4495,9 +4511,15 @@ def open_features_center(embedded=False):
     group_seven_toggle = QCheckBox('تشغيل ميزات المجموعة السابعة')
     group_seven_toggle.setChecked(bool(GROUP_SEVEN.data.get('groups', {}).get('group7', True)))
     group_seven_toggle.toggled.connect(GROUP_SEVEN.set_group_enabled)
-    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle)
+    group_eight_toggle = QCheckBox('تشغيل ميزات المجموعة الثامنة')
+    group_eight_toggle.setChecked(bool(GROUP_EIGHT.data.get('groups', {}).get('group8', True)))
+    group_eight_toggle.toggled.connect(GROUP_EIGHT.set_group_enabled)
+    group_nine_toggle = QCheckBox('تشغيل ميزات المجموعة التاسعة')
+    group_nine_toggle.setChecked(bool(GROUP_NINE.data.get('groups', {}).get('group9', True)))
+    group_nine_toggle.toggled.connect(GROUP_NINE.set_group_enabled)
+    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle); group_switches.addWidget(group_eight_toggle); group_switches.addWidget(group_nine_toggle)
     outer.addLayout(group_switches)
-    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
+    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة والثامنة والتاسعة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
     skills_note.setWordWrap(True)
     skills_note.setObjectName('workspaceCardHint')
     outer.addWidget(skills_note)
@@ -4553,6 +4575,8 @@ def open_features_center(embedded=False):
             (open_group_five_center, 'المجموعة الخامسة · المرونة والقياس'),
             (open_group_six_center, 'المجموعة السادسة · الحوكمة والتعلم'),
             (open_group_seven_center, 'المجموعة السابعة · الاستمرارية والتحقق'),
+            (open_group_eight_center, 'المجموعة الثامنة · البيئة والاستقلال'),
+            (open_group_nine_center, 'المجموعة التاسعة · الأنوية المحلية'),
         )
         loaded_feature_groups = set()
         for _builder, _title in feature_groups:
@@ -5131,6 +5155,99 @@ def open_group_seven_center(embedded=False):
     lay,out=page(140,'مدير الإصدارات الاحترافي','release_manager'); lay.addWidget(button(out,lambda:(GROUP_SEVEN.bump_version('1.2.3','minor'),GROUP_SEVEN.generate_changelog(['feat(group7): ميزات الاستمرارية','fix: إصلاح مصفوفة التتبع','docs: تحديث دليل الإصدار'])),'ترقيم إصدار وولّد سجل تغييرات'))
     def toggle_all(value):
         for _,_,key in GROUP_SEVEN_FEATURES: GROUP_SEVEN.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
+
+
+def open_group_eight_center(embedded=False):
+    if not GROUP_EIGHT.data.get('groups', {}).get('group8', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الثامنة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الثامنة: البيئة والاستقلال — 25 ميزة')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('خدمات بيئة واستقلال محلية: مختبر المحاكاة، الواجهة المتكيفة، مختبر البحث، مدير الحقوق، خريطة التطور، مدير الموارد، توافق البرامج، الصلاحيات الذكية، الحلول المتوازية، الاعتماديات الخفية، البيئة المعزولة، الإدراك الزمني، الاستقلال التدريجي، نموذج العالم، مختبر تطوير الذات، الشخصية الديناميكية، التواصل التعبيري، مركز القيادة، استوديو الألعاب، مخرج الفيديو، سجل القرارات، مهندس التثبيت، الإضافات المعزولة، التحكم في البيانات، وسهولة الوصول. كل شيء داخلي وبلا تنفيذ تلقائي.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل ميزات المجموعة الثامنة'); master.setChecked(all(x['enabled'] for x in GROUP_EIGHT.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_EIGHT.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_EIGHT.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذّر تنفيذ الميزة',str(e))
+    def button(out,fn,label):
+        b=QPushButton(label); b.clicked.connect(lambda checked=False,o=out,f=fn: run(o,f)); return b
+    lay,out=page(53,'مختبر المحاكاة العلمية','simulation_lab'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.create_simulation('سرعة البحث','الفرضية: التخزين المؤقت يسرّع البحث',10.0),GROUP_EIGHT.record_trial(1,9.9),GROUP_EIGHT.record_trial(1,10.1),GROUP_EIGHT.record_trial(1,10.0),GROUP_EIGHT.conclude_simulation(1))[-1],'شغّل محاكاة بثلاث تجارب واختم النتيجة'))
+    lay,out=page(55,'الواجهة المتكيفة','adaptive_ui'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.record_ui_action('بحث'),GROUP_EIGHT.record_ui_action('بحث'),GROUP_EIGHT.record_ui_action('بحث'),GROUP_EIGHT.adaptive_layout())[-1],'سجّل استخدام «بحث» ثلاث مرات واقترح الترتيب المتكيف'))
+    lay,out=page(56,'مختبر البحث والاكتشاف','research_lab'); lay.addWidget(button(out,lambda:GROUP_EIGHT.plan_research('إزاي نسرّع الفهرسة؟',['local_files','documentation_cache']),'خطّط بحثًا داخل نطاق آمن'))
+    lay,out=page(57,'مدير الحقوق والمصادر','rights_manager'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.register_source('مكتبة مفتوحة','https://example.org/lib','mit'),GROUP_EIGHT.usage_verdict('مكتبة مفتوحة','redistribute'))[-1],'سجّل مصدرًا برخصة MIT واحكم على إعادة التوزيع'))
+    lay,out=page(58,'خريطة تطور LOKY','evolution_map'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.record_milestone('1.1.0','اكتمال المجموعة الثامنة',25),GROUP_EIGHT.evolution_map())[-1],'سجّل إنجازًا واعرض خريطة التطور'))
+    lay,out=page(60,'مدير استهلاك الموارد','resource_manager'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.track_usage('الذاكرة',30.0,200.0),GROUP_EIGHT.track_usage('الصوت',95.0,2048.0),GROUP_EIGHT.budget_report())[-1],'تتبّع استهلاك مكوّنين واعرض تقرير الميزانية'))
+    lay,out=page(62,'مختبر توافق البرامج','compatibility_lab'); lay.addWidget(button(out,lambda:GROUP_EIGHT.check_compatibility('حزمة','>=3.9,<4'),'افحص توافق حزمة مع بايثون المحلي'))
+    lay,out=page(65,'نظام الصلاحيات الذكي','smart_permissions'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.grant('مستخدم','تشغيل','operator'),GROUP_EIGHT.check('مستخدم','تشغيل','admin'))[-1],'امنح صلاحية تشغيل وجرّب رفضها لدور أعلى'))
+    lay,out=page(71,'الحلول المتوازية','parallel_solutions'); lay.addWidget(button(out,lambda:GROUP_EIGHT.fan_out('تسريع البحث',[{'name':'مسار سريع','speed':9,'cost':3,'risk':3},{'name':'مسار آمن','speed':6,'cost':1,'risk':1}]),'قارن مسارين ورتّبهما بالمعادلة'))
+    lay,out=page(73,'اكتشاف الاعتماديات الخفية','hidden_dependencies'); lay.addWidget(button(out,lambda:GROUP_EIGHT.scan_imports('import json\nimport requests\nfrom . import helper'),'افحص اعتماديات كود نموذجي'))
+    lay,out=page(74,'بيئة تجارب معزولة','sandbox_env'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.create_sandbox('معزولة',[str(BASE_DIR/'lok_data')]),GROUP_EIGHT.review_sandbox_plan('معزولة',[{'path':str(BASE_DIR/'lok_data'/'x.json'),'action':'write'},{'path':'/etc/passwd','action':'write'}]))[-1],'راجع خطة فيها مسار مسموح وآخر مرفوض'))
+    lay,out=page(81,'الإدراك الزمني وتنبؤ سير العمل','temporal_flow'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.record_step('بناء','تحليل',12.0),GROUP_EIGHT.record_step('بناء','توليد',30.0),GROUP_EIGHT.record_step('بناء','اختبار',15.0),GROUP_EIGHT.workflow_forecast('بناء'))[-1],'سجّل ثلاث خطوات وتنبّأ بالاتجاه ومدة البناء'))
+    lay,out=page(92,'الاستقلال التدريجي','graduated_autonomy'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.set_autonomy('limited_act'),GROUP_EIGHT.can('delete_data'))[-1],'اضبط مستوى استقلال محدود وجرّب رفض حذف البيانات'))
+    lay,out=page(95,'نموذج العالم الرقمي','world_model'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.update_entity('الباب',{'حالة':'مفتوح'}),GROUP_EIGHT.update_entity('النافذة',{'حالة':'مغلق'}),GROUP_EIGHT.query_world({'حالة':'مفتوح'}))[-1],'حدّث كيانين واقترب بفلتر من نموذج العالم'))
+    lay,out=page(99,'مختبر تطوير الذات','self_dev_lab'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.add_skill('بايثون',2,5),GROUP_EIGHT.practice('بايثون',3),GROUP_EIGHT.development_plan())[-1],'أضف مهارة وتدرّب واعرض خطة التطوير'))
+    lay,out=page(107,'الشخصية الديناميكية المتطورة','dynamic_persona'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.apply_interaction({'humor':10,'patience':-5}),GROUP_EIGHT.persona_snapshot())[-1],'طبّق أثر تفاعل واعرض لقطة الشخصية'))
+    lay,out=page(108,'التواصل التعبيري المتكامل','expressive_comms'); lay.addWidget(button(out,lambda:GROUP_EIGHT.compose_message('جاهز للبدء','urgent'),'صُغ رسالة بنبرة ملحّة'))
+    lay,out=page(112,'مركز القيادة الشامل','command_center'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.register_system('الذاكرة','ok'),GROUP_EIGHT.register_system('الشبكة','down'),GROUP_EIGHT.center_status())[-1],'سجّل نظامين واعرض قرار التصعيد'))
+    lay,out=page(125,'استوديو تطوير الألعاب','game_dev_studio'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.design_game('لعبة التعلم',[{'name':'قفز','cost':30.0},{'name':'رمي','cost':40.0}]),GROUP_EIGHT.balance_report())[-1],'صمّم لعبة بآليتين واعرض تقرير التوازن'))
+    lay,out=page(127,'مخرج الفيديو الذكي','video_director'); lay.addWidget(button(out,lambda:GROUP_EIGHT.plan_video('شرح الميزات',[{'name':'مقدمة','seconds':30},{'name':'شرح','seconds':90}]),'خطّط لوحة عمل فيديو من مشهدين'))
+    lay,out=page(135,'سجل القرارات والنتائج الشخصية','personal_decision_log'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.log_decision('استخدام التخزين المؤقت','تحسين السرعة',0.8),GROUP_EIGHT.review_decision(1,'تحسين السرعة'),GROUP_EIGHT.decision_accuracy())[-1],'سجّل قرارًا وراجعه واعرض نسبة الدقة'))
+    lay,out=page(139,'مهندس التثبيت والتجهيز الذاتي','setup_engineer'); lay.addWidget(button(out,lambda:GROUP_EIGHT.plan_install([{'name':'الذاكرة','requires':[]},{'name':'الشبكة','requires':['الذاكرة']},{'name':'الواجهة','requires':['الذاكرة','الشبكة']}]),'رتّب تثبيت ثلاثة مكوّنات مع خطة تراجع'))
+    lay,out=page(141,'مختبر الإضافات المعزول','isolated_plugins'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.register_plugin('قارئ',['read_files']),GROUP_EIGHT.review_plugin_run('قارئ','read_files'),GROUP_EIGHT.review_plugin_run('قارئ','system_exec'))[-1],'راجع تشغيل إضافة: صلاحية مسموحة وأخرى مرفوضة'))
+    lay,out=page(142,'مركز التحكم الكامل في البيانات','data_control'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.classify_data('سجل-1','internal','ملاحظات'),GROUP_EIGHT.classify_data('سجل-2','sensitive','بيانات شخصية'),GROUP_EIGHT.data_inventory())[-1],'صنّف سجلّين واعرض جرد البيانات'))
+    lay,out=page(143,'نظام سهولة الوصول والتفاعل','accessibility_system'); lay.addWidget(button(out,lambda:(GROUP_EIGHT.save_profile('افتراضي',{'text_size':14}),GROUP_EIGHT.check_component({'text_size':9,'color_only':True}))[-1],'احفظ ملفًا وافحص مكوّنًا فيه مخالفات وصول'))
+    def toggle_all(value):
+        for _,_,key in GROUP_EIGHT_FEATURES: GROUP_EIGHT.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
+
+
+def open_group_nine_center(embedded=False):
+    if not GROUP_NINE.data.get('groups', {}).get('group9', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة التاسعة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة التاسعة: الأنوية المحلية — 10 ميزات')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('أنوية محلية صريحة لميزات مؤجلة كان يُظن أنها تحتاج LLM: التفكير متعدد الطبقات ببوابة مراجعة، الوعي المعرفي مع تخفيض الصدق، فهم السياق الخفي، مولّد الفرضيات، كاشف الفجوات المعرفية، استخراج المعرفة بفهرس محلي، مختبر قياس ذكي بقواعد حتمية، محاكاة طويلة المدى، تقييم المهارات بالمعايرة، ونواة تنفيذ المهام مع المحاولات والتعويض. كل شيء محلي وبلا شبكة ولا كود خارجي.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل ميزات المجموعة التاسعة'); master.setChecked(all(x['enabled'] for x in GROUP_NINE.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_NINE.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_NINE.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذّر تنفيذ الميزة',str(e))
+    def button(out,fn,label):
+        b=QPushButton(label); b.clicked.connect(lambda checked=False,o=out,f=fn: run(o,f)); return b
+    lay,out=page(94,'التفكير متعدد الطبقات','layered_thinking'); lay.addWidget(button(out,lambda:(GROUP_NINE.create_thinking_task('تحسين البحث',['خطة','تنفيذ','مراجعة']),GROUP_NINE.record_layer(1,'plan','الخطة: فهرس ثم استعلام'),GROUP_NINE.record_layer(1,'execute','تم الفهرسة',['فهرس محدَّث']),GROUP_NINE.record_layer(1,'review','المراجعة سليمة'),GROUP_NINE.review_gate(1))[-1],'أنجز مهمة تفكير بطبقاتها الثلاث وافتح البوابة'))
+    lay,out=page(96,'الوعي المعرفي الذاتي','cognitive_awareness'); lay.addWidget(button(out,lambda:(GROUP_NINE.declare_knowledge('بايثون','known',['اختبارات ناجحة']),GROUP_NINE.declare_knowledge('الشبكات','known'),GROUP_NINE.self_report())[-1],'أعلن معرفة مؤكدة وأخرى بلا دليل وشاهد التخفيض الصادق'))
+    lay,out=page(106,'فهم السياق الخفي','implicit_context'); lay.addWidget(button(out,lambda:(GROUP_NINE.analyze_utterance('افتح المتصفح'),GROUP_NINE.analyze_utterance('ودّي يبقى سريع',['افتح المتصفح']))[-1],'حلّل جملتين: بلا سياق ومع سياق سابق'))
+    lay,out=page(111,'مولّد الفرضيات واختبارها','hypothesis_engine'); lay.addWidget(button(out,lambda:(GROUP_NINE.generate_hypotheses('عندما يزيد التخزين المؤقت تنخفض مدة التحميل','زيادة التخزين المؤقت','انخفاض مدة التحميل'),GROUP_NINE.record_hypothesis_test(1,True),GROUP_NINE.hypotheses_report())[-1],'ولّد فرضيات واختبر أولها واعرض التقرير'))
+    lay,out=page(115,'كاشف الفجوات المعرفية','knowledge_gap_detector'); lay.addWidget(button(out,lambda:(GROUP_NINE.log_unanswered('إزاي أصلّح الصوت؟'),GROUP_NINE.link_answer('إزاي أصلّح الصوت؟','دليل الإعداد المحلي'),GROUP_NINE.gap_report())[-1],'سجّل سؤالًا بلا إجابة ثم اربطه بمصدر واعرض الفجوات'))
+    lay,out=page(117,'استخراج المعرفة من الخبرات والملفات','knowledge_extraction'); lay.addWidget(button(out,lambda:(GROUP_NINE.index_file(str(BASE_DIR/'README.md'),'لونا مساعدة محلية تدعم البحث والذاكرة والمهام'),GROUP_NINE.search('بحث'))[-1],'فهرس ملفًا محليًا وابحث فيه بلا شبكة'))
+    lay,out=page(138,'مختبر قياس الذكاء والأداء','intelligence_bench'); lay.addWidget(button(out,GROUP_NINE.run_battery,'شغّل بطارية القياس الحتمية الخمسة'))
+    lay,out=page(149,'مختبر المحاكاة طويلة المدى','long_horizon_sim'); lay.addWidget(button(out,lambda:(GROUP_NINE.start_mission('رحلة الإعداد',['تحضير','تنفيذ','تحقق']),GROUP_NINE.checkpoint(1,0,['قائمة تحضير']),GROUP_NINE.mission_report(1))[-1],'ابدأ مهمة طويلة واعبر نقطة تحقق واعرض التقرير'))
+    lay,out=page(150,'تقييم الذكاء والمهارات','skills_assessment'); lay.addWidget(button(out,lambda:(GROUP_NINE.assess([{'skill':'بحث','claimed_level':4,'demonstrated_level':4},{'skill':'كتابة','claimed_level':5,'demonstrated_level':2}]),GROUP_NINE.assessment_report())[-1],'قارن المهارات المزعومة بالمُثبتة واعرض المعايرة'))
+    lay,out=page(152,'نواة تنفيذ المهام','task_execution_core'); lay.addWidget(button(out,lambda:(GROUP_NINE.submit_task('توصيل ميزة',['كتابة','اختبار']),GROUP_NINE.advance(1,'success'),GROUP_NINE.advance(1,'success'),GROUP_NINE.tasks_report())[-1],'قدّم مهمة من خطوتين وأنجزها واعرض الحالة'))
+    def toggle_all(value):
+        for _,_,key in GROUP_NINE_FEATURES: GROUP_NINE.set_enabled(key,value)
         for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
     master.toggled.connect(toggle_all)
     if not embedded:
