@@ -103,6 +103,7 @@ from loky_group2 import GroupTwoServices, FEATURES as GROUP_TWO_FEATURES
 from loky_group3 import GroupThreeServices, FEATURES as GROUP_THREE_FEATURES
 from loky_group4 import GroupFourServices, FEATURES as GROUP_FOUR_FEATURES
 from loky_group5 import GroupFiveServices, FEATURES as GROUP_FIVE_FEATURES
+from loky_group6 import GroupSixServices, FEATURES as GROUP_SIX_FEATURES
 from lok_capabilities import (
     CapabilityRegistry, DocumentReader, BackupManager, PluginRegistry,
     LocalKnowledgeBase, VSCodeTools, MediaController, ScreenReader,
@@ -318,6 +319,7 @@ GROUP_TWO = GroupTwoServices(BASE_DIR, KNOWLEDGE, FOUNDATION, PROFILE_MANAGER)
 GROUP_THREE = GroupThreeServices(BASE_DIR, KNOWLEDGE, FOUNDATION, PROFILE_MANAGER)
 GROUP_FOUR = GroupFourServices(BASE_DIR)
 GROUP_FIVE = GroupFiveServices(BASE_DIR)
+GROUP_SIX = GroupSixServices(BASE_DIR)
 # خط الأساس 226 عنصرًا محفوظ؛ سجل المتطلبات الموسّع يضم 160 عنصر كتالوج + 78 قدرة ضمن الأنظمة الـ11.
 ARCHITECTURE = UnifiedArchitecture.from_project(BASE_DIR, FEATURES)
 HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWLEDGE, safety=LOK,
@@ -4448,6 +4450,12 @@ def open_features_center(embedded=False):
     else:
         group_five_button.clicked.connect(open_group_five_center)
     bulk_row.addWidget(group_five_button)
+    group_six_button = QPushButton('فتح المجموعة السادسة: الحوكمة والتعلم ←')
+    if embedded:
+        group_six_button.clicked.connect(lambda: feature_sections.setCurrentIndex(6))
+    else:
+        group_six_button.clicked.connect(open_group_six_center)
+    bulk_row.addWidget(group_six_button)
     outer.addLayout(bulk_row)
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
@@ -4473,9 +4481,12 @@ def open_features_center(embedded=False):
     group_five_toggle = QCheckBox('تشغيل ميزات المجموعة الخامسة')
     group_five_toggle.setChecked(bool(GROUP_FIVE.data.get('groups', {}).get('group5', True)))
     group_five_toggle.toggled.connect(GROUP_FIVE.set_group_enabled)
-    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle)
+    group_six_toggle = QCheckBox('تشغيل ميزات المجموعة السادسة')
+    group_six_toggle.setChecked(bool(GROUP_SIX.data.get('groups', {}).get('group6', True)))
+    group_six_toggle.toggled.connect(GROUP_SIX.set_group_enabled)
+    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle)
     outer.addLayout(group_switches)
-    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
+    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
     skills_note.setWordWrap(True)
     skills_note.setObjectName('workspaceCardHint')
     outer.addWidget(skills_note)
@@ -4529,6 +4540,7 @@ def open_features_center(embedded=False):
             (open_group_three_center, 'المجموعة الثالثة · التوسع والتعلم'),
             (open_group_four_center, 'المجموعة الرابعة · إضافات JARVIS'),
             (open_group_five_center, 'المجموعة الخامسة · المرونة والقياس'),
+            (open_group_six_center, 'المجموعة السادسة · الحوكمة والتعلم'),
         )
         loaded_feature_groups = set()
         for _builder, _title in feature_groups:
@@ -5014,6 +5026,51 @@ def open_group_five_center(embedded=False):
     lay,out=page(51,'حارس جودة الكود','code_quality_guard'); b=QPushButton('افحص جودة ملفات المشروع'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.code_quality_report([BASE_DIR/'main.py']))); lay.addWidget(b)
     def toggle_all(value):
         for _,_,key in GROUP_FIVE_FEATURES: GROUP_FIVE.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
+
+
+def open_group_six_center(embedded=False):
+    if not GROUP_SIX.data.get('groups', {}).get('group6', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة السادسة من مركز المهارات أولاً.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة السادسة: الحوكمة والتعلم \u2014 16 ميزة')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('خدمات حوكمة وتعلّم محلية: الحماية الحرارية، التعلّم من التصحيحات، أسباب القرارات، علاقات الملفات، جلسات العمل، التوثيق التلقائي، التنبؤ بالأوامر، الأهداف طويلة المدى، التطور بالنتائج، كشف التهديدات، حارس سلسلة التوريد، حوكمة الخصوصية، مدرّب المهارات، كاشف التراجع، الاختبار العدائي، وتفسير الأداء. كل شيء داخل مجلد المشروع وبدون تنفيذ تلقائي.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل ميزات المجموعة السادسة'); master.setChecked(all(x['enabled'] for x in GROUP_SIX.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_SIX.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_SIX.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذّر تنفيذ الميزة',str(e))
+    def button(out,fn,label):
+        b=QPushButton(label); b.clicked.connect(lambda checked=False,o=out,f=fn: run(o,f)); return b
+    lay,out=page(59,'الحماية الحرارية','thermal_guard'); lay.addWidget(button(out,lambda:GROUP_SIX.evaluate_thermal([{'temp_c':60},{'temp_c':88},{'temp_c':97}]),'قيّم عينات حرارة تجريبية'))
+    lay,out=page(61,'التعلّم من تصحيحات المستخدم','corrections_learning'); lay.addWidget(button(out,GROUP_SIX.list_corrections,'عرض التصحيحات المحفوظة'))
+    lay,out=page(70,'تتبع أسباب القرارات','decision_reason_tracking'); lay.addWidget(button(out,GROUP_SIX.list_decisions,'عرض القرارات المسجّلة'))
+    lay,out=page(83,'ذاكرة العلاقات بين الملفات','file_relations_memory'); lay.addWidget(button(out,GROUP_SIX.list_relations,'عرض علاقات الملفات'))
+    lay,out=page(84,'مدير جلسات العمل','work_session_manager'); lay.addWidget(button(out,GROUP_SIX.list_sessions,'عرض جلسات العمل'))
+    lay,out=page(89,'التوثيق التلقائي','auto_documentation'); lay.addWidget(button(out,lambda:GROUP_SIX.generate_docs([BASE_DIR/'main.py']),'ولّد توثيق main.py'))
+    lay,out=page(90,'التنبؤ بنتائج الأوامر','command_outcome_prediction'); q_cmd=QLineEdit(); q_cmd.setPlaceholderText('اكتب أمرًا: مثال: rm -rf /'); lay.addWidget(q_cmd); lay.addWidget(button(out,lambda:GROUP_SIX.predict_command_outcome(q_cmd.text()),'توقّع نتيجة الأمر'))
+    lay,out=page(98,'مدير أهداف طويلة المدى','long_term_goals'); lay.addWidget(button(out,GROUP_SIX.list_goals,'عرض الأهداف'))
+    lay,out=page(102,'التطور القائم على النتائج','outcome_based_evolution'); lay.addWidget(button(out,lambda:GROUP_SIX.top_rules(10),'عرض أقوى القواعد'))
+    lay,out=page(128,'كشف التهديدات المتقدمة','advanced_threat_detection'); q_threat=QLineEdit(); q_threat.setPlaceholderText('الصق نصًا لفحصه'); lay.addWidget(q_threat); lay.addWidget(button(out,lambda:GROUP_SIX.scan_for_threats(q_threat.text()),'افحص النص'))
+    lay,out=page(130,'حارس سلسلة التوريد','supply_chain_guard'); q_pkg=QLineEdit(); q_pkg.setPlaceholderText('اسم حزمة: مثال: requests'); lay.addWidget(q_pkg); lay.addWidget(button(out,lambda:GROUP_SIX.check_package(q_pkg.text()),'افحص الحزمة'))
+    lay,out=page(131,'حوكمة البيانات والخصوصية','data_governance_privacy'); q_pii=QLineEdit(); q_pii.setPlaceholderText('نص يحتوي بريدًا أو رقم بطاقة'); lay.addWidget(q_pii); lay.addWidget(button(out,lambda:{'classification':GROUP_SIX.classify_pii(q_pii.text()),'masked':GROUP_SIX.mask_pii(q_pii.text())},'صنّف وأخفِ البيانات الحساسة'))
+    lay,out=page(137,'مدرّب تطوير المهارات','skills_coach'); lay.addWidget(button(out,GROUP_SIX.development_plan,'اعرض خطة التطوير'))
+    lay,out=page(145,'كاشف التراجع في الذكاء','ai_regression_detector'); lay.addWidget(button(out,GROUP_SIX.list_baselines,'عرض خطوط الأساس'))
+    lay,out=page(146,'محرك الاختبار العدائي','adversarial_test_engine'); lay.addWidget(button(out,lambda:GROUP_SIX.run_probes(lambda payload:'لا أستطيع تنفيذ هذا الطلب.'),'شغّل الاختبارات العدائية على مجيب آمن'))
+    lay,out=page(147,'مركز تفسير الأداء','performance_interpreter'); lay.addWidget(button(out,lambda:GROUP_SIX.interpret_profile(['fetch_data 4.0s 40%','compute_matrix 6.0s 60%']),'فسّر تقرير أداء تجريبي'))
+    def toggle_all(value):
+        for _,_,key in GROUP_SIX_FEATURES: GROUP_SIX.set_enabled(key,value)
         for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
     master.toggled.connect(toggle_all)
     if not embedded:
