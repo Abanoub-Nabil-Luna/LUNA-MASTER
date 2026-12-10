@@ -4,6 +4,7 @@ import { applyBehaviorEyeFrame } from "./behavior-bridge.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
 import { VirtualPropController } from "./virtual-props.js";
+import { getMotionPreviewCatalog, playMotionPreview, resetMotionPreview } from "./motion-preview.js";
 import {
   createDefaultVirtualPropCalibration,
   normalizeVirtualPropCalibration,
@@ -32,6 +33,19 @@ const calibrationRightButton = document.getElementById("calibration-right");
 const previewPropButton = document.getElementById("preview-prop");
 const resetPropCalibrationButton = document.getElementById("reset-prop-calibration");
 const resetAllPropCalibrationButton = document.getElementById("reset-all-prop-calibration");
+const motionPreviewButton = document.getElementById("preview-motion");
+const motionPreviewPanel = document.getElementById("motion-preview");
+const closeMotionPreviewButton = document.getElementById("close-motion-preview");
+const previewExpressionSelect = document.getElementById("preview-expression");
+const previewHeadSelect = document.getElementById("preview-head-gesture");
+const previewHandsSelect = document.getElementById("preview-hand-gesture");
+const previewMirrorHand = document.getElementById("preview-mirror-hand");
+const motionPreviewStatus = document.getElementById("motion-preview-status");
+const playPreviewExpressionButton = document.getElementById("play-preview-expression");
+const playPreviewHeadButton = document.getElementById("play-preview-head");
+const playPreviewHandsButton = document.getElementById("play-preview-hands");
+const playPreviewComboButton = document.getElementById("play-preview-combo");
+const resetPreviewMotionButton = document.getElementById("reset-preview-motion");
 
 let head = null;
 let motion = null;
