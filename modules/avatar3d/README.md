@@ -125,7 +125,7 @@ VEIO uses the vendored MIT MotionEngine compositor and Director rather than a pa
 
 `src/luna-gesture-catalog.js` adds explanatory, presenting and restrained speech-emphasis combinations using existing MotionEngine pose names and bone overlays. The Director continues to own confidence thresholds, channel cooldowns and gesture interruption policy. TTS word timing supplies pace/energy/emphasis/pause cues; these are presentation cues derived from text and provider timing, not acoustic pitch or emotion measurements.
 
-Screen gaze is opt-in at the application layer. The approved screen-aware caller passes a screen point to the Qt host, which maps it into the local TalkingHead view and calls `head.lookAt`. During that short focus interval, the procedural bridge releases eye-direction and head/body rotation channels, while LUNA's blink and breathing continue. When the focus expires, LUNA resumes its natural gaze and head motion. The reset-view control no longer injects a separate TalkingHead eye-contact animation.
+Screen gaze is opt-in at the application layer. The approved screen-aware caller passes a screen point to the Qt host, which maps it into the local TalkingHead view and calls `head.lookAt`. During that short focus interval, the procedural bridge releases eye-direction and head/body rotation channels, skips Director/procedural head gestures and head-nod speech emphasis, while blink, breathing and hand gestures continue. When the focus expires, LUNA resumes its natural gaze and head motion. Disabling/offline cancels the queued TalkingHead `lookat` animation and releases its concrete eye/head morph channels. The reset-view control no longer injects a separate TalkingHead eye-contact animation.
 
 ### Procedural human-motion bridge
 
@@ -146,7 +146,7 @@ The bridge sends targets to TalkingHead's system animation layer with a short in
 - Gaze uses bounded saccades and eases back toward the conversation camera. Explicit screen focus temporarily owns gaze/head direction, not blinking or breathing.
 - Breathing uses a 3.6–5.0 second state-aware cycle with a quicker inhale, short top hold and longer exhale. Its period eases when the conversation state changes; continuous speech slightly reduces chest excursion, while pauses allow a fuller breath.
 - Small head turns, tilts, settling motions and shoulder sway are layered underneath approved MotionEngine gestures. The procedural head/torso channels are released while a discrete head gesture is active, then resume without cutting off the gesture.
-- Disabling motion publishes an `enabled: false` frame immediately. The 3D bridge clears eye/head/chest overrides and stops active body gestures; returning online begins a fresh blink/gaze cycle instead of resuming a half-finished blink. The Qt fallback continues using its own lightweight `AvatarMotion` painter controller and is not double-driven by the 3D rig.
+- Disabling motion publishes an `enabled: false` frame immediately. The 3D bridge clears eye/head/chest overrides, resets face beats, stops active body gestures and cancels any pending screen-focus animation; returning online begins a fresh blink/gaze cycle instead of resuming a half-finished blink. The Qt fallback continues using its own lightweight `AvatarMotion` painter controller and is not double-driven by the 3D rig.
 
 Run the focused JS bridge tests without downloading the GLB:
 

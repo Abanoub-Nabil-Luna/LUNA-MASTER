@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   configureLunaNaturalMotionOwnership,
+  clearLunaScreenFocus,
   LUNA_OWNED_TALKINGHEAD_ANIMATIONS
 } from "./natural-motion-ownership.js";
 
@@ -57,6 +58,52 @@ describe("configureLunaNaturalMotionOwnership", () => {
     expect(LUNA_OWNED_TALKINGHEAD_ANIMATIONS).toEqual([
       "breathing", "head", "eyes", "blink"
     ]);
+  });
+
+  it("cancels a queued screen lookAt and releases only its gaze channels", () => {
+    const setValue = vi.fn();
+    const head = {
+      armature: {},
+      mtAvatar: {
+        bodyRotateX: { value: 0, system: 0.2 },
+        bodyRotateY: { value: 0, system: 0.3 },
+        eyesLookDown: { value: 0, system: 0.1 },
+        eyesLookUp: { value: 0, system: 0.1 },
+        eyeLookOutLeft: { value: 0, system: 0.1 },
+        eyeLookInLeft: { value: 0, system: 0.1 },
+        eyeLookOutRight: { value: 0, system: 0.1 },
+        eyeLookInRight: { value: 0, system: 0.1 },
+        browInnerUp: { value: 0, system: 0.1 },
+        mouthLeft: { value: 0, system: 0.1 },
+        mouthRight: { value: 0, system: 0.1 },
+        chestInhale: { value: 0.5, system: 0.5 }
+      },
+      setValue,
+      animQueue: [
+        { template: { name: "lookat" } },
+        { template: { name: "blink" } },
+        { template: { name: "pose" } }
+      ]
+    };
+
+    const result = clearLunaScreenFocus(head);
+
+    expect(result).toEqual({ ok: true, removed: 1 });
+    expect(head.animQueue.map((item) => item.template.name)).toEqual(["blink", "pose"]);
+    expect(setValue.mock.calls).toEqual([
+      ["bodyRotateX", null, 0],
+      ["bodyRotateY", null, 0],
+      ["eyesLookDown", null, 0],
+      ["eyesLookUp", null, 0],
+      ["eyeLookOutLeft", null, 0],
+      ["eyeLookInLeft", null, 0],
+      ["eyeLookOutRight", null, 0],
+      ["eyeLookInRight", null, 0],
+      ["browInnerUp", null, 0],
+      ["mouthLeft", null, 0],
+      ["mouthRight", null, 0]
+    ]);
+    expect(setValue).not.toHaveBeenCalledWith("chestInhale", null, 0);
   });
 
   it("fails safely when the pinned TalkingHead mood contract is unavailable", () => {
