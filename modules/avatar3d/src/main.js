@@ -2,7 +2,10 @@ import { TalkingHead } from "../vendor/talkinghead/modules/talkinghead.mjs";
 import { MotionEngine } from "../vendor/motion-engine/src/index.js";
 import { applyBehaviorEyeFrame as applyRawBehaviorEyeFrame } from "./behavior-bridge.js";
 import { HumanMotionBridge, applyBehaviorGestureFrame } from "./human-motion-bridge.js";
-import { configureLunaNaturalMotionOwnership } from "./natural-motion-ownership.js";
+import {
+  configureLunaNaturalMotionOwnership,
+  clearLunaScreenFocus
+} from "./natural-motion-ownership.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { FACE_MORPH_GROUPS, clampFaceMorphValue, createDefaultFaceCalibrationProfile, getFaceMorphGroups, inspectFaceCalibrationRig, normalizeFaceCalibrationProfile } from "./face-calibration.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
@@ -248,6 +251,8 @@ function applyState(payload) {
   if (frame.enabled === false || frame.state === "offline") {
     // Disabled/offline means a genuinely static pose, not a neutral frame that
     // keeps writing chest/head channels or lets MotionEngine gestures continue.
+    screenFocusUntil = 0;
+    clearLunaScreenFocus(head);
     motion.body.stop();
     motion.face.reset();
     humanMotionBridge.reset(head);
