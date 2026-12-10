@@ -41,6 +41,6 @@ def test_auto_mode_selection_does_not_persist_or_modify_user_permissions():
 
 
 def test_web_context_is_added_without_dropping_selected_mode_guidance():
-    worker = _function_block(MAIN, "run") if "def run(self):" in MAIN else MAIN
-    assert "messages = list(messages)" in worker
-    assert "messages = list(self.messages)" not in worker
+    assert "messages, web_sources = list(self.messages), []" in MAIN
+    assert "messages = list(messages)" in MAIN
+    assert "messages = list(self.messages)" not in MAIN
