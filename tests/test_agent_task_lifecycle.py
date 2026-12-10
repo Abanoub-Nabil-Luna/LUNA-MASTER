@@ -116,3 +116,25 @@ def test_cancel_all_marks_every_active_task_and_keeps_completed_history():
     assert tracker._tasks[done].phase == "completed"
     assert tracker._tasks[first].phase == "cancelled"
     assert tracker._tasks[second].phase == "cancelled"
+
+
+def test_agent_worker_cancel_controls_release_approval_waits_and_are_wired():
+    main_source = (ROOT / "main.py").read_text(encoding="utf-8")
+    control_room_source = (CORE / "luna_holographic_control_room.py").read_text(encoding="utf-8")
+
+    for class_name, next_class in (
+        ("class ToolAgentWorker(QThread):", "class ComputerAgentWorker(QThread):"),
+        ("class ComputerAgentWorker(QThread):", "class ControlHud(QDialog):"),
+    ):
+        worker_source = main_source.split(class_name, 1)[1].split(next_class, 1)[0]
+        assert "def cancel(self):" in worker_source
+        assert "self.requestInterruption()" in worker_source
+        assert "self._confirm_event.set()" in worker_source
+        assert "if self._cancelled:" in worker_source
+
+    assert "def cancel_active_agent_tasks():" in main_source
+    assert "_ACTIVE_AGENT_TASK_IDS.pop(mode, None)" in main_source
+    assert "agent_cancel_button.clicked.connect(cancel_active_agent_tasks)" in main_source
+    assert "'cancel_agent': cancel_active_agent_tasks" in main_source
+    assert '("cancel_agent", "إلغاء المهمة الحالية", True)' in control_room_source
+    assert "cancel_agent_button.setEnabled(int(agent_snapshot.get(\"active_count\", 0)) > 0)" in control_room_source
