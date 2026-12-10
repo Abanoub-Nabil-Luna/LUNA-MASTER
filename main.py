@@ -208,6 +208,7 @@ from loky_chat_audit import run_audit as run_chat_capability_audit
 from loky_v5_capabilities import LOKYV5CapabilityRegistry
 from loky_system_registry import SYSTEMS as LOKY_V5_SYSTEMS, summary as loky_systems_summary, status_text as loky_system_status_text
 from loky_v5_auto_router import should_route_to_agent
+from loky_mode_router import choose_mode
 
 from PySide6.QtWidgets import (
     QApplication, QWidget, QDialog, QLabel, QVBoxLayout, QHBoxLayout, QTextEdit,
@@ -853,12 +854,15 @@ class AIWorker(QThread):
     answer_ready = Signal(str, list)
     error_ready = Signal(str)
 
-    def __init__(self, messages, user_message, current_facts, web_fn=None):
+    def __init__(self, messages, user_message, current_facts, web_fn=None,
+                 mode_guidance="", mode_label=""):
         super().__init__()
         self.messages = messages
         self.user_message = user_message
         self.current_facts = current_facts
         self.web_fn = web_fn  # دالة تعيد (سياق_إنترنت, مصادر) وتعمل هنا خارج خيط الواجهة
+        self.mode_guidance = str(mode_guidance or "")
+        self.mode_label = str(mode_label or "")
 
     def extract_memories(self, client=None):
         prompt = f'''حدّث ذاكرة المستخدم مع الاحتفاظ بالمعلومات الصحيحة القديمة، واستبدال ما صححه بوضوح، وإضافة الحقائق المهمة المستقرة فقط عن المستخدم نفسه (اسمه، شغله، دراسته، اهتماماته، تفضيلاته، مشاريعه). ممنوع تحفظ أي معلومة عن المساعد أو النموذج أو قدراته أو حدوده، وممنوع تحفظ معلومات عامة عن العالم. لا تخمّن ولا تحفظ كلمات مرور أو مفاتيح API أو بيانات مالية أو عناوين دقيقة أو أرقام هاتف أو معلومات صحية حساسة. أخرج JSON فقط بالشكل {{"facts": ["..."]}}.
@@ -897,7 +901,18 @@ class AIWorker(QThread):
                 raise RuntimeError(
                     f'المزود النشط ({MODEL_ROUTER.provider}) يحتاج مفتاحاً في متغير البيئة {MODEL_ROUTER.api_key_env}.'
                 )
-            messages, web_sources = self.messages, []
+            messages, web_sources = list(self.messages), []
+            # Mode guidance is request-scoped: it is never written back to chat history
+            # and cannot grant tools or permissions.
+            if self.mode_guidance and messages and messages[-1].get('role') == 'user':
+                mode_note = (
+                    f"\n\n[LUNA AUTO MODE: {self.mode_label}]\n"
+                    + self.mode_guidance
+                )
+                messages[-1] = {
+                    **messages[-1],
+                    'content': str(messages[-1].get('content', '')) + mode_note,
+                }
             if self.web_fn is not None:
                 try:
                     web_block, web_sources = self.web_fn()
@@ -6687,7 +6702,7 @@ def _launch_council(task):
     return True
 
 
-def _launch_tool_agent(task):
+def _launch_tool_agent(task, mode_decision=None):
     global tool_agent_worker
     if tool_agent_worker is not None and tool_agent_worker.isRunning():
         add_chat_message('LOKY', 'فيه مهمة وكيل شغالة بالفعل.', '#ffcc66'); return False
@@ -6697,7 +6712,16 @@ def _launch_tool_agent(task):
     level = PARTIAL_FEATURES.state.get('agent_level', 'ask')
     context = '\n'.join(f"{m.get('role')}: {str(m.get('content', ''))[:400]}" for m in conversation[-6:]
                         if m.get('role') in ('user', 'assistant'))
-    browser_study_task = bool(re.search(r'(?:منصة|المنصه|الكورس|الكورس|محاضرات|محاضره|المحاضرات|lectures|course platform|learning platform)', task, re.I))
+    if mode_decision is not None:
+        context += (
+            f"\n\n[LUNA AUTO MODE: {mode_decision.label_ar}]\n"
+            + str(mode_decision.guidance or "")
+            + "\nهذا اختيار أسلوب/مسار للمهمة فقط؛ لا يمنح أي صلاحية إضافية."
+        )
+    browser_study_task = (
+        (mode_decision is not None and mode_decision.mode == 'study')
+        or bool(re.search(r'(?:منصة|المنصه|الكورس|الكورسات|محاضرات|محاضره|المحاضرات|lectures|course platform|learning platform)', task, re.I))
+    )
     worker = ToolAgentWorker(
         task, context, level, _build_agent_tools(privacy_local),
         max_steps=30 if browser_study_task else 16,
@@ -7734,6 +7758,42 @@ def send_message():
         full_message = message; visible_message = message
     add_chat_message('أنت', visible_message)
     message_input.clear()
+
+    try:
+        _focus_is_active = FOCUS.is_active(PARTIAL_FEATURES.state)
+    except Exception:
+        _focus_is_active = False
+    _image_suffixes = ('.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif')
+    _has_image_attachment = any(
+        Path(str(item.get('path', ''))).suffix.lower() in _image_suffixes
+        for item in attached_files
+    )
+    mode_decision = choose_mode(
+        message,
+        has_attachments=bool(attached_files),
+        has_images=_has_image_attachment,
+        focus_active=_focus_is_active,
+    )
+    if mode_decision.focus_action == 'start':
+        try:
+            answer = start_focus_session(
+                mode_decision.focus_minutes,
+                allow_reminders=mode_decision.allow_reminders,
+            )
+        except ValueError as error:
+            answer = 'تعذر بدء وضع التركيز: ' + str(error)
+        add_chat_message('LUNA', answer, '#00d9ff')
+        finish_attached_files()
+        return
+    if mode_decision.focus_action == 'stop':
+        add_chat_message('LUNA', stop_focus_session(), '#00d9ff')
+        finish_attached_files()
+        return
+    if mode_decision.focus_action == 'status':
+        add_chat_message('LUNA', FOCUS.describe(PARTIAL_FEATURES.state), '#00d9ff')
+        finish_attached_files()
+        return
+
     v5_catalog_answer = V5_CAPABILITY_CATALOG.handle_command(message)
     if v5_catalog_answer is not None:
         add_chat_message('LOKY', v5_catalog_answer, '#00d9ff'); finish_attached_files(); return
@@ -7859,7 +7919,7 @@ def send_message():
             question += '\n\nمحتوى الملفات النصية المرفقة ذات الصلة:\n' + '\n'.join(non_image_text)
         _replace_mirrored_user_turn(visible_message)
         set_busy(True)
-        _vision_system = vision_system_prompt(recent_dialog_digest(conversation[:-1]), _current_attachments_block())
+        _vision_system = vision_system_prompt(recent_dialog_digest(conversation[:-1]), _current_attachments_block()) + '\n\n' + mode_decision.guidance
         worker = VisionAttachmentWorker([item['path'] for item in image_items], question, API_KEY, _vision_system)
         worker._image_names = [item['name'] for item in image_items]
         worker.result_ready.connect(lambda answer, w=worker: on_vision_reply(answer, getattr(w, '_image_names', [])))
@@ -8150,7 +8210,7 @@ def send_message():
                 add_chat_message('LOKY', str(result), '#00d9ff'); speak_text(str(result)); return
     # Automatic capability orchestration: explicit task requests are delegated to ToolAgent.
     # Ordinary chat remains on the normal conversation path.
-    if should_route_to_agent(message, has_attachments=bool(attached_files)):
+    if should_route_to_agent(message, has_attachments=bool(attached_files)) or mode_decision.requires_agent:
         if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
             add_chat_message('LOKY', 'وضع الخصوصية الخاص يمنع تشغيل الوكيل السحابي. أقدر أنفّذ الأوامر المحلية المتاحة فقط.', '#ffcc66')
             finish_attached_files()
@@ -8163,7 +8223,7 @@ def send_message():
             if _complexity == 'complex' and COUNCIL_HINT_RE.search(message) and _launch_council(full_message):
                 finish_attached_files()
                 return
-        _launch_tool_agent(full_message)
+        _launch_tool_agent(full_message, mode_decision=mode_decision)
         finish_attached_files()
         return
 
@@ -8214,7 +8274,11 @@ def send_message():
     except Exception:
         _ORIGIN_CHAT_REQUEST['sid'] = ''
     _ORIGIN_CHAT_REQUEST['msg_id'] = uuid.uuid4().hex[:12]
-    worker = AIWorker(recent, full_message, MEMORY['facts'].copy(), web_fn)
+    worker = AIWorker(
+        recent, full_message, MEMORY['facts'].copy(), web_fn,
+        mode_guidance=mode_decision.guidance,
+        mode_label=mode_decision.label_ar,
+    )
     worker.answer_ready.connect(on_ai_reply)
     worker.error_ready.connect(on_ai_error)
     worker.finished.connect(lambda: (set_busy(False), finish_attached_files()))
