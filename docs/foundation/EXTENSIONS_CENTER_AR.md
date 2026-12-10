@@ -45,18 +45,19 @@
 
 ## مكونات الحياة اليومية والتكاملات
 
-يحتوي المتجر حاليًا على **38 بطاقة**. لا يعني ذلك 38 إضافة مستقلة مثبتة: البطاقات تشمل مهارات داخلية، مصادر، قوالب ربط، وخدمات مقفولة تنتظر دعمًا تقنيًا إضافيًا.
+يحتوي المتجر حاليًا على **42 بطاقة**. لا يعني ذلك 42 إضافة مستقلة مثبتة: البطاقات تشمل مهارات داخلية، مصادر، قوالب ربط، وخدمات تتطلب تشغيل خادم خارجي أو حسابًا مفوضًا.
 
 - المهارات المدمجة تشمل التواصل والمذاكرة والبحث والتذكيرات والسفر والتسوق والملفات.
 - التكاملات الأصلية في VEIO تشمل GitHub للقراءة فقط وGoogle Calendar للقراءة فقط؛ وتتطلب إعداد مفاتيح/ملف OAuth محليًا.
 - تكاملات MCP الجديدة القابلة للإعداد تشمل Figma Desktop المحلي للقراءة، وLinear بمفتاح Read-only، وAtlassian بمفتاح API مشروط بسماح مسؤول المؤسسة. كما تتوفر قوالب محلية لـDiscord Bot وTelegram الشخصي في وضع read-only؛ Discord لا يملك مصادقة MCP مدمجة ولذلك يُنشر على loopback فقط، وملف جلسة Telegram يُعامل كسر كامل للحساب. Trello معروض كمصدر رسمي لكنه مقفول حتى دعم OAuth، وWhatsApp community server مقفول لأن نقطة MCP فيه بلا مصادقة مدمجة.
+- أضيفت خدمات جديدة: Todoist الرسمي المستضاف عبر OAuth، وMicrosoft 365/OneDrive/To Do عبر خادم مخصص يستضيفه المستخدم مع OAuth proxy وفلتر read-only، وSpotify عبر خادم Streamable HTTP منشور مستقلًا يدعم OAuth PKCE، وn8n عبر خادم Instance-level MCP المدمج في n8n.
 - Slack الرسمي أصبح قابلًا للإعداد عبر OAuth 2.1 + PKCE بعد إنشاء Slack App داخلي أو منشور في Marketplace وإدخال Client ID/Secret في متغيرات البيئة؛ مهارات Slack الرسمية الست تظل مستقلة عن اتصال مساحة العمل. Trello الرسمي ما زال مقفولًا حتى تهيئة موفر OAuth الخاص به، وWhatsApp community server مقفول لغياب مصادقة MCP مدمجة.
 - قوالب MCP القابلة للإعداد حاليًا تشمل Google Workspace وObsidian وActual Budget وHome Assistant وFirecrawl وOutlook الشخصي وSupabase المحلي. القالب لا ينزّل الخدمة الخارجية أو يشغلها؛ هو يجهز العنوان ومتغير اسم السر فقط.
 - GitHub يستخدم العميل الأصلي في VEIO؛ البطاقة لا تشغّل GitHub MCP Server ولا تنفذ عمليات كتابة.
 - Firecrawl يبدأ بالخطة المستضافة المجانية keyless (search/scrape/parse). الأدوات الأوسع تتطلب API key أو OAuth.
 - Outlook يعتمد خدمة مستقلة وحسابات Outlook.com/Hotmail/Live الشخصية. انتبه: read_only=true يقيد الأدوات لكنه لا يضيّق OAuth scopes تلقائيًا.
 - Supabase المتاح حاليًا هو CLI المحلي فقط؛ لا تربطه بقاعدة إنتاج.
-- Notion أصبح قابلًا للربط عبر خادم Notion Hosted الرسمي باستخدام Dynamic Client Registration وOAuth PKCE. Vercel وRemote Desktop Commander وShop MCP وTinyFish وTrello MCP وWhatsApp MCP ما زالت ظاهرة معطّلة: Vercel/Remote Desktop تتطلب اعتماد عميل أو OAuth خاصًا، وShop MCP يحتاج إصدار MCP 2026-07-28 بينما عميل VEIO الحالي يستخدم 2025-03-26، وTinyFish ما زال prerelease ويحتاج Node.js 22+.
+- Notion وSlack وTodoist أصبحت قابلة للربط عبر OAuth. Microsoft 365 وSpotify يتطلبان أولًا استضافة خادم مستقل وضبط إعداداته ثم إدخال عنوانه في VEIO، بينما n8n يتصل بخادم MCP المدمج في مثيلك. Vercel وRemote Desktop Commander وShop MCP وTinyFish وTrello MCP وWhatsApp MCP ما زالت ظاهرة معطّلة: Vercel/Remote Desktop تتطلب اعتماد عميل أو OAuth خاصًا، وShop MCP يحتاج إصدار MCP 2026-07-28 بينما عميل VEIO الحالي يستخدم 2025-03-26، وTinyFish ما زال prerelease ويحتاج Node.js 22+.
 - Remote Desktop Commander يمنح صلاحيات ملفات وطرفية واسعة، ومستودعه المنشور لا يحتوي تنفيذ الخدمة المستضافة؛ لذلك لا نفعّله قبل OAuth وحدود صلاحيات منفصلة.
 - بطاقة Mealie تعرض المصدر فقط لأن المشروع الذي تمت مراجعته يعمل عبر STDIO، وهو نقل غير مدعوم في عميل VEIO الحالي.
 
