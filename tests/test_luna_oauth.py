@@ -170,3 +170,66 @@ def test_static_oauth_client_is_saved_before_any_network_request(tmp_path):
     finally:
         if callback is not None:
             callback.close()
+
+
+
+def test_oauth_missing_client_id_fails_before_opening_callback(tmp_path, monkeypatch):
+    client = oauth.OAuthMCPClient(
+        "slack",
+        "https://mcp.slack.com/mcp",
+        env={},
+        client_id_env="VEIO_SLACK_OAUTH_CLIENT_ID",
+        storage_root=tmp_path,
+        authorize=lambda _operation: None,
+    )
+    started = {"value": False}
+
+    class Callback:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def _start(self):
+            started["value"] = True
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(oauth, "_LoopbackCallback", Callback)
+    with pytest.raises(oauth.OAuthMCPError, match="Client ID"):
+        asyncio.run(client._prepare_provider())
+    assert started["value"] is False
+
+
+def test_oauth_provider_setup_failure_closes_loopback_listener(tmp_path, monkeypatch):
+    client = oauth.OAuthMCPClient(
+        "slack",
+        "https://mcp.slack.com/mcp",
+        env={
+            "VEIO_SLACK_OAUTH_CLIENT_ID": "client-id",
+            "VEIO_SLACK_OAUTH_CLIENT_SECRET": "client-secret",
+        },
+        client_id_env="VEIO_SLACK_OAUTH_CLIENT_ID",
+        client_secret_env="VEIO_SLACK_OAUTH_CLIENT_SECRET",
+        token_endpoint_auth_method="client_secret_post",
+        storage_root=tmp_path,
+        authorize=lambda _operation: None,
+        callback_port=0,
+    )
+    callback_instances = []
+    original = oauth._LoopbackCallback
+
+    class TrackedCallback(original):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            callback_instances.append(self)
+
+    async def fail_set_client_info(_info):
+        raise OSError("simulated storage failure")
+
+    monkeypatch.setattr(oauth, "_LoopbackCallback", TrackedCallback)
+    monkeypatch.setattr(client.storage, "set_client_info", fail_set_client_info)
+    with pytest.raises(OSError, match="simulated storage failure"):
+        asyncio.run(client._prepare_provider())
+    assert len(callback_instances) == 1
+    assert callback_instances[0]._server is None
+    assert callback_instances[0]._thread is None
