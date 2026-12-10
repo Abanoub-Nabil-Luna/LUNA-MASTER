@@ -54,8 +54,8 @@ def test_export_items_returns_a_snapshot_without_writing_files(tmp_path: Path):
     assert memory.path.parent == tmp_path / "lok_data"
 
 
-def test_list_items_returns_deep_copies_of_nested_history():
-    memory = SemanticMemory(Path.cwd())
+def test_list_items_returns_deep_copies_of_nested_history(tmp_path: Path):
+    memory = SemanticMemory(tmp_path)
     item = memory.add("تفضيل مع تاريخ", source="user")["item"]
     item["history"] = [{"text": "old value", "until": "2026-12-10T10:00:00"}]
     memory._save()
@@ -65,8 +65,8 @@ def test_list_items_returns_deep_copies_of_nested_history():
     assert memory.items[0]["history"][0]["text"] == "old value"
 
 
-def test_list_items_breaks_same_second_timestamp_ties_by_newest_insert():
-    memory = SemanticMemory(Path.cwd())
+def test_list_items_breaks_same_second_timestamp_ties_by_newest_insert(tmp_path: Path):
+    memory = SemanticMemory(tmp_path)
     first = memory.add("أحب القهوة", source="user")["item"]
     second = memory.add("أفضل العمل صباحًا", source="user")["item"]
     first["updated"] = second["updated"] = "2026-12-10T10:00:00"
