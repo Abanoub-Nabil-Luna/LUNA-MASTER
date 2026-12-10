@@ -186,6 +186,15 @@ class AgentTaskLifecycle:
         """Mark a worker that exited without a result/error as cancelled/stopped."""
         return self.cancel(task_id)
 
+    def cancel_all(self) -> int:
+        """Cancel every active lifecycle record and return the number changed."""
+        with self._lock:
+            cancelled = 0
+            for record in self._tasks.values():
+                if record.phase in _ACTIVE_PHASES and self._transition(record, "cancelled"):
+                    cancelled += 1
+            return cancelled
+
     def panel_status(self) -> dict[str, Any]:
         """Return safe Arabic UI data; no prompt, tool output or screen text is exposed."""
         with self._lock:
