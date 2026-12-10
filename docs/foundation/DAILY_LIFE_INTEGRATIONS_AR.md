@@ -51,6 +51,8 @@
 | Atlassian | Jira وConfluence وJSM وBitbucket وCompass وLoom | `https://mcp.atlassian.com/v2/mcp` | خادم Atlassian الرسمي Apache-2.0؛ OAuth 2.1 أو Personal API Token عبر Basic إذا فعّل مسؤول المؤسسة هذا الخيار. |
 | Discord Local | القنوات والرسائل والتفاعل عبر Bot | `http://127.0.0.1:8085/mcp` | خادم SaseQ/discord-mcp المجتمعي MIT، Docker، و`DISCORD_TOKEN` داخل الخادم. لا توجد مصادقة MCP داخلية؛ انشر المنفذ على loopback فقط. |
 | Telegram Local (Read-only) | البحث في محادثاتك وقراءة الرسائل والجهات | `http://127.0.0.1:3002/mcp` | `@safra36/telegram-mcp-server`، Node.js 20+، `TG_API_ID` و`TG_API_HASH` وملف جلسة، `TG_MODE=read-only`، وBearer عبر `TG_HTTP_TOKEN`. |
+| Notion Hosted | البحث في صفحات Notion وقواعد المعرفة وإدارة المحتوى | `https://mcp.notion.com/mcp` | خادم Notion الرسمي؛ OAuth Authorization Code + PKCE وDynamic Client Registration. لا يحتاج Client ID/Secret يدويًا؛ وافق على مساحة العمل من المتصفح. |
+| Slack Hosted (read-only preset) | البحث في الرسائل والقنوات والملفات وقراءة المحادثات والملفات الشخصية | `https://mcp.slack.com/mcp` | Slack App داخلي أو منشور في Marketplace، Client ID/Secret في `VEIO_SLACK_OAUTH_CLIENT_ID` و`VEIO_SLACK_OAUTH_CLIENT_SECRET`، Redirect URL `http://127.0.0.1:8765/oauth/callback`، وفعّل `settings.is_mcp_enabled: true` في App Manifest. القالب لا يطلب صلاحيات كتابة. |
 
 ### ملاحظات الإعداد والأمان
 
@@ -109,10 +111,10 @@
 
 ## بطاقات ظاهرة لكنها مقفولة حاليًا
 
-- **Slack MCP** — الخادم الرسمي `https://mcp.slack.com/mcp` يحتاج Slack App بهوية ثابتة وClient ID/Secret وOAuth/PKCE وموافقة مسؤول مساحة العمل. عميل VEIO لا يملك تدفق OAuth بعد؛ مهارات Slack الست متاحة منفصلة عن ربط مساحة العمل. https://docs.slack.dev/ai/slack-mcp-server/
+- **Slack MCP** — الخادم الرسمي `https://mcp.slack.com/mcp` أصبح قابلًا للإعداد في VEIO عبر OAuth 2.1 + PKCE وClient ID/Secret، مع موافقة مسؤول مساحة العمل وشرط تفعيل `settings.is_mcp_enabled: true` في App Manifest. يبدأ القالب بصلاحيات قراءة فقط؛ لا تطلب صلاحيات كتابة دون مراجعة منفصلة. مهارات Slack الست تظل منفصلة عن ربط مساحة العمل. https://docs.slack.dev/ai/slack-mcp-server/
 - **Trello MCP** — خادم Atlassian الرسمي سحابي ويعتمد OAuth 2.0 consent، ولا يدعم Personal API Tokens لمصادقة MCP. يظل مقفولًا حتى دعم OAuth browser flow وتخزين refresh tokens بشكل آمن. https://github.com/atlassian/trello-mcp-server
 - **WhatsApp MCP Stream** — مشروع `loglux/whatsapp-mcp-stream` يستخدم Baileys وStreamable HTTP، لكن README يصرح أن مصادقة MCP المدمجة غير موجودة. رمز رفع الملفات الاختياري لا يحمي نقطة MCP. البطاقة مقفولة حتى مراجعة بوابة مصادقة مستقلة وحماية لوحة الإدارة والوسائط. https://github.com/loglux/whatsapp-mcp-stream
-- **Notion** — الخدمة المستضافة `https://mcp.notion.com/mcp` تتطلب OAuth 2.0 Authorization Code مع PKCE وتجديد الرموز وتخزينًا آمنًا. VEIO لا يطبق هذا التدفق بعد. https://github.com/makenotion/notion-cookbook/blob/main/docs/mcp-client-integration.md
+- **Notion** — الخدمة المستضافة `https://mcp.notion.com/mcp` أصبحت قابلة للربط في VEIO عبر OAuth Authorization Code + PKCE وDynamic Client Registration وتجديد الرموز، باستخدام MCP Python SDK الرسمي وتخزين جلسة محمي. راجع مساحة العمل والصلاحيات قبل الموافقة. https://github.com/makenotion/notion-cookbook/blob/main/docs/mcp-client-integration.md
 - **Vercel** — الخادم الرسمي `https://mcp.vercel.com` يستخدم OAuth ويقصر الاتصال على عملاء تمت مراجعتهم واعتمادهم. https://vercel.com/docs/agent-resources/vercel-mcp
 - **Remote Desktop Commander** — الخدمة المستضافة beta تستخدم OAuth PKCE وتطبيق جهاز مقترنًا، وتمنح المساعد صلاحيات الملفات والطرفية. المستودع العام يحتوي الوثائق والـmanifests فقط، والتنفيذ المستضاف proprietary. https://github.com/desktop-commander/remote-desktop-commander
 - **Shop MCP** — خادم Shopify الرسمي `https://mcp.shop.com/` يتطلب MCP protocol `2026-07-28` وOAuth. عميل VEIO الحالي ينفذ `2025-03-26` ويرفض أي إصدار غير مدعوم. لا يوجد Checkout أو دفع في VEIO حاليًا. https://github.com/Shopify/shop
@@ -142,5 +144,5 @@
 - `skills/internal-comms/`: مقتبسة ومكيّفة من Anthropic Agent Skills، Apache-2.0. تم حفظ LICENSE وملفات الإرشاد ومصدر النسخة في UPSTREAM.md.
 - `skills/study-guide-tutor/`: مقتبسة ومكيّفة من bassem-elsodany/study-guide-tutor-skill، Apache-2.0. تم حفظ LICENSE وNOTICE ومصدر النسخة في UPSTREAM.md. لم تُنقل سكريبتات المشروع.
 - `modules/core/loky_extensions.py`: بطاقات مصادر يومية مع التصنيفات والوصف والترخيص ومتطلبات الربط.
-- `modules/ui/veio_extensions_center.py`: متجر الخدمات والمهارات، بما في ذلك Google Workspace/Calendar وGitHub وFirecrawl وOutlook وSupabase وFigma وLinear وAtlassian وSlack Skills وDiscord وTelegram، مع بطاقات OAuth أو الأمان المقفولة لـSlack/Trello/WhatsApp وغيرها.
+- `modules/ui/veio_extensions_center.py`: متجر الخدمات والمهارات، بما في ذلك Google Workspace/Calendar وGitHub وFirecrawl وOutlook وSupabase وFigma وLinear وAtlassian وSlack Skills وDiscord وTelegram، مع بطاقات OAuth الفعالة لـSlack وNotion، وبطاقات OAuth أو الأمان المقفولة لـTrello/WhatsApp وغيرها.
 - لا تمت إضافة مكتبات تشغيل جديدة للمتطلبات الأساسية، ولا تم حفظ مفاتيح أو حسابات المستخدم.
