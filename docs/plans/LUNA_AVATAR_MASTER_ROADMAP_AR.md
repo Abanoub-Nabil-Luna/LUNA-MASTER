@@ -47,7 +47,7 @@
 
 **تحديث 10 ديسمبر 2026 — UIA/التحقق:** تم جعل أداة الكتابة تميّز `verified/mismatch/unavailable` عبر قراءة القيمة مجددًا، وأداة النقر تطلب إعادة فحص بدل ادعاء تحقق الأثر. أضيفت اختبارات مصدرية ووظيفية، ولم تبدأ بعد بسبب عائق تخصيص GitHub Runner؛ أُعيد تشغيل الوظائف الفاشلة وهي حاليًا queued ولا توجد نتيجة.
 
-**حالة إعادة CI:** تشغيل [48555039369](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48555039369) تمت إعادة وظائفه الفاشلة، وهي الآن `queued`؛ لم تُخصص Runner أو تبدأ خطوات الاختبار حتى لحظة هذا التحديث.
+**حالة إعادة CI:** أحدث تشغيل [48555508003](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48555508003) فشل قبل تخصيص Runner؛ Windows وUbuntu أعادا `steps=null` و`logs_url=null`، وبناء Windows تم تخطيه. إعادة التشغيل السابقة [48555039369](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48555039369) واجهت العائق نفسه. لا توجد نتيجة اختبار للكود بعد.
 
 ### أولوية التنفيذ الحالية
 
