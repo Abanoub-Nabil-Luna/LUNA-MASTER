@@ -293,14 +293,14 @@
 ### الاختبار وحدود الإغلاق
 
 - `tests/test_agent_task_lifecycle.py`: 9 اختبارات سلوك محلية معزولة نجحت، وتغطي مسار الموافقة، الرفض، التقدم، الإكمال والمراجعة، منع تسريب نص المهمة، تنقية نوع الخطأ، حدود التاريخ وتعدد العاملين.
-- GitHub Actions run [48558917131](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48558917131): وظائف Windows وUbuntu فشلت قبل تنفيذ أي خطوة؛ لا توجد سجلات ولا خطوات، وبناء Windows تم تخطيه. لا نسجلها كفشل كود أو نجاح CI.
+- GitHub Actions run [48560032382](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48560032382): وظائف Windows وUbuntu فشلت قبل تنفيذ أي خطوة؛ لا توجد سجلات ولا خطوات، وبناء Windows تم تخطيه. لا نسجلها كفشل كود أو نجاح CI.
 - مرحلة `verifying` مدعومة في المتتبع واختبارها موجود، لكن لم نربط بعد حدث تحقق مستقل بكل خطوة في ComputerAgent؛ النتيجة الحالية لوكيل الكمبيوتر تُسجل بوضوح على أنها لا تتضمن تقرير تحقق منظمًا.
 - أضيف زر إلغاء في صفحة الوكيل وغرفة التحكم، ويطلب إيقافًا تعاونيًا للعاملين ويفك انتظار الموافقة. يحتفظ الربط بمعرّف كل عامل حتى لا يلغي حالة مهمة أخرى بالتوازي، ويتجاهل حالة عامل انتهى بالفعل. أضيفت مراجعة مصدرية لاختبار اتصال الزر وآلية الإلغاء.
 - لا يوجد حتى الآن تحقق مستقل لكل خطوة في ComputerAgent أو قبول بصري على Windows. لذلك الإلغاء وشفافية الحالة تحسينات جزئية وليست إغلاقًا للبند 14.
 
 ### آخر تشغيل CI
 
-أحدث تشغيل للكود بعد إضافة المتتبع هو [48558917131](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48558917131)، وهو run number 1630، وفشل قبل تخصيص Runner. لا تكرر إعادة التشغيل بلا تغيير في توفر Runner أو إعدادات Actions.
+أحدث تشغيل للكود بعد إضافة المتتبع هو [48560032382](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48560032382)، وهو run number 1641، وفشل قبل تخصيص Runner. لا تكرر إعادة التشغيل بلا تغيير في توفر Runner أو إعدادات Actions.
 
 
 ### تحديث الإلغاء الصريح
@@ -314,7 +314,7 @@
 
 ## تحقق متابعة CI — 10 ديسمبر 2026
 
-تم فحص أحدث تشغيل بعد إضافة زر الإلغاء: [48558917131](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48558917131)، run number 1630. حالته النهائية failure، لكن تفاصيل الوظائف تثبت أن فشل التخصيص السابق ما زال قائمًا: وظيفتا Windows وUbuntu انتهتا مع `steps=null` و`logs_url=null`، ووظيفة بناء Windows تم تخطيها. لم يبدأ كود الاختبار، وسجلات الوظائف غير متاحة (404). لا نعيد تشغيله دون تغيير في توفر GitHub-hosted Runner أو إعدادات Actions.
+تم فحص أحدث تشغيل بعد إضافة زر الإلغاء: [48560032382](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48560032382)، run number 1641. حالته النهائية failure، لكن تفاصيل الوظائف تثبت أن فشل التخصيص السابق ما زال قائمًا: وظيفتا Windows وUbuntu انتهتا مع `steps=null` و`logs_url=null`، ووظيفة بناء Windows تم تخطيها. لم يبدأ كود الاختبار، وسجلات الوظائف غير متاحة (404). لا نعيد تشغيله دون تغيير في توفر GitHub-hosted Runner أو إعدادات Actions.
 
 الاختبارات المحلية: تسعة اختبارات سلوك لوحدة المتابعة نجحت في تشغيل معزول. الاختبار العاشر المضاف يراجع وصلات الواجهة ومصدر العاملين ولم يُشغّل بعد في بيئة المشروع؛ لا نقدم ادعاء بأنه نجح.
 
@@ -335,3 +335,8 @@
 - تمت إضافة ثلاثة اختبارات إضافية في `tests/test_agent_task_lifecycle.py`: حالة الدليل المرئي، حالة block، وربط الإشارة بالتطبيق.
 - بذلك يوجد 17 اختبارًا مكتوبًا في هذين الملفين لهذه الميزة؛ التسعة اختبارات المنطق الأساسية سبق أن اجتازت تشغيلًا محليًا معزولًا. الاختبارات الثمانية الإضافية التي أضيفت بعد ذلك لم تُشغّل بعد في بيئة المستودع، ولا يوجد CI ناجح بسبب عدم تخصيص Runner.
 - يجب عدم وصف «دليل مرئي» على أنه تحقق مستقل: هو وصف لنتيجة الوكيل المعتمدة على الشاشة التي التقطها، وليس مراجعة ثانية منفصلة.
+
+
+### CI status refresh — run 1641
+
+The latest run tied to these updates is [48560032382](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48560032382), run 1641. Both Ubuntu and Windows jobs completed as failures without any step summaries or logs (`steps=null`, `logs_url=null`); the Windows package job was skipped. The logs endpoint returns 404. This is an infrastructure/runner-allocation blocker, not a test failure. No CI test result is available for the new computer-outcome changes.
