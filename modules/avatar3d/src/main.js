@@ -949,8 +949,8 @@ function previewCombinedMotion() {
 function resetView() {
   if (!head || !head.armature) return;
   setView("upper");
-  head.makeEyeContact(500);
-  showNotice("تمت إعادة ضبط زاوية الشخصية.");
+  // Natural gaze returns to the behavior engine's camera-centered target.
+  showNotice("تمت إعادة ضبط زاوية الشخصية؛ النظرات الطبيعية مستمرة.");
 }
 
 loadButton.addEventListener("click", () => modelInput.click());
