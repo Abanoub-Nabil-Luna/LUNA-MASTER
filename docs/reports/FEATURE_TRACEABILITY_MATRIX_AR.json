@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-10T20:57:49.893412+00:00",
+  "generated_at_utc": "2026-12-10T21:08:05.302641+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,9 +12,9 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "partial": 89,
+    "partial": 92,
     "needs_setup": 6,
-    "specification_only": 77,
+    "specification_only": 74,
     "implemented_needs_device_test": 65
   },
   "total": 237,
@@ -1668,12 +1668,20 @@
       ],
       "owner": "experience_layer",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
-        "test_files": [],
-        "test_matched_needle": [],
+        "code_files": [
+          "modules/integration/loky_translation.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-052"
+        ],
+        "test_files": [
+          "tests/test_loky_translation.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-052"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -3401,12 +3409,20 @@
       ],
       "owner": "knowledge_truth",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
-        "test_files": [],
-        "test_matched_needle": [],
+        "code_files": [
+          "modules/integration/loky_translation.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-116"
+        ],
+        "test_files": [
+          "tests/test_loky_translation.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-116"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -3883,12 +3899,20 @@
       ],
       "owner": "experience_layer",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
-        "test_files": [],
-        "test_matched_needle": [],
+        "code_files": [
+          "modules/study/loky_adaptive_scheduler.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-134"
+        ],
+        "test_files": [
+          "tests/test_loky_adaptive_scheduler.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-134"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -4552,13 +4576,19 @@
       "status": "partial",
       "evidence": {
         "code_files": [
-          "modules/core/luna_integrations.py"
+          "modules/core/luna_integrations.py",
+          "modules/integration/loky_mcp_client.py"
         ],
         "code_matched_needle": [
+          "LOKY-158",
           "LOKY-158"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_loky_mcp_client.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-158"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
