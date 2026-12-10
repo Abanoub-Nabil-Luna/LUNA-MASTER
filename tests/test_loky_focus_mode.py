@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 import loky_focus_mode as FOCUS
+import loky_notify as NOTIFY
 
 
 def test_focus_session_starts_with_bounded_end_and_reminder_policy():
@@ -51,3 +52,23 @@ def test_focus_duration_rejects_invalid_values(duration):
 def test_corrupt_or_missing_expiry_fails_inactive():
     assert not FOCUS.is_active({"focus_mode": {"enabled": True, "ends_at": "not-a-date"}})
     assert not FOCUS.is_active({"focus_mode": {"enabled": True}})
+
+def test_focus_mode_mutes_veio_notifications_but_can_allow_user_reminders():
+    state = {}
+    now = datetime(2026, 12, 10, 10, 0, tzinfo=timezone.utc)
+    FOCUS.start(state, 25, now=now)
+
+    assert not NOTIFY.should_notify("reply", state, now)
+    assert not NOTIFY.should_notify("reminder", state, now)
+
+    FOCUS.start(state, 25, allow_reminders=True, now=now)
+    assert not NOTIFY.should_notify("reply", state, now)
+    assert NOTIFY.should_notify("reminder", state, now)
+
+
+def test_expired_focus_does_not_keep_notifications_muted():
+    state = {}
+    now = datetime(2026, 12, 10, 10, 0, tzinfo=timezone.utc)
+    FOCUS.start(state, 1, now=now)
+
+    assert NOTIFY.should_notify("reply", state, now + timedelta(minutes=1))
