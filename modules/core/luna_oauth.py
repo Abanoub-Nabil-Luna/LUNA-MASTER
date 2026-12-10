@@ -449,18 +449,7 @@ class OAuthMCPClient:
         from mcp.client.auth import OAuthClientProvider
         from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata
 
-        callback = _LoopbackCallback(self.callback_port)
-        callback._start()
-        redirect_uri = AnyUrl(callback.redirect_uri)
-        metadata = OAuthClientMetadata(
-            client_name="VEIO",
-            redirect_uris=[redirect_uri],
-            grant_types=["authorization_code", "refresh_token"],
-            response_types=["code"],
-            scope=self.scope or None,
-            token_endpoint_auth_method=self.token_endpoint_auth_method,
-        )
-
+        # Validate configured credentials before opening the loopback listener.
         client_id = str(self.env.get(self.client_id_env, "") or "").strip() if self.client_id_env else ""
         client_secret = (
             str(self.env.get(self.client_secret_env, "") or "").strip()
@@ -481,27 +470,45 @@ class OAuthMCPClient:
                 raise OAuthMCPError("مزود OAuth يتطلب Client Secret؛ اضبط متغيره قبل تسجيل الدخول.")
             if self.token_endpoint_auth_method == "none" and client_secret:
                 raise OAuthMCPError("لا يمكن استخدام Client Secret مع token endpoint auth method=none.")
-            info = OAuthClientInformationFull(
-                client_id=client_id,
-                client_secret=client_secret or None,
-                redirect_uris=[redirect_uri],
-                response_types=["code"],
-                grant_types=["authorization_code", "refresh_token"],
+
+        callback = _LoopbackCallback(self.callback_port)
+        try:
+            callback._start()
+            redirect_uri = AnyUrl(callback.redirect_uri)
+            metadata = OAuthClientMetadata(
                 client_name="VEIO",
+                redirect_uris=[redirect_uri],
+                grant_types=["authorization_code", "refresh_token"],
+                response_types=["code"],
                 scope=self.scope or None,
                 token_endpoint_auth_method=self.token_endpoint_auth_method,
-                application_type="native",
             )
-            await self.storage.set_client_info(info)
 
-        provider = OAuthClientProvider(
-            server_url=self.server_url,
-            client_metadata=metadata,
-            storage=self.storage,
-            redirect_handler=callback.redirect,
-            callback_handler=callback.callback,
-        )
-        return httpx2, provider, callback
+            if client_id:
+                info = OAuthClientInformationFull(
+                    client_id=client_id,
+                    client_secret=client_secret or None,
+                    redirect_uris=[redirect_uri],
+                    response_types=["code"],
+                    grant_types=["authorization_code", "refresh_token"],
+                    client_name="VEIO",
+                    scope=self.scope or None,
+                    token_endpoint_auth_method=self.token_endpoint_auth_method,
+                    application_type="native",
+                )
+                await self.storage.set_client_info(info)
+
+            provider = OAuthClientProvider(
+                server_url=self.server_url,
+                client_metadata=metadata,
+                storage=self.storage,
+                redirect_handler=callback.redirect,
+                callback_handler=callback.callback,
+            )
+            return httpx2, provider, callback
+        except Exception:
+            callback.close()
+            raise
 
     async def _perform(self, operation: str, tool_name: str = "", arguments: dict | None = None):
         from mcp import Client
