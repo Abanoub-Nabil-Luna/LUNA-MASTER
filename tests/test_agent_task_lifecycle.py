@@ -131,6 +131,8 @@ def test_agent_worker_cancel_controls_release_approval_waits_and_are_wired():
         assert "self.requestInterruption()" in worker_source
         assert "self._confirm_event.set()" in worker_source
         assert "if self._cancelled:" in worker_source
+        assert "if self._cancelled or self.isInterruptionRequested():" in worker_source
+        assert "if not self._cancelled and not self.isInterruptionRequested():" in worker_source
 
     assert "def cancel_active_agent_tasks():" in main_source
     assert "_ACTIVE_AGENT_TASK_IDS.pop(mode, None)" in main_source
