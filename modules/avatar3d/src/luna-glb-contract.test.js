@@ -10,14 +10,36 @@ function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = 
   const names = [...LUNA_ARKIT_CHANNELS, ...LUNA_VISEME_CHANNELS]
     .filter(name => name !== missingMorph);
   const accessors = [];
-  const targets = names.map((name, index) => {
+  const bufferViews = [];
+  const binaryParts = [];
+
+  bufferViews.push({ buffer: 0, byteOffset: 0, byteLength: 12 });
+  accessors.push({
+    bufferView: 0,
+    componentType: 5126,
+    count: 1,
+    type: "VEC3",
+    min: [-1, 0, 0],
+    max: [1, 0, 0]
+  });
+  const targets = names.map(name => {
     const accessorIndex = accessors.length;
+    const viewIndex = bufferViews.length;
     const zero = name === zeroMorph || name === "viseme_sil";
+    const values = Buffer.alloc(12);
+    values.writeFloatLE(zero ? 0 : 0.01, 0);
+    binaryParts.push(values);
+    bufferViews.push({
+      buffer: 0,
+      byteOffset: 12 + (viewIndex - 1) * 12,
+      byteLength: 12
+    });
     accessors.push({
+      bufferView: viewIndex,
       componentType: 5126,
       count: 1,
       type: "VEC3",
-      min: zero ? [0, 0, 0] : [-0.01, 0, 0],
+      min: zero ? [0, 0, 0] : [0.01, 0, 0],
       max: zero ? [0, 0, 0] : [0.01, 0, 0]
     });
     return { POSITION: accessorIndex };
@@ -29,15 +51,17 @@ function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = 
     nodes.push({ name });
     nodes[0].children.push(nodes.length - 1);
   }
-  const faceNodeIndex = nodes.length;
   nodes.push({ name: "Face", mesh: 0, skin: 0 });
   const skinJoints = boneNames.map(name => nodes.findIndex(node => node.name === name));
+  const binary = Buffer.concat([Buffer.alloc(12), ...binaryParts]);
   const document = {
     asset: { version: "2.0", generator: "LUNA final model contract test" },
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes,
     skins: [{ joints: skinJoints, skeleton: 0 }],
+    buffers: [{ byteLength: binary.length }],
+    bufferViews,
     meshes: [{
       name: "LUNA_Face",
       extras: { targetNames: names },
@@ -49,21 +73,25 @@ function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = 
     accessors
   };
   if (externalImage) document.images = [{ uri: "face.png" }];
-  return document;
+  return { document, binary };
 }
 
-function toGlb(document) {
+function toGlb({ document, binary }) {
   const source = Buffer.from(JSON.stringify(document), "utf8");
   const jsonLength = Math.ceil(source.length / 4) * 4;
   const jsonChunk = Buffer.alloc(jsonLength, 0x20);
   source.copy(jsonChunk);
-  const output = Buffer.alloc(20 + jsonLength);
+  const totalLength = 12 + 8 + jsonLength + 8 + binary.length;
+  const output = Buffer.alloc(totalLength);
   output.writeUInt32LE(0x46546c67, 0);
   output.writeUInt32LE(2, 4);
-  output.writeUInt32LE(output.length, 8);
+  output.writeUInt32LE(totalLength, 8);
   output.writeUInt32LE(jsonLength, 12);
   output.writeUInt32LE(0x4e4f534a, 16);
   jsonChunk.copy(output, 20);
+  output.writeUInt32LE(binary.length, 20 + jsonLength);
+  output.writeUInt32LE(0x004e4942, 24 + jsonLength);
+  binary.copy(output, 28 + jsonLength);
   return output;
 }
 
@@ -111,6 +139,51 @@ describe("LUNA final GLB contract", () => {
     const report = inspectLunaGlb(Buffer.from("not a glb"));
     expect(report.valid).toBe(false);
     expect(report.issues[0]).toMatch(/too small|magic/i);
+  });
+
+  it("rejects morph accessors that escape their declared bufferView", () => {
+    const fixture = makeGlbDocument();
+    fixture.document.bufferViews[1].byteLength = 4;
+    const report = inspectLunaGlb(toGlb(fixture));
+    expect(report.valid).toBe(false);
+    expect(report.issues.some(issue => issue.includes("valid position layout"))).toBe(true);
+  });
+
+  it("does not accept a normal-only change as a facial vertex deformation", () => {
+    const fixture = makeGlbDocument();
+    const firstTarget = fixture.document.meshes[0].primitives[0].targets[0];
+    const normalAccessorIndex = fixture.document.accessors.length;
+    const normalViewIndex = fixture.document.bufferViews.length;
+    const normalOffset = fixture.binary.length;
+    const normalDelta = Buffer.alloc(12);
+    normalDelta.writeFloatLE(0.02, 0);
+    fixture.binary = Buffer.concat([fixture.binary, normalDelta]);
+    fixture.document.buffers[0].byteLength = fixture.binary.length;
+    fixture.document.bufferViews.push({
+      buffer: 0,
+      byteOffset: normalOffset,
+      byteLength: 12
+    });
+    fixture.document.accessors.push({
+      bufferView: normalViewIndex,
+      componentType: 5126,
+      count: 1,
+      type: "VEC3",
+      min: [0.02, 0, 0],
+      max: [0.02, 0, 0]
+    });
+    firstTarget.NORMAL = normalAccessorIndex;
+    fixture.binary.writeFloatLE(0, 12);
+
+    const report = inspectLunaGlb(toGlb(fixture));
+    expect(report.valid).toBe(false);
+    expect(report.facial.bestFacePrimitive.nonDeforming).toContain("browDownLeft");
+  });
+
+  it("rejects a non-object glTF JSON root without throwing", () => {
+    const report = inspectLunaGlb(toGlb({ document: null, binary: Buffer.alloc(4) }));
+    expect(report.valid).toBe(false);
+    expect(report.issues[0]).toMatch(/document object/i);
   });
 
   it("keeps the contract pinned to the renderer's exact channels and bones", () => {

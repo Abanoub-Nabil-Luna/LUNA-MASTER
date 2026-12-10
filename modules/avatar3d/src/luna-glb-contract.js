@@ -93,8 +93,15 @@ function readGlbChunks(bytes) {
   const binChunks = chunks.filter(chunk => chunk.type === BIN_CHUNK);
   if (binChunks.length > 1) throw new Error("The model contains more than one BIN chunk.");
 
+  if (chunks[0]?.type !== JSON_CHUNK) {
+    throw new Error("The first GLB chunk must be the JSON chunk.");
+  }
   const jsonText = jsonChunks[0].data.toString("utf8").replace(/[\u0000 ]+$/g, "");
-  return { document: JSON.parse(jsonText), binary: binChunks[0]?.data || null };
+  const document = JSON.parse(jsonText);
+  if (!document || typeof document !== "object" || Array.isArray(document)) {
+    throw new Error("The GLB JSON chunk must contain a glTF document object.");
+  }
+  return { document, binary: binChunks[0]?.data || null };
 }
 
 function getBufferBytes(document, binary, index = 0) {
@@ -105,40 +112,70 @@ function getBufferBytes(document, binary, index = 0) {
   return null;
 }
 
-function accessorMaxAbs(document, binary, accessorIndex) {
-  const accessor = document.accessors?.[accessorIndex];
-  if (!accessor) return null;
-
-  const extrema = [...(accessor.min || []), ...(accessor.max || [])]
-    .map(Number)
-    .filter(Number.isFinite);
-  if (extrema.length) return Math.max(...extrema.map(value => Math.abs(value)));
-
-  if (!Number.isInteger(accessor.bufferView) || !Number.isInteger(accessor.count)) {
-    return null; // sparse-only accessors need an authoring-tool evaluation
+function getAccessorLayout(document, binary, accessorIndex) {
+  const accessors = Array.isArray(document.accessors) ? document.accessors : [];
+  const bufferViews = Array.isArray(document.bufferViews) ? document.bufferViews : [];
+  const buffers = Array.isArray(document.buffers) ? document.buffers : [];
+  const accessor = accessors[accessorIndex];
+  if (!accessor || accessor.sparse || !Number.isInteger(accessor.count) || accessor.count <= 0) {
+    return null;
   }
-  const bufferView = document.bufferViews?.[accessor.bufferView];
-  if (!bufferView) return null;
-  const bytes = getBufferBytes(document, binary, bufferView.buffer || 0);
-  if (!bytes) return null;
+
+  const bufferView = bufferViews[accessor.bufferView];
+  if (!bufferView || !Number.isInteger(bufferView.byteLength) || bufferView.byteLength <= 0) {
+    return null;
+  }
+
+  const bufferIndex = Number.isInteger(bufferView.buffer) ? bufferView.buffer : 0;
+  const buffer = buffers[bufferIndex];
+  if (!buffer || !Number.isInteger(buffer.byteLength) || buffer.byteLength <= 0) return null;
+  const bytes = getBufferBytes(document, binary, bufferIndex);
+  if (!bytes || buffer.byteLength > bytes.length) return null;
 
   const component = COMPONENT_INFO[accessor.componentType];
   const components = TYPE_COMPONENTS[accessor.type];
   if (!component || !components) return null;
 
   const elementBytes = component.bytes * components;
-  const stride = bufferView.byteStride || elementBytes;
-  if (stride < elementBytes) return null;
-  const start = (bufferView.byteOffset || 0) + (accessor.byteOffset || 0);
-  const end = start + Math.max(0, accessor.count - 1) * stride + elementBytes;
-  if (start < 0 || end > bytes.length) return null;
+  const stride = bufferView.byteStride === undefined ? elementBytes : bufferView.byteStride;
+  if (!Number.isInteger(stride) || stride < elementBytes || stride % component.bytes !== 0) {
+    return null;
+  }
 
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const viewOffset = bufferView.byteOffset === undefined ? 0 : bufferView.byteOffset;
+  const accessorOffset = accessor.byteOffset === undefined ? 0 : accessor.byteOffset;
+  if (!Number.isInteger(viewOffset) || viewOffset < 0 ||
+      !Number.isInteger(accessorOffset) || accessorOffset < 0 ||
+      viewOffset % component.bytes !== 0 || accessorOffset % component.bytes !== 0) {
+    return null;
+  }
+
+  const viewEnd = viewOffset + bufferView.byteLength;
+  const relativeEnd = accessorOffset + (accessor.count - 1) * stride + elementBytes;
+  const start = viewOffset + accessorOffset;
+  const end = viewOffset + relativeEnd;
+  if (viewEnd > buffer.byteLength || viewEnd > bytes.length ||
+      relativeEnd > bufferView.byteLength || end > buffer.byteLength || end > bytes.length) {
+    return null;
+  }
+
+  return { bytes, component, components, stride, start, count: accessor.count };
+}
+
+function accessorMaxAbs(document, binary, accessorIndex) {
+  const layout = getAccessorLayout(document, binary, accessorIndex);
+  if (!layout) return null;
+
+  const view = new DataView(
+    layout.bytes.buffer,
+    layout.bytes.byteOffset,
+    layout.bytes.byteLength
+  );
   let maxAbs = 0;
-  for (let i = 0; i < accessor.count; i += 1) {
-    const elementStart = start + i * stride;
-    for (let c = 0; c < components; c += 1) {
-      const value = component.read(view, elementStart + c * component.bytes);
+  for (let i = 0; i < layout.count; i += 1) {
+    const elementStart = layout.start + i * layout.stride;
+    for (let c = 0; c < layout.components; c += 1) {
+      const value = layout.component.read(view, elementStart + c * layout.component.bytes);
       if (!Number.isFinite(value)) return null;
       maxAbs = Math.max(maxAbs, Math.abs(value));
       if (maxAbs > MORPH_EPSILON) return maxAbs;
@@ -148,64 +185,92 @@ function accessorMaxAbs(document, binary, accessorIndex) {
 }
 
 function morphHasGeometryDelta(document, binary, target) {
-  if (!target || typeof target !== "object") return false;
-  const accessorIndices = Object.values(target).filter(Number.isInteger);
-  if (!accessorIndices.length) return null;
-  let inspected = false;
-  for (const accessorIndex of accessorIndices) {
-    const maxAbs = accessorMaxAbs(document, binary, accessorIndex);
-    if (maxAbs === null) continue;
-    inspected = true;
-    if (maxAbs > MORPH_EPSILON) return true;
-  }
-  return inspected ? false : null;
+  // A facial channel must move vertices. Normal-only deltas do not count as a
+  // real facial deformation and must not let a neutral POSITION target pass.
+  if (!target || !Number.isInteger(target.POSITION)) return null;
+  const maxAbs = accessorMaxAbs(document, binary, target.POSITION);
+  return maxAbs === null ? null : maxAbs > MORPH_EPSILON;
 }
 
 function inspectSkeleton(document) {
   const nodes = Array.isArray(document.nodes) ? document.nodes : [];
+  const scenes = Array.isArray(document.scenes) ? document.scenes : [];
+  const skins = Array.isArray(document.skins) ? document.skins : [];
   const nodeNames = new Set(nodes.map(node => node?.name).filter(Boolean));
   const missingNodes = LUNA_REQUIRED_BONES.filter(name => !nodeNames.has(name));
   const armatureIndex = nodes.findIndex(node => node?.name === "Armature");
   const activeSceneIndex = Number.isInteger(document.scene) ? document.scene : 0;
-  const sceneRoots = document.scenes?.[activeSceneIndex]?.nodes || [];
+  const sceneRoots = Array.isArray(scenes[activeSceneIndex]?.nodes)
+    ? scenes[activeSceneIndex].nodes
+    : [];
   const armatureIsSceneRoot = armatureIndex >= 0 && sceneRoots.includes(armatureIndex);
-  const hasCompleteSkin = (document.skins || []).some(skin => {
-    const joints = new Set((skin.joints || []).map(index => nodes[index]?.name).filter(Boolean));
-    return LUNA_REQUIRED_BONES.every(name => joints.has(name));
+  const completeSkinIndices = skins.flatMap((skin, index) => {
+    const jointIndices = Array.isArray(skin?.joints) ? skin.joints : [];
+    const joints = new Set(jointIndices.map(nodeIndex => nodes[nodeIndex]?.name).filter(Boolean));
+    return LUNA_REQUIRED_BONES.every(name => joints.has(name)) ? [index] : [];
   });
   return {
     nodeCount: nodes.length,
     missingNodes,
     armatureIsSceneRoot,
-    hasCompleteSkin
+    hasCompleteSkin: completeSkinIndices.length > 0,
+    completeSkinIndices
   };
+}
+
+function skeletonSkinIsComplete(document, skinIndex) {
+  if (!Number.isInteger(skinIndex)) return false;
+  const nodes = Array.isArray(document.nodes) ? document.nodes : [];
+  const skins = Array.isArray(document.skins) ? document.skins : [];
+  const skin = skins[skinIndex];
+  if (!skin) return false;
+  const jointIndices = Array.isArray(skin.joints) ? skin.joints : [];
+  const joints = new Set(jointIndices.map(index => nodes[index]?.name).filter(Boolean));
+  return LUNA_REQUIRED_BONES.every(name => joints.has(name));
 }
 
 function inspectFacialMorphs(document, binary) {
   const candidates = [];
-  for (let meshIndex = 0; meshIndex < (document.meshes || []).length; meshIndex += 1) {
-    const mesh = document.meshes[meshIndex];
-    const names = mesh?.extras?.targetNames || [];
-    for (let primitiveIndex = 0; primitiveIndex < (mesh?.primitives || []).length; primitiveIndex += 1) {
-      const primitive = mesh.primitives[primitiveIndex];
-      const targets = primitive?.targets || [];
+  const meshes = Array.isArray(document.meshes) ? document.meshes : [];
+  const nodes = Array.isArray(document.nodes) ? document.nodes : [];
+  const accessors = Array.isArray(document.accessors) ? document.accessors : [];
+  for (let meshIndex = 0; meshIndex < meshes.length; meshIndex += 1) {
+    const mesh = meshes[meshIndex];
+    const names = Array.isArray(mesh?.extras?.targetNames) ? mesh.extras.targetNames : [];
+    const primitives = Array.isArray(mesh?.primitives) ? mesh.primitives : [];
+    for (let primitiveIndex = 0; primitiveIndex < primitives.length; primitiveIndex += 1) {
+      const primitive = primitives[primitiveIndex];
+      const targets = Array.isArray(primitive?.targets) ? primitive.targets : [];
       const nameSet = new Set(names);
       const missingArkit = LUNA_ARKIT_CHANNELS.filter(name => !nameSet.has(name));
       const missingVisemes = LUNA_VISEME_CHANNELS.filter(name => !nameSet.has(name));
       const nameCountMatchesTargets = names.length === targets.length;
+      const skinnedOnCompleteHumanoid = nodes.some(node =>
+        node?.mesh === meshIndex && skeletonSkinIsComplete(document, node?.skin)
+      );
+      const positionIndex = primitive?.attributes?.POSITION;
+      const basePosition = Number.isInteger(positionIndex) ? accessors[positionIndex] : null;
+      const basePositionValid = Boolean(
+        basePosition && basePosition.type === "VEC3" && basePosition.count > 0 &&
+        getAccessorLayout(document, binary, positionIndex)
+      );
+      const targetLayoutValid = basePositionValid && targets.every(target => {
+        const accessorIndex = target?.POSITION;
+        const accessor = Number.isInteger(accessorIndex) ? accessors[accessorIndex] : null;
+        return Boolean(
+          accessor && accessor.type === "VEC3" &&
+          accessor.count === basePosition.count &&
+          getAccessorLayout(document, binary, accessorIndex)
+        );
+      });
       const nonDeforming = [];
       const unchecked = [];
 
       for (let i = 0; i < names.length; i += 1) {
         const name = names[i];
-        if (name === "viseme_sil") {
-          continue; // viseme_sil is the neutral silence target; a zero delta is expected
-        }
         const hasDelta = morphHasGeometryDelta(document, binary, targets[i]);
-        if (hasDelta === false) {
-          nonDeforming.push(name);
-        } else if (hasDelta === null) {
-          unchecked.push(name);
+        if (name !== "viseme_sil" && hasDelta !== true) {
+          (hasDelta === false ? nonDeforming : unchecked).push(name);
         }
       }
 
@@ -216,6 +281,9 @@ function inspectFacialMorphs(document, binary) {
         targetCount: targets.length,
         namedTargetCount: names.length,
         nameCountMatchesTargets,
+        skinnedOnCompleteHumanoid,
+        basePositionValid,
+        targetLayoutValid,
         missingArkit,
         missingVisemes,
         nonDeforming,
@@ -227,6 +295,11 @@ function inspectFacialMorphs(document, binary) {
   candidates.sort((a, b) =>
     (a.missingArkit.length + a.missingVisemes.length) -
       (b.missingArkit.length + b.missingVisemes.length) ||
+    Number(b.nameCountMatchesTargets) - Number(a.nameCountMatchesTargets) ||
+    Number(b.targetLayoutValid) - Number(a.targetLayoutValid) ||
+    Number(b.skinnedOnCompleteHumanoid) - Number(a.skinnedOnCompleteHumanoid) ||
+    (a.nonDeforming.length + a.unchecked.length) -
+      (b.nonDeforming.length + b.unchecked.length) ||
     (b.targetCount - a.targetCount)
   );
   const best = candidates[0] || null;
@@ -267,9 +340,15 @@ export function inspectLunaGlb(input) {
   const binary = parsed.binary;
   if (document?.asset?.version !== "2.0") report.issues.push("The asset does not declare glTF 2.0.");
 
+  for (const field of ["buffers", "bufferViews", "accessors", "nodes", "skins", "scenes", "meshes", "images"]) {
+    if (document[field] !== undefined && !Array.isArray(document[field])) {
+      report.issues.push("The glTF " + field + " field must be an array.");
+    }
+  }
+
   for (const [kind, entries] of [
-    ["buffer", document.buffers || []],
-    ["image", document.images || []]
+    ["buffer", Array.isArray(document.buffers) ? document.buffers : []],
+    ["image", Array.isArray(document.images) ? document.images : []]
   ]) {
     entries.forEach((entry, index) => {
       const uri = entry?.uri;
@@ -280,6 +359,17 @@ export function inspectLunaGlb(input) {
   }
   if (report.externalResources.length) {
     report.issues.push("The GLB references external files; VEIO needs a self-contained model.");
+  }
+  const declaredBuffers = Array.isArray(document.buffers) ? document.buffers : [];
+  const primaryBuffer = declaredBuffers[0];
+  if (!primaryBuffer || !Number.isInteger(primaryBuffer.byteLength) || primaryBuffer.byteLength <= 0) {
+    report.issues.push("The GLB is missing a valid geometry buffer declaration.");
+  } else if (!primaryBuffer.uri && (
+    !binary ||
+    primaryBuffer.byteLength > binary.length ||
+    binary.length - primaryBuffer.byteLength > 3
+  )) {
+    report.issues.push("The GLB is missing a complete embedded BIN buffer or has invalid BIN padding.");
   }
   if (bytes.length > MAX_MODEL_BYTES) {
     report.issues.push("The model exceeds VEIO's 10 MiB inline renderer budget.");
@@ -303,6 +393,12 @@ export function inspectLunaGlb(input) {
   } else {
     if (!face.nameCountMatchesTargets) {
       report.issues.push("Facial target names do not match the number of morph target arrays.");
+    }
+    if (!face.skinnedOnCompleteHumanoid) {
+      report.issues.push("The facial mesh is not attached to a skin containing the complete TalkingHead humanoid joint set.");
+    }
+    if (!face.basePositionValid || !face.targetLayoutValid) {
+      report.issues.push("Facial morph targets do not share a valid position layout with the base face mesh.");
     }
     if (face.missingArkit.length) {
       report.issues.push("Missing ARKit channels: " + face.missingArkit.join(", "));

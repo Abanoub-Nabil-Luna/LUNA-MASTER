@@ -26,6 +26,35 @@ The upstream MotionEngine `Director`, `Face`, `Body`, and `TalkingHeadAdapter` a
 
 The default prototype uses Microsoft Rocketbox Female_Adult_07, converted to a compact 4.48 MB GLB. It contains all 52 ARKit blendshapes and 15 Oculus visemes. The prepare:model script downloads the pinned MIT source once and patches the three node names TalkingHead requires (Armature, LeftEye, RightEye). The model is cached locally and embedded into the desktop renderer at build time; no model download is needed when VEIO is running. See assets/LUNA_MODEL_PROVENANCE.md for the exact upstream commit and licensing.
 
+## Final LUNA character export gate
+
+The recipe and the actual export are separate artifacts. Reopen the approved recipe in the [VRM Avatar Maker](https://avatars.somanyrooms.com/editor/#r=VVDLboMwEPyX7dWqgCaE5pZDpR6q3nqOFljAivFGtkkURfx7_QgouXnWM7Mze4cLGStZwz4XQK10bGAPhws6NF8JCtA4kp_-_P0ePKq5vcH-Dj3pljw7E4C9_eN6WAcbKNSqgScCXZD25BBhsKSuyMbFCHce7HaGUCRSGgwalZB-U8C7AnqYPKsY6-hZc0rEJQPSnlGXQj6_PVhq9axYUCurTL_w4oTdBbdwvBQLHusxxWE3grNvlnvoHkFFyC2-OZReoDfK91Kh915Mk6bAZKQfxlCE27gF6htSFXggO65cmT66RH0NGIio6kqEft7CRdXOb4vDqyczwuyA4cizqWPR9Rn7y4Znb2mJy8dsQTTedQNxxlwJav8eI-q47Bs-qp-K4six2G4kqe7SsxfyZ-VttiG4kapXplPtHqrKg-PG2e_wE), verify the body/face/outfit in its preview, then use **Download as GLB**. The maker's published output preserves the features it creates, but documents mouth shapes `aa/ih/ou/ee/oh`, blinking and expressions; that does not prove it contains VEIO's full 52 ARKit channels and 15 Oculus visemes. Those must be checked in the exported file. See the maker's [project and export description](https://github.com/ffunch/vrm-avatar-maker).
+
+The GLB contract unit tests can run without downloading the prototype model, after `npm install`:
+
+```powershell
+npm run test:contract
+```
+
+Before replacing the technical Rocketbox prototype, run this read-only contract check from `modules/avatar3d`:
+
+```powershell
+npm run validate:final -- "C:\path\to\LUNA_FINAL.glb"
+```
+
+The validator checks the GLB 2.0 JSON/chunk structure, embedded resources, bufferView/accessor bounds, the TalkingHead root/eye/body joints, a complete skinned humanoid face mesh, all 52 ARKit names, all 15 viseme names, and non-zero vertex `POSITION` deformation for each facial control (except the intentionally neutral `viseme_sil`). Normal-only changes and malformed/out-of-range accessors do not pass. A filename or morph name alone is not accepted as proof of a working shape key. It does not modify the input file.
+
+A structurally valid file can be staged as the local `assets/LUNA.glb` (keep the original VRM and export separately as a backup), then run:
+
+```powershell
+npm run prepare:model
+npm run lab:motion
+```
+
+The first command rechecks the same runtime contract; the second opens the MotionEngine calibration lab on loopback. In the app, open **تجربة الحركة** to inspect each expression and the face-channel sliders. Keep the generated model local and ignored by Git; do not commit the binary model or any personal source project.
+
+**Important:** the current VRM Avatar Maker recipe does not by itself supply proof of the full TalkingHead facial contract. If the validator reports missing or non-deforming shapes, they must be authored or properly derived on a duplicate of the Blender project. Do not fill the missing channels with neutral placeholders and do not label that export production-ready. Keep the original exported VRM, because plain GLB export may omit VRM-specific metadata.
+
 ## Model requirement
 
 Use **تحميل شخصية** to replace the default with another local `.glb` file. It must be a compatible full-body human model with:
@@ -60,6 +89,7 @@ Requires Node.js 22 and npm:
 ```powershell
 cd modules/avatar3d
 npm install --no-audit --no-fund
+npm run test:contract
 npm run test:motion
 npm run build
 ```

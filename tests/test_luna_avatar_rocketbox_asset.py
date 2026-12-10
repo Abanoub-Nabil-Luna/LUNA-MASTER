@@ -49,7 +49,7 @@ def _load_glb_json() -> tuple[dict, bytes]:
     return document, data
 
 
-def test_bundled_luna_model_has_complete_talkinghead_rig_and_morphs():
+def test_active_luna_model_has_complete_talkinghead_rig_and_face_morphs():
     document, data = _load_glb_json()
     assert len(data) < 10 * 1024 * 1024, "Keep the default model inlineable for offline QWebEngine"
     nodes = document["nodes"]
@@ -68,13 +68,33 @@ def test_bundled_luna_model_has_complete_talkinghead_rig_and_morphs():
 
     meshes = document.get("meshes", [])
     assert any(mesh.get("primitives") for mesh in meshes)
-    for mesh in meshes:
+
+    # Hair, clothes and body can be separate meshes without facial morphs.
+    # Require one actual facial mesh, with every required morph, attached to
+    # the complete humanoid skin rather than demanding 67 keys on every mesh.
+    valid_face_meshes = []
+    for mesh_index, mesh in enumerate(meshes):
         names = set(mesh.get("extras", {}).get("targetNames", []))
         for primitive in mesh.get("primitives", []):
             targets = primitive.get("targets", [])
-            assert len(names) == len(targets) == 67
-            assert ARKIT <= names
-            assert VISEMES <= names
+            if not (ARKIT <= names and VISEMES <= names):
+                continue
+            assert len(names) == len(targets)
+            attached_to_complete_skin = any(
+                node.get("mesh") == mesh_index
+                and isinstance(node.get("skin"), int)
+                and 0 <= node["skin"] < len(document.get("skins", []))
+                and REQUIRED_BONES <= {
+                    nodes[index]["name"]
+                    for index in document["skins"][node["skin"]].get("joints", [])
+                    if 0 <= index < len(nodes) and nodes[index].get("name")
+                }
+                for node in nodes
+            )
+            if attached_to_complete_skin:
+                valid_face_meshes.append(mesh_index)
+
+    assert valid_face_meshes, "A fully skinned face mesh must carry all 52 ARKit and 15 Oculus morphs"
 
 
 def test_luna_model_provenance_and_license_are_present():
