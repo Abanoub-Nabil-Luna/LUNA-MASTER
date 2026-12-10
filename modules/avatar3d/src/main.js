@@ -1,6 +1,7 @@
 import { TalkingHead } from "../vendor/talkinghead/modules/talkinghead.mjs";
 import { MotionEngine } from "../vendor/motion-engine/src/index.js";
 import { applyBehaviorEyeFrame as applyRawBehaviorEyeFrame } from "./behavior-bridge.js";
+import { HumanMotionBridge, applyBehaviorGestureFrame } from "./human-motion-bridge.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { FACE_MORPH_GROUPS, clampFaceMorphValue, createDefaultFaceCalibrationProfile, getFaceMorphGroups, inspectFaceCalibrationRig, normalizeFaceCalibrationProfile } from "./face-calibration.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
@@ -79,6 +80,8 @@ let lastSpeechGestureAt = -10;
 let calibrationHand = "right";
 let activeFaceModelName = "luna-default";
 const activeFaceCalibrationMorphs = new Set();
+const humanMotionBridge = new HumanMotionBridge({ transitionMs: 145 });
+const behaviorGestureState = {};
 
 const CALIBRATION_GROUPS = [
   { key: "position", title: "موضع الغرض من راحة اليد", min: -0.25, max: 0.25, step: 0.005, scale: 1, unit: "m" },
@@ -238,6 +241,10 @@ function applyState(payload) {
 
   applyVisemes(frame);
   applySpeechEmphasis(frame);
+  applyBehaviorGestureFrame(motion, frame, behaviorGestureState, payload.decision || null);
+  humanMotionBridge.apply(head, frame, {
+    headGestureActive: Boolean(motion.body.current.head)
+  });
   activeBehaviorEyeMorphs = applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs);
 }
 
@@ -365,6 +372,9 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     motion = null;
   }
   if (motionPreviewPanel && !motionPreviewPanel.hidden) renderMotionPreviewOptions();
+  humanMotionBridge.reset(head);
+  behaviorGestureState.lastGesture = "";
+
   try {
     await head.showAvatar({
       url: nextUrl,
@@ -1024,6 +1034,8 @@ window.VEIOAvatar = {
     };
   },
   dispose() {
+    humanMotionBridge.reset(head);
+    behaviorGestureState.lastGesture = "";
     stopNotificationTicker();
     if (sideNotifications) {
       sideNotifications.dispose();
