@@ -3,7 +3,8 @@ import {
   inspectLunaGlb,
   LUNA_ARKIT_CHANNELS,
   LUNA_VISEME_CHANNELS,
-  LUNA_REQUIRED_BONES
+  LUNA_REQUIRED_BONES,
+  LUNA_BREATHING_SUPPORT_BONES
 } from "./luna-glb-contract.js";
 
 function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = null, externalImage = false } = {}) {
@@ -184,6 +185,15 @@ describe("LUNA final GLB contract", () => {
     const report = inspectLunaGlb(toGlb({ document: null, binary: Buffer.alloc(4) }));
     expect(report.valid).toBe(false);
     expect(report.issues[0]).toMatch(/document object/i);
+  });
+
+  it("requires the torso and arm bones driven by TalkingHead chestInhale", () => {
+    expect(LUNA_BREATHING_SUPPORT_BONES).toEqual([
+      "Spine1", "Neck", "LeftArm", "RightArm"
+    ]);
+    expect(LUNA_REQUIRED_BONES).toEqual(
+      expect.arrayContaining(LUNA_BREATHING_SUPPORT_BONES)
+    );
   });
 
   it("keeps the contract pinned to the renderer's exact channels and bones", () => {
