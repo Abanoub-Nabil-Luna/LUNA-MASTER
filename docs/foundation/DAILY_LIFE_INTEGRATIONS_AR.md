@@ -143,10 +143,8 @@
 
 ## بطاقات ظاهرة لكنها مقفولة حاليًا
 
-- **Slack MCP** — الخادم الرسمي `https://mcp.slack.com/mcp` أصبح قابلًا للإعداد في VEIO عبر OAuth 2.1 + PKCE وClient ID/Secret، مع موافقة مسؤول مساحة العمل وشرط تفعيل `settings.is_mcp_enabled: true` في App Manifest. يبدأ القالب بصلاحيات قراءة فقط؛ لا تطلب صلاحيات كتابة دون مراجعة منفصلة. مهارات Slack الست تظل منفصلة عن ربط مساحة العمل. https://docs.slack.dev/ai/slack-mcp-server/
 - **Trello MCP** — خادم Atlassian الرسمي سحابي ويعتمد OAuth 2.0 consent، ولا يدعم Personal API Tokens لمصادقة MCP. يظل مقفولًا حتى دعم OAuth browser flow وتخزين refresh tokens بشكل آمن. https://github.com/atlassian/trello-mcp-server
 - **WhatsApp MCP Stream** — مشروع `loglux/whatsapp-mcp-stream` يستخدم Baileys وStreamable HTTP، لكن README يصرح أن مصادقة MCP المدمجة غير موجودة. رمز رفع الملفات الاختياري لا يحمي نقطة MCP. البطاقة مقفولة حتى مراجعة بوابة مصادقة مستقلة وحماية لوحة الإدارة والوسائط. https://github.com/loglux/whatsapp-mcp-stream
-- **Notion** — الخدمة المستضافة `https://mcp.notion.com/mcp` أصبحت قابلة للربط في VEIO عبر OAuth Authorization Code + PKCE وDynamic Client Registration وتجديد الرموز، باستخدام MCP Python SDK الرسمي وتخزين جلسة محمي. راجع مساحة العمل والصلاحيات قبل الموافقة. https://github.com/makenotion/notion-cookbook/blob/main/docs/mcp-client-integration.md
 - **Vercel** — الخادم الرسمي `https://mcp.vercel.com` يستخدم OAuth ويقصر الاتصال على عملاء تمت مراجعتهم واعتمادهم. https://vercel.com/docs/agent-resources/vercel-mcp
 - **Remote Desktop Commander** — الخدمة المستضافة beta تستخدم OAuth PKCE وتطبيق جهاز مقترنًا، وتمنح المساعد صلاحيات الملفات والطرفية. المستودع العام يحتوي الوثائق والـmanifests فقط، والتنفيذ المستضاف proprietary. https://github.com/desktop-commander/remote-desktop-commander
 - **Shop MCP** — خادم Shopify الرسمي `https://mcp.shop.com/` يتطلب MCP protocol `2026-07-28` وOAuth. عميل VEIO الحالي ينفذ `2025-03-26` ويرفض أي إصدار غير مدعوم. لا يوجد Checkout أو دفع في VEIO حاليًا. https://github.com/Shopify/shop
