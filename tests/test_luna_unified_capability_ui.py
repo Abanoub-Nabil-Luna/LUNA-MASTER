@@ -38,13 +38,12 @@ def test_improve_features_integrations_plugins_control_room_and_luna_are_grouped
     assert "settings_management_action.triggered.connect" in MAIN
 
 
-def test_old_management_shortcuts_no_longer_open_separate_centers_from_hamburger():
-    for action in ("features_action", "improvement_action", "integrations_action", "extensions_action"):
-        assert f"hamburger_menu.removeAction({_settings_action(action)})" in MAIN
-
-
-def _settings_action(action: str) -> str:
-    return action
+def test_old_management_shortcuts_are_removed_from_hamburger_and_redirected_to_settings():
+    assert "for _settings_only_action in (features_action, improvement_action, integrations_action, extensions_action):" in MAIN
+    assert "hamburger_menu.removeAction(_settings_only_action)" in MAIN
+    assert "settings_management_action.triggered.connect" in MAIN
+    assert "features_action.triggered.connect(lambda checked=False: open_settings_section('manage'))" in MAIN
+    assert "improvement_action.triggered.connect(lambda checked=False: open_settings_section('improve'))" in MAIN
 
 
 def test_file_search_and_study_sources_are_registered_as_luna_tools():
