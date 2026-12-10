@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VirtualPropController } from "./virtual-props.js";
+import { createDefaultVirtualPropCalibration } from "./virtual-prop-calibration.js";
 
 function makeRig() {
   const armature = new THREE.Group();
@@ -130,6 +131,50 @@ describe("VirtualPropController", () => {
     });
     expect(head.armature.getObjectByName("RightHand").children).toHaveLength(1);
     expect(head.stopGesture).toHaveBeenCalled();
+  });
+
+
+  it("applies per-prop and per-hand calibrated transforms and IK targets", () => {
+    const calibration = createDefaultVirtualPropCalibration();
+    calibration.props.phone.right = {
+      position: [0.1, 0.02, -0.03],
+      rotation: [0.1, 0.2, 0.3],
+      target: [-0.4, -0.25, 0.1],
+    };
+    controller = new VirtualPropController(head, { calibration });
+
+    controller.show("phone", "right");
+
+    expect(controller.active.object.position.toArray()).toEqual([0.1, 0.02, -0.03]);
+    expect(controller.active.object.rotation.toArray().slice(0, 3)).toEqual([0.1, 0.2, 0.3]);
+    expect(head.ikSolve.mock.calls[0][1].toArray()).toEqual([-0.4, -0.25, 0.1]);
+  });
+
+  it("updates the active prop when a calibration profile changes", () => {
+    controller.show("phone", "right");
+    const calibration = controller.getCalibration();
+    calibration.props.phone.right.position = [0.11, 0.03, -0.02];
+    calibration.props.phone.right.target = [-0.36, -0.24, 0.12];
+
+    const saved = controller.setCalibration(calibration);
+
+    expect(controller.active.object.position.toArray()).toEqual([0.11, 0.03, -0.02]);
+    expect(head.ikSolve.mock.calls.at(-1)[1].toArray()).toEqual([-0.36, -0.24, 0.12]);
+    expect(saved.props.phone.right.position).toEqual([0.11, 0.03, -0.02]);
+  });
+
+  it("rolls back calibration and prop transforms if recalibrated IK fails", () => {
+    controller.show("phone", "right");
+    const original = controller.getCalibration();
+    const changed = controller.getCalibration();
+    changed.props.phone.right.position = [0.2, 0.1, 0.05];
+    head.ikSolve.mockImplementationOnce(() => {
+      throw new Error("calibrated IK failed");
+    });
+
+    expect(() => controller.setCalibration(changed)).toThrow("calibrated IK failed");
+    expect(controller.getCalibration()).toEqual(original);
+    expect(controller.active.object.position.toArray()).toEqual(original.props.phone.right.position);
   });
 
   it("is safe to clear or dispose more than once", () => {
