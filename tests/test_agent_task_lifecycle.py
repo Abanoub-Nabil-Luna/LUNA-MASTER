@@ -102,3 +102,17 @@ def test_tracker_supports_multiple_parallel_workers_without_mixing_counts():
     assert status["active_count"] == 2
     assert status["value"] == "2 مهام نشطة"
     assert "وكيل الكمبيوتر" in status["detail"]
+
+
+def test_cancel_all_marks_every_active_task_and_keeps_completed_history():
+    tracker = AgentTaskLifecycle()
+    first = tracker.begin("tools")
+    second = tracker.begin("computer")
+    done = tracker.begin("tools")
+    tracker.complete(done, verified=True)
+
+    assert tracker.cancel_all() == 2
+    assert tracker.panel_status()["active_count"] == 0
+    assert tracker._tasks[done].phase == "completed"
+    assert tracker._tasks[first].phase == "cancelled"
+    assert tracker._tasks[second].phase == "cancelled"
