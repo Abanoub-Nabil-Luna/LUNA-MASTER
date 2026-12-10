@@ -318,6 +318,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     motion.dispose();
     motion = null;
   }
+  if (motionPreviewPanel && !motionPreviewPanel.hidden) renderMotionPreviewOptions();
   try {
     await head.showAvatar({
       url: nextUrl,
@@ -338,6 +339,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     head.makeEyeContact(700);
     modelReady = true;
     modelLoading = false;
+    if (motionPreviewPanel && !motionPreviewPanel.hidden) renderMotionPreviewOptions();
     modelLoadError = "";
     setModelStatus("LUNA MODEL READY · " + fileName.toUpperCase().slice(0, 18));
     showNotice("تم تحميل الهيكل ثلاثي الأبعاد. تعبيرات FACS وحركات الرأس واليدين جاهزة.");
@@ -347,6 +349,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     modelReady = false;
     modelLoading = false;
     modelLoadError = String(error?.message || "GLB model failed to load");
+    if (motionPreviewPanel && !motionPreviewPanel.hidden) renderMotionPreviewOptions();
     if (ownsObjectUrl) URL.revokeObjectURL(nextUrl);
     if (head?.armature && !motion) {
       try { motion = createMotionEngine(head); } catch { motion = null; }
@@ -579,7 +582,9 @@ function fillMotionPreviewSelect(select, names, preferred) {
 }
 
 function renderMotionPreviewOptions() {
-  const catalog = getMotionPreviewCatalog(motion);
+  const catalog = modelReady
+    ? getMotionPreviewCatalog(motion)
+    : { expressions: [], head: [], hands: [] };
   fillMotionPreviewSelect(previewExpressionSelect, catalog.expressions, "smirk_left");
   fillMotionPreviewSelect(previewHeadSelect, catalog.head, "nod");
   fillMotionPreviewSelect(previewHandsSelect, catalog.hands, "wave");
