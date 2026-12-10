@@ -2,6 +2,7 @@ import { TalkingHead } from "../vendor/talkinghead/modules/talkinghead.mjs";
 import { MotionEngine } from "../vendor/motion-engine/src/index.js";
 import { applyBehaviorEyeFrame as applyRawBehaviorEyeFrame } from "./behavior-bridge.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
+import { FACE_MORPH_GROUPS, clampFaceMorphValue, createDefaultFaceCalibrationProfile, getFaceMorphGroups, inspectFaceCalibrationRig, normalizeFaceCalibrationProfile } from "./face-calibration.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
 import { VirtualPropController } from "./virtual-props.js";
 import { VirtualNotificationLayer } from "./virtual-notifications.js";
@@ -47,6 +48,14 @@ const playPreviewHeadButton = document.getElementById("play-preview-head");
 const playPreviewHandsButton = document.getElementById("play-preview-hands");
 const playPreviewComboButton = document.getElementById("play-preview-combo");
 const resetPreviewMotionButton = document.getElementById("reset-preview-motion");
+const faceCalibrationGroupSelect = document.getElementById("face-calibration-group");
+const faceCalibrationFields = document.getElementById("face-calibration-fields");
+const faceCalibrationRigStatus = document.getElementById("face-calibration-rig-status");
+const faceCalibrationExpressionSelect = document.getElementById("face-calibration-expression");
+const faceCalibrationExpressionSlider = document.getElementById("face-calibration-expression-scale");
+const faceCalibrationExpressionValue = document.getElementById("face-calibration-expression-value");
+const faceCalibrationApplyButton = document.getElementById("save-face-expression-calibration");
+const resetFaceCalibrationButton = document.getElementById("reset-face-calibration");
 
 let head = null;
 let motion = null;
@@ -68,6 +77,8 @@ let noticeTimer = 0;
 let screenFocusUntil = 0;
 let lastSpeechGestureAt = -10;
 let calibrationHand = "right";
+let activeFaceModelName = "luna-default";
+const activeFaceCalibrationMorphs = new Set();
 
 const CALIBRATION_GROUPS = [
   { key: "position", title: "موضع الغرض من راحة اليد", min: -0.25, max: 0.25, step: 0.005, scale: 1, unit: "m" },
@@ -234,10 +245,35 @@ function applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs) {
   return applyRawBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs, { skipGaze: Date.now() < screenFocusUntil });
 }
 
-function createMotionEngine(head) {
+function faceCalibrationStorageKey(modelName = activeFaceModelName) {
+  const slug = String(modelName || "luna-default").toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 72) || "luna-default";
+  return "veio.luna.face-calibration.v1." + slug;
+}
+
+function readSavedFaceCalibration(modelName = activeFaceModelName) {
+  try {
+    const raw = window.localStorage.getItem(faceCalibrationStorageKey(modelName));
+    return normalizeFaceCalibrationProfile(raw ? JSON.parse(raw) : null, modelName);
+  } catch {
+    return createDefaultFaceCalibrationProfile(modelName);
+  }
+}
+
+function writeSavedFaceCalibration(profile, modelName = activeFaceModelName) {
+  try {
+    const normalized = normalizeFaceCalibrationProfile(profile, modelName);
+    window.localStorage.setItem(faceCalibrationStorageKey(modelName), JSON.stringify(normalized));
+    return { ok: true, profile: normalized };
+  } catch {
+    return { ok: false, profile: normalizeFaceCalibrationProfile(profile, modelName) };
+  }
+}
+
+function createMotionEngine(head, modelName = activeFaceModelName) {
+  const faceCalibration = readSavedFaceCalibration(modelName);
   const engine = new MotionEngine(head, {
     face: {
-      facs: buildLunaFacsCatalog(),
+      facs: buildLunaFacsCatalog(faceCalibration),
       fade: 460,
       sustain: 0.76,
       speechMouth: 0.22,
@@ -339,7 +375,8 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     lastDecisionSignature = "";
     activeVisemes.clear();
     activeBehaviorEyeMorphs = new Set();
-    motion = createMotionEngine(head);
+    activeFaceModelName = String(fileName || "luna-default");
+    motion = createMotionEngine(head, activeFaceModelName);
     virtualProps = new VirtualPropController(head, { calibration: readSavedPropCalibration() });
     try {
       sideNotifications = new VirtualNotificationLayer(head.armature);
@@ -541,7 +578,10 @@ function openPropCalibration() {
   if (!calibrationPanel) return;
   if (motionPreviewPanel && !motionPreviewPanel.hidden) {
     motionPreviewPanel.hidden = true;
-    if (currentAvatarState !== "speaking") resetAvatarMotionPreview();
+    if (currentAvatarState !== "speaking") {
+    clearTemporaryFaceCalibrationMorphs();
+    resetAvatarMotionPreview();
+  }
   }
   calibrationPanel.hidden = false;
   renderPropCalibrationControls();
@@ -644,6 +684,139 @@ function renderMotionPreviewOptions() {
   fillMotionPreviewSelect(previewExpressionSelect, catalog.expressions, "smirk_left");
   fillMotionPreviewSelect(previewHeadSelect, catalog.head, "nod");
   fillMotionPreviewSelect(previewHandsSelect, catalog.hands, "wave");
+  renderFaceCalibrationOptions(catalog.expressions);
+}
+
+function renderFaceCalibrationGroups() {
+  if (!faceCalibrationGroupSelect) return;
+  const previous = faceCalibrationGroupSelect.value;
+  faceCalibrationGroupSelect.replaceChildren();
+  for (const group of getFaceMorphGroups()) {
+    const option = document.createElement("option");
+    option.value = group.id;
+    option.textContent = group.label;
+    faceCalibrationGroupSelect.append(option);
+  }
+  faceCalibrationGroupSelect.value = FACE_MORPH_GROUPS.some((group) => group.id === previous)
+    ? previous
+    : "brows";
+}
+
+function renderFaceCalibrationChannels() {
+  if (!faceCalibrationFields) return;
+  faceCalibrationFields.replaceChildren();
+  const groupId = faceCalibrationGroupSelect?.value || "brows";
+  const group = getFaceMorphGroups().find((item) => item.id === groupId);
+  const available = new Set(Object.keys(head?.mtAvatar || {}));
+  if (!group) return;
+  for (const channel of group.channels) {
+    const row = document.createElement("label");
+    row.className = "face-calibration-axis";
+    const name = document.createElement("span");
+    name.className = "face-calibration-axis-name";
+    name.textContent = channel.label;
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = "0";
+    slider.max = String(channel.max);
+    slider.step = "0.01";
+    slider.disabled = !modelReady || !available.has(channel.name) || currentAvatarState === "speaking";
+    const fixed = head?.getFixedValue?.(channel.name);
+    slider.value = String(Math.max(0, Math.min(channel.max, Number(fixed) || 0)));
+    const readout = document.createElement("output");
+    readout.textContent = Number(slider.value).toFixed(2);
+    slider.addEventListener("input", () => {
+      const value = clampFaceMorphValue(channel.name, slider.value);
+      if (value === null || !head?.mtAvatar?.[channel.name]) {
+        readout.textContent = "غير متاح";
+        return;
+      }
+      head.setFixedValue(channel.name, value);
+      activeFaceCalibrationMorphs.add(channel.name);
+      readout.textContent = value.toFixed(2);
+    });
+    row.append(name, slider, readout);
+    faceCalibrationFields.append(row);
+  }
+}
+
+function renderFaceCalibrationOptions(expressionNames = []) {
+  if (faceCalibrationGroupSelect && !faceCalibrationGroupSelect.options.length) renderFaceCalibrationGroups();
+  const previous = faceCalibrationExpressionSelect?.value || "happy";
+  fillMotionPreviewSelect(faceCalibrationExpressionSelect, expressionNames.filter((name) => name !== "neutral"), "happy");
+  if (faceCalibrationExpressionSelect && expressionNames.includes(previous)) {
+    faceCalibrationExpressionSelect.value = previous;
+  }
+  updateFaceCalibrationExpressionReadout();
+  const report = inspectFaceCalibrationRig(head, motion);
+  if (faceCalibrationRigStatus) {
+    if (!modelReady || !motion) {
+      faceCalibrationRigStatus.textContent = "حمّل موديل GLB متوافقًا لبدء فحص قنوات الوجه.";
+    } else {
+      faceCalibrationRigStatus.textContent =
+        "قنوات الوجه المتاحة: " + report.availableChannelCount + "/" + report.channelCount +
+        " · قنوات التعبيرات المفقودة: " + report.missingExpressionMorphs.length +
+        (report.missingExpressionMorphs.length ? " (" + report.missingExpressionMorphs.slice(0, 5).join("، ") + ")" : " · جميع أهداف FACS متاحة");
+    }
+  }
+  renderFaceCalibrationChannels();
+}
+
+function updateFaceCalibrationExpressionReadout() {
+  if (!faceCalibrationExpressionSelect || !faceCalibrationExpressionSlider) return;
+  const profile = readSavedFaceCalibration();
+  const name = faceCalibrationExpressionSelect.value;
+  const scale = profile.expressionScales[name] ?? 1;
+  faceCalibrationExpressionSlider.value = String(scale);
+  if (faceCalibrationExpressionValue) faceCalibrationExpressionValue.textContent = Math.round(scale * 100) + "%";
+}
+
+function clearTemporaryFaceCalibrationMorphs() {
+  if (head?.setFixedValue) {
+    for (const name of activeFaceCalibrationMorphs) head.setFixedValue(name, null);
+  }
+  activeFaceCalibrationMorphs.clear();
+}
+
+function resetFaceCalibrationChannels() {
+  clearTemporaryFaceCalibrationMorphs();
+  if (motion?.face) {
+    motion.face.reset();
+    motion.face.play("neutral");
+  }
+  renderFaceCalibrationChannels();
+  if (faceCalibrationRigStatus) faceCalibrationRigStatus.textContent = "تمت إزالة قيم المعاينة المؤقتة وإرجاع الوجه إلى الوضع الطبيعي.";
+}
+
+function applyFaceExpressionCalibration() {
+  if (!modelReady || !head || !motion) {
+    if (faceCalibrationRigStatus) faceCalibrationRigStatus.textContent = "حمّل الشخصية ثلاثية الأبعاد أولًا.";
+    return false;
+  }
+  if (currentAvatarState === "speaking") {
+    if (faceCalibrationRigStatus) faceCalibrationRigStatus.textContent = "انتظر انتهاء الكلام قبل تطبيق معايرة الوجه.";
+    return false;
+  }
+  const name = faceCalibrationExpressionSelect?.value;
+  if (!name || !motion.face.facs.expressions[name]) return false;
+  const profile = readSavedFaceCalibration();
+  const scale = Math.max(0, Math.min(1, Number(faceCalibrationExpressionSlider?.value) || 0));
+  profile.expressionScales[name] = scale;
+  const saved = writeSavedFaceCalibration(profile);
+  clearTemporaryFaceCalibrationMorphs();
+  motion.dispose();
+  motion = createMotionEngine(head, activeFaceModelName);
+  motion.face.play("neutral");
+  motion.face.play(name);
+  renderMotionPreviewOptions();
+  if (faceCalibrationExpressionSelect) faceCalibrationExpressionSelect.value = name;
+  if (faceCalibrationExpressionValue) faceCalibrationExpressionValue.textContent = Math.round(scale * 100) + "%";
+  if (faceCalibrationRigStatus) {
+    faceCalibrationRigStatus.textContent = saved.ok
+      ? "تم تطبيق وحفظ " + motionPreviewLabel(name) + " بنسبة " + Math.round(scale * 100) + "% لهذا الموديل على هذا الجهاز."
+      : "تم تطبيق المعايرة لهذه الجلسة، لكن تعذر حفظها في التخزين المحلي.";
+  }
+  return true;
 }
 
 function openMotionPreview() {
@@ -671,6 +844,7 @@ function runAvatarMotionPreview(request) {
     return { ok: false, reason: "avatar_speaking" };
   }
 
+  if (request.expression) clearTemporaryFaceCalibrationMorphs();
   const result = playMotionPreview(motion, request);
   if (!result.ok) {
     motionPreviewStatus.textContent = result.errors?.length
@@ -692,6 +866,7 @@ function resetAvatarMotionPreview() {
     if (motionPreviewStatus) motionPreviewStatus.textContent = "حمّل الشخصية ثلاثية الأبعاد أولًا.";
     return false;
   }
+  clearTemporaryFaceCalibrationMorphs();
   const reset = resetMotionPreview(motion);
   motionPreviewStatus.textContent = reset
     ? "تم إيقاف إيماءات الرأس واليدين وإرجاع الوجه إلى الوضع الطبيعي."
@@ -757,6 +932,11 @@ playPreviewHeadButton?.addEventListener("click", previewHeadGesture);
 playPreviewHandsButton?.addEventListener("click", previewHandGesture);
 playPreviewComboButton?.addEventListener("click", previewCombinedMotion);
 resetPreviewMotionButton?.addEventListener("click", resetAvatarMotionPreview);
+faceCalibrationGroupSelect?.addEventListener("change", renderFaceCalibrationChannels);
+faceCalibrationExpressionSelect?.addEventListener("change", updateFaceCalibrationExpressionReadout);
+faceCalibrationExpressionSlider?.addEventListener("input", updateFaceCalibrationExpressionReadout);
+faceCalibrationApplyButton?.addEventListener("click", applyFaceExpressionCalibration);
+resetFaceCalibrationButton?.addEventListener("click", resetFaceCalibrationChannels);
 for (const button of viewButtons) {
   button.addEventListener("click", () => setView(button.dataset.avatarView));
 }
@@ -778,6 +958,13 @@ window.VEIOAvatar = {
   clearVirtualProp,
   notifySidePanel,
   clearSideNotifications,
+  getFaceCalibrationStatus() {
+    return inspectFaceCalibrationRig(head, motion);
+  },
+  resetFaceCalibration() {
+    resetFaceCalibrationChannels();
+    return true;
+  },
   getVirtualPropStatus() {
     return virtualProps ? virtualProps.status : { active: false, prop: null, hand: null };
   },
