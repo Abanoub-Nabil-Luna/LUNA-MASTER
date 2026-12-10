@@ -3857,6 +3857,8 @@ def play_audio(filename, viseme_timeline=None, spoken_text='', prosody_timeline=
         current_audio_file = filename
         ev_avatar.set_state('speaking')
         player.play()
+        if 'settings_audio_status' in globals():
+            settings_audio_status.setText('صوت LUNA يعمل الآن؛ حركة الفم تتبع التوقيت المتاح من محرك الصوت.')
         start_speech_interrupt_monitor()
     except Exception as error:
         current_viseme_timeline = []
@@ -3867,6 +3869,8 @@ def play_audio(filename, viseme_timeline=None, spoken_text='', prosody_timeline=
         if ev_avatar.state == 'speaking':
             ev_avatar.set_state('ready')
         add_chat_message('الصوت', 'تعذر تشغيل الصوت: ' + str(error), '#ff7777')
+        if 'settings_audio_status' in globals():
+            settings_audio_status.setText('تعذر تشغيل معاينة الصوت: ' + type(error).__name__)
         resume_continuous_voice()
         QTimer.singleShot(300, start_wake_word_listener)
 
@@ -9872,6 +9876,81 @@ settings_audio_stop_all_button.clicked.connect(lambda: stop_continuous_voice(sho
 settings_continuous_toggle.toggled.connect(_voice_page_continuous_changed)
 settings_voice_selector.currentIndexChanged.connect(voice_selector.setCurrentIndex)
 
+def settings_voice_choice_changed(_index=None):
+    PARTIAL_FEATURES.state['voice_name'] = str(voice_selector.currentData() or 'ar-EG-ShakirNeural')
+    PARTIAL_FEATURES._save()
+    settings_audio_status.setText('تم حفظ صوت LUNA للاستخدام في الردود القادمة.')
+
+def settings_voice_speed_changed(_index=None):
+    global VOICE_RATE
+    VOICE_RATE = str(settings_voice_speed_combo.currentData() or '-5%')
+    PARTIAL_FEATURES.state['voice_rate'] = VOICE_RATE
+    PARTIAL_FEATURES._save()
+    settings_audio_status.setText('تم حفظ سرعة كلام LUNA للردود القادمة.')
+
+def _save_voice_volume():
+    PARTIAL_FEATURES.state['voice_volume'] = int(VOICE_VOLUME)
+    PARTIAL_FEATURES._save()
+
+voice_volume_save_timer = QTimer(window)
+voice_volume_save_timer.setSingleShot(True)
+voice_volume_save_timer.setInterval(350)
+voice_volume_save_timer.timeout.connect(_save_voice_volume)
+
+def settings_voice_volume_changed(value):
+    global VOICE_VOLUME
+    VOICE_VOLUME = max(0, min(100, int(value)))
+    audio_output.setVolume(VOICE_VOLUME / 100.0)
+    settings_voice_volume_value.setText(f'{VOICE_VOLUME}%')
+    PARTIAL_FEATURES.state['voice_volume'] = VOICE_VOLUME
+    voice_volume_save_timer.start()
+
+def preview_luna_voice():
+    if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+        settings_audio_status.setText('وضع الخصوصية الخاص يمنع طلب الصوت السحابي؛ لم يتم تشغيل المعاينة.')
+        return
+    if LOK.emergency_stopped or not CAPABILITIES.enabled('voice_output'):
+        settings_audio_status.setText('الرد الصوتي غير متاح حاليًا؛ راجع المهارة وإيقاف الطوارئ.')
+        return
+    settings_audio_status.setText('جارٍ تجهيز جملة معايرة قصيرة بالصوت المختار...')
+    speak_text('مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.', force=True)
+
+persona_save_timer = QTimer(window)
+persona_save_timer.setSingleShot(True)
+persona_save_timer.setInterval(350)
+
+def _save_persona_calibration():
+    PARTIAL_FEATURES._save()
+    refresh_system_prompt()
+    settings_persona_status.setText('تم حفظ أسلوب شخصية LUNA وتطبيقه على المحادثات القادمة.')
+
+persona_save_timer.timeout.connect(_save_persona_calibration)
+
+def settings_persona_value_changed(key, value):
+    values = dict(persona_values(PARTIAL_FEATURES.state))
+    values[key] = max(0, min(100, int(value)))
+    PARTIAL_FEATURES.state['persona'] = values
+    _persona_value_labels[key].setText(f'{values[key]}%')
+    settings_persona_status.setText('تغيير الشخصية جاهز للحفظ...')
+    persona_save_timer.start()
+
+for _persona_key, _persona_slider in _persona_sliders.items():
+    _persona_slider.valueChanged.connect(
+        lambda value, key=_persona_key: settings_persona_value_changed(key, value)
+    )
+
+def reset_luna_personality():
+    for key, value in PERSONA_DEFAULT.items():
+        _persona_sliders[key].setValue(value)
+    settings_persona_status.setText('تمت إعادة القيم الافتراضية؛ جارٍ حفظها...')
+
+settings_persona_reset_button.clicked.connect(reset_luna_personality)
+settings_voice_preview_button.clicked.connect(preview_luna_voice)
+settings_voice_speed_combo.currentIndexChanged.connect(settings_voice_speed_changed)
+settings_voice_volume_slider.valueChanged.connect(settings_voice_volume_changed)
+settings_voice_selector.currentIndexChanged.connect(settings_voice_choice_changed)
+voice_selector.currentIndexChanged.connect(settings_voice_choice_changed)
+
 _control_room_dialog = None
 
 def _control_room_worker_running(worker):
@@ -10115,6 +10194,17 @@ def _sync_workspace_controls():
     for control in (voice_continuous_toggle, settings_continuous_toggle):
         control.blockSignals(True); control.setChecked(running); control.blockSignals(False)
     settings_voice_selector.blockSignals(True); settings_voice_selector.setCurrentIndex(max(0, voice_selector.currentIndex())); settings_voice_selector.blockSignals(False)
+    _saved_speed_index = settings_voice_speed_combo.findData(VOICE_RATE)
+    if _saved_speed_index >= 0:
+        settings_voice_speed_combo.blockSignals(True)
+        settings_voice_speed_combo.setCurrentIndex(_saved_speed_index)
+        settings_voice_speed_combo.blockSignals(False)
+    _current_volume = max(0, min(100, int(PARTIAL_FEATURES.state.get('voice_volume', VOICE_VOLUME))))
+    if settings_voice_volume_slider.value() != _current_volume:
+        settings_voice_volume_slider.blockSignals(True)
+        settings_voice_volume_slider.setValue(_current_volume)
+        settings_voice_volume_slider.blockSignals(False)
+    settings_voice_volume_value.setText(f'{_current_volume}%')
     _sync_voice_page_status()
     sync_settings_provider_status()
     active_privacy = PARTIAL_FEATURES.state.get('privacy_mode', 'normal')
