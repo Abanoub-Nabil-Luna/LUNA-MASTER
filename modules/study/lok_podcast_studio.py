@@ -1,4 +1,6 @@
-"""Podcast studio: two-voice dialogue scripts from study material, per-segment
+"""Catalog feature: LOKY-155 (LOKY AI Podcast & Video Overview).
+
+Podcast studio: two-voice dialogue scripts from study material, per-segment
 speech synthesis, and best-effort stitching into a single audio file.
 
 Honest degradation: without ffmpeg the per-segment files are kept and the

@@ -1,4 +1,6 @@
-"""Optional LiveKit voice agent using LUNA's local OpenAI-compatible model gateway.
+"""Catalog feature: LOKY-157 (LOKY Live Multimodal Session).
+
+Optional LiveKit voice agent using LUNA's local OpenAI-compatible model gateway.
 
 LiveKit handles room/media sessions and speech inference; LUNA remains the LLM.
 Set LiveKit credentials and gateway configuration in the local .env file.

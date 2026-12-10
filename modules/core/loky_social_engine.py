@@ -1,4 +1,6 @@
-"""LOKY Social Personality Engine (V5 الموحّد).
+"""Catalog feature: LOKY-156 (LOKY Social Intelligence).
+
+LOKY Social Personality Engine (V5 الموحّد).
 
 محاكاة أسلوب اجتماعي بيتكيف مع الحوار — مش مشاعر بشرية حقيقية، والمحرك بيقولها بصراحة لو اتسأل.
 

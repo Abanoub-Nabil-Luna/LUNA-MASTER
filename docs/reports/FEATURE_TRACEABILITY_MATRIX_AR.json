@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-10T19:29:27.632781+00:00",
+  "generated_at_utc": "2026-12-10T20:13:17.934535+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,9 +12,9 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "partial": 51,
+    "partial": 72,
     "needs_setup": 6,
-    "specification_only": 115,
+    "specification_only": 94,
     "implemented_needs_device_test": 65
   },
   "total": 237,
@@ -1408,10 +1408,16 @@
       ],
       "owner": "security_governance",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group5.py"
+        ],
+        "code_matched_needle": [
+          "التنبؤ بالمشكلات والمخاطر",
+          "التنبؤ بالمشكلات والمخاطر"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -1435,10 +1441,16 @@
       ],
       "owner": "cognitive_core",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group5.py"
+        ],
+        "code_matched_needle": [
+          "الوعي بتغير النشاط",
+          "الوعي بتغير النشاط"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -1461,10 +1473,16 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group5.py"
+        ],
+        "code_matched_needle": [
+          "التحكم بإيماءات اليد",
+          "التحكم بإيماءات اليد"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -1487,10 +1505,16 @@
       ],
       "owner": "knowledge_truth",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group5.py"
+        ],
+        "code_matched_needle": [
+          "الأرشيف الذكي",
+          "الأرشيف الذكي"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -1514,10 +1538,16 @@
       ],
       "owner": "cognitive_core",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group5.py"
+        ],
+        "code_matched_needle": [
+          "مجلس الخبراء",
+          "مجلس الخبراء"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -1540,10 +1570,16 @@
       ],
       "owner": "knowledge_truth",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group5.py"
+        ],
+        "code_matched_needle": [
+          "التوأم الرقمي للكمبيوتر",
+          "التوأم الرقمي للكمبيوتر"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -1566,10 +1602,16 @@
       ],
       "owner": "knowledge_truth",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group5.py"
+        ],
+        "code_matched_needle": [
+          "البحث الطبيعي عن الملفات",
+          "البحث الطبيعي عن الملفات"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -1593,10 +1635,16 @@
       ],
       "owner": "reliability_recovery",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group5.py"
+        ],
+        "code_matched_needle": [
+          "حارس جودة الكود",
+          "حارس جودة الكود"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -2690,10 +2738,14 @@
       ],
       "owner": "cognitive_core",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/loky_unified.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-093"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -2898,10 +2950,14 @@
       ],
       "owner": "cognitive_core",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/luna_subagents.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-101"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -3134,10 +3190,14 @@
       ],
       "owner": "cognitive_core",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/luna_forecasting.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-110"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -3237,10 +3297,14 @@
       ],
       "owner": "knowledge_truth",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/loky_memory_plus.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-114"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -4100,10 +4164,14 @@
       ],
       "owner": "security_governance",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/loky_agent_loop.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-148"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -4174,10 +4242,14 @@
       ],
       "owner": "action_tool_layer",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/loky_browser_agent.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-151"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -4223,10 +4295,14 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/study/loky_media_study_tools.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-153"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -4251,10 +4327,14 @@
       ],
       "owner": "knowledge_truth",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/study/loky_study_suite.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-154"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -4279,10 +4359,14 @@
       ],
       "owner": "experience_layer",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/study/lok_podcast_studio.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-155"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -4306,10 +4390,14 @@
       ],
       "owner": "cognitive_core",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/loky_social_engine.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-156"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -4334,10 +4422,14 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/voice/livekit_agent.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-157"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -4361,10 +4453,14 @@
       ],
       "owner": "extensibility_platform",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/luna_integrations.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-158"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -4416,10 +4512,14 @@
       ],
       "owner": "agent_orchestrator",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "modules/core/loky_agents.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-160"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null

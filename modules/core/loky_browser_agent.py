@@ -1,5 +1,7 @@
 """LUNA-owned browser automation adapter.
 
+Catalog feature: LOKY-151 (LOKY Browser Agent).
+
 Inspired by the Playwright tool shape in Yelt-sk/OpenEidon and the isolated-browser
 approach documented in third_party/browser-use. This implementation deliberately
 does not import Browser-Use's model-driven Python REPL, cloud service, telemetry,

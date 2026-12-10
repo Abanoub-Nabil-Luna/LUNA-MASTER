@@ -1,4 +1,6 @@
-"""LUNA integrations: GitHub (REST, read-only) and MCP servers (Context7, Graphify, Figma, custom).
+"""Catalog feature: LOKY-158.
+
+LUNA integrations: GitHub (REST, read-only) and MCP servers (Context7, Graphify, Figma, custom).
 
 Pure Python (needs only ``requests``); no Qt. Nothing here runs at start-up and
 nothing touches the network until a method is called, so a missing key or an

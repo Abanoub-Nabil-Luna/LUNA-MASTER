@@ -1,4 +1,6 @@
-"""Media + study export tools for LOKY.
+"""Catalog feature: LOKY-153.
+
+Media + study export tools for LOKY.
 
 Local-first media processing, source-grounded study exams, image generation via
 configured image APIs, and Arabic-capable PDF export. Network/media services are

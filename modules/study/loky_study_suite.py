@@ -1,4 +1,6 @@
-"""LOKY Study Suite — local-first study workspace.
+"""Catalog feature: LOKY-154.
+
+LOKY Study Suite — local-first study workspace.
 
 Includes source-grounded retrieval, study notes, summaries, flashcards,
 spaced repetition (SM-2 scheduling), quizzes, grading, study plans and progress.

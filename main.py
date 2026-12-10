@@ -99,6 +99,7 @@ from loky_group1 import GroupOneServices
 from loky_group2 import GroupTwoServices, FEATURES as GROUP_TWO_FEATURES
 from loky_group3 import GroupThreeServices, FEATURES as GROUP_THREE_FEATURES
 from loky_group4 import GroupFourServices, FEATURES as GROUP_FOUR_FEATURES
+from loky_group5 import GroupFiveServices, FEATURES as GROUP_FIVE_FEATURES
 from lok_capabilities import (
     CapabilityRegistry, DocumentReader, BackupManager, PluginRegistry,
     LocalKnowledgeBase, VSCodeTools, MediaController, ScreenReader,
@@ -313,6 +314,7 @@ GROUP_ONE = GroupOneServices(BASE_DIR, FOUNDATION, BACKUPS, PROFILE_MANAGER)
 GROUP_TWO = GroupTwoServices(BASE_DIR, KNOWLEDGE, FOUNDATION, PROFILE_MANAGER)
 GROUP_THREE = GroupThreeServices(BASE_DIR, KNOWLEDGE, FOUNDATION, PROFILE_MANAGER)
 GROUP_FOUR = GroupFourServices(BASE_DIR)
+GROUP_FIVE = GroupFiveServices(BASE_DIR)
 # خط الأساس 226 عنصرًا محفوظ؛ سجل المتطلبات الموسّع يضم 160 عنصر كتالوج + 78 قدرة ضمن الأنظمة الـ11.
 ARCHITECTURE = UnifiedArchitecture.from_project(BASE_DIR, FEATURES)
 HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWLEDGE, safety=LOK,
@@ -4426,6 +4428,12 @@ def open_features_center(embedded=False):
     else:
         group_four_button.clicked.connect(open_group_four_center)
     bulk_row.addWidget(group_four_button)
+    group_five_button = QPushButton('فتح المجموعة الخامسة: المرونة والقياس ←')
+    if embedded:
+        group_five_button.clicked.connect(lambda: feature_sections.setCurrentIndex(5))
+    else:
+        group_five_button.clicked.connect(open_group_five_center)
+    bulk_row.addWidget(group_five_button)
     outer.addLayout(bulk_row)
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
@@ -4448,9 +4456,12 @@ def open_features_center(embedded=False):
     group_four_toggle = QCheckBox('تشغيل ميزات المجموعة الرابعة')
     group_four_toggle.setChecked(bool(GROUP_FOUR.data.get('groups', {}).get('group4', True)))
     group_four_toggle.toggled.connect(GROUP_FOUR.set_group_enabled)
-    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle)
+    group_five_toggle = QCheckBox('تشغيل ميزات المجموعة الخامسة')
+    group_five_toggle.setChecked(bool(GROUP_FIVE.data.get('groups', {}).get('group5', True)))
+    group_five_toggle.toggled.connect(GROUP_FIVE.set_group_enabled)
+    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle)
     outer.addLayout(group_switches)
-    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
+    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
     skills_note.setWordWrap(True)
     skills_note.setObjectName('workspaceCardHint')
     outer.addWidget(skills_note)
@@ -4503,6 +4514,7 @@ def open_features_center(embedded=False):
             (open_group_two_center, 'المجموعة الثانية · الذكاء المتقدم'),
             (open_group_three_center, 'المجموعة الثالثة · التوسع والتعلم'),
             (open_group_four_center, 'المجموعة الرابعة · إضافات JARVIS'),
+            (open_group_five_center, 'المجموعة الخامسة · المرونة والقياس'),
         )
         loaded_feature_groups = set()
         for _builder, _title in feature_groups:
@@ -4952,6 +4964,42 @@ def open_group_four_center(embedded=False):
     lay,out=page(43,'إدارة أولويات وموارد المهام','realtime_task_priorities'); b=QPushButton('فحص موارد الجهاز والعمليات'); b.clicked.connect(lambda:run(out,GROUP_FOUR.resource_priorities)); lay.addWidget(b)
     def toggle_all(value):
         for _,_,key in GROUP_FOUR_FEATURES: GROUP_FOUR.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
+
+
+def open_group_five_center(embedded=False):
+    if not GROUP_FIVE.data.get('groups', {}).get('group5', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الخامسة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الخامسة: المرونة والقياس \u2014 8 ميزات')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('خدمات مرونة وقياس محلية: التنبؤ بالمخاطر، الوعي بالنشاط، الإيماءات، الأرشيف الذكي، مجلس الخبراء، التوأم الرقمي، البحث الطبيعي، وحارس جودة الكود. كل شيء داخل مجلد المشروع وبدون تنفيذ تلقائي.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل ميزات المجموعة الخامسة'); master.setChecked(all(x['enabled'] for x in GROUP_FIVE.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_FIVE.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_FIVE.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذر تنفيذ الميزة',str(e))
+    lay,out=page(44,'التنبؤ بالمشكلات والمخاطر','risk_problem_forecast'); err=QTextEdit(); err.setPlaceholderText('الصق آخر سجل أخطاء للتحليل'); err.setMaximumHeight(110); lay.addWidget(err)
+    b=QPushButton('حلّل المخاطر المحتملة'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.forecast_risks(err.toPlainText()))); lay.addWidget(b)
+    lay,out=page(45,'الوعي بتغير النشاط','activity_change_awareness'); b=QPushButton('شرح: هذه الميزة تعمل تلقائيًا من عينات النشاط'); b.clicked.connect(lambda:run(out,GROUP_FIVE.rows)); lay.addWidget(b)
+    lay,out=page(46,'التحكم بإيماءات اليد','hand_gesture_control'); b=QPushButton('عرض الإيماءات المسجلة'); b.clicked.connect(lambda:run(out,GROUP_FIVE.list_gestures)); lay.addWidget(b)
+    lay,out=page(47,'الأرشيف الذكي','smart_archive'); b=QPushButton('عرض اللقطات المحفوظة'); b.clicked.connect(lambda:run(out,GROUP_FIVE.list_snapshots)); lay.addWidget(b)
+    lay,out=page(48,'مجلس الخبراء','expert_council'); b=QPushButton('عرض أعضاء المجلس'); b.clicked.connect(lambda:run(out,GROUP_FIVE.list_experts)); lay.addWidget(b)
+    lay,out=page(49,'التوأم الرقمي للكمبيوتر','computer_digital_twin'); b=QPushButton('التقط لقطة توأم للمشروع'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.snapshot_twin())); lay.addWidget(b)
+    lay,out=page(50,'البحث الطبيعي عن الملفات','natural_file_search'); q=QLineEdit(); q.setPlaceholderText('ابحث بالعربي: مثال: محاضرة pdf'); lay.addWidget(q); b=QPushButton('ابحث في ملفات المشروع'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.natural_file_search(q.text()))); lay.addWidget(b)
+    lay,out=page(51,'حارس جودة الكود','code_quality_guard'); b=QPushButton('افحص جودة ملفات المشروع'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.code_quality_report([BASE_DIR/'main.py']))); lay.addWidget(b)
+    def toggle_all(value):
+        for _,_,key in GROUP_FIVE_FEATURES: GROUP_FIVE.set_enabled(key,value)
         for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
     master.toggled.connect(toggle_all)
     if not embedded:

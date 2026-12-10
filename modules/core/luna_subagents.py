@@ -1,4 +1,6 @@
-"""Bounded, explicit subagent task lifecycle for VEIO.
+"""Catalog feature: LOKY-101 (مجتمع العقول المتخصصة).
+
+Bounded, explicit subagent task lifecycle for VEIO.
 
 Adapted from the reviewed Hermes Agent and Holix lifecycle patterns, but owned by
 VEIO and deliberately narrower: no autonomous background execution, shell/tools,

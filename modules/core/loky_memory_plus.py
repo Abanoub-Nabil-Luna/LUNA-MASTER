@@ -1,4 +1,6 @@
-"""loky_memory_plus.py — ذاكرة موحدة متطورة (جزء من unified_memory).
+"""Catalog feature: LOKY-114.
+
+loky_memory_plus.py — ذاكرة موحدة متطورة (جزء من unified_memory).
 
 أنواع الذاكرة: short (قصيرة)، semantic (حقائق)، episodic (أحداث/تجارب)، procedural (إزاي نعمل حاجة /
 تصحيحات)، user (عنك)، project (خاصة بمشروع).

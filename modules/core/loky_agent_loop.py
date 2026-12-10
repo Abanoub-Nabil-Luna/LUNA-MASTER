@@ -1,4 +1,6 @@
-"""LOKY tool agent: plan -> call a tool -> read the result -> continue -> answer -> self-check.
+"""Catalog feature: LOKY-148.
+
+LOKY tool agent: plan -> call a tool -> read the result -> continue -> answer -> self-check.
 
 Works with any text model (the model answers with ONE JSON object per turn), so it does not
 depend on a provider's function-calling support.

@@ -1,4 +1,6 @@
-"""loky_agents.py — الوكلاء المتخصصون ومجلس المراجعة (جزء من agent_orchestrator).
+"""Catalog feature: LOKY-160 (LOKY Autonomous Software Engineer).
+
+loky_agents.py — الوكلاء المتخصصون ومجلس المراجعة (جزء من agent_orchestrator).
 
 * وكلاء: برمجة، بحث، كتابة، تحليل بيانات، ملفات، ويب، تحكم بالكمبيوتر (تخطيط فقط)، تخطيط، تحقق.
 * الموزّع بيختار الوكيل/الوكلاء المناسبين تلقائيًا من الطلب.

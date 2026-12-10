@@ -1,4 +1,6 @@
-"""LOKY unified architecture: 238 tracked items inside the 11 core systems.
+"""Catalog feature: LOKY-093 (العقل المعرفي الموحد).
+
+LOKY unified architecture: 238 tracked items inside the 11 core systems.
 
 The project tracks two inventories:
   * 160 approved catalogue features  (LOKY_ARCHITECTURE_MANIFEST_AR.json)

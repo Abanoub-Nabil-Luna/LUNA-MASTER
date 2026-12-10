@@ -1,4 +1,6 @@
-"""Optional statistical time-series forecasting adapter powered by Nixtla StatsForecast.
+"""Catalog feature: LOKY-110 (محرك السيناريوهات المستقبلية).
+
+Optional statistical time-series forecasting adapter powered by Nixtla StatsForecast.
 
 The optional dependency is loaded lazily so the desktop application remains usable
 when forecasting extras are not installed.
