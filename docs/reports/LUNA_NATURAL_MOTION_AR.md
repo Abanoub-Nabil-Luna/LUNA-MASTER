@@ -71,6 +71,13 @@ python -m pytest tests/test_luna_avatar_behavior.py tests/test_luna_avatar_behav
 
 **آخر تشغيل:** [GitHub Actions run 48667055490](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48667055490) على أحدث commit. انتهت وظيفتا Windows وUbuntu بالفشل قبل ظهور أي خطوة (`steps=null`)، ووظيفة الحزمة تم تخطيها؛ لذلك لم يبدأ Runner تشغيل `test:natural` أو pytest، ولا توجد نتيجة اختبار فعلية حتى الآن.
 
+## التحقق المتاح حاليًا
+
+- أُجري فحص smoke محلي معزول باستخدام Node.js 22.16 وPython 3.13 على منطق ملكية الحركات، إزالة مسارات TalkingHead المتكررة، إلغاء `lookat` وتحرير قنواته، حجب حركة الرأس أثناء التركيز مع إبقاء تأكيد اليد، ومنحنى التنفس. نتائج هذه الفحوص المعزولة: **PASS**.
+- هذا الفحص استخدم نسخة اختبارية معزولة من المنطق في سكربت مؤقت؛ لم يشغّل ملفات المشروع نفسها ولا يحل محل `npm run test:natural` أو `pytest`.
+- آخر GitHub Actions run على commit المرحلة [48668290169](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48668290169) فشل على Windows وUbuntu قبل تنفيذ أي خطوة؛ `fetch_workflow_job_steps` أعاد قوائم فارغة، ولم تتوفر سجلات الوظائف. وظيفة بناء الحزمة تم تخطيها. لذلك لا توجد نتيجة Vitest/Pytest فعلية.
+- صفحة حالة GitHub الرسمية كانت تعرض Actions بحالة تشغيل طبيعية ولا تسجل حادثة في 10 ديسمبر؛ هذا لا يثبت سبب فشل المستودع، لذلك لا أنسبه إلى انقطاع عام. <Cite ref="turn402446search0"/>
+
 ## ما لا أعتبره اعتمادًا نهائيًا بعد
 
 - إضافة الاختبارات لا تعني أنها نجحت؛ لا بد من سجل تنفيذ فعلي ناجح. لم أضع نتيجة نجاح قبل ظهور Runner نفّذ الاختبارات.
