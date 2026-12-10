@@ -8,7 +8,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 _DURATION_PATTERNS = (
     re.compile(r"(?<!\d)(?P<h>\d{1,2}):(?P<m>[0-5]\d):(?P<s>[0-5]\d)(?!\d)"),
@@ -60,12 +60,24 @@ def format_duration(seconds: int | None) -> str:
     return f"{minutes}:{seconds:02d}"
 
 
+_SENSITIVE_QUERY_KEY = re.compile(
+    r"(?:token|auth|session|password|passwd|secret|api[_-]?key|access[_-]?key|"
+    r"signature|sig|jwt|csrf|xsrf|cookie|credential|code|state)",
+    re.I,
+)
+
+
 def _safe_url(value: Any) -> str:
+    """Keep route IDs needed by LMS links, but strip common credential parameters."""
     try:
         parts = urlsplit(str(value or ""))
-        if parts.scheme not in {"http", "https"} or not parts.hostname:
+        if parts.scheme not in {"http", "https"} or not parts.hostname or parts.username or parts.password:
             return ""
-        return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+        query = [
+            (key, item) for key, item in parse_qsl(parts.query, keep_blank_values=False)
+            if not _SENSITIVE_QUERY_KEY.search(key)
+        ]
+        return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query, doseq=True), ""))
     except (TypeError, ValueError):
         return ""
 
