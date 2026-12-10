@@ -161,7 +161,7 @@ _RESEARCH = re.compile(
     r"research|web search|latest information|compare sources|verify sources|fact check)"
 )
 _EXECUTION = re.compile(
-    r"(?:نفذ|نفّذ|نفذي|صلح|اصلح|أصلح|عدّل|عدل|اختبر|شغل الاختبارات|"
+    r"(?:نفذ|نفّذ|نفذي|صلح|اصلح|أصلح|عدّل|عدل|اختبر المشروع|اختبر الكود|اختبر النظام|شغل الاختبارات|"
     r"راجع الكود|حلل المشروع|افحص المشروع|ابني المشروع|ادمج|انشئ ملف|انشئ|"
     r"build|fix|debug|refactor|edit|modify|run tests|implement|merge|deploy)"
 )
