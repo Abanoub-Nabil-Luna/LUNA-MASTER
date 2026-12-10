@@ -221,6 +221,7 @@ from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktop
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
 from luna_holographic_control_room import HolographicControlRoom
+from agent_task_lifecycle import AgentTaskLifecycle
 
 # ============================================================
 # إعدادات ومسارات
@@ -1509,6 +1510,7 @@ class ToolAgentWorker(QThread):
     error_ready = Signal(str)
     progress_ready = Signal(str)
     confirm_requested = Signal(str)
+    verification_ready = Signal(object)
 
     def __init__(self, task: str, context: str, level: str, tools: list):
         super().__init__()
@@ -1535,6 +1537,7 @@ class ToolAgentWorker(QThread):
                 should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
                 level=self.level, grant_permission=_grant_agent_permission)
             res = agent.run(self.task, self.context)
+            self.verification_ready.emit(res.verified)
             notes = []
             if res.tools_used:
                 notes.append('🔧 الأدوات: ' + '، '.join(res.tools_used))
@@ -5501,11 +5504,38 @@ def _launch_computer_agent(task):
         add_chat_message('LOKY', 'محتاج تثبّت pyautogui الأول:  pip install pyautogui', '#ff7777'); return False
     worker = ComputerAgentWorker(task, api_key)
     computer_agent_worker = worker
-    worker.confirm_requested.connect(lambda q, w=worker: w.answer_confirm(_confirm_dialog(q)))
-    worker.progress_ready.connect(lambda t: add_chat_message('LOKY', '🖱️ ' + str(t), '#8fd3ff', save=False))
-    worker.result_ready.connect(_on_agent_reply)
-    worker.error_ready.connect(lambda t: add_chat_message('خطأ', 'تعذر تنفيذ المهمة على الجهاز: ' + str(t), '#ff7777'))
-    worker.finished.connect(lambda: (window.showNormal(), window.raise_(), window.activateWindow(), set_busy(False)))
+    task_id = AGENT_TASK_LIFECYCLE.begin('computer')
+
+    def _answer_computer_agent_confirmation(question, w=worker, lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
+        approved = _confirm_dialog(question)
+        AGENT_TASK_LIFECYCLE.answer_approval(lifecycle_id, approved)
+        w.answer_confirm(approved)
+
+    def _computer_agent_progress(text, lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.record_progress(lifecycle_id)
+        add_chat_message('LOKY', '🖱️ ' + str(text), '#8fd3ff', save=False)
+
+    def _computer_agent_result(text, lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.complete(lifecycle_id)
+        _on_agent_reply(text)
+
+    def _computer_agent_error(text, lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentError')
+        add_chat_message('خطأ', 'تعذر تنفيذ المهمة على الجهاز: ' + str(text), '#ff7777')
+
+    def _computer_agent_finished(lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.cancel_if_active(lifecycle_id)
+        window.showNormal()
+        window.raise_()
+        window.activateWindow()
+        set_busy(False)
+
+    worker.confirm_requested.connect(_answer_computer_agent_confirmation)
+    worker.progress_ready.connect(_computer_agent_progress)
+    worker.result_ready.connect(_computer_agent_result)
+    worker.error_ready.connect(_computer_agent_error)
+    worker.finished.connect(_computer_agent_finished)
     add_chat_message('LOKY', 'تمام، هبدأ على الجهاز. هصغّر نافذتي وأشتغل. للإيقاف: اسحب الماوس لأي ركن في الشاشة، '
                      'أو اضغط Esc مطولًا. الخطوات الحساسة هسألك قبلها.', '#00d9ff')
     set_busy(True)
@@ -5516,6 +5546,7 @@ def _launch_computer_agent(task):
 
 tool_agent_worker = None
 council_worker = None
+AGENT_TASK_LIFECYCLE = AgentTaskLifecycle()
 
 
 def _launch_session_replay():
@@ -6122,11 +6153,34 @@ def _launch_tool_agent(task):
                         if m.get('role') in ('user', 'assistant'))
     worker = ToolAgentWorker(task, context, level, _build_agent_tools(privacy_local))
     tool_agent_worker = worker
-    worker.confirm_requested.connect(lambda q, w=worker: w.answer_confirm(_confirm_dialog(q)))
-    worker.progress_ready.connect(lambda t: add_chat_message('LOKY', '🔧 ' + str(t), '#8fd3ff', save=False))
+    task_id = AGENT_TASK_LIFECYCLE.begin('tools')
+
+    def _answer_tool_agent_confirmation(question, w=worker, lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
+        approved = _confirm_dialog(question)
+        AGENT_TASK_LIFECYCLE.answer_approval(lifecycle_id, approved)
+        w.answer_confirm(approved)
+
+    def _tool_agent_progress(text, lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.record_progress(lifecycle_id)
+        add_chat_message('LOKY', '🔧 ' + str(text), '#8fd3ff', save=False)
+
+    def _tool_agent_error(text, lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ToolAgentError')
+        add_chat_message('خطأ', 'تعذر تنفيذ مهمة الوكيل: ' + str(text), '#ff7777')
+
+    worker.confirm_requested.connect(_answer_tool_agent_confirmation)
+    worker.progress_ready.connect(_tool_agent_progress)
+    worker.verification_ready.connect(
+        lambda verified, lifecycle_id=task_id: AGENT_TASK_LIFECYCLE.complete(
+            lifecycle_id, verified if isinstance(verified, bool) else None
+        )
+    )
     worker.result_ready.connect(_on_agent_reply)
-    worker.error_ready.connect(lambda t: add_chat_message('خطأ', 'تعذر تنفيذ مهمة الوكيل: ' + str(t), '#ff7777'))
-    worker.finished.connect(lambda: set_busy(False))
+    worker.error_ready.connect(_tool_agent_error)
+    worker.finished.connect(lambda lifecycle_id=task_id: (
+        AGENT_TASK_LIFECYCLE.cancel_if_active(lifecycle_id), set_busy(False)
+    ))
     add_chat_message('LOKY', f"تمام، شغّلت الوكيل (المستوى: {AGENT_LEVEL_HELP.get(level, level)})", '#00d9ff', save=False)
     set_busy(True)
     worker.start()
@@ -8895,7 +8949,22 @@ def _control_room_snapshot():
     continuous_running = _control_room_worker_running(continuous_voice_worker)
     voice_reply_enabled = bool(voice_reply_checkbox.isChecked())
     agent_running = _control_room_worker_running(tool_agent_worker)
+    computer_agent_running = _control_room_worker_running(computer_agent_worker)
     council_running = _control_room_worker_running(council_worker)
+    agent_panel_status = AGENT_TASK_LIFECYCLE.panel_status()
+    if agent_panel_status.get('active_count', 0) == 0:
+        if computer_agent_running or agent_running:
+            agent_panel_status = {
+                'value': 'ينفّذ مهمة',
+                'detail': 'أحد وكلاء VEIO يعمل الآن.',
+                'tone': 'online',
+            }
+        elif council_running:
+            agent_panel_status = {
+                'value': 'مراجعة جارية',
+                'detail': 'مجلس المراجعة الاستشاري يعمل؛ لا ينفذ أدوات.',
+                'tone': 'neutral',
+            }
     memory_ready = MEMORY_PLUS is not None
     privacy_mode = str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal')).lower()
     emergency = bool(getattr(LOK, 'emergency_stopped', False))
@@ -8928,11 +8997,7 @@ def _control_room_snapshot():
             'detail': f"الاستماع المستمر: {'يعمل' if continuous_running else 'متوقف'} · كلمة التنشيط: {'مفعّلة' if wake_enabled else 'متوقفة'} · الرد: {'صوتي' if voice_reply_enabled else 'نصي'}",
             'tone': 'online' if continuous_running or voice_reply_enabled or wake_enabled else 'neutral',
         },
-        'agent': {
-            'value': 'ينفّذ مهمة' if agent_running else ('مراجعة جارية' if council_running else 'لا توجد مهمة'),
-            'detail': f"وكيل الأدوات: {'نشط' if agent_running else 'متوقف'} · مجلس المراجعة: {'نشط' if council_running else 'متوقف'}",
-            'tone': 'online' if agent_running or council_running else 'neutral',
-        },
+        'agent': agent_panel_status,
         'memory': {
             'value': 'متاح' if memory_ready else 'غير متاح',
             'detail': 'محرك الذاكرة الدلالية ' + ('محمّل داخل التطبيق.' if memory_ready else 'غير محمّل.'),
