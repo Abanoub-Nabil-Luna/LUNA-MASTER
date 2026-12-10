@@ -231,9 +231,7 @@ class ExtensionManager:
     def catalog_sources() -> list[dict[str, str]]:
         return [dict(item) for item in DEFAULT_CATALOGS]
 
-    @staticmethod
-
-    def search_github_skill_repositories(self, query: str = "", limit: int = 12) -> list[dict[str, Any]]:
+        def search_github_skill_repositories(self, query: str = "", limit: int = 12) -> list[dict[str, Any]]:
         """Search public GitHub repositories for Agent Skills collections."""
         term = str(query or "").strip()
         if len(term) > 80 or any(ord(ch) < 32 for ch in term):
