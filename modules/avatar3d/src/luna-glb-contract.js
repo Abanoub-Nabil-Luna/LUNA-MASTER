@@ -198,9 +198,14 @@ function inspectFacialMorphs(document, binary) {
 
       for (let i = 0; i < names.length; i += 1) {
         const name = names[i];
+        if (name === "viseme_sil") {
+          continue; // viseme_sil is the neutral silence target; a zero delta is expected
+        }
         const hasDelta = morphHasGeometryDelta(document, binary, targets[i]);
-        if (hasDelta === false || (hasDelta === null && name !== "viseme_sil")) {
-          (hasDelta === false ? nonDeforming : unchecked).push(name);
+        if (hasDelta === false) {
+          nonDeforming.push(name);
+        } else if (hasDelta === null) {
+          unchecked.push(name);
         }
       }
 

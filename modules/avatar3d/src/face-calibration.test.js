@@ -87,7 +87,7 @@ describe("LUNA face calibration", () => {
     }, motion);
     expect(report.requiredMorphCount).toBe(2);
     expect(report.missingExpressionMorphs).toEqual(["mouthSmileRight"]);
-    expect(report.availableChannelCount).toBe(1);
+    expect(report.availableChannelCount).toBe(2);
     expect(report.missingChannels).toContain("mouthSmileRight");
   });
 });

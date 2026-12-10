@@ -834,7 +834,7 @@ function applyFaceExpressionCalibration() {
   motion.dispose();
   motion = createMotionEngine(head, activeFaceModelName);
   motion.face.play("neutral");
-  motion.face.play(name);
+  playMotionPreview(motion, { expression: name });
   renderMotionPreviewOptions();
   if (faceCalibrationExpressionSelect) faceCalibrationExpressionSelect.value = name;
   if (faceCalibrationExpressionSlider) faceCalibrationExpressionSlider.value = String(scale);

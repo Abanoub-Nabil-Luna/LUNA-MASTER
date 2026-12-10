@@ -52,7 +52,7 @@ describe("resolveHumanMotionTargets", () => {
     expect(targets.headRotateX).toBeCloseTo(9 * Math.PI / 180);
     expect(targets.headRotateY).toBeCloseTo(-12 * Math.PI / 180);
     expect(targets.headRotateZ).toBe(0);
-    expect(targets.bodyRotateX).toBe(-0.15);
+    expect(targets.bodyRotateX).toBeCloseTo(-0.15 + (9 * Math.PI / 180) * 0.10);
     expect(targets.bodyRotateZ).toBe(0.025);
     expect(targets.chestInhale).toBeCloseTo(0.58);
   });

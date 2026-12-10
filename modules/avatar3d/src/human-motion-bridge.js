@@ -7,7 +7,7 @@
  * normalized frame; it does not create a second animation clock.
  */
 
-const DEG_TO_RAD = Math.PI / 180;
+const toRad = (degrees) => (degrees * Math.PI) / 180;
 const ROTATION_CHANNELS = Object.freeze([
   "bodyRotateX",
   "bodyRotateY",
@@ -60,9 +60,9 @@ export function resolveHumanMotionTargets(frame) {
     ? frame.body_motion
     : {};
 
-  const pitch = clamp(head.pitch, -9, 9) * DEG_TO_RAD;
-  const yaw = clamp(head.yaw, -12, 12) * DEG_TO_RAD;
-  const roll = clamp(head.roll, -8, 8) * DEG_TO_RAD;
+  const pitch = toRad(clamp(head.pitch, -9, 9));
+  const yaw = toRad(clamp(head.yaw, -12, 12));
+  const roll = toRad(clamp(head.roll, -8, 8));
   const breath = clamp(body.breath, 0, 1, 0.5);
   const lean = clamp(body.lean, -0.15, 0.15);
   const shoulderSway = clamp(body.shoulder_sway, -0.025, 0.025);
