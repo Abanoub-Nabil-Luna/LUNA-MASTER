@@ -169,7 +169,8 @@ Add-Check $checks "python" $(if ($pythonCommand) { "pass" } else { "fail" }) $(i
 
 if ($pythonProbe) {
     foreach ($moduleName in @("PySide6", "PySide6.QtWebEngineWidgets", "sounddevice", "edge_tts", "psutil")) {
-        $isPresent = [bool]$pythonProbe.modules.$moduleName
+        $moduleProperty = $pythonProbe.modules.PSObject.Properties[$moduleName]
+        $isPresent = [bool]($moduleProperty -and $moduleProperty.Value)
         $status = if ($isPresent) { "pass" } else { "warn" }
         Add-Check $checks ("python_module:" + $moduleName) $status $(if ($isPresent) { "available" } else { "not available in this Python environment" })
     }
