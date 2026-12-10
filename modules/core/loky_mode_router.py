@@ -246,7 +246,8 @@ def choose_mode(
         if mode == "study":
             explicit_agent = has_attachments or bool(re.search(
                 r"(?:من|في|داخل)\s+(?:ملف|ملفاتي|مصادري|المحاضره|المنصه)|"
-                r"(?:منصه|موقع المذاكره|الكورس|الكورسات|محاضره|محاضرات|lectures|course platform|learning platform)",
+                r"(?:منصه|موقع المذاكره|الكورس|الكورسات|محاضره|محاضرات|lecture|lectures|"
+                r"course platform|learning platform|my files|my notes|attached file|study source|course material)",
                 text,
             ))
         elif mode == "research":
