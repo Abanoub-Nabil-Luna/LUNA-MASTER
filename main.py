@@ -74,7 +74,10 @@ from lok_automations import (save_automation as save_control_automation,
                              describe_automation as describe_control_automation,
                              normalize_name as normalize_automation_name)
 from loky_agent_loop import ToolAgent, Tool, math_tool_spec, central_permission_description
-from loky_persona import persona_guidance, handle_command as persona_command
+from loky_persona import (
+    DEFAULT as PERSONA_DEFAULT, LABELS as PERSONA_LABELS, persona_values,
+    persona_guidance, handle_command as persona_command,
+)
 from loky_extras import (export_office, parse_export_request, parse_office_request, build_office_prompt,
                          make_challenge, challenge_text, morning_brief, rewrite_explain_level, explain_screen)
 from loky_briefing import build_briefing, format_reminder_tasks
@@ -212,7 +215,7 @@ from loky_mode_router import choose_mode
 
 from PySide6.QtWidgets import (
     QApplication, QWidget, QDialog, QLabel, QVBoxLayout, QHBoxLayout, QTextEdit,
-    QLineEdit, QPushButton, QFrame, QComboBox, QScrollArea,
+    QLineEdit, QPushButton, QFrame, QComboBox, QScrollArea, QSlider,
     QStackedWidget, QSizePolicy, QStyle, QFileDialog, QListWidget,
     QListWidgetItem, QTextBrowser, QCheckBox, QSplitter, QMessageBox, QMenu, QTabWidget, QInputDialog,
     QGridLayout, QToolButton, QGraphicsDropShadowEffect
@@ -319,7 +322,8 @@ HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWL
                  execute_command=execute_command, check_python=VSCodeTools.check_python,
                  facts_getter=lambda: MEMORY.get('facts', []))
 HUB.register_tools()
-VOICE_RATE = PARTIAL_FEATURES.state.get('voice_rate', '-5%')
+VOICE_RATE = str(PARTIAL_FEATURES.state.get('voice_rate', '-5%') or '-5%')
+VOICE_VOLUME = max(0, min(100, int(PARTIAL_FEATURES.state.get('voice_volume', 100) or 0)))
 PROFILE_PATH = BASE_DIR / 'user_profile.json'
 MEMORY_PATH = BASE_DIR / 'memory.json'
 CHAT_HISTORY_PATH = BASE_DIR / 'chat_history.json'
@@ -2415,7 +2419,7 @@ if GLASS_MODE:
 audio_output = QAudioOutput()
 player = QMediaPlayer()
 player.setAudioOutput(audio_output)
-audio_output.setVolume(1.0)
+audio_output.setVolume(VOICE_VOLUME / 100.0)
 
 # ============================================================
 # بناء الواجهة الرئيسية
@@ -3296,6 +3300,9 @@ apply_card_shadow(input_frame, blur=30, offset_y=6, alpha=26)
 options_row = QHBoxLayout()
 voice_reply_checkbox = QCheckBox('الرد بالصوت'); voice_reply_checkbox.setChecked(PARTIAL_FEATURES.state.get('privacy_mode') != 'private')
 voice_selector = QComboBox(); voice_selector.addItem('بودي', 'ar-EG-ShakirNeural'); voice_selector.addItem('سلمى', 'ar-EG-SalmaNeural')
+_saved_voice_name = str(PARTIAL_FEATURES.state.get('voice_name', 'ar-EG-ShakirNeural') or 'ar-EG-ShakirNeural')
+_saved_voice_index = voice_selector.findData(_saved_voice_name)
+voice_selector.setCurrentIndex(max(0, _saved_voice_index))
 stop_button = QPushButton('⏹ إيقاف الصوت')
 # إعدادات الصوت انتقلت إلى القائمة الموحدة بدل صف أزرار منفصل.
 voice_reply_checkbox.hide(); voice_selector.hide(); stop_button.hide()
@@ -9574,6 +9581,37 @@ settings_voice_selector.addItem('سلمى', 'ar-EG-SalmaNeural')
 settings_voice_selector.setCurrentIndex(max(0, voice_selector.currentIndex()))
 settings_voice_row.addWidget(settings_voice_selector, 1)
 settings_audio_layout.addLayout(settings_voice_row)
+
+settings_voice_speed_row = QHBoxLayout()
+settings_voice_speed_row.addWidget(QLabel('سرعة الكلام'))
+settings_voice_speed_combo = QComboBox()
+for _speed_label, _speed_value in (
+    ('أبطأ بكثير · -20%', '-20%'),
+    ('أبطأ · -10%', '-10%'),
+    ('هادئ · -5%', '-5%'),
+    ('طبيعي · 0%', '+0%'),
+    ('أسرع · +10%', '+10%'),
+    ('أسرع بكثير · +20%', '+20%'),
+):
+    settings_voice_speed_combo.addItem(_speed_label, _speed_value)
+_settings_voice_speed_index = settings_voice_speed_combo.findData(VOICE_RATE)
+settings_voice_speed_combo.setCurrentIndex(max(0, _settings_voice_speed_index))
+settings_voice_speed_row.addWidget(settings_voice_speed_combo, 1)
+settings_audio_layout.addLayout(settings_voice_speed_row)
+
+settings_voice_volume_row = QHBoxLayout()
+settings_voice_volume_row.addWidget(QLabel('مستوى صوت LUNA'))
+settings_voice_volume_value = QLabel(f'{VOICE_VOLUME}%')
+settings_voice_volume_slider = QSlider(Qt.Horizontal)
+settings_voice_volume_slider.setRange(0, 100)
+settings_voice_volume_slider.setValue(VOICE_VOLUME)
+settings_voice_volume_slider.setAccessibleName('مستوى صوت LUNA')
+settings_voice_volume_row.addWidget(settings_voice_volume_slider, 1)
+settings_voice_volume_row.addWidget(settings_voice_volume_value)
+settings_audio_layout.addLayout(settings_voice_volume_row)
+settings_voice_preview_button = _workspace_button('▶ تجربة صوت LUNA')
+settings_audio_layout.addWidget(settings_voice_preview_button)
+
 settings_audio_actions = QHBoxLayout()
 settings_audio_stop_button = _workspace_button('إيقاف الرد الصوتي الحالي')
 settings_audio_stop_all_button = _workspace_button('إيقاف الاستماع المستمر')
@@ -9588,6 +9626,35 @@ settings_audio_layout.addWidget(settings_arabic_align_toggle)
 settings_arabic_align_note = QLabel('خيار متقدم وثقيل نسبيًا: يستخدم WhisperX ونموذج العربية الموجود في الكاش فقط، دون تنزيل تلقائي. يلزم توفر ملفات Punkt محليًا. عند غيابها يستمر توقيت Edge TTS المعتاد. المسار الاختياري: LOKY_WHISPERX_ALIGN_MODEL_DIR.')
 settings_arabic_align_note.setObjectName('workspaceCardHint'); settings_arabic_align_note.setWordWrap(True)
 settings_audio_layout.addWidget(settings_arabic_align_note)
+
+settings_persona_card, settings_persona_layout = _workspace_card(
+    settings_page_layout, 'شخصية LUNA',
+    'غيّر أسلوب LUNA تدريجيًا. هذه القيم تخص صياغة الردود ولا تتجاوز الأمان أو قواعد الصدق.'
+)
+_persona_values = persona_values(PARTIAL_FEATURES.state)
+_persona_sliders = {}
+_persona_value_labels = {}
+for _persona_key in ('humor', 'bluntness', 'detail', 'formality'):
+    _persona_row = QHBoxLayout()
+    _persona_label = QLabel(PERSONA_LABELS[_persona_key])
+    _persona_label.setMinimumWidth(84)
+    _persona_slider = QSlider(Qt.Horizontal)
+    _persona_slider.setRange(0, 100)
+    _persona_slider.setValue(_persona_values[_persona_key])
+    _persona_slider.setAccessibleName(PERSONA_LABELS[_persona_key])
+    _persona_value_label = QLabel(f"{_persona_values[_persona_key]}%")
+    _persona_value_label.setMinimumWidth(42)
+    _persona_row.addWidget(_persona_label)
+    _persona_row.addWidget(_persona_slider, 1)
+    _persona_row.addWidget(_persona_value_label)
+    settings_persona_layout.addLayout(_persona_row)
+    _persona_sliders[_persona_key] = _persona_slider
+    _persona_value_labels[_persona_key] = _persona_value_label
+settings_persona_reset_button = _workspace_button('إرجاع الشخصية للوضع الافتراضي')
+settings_persona_status = QLabel(''); settings_persona_status.setObjectName('workspaceCardHint')
+settings_persona_layout.addWidget(settings_persona_reset_button)
+settings_persona_layout.addWidget(settings_persona_status)
+
 settings_props_card, settings_props_layout = _workspace_card(settings_page_layout, 'الأشياء الافتراضية')
 settings_virtual_props_toggle = QCheckBox('السماح لـ LUNA بإمساك هاتف أو تابلت أو كوب أو قلم افتراضي')
 settings_virtual_props_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('virtual_props_enabled', False)))
