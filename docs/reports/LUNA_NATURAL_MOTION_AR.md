@@ -69,7 +69,7 @@ python -m pytest tests/test_luna_avatar_behavior.py tests/test_luna_avatar_behav
 
 تمت إضافة اختبارات الحركة الطبيعية إلى Windows workflow لتعمل قبل تجهيز/تنزيل نموذج Rocketbox، حتى يمكن فصل فشل اختبار الكود عن مشكلة تنزيل أصل النموذج.
 
-**آخر تشغيل:** [GitHub Actions run 48666986204](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48666986204) على أحدث تحديث للتوثيق بعد اكتمال تغييرات الحركة. وظيفتا Windows وUbuntu انتهتا بالفشل قبل ظهور أي خطوات (`steps=null`)، ووظيفة الحزمة تم تخطيها. لم ينفذ Runner أوامر `test:natural` أو pytest؛ لذلك لا توجد نتيجة فعلية للاختبارات يمكن إعلانها.
+**آخر تشغيل:** [GitHub Actions run 48667055490](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48667055490) على أحدث commit. انتهت وظيفتا Windows وUbuntu بالفشل قبل ظهور أي خطوة (`steps=null`)، ووظيفة الحزمة تم تخطيها؛ لذلك لم يبدأ Runner تشغيل `test:natural` أو pytest، ولا توجد نتيجة اختبار فعلية حتى الآن.
 
 ## ما لا أعتبره اعتمادًا نهائيًا بعد
 
