@@ -327,6 +327,8 @@ def test_tool_specs_require_central_browser_approval(fake_browser):
     assert {item["name"] for item in specs} == {
         "browser_open_page",
         "browser_inspect_page",
+        "browser_collect_lectures",
+        "browser_scan_course",
         "browser_click_element",
         "browser_type_text",
     }
@@ -376,3 +378,55 @@ def test_browser_page_summaries_redact_query_and_fragment_tokens(fake_browser):
     assert "access_token" not in result
     assert "secret-value" not in result
     assert "session-secret" not in result
+
+
+def test_scan_course_dispatch_forwards_saved_resume_url(fake_browser, monkeypatch):
+    agent, _context, _manager, _approvals = fake_browser
+    calls = []
+
+    def fake_scan(course, max_lectures, resume_url=""):
+        calls.append((course, max_lectures, resume_url))
+        return "scan-result"
+
+    monkeypatch.setattr(agent, "_scan_course", fake_scan)
+    result = agent._execute(
+        "scan_course",
+        {
+            "course": "فيزياء",
+            "max_lectures": 20,
+            "resume_url": "https://school.example.com/course?page=3",
+        },
+    )
+
+    assert result == "scan-result"
+    assert calls == [("فيزياء", 20, "https://school.example.com/course?page=3")]
+
+
+def test_course_scan_dispatch_gets_a_long_but_bounded_wait(fake_browser, monkeypatch):
+    agent, _context, _manager, _approvals = fake_browser
+
+    class WaitProbe:
+        def __init__(self):
+            self.timeout = None
+
+        def wait(self, timeout=None):
+            self.timeout = timeout
+            return True
+
+    class QueueProbe:
+        def __init__(self):
+            self.command = None
+
+        def put(self, command):
+            self.command = command
+            command.result = "ok"
+            command.done = WaitProbe()
+
+    queue = QueueProbe()
+    monkeypatch.setattr(agent, "_ensure_worker", lambda: queue)
+
+    assert agent._dispatch("scan_course", course="فيزياء") == "ok"
+    assert queue.command.done.timeout == 270
+
+    assert agent._dispatch("inspect") == "ok"
+    assert queue.command.done.timeout == 45
