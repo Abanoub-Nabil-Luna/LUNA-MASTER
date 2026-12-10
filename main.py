@@ -8998,14 +8998,15 @@ def social_tick(first_open=False):
             if NOTIFY.should_notify(_cat, state, now) and 'proactive' in globals():
                 _t, _b = NOTIFY.render(_cat, _title, _body, state)
                 proactive.send_notification(_t, _b)
-        if state.get('privacy_mode') != 'private' and not FOCUS.is_active(state, now):
-            _quiet = NOTIFY.settings(state).get('quiet', {})
-            _qs = (_quiet.get('start'), _quiet.get('end')) if _quiet.get('enabled') else ('00:00', '00:00')
-            for _kind, _text in SOCIAL.due_messages(now, quiet=_qs):
-                add_chat_message('LOKY', _text, '#00d9ff')
-                if not window.isActiveWindow() and NOTIFY.should_notify('checkin', state, now):
-                    _t, _b = NOTIFY.render('checkin', 'LOKY', _text, state)
-                    proactive.send_notification(_t, _b)
+        if state.get('privacy_mode') != 'private':
+            if not FOCUS.is_active(state, now):
+                _quiet = NOTIFY.settings(state).get('quiet', {})
+                _qs = (_quiet.get('start'), _quiet.get('end')) if _quiet.get('enabled') else ('00:00', '00:00')
+                for _kind, _text in SOCIAL.due_messages(now, quiet=_qs):
+                    add_chat_message('LOKY', _text, '#00d9ff')
+                    if not window.isActiveWindow() and NOTIFY.should_notify('checkin', state, now):
+                        _t, _b = NOTIFY.render('checkin', 'LOKY', _text, state)
+                        proactive.send_notification(_t, _b)
         if changed:
             PARTIAL_FEATURES._save()
     except Exception as _tick_error:

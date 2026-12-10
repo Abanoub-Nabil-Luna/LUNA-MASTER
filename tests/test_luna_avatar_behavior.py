@@ -158,7 +158,7 @@ def test_existing_qt_avatar_is_wired_to_behavior_engine():
         / "lok_visual_avatar.py"
     ).read_text(encoding="utf-8")
     assert "LunaAvatarBehaviorEngine()" in source
-    assert "self._behavior_frame = self._behavior.step(dt)" in source
+    assert "self._behavior_frame = self._behavior.step(behavior_dt)" in source
     assert "def observe_user_text" in source
     assert "def set_viseme" in source
     assert "def set_attention_target" in source

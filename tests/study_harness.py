@@ -106,6 +106,10 @@ class _Sig:
     def fire(self):
         for cb in list(self.cbs): cb()
 
+class _ResultSig(_Sig):
+    def fire(self, result=0):
+        for cb in list(self.cbs): cb(result)
+
 class _Widget:
     def __init__(self, *a, **k): self.text = a[0] if a and isinstance(a[0], str) else ''; self.enabled = True
     def __getattr__(self, name):
@@ -131,11 +135,19 @@ def run_focus_timer(base_dir, minutes, scenario):
     src = (ROOT / 'main.py').read_text(encoding='utf-8')
     tree = ast.parse(src)
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'show_study_focus_timer')
-    ctx = types.SimpleNamespace(buttons=[], timer=None, labels=[], messages=[])
+    ctx = types.SimpleNamespace(buttons=[], timer=None, labels=[], messages=[], focus_calls=[])
+
+    def fake_start_focus_session(*a, **k):
+        ctx.focus_calls.append(('start',) + a); return {}
+
+    def fake_stop_focus_session():
+        ctx.focus_calls.append(('stop',)); return ''
     class Dialog(_Widget):
-        def __init__(self, *a): super().__init__(); ctx.dialog = self
+        def __init__(self, *a):
+            super().__init__(); ctx.dialog = self
+            self.finished = _ResultSig()
         def exec(self): scenario(ctx)
-        def accept(self): pass
+        def accept(self): self.finished.fire()
     class Button(_Button):
         def __init__(self, *a, **k): super().__init__(*a, **k); ctx.buttons.append(self)
     class Label(_Widget):
@@ -148,7 +160,8 @@ def run_focus_timer(base_dir, minutes, scenario):
     suite = StudySuite(base_dir)
     ns = {'QDialog': Dialog, 'QVBoxLayout': _Widget, 'QHBoxLayout': _Widget, 'QLabel': Label, 'QPushButton': Button,
           'QTimer': make_timer, 'QMessageBox': Msg, 'Qt': types.SimpleNamespace(AlignCenter=0), 'window': None,
-          'STUDY_SUITE': suite}
+          'STUDY_SUITE': suite, 'start_focus_session': fake_start_focus_session,
+          'stop_focus_session': fake_stop_focus_session}
     exec(compile(ast.Module(body=[fn], type_ignores=[]), 'timer_extract', 'exec'), ns)
     ns['show_study_focus_timer'](minutes)
     return suite, ctx

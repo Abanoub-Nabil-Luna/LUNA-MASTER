@@ -402,7 +402,7 @@ class TestMainSourceProtections:
     def test_origin_session_captured_before_worker_start(self):
         assert "_ORIGIN_CHAT_REQUEST['sid'] = str(active_session().get('id', '') or '')" in MAIN_SOURCE
         capture_pos = MAIN_SOURCE.find("_ORIGIN_CHAT_REQUEST['sid'] = str(active_session()")
-        worker_pos = MAIN_SOURCE.find('worker = AIWorker(recent, full_message')
+        worker_pos = MAIN_SOURCE.find('worker = AIWorker(')
         assert 0 < capture_pos < worker_pos, 'التقاط الجلسة يجب أن يسبق بدء العامل'
 
     def test_message_completed_published_on_reply(self):

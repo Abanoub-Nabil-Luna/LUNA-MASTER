@@ -339,7 +339,12 @@ class LunaAvatarBehaviorEngine:
             level = "full"
         self._idle_motion_level = level
         smoothing_ms = max(25, min(120, int(viseme_smoothing_ms)))
-        self._vrm_smoothing_rate = max(4.0, min(24.0, 1000.0 / smoothing_ms))
+        if int(viseme_smoothing_ms) > 120:
+            # Requested smoothing beyond the supported window resolves to the
+            # slowest supported facial rate instead of snapping back to fast.
+            self._vrm_smoothing_rate = 4.0
+        else:
+            self._vrm_smoothing_rate = max(4.0, min(24.0, 1000.0 / smoothing_ms))
         if level == "off":
             self._micro_kind = ""
             self._micro_remaining = 9999.0
