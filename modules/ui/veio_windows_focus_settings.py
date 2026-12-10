@@ -80,6 +80,12 @@ def build_windows_settings_tab(
 
     scan_button.clicked.connect(scan_windows)
     features_button.clicked.connect(open_features)
+    screen_consent_toggle.toggled.connect(lambda _checked: refresh_status())
+    status_timer = QTimer(page)
+    status_timer.setInterval(1500)
+    status_timer.timeout.connect(refresh_status)
+    status_timer.start()
+    page._windows_status_timer = status_timer
     refresh_status()
     return page
 
