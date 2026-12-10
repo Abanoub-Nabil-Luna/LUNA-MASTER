@@ -1463,9 +1463,19 @@ class IntegrationHub:
                  'params': {'repo': 'owner/name', 'path': 'file path', 'ref': 'optional branch or tag'}, 'risk': 'read', 'always_confirm': False,
                  'fn': guarded(lambda a: self.github().read_file(str(a.get('repo', '')), str(a.get('path', '')), str(a.get('ref', ''))))},
             ]
-        usable = [n for n, s in self.specs.items()
-                  if s['kind'] == 'mcp' and not s.get('oauth') and s.get('url')
-                  and (self._key(n) or s.get('key_optional'))]
+        usable = [
+            name for name, spec in self.specs.items()
+            if spec.get("kind") == "mcp"
+            and spec.get("url")
+            and (
+                (not spec.get("oauth") and (self._key(name) or spec.get("key_optional")))
+                or (
+                    isinstance(spec.get("oauth"), dict)
+                    and spec["oauth"].get("enabled") is True
+                    and self.oauth_status(name).get("session_saved")
+                )
+            )
+        ]
         if usable:
             names = ', '.join(usable)
             specs += [
