@@ -175,6 +175,8 @@ def test_talkinghead_uses_one_owner_for_natural_blink_gaze_and_breathing():
     assert '"blink"' in owner
     assert "headMotionBlocked: screenFocusActive" in main
     assert "motion.face.reset()" in main
+    assert "clearLunaScreenFocus(head)" in main
+    assert "screenFocusUntil = 0" in main
     assert "blockHead: screenFocusActive" in main
     assert 'motion?.body?.stop("head")' in main
     assert 'head: { choice: "screen_focus" }' in main
