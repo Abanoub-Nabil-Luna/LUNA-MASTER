@@ -157,14 +157,17 @@ function applyDecision(decision, { blockHead = false } = {}) {
   if (signature === lastDecisionSignature) return;
   lastDecisionSignature = signature;
 
-  const answers = { ...decision.answers };
-  if (blockHead) delete answers.head;
-  if (!Object.keys(answers).length) return;
-
   const speaker = decision.speaker === "user" ? "user" : "avatar";
   // MotionEngine 2.3.2 owns FACS validation, confidence thresholds,
   // head/hand channels, gesture cooldowns and neutral relaxation.
-  motion.director.apply(answers, speaker);
+  if (blockHead) {
+    const headless = { ...decision.answers };
+    delete headless.head;
+    if (!Object.keys(headless).length) return;
+    motion.director.apply(headless, speaker);
+  } else {
+    motion.director.apply(decision.answers, speaker);
+  }
   motion.director.scheduleRelax();
 }
 
@@ -229,9 +232,7 @@ function applySpeechEmphasis(frame, { headMotionBlocked = false } = {}) {
   if (now - lastSpeechGestureAt < cooldown) return false;
   const action = energy >= 0.62
     ? { hands: { choice: "soft_emphasis", confidence: 0.92 } }
-    : headMotionBlocked
-      ? null
-      : { head: { choice: "nod_small", confidence: 0.86 } };
+    : headMotionBlocked ? null : { head: { choice: "nod_small", confidence: 0.86 } };
   if (!action) return false;
   const applied = motion.director.apply(action, "avatar").some((item) => item.applied);
   if (applied) lastSpeechGestureAt = now;
