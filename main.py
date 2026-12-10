@@ -323,7 +323,10 @@ HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWL
                  facts_getter=lambda: MEMORY.get('facts', []))
 HUB.register_tools()
 VOICE_RATE = str(PARTIAL_FEATURES.state.get('voice_rate', '-5%') or '-5%')
-VOICE_VOLUME = max(0, min(100, int(PARTIAL_FEATURES.state.get('voice_volume', 100) or 0)))
+try:
+    VOICE_VOLUME = max(0, min(100, int(PARTIAL_FEATURES.state.get('voice_volume', 100))))
+except (TypeError, ValueError):
+    VOICE_VOLUME = 100
 PROFILE_PATH = BASE_DIR / 'user_profile.json'
 MEMORY_PATH = BASE_DIR / 'memory.json'
 CHAT_HISTORY_PATH = BASE_DIR / 'chat_history.json'
