@@ -60,9 +60,10 @@ class ExperimentBranchManager:
         b.status = PROMOTED
         if note:
             b.notes.append(note)
-        # الأبناء النشطون صاروا خارج المنافسة: هجر صريح بأثر الترويج
+        # المنافسون من الأخوات (بنات نفس الأب) صاروا خارج المنافسة: هجر صريح
         for other in self._branches.values():
-            if other.parent == branch_id and other.status == ACTIVE:
+            if b.parent is not None and other.parent == b.parent \
+                    and other.id != branch_id and other.status == ACTIVE:
                 other.status = ABANDONED
                 other.notes.append("هُجر تلقائيًا عند ترويج الأب")
         return b

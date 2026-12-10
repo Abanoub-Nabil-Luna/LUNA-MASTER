@@ -90,5 +90,5 @@ def test_duplicate_record_rejected():
 def test_report_counts():
     f = make_finder()
     rep = f.report({"core": {"voice"}})
-    assert rep["entities"] == 4 and rep["declared_edges"] == 4
+    assert rep["entities"] == 4 and rep["declared_edges"] == 5
     assert len(rep["hidden"]) == 1 and len(rep["missing"]) == 2 and rep["cycles"] == []

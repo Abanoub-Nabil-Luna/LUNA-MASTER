@@ -14,7 +14,7 @@ import loky_skills_assessment as lsa  # noqa: E402
 def make_assessment():
     a = lsa.SkillsAssessment()
     a.add_skill("voice", "الصوت", target_level=4)
-    a.add_skill("memory", "الذاكرة", target_level=3)
+    a.add_skill("memory", "الذاكرة", target_level=2)
     a.add_skill("vision", "الرؤية", target_level=2)
     return a
 

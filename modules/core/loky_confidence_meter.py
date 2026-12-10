@@ -8,13 +8,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional
+from typing import Dict, List, Optional
 
 # أوزان افتراضية قابلة للضبط صراحة
 DEFAULT_SOURCE_RELIABILITY = 0.5          # مصدر غير معروف = محايد
 CONTRADICTION_WEIGHT = 1.25               # الدليل المعارض أثقل نفسيًا
 CONFIRM_THRESHOLD = 0.75                  # فوقه: مؤكد
 DOUBT_THRESHOLD = 0.4                     # تحته: مشكوك فيه
+BACKGROUND_PRIOR = 0.05                   # شك خلفي ثابت: لا ثقة كاملة بلا مقابلة
 
 
 @dataclass
@@ -87,7 +88,7 @@ class ConfidenceMeter:
                 claim=claim, score=0.0, label="insufficient_evidence",
                 doubt_reasons=["كل الأدلة صفرية القوة"], evidence_count=len(evidence),
             )
-        score = support / total
+        score = support / (support + oppose + BACKGROUND_PRIOR)
         if oppose > 0:
             doubts.append(f"يوجد أدلة معارضة بوزن {oppose:.2f} مقابل دعم {support:.2f}")
         if low_rel_count == len(evidence):

@@ -37,8 +37,15 @@ class TemporalPerception:
     def observe(self, step: str, timestamp: Optional[float] = None) -> WorkflowEvent:
         """تسجيل حدث. بلا طابع زمني = الساعة المحقونة الآن."""
         ts = timestamp if timestamp is not None else self.now()
+        if self._now is None and self._events and ts < self._events[-1].timestamp:
+            raise ValueError(
+                f"\u0637\u0627\u0628\u0639 \u0632\u0645\u0646\u064a \u0623\u0642\u062f\u0645 \u0645\u0646 \u0622\u062e\u0631 \u062d\u062f\u062b: {ts} \u062b\u0645 {self._events[-1].timestamp}"
+            )
         ev = WorkflowEvent(step=step, timestamp=ts)
-        self._events.append(ev)
+        idx = len(self._events)
+        while idx > 0 and self._events[idx - 1].timestamp > ts:
+            idx -= 1
+        self._events.insert(idx, ev)
         return ev
 
     # ---------- التعلم ----------
@@ -95,7 +102,7 @@ class TemporalPerception:
         )
         if not trans:
             return None
-        return trans.most_common(1)[0][0]
+        return trans.most_common(1)[0][0][1]
 
     def predict_eta(self, done_steps: List[str]) -> Dict[str, Optional[float]]:
         """وقت انتهاء متوقع لسير عمل: مجموع وسطائ المدد للخطوات المتبقية.

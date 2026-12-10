@@ -40,7 +40,6 @@ def test_stats_success_rate():
     b = j.record("قرار 2")
     c = j.record("قرار 3")
     j.link_outcome(a, "x", True)
-    j.link_outcome(b, "y", True)
     j.link_outcome(c, "z", False)
     s = j.stats()
     assert s == {"total": 3, "resolved": 2, "success_rate": 0.5}

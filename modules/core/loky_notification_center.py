@@ -45,17 +45,23 @@ class NotificationCenter:
         self.quiet_hours = quiet_hours   # (بداية, نهاية) على مدار 0..24
         self.max_batch = max_batch
         self._queue: Dict[str, Notification] = {}
+        self._dedupe: Dict[str, str] = {}   # dedupe_key → مفتاح الطابور
 
     def push(self, notif: Notification) -> Dict[str, object]:
         """إضافة إشعار: مكرر بنفس مفتاح التجميع يُستبدل ويُعدّ."""
         if notif.priority not in PRIORITIES:
             raise ValueError(f"أولوية غير معروفة: {notif.priority}")
-        if notif.dedupe_key and notif.dedupe_key in self._queue:
-            old = self._queue[notif.dedupe_key]
-            notif.body = (old.body + " | " + notif.body).strip(" |")
-            self._queue[notif.dedupe_key] = notif
-            return {"action": "coalesced", "queue_size": len(self._queue)}
+        if notif.dedupe_key and notif.dedupe_key in self._dedupe:
+            existing_key = self._dedupe[notif.dedupe_key]
+            old = self._queue.get(existing_key)
+            if old is not None:
+                parts = [p for p in (old.title, old.body, notif.title, notif.body) if p]
+                notif.body = " | ".join(parts)
+                self._queue[existing_key] = notif
+                return {"action": "coalesced", "queue_size": len(self._queue)}
         self._queue[notif.notif_id] = notif
+        if notif.dedupe_key:
+            self._dedupe[notif.dedupe_key] = notif.notif_id
         return {"action": "queued", "queue_size": len(self._queue)}
 
     def _in_quiet(self, hour: float) -> bool:
@@ -83,6 +89,8 @@ class NotificationCenter:
             self._dispatch(n)
             result.delivered.append(nid)
             del self._queue[nid]
+            if n.dedupe_key and self._dedupe.get(n.dedupe_key) == nid:
+                del self._dedupe[n.dedupe_key]
         return result
 
     def pending(self) -> List[str]:

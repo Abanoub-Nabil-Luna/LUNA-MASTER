@@ -31,14 +31,14 @@ def test_feature_identity():
 
 
 def test_winner_is_highest_score():
-    s = make_solver(scores={"نتيجة أ": 0.5, "نتيجة ب": 0.9, "نتيجة ج": 0.7})
+    s = make_solver(scores={"نتيجة a": 0.5, "نتيجة b": 0.9, "نتيجة c": 0.7})
     out = s.solve("مهمة")
     assert out.winner == "b"
     assert any("0.9" in r for r in out.reasons)
 
 
 def test_failures_documented_not_fatal():
-    s = make_solver(fail_ids={"a"}, scores={"نتيجة ب": 0.8, "نتيجة ج": 0.6})
+    s = make_solver(fail_ids={"a"}, scores={"نتيجة b": 0.8, "نتيجة c": 0.6})
     out = s.solve("مهمة")
     assert out.winner == "b"
     failed = [a for a in out.attempts if not a.ok]
@@ -54,7 +54,7 @@ def test_all_fail_no_winner():
 
 
 def test_max_attempts_limits():
-    s = make_solver(scores={"نتيجة أ": 0.1, "نتيجة ب": 0.9, "نتيجة ج": 0.5})
+    s = make_solver(scores={"نتيجة a": 0.1, "نتيجة b": 0.9, "نتيجة c": 0.5})
     out = s.solve("مهمة", max_attempts=2)
     assert len(out.attempts) == 2 and out.winner == "b"
 

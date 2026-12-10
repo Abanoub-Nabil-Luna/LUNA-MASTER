@@ -74,10 +74,11 @@ class HiddenDependencyFinder:
             cur = stack.pop()
             if cur in seen:
                 continue
-            seen.add(cur)
             rec = self._records.get(cur)
-            if rec:
-                stack.extend(rec.declared_requires)
+            if not rec:
+                continue
+            seen.add(cur)
+            stack.extend(rec.declared_requires)
         seen.discard(name)
         return seen
 

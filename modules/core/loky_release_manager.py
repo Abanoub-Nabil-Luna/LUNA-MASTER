@@ -41,6 +41,7 @@ class ReleaseManager:
         self._current: tuple = (0, 1, 0)   # البداية المتعارف عليها
         self._releases: List[Release] = []
         self._pending: List[ChangelogEntry] = []
+        self._readiness: Dict[str, bool] = {}
 
     @property
     def current_version(self) -> str:
@@ -77,8 +78,6 @@ class ReleaseManager:
             "license_audit_clean": license_audit_clean,
             "docs_updated": docs_updated,
         }
-
-    _readiness: Dict[str, bool] = field(default_factory=dict)
 
     def cut_release(self, bump_kind: str, reason: str) -> Release:
         """قطع إصدار: يرفض صراحة إذا فشلت بوابة الجاهزية."""

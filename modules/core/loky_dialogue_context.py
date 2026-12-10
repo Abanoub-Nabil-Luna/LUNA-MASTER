@@ -8,7 +8,7 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 FOCUSED = "focused"
@@ -78,7 +78,7 @@ class SituationalDialogueManager:
             defer.append("الإشعارات مؤجلة: المستخدم غير قابل للمقاطعة")
             length = SHORT
         if mode == NIGHT and situation.unread_notifications:
-            defer.append(f"الإشعارات ({situation.unread_notifications}) تُرفع للصباح")
+            defer.append(f"الإشعارات ({situation.unread_notifications}) مؤجلة إلى الصباح")
         plan = {
             "mode": mode,
             "target_length": length,

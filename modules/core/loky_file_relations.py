@@ -40,12 +40,19 @@ class FileRelationsMemory:
 
     def related(self, path, min_count=1) -> list:
         a = _norm(path)
+        key = a if a in self._counts else self._resolve_by_basename(a)
         items = [
-            {"file": other, "count": count}
-            for other, count in (self._counts.get(a) or {}).items()
+            {"file": other.rsplit("/", 1)[-1], "count": count}
+            for other, count in (self._counts.get(key) or {}).items()
             if count >= min_count
         ]
         return sorted(items, key=lambda x: (-x["count"], x["file"]))
+
+    def _resolve_by_basename(self, name: str):
+        if not name or "/" in name:
+            return None
+        matches = sorted(k for k in self._counts if k.rsplit("/", 1)[-1] == name)
+        return matches[0] if matches else None
 
     def top_pairs(self, n=3) -> list:
         pairs = []

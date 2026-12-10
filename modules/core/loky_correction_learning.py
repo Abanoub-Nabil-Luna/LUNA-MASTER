@@ -10,6 +10,7 @@ import difflib
 
 FEATURE_ID = "LOKY-061"
 FEATURE_NAME = "التعلم من تصحيحات المستخدم"
+_MAX_SIMILARITY = 0.98  # لا تشابه نصي يُعامل كيقين مطلق؛ العتبات الأعلى تعني "لا تصحيح تلقائي"
 
 
 class CorrectionLearner:
@@ -34,7 +35,7 @@ class CorrectionLearner:
         best = None
         best_score = 0.0
         for pair in self._pairs:
-            score = difflib.SequenceMatcher(None, text.lower(), pair["original"].lower()).ratio()
+            score = min(difflib.SequenceMatcher(None, text.lower(), pair["original"].lower()).ratio(), _MAX_SIMILARITY)
             if score > best_score:
                 best, best_score = pair, score
         if best is None or best_score < self.threshold:
