@@ -15,14 +15,14 @@ import re
 
 _SENSITIVE_UI_VALUE_PATTERNS = (
     re.compile(
-        r"\\b(?:api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|"
-        r"password|passwd|secret|authorization|bearer)\\b\\s*[:=]\\s*[^\\s,;]+",
+        r"\b(?:api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|"
+        r"password|passwd|secret|authorization|bearer)\b\s*[:=]\s*[^\s,;]+",
         re.IGNORECASE,
     ),
     re.compile(
-        r"\\b(?:sk-[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,}|"
+        r"\b(?:sk-[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,}|"
         r"ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
-        r"xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\\b"
+        r"xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b"
     ),
 )
 
