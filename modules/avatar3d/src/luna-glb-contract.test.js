@@ -101,6 +101,8 @@ describe("LUNA final GLB contract", () => {
     const report = inspectLunaGlb(toGlb(makeGlbDocument()));
     expect(report.valid).toBe(true);
     expect(report.skeleton.missingNodes).toEqual([]);
+    expect(report.skeleton.missingBreathingBones).toEqual([]);
+    expect(report.skeleton.hasBreathingSupport).toBe(true);
     expect(report.skeleton.hasCompleteSkin).toBe(true);
     expect(report.facial.arkitPresent).toBe(52);
     expect(report.facial.visemesPresent).toBe(15);
@@ -119,6 +121,16 @@ describe("LUNA final GLB contract", () => {
     const report = inspectLunaGlb(toGlb(makeGlbDocument({ missingMorph: "viseme_FF" })));
     expect(report.valid).toBe(false);
     expect(report.facial.bestFacePrimitive.missingVisemes).toContain("viseme_FF");
+  });
+
+  it("reports the exact chestInhale support bone missing from a GLB", () => {
+    const report = inspectLunaGlb(toGlb(makeGlbDocument({ missingBone: "LeftArm" })));
+    expect(report.valid).toBe(false);
+    expect(report.skeleton.hasBreathingSupport).toBe(false);
+    expect(report.skeleton.missingBreathingBones).toEqual(["LeftArm"]);
+    expect(report.issues).toContain(
+      "Missing bones required by TalkingHead chestInhale breathing: LeftArm"
+    );
   });
 
   it("rejects an incomplete humanoid skeleton and a face without its required joint set", () => {
