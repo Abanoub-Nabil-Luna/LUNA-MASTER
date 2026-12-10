@@ -1864,7 +1864,7 @@ class TTSWorker(QThread):
     def _emit_optional_arabic_alignment(self, audio_path, transcript):
         if not PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False):
             return
-        if not re.search(r'[\\u0600-\\u06ff]', str(transcript or '')):
+        if not re.search(r'[\u0600-\u06ff]', str(transcript or '')):
             return
         if self._cancelled.is_set() or self.isInterruptionRequested():
             return
