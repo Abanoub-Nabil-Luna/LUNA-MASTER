@@ -4,6 +4,7 @@ import math
 
 from luna_avatar_behavior import (
     LunaAvatarBehaviorEngine,
+    _respiration_envelope,
     build_approximate_viseme_timeline,
     build_approximate_speech_prosody_timeline,
     build_speech_prosody_timeline,
@@ -25,6 +26,7 @@ def test_frame_exposes_vrm_arkit_gaze_and_body_contracts():
     assert set(payload["head_rotation"]) == {"yaw", "pitch", "roll"}
     assert {"breath", "lean", "shoulder_sway"} <= set(payload["body_motion"])
     assert {"arm_lift_left", "arm_lift_right", "elbow_bend_left", "elbow_bend_right"} <= set(payload["body_motion"])
+    assert payload["enabled"] is True
     json.dumps(payload, ensure_ascii=False)
 
 
@@ -104,6 +106,54 @@ def test_blink_is_irregular_and_automatic():
         samples.append(engine.step(0.05).vrm_expressions["blink"])
     assert max(samples) > 0.8
     assert sum(value > 0.8 for value in samples) < 20
+
+
+def test_breathing_curve_has_a_shorter_inhale_and_longer_smooth_exhale():
+    samples = [_respiration_envelope(index / 100.0) for index in range(101)]
+
+    assert samples[0] == 0.0
+    assert samples[34] == 1.0
+    assert samples[37] == 1.0
+    assert samples[40] == 1.0
+    assert samples[65] == 0.5
+    assert samples[90] == 0.0
+    assert samples[-1] == 0.0
+    assert all(left <= right for left, right in zip(samples[:35], samples[1:35]))
+    assert all(left >= right for left, right in zip(samples[40:91], samples[41:92]))
+
+
+def test_blink_cycle_resets_on_offline_and_resumes_with_a_fresh_delay():
+    engine = LunaAvatarBehaviorEngine(seed=13)
+    engine._blink_elapsed = 0.06
+    engine._blink_weight = 0.9
+    engine._double_blink_pending = True
+
+    engine.set_state("offline")
+    assert engine._blink_elapsed is None
+    assert engine._blink_weight == 0.0
+    assert engine._double_blink_pending is False
+    offline = engine.step(0.05)
+    assert offline.enabled is True
+    assert offline.arkit_blendshapes["eyeBlinkLeft"] == 0.0
+    assert offline.arkit_blendshapes["eyeBlinkRight"] == 0.0
+
+    engine.set_state("ready")
+    assert 0.65 <= engine._blink_remaining <= 1.35
+    samples = [engine.step(0.05).arkit_blendshapes["eyeBlinkLeft"] for _ in range(36)]
+    assert max(samples) > 0.8
+
+
+def test_disabled_frame_tells_renderers_to_release_all_motion_channels():
+    engine = LunaAvatarBehaviorEngine(seed=14)
+    engine.set_enabled(False)
+    disabled = engine.step(0.05)
+    assert disabled.enabled is False
+    assert disabled.body_motion["breath"] == 0.0
+
+    engine.set_enabled(True)
+    resumed = engine.step(0.05)
+    assert resumed.enabled is True
+    assert 0.65 <= engine._blink_remaining <= 1.35
 
 
 def test_offline_state_clears_attention_reactions_and_visemes():
