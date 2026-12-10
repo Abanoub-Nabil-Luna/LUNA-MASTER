@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+from copy import deepcopy
 import json
 import math
 import re
@@ -246,13 +247,22 @@ class SemanticMemory:
             cap = 100
         with self._lock:
             rows = [
-                dict(item) for item in self.items
+                (index, deepcopy(item))
+                for index, item in enumerate(self.items)
                 if (not kind or item.get('kind') == kind)
                 and (not project or item.get('project') == project)
                 and (not query_norm or query_norm in normalize(item.get('text', '')))
             ]
-        rows.sort(key=lambda item: str(item.get('updated') or item.get('created') or ''), reverse=True)
-        return rows[:cap]
+        # The local timestamp has one-second precision; use append order as a
+        # deterministic tie-breaker when two records share the same timestamp.
+        rows.sort(
+            key=lambda row: (
+                str(row[1].get('updated') or row[1].get('created') or ''),
+                row[0],
+            ),
+            reverse=True,
+        )
+        return [item for _index, item in rows[:cap]]
 
     def delete_item(self, item_id: str) -> bool:
         """Delete exactly one local semantic-memory record by its stable ID."""
