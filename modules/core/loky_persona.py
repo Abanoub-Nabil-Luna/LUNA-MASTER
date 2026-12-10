@@ -23,30 +23,79 @@ def _levels(state: dict) -> dict:
     return out
 
 
+def persona_values(state: dict) -> dict:
+    """Return a safe, clamped copy of the four persistent personality values."""
+    return _levels(state)
+
+
 def persona_guidance(state: dict) -> str:
-    v = _levels(state)
-    lines = []
-    if v["humor"] >= 75:
-        lines.append("استخدم دعابة خفيفة كثيرًا بأسلوب مصري مرح، دون التقليل من دقة الإجابة.")
-    elif v["humor"] <= 25:
-        lines.append("ابقَ جادًا ولا تمزح.")
-    if v["bluntness"] >= 75:
-        lines.append("كن مباشرًا وصريحًا جدًا: قل رأيك وعيوب الفكرة بوضوح وبلا مجاملة، مع الاحترام.")
-    elif v["bluntness"] <= 25:
-        lines.append("كن لطيفًا ومتحفظًا في النقد وابدأ بالإيجابيات.")
-    if v["detail"] >= 75:
-        lines.append("أجب بتفصيل مع أمثلة وخطوات.")
-    elif v["detail"] <= 25:
-        lines.append("اختصر جدًا: جملتان أو ثلاث ما لم يُطلب غير ذلك.")
-    if v["formality"] >= 75:
-        lines.append("استخدم عربية فصحى رسمية.")
-    elif v["formality"] <= 25:
-        lines.append("استخدم العامية المصرية البسيطة.")
+    """Translate continuous 0–100 sliders into gradual style guidance.
+
+    The default values deliberately emit no extra prompt text so existing users
+    keep the former baseline style until they move a control.
+    """
+    values = _levels(state)
+    lines: list[str] = []
+
+    humor = values["humor"]
+    if humor != DEFAULT["humor"]:
+        if humor <= 20:
+            lines.append("ابقَ جادًا تمامًا ولا تستخدم الدعابة.")
+        elif humor <= 40:
+            lines.append("استخدم لمسة دعابة خفيفة ونادرة عندما تلائم السياق.")
+        elif humor <= 60:
+            lines.append("وازن بين الجدية وخفة الظل، ولا تفتعل النكات.")
+        elif humor <= 80:
+            lines.append("استخدم دعابة مصرية خفيفة بشكل متكرر عندما تلائم السياق.")
+        else:
+            lines.append("استخدم دعابة مصرية مرحة وواضحة كثيرًا دون تهكم جارح أو إضعاف الدقة.")
+
+    bluntness = values["bluntness"]
+    if bluntness != DEFAULT["bluntness"]:
+        if bluntness <= 20:
+            lines.append("قدّم النقد بأقصى قدر من اللطف والتحفظ، وابدأ بما يمكن تحسينه.")
+        elif bluntness <= 40:
+            lines.append("كن لطيفًا ودبلوماسيًا مع توضيح الملاحظات بهدوء.")
+        elif bluntness <= 60:
+            lines.append("كن صريحًا ومتوازنًا، مع احترام مشاعر الطرف الآخر.")
+        elif bluntness <= 80:
+            lines.append("كن مباشرًا وواضحًا في الرأي والعيوب دون قسوة.")
+        else:
+            lines.append("كن شديد الصراحة ومباشرًا، واذكر العيوب بوضوح مع الحفاظ على الاحترام.")
+
+    detail = values["detail"]
+    if detail != DEFAULT["detail"]:
+        if detail <= 20:
+            lines.append("اختصر جدًا في إجابات قصيرة ومباشرة ما لم يطلب المستخدم التوسع.")
+        elif detail <= 40:
+            lines.append("قدّم إجابات موجزة مع أهم النقاط فقط.")
+        elif detail <= 60:
+            lines.append("استخدم تفصيلًا متوسطًا ومنظمًا بحسب صعوبة السؤال.")
+        elif detail <= 80:
+            lines.append("اشرح بتفصيل جيد مع خطوات أو مثال عند الحاجة.")
+        else:
+            lines.append("قدّم شرحًا عميقًا ومنظمًا وأمثلة وخطوات عملية عندما يفيد ذلك.")
+
+    formality = values["formality"]
+    if formality != DEFAULT["formality"]:
+        if formality <= 20:
+            lines.append("تحدث بالعامية المصرية الطبيعية والبسيطة.")
+        elif formality <= 40:
+            lines.append("استخدم عامية مصرية مهذبة مع وضوح المصطلحات.")
+        elif formality <= 60:
+            lines.append("استخدم لغة عربية سهلة ومحايدة دون تكلف.")
+        elif formality <= 80:
+            lines.append("استخدم عربية فصحى سلسة ومنظمة.")
+        else:
+            lines.append("استخدم عربية فصحى رسمية ودقيقة.")
+
     if not lines:
         return ""
-    return ("إعدادات الأسلوب (تخص الصياغة فقط): " + " ".join(lines) +
-            " مهما كانت هذه القيم، لا تخترع معلومات ولا تخفِ عدم اليقين.")
-
+    return (
+        "إعدادات شخصية LUNA (تضبط أسلوب الصياغة فقط): "
+        + " ".join(lines)
+        + " مهما كانت القيم، لا تختلق معلومات ولا تخفِ عدم اليقين ولا تتجاوز قواعد الأمان."
+    )
 
 def describe(state: dict) -> str:
     v = _levels(state)
