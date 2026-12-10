@@ -266,5 +266,5 @@ def test_host_maps_only_an_explicit_screen_target_into_talkinghead_look_at():
     assert "window.VEIOAvatar && window.VEIOAvatar.lookAtScreen(" in host
     assert "function lookAtScreen(x, y, duration = 850)" in avatar_main
     assert "head.lookAt(px, py, ms)" in avatar_main
-    assert "screenFocusUntil = Date.now() + ms" in avatar_main
+    assert "screenFocusUntil = Date.now() + getLunaScreenFocusLockDurationMs(ms)" in avatar_main
     assert "{ skipGaze: Date.now() < screenFocusUntil }" in avatar_main
