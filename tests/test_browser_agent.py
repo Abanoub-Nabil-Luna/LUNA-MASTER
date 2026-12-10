@@ -456,7 +456,7 @@ def test_moodle_activity_extractor_parses_durations_embedded_in_titles():
                       <a href="/mod/page/view.php?id=161">Video introduction</a>
                     </li>
                     <li class="activity">
-                      <a href="/mod/page/view.php?id=182">محاضرة الوحدة (ساعة و 5 دقائق)</a>
+                      <a href="/mod/page/view.php?id=182">محاضرة الوحدة (1 ساعة و 5 دقائق)</a>
                     </li>
                   </ul>
                 </main>
