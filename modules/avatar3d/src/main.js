@@ -3,6 +3,7 @@ import { MotionEngine } from "../vendor/motion-engine/src/index.js";
 import { applyBehaviorEyeFrame } from "./behavior-bridge.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
+import { VirtualPropController } from "./virtual-props.js";
 import lunaModelUrl from "../assets/LUNA.glb?url";
 import "./style.css";
 
@@ -19,6 +20,7 @@ const viewButtons = [...document.querySelectorAll("[data-avatar-view]")];
 
 let head = null;
 let motion = null;
+let virtualProps = null;
 let webglAvailable = false;
 let modelReady = false;
 let modelLoading = false;
@@ -250,6 +252,10 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
   modelLoadError = "";
   setModelStatus("LOADING · " + fileName.toUpperCase().slice(0, 22));
   showNotice("جارٍ تحميل الشخصية محليًا. الملف لا يُرفع إلى أي خادم.");
+  if (virtualProps) {
+    virtualProps.dispose();
+    virtualProps = null;
+  }
   if (motion) {
     motion.dispose();
     motion = null;
@@ -268,6 +274,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     activeVisemes.clear();
     activeBehaviorEyeMorphs = new Set();
     motion = createMotionEngine(head);
+    virtualProps = new VirtualPropController(head);
     motion.face.play("neutral");
     head.setView(currentView);
     head.makeEyeContact(700);
@@ -310,6 +317,21 @@ function lookAtScreen(x, y, duration = 850) {
   return true;
 }
 
+function showVirtualProp(prop, hand = "right") {
+  if (!modelReady || !virtualProps) return { active: false, error: "avatar_not_ready" };
+  try {
+    return virtualProps.show(prop, hand);
+  } catch (error) {
+    showNotice("تعذر إظهار الغرض الافتراضي: " + (error?.message || "خطأ غير معروف"));
+    return { active: false, error: String(error?.message || "virtual_prop_error") };
+  }
+}
+
+function clearVirtualProp() {
+  if (!virtualProps) return false;
+  return virtualProps.clear();
+}
+
 function resetView() {
   if (!head || !head.armature) return;
   setView("upper");
@@ -340,6 +362,11 @@ window.VEIOAvatar = {
   loadModelFile,
   lookAtScreen,
   resetView,
+  showVirtualProp,
+  clearVirtualProp,
+  getVirtualPropStatus() {
+    return virtualProps ? virtualProps.status : { active: false, prop: null, hand: null };
+  },
   getStatus() {
     return {
       webgl: webglAvailable,
@@ -348,10 +375,12 @@ window.VEIOAvatar = {
       modelError: modelLoadError,
       mode: modelReady ? "talkinghead" : "waiting-for-glb",
       talkingHeadVersion: "v1.7.0",
-      motionEngineVersion: "2.3.2"
+      motionEngineVersion: "2.3.2",
+      virtualProps: virtualProps ? virtualProps.status : { active: false, prop: null, hand: null }
     };
   },
   dispose() {
+    if (virtualProps) virtualProps.dispose();
     if (motion) motion.dispose();
     if (head) head.dispose();
     motion = null;
