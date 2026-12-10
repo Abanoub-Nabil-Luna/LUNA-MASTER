@@ -340,3 +340,20 @@
 ### CI status refresh — run 1641
 
 The latest run tied to these updates is [48560032382](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48560032382), run 1641. Both Ubuntu and Windows jobs completed as failures without any step summaries or logs (`steps=null`, `logs_url=null`); the Windows package job was skipped. The logs endpoint returns 404. This is an infrastructure/runner-allocation blocker, not a test failure. No CI test result is available for the new computer-outcome changes.
+
+## جولة اختيار المرحلة الثالثة — 10 ديسمبر 2026
+
+النطاق: أوضاع الأداء الثلاثة، سياسة النظرات المتقدمة، إدارة لوحات غرفة التحكم، نظام هوية/تخصيص الشخصية، والإضافات السينمائية. القاعدة نفسها: نبحث GitHub عن أقوى تنفيذ، ثم نعتمد الأنسب لجهاز 8GB وبترخيص نظيف، ونوثق القرار هنا.
+
+| الميزة | المصادر المفحوصة | الترخيص | القرار |
+|---|---|---|---|
+| أوضاع الأداء Low/Balanced/High | أنماط الجودة التكيفي في مشاريع three.js للأفاتار (aniface وأمثالها) وأدوات مراقبة الأداء (r3f-perf، StatsVR) | MIT | اعتماد نموذج «ميزانيات لكل وضع» (سقف FPS، خيوط أنيميشن متزامنة، مستوى مؤثرات، idle) بلا محرك رسم جديد — `modules/core/luna_avatar_performance.py` ينتج الميزانيات ويطبقها العارض القائم |
+| سياسة النظرات المتقدمة | مواصفة VRM 1.0 lookAt (vrm-c/vrm-specification) + gaze-aware-avatar-study-kit + نقاشات pixiv/three-vrm حول تتبع النظرة | MIT / CC-BY | اعتماد نموذج أولوية (مهمة > عنصر > دلالي > مؤشر > محايد) مع مدة بقاء ورجوع طبيعي، والرمش يظل ملك محرك السلوك حصريًا — `modules/core/luna_avatar_gaze.py` طبقة قرار فقط بلا Qt |
+| إدارة لوحات غرفة التحكم (إخفاء/ترتيب/حفظ) | KDDockWidgets (GPL) و Qt-Advanced-Docking-System (LGPL) وأنماط حفظ تخطيط PyQt الشائعة | GPL / LGPL | رفض الإطارين: اعتمادية خارجية بترخيص أثقل من الحاجة لسبع لوحات؛ اعتماد مدير حالة خفيف داخل المشروع مع حفظ ذري JSON وسقوط آمن للملفات التالفة — `modules/core/luna_control_room_layout.py` |
+| هوية الشخصية والتخصيص | أنظمة فتحات قلابة وقت التشغيل (gpmlike swappable slots، avatar-studio) وVRMHairMaker كمرجع بناء فقط | MIT | اعتماد نموذج فواتح (model/hair/outfit/accessory) مع إلزام المصدر والترخيص لكل متغير وتبديل ذري مع تراجع، والشكل النهائي بانتظار أصول معتمدة — `modules/core/luna_avatar_identity.py` |
+| الإضافات السينمائية (مؤشر/كارت/تبديل يد) | النمط القياسي attach-to-bone في three.js (توثيق paprika3d ومنتدى three.js) وسابقًا qmisslin/threejs-vr-avatar لمعايرة IK | MIT | توسيع `virtual-props.js` بنفس النمط الموجود (بناء إجرائي + ربط عظمة + معايرة لكل غرض/يد) بلا اعتماديات جديدة — في PR منفصل للجانب JS |
+
+ملاحظة صدق: كل ما سبق أنماط مقتبسة موثقة المصدر؛ الحكم النهائي للاختبارات والتحقق البصري على الجهاز وفق قائمة `docs/plans/AVATAR_DEVICE_ACCEPTANCE_AR.md`.
+
+---
+**آخر تحديث للبحث:** 10 ديسمبر 2026 (أُضيفت جولة المرحلة الثالثة).

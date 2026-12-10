@@ -715,7 +715,7 @@ def _draw_star(painter, cx, cy, r, color, alpha):
     painter.drawPath(path)
 
 
-def paint_pose(painter: QPainter, pose: Pose, color: QColor, width: float, height: float) -> None:
+def paint_pose(painter: QPainter, pose: Pose, color: QColor, width: float, height: float, effects_level: int = 2) -> None:
     """Draw one frame of the avatar. ``painter`` must already be active."""
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     scale = min(width / CANVAS_W, height / CANVAS_H)
@@ -723,16 +723,19 @@ def paint_pose(painter: QPainter, pose: Pose, color: QColor, width: float, heigh
     painter.translate((width - CANVAS_W * scale) / 2.0, (height - CANVAS_H * scale) / 2.0)
     painter.scale(scale, scale)
     cx = 60.0
-    glow = pose.glow
+    effects = max(0, min(2, int(effects_level)))
+    effect_strength = (0.0, 0.55, 1.0)[effects]
+    glow = pose.glow * effect_strength
 
     # halo and ring
-    halo = QRadialGradient(QPointF(cx, 62.0), 58.0)
-    halo.setColorAt(0.0, _rgba(color, 30 + 60 * glow))
-    halo.setColorAt(1.0, _rgba(color, 0))
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(QBrush(halo))
-    painter.drawEllipse(QPointF(cx, 62.0), 56.0, 52.0)
-    painter.setPen(QPen(_rgba(color, 90 + 65 * pose.ring), 1.5))
+    if effects > 0:
+        halo = QRadialGradient(QPointF(cx, 62.0), 58.0)
+        halo.setColorAt(0.0, _rgba(color, (30 + 60 * glow) * effect_strength))
+        halo.setColorAt(1.0, _rgba(color, 0))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QBrush(halo))
+        painter.drawEllipse(QPointF(cx, 62.0), 56.0, 52.0)
+    painter.setPen(QPen(_rgba(color, 90 + 65 * pose.ring * effect_strength), 1.5))
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.drawEllipse(QPointF(cx, 62.0), 49.0, 45.0)
 
@@ -835,38 +838,38 @@ def paint_pose(painter: QPainter, pose: Pose, color: QColor, width: float, heigh
                       7.0, mouth_y - asym)
         _stroke(painter, mouth, _pen(eye_color, 1.8))
 
-    # head effects: listening waves and thinking dots
-    if pose.fx_waves > 0.02:
+    # head effects: listening waves and thinking dots; low power can suppress them.
+    if effects > 0 and pose.fx_waves > 0.02:
         for side in (-1, 1):
             for i in range(2):
                 frac = (pose.fx_waves_phase + i * 0.5) % 1.0
                 r = 6.0 + frac * 12.0
                 pts = _arc_points(0.0, 0.0, r, r, -55.0, 55.0)
                 pts = [(side * 33.0 + side * x, y) for x, y in pts]
-                _stroke(painter, _line_path(pts), _pen(_rgba(color, 200 * (1.0 - frac) * pose.fx_waves), 1.6))
-    if pose.fx_dots > 0.02:
+                _stroke(painter, _line_path(pts), _pen(_rgba(color, 200 * (1.0 - frac) * pose.fx_waves * effect_strength), 1.6))
+    if effects > 0 and pose.fx_dots > 0.02:
         painter.setPen(Qt.PenStyle.NoPen)
         for k in range(3):
             ang = pose.fx_dots_phase + k * math.tau / 3.0
             depth = (math.sin(ang) + 1.0) / 2.0
-            painter.setBrush(_rgba(color, (90 + 150 * depth) * pose.fx_dots))
+            painter.setBrush(_rgba(color, (90 + 150 * depth) * pose.fx_dots * effect_strength))
             r = 1.8 + 1.4 * depth
             painter.drawEllipse(QPointF(20.0 * math.cos(ang), -38.0 + 5.0 * math.sin(ang)), r, r)
     painter.restore()
 
     # screen-space effects
-    if pose.fx_zzz > 0.02:
+    if effects > 0 and pose.fx_zzz > 0.02:
         for i in range(3):
             frac = (pose.fx_zzz_phase + i / 3.0) % 1.0
             size = 4.0 + 3.0 * frac
             zx, zy = 82.0 + 12.0 * frac, 44.0 - 28.0 * frac
             _stroke(painter, _line_path([(zx, zy), (zx + size, zy), (zx, zy + size), (zx + size, zy + size)]),
-                    _pen(_rgba(color, 220 * (1.0 - frac) * pose.fx_zzz), 1.3))
-    if pose.fx_sparkle > 0.02:
+                    _pen(_rgba(color, 220 * (1.0 - frac) * pose.fx_zzz * effect_strength), 1.3))
+    if effects > 0 and pose.fx_sparkle > 0.02:
         spots = ((14.0, 40.0), (106.0, 36.0), (22.0, 96.0), (100.0, 92.0), (34.0, 20.0), (88.0, 18.0))
         for i, (sx, sy) in enumerate(spots):
             twinkle = 0.5 + 0.5 * math.sin(pose.fx_sparkle_phase * 7.0 + i * 1.7)
-            _draw_star(painter, sx, sy, 2.5 + 2.5 * twinkle, color, 230 * twinkle * pose.fx_sparkle)
+            _draw_star(painter, sx, sy, 2.5 + 2.5 * twinkle, color, 230 * twinkle * pose.fx_sparkle * effect_strength)
     painter.restore()
 
 
@@ -922,6 +925,10 @@ class VisualAvatar(QWidget):
         self._external_rendering = False
         self._has_saved_3d_model = False
         self._last_tick = time.monotonic()
+        self._frame_interval_ms = 33
+        self._behavior_tick_ms = 33
+        self._behavior_elapsed = 0.0
+        self._effects_level = 2
         self._last_click = 0.0
         self._last_speech_emphasis_gesture_at = -10.0
         self._greeted = False
@@ -932,7 +939,7 @@ class VisualAvatar(QWidget):
         self.setFixedSize(120, 140)
         self.setToolTip("شخصية LUNA المرئية — اضغط عليها عشان تتحرك، أو كليك يمين للقائمة")
         self._timer = QTimer(self)
-        self._timer.setInterval(33)
+        self._timer.setInterval(self._frame_interval_ms)
         self._timer.timeout.connect(self._animate)
         self._timer.start()
 
@@ -972,8 +979,29 @@ class VisualAvatar(QWidget):
         """Turn all movement off (calm static pose) or on; useful for reduced motion."""
         self._motion.set_enabled(bool(enabled))
         self._behavior.set_enabled(bool(enabled))
-        self._timer.setInterval(33 if enabled else 250)
+        self._timer.setInterval(self._frame_interval_ms if enabled else 250)
         self.update()
+
+    def set_performance_budget(
+        self,
+        frame_interval_ms: int,
+        behavior_tick_ms: int,
+        *,
+        effects_level: int = 2,
+        idle_motion: str = "full",
+        viseme_smoothing_ms: int = 45,
+    ) -> None:
+        """Apply bounded frame, ambient-motion, visual-effect and facial-response budgets."""
+        self._frame_interval_ms = max(16, min(100, int(frame_interval_ms)))
+        self._behavior_tick_ms = max(16, min(100, int(behavior_tick_ms)))
+        self._effects_level = max(0, min(2, int(effects_level)))
+        self._behavior.set_performance_budget(
+            idle_motion=idle_motion,
+            viseme_smoothing_ms=viseme_smoothing_ms,
+        )
+        self._behavior_elapsed = 0.0
+        if self._motion.enabled:
+            self._timer.setInterval(self._frame_interval_ms)
 
     @property
     def follow_cursor(self) -> bool:
@@ -1198,7 +1226,11 @@ class VisualAvatar(QWidget):
             if target is not None:
                 self._motion.set_look_target(target[0], target[1])
         self._pose = self._motion.step(dt)
-        self._behavior_frame = self._behavior.step(dt)
+        self._behavior_elapsed += max(0.0, dt)
+        if self._behavior_elapsed * 1000.0 >= self._behavior_tick_ms:
+            behavior_dt = min(0.1, self._behavior_elapsed)
+            self._behavior_elapsed = 0.0
+            self._behavior_frame = self._behavior.step(behavior_dt)
         # The 3D MotionEngine path has its own timed prosody director. Only the
         # lightweight Qt fallback needs this bridge into its existing gestures.
         if not self._external_rendering:
@@ -1259,5 +1291,8 @@ class VisualAvatar(QWidget):
     def paintEvent(self, event):  # noqa: N802 - Qt override
         del event
         painter = QPainter(self)
-        paint_pose(painter, self._pose, self.STATE_COLORS[self._state], float(self.width()), float(self.height()))
+        paint_pose(
+            painter, self._pose, self.STATE_COLORS[self._state],
+            float(self.width()), float(self.height()), effects_level=self._effects_level
+        )
         painter.end()

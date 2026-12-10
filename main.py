@@ -223,6 +223,7 @@ from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktop
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
 from luna_holographic_control_room import HolographicControlRoom
+from luna_avatar_performance import resolve_profile
 from agent_task_lifecycle import AgentTaskLifecycle
 
 # ============================================================
@@ -3052,6 +3053,20 @@ empty_layout.setContentsMargins(0, 0, 0, 0); empty_layout.setSpacing(8)
 empty_layout.addStretch(2)
 # الشخصية المرئية: رسم Qt محلي خفيف، بلا صور أو موديلات خارجية.
 ev_avatar = LunaAvatarDisplay(BASE_DIR)
+try:
+    _avatar_ram_gb = psutil.virtual_memory().total / (1024 ** 3)
+except Exception:
+    _avatar_ram_gb = None
+_avatar_mode = str(PARTIAL_FEATURES.state.get('avatar_performance_mode', 'auto')).strip().lower()
+if _avatar_mode not in {'auto', 'low', 'balanced', 'high'}:
+    _avatar_mode = 'auto'
+try:
+    ev_avatar.apply_performance_profile(
+        resolve_profile(None if _avatar_mode == 'auto' else _avatar_mode, total_ram_gb=_avatar_ram_gb)
+    )
+except Exception:
+    # The avatar must still start with its built-in safe cadence if profiling fails.
+    ev_avatar.apply_performance_profile(resolve_profile(None, total_ram_gb=_avatar_ram_gb))
 empty_layout.addWidget(ev_avatar, 0, Qt.AlignHCenter)
 welcome = QLabel(UI.greeting()); welcome.setObjectName('welcomeTitle'); welcome.setAlignment(Qt.AlignCenter)
 welcome_sub = QLabel('أنا LUNA، أقدر أساعدك في إيه؟'); welcome_sub.setObjectName('welcomeSub'); welcome_sub.setAlignment(Qt.AlignCenter)
@@ -9324,6 +9339,25 @@ settings_props_note = QLabel('مجسمات Procedural محلية خفيفة في
 settings_props_note.setObjectName('workspaceCardHint'); settings_props_note.setWordWrap(True)
 settings_props_layout.addWidget(settings_props_note)
 
+settings_avatar_performance_card, settings_avatar_performance_layout = _workspace_card(settings_page_layout, 'أداء الأفاتار')
+settings_avatar_performance_row = QHBoxLayout()
+settings_avatar_performance_row.addWidget(QLabel('وضع الأداء'))
+settings_avatar_performance_combo = QComboBox()
+settings_avatar_performance_combo.addItem('تلقائي حسب الجهاز', 'auto')
+settings_avatar_performance_combo.addItem('اقتصادي', 'low')
+settings_avatar_performance_combo.addItem('متوازن', 'balanced')
+settings_avatar_performance_combo.addItem('أعلى جودة', 'high')
+_avatar_saved_mode = str(PARTIAL_FEATURES.state.get('avatar_performance_mode', 'auto')).strip().lower()
+_avatar_saved_index = settings_avatar_performance_combo.findData(
+    _avatar_saved_mode if _avatar_saved_mode in {'auto', 'low', 'balanced', 'high'} else 'auto'
+)
+settings_avatar_performance_combo.setCurrentIndex(max(0, _avatar_saved_index))
+settings_avatar_performance_row.addWidget(settings_avatar_performance_combo, 1)
+settings_avatar_performance_layout.addLayout(settings_avatar_performance_row)
+settings_avatar_performance_note = QLabel('يوازن الوضع التلقائي معدل تحديث الأفاتار وتحديث السلوك حسب ذاكرة الجهاز. يمكن تغيير الوضع يدويًا دون تنزيل نماذج أو مكتبات إضافية.')
+settings_avatar_performance_note.setObjectName('workspaceCardHint'); settings_avatar_performance_note.setWordWrap(True)
+settings_avatar_performance_layout.addWidget(settings_avatar_performance_note)
+
 settings_room_card, settings_room_layout = _workspace_card(settings_page_layout, 'غرفة التحكم الهولوجرافية')
 settings_room_button = _workspace_button('فتح غرفة التحكم الهولوجرافية')
 settings_room_description = QLabel('مركز متابعة مباشر لحالة الذكاء الاصطناعي والأفاتار والصوت والوكيل والذاكرة والخصوصية، مع اختصارات تشغيلية متصلة بالتطبيق.')
@@ -9557,6 +9591,10 @@ def _control_room_open_page(page):
     window.activateWindow()
     return 'تم فتح القسم المحدد.'
 
+def _control_room_layout_path():
+    user_root = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / '.local' / 'share'))
+    return user_root / 'VEIO' / 'control_room_layout.json'
+
 def open_control_room():
     global _control_room_dialog
     if _control_room_dialog is None:
@@ -9570,7 +9608,9 @@ def open_control_room():
             'emergency': toggle_emergency_stop,
             'cancel_agent': cancel_active_agent_tasks,
         }
-        _control_room_dialog = HolographicControlRoom(_control_room_snapshot, actions, window)
+        _control_room_dialog = HolographicControlRoom(
+            _control_room_snapshot, actions, window, layout_path=_control_room_layout_path()
+        )
         _control_room_dialog.destroyed.connect(lambda _obj=None: globals().__setitem__('_control_room_dialog', None))
     _control_room_dialog.refresh()
     _control_room_dialog.show()
@@ -9613,6 +9653,24 @@ def settings_virtual_props_changed(enabled):
         if enabled else 'تم إيقاف الأشياء الافتراضية.'
     )
 
+def settings_avatar_performance_changed(_index=None):
+    mode = str(settings_avatar_performance_combo.currentData() or 'auto').strip().lower()
+    if mode not in {'auto', 'low', 'balanced', 'high'}:
+        mode = 'auto'
+    PARTIAL_FEATURES.state['avatar_performance_mode'] = mode
+    PARTIAL_FEATURES._save()
+    try:
+        ram_gb = psutil.virtual_memory().total / (1024 ** 3)
+    except Exception:
+        ram_gb = None
+    profile = resolve_profile(None if mode == 'auto' else mode, total_ram_gb=ram_gb)
+    applied = ev_avatar.apply_performance_profile(profile)
+    mode_label = {'low': 'اقتصادي', 'balanced': 'متوازن', 'high': 'أعلى جودة'}.get(profile.name, 'متوازن')
+    settings_feedback.setText(
+        f"تم تطبيق وضع أداء الأفاتار: {mode_label} · حد التحديث {applied['renderer_fps_cap']} إطار/ث."
+        + (' (تلقائي)' if mode == 'auto' else '')
+    )
+
 def settings_screen_local_changed(enabled):
     PARTIAL_FEATURES.state['screen_local_view_enabled'] = bool(enabled)
     PARTIAL_FEATURES._save()
@@ -9637,6 +9695,7 @@ settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
 settings_arabic_align_toggle.toggled.connect(settings_arabic_align_changed)
 settings_virtual_props_toggle.toggled.connect(settings_virtual_props_changed)
+settings_avatar_performance_combo.currentIndexChanged.connect(settings_avatar_performance_changed)
 settings_room_button.clicked.connect(open_control_room)
 settings_screen_local_toggle.toggled.connect(settings_screen_local_changed)
 settings_memory_auto_toggle.toggled.connect(settings_memory_auto_changed)
