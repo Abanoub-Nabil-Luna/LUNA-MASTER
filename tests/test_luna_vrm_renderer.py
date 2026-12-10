@@ -51,8 +51,11 @@ def _write_glb(
     if morph_target_count > 0:
         document["nodes"].append({"mesh": 0})
         document["meshes"] = [{
-            "primitives": [{"targets": [{} for _ in range(morph_target_count)]}]
+            "primitives": [{
+                "targets": [{"POSITION": index} for index in range(morph_target_count)]
+            }]
         }]
+        document["accessors"] = [{} for _ in range(morph_target_count)]
     if facial_data:
         extension.update(facial_data)
     if external_uri:
