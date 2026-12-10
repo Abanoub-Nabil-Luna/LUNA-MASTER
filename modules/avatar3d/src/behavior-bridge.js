@@ -32,11 +32,12 @@ export function applyBehaviorEyeFrame(head, frame, previouslyActive = new Set(),
     return previouslyActive;
   }
 
-  const source = frame.arkit_blendshapes;
+  const inactive = frame.enabled === false || frame.state === "offline";
+  const source = inactive ? null : frame.arkit_blendshapes;
   const targets = source && typeof source === "object" ? source : {};
   const active = new Set();
 
-  const skipGaze = options?.skipGaze === true;
+  const skipGaze = inactive || options?.skipGaze === true;
   const resolve = (morph) => {
     const parsed = Number(targets[morph] ?? 0);
     return Number.isFinite(parsed) ? Math.max(0, Math.min(1, parsed)) : 0;
