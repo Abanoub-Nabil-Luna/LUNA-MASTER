@@ -62,6 +62,14 @@ The report is **diagnostic only**. A VRM with missing visemes, blink or emotions
 
 A structurally valid morph bind does not prove the deformation looks natural. Final approval still requires opening the model, testing mouth/eyelid/eye-gaze deformation, and calibrating the weights against the actual LUNA design. See the [VRM 1.0 expression specification](https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_vrm-1.0/expressions.md) and [VRM 0.x blendshape schema](https://github.com/vrm-c/vrm-specification/blob/master/specification/0.0/schema/vrm.blendshape.group.schema.json).
 
+## VRM facial capability report
+
+Every imported VRM 0.x/1.0 is inspected locally for actual, non-zero Morph Target bindings before it is copied into the private model store. The report checks the five standard lip-sync presets (A/I/U/E/O in VRM 0.x; aa/ih/ou/ee/oh in VRM 1.0), blink channels, gaze channels or bone-based LookAt, and standard emotion expressions. A preset name alone is not counted: its bind must resolve to an existing mesh morph target with a valid glTF accessor.
+
+The report is **diagnostic only**. A VRM with missing visemes, blink or emotions remains importable; the user can inspect the missing controls from the avatar context menu using **تشخيص تعبيرات الوجه وحركة الفم…**. This avoids blocking otherwise usable models while making their limitations visible before choosing a final LUNA character.
+
+A structurally valid morph bind does not prove the deformation looks natural. Final approval still requires opening the model, testing mouth/eyelid/eye-gaze deformation, and calibrating the weights against the actual LUNA design. See the [VRM 1.0 expression specification](https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_vrm-1.0/expressions.md) and [VRM 0.x blendshape schema](https://github.com/vrm-c/vrm-specification/blob/master/specification/0.0/schema/vrm.blendshape.bind.schema.json).
+
 ## Development
 
 Requires Node.js 22 and npm:
