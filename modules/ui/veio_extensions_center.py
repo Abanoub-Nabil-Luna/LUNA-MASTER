@@ -577,6 +577,8 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     store_category.addItem("الصحة والعادات العامة", "wellness")
     store_category.addItem("المهارات", "skills")
     store_category.addItem("التسوق والمقارنة", "shopping")
+    store_category.addItem("الترفيه والموسيقى", "media")
+    store_category.addItem("الأتمتة وسير العمل", "automation")
     store_category.addItem("السفر والتخطيط", "travel")
     store_category.addItem("التواصل", "communication")
     store_category.addItem("التعلم والمذاكرة", "learning")
