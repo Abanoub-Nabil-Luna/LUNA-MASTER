@@ -31,6 +31,8 @@ const FRAME_GESTURES = Object.freeze({
   explain: { channel: "hands", name: "explain" },
   present: { channel: "hands", name: "present" },
   soft_emphasis: { channel: "hands", name: "soft_emphasis" },
+  look_around: { channel: "head", name: "look_around" },
+  perk_up: { channel: "head", name: "perk_up" },
   nod: { channel: "head", name: "nod" },
   shake: { channel: "head", name: "shake" },
   tilt: { channel: "head", name: "tilt" }
