@@ -185,3 +185,31 @@ def test_main_keeps_arabic_alignment_optional_and_preserves_word_boundary_fallba
     assert "tts.viseme_ready.connect" in source
     assert "build_viseme_timeline(word_boundaries)" in source
     assert "LOKY_WHISPERX_ALIGN_MODEL_DIR" in source
+
+
+def test_arabic_harakat_split_grapheme_timing_into_consonant_and_vowel_visemes():
+    timeline = speech.build_arabic_character_viseme_timeline([
+        {"char": "بَ", "start": 0.00, "end": 0.10},
+        {"char": "مِ", "start": 0.20, "end": 0.30},
+        {"char": "تُ", "start": 0.40, "end": 0.50},
+        {"char": "نْ", "start": 0.60, "end": 0.70},
+    ])
+
+    assert timeline == [
+        {"start_ms": 0.0, "end_ms": 66.0, "viseme": "PP"},
+        {"start_ms": 66.0, "end_ms": 100.0, "viseme": "AA"},
+        {"start_ms": 200.0, "end_ms": 266.0, "viseme": "PP"},
+        {"start_ms": 266.0, "end_ms": 300.0, "viseme": "I"},
+        {"start_ms": 400.0, "end_ms": 466.0, "viseme": "DD"},
+        {"start_ms": 466.0, "end_ms": 500.0, "viseme": "U"},
+        {"start_ms": 600.0, "end_ms": 700.0, "viseme": "NN"},
+    ]
+
+
+def test_arabic_diacritic_only_segments_map_to_vowels_and_shadda_stays_silent():
+    assert speech.arabic_character_viseme("\u064e") == "AA"
+    assert speech.arabic_character_viseme("\u0650") == "I"
+    assert speech.arabic_character_viseme("\u064f") == "U"
+    assert speech.arabic_character_viseme("\u0652") is None
+    assert speech.arabic_character_viseme("\u0651") is None
+    assert speech.arabic_character_viseme("ب\u0651َ") == "PP"
