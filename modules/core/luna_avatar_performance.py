@@ -11,7 +11,7 @@ not pin one explicitly.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 PROFILE_NAMES = ("low", "balanced", "high")
 
