@@ -88,19 +88,39 @@ class GazePolicy:
         self._targets: dict[str, dict[str, object]] = {}
 
     # ── requests ─────────────────────────────────────────────────────────
-    def set_task_point(self, x: float, y: float, *, now_ms: int) -> None:
-        self._targets["task_point"] = {"target": (float(x), float(y)), "at": int(now_ms)}
+    def _store_target(self, kind: str, target: object, *, now_ms: int, hold_ms: int | None) -> None:
+        duration = self._holds[kind] if hold_ms is None else max(250, int(hold_ms))
+        self._targets[kind] = {
+            "target": target,
+            "at": int(now_ms),
+            "hold_ms": duration,
+        }
 
-    def set_element(self, rect: tuple[float, float, float, float], *, now_ms: int) -> None:
-        self._targets["element"] = {"target": element_center(rect), "at": int(now_ms)}
+    def set_task_point(
+        self, x: float, y: float, *, now_ms: int, hold_ms: int | None = None
+    ) -> None:
+        self._store_target("task_point", (float(x), float(y)), now_ms=now_ms, hold_ms=hold_ms)
 
-    def set_semantic(self, direction: str, *, now_ms: int) -> None:
+    def set_element(
+        self,
+        rect: tuple[float, float, float, float],
+        *,
+        now_ms: int,
+        hold_ms: int | None = None,
+    ) -> None:
+        self._store_target("element", element_center(rect), now_ms=now_ms, hold_ms=hold_ms)
+
+    def set_semantic(
+        self, direction: str, *, now_ms: int, hold_ms: int | None = None
+    ) -> None:
         if direction not in SEMANTIC_DIRECTIONS:
             raise ValueError(f"Unknown semantic direction: {direction!r}.")
-        self._targets["semantic"] = {"target": direction, "at": int(now_ms)}
+        self._store_target("semantic", direction, now_ms=now_ms, hold_ms=hold_ms)
 
-    def set_cursor(self, x: float, y: float, *, now_ms: int) -> None:
-        self._targets["cursor"] = {"target": (float(x), float(y)), "at": int(now_ms)}
+    def set_cursor(
+        self, x: float, y: float, *, now_ms: int, hold_ms: int | None = None
+    ) -> None:
+        self._store_target("cursor", (float(x), float(y)), now_ms=now_ms, hold_ms=hold_ms)
 
     def clear(self, kind: str, *, now_ms: int | None = None) -> bool:
         """Drop one request source; unknown kinds are rejected."""
@@ -118,7 +138,7 @@ class GazePolicy:
             entry = self._targets.get(kind)
             if entry is None:
                 continue
-            remaining = self._holds[kind] - (now - int(entry["at"]))
+            remaining = int(entry.get("hold_ms", self._holds[kind])) - (now - int(entry["at"]))
             if remaining <= 0:
                 # Expired holds are dropped so a stale pointer/task never wins.
                 del self._targets[kind]
