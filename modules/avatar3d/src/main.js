@@ -146,7 +146,7 @@ function setView(view) {
   if (head && head.armature) head.setView(view);
 }
 
-function applyDecision(decision) {
+function applyDecision(decision, { blockHead = false } = {}) {
   if (!motion || !decision || !decision.answers) return;
   const signature = decision.sequence === undefined
     ? JSON.stringify(decision.answers)
@@ -154,10 +154,14 @@ function applyDecision(decision) {
   if (signature === lastDecisionSignature) return;
   lastDecisionSignature = signature;
 
+  const answers = { ...decision.answers };
+  if (blockHead) delete answers.head;
+  if (!Object.keys(answers).length) return;
+
   const speaker = decision.speaker === "user" ? "user" : "avatar";
   // MotionEngine 2.3.2 owns FACS validation, confidence thresholds,
   // head/hand channels, gesture cooldowns and neutral relaxation.
-  motion.director.apply(decision.answers, speaker);
+  motion.director.apply(answers, speaker);
   motion.director.scheduleRelax();
 }
 
@@ -209,7 +213,7 @@ function applyVisemes(frame) {
   activeVisemes = new Set(target.keys());
 }
 
-function applySpeechEmphasis(frame) {
+function applySpeechEmphasis(frame, { headMotionBlocked = false } = {}) {
   if (!motion || frame?.state !== "speaking") return false;
   const body = frame.body_motion || {};
   const energy = Math.max(0, Math.min(1, Number(body.speech_energy) || 0));
@@ -222,7 +226,10 @@ function applySpeechEmphasis(frame) {
   if (now - lastSpeechGestureAt < cooldown) return false;
   const action = energy >= 0.62
     ? { hands: { choice: "soft_emphasis", confidence: 0.92 } }
-    : { head: { choice: "nod_small", confidence: 0.86 } };
+    : headMotionBlocked
+      ? null
+      : { head: { choice: "nod_small", confidence: 0.86 } };
+  if (!action) return false;
   const applied = motion.director.apply(action, "avatar").some((item) => item.applied);
   if (applied) lastSpeechGestureAt = now;
   return applied;
@@ -250,13 +257,24 @@ function applyState(payload) {
     return;
   }
 
-  applyDecision(payload.decision
-    ? { ...payload.decision, sequence: payload.decision_id }
-    : null);
-
-  applySpeechEmphasis(frame);
-  applyBehaviorGestureFrame(motion, frame, behaviorGestureState, payload.decision || null);
   const screenFocusActive = Date.now() < screenFocusUntil;
+  applyDecision(
+    payload.decision
+      ? { ...payload.decision, sequence: payload.decision_id }
+      : null,
+    { blockHead: screenFocusActive }
+  );
+
+  applySpeechEmphasis(frame, { headMotionBlocked: screenFocusActive });
+  const behaviorDecision = screenFocusActive
+    ? {
+        answers: {
+          ...(payload.decision?.answers || {}),
+          head: { choice: "screen_focus" }
+        }
+      }
+    : payload.decision || null;
+  applyBehaviorGestureFrame(motion, frame, behaviorGestureState, behaviorDecision);
   humanMotionBridge.apply(head, frame, {
     headGestureActive: Boolean(motion.body.current.head),
     headMotionBlocked: screenFocusActive
@@ -457,6 +475,8 @@ function lookAtScreen(x, y, duration = 850) {
   const ms = Math.max(100, Math.min(2500, Number(duration) || 850));
   if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
   screenFocusUntil = Date.now() + ms;
+  // A previously active MotionEngine head gesture must not fight this focus target.
+  motion?.body?.stop("head");
   head.lookAt(px, py, ms);
   return true;
 }
