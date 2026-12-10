@@ -79,6 +79,8 @@ let activeBehaviorEyeMorphs = new Set();
 let currentView = "upper";
 let currentAvatarState = "ready";
 let noticeTimer = 0;
+// TalkingHead.lookAt() ramps over 750 ms, then holds for its requested duration.
+const TALKINGHEAD_LOOKAT_RAMP_MS = 750;
 let screenFocusUntil = 0;
 let lastSpeechGestureAt = -10;
 let calibrationHand = "right";
@@ -479,7 +481,9 @@ function lookAtScreen(x, y, duration = 850) {
   const px = Number(x), py = Number(y);
   const ms = Math.max(100, Math.min(2500, Number(duration) || 850));
   if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
-  screenFocusUntil = Date.now() + ms;
+  // The TalkingHead lookAt timeline is [750 ms ramp, then ms hold].
+  // Keep LUNA's head controller blocked for the complete animation lifetime.
+  screenFocusUntil = Date.now() + TALKINGHEAD_LOOKAT_RAMP_MS + ms;
   // A previously active MotionEngine head gesture must not fight this focus target.
   motion?.body?.stop("head");
   head.lookAt(px, py, ms);
