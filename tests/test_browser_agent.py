@@ -430,3 +430,48 @@ def test_course_scan_dispatch_gets_a_long_but_bounded_wait(fake_browser, monkeyp
 
     assert agent._dispatch("inspect") == "ok"
     assert queue.command.done.timeout == 45
+
+def test_moodle_activity_extractor_parses_durations_embedded_in_titles():
+    """Run the real DOM extraction script in Chromium against Moodle-like activity rows."""
+    playwright_api = pytest.importorskip("playwright.sync_api")
+    with playwright_api.sync_playwright() as playwright:
+        launch_options = {"headless": True}
+        if sys.platform.startswith("linux"):
+            launch_options["args"] = ["--no-sandbox"]
+        try:
+            browser = playwright.chromium.launch(**launch_options)
+        except Exception as exc:
+            pytest.skip(f"Chromium is not installed in this environment: {type(exc).__name__}")
+        try:
+            page = browser.new_page()
+            page.set_content(
+                """
+                <main>
+                  <h1>Digital Literacy</h1>
+                  <ul>
+                    <li class="activity">
+                      <a href="/mod/url/view.php?id=180">Full Youtube video (17 mins)</a>
+                    </li>
+                    <li class="activity">
+                      <a href="/mod/page/view.php?id=161">Video introduction</a>
+                    </li>
+                    <li class="activity">
+                      <a href="/mod/page/view.php?id=182">محاضرة الوحدة (ساعة و 5 دقائق)</a>
+                    </li>
+                  </ul>
+                </main>
+                """
+            )
+            snapshot = page.evaluate(browser_module._LECTURE_EXTRACT_SCRIPT)
+        finally:
+            browser.close()
+
+    entries = {item["title"]: item for item in snapshot["entries"]}
+    english = entries["Full Youtube video (17 mins)"]
+    arabic = entries["محاضرة الوحدة (ساعة و 5 دقائق)"]
+    assert english["duration_seconds"] == 17 * 60
+    assert arabic["duration_seconds"] == 65 * 60
+    assert english["status"] == "observed"
+    assert arabic["status"] == "observed"
+    assert entries["Video introduction"]["duration_seconds"] is None
+
