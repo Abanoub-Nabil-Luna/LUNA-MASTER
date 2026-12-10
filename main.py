@@ -8472,6 +8472,149 @@ memory_add_button.clicked.connect(add_memory_from_page)
 memory_delete_button.clicked.connect(delete_memory_from_page)
 memory_refresh_button.clicked.connect(refresh_memory_page)
 refresh_memory_page()
+
+# Local semantic memory — separate from the legacy facts.json store above.
+semantic_memory_card, semantic_memory_card_layout = _workspace_card(
+    memory_page_layout,
+    'الذاكرة الدلالية المستمرة',
+    'راجع السجلات التي يستخدمها الاسترجاع التلقائي. الحذف الدقيق والتصدير متاحان للمخزن المحلي فقط.',
+)
+semantic_memory_note = QLabel('')
+semantic_memory_note.setObjectName('workspaceCardHint')
+semantic_memory_note.setWordWrap(True)
+semantic_memory_card_layout.addWidget(semantic_memory_note)
+semantic_memory_search = QLineEdit()
+semantic_memory_search.setPlaceholderText('ابحث في الذاكرة الدلالية...')
+semantic_memory_search.setClearButtonEnabled(True)
+semantic_memory_list = QListWidget()
+semantic_memory_list.setMinimumHeight(230)
+semantic_memory_card_layout.addWidget(semantic_memory_search)
+semantic_memory_card_layout.addWidget(semantic_memory_list, 1)
+semantic_memory_actions = QHBoxLayout()
+semantic_memory_refresh_button = _workspace_button('تحديث النتائج')
+semantic_memory_delete_button = _workspace_button('حذف الذكرى المحددة')
+semantic_memory_export_button = _workspace_button('تصدير JSON')
+semantic_memory_actions.addWidget(semantic_memory_refresh_button)
+semantic_memory_actions.addWidget(semantic_memory_delete_button)
+semantic_memory_actions.addWidget(semantic_memory_export_button)
+semantic_memory_card_layout.addLayout(semantic_memory_actions)
+semantic_memory_feedback = QLabel('')
+semantic_memory_feedback.setObjectName('workspaceCardHint')
+semantic_memory_card_layout.addWidget(semantic_memory_feedback)
+
+
+def refresh_semantic_memory_page(*_args):
+    semantic_memory_list.clear()
+    if MEMORY_PLUS is None:
+        semantic_memory_note.setText('محرك الذاكرة الدلالية غير متاح في هذه الجلسة.')
+        semantic_memory_delete_button.setEnabled(False)
+        semantic_memory_export_button.setEnabled(False)
+        semantic_memory_feedback.setText('لا توجد بيانات يمكن عرضها.')
+        return
+    query = semantic_memory_search.text().strip()
+    local_list = getattr(MEMORY_PLUS, 'list_items', None)
+    search_fn = getattr(MEMORY_PLUS, 'search', None)
+    can_delete = callable(getattr(MEMORY_PLUS, 'delete_item', None))
+    can_export = callable(getattr(MEMORY_PLUS, 'export_items', None))
+    try:
+        if callable(local_list):
+            records = local_list(query=query, limit=200)
+            semantic_memory_note.setText(
+                'مخزن محلي: يمكنك مراجعة السجلات وحذف سجل محدد أو تصدير نسخة JSON.'
+            )
+        elif query and callable(search_fn):
+            records = search_fn(query, k=100)
+            semantic_memory_note.setText(
+                'محرك الذاكرة الخارجي يدعم البحث، لكن لا يوفّر عرضًا شاملًا أو حذفًا دقيقًا من هذه الواجهة.'
+            )
+        else:
+            records = []
+            semantic_memory_note.setText(
+                'محرك الذاكرة الحالي لا يوفّر سردًا شاملًا. اكتب عبارة بحث لاسترجاع النتائج المتاحة.'
+            )
+        for record in records or []:
+            if not isinstance(record, dict):
+                continue
+            memory_text = str(record.get('text') or record.get('memory') or '').strip()
+            if not memory_text:
+                continue
+            kind = str(record.get('kind') or (record.get('meta') or {}).get('kind') or 'معلومة')
+            updated = str(record.get('updated') or record.get('created') or record.get('created_at') or '')
+            label = memory_text + (f"\nالنوع: {kind} · {updated[:19]}" if updated else f"\nالنوع: {kind}")
+            item = QListWidgetItem(label)
+            item.setData(Qt.UserRole, str(record.get('id') or record.get('memory_id') or ''))
+            item.setData(Qt.UserRole + 1, memory_text)
+            semantic_memory_list.addItem(item)
+        semantic_memory_delete_button.setEnabled(can_delete)
+        semantic_memory_export_button.setEnabled(can_export)
+        total = len(getattr(MEMORY_PLUS, 'items', [])) if isinstance(getattr(MEMORY_PLUS, 'items', None), list) else 'غير متاح'
+        semantic_memory_feedback.setText(
+            f"النتائج المعروضة: {semantic_memory_list.count()} · إجمالي السجلات المحلية: {total}"
+            if not query else f"نتائج البحث: {semantic_memory_list.count()}"
+        )
+    except Exception as error:
+        semantic_memory_delete_button.setEnabled(False)
+        semantic_memory_export_button.setEnabled(False)
+        semantic_memory_feedback.setText(f"تعذر قراءة الذاكرة الدلالية: {type(error).__name__}")
+
+
+def delete_semantic_memory_from_page():
+    item = semantic_memory_list.currentItem()
+    delete_fn = getattr(MEMORY_PLUS, 'delete_item', None) if MEMORY_PLUS is not None else None
+    if item is None:
+        semantic_memory_feedback.setText('حدد ذكرى دلالية من القائمة أولًا.')
+        return
+    if not callable(delete_fn):
+        semantic_memory_feedback.setText('المخزن الحالي لا يدعم الحذف الدقيق؛ لم يتم حذف أي شيء.')
+        return
+    memory_id = str(item.data(Qt.UserRole) or '').strip()
+    if not memory_id:
+        semantic_memory_feedback.setText('السجل لا يحتوي على معرّف ثابت؛ لم يتم حذفه.')
+        return
+    answer = QMessageBox.question(
+        window, 'تأكيد حذف ذكرى دلالية',
+        'هل تريد حذف هذه الذكرى المحددة نهائيًا من الذاكرة الدلالية المحلية؟',
+        QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+    )
+    if answer != QMessageBox.Yes:
+        return
+    try:
+        removed = bool(delete_fn(memory_id))
+        semantic_memory_feedback.setText(
+            'تم حذف الذكرى المحددة.' if removed else 'لم تعد الذكرى موجودة؛ لم يتغير أي سجل آخر.'
+        )
+        refresh_semantic_memory_page()
+    except Exception as error:
+        semantic_memory_feedback.setText(f"تعذر حذف الذكرى: {type(error).__name__}")
+
+
+def export_semantic_memory_from_page():
+    export_fn = getattr(MEMORY_PLUS, 'export_items', None) if MEMORY_PLUS is not None else None
+    if not callable(export_fn):
+        semantic_memory_feedback.setText('التصدير الشامل متاح للمخزن المحلي فقط.')
+        return
+    path, _selected = QFileDialog.getSaveFileName(
+        window, 'تصدير الذاكرة الدلالية', 'veio-semantic-memory.json', 'JSON (*.json)'
+    )
+    if not path:
+        return
+    try:
+        payload = {
+            'format': 'veio-semantic-memory-export-v1',
+            'exported_at': datetime.now().isoformat(timespec='seconds'),
+            'items': export_fn(limit=1000),
+        }
+        Path(path).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
+        semantic_memory_feedback.setText(f"تم تصدير {len(payload['items'])} ذكرى إلى الملف الذي اخترته.")
+    except Exception as error:
+        semantic_memory_feedback.setText(f"تعذر تصدير الذاكرة: {type(error).__name__}")
+
+
+semantic_memory_search.textChanged.connect(refresh_semantic_memory_page)
+semantic_memory_refresh_button.clicked.connect(refresh_semantic_memory_page)
+semantic_memory_delete_button.clicked.connect(delete_semantic_memory_from_page)
+semantic_memory_export_button.clicked.connect(export_semantic_memory_from_page)
+refresh_semantic_memory_page()
 pages.addWidget(memory_page)
 
 
