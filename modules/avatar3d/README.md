@@ -107,3 +107,22 @@ The upstream VRoid shape-key builder itself marks these mappings as unfinished: 
 The scripts run only inside Blender's Python environment, not VEIO's Python process. Keep a backup of the original `.blend` project: the upstream shape-key builder has `OVERRIDE = True` and can remove/rebuild existing keys with matching names.
 
 The bundled TalkingHead Blender add-on also contains an adapted helper from `przemir/ApplyModifierForObjectWithShapeKeys` (MIT). Its separate full copyright and permission notice is preserved in `THIRD_PARTY_LICENSES/ApplyModifierForObjectWithShapeKeys-MIT.txt` and listed in `vendor/UPSTREAM_MANIFEST.json`.
+
+
+## Optional virtual hand props (prototype)
+
+`src/virtual-props.js` builds four small local Three.js objects at runtime: a phone, tablet, handled cup, and stylus. No object-model files, CDN content or external prop library are downloaded. The active object is parented to the selected Mixamo `LeftHand` or `RightHand` bone.
+
+The controller reuses TalkingHead v1.7.0's built-in `playGesture('ok')` and CCD `ikSolve()` chain for a first-pass holding pose. This is not yet a production hand-grip solver: wrist offsets, prop rotation, finger curl, object scale and arm reach need visual calibration against the approved LUNA rig. The current prototype supports one prop in one hand at a time and only in the TalkingHead renderer; the VRM and Qt fallback renderers are not adapted yet.
+
+The feature is off by default. Turn on **السماح لـ LUNA بإمساك هاتف أو تابلت أو كوب أو قلم افتراضي** in VEIO settings before the agent tools are exposed. Then request a prop explicitly; the agent asks for confirmation before displaying or removing it. Turning the setting off clears the current prop.
+
+Each request creates its small geometries/materials lazily; replacing or clearing a prop removes the object and disposes its per-prop GPU resources. The avatar rig and IK solver remain owned by TalkingHead.
+
+Test from `modules/avatar3d`:
+
+```powershell
+npm test -- --run src/virtual-props.test.js
+```
+
+A passing unit test only verifies procedural geometry, bone attachment, selector validation, the IK call contract and cleanup. It does not establish that the hand actually closes around the object on the final character. Visual Windows acceptance remains required.
