@@ -12,6 +12,53 @@ from luna_avatar_host import LunaAvatarHost
 from luna_vrm_renderer import AvatarModelError, LunaAvatarModelStore, LunaVrmRenderer
 
 
+def _format_facial_capability_report(model_info) -> str:
+    """Build a user-facing summary of verified VRM facial bindings."""
+    report = getattr(model_info, "facial_controls", None)
+    if not isinstance(report, dict):
+        report = {}
+    groups = report.get("groups") if isinstance(report.get("groups"), dict) else {}
+
+    def line(key: str, title: str) -> str:
+        data = groups.get(key) if isinstance(groups.get(key), dict) else {}
+        available = data.get("available") if isinstance(data.get("available"), list) else []
+        missing = data.get("missing") if isinstance(data.get("missing"), list) else []
+        required = data.get("required_presets") if isinstance(data.get("required_presets"), list) else []
+        status = f"{len(available)} من {len(required)}"
+        if missing:
+            status += " — الناقص: " + "، ".join(str(item) for item in missing)
+        return f"{title}: {status}"
+
+    gaze_mode = report.get("look_at_mode", "none")
+    if gaze_mode == "bone":
+        gaze_status = "متاح عبر عظام العين"
+    elif groups.get("gaze", {}).get("available"):
+        gaze_status = "متاح عبر Morph Targets"
+    else:
+        gaze_status = "غير مثبت في الملف"
+
+    warnings = report.get("warnings") if isinstance(report.get("warnings"), list) else []
+    lines = [
+        f"الشخصية: {str(getattr(model_info, 'title', 'VRM'))[:100]}",
+        f"الإصدار: {str(report.get('schema') or getattr(model_info, 'spec_version', 'غير معروف'))}",
+        f"أشكال Morph المستخرجة: {int(report.get('morph_target_count') or 0)}",
+        line("lip_sync", "مزامنة الفم"),
+        line("blink", "الرمش"),
+        f"النظرات: {gaze_status}",
+        line("emotion", "التعبيرات العاطفية"),
+        f"التعبيرات المخصصة ذات الروابط الصالحة: {int(report.get('custom_expression_count') or 0)}",
+    ]
+    if warnings:
+        lines.append("")
+        lines.append("ملاحظات:")
+        lines.extend(f"• {str(warning)[:240]}" for warning in warnings[:8])
+    lines.extend([
+        "",
+        "هذا فحص لبنية VRM ومراجع Morph Targets، وليس تقييمًا بصريًا لجودة حركة الوجه. يلزم فتح الشخصية ومعايرة التشوهات قبل اعتمادها كشخصية LUNA النهائية.",
+    ])
+    return "\n".join(lines)
+
+
 class LunaAvatarDisplay(QWidget):
     """One behavior controller shared by the bundled GLB, user VRM and Qt renderer."""
 
@@ -273,6 +320,22 @@ class LunaAvatarDisplay(QWidget):
         if str(message).startswith("تعذر"):
             self.show_talkinghead()
 
+    def show_model_capabilities(self) -> None:
+        """Show the locally validated facial controls of the saved VRM model."""
+        model = self._store.current_model()
+        if model is None:
+            QMessageBox.information(
+                self,
+                "تشخيص وجه LUNA",
+                "لا توجد شخصية VRM محفوظة لفحصها. حمّل ملف VRM أولًا.",
+            )
+            return
+        QMessageBox.information(
+            self,
+            "تشخيص قدرات وجه LUNA",
+            _format_facial_capability_report(model),
+        )
+
     def _show_avatar_menu(self) -> None:
         menu = QMenu(self)
         use_default = menu.addAction("استخدام شخصية LUNA البشرية الافتراضية (GLB)")
@@ -282,10 +345,14 @@ class LunaAvatarDisplay(QWidget):
         menu.addSeparator()
         import_vrm = menu.addAction("تحميل / تغيير شخصية VRM خاصة…")
         import_vrm.triggered.connect(self.choose_model)
+        saved_model = self._store.current_model()
         saved_vrm = menu.addAction("عرض شخصية VRM المحفوظة محليًا")
-        saved_vrm.setEnabled(self._store.current_model() is not None)
+        saved_vrm.setEnabled(saved_model is not None)
         saved_vrm.triggered.connect(self.load_saved_model)
-        if self._store.current_model() is not None:
+        capabilities = menu.addAction("تشخيص تعبيرات الوجه وحركة الفم…")
+        capabilities.setEnabled(saved_model is not None)
+        capabilities.triggered.connect(self.show_model_capabilities)
+        if saved_model is not None:
             remove_vrm = menu.addAction("إزالة شخصية VRM المحفوظة")
             remove_vrm.triggered.connect(self.remove_model)
         menu.addSeparator()
