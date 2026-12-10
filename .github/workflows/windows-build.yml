@@ -124,6 +124,7 @@ jobs:
           tests/test_outbound_guard.py
           tests/test_agent_skills.py
           tests/test_luna_oauth.py
+          tests/test_integrations.py
           tests/test_extensions_manager.py
           tests/test_plugin_runtime.py
           tests/test_plugin_signatures.py
