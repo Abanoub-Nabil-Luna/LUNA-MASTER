@@ -111,6 +111,32 @@
           <button id="play-preview-combo" type="button">تجربة متكاملة</button>
           <button id="reset-preview-motion" type="button">العودة للوضع الطبيعي</button>
         </div>
+        <section class="face-calibration-panel" aria-label="معايرة الوجه">
+          <header class="face-calibration-heading">
+            <strong>المعايرة التفصيلية للوجه</strong>
+            <small>اختبار مؤقت لكل قناة من قنوات الوجه الـ52 على الموديل الحالي</small>
+          </header>
+          <label class="face-calibration-select">مجموعة الوجه
+            <select id="face-calibration-group"></select>
+          </label>
+          <div id="face-calibration-fields" class="face-calibration-fields"></div>
+          <div class="face-calibration-actions">
+            <button id="reset-face-calibration" type="button">إزالة المعايرة المؤقتة</button>
+          </div>
+          <p id="face-calibration-rig-status" class="calibration-status" aria-live="polite">حمّل موديلًا ثلاثي الأبعاد لفحص قنوات الوجه.</p>
+          <div class="face-expression-calibration">
+            <strong>ضبط شدة تعبير كامل</strong>
+            <label class="face-calibration-select">التعبير
+              <select id="face-calibration-expression"></select>
+            </label>
+            <div class="face-expression-scale-row">
+              <input id="face-calibration-expression-scale" type="range" min="0" max="1" step="0.05" value="1" />
+              <output id="face-calibration-expression-value">100%</output>
+            </div>
+            <button id="save-face-expression-calibration" type="button">تطبيق وحفظ شدة التعبير لهذا الموديل</button>
+            <small>القيمة لا تتجاوز وصفة FACS الأصلية؛ الحفظ محلي على الجهاز.</small>
+          </div>
+        </section>
         <p id="motion-preview-status" class="calibration-status" aria-live="polite">حمّل الشخصية ثلاثية الأبعاد لتجربة التعبيرات والحركات عليها.</p>
       </section>
       <div id="notice" class="notice" role="status" aria-live="polite"></div>
