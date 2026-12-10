@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-10T20:13:17.934535+00:00",
+  "generated_at_utc": "2026-12-10T20:24:00.641741+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -5227,8 +5227,12 @@
           "voice_output",
           "voice_output"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_avatar_windows_calibration.py"
+        ],
+        "test_matched_needle": [
+          "voice_output"
+        ],
         "capability_label": "تحويل النص إلى كلام"
       },
       "verified_complete": false,
@@ -6217,6 +6221,7 @@
           "إيقاف الطوارئ"
         ],
         "test_files": [
+          "tests/test_avatar_windows_calibration.py",
           "tests/test_central_gating_phase1.py",
           "tests/test_continuous_voice_source.py",
           "tests/test_integration_bootstrap.py",
@@ -6231,6 +6236,7 @@
           "tests/test_windows_focus_settings.py"
         ],
         "test_matched_needle": [
+          "emergency_stop",
           "emergency_stop",
           "emergency_stop",
           "emergency_stop",
