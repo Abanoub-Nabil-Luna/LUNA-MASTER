@@ -233,3 +233,38 @@ def test_oauth_provider_setup_failure_closes_loopback_listener(tmp_path, monkeyp
     assert len(callback_instances) == 1
     assert callback_instances[0]._server is None
     assert callback_instances[0]._thread is None
+
+
+
+def test_disconnect_removes_saved_oauth_credentials_synchronously(tmp_path):
+    OAuthClientInformationFull, OAuthToken = _sdk_models()
+    client = oauth.OAuthMCPClient(
+        "slack",
+        "https://mcp.slack.com/mcp",
+        env={},
+        storage_root=tmp_path,
+        authorize=lambda _operation: None,
+    )
+    client_info = OAuthClientInformationFull(
+        client_id="veio-test-client",
+        redirect_uris=["http://127.0.0.1:18765/oauth/callback"],
+        response_types=["code"],
+        grant_types=["authorization_code", "refresh_token"],
+        token_endpoint_auth_method="none",
+        application_type="native",
+    )
+    tokens = OAuthToken(
+        access_token="access-token-for-disconnect-test",
+        refresh_token="refresh-token-for-disconnect-test",
+        expires_in=3600,
+    )
+    asyncio.run(client.storage.set_client_info(client_info))
+    asyncio.run(client.storage.set_tokens(tokens))
+    store_path = client.storage.path
+    assert client.has_saved_session() is True
+    assert store_path.is_file()
+
+    client.clear_credentials()
+
+    assert store_path.exists() is False
+    assert client.has_saved_session() is False
