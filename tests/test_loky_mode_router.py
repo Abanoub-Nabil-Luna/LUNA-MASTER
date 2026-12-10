@@ -151,3 +151,25 @@ def test_mode_router_keeps_all_expected_modes_available():
 
 def test_arabic_normalization_handles_diacritics_and_letter_variants():
     assert normalize_text("إشرَحْ لي الفكرة") == "اشرح لي الفكره"
+
+
+
+def test_focus_support_request_selects_style_without_starting_session():
+    decision = choose_mode("ساعديني أركز شوية")
+    assert decision.mode == "focus"
+    assert decision.focus_action == ""
+    assert decision.requires_agent is False
+
+
+def test_explicit_study_prefix_still_delegates_when_it_names_local_sources():
+    decision = choose_mode("وضع مذاكرة: ابحثي في ملفاتي عن ملخص الفصل")
+    assert decision.mode == "study"
+    assert decision.explicit is True
+    assert decision.requires_agent is True
+
+
+def test_explicit_research_prefix_uses_research_tools_when_needed():
+    decision = choose_mode("وضع بحث: قارني المصادر وتحققي من صحة النتائج")
+    assert decision.mode == "research"
+    assert decision.explicit is True
+    assert decision.requires_agent is True
