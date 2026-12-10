@@ -382,3 +382,70 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   font-size: 7px;
   line-height: 1.5;
 }
+
+.motion-preview-panel {
+  position: absolute;
+  z-index: 7;
+  inset: 43px 10px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid rgba(101, 234, 255, .42);
+  border-radius: 13px;
+  background: rgba(3, 13, 25, .965);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .44), inset 0 0 28px rgba(51, 184, 218, .09);
+  backdrop-filter: blur(18px);
+}
+.motion-preview-panel[hidden] { display: none !important; }
+.motion-preview-fields {
+  display: grid;
+  gap: 7px;
+}
+.motion-preview-fields > label:not(.motion-preview-check) {
+  display: grid;
+  gap: 4px;
+  color: rgba(196, 234, 245, .74);
+  font-size: 8px;
+}
+.motion-preview-fields select {
+  min-width: 0;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid rgba(101, 234, 255, .24);
+  border-radius: 7px;
+  background: rgba(10, 36, 55, .94);
+  color: #e7fbff;
+  font: inherit;
+  font-size: 9px;
+}
+.motion-preview-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(196, 234, 245, .76);
+  font-size: 8px;
+}
+.motion-preview-check input {
+  accent-color: #65eaff;
+}
+.motion-preview-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.motion-preview-actions button {
+  min-width: 0;
+  padding: 7px 4px;
+  font-size: 7px;
+}
+.motion-preview-actions button:nth-child(4) {
+  background: rgba(38, 145, 181, .34);
+  border-color: rgba(101, 234, 255, .58);
+}
+.motion-preview-actions button:last-child {
+  grid-column: 1 / -1;
+  background: rgba(23, 53, 70, .78);
+}
