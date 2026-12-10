@@ -85,9 +85,10 @@ export function playMotionPreview(engine, request = {}) {
 export function resetMotionPreview(engine) {
   if (!engine?.face || !engine?.body) return false;
   engine.body.stop();
+  // Clear one-shot eyebrow/smirk beats too; switching moods alone does not cancel them.
+  engine.face.reset?.();
   if (engine.face.names?.includes("neutral")) {
     return engine.face.play("neutral") === true;
   }
-  engine.face.reset?.();
   return true;
 }
