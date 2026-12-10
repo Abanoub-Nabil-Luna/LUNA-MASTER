@@ -3,7 +3,7 @@ name: VEIO live Moodle browser smoke
 on:
   push:
     branches:
-      - main
+      # The temporary test branch runs the first live check; after merge use workflow_dispatch.
       - "test/live-moodle-browser-study-*"
     paths:
       - "modules/core/loky_browser_agent.py"
