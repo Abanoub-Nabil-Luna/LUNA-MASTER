@@ -173,3 +173,21 @@ def test_explicit_research_prefix_uses_research_tools_when_needed():
     assert decision.mode == "research"
     assert decision.explicit is True
     assert decision.requires_agent is True
+
+
+def test_past_tense_or_descriptive_execution_mentions_stay_in_chat():
+    for prompt in (
+        "أنا نفذت المشروع امبارح وخلصت",
+        "المشكلة اتصلحت في آخر إصدار",
+        "I fixed that bug yesterday",
+    ):
+        decision = choose_mode(prompt)
+        assert decision.mode == "chat", prompt
+        assert decision.requires_agent is False
+
+
+def test_focus_status_accepts_common_egyptian_phrasing():
+    for prompt in ("إيه حالة وضع التركيز؟", "ما هي حالة التركيز؟", "اعرض حالة وضع التركيز"):
+        decision = choose_mode(prompt)
+        assert decision.mode == "focus"
+        assert decision.focus_action == "status"
