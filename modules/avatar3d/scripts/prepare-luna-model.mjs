@@ -14,6 +14,7 @@ const MODEL_PATH = path.join(AVATAR_ROOT, "assets", "LUNA.glb");
 const SOURCE_COMMIT = "fc1398c2f8ba600c3676a5277684ed4f3e2731d7";
 const SOURCE_GIT_BLOB_SHA1 = "41e05337ee06a1b12dc9e76ecce07508ea7fdd1a";
 const SOURCE_SIZE_BYTES = 4_480_100;
+const MAX_INLINE_MODEL_BYTES = 8 * 1024 * 1024; // Keep the committed avatar asset small enough for the repository.
 const SOURCE_URL =
   "https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/" +
   SOURCE_COMMIT +
@@ -131,6 +132,12 @@ async function prepare() {
   }
   const prepared = patchTalkingHeadNames(sourceBytes);
   const details = validateModel(prepared);
+  if (prepared.length > MAX_INLINE_MODEL_BYTES) {
+    throw new Error(
+      "Prepared LUNA.glb is too large to inline in the repository: " +
+      prepared.length + " bytes exceeds MAX_INLINE_MODEL_BYTES (" + MAX_INLINE_MODEL_BYTES + ")."
+    );
+  }
   await mkdir(path.dirname(MODEL_PATH), { recursive: true });
   await writeFile(MODEL_PATH, prepared);
   console.log(
