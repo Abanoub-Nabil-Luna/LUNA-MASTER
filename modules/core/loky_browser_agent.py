@@ -94,10 +94,21 @@ _LECTURE_EXTRACT_SCRIPT = r"""
       const seconds = Number(iso[1] || 0) * 3600 + Number(iso[2] || 0) * 60 + Number(iso[3] || 0);
       if (seconds > 0) return {label: text.slice(0, 40), seconds};
     }
-    const local = text.match(/(?:(\d+)\s*(?:ساعة|ساعات|hours?|hrs?|hr|h))?\s*(?:و\s*)?(?:(\d+)\s*(?:دقيقة|دقائق|minutes?|mins?|min|m))?\s*(?:و\s*)?(?:(\d+)\s*(?:ثانية|ثواني|seconds?|secs?|sec))?/i);
-    if (local && local.slice(1).some(Boolean)) {
-      const seconds = Number(local[1] || 0) * 3600 + Number(local[2] || 0) * 60 + Number(local[3] || 0);
-      if (seconds > 0) return {label: text.slice(0, 40), seconds};
+    const unitMatches = Array.from(text.matchAll(
+      /(\d+)\s*(hours?|hrs?|hr|h|ساعة|ساعات|minutes?|mins?|min|m|دقيقة|دقائق|seconds?|secs?|sec|s|ثانية|ثواني)/gi
+    ));
+    if (unitMatches.length) {
+      let seconds = 0;
+      const labels = [];
+      for (const match of unitMatches) {
+        const amount = Number(match[1]);
+        const unit = match[2].toLowerCase();
+        labels.push(match[0]);
+        if (/^(?:h|hr|hrs|hour|hours|ساعة|ساعات)$/i.test(unit)) seconds += amount * 3600;
+        else if (/^(?:m|min|mins|minute|minutes|دقيقة|دقائق)$/i.test(unit)) seconds += amount * 60;
+        else if (/^(?:s|sec|secs|second|seconds|ثانية|ثواني)$/i.test(unit)) seconds += amount;
+      }
+      if (seconds > 0) return {label: labels.join(' '), seconds};
     }
     return null;
   };
@@ -202,6 +213,22 @@ _LECTURE_DETAIL_SCRIPT = r"""
     if (match) {
       const seconds = Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0);
       if (seconds > 0) return {label: text.slice(0, 40), seconds};
+    }
+    const unitMatches = Array.from(text.matchAll(
+      /(\d+)\s*(hours?|hrs?|hr|h|ساعة|ساعات|minutes?|mins?|min|m|دقيقة|دقائق|seconds?|secs?|sec|s|ثانية|ثواني)/gi
+    ));
+    if (unitMatches.length) {
+      let seconds = 0;
+      const labels = [];
+      for (const match of unitMatches) {
+        const amount = Number(match[1]);
+        const unit = match[2].toLowerCase();
+        labels.push(match[0]);
+        if (/^(?:h|hr|hrs|hour|hours|ساعة|ساعات)$/i.test(unit)) seconds += amount * 3600;
+        else if (/^(?:m|min|mins|minute|minutes|دقيقة|دقائق)$/i.test(unit)) seconds += amount * 60;
+        else if (/^(?:s|sec|secs|second|seconds|ثانية|ثواني)$/i.test(unit)) seconds += amount;
+      }
+      if (seconds > 0) return {label: labels.join(' '), seconds};
     }
     return null;
   };
