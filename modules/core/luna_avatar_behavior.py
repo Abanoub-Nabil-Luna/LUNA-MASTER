@@ -184,6 +184,21 @@ def _smooth01(value: float) -> float:
     return value * value * (3.0 - 2.0 * value)
 
 
+def _respiration_envelope(phase: float) -> float:
+    """Return a smooth inhale / short hold / longer exhale breathing curve."""
+    phase = float(phase) % 1.0
+    inhale_end = 0.34
+    hold_end = 0.40
+    exhale_end = 0.90
+    if phase < inhale_end:
+        return _smooth01(phase / inhale_end)
+    if phase < hold_end:
+        return 1.0
+    if phase < exhale_end:
+        return 1.0 - _smooth01((phase - hold_end) / (exhale_end - hold_end))
+    return 0.0
+
+
 def _facs_profile(emotion: str, intensity: float) -> tuple[dict[str, float], dict[str, float]]:
     """Resolve one FACS recipe into Action Units and calibrated ARKit channels.
 
@@ -232,6 +247,7 @@ class AvatarFrame:
     head_rotation: dict[str, float]
     body_motion: dict[str, float]
     speech_level: float
+    enabled: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-friendly copy for a renderer bridge."""
@@ -300,7 +316,8 @@ class LunaAvatarBehaviorEngine:
         self._arkit_values: dict[str, float] = {}
         self._micro_sign = -1.0 if self._rng.random() < 0.5 else 1.0
 
-        self._breath_period = self._rng.uniform(3.1, 4.4)
+        self._breath_period = self._rng.uniform(3.6, 4.6)
+        self._breath_target_period = self._breath_period
         self._breath_phase = self._rng.uniform(0.0, math.tau)
         self._idle_motion_level = "full"
         self._vrm_smoothing_rate = 9.0
@@ -318,17 +335,41 @@ class LunaAvatarBehaviorEngine:
         return self._enabled
 
     def set_enabled(self, enabled: bool) -> None:
-        self._enabled = bool(enabled)
-        if not self._enabled:
+        enabled = bool(enabled)
+        if enabled == self._enabled:
+            return
+        was_enabled = self._enabled
+        self._enabled = enabled
+        if not enabled:
             self._reaction = ""
             self._gesture = ""
             self._micro_kind = ""
+            self._micro_elapsed = 0.0
             self._blink_elapsed = None
             self._blink_weight = 0.0
+            self._double_blink_pending = False
+            self._blink_remaining = self._rng.uniform(2.0, 3.8)
+            self._gaze = [0.0, 0.0]
+            self._gaze_goal = [0.0, 0.0]
+            self.clear_attention_target()
             self._viseme = ""
             self._oculus_viseme = ""
             self._viseme_weight = 0.0
             self._audio_level = 0.0
+            self.set_speech_prosody()
+        elif not was_enabled:
+            # Resume gently: don't continue a half-finished blink or old glance.
+            self._blink_elapsed = None
+            self._blink_weight = 0.0
+            self._double_blink_pending = False
+            self._blink_remaining = self._rng.uniform(0.65, 1.35)
+            self._saccade_remaining = self._rng.uniform(0.45, 0.95)
+            self._gaze = [0.0, 0.0]
+            self._gaze_goal = [0.0, 0.0]
+            if self._idle_motion_level != "off":
+                self._micro_kind = ""
+                self._micro_elapsed = 0.0
+                self._micro_remaining = self._rng.uniform(2.0, 4.0)
 
     def set_performance_budget(
         self, *, idle_motion: str = "full", viseme_smoothing_ms: int = 45
@@ -355,18 +396,39 @@ class LunaAvatarBehaviorEngine:
         state = str(state or "ready").strip().lower()
         if state not in _STATES:
             state = "ready"
-        changed = state != self._state
+        previous_state = self._state
+        changed = state != previous_state
         self._state = state
+        if changed:
+            self._breath_target_period = self._next_breath_period()
         if state == "offline":
             self._reaction = ""
             self._gesture = ""
             self._micro_kind = ""
+            self._micro_elapsed = 0.0
+            self._blink_elapsed = None
+            self._blink_weight = 0.0
+            self._double_blink_pending = False
+            self._blink_remaining = self._rng.uniform(2.0, 3.8)
+            self._gaze = [0.0, 0.0]
+            self._gaze_goal = [0.0, 0.0]
             self.clear_attention_target()
             self._viseme = ""
             self._oculus_viseme = ""
             self._viseme_weight = 0.0
             self._audio_level = 0.0
             self.set_speech_prosody()
+        elif previous_state == "offline" and changed:
+            # A fresh online session starts from eye contact and a clean blink cycle.
+            self._blink_elapsed = None
+            self._blink_weight = 0.0
+            self._double_blink_pending = False
+            self._blink_remaining = self._rng.uniform(0.65, 1.35)
+            self._saccade_remaining = self._rng.uniform(0.45, 0.95)
+            if self._idle_motion_level != "off":
+                self._micro_kind = ""
+                self._micro_elapsed = 0.0
+                self._micro_remaining = self._rng.uniform(2.0, 4.0)
         elif changed and state == "listening":
             self.trigger_reaction("listen")
         elif changed and state == "thinking":
@@ -499,6 +561,19 @@ class LunaAvatarBehaviorEngine:
             "speaking": (2.7, 5.0),
         }
         low, high = ranges.get(self._state, (2.2, 5.6))
+        return self._rng.uniform(low, high)
+
+    def _next_breath_period(self) -> float:
+        """Choose a calm adult respiration period and ease into state changes."""
+        ranges = {
+            "ready": (3.6, 4.8),
+            "listening": (3.4, 4.5),
+            "thinking": (3.8, 5.0),
+            "speaking": (3.2, 4.2),
+            "error": (3.3, 4.3),
+            "offline": (3.8, 4.8),
+        }
+        low, high = ranges.get(self._state, (3.6, 4.8))
         return self._rng.uniform(low, high)
 
     def _update_blink(self, dt: float) -> float:
@@ -638,6 +713,9 @@ class LunaAvatarBehaviorEngine:
         if not self._enabled:
             return self._neutral_frame()
 
+        self._breath_period = _approach(
+            self._breath_period, self._breath_target_period, 0.45, dt
+        )
         blink = self._update_blink(dt)
         gaze_x, gaze_y = self._update_gaze(dt)
         micro_yaw, micro_pitch, micro_roll = self._update_micro_motion(dt)
@@ -772,7 +850,13 @@ class LunaAvatarBehaviorEngine:
             elif name.endswith("Right"):
                 arkit.setdefault(name[:-5] + "Left", 0.0)
 
-        breath = math.sin(math.tau * self._time / self._breath_period + self._breath_phase)
+        breath_phase = (
+            self._time / self._breath_period + self._breath_phase / math.tau
+        ) % 1.0
+        breath = _respiration_envelope(breath_phase)
+        if self._state == "speaking" and self._speech_pause < 0.35:
+            # Continuous speech slightly reduces chest excursion; pauses permit a fuller inhale.
+            breath = 0.5 + (breath - 0.5) * 0.82
         idle_sway = math.sin(self._time / 4.7) * 0.45 if self._state == "ready" else 0.18 * math.sin(self._time / 5.2)
         head = {
             "yaw": _clamp((gaze_x * 6.0 + micro_yaw + reaction_yaw), -12.0, 12.0),
@@ -834,6 +918,7 @@ class LunaAvatarBehaviorEngine:
             head_rotation=head,
             body_motion=body,
             speech_level=_clamp(speech_level),
+            enabled=self._enabled,
         )
 
     def _smooth_values(self, group: str, targets: dict[str, float], dt: float, rate: float) -> dict[str, float]:
@@ -867,6 +952,7 @@ class LunaAvatarBehaviorEngine:
                          "gesture_body_bounce": 0.0, "speech_pace": 1.0,
                          "speech_energy": 0.0, "speech_emphasis": 0.0, "speech_pause": 0.0},
             speech_level=0.0,
+            enabled=False,
         )
 
 

@@ -90,13 +90,14 @@ Requires Node.js 22 and npm:
 cd modules/avatar3d
 npm install --no-audit --no-fund
 npm run test:contract
+npm run test:natural
 npm run test:motion
 npm run build
 ```
 
 The build inlines the local scripts/styles into a single HTML page and uses a SHA-256 CSP allowlist. Vite's asset inlining keeps the AudioWorklet local, so Qt WebEngine can keep local-file URL access disabled. No CDN is used in the runtime page.
 
-The Windows workflow is configured to run the eight upstream MotionEngine tests, the VEIO eye-behavior bridge tests, and build this offline page before packaging VEIO. A passing workflow on the latest PR commit is still required before merge.
+The Windows workflow runs the standalone GLB contract tests and the LUNA natural-motion bridge tests before preparing the prototype model, then runs the full MotionEngine suite and builds the offline page. A passing workflow on the latest commit is still required before merge.
 
 ## Performance
 
@@ -124,7 +125,7 @@ VEIO uses the vendored MIT MotionEngine compositor and Director rather than a pa
 
 `src/luna-gesture-catalog.js` adds explanatory, presenting and restrained speech-emphasis combinations using existing MotionEngine pose names and bone overlays. The Director continues to own confidence thresholds, channel cooldowns and gesture interruption policy. TTS word timing supplies pace/energy/emphasis/pause cues; these are presentation cues derived from text and provider timing, not acoustic pitch or emotion measurements.
 
-Screen gaze is opt-in at the application layer. The approved screen-aware caller passes a screen point to the Qt host, which maps it into the local TalkingHead view and calls `head.lookAt`. During that interval, the eye bridge releases gaze morphs but continues blink morphs so two controllers do not fight over eye direction.
+Screen gaze is opt-in at the application layer. The approved screen-aware caller passes a screen point to the Qt host, which maps it into the local TalkingHead view and calls `head.lookAt`. During that short focus interval, the procedural bridge releases eye-direction and head/body rotation channels, while LUNA's blink and breathing continue. When the focus expires, LUNA resumes its natural gaze and head motion. The reset-view control no longer injects a separate TalkingHead eye-contact animation.
 
 ### Procedural human-motion bridge
 
@@ -136,6 +137,24 @@ The renderer-neutral `LunaAvatarBehaviorEngine` is now connected to the TalkingH
 - Discrete behavior gestures by name. Supported Python gestures are mapped into real `MotionEngine.Body` head/hand catalog entries; unknown animation names are deliberately ignored rather than approximated with a wrong movement.
 
 The bridge sends targets to TalkingHead's system animation layer with a short interpolation. When MotionEngine is already playing a head/torso gesture, the procedural rotation override is released for that channel and resumes after the gesture ends. MotionEngine Director decisions take priority over a behavior-frame gesture on the same channel, and an occupied channel is never interrupted. Missing rig channels and non-finite values are handled safely.
+
+#### Single-owner blink, gaze and breathing
+
+`LunaAvatarBehaviorEngine` is the only ambient-motion clock for the 3D renderer. `src/natural-motion-ownership.js` removes TalkingHead's competing `breathing`, `head`, `eyes` and `blink` animation tracks from every mood, and removes their eye baselines before the avatar starts. The remaining pose, mouth and miscellaneous facial tracks stay available to TalkingHead/MotionEngine.
+
+- Blinks are irregular, short and state-aware, with occasional double blinks; their active ARKit values are sent raw so a facial smoothing layer cannot flatten the fast blink.
+- Gaze uses bounded saccades and eases back toward the conversation camera. Explicit screen focus temporarily owns gaze/head direction, not blinking or breathing.
+- Breathing uses a 3.6–5.0 second state-aware cycle with a quicker inhale, short top hold and longer exhale. Its period eases when the conversation state changes; continuous speech slightly reduces chest excursion, while pauses allow a fuller breath.
+- Small head turns, tilts, settling motions and shoulder sway are layered underneath approved MotionEngine gestures. The procedural head/torso channels are released while a discrete head gesture is active, then resume without cutting off the gesture.
+- Disabling motion publishes an `enabled: false` frame immediately. The 3D bridge clears eye/head/chest overrides and stops active body gestures; returning online begins a fresh blink/gaze cycle instead of resuming a half-finished blink. The Qt fallback continues using its own lightweight `AvatarMotion` painter controller and is not double-driven by the 3D rig.
+
+Run the focused JS bridge tests without downloading the GLB:
+
+```powershell
+npm run test:natural
+```
+
+The unit tests verify animation ownership across moods, blink/gaze release, screen-focus priority, disabled/offline cleanup, and the procedural motion channel contract. Visual approval of blink closure, chest amplitude and natural timing is still a separate Windows check on the approved LUNA model.
 
 Two additional head gestures, `look_around` and `perk_up`, are available to both the interaction preview and behavior bridge. The tests in `src/human-motion-bridge.test.js` cover range conversion, missing channels, controller priority, channel release/resume, gesture catalog consistency and unsupported clips.
 

@@ -80,6 +80,31 @@ describe("HumanMotionBridge", () => {
     );
   });
 
+  it("releases the procedural pose while screen focus owns the head but keeps breathing", () => {
+    const head = fakeHead();
+    const bridge = new HumanMotionBridge();
+    const result = bridge.apply(head, FRAME, { headMotionBlocked: true });
+
+    expect(result.applied).toEqual(["chestInhale"]);
+    expect(result.suppressed).toEqual(expect.arrayContaining([
+      "headRotateX", "bodyRotateX", "bodyRotateY", "bodyRotateZ"
+    ]));
+    expect(head.setValue).not.toHaveBeenCalledWith("headRotateX", expect.any(Number), expect.any(Number));
+    expect(head.setValue).toHaveBeenCalledWith("chestInhale", expect.any(Number), 150);
+  });
+
+  it("releases all owned channels when the behavior frame disables motion", () => {
+    const head = fakeHead();
+    const bridge = new HumanMotionBridge();
+    bridge.apply(head, FRAME);
+    const result = bridge.apply(head, { ...FRAME, enabled: false });
+
+    expect(result).toMatchObject({ ok: true, reason: "disabled", applied: [] });
+    expect(bridge.activeChannels.size).toBe(0);
+    expect(head.setValue).toHaveBeenCalledWith("chestInhale", null);
+    expect(head.setValue).toHaveBeenCalledWith("headRotateX", null);
+  });
+
   it("releases upper-body rotation while MotionEngine owns a discrete head gesture", () => {
     const head = fakeHead();
     const bridge = new HumanMotionBridge();

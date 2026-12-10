@@ -43,6 +43,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:contract
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:natural
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run prepare:model
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:motion

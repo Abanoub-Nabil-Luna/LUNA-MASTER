@@ -86,20 +86,28 @@ export class HumanMotionBridge {
     this.activeChannels = new Set();
   }
 
-  apply(head, frame, { headGestureActive = false } = {}) {
+  apply(
+    head,
+    frame,
+    { headGestureActive = false, headMotionBlocked = false } = {}
+  ) {
     if (!head?.armature || !head.mtAvatar || typeof head.setValue !== "function") {
       return { ok: false, reason: "avatar_not_ready", applied: [] };
     }
 
-    if (frame?.state === "offline") {
+    if (frame?.enabled === false || frame?.state === "offline") {
       this.reset(head);
-      return { ok: true, reason: "offline", applied: [] };
+      return {
+        ok: true,
+        reason: frame?.enabled === false ? "disabled" : "offline",
+        applied: []
+      };
     }
 
     const targets = resolveHumanMotionTargets(frame);
     const nextChannels = new Set();
     const applied = [];
-    const rotationBlocked = headGestureActive === true;
+    const rotationBlocked = headGestureActive === true || headMotionBlocked === true;
 
     for (const [channel, value] of Object.entries(targets)) {
       const entry = head.mtAvatar[channel];
