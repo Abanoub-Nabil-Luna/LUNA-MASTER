@@ -247,7 +247,11 @@ def choose_mode(
         requires_agent = bool(
             has_attachments or re.search(
                 r"(?:من|في|داخل)\s+(?:ملف|ملفاتي|مصادري|المحاضره|المنصه)|"
-                r"(?:ابحث|دور|لخص|لخصي|راجع|راجعي|افحص|احسب|عدد)\s+.*"
+                r"(?:منصه|الكورس|الكورسات|محاضره|محاضرات|lectures|course platform|"
+                r"learning platform|my notes|study source)",
+                text,
+            ) or re.search(
+                r"(?:ابحث|دور|لخص|لخصي|راجع|راجعي|افحص|احسب|عدد|شوف|شوفي|افتحي|افتح)\s+.*"
                 r"(?:ملف|محاضره|محاضرات|كورس|منصه|مصادر)",
                 text,
             )
