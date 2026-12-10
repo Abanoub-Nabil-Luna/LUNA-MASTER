@@ -7,7 +7,7 @@ MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
 
 
 def test_vision_files_and_study_are_not_stack_pages():
-    for legacy_page in ("vision_page", "study_page", "files_page"):
+    for legacy_page in ("vision_page", "study_page", "files_page", "voice_page"):
         assert f"pages.addWidget({legacy_page})" not in MAIN
         assert f"pages.setCurrentWidget({legacy_page})" not in MAIN
 
