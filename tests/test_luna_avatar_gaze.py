@@ -108,3 +108,21 @@ def test_clear_all_and_sources_contract():
     policy.clear_all()
     assert policy.resolve(now_ms=0).source == "neutral"
     assert GAZE_SOURCES == ("task_point", "element", "semantic", "cursor", "neutral")
+
+def test_request_specific_hold_duration_overrides_default_and_expires():
+    policy = GazePolicy(task_hold_ms=2600)
+    policy.set_task_point(10, 20, now_ms=100, hold_ms=400)
+
+    active = policy.resolve(now_ms=450)
+    assert active.source == "task_point"
+    assert active.hold_remaining_ms == 50
+
+    assert policy.resolve(now_ms=501).source == "neutral"
+
+
+def test_request_specific_hold_duration_is_bounded():
+    policy = GazePolicy()
+    policy.set_semantic("up_thinking", now_ms=0, hold_ms=1)
+    decision = policy.resolve(now_ms=100)
+    assert decision.source == "semantic"
+    assert decision.hold_remaining_ms == 150
