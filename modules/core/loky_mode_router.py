@@ -177,7 +177,7 @@ _EXECUTION = re.compile(
 _COMPUTER = re.compile(
     r"(?:افتح(?:ي)?\s+(?:برنامج|تطبيق|نافذه|نافذة)|اضغط|اضغطي|انقر|"
     r"اكتب على الشاشه|اكتب في النافذه|تحكم بالماوس|حرك الماوس|"
-    r"صغر النافذه|كبر النافذه|بدل بين النوافذ|انقل النافذه|"
+    r"صغر النافذه|صغري النافذه|كبر النافذه|كبري النافذه|بدل بين النوافذ|انقل النافذه|"
     r"اغلق النافذه|أغلق النافذة|اقفل البرنامج|"
     r"click|type into|focus window|minimize window|maximize window|switch window|"
     r"control the mouse|computer control)"
