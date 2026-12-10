@@ -301,8 +301,10 @@ class WindowsNativeControl:
                 node.click_input()
             except Exception as exc:
                 raise WindowsNativeError(f'تعذر الاستدعاء: {type(exc).__name__}') from exc
-        _audit('windows_native_invoke', {'path': trail})
-        return f'invoked: {trail}'
+        # UIA Invoke confirms dispatch, not the application's resulting state.
+        # The agent should re-inspect the target window before claiming task success.
+        _audit('windows_native_invoke', {'path': trail, 'verification': 'not_checked'})
+        return f'invoked: {trail}; verification=not_checked; re-inspect the window to confirm the result'
 
     def set_text(self, steps: list, text: str) -> str:
         """كتابة نص في عنصر تحرير غير حساس — عبر البوابة المركزية."""
@@ -317,5 +319,20 @@ class WindowsNativeControl:
             node.set_edit_text(value)
         except Exception as exc:
             raise WindowsNativeError(f'تعذر كتابة النص: {type(exc).__name__}') from exc
-        _audit('windows_native_set_text', {'path': trail, 'chars': len(value)})
-        return f'set_text: {trail}'
+
+        # Only claim verification when the control exposes a value we can read back.
+        # Never include the entered text in the result or audit record.
+        try:
+            observed = node.get_value()
+        except Exception:
+            observed = None
+        if observed is None:
+            verification = 'unavailable'
+        elif str(observed) == value:
+            verification = 'verified'
+        else:
+            verification = 'mismatch'
+        _audit('windows_native_set_text', {
+            'path': trail, 'chars': len(value), 'verification': verification,
+        })
+        return f'set_text: {trail}; verification={verification}'
