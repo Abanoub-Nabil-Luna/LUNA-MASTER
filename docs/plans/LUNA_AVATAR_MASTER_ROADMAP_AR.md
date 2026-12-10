@@ -315,5 +315,5 @@
 - إيقاف الحركة وOffline يرسلان حالة صريحة للعارض ويفرغان قنوات العين والرأس والجذع والصدر ويوقفان إيماءات الجسم النشطة. عارض Qt الاحتياطي يحتفظ بمتحكمه الخفيف دون قيادة مزدوجة.
 - أضيفت اختبارات Python وJavaScript مركزة، وأضيف `npm run test:natural` إلى Windows workflow قبل تجهيز النموذج. التقرير: `docs/reports/LUNA_NATURAL_MOTION_AR.md`.
 - **حالة التنفيذ البرمجي:** مكتمل. **حالة التحقق:** لا تُعلن الاختبارات ناجحة إلا بعد سجل CI ينفذها ويجتازها. **القبول البصري:** يتطلب ملف LUNA GLB النهائي المعتمد ومراجعة الرمش والتنفس والنظرات على Windows. هذه المرحلة لا تضيف مشيًا أو جريًا.
-- آخر CI لهذه المرحلة [48666878454](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48666878454) أُعيد تشغيله مرة أخرى؛ وظيفتا Windows وUbuntu انتهتا بلا خطوات أو Runner، لذلك لم تبدأ الاختبارات. التفاصيل في `docs/reports/LUNA_NATURAL_MOTION_AR.md`.
+- آخر CI لهذه المرحلة [48666986204](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48666986204) انتهى قبل تنفيذ أي خطوة؛ وظيفتا Windows وUbuntu بلا steps، ووظيفة الحزمة متخطاة. لذلك لم تبدأ الاختبارات. التفاصيل في `docs/reports/LUNA_NATURAL_MOTION_AR.md`.
 
