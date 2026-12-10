@@ -107,6 +107,7 @@ from loky_group6 import GroupSixServices, FEATURES as GROUP_SIX_FEATURES
 from loky_group7 import GroupSevenServices, FEATURES as GROUP_SEVEN_FEATURES
 from loky_group8 import GroupEightServices, FEATURES as GROUP_EIGHT_FEATURES
 from loky_group9 import GroupNineServices, FEATURES as GROUP_NINE_FEATURES
+from loky_group10 import GroupTenServices, FEATURES as GROUP_TEN_FEATURES
 from lok_capabilities import (
     CapabilityRegistry, DocumentReader, BackupManager, PluginRegistry,
     LocalKnowledgeBase, VSCodeTools, MediaController, ScreenReader,
@@ -326,6 +327,7 @@ GROUP_SIX = GroupSixServices(BASE_DIR)
 GROUP_SEVEN = GroupSevenServices(BASE_DIR)
 GROUP_EIGHT = GroupEightServices(BASE_DIR)
 GROUP_NINE = GroupNineServices(BASE_DIR)
+GROUP_TEN = GroupTenServices(BASE_DIR)
 # خط الأساس 226 عنصرًا محفوظ؛ سجل المتطلبات الموسّع يضم 160 عنصر كتالوج + 78 قدرة ضمن الأنظمة الـ11.
 ARCHITECTURE = UnifiedArchitecture.from_project(BASE_DIR, FEATURES)
 HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWLEDGE, safety=LOK,
@@ -4480,6 +4482,12 @@ def open_features_center(embedded=False):
     else:
         group_nine_button.clicked.connect(open_group_nine_center)
     bulk_row.addWidget(group_nine_button)
+    group_ten_button = QPushButton('فتح المجموعة العاشرة: المختبرات والخطط ←')
+    if embedded:
+        group_ten_button.clicked.connect(lambda: feature_sections.setCurrentIndex(10))
+    else:
+        group_ten_button.clicked.connect(open_group_ten_center)
+    bulk_row.addWidget(group_ten_button)
     outer.addLayout(bulk_row)
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
@@ -4517,9 +4525,12 @@ def open_features_center(embedded=False):
     group_nine_toggle = QCheckBox('تشغيل ميزات المجموعة التاسعة')
     group_nine_toggle.setChecked(bool(GROUP_NINE.data.get('groups', {}).get('group9', True)))
     group_nine_toggle.toggled.connect(GROUP_NINE.set_group_enabled)
-    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle); group_switches.addWidget(group_eight_toggle); group_switches.addWidget(group_nine_toggle)
+    group_ten_toggle = QCheckBox('تشغيل ميزات المجموعة العاشرة')
+    group_ten_toggle.setChecked(bool(GROUP_TEN.data.get('groups', {}).get('group10', True)))
+    group_ten_toggle.toggled.connect(GROUP_TEN.set_group_enabled)
+    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle); group_switches.addWidget(group_eight_toggle); group_switches.addWidget(group_nine_toggle); group_switches.addWidget(group_ten_toggle)
     outer.addLayout(group_switches)
-    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة والثامنة والتاسعة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
+    skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة والثامنة والتاسعة والعاشرة مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
     skills_note.setWordWrap(True)
     skills_note.setObjectName('workspaceCardHint')
     outer.addWidget(skills_note)
@@ -4577,6 +4588,7 @@ def open_features_center(embedded=False):
             (open_group_seven_center, 'المجموعة السابعة · الاستمرارية والتحقق'),
             (open_group_eight_center, 'المجموعة الثامنة · البيئة والاستقلال'),
             (open_group_nine_center, 'المجموعة التاسعة · الأنوية المحلية'),
+            (open_group_ten_center, 'المجموعة العاشرة · المختبرات والخطط'),
         )
         loaded_feature_groups = set()
         for _builder, _title in feature_groups:
@@ -5248,6 +5260,51 @@ def open_group_nine_center(embedded=False):
     lay,out=page(152,'نواة تنفيذ المهام','task_execution_core'); lay.addWidget(button(out,lambda:(GROUP_NINE.submit_task('توصيل ميزة',['كتابة','اختبار']),GROUP_NINE.advance(1,'success'),GROUP_NINE.advance(1,'success'),GROUP_NINE.tasks_report())[-1],'قدّم مهمة من خطوتين وأنجزها واعرض الحالة'))
     def toggle_all(value):
         for _,_,key in GROUP_NINE_FEATURES: GROUP_NINE.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
+
+
+def open_group_ten_center(embedded=False):
+    if not GROUP_TEN.data.get('groups', {}).get('group10', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة العاشرة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة العاشرة: المختبرات والخطط — 16 ميزة')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('مختبرات وخطط محلية صادقة لميزات كانت تحتاج جهازًا أو نماذج: منشئ أتمتة غير دائري، مسجّل جلسات مع خطة إعادة تشغيل، مخطط نوافذ وشاشات، مولّد واجهات قوالبية، تعاون محلي بخطة مزامنة، دمج حواس موزون، استوديو صوت كخطة مونتاج، حساب جودة نطق نصي، سرد صوتي كخطة توقيت، مؤثرات صوتية كخطط متحقّقة، تحقيق رقمي على السجلات المُمرَّرة، مدير حياة رقمية بموافقة بشرية، محفظة مشاريع، مختبر إضافات بلا تحميل كود، ومساحة عمل مشتركة. كل شيء داخلي وبلا شبكة ولا كود خارجي.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل ميزات المجموعة العاشرة'); master.setChecked(all(x['enabled'] for x in GROUP_TEN.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_TEN.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_TEN.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذّر تنفيذ الميزة',str(e))
+    def button(out,fn,label):
+        b=QPushButton(label); b.clicked.connect(lambda checked=False,o=out,f=fn: run(o,f)); return b
+    lay,out=page(67,'منشئ الأتمتة المرئي','automation_builder'); lay.addWidget(button(out,lambda:(GROUP_TEN.create_flow('تنظيف يومي'),GROUP_TEN.add_node(1,'start','trigger'),GROUP_TEN.add_node(1,'clean','action'),GROUP_TEN.add_node(1,'ask','condition'),GROUP_TEN.connect(1,'start','clean'),GROUP_TEN.connect(1,'clean','ask'),GROUP_TEN.export_plan(1))[-1],'ابنِ تدفّقًا من ثلاث عقد وصدّر الخطة'))
+    lay,out=page(68,'تسجيل جلسات التحكم وإعادة تشغيلها','session_recorder'); lay.addWidget(button(out,lambda:(GROUP_TEN.start_session('فتح برنامج'),GROUP_TEN.record_action(1,'click','أيقونة',0.5),GROUP_TEN.record_action(1,'wait','تحميل',0.1),GROUP_TEN.record_action(1,'type','اسم',0.3),GROUP_TEN.replay_plan(1,speed=2.0))[-1],'سجّل جلسة من ثلاثة إجراءات وخطّط لإعادة تشغيلها بسرعة مضاعفة'))
+    lay,out=page(69,'التحكم الميكانيكي بالنوافذ','window_planner'); lay.addWidget(button(out,lambda:(GROUP_TEN.declare_screen('الرئيسية',1920,1080),GROUP_TEN.plan_window_action('المتصفح','move','الرئيسية',100,100,800,600))[-1],'علن شاشة وخطّط تحريك نافذة داخل حدودها'))
+    lay,out=page(78,'الوعي بتعدد الشاشات','monitor_awareness'); lay.addWidget(button(out,lambda:(GROUP_TEN.register_monitor('الرئيسية',1920,1080,primary=True),GROUP_TEN.register_monitor('الجانبية',1280,720),GROUP_TEN.place_window('الذاكرة','الجانبية',10,10,400,300),GROUP_TEN.layout_report())[-1],'سجّل شاشتين ووزّع نافذة واعرض التخطيط'))
+    lay,out=page(86,'مولّد الواجهات التفاعلية الفورية','ui_generator'); lay.addWidget(button(out,lambda:(GROUP_TEN.generate_ui('استبيان سريع',[{'kind':'text_input','label':'الاسم'},{'kind':'dropdown','label':'اللغة','options':['عربي','إنجليزي']},{'kind':'slider','label':'التقييم','min':1,'max':5}]),GROUP_TEN.ui_preview(1))[-1],'ولّد واجهة من ثلاثة عناصر واعرض معاينتها'))
+    lay,out=page(88,'العمل الجماعي المحلي','local_collab'); lay.addWidget(button(out,lambda:(GROUP_TEN.register_device('لابتوب'),GROUP_TEN.register_device('مكتبي'),GROUP_TEN.stage_changes('لابتوب',[{'path':'notes/a.md','op':'edit'}]),GROUP_TEN.stage_changes('مكتبي',[{'path':'notes/b.md','op':'add'}]),GROUP_TEN.sync_plan())[-1],'سجّل جهازين وغيّر ملفات واعرض خطة المزامنة'))
+    lay,out=page(104,'دمج الحواس','sensor_fusion'); lay.addWidget(button(out,lambda:(GROUP_TEN.register_sensor('مايك','audio',weight=2.0),GROUP_TEN.register_sensor('كاميرا','vision',weight=1.0),GROUP_TEN.submit_reading('مايك',10.0,0.9),GROUP_TEN.submit_reading('كاميرا',10.2,0.8),GROUP_TEN.fuse('audio'))[-1],'ادمج قراءتين موزونتين من حاسّتين'))
+    lay,out=page(118,'استوديو الصوت الذكي','audio_studio'); lay.addWidget(button(out,lambda:(GROUP_TEN.create_audio_project('بودكاست',44100),GROUP_TEN.add_clip(1,1,'مقدمة',0.0,10.0),GROUP_TEN.add_clip(1,2,'موسيقى',5.0,10.0),GROUP_TEN.edit_plan(1))[-1],'أنشئ مشروعًا صوتيًا بمسارين واعرض خطة المونتاج'))
+    lay,out=page(120,'مختبر جودة النطق','pronunciation_lab'); lay.addWidget(button(out,lambda:(GROUP_TEN.score_pronunciation('لونا مساعدة ذكية','لونا مساعدة ذكيا'),GROUP_TEN.pronunciation_report())[-1],'قِس جودة نطق نصيًا بمعدل الأخطاء الكلمة والحرف'))
+    lay,out=page(122,'الإخراج الصوتي السينمائي','tts_planner'); lay.addWidget(button(out,lambda:GROUP_TEN.plan_narration('شرح الميزات','جملة أولى هنا. وجملة ثانية أطول قليلًا!','formal'),'خطّط توقيت سرد صوتي من جملتين'))
+    lay,out=page(126,'مختبر المؤثرات الصوتية','effects_lab'); lay.addWidget(button(out,lambda:(GROUP_TEN.design_chain('صوت هادئ',[{'kind':'gain','gain_db':-6.0},{'kind':'reverb','mix_pct':30.0}]),GROUP_TEN.effects_report())[-1],'صمّم سلسلة مؤثرات متحقّقة من المدى واعرض التقرير'))
+    lay,out=page(129,'مختبر التحقيق الرقمي','forensics_lab'); lay.addWidget(button(out,lambda:(GROUP_TEN.import_events([{'ts':'2026-12-10T10:00:00','source':'shell','kind':'login'},{'ts':'2026-12-10T09:00:00','source':'shell','kind':'boot'},{'ts':'2026-12-10T10:00:00','source':'shell','kind':'exec'},{'ts':'2026-12-10T10:00:00','source':'shell','kind':'exec'}]),GROUP_TEN.flag_anomalies())[-1],'استورد أحداثًا واعرض الانفجارات الزمنية المشبوهة'))
+    lay,out=page(133,'مدير الحياة الرقمية على الكمبيوتر','digital_life'); lay.addWidget(button(out,lambda:(GROUP_TEN.record_item('cache/temp','cache',512.0,90),GROUP_TEN.record_item('docs/report.pdf','file',12.0,60),GROUP_TEN.record_item('docs/daily.md','file',1.0,2),GROUP_TEN.cleanup_plan(days_unused=30))[-1],'سجّل عناصر رقمية واعرض خطة تنظيف بموافقة بشرية'))
+    lay,out=page(136,'مدير محفظة المشاريع','project_portfolio'); lay.addWidget(button(out,lambda:(GROUP_TEN.create_project('تقرير شهري','تسليم تقرير ديسمبر'),GROUP_TEN.add_task(1,'جمع البيانات','high'),GROUP_TEN.add_task(1,'مراجعة لغوية','low'),GROUP_TEN.complete_task(1,1),GROUP_TEN.portfolio_report())[-1],'أنشئ مشروعًا بمهمتين وأنجز واحدة واعرض التقدم'))
+    lay,out=page(144,'مختبر تطوير إضافات LOKY','plugin_lab'); lay.addWidget(button(out,lambda:(GROUP_TEN.validate_manifest({'name':'قارئ','version':'1.0.0','permissions':['read_files']}),GROUP_TEN.scaffold('قارئ',['read_files']),GROUP_TEN.safe_load_plan({'name':'قارئ','version':'1.0.0','permissions':['read_files']}))[-1],'تحقّق من بيان إضافة وولّد هيكلها وخطة تحميل آمنة'))
+    lay,out=page(159,'LOKY Collaborative Workspace','workspace'); lay.addWidget(button(out,lambda:(GROUP_TEN.create_space('العمل',['أبانوب','لونا']),GROUP_TEN.post_note(1,'لونا','جاهزة للبدء'),GROUP_TEN.space_summary(1))[-1],'أنشئ مساحة عمل وابعت ملاحظة واعرض الملخص'))
+    def toggle_all(value):
+        for _,_,key in GROUP_TEN_FEATURES: GROUP_TEN.set_enabled(key,value)
         for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
     master.toggled.connect(toggle_all)
     if not embedded:
