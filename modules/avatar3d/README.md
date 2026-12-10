@@ -96,6 +96,21 @@ VEIO uses the vendored MIT MotionEngine compositor and Director rather than a pa
 
 Screen gaze is opt-in at the application layer. The approved screen-aware caller passes a screen point to the Qt host, which maps it into the local TalkingHead view and calls `head.lookAt`. During that interval, the eye bridge releases gaze morphs but continues blink morphs so two controllers do not fight over eye direction.
 
+### Procedural human-motion bridge
+
+The renderer-neutral `LunaAvatarBehaviorEngine` is now connected to the TalkingHead humanoid rig through `src/human-motion-bridge.js`. Each Qt bridge frame can drive:
+
+- Head pitch, yaw and roll, converted from the behavior engine's bounded degree values to TalkingHead's radian rotation channels.
+- Subtle torso lean and shoulder sway through `bodyRotateX/Y/Z`.
+- Low-amplitude chest breathing through `chestInhale`, following the behavior engine's breathing phase instead of running a second breathing clock.
+- Discrete behavior gestures by name. Supported Python gestures are mapped into real `MotionEngine.Body` head/hand catalog entries; unknown animation names are deliberately ignored rather than approximated with a wrong movement.
+
+The bridge sends targets to TalkingHead's system animation layer with a short interpolation. When MotionEngine is already playing a head/torso gesture, the procedural rotation override is released for that channel and resumes after the gesture ends. MotionEngine Director decisions take priority over a behavior-frame gesture on the same channel, and an occupied channel is never interrupted. Missing rig channels and non-finite values are handled safely.
+
+Two additional head gestures, `look_around` and `perk_up`, are available to both the interaction preview and behavior bridge. The tests in `src/human-motion-bridge.test.js` cover range conversion, missing channels, controller priority, channel release/resume, gesture catalog consistency and unsupported clips.
+
+This completes the renderer bridge for natural conversational movement, not full locomotion. The current TalkingHead GLB does not provide a verified walk/run/root-motion clip set, so the avatar is not claimed to walk through the scene. Final proportions, chest movement, posture and gesture timing still require visual acceptance on the approved LUNA GLB and target Windows machine.
+
 ## Additional VRoid preparation path
 
 The optional [VRoid-to-VEIO guide](tools/blender/vroid/README.md) and its Blender scripts are sourced from **TalkingHead v1.8.2 (MIT)**. They provide a practical path for converting a user-owned VRoid Studio character into a TalkingHead-style humanoid GLB: bone-name normalization, eye-look shape-key baking, and Oculus viseme/ARKit shape-key generation. The accompanying TalkingHead Blender add-on is included separately under `tools/blender/talkinghead-addon.py`.
