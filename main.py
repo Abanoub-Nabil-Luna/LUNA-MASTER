@@ -7808,12 +7808,23 @@ def send_message():
             answer = 'تم تحديث حالة المهمة.' if ok else 'تعذر تحديث المهمة.'
         else: answer = 'رقم المهمة غير موجود.'
         add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
-    search_match = re.match(r"^(?:ابحث عن ملف|دور على ملف|ابحث في الملفات)\s+(.+)$", message.strip())
+    search_match = re.match(
+        r"^(?:ابحث عن ملف|دور على ملف|ابحث في الملفات|ابحثي في الملفات|ابحث في ملفاتي|ابحثي في ملفاتي|دور في الملفات|دوري في ملفاتي)\\s+(.+)$",
+        message.strip(),
+    )
     if search_match:
-        matches = LOK.search_local_files(search_match.group(1), roots=[BASE_DIR, Path.home() / 'Desktop', Path.home() / 'Downloads', Path.home() / 'Documents', Path.home() / 'Pictures'], limit=20)
-        answer = "\n".join(matches) if matches else "لم أجد ملفات بهذا الاسم داخل مجلد LOKY."
-        LOK.audit('local_file_search', {'query': search_match.group(1), 'matches': len(matches)})
-        add_chat_message('LOKY', answer, '#00d9ff'); speak_text(answer); return
+        query = search_match.group(1).strip()
+        matches = _search_user_files(query, _luna_file_search_roots(), limit=20)
+        if matches:
+            answer = "\\n".join(
+                f"• {item['name']} — {item['match_type']}\\n  {item['path']}"
+                + (f"\\n  مقتطف: {item['snippet']}" if item.get('snippet') else "")
+                for item in matches
+            )
+        else:
+            answer = "لم أجد تطابقًا في أسماء الملفات أو محتواها داخل مجلدات VEIO وDesktop وDownloads وDocuments وPictures وVideos."
+        LOK.audit('local_file_search', {'query': query[:160], 'matches': len(matches)})
+        add_chat_message('LUNA', answer, '#00d9ff'); speak_text(answer); finish_attached_files(); return
     # لا نرسل أوامر الملفات إلى منفذ أوامر الكمبيوتر.
     if not attached_files:
         looks_like_computer_action = bool(re.match(r"^(?:افتح|فتح|شغل|شغّل|open|launch|run)\s+", message.strip(), re.I))
