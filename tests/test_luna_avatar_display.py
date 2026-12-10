@@ -147,3 +147,13 @@ def test_glb_picker_fails_safely_without_webengine_and_offers_saved_glb():
     assert "عارض TalkingHead المحلي غير متاح" in host
     assert "إعادة تحميل موديل GLB المحفوظ محليًا" in display
     assert "self._renderer.clear_model()" in display
+
+
+
+def test_saved_glb_and_vrm_menu_actions_reload_their_own_selected_format():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "def load_saved_vrm(self)" in display
+    assert "def load_saved_glb(self)" in display
+    assert "saved_vrm.triggered.connect(self.load_saved_vrm)" in display
+    assert "saved_glb.triggered.connect(self.load_saved_glb)" in display
+    assert "def load_saved_model(self)" in display

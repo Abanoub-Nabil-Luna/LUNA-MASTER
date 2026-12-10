@@ -379,21 +379,28 @@ class LunaAvatarDisplay(QWidget):
             self.show_talkinghead()
             return False
 
-    def load_saved_model(self) -> None:
-        selected_kind = str(self._settings.value("avatar/active_model_kind", "vrm") or "vrm")
-        if selected_kind == "glb":
-            saved_glb = str(self._settings.value("avatar/custom_glb_path", "") or "").strip()
-            if saved_glb and Path(saved_glb).is_file():
-                self.load_talkinghead_model_file(saved_glb)
-                return
-            QMessageBox.information(self, "شخصية LUNA", "ملف GLB المحفوظ لم يعد موجودًا على هذا الجهاز.")
-            return
+    def load_saved_vrm(self) -> None:
         model = self._store.current_model()
         self._fallback.set_saved_model_available(model is not None)
         if model is None:
             QMessageBox.information(self, "شخصية LUNA", "لا توجد شخصية VRM محفوظة على هذا الجهاز.")
             return
         self.load_model_file(model.path)
+
+    def load_saved_glb(self) -> None:
+        saved_glb = str(self._settings.value("avatar/custom_glb_path", "") or "").strip()
+        if saved_glb and Path(saved_glb).is_file():
+            self.load_talkinghead_model_file(saved_glb)
+            return
+        QMessageBox.information(self, "شخصية LUNA", "ملف GLB المحفوظ لم يعد موجودًا على هذا الجهاز.")
+
+    def load_saved_model(self) -> None:
+        """Restore whichever custom avatar type was selected most recently."""
+        selected_kind = str(self._settings.value("avatar/active_model_kind", "vrm") or "vrm")
+        if selected_kind == "glb":
+            self.load_saved_glb()
+        else:
+            self.load_saved_vrm()
 
     def choose_model(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
@@ -464,11 +471,11 @@ class LunaAvatarDisplay(QWidget):
         import_vrm.triggered.connect(self.choose_model)
         saved_vrm = menu.addAction("عرض شخصية VRM المحفوظة محليًا")
         saved_vrm.setEnabled(self._store.current_model() is not None)
-        saved_vrm.triggered.connect(self.load_saved_model)
+        saved_vrm.triggered.connect(self.load_saved_vrm)
         saved_glb_path = str(self._settings.value("avatar/custom_glb_path", "") or "").strip()
         saved_glb = menu.addAction("إعادة تحميل موديل GLB المحفوظ محليًا")
         saved_glb.setEnabled(bool(saved_glb_path) and Path(saved_glb_path).is_file())
-        saved_glb.triggered.connect(self.load_saved_model)
+        saved_glb.triggered.connect(self.load_saved_glb)
         if self._store.current_model() is not None or (saved_glb_path and Path(saved_glb_path).is_file()):
             remove_vrm = menu.addAction("إزالة الموديل المخصص المحفوظ")
             remove_vrm.triggered.connect(self.remove_model)
