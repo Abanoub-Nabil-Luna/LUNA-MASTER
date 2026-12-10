@@ -209,7 +209,7 @@
 
 لا توجد dependency أو محرك حركة جديد. هذه اللوحة تساعد في مراجعة تعبيرات FACS والإيماءات عمليًا، لكنها لا تغلق البنود 1–4 قبل قبولها بصريًا على موديل LUNA النهائي في Windows.
 
-التحقق من CI: المحاولة الأولى في تشغيل [48555039369](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48555039369) انتهت قبل تخصيص Runner لوظيفتي Windows وUbuntu؛ كلاهما أعاد `steps=null` و`logs_url=null`، وتم تخطي التغليف. طلب إعادة تشغيل الوظائف الفاشلة قُبل، والوظيفتان عادتا إلى `queued` (10 ديسمبر 2026)؛ لم تبدأ الخطوات بعد. الاختبارات أُضيفت إلى `npm test` (Vitest يقرأ مجلد `src` كله)، ولا توجد نتيجة تنفيذ ناجحة أو فاشلة للكود حتى الآن.
+التحقق من CI: أحدث تشغيل بعد دمج معمل المعاينة هو [48555508003](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48555508003). وظيفتا Windows وUbuntu انتهتا قبل تخصيص Runner وأعادتا `steps=null` و`logs_url=null`، وتم تخطي بناء Windows. تمت محاولة إعادة التشغيل مرة واحدة في [48555039369](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48555039369)، لكنها انتهت بالعائق نفسه. الاختبارات موجودة تحت `npm test` (Vitest يقرأ مجلد `src` كله)، ولا توجد نتيجة تنفيذ ناجحة أو فاشلة للكود حتى الآن.
 
 ## تطبيق مبادئ OpenAdapt/Windows-Use على مسار UIA والوكيل
 
