@@ -189,3 +189,65 @@ def test_qt_floating_close_without_tray_restores_the_main_window(qt_application,
     main_window.hide()
     main_window.deleteLater()
     qt_application.processEvents()
+
+
+
+def test_floating_companion_persists_position_and_supports_edge_snap_across_displays():
+    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    assert "QSettings" in source
+    assert '"avatar/floating/x"' in source
+    assert '"avatar/floating/y"' in source
+    assert "def _clamped_position(" in source
+    assert "QGuiApplication.screens()" in source
+    assert "def finish_drag(" in source
+    assert "def set_snap_to_edge(" in source
+    assert "avatar/floating_snap_to_edge" in source
+    assert "app.screenRemoved.connect(self._on_screen_removed)" in source
+
+
+def test_snap_to_edge_is_available_from_both_tray_and_floating_menus():
+    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    assert 'self._snap_action = self._tray_menu.addAction("التقاط LUNA عند حافة الشاشة")' in source
+    assert 'snap_action = menu.addAction("التقاط LUNA عند حافة الشاشة")' in source
+
+
+def test_floating_window_clamps_off_screen_positions_and_restores_persisted_location(qt_application, tmp_path):
+    from PySide6.QtCore import QSettings, QPoint
+    from PySide6.QtGui import QGuiApplication
+    from luna_avatar_companion import LunaFloatingAvatarWindow
+
+    settings = QSettings(str(tmp_path / "floating.ini"), QSettings.Format.IniFormat)
+    settings.setValue("avatar/floating/x", -5000)
+    settings.setValue("avatar/floating/y", -5000)
+    settings.setValue("avatar/floating_snap_to_edge", False)
+
+    window = LunaFloatingAvatarWindow(settings=settings)
+    window._position_initialized = True
+    window._restore_position()
+    qt_application.processEvents()
+
+    screen = QGuiApplication.primaryScreen()
+    assert screen is not None
+    area = screen.availableGeometry()
+    assert window.pos().x() >= area.left()
+    assert window.pos().y() >= area.top()
+
+    window.move(QPoint(area.left() + 30, area.top() + 40))
+    window._save_geometry()
+    restored = LunaFloatingAvatarWindow(settings=settings)
+    restored._position_initialized = True
+    restored._restore_position()
+
+    assert restored.pos() == QPoint(area.left() + 30, area.top() + 40)
+    window.deleteLater()
+    restored.deleteLater()
+    qt_application.processEvents()
+
+
+
+def test_title_click_does_not_snap_window_unless_a_drag_was_started():
+    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    release = source.split("def mouseReleaseEvent", 1)[1].split("class LunaFloatingAvatarWindow", 1)[0]
+    assert "was_dragging = self._drag_offset is not None" in release
+    assert "if was_dragging:" in release
+    assert "self._owner.finish_drag()" in release

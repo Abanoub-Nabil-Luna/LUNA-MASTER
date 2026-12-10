@@ -6,7 +6,9 @@ uploaded to a server. The user remains responsible for the model's license.
 """
 from __future__ import annotations
 
+import base64
 import json
+import struct
 import sys
 from pathlib import Path
 
@@ -61,6 +63,7 @@ class LunaAvatarHost(QWidget):
         self._web_ready = False
         self._active = True
         self._model_status_attempts = 0
+        self._pending_model_payload: tuple[str, str] | None = None
         self._model_status_timer = QTimer(self)
         self._model_status_timer.setInterval(500)
         self._model_status_timer.timeout.connect(self._poll_web_status)
@@ -160,6 +163,7 @@ class LunaAvatarHost(QWidget):
                 self._bridge_timer.start()
             self.rendererModeChanged.emit(self.renderer_mode)
             self._sync_frame_to_web()
+            self._dispatch_pending_model()
 
     def _use_qt_fallback(self) -> None:
         was_active = self._active
@@ -252,6 +256,39 @@ class LunaAvatarHost(QWidget):
     def open_model_picker(self) -> None:
         if self._web_ready and self._view is not None:
             self._view.page().runJavaScript("document.getElementById('model-file')?.click();")
+
+    def load_model_file(self, file_path: str | Path) -> bool:
+        """Load a user-selected GLB through the local WebEngine bridge only.
+
+        The model is limited to 10 MiB. Its bytes are passed to the bundled page;
+        WebEngine is not granted access to the original path or a remote URL.
+        """
+        source = Path(file_path).expanduser().resolve()
+        if self._view is None:
+            raise RuntimeError("عارض TalkingHead المحلي غير متاح؛ سيظل أفاتار Qt الاحتياطي يعمل.")
+        if source.suffix.lower() != ".glb" or not source.is_file():
+            raise ValueError("اختَر ملف GLB محليًا صالحًا.")
+        size = source.stat().st_size
+        if size < 20 or size > 10 * 1024 * 1024:
+            raise ValueError("حجم موديل GLB يجب أن يكون بين 20 بايت و10 MiB.")
+        raw = source.read_bytes()
+        magic, version, declared_length = struct.unpack("<4sII", raw[:12])
+        if magic != b"glTF" or version != 2 or declared_length != len(raw):
+            raise ValueError("ملف الشخصية ليس GLB 2.0 صالحًا أو أن طوله غير مطابق.")
+        self._pending_model_payload = (base64.b64encode(raw).decode("ascii"), source.name)
+        self.show_talkinghead()
+        self._dispatch_pending_model()
+        return True
+
+    def _dispatch_pending_model(self) -> None:
+        if self._pending_model_payload is None or not self._web_ready or self._view is None:
+            return
+        encoded, file_name = self._pending_model_payload
+        self._pending_model_payload = None
+        self._view.page().runJavaScript(
+            "window.VEIOAvatar && window.VEIOAvatar.loadModelBase64("
+            + json.dumps(encoded) + ", " + json.dumps(file_name) + ");"
+        )
 
     def reset_model_view(self) -> None:
         if self._web_ready and self._view is not None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from time import monotonic
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QStackedLayout, QSizePolicy, QWidget
 
@@ -21,6 +21,7 @@ class LunaAvatarDisplay(QWidget):
     def __init__(self, base_dir: str | Path, parent: QWidget | None = None):
         super().__init__(parent)
         self._base_dir = Path(base_dir).expanduser().resolve()
+        self._settings = QSettings("VEIO", "VEIO")
         self._store = LunaAvatarModelStore(self._base_dir)
         self._fallback = VisualAvatar()
         self._talkinghead = LunaAvatarHost(self, controller=self._fallback)
@@ -59,13 +60,22 @@ class LunaAvatarDisplay(QWidget):
         self._cursor_gaze_timer.timeout.connect(self._track_cursor_gaze)
         self._cursor_gaze_timer.start()
 
-        # Preserve a model explicitly saved by the user in the previous VRM viewer.
-        # A fresh install uses the bundled Rocketbox GLB as its default character.
+        # Restore the last explicitly selected local avatar. Existing VRM saves
+        # from older builds remain the default when no selection kind was recorded.
         saved_model = self._store.current_model()
         self._fallback.set_saved_model_available(saved_model is not None)
-        if saved_model and LunaVrmRenderer.is_available(self._base_dir)[0]:
+        default_kind = "vrm" if saved_model is not None else "default"
+        selected_kind = str(self._settings.value("avatar/active_model_kind", default_kind) or "default")
+        if selected_kind == "vrm" and saved_model and LunaVrmRenderer.is_available(self._base_dir)[0]:
             if self.load_model_file(saved_model.path, show_errors=False):
                 return
+        elif selected_kind == "glb":
+            saved_glb = str(self._settings.value("avatar/custom_glb_path", "") or "").strip()
+            if saved_glb and Path(saved_glb).is_file():
+                if self.load_talkinghead_model_file(saved_glb, show_errors=False):
+                    return
+            self._settings.remove("avatar/custom_glb_path")
+            self._settings.setValue("avatar/active_model_kind", "default")
         self.show_talkinghead()
 
     @property
@@ -272,7 +282,9 @@ class LunaAvatarDisplay(QWidget):
         self._fallback.set_speech_prosody(pace, energy, emphasis, pause)
 
     def show_talkinghead(self) -> None:
-        """Select the bundled Rocketbox GLB as the default human character."""
+        """Select the bundled default GLB and forget the custom active selection."""
+        self._settings.setValue("avatar/active_model_kind", "default")
+        self._settings.remove("avatar/custom_glb_path")
         if self._renderer is not None:
             self._renderer.set_active(False)
             self._renderer.clear_model()
@@ -330,6 +342,8 @@ class LunaAvatarDisplay(QWidget):
             self._renderer.set_active(True)
             self._stack.setCurrentWidget(self._renderer)
             self._active_renderer = "vrm"
+            self._settings.setValue("avatar/active_model_kind", "vrm")
+            self._settings.remove("avatar/custom_glb_path")
             self.setFixedSize(276, 360)
             self._sync_frame()
             return True
@@ -340,7 +354,32 @@ class LunaAvatarDisplay(QWidget):
             self.show_talkinghead()
             return False
 
-    def load_saved_model(self) -> None:
+    def load_talkinghead_model_file(self, file_path: str | Path, show_errors: bool = True) -> bool:
+        """Select a local GLB for TalkingHead and remember its path for next launch."""
+        try:
+            source = Path(file_path).expanduser().resolve()
+            if source.suffix.lower() != ".glb":
+                raise ValueError("اختَر موديل GLB لعارض TalkingHead.")
+            if self._renderer is not None:
+                self._renderer.set_active(False)
+                self._renderer.clear_model()
+            self._fallback.set_external_rendering(True)
+            self._talkinghead.show_talkinghead()
+            if not self._talkinghead.load_model_file(source):
+                raise RuntimeError("عارض TalkingHead المحلي غير جاهز لاستيراد موديل GLB.")
+            self._stack.setCurrentWidget(self._talkinghead)
+            self._active_renderer = "talkinghead"
+            self._settings.setValue("avatar/custom_glb_path", str(source))
+            self._settings.setValue("avatar/active_model_kind", "glb")
+            self.setFixedSize(276, 360)
+            return True
+        except (OSError, RuntimeError, ValueError) as error:
+            if show_errors:
+                QMessageBox.warning(self, "تعذر تحميل شخصية LUNA", str(error))
+            self.show_talkinghead()
+            return False
+
+    def load_saved_vrm(self) -> None:
         model = self._store.current_model()
         self._fallback.set_saved_model_available(model is not None)
         if model is None:
@@ -348,12 +387,41 @@ class LunaAvatarDisplay(QWidget):
             return
         self.load_model_file(model.path)
 
+    def load_saved_glb(self) -> None:
+        saved_glb = str(self._settings.value("avatar/custom_glb_path", "") or "").strip()
+        if saved_glb and Path(saved_glb).is_file():
+            self.load_talkinghead_model_file(saved_glb)
+            return
+        QMessageBox.information(self, "شخصية LUNA", "ملف GLB المحفوظ لم يعد موجودًا على هذا الجهاز.")
+
+    def load_saved_model(self) -> None:
+        """Restore whichever custom avatar type was selected most recently."""
+        selected_kind = str(self._settings.value("avatar/active_model_kind", "vrm") or "vrm")
+        if selected_kind == "glb":
+            self.load_saved_glb()
+        else:
+            self.load_saved_vrm()
+
     def choose_model(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
-            self, "اختيار شخصية LUNA بصيغة VRM", "", "VRM Avatar (*.vrm)"
+            self,
+            "اختيار شخصية LUNA",
+            "",
+            "Avatar models (*.vrm *.glb);;VRM Avatar (*.vrm);;GLB Avatar (*.glb)",
         )
         if path:
-            self.load_model_file(path)
+            self.load_avatar_file(path)
+
+    def load_avatar_file(self, file_path: str | Path, show_errors: bool = True) -> bool:
+        """Route the single local model picker to the correct format-specific renderer."""
+        extension = Path(file_path).suffix.lower()
+        if extension == ".vrm":
+            return self.load_model_file(file_path, show_errors=show_errors)
+        if extension == ".glb":
+            return self.load_talkinghead_model_file(file_path, show_errors=show_errors)
+        if show_errors:
+            QMessageBox.information(self, "شخصية LUNA", "الصيغ المدعومة هي VRM وGLB فقط.")
+        return False
 
     def show_fallback(self) -> None:
         """Return to the low-resource painter avatar, without deleting saved VRM state."""
@@ -367,8 +435,11 @@ class LunaAvatarDisplay(QWidget):
         self.setFixedSize(120, 140)
 
     def remove_model(self) -> None:
+        """Remove the saved VRM and remembered custom GLB selection; restore default."""
         self._store.remove_model()
         self._fallback.set_saved_model_available(False)
+        self._settings.remove("avatar/custom_glb_path")
+        self._settings.setValue("avatar/active_model_kind", "default")
         self.show_talkinghead()
 
     def _sync_frame(self) -> None:
@@ -393,16 +464,20 @@ class LunaAvatarDisplay(QWidget):
         menu = QMenu(self)
         use_default = menu.addAction("استخدام شخصية LUNA البشرية الافتراضية (GLB)")
         use_default.triggered.connect(self.show_talkinghead)
-        load_glb = menu.addAction("تحميل شخصية GLB أخرى داخل TalkingHead…")
-        load_glb.triggered.connect(self.choose_talkinghead_model)
+        load_glb = menu.addAction("تحميل / تغيير موديل محلي (GLB أو VRM)…")
+        load_glb.triggered.connect(self.choose_model)
         menu.addSeparator()
-        import_vrm = menu.addAction("تحميل / تغيير شخصية VRM خاصة…")
+        import_vrm = menu.addAction("استيراد موديل VRM…")
         import_vrm.triggered.connect(self.choose_model)
         saved_vrm = menu.addAction("عرض شخصية VRM المحفوظة محليًا")
         saved_vrm.setEnabled(self._store.current_model() is not None)
-        saved_vrm.triggered.connect(self.load_saved_model)
-        if self._store.current_model() is not None:
-            remove_vrm = menu.addAction("إزالة شخصية VRM المحفوظة")
+        saved_vrm.triggered.connect(self.load_saved_vrm)
+        saved_glb_path = str(self._settings.value("avatar/custom_glb_path", "") or "").strip()
+        saved_glb = menu.addAction("إعادة تحميل موديل GLB المحفوظ محليًا")
+        saved_glb.setEnabled(bool(saved_glb_path) and Path(saved_glb_path).is_file())
+        saved_glb.triggered.connect(self.load_saved_glb)
+        if self._store.current_model() is not None or (saved_glb_path and Path(saved_glb_path).is_file()):
+            remove_vrm = menu.addAction("إزالة الموديل المخصص المحفوظ")
             remove_vrm.triggered.connect(self.remove_model)
         menu.addSeparator()
         fallback = menu.addAction("العودة إلى الأفاتار الخفيف")

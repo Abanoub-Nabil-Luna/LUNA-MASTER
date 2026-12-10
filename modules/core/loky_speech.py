@@ -837,25 +837,61 @@ _ARABIC_CHAR_VISEMES = {
 }
 
 
-def arabic_character_viseme(char: str) -> str | None:
-    """Return the nearest available Oculus viseme for one Arabic grapheme."""
+_ARABIC_DIACRITIC_VISEMES = {
+    "\u064b": "AA",  # fathatan
+    "\u064e": "AA",  # fatha
+    "\u064d": "I",   # kasratan
+    "\u0650": "I",   # kasra
+    "\u064c": "U",   # dammatan
+    "\u064f": "U",   # damma
+    # Sukun and shadda do not introduce a new mouth vowel shape.
+}
+
+
+def _arabic_grapheme_visemes(char: str) -> list[str]:
+    """Resolve one aligned Arabic grapheme into a consonant and optional haraka.
+
+    WhisperX timestamps graphemes, not acoustic phonemes. If a grapheme carries
+    an explicit short-vowel mark, split its interval so the mouth can transition
+    from the consonant closure/shape to the nearest available vowel viseme.
+    """
     import unicodedata
 
-    value = unicodedata.normalize("NFKC", str(char or ""))
-    if not value or value == "ـ" or value.isspace():
-        return None
-    direct = _ARABIC_CHAR_VISEMES.get(value)
-    if direct:
-        return direct
+    value = unicodedata.normalize("NFD", str(char or ""))
+    if not value or value.isspace() or value == "ـ":
+        return []
+
+    consonant = None
+    vowel = None
     for part in value:
-        direct = _ARABIC_CHAR_VISEMES.get(part)
-        if direct:
-            return direct
-    return None
+        if part in _ARABIC_DIACRITIC_VISEMES:
+            vowel = _ARABIC_DIACRITIC_VISEMES[part]
+            continue
+        if part == "ـ" or unicodedata.combining(part):
+            continue
+        mapped = _ARABIC_CHAR_VISEMES.get(part)
+        if consonant is None and mapped:
+            consonant = mapped
+
+    if consonant and vowel and consonant != vowel:
+        return [consonant, vowel]
+    resolved = consonant or vowel
+    return [resolved] if resolved else []
+
+
+def arabic_character_viseme(char: str) -> str | None:
+    """Return the primary nearest Oculus viseme for one Arabic grapheme."""
+    sequence = _arabic_grapheme_visemes(char)
+    return sequence[0] if sequence else None
 
 
 def build_arabic_character_viseme_timeline(char_segments, *, merge_gap_ms: float = 18.0) -> list[dict]:
-    """Convert WhisperX character timestamps (seconds) to the existing TTS timeline."""
+    """Convert WhisperX grapheme timestamps (seconds) to Oculus visemes (milliseconds).
+
+    A visible short-vowel mark, when present in WhisperX's character text, gets
+    the final 34% of that grapheme interval. Unmarked text remains a consonant-
+    level approximation; it is not silently treated as phoneme-perfect Arabic.
+    """
     import math
 
     events = []
@@ -869,17 +905,29 @@ def build_arabic_character_viseme_timeline(char_segments, *, merge_gap_ms: float
             continue
         if not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start:
             continue
-        viseme = arabic_character_viseme(item.get("char", ""))
-        if viseme:
-            events.append({
-                "start_ms": round(start * 1000.0, 2),
-                "end_ms": round(end * 1000.0, 2),
-                "viseme": viseme,
-            })
+        sequence = _arabic_grapheme_visemes(item.get("char", ""))
+        if not sequence:
+            continue
+        start_ms = round(start * 1000.0, 2)
+        end_ms = round(end * 1000.0, 2)
+        if len(sequence) == 1:
+            events.append({"start_ms": start_ms, "end_ms": end_ms, "viseme": sequence[0]})
+            continue
+        split_ms = round(start_ms + (end_ms - start_ms) * 0.66, 2)
+        if split_ms <= start_ms or split_ms >= end_ms:
+            events.append({"start_ms": start_ms, "end_ms": end_ms, "viseme": sequence[0]})
+            continue
+        events.append({"start_ms": start_ms, "end_ms": split_ms, "viseme": sequence[0]})
+        events.append({"start_ms": split_ms, "end_ms": end_ms, "viseme": sequence[1]})
 
     events.sort(key=lambda row: (row["start_ms"], row["end_ms"]))
     merged = []
-    gap_limit = max(0.0, float(merge_gap_ms))
+    try:
+        gap_limit = max(0.0, float(merge_gap_ms))
+        if not math.isfinite(gap_limit):
+            gap_limit = 18.0
+    except (TypeError, ValueError):
+        gap_limit = 18.0
     for event in events:
         if (merged and merged[-1]["viseme"] == event["viseme"]
                 and event["start_ms"] <= merged[-1]["end_ms"] + gap_limit):

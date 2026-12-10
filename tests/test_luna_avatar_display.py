@@ -112,3 +112,48 @@ def test_live_cursor_tracking_feeds_low_priority_gaze_without_overriding_manual_
     assert "self._gaze_policy.set_cursor(" in display
     assert "if self._legacy_attention_active:" in display
     assert "if not self.isVisible() or not self._fallback.follow_cursor:" in display
+
+
+
+def test_avatar_picker_routes_vrm_and_glb_through_one_local_selection_flow():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    host = (CORE / "luna_avatar_host.py").read_text(encoding="utf-8")
+    web = (ROOT / "modules" / "avatar3d" / "src" / "main.js").read_text(encoding="utf-8")
+    assert "Avatar models (*.vrm *.glb)" in display
+    assert "def load_avatar_file(" in display
+    assert 'if extension == ".vrm":' in display
+    assert 'if extension == ".glb":' in display
+    assert "def load_talkinghead_model_file(" in display
+    assert 'self._settings.setValue("avatar/active_model_kind", "glb")' in display
+    assert "def load_model_file(self, file_path: str | Path) -> bool:" in host
+    assert "base64.b64encode(raw)" in host
+    assert "window.VEIOAvatar.loadModelBase64(" in host
+    assert "loadModelBase64," in web
+
+
+def test_avatar_selection_restores_last_local_model_and_default_can_clear_it():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert 'self._settings.value("avatar/active_model_kind", default_kind)' in display
+    assert 'self._settings.setValue("avatar/active_model_kind", "vrm")' in display
+    assert 'self._settings.setValue("avatar/active_model_kind", "default")' in display
+    assert 'self._settings.remove("avatar/custom_glb_path")' in display
+
+
+
+def test_glb_picker_fails_safely_without_webengine_and_offers_saved_glb():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    host = (CORE / "luna_avatar_host.py").read_text(encoding="utf-8")
+    assert "if self._view is None:" in host
+    assert "عارض TalkingHead المحلي غير متاح" in host
+    assert "إعادة تحميل موديل GLB المحفوظ محليًا" in display
+    assert "self._renderer.clear_model()" in display
+
+
+
+def test_saved_glb_and_vrm_menu_actions_reload_their_own_selected_format():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "def load_saved_vrm(self)" in display
+    assert "def load_saved_glb(self)" in display
+    assert "saved_vrm.triggered.connect(self.load_saved_vrm)" in display
+    assert "saved_glb.triggered.connect(self.load_saved_glb)" in display
+    assert "def load_saved_model(self)" in display

@@ -470,10 +470,31 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
 async function loadModelFile(file) {
   if (!file || !String(file.name || "").toLowerCase().endsWith(".glb")) {
     showNotice("TalkingHead يحتاج ملف GLB كاملًا.");
-    return;
+    return false;
   }
   const nextUrl = URL.createObjectURL(file);
   return loadModelUrl(nextUrl, file.name, true);
+}
+
+async function loadModelBase64(encoded, fileName) {
+  const name = String(fileName || "LUNA.glb");
+  const payload = String(encoded || "");
+  if (!name.toLowerCase().endsWith(".glb") || !payload || payload.length > 14 * 1024 * 1024) {
+    showNotice("ملف GLB المحلي غير صالح أو أكبر من 10 MiB.");
+    return false;
+  }
+  try {
+    const binary = atob(payload);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    const file = new File([bytes], name, { type: "model/gltf-binary" });
+    return await loadModelFile(file);
+  } catch (error) {
+    showNotice("تعذر قراءة ملف GLB المحلي: " + String(error?.message || "بيانات غير صالحة"));
+    return false;
+  }
 }
 
 function lookAtScreen(x, y, duration = 850) {
@@ -1028,6 +1049,7 @@ window.addEventListener("drop", (event) => {
 window.VEIOAvatar = {
   applyState,
   loadModelFile,
+  loadModelBase64,
   lookAtScreen,
   resetView,
   showVirtualProp,
