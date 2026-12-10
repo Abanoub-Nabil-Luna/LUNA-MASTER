@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
+import loky_focus_mode as FOCUS
+
 CATEGORIES = {
     "welcome": "رسالة الترحيب", "checkin": "الاطمئنان عليك", "reminder": "التذكيرات", "process_done": "انتهاء عمليات الكمبيوتر",
     "error": "تنبيهات الأخطاء", "media_done": "انتهاء توليد صورة أو ملف", "reply": "وصول رد من LUNA", "daily_summary": "الملخص اليومي",
@@ -57,9 +59,16 @@ def should_notify(category: str, state: dict, now: datetime | None = None) -> bo
     cfg = settings(state)
     if not cfg["enabled"] or not cfg["categories"].get(category, True):
         return False
+    moment = now or datetime.now()
+    if FOCUS.is_active(state, moment):
+        focus = FOCUS.settings(state)
+        # Focus sessions silence all VEIO toasts by default. User-selected
+        # reminders may pass; ordinary quiet-hours exemption does not override focus.
+        if category != "reminder" or not bool(focus.get("allow_reminders", False)):
+            return False
     if category in QUIET_EXEMPT:
         return True
-    return not in_quiet(now or datetime.now(), cfg)
+    return not in_quiet(moment, cfg)
 
 
 def render(category: str, title: str, body: str, state: dict) -> tuple[str, str]:
@@ -107,7 +116,8 @@ def describe(state: dict) -> str:
             + f"\nساعات الهدوء: {'من ' + q['start'] + ' إلى ' + q['end'] if q['enabled'] else 'متوقفة'}"
             + f"\nمحتوى الإشعار: {'مخفي' if cfg['hide_content'] else 'ظاهر'}"
             + f"\nالملخص اليومي الساعة: {cfg['daily_summary_time']}"
-            + "\nأوامر: «وقف إشعارات الردود» · «فعّل إشعارات الأخطاء» · «ساعات الهدوء من 11 مساء إلى 8 صباحا» · «اخفي محتوى الإشعارات» · «الملخص اليومي الساعة 9 مساء»")
+            + f"\nوضع التركيز: {FOCUS.describe(state)}"
+            + "\nأوامر: «ابدأ وضع التركيز 25» · «أوقف وضع التركيز» · «اعرض حالة التركيز» · «وقف إشعارات الردود» · «فعّل إشعارات الأخطاء» · «ساعات الهدوء من 11 مساء إلى 8 صباحا» · «اخفي محتوى الإشعارات» · «الملخص اليومي الساعة 9 مساء»")
 
 
 def handle_command(text: str, state: dict) -> tuple[str, bool] | None:
