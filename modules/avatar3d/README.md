@@ -33,7 +33,7 @@ The recipe and the actual export are separate artifacts. Reopen the approved rec
 Before replacing the technical Rocketbox prototype, run this read-only contract check from `modules/avatar3d`:
 
 ```powershell
-npm run validate:final -- "C:\\path\\to\\LUNA_FINAL.glb"
+npm run validate:final -- "C:\path\to\LUNA_FINAL.glb"
 ```
 
 The validator checks the GLB 2.0 container, embedded resources, the TalkingHead root/eye/body joints, a complete skinned humanoid face mesh, all 52 ARKit names, all 15 viseme names, and non-zero deformation data for each facial control (except the intentionally neutral `viseme_sil`). A filename or morph name alone is not accepted as proof of a working shape key. It does not modify the input file.
