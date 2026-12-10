@@ -141,6 +141,51 @@ describe("LUNA final GLB contract", () => {
     expect(report.issues[0]).toMatch(/too small|magic/i);
   });
 
+  it("rejects morph accessors that escape their declared bufferView", () => {
+    const fixture = makeGlbDocument();
+    fixture.document.bufferViews[1].byteLength = 4;
+    const report = inspectLunaGlb(toGlb(fixture));
+    expect(report.valid).toBe(false);
+    expect(report.issues.some(issue => issue.includes("valid position layout"))).toBe(true);
+  });
+
+  it("does not accept a normal-only change as a facial vertex deformation", () => {
+    const fixture = makeGlbDocument();
+    const firstTarget = fixture.document.meshes[0].primitives[0].targets[0];
+    const normalAccessorIndex = fixture.document.accessors.length;
+    const normalViewIndex = fixture.document.bufferViews.length;
+    const normalOffset = fixture.binary.length;
+    const normalDelta = Buffer.alloc(12);
+    normalDelta.writeFloatLE(0.02, 0);
+    fixture.binary = Buffer.concat([fixture.binary, normalDelta]);
+    fixture.document.buffers[0].byteLength = fixture.binary.length;
+    fixture.document.bufferViews.push({
+      buffer: 0,
+      byteOffset: normalOffset,
+      byteLength: 12
+    });
+    fixture.document.accessors.push({
+      bufferView: normalViewIndex,
+      componentType: 5126,
+      count: 1,
+      type: "VEC3",
+      min: [0.02, 0, 0],
+      max: [0.02, 0, 0]
+    });
+    firstTarget.NORMAL = normalAccessorIndex;
+    fixture.binary.writeFloatLE(0, 12);
+
+    const report = inspectLunaGlb(toGlb(fixture));
+    expect(report.valid).toBe(false);
+    expect(report.facial.bestFacePrimitive.nonDeforming).toContain("browDownLeft");
+  });
+
+  it("rejects a non-object glTF JSON root without throwing", () => {
+    const report = inspectLunaGlb(toGlb({ document: null, binary: Buffer.alloc(4) }));
+    expect(report.valid).toBe(false);
+    expect(report.issues[0]).toMatch(/document object/i);
+  });
+
   it("keeps the contract pinned to the renderer's exact channels and bones", () => {
     expect(LUNA_ARKIT_CHANNELS).toHaveLength(52);
     expect(LUNA_VISEME_CHANNELS).toHaveLength(15);
