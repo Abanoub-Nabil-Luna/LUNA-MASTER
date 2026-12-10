@@ -6761,7 +6761,8 @@ def _launch_tool_agent(task, mode_decision=None):
         set_busy(False)
 
     worker.finished.connect(_tool_agent_finished)
-    add_chat_message('LOKY', f"تمام، شغّلت الوكيل (المستوى: {AGENT_LEVEL_HELP.get(level, level)})", '#00d9ff', save=False)
+    _mode_note = f" · الوضع: {mode_decision.label_ar}" if mode_decision is not None else ""
+    add_chat_message('LOKY', f"تمام، شغّلت الوكيل (المستوى: {AGENT_LEVEL_HELP.get(level, level)}{_mode_note})", '#00d9ff', save=False)
     set_busy(True)
     worker.start()
     return True
@@ -7774,6 +7775,14 @@ def send_message():
         has_images=_has_image_attachment,
         focus_active=_focus_is_active,
     )
+    if mode_decision.mode != 'chat' and not mode_decision.focus_action:
+        _mode_hint = 'الوضع التلقائي: ' + mode_decision.label_ar
+        chat_hint.setText(_mode_hint)
+        QTimer.singleShot(
+            3200,
+            lambda expected=_mode_hint: chat_hint.setText(UI.DEFAULT_HINT)
+            if chat_hint.text() == expected else None,
+        )
     if mode_decision.focus_action == 'start':
         try:
             answer = start_focus_session(
