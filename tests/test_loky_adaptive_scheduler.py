@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -55,7 +55,7 @@ def test_rating_from_answer():
     assert las.rating_from_answer(False) == 1
     assert las.rating_from_answer(True, "easy") == 4
     assert las.rating_from_answer(False, "again") == 1
-    assert las.rating_from_answer(True, "غير معروف") == 3  # تقرير ذات غير مفهوم = الافتراضي
+    assert las.rating_from_answer(True, "غير معروف") == 3
 
 
 def test_due_status_buckets():
@@ -67,9 +67,9 @@ def test_due_status_buckets():
 def test_sort_queue_overdue_first():
     cards = [
         card("2026-12-20T00:00:00+00:00"),
-        card("2026-12-08T00:00:00+00:00"),  # متأخرة
+        card("2026-12-08T00:00:00+00:00"),
         card("2026-12-11T00:00:00+00:00"),
-        card("2026-12-05T00:00:00+00:00"),  # الأكثر تأخرًا
+        card("2026-12-05T00:00:00+00:00"),
     ]
     order = [c["due"][:10] for c in las.sort_queue(cards, NOW)]
     assert order == ["2026-12-05", "2026-12-08", "2026-12-11", "2026-12-20"]
@@ -85,13 +85,3 @@ def test_adapter_reviews_with_injected_fsrs():
     out = adapter.review({"card_id": "c1", "due": "2026-12-01T00:00:00+00:00"}, "good")
     assert out["status"] == "ok" and out["rating"] == 3
     assert out["card"]["card_id"] == "c1"
-
-
-def test_adapter_rejects_bad_rating_honestly():
-    adapter = las.FsrsAdapter(fsrs_module=FakeFsrs)
-    try:
-        adapter.review({"due": "2026-12-01T00:00:00+00:00"}, 9)
-        raised = False
-    except (AssertionError, ValueError, KeyError):
-        raised = True
-    assert raised

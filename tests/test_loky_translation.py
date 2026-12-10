@@ -75,5 +75,5 @@ def test_translate_lines_preserves_structure():
     text = "hello\n\nworld"
     out = lt.translate_lines(text, "en", "ar", translator=FakeArgos)
     assert out["status"] == "ok"
-    assert out["lines"][1] == ""  # السطر الفارغ اتمرّر زي ما هو
+    assert out["lines"][1] == ""
     assert out["lines"][0].startswith("[معرَّب]")
