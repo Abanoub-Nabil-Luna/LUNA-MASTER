@@ -73,3 +73,33 @@ export function configureLunaNaturalMotionOwnership(head) {
 
   return { ok: true, removedByMood, removedQueued };
 }
+
+
+/**
+ * Cancel a temporary screen-focus animation when the avatar is disabled.
+ * Release only the lookAt channels; the behavior bridge separately owns its
+ * head/body/chest channels and performs its own reset.
+ *
+ * @param {object|null} head TalkingHead instance.
+ * @returns {{ok:boolean, removed:number}}
+ */
+export function clearLunaScreenFocus(head) {
+  if (!head?.armature || typeof head.setValue !== "function") {
+    return { ok: false, removed: 0 };
+  }
+
+  let removed = 0;
+  if (Array.isArray(head.animQueue)) {
+    const before = head.animQueue.length;
+    head.animQueue = head.animQueue.filter((animation) =>
+      String(animation?.template?.name || "").toLowerCase() !== "lookat"
+    );
+    removed = before - head.animQueue.length;
+  }
+
+  for (const channel of ["bodyRotateX", "bodyRotateY", "eyesRotateX", "eyesRotateY"]) {
+    if (head.mtAvatar?.[channel]) head.setValue(channel, null, 0);
+  }
+
+  return { ok: true, removed };
+}
