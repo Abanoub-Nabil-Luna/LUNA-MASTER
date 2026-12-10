@@ -8733,8 +8733,8 @@ agent_card_layout.addLayout(agent_badge_row)
 def sync_agent_state_badge(*_args):
     ready = MODEL_ROUTER.is_ready('chat')
     agent_cancel_button.setEnabled(
-        _control_room_worker_running(tool_agent_worker)
-        or _control_room_worker_running(computer_agent_worker)
+        bool(tool_agent_worker is not None and tool_agent_worker.isRunning())
+        or bool(computer_agent_worker is not None and computer_agent_worker.isRunning())
     )
     agent_state_badge.setText('READY' if ready else 'SETUP NEEDED')
     agent_state_badge.setProperty('tone', 'success' if ready else 'warn')
