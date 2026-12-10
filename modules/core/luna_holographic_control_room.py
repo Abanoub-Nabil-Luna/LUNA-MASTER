@@ -1,0 +1,276 @@
+"""A lightweight local holographic-style VEIO control room.
+
+The view contains no simulated telemetry: the host supplies a snapshot of real
+application state and optional callbacks for navigation/actions.
+"""
+from __future__ import annotations
+
+from typing import Callable, Mapping, Any
+
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import (
+    QDialog,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+
+PANEL_DEFINITIONS = (
+    ("ai", "مركز الذكاء", "المزوّد والنموذج الحالي"),
+    ("avatar", "LUNA AVATAR", "حالة العارض والحركة"),
+    ("voice", "الصوت والاستماع", "الرد الصوتي وكلمة التنشيط"),
+    ("agent", "الوكيل والمهام", "عمليات الوكيل ومجلس المراجعة"),
+    ("memory", "الذاكرة", "توفر مخزن الذاكرة التكيفي"),
+    ("security", "الخصوصية والأمان", "وضع الخصوصية وإيقاف الطوارئ"),
+    ("device", "موارد الجهاز", "استهلاك المعالج والذاكرة"),
+)
+
+ALLOWED_TONES = {"online", "warning", "danger", "off", "neutral"}
+
+
+def normalize_panel_status(value: Any) -> dict[str, str]:
+    """Normalize one real status value for safe, predictable UI rendering."""
+    if not isinstance(value, Mapping):
+        value = {"value": str(value or "غير متاح")}
+    tone = str(value.get("tone", "neutral")).strip().lower()
+    if tone not in ALLOWED_TONES:
+        tone = "neutral"
+    status_value = str(value.get("value", "غير متاح")).strip()
+    detail = str(value.get("detail", "")).strip()
+    return {
+        "value": status_value[:48] or "غير متاح",
+        "detail": detail[:220],
+        "tone": tone,
+    }
+
+
+class HolographicControlRoom(QDialog):
+    """Non-modal glass control room that refreshes real VEIO state periodically."""
+
+    def __init__(
+        self,
+        status_provider: Callable[[], Mapping[str, Any]],
+        actions: Mapping[str, Callable[[], Any]] | None = None,
+        parent: QWidget | None = None,
+        refresh_ms: int = 1100,
+    ):
+        super().__init__(parent)
+        self._status_provider = status_provider
+        self._actions = dict(actions or {})
+        self._cards: dict[str, tuple[QLabel, QLabel, QLabel]] = {}
+        self._action_buttons: dict[str, QPushButton] = {}
+        self._timer = QTimer(self)
+        self._timer.setInterval(max(500, min(5000, int(refresh_ms))))
+        self._timer.timeout.connect(self.refresh)
+        self.setObjectName("HolographicControlRoom")
+        self.setWindowTitle("VEIO · Holographic Control Room")
+        self.setModal(False)
+        self.setMinimumSize(780, 570)
+        self.resize(1040, 720)
+        self.setStyleSheet(self._stylesheet())
+        self._build_ui()
+        self.refresh()
+
+    @staticmethod
+    def _stylesheet() -> str:
+        return """
+        QDialog#HolographicControlRoom {
+            background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                stop:0 #06111d, stop:0.58 #0a1b2b, stop:1 #071522);
+            color: #e4f7ff;
+        }
+        QLabel { color: #c8e0ed; }
+        QLabel#roomEyebrow { color: #69dff5; font-size: 10px; font-weight: 700; letter-spacing: 2px; }
+        QLabel#roomTitle { color: #f1fbff; font-size: 28px; font-weight: 750; }
+        QLabel#roomSubtitle { color: #8eafc0; font-size: 12px; }
+        QLabel#roomSync { color: #6ce7c1; font-size: 10px; font-weight: 700; }
+        QFrame#roomCard {
+            background: rgba(12, 33, 49, 230);
+            border: 1px solid #1a5168;
+            border-radius: 16px;
+        }
+        QLabel#roomCardTitle { color: #8ec7dc; font-size: 11px; font-weight: 700; }
+        QLabel#roomValue { color: #ecfbff; font-size: 22px; font-weight: 750; }
+        QLabel#roomDetail { color: #91afbf; font-size: 11px; }
+        QLabel#roomDot { color: #50d6f5; font-size: 15px; }
+        QFrame#roomActions {
+            background: rgba(6, 22, 35, 235);
+            border: 1px solid #16445b;
+            border-radius: 16px;
+        }
+        QPushButton#roomAction {
+            background: #102b40;
+            color: #d9f8ff;
+            border: 1px solid #28627a;
+            border-radius: 10px;
+            padding: 11px 16px;
+            font-size: 12px;
+            font-weight: 650;
+        }
+        QPushButton#roomAction:hover {
+            background: #17405a;
+            border-color: #63d9f1;
+        }
+        QPushButton#roomDanger {
+            background: #371d2a;
+            color: #ffdce3;
+            border: 1px solid #a34c69;
+            border-radius: 10px;
+            padding: 11px 16px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        QPushButton#roomDanger:hover { background: #522438; border-color: #ff7599; }
+        QLabel#roomFeedback { color: #73d9ee; font-size: 11px; }
+        """
+
+    def _build_ui(self) -> None:
+        root = QVBoxLayout(self)
+        root.setContentsMargins(24, 22, 24, 22)
+        root.setSpacing(16)
+
+        header = QHBoxLayout()
+        heading = QVBoxLayout()
+        eyebrow = QLabel("VEIO / SYSTEMS OVERVIEW")
+        eyebrow.setObjectName("roomEyebrow")
+        title = QLabel("غرفة التحكم الهولوجرافية")
+        title.setObjectName("roomTitle")
+        subtitle = QLabel("مركز مراقبة محلي لحالة VEIO وLUNA — البيانات تُقرأ من التطبيق نفسه.")
+        subtitle.setObjectName("roomSubtitle")
+        heading.addWidget(eyebrow)
+        heading.addWidget(title)
+        heading.addWidget(subtitle)
+        header.addLayout(heading, 1)
+        self._sync_label = QLabel("● LIVE SYNC")
+        self._sync_label.setObjectName("roomSync")
+        header.addWidget(self._sync_label, 0, Qt.AlignTop)
+        root.addLayout(header)
+
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(12)
+        for index, (key, title_text, description) in enumerate(PANEL_DEFINITIONS):
+            card = QFrame()
+            card.setObjectName("roomCard")
+            layout = QVBoxLayout(card)
+            layout.setContentsMargins(16, 14, 16, 14)
+            layout.setSpacing(8)
+            top = QHBoxLayout()
+            title_label = QLabel(title_text)
+            title_label.setObjectName("roomCardTitle")
+            dot = QLabel("●")
+            dot.setObjectName("roomDot")
+            top.addWidget(title_label, 1)
+            top.addWidget(dot)
+            value_label = QLabel("—")
+            value_label.setObjectName("roomValue")
+            detail_label = QLabel(description)
+            detail_label.setObjectName("roomDetail")
+            detail_label.setWordWrap(True)
+            layout.addLayout(top)
+            layout.addWidget(value_label)
+            layout.addWidget(detail_label, 1)
+            row, column = divmod(index, 3)
+            grid.addWidget(card, row, column)
+            self._cards[key] = (value_label, detail_label, dot)
+        root.addLayout(grid, 1)
+
+        actions_frame = QFrame()
+        actions_frame.setObjectName("roomActions")
+        actions_layout = QVBoxLayout(actions_frame)
+        actions_layout.setContentsMargins(14, 12, 14, 12)
+        actions_layout.setSpacing(10)
+        actions_heading = QLabel("QUICK CONTROLS")
+        actions_heading.setObjectName("roomEyebrow")
+        actions_layout.addWidget(actions_heading)
+        buttons = QGridLayout()
+        buttons.setHorizontalSpacing(8)
+        buttons.setVerticalSpacing(8)
+        action_specs = (
+            ("chat", "فتح المحادثة", False),
+            ("vision", "الرؤية والصور", False),
+            ("agent", "الوكيل والمهام", False),
+            ("settings", "الإعدادات", False),
+            ("companion", "إظهار LUNA العائمة", False),
+            ("skills", "إدارة المهارات", False),
+            ("emergency", "تفعيل إيقاف الطوارئ", True),
+            ("close", "إغلاق الغرفة", False),
+        )
+        for index, (key, label, dangerous) in enumerate(action_specs):
+            button = QPushButton(label)
+            button.setObjectName("roomDanger" if dangerous else "roomAction")
+            button.setEnabled(key == "close" or callable(self._actions.get(key)))
+            button.clicked.connect(lambda _checked=False, action_key=key: self._run_action(action_key))
+            buttons.addWidget(button, index // 4, index % 4)
+            self._action_buttons[key] = button
+        actions_layout.addLayout(buttons)
+        self._feedback = QLabel("الحالة تتحدث تلقائيًا.")
+        self._feedback.setObjectName("roomFeedback")
+        actions_layout.addWidget(self._feedback)
+        root.addWidget(actions_frame)
+
+    def _run_action(self, key: str) -> None:
+        if key == "close":
+            self.close()
+            return
+        callback = self._actions.get(key)
+        if not callable(callback):
+            return
+        try:
+            result = callback()
+            self._feedback.setText(str(result)[:180] if result is not None else "تم إرسال الأمر.")
+        except Exception as error:
+            self._feedback.setText(f"تعذر تنفيذ الأمر: {type(error).__name__}")
+
+    def refresh(self) -> None:
+        try:
+            snapshot = self._status_provider()
+            for key, (value_label, detail_label, dot_label) in self._cards.items():
+                normalized = normalize_panel_status(snapshot.get(key, {}))
+                value_label.setText(normalized["value"])
+                detail_label.setText(normalized["detail"])
+                color = {
+                    "online": "#54e2c2",
+                    "warning": "#ffca74",
+                    "danger": "#ff7895",
+                    "off": "#668395",
+                    "neutral": "#50d6f5",
+                }[normalized["tone"]]
+                dot_label.setStyleSheet(f"color: {color};")
+                value_label.setStyleSheet(f"color: {color if normalized['tone'] == 'danger' else '#ecfbff'};")
+            security_status = normalize_panel_status(snapshot.get("security", {}))
+            emergency_button = self._action_buttons.get("emergency")
+            if emergency_button is not None:
+                emergency_button.setText(
+                    "إلغاء إيقاف الطوارئ" if security_status["tone"] == "danger"
+                    else "تفعيل إيقاف الطوارئ"
+                )
+            self._sync_label.setText("● LIVE SYNC")
+            self._sync_label.setStyleSheet("color: #6ce7c1;")
+            self._feedback.setToolTip("آخر تحديث ناجح من حالة التطبيق.")
+        except Exception as error:
+            self._sync_label.setText("● SYNC WARNING")
+            self._sync_label.setStyleSheet("color: #ffca74;")
+            self._feedback.setText(f"تعذر تحديث الحالة: {type(error).__name__}")
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().showEvent(event)
+        self.refresh()
+        self._timer.start()
+
+    def hideEvent(self, event) -> None:  # noqa: N802 - Qt override
+        # Stop polling whenever the non-modal window is hidden; it is restarted on show.
+        self._timer.stop()
+        super().hideEvent(event)
+
+    def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        self._timer.stop()
+        super().closeEvent(event)
+
+
+__all__ = ["HolographicControlRoom", "normalize_panel_status", "PANEL_DEFINITIONS"]
