@@ -149,3 +149,26 @@ def test_agent_tools_require_local_screen_consent_and_memory_opt_in():
     assert "MEMORY_PLUS.observe(message, source='chat')" in main
     assert "if PARTIAL_FEATURES.state.get('memory_auto_consent', False):" in main
     assert "memory_context = HUB.context_for(message, limit=3)" in main
+
+
+
+def test_sensitive_non_password_ui_values_are_redacted():
+    secrets = [
+        "API_KEY=sk-1234567890abcdefghijklmnop",
+        "Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345",
+        "token: ghp_abcdefghijklmnopqrstuvwxyz012345",
+        "client_secret = very-long-secret-value",
+    ]
+    for value in secrets:
+        assert W._redact_sensitive_ui_text(value) == "[نص حساس محجوب]"
+
+    assert W._redact_sensitive_ui_text("Open settings") == "Open settings"
+
+
+def test_uia_element_record_redacts_secret_like_values_even_without_password_flag(fake_uia):
+    fake_uia._child._title = "API_KEY=sk-1234567890abcdefghijklmnop"
+    fake_uia._child._is_password = False
+    ctrl = W.WindowsNativeControl("محرر النصوص")
+    row = ctrl.walk(max_depth=2)["children"][0]
+    assert row["title"] == "[نص حساس محجوب]"
+    assert "sk-1234567890" not in repr(row)

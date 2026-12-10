@@ -220,6 +220,7 @@ from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktop
                            QFontDatabase)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
+from luna_holographic_control_room import HolographicControlRoom
 
 # ============================================================
 # إعدادات ومسارات
@@ -1845,6 +1846,7 @@ class SpeechInterruptMonitor(QThread):
 
 class TTSWorker(QThread):
     file_ready = Signal(str)
+    viseme_ready = Signal(list)
     error_ready = Signal(str)
 
     def __init__(self, text, voice, rate='-5%'):
@@ -1858,6 +1860,24 @@ class TTSWorker(QThread):
     def cancel(self):
         self._cancelled.set()
         self.requestInterruption()
+
+    def _emit_optional_arabic_alignment(self, audio_path, transcript):
+        if not PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False):
+            return
+        if not re.search(r'[\\u0600-\\u06ff]', str(transcript or '')):
+            return
+        if self._cancelled.is_set() or self.isInterruptionRequested():
+            return
+        try:
+            from loky_speech import align_arabic_tts_file
+            timeline = align_arabic_tts_file(audio_path, transcript)
+            if timeline and not self._cancelled.is_set() and not self.isInterruptionRequested():
+                self.viseme_ready.emit(timeline)
+        except Exception as error:
+            LOK.audit('arabic_tts_alignment_fallback', {
+                'error': type(error).__name__,
+                'message': str(error)[:180],
+            })
 
     def run(self):
         path = None
@@ -1877,6 +1897,7 @@ class TTSWorker(QThread):
                 if self._cancelled.is_set() or self.isInterruptionRequested():
                     raise InterruptedError('تم إيقاف الرد الصوتي.')
                 self.file_ready.emit(path)
+                self._emit_optional_arabic_alignment(path, clean_text)
                 return
             if selected_tts in {'kokoro', 'kokoro-onnx', 'kokoro-tts'}:
                 fd, path = tempfile.mkstemp(suffix='.wav')
@@ -1887,6 +1908,7 @@ class TTSWorker(QThread):
                 if self._cancelled.is_set() or self.isInterruptionRequested():
                     raise InterruptedError('تم إيقاف الرد الصوتي.')
                 self.file_ready.emit(path)
+                self._emit_optional_arabic_alignment(path, clean_text)
                 return
             fd, path = tempfile.mkstemp(suffix='.mp3')
             os.close(fd)
@@ -1947,6 +1969,7 @@ class TTSWorker(QThread):
             self.viseme_timeline = build_viseme_timeline(word_boundaries)
             self.prosody_timeline = build_speech_prosody_timeline(word_boundaries)
             self.file_ready.emit(path)
+            self._emit_optional_arabic_alignment(path, clean_text)
         except InterruptedError:
             if path and os.path.exists(path):
                 try: os.remove(path)
@@ -3778,6 +3801,22 @@ player.positionChanged.connect(_update_luna_lipsync)
 player.durationChanged.connect(_on_audio_duration_changed)
 player.mediaStatusChanged.connect(on_audio_status_changed)
 
+def _apply_async_tts_viseme_alignment(worker, timeline):
+    """Use late character-aligned visemes only while this worker's audio is playing."""
+    global current_viseme_timeline
+    try:
+        if (not timeline or not current_audio_file or not worker.output_path
+                or ev_avatar.state != 'speaking' or LOK.emergency_stopped
+                or PARTIAL_FEATURES.state.get('privacy_mode') == 'private'):
+            return
+        current_path = os.path.normcase(os.path.abspath(current_audio_file))
+        worker_path = os.path.normcase(os.path.abspath(worker.output_path))
+        if current_path == worker_path:
+            current_viseme_timeline = list(timeline)
+    except Exception as error:
+        LOK.audit('arabic_tts_alignment_apply_error', {'error': type(error).__name__})
+
+
 def speak_text(text, force=False):
     global FORCE_VOICE_ONCE
     # force=True: زر «استماع» تحت الرد؛ يتجاوز خيار «الرد بالصوت» فقط، ويحترم الطوارئ والخصوصية وصلاحية الصوت.
@@ -3807,6 +3846,7 @@ def speak_text(text, force=False):
     tts.file_ready.connect(
         lambda path, t=tts: play_audio(path, t.viseme_timeline, t.text, t.prosody_timeline)
     )
+    tts.viseme_ready.connect(lambda timeline, t=tts: _apply_async_tts_viseme_alignment(t, timeline))
     tts.error_ready.connect(lambda e: (add_chat_message('الصوت', 'تعذر إنشاء الصوت: ' + e, '#ff7777'), resume_continuous_voice(), QTimer.singleShot(300, start_wake_word_listener)))
     tts.finished.connect(lambda t=tts: tts_workers.remove(t) if t in tts_workers else None)
     tts.start()
@@ -8398,7 +8438,140 @@ memory_add_button.clicked.connect(add_memory_from_page)
 memory_delete_button.clicked.connect(delete_memory_from_page)
 memory_refresh_button.clicked.connect(refresh_memory_page)
 refresh_memory_page()
-pages.addWidget(memory_page)
+
+# Semantic memory — the same local backend used by conversational retrieval.
+semantic_memory_card, semantic_memory_layout = _workspace_card(
+    memory_page_layout,
+    'الذاكرة الدلالية المستمرة',
+    'دي الذكريات التي يستخدمها الاسترجاع التلقائي عند موافقتك. راجعها واحذف سجلًا محددًا أو صدّر نسخة محلية.',
+)
+semantic_memory_note = QLabel('')
+semantic_memory_note.setObjectName('workspaceCardHint')
+semantic_memory_note.setWordWrap(True)
+semantic_memory_layout.addWidget(semantic_memory_note)
+semantic_memory_search = QLineEdit()
+semantic_memory_search.setPlaceholderText('ابحث داخل الذاكرة الدلالية...')
+semantic_memory_search.setClearButtonEnabled(True)
+semantic_memory_list = QListWidget()
+semantic_memory_list.setMinimumHeight(220)
+semantic_memory_layout.addWidget(semantic_memory_search)
+semantic_memory_layout.addWidget(semantic_memory_list, 1)
+semantic_memory_actions = QHBoxLayout()
+semantic_memory_refresh_button = _workspace_button('تحديث')
+semantic_memory_delete_button = _workspace_button('حذف الذكرى المحددة')
+semantic_memory_export_button = _workspace_button('تصدير JSON')
+semantic_memory_actions.addWidget(semantic_memory_refresh_button)
+semantic_memory_actions.addWidget(semantic_memory_delete_button)
+semantic_memory_actions.addWidget(semantic_memory_export_button)
+semantic_memory_layout.addLayout(semantic_memory_actions)
+semantic_memory_feedback = QLabel('')
+semantic_memory_feedback.setObjectName('workspaceCardHint')
+semantic_memory_layout.addWidget(semantic_memory_feedback)
+
+
+def refresh_semantic_memory_page(*_args):
+    semantic_memory_list.clear()
+    if MEMORY_PLUS is None:
+        semantic_memory_note.setText('محرك الذاكرة الدلالية غير متاح في هذه الجلسة.')
+        semantic_memory_delete_button.setEnabled(False)
+        semantic_memory_export_button.setEnabled(False)
+        semantic_memory_feedback.setText('لا توجد بيانات يمكن عرضها.')
+        return
+    query = semantic_memory_search.text().strip()
+    list_fn = getattr(MEMORY_PLUS, 'list_items', None)
+    search_fn = getattr(MEMORY_PLUS, 'search', None)
+    can_delete = callable(getattr(MEMORY_PLUS, 'delete_item', None))
+    can_export = callable(getattr(MEMORY_PLUS, 'export_items', None))
+    try:
+        if callable(list_fn):
+            records = list_fn(query=query, limit=200)
+            semantic_memory_note.setText('المخزن المحلي: الحذف الدقيق والتصدير متاحان.')
+        elif query and callable(search_fn):
+            records = search_fn(query, k=100)
+            semantic_memory_note.setText('المحرك الخارجي يدعم البحث، لكن لا يوفّر سردًا شاملًا أو حذفًا دقيقًا من هذه الواجهة.')
+        else:
+            records = []
+            semantic_memory_note.setText('المحرك الحالي لا يوفّر عرضًا شاملًا. اكتب عبارة بحث لاسترجاع النتائج المتاحة.')
+        for record in records or []:
+            if not isinstance(record, dict):
+                continue
+            text_value = str(record.get('text') or record.get('memory') or '').strip()
+            if not text_value:
+                continue
+            kind = str(record.get('kind') or (record.get('meta') or {}).get('kind') or 'معلومة')
+            updated = str(record.get('updated') or record.get('created') or record.get('created_at') or '')
+            label = text_value + (f"\\nالنوع: {kind} · {updated[:19]}" if updated else f"\\nالنوع: {kind}")
+            item = QListWidgetItem(label)
+            item.setData(Qt.UserRole, str(record.get('id') or record.get('memory_id') or ''))
+            item.setData(Qt.UserRole + 1, text_value)
+            semantic_memory_list.addItem(item)
+        semantic_memory_delete_button.setEnabled(can_delete)
+        semantic_memory_export_button.setEnabled(can_export)
+        semantic_memory_feedback.setText(
+            f'النتائج المعروضة: {semantic_memory_list.count()}'
+            + (f' / الإجمالي المحلي: {len(MEMORY_PLUS.items)}' if isinstance(getattr(MEMORY_PLUS, 'items', None), list) else '')
+        )
+    except Exception as error:
+        semantic_memory_delete_button.setEnabled(False)
+        semantic_memory_export_button.setEnabled(False)
+        semantic_memory_feedback.setText(f'تعذر قراءة الذاكرة الدلالية: {type(error).__name__}')
+
+
+def delete_semantic_memory_from_page():
+    item = semantic_memory_list.currentItem()
+    delete_fn = getattr(MEMORY_PLUS, 'delete_item', None) if MEMORY_PLUS is not None else None
+    if item is None:
+        semantic_memory_feedback.setText('حدد ذكرى دلالية أولًا.')
+        return
+    if not callable(delete_fn):
+        semantic_memory_feedback.setText('المحرك الحالي لا يدعم الحذف الدقيق؛ لم يتم حذف أي شيء.')
+        return
+    memory_id = str(item.data(Qt.UserRole) or '').strip()
+    if not memory_id:
+        semantic_memory_feedback.setText('السجل لا يحتوي على معرّف ثابت؛ لم يتم حذفه.')
+        return
+    answer = QMessageBox.question(
+        window, 'تأكيد حذف الذكرى الدلالية',
+        'هل تريد حذف هذه الذكرى المحددة نهائيًا من الذاكرة المحلية؟',
+        QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+    )
+    if answer != QMessageBox.Yes:
+        return
+    try:
+        removed = bool(delete_fn(memory_id))
+        semantic_memory_feedback.setText('تم حذف الذكرى المحددة.' if removed else 'الذكرى غير موجودة أو حُذفت بالفعل.')
+        refresh_semantic_memory_page()
+    except Exception as error:
+        semantic_memory_feedback.setText(f'تعذر حذف الذكرى: {type(error).__name__}')
+
+
+def export_semantic_memory_from_page():
+    export_fn = getattr(MEMORY_PLUS, 'export_items', None) if MEMORY_PLUS is not None else None
+    if not callable(export_fn):
+        semantic_memory_feedback.setText('التصدير الشامل متاح للمخزن المحلي فقط.')
+        return
+    path, _selected = QFileDialog.getSaveFileName(
+        window, 'تصدير الذاكرة الدلالية', 'veio-semantic-memory.json', 'JSON (*.json)'
+    )
+    if not path:
+        return
+    try:
+        payload = {
+            'format': 'veio-semantic-memory-export-v1',
+            'exported_at': datetime.now().isoformat(timespec='seconds'),
+            'items': export_fn(limit=1000),
+        }
+        Path(path).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
+        semantic_memory_feedback.setText(f"تم تصدير {len(payload['items'])} ذكرى إلى الملف الذي اخترته.")
+    except Exception as error:
+        semantic_memory_feedback.setText(f'تعذر تصدير الذاكرة: {type(error).__name__}')
+
+
+semantic_memory_search.textChanged.connect(refresh_semantic_memory_page)
+semantic_memory_refresh_button.clicked.connect(refresh_semantic_memory_page)
+semantic_memory_delete_button.clicked.connect(delete_semantic_memory_from_page)
+semantic_memory_export_button.clicked.connect(export_semantic_memory_from_page)
+refresh_semantic_memory_page()
 
 
 # 3) Vision — sends the selected image through the existing image-aware chat pipeline.
@@ -8656,6 +8829,26 @@ settings_audio_card, settings_audio_layout = _workspace_card(settings_page_layou
 settings_wake_toggle = QCheckBox('كلمة التنشيط «LUNA»'); settings_wake_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
 settings_voice_reply_toggle = QCheckBox('الرد بالصوت'); settings_voice_reply_toggle.setChecked(voice_reply_checkbox.isChecked())
 settings_audio_layout.addWidget(settings_wake_toggle); settings_audio_layout.addWidget(settings_voice_reply_toggle)
+settings_arabic_align_toggle = QCheckBox('تحسين مزامنة حروف العربية مع حركة الفم')
+settings_arabic_align_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False)))
+settings_audio_layout.addWidget(settings_arabic_align_toggle)
+settings_arabic_align_note = QLabel('خيار متقدم وثقيل نسبيًا: يستخدم WhisperX ونموذج العربية الموجود في الكاش فقط، دون تنزيل تلقائي. يلزم توفر ملفات Punkt محليًا. عند غيابها يستمر توقيت Edge TTS المعتاد. المسار الاختياري: LOKY_WHISPERX_ALIGN_MODEL_DIR.')
+settings_arabic_align_note.setObjectName('workspaceCardHint'); settings_arabic_align_note.setWordWrap(True)
+settings_audio_layout.addWidget(settings_arabic_align_note)
+settings_props_card, settings_props_layout = _workspace_card(settings_page_layout, 'الأشياء الافتراضية')
+settings_virtual_props_toggle = QCheckBox('السماح لـ LUNA بإمساك هاتف أو تابلت أو كوب أو قلم افتراضي')
+settings_virtual_props_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('virtual_props_enabled', False)))
+settings_props_layout.addWidget(settings_virtual_props_toggle)
+settings_props_note = QLabel('مجسمات Procedural محلية خفيفة في عارض TalkingHead فقط. الميزة متوقفة افتراضيًا، ووضع اليد يحتاج معايرة بصرية على موديل LUNA النهائي.')
+settings_props_note.setObjectName('workspaceCardHint'); settings_props_note.setWordWrap(True)
+settings_props_layout.addWidget(settings_props_note)
+
+settings_room_card, settings_room_layout = _workspace_card(settings_page_layout, 'غرفة التحكم الهولوجرافية')
+settings_room_button = _workspace_button('فتح غرفة التحكم الهولوجرافية')
+settings_room_description = QLabel('مركز متابعة مباشر لحالة الذكاء الاصطناعي والأفاتار والصوت والوكيل والذاكرة والخصوصية، مع اختصارات تشغيلية متصلة بالتطبيق.')
+settings_room_description.setObjectName('workspaceCardHint'); settings_room_description.setWordWrap(True)
+settings_room_layout.addWidget(settings_room_description); settings_room_layout.addWidget(settings_room_button)
+
 settings_actions_card, settings_actions_layout = _workspace_card(settings_page_layout, 'الأمان والصلاحيات')
 settings_features_button = _workspace_button('إدارة المهارات والصلاحيات')
 settings_emergency_button = _workspace_button('تفعيل / إلغاء إيقاف الطوارئ')
@@ -8676,6 +8869,114 @@ settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعي�
 settings_memory_note.setObjectName('workspaceCardHint'); settings_memory_note.setWordWrap(True)
 settings_memory_layout.addWidget(settings_memory_note)
 
+_control_room_dialog = None
+
+def _control_room_worker_running(worker):
+    try:
+        return bool(worker is not None and worker.isRunning())
+    except Exception:
+        return False
+
+def _control_room_snapshot():
+    try:
+        router_status = MODEL_ROUTER.status()
+    except Exception:
+        router_status = {}
+    provider_name = str(router_status.get('provider') or getattr(MODEL_ROUTER, 'provider', '') or 'غير محدد').upper()
+    provider_model = str(router_status.get('model') or MODEL or 'غير محدد')
+    try:
+        provider_ready = bool(_luna_model_is_ready('chat'))
+    except Exception:
+        provider_ready = False
+    renderer = str(getattr(ev_avatar, 'renderer_mode', getattr(ev_avatar, '_active_renderer', 'غير معروف')))
+    avatar_state = str(getattr(ev_avatar, 'state', 'غير معروف')).upper()
+    motion_enabled = bool(getattr(ev_avatar, 'motion_enabled', False))
+    wake_enabled = bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False))
+    continuous_running = _control_room_worker_running(continuous_voice_worker)
+    voice_reply_enabled = bool(voice_reply_checkbox.isChecked())
+    agent_running = _control_room_worker_running(tool_agent_worker)
+    council_running = _control_room_worker_running(council_worker)
+    memory_ready = MEMORY_PLUS is not None
+    privacy_mode = str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal')).lower()
+    emergency = bool(getattr(LOK, 'emergency_stopped', False))
+    try:
+        cpu_percent = float(psutil.cpu_percent(interval=None))
+        memory = psutil.virtual_memory()
+        memory_percent = float(memory.percent)
+        memory_used_mb = int(memory.used / (1024 * 1024))
+        memory_total_mb = int(memory.total / (1024 * 1024))
+        device_tone = 'warning' if cpu_percent >= 85 or memory_percent >= 88 else 'online'
+        device_value = f"CPU {cpu_percent:.0f}% · RAM {memory_percent:.0f}%"
+        device_detail = f"الذاكرة المستخدمة: {memory_used_mb:,} / {memory_total_mb:,} MB"
+    except Exception as device_error:
+        device_tone = 'warning'
+        device_value = 'غير متاح'
+        device_detail = f"تعذر قراءة موارد الجهاز: {type(device_error).__name__}"
+    return {
+        'ai': {
+            'value': provider_name[:32],
+            'detail': f"النموذج: {provider_model} · " + ('المزوّد جاهز لهذا الوضع' if provider_ready else 'يحتاج مفتاح اتصال أو مسارًا محليًا'),
+            'tone': 'online' if provider_ready else 'warning',
+        },
+        'avatar': {
+            'value': avatar_state,
+            'detail': f"العارض: {renderer} · الحركة: " + ('مفعّلة' if motion_enabled else 'متوقفة'),
+            'tone': 'online' if renderer in {'talkinghead', 'vrm'} else 'warning',
+        },
+        'voice': {
+            'value': 'استماع نشط' if continuous_running else ('الرد الصوتي مفعّل' if voice_reply_enabled else ('التنشيط مفعّل' if wake_enabled else 'غير نشط')),
+            'detail': f"الاستماع المستمر: {'يعمل' if continuous_running else 'متوقف'} · كلمة التنشيط: {'مفعّلة' if wake_enabled else 'متوقفة'} · الرد: {'صوتي' if voice_reply_enabled else 'نصي'}",
+            'tone': 'online' if continuous_running or voice_reply_enabled or wake_enabled else 'neutral',
+        },
+        'agent': {
+            'value': 'ينفّذ مهمة' if agent_running else ('مراجعة جارية' if council_running else 'لا توجد مهمة'),
+            'detail': f"وكيل الأدوات: {'نشط' if agent_running else 'متوقف'} · مجلس المراجعة: {'نشط' if council_running else 'متوقف'}",
+            'tone': 'online' if agent_running or council_running else 'neutral',
+        },
+        'memory': {
+            'value': 'متاح' if memory_ready else 'غير متاح',
+            'detail': 'محرك الذاكرة الدلالية ' + ('محمّل داخل التطبيق.' if memory_ready else 'غير محمّل.'),
+            'tone': 'online' if memory_ready else 'warning',
+        },
+        'security': {
+            'value': 'إيقاف طوارئ' if emergency else ('وضع خاص' if privacy_mode == 'private' else 'الحماية نشطة'),
+            'detail': f"الخصوصية: {privacy_mode} · إيقاف الطوارئ: {'مفعّل' if emergency else 'غير مفعّل'}",
+            'tone': 'danger' if emergency else ('warning' if privacy_mode == 'private' else 'online'),
+        },
+        'device': {
+            'value': device_value,
+            'detail': device_detail,
+            'tone': device_tone,
+        },
+    }
+
+def _control_room_open_page(page):
+    pages.setCurrentWidget(page)
+    window.show()
+    window.raise_()
+    window.activateWindow()
+    return 'تم فتح القسم المحدد.'
+
+def open_control_room():
+    global _control_room_dialog
+    if _control_room_dialog is None:
+        actions = {
+            'chat': lambda: _control_room_open_page(chat_page),
+            'vision': lambda: _control_room_open_page(vision_page),
+            'agent': lambda: _control_room_open_page(agent_page),
+            'settings': lambda: _control_room_open_page(settings_page),
+            'companion': lambda: companion_controller.show_floating(hide_main=False),
+            'skills': open_features_center,
+            'emergency': toggle_emergency_stop,
+        }
+        _control_room_dialog = HolographicControlRoom(_control_room_snapshot, actions, window)
+        _control_room_dialog.destroyed.connect(lambda _obj=None: globals().__setitem__('_control_room_dialog', None))
+    _control_room_dialog.refresh()
+    _control_room_dialog.show()
+    _control_room_dialog.raise_()
+    _control_room_dialog.activateWindow()
+    return _control_room_dialog
+
 def settings_privacy_changed(_index):
     mode = settings_privacy_combo.currentData()
     command = {'normal': 'عادي', 'balanced': 'متوازن', 'private': 'خاص'}.get(mode, 'عادي')
@@ -8689,6 +8990,27 @@ def settings_wake_changed(enabled):
 
 def settings_voice_reply_changed(enabled):
     voice_reply_checkbox.setChecked(bool(enabled))
+
+def settings_arabic_align_changed(enabled):
+    PARTIAL_FEATURES.state['arabic_tts_alignment_enabled'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    settings_feedback.setText(
+        'تم تفعيل المحاذاة العربية الاختيارية؛ ستستخدم النموذج المحلي المخزّن فقط.'
+        if enabled else 'تم إيقاف المحاذاة العربية؛ سيظل WordBoundary مستخدمًا.'
+    )
+
+def settings_virtual_props_changed(enabled):
+    PARTIAL_FEATURES.state['virtual_props_enabled'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    if not enabled:
+        try:
+            ev_avatar.clear_virtual_prop()
+        except Exception:
+            pass
+    settings_feedback.setText(
+        'تم تفعيل الأشياء الافتراضية، وأوامر الإمساك تحتاج تأكيدًا.'
+        if enabled else 'تم إيقاف الأشياء الافتراضية.'
+    )
 
 def settings_screen_local_changed(enabled):
     PARTIAL_FEATURES.state['screen_local_view_enabled'] = bool(enabled)
@@ -8712,6 +9034,9 @@ settings_font_combo.currentIndexChanged.connect(settings_font_changed)
 settings_privacy_combo.currentIndexChanged.connect(settings_privacy_changed)
 settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
+settings_arabic_align_toggle.toggled.connect(settings_arabic_align_changed)
+settings_virtual_props_toggle.toggled.connect(settings_virtual_props_changed)
+settings_room_button.clicked.connect(open_control_room)
 settings_screen_local_toggle.toggled.connect(settings_screen_local_changed)
 settings_memory_auto_toggle.toggled.connect(settings_memory_auto_changed)
 voice_reply_checkbox.toggled.connect(lambda value: (settings_voice_reply_toggle.blockSignals(True), settings_voice_reply_toggle.setChecked(value), settings_voice_reply_toggle.blockSignals(False)))
@@ -8743,9 +9068,14 @@ def _sync_workspace_controls():
     settings_voice_reply_toggle.blockSignals(True); settings_voice_reply_toggle.setChecked(voice_reply_value); settings_voice_reply_toggle.blockSignals(False)
     screen_local_value = bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False))
     settings_screen_local_toggle.blockSignals(True); settings_screen_local_toggle.setChecked(screen_local_value); settings_screen_local_toggle.blockSignals(False)
+    arabic_align_value = bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False))
+    settings_arabic_align_toggle.blockSignals(True); settings_arabic_align_toggle.setChecked(arabic_align_value); settings_arabic_align_toggle.blockSignals(False)
+    virtual_props_value = bool(PARTIAL_FEATURES.state.get('virtual_props_enabled', False))
+    settings_virtual_props_toggle.blockSignals(True); settings_virtual_props_toggle.setChecked(virtual_props_value); settings_virtual_props_toggle.blockSignals(False)
     memory_auto_value = bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False))
     settings_memory_auto_toggle.blockSignals(True); settings_memory_auto_toggle.setChecked(memory_auto_value); settings_memory_auto_toggle.blockSignals(False)
 
+QShortcut(QKeySequence('Ctrl+Shift+H'), window).activated.connect(open_control_room)
 workspace_sync_timer = QTimer(window); workspace_sync_timer.setInterval(900)
 workspace_sync_timer.timeout.connect(_sync_workspace_controls); workspace_sync_timer.start()
 _sync_workspace_controls()
@@ -8767,6 +9097,7 @@ def _build_palette_commands():
         dict(section='التنقل', label='الدراسة', run=lambda: pages.setCurrentWidget(study_page)),
         dict(section='التنقل', label='الملفات', run=lambda: pages.setCurrentWidget(files_page)),
         dict(section='التنقل', label='الإعدادات', hint='Ctrl+,', run=lambda: pages.setCurrentWidget(settings_page)),
+        dict(section='النظام', label='غرفة التحكم الهولوجرافية', hint='Ctrl+Shift+H', run=open_control_room),
         dict(section='أوامر', label='محادثة جديدة', hint='Ctrl+N', run=new_chat),
         dict(section='أوامر', label='البحث في المحادثات', hint='Ctrl+F',
              run=lambda: (pages.setCurrentWidget(chat_page), chat_search.setFocus(), chat_search.selectAll())),
