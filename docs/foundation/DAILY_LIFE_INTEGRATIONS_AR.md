@@ -2,7 +2,7 @@
 
 ## الهدف والنطاق
 
-يجمع هذا الدليل مكونات متجر VEIO التي تساعد في التنظيم اليومي والعمل والتعلم والميزانية والمنزل والملاحظات. المتجر لا يثبت خوادم خارجية تلقائيًا ولا يطلب بيانات حساباتك عند فتحه. قوالب الخوادم المحلية تملأ نموذج MCP فقط؛ يجب أن تثبّت الخدمة وتشغّلها وتراجع العنوان ثم تضغط «إضافة الخادم» بنفسك. أما الخوادم المستضافة مثل Notion وSlack فتتصل مباشرة بعد حفظ القالب وإكمال موافقة OAuth.
+يجمع هذا الدليل مكونات متجر VEIO التي تساعد في التنظيم اليومي والعمل والتعلم والميزانية والمنزل والملاحظات. المتجر لا يثبت خوادم خارجية تلقائيًا ولا يطلب بيانات حساباتك عند فتحه. قوالب الخوادم المحلية تملأ نموذج MCP فقط؛ يجب أن تثبّت الخدمة وتشغّلها وتراجع العنوان ثم تضغط «إضافة الخادم» بنفسك. الخوادم المستضافة مثل Notion وSlack وTodoist تتصل مباشرة بعد حفظ القالب وإكمال موافقة OAuth. أما Microsoft 365 وSpotify فيحتاجان خادمًا خاصًا تنشره أولًا ثم تدخل عنوانه في VEIO.
 
 يستخدم VEIO حاليًا عميل MCP عبر **Streamable HTTP** مع موافقة مركزية لكل عملية شبكة/أداة. لا يوجد تشغيل لخوادم MCP عبر STDIO أوامر محلية من داخل مركز الإضافات.
 
@@ -53,6 +53,38 @@
 | Telegram Local (Read-only) | البحث في محادثاتك وقراءة الرسائل والجهات | `http://127.0.0.1:3002/mcp` | `@safra36/telegram-mcp-server`، Node.js 20+، `TG_API_ID` و`TG_API_HASH` وملف جلسة، `TG_MODE=read-only`، وBearer عبر `TG_HTTP_TOKEN`. |
 | Notion Hosted | البحث في صفحات Notion وقواعد المعرفة وإدارة المحتوى | `https://mcp.notion.com/mcp` | خادم Notion الرسمي؛ OAuth Authorization Code + PKCE وDynamic Client Registration. لا يحتاج Client ID/Secret يدويًا؛ وافق على مساحة العمل من المتصفح. |
 | Slack Hosted (read-only preset) | البحث في الرسائل والقنوات والملفات وقراءة المحادثات والملفات الشخصية | `https://mcp.slack.com/mcp` | Slack App داخلي أو منشور في Marketplace، Client ID/Secret في `VEIO_SLACK_OAUTH_CLIENT_ID` و`VEIO_SLACK_OAUTH_CLIENT_SECRET`، Redirect URL `http://127.0.0.1:8765/oauth/callback`، وفعّل `settings.is_mcp_enabled: true` في App Manifest. القالب لا يطلب صلاحيات كتابة. |
+| Todoist Official | المهام والمشروعات والبحث والإكمال والتعديل | `https://ai.todoist.net/mcp` | خادم Todoist الرسمي المستضاف؛ Streamable HTTP وOAuth من المتصفح. لا يحتاج تثبيتًا محليًا أو API token. ابدأ بمشروع تجريبي وراجع موافقة الحساب. |
+| Microsoft 365 / OneDrive / To Do | ملفات OneDrive وSharePoint، مهام To Do، البريد والتقويم وجهات الاتصال وOneNote | `https://your-host/mcp` بعد النشر | خادم `sapientsai/microsoft365-mcp-server` (MIT)، Node.js 24+ أو Docker، HTTPS عام، Entra App وOAuth proxy. ابدأ بـ`MS365_PRESETS=personal` و`MS365_READ_ONLY=true`. |
+| Spotify | البحث والموسيقى والتشغيل والقوائم والمكتبة | `https://your-host/mcp` بعد النشر | خادم `iceener/spotify-streamable-mcp-server` (MIT)، Cloudflare Worker أو Bun 1.4+ وNode.js 22.18+، Spotify Developer App وOAuth proxy. يتطلب ضبط `MCP_LEGACY_MODE=stateless` للتوافق مع بروتوكول 2025 في VEIO. |
+| n8n Instance MCP | استكشاف وإدارة Workflows التي تعرضها صراحة للمساعد | `http://127.0.0.1:5678/mcp-server/http` | خادم MCP مدمج في n8n، يتطلب إصدار 2.18.4+ وتفعيل Instance-level MCP وتوكن API key من شاشة Connect your client. يحفظ في `VEIO_N8N_MCP_TOKEN`. |
+
+
+**Todoist — todoist/todoist-mcp (MIT)**
+- الخدمة الرسمية المستضافة https://ai.todoist.net/mcp تستخدم Streamable HTTP وOAuth. لا تحتاج Node.js أو خادمًا محليًا أو API token عند استخدام الخدمة المستضافة.
+- يتيح الخادم قراءة المهام والمشروعات وإنشاء المهام وتعديلها وإكمالها وحذفها. ابدأ بمشروع تجريبي، واستخدم موافقات VEIO لكل استدعاء أداة؛ لا يوجد وضع read-only موثق في الخادم الرسمي.
+- راجع صفحة موافقة Todoist والحساب الذي تسجّل دخوله، ويمكن إلغاء ربط VEIO من Settings ثم Integrations داخل Todoist.
+- المصدر: https://github.com/todoist/todoist-mcp
+
+**Microsoft 365 / OneDrive / To Do — sapientsai/microsoft365-mcp-server (MIT)**
+- اخترنا الخادم الموحد بدل خادم OneDrive منفصل يعمل عبر STDIO؛ هذا المشروع يدعم Streamable HTTP وOAuth proxy لكل مستخدم، ويغطي OneDrive وSharePoint والبريد والتقويم وجهات الاتصال وTo Do وOneNote.
+- يتطلب خادمًا تستضيفه بنفسك على HTTPS، وتطبيق Microsoft Entra مع Client ID وClient Secret وTenant ID. إعداد الخادم الموصى به: MS365_AUTH_MODE=oauth-proxy وTRANSPORT_TYPE=httpStream وMS365_TENANT_ID=common وMS365_PRESETS=personal وMS365_READ_ONLY=true. أدخل عنوان https://your-host/mcp في VEIO بعد اكتمال النشر.
+- لا تضبط MS365_ORG_MODE=true في البداية؛ فهو يضيف Teams وChats وPlanner ومجالات مؤسسية. ولا ترفع MS365_READ_ONLY إلا بعد مراجعة الأدوات والاسترجاع لكل مجال. خادم Docker يستمع داخل الحاوية على 0.0.0.0؛ اجعله خلف HTTPS reverse proxy ولا تكشفه مباشرة.
+- في وضع OAuth proxy يطلب الخادم الأذونات المفوضة باسم المستخدم، ويخزن رموز OAuth مشفرة في مساحة الخادم. اختر مسار تخزين خاصًا ودائمًا بدل /tmp في النشر المستمر.
+- المصدر: https://github.com/sapientsai/microsoft365-mcp-server
+
+**Spotify — iceener/spotify-streamable-mcp-server (MIT)**
+- الخادم يدعم Streamable HTTP ويستخدم OAuth proxy مع PKCE. يمكن تشغيله على Cloudflare Workers أو Bun؛ Cloudflare يقلل الحمل المحلي على جهاز VEIO.
+- يتطلب Spotify Developer App وSPOTIFY_CLIENT_ID وSPOTIFY_CLIENT_SECRET ومفتاح تشفير RS_TOKENS_ENC_KEY. أضف https://your-host/oauth/callback إلى Redirect URIs في Spotify Developer Dashboard، واضبط عنوان /mcp العام.
+- يطلب المصدر تسعة نطاقات Spotify كاملة تشمل playlist-modify وuser-modify-playback-state وuser-library-modify؛ لا يوجد وضع قراءة فقط في المصدر الذي تمت مراجعته. لا تنشر الخدمة دون حماية أسرارها وتحديد Origins وHostnames المقبولة. اضبط MCP_LEGACY_MODE=stateless حتى يقبل خادم Spotify عملاء MCP بإصدارات 2025 التي يستخدمها VEIO.
+- كل أداة تشغيل أو تعديل تظل خاضعة لموافقة VEIO المركزية؛ استخدم حسابًا تجريبيًا عند أول تجربة.
+- المصدر: https://github.com/iceener/spotify-streamable-mcp-server
+
+**n8n — Instance-level MCP الرسمي**
+- نستخدم خادم MCP المدمج في n8n على /mcp-server/http بدل تنزيل czlonkowski/n8n-mcp الضخم؛ الخادم المدمج يكفي لمثيل n8n واحد حديث، بينما مشروع المجتمع يضيف ميزات متقدمة وعدة مثيلات لكنه يحتاج موارد واعتمادات إضافية.
+- يتطلب n8n 2.18.4+ وحساب Owner أو Admin. افتح Settings ثم Instance-level MCP، فعّل MCP، ثم Connect your client واختر API key. احفظ التوكن في VEIO_N8N_MCP_TOKEN، واتصل بـhttp://127.0.0.1:5678/mcp-server/http أو عنوان HTTPS الخاص بك.
+- تفعيل Instance-level MCP لا يعرض كل Workflow تلقائيًا. يجب إظهار كل Workflow صراحة من Access/Available in MCP. ابدأ ببيئة اختبار ولا تعرض Workflows التي تحتوي بيانات اعتماد أو مدفوعات أو تحكمًا في أجهزة حساسة.
+- مشروع المجتمع الأقوى للعمليات المتقدمة هو czlonkowski/n8n-mcp (MIT) مع 6,524 اختبارًا معلنًا في README، و3,870 node docs و2,352 template. لكن حجمه كبير؛ لذلك لم نضمّن قاعدة بياناته الضخمة داخل VEIO. يمكن تقييمه لاحقًا كخادم HTTP مستقل عند الحاجة إلى عدة مثيلات أو تحليل أخطاء التنفيذ أو Versioning متقدم.
+- المصادر: https://github.com/n8n-io/n8n وhttps://github.com/czlonkowski/n8n-mcp
 
 ### ملاحظات الإعداد والأمان
 
@@ -111,10 +143,8 @@
 
 ## بطاقات ظاهرة لكنها مقفولة حاليًا
 
-- **Slack MCP** — الخادم الرسمي `https://mcp.slack.com/mcp` أصبح قابلًا للإعداد في VEIO عبر OAuth 2.1 + PKCE وClient ID/Secret، مع موافقة مسؤول مساحة العمل وشرط تفعيل `settings.is_mcp_enabled: true` في App Manifest. يبدأ القالب بصلاحيات قراءة فقط؛ لا تطلب صلاحيات كتابة دون مراجعة منفصلة. مهارات Slack الست تظل منفصلة عن ربط مساحة العمل. https://docs.slack.dev/ai/slack-mcp-server/
 - **Trello MCP** — خادم Atlassian الرسمي سحابي ويعتمد OAuth 2.0 consent، ولا يدعم Personal API Tokens لمصادقة MCP. يظل مقفولًا حتى دعم OAuth browser flow وتخزين refresh tokens بشكل آمن. https://github.com/atlassian/trello-mcp-server
 - **WhatsApp MCP Stream** — مشروع `loglux/whatsapp-mcp-stream` يستخدم Baileys وStreamable HTTP، لكن README يصرح أن مصادقة MCP المدمجة غير موجودة. رمز رفع الملفات الاختياري لا يحمي نقطة MCP. البطاقة مقفولة حتى مراجعة بوابة مصادقة مستقلة وحماية لوحة الإدارة والوسائط. https://github.com/loglux/whatsapp-mcp-stream
-- **Notion** — الخدمة المستضافة `https://mcp.notion.com/mcp` أصبحت قابلة للربط في VEIO عبر OAuth Authorization Code + PKCE وDynamic Client Registration وتجديد الرموز، باستخدام MCP Python SDK الرسمي وتخزين جلسة محمي. راجع مساحة العمل والصلاحيات قبل الموافقة. https://github.com/makenotion/notion-cookbook/blob/main/docs/mcp-client-integration.md
 - **Vercel** — الخادم الرسمي `https://mcp.vercel.com` يستخدم OAuth ويقصر الاتصال على عملاء تمت مراجعتهم واعتمادهم. https://vercel.com/docs/agent-resources/vercel-mcp
 - **Remote Desktop Commander** — الخدمة المستضافة beta تستخدم OAuth PKCE وتطبيق جهاز مقترنًا، وتمنح المساعد صلاحيات الملفات والطرفية. المستودع العام يحتوي الوثائق والـmanifests فقط، والتنفيذ المستضاف proprietary. https://github.com/desktop-commander/remote-desktop-commander
 - **Shop MCP** — خادم Shopify الرسمي `https://mcp.shop.com/` يتطلب MCP protocol `2026-07-28` وOAuth. عميل VEIO الحالي ينفذ `2025-03-26` ويرفض أي إصدار غير مدعوم. لا يوجد Checkout أو دفع في VEIO حاليًا. https://github.com/Shopify/shop
@@ -144,5 +174,5 @@
 - `skills/internal-comms/`: مقتبسة ومكيّفة من Anthropic Agent Skills، Apache-2.0. تم حفظ LICENSE وملفات الإرشاد ومصدر النسخة في UPSTREAM.md.
 - `skills/study-guide-tutor/`: مقتبسة ومكيّفة من bassem-elsodany/study-guide-tutor-skill، Apache-2.0. تم حفظ LICENSE وNOTICE ومصدر النسخة في UPSTREAM.md. لم تُنقل سكريبتات المشروع.
 - `modules/core/loky_extensions.py`: بطاقات مصادر يومية مع التصنيفات والوصف والترخيص ومتطلبات الربط.
-- `modules/ui/veio_extensions_center.py`: متجر الخدمات والمهارات، بما في ذلك Google Workspace/Calendar وGitHub وFirecrawl وOutlook وSupabase وFigma وLinear وAtlassian وSlack Skills وDiscord وTelegram، مع بطاقات OAuth الفعالة لـSlack وNotion، وبطاقات OAuth أو الأمان المقفولة لـTrello/WhatsApp وغيرها.
+- `modules/ui/veio_extensions_center.py`: متجر الخدمات والمهارات، بما في ذلك Google Workspace/Calendar وGitHub وFirecrawl وOutlook وSupabase وFigma وLinear وAtlassian وSlack Skills وDiscord وTelegram وTodoist وMicrosoft 365 وSpotify وn8n، مع بطاقات OAuth الفعالة لـSlack وNotion وTodoist وبطاقات الخدمات المستضافة التي تحتاج إعدادًا منفصلًا.
 - لا تمت إضافة مكتبات تشغيل جديدة للمتطلبات الأساسية، ولا تم حفظ مفاتيح أو حسابات المستخدم.
