@@ -3805,7 +3805,8 @@ def _apply_async_tts_viseme_alignment(worker, timeline):
     """Use late character-aligned visemes only while this worker's audio is playing."""
     global current_viseme_timeline
     try:
-        if (not timeline or not current_audio_file or not worker.output_path
+        if (not PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False)
+                or not timeline or not current_audio_file or not worker.output_path
                 or ev_avatar.state != 'speaking' or LOK.emergency_stopped
                 or PARTIAL_FEATURES.state.get('privacy_mode') == 'private'):
             return
