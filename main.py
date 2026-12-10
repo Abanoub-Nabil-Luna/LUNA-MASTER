@@ -2466,6 +2466,10 @@ feature_help_action = hamburger_menu.addAction('أوامر الميزات')
 improvement_action = hamburger_menu.addAction('مركز التطوير الذاتي')
 integrations_action = hamburger_menu.addAction('التكاملات (GitHub / MCP)')
 extensions_action = hamburger_menu.addAction('مركز الإضافات / المتجر')
+# These management centers are grouped in Settings > إدارة VEIO, not as peer menu pages.
+for _settings_only_action in (features_action, improvement_action, integrations_action, extensions_action):
+    hamburger_menu.removeAction(_settings_only_action)
+settings_management_action = hamburger_menu.addAction('إدارة VEIO والإعدادات')
 learning_action = hamburger_menu.addAction('▶ تشغيل التعلم')
 emergency_action = hamburger_menu.addAction('⛔ إيقاف طوارئ')
 privacy_menu = hamburger_menu.addMenu('وضع الخصوصية')
@@ -2486,6 +2490,10 @@ continuous_voice_action.setCheckable(True)
 wake_word_action = voice_menu.addAction('🟢 كلمة التنشيط: «LUNA»')
 wake_word_action.setCheckable(True)
 wake_word_action.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
+# Audio controls live in Settings > الصوت. Keep the canonical QAction objects internally
+# for state synchronization, but remove the duplicate submenu from the hamburger menu.
+hamburger_menu.removeAction(voice_menu.menuAction())
+audio_settings_action = hamburger_menu.addAction('إعدادات الصوت')
 hamburger_menu.addSeparator()
 show_history_action = hamburger_menu.addAction('إظهار / إخفاء سجل المحادثات')
 hamburger_menu.addSeparator()
@@ -4924,15 +4932,13 @@ emergency_button.clicked.connect(toggle_emergency_stop)
 
 # القائمة الموحدة تستدعي نفس الأزرار الأصلية، وبالتالي لا تنشئ مسارات تنفيذ مكررة.
 new_chat_action.triggered.connect(lambda checked=False: new_chat_button.click())
-features_action.triggered.connect(lambda checked=False: features_button.click())
+features_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
 feature_help_action.triggered.connect(lambda checked=False: (message_input.setPlainText('اعرض أوامر الميزات'), send_message()))
-improvement_action.triggered.connect(lambda checked=False: brain_button.click())
-integrations_action.triggered.connect(lambda checked=False: open_integrations_center())
-extensions_action.triggered.connect(
-    lambda checked=False: open_extensions_dialog(
-        window, EXTENSION_MANAGER, WASM_PLUGIN_RUNTIME, _confirm_plugin_execution
-    )
-)
+improvement_action.triggered.connect(lambda checked=False: open_settings_section('improve'))
+integrations_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
+extensions_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
+settings_management_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
+audio_settings_action.triggered.connect(lambda checked=False: open_settings_section('audio'))
 learning_action.triggered.connect(lambda checked=False: learning_toggle.click())
 emergency_action.triggered.connect(lambda checked=False: emergency_button.click())
 privacy_normal_action.triggered.connect(lambda checked=False: (message_input.setPlainText('الخصوصية عادي'), send_message()))
@@ -9545,7 +9551,7 @@ def open_control_room():
     if _control_room_dialog is None:
         actions = {
             'chat': lambda: _control_room_open_page(chat_page),
-            'vision': lambda: _control_room_open_page(vision_page),
+            'vision': lambda: _control_room_open_page(chat_page),
             'agent': lambda: _control_room_open_page(agent_page),
             'settings': lambda: _control_room_open_page(settings_page),
             'companion': lambda: companion_controller.show_floating(hide_main=False),

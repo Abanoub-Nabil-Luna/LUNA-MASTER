@@ -87,6 +87,38 @@ def _course_key(name: str, url: str = "") -> str:
     return hashlib.sha256(basis.encode("utf-8", errors="replace")).hexdigest()[:24]
 
 
+# Keep query parameters that commonly identify an actual course/lesson resource.
+# Drop analytics and unstable client parameters so the same lecture is not counted twice.
+_LECTURE_RESOURCE_QUERY_KEYS = {
+    "id", "course", "courseid", "lesson", "lessonid", "lecture", "lectureid",
+    "video", "videoid", "unit", "unitid", "chapter", "chapterid", "module",
+    "moduleid", "content", "contentid", "item", "itemid", "resource",
+    "resourceid", "page", "p", "section", "slug", "v",
+}
+
+
+def _lecture_identity(title: str, url: str, duration_seconds: int | None) -> str:
+    normalized_title = " ".join(str(title or "").casefold().split())
+    safe_url = _safe_url(url)
+    if safe_url:
+        parts = urlsplit(safe_url)
+        structural = []
+        for key, value in parse_qsl(parts.query, keep_blank_values=False):
+            normalized_key = key.casefold().replace("_", "").replace("-", "")
+            if normalized_key in _LECTURE_RESOURCE_QUERY_KEYS:
+                structural.append((normalized_key, value))
+        structural.sort()
+        canonical_url = urlunsplit((
+            parts.scheme.casefold(),
+            parts.netloc.casefold(),
+            parts.path.rstrip("/") or "/",
+            urlencode(structural, doseq=True),
+            "",
+        ))
+        return canonical_url + "|" + normalized_title
+    return normalized_title + "|" + str(duration_seconds or "unknown")
+
+
 class CourseProgressStore:
     """Atomic local checkpoint store. Stores titles, durations and public page URLs only."""
 
@@ -140,9 +172,29 @@ class CourseProgressStore:
             if safe_page:
                 course["source_url"] = course.get("source_url") or safe_page
             by_key = {}
+            # Re-key older saved rows using the current canonical URL identity so
+            # upgrading the store also merges duplicates created by tracking params.
             for item in course["lectures"]:
-                if isinstance(item, dict):
-                    by_key[str(item.get("key", ""))] = item
+                if not isinstance(item, dict):
+                    continue
+                old_title = str(item.get("title") or item.get("name") or "").strip()
+                old_url = _safe_url(item.get("url") or "")
+                old_seconds = item.get("duration_seconds")
+                try:
+                    old_seconds = int(old_seconds) if old_seconds is not None else None
+                except (TypeError, ValueError):
+                    old_seconds = None
+                if not old_title:
+                    continue
+                identity = _lecture_identity(old_title, old_url, old_seconds)
+                item_key = hashlib.sha256(identity.encode("utf-8", errors="replace")).hexdigest()[:24]
+                normalized_item = dict(item)
+                normalized_item.update({"key": item_key, "title": old_title[:220], "url": old_url})
+                existing = by_key.get(item_key)
+                if existing is None or (
+                    not existing.get("duration_seconds") and normalized_item.get("duration_seconds")
+                ):
+                    by_key[item_key] = normalized_item
             for raw in entries if isinstance(entries, list) else []:
                 if not isinstance(raw, dict):
                     continue
@@ -156,7 +208,9 @@ class CourseProgressStore:
                     seconds = int(seconds) if seconds is not None else parse_duration_seconds(label)
                 except (TypeError, ValueError):
                     seconds = parse_duration_seconds(label)
-                identity = item_url or (title.casefold() + "|" + str(seconds or "unknown"))
+                identity = _lecture_identity(
+                    title, item_url, seconds if seconds and seconds > 0 else None
+                )
                 item_key = hashlib.sha256(identity.encode("utf-8", errors="replace")).hexdigest()[:24]
                 by_key[item_key] = {
                     "key": item_key,

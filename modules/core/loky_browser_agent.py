@@ -17,6 +17,7 @@ import queue
 import re
 import shutil
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -390,8 +391,11 @@ class LUNABrowserAgent:
         work_queue = self._ensure_worker()
         command = _Command(operation, payload, threading.Event())
         work_queue.put(command)
-        if not command.done.wait(timeout=45):
-            raise BrowserAgentError("انتهت مهلة تنفيذ أمر المتصفح.")
+        # A course scan can visit multiple lecture pages. Give it a bounded
+        # long-running window; _scan_course enforces a shorter internal deadline.
+        dispatch_timeout = 270 if operation == "scan_course" else 45
+        if not command.done.wait(timeout=dispatch_timeout):
+            raise BrowserAgentError("انتهت مهلة تنفيذ أمر المتصفح؛ تم الاحتفاظ بآخر نقاط الحفظ المؤكدة.")
         if command.error is not None:
             if isinstance(command.error, BrowserAgentError):
                 raise command.error
@@ -532,6 +536,7 @@ class LUNABrowserAgent:
             return self._scan_course(
                 str(payload.get("course", "")),
                 int(payload.get("max_lectures", 50)),
+                resume_url=str(payload.get("resume_url", "") or ""),
             )
         if operation == "click":
             return self._click_element(int(payload.get("element_id", 0)))
@@ -689,6 +694,9 @@ class LUNABrowserAgent:
             except Exception as exc:
                 raise BrowserAgentError(f"تعذر استئناف صفحة الكورس المحفوظة ({type(exc).__name__}).") from None
 
+        # Keep one scan below the ToolAgent's six-minute task budget. A deadline
+        # turns a long scan into a resumable partial result instead of a blocked worker.
+        deadline = time.monotonic() + 240
         pending_pages = [start_url]
         visited_pages: set[str] = set()
         all_lectures: dict[str, dict[str, Any]] = {}
@@ -699,6 +707,9 @@ class LUNABrowserAgent:
         selected_course = str(course_name or "").strip()[:180]
 
         while pending_pages and pages_scanned < 20 and len(all_lectures) < maximum:
+            if time.monotonic() >= deadline:
+                warnings.append("وصل الفحص إلى حد الزمن الآمن لهذه الجولة؛ تم حفظ التقدم ويمكن استكماله.")
+                break
             list_url = pending_pages.pop(0)
             if list_url in visited_pages or not same_site(list_url, origin):
                 continue
@@ -752,6 +763,9 @@ class LUNABrowserAgent:
             checkpoint(selected_course, page_url, page_title, entries)
             pages_scanned += 1
             for item in entries:
+                if time.monotonic() >= deadline:
+                    warnings.append("وصل الفحص إلى حد الزمن الآمن؛ تم حفظ المحاضرات التي جُمعت ويمكن استكمال الباقي.")
+                    break
                 if len(all_lectures) >= maximum:
                     break
                 identity = item.get("url") or item["title"]
@@ -809,13 +823,15 @@ class LUNABrowserAgent:
             if needs_user:
                 break
 
-            # Restore the list page before using its pagination controls.
-            try:
-                if str(page.url or "") != list_url:
-                    page.goto(list_url, wait_until="domcontentloaded", timeout=15000)
-            except Exception as exc:
-                warnings.append(f"تعذر الرجوع لقائمة المحاضرات ({type(exc).__name__}).")
-                break
+            # Restore the list page before using its pagination controls, but never
+            # start another navigation after the scan budget has expired.
+            if time.monotonic() < deadline:
+                try:
+                    if str(page.url or "") != list_url:
+                        page.goto(list_url, wait_until="domcontentloaded", timeout=15000)
+                except Exception as exc:
+                    warnings.append(f"تعذر الرجوع لقائمة المحاضرات ({type(exc).__name__}).")
+                    break
             pagination = snapshot.get("pagination") if isinstance(snapshot.get("pagination"), list) else []
             for item in pagination:
                 next_url = str(item.get("url") or "") if isinstance(item, dict) else ""
