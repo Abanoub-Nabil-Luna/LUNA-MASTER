@@ -73,13 +73,15 @@ python -m pytest tests/test_luna_avatar_behavior.py tests/test_luna_avatar_behav
 
 ## التحقق المتاح حاليًا
 
-- فحوص Node محلية: **11/11 PASS** على وحدات ملكية الحركة وجسر العين والحركة. شملت إزالة المسارات المكررة، إلغاء `lookat` وتحرير قنواته، استمرار الرمش والتنفس أثناء التركيز، مدة قفل الرأس الكاملة (750ms انتقال TalkingHead + مدة التثبيت)، واستعادة حركة الرأس واليد بعد التركيز.
-- هذه الفحوص Smoke harness محلية على نسخة من مصادر JavaScript المسحوبة؛ ليست تشغيلًا لأوامر Vitest الرسمية ولا تختبر واجهة Qt أو GLB الحقيقي.
-- اختبار GLB الجديد يثبت أن العظام التي يستعملها `chestInhale` (`Spine1`, `Neck`, `LeftArm`, `RightArm`) موجودة داخل مجموعة الهيكل المطلوبة. TalkingHead ينفذها عبر تعديل المقياس الهيكلي؛ لا يحتاج GLB إلى Morph باسم `chestInhale`.
-- لم تبدأ أوامر `npm run test:natural` أو Pytest؛ أحدث تشغيل [GitHub Actions run 48675967406](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48675967406) سجّل `runner_id=0` واسم Runner فارغًا لوظيفتي Windows وUbuntu، وقوائم خطوات فارغة ووقت فوترة صفريًا. وظيفة الحزمة تم تخطيها.
-- أُعيد تشغيل وظائف فاشلة من run [48671629344](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48671629344)؛ المحاولة الثانية فشلت بنفس العلامات قبل تخصيص Runner. المحاولة الأولى لإعادة تشغيل run [48671238700](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48671238700) أُلغيت عند وصول push أحدث للفرع، بسبب إعداد `cancel-in-progress: true`.
-- توجد بلاغات عامة حديثة من مستودعات أخرى بنفس البصمة تقريبًا: [GitHub Community #214765، 4 ديسمبر 2026](https://github.com/orgs/community/discussions/214765) و[Discussion #213180، 15 نوفمبر 2026](https://github.com/orgs/community/discussions/213180). هذه قرينة على احتمال مشكلة في تخصيص Hosted Runners أوسع من VEIO، وليست تأكيدًا لسبب المشكلة داخل هذا الحساب.
-- لا يظهر السبب الإداري الدقيق في بيانات المستودع. على مالك الحساب مراجعة Usage/Budgets ووسيلة الدفع وسياسة السماح بـGitHub-hosted runners، وإذا بقيت الحالة ففتح تذكرة GitHub Support وإرفاق run IDs أعلاه وبيانات `runner_id=0`.
+- فحوص Node محلية سابقة: **11/11 PASS** على وحدات ملكية الحركة وجسر العين والحركة. شملت إزالة المسارات المكررة، إلغاء `lookat` وتحرير قنواته، استمرار الرمش والتنفس أثناء التركيز، مدة قفل الرأس الكاملة (750ms انتقال TalkingHead + مدة التثبيت)، واستعادة حركة الرأس واليد بعد التركيز.
+- فحص GLB تشخيصي محلي إضافي: **PASS**؛ قبل الهيكل الذي يحتوي كل عظام TalkingHead، ورفض هيكلًا يفتقد `LeftArm` مع تقرير `missingBreathingBones: ["LeftArm"]`.
+- فحص منحنى التنفس المشترك محليًا على **1,001 نقطة طور**: **PASS**؛ تحقق من الشهيق والاحتفاظ القصير والزفير والارتداد، ومن الحدود والقيم المنتهية والاتجاه الرتيب للمراحل.
+- هذه فحوص Smoke معزولة، وليست تشغيلًا لأوامر Vitest/Pytest الرسمية ولا تختبر واجهة Qt أو GLB الحقيقي.
+- عقد GLB يحتوي الآن على `missingBreathingBones` و`hasBreathingSupport` ورسالة واضحة تذكر العظم الناقص؛ وأُضيف اختبار مستقل لذلك، فأصبح عدد حالات `luna-glb-contract.test.js` **12**.
+- لم تبدأ أوامر `npm run test:natural` أو `npm run test:contract` أو Pytest؛ أحدث تشغيل [GitHub Actions run 48676299281](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48676299281) سجّل `runner_id=0` واسم Runner فارغًا لوظيفتي Windows وUbuntu، وقوائم خطوات فارغة ووقت فوترة صفريًا. وظيفة الحزمة تم تخطيها.
+- عُدّل Windows workflow: تجاهل تغييرات Markdown والتوثيق وحدها، وعدم إلغاء تشغيل جارٍ عند وصول Commit جديد. هذا يقلل التشغيلات الزائدة، لكنه لم يصلح تخصيص Runner نفسه.
+- المستودع خاص؛ توضح وثائق GitHub أن استهلاك GitHub-hosted runners للمستودعات الخاصة يُحسب من الاستخدام الحاسوبي المضمن في خطة مالك المستودع ثم من الفوترة الإضافية عند انطباقها. راجع [Billing and usage](https://docs.github.com/en/actions/concepts/billing-and-usage) و[Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions). لا يمكن استنتاج أن حد الإنفاق هو السبب من `runner_id=0` وحده؛ يجب على مالك الحساب مراجعة Usage/Budgets وسياسة تشغيل GitHub-hosted runners، ثم التواصل مع GitHub Support إذا استمر العطل.
+
 
 ## ما لا أعتبره اعتمادًا نهائيًا بعد
 
@@ -89,4 +91,4 @@ python -m pytest tests/test_luna_avatar_behavior.py tests/test_luna_avatar_behav
 
 ## الحكم
 
-**تنفيذ الرمش والتنفس والحركة الطبيعية اكتمل برمجيًا في مساري 3D وQt الاحتياطي على `main`.** فحوص Node المحلية نجحت 11/11، لكن Vitest/Pytest لم تُشغّل بعد لأن GitHub لم يخصص Runner. والاعتماد البصري على Windows ما زال يتطلب ملف LUNA GLB النهائي ومراجعته على الجهاز.
+**تنفيذ الرمش والتنفس والحركة الطبيعية اكتمل برمجيًا في مساري 3D وQt الاحتياطي على `main`.** نجحت فحوص Smoke المحلية (11/11 لجسور 3D، وفحص عظام التنفس، ومنحنى التنفس)، لكن Vitest/Pytest لم تُشغّل بعد لأن GitHub لم يخصص Runner. والاعتماد البصري على Windows ما زال يتطلب ملف LUNA GLB النهائي ومراجعته على الجهاز.
