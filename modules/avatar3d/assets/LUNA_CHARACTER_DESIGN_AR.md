@@ -46,7 +46,7 @@ https://avatars.somanyrooms.com/editor/#r=VVDLboMwEPyX7dWqgCaE5pZDpR6q3nqOFljAiv
 
 `cd modules/avatar3d`
 
-`npm run validate:final -- "C:\\path\\to\\LUNA_FINAL.glb"`
+`npm run validate:final -- "C:\path\to\LUNA_FINAL.glb"`
 
 وجود أسماء القنوات لا يكفي؛ يجب أن تحتوي مفاتيح الوجه على تشوه هندسي فعلي. ملف المصدر المنشور يذكر أشكال فم `aa/ih/ou/ee/oh` والرمش والتعبيرات، ولا يقدم وعدًا بأنه يصدّر 52 ARKit و15 Oculus؛ لذلك أي قنوات ناقصة تحتاج تأليفًا فعليًا في نسخة Blender منفصلة، لا placeholders.
 
