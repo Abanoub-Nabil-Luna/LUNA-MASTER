@@ -5696,6 +5696,40 @@ def _build_agent_tools(privacy_local):
         _luna_gate.require(
             permission, central_permission_description(tool_name, description), origin='agent')
 
+    # Virtual props are opt-in and only available in the bundled TalkingHead renderer.
+    if PARTIAL_FEATURES.state.get('virtual_props_enabled', False) and not privacy_local:
+        def avatar_show_virtual_prop(args):
+            if not PARTIAL_FEATURES.state.get('virtual_props_enabled', False):
+                return 'الأشياء الافتراضية متوقفة من الإعدادات.'
+            prop_id = str(args.get('prop', '')).strip().lower()
+            hand_id = str(args.get('hand', 'right')).strip().lower()
+            if prop_id not in {'phone', 'tablet', 'cup', 'stylus'}:
+                return 'الغرض غير معروف. المتاح: phone, tablet, cup, stylus.'
+            if hand_id not in {'left', 'right'}:
+                return 'حدد اليد left أو right.'
+            if not ev_avatar.show_virtual_prop(prop_id, hand_id):
+                return 'عارض TalkingHead غير جاهز أو العارض الحالي لا يدعم الأشياء الافتراضية بعد.'
+            return f'أرسلت أمر إظهار {prop_id} في اليد {hand_id}. يلزم التحقق بصريًا من وضعية المسك.'
+
+        def avatar_clear_virtual_prop(args):
+            if not PARTIAL_FEATURES.state.get('virtual_props_enabled', False):
+                return 'الأشياء الافتراضية متوقفة من الإعدادات.'
+            if not ev_avatar.clear_virtual_prop():
+                return 'لا يمكن الوصول إلى عارض TalkingHead الحالي.'
+            return 'أرسلت أمر إزالة الغرض الافتراضي.'
+
+        tools.append(Tool(
+            'avatar_show_virtual_prop',
+            'Show one lightweight procedural virtual prop in LUNA’s selected hand when explicitly requested. The feature must be enabled in settings; grip alignment is still a calibrated prototype.',
+            {'prop': 'phone, tablet, cup, or stylus', 'hand': 'left or right; defaults to right'},
+            avatar_show_virtual_prop, risk='write', always_confirm=True
+        ))
+        tools.append(Tool(
+            'avatar_clear_virtual_prop',
+            'Remove the currently attached virtual prop from LUNA’s hand.',
+            {}, avatar_clear_virtual_prop, risk='write', always_confirm=True
+        ))
+
     def search_files(args):
         hits = STUDY_SUITE.search_sources(str(args.get('query', '')), limit=5)
         if not hits:
@@ -8701,6 +8735,13 @@ settings_audio_layout.addWidget(settings_arabic_align_toggle)
 settings_arabic_align_note = QLabel('اختياري وثقيل على المعالج: يستخدم WhisperX ونموذج العربية الموجود مسبقًا في الكاش فقط. لن ينزّل أوزانًا أو ملفات تلقائيًا. عند عدم وجود النموذج أو ملفات Punkt يرجع إلى WordBoundary الحالي. المسار الاختياري للنموذج: LOKY_WHISPERX_ALIGN_MODEL_DIR.')
 settings_arabic_align_note.setObjectName('workspaceCardHint'); settings_arabic_align_note.setWordWrap(True)
 settings_audio_layout.addWidget(settings_arabic_align_note)
+settings_props_card, settings_props_layout = _workspace_card(settings_page_layout, 'الأشياء الافتراضية')
+settings_virtual_props_toggle = QCheckBox('السماح لـ LUNA بإمساك هاتف أو تابلت أو كوب أو قلم افتراضي')
+settings_virtual_props_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('virtual_props_enabled', False)))
+settings_props_layout.addWidget(settings_virtual_props_toggle)
+settings_props_note = QLabel('مجسمات محلية خفيفة داخل عارض TalkingHead فقط. الميزة متوقفة افتراضيًا، ووضع اليد يحتاج معايرة بصرية على موديل LUNA النهائي. لن تُحمّل موديلات أو ملفات خارجية.')
+settings_props_note.setObjectName('workspaceCardHint'); settings_props_note.setWordWrap(True)
+settings_props_layout.addWidget(settings_props_note)
 settings_actions_card, settings_actions_layout = _workspace_card(settings_page_layout, 'الأمان والصلاحيات')
 settings_features_button = _workspace_button('إدارة المهارات والصلاحيات')
 settings_emergency_button = _workspace_button('تفعيل / إلغاء إيقاف الطوارئ')
@@ -8735,6 +8776,19 @@ def settings_wake_changed(enabled):
 def settings_voice_reply_changed(enabled):
     voice_reply_checkbox.setChecked(bool(enabled))
 
+def settings_virtual_props_changed(enabled):
+    PARTIAL_FEATURES.state['virtual_props_enabled'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    if not enabled:
+        try:
+            ev_avatar.clear_virtual_prop()
+        except Exception:
+            pass
+    settings_feedback.setText(
+        'تم تفعيل الأشياء الافتراضية. يمكنك طلب إظهار هاتف أو تابلت أو كوب أو قلم.'
+        if enabled else 'تم إيقاف الأشياء الافتراضية وإرسال أمر إزالة الغرض الحالي.'
+    )
+
 def settings_arabic_align_changed(enabled):
     PARTIAL_FEATURES.state['arabic_tts_alignment_enabled'] = bool(enabled)
     PARTIAL_FEATURES._save()
@@ -8766,6 +8820,7 @@ settings_privacy_combo.currentIndexChanged.connect(settings_privacy_changed)
 settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
 settings_arabic_align_toggle.toggled.connect(settings_arabic_align_changed)
+settings_virtual_props_toggle.toggled.connect(settings_virtual_props_changed)
 settings_screen_local_toggle.toggled.connect(settings_screen_local_changed)
 settings_memory_auto_toggle.toggled.connect(settings_memory_auto_changed)
 voice_reply_checkbox.toggled.connect(lambda value: (settings_voice_reply_toggle.blockSignals(True), settings_voice_reply_toggle.setChecked(value), settings_voice_reply_toggle.blockSignals(False)))
@@ -8797,6 +8852,8 @@ def _sync_workspace_controls():
     settings_voice_reply_toggle.blockSignals(True); settings_voice_reply_toggle.setChecked(voice_reply_value); settings_voice_reply_toggle.blockSignals(False)
     arabic_align_value = bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False))
     settings_arabic_align_toggle.blockSignals(True); settings_arabic_align_toggle.setChecked(arabic_align_value); settings_arabic_align_toggle.blockSignals(False)
+    virtual_props_value = bool(PARTIAL_FEATURES.state.get('virtual_props_enabled', False))
+    settings_virtual_props_toggle.blockSignals(True); settings_virtual_props_toggle.setChecked(virtual_props_value); settings_virtual_props_toggle.blockSignals(False)
     screen_local_value = bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False))
     settings_screen_local_toggle.blockSignals(True); settings_screen_local_toggle.setChecked(screen_local_value); settings_screen_local_toggle.blockSignals(False)
     memory_auto_value = bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False))
