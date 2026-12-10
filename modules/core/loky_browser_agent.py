@@ -20,7 +20,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import parse_qsl, urlencode, urlsplit
+from urllib.parse import urlsplit
 
 from lok_web import WebError, validate_public_http_url
 
@@ -727,6 +727,8 @@ class LUNABrowserAgent:
             if not selected_course:
                 selected_course = str(next(iter(headings), "") or page_title or "مقرر دراسي")[:180]
             raw_entries = snapshot.get("entries") if isinstance(snapshot.get("entries"), list) else []
+            if not raw_entries and not snapshot.get("visible_video_count"):
+                warnings.append("لم أتعرف على قائمة محاضرات واضحة في هذه الصفحة؛ لا أعتبر الكورس مكتملًا.")
             entries: list[dict[str, Any]] = []
             for raw in raw_entries[:maximum]:
                 if not isinstance(raw, dict):
