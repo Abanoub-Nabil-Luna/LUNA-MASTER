@@ -86,3 +86,12 @@ def test_saved_vrm_context_menu_exposes_a_facial_capability_diagnostic():
     assert "facial_controls=facial_controls" in renderer
     assert "lip_sync_complete" in renderer
     assert "declared_but_unbound" in renderer
+
+
+def test_vrm_face_diagnostics_are_available_from_the_avatar_context_menu():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "def show_model_capabilities(self)" in display
+    assert "تشخيص تعبيرات الوجه وحركة الفم" in display
+    assert "capabilities.setEnabled(saved_model is not None)" in display
+    assert "_format_facial_capability_report(model)" in display
+    assert "التقييم بصريًا لجودة حركة الوجه" in display
