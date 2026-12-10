@@ -341,6 +341,46 @@ def test_agent_tool_specs_follow_configuration_and_mark_mcp_as_costly():
     assert 'figma' not in bare['mcp_call']['description']  # OAuth-only servers are not offered to the agent
 
 
+def test_oauth_mcp_tools_are_hidden_until_a_session_is_saved(monkeypatch):
+    hub = li.IntegrationHub(env={})
+    hub.specs["slack"] = {
+        "name": "slack",
+        "label": "Slack OAuth",
+        "kind": "mcp",
+        "url": "https://mcp.slack.com/mcp",
+        "key_env": "",
+        "key_optional": False,
+        "oauth": {"enabled": True, "scope": "channels:history"},
+        "help": "OAuth setup",
+    }
+    monkeypatch.setattr(
+        hub,
+        "oauth_status",
+        lambda _name: {"enabled": True, "session_saved": False, "client_configured": True},
+    )
+    before = hub.tool_specs()
+    assert not any(
+        spec["name"] in {"mcp_list_tools", "mcp_call"}
+        and "slack" in spec["description"]
+        for spec in before
+    )
+
+    monkeypatch.setattr(
+        hub,
+        "oauth_status",
+        lambda _name: {"enabled": True, "session_saved": True, "client_configured": True},
+    )
+    after = hub.tool_specs()
+    mcp_specs = {
+        spec["name"]: spec for spec in after
+        if spec["name"] in {"mcp_list_tools", "mcp_call"}
+    }
+    assert set(mcp_specs) == {"mcp_list_tools", "mcp_call"}
+    assert all("slack" in spec["description"] for spec in mcp_specs.values())
+    assert all(spec["always_confirm"] is True for spec in mcp_specs.values())
+    hub.close()
+
+
 def test_custom_servers_file_is_validated(tmp_path=None):
     import tempfile
     folder = Path(tempfile.mkdtemp())
