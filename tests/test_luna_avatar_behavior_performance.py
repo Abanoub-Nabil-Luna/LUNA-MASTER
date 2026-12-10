@@ -34,8 +34,13 @@ def test_low_power_profile_keeps_blink_and_breath_alive_while_micro_motion_is_of
     engine = LunaAvatarBehaviorEngine(seed=15)
     engine.set_performance_budget(idle_motion="off", viseme_smoothing_ms=45)
     engine._blink_remaining = 0.05
+    # Fix the phase so the test always covers a complete breathing cycle.
+    engine._breath_period = 4.0
+    engine._breath_target_period = 4.0
+    engine._breath_phase = 0.0
+    engine._time = 0.0
 
-    frames = [engine.step(0.05) for _ in range(28)]
+    frames = [engine.step(0.05) for _ in range(81)]
 
     assert max(frame.arkit_blendshapes["eyeBlinkLeft"] for frame in frames) > 0.8
     breath_values = [frame.body_motion["breath"] for frame in frames]
