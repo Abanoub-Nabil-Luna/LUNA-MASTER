@@ -140,3 +140,37 @@ def test_agent_worker_cancel_controls_release_approval_waits_and_are_wired():
     assert "'cancel_agent': cancel_active_agent_tasks" in main_source
     assert '("cancel_agent", "إلغاء المهمة الحالية", True)' in control_room_source
     assert "cancel_agent_button.setEnabled(int(agent_snapshot.get(\"active_count\", 0)) > 0)" in control_room_source
+
+
+def test_completed_computer_task_reports_screen_evidence_without_claiming_independent_verification():
+    tracker = AgentTaskLifecycle()
+    task_id = tracker.begin("computer")
+    assert tracker.complete(task_id, screen_evidence=True) is True
+    status = tracker.panel_status()
+    assert status["value"] == "المهمة اكتملت"
+    assert "أبلغ عن دليل مرئي" in status["detail"]
+    assert "لم يُجرَ تحقق مستقل" in status["detail"]
+
+
+def test_blocked_computer_task_is_not_reported_as_completed():
+    tracker = AgentTaskLifecycle()
+    task_id = tracker.begin("computer")
+    assert tracker.block(task_id) is True
+    assert tracker.panel_status()["value"] == "المهمة اتوقفت"
+    assert tracker.complete(task_id, screen_evidence=True) is False
+
+
+def test_computer_outcome_signal_is_wired_into_lifecycle_state():
+    main_source = (ROOT / "main.py").read_text(encoding="utf-8")
+    computer_source = (CORE / "loky_computer_agent.py").read_text(encoding="utf-8")
+    worker_source = main_source.split("class ComputerAgentWorker(QThread):", 1)[1].split(
+        "class ControlHud(QDialog):", 1
+    )[0]
+    assert "outcome_ready = Signal(object)" in worker_source
+    assert "self.outcome_ready.emit(agent.last_outcome)" in worker_source
+    assert "worker.outcome_ready.connect(_computer_agent_outcome)" in main_source
+    assert 'AGENT_TASK_LIFECYCLE.block(lifecycle_id)' in main_source
+    assert 'AGENT_TASK_LIFECYCLE.cancel(lifecycle_id)' in main_source
+    assert 'screen_evidence=bool(outcome.get(\'screen_evidence\', False))' in main_source
+    assert 'self.last_outcome: dict[str, Any] | None = None' in computer_source
+    assert '"screen_evidence": bool(ok and "الدليل من الشاشة:" in normalized)' in computer_source
