@@ -310,6 +310,8 @@ def test_mcp_server_validation_rejects_remote_http_and_reserved_headers(tmp_path
         ("atlassian", "https://mcp.atlassian.com/v2/mcp", "VEIO_ATLASSIAN_BASIC_TOKEN", "Basic "),
         ("discord_local", "http://127.0.0.1:8085/mcp", "", "Bearer "),
         ("telegram_local", "http://127.0.0.1:3002/mcp", "VEIO_TELEGRAM_HTTP_TOKEN", "Bearer "),
+        ("todoist", "https://ai.todoist.net/mcp", "", "Bearer "),
+        ("n8n", "http://127.0.0.1:5678/mcp-server/http", "VEIO_N8N_MCP_TOKEN", "Bearer "),
     ],
 )
 def test_marketplace_mcp_templates_validate_and_save_without_network(
@@ -620,6 +622,7 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
         "google_workspace", "obsidian", "actual_budget", "home_assistant", "mealie",
         "github_native", "firecrawl", "outlook", "supabase_local", "slack", "atlassian",
         "discord", "telegram", "trello", "whatsapp",
+        "todoist", "microsoft365", "spotify", "n8n",
     }
     assert expected <= set(by_kind)
     assert len(by_kind) == len(sources)
@@ -645,3 +648,12 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
     assert "read-only" in by_kind["telegram"]["description"]
     assert "OAuth 2.0" in by_kind["trello"]["description"]
     assert "لا يقدم مصادقة HTTP مدمجة" in by_kind["whatsapp"]["description"]
+    assert by_kind["todoist"]["url"] == "https://github.com/todoist/todoist-mcp"
+    assert "Streamable HTTP" in by_kind["todoist"]["description"]
+    assert by_kind["microsoft365"]["license"] == "MIT"
+    assert "OneDrive" in by_kind["microsoft365"]["description"]
+    assert "read-only" in by_kind["microsoft365"]["description"]
+    assert by_kind["spotify"]["license"] == "MIT"
+    assert "PKCE" in by_kind["spotify"]["description"]
+    assert by_kind["n8n"]["url"] == "https://github.com/n8n-io/n8n"
+    assert "Instance-level MCP" in by_kind["n8n"]["description"]
