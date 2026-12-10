@@ -649,7 +649,7 @@ class LUNABrowserAgent:
         import json
         return json.dumps(snapshot, ensure_ascii=False)
 
-    def _scan_course(self, course_name: str = "", max_lectures: int = 50) -> str:
+    def _scan_course(self, course_name: str = "", max_lectures: int = 50, resume_url: str = "") -> str:
         """Read a course list and same-site lecture metadata, checkpointing every result."""
         import json
 
@@ -673,7 +673,7 @@ class LUNABrowserAgent:
             if callable(self._checkpoint_callback) and entries:
                 self._checkpoint_callback(name, list_url, title, entries)
 
-        start_url = str(page.url or "")
+        start_url = str(resume_url or page.url or "")
         start_parts = urlsplit(start_url)
         if start_parts.scheme not in {"http", "https"} or not start_parts.hostname:
             raise BrowserAgentError("افتح صفحة الكورس أولًا، ثم ابدأ فحص المحاضرات.")
@@ -683,12 +683,19 @@ class LUNABrowserAgent:
         except WebError as exc:
             raise BrowserAgentError(str(exc)) from None
 
+        if str(page.url or "") != start_url:
+            try:
+                page.goto(start_url, wait_until="domcontentloaded", timeout=20000)
+            except Exception as exc:
+                raise BrowserAgentError(f"تعذر استئناف صفحة الكورس المحفوظة ({type(exc).__name__}).") from None
+
         pending_pages = [start_url]
         visited_pages: set[str] = set()
         all_lectures: dict[str, dict[str, Any]] = {}
         warnings: list[str] = []
         needs_user = False
         pages_scanned = 0
+        last_list_url = start_url
         selected_course = str(course_name or "").strip()[:180]
 
         while pending_pages and pages_scanned < 20 and len(all_lectures) < maximum:
@@ -711,6 +718,7 @@ class LUNABrowserAgent:
                 continue
 
             page_url = str(snapshot.get("page_url") or list_url)
+            last_list_url = page_url
             if not same_site(page_url, origin):
                 warnings.append("تغير نطاق صفحة الكورس؛ أوقفت التنقل خارج موقع المنصة.")
                 break
@@ -738,7 +746,7 @@ class LUNABrowserAgent:
                 if len(all_lectures) >= maximum:
                     break
                 identity = item.get("url") or item["title"]
-                if identity in all_lectures:
+                if identity in all_lectures and all_lectures[identity].get("duration_seconds"):
                     continue
                 if item.get("duration_seconds"):
                     item["status"] = "observed"
@@ -805,12 +813,15 @@ class LUNABrowserAgent:
                 if next_url and same_site(next_url, origin) and next_url not in visited_pages and next_url not in pending_pages:
                     pending_pages.append(next_url)
 
+        if pending_pages and (pages_scanned >= 20 or len(all_lectures) >= maximum):
+            warnings.append("توقف الفحص عند حد الصفحات أو المحاضرات المحدد؛ يمكن استكماله لاحقًا.")
         total_seconds = sum(int(item.get("duration_seconds") or 0) for item in all_lectures.values())
         duration_count = sum(1 for item in all_lectures.values() if item.get("duration_seconds"))
         complete = not pending_pages and not needs_user and not warnings and pages_scanned > 0
         result = {
             "course_name": selected_course or "مقرر دراسي",
             "pages_scanned": pages_scanned,
+            "last_url": last_list_url,
             "lecture_count": len(all_lectures),
             "duration_count": duration_count,
             "total_duration_seconds": total_seconds,
@@ -907,9 +918,11 @@ class LUNABrowserAgent:
         self._authorize_tool("browser_collect_lectures")
         return self._dispatch("collect_lectures")
 
-    def scan_course(self, course: str = "", max_lectures: int = 50) -> str:
+    def scan_course(self, course: str = "", max_lectures: int = 50, resume_url: str = "") -> str:
         self._authorize_tool("browser_scan_course")
-        return self._dispatch("scan_course", course=course, max_lectures=max_lectures)
+        return self._dispatch(
+            "scan_course", course=course, max_lectures=max_lectures, resume_url=resume_url
+        )
 
     def click_element(self, element_id: int) -> str:
         self._authorize_tool("browser_click_element")
