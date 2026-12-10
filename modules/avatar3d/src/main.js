@@ -4,6 +4,7 @@ import { applyBehaviorEyeFrame } from "./behavior-bridge.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
 import { VirtualPropController } from "./virtual-props.js";
+import { createDefaultVirtualPropCalibration } from "./virtual-prop-calibration.js";
 import lunaModelUrl from "../assets/LUNA.glb?url";
 import "./style.css";
 
@@ -35,6 +36,28 @@ let currentAvatarState = "ready";
 let noticeTimer = 0;
 let screenFocusUntil = 0;
 let lastSpeechGestureAt = -10;
+
+const PROP_CALIBRATION_STORAGE_KEY = "veio.luna.virtual-prop-calibration.v1";
+
+function readSavedPropCalibration() {
+  try {
+    const raw = window.localStorage.getItem(PROP_CALIBRATION_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : createDefaultVirtualPropCalibration();
+  } catch {
+    // file:// WebEngine profiles may disable storage; safe defaults still work.
+    return createDefaultVirtualPropCalibration();
+  }
+}
+
+function persistPropCalibration(calibration) {
+  try {
+    window.localStorage.setItem(PROP_CALIBRATION_STORAGE_KEY, JSON.stringify(calibration));
+    return true;
+  } catch {
+    // Calibration remains active for this renderer session even without storage.
+    return false;
+  }
+}
 
 function showNotice(message) {
   noticeNode.textContent = String(message || "");
@@ -274,7 +297,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     activeVisemes.clear();
     activeBehaviorEyeMorphs = new Set();
     motion = createMotionEngine(head);
-    virtualProps = new VirtualPropController(head);
+    virtualProps = new VirtualPropController(head, { calibration: readSavedPropCalibration() });
     motion.face.play("neutral");
     head.setView(currentView);
     head.makeEyeContact(700);
@@ -366,6 +389,21 @@ window.VEIOAvatar = {
   clearVirtualProp,
   getVirtualPropStatus() {
     return virtualProps ? virtualProps.status : { active: false, prop: null, hand: null };
+  },
+  getVirtualPropCalibration() {
+    return virtualProps ? virtualProps.getCalibration() : null;
+  },
+  setVirtualPropCalibration(calibration) {
+    if (!virtualProps) return null;
+    const normalized = virtualProps.setCalibration(calibration);
+    persistPropCalibration(normalized);
+    return normalized;
+  },
+  resetVirtualPropCalibration() {
+    if (!virtualProps) return null;
+    const normalized = virtualProps.setCalibration(createDefaultVirtualPropCalibration());
+    persistPropCalibration(normalized);
+    return normalized;
   },
   getStatus() {
     return {
