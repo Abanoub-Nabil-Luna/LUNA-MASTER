@@ -379,17 +379,26 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
 def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugin_execution=None, embedded=False):
     """Open or embed the manager; opening it never executes a skill or plugin."""
     if manager is None:
+        if embedded:
+            unavailable = QWidget(parent)
+            unavailable.setObjectName("veioExtensionsUnavailable")
+            unavailable_layout = QVBoxLayout(unavailable)
+            unavailable_layout.addWidget(QLabel("مدير الإضافات غير متاح في هذه النسخة؛ بقية إعدادات VEIO ستظل متاحة."))
+            return unavailable
         QMessageBox.warning(parent, "مركز الإضافات", "مدير الإضافات غير متاح في هذه النسخة.")
-        return
+        return None
 
     dialog = QWidget(parent) if embedded else QDialog(parent)
     dialog.setObjectName("veioExtensionsCenter")
     dialog.setWindowTitle("متجر الإضافات والمكونات — VEIO")
     dialog.resize(1060, 740)
-    dialog.setMinimumSize(820, 620)
+    if embedded:
+        dialog.setMinimumSize(0, 0)
+    else:
+        dialog.setMinimumSize(820, 620)
     dialog.setLayoutDirection(Qt.RightToLeft)
     dialog.setStyleSheet("""
-        QDialog#veioExtensionsCenter {
+        QDialog#veioExtensionsCenter, QWidget#veioExtensionsCenter {
             background: #0b1420;
             color: #e8f3fb;
         }

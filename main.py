@@ -4210,6 +4210,9 @@ _integration_bridge = _IntegrationTestBridge()
 
 
 def open_integrations_center(embedded=False):
+    if not embedded and 'settings_manage_integrations_page' in globals():
+        open_settings_section('integrations')
+        return settings_manage_integrations_page
     dialog = QWidget(window) if embedded else QDialog(window)
     dialog.setWindowTitle('التكاملات وحالة الأنظمة')
     dialog.resize(760, 760)
@@ -4322,11 +4325,25 @@ def open_integrations_center(embedded=False):
 
 
 def open_features_center(embedded=False):
+    if not embedded and 'settings_manage_features_page' in globals():
+        open_settings_section('features')
+        return settings_manage_features_page
     dialog = QWidget(window) if embedded else QDialog(window)
     dialog.setWindowTitle('مركز مهارات VEIO')
     dialog.resize(680, 720)
     dialog.setLayoutDirection(Qt.RightToLeft)
     outer = QVBoxLayout(dialog)
+    feature_sections = None
+    if embedded:
+        feature_sections = QTabWidget(dialog)
+        feature_sections.setObjectName('featuresCenterSections')
+        feature_sections.setDocumentMode(True)
+        overview_page = QWidget(dialog)
+        overview_layout = QVBoxLayout(overview_page)
+        overview_layout.setContentsMargins(8, 8, 8, 8)
+        feature_sections.addTab(overview_page, 'نظرة عامة والميزات')
+        outer.addWidget(feature_sections, 1)
+        outer = overview_layout
     summary = QLabel(CAPABILITIES.summary() + '\nالتفعيل يحفظ اختيارك؛ المهارات التي تحتاج مكونات خارجية لن تعمل قبل تثبيتها وإعدادها.')
     summary.setWordWrap(True)
     outer.addWidget(summary)
@@ -4336,22 +4353,42 @@ def open_features_center(embedded=False):
     bulk_row.addWidget(accept_all_features_button)
     operational_skills_button = QPushButton('فتح المهارات التشغيلية والمجموعات المنفذة  ←')
     operational_skills_button.setToolTip('افتح أدوات المجموعة الأولى: الموديلات والمهام والمهارات والمراقبة والنسخ الاحتياطي والمساعدون والمعرفة ومصنع المهارات')
-    operational_skills_button.clicked.connect(open_group_one_center)
+    if embedded:
+        operational_skills_button.clicked.connect(lambda: feature_sections.setCurrentIndex(1))
+    else:
+        operational_skills_button.clicked.connect(open_group_one_center)
     bulk_row.addWidget(operational_skills_button)
     group_two_button = QPushButton('فتح المجموعة الثانية: الذكاء المتقدم ←')
-    group_two_button.clicked.connect(open_group_two_center)
+    if embedded:
+        group_two_button.clicked.connect(lambda: feature_sections.setCurrentIndex(2))
+    else:
+        group_two_button.clicked.connect(open_group_two_center)
     bulk_row.addWidget(group_two_button)
     group_three_button = QPushButton('فتح المجموعة الثالثة: قدرات التوسع والتعلم ←')
-    group_three_button.clicked.connect(open_group_three_center)
+    if embedded:
+        group_three_button.clicked.connect(lambda: feature_sections.setCurrentIndex(3))
+    else:
+        group_three_button.clicked.connect(open_group_three_center)
     bulk_row.addWidget(group_three_button)
     group_four_button = QPushButton('فتح المجموعة الرابعة: إضافات JARVIS ←')
-    group_four_button.clicked.connect(open_group_four_center)
+    if embedded:
+        group_four_button.clicked.connect(lambda: feature_sections.setCurrentIndex(4))
+    else:
+        group_four_button.clicked.connect(open_group_four_center)
     bulk_row.addWidget(group_four_button)
     outer.addLayout(bulk_row)
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
     legacy_toggle.setChecked(bool(GROUP_TWO.data.get('groups', {}).get('group1', True)))
-    legacy_toggle.toggled.connect(lambda value: GROUP_TWO.set_group_enabled('group1', value))
+    def set_group_one_enabled(value):
+        GROUP_TWO.set_group_enabled('group1', value)
+        if feature_sections is not None:
+            group_page = feature_sections.widget(1)
+            if group_page is not None:
+                group_content = group_page.findChild(QWidget, 'featureGroupOneContent')
+                if group_content is not None:
+                    group_content.setEnabled(bool(value))
+    legacy_toggle.toggled.connect(set_group_one_enabled)
     group_two_toggle = QCheckBox('تشغيل ميزات المجموعة الثانية')
     group_two_toggle.setChecked(bool(GROUP_TWO.data.get('groups', {}).get('group2', True)))
     group_two_toggle.toggled.connect(lambda value: GROUP_TWO.set_group_enabled('group2', value))
@@ -4410,7 +4447,43 @@ def open_features_center(embedded=False):
         except Exception as error:
             QMessageBox.warning(dialog, 'تعذر التفعيل', str(error))
     accept_all_features_button.clicked.connect(accept_all_features)
-    if not embedded:
+    if embedded:
+        feature_groups = (
+            (open_group_one_center, 'المجموعة الأولى · الأساسيات'),
+            (open_group_two_center, 'المجموعة الثانية · الذكاء المتقدم'),
+            (open_group_three_center, 'المجموعة الثالثة · التوسع والتعلم'),
+            (open_group_four_center, 'المجموعة الرابعة · إضافات JARVIS'),
+        )
+        loaded_feature_groups = set()
+        for _builder, _title in feature_groups:
+            placeholder = QWidget(dialog)
+            placeholder_layout = QVBoxLayout(placeholder)
+            placeholder_layout.addWidget(QLabel('تُجهّز أدوات المجموعة عند فتح هذا التبويب أول مرة.'))
+            feature_sections.addTab(placeholder, _title)
+
+        def load_feature_group_page(tab_index):
+            group_index = int(tab_index) - 1
+            if group_index < 0 or group_index >= len(feature_groups) or group_index in loaded_feature_groups:
+                return
+            build_group_page, title = feature_groups[group_index]
+            try:
+                group_page = build_group_page(embedded=True)
+                if group_page is None:
+                    raise RuntimeError('تعذر إنشاء صفحة المجموعة.')
+            except Exception as error:
+                group_page = QWidget(dialog)
+                group_layout = QVBoxLayout(group_page)
+                group_layout.addWidget(QLabel('تعذر تجهيز المجموعة: ' + type(error).__name__))
+            loaded_feature_groups.add(group_index)
+            placeholder = feature_sections.widget(tab_index)
+            feature_sections.removeTab(tab_index)
+            if placeholder is not None:
+                placeholder.deleteLater()
+            feature_sections.insertTab(tab_index, group_page, title)
+            feature_sections.setCurrentIndex(tab_index)
+
+        feature_sections.currentChanged.connect(load_feature_group_page)
+    else:
         close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
         outer.addWidget(close_button)
         dialog.exec()
@@ -4418,14 +4491,21 @@ def open_features_center(embedded=False):
 
 
 
-def open_group_one_center():
-    if not GROUP_TWO.data.get('groups', {}).get('group1', True):
-        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل ميزات المجموعة الأولى من مركز المهارات أولًا.'); return
-    dialog = QDialog(window)
+def open_group_one_center(embedded=False):
+    if not GROUP_TWO.data.get('groups', {}).get('group1', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل ميزات المجموعة الأولى من مركز المهارات أولًا.'); return None
+    dialog = QWidget(window) if embedded else QDialog(window)
     dialog.setWindowTitle('المجموعة الأولى: الأساسيات — 8 ميزات تشغيلية')
     dialog.resize(900, 760)
     dialog.setLayoutDirection(Qt.RightToLeft)
     root = QVBoxLayout(dialog)
+    if embedded:
+        group_content = QWidget(dialog)
+        group_content.setObjectName('featureGroupOneContent')
+        group_content_layout = QVBoxLayout(group_content)
+        root.addWidget(group_content, 1)
+        group_content.setEnabled(bool(GROUP_TWO.data.get('groups', {}).get('group1', True)))
+        root = group_content_layout
     intro = QLabel('المجموعة الأولى — كل تبويب يحتوي أدوات فعلية. الإضافات والمهارات لا تشغّل أكوادًا خارجية؛ التنفيذ محصور في الإجراءات المحلية المسموح بها.')
     intro.setWordWrap(True); root.addWidget(intro)
     # Individual switches for the eight foundational skills.
@@ -4606,8 +4686,10 @@ def open_group_one_center():
         try: show(box, GROUP_ONE.create_skill_package(factory_name.text(), factory_desc.text(), factory_action.currentData()))
         except Exception as e: QMessageBox.warning(dialog, 'تعذر إنشاء المهارة', str(e))
     create = QPushButton('إنشاء حزمة مهارة آمنة'); create.clicked.connect(make_skill_package); lay.addWidget(create)
-    close = QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
-    dialog.exec()
+    if not embedded:
+        close = QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
 
 
 
@@ -4640,10 +4722,11 @@ def open_morning_briefing():
     dialog.exec()
 
 
-def open_group_two_center():
-    if not GROUP_TWO.data.get('groups', {}).get('group2', True):
-        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الثانية من مركز المهارات أولًا.'); return
-    dialog = QDialog(window); dialog.setWindowTitle('المجموعة الثانية: الذكاء المتقدم — 12 ميزة')
+def open_group_two_center(embedded=False):
+    if not GROUP_TWO.data.get('groups', {}).get('group2', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الثانية من مركز المهارات أولًا.'); return None
+    dialog = QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الثانية: الذكاء المتقدم — 12 ميزة')
     dialog.resize(940, 760); dialog.setLayoutDirection(Qt.RightToLeft)
     root = QVBoxLayout(dialog)
     intro = QLabel('أدوات المجموعة الثانية مضافة فوق المجموعة الأولى دون استبدالها. لكل ميزة مفتاح تشغيل مستقل. بعض الوظائف تعمل محليًا، وبعضها يوضح المتطلبات غير المتاحة بدل ادعاء تنفيذها.')
@@ -4713,14 +4796,18 @@ def open_group_two_center():
         for check in checks.values():
             check.blockSignals(True);check.setChecked(value);check.blockSignals(False)
     master.toggled.connect(toggle_all)
-    close=QPushButton('إغلاق');close.clicked.connect(dialog.accept);root.addWidget(close);dialog.exec()
+    if not embedded:
+        close=QPushButton('إغلاق');close.clicked.connect(dialog.accept);root.addWidget(close)
+        dialog.exec()
+    return dialog
 
 
 
-def open_group_three_center():
-    if not GROUP_THREE.data.get('groups', {}).get('group3', True):
-        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الثالثة من مركز المهارات أولًا.'); return
-    dialog=QDialog(window); dialog.setWindowTitle('المجموعة الثالثة: قدرات التوسع والتعلم — 15 ميزة')
+def open_group_three_center(embedded=False):
+    if not GROUP_THREE.data.get('groups', {}).get('group3', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الثالثة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الثالثة: قدرات التوسع والتعلم — 15 ميزة')
     dialog.resize(980,780); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
     intro=QLabel('المجموعة الثالثة مضافة فوق المجموعتين السابقتين. كل ميزة لها مفتاح مستقل. الإجراءات التي تغيّر الملفات تعرض معاينة أو تحتاج تأكيدًا، والإضافات لا تشغّل كودًا خارجيًا.')
     intro.setWordWrap(True); root.addWidget(intro)
@@ -4779,14 +4866,18 @@ def open_group_three_center():
         for _,_,key in GROUP_THREE_FEATURES: GROUP_THREE.set_enabled(key,value)
         for check in checks.values(): check.blockSignals(True); check.setChecked(value); check.blockSignals(False)
     master.toggled.connect(toggle_all)
-    close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close); dialog.exec()
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
 
 
 
-def open_group_four_center():
-    if not GROUP_FOUR.data.get('groups', {}).get('group4', True):
-        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الرابعة من مركز المهارات أولًا.'); return
-    dialog=QDialog(window); dialog.setWindowTitle('المجموعة الرابعة: إضافات JARVIS — 8 ميزات')
+def open_group_four_center(embedded=False):
+    if not GROUP_FOUR.data.get('groups', {}).get('group4', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الرابعة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الرابعة: إضافات JARVIS — 8 ميزات')
     dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
     intro=QLabel('إضافات JARVIS المحلية. لكل ميزة مفتاح مستقل. الأتمتة لا تعمل في الخلفية ولا تنفذ إجراءات حساسة دون مراجعة صريحة.')
     intro.setWordWrap(True); root.addWidget(intro)
@@ -4813,7 +4904,10 @@ def open_group_four_center():
         for _,_,key in GROUP_FOUR_FEATURES: GROUP_FOUR.set_enabled(key,value)
         for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
     master.toggled.connect(toggle_all)
-    close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close); dialog.exec()
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
 
 
 def run_action(box, callback, dialog):
@@ -4831,8 +4925,8 @@ def set_capability(key, enabled):
     except Exception as error:
         QMessageBox.warning(window, 'تعذر حفظ الإعداد', str(error))
 
-features_button.clicked.connect(open_features_center)
-group_one_button.clicked.connect(open_group_one_center)
+features_button.clicked.connect(lambda: open_settings_section('features'))
+group_one_button.clicked.connect(lambda: open_settings_feature_group(0))
 back_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 
 # ============================================================
@@ -9483,6 +9577,12 @@ def open_settings_section(section='general'):
     window.raise_()
     window.activateWindow()
 
+def open_settings_feature_group(group_index=0):
+    open_settings_section('features')
+    feature_tabs = settings_manage_features_page.findChild(QTabWidget, 'featuresCenterSections')
+    if feature_tabs is not None:
+        feature_tabs.setCurrentIndex(max(1, min(4, int(group_index) + 1)))
+
 settings_manage_runtime_button.clicked.connect(open_control_room)
 settings_manage_luna_button.clicked.connect(lambda: companion_controller.show_floating(hide_main=False))
 settings_audio_stop_button.clicked.connect(stop_audio)
@@ -9604,7 +9704,7 @@ def open_control_room():
             'agent': lambda: _control_room_open_page(agent_page),
             'settings': lambda: _control_room_open_page(settings_page),
             'companion': lambda: companion_controller.show_floating(hide_main=False),
-            'skills': open_features_center,
+            'skills': lambda: open_settings_section('features'),
             'emergency': toggle_emergency_stop,
             'cancel_agent': cancel_active_agent_tasks,
         }
@@ -9701,7 +9801,7 @@ settings_screen_local_toggle.toggled.connect(settings_screen_local_changed)
 settings_memory_auto_toggle.toggled.connect(settings_memory_auto_changed)
 voice_reply_checkbox.toggled.connect(lambda value: (settings_voice_reply_toggle.blockSignals(True), settings_voice_reply_toggle.setChecked(value), settings_voice_reply_toggle.blockSignals(False)))
 voice_selector.currentIndexChanged.connect(lambda index: (settings_voice_selector.blockSignals(True), settings_voice_selector.setCurrentIndex(index), settings_voice_selector.blockSignals(False)))
-settings_features_button.clicked.connect(open_features_center)
+settings_features_button.clicked.connect(lambda: open_settings_section('features'))
 settings_emergency_button.clicked.connect(toggle_emergency_stop)
 pages.addWidget(settings_page)
 
