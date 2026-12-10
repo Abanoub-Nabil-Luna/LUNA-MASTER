@@ -100,6 +100,10 @@ jobs:
           modules/core/luna_avatar_director.py
           modules/core/luna_avatar_host.py
           modules/core/luna_avatar_companion.py
+          modules/core/loky_speech.py
+          modules/core/loky_windows_native.py
+          modules/core/loky_memory_plus.py
+          modules/core/luna_holographic_control_room.py
           modules/foundation/outbound_guard.py
           tests/test_luna_docling.py
           tests/test_luna_system_diagnostics.py
@@ -111,6 +115,10 @@ jobs:
           tests/test_luna_avatar_display.py
           tests/test_luna_avatar_host.py
           tests/test_luna_avatar_companion.py
+          tests/test_loky_arabic_alignment.py
+          tests/test_windows_native.py
+          tests/test_loky_memory_management.py
+          tests/test_luna_holographic_control_room.py
           tests/test_luna_avatar_rocketbox_asset.py
           tests/test_luna_vrm_renderer.py
           tests/test_outbound_guard.py
