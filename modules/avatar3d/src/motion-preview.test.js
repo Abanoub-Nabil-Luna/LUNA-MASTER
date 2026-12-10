@@ -90,6 +90,7 @@ describe("MotionEngine avatar preview", () => {
 
     expect(resetMotionPreview(engine)).toBe(true);
     expect(engine.body.stop).toHaveBeenCalledTimes(1);
+    expect(engine.face.reset).toHaveBeenCalledTimes(1);
     expect(engine.face.play).toHaveBeenCalledWith("neutral");
   });
 
