@@ -957,6 +957,7 @@ class VisualAvatar(QWidget):
         self._state = state
         self._motion.set_state(state)
         self._behavior.set_state(state)
+        self._behavior_frame = self._behavior.step(0.0)
         self.setAccessibleDescription(self.STATE_TEXT[state])
         self.update()
 
@@ -979,6 +980,8 @@ class VisualAvatar(QWidget):
         """Turn all movement off (calm static pose) or on; useful for reduced motion."""
         self._motion.set_enabled(bool(enabled))
         self._behavior.set_enabled(bool(enabled))
+        # Publish the enable/disable state immediately to the active 3D renderer.
+        self._behavior_frame = self._behavior.step(0.0)
         self._timer.setInterval(self._frame_interval_ms if enabled else 250)
         self.update()
 
