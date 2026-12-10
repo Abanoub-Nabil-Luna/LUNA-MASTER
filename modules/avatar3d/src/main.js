@@ -472,7 +472,7 @@ function openPropCalibration() {
   calibrationPanel.hidden = false;
   renderPropCalibrationControls();
   calibrationStatus.textContent = modelReady
-    ? "عدّل المحاور ثم جرّب الإمساك. الإعدادات محفوظة محليًا."
+    ? "عدّل المحاور ثم جرّب الإمساك. تُحفظ الإعدادات محليًا عند توفر تخزين WebEngine."
     : "يمكنك ضبط القيم الآن؛ حمّل موديل LUNA متوافقًا لمعاينة القبضة ثلاثية الأبعاد.";
 }
 
