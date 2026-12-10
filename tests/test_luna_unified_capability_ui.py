@@ -25,14 +25,19 @@ def test_voice_controls_are_available_from_settings_not_hamburger_submenu():
 def test_improve_features_integrations_plugins_control_room_and_luna_are_grouped_in_settings():
     assert "settings_tabs.addTab(improvement_page, 'التطوير الذاتي')" in MAIN
     assert "settings_tabs.addTab(settings_management_tab, 'إدارة VEIO')" in MAIN
-    for control in (
-        "settings_manage_features_button",
-        "settings_manage_integrations_button",
-        "settings_manage_plugins_button",
-        "settings_manage_runtime_button",
-        "settings_manage_luna_button",
+    for embedded in (
+        "settings_manage_features_page = open_features_center(embedded=True)",
+        "settings_manage_integrations_page = open_integrations_center(embedded=True)",
+        "settings_manage_plugins_page = open_extensions_dialog(",
+        "settings_manage_tabs.addTab(settings_manage_features_page, 'المهارات والميزات')",
+        "settings_manage_tabs.addTab(settings_manage_integrations_page, 'التكاملات وMCP')",
+        "settings_manage_tabs.addTab(settings_manage_plugins_page, 'الإضافات والمتجر')",
+        "settings_manage_tabs.addTab(settings_manage_runtime_page, 'غرفة التحكم وLUNA')",
     ):
-        assert control in MAIN
+        assert embedded in MAIN
+    assert "def open_integrations_center(embedded=False):" in MAIN
+    assert "def open_features_center(embedded=False):" in MAIN
+    assert "def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugin_execution=None, embedded=False):" in (ROOT / "modules" / "ui" / "veio_extensions_center.py").read_text(encoding="utf-8")
     assert "settings_manage_runtime_button.clicked.connect(open_control_room)" in MAIN
     assert "companion_controller.show_floating(hide_main=False)" in MAIN
     assert "settings_management_action.triggered.connect" in MAIN
@@ -42,8 +47,10 @@ def test_old_management_shortcuts_are_removed_from_hamburger_and_redirected_to_s
     assert "for _settings_only_action in (features_action, improvement_action, integrations_action, extensions_action):" in MAIN
     assert "hamburger_menu.removeAction(_settings_only_action)" in MAIN
     assert "settings_management_action.triggered.connect" in MAIN
-    assert "features_action.triggered.connect(lambda checked=False: open_settings_section('manage'))" in MAIN
+    assert "features_action.triggered.connect(lambda checked=False: open_settings_section('features'))" in MAIN
     assert "improvement_action.triggered.connect(lambda checked=False: open_settings_section('improve'))" in MAIN
+    assert "integrations_action.triggered.connect(lambda checked=False: open_settings_section('integrations'))" in MAIN
+    assert "extensions_action.triggered.connect(lambda checked=False: open_settings_section('plugins'))" in MAIN
 
 
 def test_file_search_and_study_sources_are_registered_as_luna_tools():
