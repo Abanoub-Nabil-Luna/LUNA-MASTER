@@ -101,3 +101,21 @@ litellm>=1.0
 # analysis is requested; the app stays fully functional without them.
 pyannote-audio>=3.1
 whisperx>=3.1
+
+# ------------------------------------------------------------------
+# Lightweight Tier A adoptions (one section per feature, all optional,
+# all lazy-loaded, app stays fully functional without them).
+
+# Offline neural translation (LOKY-052/116). argos-translate (MIT).
+# Language packages are downloaded manually once and then run fully
+# offline. No API keys, no cloud calls.
+argostranslate>=1.9
+
+# Adaptive study scheduling (LOKY-134). fsrs / py-fsrs (MIT) — the FSRS
+# spaced-repetition algorithm adopted by Anki. Pure Python, no heavy deps.
+fsrs>=4.0
+
+# Universal MCP ecosystem client (LOKY-158). Official MCP Python SDK (MIT).
+# Transports are restricted by loky_mcp_client validation: stdio with
+# allowlisted executables, or HTTP on 127.0.0.1/localhost only.
+mcp>=1.0
