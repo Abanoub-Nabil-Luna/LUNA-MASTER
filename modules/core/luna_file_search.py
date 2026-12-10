@@ -25,12 +25,17 @@ _IGNORED_DIRS = {
     ".git", ".venv", "venv", "env", "node_modules", "__pycache__", ".cache",
     "appdata", "windows", "program files", "program files (x86)", "system volume information",
     "study_data", "self_improvement_data", "generated_media", "logs", ".loky_backups",
+    "credentials", "secrets", "private",
 }
 _BLOCKED_FILES = {
     ".env", ".env.local", ".env.production", "memory.json", "chat_history.json",
     "user_profile.json", "provider_selection.json", "integrations.json",
     "credentials.json", "secrets.json", "id_rsa", "id_ed25519",
 }
+_SENSITIVE_FILENAME = re.compile(
+    r"(?:password|passwd|secret|credential|access[_-]?token|api[_-]?key|private[_-]?key|id_ed25519|id_rsa)",
+    re.I,
+)
 _MAX_FILE_BYTES = 8 * 1024 * 1024
 _MAX_FILES_SCANNED = 1200
 _MAX_TEXT_CHARS = 120_000
@@ -106,7 +111,7 @@ def search_user_files(
             ]
             for name in names:
                 path = current_path / name
-                if path.is_symlink() or name.casefold() in _BLOCKED_FILES:
+                if path.is_symlink() or name.casefold() in _BLOCKED_FILES or _SENSITIVE_FILENAME.search(name):
                     continue
                 try:
                     resolved = path.resolve()
