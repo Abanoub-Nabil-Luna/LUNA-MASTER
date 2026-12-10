@@ -104,7 +104,7 @@
 ## الملفات والربط
 
 - modules/core/loky_extensions.py — بحث GitHub، استكشاف SKILL.md، معاينة التثبيت، الفحص، التثبيت والتحديث الذري، الإزالة، المفضلة والتقييمات المحلية، ومصادر الحياة اليومية وإعدادات MCP.
-- modules/ui/veio_extensions_center.py — متجر 38 بطاقة، بحث وتصنيفات، اكتشاف مهارات وخوادم MCP من GitHub، تفاصيل وترخيص وحدود ثقة، وصفحة المثبتة، بالإضافة إلى قوالب Discord وTelegram وLinear وAtlassian وFigma وغيرها.
+- modules/ui/veio_extensions_center.py — متجر 42 بطاقة، بحث وتصنيفات، اكتشاف مهارات وخوادم MCP من GitHub، تفاصيل وترخيص وحدود ثقة، وصفحة المثبتة، بالإضافة إلى قوالب Discord وTelegram وLinear وAtlassian وFigma وTodoist وMicrosoft 365 وSpotify وn8n.
 - modules/core/luna_integrations.py — أضيف reload_custom_config() لإعادة تحميل إعدادات MCP/A2A دون تهيئة اتصال جديد.
 - main.py — تهيئة ExtensionManager وربطه بالقائمة الرئيسية ومحمّل المهارات الحالي.
 - tests/test_extensions_manager.py — اختبارات الروابط وأرشيف ZIP والمسارات ودورة المهارات والبحث والتحديث والتفضيلات وإعداد MCP وبيانات مصادر الحياة اليومية.
