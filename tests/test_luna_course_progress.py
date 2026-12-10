@@ -71,3 +71,36 @@ def test_lecture_dedup_ignores_tracking_query_but_keeps_resource_ids(tmp_path):
     durations = {item["title"]: item["duration_seconds"] for item in second["lectures"]}
     assert durations["المحاضرة الأولى"] == 2120
     assert durations["المحاضرة الثانية"] in {1200, 1260}
+
+
+def test_existing_tracking_url_duplicates_are_migrated_on_next_merge(tmp_path):
+    store = CourseProgressStore(tmp_path / "courses.json")
+    initial = store.merge_page("كيمياء", "https://school.example.com/course", "كيمياء", [
+        {"title": "المحاضرة الأولى", "url": "https://school.example.com/lesson/1?x=one", "duration": "12:00"},
+    ])
+    data = store._read()
+    course = next(iter(data["courses"].values()))
+    course["lectures"] = [
+        {
+            "key": "legacy-key-one",
+            "title": "المحاضرة الأولى",
+            "url": "https://school.example.com/lesson/1?x=one",
+            "duration_seconds": 720,
+            "duration": "12:00",
+        },
+        {
+            "key": "legacy-key-two",
+            "title": "المحاضرة الأولى",
+            "url": "https://school.example.com/lesson/1?x=two",
+            "duration_seconds": 720,
+            "duration": "12:00",
+        },
+    ]
+    store._write(data)
+
+    migrated = store.merge_page("كيمياء", "https://school.example.com/course?page=2", "صفحة 2", [
+        {"title": "المحاضرة الأولى", "url": "https://school.example.com/lesson/1?utm_campaign=mail", "duration": "12:00"},
+    ])
+
+    assert migrated["lecture_count"] == 1
+    assert migrated["duration_count"] == 1
