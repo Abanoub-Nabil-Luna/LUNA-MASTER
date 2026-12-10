@@ -7889,11 +7889,11 @@ def send_message():
         else: answer = 'رقم المهمة غير موجود.'
         add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
     search_match = re.match(
-        r"^(?:ابحث عن ملف|دور على ملف|ابحث في الملفات|ابحثي في الملفات|ابحث في ملفاتي|ابحثي في ملفاتي|دور في الملفات|دوري في ملفاتي)\\s+(.+)$",
+        r"^(?:ابحث عن ملف|ابحثي عن ملف|دور على ملف|دوري على ملف|ابحث في الملفات|ابحثي في الملفات|ابحث في ملفاتي|ابحثي في ملفاتي|دور في الملفات|دوري في الملفات|دور في ملفاتي|دوري في ملفاتي)\\s+(.+)$",
         message.strip(),
     )
     if search_match:
-        query = re.sub(r'^(?:عن|داخل|باسم)\\s+', '', search_match.group(1).strip(), flags=re.I)
+        query = re.sub(r'^(?:عن|داخل|باسم)\s+', '', search_match.group(1).strip(), flags=re.I)
         if not _grant_agent_permission('privacy_read', 'LUNA local file search: ' + query[:120]):
             add_chat_message('نظام الخصوصية', 'لم يتم البحث في الملفات لأن إذن القراءة لم يُمنح.', '#ffcc66')
             finish_attached_files()
