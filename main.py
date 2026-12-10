@@ -5533,6 +5533,7 @@ def _launch_computer_agent(task):
     worker = ComputerAgentWorker(task, api_key)
     computer_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('computer')
+    _ACTIVE_AGENT_TASK_IDS['computer'] = task_id
 
     def _answer_computer_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
@@ -5554,6 +5555,8 @@ def _launch_computer_agent(task):
 
     def _computer_agent_finished(lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.cancel_if_active(lifecycle_id)
+        if _ACTIVE_AGENT_TASK_IDS.get('computer') == lifecycle_id:
+            _ACTIVE_AGENT_TASK_IDS.pop('computer', None)
         window.showNormal()
         window.raise_()
         window.activateWindow()
@@ -5575,13 +5578,17 @@ def _launch_computer_agent(task):
 tool_agent_worker = None
 council_worker = None
 AGENT_TASK_LIFECYCLE = AgentTaskLifecycle()
+_ACTIVE_AGENT_TASK_IDS = {}
 
 
 def cancel_active_agent_tasks():
     """Stop active tool/computer workers and release any pending confirmation wait."""
-    workers = (tool_agent_worker, computer_agent_worker)
+    workers = (
+        ('tools', tool_agent_worker),
+        ('computer', computer_agent_worker),
+    )
     requested = 0
-    for worker in workers:
+    for mode, worker in workers:
         try:
             if worker is not None and not worker.isFinished():
                 cancel = getattr(worker, 'cancel', None)
@@ -5589,12 +5596,14 @@ def cancel_active_agent_tasks():
                     cancel()
                 else:
                     worker.requestInterruption()
+                task_id = _ACTIVE_AGENT_TASK_IDS.pop(mode, None)
+                if task_id is not None:
+                    AGENT_TASK_LIFECYCLE.cancel(task_id)
                 requested += 1
         except Exception:
             continue
-    tracked = AGENT_TASK_LIFECYCLE.cancel_all()
     if requested:
-        return f'تم إرسال طلب إلغاء إلى {requested} عامل، وتم تحديث {tracked} حالة مهمة.'
+        return f'تم إرسال طلب إلغاء إلى {requested} عامل نشط.'
     return 'لا توجد مهمة وكيل نشطة لإلغائها.'
 
 
@@ -6203,6 +6212,7 @@ def _launch_tool_agent(task):
     worker = ToolAgentWorker(task, context, level, _build_agent_tools(privacy_local))
     tool_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('tools')
+    _ACTIVE_AGENT_TASK_IDS['tools'] = task_id
 
     def _answer_tool_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
@@ -6227,9 +6237,13 @@ def _launch_tool_agent(task):
     )
     worker.result_ready.connect(_on_agent_reply)
     worker.error_ready.connect(_tool_agent_error)
-    worker.finished.connect(lambda lifecycle_id=task_id: (
-        AGENT_TASK_LIFECYCLE.cancel_if_active(lifecycle_id), set_busy(False)
-    ))
+    def _tool_agent_finished(lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.cancel_if_active(lifecycle_id)
+        if _ACTIVE_AGENT_TASK_IDS.get('tools') == lifecycle_id:
+            _ACTIVE_AGENT_TASK_IDS.pop('tools', None)
+        set_busy(False)
+
+    worker.finished.connect(_tool_agent_finished)
     add_chat_message('LOKY', f"تمام، شغّلت الوكيل (المستوى: {AGENT_LEVEL_HELP.get(level, level)})", '#00d9ff', save=False)
     set_busy(True)
     worker.start()
