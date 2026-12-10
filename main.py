@@ -199,6 +199,7 @@ from lok_audio_studio import (AudioStudioError, probe_audio, trim_audio, change_
 from loky_dialog_memory import build_model_context  # ذاكرة المحادثة: كل الكلام السابق يفضل في السياق
 from loky_social_engine import SocialPersonalityEngine  # شخصية اجتماعية (محاكاة) + مبادرة بإذن
 import loky_notify as NOTIFY  # إعدادات الإشعارات وساعات الهدوء
+import loky_focus_mode as FOCUS  # جلسات تركيز محلية ومؤقتة
 from lok_avatars import AvatarStore  # صور دائرية قابلة للتغيير
 from lok_brand import brandify, normalize_input
 from loky_link import LinkManager  # ربط موبايل LOKY على نفس الواي فاي (شات + ذاكرة مشتركة)
@@ -222,7 +223,9 @@ from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktop
                            QFontDatabase)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
+from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
 from luna_holographic_control_room import HolographicControlRoom
+from luna_avatar_performance import resolve_profile
 from agent_task_lifecycle import AgentTaskLifecycle
 
 # ============================================================
@@ -244,6 +247,39 @@ KNOWLEDGE = LocalKnowledgeBase(BASE_DIR)
 USAGE = UsageAnalytics(BASE_DIR)
 PARTIAL_FEATURES = PartialFeatureSuite(BASE_DIR)
 SOCIAL = SocialPersonalityEngine(BASE_DIR)
+
+
+def start_focus_session(minutes=25, allow_reminders=False):
+    session = FOCUS.start(PARTIAL_FEATURES.state, minutes, allow_reminders=allow_reminders)
+    PARTIAL_FEATURES._save()
+    try:
+        LOK.audit('focus_mode_started', {
+            'duration_minutes': session['duration_minutes'],
+            'allow_reminders': bool(allow_reminders),
+        })
+    except Exception:
+        pass
+    return FOCUS.describe(PARTIAL_FEATURES.state)
+
+
+def stop_focus_session():
+    result = FOCUS.stop(PARTIAL_FEATURES.state)
+    PARTIAL_FEATURES._save()
+    try:
+        LOK.audit('focus_mode_stopped', {'was_active': result['was_active']})
+    except Exception:
+        pass
+    return 'تم إيقاف وضع التركيز.' if result['was_active'] else 'وضع التركيز متوقف بالفعل.'
+
+
+def open_windows_focus_assist():
+    if os.name != 'nt':
+        return 'إعدادات Focus Assist متاحة على Windows فقط.'
+    try:
+        os.startfile('ms-settings:quiethours')
+        return 'فتحت إعدادات Focus Assist في Windows. اختيار تشغيله أو إيقافه يظل بيدك.'
+    except Exception as error:
+        return 'تعذر فتح إعدادات Focus Assist: ' + type(error).__name__
 try:
     AVATARS = AvatarStore(BASE_DIR)
     UI.set_avatars(AVATARS.path('user'), AVATARS.path('luna'), AVATARS.enabled)
@@ -3052,6 +3088,20 @@ empty_layout.setContentsMargins(0, 0, 0, 0); empty_layout.setSpacing(8)
 empty_layout.addStretch(2)
 # الشخصية المرئية: رسم Qt محلي خفيف، بلا صور أو موديلات خارجية.
 ev_avatar = LunaAvatarDisplay(BASE_DIR)
+try:
+    _avatar_ram_gb = psutil.virtual_memory().total / (1024 ** 3)
+except Exception:
+    _avatar_ram_gb = None
+_avatar_mode = str(PARTIAL_FEATURES.state.get('avatar_performance_mode', 'auto')).strip().lower()
+if _avatar_mode not in {'auto', 'low', 'balanced', 'high'}:
+    _avatar_mode = 'auto'
+try:
+    ev_avatar.apply_performance_profile(
+        resolve_profile(None if _avatar_mode == 'auto' else _avatar_mode, total_ram_gb=_avatar_ram_gb)
+    )
+except Exception:
+    # The avatar must still start with its built-in safe cadence if profiling fails.
+    ev_avatar.apply_performance_profile(resolve_profile(None, total_ram_gb=_avatar_ram_gb))
 empty_layout.addWidget(ev_avatar, 0, Qt.AlignHCenter)
 welcome = QLabel(UI.greeting()); welcome.setObjectName('welcomeTitle'); welcome.setAlignment(Qt.AlignCenter)
 welcome_sub = QLabel('أنا LUNA، أقدر أساعدك في إيه؟'); welcome_sub.setObjectName('welcomeSub'); welcome_sub.setAlignment(Qt.AlignCenter)
@@ -4195,6 +4245,9 @@ _integration_bridge = _IntegrationTestBridge()
 
 
 def open_integrations_center(embedded=False):
+    if not embedded and 'settings_manage_integrations_page' in globals():
+        open_settings_section('integrations')
+        return settings_manage_integrations_page
     dialog = QWidget(window) if embedded else QDialog(window)
     dialog.setWindowTitle('التكاملات وحالة الأنظمة')
     dialog.resize(760, 760)
@@ -4307,11 +4360,25 @@ def open_integrations_center(embedded=False):
 
 
 def open_features_center(embedded=False):
+    if not embedded and 'settings_manage_features_page' in globals():
+        open_settings_section('features')
+        return settings_manage_features_page
     dialog = QWidget(window) if embedded else QDialog(window)
     dialog.setWindowTitle('مركز مهارات VEIO')
     dialog.resize(680, 720)
     dialog.setLayoutDirection(Qt.RightToLeft)
     outer = QVBoxLayout(dialog)
+    feature_sections = None
+    if embedded:
+        feature_sections = QTabWidget(dialog)
+        feature_sections.setObjectName('featuresCenterSections')
+        feature_sections.setDocumentMode(True)
+        overview_page = QWidget(dialog)
+        overview_layout = QVBoxLayout(overview_page)
+        overview_layout.setContentsMargins(8, 8, 8, 8)
+        feature_sections.addTab(overview_page, 'نظرة عامة والميزات')
+        outer.addWidget(feature_sections, 1)
+        outer = overview_layout
     summary = QLabel(CAPABILITIES.summary() + '\nالتفعيل يحفظ اختيارك؛ المهارات التي تحتاج مكونات خارجية لن تعمل قبل تثبيتها وإعدادها.')
     summary.setWordWrap(True)
     outer.addWidget(summary)
@@ -4321,22 +4388,42 @@ def open_features_center(embedded=False):
     bulk_row.addWidget(accept_all_features_button)
     operational_skills_button = QPushButton('فتح المهارات التشغيلية والمجموعات المنفذة  ←')
     operational_skills_button.setToolTip('افتح أدوات المجموعة الأولى: الموديلات والمهام والمهارات والمراقبة والنسخ الاحتياطي والمساعدون والمعرفة ومصنع المهارات')
-    operational_skills_button.clicked.connect(open_group_one_center)
+    if embedded:
+        operational_skills_button.clicked.connect(lambda: feature_sections.setCurrentIndex(1))
+    else:
+        operational_skills_button.clicked.connect(open_group_one_center)
     bulk_row.addWidget(operational_skills_button)
     group_two_button = QPushButton('فتح المجموعة الثانية: الذكاء المتقدم ←')
-    group_two_button.clicked.connect(open_group_two_center)
+    if embedded:
+        group_two_button.clicked.connect(lambda: feature_sections.setCurrentIndex(2))
+    else:
+        group_two_button.clicked.connect(open_group_two_center)
     bulk_row.addWidget(group_two_button)
     group_three_button = QPushButton('فتح المجموعة الثالثة: قدرات التوسع والتعلم ←')
-    group_three_button.clicked.connect(open_group_three_center)
+    if embedded:
+        group_three_button.clicked.connect(lambda: feature_sections.setCurrentIndex(3))
+    else:
+        group_three_button.clicked.connect(open_group_three_center)
     bulk_row.addWidget(group_three_button)
     group_four_button = QPushButton('فتح المجموعة الرابعة: إضافات JARVIS ←')
-    group_four_button.clicked.connect(open_group_four_center)
+    if embedded:
+        group_four_button.clicked.connect(lambda: feature_sections.setCurrentIndex(4))
+    else:
+        group_four_button.clicked.connect(open_group_four_center)
     bulk_row.addWidget(group_four_button)
     outer.addLayout(bulk_row)
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
     legacy_toggle.setChecked(bool(GROUP_TWO.data.get('groups', {}).get('group1', True)))
-    legacy_toggle.toggled.connect(lambda value: GROUP_TWO.set_group_enabled('group1', value))
+    def set_group_one_enabled(value):
+        GROUP_TWO.set_group_enabled('group1', value)
+        if feature_sections is not None:
+            group_page = feature_sections.widget(1)
+            if group_page is not None:
+                group_content = group_page.findChild(QWidget, 'featureGroupOneContent')
+                if group_content is not None:
+                    group_content.setEnabled(bool(value))
+    legacy_toggle.toggled.connect(set_group_one_enabled)
     group_two_toggle = QCheckBox('تشغيل ميزات المجموعة الثانية')
     group_two_toggle.setChecked(bool(GROUP_TWO.data.get('groups', {}).get('group2', True)))
     group_two_toggle.toggled.connect(lambda value: GROUP_TWO.set_group_enabled('group2', value))
@@ -4395,7 +4482,43 @@ def open_features_center(embedded=False):
         except Exception as error:
             QMessageBox.warning(dialog, 'تعذر التفعيل', str(error))
     accept_all_features_button.clicked.connect(accept_all_features)
-    if not embedded:
+    if embedded:
+        feature_groups = (
+            (open_group_one_center, 'المجموعة الأولى · الأساسيات'),
+            (open_group_two_center, 'المجموعة الثانية · الذكاء المتقدم'),
+            (open_group_three_center, 'المجموعة الثالثة · التوسع والتعلم'),
+            (open_group_four_center, 'المجموعة الرابعة · إضافات JARVIS'),
+        )
+        loaded_feature_groups = set()
+        for _builder, _title in feature_groups:
+            placeholder = QWidget(dialog)
+            placeholder_layout = QVBoxLayout(placeholder)
+            placeholder_layout.addWidget(QLabel('تُجهّز أدوات المجموعة عند فتح هذا التبويب أول مرة.'))
+            feature_sections.addTab(placeholder, _title)
+
+        def load_feature_group_page(tab_index):
+            group_index = int(tab_index) - 1
+            if group_index < 0 or group_index >= len(feature_groups) or group_index in loaded_feature_groups:
+                return
+            build_group_page, title = feature_groups[group_index]
+            try:
+                group_page = build_group_page(embedded=True)
+                if group_page is None:
+                    raise RuntimeError('تعذر إنشاء صفحة المجموعة.')
+            except Exception as error:
+                group_page = QWidget(dialog)
+                group_layout = QVBoxLayout(group_page)
+                group_layout.addWidget(QLabel('تعذر تجهيز المجموعة: ' + type(error).__name__))
+            loaded_feature_groups.add(group_index)
+            placeholder = feature_sections.widget(tab_index)
+            feature_sections.removeTab(tab_index)
+            if placeholder is not None:
+                placeholder.deleteLater()
+            feature_sections.insertTab(tab_index, group_page, title)
+            feature_sections.setCurrentIndex(tab_index)
+
+        feature_sections.currentChanged.connect(load_feature_group_page)
+    else:
         close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
         outer.addWidget(close_button)
         dialog.exec()
@@ -4403,14 +4526,21 @@ def open_features_center(embedded=False):
 
 
 
-def open_group_one_center():
-    if not GROUP_TWO.data.get('groups', {}).get('group1', True):
-        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل ميزات المجموعة الأولى من مركز المهارات أولًا.'); return
-    dialog = QDialog(window)
+def open_group_one_center(embedded=False):
+    if not GROUP_TWO.data.get('groups', {}).get('group1', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل ميزات المجموعة الأولى من مركز المهارات أولًا.'); return None
+    dialog = QWidget(window) if embedded else QDialog(window)
     dialog.setWindowTitle('المجموعة الأولى: الأساسيات — 8 ميزات تشغيلية')
     dialog.resize(900, 760)
     dialog.setLayoutDirection(Qt.RightToLeft)
     root = QVBoxLayout(dialog)
+    if embedded:
+        group_content = QWidget(dialog)
+        group_content.setObjectName('featureGroupOneContent')
+        group_content_layout = QVBoxLayout(group_content)
+        root.addWidget(group_content, 1)
+        group_content.setEnabled(bool(GROUP_TWO.data.get('groups', {}).get('group1', True)))
+        root = group_content_layout
     intro = QLabel('المجموعة الأولى — كل تبويب يحتوي أدوات فعلية. الإضافات والمهارات لا تشغّل أكوادًا خارجية؛ التنفيذ محصور في الإجراءات المحلية المسموح بها.')
     intro.setWordWrap(True); root.addWidget(intro)
     # Individual switches for the eight foundational skills.
@@ -4591,8 +4721,10 @@ def open_group_one_center():
         try: show(box, GROUP_ONE.create_skill_package(factory_name.text(), factory_desc.text(), factory_action.currentData()))
         except Exception as e: QMessageBox.warning(dialog, 'تعذر إنشاء المهارة', str(e))
     create = QPushButton('إنشاء حزمة مهارة آمنة'); create.clicked.connect(make_skill_package); lay.addWidget(create)
-    close = QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
-    dialog.exec()
+    if not embedded:
+        close = QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
 
 
 
@@ -4625,10 +4757,11 @@ def open_morning_briefing():
     dialog.exec()
 
 
-def open_group_two_center():
-    if not GROUP_TWO.data.get('groups', {}).get('group2', True):
-        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الثانية من مركز المهارات أولًا.'); return
-    dialog = QDialog(window); dialog.setWindowTitle('المجموعة الثانية: الذكاء المتقدم — 12 ميزة')
+def open_group_two_center(embedded=False):
+    if not GROUP_TWO.data.get('groups', {}).get('group2', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الثانية من مركز المهارات أولًا.'); return None
+    dialog = QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الثانية: الذكاء المتقدم — 12 ميزة')
     dialog.resize(940, 760); dialog.setLayoutDirection(Qt.RightToLeft)
     root = QVBoxLayout(dialog)
     intro = QLabel('أدوات المجموعة الثانية مضافة فوق المجموعة الأولى دون استبدالها. لكل ميزة مفتاح تشغيل مستقل. بعض الوظائف تعمل محليًا، وبعضها يوضح المتطلبات غير المتاحة بدل ادعاء تنفيذها.')
@@ -4698,14 +4831,18 @@ def open_group_two_center():
         for check in checks.values():
             check.blockSignals(True);check.setChecked(value);check.blockSignals(False)
     master.toggled.connect(toggle_all)
-    close=QPushButton('إغلاق');close.clicked.connect(dialog.accept);root.addWidget(close);dialog.exec()
+    if not embedded:
+        close=QPushButton('إغلاق');close.clicked.connect(dialog.accept);root.addWidget(close)
+        dialog.exec()
+    return dialog
 
 
 
-def open_group_three_center():
-    if not GROUP_THREE.data.get('groups', {}).get('group3', True):
-        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الثالثة من مركز المهارات أولًا.'); return
-    dialog=QDialog(window); dialog.setWindowTitle('المجموعة الثالثة: قدرات التوسع والتعلم — 15 ميزة')
+def open_group_three_center(embedded=False):
+    if not GROUP_THREE.data.get('groups', {}).get('group3', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الثالثة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الثالثة: قدرات التوسع والتعلم — 15 ميزة')
     dialog.resize(980,780); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
     intro=QLabel('المجموعة الثالثة مضافة فوق المجموعتين السابقتين. كل ميزة لها مفتاح مستقل. الإجراءات التي تغيّر الملفات تعرض معاينة أو تحتاج تأكيدًا، والإضافات لا تشغّل كودًا خارجيًا.')
     intro.setWordWrap(True); root.addWidget(intro)
@@ -4764,14 +4901,18 @@ def open_group_three_center():
         for _,_,key in GROUP_THREE_FEATURES: GROUP_THREE.set_enabled(key,value)
         for check in checks.values(): check.blockSignals(True); check.setChecked(value); check.blockSignals(False)
     master.toggled.connect(toggle_all)
-    close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close); dialog.exec()
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
 
 
 
-def open_group_four_center():
-    if not GROUP_FOUR.data.get('groups', {}).get('group4', True):
-        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الرابعة من مركز المهارات أولًا.'); return
-    dialog=QDialog(window); dialog.setWindowTitle('المجموعة الرابعة: إضافات JARVIS — 8 ميزات')
+def open_group_four_center(embedded=False):
+    if not GROUP_FOUR.data.get('groups', {}).get('group4', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الرابعة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الرابعة: إضافات JARVIS — 8 ميزات')
     dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
     intro=QLabel('إضافات JARVIS المحلية. لكل ميزة مفتاح مستقل. الأتمتة لا تعمل في الخلفية ولا تنفذ إجراءات حساسة دون مراجعة صريحة.')
     intro.setWordWrap(True); root.addWidget(intro)
@@ -4798,7 +4939,10 @@ def open_group_four_center():
         for _,_,key in GROUP_FOUR_FEATURES: GROUP_FOUR.set_enabled(key,value)
         for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
     master.toggled.connect(toggle_all)
-    close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close); dialog.exec()
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
 
 
 def run_action(box, callback, dialog):
@@ -4816,8 +4960,8 @@ def set_capability(key, enabled):
     except Exception as error:
         QMessageBox.warning(window, 'تعذر حفظ الإعداد', str(error))
 
-features_button.clicked.connect(open_features_center)
-group_one_button.clicked.connect(open_group_one_center)
+features_button.clicked.connect(lambda: open_settings_section('features'))
+group_one_button.clicked.connect(lambda: open_settings_feature_group(0))
 back_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 
 # ============================================================
@@ -6394,12 +6538,38 @@ def _build_agent_tools(privacy_local):
                     return 'ERROR: يلزم window_title وsteps صالحان.'
                 return _WindowsNativeControl(title).set_text(steps, value)
 
+            def screen_activate_window(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                if not title:
+                    return 'ERROR: يلزم window_title من قائمة النوافذ.'
+                return _WindowsNativeControl(title).activate_window()
+
+            def screen_focus_control(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                steps = args.get('steps')
+                if not title or not isinstance(steps, list):
+                    return 'ERROR: يلزم window_title وsteps صالحان.'
+                return _WindowsNativeControl(title).focus_element(steps)
+
+            def screen_window_action(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                action = str(args.get('action', '')).strip().lower()
+                if not title or action not in {'minimize', 'maximize', 'restore'}:
+                    return 'ERROR: حدد window_title وإجراء minimize أو maximize أو restore.'
+                return _WindowsNativeControl(title).set_window_state(action)
+
             tools.extend([
                 Tool('screen_list_windows', 'List visible Windows application windows via local UI Automation. No screenshot is captured.', {}, screen_list_windows, risk='read'),
                 Tool('screen_inspect_window', 'Read a bounded UI Automation tree for one selected window. Password fields are redacted; extracted UI text may be sent to the currently selected AI provider for this task; maximum depth is 3.', {'window_title': 'exact or partial title from screen_list_windows', 'max_depth': '1-3'}, screen_inspect_window, risk='read'),
                 Tool('screen_focus_element', 'Make LUNA look at the screen rectangle of a selected UI Automation element. This only moves the avatar gaze.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_focus_element, risk='read'),
                 Tool('screen_click', 'Invoke one selected UI Automation element. Dispatch alone does not verify the resulting application state; re-inspect the window before claiming success. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_click, risk='write', always_confirm=True),
                 Tool('screen_type', 'Type into one selected non-password UI Automation edit field. Returns read-back status: verified, mismatch, or unavailable; re-inspect and resolve any mismatch/unavailable result before claiming success. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps', 'text': 'text to enter; maximum 2000 characters'}, screen_type, risk='write', always_confirm=True),
+                Tool('screen_activate_window', 'Bring one uniquely matched Windows window to the foreground. Ambiguous titles are refused. Requires agent confirmation and app_control.', {'window_title': 'unique window title'}, screen_activate_window, risk='write', always_confirm=True),
+                Tool('screen_focus_control', 'Set actual keyboard focus to one selected UI Automation element; this is not avatar gaze. Requires agent confirmation and app_control.', {'window_title': 'unique window title', 'steps': 'ordered element path'}, screen_focus_control, risk='write', always_confirm=True),
+                Tool('screen_window_action', 'Minimize, maximize, or restore one uniquely matched window; closing is not supported. Requires agent confirmation and app_control.', {'window_title': 'unique window title', 'action': 'minimize, maximize, or restore'}, screen_window_action, risk='write', always_confirm=True),
             ])
 
     # وكلاء متوازيون (اختياري، LOKY_PARALLEL_AGENTS=1): أداة قراءة فقط تشغّل
@@ -7030,6 +7200,27 @@ def handle_media_study_command(message):
         finish_attached_files()
         return True
 
+    focus_start_match = re.match(r'^(?:ابدأ|شغل|فعل|فعّل)\s+وضع\s+التركيز(?:\s+(\d{1,3}))?$', text.strip(), re.I)
+    if focus_start_match:
+        try:
+            _focus_reply = start_focus_session(int(focus_start_match.group(1) or 25))
+        except ValueError as _focus_error:
+            _focus_reply = str(_focus_error)
+        add_chat_message('وضع التركيز', _focus_reply, '#00d9ff')
+        finish_attached_files()
+        return True
+    if re.match(r'^(?:أوقف|اوقف|وقف|الغ|الغي|ألغِ)\s+وضع\s+التركيز$', text.strip(), re.I):
+        add_chat_message('وضع التركيز', stop_focus_session(), '#00d9ff')
+        finish_attached_files()
+        return True
+    if re.match(r'^(?:اعرض|عرض|ما|ايه)\s+(?:هي\s+)?(?:حالة\s+)?وضع\s+التركيز$', text.strip(), re.I):
+        add_chat_message('وضع التركيز', FOCUS.describe(PARTIAL_FEATURES.state), '#00d9ff')
+        finish_attached_files()
+        return True
+    if re.match(r'^(?:افتح|اعرض)\s+(?:اعدادات|إعدادات)\s+(?:تركيز\s+)?(?:Windows|ويندوز|Focus Assist)$', text.strip(), re.I):
+        add_chat_message('Windows Focus Assist', open_windows_focus_assist(), '#00d9ff')
+        finish_attached_files()
+        return True
     focus_match = re.match(r'^(?:ابدأ|شغل)?\s*مؤقت\s+(?:مذاكرة|تركيز)(?:\s+(\d{1,3}))?$', text, re.I)
     if focus_match:
         show_study_focus_timer(int(focus_match.group(1) or 25))
@@ -8063,7 +8254,7 @@ def show_study_focus_timer(minutes=25):
         nonlocal remaining, elapsed, recorded
         remaining = max(0, remaining - 1); elapsed += 1; render()
         if remaining == 0:
-            timer.stop(); start_btn.setEnabled(False); status.setText('انتهت جلسة التركيز! خذ استراحة قصيرة.')
+            timer.stop(); stop_focus_session(); start_btn.setEnabled(False); status.setText('انتهت جلسة التركيز! خذ استراحة قصيرة.')
             try:
                 STUDY_SUITE.record_study_session('جلسة تركيز', max(1, elapsed // 60), 'اكتملت جلسة المؤقت'); recorded = True
             except Exception: pass
@@ -8072,9 +8263,15 @@ def show_study_focus_timer(minutes=25):
     def toggle():
         nonlocal paused
         if paused:
-            paused = False; timer.start(); start_btn.setText('إيقاف مؤقت'); status.setText('ركز في المهمة الحالية.')
+            try:
+                start_focus_session(max(1, (remaining + 59) // 60))
+            except ValueError as error:
+                QMessageBox.warning(dialog, 'تعذر بدء التركيز', str(error))
+                return
+            paused = False; timer.start(); start_btn.setText('إيقاف مؤقت'); status.setText('ركز في المهمة الحالية. إشعارات VEIO مكتومة.')
         else:
-            paused = True; timer.stop(); start_btn.setText('متابعة'); status.setText('المؤقت متوقف مؤقتًا.')
+            paused = True; timer.stop(); stop_focus_session()
+            start_btn.setText('متابعة'); status.setText('المؤقت متوقف مؤقتًا؛ أُعيدت إشعارات VEIO.')
 
     def flush_partial():
         # Closing or resetting early still counts the whole minutes already focused.
@@ -8086,13 +8283,14 @@ def show_study_focus_timer(minutes=25):
 
     def reset():
         nonlocal remaining, elapsed, paused, recorded
-        timer.stop(); flush_partial(); recorded = False; remaining = max(1, min(int(minutes), 180)) * 60; elapsed = 0; paused = True
+        timer.stop(); stop_focus_session(); flush_partial(); recorded = False; remaining = max(1, min(int(minutes), 180)) * 60; elapsed = 0; paused = True
         start_btn.setEnabled(True); start_btn.setText('بدء'); status.setText('تمت إعادة ضبط المؤقت.'); render()
 
     start_btn.clicked.connect(toggle); reset_btn.clicked.connect(reset); close_btn.clicked.connect(dialog.accept)
     timer.timeout.connect(tick)
+    dialog.finished.connect(lambda _result: stop_focus_session())
     render(); dialog.exec()
-    timer.stop(); flush_partial()
+    timer.stop(); stop_focus_session(); flush_partial()
 
 
 STUDY_MENU_ANCHOR = None
@@ -8727,7 +8925,7 @@ def social_tick(first_open=False):
             if NOTIFY.should_notify(_cat, state, now) and 'proactive' in globals():
                 _t, _b = NOTIFY.render(_cat, _title, _body, state)
                 proactive.send_notification(_t, _b)
-        if state.get('privacy_mode') != 'private':
+        if state.get('privacy_mode') != 'private' and not FOCUS.is_active(state, now):
             _quiet = NOTIFY.settings(state).get('quiet', {})
             _qs = (_quiet.get('start'), _quiet.get('end')) if _quiet.get('enabled') else ('00:00', '00:00')
             for _kind, _text in SOCIAL.due_messages(now, quiet=_qs):
@@ -9324,6 +9522,25 @@ settings_props_note = QLabel('مجسمات Procedural محلية خفيفة في
 settings_props_note.setObjectName('workspaceCardHint'); settings_props_note.setWordWrap(True)
 settings_props_layout.addWidget(settings_props_note)
 
+settings_avatar_performance_card, settings_avatar_performance_layout = _workspace_card(settings_page_layout, 'أداء الأفاتار')
+settings_avatar_performance_row = QHBoxLayout()
+settings_avatar_performance_row.addWidget(QLabel('وضع الأداء'))
+settings_avatar_performance_combo = QComboBox()
+settings_avatar_performance_combo.addItem('تلقائي حسب الجهاز', 'auto')
+settings_avatar_performance_combo.addItem('اقتصادي', 'low')
+settings_avatar_performance_combo.addItem('متوازن', 'balanced')
+settings_avatar_performance_combo.addItem('أعلى جودة', 'high')
+_avatar_saved_mode = str(PARTIAL_FEATURES.state.get('avatar_performance_mode', 'auto')).strip().lower()
+_avatar_saved_index = settings_avatar_performance_combo.findData(
+    _avatar_saved_mode if _avatar_saved_mode in {'auto', 'low', 'balanced', 'high'} else 'auto'
+)
+settings_avatar_performance_combo.setCurrentIndex(max(0, _avatar_saved_index))
+settings_avatar_performance_row.addWidget(settings_avatar_performance_combo, 1)
+settings_avatar_performance_layout.addLayout(settings_avatar_performance_row)
+settings_avatar_performance_note = QLabel('يوازن الوضع التلقائي معدل تحديث الأفاتار وتحديث السلوك حسب ذاكرة الجهاز. يمكن تغيير الوضع يدويًا دون تنزيل نماذج أو مكتبات إضافية.')
+settings_avatar_performance_note.setObjectName('workspaceCardHint'); settings_avatar_performance_note.setWordWrap(True)
+settings_avatar_performance_layout.addWidget(settings_avatar_performance_note)
+
 settings_room_card, settings_room_layout = _workspace_card(settings_page_layout, 'غرفة التحكم الهولوجرافية')
 settings_room_button = _workspace_button('فتح غرفة التحكم الهولوجرافية')
 settings_room_description = QLabel('مركز متابعة مباشر لحالة الذكاء الاصطناعي والأفاتار والصوت والوكيل والذاكرة والخصوصية، مع اختصارات تشغيلية متصلة بالتطبيق.')
@@ -9429,12 +9646,64 @@ settings_manage_runtime_layout.addStretch(1)
 settings_manage_tabs.addTab(settings_manage_runtime_page, 'غرفة التحكم وLUNA')
 settings_tabs.addTab(settings_management_tab, 'إدارة VEIO')
 
+
+# Windows and VEIO focus settings reuse the existing consent controls and services.
+settings_actions_layout.removeWidget(settings_screen_local_toggle)
+settings_actions_layout.removeWidget(settings_screen_local_note)
+
+def _windows_ui_status_for_settings():
+    try:
+        from loky_windows_native import is_available as _is_uia_available
+        ready, reason = _is_uia_available()
+    except Exception as error:
+        ready, reason = False, 'تعذر تحميل Windows UIA: ' + type(error).__name__
+    consent = bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False))
+    skill = bool(CAPABILITIES.enabled('screen_understanding'))
+    privacy_ok = PARTIAL_FEATURES.state.get('privacy_mode') != 'private'
+    allowed = bool(ready and consent and skill and privacy_ok and not LOK.emergency_stopped)
+    detail = (
+        ('UI Automation جاهز.' if ready else str(reason))
+        + f"\nالسماح المحلي: {'مفعّل' if consent else 'متوقف'}"
+        + f" · مهارة فهم الشاشة: {'مفعّلة' if skill else 'متوقفة'}"
+        + f" · الخصوصية: {'مسموح' if privacy_ok else 'وضع خاص'}"
+        + f" · إيقاف الطوارئ: {'مفعّل' if LOK.emergency_stopped else 'متوقف'}"
+    )
+    return allowed, detail
+
+def _list_windows_for_settings():
+    allowed, _detail = _windows_ui_status_for_settings()
+    if not allowed:
+        return 'الفحص غير متاح. تحقق من Windows وpywinauto والموافقة المحلية ومهارة فهم الشاشة.'
+    from loky_windows_native import list_windows as _list_windows
+    rows = _list_windows()
+    safe_rows = [
+        {'العنوان': str(row.get('title', ''))[:140],
+         'نوع النافذة': str(row.get('control_type', ''))[:40]}
+        for row in rows[:25]
+    ]
+    return json.dumps({'count': len(safe_rows), 'windows': safe_rows}, ensure_ascii=False, indent=2) if safe_rows else 'لا توجد نوافذ مرئية.'
+
+settings_windows_page = build_windows_settings_tab(
+    window, settings_screen_local_toggle, settings_screen_local_note,
+    _windows_ui_status_for_settings, _list_windows_for_settings,
+    lambda: open_settings_section('features'),
+)
+settings_tabs.addTab(settings_windows_page, 'Windows')
+
+settings_focus_page = build_focus_settings_tab(
+    window, FOCUS, PARTIAL_FEATURES.state,
+    lambda minutes, allow_reminders: start_focus_session(minutes, allow_reminders),
+    stop_focus_session, open_windows_focus_assist,
+)
+settings_tabs.addTab(settings_focus_page, 'التركيز')
+
 def open_settings_section(section='general'):
     pages.setCurrentWidget(settings_page)
     normalized_section = str(section or 'general').strip().lower()
     target = {
         'general': 0, 'audio': 1, 'improve': 2,
         'manage': 3, 'features': 3, 'integrations': 3, 'plugins': 3,
+        'windows': 4, 'focus': 5,
     }.get(normalized_section, 0)
     settings_tabs.setCurrentIndex(target)
     if normalized_section == 'features':
@@ -9448,6 +9717,12 @@ def open_settings_section(section='general'):
     window.show()
     window.raise_()
     window.activateWindow()
+
+def open_settings_feature_group(group_index=0):
+    open_settings_section('features')
+    feature_tabs = settings_manage_features_page.findChild(QTabWidget, 'featuresCenterSections')
+    if feature_tabs is not None:
+        feature_tabs.setCurrentIndex(max(1, min(4, int(group_index) + 1)))
 
 settings_manage_runtime_button.clicked.connect(open_control_room)
 settings_manage_luna_button.clicked.connect(lambda: companion_controller.show_floating(hide_main=False))
@@ -9557,6 +9832,10 @@ def _control_room_open_page(page):
     window.activateWindow()
     return 'تم فتح القسم المحدد.'
 
+def _control_room_layout_path():
+    user_root = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / '.local' / 'share'))
+    return user_root / 'VEIO' / 'control_room_layout.json'
+
 def open_control_room():
     global _control_room_dialog
     if _control_room_dialog is None:
@@ -9566,11 +9845,13 @@ def open_control_room():
             'agent': lambda: _control_room_open_page(agent_page),
             'settings': lambda: _control_room_open_page(settings_page),
             'companion': lambda: companion_controller.show_floating(hide_main=False),
-            'skills': open_features_center,
+            'skills': lambda: open_settings_section('features'),
             'emergency': toggle_emergency_stop,
             'cancel_agent': cancel_active_agent_tasks,
         }
-        _control_room_dialog = HolographicControlRoom(_control_room_snapshot, actions, window)
+        _control_room_dialog = HolographicControlRoom(
+            _control_room_snapshot, actions, window, layout_path=_control_room_layout_path()
+        )
         _control_room_dialog.destroyed.connect(lambda _obj=None: globals().__setitem__('_control_room_dialog', None))
     _control_room_dialog.refresh()
     _control_room_dialog.show()
@@ -9613,6 +9894,24 @@ def settings_virtual_props_changed(enabled):
         if enabled else 'تم إيقاف الأشياء الافتراضية.'
     )
 
+def settings_avatar_performance_changed(_index=None):
+    mode = str(settings_avatar_performance_combo.currentData() or 'auto').strip().lower()
+    if mode not in {'auto', 'low', 'balanced', 'high'}:
+        mode = 'auto'
+    PARTIAL_FEATURES.state['avatar_performance_mode'] = mode
+    PARTIAL_FEATURES._save()
+    try:
+        ram_gb = psutil.virtual_memory().total / (1024 ** 3)
+    except Exception:
+        ram_gb = None
+    profile = resolve_profile(None if mode == 'auto' else mode, total_ram_gb=ram_gb)
+    applied = ev_avatar.apply_performance_profile(profile)
+    mode_label = {'low': 'اقتصادي', 'balanced': 'متوازن', 'high': 'أعلى جودة'}.get(profile.name, 'متوازن')
+    settings_feedback.setText(
+        f"تم تطبيق وضع أداء الأفاتار: {mode_label} · حد التحديث {applied['renderer_fps_cap']} إطار/ث."
+        + (' (تلقائي)' if mode == 'auto' else '')
+    )
+
 def settings_screen_local_changed(enabled):
     PARTIAL_FEATURES.state['screen_local_view_enabled'] = bool(enabled)
     PARTIAL_FEATURES._save()
@@ -9637,12 +9936,13 @@ settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
 settings_arabic_align_toggle.toggled.connect(settings_arabic_align_changed)
 settings_virtual_props_toggle.toggled.connect(settings_virtual_props_changed)
+settings_avatar_performance_combo.currentIndexChanged.connect(settings_avatar_performance_changed)
 settings_room_button.clicked.connect(open_control_room)
 settings_screen_local_toggle.toggled.connect(settings_screen_local_changed)
 settings_memory_auto_toggle.toggled.connect(settings_memory_auto_changed)
 voice_reply_checkbox.toggled.connect(lambda value: (settings_voice_reply_toggle.blockSignals(True), settings_voice_reply_toggle.setChecked(value), settings_voice_reply_toggle.blockSignals(False)))
 voice_selector.currentIndexChanged.connect(lambda index: (settings_voice_selector.blockSignals(True), settings_voice_selector.setCurrentIndex(index), settings_voice_selector.blockSignals(False)))
-settings_features_button.clicked.connect(open_features_center)
+settings_features_button.clicked.connect(lambda: open_settings_section('features'))
 settings_emergency_button.clicked.connect(toggle_emergency_stop)
 pages.addWidget(settings_page)
 

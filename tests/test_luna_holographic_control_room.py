@@ -78,3 +78,17 @@ def test_control_room_does_not_poll_while_constructed_or_hidden():
     assert "self._timer.start()" not in constructor
     assert "self._timer.stop()" in hide_event
     assert "self._timer.start()" in show_event
+
+
+def test_control_room_panels_are_managed_hidden_and_persisted():
+    source = (CORE / "luna_holographic_control_room.py").read_text(encoding="utf-8")
+    assert "from luna_control_room_layout import ControlRoomLayoutManager" in source
+    assert "def _build_cards" in source
+    assert "def _set_panel_visible" in source
+    assert "def _move_panel" in source
+    assert "def _show_panel_menu" in source
+    assert "def _rebuild_cards" in source
+    assert "roomPanelHide" in source
+    assert "إظهار كل اللوحات" in source
+    assert "self._layout.save()" in source
+    assert "layout_path" in source

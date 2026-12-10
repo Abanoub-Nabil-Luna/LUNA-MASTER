@@ -23,6 +23,7 @@ def fake_uia(monkeypatch):
             self._title = title
             self._ctype = ctype
             self._is_password = False
+            self._focused = False
             self._value = ""
 
         def window_text(self):
@@ -55,12 +56,41 @@ def fake_uia(monkeypatch):
             self._value = text
             _Child.edited.append((self._title, text))
 
+        def set_focus(self):
+            self._focused = True
+
+        def has_keyboard_focus(self):
+            return self._focused
+
     _Child.invoked = []
     _Child.edited = []
 
     class _Win(_Child):
+        def __init__(self, title, ctype):
+            super().__init__(title, ctype)
+            self._active = False
+            self._show_state = 0
+
         def children(self):
             return [self._child]
+
+        def set_focus(self):
+            self._active = True
+
+        def is_active(self):
+            return self._active
+
+        def minimize(self):
+            self._show_state = 2
+
+        def maximize(self):
+            self._show_state = 1
+
+        def restore(self):
+            self._show_state = 0
+
+        def get_show_state(self):
+            return self._show_state
 
     win = _Win('مستند - محرر النصوص', 'Window')
     win._child = _Child('زر الحفظ', 'Button')
@@ -243,3 +273,71 @@ def test_uia_element_record_redacts_secret_like_values_even_without_password_fla
     row = ctrl.walk(max_depth=2)["children"][0]
     assert row["title"] == "[نص حساس محجوب]"
     assert "sk-1234567890" not in repr(row)
+
+
+def test_activate_window_requires_central_gate_and_reports_readback(fake_uia, monkeypatch):
+    seen = {}
+
+    def _allow(permission, description, origin='agent'):
+        seen.update(permission=permission, origin=origin, description=description)
+
+    monkeypatch.setattr(luna_gate, 'require', _allow)
+    result = W.WindowsNativeControl('محرر النصوص').activate_window()
+
+    assert result.endswith('verification=verified')
+    assert seen['permission'] == 'app_control' and seen['origin'] == 'agent'
+
+
+def test_focus_element_sets_real_keyboard_focus_and_uses_gate(fake_uia, monkeypatch):
+    seen = []
+    monkeypatch.setattr(luna_gate, 'require', lambda permission, description, origin='agent': seen.append(
+        (permission, description, origin)
+    ))
+
+    result = W.WindowsNativeControl('محرر النصوص').focus_element([{'title': 'زر الحفظ'}])
+
+    assert result.endswith('verification=verified')
+    assert seen and seen[0][0] == 'app_control' and seen[0][2] == 'agent'
+    assert fake_uia._child.has_keyboard_focus()
+
+
+@pytest.mark.parametrize(('action', 'expected_state'), [
+    ('minimize', 2), ('maximize', 1), ('restore', 0),
+])
+def test_window_state_actions_are_allowlisted_gated_and_verified(fake_uia, monkeypatch, action, expected_state):
+    calls = []
+    monkeypatch.setattr(luna_gate, 'require', lambda permission, description, origin='agent': calls.append(
+        (permission, origin)
+    ))
+
+    result = W.WindowsNativeControl('محرر النصوص').set_window_state(action)
+
+    assert result.endswith('verification=verified')
+    assert fake_uia._show_state == expected_state
+    assert calls == [('app_control', 'agent')]
+
+
+def test_window_state_refuses_close_and_arbitrary_actions(fake_uia):
+    with pytest.raises(W.WindowsNativeError, match='minimize'):
+        W.WindowsNativeControl('محرر النصوص').set_window_state('close')
+    with pytest.raises(W.WindowsNativeError):
+        W.WindowsNativeControl('محرر النصوص').set_window_state('powershell')
+
+
+def test_ambiguous_partial_window_title_is_refused(fake_uia, monkeypatch):
+    fake = sys.modules['pywinauto']
+    first_desktop = fake.Desktop
+
+    class _DuplicateDesktop:
+        def __init__(self, backend=None):
+            pass
+
+        def windows(self):
+            duplicate = first_desktop(backend='uia').windows()[0]
+            other = type(duplicate)('نسخة أخرى محرر النصوص', 'Window')
+            other._child = duplicate._child
+            return [duplicate, other]
+
+    monkeypatch.setattr(fake, 'Desktop', _DuplicateDesktop)
+    with pytest.raises(W.WindowsNativeError, match='أكثر من نافذة'):
+        W.WindowsNativeControl('محرر النصوص').walk(max_depth=1)

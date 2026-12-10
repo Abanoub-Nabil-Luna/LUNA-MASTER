@@ -302,6 +302,8 @@ class LunaAvatarBehaviorEngine:
 
         self._breath_period = self._rng.uniform(3.1, 4.4)
         self._breath_phase = self._rng.uniform(0.0, math.tau)
+        self._idle_motion_level = "full"
+        self._vrm_smoothing_rate = 9.0
 
     @property
     def state(self) -> str:
@@ -327,6 +329,22 @@ class LunaAvatarBehaviorEngine:
             self._oculus_viseme = ""
             self._viseme_weight = 0.0
             self._audio_level = 0.0
+
+    def set_performance_budget(
+        self, *, idle_motion: str = "full", viseme_smoothing_ms: int = 45
+    ) -> None:
+        """Tune ambient motion and facial-channel response without loading new assets."""
+        level = str(idle_motion or "full").strip().lower()
+        if level not in {"off", "reduced", "full"}:
+            level = "full"
+        self._idle_motion_level = level
+        smoothing_ms = max(25, min(120, int(viseme_smoothing_ms)))
+        self._vrm_smoothing_rate = max(4.0, min(24.0, 1000.0 / smoothing_ms))
+        if level == "off":
+            self._micro_kind = ""
+            self._micro_remaining = 9999.0
+        elif level == "reduced":
+            self._micro_remaining = max(self._micro_remaining, 8.0)
 
     def set_state(self, state: str) -> bool:
         state = str(state or "ready").strip().lower()
@@ -533,12 +551,23 @@ class LunaAvatarBehaviorEngine:
                     ]
                     self._saccade_remaining = self._rng.uniform(2.0, 4.4)
                 else:
-                    # Idle glances are wider and less regular than conversational eye contact.
-                    self._gaze_goal = [
-                        self._rng.uniform(-0.34, 0.34),
-                        self._rng.uniform(-0.20, 0.20),
-                    ]
-                    self._saccade_remaining = self._rng.uniform(0.9, 3.1)
+                    # Performance profiles reduce ambient gaze activity on weaker devices.
+                    if self._idle_motion_level == "off":
+                        self._gaze_goal = [0.0, 0.0]
+                        self._saccade_remaining = self._rng.uniform(5.0, 8.0)
+                    elif self._idle_motion_level == "reduced":
+                        self._gaze_goal = [
+                            self._rng.uniform(-0.16, 0.16),
+                            self._rng.uniform(-0.09, 0.09),
+                        ]
+                        self._saccade_remaining = self._rng.uniform(2.8, 5.0)
+                    else:
+                        # Idle glances are wider and less regular than conversational eye contact.
+                        self._gaze_goal = [
+                            self._rng.uniform(-0.34, 0.34),
+                            self._rng.uniform(-0.20, 0.20),
+                        ]
+                        self._saccade_remaining = self._rng.uniform(0.9, 3.1)
             goal = tuple(self._gaze_goal)
         rate = 11.0 if self._attention_target is not None else (
             7.2 if self._state in {"listening", "speaking"} else 6.5
@@ -548,7 +577,7 @@ class LunaAvatarBehaviorEngine:
         return self._gaze[0], self._gaze[1]
 
     def _update_micro_motion(self, dt: float) -> tuple[float, float, float]:
-        if not self._enabled or self._state in {"offline", "error"}:
+        if not self._enabled or self._state in {"offline", "error"} or self._idle_motion_level == "off":
             return 0.0, 0.0, 0.0
         if not self._micro_kind:
             self._micro_remaining -= dt
@@ -559,10 +588,10 @@ class LunaAvatarBehaviorEngine:
                 self._micro_kind = self._rng.choice(kinds)
                 self._micro_elapsed = 0.0
                 self._micro_duration = self._rng.uniform(0.55, 1.35)
-                self._micro_amplitude = self._rng.uniform(0.65, 1.2)
+                self._micro_amplitude = self._rng.uniform(0.28, 0.55) if self._idle_motion_level == "reduced" else self._rng.uniform(0.65, 1.2)
                 self._micro_sign = -1.0 if self._rng.random() < 0.5 else 1.0
                 self._last_micro_kind = self._micro_kind
-                self._micro_remaining = self._rng.uniform(4.0, 9.0)
+                self._micro_remaining = self._rng.uniform(10.0, 16.0) if self._idle_motion_level == "reduced" else self._rng.uniform(4.0, 9.0)
         if not self._micro_kind:
             return 0.0, 0.0, 0.0
         self._micro_elapsed += dt
@@ -581,7 +610,7 @@ class LunaAvatarBehaviorEngine:
             roll = -0.5 * math.sin(math.pi * p) * amp
         if p >= 1.0:
             self._micro_kind = ""
-            self._micro_remaining = self._rng.uniform(4.0, 9.0)
+            self._micro_remaining = self._rng.uniform(10.0, 16.0) if self._idle_motion_level == "reduced" else self._rng.uniform(4.0, 9.0)
         return yaw, pitch, roll
 
     def _emotion_weight(self, dt: float) -> float:
@@ -716,7 +745,7 @@ class LunaAvatarBehaviorEngine:
             arkit["jawOpen"] = max(arkit.get("jawOpen", 0.0), speech_level * 0.62)
 
         # Smooth expression channels to avoid snapping between facial poses.
-        vrm = self._smooth_values("vrm", vrm, dt, rate=9.0)
+        vrm = self._smooth_values("vrm", vrm, dt, rate=self._vrm_smoothing_rate)
         custom = self._smooth_values("custom", custom, dt, rate=7.5)
         arkit = self._smooth_values("arkit", arkit, dt, rate=9.0)
         # Bridge contract: the VRM preset channels are always present (zeros

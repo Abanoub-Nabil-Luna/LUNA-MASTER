@@ -119,18 +119,30 @@ class WindowsNativeControl:
         if self._win is not None:
             return self._win
         from pywinauto import Desktop
-        best = None
+        exact = []
+        partial = []
         for w in Desktop(backend='uia').windows():
             try:
-                if self._title.casefold() in str(w.window_text() or '').casefold():
-                    best = w
-                    break
+                title = str(w.window_text() or '').strip()
+                folded = title.casefold()
+                if folded == self._title.casefold():
+                    exact.append(w)
+                elif self._title.casefold() in folded:
+                    partial.append((title, w))
             except Exception:
                 continue
-        if best is None:
-            raise WindowsNativeError(f'لا توجد نافذة مطابقة: {self._title}')
-        self._win = best
-        return best
+        if len(exact) == 1:
+            self._win = exact[0]
+            return self._win
+        if len(exact) > 1:
+            raise WindowsNativeError(f'عنوان النافذة غير فريد: {self._title}. استخدم عنوانًا أدق.')
+        if len(partial) == 1:
+            self._win = partial[0][1]
+            return self._win
+        if len(partial) > 1:
+            names = '، '.join(title[:80] for title, _window in partial[:5])
+            raise WindowsNativeError(f'العنوان يطابق أكثر من نافذة: {names}. حدد العنوان الكامل.')
+        raise WindowsNativeError(f'لا توجد نافذة مطابقة: {self._title}')
 
     @staticmethod
     def _is_password_control(node) -> bool:
@@ -289,6 +301,70 @@ class WindowsNativeControl:
             raise WindowsNativeError('العنصر المحدد لا يملك مساحة مرئية قابلة للتركيز.')
         bounds['path'] = trail
         return bounds
+
+    def activate_window(self) -> str:
+        """Bring the uniquely selected window to the foreground after explicit approval."""
+        win = self._window()
+        _require_gate('app_control', f'UIA activate window: {self._title}')
+        try:
+            win.set_focus()
+        except Exception as exc:
+            raise WindowsNativeError(f'تعذر تفعيل النافذة: {type(exc).__name__}') from exc
+        try:
+            verified = bool(win.is_active())
+            verification = 'verified' if verified else 'not_active'
+        except Exception:
+            verification = 'unavailable'
+        _audit('windows_native_activate', {'window': self._title, 'verification': verification})
+        return f'activate_window: {self._title}; verification={verification}'
+
+    def focus_element(self, steps: list) -> str:
+        """Move real keyboard focus to one selected UIA element (not avatar gaze)."""
+        node, trail = self._resolve(steps)
+        try:
+            if not node.is_enabled() or not node.is_visible():
+                raise WindowsNativeError('العنصر غير مفعّل أو غير ظاهر؛ لم أغيّر التركيز.')
+        except WindowsNativeError:
+            raise
+        except Exception:
+            pass
+        _require_gate('app_control', f'UIA focus element: {trail}')
+        try:
+            node.set_focus()
+        except Exception as exc:
+            raise WindowsNativeError(f'تعذر تركيز العنصر: {type(exc).__name__}') from exc
+        try:
+            verified = bool(node.has_keyboard_focus())
+            verification = 'verified' if verified else 'not_focused'
+        except Exception:
+            verification = 'unavailable'
+        _audit('windows_native_focus_element', {'path': trail, 'verification': verification})
+        return f'focus_element: {trail}; verification={verification}'
+
+    def set_window_state(self, action: str) -> str:
+        """Minimize, maximize, or restore the selected window; closing is intentionally excluded."""
+        normalized = str(action or '').strip().casefold()
+        methods = {'minimize': 'minimize', 'maximize': 'maximize', 'restore': 'restore'}
+        if normalized not in methods:
+            raise WindowsNativeError('الإجراء المسموح للنافذة: minimize أو maximize أو restore فقط.')
+        win = self._window()
+        _require_gate('app_control', f'UIA window state {normalized}: {self._title}')
+        try:
+            getattr(win, methods[normalized])()
+        except Exception as exc:
+            raise WindowsNativeError(f'تعذر تغيير حالة النافذة: {type(exc).__name__}') from exc
+
+        verification = 'unavailable'
+        try:
+            state = int(win.get_show_state())
+            expected = {'restore': 0, 'maximize': 1, 'minimize': 2}[normalized]
+            verification = 'verified' if state == expected else 'mismatch'
+        except Exception:
+            pass
+        _audit('windows_native_window_state', {
+            'window': self._title, 'action': normalized, 'verification': verification,
+        })
+        return f'window_state: {normalized}; verification={verification}'
 
     def invoke(self, steps: list) -> str:
         """استدعاء عنصر (نقر افتراضي عبر UIA) — عبر البوابة المركزية."""
