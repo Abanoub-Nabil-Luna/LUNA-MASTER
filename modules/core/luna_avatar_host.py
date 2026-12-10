@@ -281,6 +281,29 @@ class LunaAvatarHost(QWidget):
         """Return the latest known WebEngine availability; status is queried in-page."""
         return {"renderer_ready": bool(self._web_ready and self._view is not None)}
 
+    def set_performance_budget(self, frame_interval_ms: int) -> None:
+        """Cap bridge updates so the 3D page follows the selected avatar profile."""
+        timer = getattr(self, "_bridge_timer", None)
+        if timer is not None:
+            timer.setInterval(max(16, min(100, int(frame_interval_ms))))
+
+    def set_attention_target(self, x: float, y: float, duration_ms: int = 850) -> bool:
+        """Apply a normalized semantic gaze target to the active TalkingHead page."""
+        if not self._web_ready or self._view is None:
+            return False
+        nx = max(-1.0, min(1.0, float(x)))
+        ny = max(-1.0, min(1.0, float(y)))
+        width = max(1, self._view.width())
+        height = max(1, self._view.height())
+        px = int(round((nx + 1.0) * 0.5 * width))
+        py = int(round((ny + 1.0) * 0.5 * height))
+        duration = max(100, min(2500, int(duration_ms)))
+        self._view.page().runJavaScript(
+            "window.VEIOAvatar && window.VEIOAvatar.lookAtScreen("
+            + str(px) + "," + str(py) + "," + str(duration) + ");"
+        )
+        return True
+
     def look_at_screen_point(self, global_x: int, global_y: int, duration_ms: int = 850) -> bool:
         """Look toward a screen point selected by an approved screen-aware tool."""
         if not self._web_ready or self._view is None:
