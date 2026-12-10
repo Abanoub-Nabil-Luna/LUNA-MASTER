@@ -4,6 +4,7 @@ import { applyBehaviorEyeFrame } from "./behavior-bridge.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
 import { VirtualPropController } from "./virtual-props.js";
+import { VirtualNotificationLayer } from "./virtual-notifications.js";
 import { getMotionPreviewCatalog, playMotionPreview, resetMotionPreview } from "./motion-preview.js";
 import {
   createDefaultVirtualPropCalibration,
@@ -50,6 +51,8 @@ const resetPreviewMotionButton = document.getElementById("reset-preview-motion")
 let head = null;
 let motion = null;
 let virtualProps = null;
+let sideNotifications = null;
+let notificationTicker = null;
 let webglAvailable = false;
 let modelReady = false;
 let modelLoading = false;
@@ -314,6 +317,11 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     virtualProps.dispose();
     virtualProps = null;
   }
+  stopNotificationTicker();
+  if (sideNotifications) {
+    sideNotifications.dispose();
+    sideNotifications = null;
+  }
   if (motion) {
     motion.dispose();
     motion = null;
@@ -334,6 +342,12 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     activeBehaviorEyeMorphs = new Set();
     motion = createMotionEngine(head);
     virtualProps = new VirtualPropController(head, { calibration: readSavedPropCalibration() });
+    try {
+      sideNotifications = new VirtualNotificationLayer(head.armature);
+      startNotificationTicker();
+    } catch {
+      sideNotifications = null;
+    }
     motion.face.play("neutral");
     head.setView(currentView);
     head.makeEyeContact(700);
@@ -391,6 +405,46 @@ function showVirtualProp(prop, hand = "right") {
 function clearVirtualProp() {
   if (!virtualProps) return false;
   return virtualProps.clear();
+}
+
+function transferVirtualProp(hand = null) {
+  if (!modelReady || !virtualProps) return { active: false, error: "avatar_not_ready" };
+  try {
+    return virtualProps.transfer(hand);
+  } catch (error) {
+    showNotice("تعذر تبديل الغرض بين اليدين: " + (error?.message || "خطأ غير معروف"));
+    return { ...virtualProps.status, error: String(error?.message || "virtual_prop_transfer_error") };
+  }
+}
+
+function startNotificationTicker() {
+  if (notificationTicker || typeof window === "undefined" || typeof window.setInterval !== "function") return;
+  notificationTicker = window.setInterval(() => {
+    if (sideNotifications) sideNotifications.update();
+  }, 600);
+}
+
+function stopNotificationTicker() {
+  if (notificationTicker && typeof window !== "undefined" && typeof window.clearInterval === "function") {
+    window.clearInterval(notificationTicker);
+  }
+  notificationTicker = null;
+}
+
+function notifySidePanel(notification) {
+  if (!modelReady || !sideNotifications) return { ok: false, error: "avatar_not_ready" };
+  try {
+    const handle = sideNotifications.notify(notification || {});
+    return { ok: true, id: handle.id };
+  } catch (error) {
+    return { ok: false, error: String(error?.message || "side_notification_error") };
+  }
+}
+
+function clearSideNotifications() {
+  if (!sideNotifications) return false;
+  sideNotifications.clearAll();
+  return true;
 }
 
 function getCurrentPropCalibration() {
@@ -721,7 +775,10 @@ window.VEIOAvatar = {
   lookAtScreen,
   resetView,
   showVirtualProp,
+  transferVirtualProp,
   clearVirtualProp,
+  notifySidePanel,
+  clearSideNotifications,
   getVirtualPropStatus() {
     return virtualProps ? virtualProps.status : { active: false, prop: null, hand: null };
   },
@@ -758,10 +815,16 @@ window.VEIOAvatar = {
       mode: modelReady ? "talkinghead" : "waiting-for-glb",
       talkingHeadVersion: "v1.7.0",
       motionEngineVersion: "2.3.2",
-      virtualProps: virtualProps ? virtualProps.status : { active: false, prop: null, hand: null }
+      virtualProps: virtualProps ? virtualProps.status : { active: false, prop: null, hand: null },
+      sideNotifications: sideNotifications ? sideNotifications.size : 0
     };
   },
   dispose() {
+    stopNotificationTicker();
+    if (sideNotifications) {
+      sideNotifications.dispose();
+      sideNotifications = null;
+    }
     if (virtualProps) virtualProps.dispose();
     if (motion) motion.dispose();
     if (head) head.dispose();

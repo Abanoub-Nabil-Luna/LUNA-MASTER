@@ -1,4 +1,4 @@
-export const VIRTUAL_PROP_IDS = Object.freeze(["phone", "tablet", "cup", "stylus"]);
+export const VIRTUAL_PROP_IDS = Object.freeze(["phone", "tablet", "cup", "stylus", "laser", "card"]);
 export const VIRTUAL_PROP_HANDS = Object.freeze(["left", "right"]);
 
 const DEFAULT_PROFILES = {
@@ -17,6 +17,14 @@ const DEFAULT_PROFILES = {
   stylus: {
     left: { position: [0, 0.025, 0.018], rotation: [0, 0, Math.PI / 2], target: [0.18, -0.29, 0.18] },
     right: { position: [0, 0.025, 0.018], rotation: [0, 0, Math.PI / 2], target: [-0.18, -0.29, 0.18] },
+  },
+  laser: {
+    left: { position: [0, 0.02, 0.014], rotation: [0, 0, Math.PI / 2], target: [0.18, -0.29, 0.18] },
+    right: { position: [0, 0.02, 0.014], rotation: [0, 0, Math.PI / 2], target: [-0.18, -0.29, 0.18] },
+  },
+  card: {
+    left: { position: [0, 0.03, 0.04], rotation: [Math.PI / 2.4, 0, 0], target: [0.18, -0.29, 0.18] },
+    right: { position: [0, 0.03, 0.04], rotation: [Math.PI / 2.4, 0, 0], target: [-0.18, -0.29, 0.18] },
   },
 };
 
