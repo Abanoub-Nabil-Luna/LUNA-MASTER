@@ -164,7 +164,7 @@ def test_analyze_whisperx_fallback_when_pyannote_fails(tmp_path):
         @staticmethod
         def load_model(name, device):
             assert device == "cpu"
-            return FakeWX
+            return FakeWX()
 
         @staticmethod
         def load_audio(p):

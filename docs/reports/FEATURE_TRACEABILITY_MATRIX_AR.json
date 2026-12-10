@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-10T20:38:56.929404+00:00",
+  "generated_at_utc": "2026-12-10T20:57:49.893412+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,9 +12,9 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "partial": 88,
+    "partial": 89,
     "needs_setup": 6,
-    "specification_only": 78,
+    "specification_only": 77,
     "implemented_needs_device_test": 65
   },
   "total": 237,
@@ -3476,12 +3476,20 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
-        "test_files": [],
-        "test_matched_needle": [],
+        "code_files": [
+          "modules/voice/loky_overlapping_speech.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-119"
+        ],
+        "test_files": [
+          "tests/test_loky119_overlapping_speech.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-119"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
