@@ -45,6 +45,7 @@
           <button id="load-model" type="button" title="تحميل شخصية GLB متوافقة من جهازك">تحميل شخصية</button>
           <button id="reset-view" type="button" title="إعادة ضبط زاوية الكاميرا">إعادة ضبط</button>
           <button id="calibrate-props" type="button" title="ضبط موضع الهاتف أو الكوب أو القلم في يد LUNA">ضبط القبضة</button>
+          <button id="preview-motion" type="button" title="تجربة تعبيرات الوجه وحركات الرأس واليدين">تجربة الحركة</button>
         </div>
       </div>
       <input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden />
@@ -77,6 +78,38 @@
           <button id="reset-all-prop-calibration" type="button">إعادة ضبط الكل</button>
         </div>
         <p id="calibration-status" class="calibration-status" aria-live="polite">التغييرات تُحفظ محليًا على هذا الجهاز عند توفر تخزين WebEngine.</p>
+      </section>
+      <section id="motion-preview" class="motion-preview-panel" aria-label="معمل تعبيرات وحركات LUNA" hidden>
+        <header class="calibration-header">
+          <div>
+            <strong>معمل تعبيرات وحركات LUNA</strong>
+            <small>اختبر كتالوج MotionEngine الموجود على الشخصية الحالية</small>
+          </div>
+          <button id="close-motion-preview" class="calibration-close" type="button" aria-label="إغلاق معمل الحركة">×</button>
+        </header>
+        <div class="motion-preview-fields">
+          <label>تعبير الوجه
+            <select id="preview-expression"></select>
+          </label>
+          <label>حركة الرأس
+            <select id="preview-head-gesture"></select>
+          </label>
+          <label>إيماءة اليد
+            <select id="preview-hand-gesture"></select>
+          </label>
+          <label class="motion-preview-check">
+            <input id="preview-mirror-hand" type="checkbox" />
+            <span>استخدم اليد اليسرى بدل اليمنى</span>
+          </label>
+        </div>
+        <div class="motion-preview-actions">
+          <button id="play-preview-expression" type="button">تجربة التعبير</button>
+          <button id="play-preview-head" type="button">تجربة الرأس</button>
+          <button id="play-preview-hands" type="button">تجربة اليد</button>
+          <button id="play-preview-combo" type="button">تجربة متكاملة</button>
+          <button id="reset-preview-motion" type="button">العودة للوضع الطبيعي</button>
+        </div>
+        <p id="motion-preview-status" class="calibration-status" aria-live="polite">حمّل الشخصية ثلاثية الأبعاد لتجربة التعبيرات والحركات عليها.</p>
       </section>
       <div id="notice" class="notice" role="status" aria-live="polite"></div>
       <div class="corner corner-tl"></div>
