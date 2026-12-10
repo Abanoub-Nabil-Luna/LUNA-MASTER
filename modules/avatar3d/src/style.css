@@ -449,3 +449,103 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   grid-column: 1 / -1;
   background: rgba(23, 53, 70, .78);
 }
+
+
+/* Face expression calibration */
+.face-calibration-panel {
+  display: grid;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid rgba(101, 234, 255, .18);
+  border-radius: 9px;
+  background: rgba(6, 25, 40, .72);
+}
+.face-calibration-heading {
+  display: grid;
+  gap: 3px;
+  color: #bceffc;
+  font-size: 9px;
+}
+.face-calibration-heading small,
+.face-expression-calibration small {
+  color: rgba(191, 228, 240, .58);
+  font-size: 7px;
+  line-height: 1.5;
+}
+.face-calibration-select {
+  display: grid;
+  gap: 4px;
+  color: rgba(196, 234, 245, .74);
+  font-size: 8px;
+}
+.face-calibration-select select {
+  min-width: 0;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid rgba(101, 234, 255, .24);
+  border-radius: 7px;
+  background: rgba(10, 36, 55, .94);
+  color: #e7fbff;
+  font: inherit;
+  font-size: 9px;
+}
+.face-calibration-fields {
+  display: grid;
+  gap: 5px;
+}
+.face-calibration-axis {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(80px, 1.2fr) 34px;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  color: rgba(199, 235, 245, .78);
+  font-size: 7px;
+}
+.face-calibration-axis input {
+  min-width: 0;
+  width: 100%;
+  accent-color: #65eaff;
+}
+.face-calibration-axis output,
+.face-expression-scale-row output {
+  color: #9beaff;
+  font-size: 7px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.face-calibration-axis input:disabled {
+  opacity: .3;
+}
+.face-calibration-actions {
+  display: flex;
+  gap: 6px;
+}
+.face-calibration-actions button,
+.face-expression-calibration button {
+  min-width: 0;
+  padding: 7px 6px;
+  font-size: 7px;
+}
+.face-expression-calibration {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(101, 234, 255, .14);
+  color: #bceffc;
+  font-size: 8px;
+}
+.face-expression-scale-row {
+  display: grid;
+  grid-template-columns: 1fr 38px;
+  align-items: center;
+  gap: 8px;
+}
+.face-expression-scale-row input {
+  width: 100%;
+  accent-color: #65eaff;
+}
+.face-expression-calibration button {
+  border-color: rgba(101, 234, 255, .5);
+  background: rgba(38, 145, 181, .28);
+}
