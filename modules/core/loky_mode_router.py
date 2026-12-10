@@ -258,7 +258,7 @@ def choose_mode(
     if has_images:
         mode, confidence, reason = "vision", 0.99, "visual_attachment"
         requires_agent = False
-    elif _STUDY.search(text) or (has_attachments and _TEACHING.search(text)):
+    elif _STUDY.search(text) or (has_attachments and re.search(r"(?:لخص|لخصي|اقرا|اقرأ|راجع|راجعي|افحص|حلل|ابحث)", text)):
         mode, confidence, reason = "study", 0.93, "study_material_or_platform"
         requires_agent = bool(
             has_attachments or re.search(
