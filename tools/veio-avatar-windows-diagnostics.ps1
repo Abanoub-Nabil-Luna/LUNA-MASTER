@@ -63,6 +63,37 @@ $pythonCommand = Get-Command "python.exe" -ErrorAction SilentlyContinue
 if (-not $pythonCommand) {
     $pythonCommand = Get-Command "python" -ErrorAction SilentlyContinue
 }
+
+# Node/npm are needed only when building the 3D renderer from source. A packaged
+# VEIO build already contains the offline page and does not need this toolchain.
+$nodeCommand = Get-Command "node.exe" -ErrorAction SilentlyContinue
+if (-not $nodeCommand) {
+    $nodeCommand = Get-Command "node" -ErrorAction SilentlyContinue
+}
+$npmCommand = Get-Command "npm.cmd" -ErrorAction SilentlyContinue
+if (-not $npmCommand) {
+    $npmCommand = Get-Command "npm" -ErrorAction SilentlyContinue
+}
+
+function Get-ToolVersion {
+    param([object]$CommandInfo)
+    if (-not $CommandInfo -or [string]::IsNullOrWhiteSpace([string]$CommandInfo.Source)) {
+        return $null
+    }
+    try {
+        $versionLines = @(& $CommandInfo.Source --version 2>$null)
+        if ($LASTEXITCODE -eq 0 -and $versionLines.Count -gt 0) {
+            return ([string]($versionLines | Select-Object -First 1)).Trim()
+        }
+    }
+    catch {
+        return $null
+    }
+    return $null
+}
+
+$nodeVersion = Get-ToolVersion -CommandInfo $nodeCommand
+$npmVersion = Get-ToolVersion -CommandInfo $npmCommand
 $pythonProbe = $null
 $pythonProbeError = $null
 
@@ -134,6 +165,9 @@ $relativePaths = [ordered]@{
     avatar_page = "modules/avatar3d/dist/index.html"
     avatar_model = "modules/avatar3d/assets/LUNA.glb"
     avatar_source = "modules/avatar3d/src/main.js"
+    avatar_package = "modules/avatar3d/package.json"
+    avatar_model_preparer = "modules/avatar3d/scripts/prepare-luna-model.mjs"
+    avatar_vite_config = "modules/avatar3d/vite.config.js"
     talkinghead_source = "modules/avatar3d/vendor/talkinghead/modules/talkinghead.mjs"
     motion_engine_source = "modules/avatar3d/vendor/motion-engine/src/index.js"
     packaged_exe = "dist/VEIO/VEIO.exe"
@@ -187,6 +221,13 @@ Add-Check $checks "ram" $(if ($memoryGb -ge 8) { "pass" } elseif ($memoryGb) { "
 Add-Check $checks "gpu" $(if ($gpus.Count -gt 0) { "pass" } else { "warn" }) $(if ($gpus.Count -gt 0) { ($gpus | ForEach-Object { $_.name }) -join "; " } else { "No display adapter was returned" })
 Add-Check $checks "python" $(if ($pythonCommand) { "pass" } else { "fail" }) $(if ($pythonCommand) { $pythonCommand.Source } else { "python.exe not found on PATH" })
 
+$nodeMajor = 0
+if ($nodeVersion -match "^[vV]?(\d+)") {
+    $nodeMajor = [int]$Matches[1]
+}
+Add-Check $checks "node_js" $(if ($nodeMajor -ge 22) { "pass" } else { "warn" }) $(if ($nodeVersion) { "Node.js $nodeVersion; source builds require 22 or newer" } else { "Node.js 22+ not detected; required only to build the 3D renderer from source, not to run a prebuilt package" })
+Add-Check $checks "npm" $(if ($npmVersion) { "pass" } else { "warn" }) $(if ($npmVersion) { "npm $npmVersion" } else { "npm not detected; required only for source builds" })
+
 if ($pythonProbe) {
     foreach ($moduleName in @("PySide6", "PySide6.QtWebEngineWidgets", "sounddevice", "edge_tts", "psutil")) {
         $moduleProperty = $pythonProbe.modules.PSObject.Properties[$moduleName]
@@ -201,11 +242,21 @@ else {
     Add-Check $checks "python_modules" "unknown" $(if ($pythonProbeError) { $pythonProbeError } else { "Python diagnostics unavailable" })
 }
 
-foreach ($key in @("avatar_page", "avatar_source", "talkinghead_source", "motion_engine_source")) {
+foreach ($key in @("avatar_page", "avatar_source", "avatar_package", "avatar_model_preparer", "avatar_vite_config", "talkinghead_source", "motion_engine_source")) {
     $exists = [bool]$fileChecks[$key].exists
     Add-Check $checks ("project_file:" + $key) $(if ($exists) { "pass" } else { "warn" }) $relativePaths[$key]
 }
-Add-Check $checks "prepared_avatar_model" $(if ($fileChecks.avatar_model.exists) { "pass" } else { "warn" }) $(if ($fileChecks.avatar_model.exists) { "LUNA.glb is present locally" } else { "The prepared LUNA.glb cache is missing; build preparation may be required" })
+if ($fileChecks.avatar_model.exists) {
+    Add-Check $checks "prepared_avatar_model" "pass" "The local source cache modules/avatar3d/assets/LUNA.glb is present."
+}
+elseif ($fileChecks.avatar_page.exists) {
+    # The default 4.27 MiB model is inlined into the built offline page by Vite.
+    # Therefore the ignored source cache is normally absent in a packaged build.
+    Add-Check $checks "prepared_avatar_model" "unknown" "The built offline avatar page exists. Its pinned GLB is expected to be embedded in that page; confirm model readiness in the VEIO avatar status rather than expecting a separate LUNA.glb file."
+}
+else {
+    Add-Check $checks "prepared_avatar_model" "warn" "Neither a prepared source model cache nor a built offline avatar page is present. For source builds, run npm run build inside modules/avatar3d; the first preparation may fetch the pinned 4.27 MiB model."
+}
 Add-Check $checks "running_veio" $(if ($veioProcesses.Count -gt 0) { "pass" } else { "warn" }) "$($veioProcesses.Count) VEIO process(es) detected"
 
 $report = [ordered]@{
@@ -225,6 +276,18 @@ $report = [ordered]@{
     }
     python = $pythonProbe
     python_probe_error = $pythonProbeError
+    node = [ordered]@{
+        available = [bool]$nodeCommand
+        executable = if ($nodeCommand) { [string]$nodeCommand.Source } else { $null }
+        version = $nodeVersion
+        required_for = "source_build_only"
+    }
+    npm = [ordered]@{
+        available = [bool]$npmCommand
+        executable = if ($npmCommand) { [string]$npmCommand.Source } else { $null }
+        version = $npmVersion
+        required_for = "source_build_only"
+    }
     project_files = $fileChecks
     running_veio = $veioProcesses
     checks = @($checks)
