@@ -269,8 +269,10 @@ function writeSavedFaceCalibration(profile, modelName = activeFaceModelName) {
   }
 }
 
-function createMotionEngine(head, modelName = activeFaceModelName) {
-  const faceCalibration = readSavedFaceCalibration(modelName);
+function createMotionEngine(head, modelName = activeFaceModelName, faceCalibrationOverride = null) {
+  const faceCalibration = faceCalibrationOverride
+    ? normalizeFaceCalibrationProfile(faceCalibrationOverride, modelName)
+    : readSavedFaceCalibration(modelName);
   const engine = new MotionEngine(head, {
     face: {
       facs: buildLunaFacsCatalog(faceCalibration),
@@ -358,6 +360,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     sideNotifications = null;
   }
   if (motion) {
+    clearTemporaryFaceCalibrationMorphs();
     motion.dispose();
     motion = null;
   }
@@ -376,7 +379,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     activeVisemes.clear();
     activeBehaviorEyeMorphs = new Set();
     activeFaceModelName = String(fileName || "luna-default");
-    motion = createMotionEngine(head, activeFaceModelName);
+    motion = createMotionEngine(head, activeFaceModelName, profile);
     virtualProps = new VirtualPropController(head, { calibration: readSavedPropCalibration() });
     try {
       sideNotifications = new VirtualNotificationLayer(head.armature);
@@ -726,6 +729,10 @@ function renderFaceCalibrationChannels() {
     const readout = document.createElement("output");
     readout.textContent = Number(slider.value).toFixed(2);
     slider.addEventListener("input", () => {
+      if (currentAvatarState === "speaking") {
+        faceCalibrationRigStatus.textContent = "انتظر انتهاء الكلام قبل معايرة قنوات الوجه.";
+        return;
+      }
       const value = clampFaceMorphValue(channel.name, slider.value);
       if (value === null || !head?.mtAvatar?.[channel.name]) {
         readout.textContent = "غير متاح";
@@ -768,7 +775,12 @@ function updateFaceCalibrationExpressionReadout() {
   const name = faceCalibrationExpressionSelect.value;
   const scale = profile.expressionScales[name] ?? 1;
   faceCalibrationExpressionSlider.value = String(scale);
-  if (faceCalibrationExpressionValue) faceCalibrationExpressionValue.textContent = Math.round(scale * 100) + "%";
+  updateFaceCalibrationExpressionValue();
+}
+
+function updateFaceCalibrationExpressionValue() {
+  if (!faceCalibrationExpressionSlider || !faceCalibrationExpressionValue) return;
+  faceCalibrationExpressionValue.textContent = Math.round(Number(faceCalibrationExpressionSlider.value) * 100) + "%";
 }
 
 function clearTemporaryFaceCalibrationMorphs() {
@@ -779,6 +791,10 @@ function clearTemporaryFaceCalibrationMorphs() {
 }
 
 function resetFaceCalibrationChannels() {
+  if (currentAvatarState === "speaking") {
+    if (faceCalibrationRigStatus) faceCalibrationRigStatus.textContent = "انتظر انتهاء الكلام قبل إعادة ضبط قنوات الوجه.";
+    return false;
+  }
   clearTemporaryFaceCalibrationMorphs();
   if (motion?.face) {
     motion.face.reset();
@@ -786,6 +802,7 @@ function resetFaceCalibrationChannels() {
   }
   renderFaceCalibrationChannels();
   if (faceCalibrationRigStatus) faceCalibrationRigStatus.textContent = "تمت إزالة قيم المعاينة المؤقتة وإرجاع الوجه إلى الوضع الطبيعي.";
+  return true;
 }
 
 function applyFaceExpressionCalibration() {
@@ -934,7 +951,7 @@ playPreviewComboButton?.addEventListener("click", previewCombinedMotion);
 resetPreviewMotionButton?.addEventListener("click", resetAvatarMotionPreview);
 faceCalibrationGroupSelect?.addEventListener("change", renderFaceCalibrationChannels);
 faceCalibrationExpressionSelect?.addEventListener("change", updateFaceCalibrationExpressionReadout);
-faceCalibrationExpressionSlider?.addEventListener("input", updateFaceCalibrationExpressionReadout);
+faceCalibrationExpressionSlider?.addEventListener("input", updateFaceCalibrationExpressionValue);
 faceCalibrationApplyButton?.addEventListener("click", applyFaceExpressionCalibration);
 resetFaceCalibrationButton?.addEventListener("click", resetFaceCalibrationChannels);
 for (const button of viewButtons) {
