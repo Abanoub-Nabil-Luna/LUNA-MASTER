@@ -486,7 +486,10 @@ function selectCalibrationHand(hand) {
 
 function openPropCalibration() {
   if (!calibrationPanel) return;
-  if (motionPreviewPanel) motionPreviewPanel.hidden = true;
+  if (motionPreviewPanel && !motionPreviewPanel.hidden) {
+    motionPreviewPanel.hidden = true;
+    if (currentAvatarState !== "speaking") resetAvatarMotionPreview();
+  }
   calibrationPanel.hidden = false;
   renderPropCalibrationControls();
   calibrationStatus.textContent = modelReady
@@ -602,6 +605,7 @@ function openMotionPreview() {
 
 function closeMotionPreview() {
   if (motionPreviewPanel) motionPreviewPanel.hidden = true;
+  if (currentAvatarState !== "speaking") resetAvatarMotionPreview();
 }
 
 function runAvatarMotionPreview(request) {
