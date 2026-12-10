@@ -1240,7 +1240,19 @@ class ExtensionManager:
             raise ExtensionError(f"تعذر حفظ إعدادات التكاملات ({type(exc).__name__}).") from None
 
     @staticmethod
-    def _validate_mcp_definition(name: str, label: str, url: str, key_env: str, key_header: str, key_prefix: str) -> dict[str, str]:
+    def _validate_mcp_definition(
+        name: str,
+        label: str,
+        url: str,
+        key_env: str,
+        key_header: str,
+        key_prefix: str,
+        oauth_enabled: bool = False,
+        oauth_client_id_env: str = "",
+        oauth_client_secret_env: str = "",
+        oauth_scope: str = "",
+        oauth_auth_method: str = "none",
+    ) -> dict[str, Any]:
         name = str(name or "").strip().lower()
         if not re.fullmatch(r"[a-z][a-z0-9_]{1,39}", name) or name in RESERVED_MCP_NAMES:
             raise ExtensionError("اسم خادم MCP يجب أن يكون مميزًا وبحروف إنجليزية صغيرة، ولا يجوز أن يحجز اسمًا مدمجًا.")
@@ -1252,19 +1264,19 @@ class ExtensionManager:
             raise ExtensionError("لا تضع مفاتيح أو معاملات سرية داخل عنوان MCP؛ استخدم متغير بيئة للمفتاح.")
         try:
             from luna_integrations import _validate_mcp_url
-            safe_url = _validate_mcp_url(str(url or ""))
+            safe_url = _validate_mcp_url(raw_url)
         except ImportError:
-            parsed = urlparse(str(url or ""))
+            parsed = urlparse(raw_url)
             if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:
                 raise ExtensionError("عنوان خادم MCP يجب أن يكون HTTPS صالحًا.") from None
-            safe_url = str(url)
+            safe_url = raw_url
         except Exception as exc:
             raise ExtensionError(f"عنوان خادم MCP مرفوض ({type(exc).__name__}).") from None
         key_env = str(key_env or "").strip()
         if key_env and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", key_env):
             raise ExtensionError("اسم متغير البيئة للمفتاح غير صالح.")
         key_header = str(key_header or "Authorization").strip()
-        if not re.fullmatch(r"[!#$%&'*+.^_|~0-9A-Za-z-]{1,128}", key_header):
+        if not re.fullmatch(r"[!#$%&'*+.^_\x60|~0-9A-Za-z-]{1,128}", key_header):
             raise ExtensionError("اسم ترويسة المصادقة غير صالح.")
         if key_header.lower() in BLOCKED_HEADERS:
             raise ExtensionError("ترويسة المصادقة تتعارض مع ترويسات البروتوكول المحجوزة.")
@@ -1272,9 +1284,47 @@ class ExtensionManager:
         if any(ord(ch) < 32 or ord(ch) == 127 for ch in raw_prefix):
             raise ExtensionError("بادئة المفتاح تحتوي محارف تحكم غير مسموحة.")
         key_prefix = raw_prefix[:80]
+
+        oauth_enabled = bool(oauth_enabled)
+        client_id_env = str(oauth_client_id_env or "").strip()
+        client_secret_env = str(oauth_client_secret_env or "").strip()
+        oauth_scope = str(oauth_scope or "").strip()
+        oauth_auth_method = str(oauth_auth_method or "none").strip()
+        valid_env_name = lambda value: not value or bool(
+            re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", value)
+        )
+        if oauth_enabled:
+            if urlparse(safe_url).scheme != "https":
+                raise ExtensionError("OAuth يتطلب عنوان MCP عبر HTTPS.")
+            if key_env:
+                raise ExtensionError("اختر OAuth أو مفتاح API؛ لا تجمع طريقتي المصادقة في خادم واحد.")
+            if not valid_env_name(client_id_env) or not valid_env_name(client_secret_env):
+                raise ExtensionError("اسم متغير OAuth client ID أو secret غير صالح.")
+            if oauth_auth_method not in {"none", "client_secret_post", "client_secret_basic"}:
+                raise ExtensionError("طريقة مصادقة OAuth عند Token Endpoint غير مدعومة.")
+            if client_secret_env and not client_id_env:
+                raise ExtensionError("OAuth client secret يتطلب متغير OAuth client ID.")
+            if client_id_env and oauth_auth_method in {"client_secret_post", "client_secret_basic"} and not client_secret_env:
+                raise ExtensionError("طريقة OAuth المختارة تتطلب متغير client secret.")
+            if oauth_auth_method == "none" and client_secret_env:
+                raise ExtensionError("لا يمكن استخدام client secret مع طريقة OAuth none.")
+            if len(oauth_scope) > 2000 or any(ord(ch) < 32 for ch in oauth_scope):
+                raise ExtensionError("نطاق OAuth أطول من الحد أو يحتوي محارف تحكم.")
+        elif client_id_env or client_secret_env or oauth_scope:
+            raise ExtensionError("فعّل خيار OAuth قبل إدخال إعدادات عميل OAuth.")
+
         return {
-            "name": name, "label": label, "url": safe_url,
-            "key_env": key_env, "key_header": key_header, "key_prefix": key_prefix,
+            "name": name,
+            "label": label,
+            "url": safe_url,
+            "key_env": key_env,
+            "key_header": key_header,
+            "key_prefix": key_prefix,
+            "oauth_enabled": oauth_enabled,
+            "oauth_client_id_env": client_id_env,
+            "oauth_client_secret_env": client_secret_env,
+            "oauth_scope": oauth_scope,
+            "oauth_auth_method": oauth_auth_method,
         }
 
     def list_mcp_servers(self) -> list[dict[str, Any]]:
@@ -1288,13 +1338,28 @@ class ExtensionManager:
                 continue
             name = str(item.get("name", ""))
             key_env = str(item.get("key_env", "") or "")
+            oauth_enabled = item.get("oauth_enabled") is True
+            oauth_status = {}
+            if oauth_enabled and self.integration_hub is not None:
+                try:
+                    oauth_status = self.integration_hub.oauth_status(name)
+                except Exception:
+                    oauth_status = {}
             rows.append({
                 "name": name,
                 "label": str(item.get("label", name)),
                 "url": str(item.get("url", "")),
                 "key_env": key_env,
                 "key_header": str(item.get("key_header", "Authorization")),
-                "configured": not key_env or bool(self.env.get(key_env)),
+                "configured": (
+                    bool(self.env.get(key_env)) if key_env else True
+                ) and (
+                    not oauth_enabled or bool(oauth_status.get("client_configured", True))
+                ),
+                "oauth_enabled": oauth_enabled,
+                "oauth_session_saved": bool(oauth_status.get("session_saved")),
+                "oauth_client_id_env": str(item.get("oauth_client_id_env", "") or ""),
+                "oauth_client_secret_env": str(item.get("oauth_client_secret_env", "") or ""),
             })
         return rows
 
@@ -1306,8 +1371,17 @@ class ExtensionManager:
         key_env: str = "",
         key_header: str = "Authorization",
         key_prefix: str = "Bearer ",
-    ) -> dict[str, str]:
-        record = self._validate_mcp_definition(name, label, url, key_env, key_header, key_prefix)
+        oauth_enabled: bool = False,
+        oauth_client_id_env: str = "",
+        oauth_client_secret_env: str = "",
+        oauth_scope: str = "",
+        oauth_auth_method: str = "none",
+    ) -> dict[str, Any]:
+        record = self._validate_mcp_definition(
+            name, label, url, key_env, key_header, key_prefix,
+            oauth_enabled, oauth_client_id_env, oauth_client_secret_env,
+            oauth_scope, oauth_auth_method,
+        )
         data = self._read_integrations()
         servers = data.get("servers", [])
         if not isinstance(servers, list):
@@ -1318,7 +1392,37 @@ class ExtensionManager:
         data["servers"] = servers
         self._write_integrations(data)
         self._reload_integration_hub()
-        return {key: value for key, value in record.items() if key not in {"key_prefix"}}
+        return {
+            key: value for key, value in record.items()
+            if key not in {"key_prefix"}
+        }
+
+    def connect_mcp_oauth(self, name: str) -> dict[str, Any]:
+        key = str(name or "").strip().lower()
+        if self.integration_hub is None:
+            raise ExtensionError("محور التكاملات غير متاح داخل VEIO.")
+        try:
+            client = self.integration_hub.mcp(key)
+            tools = client.list_tools()
+        except Exception as exc:
+            raise ExtensionError(f"تعذر ربط خادم MCP عبر OAuth ({type(exc).__name__}).") from None
+        return {
+            "name": key,
+            "tool_count": len(tools),
+            "tools": [
+                str(item.get("name", "")) for item in tools[:100]
+                if isinstance(item, dict)
+            ],
+        }
+
+    def disconnect_mcp_oauth(self, name: str) -> bool:
+        key = str(name or "").strip().lower()
+        if self.integration_hub is None:
+            raise ExtensionError("محور التكاملات غير متاح داخل VEIO.")
+        try:
+            return bool(self.integration_hub.clear_oauth_credentials(key))
+        except Exception as exc:
+            raise ExtensionError(f"تعذر فصل جلسة OAuth ({type(exc).__name__}).") from None
 
     def remove_mcp_server(self, name: str) -> bool:
         key = str(name or "").strip().lower()
@@ -1328,9 +1432,21 @@ class ExtensionManager:
         servers = data.get("servers", [])
         if not isinstance(servers, list):
             raise ExtensionError("قائمة servers داخل integrations.json غير صالحة.")
-        remaining = [x for x in servers if not (isinstance(x, dict) and str(x.get("name", "")).lower() == key)]
-        if len(remaining) == len(servers):
+        selected = next(
+            (item for item in servers if isinstance(item, dict) and str(item.get("name", "")).lower() == key),
+            None,
+        )
+        if selected is None:
             raise ExtensionError("خادم MCP غير موجود ضمن الإضافات المخصصة.")
+        if selected.get("oauth_enabled") is True and self.integration_hub is not None:
+            try:
+                self.integration_hub.clear_oauth_credentials(key)
+            except Exception as exc:
+                raise ExtensionError(f"تعذر إزالة جلسة OAuth قبل حذف الخادم ({type(exc).__name__}).") from None
+        remaining = [
+            item for item in servers
+            if not (isinstance(item, dict) and str(item.get("name", "")).lower() == key)
+        ]
         data["servers"] = remaining
         self._write_integrations(data)
         self._reload_integration_hub()
