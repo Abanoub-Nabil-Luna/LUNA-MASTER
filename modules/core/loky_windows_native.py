@@ -10,6 +10,29 @@
 from __future__ import annotations
 
 import os
+import re
+
+
+_SENSITIVE_UI_VALUE_PATTERNS = (
+    re.compile(
+        r"\\b(?:api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|"
+        r"password|passwd|secret|authorization|bearer)\\b\\s*[:=]\\s*[^\\s,;]+",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\\b(?:sk-[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,}|"
+        r"ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
+        r"xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\\b"
+    ),
+)
+
+
+def _redact_sensitive_ui_text(value: str) -> str:
+    """Hide credential-like UI values even when the provider didn't flag them as password fields."""
+    text = str(value or "")
+    if any(pattern.search(text) for pattern in _SENSITIVE_UI_VALUE_PATTERNS):
+        return "[نص حساس محجوب]"
+    return text[:180]
 
 
 class WindowsNativeError(RuntimeError):
@@ -162,7 +185,7 @@ class WindowsNativeControl:
                     title = str(getattr(node.element_info, 'name', '') or '')
                 except Exception:
                     pass
-            title = title[:180] if title else '[نص غير متاح]'
+            title = _redact_sensitive_ui_text(title) if title else '[نص غير متاح]'
         element_info = getattr(node, 'element_info', None)
         try:
             control_type = str(getattr(element_info, 'control_type', '') or '')[:60]
