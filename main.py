@@ -918,8 +918,8 @@ class AIWorker(QThread):
                     web_block, web_sources = self.web_fn()
                 except Exception:
                     web_block, web_sources = '', []
-                if web_block:  # السياق يُضاف لنسخة الطلب فقط ولا يُحفظ في سجل المحادثة
-                    messages = list(self.messages)
+                if web_block:  # السياق يُضاف لنسخة الطلب فقط مع الحفاظ على توجيه الوضع التلقائي
+                    messages = list(messages)
                     messages[-1] = {**messages[-1], 'content': str(messages[-1]['content']) + '\n\n' + web_block}
 
             def _single_shot() -> str:
