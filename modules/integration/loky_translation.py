@@ -87,6 +87,8 @@ def translate_text(text, source, target, *, translator=None, env=None) -> dict:
     if src == tgt:
         return {"status": "ok", "feature": FEATURE_ID, "engine": "identity", "text": str(text or "")}
     module = translator if translator is not None else _load_argos()
+    if module is not None and not hasattr(module, 'translate'):
+        module = module()
     if module is None:
         return {
             "status": "unavailable_needs_setup",
