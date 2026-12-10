@@ -148,6 +148,20 @@
 | 11 غرفة التحكم | HolographicControlRoom Qt | تصميمات لوحة تحكم خفيفة | تطوير تدريجي داخل Qt |
 | 12 الشخصية والذاكرة | SemanticMemory + review/export APIs | OpenAdapt lessons for audit; existing memory engine | إكمال دورة الشخصية والخصوصية |
 
+## ما تم تطبيقه من البحث على main
+
+بعد فحص Avatar Creator، تم تطبيق نمط المعايرة per-prop/per-hand داخل VEIO دون نسخ ملفات المصدر الخارجية أو تغيير إصدار Three.js:
+
+- `modules/avatar3d/src/virtual-prop-calibration.js`: schema إصدار 1، بأوضاع مستقلة للهاتف والتابلت والكوب والقلم ولكل يد.
+- `modules/avatar3d/src/virtual-props.js`: استخدام إعدادات الموضع والدوران وهدف IK، مع تراجع للمعايرة السابقة عند فشل IK.
+- `modules/avatar3d/src/main.js`: حفظ محلي اختياري عبر WebEngine localStorage وجسر `window.VEIOAvatar`.
+- `modules/avatar3d/index.html` و`src/style.css`: لوحة «ضبط القبضة» بمدخلات X/Y/Z وتجربة وإعادة ضبط.
+- `src/virtual-prop-calibration.test.js` و`src/virtual-props.test.js`: اختبارات schema والحدود والتطبيق والتراجع.
+
+هذه **معايرة أولية قابلة للتعديل** وليست اعتمادًا بصريًا للقبضة. يلزم اختبارها على موديل LUNA النهائي للتأكد من وضع الأصابع والرسغ والتصادم ومدى الذراع. لم يتم رفع موديل أو ملف أصول جديد، ولم تتم إضافة dependency أو ترقية Three.js.
+
+التحقق الآلي: تشغيل Actions رقم [48552534505](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48552534505) أنهى مهمتي Windows وUbuntu بالفشل قبل تخصيص Runner؛ بيانات الوظائف أعادت `steps=null` و`logs_url=null`. لذلك لم يبدأ الاختبار أو البناء، ولا تُسجل هذه المحاولة كنتيجة نجاح أو فشل للكود.
+
 ## ترتيب التنفيذ بعد هذه المراجعة
 
 1. إغلاق فجوة التحقق والبناء على Windows وتحديث حالة الاختبارات دون اعتبار غياب Runner نجاحًا أو فشلًا للكود.
