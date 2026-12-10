@@ -2424,7 +2424,7 @@ header.addWidget(header_nav)
 header.addStretch(1)
 bell_button = QPushButton('🔔'); bell_button.setObjectName('topIcon')
 bell_button.setToolTip('اقتراحات وتحسينات VEIO'); bell_button.setCursor(Qt.PointingHandCursor)
-bell_button.clicked.connect(lambda: (pages.setCurrentWidget(improvement_page), refresh_suggestions()))
+bell_button.clicked.connect(lambda: open_settings_section('improve'))
 header.addWidget(bell_button)
 header.addWidget(subtitle); header.addWidget(ev_state)
 
@@ -2899,11 +2899,11 @@ quick_cards_row.addWidget(_build_quick_card(
     '\u2318', 'استكشف الوكلاء', 'مركز الوكيل وتنفيذ المهام.',
     lambda: pages.setCurrentWidget(agent_page)))
 quick_cards_row.addWidget(_build_quick_card(
-    '\u25a4', 'تابع دراستك', 'واصل الدراسة والتعلم من حيث توقفت.',
-    lambda: pages.setCurrentWidget(study_page)))
+    '\u25a4', 'اسأل LUNA عن دراستك', 'ابحثي في مصادرك أو تابعي كورساتك من المحادثة.',
+    lambda: (pages.setCurrentWidget(chat_page), message_input.setPlainText('ساعديني أتابع مذاكرتي من مصادري، أو افتحي منصة الدراسة إذا طلبت منك.'), message_input.setFocus())))
 quick_cards_row.addWidget(_build_quick_card(
-    '\u25a3', 'افتح الملفات', 'الملفات والمرفقات في مكان واحد.',
-    lambda: pages.setCurrentWidget(files_page)))
+    '\u25a3', 'ابحثي في ملفاتي', 'اطلبي من LUNA البحث داخل أسماء الملفات ومحتواها.',
+    lambda: (pages.setCurrentWidget(chat_page), message_input.setPlainText('ابحثي في ملفاتي عن '), message_input.setFocus())))
 for _qcard in range(quick_cards_row.count()):
     _w = quick_cards_row.itemAt(_qcard).widget()
     if _w is not None:
@@ -2946,7 +2946,7 @@ def _send_from_home():
 ask_field.returnPressed.connect(_send_from_home)
 ask_send_button.clicked.connect(_send_from_home)
 attach_button_home.clicked.connect(lambda: choose_files())
-mic_button_home.clicked.connect(lambda: pages.setCurrentWidget(voice_page))
+mic_button_home.clicked.connect(lambda: open_settings_section('audio'))
 
 # Frost Quick Overview panel — real values from the running app.
 overview_panel = QFrame(); overview_panel.setObjectName('overviewPanel'); overview_panel.setFixedWidth(282)
@@ -3336,7 +3336,7 @@ filter_row.addWidget(suggestion_filter); filter_row.addStretch(); imp_layout.add
 suggestions_container = QWidget(); suggestions_container.setObjectName('transparentBody')
 suggestions_layout = QVBoxLayout(suggestions_container); suggestions_layout.setAlignment(Qt.AlignTop); suggestions_layout.setContentsMargins(0, 0, 0, 0); suggestions_layout.setSpacing(10)
 imp_layout.addWidget(suggestions_container, 1)
-pages.addWidget(improvement_page)
+
 
 # مراقبة الجهاز
 monitor = QFrame(); monitor.setObjectName('monitor')
@@ -4175,7 +4175,7 @@ sandbox_button.clicked.connect(create_project_sandbox)
 refresh_suggestions_button.clicked.connect(refresh_suggestions)
 accept_all_button.clicked.connect(start_accept_all)
 suggestion_filter.currentIndexChanged.connect(refresh_suggestions)
-brain_button.clicked.connect(lambda: (pages.setCurrentWidget(improvement_page), refresh_suggestions()))
+brain_button.clicked.connect(lambda: open_settings_section('improve'))
 
 
 class _IntegrationTestBridge(QObject):
@@ -8275,25 +8275,24 @@ sync_dashboard_navigation()
 
 home_nav_button.clicked.connect(lambda: pages.setCurrentWidget(dashboard_page))
 chat_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
-study_nav_button.clicked.connect(lambda: pages.setCurrentWidget(study_page) if 'study_page' in globals() else pages.setCurrentWidget(chat_page))
-features_nav_button.clicked.connect(lambda: open_features_center())
-learning_nav_button.clicked.connect(lambda: brain_button.click())
+study_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+features_nav_button.clicked.connect(lambda: open_settings_section('manage'))
+learning_nav_button.clicked.connect(lambda: open_settings_section('improve'))
 memory_nav_button.clicked.connect(lambda: pages.setCurrentWidget(memory_page) if 'memory_page' in globals() else None)
 settings_nav_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else (dashboard_menu_button.click() if pages.currentWidget() is dashboard_page else hamburger_button.click()))
-open_suggestions_button.clicked.connect(lambda: brain_button.click())
+open_suggestions_button.clicked.connect(lambda: open_settings_section('improve'))
 # Stitch: header navigation targets the same real pages as the rail — nothing removed.
 nav_chat_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 nav_agent_button.clicked.connect(lambda: pages.setCurrentWidget(agent_page) if 'agent_page' in globals() else None)
 nav_memory_button.clicked.connect(lambda: pages.setCurrentWidget(memory_page) if 'memory_page' in globals() else None)
-nav_study_button.clicked.connect(lambda: pages.setCurrentWidget(study_page) if 'study_page' in globals() else pages.setCurrentWidget(chat_page))
-nav_voice_button.clicked.connect(lambda: pages.setCurrentWidget(voice_page) if 'voice_page' in globals() else None)
-nav_files_button.clicked.connect(lambda: pages.setCurrentWidget(files_page) if 'files_page' in globals() else None)
+nav_study_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+nav_voice_button.clicked.connect(lambda: open_settings_section('audio'))
+nav_files_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 nav_settings_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else None)
 nav_more_menu = QMenu(window)
 nav_more_menu.setLayoutDirection(Qt.RightToLeft)
 nav_more_menu.setStyleSheet(UI.MENU_QSS)
 nav_more_menu.addAction('الرئيسية', lambda: pages.setCurrentWidget(dashboard_page))
-nav_more_menu.addAction('الرؤية والصور', lambda: pages.setCurrentWidget(vision_page) if 'vision_page' in globals() else None)
 nav_more_menu.addAction('مركز التطوير الذاتي', lambda: brain_button.click())
 nav_more_button.setMenu(nav_more_menu)
 
@@ -8739,7 +8738,7 @@ voice_stop_button.clicked.connect(stop_audio)
 voice_stop_all_button.clicked.connect(lambda: stop_continuous_voice(show_message=True))
 voice_state_timer = QTimer(window); voice_state_timer.setInterval(700); voice_state_timer.timeout.connect(_sync_voice_page_status); voice_state_timer.start()
 _sync_voice_page_status()
-pages.addWidget(voice_page)
+
 
 
 # 2) Memory — live view of the same persistent facts store used by the assistant.
@@ -8962,7 +8961,7 @@ def start_vision_from_page():
 
 vision_pick_button.clicked.connect(start_vision_from_page)
 vision_open_chat_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
-pages.addWidget(vision_page)
+
 
 
 # 4) Agent — connects task submission to VEIO's existing guarded agents.
@@ -9057,7 +9056,7 @@ def open_study_tools_from_page():
 study_ask_button.clicked.connect(submit_study_query)
 study_tools_page_button.clicked.connect(open_study_tools_from_page)
 study_file_button.clicked.connect(attach_study_source)
-pages.addWidget(study_page)
+
 
 
 # 6) Files — manage pending attachments and pass them to the existing document/image pipeline.
@@ -9118,7 +9117,7 @@ files_remove_button.clicked.connect(remove_file_from_page)
 files_send_button.clicked.connect(submit_files_to_chat)
 pages.currentChanged.connect(lambda _index: refresh_files_page() if 'files_list' in globals() else None)
 refresh_files_page()
-pages.addWidget(files_page)
+
 
 
 # 7) Settings — one page for the settings already implemented in VEIO.
@@ -9421,10 +9420,10 @@ settings_emergency_button.clicked.connect(toggle_emergency_stop)
 pages.addWidget(settings_page)
 
 # Register first-class navigation for pages that had no destination in the legacy rail.
-voice_nav_button.clicked.connect(lambda: pages.setCurrentWidget(voice_page))
-vision_nav_button.clicked.connect(lambda: pages.setCurrentWidget(vision_page))
+voice_nav_button.clicked.connect(lambda: open_settings_section('audio'))
+vision_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 agent_nav_button.clicked.connect(lambda: pages.setCurrentWidget(agent_page))
-files_nav_button.clicked.connect(lambda: pages.setCurrentWidget(files_page))
+files_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 # Study, Memory, and Settings keep their single legacy-safe connections above.
 
 # Keep all duplicated page-level controls synchronized with the canonical actions.
@@ -9464,15 +9463,12 @@ def _build_palette_commands():
              run=lambda: pages.setCurrentWidget(dashboard_page)),
         dict(section='التنقل', label='المحادثة', hint='Ctrl+L للكتابة',
              run=lambda: pages.setCurrentWidget(chat_page)),
-        dict(section='التنقل', label='مركز التطوير الذاتي',
-             run=lambda: pages.setCurrentWidget(improvement_page)),
-        dict(section='التنقل', label='الصوت', run=lambda: pages.setCurrentWidget(voice_page)),
+        dict(section='الإعدادات', label='مركز التطوير الذاتي',
+             run=lambda: open_settings_section('improve')),
+        dict(section='الإعدادات', label='إعدادات الصوت', run=lambda: open_settings_section('audio')),
         dict(section='التنقل', label='الذاكرة', run=lambda: pages.setCurrentWidget(memory_page)),
-        dict(section='التنقل', label='الرؤية والصور', run=lambda: pages.setCurrentWidget(vision_page)),
-        dict(section='التنقل', label='الوكيل والمهام', run=lambda: pages.setCurrentWidget(agent_page)),
-        dict(section='التنقل', label='الدراسة', run=lambda: pages.setCurrentWidget(study_page)),
-        dict(section='التنقل', label='الملفات', run=lambda: pages.setCurrentWidget(files_page)),
-        dict(section='التنقل', label='الإعدادات', hint='Ctrl+,', run=lambda: pages.setCurrentWidget(settings_page)),
+                dict(section='التنقل', label='الوكيل والمهام', run=lambda: pages.setCurrentWidget(agent_page)),
+                        dict(section='التنقل', label='الإعدادات', hint='Ctrl+,', run=lambda: pages.setCurrentWidget(settings_page)),
         dict(section='النظام', label='غرفة التحكم الهولوجرافية', hint='Ctrl+Shift+H', run=open_control_room),
         dict(section='أوامر', label='محادثة جديدة', hint='Ctrl+N', run=new_chat),
         dict(section='أوامر', label='البحث في المحادثات', hint='Ctrl+F',
