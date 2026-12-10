@@ -11,7 +11,8 @@
     "lab:motion": "node scripts/prepare-luna-model.mjs && vite --config vendor/motion-engine/lab/vite.config.js",
     "lint:motion": "eslint --config vendor/motion-engine/eslint.config.js vendor/motion-engine/src vendor/motion-engine/test",
     "format:check:motion": "prettier --config vendor/motion-engine/.prettierrc.json --check vendor/motion-engine/src vendor/motion-engine/test vendor/motion-engine/lab",
-    "prepare:model": "node scripts/prepare-luna-model.mjs"
+    "prepare:model": "node scripts/prepare-luna-model.mjs",
+    "validate:final": "node scripts/validate-luna-final-model.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
