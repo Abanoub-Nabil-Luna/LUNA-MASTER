@@ -14,6 +14,8 @@ def _write_glb(
     extension_name: str = "VRMC_vrm",
     include_humanoid: bool = True,
     external_uri: str | None = None,
+    facial_data: dict | None = None,
+    morph_target_count: int = 0,
 ) -> Path:
     metadata = {
         "name": "LUNA Test",
@@ -46,6 +48,13 @@ def _write_glb(
         "extensionsUsed": [extension_name],
         "extensions": {extension_name: extension},
     }
+    if morph_target_count > 0:
+        document["nodes"].append({"mesh": 0})
+        document["meshes"] = [{
+            "primitives": [{"targets": [{} for _ in range(morph_target_count)]}]
+        }]
+    if facial_data:
+        extension.update(facial_data)
     if external_uri:
         document["images"] = [{"uri": external_uri}]
 
@@ -440,3 +449,136 @@ def test_legacy_vrm0_license_metadata_is_preserved(tmp_path):
     assert info.license_url == "https://example.invalid/license"
     assert info.other_license_url == "https://example.invalid/other"
     assert info.copyright_information == "Test copyright notice"
+
+
+def _vrm1_expression(index: int, *, node: int = 2, weight: float = 1.0) -> dict:
+    return {"morphTargetBinds": [{"node": node, "index": index, "weight": weight}]}
+
+
+def _vrm0_expression(index: int, *, mesh: int = 0, weight: float = 100.0) -> dict:
+    return {"binds": [{"mesh": mesh, "index": index, "weight": weight}]}
+
+
+def test_vrm1_reports_bound_visemes_blink_gaze_and_emotions(tmp_path):
+    names = {
+        "aa", "ih", "ou", "ee", "oh",
+        "blink", "blinkLeft", "blinkRight",
+        "lookUp", "lookDown", "lookLeft", "lookRight",
+        "happy", "angry", "sad", "relaxed", "surprised",
+    }
+    expressions = {
+        "preset": {
+            name: _vrm1_expression(index)
+            for index, name in enumerate(sorted(names))
+        },
+        "custom": {"smirkLeft": _vrm1_expression(20)},
+    }
+    source = _write_glb(
+        tmp_path / "LUNA-full-face.vrm",
+        facial_data={"expressions": expressions, "lookAt": {"type": "bone"}},
+        morph_target_count=21,
+    )
+
+    info = LunaAvatarModelStore.validate(source)
+    report = info.facial_controls
+
+    assert report["schema"] == "VRM 1.0"
+    assert report["morph_target_count"] == 21
+    assert report["lip_sync_complete"] is True
+    assert report["blink_available"] is True
+    assert report["groups"]["gaze"]["complete"] is True
+    assert report["groups"]["emotion"]["complete"] is True
+    assert report["look_at_mode"] == "bone"
+    assert report["custom_expression_count"] == 1
+    assert report["has_basic_face_controls"] is True
+    assert report["warnings"][-1].startswith("وجود Morph Target")
+    assert info.to_dict()["facial_controls"] == report
+
+
+def test_vrm1_reports_declared_but_unbound_and_missing_presets_without_rejecting_import(tmp_path):
+    source = _write_glb(
+        tmp_path / "LUNA-partial-face.vrm",
+        facial_data={
+            "expressions": {
+                "preset": {
+                    "aa": _vrm1_expression(0),
+                    "ih": _vrm1_expression(1, node=99),
+                    "blink": _vrm1_expression(99),
+                }
+            }
+        },
+        morph_target_count=1,
+    )
+
+    info = LunaAvatarModelStore.validate(source)
+    report = info.facial_controls
+
+    assert report["lip_sync_complete"] is False
+    assert report["groups"]["lip_sync"]["available"] == ["aa"]
+    assert report["groups"]["lip_sync"]["declared_but_unbound"] == ["ih"]
+    assert report["groups"]["lip_sync"]["missing"] == ["ih", "ou", "ee", "oh"]
+    assert report["groups"]["blink"]["available"] == []
+    assert report["look_at_mode"] == "none"
+    assert any("أشكال فم ناقصة" in warning for warning in report["warnings"])
+
+
+def test_vrm0_maps_legacy_aieou_blink_gaze_and_emotion_presets(tmp_path):
+    legacy_groups = []
+    entries = [
+        ("A", 0), ("I", 1), ("U", 2), ("E", 3), ("O", 4),
+        ("Blink", 5), ("Blink_L", 6), ("Blink_R", 7),
+        ("LookUp", 8), ("LookDown", 9), ("LookLeft", 10), ("LookRight", 11),
+        ("Joy", 12), ("Angry", 13), ("Sorrow", 14), ("Fun", 15),
+        ("MyCustomFace", 16),
+    ]
+    for preset_name, index in entries:
+        legacy_groups.append({
+            "presetName": preset_name,
+            **_vrm0_expression(index),
+        })
+    source = _write_glb(
+        tmp_path / "LUNA-legacy-full.vrm",
+        extension_name="VRM",
+        facial_data={"blendShapeMaster": {"blendShapeGroups": legacy_groups}},
+        morph_target_count=17,
+    )
+
+    report = LunaAvatarModelStore.validate(source).facial_controls
+    assert report["schema"] == "VRM 0.x"
+    assert report["lip_sync_complete"] is True
+    assert report["groups"]["lip_sync"]["available"] == ["aa", "ih", "ou", "ee", "oh"]
+    assert report["blink_available"] is True
+    assert report["groups"]["gaze"]["complete"] is True
+    assert report["groups"]["emotion"]["complete"] is True
+    assert report["custom_expression_count"] == 1
+
+
+def test_facial_report_does_not_count_zero_weight_or_out_of_range_morphs(tmp_path):
+    source = _write_glb(
+        tmp_path / "LUNA-invalid-facial-binds.vrm",
+        facial_data={
+            "expressions": {
+                "preset": {
+                    "aa": _vrm1_expression(0, weight=0),
+                    "ih": _vrm1_expression(10),
+                }
+            }
+        },
+        morph_target_count=1,
+    )
+
+    report = LunaAvatarModelStore.validate(source).facial_controls
+    assert report["groups"]["lip_sync"]["available"] == []
+    assert set(report["groups"]["lip_sync"]["declared_but_unbound"]) == {"aa", "ih"}
+    assert report["has_basic_face_controls"] is False
+
+
+def test_vrm_without_facial_expressions_remains_importable_with_clear_warnings(tmp_path):
+    source = _write_glb(tmp_path / "LUNA-no-face.vrm", morph_target_count=0)
+    info = LunaAvatarModelStore.validate(source)
+
+    assert info.spec_version == "1.0"
+    assert info.facial_controls["lip_sync_complete"] is False
+    assert info.facial_controls["blink_available"] is False
+    assert info.facial_controls["has_basic_face_controls"] is False
+    assert len(info.facial_controls["warnings"]) >= 3
