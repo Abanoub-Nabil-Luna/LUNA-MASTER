@@ -70,8 +70,11 @@ _VRM0_FACIAL_PRESETS = {
 def _valid_morph_weight(record: Any) -> bool:
     if not isinstance(record, dict):
         return False
+    raw_weight = record.get("weight")
+    if isinstance(raw_weight, bool):
+        return False
     try:
-        weight = float(record.get("weight"))
+        weight = float(raw_weight)
     except (TypeError, ValueError, OverflowError):
         return False
     return math.isfinite(weight) and weight > 0.0
@@ -220,6 +223,16 @@ def analyze_vrm_facial_controls(document: dict[str, Any], vrm_version: str) -> d
             elif has_binding and preset_name not in known_legacy_names:
                 custom_supported += 1
 
+        first_person = legacy.get("firstPerson")
+        if isinstance(first_person, dict):
+            legacy_look_at = str(first_person.get("lookAtTypeName") or "")
+            if legacy_look_at == "Bone":
+                look_at_mode = "bone"
+            elif legacy_look_at == "BlendShape":
+                look_at_mode = "expression"
+        if look_at_mode == "none" and supported["gaze"]:
+            look_at_mode = "expression"
+
     groups_report: dict[str, dict[str, Any]] = {}
     for group, names in _VRM1_FACIAL_PRESETS.items():
         available = [name for name in names if name in supported[group]]
@@ -233,12 +246,16 @@ def analyze_vrm_facial_controls(document: dict[str, Any], vrm_version: str) -> d
             "complete": not missing,
         }
 
-    morph_target_count = sum(
-        len(primitive.get("targets", []))
-        for mesh in meshes if isinstance(mesh, dict)
-        for primitive in (mesh.get("primitives") or []) if isinstance(primitive, dict)
-        and isinstance(primitive.get("targets"), list)
-    )
+    morph_target_count = 0
+    for mesh in meshes:
+        if not isinstance(mesh, dict):
+            continue
+        primitives = mesh.get("primitives")
+        if not isinstance(primitives, list):
+            continue
+        for primitive in primitives:
+            if isinstance(primitive, dict) and isinstance(primitive.get("targets"), list):
+                morph_target_count += len(primitive["targets"])
     lip_sync_complete = groups_report["lip_sync"]["complete"]
     blink_available = bool(groups_report["blink"]["available"])
     basic_face_controls = bool(
@@ -253,14 +270,17 @@ def analyze_vrm_facial_controls(document: dict[str, Any], vrm_version: str) -> d
         )
     if not blink_available:
         warnings.append("لا توجد أشكال رمش مربوطة؛ سيعتمد الرمش على العارض أو حركة العظام إن توفرت.")
-    if look_at_mode == "none" and not groups_report["gaze"]["available"]:
-        warnings.append("لا توجد قنوات نظرات Morph ولا إعداد LookAt معروف في ملف VRM.")
+    if (
+        not groups_report["gaze"]["available"]
+        and look_at_mode != "bone"
+    ):
+        warnings.append("لا توجد قنوات نظرات Morph مربوطة ولا LookAt بالعظام؛ حركة العين الموجهة غير متاحة لهذا الموديل.")
     if not groups_report["emotion"]["available"]:
         warnings.append("لا توجد تعبيرات عاطفية قياسية مربوطة؛ قد تعمل التعبيرات المخصصة فقط.")
     warnings.append("وجود Morph Target لا يثبت جودة التشوه؛ يلزم معايرة بصرية على الشخصية نفسها.")
 
     return {
-        "schema": "VRM 1.0" if isinstance(vrmc, dict) else "VRM 0.x",
+        "schema": "VRM 1.0" if isinstance(vrmc, dict) or str(vrm_version).startswith("1") else "VRM 0.x",
         "morph_target_count": morph_target_count,
         "groups": groups_report,
         "look_at_mode": look_at_mode,
