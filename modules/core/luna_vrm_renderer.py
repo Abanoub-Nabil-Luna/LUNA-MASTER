@@ -100,6 +100,7 @@ def _primitive_has_morph_target(
         if (
             type(accessor_index) is int
             and 0 <= accessor_index < len(accessors)
+            and isinstance(accessors[accessor_index], dict)
         ):
             return True
     return False
