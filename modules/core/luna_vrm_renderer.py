@@ -80,10 +80,36 @@ def _valid_morph_weight(record: Any) -> bool:
     return math.isfinite(weight) and weight > 0.0
 
 
+def _primitive_has_morph_target(
+    primitive: Any,
+    morph_index: int,
+    accessors: list[Any],
+) -> bool:
+    if not isinstance(primitive, dict):
+        return False
+    targets = primitive.get("targets")
+    if not isinstance(targets, list) or not 0 <= morph_index < len(targets):
+        return False
+    target = targets[morph_index]
+    if not isinstance(target, dict):
+        return False
+    # glTF morph targets deform POSITION, NORMAL and/or TANGENT accessors.
+    # An empty dictionary or an out-of-range accessor is only a placeholder.
+    for semantic in ("POSITION", "NORMAL", "TANGENT"):
+        accessor_index = target.get(semantic)
+        if (
+            type(accessor_index) is int
+            and 0 <= accessor_index < len(accessors)
+        ):
+            return True
+    return False
+
+
 def _has_vrm1_morph_binding(
     binding: Any,
     nodes: list[Any],
     meshes: list[Any],
+    accessors: list[Any],
 ) -> bool:
     if not isinstance(binding, dict) or not _valid_morph_weight(binding):
         return False
@@ -104,9 +130,7 @@ def _has_vrm1_morph_binding(
     if not isinstance(primitives, list):
         return False
     return any(
-        isinstance(primitive, dict)
-        and isinstance(primitive.get("targets"), list)
-        and morph_index < len(primitive["targets"])
+        _primitive_has_morph_target(primitive, morph_index, accessors)
         for primitive in primitives
     )
 
@@ -114,6 +138,7 @@ def _has_vrm1_morph_binding(
 def _has_vrm0_morph_binding(
     binding: Any,
     meshes: list[Any],
+    accessors: list[Any],
 ) -> bool:
     if not isinstance(binding, dict) or not _valid_morph_weight(binding):
         return False
@@ -128,9 +153,7 @@ def _has_vrm0_morph_binding(
     if not isinstance(primitives, list):
         return False
     return any(
-        isinstance(primitive, dict)
-        and isinstance(primitive.get("targets"), list)
-        and morph_index < len(primitive["targets"])
+        _primitive_has_morph_target(primitive, morph_index, accessors)
         for primitive in primitives
     )
 
@@ -147,6 +170,7 @@ def analyze_vrm_facial_controls(document: dict[str, Any], vrm_version: str) -> d
     extensions = extensions if isinstance(extensions, dict) else {}
     nodes = document.get("nodes") if isinstance(document.get("nodes"), list) else []
     meshes = document.get("meshes") if isinstance(document.get("meshes"), list) else []
+    accessors = document.get("accessors") if isinstance(document.get("accessors"), list) else []
 
     supported = {group: set() for group in _VRM1_FACIAL_PRESETS}
     declared = {group: set() for group in _VRM1_FACIAL_PRESETS}
@@ -170,7 +194,7 @@ def analyze_vrm_facial_controls(document: dict[str, Any], vrm_version: str) -> d
                 expression = presets.get(name)
                 binds = expression.get("morphTargetBinds") if isinstance(expression, dict) else None
                 if isinstance(binds, list) and any(
-                    _has_vrm1_morph_binding(bind, nodes, meshes) for bind in binds
+                    _has_vrm1_morph_binding(bind, nodes, meshes, accessors) for bind in binds
                 ):
                     supported[group].add(name)
 
@@ -213,7 +237,7 @@ def analyze_vrm_facial_controls(document: dict[str, Any], vrm_version: str) -> d
             )
             binds = blend_group.get("binds")
             has_binding = isinstance(binds, list) and any(
-                _has_vrm0_morph_binding(bind, meshes) for bind in binds
+                _has_vrm0_morph_binding(bind, meshes, accessors) for bind in binds
             )
             if standard_group is not None:
                 standard_name = reverse_maps[standard_group][preset_name]
@@ -254,8 +278,13 @@ def analyze_vrm_facial_controls(document: dict[str, Any], vrm_version: str) -> d
         if not isinstance(primitives, list):
             continue
         for primitive in primitives:
-            if isinstance(primitive, dict) and isinstance(primitive.get("targets"), list):
-                morph_target_count += len(primitive["targets"])
+            targets = primitive.get("targets") if isinstance(primitive, dict) else None
+            if not isinstance(targets, list):
+                continue
+            morph_target_count += sum(
+                _primitive_has_morph_target(primitive, index, accessors)
+                for index in range(len(targets))
+            )
     lip_sync_complete = groups_report["lip_sync"]["complete"]
     blink_available = bool(groups_report["blink"]["available"])
     basic_face_controls = bool(
