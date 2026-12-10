@@ -2440,7 +2440,7 @@ lang_toggle.setToolTip('تبديل اتجاه الواجهة بين العربي
 lang_toggle.setCursor(Qt.PointingHandCursor); lang_toggle.setFixedHeight(30); lang_toggle.setFixedWidth(46)
 header.addWidget(lang_toggle)
 nav_more_button = QPushButton('المزيد'); nav_more_button.setObjectName('headerNavLink')
-nav_more_button.setToolTip('صفحات إضافية: الرئيسية، الرؤية، مركز التطوير الذاتي')
+nav_more_button.setToolTip('صفحات إضافية')
 nav_more_button.setCursor(Qt.PointingHandCursor); nav_more_button.setFixedHeight(30)
 header.addWidget(nav_more_button)
 learning_toggle = QPushButton('⏸ إيقاف التعلم')
@@ -9534,7 +9534,6 @@ settings_font_combo.currentIndexChanged.connect(settings_font_changed)
 settings_privacy_combo.currentIndexChanged.connect(settings_privacy_changed)
 settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
-settings_continuous_toggle.toggled.connect(_voice_page_continuous_changed)
 settings_arabic_align_toggle.toggled.connect(settings_arabic_align_changed)
 settings_virtual_props_toggle.toggled.connect(settings_virtual_props_changed)
 settings_room_button.clicked.connect(open_control_room)
@@ -9545,6 +9544,18 @@ voice_selector.currentIndexChanged.connect(lambda index: (settings_voice_selecto
 settings_features_button.clicked.connect(open_features_center)
 settings_emergency_button.clicked.connect(toggle_emergency_stop)
 pages.addWidget(settings_page)
+
+# Capabilities are accessed through LUNA; only the chat and agent remain in the main navigation.
+# Their legacy widgets and services stay registered in memory for compatibility, but are not destinations.
+for _legacy_nav_button in (
+    nav_study_button, nav_voice_button, nav_files_button,
+    voice_nav_button, vision_nav_button, study_nav_button, files_nav_button,
+    features_nav_button, learning_nav_button,
+):
+    try:
+        _legacy_nav_button.hide()
+    except Exception:
+        pass
 
 # Register first-class navigation for pages that had no destination in the legacy rail.
 voice_nav_button.clicked.connect(lambda: open_settings_section('audio'))
