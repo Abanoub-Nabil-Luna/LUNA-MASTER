@@ -211,6 +211,18 @@ def test_agent_tools_require_local_screen_consent_and_memory_opt_in():
 
 
 
+
+def test_mutating_ui_actions_disclose_their_verification_level():
+    source = (ROOT / 'modules' / 'core' / 'loky_windows_native.py').read_text(encoding='utf-8')
+    assert "node.get_value()" in source
+    assert "verification = 'verified'" in source
+    assert "verification = 'mismatch'" in source
+    assert "verification = 'unavailable'" in source
+    assert "verification=not_checked" in source
+    assert "'verification': verification" in source
+    assert "'chars': len(value)" in source
+    assert "set_text: {trail}; verification={verification}" in source
+
 def test_sensitive_non_password_ui_values_are_redacted():
     secrets = [
         "API_KEY=sk-1234567890abcdefghijklmnop",
