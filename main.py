@@ -187,6 +187,8 @@ from loky_speech import (record_utterance, transcribe as whisper_transcribe, war
 from lok_web import WebIntelligence  # بحث متعدد المصادر + قراءة صفحات + متصفحات + طقس وعملات
 from lok_model_router import ModelRouter, ModelRouterError  # توجيه اختياري بين مزودي النماذج
 from loky_study_suite import StudySuite, StudySuiteError
+from luna_course_progress import CourseProgressStore
+from luna_file_search import search_user_files as _search_user_files
 from loky_media_study_tools import (MediaStudyTools, MediaStudyError, parse_mcq_answers, clean_reply_for_pdf,
                                     parse_image_request, parse_image_generation_request)
 from lok_podcast_studio import (build_podcast_script, synthesize_podcast, describe_podcast,
@@ -1512,9 +1514,11 @@ class ToolAgentWorker(QThread):
     confirm_requested = Signal(str)
     verification_ready = Signal(object)
 
-    def __init__(self, task: str, context: str, level: str, tools: list):
+    def __init__(self, task: str, context: str, level: str, tools: list, max_steps: int = 16, max_seconds: int = 210):
         super().__init__()
         self.task, self.context, self.level, self.tools = task, context, level, tools
+        self.max_steps = max(1, min(int(max_steps), 40))
+        self.max_seconds = max(30, min(int(max_seconds), 600))
         self._confirm_event = threading.Event()
         self._confirm_answer = False
         self._cancelled = False
@@ -1549,7 +1553,8 @@ class ToolAgentWorker(QThread):
                 llm=lambda messages, **kw: _luna_model_complete(messages, **kw),
                 tools=self.tools, confirm=self._confirm, progress=self.progress_ready.emit,
                 should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
-                level=self.level, grant_permission=_grant_agent_permission)
+                level=self.level, max_steps=self.max_steps, max_seconds=self.max_seconds,
+                grant_permission=_grant_agent_permission)
             res = agent.run(self.task, self.context)
             if self._cancelled or self.isInterruptionRequested():
                 return
@@ -2419,7 +2424,7 @@ header.addWidget(header_nav)
 header.addStretch(1)
 bell_button = QPushButton('🔔'); bell_button.setObjectName('topIcon')
 bell_button.setToolTip('اقتراحات وتحسينات VEIO'); bell_button.setCursor(Qt.PointingHandCursor)
-bell_button.clicked.connect(lambda: (pages.setCurrentWidget(improvement_page), refresh_suggestions()))
+bell_button.clicked.connect(lambda: open_settings_section('improve'))
 header.addWidget(bell_button)
 header.addWidget(subtitle); header.addWidget(ev_state)
 
@@ -2435,7 +2440,7 @@ lang_toggle.setToolTip('تبديل اتجاه الواجهة بين العربي
 lang_toggle.setCursor(Qt.PointingHandCursor); lang_toggle.setFixedHeight(30); lang_toggle.setFixedWidth(46)
 header.addWidget(lang_toggle)
 nav_more_button = QPushButton('المزيد'); nav_more_button.setObjectName('headerNavLink')
-nav_more_button.setToolTip('صفحات إضافية: الرئيسية، الرؤية، مركز التطوير الذاتي')
+nav_more_button.setToolTip('صفحات إضافية')
 nav_more_button.setCursor(Qt.PointingHandCursor); nav_more_button.setFixedHeight(30)
 header.addWidget(nav_more_button)
 learning_toggle = QPushButton('⏸ إيقاف التعلم')
@@ -2461,6 +2466,10 @@ feature_help_action = hamburger_menu.addAction('أوامر الميزات')
 improvement_action = hamburger_menu.addAction('مركز التطوير الذاتي')
 integrations_action = hamburger_menu.addAction('التكاملات (GitHub / MCP)')
 extensions_action = hamburger_menu.addAction('مركز الإضافات / المتجر')
+# These management centers are grouped in Settings > إدارة VEIO, not as peer menu pages.
+for _settings_only_action in (features_action, improvement_action, integrations_action, extensions_action):
+    hamburger_menu.removeAction(_settings_only_action)
+settings_management_action = hamburger_menu.addAction('إدارة VEIO والإعدادات')
 learning_action = hamburger_menu.addAction('▶ تشغيل التعلم')
 emergency_action = hamburger_menu.addAction('⛔ إيقاف طوارئ')
 privacy_menu = hamburger_menu.addMenu('وضع الخصوصية')
@@ -2481,6 +2490,10 @@ continuous_voice_action.setCheckable(True)
 wake_word_action = voice_menu.addAction('🟢 كلمة التنشيط: «LUNA»')
 wake_word_action.setCheckable(True)
 wake_word_action.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
+# Audio controls live in Settings > الصوت. Keep the canonical QAction objects internally
+# for state synchronization, but remove the duplicate submenu from the hamburger menu.
+hamburger_menu.removeAction(voice_menu.menuAction())
+audio_settings_action = hamburger_menu.addAction('إعدادات الصوت')
 hamburger_menu.addSeparator()
 show_history_action = hamburger_menu.addAction('إظهار / إخفاء سجل المحادثات')
 hamburger_menu.addSeparator()
@@ -2894,11 +2907,11 @@ quick_cards_row.addWidget(_build_quick_card(
     '\u2318', 'استكشف الوكلاء', 'مركز الوكيل وتنفيذ المهام.',
     lambda: pages.setCurrentWidget(agent_page)))
 quick_cards_row.addWidget(_build_quick_card(
-    '\u25a4', 'تابع دراستك', 'واصل الدراسة والتعلم من حيث توقفت.',
-    lambda: pages.setCurrentWidget(study_page)))
+    '\u25a4', 'اسأل LUNA عن دراستك', 'ابحثي في مصادرك أو تابعي كورساتك من المحادثة.',
+    lambda: (pages.setCurrentWidget(chat_page), message_input.setPlainText('ساعديني أتابع مذاكرتي من مصادري، أو افتحي منصة الدراسة إذا طلبت منك.'), message_input.setFocus())))
 quick_cards_row.addWidget(_build_quick_card(
-    '\u25a3', 'افتح الملفات', 'الملفات والمرفقات في مكان واحد.',
-    lambda: pages.setCurrentWidget(files_page)))
+    '\u25a3', 'ابحثي في ملفاتي', 'اطلبي من LUNA البحث داخل أسماء الملفات ومحتواها.',
+    lambda: (pages.setCurrentWidget(chat_page), message_input.setPlainText('ابحثي في ملفاتي عن '), message_input.setFocus())))
 for _qcard in range(quick_cards_row.count()):
     _w = quick_cards_row.itemAt(_qcard).widget()
     if _w is not None:
@@ -2941,7 +2954,7 @@ def _send_from_home():
 ask_field.returnPressed.connect(_send_from_home)
 ask_send_button.clicked.connect(_send_from_home)
 attach_button_home.clicked.connect(lambda: choose_files())
-mic_button_home.clicked.connect(lambda: pages.setCurrentWidget(voice_page))
+mic_button_home.clicked.connect(lambda: open_settings_section('audio'))
 
 # Frost Quick Overview panel — real values from the running app.
 overview_panel = QFrame(); overview_panel.setObjectName('overviewPanel'); overview_panel.setFixedWidth(282)
@@ -3331,7 +3344,7 @@ filter_row.addWidget(suggestion_filter); filter_row.addStretch(); imp_layout.add
 suggestions_container = QWidget(); suggestions_container.setObjectName('transparentBody')
 suggestions_layout = QVBoxLayout(suggestions_container); suggestions_layout.setAlignment(Qt.AlignTop); suggestions_layout.setContentsMargins(0, 0, 0, 0); suggestions_layout.setSpacing(10)
 imp_layout.addWidget(suggestions_container, 1)
-pages.addWidget(improvement_page)
+
 
 # مراقبة الجهاز
 monitor = QFrame(); monitor.setObjectName('monitor')
@@ -4170,7 +4183,7 @@ sandbox_button.clicked.connect(create_project_sandbox)
 refresh_suggestions_button.clicked.connect(refresh_suggestions)
 accept_all_button.clicked.connect(start_accept_all)
 suggestion_filter.currentIndexChanged.connect(refresh_suggestions)
-brain_button.clicked.connect(lambda: (pages.setCurrentWidget(improvement_page), refresh_suggestions()))
+brain_button.clicked.connect(lambda: open_settings_section('improve'))
 
 
 class _IntegrationTestBridge(QObject):
@@ -4919,15 +4932,13 @@ emergency_button.clicked.connect(toggle_emergency_stop)
 
 # القائمة الموحدة تستدعي نفس الأزرار الأصلية، وبالتالي لا تنشئ مسارات تنفيذ مكررة.
 new_chat_action.triggered.connect(lambda checked=False: new_chat_button.click())
-features_action.triggered.connect(lambda checked=False: features_button.click())
+features_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
 feature_help_action.triggered.connect(lambda checked=False: (message_input.setPlainText('اعرض أوامر الميزات'), send_message()))
-improvement_action.triggered.connect(lambda checked=False: brain_button.click())
-integrations_action.triggered.connect(lambda checked=False: open_integrations_center())
-extensions_action.triggered.connect(
-    lambda checked=False: open_extensions_dialog(
-        window, EXTENSION_MANAGER, WASM_PLUGIN_RUNTIME, _confirm_plugin_execution
-    )
-)
+improvement_action.triggered.connect(lambda checked=False: open_settings_section('improve'))
+integrations_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
+extensions_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
+settings_management_action.triggered.connect(lambda checked=False: open_settings_section('manage'))
+audio_settings_action.triggered.connect(lambda checked=False: open_settings_section('audio'))
 learning_action.triggered.connect(lambda checked=False: learning_toggle.click())
 emergency_action.triggered.connect(lambda checked=False: emergency_button.click())
 privacy_normal_action.triggered.connect(lambda checked=False: (message_input.setPlainText('الخصوصية عادي'), send_message()))
@@ -5804,6 +5815,68 @@ def _agent_link(path, label):
     return f"[[LOKY_LINK|{label}|{Path(path).resolve().as_uri()}]]"
 
 
+
+
+# LUNA-owned browser and course progress services initialize only when explicitly used.
+_LUNA_BROWSER_AGENT = None
+_LUNA_COURSE_PROGRESS = None
+
+
+def _luna_file_search_roots():
+    home = Path.home()
+    return [home / 'Desktop', home / 'Downloads', home / 'Documents',
+            home / 'Pictures', home / 'Videos', BASE_DIR]
+
+
+def _luna_course_progress_store():
+    global _LUNA_COURSE_PROGRESS
+    if _LUNA_COURSE_PROGRESS is None:
+        _LUNA_COURSE_PROGRESS = CourseProgressStore(BASE_DIR / 'study_data' / 'browser_course_progress.json')
+    return _LUNA_COURSE_PROGRESS
+
+
+def _get_luna_browser_agent():
+    global _LUNA_BROWSER_AGENT
+    if _LUNA_BROWSER_AGENT is None:
+        from loky_browser_agent import LUNABrowserAgent
+
+        def authorize_browser_tool(tool_name, description):
+            _luna_gate.require('browser', central_permission_description(tool_name, description), origin='agent')
+
+        def save_browser_checkpoint(course_name, page_url, page_title, entries):
+            store = _luna_course_progress_store()
+            store.merge_page(course_name, page_url, page_title, entries)
+            store.mark(course_name, status='in_progress', last_url=page_url)
+
+        # Dedicated VEIO browser profile; never attaches to ordinary Chrome or imports its secrets.
+        _LUNA_BROWSER_AGENT = LUNABrowserAgent(
+            authorize=authorize_browser_tool,
+            checkpoint_callback=save_browser_checkpoint,
+        )
+    return _LUNA_BROWSER_AGENT
+
+
+def _format_course_progress(summary):
+    if not summary:
+        return 'لا توجد نتيجة محفوظة لهذا الكورس حتى الآن.'
+    rows = [
+        f"الكورس: {summary.get('course_name', 'غير محدد')}",
+        f"الحالة: {summary.get('status', 'غير محددة')}",
+        f"المحاضرات التي تم رصدها: {summary.get('lecture_count', 0)}",
+        f"المدد المعروفة: {summary.get('duration_count', 0)}",
+        f"إجمالي المدد المؤكدة: {summary.get('total_duration', 'غير محسوبة')}",
+    ]
+    for index, item in enumerate(summary.get('lectures', [])[:100], 1):
+        rows.append(f"{index}. {item.get('title', 'محاضرة بدون عنوان')} — {item.get('duration', 'غير متاحة')}")
+        if item.get('url'):
+            rows.append(f"   {item['url']}")
+    if summary.get('last_error'):
+        rows.append("آخر عائق: " + str(summary['last_error']))
+    if summary.get('last_url'):
+        rows.append("آخر صفحة: " + str(summary['last_url']))
+    rows.append("العدد يشمل الصفحات التي تم فحصها وحفظها فقط؛ لا تعلن اكتمال الكورس قبل التحقق من كل الصفحات.")
+    return '\n'.join(rows)
+
 def _build_agent_tools(privacy_local):
     """أدوات الوكيل. في وضع الخصوصية لا توجد أدوات تتصل بالإنترنت."""
     tools = [math_tool_spec(),
@@ -5822,6 +5895,48 @@ def _build_agent_tools(privacy_local):
     tools.append(Tool('search_files', "Search the user's own imported study sources/notes/lectures.",
                       {'query': 'keywords'}, search_files))
 
+    def ask_study_sources(args):
+        question = str(args.get('question', '')).strip()
+        if not question:
+            return 'اكتب سؤالًا عن مصادر الدراسة.'
+        if not privacy_local:
+            return STUDY_SUITE.ask_sources(question, limit=6)
+        hits = STUDY_SUITE.search_sources(question, limit=5)
+        if not hits:
+            return 'لم أجد إجابة مطابقة في مصادر الدراسة المحفوظة.'
+        return '\n\n'.join(
+            f"{hit.get('source_name', 'مصدر')} — {hit.get('excerpt', '')[:900]}"
+            for hit in hits
+        )
+
+    tools.append(Tool(
+        'ask_study_sources',
+        "Answer a study question using only the user's imported study sources; cite source names and say when evidence is missing.",
+        {'question': 'question about the user’s own course material'},
+        ask_study_sources, risk='read', always_confirm=True, permission='privacy_read',
+    ))
+
+    def search_user_files(args):
+        query = str(args.get('query', '')).strip()
+        if not query:
+            return 'اكتب اسم الملف أو العبارة التي تريد البحث عنها.'
+        found = _search_user_files(query, _luna_file_search_roots(), limit=12)
+        if not found:
+            return 'لم أجد تطابقًا في أسماء الملفات أو محتواها داخل مجلدات VEIO وDesktop وDownloads وDocuments وPictures وVideos.'
+        rows = []
+        for item in found:
+            rows.append(f"- {item['name']} — {item['match_type']}\n  {item['path']}")
+            if item.get('snippet'):
+                rows.append("  مقتطف: " + item['snippet'])
+        return '\n'.join(rows)
+
+    tools.append(Tool(
+        'search_user_files',
+        "Search filenames and supported document text under VEIO, Desktop, Downloads, Documents, Pictures and Videos. Read-only; excludes secrets and app data.",
+        {'query': 'filename or words to find inside documents'},
+        search_user_files, risk='read', always_confirm=True, permission='privacy_read',
+    ))
+
     if not privacy_local:
         def web_search(args):
             data = WEB.search(str(args.get('query', '')), limit=6)
@@ -5836,6 +5951,174 @@ def _build_agent_tools(privacy_local):
                           {'query': 'search words'}, web_search))
         tools.append(Tool('read_page', 'Read the text of a web page (only URLs from the user or from search results).',
                           {'url': 'full URL'}, read_page))
+
+    if not privacy_local:
+        browser = _get_luna_browser_agent()
+        progress_store = _luna_course_progress_store()
+        for browser_spec in browser.tool_specs():
+            tool_name = browser_spec.get('name')
+            if tool_name == 'browser_collect_lectures':
+                def collect_course_page(args, _browser=browser, _store=progress_store):
+                    course_name = str(args.get('course', '') or '').strip()
+                    try:
+                        snapshot = json.loads(_browser.collect_lecture_page())
+                        if not isinstance(snapshot, dict):
+                            raise ValueError('بيانات صفحة المحاضرات غير صالحة.')
+                        entries = snapshot.get('entries') if isinstance(snapshot.get('entries'), list) else []
+                        selected_name = course_name or str(
+                            next(iter(snapshot.get('headings', []) or []), '') or snapshot.get('page_title') or 'مقرر دراسي'
+                        )
+                        summary = _store.merge_page(
+                            selected_name, str(snapshot.get('page_url', '') or ''),
+                            str(snapshot.get('page_title', '') or ''), entries,
+                        )
+                        _store.mark(selected_name, status='in_progress',
+                                    last_url=str(snapshot.get('page_url', '') or ''))
+                        rows = [
+                            f"تم حفظ نتائج الصفحة للكورس: {summary['course_name']}",
+                            f"العناصر المكتشفة في الصفحة: {len(entries)}",
+                            f"الإجمالي المحفوظ: {summary['lecture_count']}",
+                            f"المدد المعروفة: {summary['duration_count']}",
+                            f"إجمالي المدد المؤكدة: {summary['total_duration']}",
+                        ]
+                        if entries:
+                            rows.extend(
+                                f"- {item.get('title', 'محاضرة')} — {item.get('duration', 'غير متاحة')}"
+                                for item in summary.get('lectures', [])[-len(entries):]
+                            )
+                        if snapshot.get('pagination'):
+                            rows.append('اكتشفت صفحة تالية؛ استخدم فحص الكورس الشامل لمتابعة الصفحات.')
+                        return '\n'.join(rows)
+                    except Exception as exc:
+                        name = course_name or 'مهمة دراسة عبر المتصفح'
+                        try:
+                            saved = _store.mark(name, status='needs_user',
+                                                error=f"{type(exc).__name__}: {str(exc)[:220]}")
+                            count = saved.get('lecture_count', 0)
+                        except Exception:
+                            count = 0
+                        return (
+                            f"تعطلت قراءة صفحة المحاضرات ({type(exc).__name__}). "
+                            f"تم الاحتفاظ بالتقدم السابق: {count} محاضرة. "
+                            "لا تعلن اكتمال المهمة. وضّح العائق للمستخدم، وبعد إصلاحه استأنف من آخر صفحة محفوظة."
+                        )
+
+                tools.append(Tool(
+                    tool_name, browser_spec['description'],
+                    {'course': 'course name if it is not clear from the page'},
+                    collect_course_page,
+                    risk=browser_spec.get('risk', 'costly'),
+                    always_confirm=browser_spec.get('always_confirm', True),
+                    permission=browser_spec.get('permission', 'browser'),
+                ))
+            elif tool_name == 'browser_scan_course':
+                def scan_course_task(args, _browser=browser, _store=progress_store):
+                    course_name = str(args.get('course', '') or '').strip()
+                    if not course_name and args.get('resume'):
+                        latest = _store.latest()
+                        course_name = str(latest[0].get('course_name', '') if latest else '')
+                    resume_url = ''
+                    if bool(args.get('resume')):
+                        saved = _store.get(course_name) if course_name else None
+                        resume_url = str(saved.get('last_url', '') if saved else '')
+                        if not resume_url:
+                            return 'لم أجد رابط صفحة محفوظًا لاستكمال هذا الكورس. افتح صفحة الكورس أولًا.'
+                    try:
+                        raw = _browser.scan_course(
+                            course_name,
+                            max_lectures=int(args.get('max_lectures', 50)),
+                            resume_url=resume_url,
+                        )
+                        result = json.loads(raw)
+                        selected_name = str(result.get('course_name') or course_name or 'مقرر دراسي')
+                        needs_user = bool(result.get('needs_user'))
+                        complete = bool(result.get('complete'))
+                        status = 'completed' if complete else ('needs_user' if needs_user else 'partial')
+                        warnings = result.get('warnings') if isinstance(result.get('warnings'), list) else []
+                        saved = _store.mark(
+                            selected_name,
+                            status=status,
+                            last_url=str(result.get('last_url') or resume_url),
+                            error='؛ '.join(str(item) for item in warnings[:5]),
+                        )
+                        rows = [
+                            f"الكورس: {selected_name}",
+                            f"صفحات القوائم التي تم فحصها: {result.get('pages_scanned', 0)}",
+                            f"عدد المحاضرات: {saved.get('lecture_count', result.get('lecture_count', 0))}",
+                            f"المدد التي تم التأكد منها: {saved.get('duration_count', result.get('duration_count', 0))}",
+                            f"إجمالي المدد المؤكدة: {saved.get('total_duration', 'غير محسوبة')}",
+                            f"الحالة: {'اكتمل الفحص' if complete else ('يحتاج تدخلك' if needs_user else 'جزئي — يمكن استكماله')}",
+                        ]
+                        for index, item in enumerate(result.get('lectures', [])[:100], 1):
+                            rows.append(f"{index}. {item.get('title', 'محاضرة')} — {item.get('duration', 'غير متاحة')}")
+                        rows.extend("تنبيه: " + str(item) for item in warnings[:15])
+                        if not complete and not needs_user:
+                            rows.append('التقدم محفوظ. عند عودة الاتصال أو حل المشكلة قل «كملي فحص الكورس» لاستئنافه.')
+                        return '\n'.join(rows)
+                    except Exception as exc:
+                        name = course_name or 'مهمة دراسة عبر المتصفح'
+                        try:
+                            saved = _store.mark(
+                                name, status='needs_user',
+                                last_url=resume_url,
+                                error=f"{type(exc).__name__}: {str(exc)[:220]}",
+                            )
+                        except Exception:
+                            saved = None
+                        count = saved.get('lecture_count', 0) if isinstance(saved, dict) else 0
+                        return (
+                            f"تعطل فحص الكورس ({type(exc).__name__}: {str(exc)[:180]}). "
+                            f"التقدم السابق محفوظ: {count} محاضرة. أصلح المشكلة ثم اطلب «كملي فحص الكورس»."
+                        )
+
+                tools.append(Tool(
+                    tool_name, browser_spec['description'],
+                    {
+                        **browser_spec.get('params', {}),
+                        'resume': 'true to resume from the last saved course page after the user fixes a blocker',
+                    },
+                    scan_course_task,
+                    risk=browser_spec.get('risk', 'costly'),
+                    always_confirm=browser_spec.get('always_confirm', True),
+                    permission=browser_spec.get('permission', 'browser'),
+                ))
+            else:
+                tools.append(Tool(
+                    browser_spec['name'], browser_spec['description'], browser_spec.get('params', {}),
+                    browser_spec['fn'], risk=browser_spec.get('risk', 'read'),
+                    always_confirm=browser_spec.get('always_confirm', False),
+                    permission=browser_spec.get('permission', 'browser'),
+                ))
+
+        def get_course_progress(args):
+            name = str(args.get('course', '') or '').strip()
+            if name:
+                return _format_course_progress(progress_store.get(name))
+            latest = progress_store.latest()
+            if not latest:
+                return 'لا يوجد تقدم محفوظ لمهام منصات الدراسة حتى الآن.'
+            return '\n\n'.join(_format_course_progress(item) for item in latest)
+
+        tools.append(Tool(
+            'browser_get_course_progress',
+            "Read saved browser course scan progress so a stopped task can resume without losing the lectures already collected.",
+            {'course': 'optional course name; omit to list recent course scans'},
+            get_course_progress,
+        ))
+
+        def mark_course_progress(args):
+            name = str(args.get('course', '') or '').strip() or 'مهمة دراسة عبر المتصفح'
+            status = str(args.get('status', 'in_progress')).strip()
+            saved = progress_store.mark(name, status=status, error=str(args.get('error', '') or ''))
+            return _format_course_progress(saved)
+
+        tools.append(Tool(
+            'browser_mark_course_progress',
+            "Save local scan status as in_progress, needs_user, partial or completed. Mark completed only after verifying all course pages.",
+            {'course': 'course name', 'status': 'in_progress | needs_user | partial | completed', 'error': 'optional blocker'},
+            mark_course_progress, risk='write',
+        ))
+
 
     _AGENT_REMEMBER_DESCRIPTION = "Save a fact about the user to LOKY's permanent memory."
 
@@ -6236,7 +6519,12 @@ def _launch_tool_agent(task):
     level = PARTIAL_FEATURES.state.get('agent_level', 'ask')
     context = '\n'.join(f"{m.get('role')}: {str(m.get('content', ''))[:400]}" for m in conversation[-6:]
                         if m.get('role') in ('user', 'assistant'))
-    worker = ToolAgentWorker(task, context, level, _build_agent_tools(privacy_local))
+    browser_study_task = bool(re.search(r'(?:منصة|المنصه|الكورس|الكورس|محاضرات|محاضره|المحاضرات|lectures|course platform|learning platform)', task, re.I))
+    worker = ToolAgentWorker(
+        task, context, level, _build_agent_tools(privacy_local),
+        max_steps=30 if browser_study_task else 16,
+        max_seconds=360 if browser_study_task else 210,
+    )
     tool_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('tools')
     _ACTIVE_AGENT_TASK_IDS['tools'] = task_id
@@ -7606,12 +7894,27 @@ def send_message():
             answer = 'تم تحديث حالة المهمة.' if ok else 'تعذر تحديث المهمة.'
         else: answer = 'رقم المهمة غير موجود.'
         add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
-    search_match = re.match(r"^(?:ابحث عن ملف|دور على ملف|ابحث في الملفات)\s+(.+)$", message.strip())
+    search_match = re.match(
+        r"^(?:ابحث عن ملف|ابحثي عن ملف|دور على ملف|دوري على ملف|ابحث في الملفات|ابحثي في الملفات|ابحث في ملفاتي|ابحثي في ملفاتي|دور في الملفات|دوري في الملفات|دور في ملفاتي|دوري في ملفاتي)\s+(.+)$",
+        message.strip(),
+    )
     if search_match:
-        matches = LOK.search_local_files(search_match.group(1), roots=[BASE_DIR, Path.home() / 'Desktop', Path.home() / 'Downloads', Path.home() / 'Documents', Path.home() / 'Pictures'], limit=20)
-        answer = "\n".join(matches) if matches else "لم أجد ملفات بهذا الاسم داخل مجلد LOKY."
-        LOK.audit('local_file_search', {'query': search_match.group(1), 'matches': len(matches)})
-        add_chat_message('LOKY', answer, '#00d9ff'); speak_text(answer); return
+        query = re.sub(r'^(?:عن|داخل|باسم)\s+', '', search_match.group(1).strip(), flags=re.I)
+        if not _grant_agent_permission('privacy_read', 'LUNA local file search: ' + query[:120]):
+            add_chat_message('نظام الخصوصية', 'لم يتم البحث في الملفات لأن إذن القراءة لم يُمنح.', '#ffcc66')
+            finish_attached_files()
+            return
+        matches = _search_user_files(query, _luna_file_search_roots(), limit=20)
+        if matches:
+            answer = "\n".join(
+                f"• {item['name']} — {item['match_type']}\n  {item['path']}"
+                + (f"\n  مقتطف: {item['snippet']}" if item.get('snippet') else "")
+                for item in matches
+            )
+        else:
+            answer = "لم أجد تطابقًا في أسماء الملفات أو محتواها داخل مجلدات VEIO وDesktop وDownloads وDocuments وPictures وVideos."
+        LOK.audit('local_file_search', {'query': query[:160], 'matches': len(matches)})
+        add_chat_message('LUNA', answer, '#00d9ff'); speak_text(answer); finish_attached_files(); return
     # لا نرسل أوامر الملفات إلى منفذ أوامر الكمبيوتر.
     if not attached_files:
         looks_like_computer_action = bool(re.match(r"^(?:افتح|فتح|شغل|شغّل|open|launch|run)\s+", message.strip(), re.I))
@@ -8062,25 +8365,24 @@ sync_dashboard_navigation()
 
 home_nav_button.clicked.connect(lambda: pages.setCurrentWidget(dashboard_page))
 chat_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
-study_nav_button.clicked.connect(lambda: pages.setCurrentWidget(study_page) if 'study_page' in globals() else pages.setCurrentWidget(chat_page))
-features_nav_button.clicked.connect(lambda: open_features_center())
-learning_nav_button.clicked.connect(lambda: brain_button.click())
+study_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+features_nav_button.clicked.connect(lambda: open_settings_section('manage'))
+learning_nav_button.clicked.connect(lambda: open_settings_section('improve'))
 memory_nav_button.clicked.connect(lambda: pages.setCurrentWidget(memory_page) if 'memory_page' in globals() else None)
 settings_nav_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else (dashboard_menu_button.click() if pages.currentWidget() is dashboard_page else hamburger_button.click()))
-open_suggestions_button.clicked.connect(lambda: brain_button.click())
+open_suggestions_button.clicked.connect(lambda: open_settings_section('improve'))
 # Stitch: header navigation targets the same real pages as the rail — nothing removed.
 nav_chat_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 nav_agent_button.clicked.connect(lambda: pages.setCurrentWidget(agent_page) if 'agent_page' in globals() else None)
 nav_memory_button.clicked.connect(lambda: pages.setCurrentWidget(memory_page) if 'memory_page' in globals() else None)
-nav_study_button.clicked.connect(lambda: pages.setCurrentWidget(study_page) if 'study_page' in globals() else pages.setCurrentWidget(chat_page))
-nav_voice_button.clicked.connect(lambda: pages.setCurrentWidget(voice_page) if 'voice_page' in globals() else None)
-nav_files_button.clicked.connect(lambda: pages.setCurrentWidget(files_page) if 'files_page' in globals() else None)
+nav_study_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+nav_voice_button.clicked.connect(lambda: open_settings_section('audio'))
+nav_files_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 nav_settings_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else None)
 nav_more_menu = QMenu(window)
 nav_more_menu.setLayoutDirection(Qt.RightToLeft)
 nav_more_menu.setStyleSheet(UI.MENU_QSS)
 nav_more_menu.addAction('الرئيسية', lambda: pages.setCurrentWidget(dashboard_page))
-nav_more_menu.addAction('الرؤية والصور', lambda: pages.setCurrentWidget(vision_page) if 'vision_page' in globals() else None)
 nav_more_menu.addAction('مركز التطوير الذاتي', lambda: brain_button.click())
 nav_more_button.setMenu(nav_more_menu)
 
@@ -8499,11 +8801,14 @@ voice_card_layout.addWidget(voice_page_status)
 def _sync_voice_page_status():
     wake = bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False))
     continuous = bool(continuous_voice_worker is not None and continuous_voice_worker.isRunning())
-    voice_page_status.setText(
+    status_text = (
         'الحالة: ' + ('كلمة التنشيط تعمل' if wake else 'كلمة التنشيط متوقفة') +
         '  ·  ' + ('الاستماع المستمر نشط' if continuous else 'الاستماع المستمر متوقف') +
         '  ·  ' + ('الرد الصوتي مفعّل' if voice_reply_checkbox.isChecked() else 'الرد الصوتي مكتوب فقط')
     )
+    voice_page_status.setText(status_text)
+    if 'settings_audio_status' in globals():
+        settings_audio_status.setText(status_text)
 
 def _voice_page_wake_changed(enabled):
     if wake_word_action.isChecked() != bool(enabled):
@@ -8526,7 +8831,7 @@ voice_stop_button.clicked.connect(stop_audio)
 voice_stop_all_button.clicked.connect(lambda: stop_continuous_voice(show_message=True))
 voice_state_timer = QTimer(window); voice_state_timer.setInterval(700); voice_state_timer.timeout.connect(_sync_voice_page_status); voice_state_timer.start()
 _sync_voice_page_status()
-pages.addWidget(voice_page)
+
 
 
 # 2) Memory — live view of the same persistent facts store used by the assistant.
@@ -8749,7 +9054,7 @@ def start_vision_from_page():
 
 vision_pick_button.clicked.connect(start_vision_from_page)
 vision_open_chat_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
-pages.addWidget(vision_page)
+
 
 
 # 4) Agent — connects task submission to VEIO's existing guarded agents.
@@ -8844,7 +9149,7 @@ def open_study_tools_from_page():
 study_ask_button.clicked.connect(submit_study_query)
 study_tools_page_button.clicked.connect(open_study_tools_from_page)
 study_file_button.clicked.connect(attach_study_source)
-pages.addWidget(study_page)
+
 
 
 # 6) Files — manage pending attachments and pass them to the existing document/image pipeline.
@@ -8905,7 +9210,7 @@ files_remove_button.clicked.connect(remove_file_from_page)
 files_send_button.clicked.connect(submit_files_to_chat)
 pages.currentChanged.connect(lambda _index: refresh_files_page() if 'files_list' in globals() else None)
 refresh_files_page()
-pages.addWidget(files_page)
+
 
 
 # 7) Settings — one page for the settings already implemented in VEIO.
@@ -8976,8 +9281,27 @@ settings_privacy_note = QLabel('الوضع الخاص يوقف إرسال الم
 settings_privacy_note.setObjectName('workspaceCardHint'); settings_privacy_note.setWordWrap(True); settings_privacy_layout.addWidget(settings_privacy_note)
 settings_audio_card, settings_audio_layout = _workspace_card(settings_page_layout, 'الصوت')
 settings_wake_toggle = QCheckBox('كلمة التنشيط «LUNA»'); settings_wake_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
+settings_continuous_toggle = QCheckBox('الاستماع المستمر')
+settings_continuous_toggle.setChecked(bool(continuous_voice_worker is not None and continuous_voice_worker.isRunning()))
 settings_voice_reply_toggle = QCheckBox('الرد بالصوت'); settings_voice_reply_toggle.setChecked(voice_reply_checkbox.isChecked())
-settings_audio_layout.addWidget(settings_wake_toggle); settings_audio_layout.addWidget(settings_voice_reply_toggle)
+settings_audio_layout.addWidget(settings_wake_toggle)
+settings_audio_layout.addWidget(settings_continuous_toggle)
+settings_audio_layout.addWidget(settings_voice_reply_toggle)
+settings_voice_row = QHBoxLayout(); settings_voice_row.addWidget(QLabel('صوت LUNA'))
+settings_voice_selector = QComboBox()
+settings_voice_selector.addItem('بودي', 'ar-EG-ShakirNeural')
+settings_voice_selector.addItem('سلمى', 'ar-EG-SalmaNeural')
+settings_voice_selector.setCurrentIndex(max(0, voice_selector.currentIndex()))
+settings_voice_row.addWidget(settings_voice_selector, 1)
+settings_audio_layout.addLayout(settings_voice_row)
+settings_audio_actions = QHBoxLayout()
+settings_audio_stop_button = _workspace_button('إيقاف الرد الصوتي الحالي')
+settings_audio_stop_all_button = _workspace_button('إيقاف الاستماع المستمر')
+settings_audio_actions.addWidget(settings_audio_stop_button)
+settings_audio_actions.addWidget(settings_audio_stop_all_button)
+settings_audio_layout.addLayout(settings_audio_actions)
+settings_audio_status = QLabel(''); settings_audio_status.setObjectName('workspaceCardHint')
+settings_audio_status.setWordWrap(True); settings_audio_layout.addWidget(settings_audio_status)
 settings_arabic_align_toggle = QCheckBox('تحسين مزامنة حروف العربية مع حركة الفم')
 settings_arabic_align_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False)))
 settings_audio_layout.addWidget(settings_arabic_align_toggle)
@@ -9017,6 +9341,109 @@ settings_memory_layout.addWidget(settings_memory_auto_toggle)
 settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعيلها تُحفظ رسائلك في الذاكرة الدلالية المُهيأة داخل VEIO ويُسترجع السياق تلقائيًا. إيقافها يوقف الحفظ والاسترجاع الآليين ولا يحذف الذكريات السابقة. الحفظ الصريح بقول «احفظ في ذاكرة...» يظل منفصلًا.')
 settings_memory_note.setObjectName('workspaceCardHint'); settings_memory_note.setWordWrap(True)
 settings_memory_layout.addWidget(settings_memory_note)
+
+# All secondary management areas are grouped inside Settings.
+# Move the existing settings cards without rebuilding their underlying controls or state.
+settings_general_tab = QWidget()
+settings_general_layout = QVBoxLayout(settings_general_tab)
+settings_general_layout.setContentsMargins(4, 4, 4, 4)
+settings_general_layout.setSpacing(10)
+settings_audio_tab = QWidget()
+settings_audio_tab_layout = QVBoxLayout(settings_audio_tab)
+settings_audio_tab_layout.setContentsMargins(4, 4, 4, 4)
+settings_audio_tab_layout.setSpacing(10)
+while settings_page_layout.count():
+    _settings_item = settings_page_layout.takeAt(0)
+    _settings_widget = _settings_item.widget()
+    if _settings_widget is None:
+        continue
+    _settings_widget.setParent(None)
+    if _settings_widget is settings_audio_card:
+        settings_audio_tab_layout.addWidget(_settings_widget)
+    else:
+        settings_general_layout.addWidget(_settings_widget)
+settings_general_layout.addStretch(1)
+settings_audio_tab_layout.addStretch(1)
+
+settings_tabs = QTabWidget()
+settings_tabs.setObjectName('settingsSections')
+settings_page_layout.addWidget(settings_tabs)
+settings_tabs.addTab(settings_general_tab, 'عام')
+settings_tabs.addTab(settings_audio_tab, 'الصوت')
+
+# Improve is the existing live suggestions page, embedded as a Settings section.
+pages.removeWidget(improvement_page)
+settings_tabs.addTab(improvement_page, 'التطوير الذاتي')
+
+settings_management_tab = QWidget()
+settings_management_layout = QVBoxLayout(settings_management_tab)
+settings_management_layout.setContentsMargins(4, 4, 4, 4)
+settings_management_layout.setSpacing(10)
+settings_management_intro = QLabel('مركز إدارة VEIO: المهارات، التكاملات، الإضافات، غرفة التحكم وإعدادات رفيقة سطح المكتب LUNA.')
+settings_management_intro.setObjectName('workspaceCardHint')
+settings_management_intro.setWordWrap(True)
+settings_management_layout.addWidget(settings_management_intro)
+
+settings_manage_features_card, settings_manage_features_layout = _workspace_card(
+    settings_management_layout, 'المهارات والميزات — Features',
+    'استعرض حالة القدرات ومجموعاتها، وفعّل ما تحتاجه أو عطّله دون حذف إعداداته.'
+)
+settings_manage_features_button = _workspace_button('فتح إدارة المهارات والميزات')
+settings_manage_features_layout.addWidget(settings_manage_features_button)
+
+settings_manage_integrations_card, settings_manage_integrations_layout = _workspace_card(
+    settings_management_layout, 'التكاملات — Integrations',
+    'حالة GitHub وGoogle وMCP والخدمات المرتبطة، واختبار الاتصالات المتاحة.'
+)
+settings_manage_integrations_button = _workspace_button('إدارة التكاملات وخوادم MCP')
+settings_manage_integrations_layout.addWidget(settings_manage_integrations_button)
+
+settings_manage_plugins_card, settings_manage_plugins_layout = _workspace_card(
+    settings_management_layout, 'الإضافات والمتجر — Plugins',
+    'استكشف الإضافات والمهارات، عاينها وافحصها قبل التثبيت، وأدر الإضافات المثبتة.'
+)
+settings_manage_plugins_button = _workspace_button('فتح مركز الإضافات والمهارات')
+settings_manage_plugins_layout.addWidget(settings_manage_plugins_button)
+
+settings_manage_runtime_card, settings_manage_runtime_layout = _workspace_card(
+    settings_management_layout, 'غرفة التحكم الهولوجرافية',
+    'تظل نافذة مستقلة لمراقبة حالة VEIO، ويمكن فتحها من هذا القسم.'
+)
+settings_manage_runtime_button = _workspace_button('فتح غرفة التحكم')
+settings_manage_runtime_layout.addWidget(settings_manage_runtime_button)
+
+settings_manage_luna_card, settings_manage_luna_layout = _workspace_card(
+    settings_management_layout, 'الأفاتار العائم LUNA',
+    'LUNA تظل رفيقة سطح المكتب العائمة؛ هذا القسم يفتحها ولا يحولها إلى صفحة داخل التنقل.'
+)
+settings_manage_luna_button = _workspace_button('إظهار LUNA العائمة')
+settings_manage_luna_layout.addWidget(settings_manage_luna_button)
+settings_management_layout.addStretch(1)
+settings_tabs.addTab(settings_management_tab, 'إدارة VEIO')
+
+def open_settings_section(section='general'):
+    pages.setCurrentWidget(settings_page)
+    target = {
+        'general': 0, 'audio': 1, 'improve': 2, 'manage': 3,
+    }.get(str(section or 'general').strip().lower(), 0)
+    settings_tabs.setCurrentIndex(target)
+    if target == 2:
+        refresh_suggestions()
+    window.show()
+    window.raise_()
+    window.activateWindow()
+
+settings_manage_features_button.clicked.connect(open_features_center)
+settings_manage_integrations_button.clicked.connect(open_integrations_center)
+settings_manage_plugins_button.clicked.connect(
+    lambda: open_extensions_dialog(window, EXTENSION_MANAGER, WASM_PLUGIN_RUNTIME, _confirm_plugin_execution)
+)
+settings_manage_runtime_button.clicked.connect(open_control_room)
+settings_manage_luna_button.clicked.connect(lambda: companion_controller.show_floating(hide_main=False))
+settings_audio_stop_button.clicked.connect(stop_audio)
+settings_audio_stop_all_button.clicked.connect(lambda: stop_continuous_voice(show_message=True))
+settings_continuous_toggle.toggled.connect(_voice_page_continuous_changed)
+settings_voice_selector.currentIndexChanged.connect(voice_selector.setCurrentIndex)
 
 _control_room_dialog = None
 
@@ -9124,7 +9551,7 @@ def open_control_room():
     if _control_room_dialog is None:
         actions = {
             'chat': lambda: _control_room_open_page(chat_page),
-            'vision': lambda: _control_room_open_page(vision_page),
+            'vision': lambda: _control_room_open_page(chat_page),
             'agent': lambda: _control_room_open_page(agent_page),
             'settings': lambda: _control_room_open_page(settings_page),
             'companion': lambda: companion_controller.show_floating(hide_main=False),
@@ -9203,15 +9630,28 @@ settings_room_button.clicked.connect(open_control_room)
 settings_screen_local_toggle.toggled.connect(settings_screen_local_changed)
 settings_memory_auto_toggle.toggled.connect(settings_memory_auto_changed)
 voice_reply_checkbox.toggled.connect(lambda value: (settings_voice_reply_toggle.blockSignals(True), settings_voice_reply_toggle.setChecked(value), settings_voice_reply_toggle.blockSignals(False)))
+voice_selector.currentIndexChanged.connect(lambda index: (settings_voice_selector.blockSignals(True), settings_voice_selector.setCurrentIndex(index), settings_voice_selector.blockSignals(False)))
 settings_features_button.clicked.connect(open_features_center)
 settings_emergency_button.clicked.connect(toggle_emergency_stop)
 pages.addWidget(settings_page)
 
+# Capabilities are accessed through LUNA; only the chat and agent remain in the main navigation.
+# Their legacy widgets and services stay registered in memory for compatibility, but are not destinations.
+for _legacy_nav_button in (
+    nav_study_button, nav_voice_button, nav_files_button,
+    voice_nav_button, vision_nav_button, study_nav_button, files_nav_button,
+    features_nav_button, learning_nav_button,
+):
+    try:
+        _legacy_nav_button.hide()
+    except Exception:
+        pass
+
 # Register first-class navigation for pages that had no destination in the legacy rail.
-voice_nav_button.clicked.connect(lambda: pages.setCurrentWidget(voice_page))
-vision_nav_button.clicked.connect(lambda: pages.setCurrentWidget(vision_page))
+voice_nav_button.clicked.connect(lambda: open_settings_section('audio'))
+vision_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 agent_nav_button.clicked.connect(lambda: pages.setCurrentWidget(agent_page))
-files_nav_button.clicked.connect(lambda: pages.setCurrentWidget(files_page))
+files_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 # Study, Memory, and Settings keep their single legacy-safe connections above.
 
 # Keep all duplicated page-level controls synchronized with the canonical actions.
@@ -9220,7 +9660,9 @@ def _sync_workspace_controls():
     running = bool(continuous_voice_worker is not None and continuous_voice_worker.isRunning())
     for control in (voice_wake_toggle, settings_wake_toggle):
         control.blockSignals(True); control.setChecked(wake); control.blockSignals(False)
-    voice_continuous_toggle.blockSignals(True); voice_continuous_toggle.setChecked(running); voice_continuous_toggle.blockSignals(False)
+    for control in (voice_continuous_toggle, settings_continuous_toggle):
+        control.blockSignals(True); control.setChecked(running); control.blockSignals(False)
+    settings_voice_selector.blockSignals(True); settings_voice_selector.setCurrentIndex(max(0, voice_selector.currentIndex())); settings_voice_selector.blockSignals(False)
     _sync_voice_page_status()
     sync_settings_provider_status()
     active_privacy = PARTIAL_FEATURES.state.get('privacy_mode', 'normal')
@@ -9251,15 +9693,12 @@ def _build_palette_commands():
              run=lambda: pages.setCurrentWidget(dashboard_page)),
         dict(section='التنقل', label='المحادثة', hint='Ctrl+L للكتابة',
              run=lambda: pages.setCurrentWidget(chat_page)),
-        dict(section='التنقل', label='مركز التطوير الذاتي',
-             run=lambda: pages.setCurrentWidget(improvement_page)),
-        dict(section='التنقل', label='الصوت', run=lambda: pages.setCurrentWidget(voice_page)),
+        dict(section='الإعدادات', label='مركز التطوير الذاتي',
+             run=lambda: open_settings_section('improve')),
+        dict(section='الإعدادات', label='إعدادات الصوت', run=lambda: open_settings_section('audio')),
         dict(section='التنقل', label='الذاكرة', run=lambda: pages.setCurrentWidget(memory_page)),
-        dict(section='التنقل', label='الرؤية والصور', run=lambda: pages.setCurrentWidget(vision_page)),
-        dict(section='التنقل', label='الوكيل والمهام', run=lambda: pages.setCurrentWidget(agent_page)),
-        dict(section='التنقل', label='الدراسة', run=lambda: pages.setCurrentWidget(study_page)),
-        dict(section='التنقل', label='الملفات', run=lambda: pages.setCurrentWidget(files_page)),
-        dict(section='التنقل', label='الإعدادات', hint='Ctrl+,', run=lambda: pages.setCurrentWidget(settings_page)),
+                dict(section='التنقل', label='الوكيل والمهام', run=lambda: pages.setCurrentWidget(agent_page)),
+                        dict(section='التنقل', label='الإعدادات', hint='Ctrl+,', run=lambda: pages.setCurrentWidget(settings_page)),
         dict(section='النظام', label='غرفة التحكم الهولوجرافية', hint='Ctrl+Shift+H', run=open_control_room),
         dict(section='أوامر', label='محادثة جديدة', hint='Ctrl+N', run=new_chat),
         dict(section='أوامر', label='البحث في المحادثات', hint='Ctrl+F',
