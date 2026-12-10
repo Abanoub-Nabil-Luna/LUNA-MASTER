@@ -38,17 +38,17 @@
 - تستمر النظرات القصيرة المحدودة، وميل الرأس، والالتفات الخفيف، وحركة الاستقرار، وتأرجح الكتفين.
 - تبقى قرارات MotionEngine Director والإيماءات المنفصلة صاحبة الأولوية؛ يحرر جسر الحركة القنوات التي تستعملها إيماءة رأس نشطة ثم يستأنفها بعدها.
 - عند تعطيل الحركة أو Offline يوقف الجسر الإيماءات النشطة ويحرر قنوات الرأس والجذع والصدر والعينين، ويعيد تعبيرات الوجه إلى الوضع الافتراضي ويلغي أي حركة تركيز شاشة ما زالت في طابور TalkingHead.
-- عارض Qt الاحتياطي يستمر باستخدام متحكمه الخفيف `AvatarMotion`؛ لم تتم إضافة متحكم ثانٍ للرمش أو التنفس فوقه.
+- عارض Qt الاحتياطي يحتفظ بمتحكم 2D وحيد `AvatarMotion`، لكنه يستخدم الآن دالة `respiration_envelope` المشتركة مع 3D وفواصل رمش تختلف حسب الحالة، مع إعادة ضبط دورة الرمش عند Offline أو تعطيل الحركة والبدء بتأخير جديد عند الاستئناف.
 
 ## الملفات والتغييرات
 
 - `modules/core/luna_avatar_behavior.py`: دورة الرمش، منحنى التنفس، الانتقال بين الحالات، وإشارة حالة التفعيل في AvatarFrame.
-- `modules/core/lok_visual_avatar.py`: نشر حالة التفعيل وOffline فورًا إلى جسر 3D.
+- `modules/core/lok_visual_avatar.py`: نشر حالة التفعيل وOffline فورًا إلى جسر 3D، وتوحيد التنفس والرمش حسب الحالة في عارض Qt الاحتياطي.
 - `modules/avatar3d/src/natural-motion-ownership.js`: تعطيل المسارات المكررة من TalkingHead.
 - `modules/avatar3d/src/behavior-bridge.js`: تحرير قنوات العين عند التعطيل/Offline.
 - `modules/avatar3d/src/human-motion-bridge.js`: تحرير القنوات عند التعطيل، واحترام ملكية تركيز الشاشة.
 - `modules/avatar3d/src/main.js`: ربط المالك الوحيد وإيقاف الحركات النشطة عند التعطيل.
-- اختبارات Python في `tests/test_luna_avatar_behavior.py` و`tests/test_luna_avatar_behavior_performance.py`.
+- اختبارات Python في `tests/test_luna_avatar_behavior.py` و`tests/test_luna_avatar_behavior_performance.py` و`tests/test_visual_avatar_source.py`.
 - اختبارات JavaScript في `src/natural-motion-ownership.test.js` وملفي اختبارات جسر العين والحركة، بما فيها اختبار منع تنازع الرأس وإلغاء `lookat` وتنظيف قنوات العين والرأس دون المساس بالتنفس.
 
 ## أوامر التحقق
@@ -73,12 +73,11 @@ python -m pytest tests/test_luna_avatar_behavior.py tests/test_luna_avatar_behav
 
 ## التحقق المتاح حاليًا
 
-- أُجري فحص smoke محلي معزول باستخدام Node.js 22.16 وPython 3.13 على منطق ملكية الحركات، إزالة مسارات TalkingHead المتكررة، إلغاء `lookat` وتحرير قنواته، حجب حركة الرأس أثناء التركيز مع إبقاء تأكيد اليد، ومنحنى التنفس. نتائج هذه الفحوص المعزولة: **PASS**.
-- هذا الفحص استخدم نسخة اختبارية معزولة من المنطق في سكربت مؤقت؛ لم يشغّل ملفات المشروع نفسها ولا يحل محل `npm run test:natural` أو `pytest`.
-- آخر GitHub Actions run على commit المرحلة [48668290169](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48668290169) فشل على Windows وUbuntu قبل تنفيذ أي خطوة؛ `fetch_workflow_job_steps` أعاد قوائم فارغة، ولم تتوفر سجلات الوظائف. وظيفة بناء الحزمة تم تخطيها. لذلك لا توجد نتيجة Vitest/Pytest فعلية.
-- عند مراجعة [صفحة حالة GitHub الرسمية](https://www.githubstatus.com/) كانت Actions بحالة تشغيل طبيعية ولم تُسجل حادثة في 10 ديسمبر؛ هذا لا يثبت سبب فشل المستودع، لذلك لا أنسبه إلى انقطاع عام.
+- فحوص Node محلية: **11/11 PASS** على وحدات ملكية الحركة وجسر العين والحركة. شملت إزالة المسارات المكررة، إلغاء `lookat` وتحرير قنواته، استمرار الرمش والتنفس أثناء التركيز، مدة قفل الرأس الكاملة (750ms انتقال TalkingHead + مدة التثبيت)، واستعادة حركة الرأس واليد بعد التركيز.
+- هذه الفحوص Smoke harness محلية على نسخة من مصادر JavaScript المسحوبة؛ ليست تشغيلًا لأوامر Vitest الرسمية ولا تختبر واجهة Qt أو GLB الحقيقي.
+- لم تبدأ أوامر `npm run test:natural` أو Pytest؛ آخر تشغيل [GitHub Actions run 48670832083](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48670832083) سجّل `runner_id=0` واسم Runner فارغًا لكل من Windows وUbuntu، وقوائم خطوات فارغة، ووقت فوترة صفريًا. وظيفة الحزمة تم تخطيها. معنى ذلك أن GitHub لم يخصص Runner قبل أي أمر في workflow، وليس أن الاختبارات فشلت من داخل الكود.
+- السبب الإداري الدقيق لا يظهر من سجل المستودع. على مالك الحساب مراجعة رصيد Actions وحد الإنفاق/وسيلة الدفع، ثم سياسة السماح بـGitHub-hosted runners في إعدادات Actions. توضح وثائق GitHub أن استخدام Actions في المستودعات الخاصة يعتمد على الخطة والرصيد المضمن وحدود الإنفاق: [Billing and usage](https://docs.github.com/en/actions/concepts/billing-and-usage) و[Viewing spending](https://docs.github.com/en/billing/how-tos/products/estimate-spending).
 
-- أضيف اختبار تكاملي يثبت أن مهلة قفل الرأس تغطي انتقال TalkingHead البالغ 750 مللي ثانية بالإضافة إلى مدة التركيز، منعًا لاستئناف محرك LUNA بينما لا يزال جدول `lookAt` نشطًا.
 
 ## ما لا أعتبره اعتمادًا نهائيًا بعد
 
@@ -88,4 +87,4 @@ python -m pytest tests/test_luna_avatar_behavior.py tests/test_luna_avatar_behav
 
 ## الحكم
 
-**تنفيذ منطق الرمش والتنفس والحركة الطبيعية ومنع تضارب المتحكمات اكتمل برمجيًا على `main`.** أما نجاح الاختبارات في بيئة CI والاعتماد البصري على Windows فيظلان بوابتي تحقق منفصلتين؛ لا أضع علامة اكتمال بصري قبل توفر موديل LUNA النهائي وتشغيله على الجهاز.
+**تنفيذ الرمش والتنفس والحركة الطبيعية اكتمل برمجيًا في مساري 3D وQt الاحتياطي على `main`.** فحوص Node المحلية نجحت 11/11، لكن Vitest/Pytest لم تُشغّل بعد لأن GitHub لم يخصص Runner. والاعتماد البصري على Windows ما زال يتطلب ملف LUNA GLB النهائي ومراجعته على الجهاز.
