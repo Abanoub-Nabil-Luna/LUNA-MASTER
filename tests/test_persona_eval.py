@@ -141,5 +141,5 @@ def test_persona_values_returns_clamped_copy_without_mutating_state():
     values = persona_values(state)
     assert values == {"humor": 100, "bluntness": 0, "detail": 75, "formality": DEFAULT["formality"]}
     assert state["persona"]["humor"] == 140
-    assert "لا تختلق معلومات" in persona_guidance(state)
+    assert "لا تخترع معلومات" in persona_guidance(state)
 
