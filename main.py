@@ -1514,9 +1514,11 @@ class ToolAgentWorker(QThread):
     confirm_requested = Signal(str)
     verification_ready = Signal(object)
 
-    def __init__(self, task: str, context: str, level: str, tools: list):
+    def __init__(self, task: str, context: str, level: str, tools: list, max_steps: int = 16, max_seconds: int = 210):
         super().__init__()
         self.task, self.context, self.level, self.tools = task, context, level, tools
+        self.max_steps = max(1, min(int(max_steps), 40))
+        self.max_seconds = max(30, min(int(max_seconds), 600))
         self._confirm_event = threading.Event()
         self._confirm_answer = False
         self._cancelled = False
@@ -1551,7 +1553,8 @@ class ToolAgentWorker(QThread):
                 llm=lambda messages, **kw: _luna_model_complete(messages, **kw),
                 tools=self.tools, confirm=self._confirm, progress=self.progress_ready.emit,
                 should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
-                level=self.level, grant_permission=_grant_agent_permission)
+                level=self.level, max_steps=self.max_steps, max_seconds=self.max_seconds,
+                grant_permission=_grant_agent_permission)
             res = agent.run(self.task, self.context)
             if self._cancelled or self.isInterruptionRequested():
                 return
@@ -6430,7 +6433,12 @@ def _launch_tool_agent(task):
     level = PARTIAL_FEATURES.state.get('agent_level', 'ask')
     context = '\n'.join(f"{m.get('role')}: {str(m.get('content', ''))[:400]}" for m in conversation[-6:]
                         if m.get('role') in ('user', 'assistant'))
-    worker = ToolAgentWorker(task, context, level, _build_agent_tools(privacy_local))
+    browser_study_task = bool(re.search(r'(?:منصة|المنصه|الكورس|الكورس|محاضرات|محاضره|المحاضرات|lectures|course platform|learning platform)', task, re.I))
+    worker = ToolAgentWorker(
+        task, context, level, _build_agent_tools(privacy_local),
+        max_steps=30 if browser_study_task else 16,
+        max_seconds=360 if browser_study_task else 210,
+    )
     tool_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('tools')
     _ACTIVE_AGENT_TASK_IDS['tools'] = task_id
