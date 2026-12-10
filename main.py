@@ -4446,13 +4446,35 @@ def open_features_center(embedded=False):
             (open_group_three_center, 'المجموعة الثالثة · التوسع والتعلم'),
             (open_group_four_center, 'المجموعة الرابعة · إضافات JARVIS'),
         )
-        for build_group_page, title in feature_groups:
-            group_page = build_group_page(embedded=True)
-            if group_page is None:
+        loaded_feature_groups = set()
+        for _builder, _title in feature_groups:
+            placeholder = QWidget(dialog)
+            placeholder_layout = QVBoxLayout(placeholder)
+            placeholder_layout.addWidget(QLabel('تُجهّز أدوات المجموعة عند فتح هذا التبويب أول مرة.'))
+            feature_sections.addTab(placeholder, _title)
+
+        def load_feature_group_page(tab_index):
+            group_index = int(tab_index) - 1
+            if group_index < 0 or group_index >= len(feature_groups) or group_index in loaded_feature_groups:
+                return
+            build_group_page, title = feature_groups[group_index]
+            try:
+                group_page = build_group_page(embedded=True)
+                if group_page is None:
+                    raise RuntimeError('تعذر إنشاء صفحة المجموعة.')
+            except Exception as error:
                 group_page = QWidget(dialog)
                 group_layout = QVBoxLayout(group_page)
-                group_layout.addWidget(QLabel('تعذر إنشاء صفحة هذه المجموعة. راجع سجل VEIO.'))
-            feature_sections.addTab(group_page, title)
+                group_layout.addWidget(QLabel('تعذر تجهيز المجموعة: ' + type(error).__name__))
+            loaded_feature_groups.add(group_index)
+            placeholder = feature_sections.widget(tab_index)
+            feature_sections.removeTab(tab_index)
+            if placeholder is not None:
+                placeholder.deleteLater()
+            feature_sections.insertTab(tab_index, group_page, title)
+            feature_sections.setCurrentIndex(tab_index)
+
+        feature_sections.currentChanged.connect(load_feature_group_page)
     else:
         close_button = QPushButton('إغلاق'); close_button.clicked.connect(dialog.accept)
         outer.addWidget(close_button)
