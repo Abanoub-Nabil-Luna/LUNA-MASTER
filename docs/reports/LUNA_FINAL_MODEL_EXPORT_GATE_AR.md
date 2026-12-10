@@ -39,7 +39,7 @@
 
 ## حالة CI
 
-آخر تشغيل متاح عند التحقق هو [GitHub Actions run 48663256960](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48663256960). أظهرت الوظائف `steps=null` و`logs_url=null`؛ وظيفة Ubuntu انتهت بالفشل، واختبار Windows وبناء الحزمة أُلغيا. لذلك لم يبدأ Runner تشغيل الاختبارات الجديدة، ولا أضع علامة نجاح عليها.
+آخر تشغيل تمت مراجعته هو [GitHub Actions run 48664108574](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/48664108574)، على commit `cc0a2b92`، وتمت إعادة محاولة الوظائف الفاشلة (attempt 2). انتهت وظيفتا Windows وUbuntu بالفشل خلال ثوانٍ من دون أي steps، وكانت قيمة Runner ID تساوي 0؛ كما لم تتوفر سجلات تنفيذ قابلة للقراءة. لذلك لا يوجد دليل أن الاختبارات بدأت أو فشلت بسبب الكود. أضيف أمر `npm run test:contract` مستقلًا وخطوة مبكرة له في Windows workflow، لكنهما لم يُنفذا بعد بسبب مشكلة تخصيص Runner التي لم يظهر سببها في بيانات GitHub المتاحة.
 
 ## المطلوب لإغلاق الاعتماد فعليًا
 
