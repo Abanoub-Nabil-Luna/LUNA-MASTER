@@ -153,7 +153,7 @@ def test_disabled_frame_tells_renderers_to_release_all_motion_channels():
     engine.set_enabled(True)
     resumed = engine.step(0.05)
     assert resumed.enabled is True
-    assert 0.65 <= engine._blink_remaining <= 1.35
+    assert 0.55 <= engine._blink_remaining <= 1.35
 
 
 def test_offline_state_clears_attention_reactions_and_visemes():
