@@ -69,22 +69,22 @@ _LECTURE_EXTRACT_SCRIPT = r"""
   const clean = (value, max = 320) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
   const durationFrom = (value) => {
     const text = String(value || '');
-    const full = text.match(/(?:^|\\D)(\\d{1,2}:[0-5]\\d:[0-5]\\d)(?:\\D|$)/);
+    const full = text.match(/(?:^|\D)(\d{1,2}:[0-5]\d:[0-5]\d)(?:\D|$)/);
     if (full) {
       const p = full[1].split(':').map(Number);
       return {label: full[1], seconds: p[0] * 3600 + p[1] * 60 + p[2]};
     }
-    const short = text.match(/(?:^|\\D)(\\d{1,3}:[0-5]\\d)(?:\\D|$)/);
+    const short = text.match(/(?:^|\D)(\d{1,3}:[0-5]\d)(?:\D|$)/);
     if (short) {
       const p = short[1].split(':').map(Number);
       return {label: short[1], seconds: p[0] * 60 + p[1]};
     }
-    const iso = text.match(/PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?/i);
+    const iso = text.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/i);
     if (iso) {
       const seconds = Number(iso[1] || 0) * 3600 + Number(iso[2] || 0) * 60 + Number(iso[3] || 0);
       if (seconds > 0) return {label: text.slice(0, 40), seconds};
     }
-    const local = text.match(/(?:(\\d+)\\s*(?:ساعة|ساعات|hours?|hrs?|hr|h))?\\s*(?:(\\d+)\\s*(?:دقيقة|دقائق|minutes?|mins?|min|m))?\\s*(?:(\\d+)\\s*(?:ثانية|ثواني|seconds?|secs?|sec))?/i);
+    const local = text.match(/(?:(\d+)\s*(?:ساعة|ساعات|hours?|hrs?|hr|h))?\s*(?:(\d+)\s*(?:دقيقة|دقائق|minutes?|mins?|min|m))?\s*(?:(\d+)\s*(?:ثانية|ثواني|seconds?|secs?|sec))?/i);
     if (local && local.slice(1).some(Boolean)) {
       const seconds = Number(local[1] || 0) * 3600 + Number(local[2] || 0) * 60 + Number(local[3] || 0);
       if (seconds > 0) return {label: text.slice(0, 40), seconds};
@@ -115,7 +115,7 @@ _LECTURE_EXTRACT_SCRIPT = r"""
     if (!text || text.length < 3) continue;
     const anchor = el.matches && el.matches('a[href]') ? el : el.querySelector('a[href]');
     const href = safeHref(anchor);
-    const title = clean(anchor && (anchor.innerText || anchor.getAttribute('aria-label')) || text.split(/\\n/)[0], 220);
+    const title = clean(anchor && (anchor.innerText || anchor.getAttribute('aria-label')) || text.split(/\n/)[0], 220);
     const duration = durationFrom(text) ||
       durationFrom(el.querySelector('time')?.getAttribute('datetime') || '') ||
       durationFrom(el.querySelector('[data-duration]')?.getAttribute('data-duration') || '');
