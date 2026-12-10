@@ -196,7 +196,8 @@ def _respiration_envelope(phase: float) -> float:
         return 1.0
     if phase < exhale_end:
         return 1.0 - _smooth01((phase - hold_end) / (exhale_end - hold_end))
-    return 0.0
+    # Post-exhale recoil dips briefly below rest so breathing oscillates around 0.5.
+    return -0.08 * math.sin(math.pi * (phase - exhale_end) / (1.0 - exhale_end))
 
 
 def _facs_profile(emotion: str, intensity: float) -> tuple[dict[str, float], dict[str, float]]:
