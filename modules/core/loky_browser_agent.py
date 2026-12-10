@@ -93,7 +93,7 @@ _LECTURE_EXTRACT_SCRIPT = r"""
       const seconds = Number(iso[1] || 0) * 3600 + Number(iso[2] || 0) * 60 + Number(iso[3] || 0);
       if (seconds > 0) return {label: text.slice(0, 40), seconds};
     }
-    const local = text.match(/(?:(\d+)\s*(?:ساعة|ساعات|hours?|hrs?|hr|h))?\s*(?:(\d+)\s*(?:دقيقة|دقائق|minutes?|mins?|min|m))?\s*(?:(\d+)\s*(?:ثانية|ثواني|seconds?|secs?|sec))?/i);
+    const local = text.match(/(?:(\d+)\s*(?:ساعة|ساعات|hours?|hrs?|hr|h))?\s*(?:و\s*)?(?:(\d+)\s*(?:دقيقة|دقائق|minutes?|mins?|min|m))?\s*(?:و\s*)?(?:(\d+)\s*(?:ثانية|ثواني|seconds?|secs?|sec))?/i);
     if (local && local.slice(1).some(Boolean)) {
       const seconds = Number(local[1] || 0) * 3600 + Number(local[2] || 0) * 60 + Number(local[3] || 0);
       if (seconds > 0) return {label: text.slice(0, 40), seconds};
@@ -710,6 +710,11 @@ class LUNABrowserAgent:
                     if status is not None and status >= 400:
                         warnings.append(f"تعذر فتح صفحة قائمة المحاضرات (HTTP {status}).")
                         continue
+                page_state = page.evaluate(_LECTURE_DETAIL_SCRIPT)
+                if isinstance(page_state, dict) and page_state.get("requires_user"):
+                    needs_user = True
+                    warnings.append("صفحة المنصة تحتاج تسجيل دخول أو تحققًا بشريًا قبل استكمال الفحص.")
+                    break
                 snapshot = page.evaluate(_LECTURE_EXTRACT_SCRIPT)
                 if not isinstance(snapshot, dict):
                     raise BrowserAgentError("لم تُرجع الصفحة بيانات قائمة المحاضرات.")
@@ -730,6 +735,8 @@ class LUNABrowserAgent:
             if not raw_entries and not snapshot.get("visible_video_count"):
                 warnings.append("لم أتعرف على قائمة محاضرات واضحة في هذه الصفحة؛ لا أعتبر الكورس مكتملًا.")
             entries: list[dict[str, Any]] = []
+            if len(raw_entries) > maximum:
+                warnings.append("قائمة الكورس تحتوي محاضرات أكثر من الحد الحالي؛ ارفع max_lectures أو استكمل الفحص لاحقًا.")
             for raw in raw_entries[:maximum]:
                 if not isinstance(raw, dict):
                     continue
