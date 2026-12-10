@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import {
+  inspectLunaGlb,
+  LUNA_ARKIT_CHANNELS,
+  LUNA_VISEME_CHANNELS,
+  LUNA_REQUIRED_BONES
+} from "./luna-glb-contract.js";
+
+function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = null, externalImage = false } = {}) {
+  const names = [...LUNA_ARKIT_CHANNELS, ...LUNA_VISEME_CHANNELS]
+    .filter(name => name !== missingMorph);
+  const accessors = [];
+  const targets = names.map((name, index) => {
+    const accessorIndex = accessors.length;
+    const zero = name === zeroMorph || name === "viseme_sil";
+    accessors.push({
+      componentType: 5126,
+      count: 1,
+      type: "VEC3",
+      min: zero ? [0, 0, 0] : [-0.01, 0, 0],
+      max: zero ? [0, 0, 0] : [0.01, 0, 0]
+    });
+    return { POSITION: accessorIndex };
+  });
+
+  const boneNames = LUNA_REQUIRED_BONES.filter(name => name !== missingBone);
+  const nodes = [{ name: "Armature", children: [] }];
+  for (const name of boneNames) {
+    nodes.push({ name });
+    nodes[0].children.push(nodes.length - 1);
+  }
+  const faceNodeIndex = nodes.length;
+  nodes.push({ name: "Face", mesh: 0, skin: 0 });
+  const skinJoints = boneNames.map(name => nodes.findIndex(node => node.name === name));
+  const document = {
+    asset: { version: "2.0", generator: "LUNA final model contract test" },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes,
+    skins: [{ joints: skinJoints, skeleton: 0 }],
+    meshes: [{
+      name: "LUNA_Face",
+      extras: { targetNames: names },
+      primitives: [{
+        attributes: { POSITION: 0 },
+        targets
+      }]
+    }],
+    accessors
+  };
+  if (externalImage) document.images = [{ uri: "face.png" }];
+  return document;
+}
+
+function toGlb(document) {
+  const source = Buffer.from(JSON.stringify(document), "utf8");
+  const jsonLength = Math.ceil(source.length / 4) * 4;
+  const jsonChunk = Buffer.alloc(jsonLength, 0x20);
+  source.copy(jsonChunk);
+  const output = Buffer.alloc(20 + jsonLength);
+  output.writeUInt32LE(0x46546c67, 0);
+  output.writeUInt32LE(2, 4);
+  output.writeUInt32LE(output.length, 8);
+  output.writeUInt32LE(jsonLength, 12);
+  output.writeUInt32LE(0x4e4f534a, 16);
+  jsonChunk.copy(output, 20);
+  return output;
+}
+
+describe("LUNA final GLB contract", () => {
+  it("accepts a self-contained TalkingHead humanoid with 52 deforming ARKit channels and 15 viseme names", () => {
+    const report = inspectLunaGlb(toGlb(makeGlbDocument()));
+    expect(report.valid).toBe(true);
+    expect(report.skeleton.missingNodes).toEqual([]);
+    expect(report.skeleton.hasCompleteSkin).toBe(true);
+    expect(report.facial.arkitPresent).toBe(52);
+    expect(report.facial.visemesPresent).toBe(15);
+    expect(report.facial.bestFacePrimitive.nonDeforming).toEqual([]);
+    expect(report.issues).toEqual([]);
+  });
+
+  it("rejects a file that has a facial morph name but no actual geometry deformation", () => {
+    const report = inspectLunaGlb(toGlb(makeGlbDocument({ zeroMorph: "jawOpen" })));
+    expect(report.valid).toBe(false);
+    expect(report.facial.bestFacePrimitive.nonDeforming).toContain("jawOpen");
+    expect(report.issues.some(issue => issue.includes("Neutral/no-op morph targets"))).toBe(true);
+  });
+
+  it("reports missing facial targets instead of treating the model as compatible", () => {
+    const report = inspectLunaGlb(toGlb(makeGlbDocument({ missingMorph: "viseme_FF" })));
+    expect(report.valid).toBe(false);
+    expect(report.facial.bestFacePrimitive.missingVisemes).toContain("viseme_FF");
+  });
+
+  it("rejects an incomplete humanoid skeleton and a face without its required joint set", () => {
+    const report = inspectLunaGlb(toGlb(makeGlbDocument({ missingBone: "LeftHand" })));
+    expect(report.valid).toBe(false);
+    expect(report.skeleton.missingNodes).toContain("LeftHand");
+    expect(report.skeleton.hasCompleteSkin).toBe(false);
+  });
+
+  it("rejects external files because the packaged VEIO renderer must be self-contained", () => {
+    const report = inspectLunaGlb(toGlb(makeGlbDocument({ externalImage: true })));
+    expect(report.valid).toBe(false);
+    expect(report.externalResources).toEqual([
+      { kind: "image", index: 0, uri: "face.png" }
+    ]);
+  });
+
+  it("rejects malformed GLB input without throwing", () => {
+    const report = inspectLunaGlb(Buffer.from("not a glb"));
+    expect(report.valid).toBe(false);
+    expect(report.issues[0]).toMatch(/too small|magic/i);
+  });
+
+  it("keeps the contract pinned to the renderer's exact channels and bones", () => {
+    expect(LUNA_ARKIT_CHANNELS).toHaveLength(52);
+    expect(LUNA_VISEME_CHANNELS).toHaveLength(15);
+    expect(LUNA_REQUIRED_BONES).toContain("LeftHand");
+    expect(LUNA_REQUIRED_BONES).toContain("RightFoot");
+  });
+});
