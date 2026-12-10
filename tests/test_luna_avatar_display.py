@@ -74,3 +74,15 @@ def test_speech_prosody_is_forwarded_to_the_same_shared_behavior_controller():
     assert "self._fallback.set_speech_prosody(pace, energy, emphasis, pause)" in display
     assert "def _drive_qt_speech_emphasis(" in visual
     assert "if not self._external_rendering:" in visual
+
+
+def test_saved_vrm_context_menu_exposes_a_facial_capability_diagnostic():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    renderer = (CORE / "luna_vrm_renderer.py").read_text(encoding="utf-8")
+    assert "def show_model_capabilities(self)" in display
+    assert "تشخيص تعبيرات الوجه وحركة الفم" in display
+    assert "saved_model is not None" in display
+    assert "_format_facial_capability_report(model)" in display
+    assert "facial_controls=facial_controls" in renderer
+    assert "lip_sync_complete" in renderer
+    assert "declared_but_unbound" in renderer
