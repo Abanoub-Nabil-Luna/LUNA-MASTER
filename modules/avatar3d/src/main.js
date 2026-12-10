@@ -827,6 +827,7 @@ function applyFaceExpressionCalibration() {
   motion.face.play(name);
   renderMotionPreviewOptions();
   if (faceCalibrationExpressionSelect) faceCalibrationExpressionSelect.value = name;
+  if (faceCalibrationExpressionSlider) faceCalibrationExpressionSlider.value = String(scale);
   if (faceCalibrationExpressionValue) faceCalibrationExpressionValue.textContent = Math.round(scale * 100) + "%";
   if (faceCalibrationRigStatus) {
     faceCalibrationRigStatus.textContent = saved.ok
