@@ -9021,7 +9021,7 @@ def _control_room_snapshot():
     council_running = _control_room_worker_running(council_worker)
     agent_panel_status = AGENT_TASK_LIFECYCLE.panel_status()
     if agent_panel_status.get('active_count', 0) == 0:
-        if computer_agent_running or agent_running:
+        if (computer_agent_running or agent_running) and agent_panel_status.get('value') == 'جاهز':
             agent_panel_status = {
                 'value': 'ينفّذ مهمة',
                 'detail': 'أحد وكلاء VEIO يعمل الآن.',
@@ -9033,6 +9033,7 @@ def _control_room_snapshot():
                 'value': 'مراجعة جارية',
                 'detail': 'مجلس المراجعة الاستشاري يعمل؛ لا ينفذ أدوات.',
                 'tone': 'neutral',
+                'active_count': 0,
             }
     memory_ready = MEMORY_PLUS is not None
     privacy_mode = str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal')).lower()
