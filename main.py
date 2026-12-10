@@ -5012,6 +5012,16 @@ def handle_daily_memory_command(message):
             DAILY_MEMORY.set_enabled(True)
             refresh_system_prompt()
             return 'فعّلت التكيّف اليومي. سأحفظ التفضيلات التي تطلب حفظها صراحةً، وأرقام تفاعل مختصرة فقط.'
+
+        if text in ('الذاكرة المستمرة تشغيل', 'فعّل الذاكرة الدلالية التلقائية', 'شغّل ذاكرة LUNA المستمرة'):
+            PARTIAL_FEATURES.state['memory_auto_consent'] = True
+            PARTIAL_FEATURES._save()
+            return 'فعّلت الذاكرة الدلالية المستمرة. سأحفظ سياق المحادثات وأسترجعه تلقائيًا في الجلسات القادمة؛ يمكنك إيقافها من الإعدادات أو بقول: الذاكرة المستمرة إيقاف.'
+
+        if text in ('الذاكرة المستمرة إيقاف', 'أوقف الذاكرة الدلالية التلقائية', 'أوقف ذاكرة LUNA المستمرة'):
+            PARTIAL_FEATURES.state['memory_auto_consent'] = False
+            PARTIAL_FEATURES._save()
+            return 'أوقفت الحفظ والاسترجاع التلقائيين. لم أحذف الذكريات السابقة؛ تظل محفوظة كما هي ولا أستخدمها تلقائيًا حتى تعيد التفعيل.'
     except DailyMemoryError as error:
         return str(error)
     except Exception as error:
@@ -5858,6 +5868,92 @@ def _build_agent_tools(privacy_local):
         tools.append(Tool(spec['name'], spec['description'], spec['params'], spec['fn'],
                           risk=spec['risk'], always_confirm=spec['always_confirm'],
                           permission=spec.get('permission', '')))
+
+    # الفهم المحلي للشاشة عبر UIA (pywinauto — BSD-3):
+    # لا لقطات شاشة ولا رفع سحابي. لا تظهر الأدوات إلا بعد موافقة محلية صريحة
+    # وتفعيل مهارة فهم الشاشة، وتُراجع الموافقة مجددًا عند كل استدعاء.
+    def _screen_local_allowed():
+        return (
+            not LOK.emergency_stopped
+            and PARTIAL_FEATURES.state.get('privacy_mode') != 'private'
+            and bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False))
+            and CAPABILITIES.enabled('screen_understanding')
+        )
+
+    if not privacy_local and _screen_local_allowed():
+        try:
+            from loky_windows_native import (
+                WindowsNativeControl as _WindowsNativeControl,
+                is_available as _uia_is_available,
+                list_windows as _uia_list_windows,
+            )
+            _uia_ready, _uia_reason = _uia_is_available()
+        except Exception as _uia_import_error:
+            _uia_ready, _uia_reason = False, f'تعذر تحميل UIA: {type(_uia_import_error).__name__}'
+
+        if _uia_ready:
+            def _require_screen_local():
+                if not _screen_local_allowed():
+                    raise RuntimeError('فهم الشاشة المحلي متوقف أو غير مصرّح به الآن.')
+
+            def screen_list_windows(args):
+                _require_screen_local()
+                rows = _uia_list_windows()
+                safe_rows = [
+                    {'title': str(row.get('title', ''))[:180],
+                     'control_type': str(row.get('control_type', ''))[:60]}
+                    for row in rows[:30]
+                ]
+                return json.dumps(safe_rows, ensure_ascii=False)
+
+            def screen_inspect_window(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                if not title:
+                    return 'ERROR: حدد عنوان نافذة من screen_list_windows.'
+                try:
+                    depth = max(1, min(3, int(args.get('max_depth', 3))))
+                except (TypeError, ValueError):
+                    depth = 3
+                tree = _WindowsNativeControl(title).walk(max_depth=depth)
+                return json.dumps(tree, ensure_ascii=False)
+
+            def screen_focus_element(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                steps = args.get('steps')
+                if not title or not isinstance(steps, list):
+                    return 'ERROR: يلزم window_title وsteps صالحان.'
+                bounds = _WindowsNativeControl(title).element_bounds(steps)
+                focused = ev_avatar.focus_screen_region(
+                    bounds['left'], bounds['top'], bounds['width'], bounds['height'], 1100
+                )
+                return 'وجهت نظر LUNA إلى عنصر الشاشة المحدد.' if focused else 'ERROR: محرك نظر الأفاتار غير متاح.'
+
+            def screen_click(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                steps = args.get('steps')
+                if not title or not isinstance(steps, list):
+                    return 'ERROR: يلزم window_title وsteps صالحان.'
+                return _WindowsNativeControl(title).invoke(steps)
+
+            def screen_type(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                steps = args.get('steps')
+                value = str(args.get('text', ''))
+                if not title or not isinstance(steps, list):
+                    return 'ERROR: يلزم window_title وsteps صالحان.'
+                return _WindowsNativeControl(title).set_text(steps, value)
+
+            tools.extend([
+                Tool('screen_list_windows', 'List visible Windows application windows via local UI Automation. No screenshot is captured.', {}, screen_list_windows, risk='read'),
+                Tool('screen_inspect_window', 'Read a bounded UI Automation tree for one selected window. Password fields are redacted; extracted UI text may be sent to the currently selected AI provider for this task; maximum depth is 3.', {'window_title': 'exact or partial title from screen_list_windows', 'max_depth': '1-3'}, screen_inspect_window, risk='read'),
+                Tool('screen_focus_element', 'Make LUNA look at the screen rectangle of a selected UI Automation element. This only moves the avatar gaze.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_focus_element, risk='read'),
+                Tool('screen_click', 'Click one selected UI Automation element. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps'}, screen_click, risk='write', always_confirm=True),
+                Tool('screen_type', 'Type into one selected non-password UI Automation edit field. Requires agent confirmation and the central app_control gate.', {'window_title': 'window title', 'steps': 'ordered list of {title and/or control_type and/or automation_id} path steps', 'text': 'text to enter; maximum 2000 characters'}, screen_type, risk='write', always_confirm=True),
+            ])
 
     # وكلاء متوازيون (اختياري، LOKY_PARALLEL_AGENTS=1): أداة قراءة فقط تشغّل
     # نداءات فرعية بالتوازي عبر loky_parallel_agents — أدوات الكتابة مرفوضة هناك.
@@ -7387,12 +7483,14 @@ def send_message():
 
     if PARTIAL_FEATURES.state.get('privacy_mode') != 'private' and message.strip():
         try:
-            memory_context = HUB.context_for(message, limit=3)
-            if MEMORY_PLUS is not None:
-                _plus_context = MEMORY_PLUS.context_block(message, limit=3)
-                if _plus_context:
-                    memory_context = (memory_context + '\n' + _plus_context).strip() if memory_context else _plus_context
-                MEMORY_PLUS.observe(message, source='chat')
+            memory_context = ''
+            if PARTIAL_FEATURES.state.get('memory_auto_consent', False):
+                memory_context = HUB.context_for(message, limit=3)
+                if MEMORY_PLUS is not None:
+                    _plus_context = MEMORY_PLUS.context_block(message, limit=3)
+                    if _plus_context:
+                        memory_context = (memory_context + '\n' + _plus_context).strip() if memory_context else _plus_context
+                    MEMORY_PLUS.observe(message, source='chat')
             if memory_context:
                 full_message += '\n\n' + memory_context
         except Exception as memory_error:
@@ -8562,7 +8660,21 @@ settings_actions_card, settings_actions_layout = _workspace_card(settings_page_l
 settings_features_button = _workspace_button('إدارة المهارات والصلاحيات')
 settings_emergency_button = _workspace_button('تفعيل / إلغاء إيقاف الطوارئ')
 settings_actions_layout.addWidget(settings_features_button); settings_actions_layout.addWidget(settings_emergency_button)
+settings_screen_local_toggle = QCheckBox('السماح بقراءة عناصر الشاشة محليًا عبر Windows UIA')
+settings_screen_local_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False)))
+settings_actions_layout.addWidget(settings_screen_local_toggle)
+settings_screen_local_note = QLabel('تُقرأ عناصر الواجهة محليًا دون التقاط صور. لكن النص المستخرج قد يدخل في طلب النموذج لدى مزوّد الذكاء الاصطناعي المختار عند تنفيذ المهمة. يلزم تفعيل مهارة «فهم الشاشة» أيضًا. أفعال النقر والكتابة تحتاج تأكيدًا وبوابة app_control.')
+settings_screen_local_note.setObjectName('workspaceCardHint'); settings_screen_local_note.setWordWrap(True)
+settings_actions_layout.addWidget(settings_screen_local_note)
 settings_feedback = QLabel(''); settings_feedback.setObjectName('workspaceCardHint'); settings_actions_layout.addWidget(settings_feedback)
+
+settings_memory_card, settings_memory_layout = _workspace_card(settings_page_layout, 'الذاكرة المستمرة')
+settings_memory_auto_toggle = QCheckBox('السماح بحفظ واسترجاع سياق المحادثات تلقائيًا')
+settings_memory_auto_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False)))
+settings_memory_layout.addWidget(settings_memory_auto_toggle)
+settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعيلها تُحفظ رسائلك في الذاكرة الدلالية المُهيأة داخل VEIO ويُسترجع السياق تلقائيًا. إيقافها يوقف الحفظ والاسترجاع الآليين ولا يحذف الذكريات السابقة. الحفظ الصريح بقول «احفظ في ذاكرة...» يظل منفصلًا.')
+settings_memory_note.setObjectName('workspaceCardHint'); settings_memory_note.setWordWrap(True)
+settings_memory_layout.addWidget(settings_memory_note)
 
 def settings_privacy_changed(_index):
     mode = settings_privacy_combo.currentData()
@@ -8578,12 +8690,30 @@ def settings_wake_changed(enabled):
 def settings_voice_reply_changed(enabled):
     voice_reply_checkbox.setChecked(bool(enabled))
 
+def settings_screen_local_changed(enabled):
+    PARTIAL_FEATURES.state['screen_local_view_enabled'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    settings_feedback.setText(
+        'تم حفظ إذن فهم الشاشة المحلي؛ تحكم الوكيل سيظل يحتاج المهارة المفعّلة.'
+        if enabled else 'تم إيقاف إذن فهم الشاشة المحلي.'
+    )
+
+def settings_memory_auto_changed(enabled):
+    PARTIAL_FEATURES.state['memory_auto_consent'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    settings_feedback.setText(
+        'تم تفعيل الحفظ والاسترجاع التلقائيين للذاكرة الدلالية.'
+        if enabled else 'تم إيقاف الحفظ والاسترجاع التلقائيين؛ لم تُحذف الذكريات القديمة.'
+    )
+
 settings_theme_combo.currentIndexChanged.connect(settings_theme_changed)
 settings_accent_combo.currentIndexChanged.connect(settings_accent_changed)
 settings_font_combo.currentIndexChanged.connect(settings_font_changed)
 settings_privacy_combo.currentIndexChanged.connect(settings_privacy_changed)
 settings_wake_toggle.toggled.connect(settings_wake_changed)
 settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
+settings_screen_local_toggle.toggled.connect(settings_screen_local_changed)
+settings_memory_auto_toggle.toggled.connect(settings_memory_auto_changed)
 voice_reply_checkbox.toggled.connect(lambda value: (settings_voice_reply_toggle.blockSignals(True), settings_voice_reply_toggle.setChecked(value), settings_voice_reply_toggle.blockSignals(False)))
 settings_features_button.clicked.connect(open_features_center)
 settings_emergency_button.clicked.connect(toggle_emergency_stop)
@@ -8611,6 +8741,10 @@ def _sync_workspace_controls():
     settings_privacy_combo.blockSignals(False)
     voice_reply_value = voice_reply_checkbox.isChecked()
     settings_voice_reply_toggle.blockSignals(True); settings_voice_reply_toggle.setChecked(voice_reply_value); settings_voice_reply_toggle.blockSignals(False)
+    screen_local_value = bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False))
+    settings_screen_local_toggle.blockSignals(True); settings_screen_local_toggle.setChecked(screen_local_value); settings_screen_local_toggle.blockSignals(False)
+    memory_auto_value = bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False))
+    settings_memory_auto_toggle.blockSignals(True); settings_memory_auto_toggle.setChecked(memory_auto_value); settings_memory_auto_toggle.blockSignals(False)
 
 workspace_sync_timer = QTimer(window); workspace_sync_timer.setInterval(900)
 workspace_sync_timer.timeout.connect(_sync_workspace_controls); workspace_sync_timer.start()
