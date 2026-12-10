@@ -153,7 +153,7 @@ _STUDY = re.compile(
     r"(?:من\s+(?:ال)?ملف(?:ات)?ي|في\s+(?:ال)?ملف|من\s+(?:ال)?ملف|"
     r"الملفات المرفقه|الملفات المرفقة|المرفقات|مصادر الدراسه|مصادري|"
     r"المنصه|منصة المذاكره|موقع المذاكره|الكورس|الكورسات|المحاضره|المحاضرات|"
-    r"المذاكره|ذاكر|واجب|الواجب|lecture|lectures|course platform|learning platform|"
+    r"المذاكره|\\bذاكر(?:ني|يني|لي)?\\b|واجب|الواجب|lecture|lectures|course platform|learning platform|"
     r"my files|my notes|attached file|study source|course material)"
 )
 _TEACHING = re.compile(
