@@ -115,3 +115,15 @@ export function clearLunaScreenFocus(head) {
 
   return { ok: true, removed };
 }
+/**
+ * TalkingHead.lookAt() uses a 750 ms ramp followed by the requested hold.
+ * Keep LUNA's competing head controller blocked for the entire timeline.
+ *
+ * @param {number} holdDurationMs Requested hold after the ramp.
+ * @returns {number} Full lookAt timeline duration in milliseconds.
+ */
+export function getLunaScreenFocusLockDurationMs(holdDurationMs) {
+  const requested = Number(holdDurationMs);
+  const hold = Number.isFinite(requested) ? Math.max(0, requested) : 0;
+  return 750 + hold;
+}

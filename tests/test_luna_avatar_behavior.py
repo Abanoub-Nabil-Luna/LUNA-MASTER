@@ -190,8 +190,10 @@ def test_screen_focus_lock_covers_talkinghead_ramp_and_requested_hold():
     root = Path(__file__).resolve().parents[1]
     main = (root / "modules" / "avatar3d" / "src" / "main.js").read_text(encoding="utf-8")
 
-    assert "const TALKINGHEAD_LOOKAT_RAMP_MS = 750;" in main
-    assert "screenFocusUntil = Date.now() + TALKINGHEAD_LOOKAT_RAMP_MS + ms;" in main
+    assert "getLunaScreenFocusLockDurationMs(ms)" in main
+    assert "return 750 + hold;" in (
+        root / "modules" / "avatar3d" / "src" / "natural-motion-ownership.js"
+    ).read_text(encoding="utf-8")
 
 
 def test_offline_state_clears_attention_reactions_and_visemes():
