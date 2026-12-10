@@ -95,7 +95,10 @@ def test_windows_packaging_includes_the_background_companion_controller():
 @pytest.fixture(scope="module")
 def qt_application():
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtWidgets import QApplication
+    try:
+        from PySide6.QtWidgets import QApplication
+    except ImportError as error:
+        pytest.skip(f"لا يمكن تحميل عناصر Qt في هذه البيئة (مكتبات النظام ناقصة): {error}")
 
     app = QApplication.instance()
     if app is None:
