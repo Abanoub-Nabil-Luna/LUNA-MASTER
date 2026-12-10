@@ -184,6 +184,16 @@ def test_talkinghead_uses_one_owner_for_natural_blink_gaze_and_breathing():
     assert "applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs)" in main
 
 
+def test_screen_focus_lock_covers_talkinghead_ramp_and_requested_hold():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    main = (root / "modules" / "avatar3d" / "src" / "main.js").read_text(encoding="utf-8")
+
+    assert "const TALKINGHEAD_LOOKAT_RAMP_MS = 750;" in main
+    assert "screenFocusUntil = Date.now() + TALKINGHEAD_LOOKAT_RAMP_MS + ms;" in main
+
+
 def test_offline_state_clears_attention_reactions_and_visemes():
     engine = LunaAvatarBehaviorEngine(seed=11)
     engine.set_attention_target(1.0, 1.0)
