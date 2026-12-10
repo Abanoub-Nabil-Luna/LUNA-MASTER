@@ -1517,17 +1517,29 @@ class ToolAgentWorker(QThread):
         self.task, self.context, self.level, self.tools = task, context, level, tools
         self._confirm_event = threading.Event()
         self._confirm_answer = False
+        self._cancelled = False
 
     def answer_confirm(self, ok: bool):
-        self._confirm_answer = bool(ok)
+        self._confirm_answer = bool(ok) and not self._cancelled
+        self._confirm_event.set()
+
+    def cancel(self):
+        """Request cooperative cancellation and release any pending approval wait."""
+        self._cancelled = True
+        self.requestInterruption()
+        self._confirm_answer = False
         self._confirm_event.set()
 
     def _confirm(self, text: str) -> bool:
+        if self._cancelled:
+            return False
         self._confirm_event.clear()
         self._confirm_answer = False
+        if self._cancelled:
+            return False
         self.confirm_requested.emit(text)
-        self._confirm_event.wait(180)  # لا رد خلال 3 دقائق = رفض
-        return self._confirm_answer
+        self._confirm_event.wait(180)  # no response within 3 minutes = reject
+        return self._confirm_answer and not self._cancelled
 
     def run(self):
         try:
@@ -1565,17 +1577,29 @@ class ComputerAgentWorker(QThread):
         self.api_key = api_key
         self._confirm_event = threading.Event()
         self._confirm_answer = False
+        self._cancelled = False
 
     def answer_confirm(self, ok: bool):
-        self._confirm_answer = bool(ok)
+        self._confirm_answer = bool(ok) and not self._cancelled
+        self._confirm_event.set()
+
+    def cancel(self):
+        """Request cooperative cancellation and release any pending approval wait."""
+        self._cancelled = True
+        self.requestInterruption()
+        self._confirm_answer = False
         self._confirm_event.set()
 
     def _confirm(self, text: str) -> bool:
+        if self._cancelled:
+            return False
         self._confirm_event.clear()
         self._confirm_answer = False
+        if self._cancelled:
+            return False
         self.confirm_requested.emit(text)
-        self._confirm_event.wait(180)  # لا رد خلال 3 دقائق = رفض
-        return self._confirm_answer
+        self._confirm_event.wait(180)  # no response within 3 minutes = reject
+        return self._confirm_answer and not self._cancelled
 
     def run(self):
         try:
@@ -5549,6 +5573,27 @@ council_worker = None
 AGENT_TASK_LIFECYCLE = AgentTaskLifecycle()
 
 
+def cancel_active_agent_tasks():
+    """Stop active tool/computer workers and release any pending confirmation wait."""
+    workers = (tool_agent_worker, computer_agent_worker)
+    requested = 0
+    for worker in workers:
+        try:
+            if worker is not None and worker.isRunning():
+                cancel = getattr(worker, 'cancel', None)
+                if callable(cancel):
+                    cancel()
+                else:
+                    worker.requestInterruption()
+                requested += 1
+        except Exception:
+            continue
+    tracked = AGENT_TASK_LIFECYCLE.cancel_all()
+    if requested:
+        return f'تم إرسال طلب إلغاء إلى {requested} عامل، وتم تحديث {tracked} حالة مهمة.'
+    return 'لا توجد مهمة وكيل نشطة لإلغائها.'
+
+
 def _launch_session_replay():
     """إعادة تشغيل الخطوات الآمنة لآخر جلسة تحكم، بعد تأكيد فوري من المستخدم."""
     if LOK.emergency_stopped:
@@ -8674,8 +8719,12 @@ agent_card_layout.addWidget(agent_task_input)
 agent_actions = QHBoxLayout()
 agent_tools_button = _workspace_button('تنفيذ بأدوات LUNA')
 agent_visual_button = _workspace_button('تحكم بصري بالكمبيوتر')
+agent_cancel_button = _workspace_button('إلغاء المهمة الحالية')
+agent_cancel_button.setEnabled(False)
 agent_actions.addWidget(agent_tools_button); agent_actions.addWidget(agent_visual_button)
+agent_actions.addWidget(agent_cancel_button)
 agent_card_layout.addLayout(agent_actions)
+agent_cancel_button.clicked.connect(cancel_active_agent_tasks)
 agent_feedback = QLabel(''); agent_feedback.setObjectName('workspaceCardHint'); agent_card_layout.addWidget(agent_feedback)
 agent_state_badge = _state_badge('READY', 'success', 'حالة مُزوّد الذكاء الحالي')
 agent_badge_row = QHBoxLayout(); agent_badge_row.addStretch(1); agent_badge_row.addWidget(agent_state_badge)
@@ -8683,6 +8732,10 @@ agent_card_layout.addLayout(agent_badge_row)
 
 def sync_agent_state_badge(*_args):
     ready = MODEL_ROUTER.is_ready('chat')
+    agent_cancel_button.setEnabled(
+        _control_room_worker_running(tool_agent_worker)
+        or _control_room_worker_running(computer_agent_worker)
+    )
     agent_state_badge.setText('READY' if ready else 'SETUP NEEDED')
     agent_state_badge.setProperty('tone', 'success' if ready else 'warn')
     _repolish(agent_state_badge)
@@ -8958,6 +9011,7 @@ def _control_room_snapshot():
                 'value': 'ينفّذ مهمة',
                 'detail': 'أحد وكلاء VEIO يعمل الآن.',
                 'tone': 'online',
+                'active_count': 1,
             }
         elif council_running:
             agent_panel_status = {
@@ -9033,6 +9087,7 @@ def open_control_room():
             'companion': lambda: companion_controller.show_floating(hide_main=False),
             'skills': open_features_center,
             'emergency': toggle_emergency_stop,
+            'cancel_agent': cancel_active_agent_tasks,
         }
         _control_room_dialog = HolographicControlRoom(_control_room_snapshot, actions, window)
         _control_room_dialog.destroyed.connect(lambda _obj=None: globals().__setitem__('_control_room_dialog', None))
