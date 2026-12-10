@@ -172,6 +172,17 @@ class LunaAvatarDisplay(QWidget):
         self.show_talkinghead()
         self._talkinghead.open_model_picker()
 
+    def show_virtual_prop(self, prop: str, hand: str = "right") -> bool:
+        """Show a virtual prop when the active TalkingHead renderer is available."""
+        if self._active_renderer != "talkinghead":
+            return False
+        return self._talkinghead.show_virtual_prop(prop, hand)
+
+    def clear_virtual_prop(self) -> bool:
+        if self._active_renderer != "talkinghead":
+            return False
+        return self._talkinghead.clear_virtual_prop()
+
     def reset_model_view(self) -> None:
         if self._active_renderer == "vrm":
             self.show_talkinghead()
