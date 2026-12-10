@@ -1575,6 +1575,7 @@ class ComputerAgentWorker(QThread):
     error_ready = Signal(str)
     progress_ready = Signal(str)
     confirm_requested = Signal(str)
+    outcome_ready = Signal(object)
 
     def __init__(self, task: str, api_key: str):
         super().__init__()
@@ -1622,6 +1623,7 @@ class ComputerAgentWorker(QThread):
             result = agent.run(self.task)
             if self._cancelled or self.isInterruptionRequested():
                 return
+            self.outcome_ready.emit(agent.last_outcome)
             self.result_ready.emit(result)
         except AgentError as exc:
             if not self._cancelled and not self.isInterruptionRequested():
@@ -5553,8 +5555,24 @@ def _launch_computer_agent(task):
         AGENT_TASK_LIFECYCLE.record_progress(lifecycle_id)
         add_chat_message('LOKY', '🖱️ ' + str(text), '#8fd3ff', save=False)
 
+    def _computer_agent_outcome(outcome, lifecycle_id=task_id):
+        if not isinstance(outcome, dict):
+            AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentOutcomeMissing')
+            return
+        status = outcome.get('status')
+        if status == 'completed':
+            AGENT_TASK_LIFECYCLE.complete(
+                lifecycle_id,
+                screen_evidence=bool(outcome.get('screen_evidence', False)),
+            )
+        elif status == 'blocked':
+            AGENT_TASK_LIFECYCLE.block(lifecycle_id)
+        elif status == 'cancelled':
+            AGENT_TASK_LIFECYCLE.cancel(lifecycle_id)
+        else:
+            AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentIncomplete')
+
     def _computer_agent_result(text, lifecycle_id=task_id):
-        AGENT_TASK_LIFECYCLE.complete(lifecycle_id)
         _on_agent_reply(text)
 
     def _computer_agent_error(text, lifecycle_id=task_id):
@@ -5572,6 +5590,7 @@ def _launch_computer_agent(task):
 
     worker.confirm_requested.connect(_answer_computer_agent_confirmation)
     worker.progress_ready.connect(_computer_agent_progress)
+    worker.outcome_ready.connect(_computer_agent_outcome)
     worker.result_ready.connect(_computer_agent_result)
     worker.error_ready.connect(_computer_agent_error)
     worker.finished.connect(_computer_agent_finished)
