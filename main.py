@@ -187,6 +187,8 @@ from loky_speech import (record_utterance, transcribe as whisper_transcribe, war
 from lok_web import WebIntelligence  # بحث متعدد المصادر + قراءة صفحات + متصفحات + طقس وعملات
 from lok_model_router import ModelRouter, ModelRouterError  # توجيه اختياري بين مزودي النماذج
 from loky_study_suite import StudySuite, StudySuiteError
+from luna_course_progress import CourseProgressStore
+from luna_file_search import search_user_files as _search_user_files
 from loky_media_study_tools import (MediaStudyTools, MediaStudyError, parse_mcq_answers, clean_reply_for_pdf,
                                     parse_image_request, parse_image_generation_request)
 from lok_podcast_studio import (build_podcast_script, synthesize_podcast, describe_podcast,
@@ -5804,6 +5806,60 @@ def _agent_link(path, label):
     return f"[[LOKY_LINK|{label}|{Path(path).resolve().as_uri()}]]"
 
 
+
+
+# LUNA-owned browser and course progress services initialize only when explicitly used.
+_LUNA_BROWSER_AGENT = None
+_LUNA_COURSE_PROGRESS = None
+
+
+def _luna_file_search_roots():
+    home = Path.home()
+    return [BASE_DIR, home / 'Desktop', home / 'Downloads', home / 'Documents',
+            home / 'Pictures', home / 'Videos']
+
+
+def _luna_course_progress_store():
+    global _LUNA_COURSE_PROGRESS
+    if _LUNA_COURSE_PROGRESS is None:
+        _LUNA_COURSE_PROGRESS = CourseProgressStore(BASE_DIR / 'study_data' / 'browser_course_progress.json')
+    return _LUNA_COURSE_PROGRESS
+
+
+def _get_luna_browser_agent():
+    global _LUNA_BROWSER_AGENT
+    if _LUNA_BROWSER_AGENT is None:
+        from loky_browser_agent import LUNABrowserAgent
+
+        def authorize_browser_tool(tool_name, description):
+            _luna_gate.require('browser', central_permission_description(tool_name, description), origin='agent')
+
+        # Dedicated VEIO browser profile; never attaches to ordinary Chrome or imports its secrets.
+        _LUNA_BROWSER_AGENT = LUNABrowserAgent(authorize=authorize_browser_tool)
+    return _LUNA_BROWSER_AGENT
+
+
+def _format_course_progress(summary):
+    if not summary:
+        return 'لا توجد نتيجة محفوظة لهذا الكورس حتى الآن.'
+    rows = [
+        f"الكورس: {summary.get('course_name', 'غير محدد')}",
+        f"الحالة: {summary.get('status', 'غير محددة')}",
+        f"المحاضرات التي تم رصدها: {summary.get('lecture_count', 0)}",
+        f"المدد المعروفة: {summary.get('duration_count', 0)}",
+        f"إجمالي المدد المؤكدة: {summary.get('total_duration', 'غير محسوبة')}",
+    ]
+    for index, item in enumerate(summary.get('lectures', [])[:100], 1):
+        rows.append(f"{index}. {item.get('title', 'محاضرة بدون عنوان')} — {item.get('duration', 'غير متاحة')}")
+        if item.get('url'):
+            rows.append(f"   {item['url']}")
+    if summary.get('last_error'):
+        rows.append("آخر عائق: " + str(summary['last_error']))
+    if summary.get('last_url'):
+        rows.append("آخر صفحة: " + str(summary['last_url']))
+    rows.append("العدد يشمل الصفحات التي تم فحصها وحفظها فقط؛ لا تعلن اكتمال الكورس قبل التحقق من كل الصفحات.")
+    return '\n'.join(rows)
+
 def _build_agent_tools(privacy_local):
     """أدوات الوكيل. في وضع الخصوصية لا توجد أدوات تتصل بالإنترنت."""
     tools = [math_tool_spec(),
@@ -5822,6 +5878,48 @@ def _build_agent_tools(privacy_local):
     tools.append(Tool('search_files', "Search the user's own imported study sources/notes/lectures.",
                       {'query': 'keywords'}, search_files))
 
+    def ask_study_sources(args):
+        question = str(args.get('question', '')).strip()
+        if not question:
+            return 'اكتب سؤالًا عن مصادر الدراسة.'
+        if not privacy_local:
+            return STUDY_SUITE.ask_sources(question, limit=6)
+        hits = STUDY_SUITE.search_sources(question, limit=5)
+        if not hits:
+            return 'لم أجد إجابة مطابقة في مصادر الدراسة المحفوظة.'
+        return '\\n\\n'.join(
+            f"{hit.get('source_name', 'مصدر')} — {hit.get('excerpt', '')[:900]}"
+            for hit in hits
+        )
+
+    tools.append(Tool(
+        'ask_study_sources',
+        "Answer a study question using only the user's imported study sources; cite source names and say when evidence is missing.",
+        {'question': 'question about the user’s own course material'},
+        ask_study_sources, risk='read', always_confirm=True, permission='privacy_read',
+    ))
+
+    def search_user_files(args):
+        query = str(args.get('query', '')).strip()
+        if not query:
+            return 'اكتب اسم الملف أو العبارة التي تريد البحث عنها.'
+        found = _search_user_files(query, _luna_file_search_roots(), limit=12)
+        if not found:
+            return 'لم أجد تطابقًا في أسماء الملفات أو محتواها داخل مجلدات VEIO وDesktop وDownloads وDocuments وPictures وVideos.'
+        rows = []
+        for item in found:
+            rows.append(f"- {item['name']} — {item['match_type']}\\n  {item['path']}")
+            if item.get('snippet'):
+                rows.append("  مقتطف: " + item['snippet'])
+        return '\\n'.join(rows)
+
+    tools.append(Tool(
+        'search_user_files',
+        "Search filenames and supported document text under VEIO, Desktop, Downloads, Documents, Pictures and Videos. Read-only; excludes secrets and app data.",
+        {'query': 'filename or words to find inside documents'},
+        search_user_files, risk='read', always_confirm=True, permission='privacy_read',
+    ))
+
     if not privacy_local:
         def web_search(args):
             data = WEB.search(str(args.get('query', '')), limit=6)
@@ -5836,6 +5934,102 @@ def _build_agent_tools(privacy_local):
                           {'query': 'search words'}, web_search))
         tools.append(Tool('read_page', 'Read the text of a web page (only URLs from the user or from search results).',
                           {'url': 'full URL'}, read_page))
+
+    if not privacy_local:
+        browser = _get_luna_browser_agent()
+        progress_store = _luna_course_progress_store()
+        for browser_spec in browser.tool_specs():
+            if browser_spec.get('name') == 'browser_collect_lectures':
+                def collect_course_page(args, _browser=browser, _store=progress_store):
+                    course_name = str(args.get('course', '') or '').strip()
+                    try:
+                        snapshot = json.loads(_browser.collect_lecture_page())
+                        if not isinstance(snapshot, dict):
+                            raise ValueError('بيانات صفحة المحاضرات غير صالحة.')
+                        entries = snapshot.get('entries') if isinstance(snapshot.get('entries'), list) else []
+                        selected_name = course_name or str(
+                            next(iter(snapshot.get('headings', []) or []), '') or snapshot.get('page_title') or 'مقرر دراسي'
+                        )
+                        summary = _store.merge_page(
+                            selected_name, str(snapshot.get('page_url', '') or ''),
+                            str(snapshot.get('page_title', '') or ''), entries,
+                        )
+                        rows = [
+                            f"تم حفظ نتائج الصفحة للكورس: {summary['course_name']}",
+                            f"العناصر المكتشفة في الصفحة: {len(entries)}",
+                            f"الإجمالي المحفوظ: {summary['lecture_count']}",
+                            f"المدد المعروفة: {summary['duration_count']}",
+                            f"إجمالي المدد المؤكدة: {summary['total_duration']}",
+                        ]
+                        rows.extend(
+                            f"- {item.get('title', 'محاضرة')} — {item.get('duration', 'غير متاحة')}"
+                            for item in summary.get('lectures', [])[-len(entries):]
+                        )
+                        if snapshot.get('pagination'):
+                            rows.append('اكتشفت صفحة تالية؛ افتحها وافحصها أيضًا قبل إعلان اكتمال الكورس.')
+                        else:
+                            rows.append('لم يظهر رابط صفحة تالية واضح؛ افحص بقية القائمة والعناوين قبل إعلان الاكتمال.')
+                        return '\\n'.join(rows)
+                    except Exception as exc:
+                        name = course_name or 'مهمة دراسة عبر المتصفح'
+                        try:
+                            saved = _store.mark(name, status='needs_user',
+                                                error=f"{type(exc).__name__}: {str(exc)[:220]}")
+                            count = saved.get('lecture_count', 0)
+                        except Exception:
+                            count = 0
+                        return (
+                            f"تعطلت قراءة صفحة المحاضرات ({type(exc).__name__}). "
+                            f"تم الاحتفاظ بالتقدم السابق: {count} محاضرة. "
+                            "لا تعلن اكتمال المهمة. وضّح العائق للمستخدم، وبعد إصلاحه اقرأ التقدم المحفوظ وتابع."
+                        )
+
+                tools.append(Tool(
+                    'browser_collect_lectures',
+                    browser_spec['description'] + " Persist each page result locally. Follow all visible pagination and do not mark the course complete until the full list is checked.",
+                    {'course': 'course name if it is not clear from the page'},
+                    collect_course_page,
+                    risk=browser_spec.get('risk', 'costly'),
+                    always_confirm=browser_spec.get('always_confirm', True),
+                    permission=browser_spec.get('permission', 'browser'),
+                ))
+            else:
+                tools.append(Tool(
+                    browser_spec['name'], browser_spec['description'], browser_spec.get('params', {}),
+                    browser_spec['fn'], risk=browser_spec.get('risk', 'read'),
+                    always_confirm=browser_spec.get('always_confirm', False),
+                    permission=browser_spec.get('permission', 'browser'),
+                ))
+
+        def get_course_progress(args):
+            name = str(args.get('course', '') or '').strip()
+            if name:
+                return _format_course_progress(progress_store.get(name))
+            latest = progress_store.latest()
+            if not latest:
+                return 'لا يوجد تقدم محفوظ لمهام منصات الدراسة حتى الآن.'
+            return '\\n\\n'.join(_format_course_progress(item) for item in latest)
+
+        tools.append(Tool(
+            'browser_get_course_progress',
+            "Read saved browser course scan progress so a stopped task can resume without losing the lectures already collected.",
+            {'course': 'optional course name; omit to list recent course scans'},
+            get_course_progress,
+        ))
+
+        def mark_course_progress(args):
+            name = str(args.get('course', '') or '').strip() or 'مهمة دراسة عبر المتصفح'
+            status = str(args.get('status', 'in_progress')).strip()
+            saved = progress_store.mark(name, status=status, error=str(args.get('error', '') or ''))
+            return _format_course_progress(saved)
+
+        tools.append(Tool(
+            'browser_mark_course_progress',
+            "Save local scan status as in_progress, needs_user, partial or completed. Mark completed only after verifying all course pages.",
+            {'course': 'course name', 'status': 'in_progress | needs_user | partial | completed', 'error': 'optional blocker'},
+            mark_course_progress, risk='write',
+        ))
+
 
     _AGENT_REMEMBER_DESCRIPTION = "Save a fact about the user to LOKY's permanent memory."
 
