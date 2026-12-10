@@ -16,8 +16,8 @@ _DURATION_PATTERNS = (
 )
 _ISO_DURATION = re.compile(r"^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$", re.I)
 _LOCAL_DURATION = re.compile(
-    r"(?:(\d+)\s*(?:ساعة|ساعات|س|hours?|hrs?|hr|h))?\s*"
-    r"(?:(\d+)\s*(?:دقيقة|دقائق|د|minutes?|mins?|min|m))?\s*"
+    r"(?:(\d+)\s*(?:ساعة|ساعات|س|hours?|hrs?|hr|h))?\s*(?:و\s*)?"
+    r"(?:(\d+)\s*(?:دقيقة|دقائق|د|minutes?|mins?|min|m))?\s*(?:و\s*)?"
     r"(?:(\d+)\s*(?:ثانية|ثواني|ث|seconds?|secs?|sec))?",
     re.I,
 )
