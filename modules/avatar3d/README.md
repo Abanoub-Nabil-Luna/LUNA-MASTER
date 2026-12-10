@@ -30,6 +30,12 @@ The default prototype uses Microsoft Rocketbox Female_Adult_07, converted to a c
 
 The recipe and the actual export are separate artifacts. Reopen the approved recipe in the [VRM Avatar Maker](https://avatars.somanyrooms.com/editor/#r=VVDLboMwEPyX7dWqgCaE5pZDpR6q3nqOFljAivFGtkkURfx7_QgouXnWM7Mze4cLGStZwz4XQK10bGAPhws6NF8JCtA4kp_-_P0ePKq5vcH-Dj3pljw7E4C9_eN6WAcbKNSqgScCXZD25BBhsKSuyMbFCHce7HaGUCRSGgwalZB-U8C7AnqYPKsY6-hZc0rEJQPSnlGXQj6_PVhq9axYUCurTL_w4oTdBbdwvBQLHusxxWE3grNvlnvoHkFFyC2-OZReoDfK91Kh915Mk6bAZKQfxlCE27gF6htSFXggO65cmT66RH0NGIio6kqEft7CRdXOb4vDqyczwuyA4cizqWPR9Rn7y4Znb2mJy8dsQTTedQNxxlwJav8eI-q47Bs-qp-K4six2G4kqe7SsxfyZ-VttiG4kapXplPtHqrKg-PG2e_wE), verify the body/face/outfit in its preview, then use **Download as GLB**. The maker's published output preserves the features it creates, but documents mouth shapes `aa/ih/ou/ee/oh`, blinking and expressions; that does not prove it contains VEIO's full 52 ARKit channels and 15 Oculus visemes. Those must be checked in the exported file. See the maker's [project and export description](https://github.com/ffunch/vrm-avatar-maker).
 
+The GLB contract unit tests can run without downloading the prototype model, after `npm install`:
+
+```powershell
+npm run test:contract
+```
+
 Before replacing the technical Rocketbox prototype, run this read-only contract check from `modules/avatar3d`:
 
 ```powershell
@@ -83,6 +89,7 @@ Requires Node.js 22 and npm:
 ```powershell
 cd modules/avatar3d
 npm install --no-audit --no-fund
+npm run test:contract
 npm run test:motion
 npm run build
 ```
