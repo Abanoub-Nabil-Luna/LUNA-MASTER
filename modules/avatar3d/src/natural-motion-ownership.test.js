@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   configureLunaNaturalMotionOwnership,
   clearLunaScreenFocus,
+  getLunaScreenFocusLockDurationMs,
   LUNA_OWNED_TALKINGHEAD_ANIMATIONS
 } from "./natural-motion-ownership.js";
 
@@ -104,6 +105,13 @@ describe("configureLunaNaturalMotionOwnership", () => {
       ["mouthRight", null, 0]
     ]);
     expect(setValue).not.toHaveBeenCalledWith("chestInhale", null, 0);
+  });
+
+  it("keeps the complete TalkingHead lookAt ramp and hold under LUNA focus lock", () => {
+    expect(getLunaScreenFocusLockDurationMs(850)).toBe(1600);
+    expect(getLunaScreenFocusLockDurationMs(100)).toBe(850);
+    expect(getLunaScreenFocusLockDurationMs(0)).toBe(750);
+    expect(getLunaScreenFocusLockDurationMs(Number.NaN)).toBe(750);
   });
 
   it("fails safely when the pinned TalkingHead mood contract is unavailable", () => {

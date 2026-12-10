@@ -4,7 +4,8 @@ import { applyBehaviorEyeFrame as applyRawBehaviorEyeFrame } from "./behavior-br
 import { HumanMotionBridge, applyBehaviorGestureFrame } from "./human-motion-bridge.js";
 import {
   configureLunaNaturalMotionOwnership,
-  clearLunaScreenFocus
+  clearLunaScreenFocus,
+  getLunaScreenFocusLockDurationMs
 } from "./natural-motion-ownership.js";
 import { buildLunaFacsCatalog } from "./luna-expression-catalog.js";
 import { FACE_MORPH_GROUPS, clampFaceMorphValue, createDefaultFaceCalibrationProfile, getFaceMorphGroups, inspectFaceCalibrationRig, normalizeFaceCalibrationProfile } from "./face-calibration.js";
@@ -480,7 +481,9 @@ function lookAtScreen(x, y, duration = 850) {
   const px = Number(x), py = Number(y);
   const ms = Math.max(100, Math.min(2500, Number(duration) || 850));
   if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
-  screenFocusUntil = Date.now() + ms;
+  // The TalkingHead lookAt timeline is [750 ms ramp, then ms hold].
+  // Keep LUNA's head controller blocked for the complete animation lifetime.
+  screenFocusUntil = Date.now() + getLunaScreenFocusLockDurationMs(ms);
   // A previously active MotionEngine head gesture must not fight this focus target.
   motion?.body?.stop("head");
   head.lookAt(px, py, ms);
