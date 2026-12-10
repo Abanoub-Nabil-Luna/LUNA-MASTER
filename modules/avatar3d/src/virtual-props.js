@@ -1,7 +1,12 @@
 import * as THREE from "three";
+import {
+  normalizeVirtualPropCalibration,
+  VIRTUAL_PROP_HANDS,
+  VIRTUAL_PROP_IDS,
+} from "./virtual-prop-calibration.js";
 
-const PROP_IDS = new Set(["phone", "tablet", "cup", "stylus"]);
-const HANDS = new Set(["left", "right"]);
+const PROP_IDS = new Set(VIRTUAL_PROP_IDS);
+const HANDS = new Set(VIRTUAL_PROP_HANDS);
 
 function createMaterials() {
   return {
@@ -99,6 +104,7 @@ export class VirtualPropController {
       ikIterations: 16,
       ...options,
     };
+    this.calibration = normalizeVirtualPropCalibration(options.calibration);
     this.active = null;
   }
 
@@ -128,13 +134,14 @@ export class VirtualPropController {
     return object;
   }
 
-  _targetFor(hand) {
-    // TalkingHead's own hand IK uses coordinates relative to the shoulder root.
-    // These are conservative starting offsets, not a final rig calibration.
-    return new THREE.Vector3(hand === "left" ? 0.18 : -0.18, -0.29, 0.18);
+  _targetFor(hand, calibratedTarget) {
+    // Targets are relative to the shoulder root and are calibrated per prop/hand.
+    const fallback = hand === "left" ? [0.18, -0.29, 0.18] : [-0.18, -0.29, 0.18];
+    const target = Array.isArray(calibratedTarget) ? calibratedTarget : fallback;
+    return new THREE.Vector3(...target);
   }
 
-  _solveGrip(hand) {
+  _solveGrip(hand, calibratedTarget) {
     if (typeof this.head.ikSolve !== "function") return false;
     const prefix = hand === "left" ? "Left" : "Right";
     const limits = hand === "left"
@@ -153,7 +160,7 @@ export class VirtualPropController {
       root: prefix + "Shoulder",
       effector: prefix + "HandMiddle1",
       links: limits,
-    }, this._targetFor(hand), true, this.options.gripDurationMs);
+    }, this._targetFor(hand, calibratedTarget), true, this.options.gripDurationMs);
     return true;
   }
 
@@ -167,20 +174,9 @@ export class VirtualPropController {
     this.clear();
 
     const object = this._build(propId);
-    const offsets = {
-      phone: [0.0, 0.035, 0.035],
-      tablet: [0.0, 0.045, 0.045],
-      cup: [0.025, 0.02, 0.025],
-      stylus: [0.0, 0.025, 0.018],
-    };
-    const rotations = {
-      phone: [Math.PI / 2, 0, 0],
-      tablet: [Math.PI / 2, 0, 0],
-      cup: [0, 0, 0],
-      stylus: [0, 0, Math.PI / 2],
-    };
-    object.position.set(...offsets[propId]);
-    object.rotation.set(...rotations[propId]);
+    const profile = this.calibration.props[propId][selectedHand];
+    object.position.fromArray(profile.position);
+    object.rotation.set(...profile.rotation);
     handBone.add(object);
     this.active = { id: propId, hand: selectedHand, object, handBone, ikApplied: false };
 
@@ -190,12 +186,44 @@ export class VirtualPropController {
       if (typeof this.head.playGesture === "function") {
         this.head.playGesture("ok", 0, selectedHand === "right", this.options.gripDurationMs);
       }
-      this.active.ikApplied = this._solveGrip(selectedHand);
+      this.active.ikApplied = this._solveGrip(selectedHand, profile.target);
       return this.status;
     } catch (error) {
       this.clear();
       throw error;
     }
+  }
+
+  getCalibration() {
+    return normalizeVirtualPropCalibration(this.calibration);
+  }
+
+  setCalibration(value) {
+    const previous = this.calibration;
+    const next = normalizeVirtualPropCalibration(value);
+    this.calibration = next;
+
+    if (this.active) {
+      const profile = next.props[this.active.id][this.active.hand];
+      this.active.object.position.fromArray(profile.position);
+      this.active.object.rotation.set(...profile.rotation);
+      try {
+        this.active.ikApplied = this._solveGrip(this.active.hand, profile.target);
+      } catch (error) {
+        this.calibration = previous;
+        const fallback = previous.props[this.active.id][this.active.hand];
+        this.active.object.position.fromArray(fallback.position);
+        this.active.object.rotation.set(...fallback.rotation);
+        try {
+          this.active.ikApplied = this._solveGrip(this.active.hand, fallback.target);
+        } catch {
+          this.active.ikApplied = false;
+        }
+        throw error;
+      }
+    }
+
+    return this.getCalibration();
   }
 
   clear() {
