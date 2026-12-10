@@ -1845,6 +1845,7 @@ class SpeechInterruptMonitor(QThread):
 
 class TTSWorker(QThread):
     file_ready = Signal(str)
+    viseme_ready = Signal(list)
     error_ready = Signal(str)
 
     def __init__(self, text, voice, rate='-5%'):
@@ -1858,6 +1859,24 @@ class TTSWorker(QThread):
     def cancel(self):
         self._cancelled.set()
         self.requestInterruption()
+
+    def _emit_optional_arabic_alignment(self, audio_path, transcript):
+        if not PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False):
+            return
+        if not re.search(r'[\\u0600-\\u06ff]', str(transcript or '')):
+            return
+        if self._cancelled.is_set() or self.isInterruptionRequested():
+            return
+        try:
+            from loky_speech import align_arabic_tts_file
+            timeline = align_arabic_tts_file(audio_path, transcript)
+            if timeline and not self._cancelled.is_set() and not self.isInterruptionRequested():
+                self.viseme_ready.emit(timeline)
+        except Exception as error:
+            LOK.audit('arabic_tts_alignment_fallback', {
+                'error': type(error).__name__,
+                'message': str(error)[:180],
+            })
 
     def run(self):
         path = None
@@ -1877,6 +1896,7 @@ class TTSWorker(QThread):
                 if self._cancelled.is_set() or self.isInterruptionRequested():
                     raise InterruptedError('تم إيقاف الرد الصوتي.')
                 self.file_ready.emit(path)
+                self._emit_optional_arabic_alignment(path, clean_text)
                 return
             if selected_tts in {'kokoro', 'kokoro-onnx', 'kokoro-tts'}:
                 fd, path = tempfile.mkstemp(suffix='.wav')
@@ -1887,6 +1907,7 @@ class TTSWorker(QThread):
                 if self._cancelled.is_set() or self.isInterruptionRequested():
                     raise InterruptedError('تم إيقاف الرد الصوتي.')
                 self.file_ready.emit(path)
+                self._emit_optional_arabic_alignment(path, clean_text)
                 return
             fd, path = tempfile.mkstemp(suffix='.mp3')
             os.close(fd)
@@ -1947,6 +1968,7 @@ class TTSWorker(QThread):
             self.viseme_timeline = build_viseme_timeline(word_boundaries)
             self.prosody_timeline = build_speech_prosody_timeline(word_boundaries)
             self.file_ready.emit(path)
+            self._emit_optional_arabic_alignment(path, clean_text)
         except InterruptedError:
             if path and os.path.exists(path):
                 try: os.remove(path)
@@ -3778,6 +3800,22 @@ player.positionChanged.connect(_update_luna_lipsync)
 player.durationChanged.connect(_on_audio_duration_changed)
 player.mediaStatusChanged.connect(on_audio_status_changed)
 
+def _apply_async_tts_viseme_alignment(worker, timeline):
+    """Use late character-aligned visemes only while this worker's audio is playing."""
+    global current_viseme_timeline
+    try:
+        if (not timeline or not current_audio_file or not worker.output_path
+                or ev_avatar.state != 'speaking' or LOK.emergency_stopped
+                or PARTIAL_FEATURES.state.get('privacy_mode') == 'private'):
+            return
+        current_path = os.path.normcase(os.path.abspath(current_audio_file))
+        worker_path = os.path.normcase(os.path.abspath(worker.output_path))
+        if current_path == worker_path:
+            current_viseme_timeline = list(timeline)
+    except Exception as error:
+        LOK.audit('arabic_tts_alignment_apply_error', {'error': type(error).__name__})
+
+
 def speak_text(text, force=False):
     global FORCE_VOICE_ONCE
     # force=True: زر «استماع» تحت الرد؛ يتجاوز خيار «الرد بالصوت» فقط، ويحترم الطوارئ والخصوصية وصلاحية الصوت.
@@ -3807,6 +3845,7 @@ def speak_text(text, force=False):
     tts.file_ready.connect(
         lambda path, t=tts: play_audio(path, t.viseme_timeline, t.text, t.prosody_timeline)
     )
+    tts.viseme_ready.connect(lambda timeline, t=tts: _apply_async_tts_viseme_alignment(t, timeline))
     tts.error_ready.connect(lambda e: (add_chat_message('الصوت', 'تعذر إنشاء الصوت: ' + e, '#ff7777'), resume_continuous_voice(), QTimer.singleShot(300, start_wake_word_listener)))
     tts.finished.connect(lambda t=tts: tts_workers.remove(t) if t in tts_workers else None)
     tts.start()
