@@ -5,6 +5,7 @@ network access, or execution of discovered content is performed.
 """
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 from typing import Iterable
@@ -95,7 +96,7 @@ def search_user_files(
     seen: set[str] = set()
     scanned = 0
     for root in _safe_roots(roots):
-        for current, dirs, names in __import__("os").walk(root, followlinks=False):
+        for current, dirs, names in os.walk(root, followlinks=False):
             current_path = Path(current)
             dirs[:] = [
                 name for name in dirs
