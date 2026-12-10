@@ -97,7 +97,19 @@ export function clearLunaScreenFocus(head) {
     removed = before - head.animQueue.length;
   }
 
-  for (const channel of ["bodyRotateX", "bodyRotateY", "eyesRotateX", "eyesRotateY"]) {
+  for (const channel of [
+    "bodyRotateX",
+    "bodyRotateY",
+    "eyesLookDown",
+    "eyesLookUp",
+    "eyeLookOutLeft",
+    "eyeLookInLeft",
+    "eyeLookOutRight",
+    "eyeLookInRight",
+    "browInnerUp",
+    "mouthLeft",
+    "mouthRight"
+  ]) {
     if (head.mtAvatar?.[channel]) head.setValue(channel, null, 0);
   }
 
