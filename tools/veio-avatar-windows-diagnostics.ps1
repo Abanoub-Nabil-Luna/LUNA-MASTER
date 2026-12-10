@@ -154,11 +154,31 @@ foreach ($key in $relativePaths.Keys) {
 $veioProcesses = @(Get-Process -Name "VEIO" -ErrorAction SilentlyContinue | ForEach-Object {
     [pscustomobject]@{
         process_id = $_.Id
+        launch_type = "packaged"
         working_set_mb = [math]::Round($_.WorkingSet64 / 1MB, 1)
         private_memory_mb = [math]::Round($_.PrivateMemorySize64 / 1MB, 1)
         cpu_seconds = [math]::Round($_.CPU, 1)
     }
 })
+$sourcePythonProcesses = @(Get-CimSafe -ClassName "Win32_Process" | Where-Object {
+    ($_.Name -ieq "python.exe" -or $_.Name -ieq "pythonw.exe") -and
+    $_.CommandLine -match '(?i)main\.py(?:\s|$)'
+} | ForEach-Object {
+    try {
+        $sourceProcess = Get-Process -Id ([int]$_.ProcessId) -ErrorAction Stop
+        [pscustomobject]@{
+            process_id = $sourceProcess.Id
+            launch_type = "python_source"
+            working_set_mb = [math]::Round($sourceProcess.WorkingSet64 / 1MB, 1)
+            private_memory_mb = [math]::Round($sourceProcess.PrivateMemorySize64 / 1MB, 1)
+            cpu_seconds = [math]::Round($sourceProcess.CPU, 1)
+        }
+    }
+    catch {
+        $null
+    }
+})
+$veioProcesses += $sourcePythonProcesses
 
 $checks = [System.Collections.Generic.List[object]]::new()
 $osLabel = if ($os) { "$($os.Caption) · build $($os.BuildNumber)" } else { "Windows version unavailable" }
