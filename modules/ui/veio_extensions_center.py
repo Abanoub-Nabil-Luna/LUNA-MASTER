@@ -969,12 +969,28 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     key_env.setPlaceholderText("MY_SERVER_API_KEY (اختياري)")
     key_header = QLineEdit("Authorization")
     key_prefix = QLineEdit("Bearer ")
+    oauth_enabled_checkbox = QCheckBox("استخدم OAuth 2.1 + PKCE بدل مفتاح API")
+    oauth_client_id_env = QLineEdit()
+    oauth_client_id_env.setPlaceholderText("VEIO_SERVICE_OAUTH_CLIENT_ID")
+    oauth_client_secret_env = QLineEdit()
+    oauth_client_secret_env.setPlaceholderText("VEIO_SERVICE_OAUTH_CLIENT_SECRET")
+    oauth_scope = QLineEdit()
+    oauth_scope.setPlaceholderText("scope:read scope:history")
+    oauth_auth_method = QComboBox()
+    oauth_auth_method.addItem("Public client — none", "none")
+    oauth_auth_method.addItem("Confidential client — client_secret_post", "client_secret_post")
+    oauth_auth_method.addItem("Confidential client — client_secret_basic", "client_secret_basic")
     mcp_form.addRow("المعرّف", server_name)
     mcp_form.addRow("الاسم", server_label)
     mcp_form.addRow("عنوان MCP", server_url)
     mcp_form.addRow("اسم متغير المفتاح", key_env)
     mcp_form.addRow("ترويسة المفتاح", key_header)
     mcp_form.addRow("بادئة المفتاح", key_prefix)
+    mcp_form.addRow(oauth_enabled_checkbox)
+    mcp_form.addRow("متغير OAuth Client ID", oauth_client_id_env)
+    mcp_form.addRow("متغير OAuth Client Secret", oauth_client_secret_env)
+    mcp_form.addRow("طريقة مصادقة Token", oauth_auth_method)
+    mcp_form.addRow("OAuth Scopes", oauth_scope)
     mcp_layout.addWidget(mcp_form_group)
 
     mcp_actions = QHBoxLayout()
@@ -984,6 +1000,15 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     mcp_actions.addWidget(refresh_mcp_button)
     mcp_actions.addStretch()
     mcp_layout.addLayout(mcp_actions)
+
+    mcp_oauth_actions = QHBoxLayout()
+    connect_mcp_oauth_button = QPushButton("تسجيل الدخول / الاتصال")
+    disconnect_mcp_oauth_button = QPushButton("فصل جلسة OAuth")
+    connect_mcp_oauth_button.setEnabled(False)
+    disconnect_mcp_oauth_button.setEnabled(False)
+    mcp_oauth_actions.addWidget(connect_mcp_oauth_button)
+    mcp_oauth_actions.addWidget(disconnect_mcp_oauth_button)
+    mcp_layout.addLayout(mcp_oauth_actions)
 
     mcp_servers = QListWidget()
     mcp_layout.addWidget(mcp_servers, 1)
@@ -1277,15 +1302,41 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         worker.finished.connect(lambda: workers.remove(worker) if worker in workers else None)
         worker.start()
 
+    mcp_rows_cache = {}
+
+    def refresh_mcp_actions():
+        selected = mcp_servers.currentItem()
+        name = selected.data(Qt.UserRole) if selected else None
+        row = mcp_rows_cache.get(name, {})
+        oauth_ready = bool(row.get("oauth_enabled"))
+        connect_mcp_oauth_button.setEnabled(oauth_ready)
+        disconnect_mcp_oauth_button.setEnabled(
+            oauth_ready and bool(row.get("oauth_session_saved"))
+        )
+        if oauth_ready and not row.get("configured", True):
+            connect_mcp_oauth_button.setText("أكمل إعداد بيانات OAuth")
+        else:
+            connect_mcp_oauth_button.setText("تسجيل الدخول / الاتصال")
+
     def refresh_mcp():
         mcp_servers.clear()
+        mcp_rows_cache.clear()
         try:
             rows = manager.list_mcp_servers()
         except Exception as exc:
             mcp_servers.addItem("تعذر قراءة إعدادات الخوادم: " + str(exc)[:300])
+            refresh_mcp_actions()
             return
         for item in rows:
-            if not item.get("key_env"):
+            mcp_rows_cache[item.get("name")] = item
+            if item.get("oauth_enabled"):
+                if item.get("oauth_session_saved"):
+                    configured = "جلسة OAuth محفوظة"
+                elif not item.get("configured"):
+                    configured = "بيانات عميل OAuth ناقصة"
+                else:
+                    configured = "OAuth جاهز لتسجيل الدخول"
+            elif not item.get("key_env"):
                 configured = "لا يحتاج مفتاحًا في VEIO"
             elif item.get("configured"):
                 configured = "متغير البيئة مضبوط"
@@ -1296,6 +1347,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             )
             row.setData(Qt.UserRole, item.get("name"))
             mcp_servers.addItem(row)
+        refresh_mcp_actions()
 
     def preview_skill():
         url = source_input.text().strip()
@@ -1638,6 +1690,11 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         security_note,
         key_header_value="Authorization",
         key_prefix_value="Bearer ",
+        oauth_enabled_value=False,
+        oauth_client_id_env_value="",
+        oauth_client_secret_env_value="",
+        oauth_scope_value="",
+        oauth_auth_method_value="none",
     ):
         server_name.setText(name)
         server_label.setText(label)
@@ -1645,6 +1702,13 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         key_env.setText(token_env)
         key_header.setText(key_header_value)
         key_prefix.setText(key_prefix_value)
+        oauth_enabled_checkbox.setChecked(bool(oauth_enabled_value))
+        oauth_client_id_env.setText(oauth_client_id_env_value)
+        oauth_client_secret_env.setText(oauth_client_secret_env_value)
+        oauth_scope.setText(oauth_scope_value)
+        oauth_auth_method_index = oauth_auth_method.findData(oauth_auth_method_value)
+        if oauth_auth_method_index >= 0:
+            oauth_auth_method.setCurrentIndex(oauth_auth_method_index)
         mcp_note.setText(
             "قالب جاهز من متجر VEIO. " + setup_notes + " "
             "لا تكتب قيمة أي سر هنا؛ اكتب اسم متغير البيئة فقط. " + security_note
@@ -2680,6 +2744,11 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 key_env=key_env.text(),
                 key_header=key_header.text(),
                 key_prefix=key_prefix.text(),
+                oauth_enabled=oauth_enabled_checkbox.isChecked(),
+                oauth_client_id_env=oauth_client_id_env.text(),
+                oauth_client_secret_env=oauth_client_secret_env.text(),
+                oauth_scope=oauth_scope.text(),
+                oauth_auth_method=str(oauth_auth_method.currentData() or "none"),
             )
             refresh_mcp()
             QMessageBox.information(
@@ -2689,6 +2758,54 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             )
         except Exception as exc:
             QMessageBox.critical(dialog, "تعذر إضافة الخادم", str(exc)[:1000])
+
+    def connect_selected_mcp_oauth():
+        item = mcp_servers.currentItem()
+        if item is None:
+            return
+        name = item.data(Qt.UserRole)
+        row = mcp_rows_cache.get(name, {})
+        if not row.get("oauth_enabled"):
+            return
+        connect_mcp_oauth_button.setEnabled(False)
+        def success(result):
+            refresh_mcp()
+            QMessageBox.information(
+                dialog,
+                "تم ربط خدمة MCP",
+                f"تم تسجيل الدخول إلى {result.get('name')} بنجاح.\n"
+                f"الأدوات التي أعلنها الخادم: {result.get('tool_count', 0)}. "
+                "كل استخدام للأدوات يظل خاضعًا لموافقات VEIO."
+            )
+        def failure(message):
+            refresh_mcp()
+            QMessageBox.warning(
+                dialog,
+                "تعذر ربط خدمة OAuth",
+                message + "\n\nراجع Client ID/Secret وRedirect URL وموافقة مسؤول مساحة العمل."
+            )
+        _run_async("connect_mcp_oauth", (name,), success, failure)
+
+    def disconnect_selected_mcp_oauth():
+        item = mcp_servers.currentItem()
+        if item is None:
+            return
+        name = item.data(Qt.UserRole)
+        answer = QMessageBox.question(
+            dialog,
+            "فصل جلسة OAuth",
+            f"إزالة رموز الدخول المحفوظة لخادم {name} من مخزن VEIO المشفر؟",
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            manager.disconnect_mcp_oauth(name)
+            refresh_mcp()
+            QMessageBox.information(dialog, "تم فصل الجلسة", "تمت إزالة جلسة OAuth المحفوظة من هذا الجهاز.")
+        except Exception as exc:
+            QMessageBox.critical(dialog, "تعذر فصل OAuth", str(exc)[:600])
 
     def remove_mcp():
         item = mcp_servers.currentItem()
@@ -2749,6 +2866,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     add_mcp_button.clicked.connect(add_mcp)
     refresh_mcp_button.clicked.connect(refresh_mcp)
     remove_mcp_button.clicked.connect(remove_mcp)
+    connect_mcp_oauth_button.clicked.connect(connect_selected_mcp_oauth)
+    disconnect_mcp_oauth_button.clicked.connect(disconnect_selected_mcp_oauth)
+    mcp_servers.itemSelectionChanged.connect(refresh_mcp_actions)
     refresh_skills()
     refresh_mcp()
     refresh_plugins()
