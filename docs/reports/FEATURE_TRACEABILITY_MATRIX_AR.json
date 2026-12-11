@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T03:08:15.339485+00:00",
+  "generated_at_utc": "2026-12-11T11:44:31.880198+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -13,8 +13,8 @@
   },
   "counts": {
     "partial": 161,
-    "needs_setup": 11,
-    "implemented_needs_device_test": 65
+    "needs_setup": 10,
+    "implemented_needs_device_test": 66
   },
   "total": 237,
   "items": [
@@ -7579,8 +7579,8 @@
         "security_governance"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "needs_setup",
-      "status": "needs_setup",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
           "modules/core/lok_capabilities.py",

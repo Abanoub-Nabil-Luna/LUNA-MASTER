@@ -3590,7 +3590,7 @@
         "security_governance"
       ],
       "owner": "multimodal_perception",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "id": "CAP-camera_recognition",

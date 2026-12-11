@@ -95,7 +95,7 @@ FEATURES: dict[str, dict[str, str]] = {
     "media_control": {"label": "التحكم الأساسي بالوسائط", "group": "التخصيص والترفيه", "state": "ready"},
     "utilities": {"label": "الآلة الحاسبة والمؤقت", "group": "التخصيص والترفيه", "state": "ready"},
     "translation_writing": {"label": "الترجمة والكتابة والتلخيص", "group": "التخصيص والترفيه", "state": "ready"},
-    "meeting_notes": {"label": "ملاحظات الاجتماعات بموافقة المشاركين", "group": "التخصيص والترفيه", "state": "needs_setup"},
+    "meeting_notes": {"label": "ملاحظات الاجتماعات بموافقة المشاركين", "group": "التخصيص والترفيه", "state": "ready"},
     "camera_recognition": {"label": "الكاميرا والتعرف على الأشياء", "group": "مستقبلية", "state": "partial"},
     "usage_analytics": {"label": "إحصائيات استخدام الكمبيوتر", "group": "مستقبلية", "state": "ready"},
     "backup_restore": {"label": "النسخ الاحتياطي والاستعادة", "group": "مستقبلية", "state": "ready"},
