@@ -322,6 +322,7 @@ def test_main_registers_session_scoped_job_tools_and_background_pytest():
     assert "JobResult(" in body
     assert "process.stdout.read(4096)" in body
     assert "AgentJobRegistry" in source
+    assert "proactive.run_reminder_now(items[index]['id'])" in source
 
 
 
