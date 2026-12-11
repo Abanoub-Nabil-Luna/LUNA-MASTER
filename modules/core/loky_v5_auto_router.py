@@ -13,15 +13,14 @@ _ACTION = re.compile(
     r'build|fix|debug|refactor|edit|modify|write code|create (?:a )?(?:file|script|app)|'
     r'run tests|test the project|analyze (?:the )?project|summari[sz]e (?:this )?file)', re.I)
 _BROWSER_ACTION = re.compile(
-    r"(?:افتح(?:ي)?\\s+(?:(?:ال)?(?:موقع|مواقع|صفحه|صفحات|رابط|متصفح)|https?://|www\\.)|"
-    r"ادخل(?:ي)?\\s+(?:(?:على|الي|في)\\s+)?(?:ال)?(?:موقع|صفحه|رابط)|"
-    r"تصفح(?:ي)?\\s+(?:(?:ال)?(?:موقع|المواقع|ويب|الويب|انترنت|الانترنت|صفحه|صفحات))|"
-    r"(?:افحص|افحصي|اقرا|اقراي|اقرأ|اقرئي)\\s+(?:ال)?(?:صفحه|موقع)|"
-    r"open\\s+(?:(?:the\\s+)?(?:website|site|webpage|page|browser)|https?://|www\\.)|"
-    r"visit\\s+(?:the\\s+)?(?:website|site|webpage)|browse(?:\\s+(?:the\\s+)?(?:website|site|web|internet))?|"
-    r"navigate\\s+to|inspect\\s+(?:the\\s+)?page|use\\s+(?:the\\s+)?browser)"
+    r"(?:افتح(?:ي)?\s+(?:(?:ال)?(?:موقع|مواقع|صفحه|صفحات|رابط|متصفح)|https?://|www\.)|"
+    r"ادخل(?:ي)?\s+(?:(?:على|الي|في)\s+)?(?:ال)?(?:موقع|صفحه|رابط)|"
+    r"تصفح(?:ي)?\s+(?:(?:ال)?(?:موقع|المواقع|ويب|الويب|انترنت|الانترنت|صفحه|صفحات))|"
+    r"(?:افحص|افحصي|اقرا|اقراي|اقرأ|اقرئي)\s+(?:ال)?(?:صفحه|موقع)|"
+    r"open\s+(?:(?:the\s+)?(?:website|site|webpage|page|browser)|https?://|www\.)|"
+    r"visit\s+(?:the\s+)?(?:website|site|webpage)|browse(?:\s+(?:the\s+)?(?:website|site|web|internet))?|"
+    r"navigate\s+to|inspect\s+(?:the\s+)?page|use\s+(?:the\s+)?browser)"
 )
-
 
 def should_route_to_agent(message: str, has_attachments: bool = False) -> bool:
     text = str(message or '').strip()
