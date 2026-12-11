@@ -7139,7 +7139,9 @@ def _build_agent_tools(privacy_local):
         gesture = str(args.get("gesture", "") or "").strip().lower()
         allowed = set(getattr(ev_avatar, "available_gestures", ()))
         if gesture not in allowed:
-            return "اسم الإيماءة غير مدعوم. استخدم اسمًا من كتالوج LUNA للحركات."
+            if not allowed:
+                return "العارض الحالي لا يدعم الإيماءات اليدوية الآن؛ انتظر جاهزية TalkingHead أو اختر عارض Qt. تظل ردود VRM التلقائية متاحة."
+            return "اسم الإيماءة غير مدعوم في العارض الحالي. المتاح: " + ", ".join(sorted(allowed))
         try:
             started = bool(ev_avatar.play_gesture(gesture))
         except Exception as exc:

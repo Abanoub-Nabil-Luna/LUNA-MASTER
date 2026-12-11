@@ -12,6 +12,9 @@ def test_luna_avatar_gesture_tool_uses_the_existing_shared_gesture_catalog():
     assert 'getattr(ev_avatar, "available_gestures", ())' in MAIN
     assert "ev_avatar.play_gesture(gesture)" in MAIN
     assert 'risk="read"' in MAIN
+    assert "if not allowed:" in MAIN
+    assert "المتاح: " in MAIN
+    assert 'if self._active_renderer == "vrm":' in DISPLAY
 
 
 def test_virtual_prop_tool_is_opt_in_and_requires_a_central_one_use_approval():
