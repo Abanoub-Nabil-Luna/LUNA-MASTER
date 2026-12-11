@@ -334,3 +334,11 @@ def test_voice_and_podcast_commands_use_real_whitespace_regexes():
     assert r"r'^صوت\s+خبير\s+البودكاست\s+(.+)$'" in MAIN_PY
     assert r"re.sub(r'\s+', ' ', clean_text)" in MAIN_PY
     assert re.search(r"^(?:اختار صوت|اختر صوت)\s+(.+)$", "اختار صوت ياسمين").group(1) == "ياسمين"
+
+
+
+def test_preview_voice_has_one_complete_definition_and_folder_picker_is_wired():
+    assert MAIN_PY.count("def preview_luna_voice():") == 1
+    assert MAIN_PY.count("def choose_voicetut_model_folder():") == 1
+    assert "settings_voice_preview_button.clicked.connect(preview_luna_voice)" in MAIN_PY
+    assert "settings_voicetut_model_button.clicked.connect(choose_voicetut_model_folder)" in MAIN_PY

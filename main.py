@@ -10516,7 +10516,6 @@ def settings_voice_volume_changed(value):
     PARTIAL_FEATURES.state['voice_volume'] = VOICE_VOLUME
     voice_volume_save_timer.start()
 
-def preview_luna_voice():
 def choose_voicetut_model_folder():
     selected = QFileDialog.getExistingDirectory(
         window, 'حدد مجلد checkpoint الخاص بـ VoiceTuT المصري',
