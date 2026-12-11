@@ -20,8 +20,10 @@
 - `modules/core/loky_plugin_signatures.py`: التحقق من حزم الإضافات الموقعة عبر Sigstore وربط هوية التوقيع بمستودع GitHub وملف Workflow ومرجع Tag محدد.
 - `modules/core/loky_extensions.py`: معاينة وفحص وتثبيت وتحديث وإزالة المهارات، وإدارة تعريفات MCP وOAuth.
 - `modules/ui/veio_extensions_center.py`: متجر وواجهات اكتشاف وإدارة المهارات وMCP وإضافات Python الموقعة، مع تشغيل الأعمال الخلفية عبر QThread.
+- `modules/core/loky_windows_native.py` مع `main.py`: تحكم Windows أصلي عبر UI Automation: اكتشاف النوافذ، شجرة عناصر محدودة، تركيز، نقر، كتابة، تفعيل وتصغير/تكبير/استعادة. الأفعال المعدّلة تحتاج موافقة `app_control` عند نقطة التنفيذ، وحقول كلمة المرور محجوبة، وكتابة النص تعيد حالة تحقق `verified/mismatch/unavailable`.
+- `modules/core/loky_computer_agent.py`: تحكم مرئي عبر PyAutoGUI/MSS مع حدود إحداثيات الشاشات المتعددة ووسيلة إيقاف طارئة وسجل جلسات ومراجعة قبل إعادة تشغيل الأفعال الآمنة.
 
-هذه منظومة مختلفة عن Plugin Manager في Harness، وفي جانب عزل كود Python والتحقق من التوقيع يملك VEIO أساسًا مهمًا يجب البناء عليه لا حذفه. ومع ذلك، Eryx/WASM ليس Sandbox عامًا لعمليات Windows ولا يثبت وحده عزل الكمبيوتر بالكامل.
+هذه أنظمة VEIO موجودة لا ينبغي استبدالها بنسخ أخرى. في Windows يملك VEIO أصلًا تحكمًا أصليًا متكاملًا أكثر من مجرد CUA تجريبي؛ ما يستحق الاستلهام من Harness هو هوية التطبيق/النافذة المستقرة، ومزودو التحكم المتعددون، وربط الموافقات بالتطبيق المحدد، وليس إعادة كتابة click/type. ومع ذلك، Eryx/WASM ليس Sandbox عامًا لعمليات Windows ولا يثبت وحده عزل الكمبيوتر بالكامل.
 
 ## ما تم دمجه في الكود
 
@@ -45,10 +47,14 @@
 |---|---|---|
 | Session Event Store كامل | تم تقوية سجل مهام الوكيل فقط؛ سجل المحادثات لم يتحول بالكامل إلى Event Store | ترحيل تدريجي مع Replay، وFork/Resume، واختبارات توافق البيانات القديمة |
 | Plugin Transactions | VEIO لديه بالفعل Runtime اختياري داخل Eryx/WASM لا يستورد كود الإضافة في Python host، ومعاينة وفحصًا وتثبيتًا ذريًا عبر staging، وتعطيلًا افتراضيًا للإضافات الجديدة، وموافقة مرتبطة ببصمة الكود والمدخلات، وإزالة وتوقيعًا عبر Sigstore؛ كما أن مركز الإضافات يدير Skills وMCP وPython plugins | لا نعيد بناء هذا النظام ولا نستبدله. التحسين المحتمل هو Resolver لتبعيات الحزم وإدارة Profiles/Locks وتوافق الإصدارات وتجربة rollback أوسع على مستوى مجموعة إضافات كاملة |
-| Native Windows CUA | VEIO لديه ComputerAgent وPyAutoGUI وWindows UIA للفحص؛ لا يوجد بعد مزود Native مكافئ متكامل مع صلاحيات التطبيقات والنوافذ | Helper موثوق مبني بـWindows UI Automation، وصلاحيات per-app/per-window، ولقطات وأوامر مسجلة، واختبارات على Windows فعلي |
+| CUA provider registry and app identity | VEIO لديه بالفعل تحكم UIA أصليًا موصولًا في `main.py` عبر `screen_*`، مع `app_control`، وحجب حقول كلمة المرور، والتحقق من الكتابة، إضافة إلى ComputerAgent متعدد الشاشات | لا نكرر محرك التحكم. نطوّر مزودًا/هوية مستقرة للتطبيق والنافذة، وموافقات مرتبطة بالهوية، وإدارة موارد Session، ومزودات cross-platform؛ مع عدم إضعاف بوابة VEIO الحالية |
 | Process Sandbox | تجهيز .wsb في VEIO لا يشغّل Sandbox ولا يفرض وحده عزل عمليات التطبيق | Backend حقيقي لكل نظام، وقياس مستوى الإنفاذ، واختبار رفض الكتابة خارج Workspace، ومعالجة فشل العزل دون فتح التنفيذ |
-| Browser Providers | VEIO لديه Playwright adapter مع ملف Chromium معزول وبوابة موافقة | Provider seam، وإدارة موارد Session، وإغلاق الموارد عند الإلغاء، واختبار مزودات متعددة |
-| UI Plugin Lifecycle | لدى VEIO متجر ومثبت ومصادر اكتشاف؛ لا يملك بعد كل خصائص إدارة الحزم والمعالجة الذرية في Harness | صفحات حالات واضحة، وإلغاء تثبيت مؤكد، وإعادة محاولة، ومزامنة واجهات الإضافات، وتقرير تبعيات وأخطاء |
+| Background Jobs and Schedule | VEIO لديه `LunaSubagentManager` ومتعقب مهام وProactive/reminders، لكن المهام الفرعية الحالية foregrounded وصريحة وليست منصة jobs مستقلة | Jobs owner-fenced لكل Session، polling/list/wait/cancel، إشعارات الإكمال داخل الجلسة، وجدولة RFC 5545 مستمرة مع pause/resume/run-now |
+| Agent Teams and Delegation Providers | VEIO لديه مجلس مراجعة ووكلاء متخصصين وSubagent manager محدود؛ لا يوجد حتى الآن نفس اتساع مزودي الأبناء الخارجيين ولوحة Team مشتركة | Provider registry للأبناء، fork من تاريخ الجلسة، رسائل وإيقاف واكتشاف الأبناء، ولوحة مهام مشتركة مع اعتماديات |
+| Session Event Store | سجل محادثات VEIO الأساسي ما زال `chat_history.json`؛ تمت إضافة سجل دائم لمهام الوكيل فقط | ترحيل آمن إلى أحداث جلسات (messages/turns/tool events) مع replay وfork واستعادة، مع إبقاء ترحيل JSON القديم واختبارات سلامة البيانات |
+| Process Sandbox | تجهيز `.wsb` في VEIO لا يشغّل Sandbox ولا يفرض وحده عزل عمليات التطبيق | Backend حقيقي للعمليات على Windows أولًا، وإنفاذ قابل للقياس، وفشل مغلق عند تعذر العزل؛ لا تُسمى إضافة WASM أو تجهيز ملف .wsb عزلًا عامًا |
+| Browser Provider lifecycle | VEIO لديه Playwright adapter بملف Chromium معزول وبوابة موافقة، كما أن لديه اختيارًا اختياريًا لمحرك browser-use | توحيد واجهة المزودين، وربط كل متصفح بالجلسة المالكة، وإغلاق الموارد المملوكة عند الإلغاء/انتهاء الجلسة، واختبارات التبديل بين المزودات |
+| Profile and bundle composition | لدى VEIO متجر وإدارة Skills وMCP وWASM plugins موقعة وتثبيت مرحلي؛ لا نعيد بناء دورة الإضافة الأساسية | ما يزال مجالًا لتحسين Profiles/lockfiles وحل تبعيات الحزم وتوافق نسخ مجموعة إضافات وتراجع ذري لمجموعة كاملة |
 
 لا يتم الادعاء بأن المجالات غير المكتملة قد تم استبدالها بمجرد إضافة أسماء أو واجهات لها. وبالأخص لا يتم إنشاء Sandbox شكلي أو السماح بتشغيل كود غير موثوق تحت اسم العزل.
 
