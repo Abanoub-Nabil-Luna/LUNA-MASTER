@@ -8,7 +8,6 @@ result reports ``stitched=False``; without any TTS engine a clear error is
 raised instead of pretending an audio file exists.
 """
 from __future__ import annotations
-import asyncio
 import re
 import shutil
 import subprocess
@@ -18,7 +17,9 @@ from pathlib import Path
 HOST_LABELS = {'المذيع', 'المقدم', 'المُقدّم', 'المضيف', 'هوست', 'host'}
 EXPERT_LABELS = {'الخبير', 'المختص', 'الضيف', 'دكتور', 'دكتوره', 'دكتورة', 'expert'}
 
-DEFAULT_VOICES = {'host': 'ar-EG-ShakirNeural', 'expert': 'ar-EG-SalmaNeural'}
+from luna_voice_profiles import DEFAULT_PODCAST_VOICES, VOICE_IDS, speaker_id_from_name
+
+DEFAULT_VOICES = dict(DEFAULT_PODCAST_VOICES)
 
 PODCAST_SYSTEM_PROMPT = (
     "أنت كاتب سكريبتات بودكاست عربي. حوّل المادة المُعطاة إلى حوار قصير بين «المذيع» و«الخبير».\n"
@@ -120,21 +121,13 @@ def _ffmpeg_path() -> str | None:
     return shutil.which('ffmpeg')
 
 
-def _run_edge_tts(text: str, voice: str, rate: str, target: Path) -> None:
-    import edge_tts
+def _run_voicetut_tts(text: str, voice: str, rate: str, target: Path) -> None:
+    from loky_speech import synthesize_voicetut
 
-    async def _save():
-        communicate = edge_tts.Communicate(text, voice=voice, rate=rate, volume='+0%')
-        await communicate.save(str(target))
-
-    try:
-        asyncio.run(_save())
-    except RuntimeError:
-        loop = asyncio.new_event_loop()
-        try:
-            loop.run_until_complete(_save())
-        finally:
-            loop.close()
+    speaker = speaker_id_from_name(voice)
+    if speaker is None:
+        raise PodcastStudioError("صوت البودكاست غير موجود في كتالوج VoiceTuT المصري.")
+    synthesize_voicetut(text, str(target), speaker=speaker, rate=rate)
 
 
 def synthesize_podcast(turns: list[dict], out_dir: str | Path, title: str = 'بودكاست',
@@ -153,13 +146,16 @@ def synthesize_podcast(turns: list[dict], out_dir: str | Path, title: str = 'ب�
         for role in ('host', 'expert'):
             if str(voices.get(role, '')).strip():
                 chosen[role] = str(voices[role]).strip()
+    for role in ("host", "expert"):
+        if chosen[role] not in VOICE_IDS:
+            raise PodcastStudioError(f"صوت {role} غير معروف في كتالوج VoiceTuT المصري.")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = f'{datetime.now():%Y%m%d_%H%M%S}'
     safe = re.sub(r'[\\/:*?"<>|]+', '_', str(title))[:60] or 'podcast'
     segments: list[Path] = []
     for index, turn in enumerate(clean_turns):
-        target = out_dir / f'podcast_{safe}_{stamp}_{index:02d}_{turn["role"]}.mp3'
+        target = out_dir / f'podcast_{safe}_{stamp}_{index:02d}_{turn["role"]}.wav'
         if tts is not None:
             try:
                 tts(turn['text'], chosen[turn['role']], rate, target)
@@ -173,12 +169,14 @@ def synthesize_podcast(turns: list[dict], out_dir: str | Path, title: str = 'ب�
                 raise PodcastStudioError(f'تعذّر توليد الصوت (حصلت {type(exc).__name__}).') from exc
         else:
             try:
-                _run_edge_tts(turn['text'], chosen[turn['role']], rate, target)
+                _run_voicetut_tts(turn['text'], chosen[turn['role']], rate, target)
             except Exception as exc:
                 for seg in segments:
                     seg.unlink(missing_ok=True)
-                raise PodcastStudioError(f'تعذّر توليد الصوت (حصلت {type(exc).__name__}). '
-                                         'الصوت الطبيعي يحتاج edge-tts واتصال إنترنت.') from exc
+                raise PodcastStudioError(
+                    f'تعذّر توليد الصوت المصري المحلي (حصلت {type(exc).__name__}). '
+                    'تحقق من تثبيت VoiceTuT ومسار checkpoint المحلي.'
+                ) from exc
         if not (target.is_file() and target.stat().st_size > 0):
             for seg in segments:
                 seg.unlink(missing_ok=True)
@@ -186,7 +184,7 @@ def synthesize_podcast(turns: list[dict], out_dir: str | Path, title: str = 'ب�
         segments.append(target)
     ffmpeg = _ffmpeg_path()
     if ffmpeg:
-        final = out_dir / f'podcast_{safe}_{stamp}.mp3'
+        final = out_dir / f'podcast_{safe}_{stamp}.wav'
         list_file = out_dir / f'podcast_{safe}_{stamp}_list.txt'
         try:
             list_file.write_text(''.join(f"file '{seg.as_posix()}'\n" for seg in segments), encoding='utf-8')
@@ -209,8 +207,8 @@ def describe_podcast(pack: dict, audio_pack: dict) -> str:
     if audio_pack.get('stitched'):
         parts.append('تم دمج المقاطع في ملف صوتي واحد.')
     elif audio_pack.get('segments'):
-        parts.append(f"لم يُعثر على ffmpeg على الجهاز؛ حُفظت {len(audio_pack['segments'])} مقاطع منفصلة "
-                     'وتُشغَّل بالترتيب. لتشغيل ملف واحد مثبّت ffmpeg ثم أعد المحاولة.')
+        parts.append(f"لم يُعثر على ffmpeg على الجهاز؛ حُفظت {len(audio_pack['segments'])} مقاطع WAV منفصلة "
+                     'وتُشغَّل بالترتيب. لتشغيل ملف واحد ثبّت ffmpeg ثم أعد المحاولة.')
     if pack.get('mode') == 'offline':
         parts.append('السكريبت بُني محليًا من نص المادة نفسها دون نموذج ذكاء اصطناعي.')
     return '\n'.join(parts)

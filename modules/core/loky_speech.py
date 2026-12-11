@@ -751,6 +751,18 @@ def _get_voicetut_engine():
 
     requested_device = os.getenv('LOKY_VOICETUT_DEVICE', '').strip().lower()
     device = requested_device if requested_device and requested_device != 'auto' else ('cuda:0' if torch.cuda.is_available() else 'cpu')
+    if device == 'cpu':
+        try:
+            import psutil
+            minimum_gb = max(2.0, min(7.0, float(os.getenv('LOKY_VOICETUT_MIN_FREE_GB', '4.0'))))
+            available_gb = psutil.virtual_memory().available / (1024 ** 3)
+            if available_gb < minimum_gb:
+                raise RuntimeError(
+                    f'ذاكرة RAM الحرة {available_gb:.1f}GB فقط؛ VoiceTuT يحتاج مساحة أكبر '
+                    f'لتحميل checkpoint المصري (الحد المبدئي {minimum_gb:.1f}GB).'
+                )
+        except ImportError:
+            pass
     if device.startswith('cuda') and not torch.cuda.is_available():
         raise RuntimeError('تم اختيار CUDA لـ VoiceTuT لكن PyTorch لا يرى بطاقة CUDA.')
     dtype = os.getenv('LOKY_VOICETUT_DTYPE', '').strip()
@@ -781,7 +793,10 @@ def _voicetut_speed(rate: str) -> float:
     return max(0.5, min(2.0, 1.0 + float(match.group(1)) / 100.0))
 
 
-def synthesize_voicetut(text: str, output_path: str, speaker: str = 'Sarah', rate: str = '-5%') -> str:
+def synthesize_voicetut(
+    text: str, output_path: str, speaker: str = 'Yasmin', rate: str = '-5%',
+    *, speed: float | None = None,
+) -> str:
     """Synthesize Egyptian Arabic with VoiceTuT using a locally provisioned model."""
     cleaned = clean_voicetut_text(text)
     if not cleaned:
@@ -793,10 +808,10 @@ def synthesize_voicetut(text: str, output_path: str, speaker: str = 'Sarah', rat
     engine = _get_voicetut_engine()
     engine.synthesize(
         cleaned,
-        speaker=str(speaker or 'Sarah'),
+        speaker=str(speaker or 'Yasmin'),
         language='ar',
         output=str(destination),
-        speed=_voicetut_speed(rate),
+        speed=_voicetut_speed(rate) if speed is None else max(0.5, min(2.0, float(speed))),
     )
     if not destination.is_file() or destination.stat().st_size <= 44:
         raise RuntimeError('VoiceTuT لم ينتج ملف WAV صالحًا.')

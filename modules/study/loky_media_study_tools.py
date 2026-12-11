@@ -1618,47 +1618,35 @@ class MediaStudyTools:
         prs.save(target)
         return target
 
-    def create_audio_overview(self, title: str, script: str, voice: str = "ar-EG-SalmaNeural") -> Path:
-        """Create an Arabic spoken overview; voice package/network are optional dependencies."""
+    def create_audio_overview(self, title: str, script: str, voice: str = "Yasmin") -> Path:
+        """Create a local Egyptian-Arabic overview using VoiceTuT when provisioned."""
         text = str(script or "").strip()
         if len(text) < 40:
             raise MediaStudyError("نص الملخص الصوتي قصير جدًا.")
         if len(text) > 12000:
             text = text[:12000]
         stamp = f"{datetime.now():%Y%m%d_%H%M%S}"
-        target = self.output_dir / f"audio_overview_{_safe_name(title)}_{stamp}.mp3"
-        online_error = ""
+        target = self.output_dir / f"audio_overview_{_safe_name(title)}_{stamp}.wav"
+        local_error = ""
         try:
-            import edge_tts
-        except ImportError:
-            edge_tts = None
-            online_error = "حزمة edge-tts غير مثبتة"
-        if edge_tts is not None:
-            async def save_audio():
-                communicate = edge_tts.Communicate(text, voice=voice, rate="+0%", volume="+0%")
-                await communicate.save(str(target))
-            try:
-                try:
-                    asyncio.run(save_audio())
-                except RuntimeError:
-                    # QThread normally has no running loop; this fallback covers embedded callers.
-                    loop = asyncio.new_event_loop()
-                    try:
-                        loop.run_until_complete(save_audio())
-                    finally:
-                        loop.close()
-                if target.is_file() and target.stat().st_size >= 1000:
-                    return target
-                online_error = "لم ينتج ملف صوتي صالح"
-            except Exception as exc:
-                online_error = f"{type(exc).__name__}: {str(exc)[:160]}"
+            from loky_speech import synthesize_voicetut
+            from luna_voice_profiles import speaker_id_from_name
+            speaker = speaker_id_from_name(voice) or "Yasmin"
+            synthesize_voicetut(text, str(target), speaker=speaker, rate="+0%")
+            if target.is_file() and target.stat().st_size >= 1000:
+                return target
+            local_error = "VoiceTuT لم ينتج ملف WAV صالحًا"
+        except Exception as exc:
+            local_error = f"{type(exc).__name__}: {str(exc)[:160]}"
             target.unlink(missing_ok=True)
-        # Offline fallback: the computer's own speech engine (Windows System.Speech, then pyttsx3).
-        wav = self._offline_speech(text, self.output_dir / f"audio_overview_{_safe_name(title)}_{stamp}.wav")
+        # A local Windows speech engine is an explicit fallback, not a network voice.
+        wav = self._offline_speech(text, target)
         if wav is not None:
             return wav
-        raise MediaStudyError(f"تعذر إنشاء الملخص الصوتي ({online_error}). الصوت العربي الطبيعي يحتاج edge-tts واتصال إنترنت؛ "
-                              "ولم يتوفر صوت محلي بديل على هذا الجهاز.")
+        raise MediaStudyError(
+            f"تعذر إنشاء الملخص الصوتي المحلي ({local_error}). "
+            "أضف checkpoint VoiceTuT محليًا أو فعّل صوت Windows المتاح."
+        )
 
     @staticmethod
     def _offline_speech(text: str, target: Path) -> Path | None:
