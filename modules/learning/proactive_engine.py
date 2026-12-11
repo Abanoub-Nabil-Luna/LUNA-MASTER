@@ -124,15 +124,43 @@ def validate_recurrence_rule(value: Any) -> dict[str, Any]:
         expression = str(value.get("expression", "") or "").strip()
         if expression.upper().startswith("RRULE:"):
             expression = expression.split(":", 1)[1].strip()
+        expression = expression.upper()
+        allowed_properties = {
+            "FREQ", "UNTIL", "COUNT", "INTERVAL", "BYSECOND", "BYMINUTE",
+            "BYHOUR", "BYDAY", "BYMONTHDAY", "BYYEARDAY", "BYWEEKNO",
+            "BYMONTH", "BYSETPOS", "WKST",
+        }
+        seen_properties = set()
+        for segment in expression.split(";"):
+            if "=" not in segment:
+                raise ValueError("خاصية RRULE يجب أن تكون بصيغة KEY=VALUE.")
+            property_name, property_value = segment.split("=", 1)
+            if (
+                property_name not in allowed_properties
+                or not property_value
+                or property_name in seen_properties
+            ):
+                raise ValueError("RRULE يحتوي على خاصية غير معروفة أو مكررة أو بلا قيمة.")
+            seen_properties.add(property_name)
         if (
             not expression
             or len(expression) > 512
             or "\n" in expression
             or "\r" in expression
-            or not re.fullmatch(r"[A-Za-z0-9=;,:+TZ.\-]+", expression)
-            or not re.search(r"(?:^|;)FREQ=(?:SECONDLY|MINUTELY|HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(?:;|$)", expression, re.I)
+            or not re.fullmatch(r"[A-Z0-9=;,:+TZ.\-]+", expression)
+            or not re.search(r"(?:^|;)FREQ=(?:SECONDLY|MINUTELY|HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(?:;|$)", expression)
+            or ("COUNT" in seen_properties and "UNTIL" in seen_properties)
         ):
-            raise ValueError("RRULE يجب أن يكون سطر RFC 5545 واحدًا ويحتوي على FREQ صالح.")
+            raise ValueError("RRULE يجب أن يكون سطر RFC 5545 واحدًا ويحتوي على FREQ صالحًا.")
+        for numeric_property in ("COUNT", "INTERVAL"):
+            if numeric_property in seen_properties:
+                raw_number = next(
+                    part.split("=", 1)[1]
+                    for part in expression.split(";")
+                    if part.startswith(numeric_property + "=")
+                )
+                if not raw_number.isdigit() or int(raw_number) <= 0:
+                    raise ValueError(f"خاصية {numeric_property} يجب أن تكون عددًا صحيحًا موجبًا.")
         try:
             from dateutil.rrule import rrulestr
         except ImportError:
