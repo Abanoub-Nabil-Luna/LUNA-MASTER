@@ -52,3 +52,13 @@
 ## الحكم النهائي
 
 **تم تجهيز بوابة التصدير والتحقق والاختبارات والتوثيق، لكن ملف LUNA النهائي لم يُصدّر أو يُعايَر بصريًا بعد.** لا تزال موافقة الموديل نفسه ومراجعة كل تعبير على Windows شرطين ضروريين قبل إغلاق الخطوة بالكامل.
+
+
+## تحديث MetaPerson 2.2.0 — 11 ديسمبر 2026
+
+أضيف تقرير توافق مستقل: \`docs/reports/METAPERSON_VEIO_EXPORT_COMPATIBILITY_AR.md\`. الإصدار الرسمي Desktop 2.2.0 بتاريخ 9 ديسمبر 2026 يعلن توليد Facial Rig لشخصيات Humanoid، وخيار Armature root، وتصدير VRM مع تعبيرات الوجه. في المقابل، مجموعات Cloud API القديمة \`mobile_51\` و\`visemes_15\` قد لا تحقق عقد VEIO الحالي؛ الأولى تحتوي 51 قناة دون \`tongueOut\` والثانية تحتوي 14 viseme مع \`Laughter\` بدل \`viseme_sil\`. أداة الفحص الجديدة تتعرف على هذه الحالة ولا تنشئ قنوات فارغة. إذا وُجد VRM ضمن التصدير فسنجرب مسار VEIO المحلي الحالي كبديل قبل تحويل FBX إلى GLB.
+
+مراجع MetaPerson الرسمية:
+- https://docs.metaperson.avatarsdk.com/business-integration/release_notes/desktop/
+- https://avatarsdk.com/facial-rig/
+- https://api.avatarsdk.com/doc/head_20/
