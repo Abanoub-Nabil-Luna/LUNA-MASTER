@@ -163,7 +163,7 @@ def test_saved_glb_and_vrm_menu_actions_reload_their_own_selected_format():
 def test_display_routes_all_virtual_prop_and_notification_interactions_to_talkinghead():
     display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
     assert "def available_gestures(self)" in display
-    assert "from luna_avatar_interaction_contract import gestures_for_renderer" in display
+    assert "from luna_avatar_interaction_contract import VRM_GESTURE_REACTIONS, gestures_for_renderer" in display
     assert "return gestures_for_renderer(renderer, getattr(self._fallback, \"GESTURES\", ()))" in display
     assert "def transfer_virtual_prop(" in display
     assert "return self._talkinghead.transfer_virtual_prop(hand)" in display
