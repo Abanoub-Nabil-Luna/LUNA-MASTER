@@ -78,3 +78,19 @@ def test_duplicate_viseme_aliases_are_not_silently_accepted():
     result = INTAKE._assess_facial_mesh(names, names)
     assert "viseme_I" in result["duplicate_channel_sources"]
     assert result["facial_morphs_ready"] is False
+
+
+def test_legacy_metaperson_mobile_51_and_visemes_15_profile_is_identified():
+    names = [name for name in INTAKE.ARKIT if name != "tongueOut"]
+    names += [name for name in INTAKE.AVATARSDK_VISEMES if name != "sil"]
+    names += ["Laughter"]
+    result = INTAKE._assess_facial_mesh(names, names)
+
+    assert result["meta_person_mobile_51_signature"] is True
+    assert result["meta_person_legacy_visemes_15_signature"] is True
+    assert result["arkit_present_count"] == 51
+    assert result["visemes_present_count"] == 14
+    assert result["known_special_face_keys"] == ["Laughter"]
+    assert result["facial_morphs_ready"] is False
+    assert "tongueOut" in result["missing_arkit_channels"]
+    assert "viseme_sil" in result["missing_viseme_channels"]
