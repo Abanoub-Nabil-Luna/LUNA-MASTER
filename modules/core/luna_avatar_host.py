@@ -42,6 +42,7 @@ class LunaAvatarHost(QWidget):
 
     contextMenuRequested = Signal()
     rendererModeChanged = Signal(str)
+    avatarScriptRequested = Signal(str)
 
     def __init__(self, parent=None, controller: VisualAvatar | None = None):
         super().__init__(parent)
@@ -62,6 +63,9 @@ class LunaAvatarHost(QWidget):
         self._view = None
         self._web_ready = False
         self._active = True
+        self._virtual_prop_status = {
+            "active": False, "prop": None, "hand": None, "ikApplied": False
+        }
         self._model_status_attempts = 0
         self._pending_model_payload: tuple[str, str] | None = None
         self._model_status_timer = QTimer(self)
@@ -79,6 +83,9 @@ class LunaAvatarHost(QWidget):
             else:
                 self.setToolTip("ابنِ الواجهة المحلية من modules/avatar3d باستخدام npm run build.")
 
+        # AutoConnection executes immediately on the GUI thread and queues
+        # requests emitted by ToolAgent/background workers onto this widget's thread.
+        self.avatarScriptRequested.connect(self._run_avatar_script)
         self._bridge_timer = QTimer(self)
         self._bridge_timer.setInterval(40)
         self._bridge_timer.timeout.connect(self._sync_frame_to_web)
@@ -139,6 +146,14 @@ class LunaAvatarHost(QWidget):
     def _on_web_capability_checked(self, status) -> None:
         if not isinstance(status, dict):
             return
+        prop_status = status.get("virtualProps")
+        if isinstance(prop_status, dict) and isinstance(prop_status.get("active"), bool):
+            self._virtual_prop_status = {
+                "active": prop_status["active"],
+                "prop": str(prop_status.get("prop") or "") or None,
+                "hand": str(prop_status.get("hand") or "") or None,
+                "ikApplied": bool(prop_status.get("ikApplied", False)),
+            }
         if status.get("webgl") is False or status.get("modelError"):
             self._model_status_timer.stop()
             self._use_qt_fallback()
@@ -204,9 +219,25 @@ class LunaAvatarHost(QWidget):
             return
 
 
+    def _clear_active_visual_extensions(self) -> None:
+        """Do not leave hidden props or notifications behind when switching renderers."""
+        if self._active and self._web_ready and self._view is not None:
+            self._dispatch_avatar_script(
+                "window.VEIOAvatar && window.VEIOAvatar.clearVirtualProp();"
+            )
+            self._dispatch_avatar_script(
+                "window.VEIOAvatar && window.VEIOAvatar.clearSideNotifications();"
+            )
+        self._virtual_prop_status = {
+            "active": False, "prop": None, "hand": None, "ikApplied": False
+        }
+
     def set_active(self, active: bool) -> None:
         """Switch WebEngine visibility without replacing the shared behavior controller."""
-        self._active = bool(active)
+        active = bool(active)
+        if not active and self._active:
+            self._clear_active_visual_extensions()
+        self._active = active
         if self._active:
             self.setFixedSize(276, 360)
             if self._web_ready and self._view is not None:
@@ -223,6 +254,8 @@ class LunaAvatarHost(QWidget):
         self.rendererModeChanged.emit(self.renderer_mode)
 
     def show_qt_fallback(self) -> None:
+        if self._active:
+            self._clear_active_visual_extensions()
         self._active = False
         self._bridge_timer.stop()
         self._model_status_timer.stop()
@@ -294,32 +327,110 @@ class LunaAvatarHost(QWidget):
         if self._web_ready and self._view is not None:
             self._view.page().runJavaScript("window.VEIOAvatar && window.VEIOAvatar.resetView();")
 
+    def _dispatch_avatar_script(self, script: str) -> bool:
+        """Queue local avatar JavaScript on the WebEngine GUI thread."""
+        if not self._active or not self._web_ready or self._view is None:
+            return False
+        try:
+            self.avatarScriptRequested.emit(str(script))
+            return True
+        except RuntimeError:
+            return False
+
+    def _run_avatar_script(self, script: str) -> None:
+        """GUI-thread slot for commands originating in the chat/tool worker."""
+        if not self._active or not self._web_ready or self._view is None:
+            return
+        try:
+            self._view.page().runJavaScript(str(script), self._on_avatar_script_result)
+        except RuntimeError:
+            return
+
+    def _on_avatar_script_result(self, result) -> None:
+        if isinstance(result, dict) and isinstance(result.get("active"), bool):
+            self._virtual_prop_status = {
+                "active": result["active"],
+                "prop": str(result.get("prop") or "") or None,
+                "hand": str(result.get("hand") or "") or None,
+                "ikApplied": bool(result.get("ikApplied", False)),
+            }
+        elif result is True:
+            self._virtual_prop_status = {
+                "active": False, "prop": None, "hand": None, "ikApplied": False
+            }
+
     def show_virtual_prop(self, prop: str, hand: str = "right") -> bool:
-        """Ask the bundled TalkingHead page to attach a procedural prop to one hand."""
+        """Queue a procedural phone/tablet/cup/stylus/laser/card attachment."""
         prop_id = str(prop or "").strip().lower()
         hand_id = str(hand or "right").strip().lower()
-        if prop_id not in {"phone", "tablet", "cup", "stylus"} or hand_id not in {"left", "right"}:
+        if prop_id not in {"phone", "tablet", "cup", "stylus", "laser", "card"}:
             return False
-        if not self._web_ready or self._view is None:
+        if hand_id not in {"left", "right"}:
             return False
-        self._view.page().runJavaScript(
+        script = (
             "window.VEIOAvatar && window.VEIOAvatar.showVirtualProp("
             + json.dumps(prop_id) + "," + json.dumps(hand_id) + ");"
         )
-        return True
+        return self._dispatch_avatar_script(script)
 
     def clear_virtual_prop(self) -> bool:
-        """Remove the current procedural hand prop from the bundled TalkingHead page."""
-        if not self._web_ready or self._view is None:
-            return False
-        self._view.page().runJavaScript(
+        """Queue removal of the currently held procedural prop."""
+        return self._dispatch_avatar_script(
             "window.VEIOAvatar && window.VEIOAvatar.clearVirtualProp();"
         )
-        return True
+
+    def transfer_virtual_prop(self, hand: str | None = None) -> bool:
+        """Move the currently held prop to the opposite or an explicitly selected hand."""
+        selected = None if hand is None or str(hand).strip().lower() in {"", "other", "opposite"} else str(hand).strip().lower()
+        if selected not in {None, "left", "right"}:
+            return False
+        argument = "null" if selected is None else json.dumps(selected)
+        return self._dispatch_avatar_script(
+            "window.VEIOAvatar && window.VEIOAvatar.transferVirtualProp(" + argument + ");"
+        )
+
+    def notify_side_panel(
+        self, title: str, body: str, tone: str = "neutral", ttl_ms: int = 6000
+    ) -> bool:
+        """Show a bounded, local-only 3D side panel beside LUNA."""
+        tones = {"online", "warning", "danger", "neutral"}
+        selected_tone = str(tone or "neutral").strip().lower()
+        if selected_tone not in tones:
+            selected_tone = "neutral"
+        try:
+            lifetime = int(ttl_ms)
+        except (TypeError, ValueError, OverflowError):
+            return False
+        if isinstance(ttl_ms, bool) or lifetime < 0 or lifetime > 120_000:
+            return False
+        payload = {
+            "title": str(title or "LUNA")[:48],
+            "body": str(body or "")[:180],
+            "tone": selected_tone,
+            "ttlMs": lifetime,
+        }
+        if not payload["body"].strip():
+            return False
+        return self._dispatch_avatar_script(
+            "window.VEIOAvatar && window.VEIOAvatar.notifySidePanel("
+            + json.dumps(payload, ensure_ascii=False, allow_nan=False) + ");"
+        )
+
+    def clear_side_notifications(self) -> bool:
+        return self._dispatch_avatar_script(
+            "window.VEIOAvatar && window.VEIOAvatar.clearSideNotifications();"
+        )
 
     def get_virtual_prop_status(self) -> dict:
-        """Return the latest known WebEngine availability; status is queried in-page."""
-        return {"renderer_ready": bool(self._web_ready and self._view is not None)}
+        """Return the latest renderer-polled prop status and trigger a fresh read."""
+        if self._active and self._web_ready and self._view is not None:
+            self._dispatch_avatar_script(
+                "window.VEIOAvatar && window.VEIOAvatar.getVirtualPropStatus();"
+            )
+        return {
+            **self._virtual_prop_status,
+            "renderer_ready": bool(self._active and self._web_ready and self._view is not None),
+        }
 
     def set_performance_budget(self, frame_interval_ms: int) -> None:
         """Cap bridge updates so the 3D page follows the selected avatar profile."""
@@ -338,11 +449,10 @@ class LunaAvatarHost(QWidget):
         px = int(round((nx + 1.0) * 0.5 * width))
         py = int(round((ny + 1.0) * 0.5 * height))
         duration = max(100, min(2500, int(duration_ms)))
-        self._view.page().runJavaScript(
+        return self._dispatch_avatar_script(
             "window.VEIOAvatar && window.VEIOAvatar.lookAtScreen("
             + str(px) + "," + str(py) + "," + str(duration) + ");"
         )
-        return True
 
     def look_at_screen_point(self, global_x: int, global_y: int, duration_ms: int = 850) -> bool:
         """Look toward a screen point selected by an approved screen-aware tool."""
@@ -352,11 +462,10 @@ class LunaAvatarHost(QWidget):
         x = max(-2400, min(4800, int(point.x())))
         y = max(-1800, min(3600, int(point.y())))
         duration = max(100, min(2500, int(duration_ms)))
-        self._view.page().runJavaScript(
+        return self._dispatch_avatar_script(
             "window.VEIOAvatar && window.VEIOAvatar.lookAtScreen("
             + str(x) + "," + str(y) + "," + str(duration) + ");"
         )
-        return True
 
     @property
     def state(self) -> str:

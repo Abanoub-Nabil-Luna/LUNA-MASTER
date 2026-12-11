@@ -157,3 +157,17 @@ def test_saved_glb_and_vrm_menu_actions_reload_their_own_selected_format():
     assert "saved_vrm.triggered.connect(self.load_saved_vrm)" in display
     assert "saved_glb.triggered.connect(self.load_saved_glb)" in display
     assert "def load_saved_model(self)" in display
+
+
+
+def test_display_routes_all_virtual_prop_and_notification_interactions_to_talkinghead():
+    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "def available_gestures(self)" in display
+    assert "return tuple(getattr(self._fallback, \"GESTURES\", ()))" in display
+    assert "def transfer_virtual_prop(" in display
+    assert "return self._talkinghead.transfer_virtual_prop(hand)" in display
+    assert "def notify_side_panel(" in display
+    assert "return self._talkinghead.notify_side_panel(title, body, tone, ttl_ms)" in display
+    assert "def clear_side_notifications(" in display
+    assert "return self._talkinghead.clear_side_notifications()" in display
+    assert '"laser", "card"' in (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")

@@ -268,3 +268,31 @@ def test_host_maps_only_an_explicit_screen_target_into_talkinghead_look_at():
     assert "head.lookAt(px, py, ms)" in avatar_main
     assert "screenFocusUntil = Date.now() + getLunaScreenFocusLockDurationMs(ms)" in avatar_main
     assert "{ skipGaze: Date.now() < screenFocusUntil }" in avatar_main
+
+
+
+def test_talkinghead_host_exposes_all_virtual_props_transfer_and_side_panels():
+    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    web = (AVATAR / "src" / "main.js").read_text(encoding="utf-8")
+    for prop in ("phone", "tablet", "cup", "stylus", "laser", "card"):
+        assert f'"{prop}"' in host
+    assert "def transfer_virtual_prop(" in host
+    assert "window.VEIOAvatar && window.VEIOAvatar.transferVirtualProp(" in host
+    assert "def notify_side_panel(" in host
+    assert "window.VEIOAvatar && window.VEIOAvatar.notifySidePanel(" in host
+    assert "def clear_side_notifications(" in host
+    assert "window.VEIOAvatar && window.VEIOAvatar.clearSideNotifications();" in host
+    assert "self.avatarScriptRequested.emit(str(script))" in host
+    assert "self.avatarScriptRequested.connect(self._run_avatar_script)" in host
+    assert "window.VEIOAvatar && window.VEIOAvatar.getVirtualPropStatus();" in host
+    assert "getVirtualPropStatus()" in web
+
+
+def test_talkinghead_host_bounds_notification_payload_and_rejects_invalid_prop_hand():
+    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    assert 'if prop_id not in {"phone", "tablet", "cup", "stylus", "laser", "card"}' in host
+    assert 'if hand_id not in {"left", "right"}' in host
+    assert 'if selected not in {None, "left", "right"}' in host
+    assert 'if selected_tone not in tones' in host
+    assert 'lifetime > 120_000' in host
+    assert '[:48]' in host and '[:180]' in host

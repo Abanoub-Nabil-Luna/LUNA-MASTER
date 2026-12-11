@@ -220,3 +220,14 @@ When the Qt WebEngine profile allows local storage, profiles persist under `veio
 The JavaScript bridge exposes `getVirtualPropCalibration()`, `setVirtualPropCalibration(profile)`, and `resetVirtualPropCalibration()` through `window.VEIOAvatar`. The settings are calibration controls, not proof of a correct grip: final finger curl, wrist orientation, object collision/occlusion and arm reach still require visual acceptance on the approved LUNA GLB. No new dependency or Three.js upgrade was added.
 
 
+
+
+## تفاعل LUNA وإضافاتها المرئية
+
+- كتالوج الإيماءات الموحد يعرض أسماء الحركات التي يقبلها محرك السلوك المشترك؛ أوامر المحادثة `luna_avatar_gesture` تستدعي هذا الكتالوج بدل إنشاء مجموعة حركات ثانية.
+- ستة أشياء إجرائية خفيفة: `phone`, `tablet`, `cup`, `stylus`, `laser`, `card`. لكل شيء معايرة مستقلة لليد اليمنى واليسرى، ويمكن نقله لليد المقابلة أو تركه.
+- تظهر هذه الوظائف عبر واجهة TalkingHead المحلية فقط. لا تدّعي واجهة VRM أو Qt ثنائية الأبعاد أنها تدعم إمساك مجسم 3D.
+- الأوامر التي تغيّر الغرض تمر من إعداد **الأشياء الافتراضية** ومن موافقة مركزية `app_control` لمرة واحدة. الإيماءات فقط تغيير عرضي في الشخصية ولا تمنح أي وصول إلى الجهاز.
+- يمكن عرض لوحات إشعار محلية محدودة بجانب الشخصية. الحد الأقصى ثلاثة، والنص محدود، ولكل لوحة مدة صلاحية، ولا يوجد إرسال شبكي.
+- طلبات Python من العامل الخلفي تمر بإشارة Qt إلى خيط WebEngine الرئيسي؛ لا تستدعي الواجهة `runJavaScript` مباشرة من خيط الوكيل.
+- لا تزال مواضع القبضة والـIK تحتاج معايرة بصرية على موديل LUNA النهائي؛ نجاح ربط الأوامر لا يعني اعتماد شكل الأصابع أو الرسغ.
