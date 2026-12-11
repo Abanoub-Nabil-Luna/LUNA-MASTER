@@ -120,3 +120,15 @@ def handle_command(text: str, state: dict) -> tuple[str, bool] | None:
     if re.match(r"^(?:اعرض|عرض)\s+(?:ال)?شخصية$", t):
         return describe(state), False
     return None
+
+
+
+def persona_speech_speed(state: dict, rate: str = "-5%") -> float:
+    """Apply a subtle, bounded pace adjustment from persisted formality/detail sliders."""
+    import re
+
+    match = re.fullmatch(r"\s*([+-]?\d+(?:\.\d+)?)%\s*", str(rate or "-5%"))
+    base = 0.95 if not match else 1.0 + float(match.group(1)) / 100.0
+    values = persona_values(state if isinstance(state, dict) else {})
+    modifier = ((50 - values["formality"]) * 0.0007) + ((50 - values["detail"]) * 0.0003)
+    return max(0.85, min(1.20, base * (1.0 + modifier)))

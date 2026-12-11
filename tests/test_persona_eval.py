@@ -143,3 +143,15 @@ def test_persona_values_returns_clamped_copy_without_mutating_state():
     assert state["persona"]["humor"] == 140
     assert "لا تخترع معلومات" in persona_guidance(state)
 
+
+
+
+def test_persona_speech_speed_is_subtle_bounded_and_respects_saved_rate():
+    from loky_persona import persona_speech_speed
+
+    neutral = persona_speech_speed({}, "-5%")
+    formal = persona_speech_speed({"persona": {"formality": 100, "detail": 100}}, "-5%")
+    casual = persona_speech_speed({"persona": {"formality": 0, "detail": 0}}, "-5%")
+    assert 0.85 <= formal <= neutral <= casual <= 1.20
+    assert abs(neutral - 0.95) < 0.001
+    assert persona_speech_speed({"persona": {"formality": 999, "detail": -20}}, "+50%") <= 1.20

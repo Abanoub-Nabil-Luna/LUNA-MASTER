@@ -109,6 +109,7 @@ jobs:
           modules/core/lok_visual_avatar.py
           modules/core/luna_vrm_renderer.py
           modules/core/luna_avatar_display.py
+          modules/core/luna_voice_profiles.py
           modules/core/luna_avatar_interaction_contract.py
           modules/core/luna_avatar_director.py
           modules/core/luna_avatar_host.py
@@ -129,6 +130,7 @@ jobs:
           tests/test_luna_avatar_host.py
           tests/test_luna_avatar_interaction_contract.py
           tests/test_luna_avatar_interaction_tools.py
+          tests/test_luna_voice_profiles.py
           tests/test_luna_avatar_companion.py
           tests/test_loky_arabic_alignment.py
           tests/test_windows_native.py
