@@ -111,8 +111,11 @@ class ToolDefinition:
             raise ToolRegistryError(f"tool {self.name} has no executable handler")
         if self.risk not in {"read", "write", "costly", "high", "critical"}:
             raise ToolRegistryError(f"tool {self.name} has an invalid risk level")
-        if self.parameters_schema is not None and self.parameters_schema.get("type") != "object":
-            raise ToolRegistryError("tool parameters schema must be an object schema")
+        if self.parameters_schema is not None:
+            if not isinstance(self.parameters_schema, dict) or self.parameters_schema.get("type") != "object":
+                raise ToolRegistryError("tool parameters schema must be an object schema")
+        if self.output_schema is not None and not isinstance(self.output_schema, dict):
+            raise ToolRegistryError("tool output schema must be an object")
 
     @classmethod
     def from_legacy(cls, tool: Any, owner: str = "legacy") -> "ToolDefinition":
@@ -120,11 +123,22 @@ class ToolDefinition:
         name = str(getattr(tool, "name", "")).strip()
         if not name or not callable(handler):
             raise ToolRegistryError("legacy tool must expose name and callable fn")
+        parameters_schema = getattr(tool, "parameters_schema", None)
+        if parameters_schema is None:
+            # Legacy VEIO tools publish parameter names but not JSON types. Preserve
+            # compatibility while rejecting hallucinated/unknown parameter keys.
+            declared = getattr(tool, "params", {})
+            if isinstance(declared, dict):
+                parameters_schema = {
+                    "type": "object",
+                    "properties": {str(key): {} for key in declared},
+                    "additionalProperties": False,
+                }
         return cls(
             name=name,
             description=str(getattr(tool, "description", "")),
             execute=handler,
-            parameters_schema=getattr(tool, "parameters_schema", None),
+            parameters_schema=parameters_schema,
             output_schema=getattr(tool, "output_schema", None),
             risk=str(getattr(tool, "risk", "read")),
             permission=str(getattr(tool, "permission", "")),
