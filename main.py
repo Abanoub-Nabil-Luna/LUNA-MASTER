@@ -789,6 +789,20 @@ def _current_attachments_block():
         return ''
 
 
+def _set_avatar_verified_task_state(task_state, lifecycle_id, *, source='agent_runtime', approval_state=None):
+    """Mirror only authoritative agent/approval lifecycle events to LUNA's HUD."""
+    try:
+        return ev_avatar.set_verified_task_state(
+            str(task_state),
+            source=str(source),
+            event_id=f"{lifecycle_id}:{task_state}:{uuid.uuid4().hex}",
+            approval_state=approval_state,
+        )
+    except Exception:
+        # A presentation update must never interrupt the task lifecycle.
+        return False
+
+
 def build_system_prompt():
     return f'''{FRIEND_PERSONA}
 
@@ -6304,8 +6318,17 @@ def _launch_computer_agent(task):
 
     def _answer_computer_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
+        _set_avatar_verified_task_state(
+            'needs_approval', lifecycle_id, source='approval_queue', approval_state='required'
+        )
         approved = _confirm_dialog(question)
         AGENT_TASK_LIFECYCLE.answer_approval(lifecycle_id, approved)
+        _set_avatar_verified_task_state(
+            'working' if approved else 'blocked',
+            lifecycle_id,
+            source='approval_queue',
+            approval_state='approved' if approved else 'denied',
+        )
         w.answer_confirm(approved)
 
     def _computer_agent_progress(text, lifecycle_id=task_id):
@@ -7712,11 +7735,21 @@ def _launch_tool_agent(task, mode_decision=None):
     tool_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('tools')
     _ACTIVE_AGENT_TASK_IDS['tools'] = task_id
+    _set_avatar_verified_task_state('working', task_id, approval_state='none')
 
     def _answer_tool_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
+        _set_avatar_verified_task_state(
+            'needs_approval', lifecycle_id, source='approval_queue', approval_state='required'
+        )
         approved = _confirm_dialog(question)
         AGENT_TASK_LIFECYCLE.answer_approval(lifecycle_id, approved)
+        _set_avatar_verified_task_state(
+            'working' if approved else 'blocked',
+            lifecycle_id,
+            source='approval_queue',
+            approval_state='approved' if approved else 'denied',
+        )
         w.answer_confirm(approved)
 
     def _tool_agent_progress(text, lifecycle_id=task_id):
@@ -7725,15 +7758,21 @@ def _launch_tool_agent(task, mode_decision=None):
 
     def _tool_agent_error(text, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ToolAgentError')
+        _set_avatar_verified_task_state('failed', lifecycle_id)
         add_chat_message('خطأ', 'تعذر تنفيذ مهمة الوكيل: ' + str(text), '#ff7777')
 
     worker.confirm_requested.connect(_answer_tool_agent_confirmation)
     worker.progress_ready.connect(_tool_agent_progress)
-    worker.verification_ready.connect(
-        lambda verified, lifecycle_id=task_id: AGENT_TASK_LIFECYCLE.complete(
+    def _tool_agent_verification(verified, lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.complete(
             lifecycle_id, verified if isinstance(verified, bool) else None
         )
-    )
+        _set_avatar_verified_task_state(
+            'completed' if verified is True else 'uncertain',
+            lifecycle_id,
+        )
+
+    worker.verification_ready.connect(_tool_agent_verification)
     worker.result_ready.connect(_on_agent_reply)
     worker.error_ready.connect(_tool_agent_error)
     def _tool_agent_finished(lifecycle_id=task_id):
@@ -12005,8 +12044,17 @@ def _launch_computer_agent(task):
 
     def _answer_computer_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
+        _set_avatar_verified_task_state(
+            'needs_approval', lifecycle_id, source='approval_queue', approval_state='required'
+        )
         approved = _confirm_dialog(question)
         AGENT_TASK_LIFECYCLE.answer_approval(lifecycle_id, approved)
+        _set_avatar_verified_task_state(
+            'working' if approved else 'blocked',
+            lifecycle_id,
+            source='approval_queue',
+            approval_state='approved' if approved else 'denied',
+        )
         w.answer_confirm(approved)
 
     def _computer_agent_progress(text, lifecycle_id=task_id):
@@ -13413,11 +13461,21 @@ def _launch_tool_agent(task, mode_decision=None):
     tool_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('tools')
     _ACTIVE_AGENT_TASK_IDS['tools'] = task_id
+    _set_avatar_verified_task_state('working', task_id, approval_state='none')
 
     def _answer_tool_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
+        _set_avatar_verified_task_state(
+            'needs_approval', lifecycle_id, source='approval_queue', approval_state='required'
+        )
         approved = _confirm_dialog(question)
         AGENT_TASK_LIFECYCLE.answer_approval(lifecycle_id, approved)
+        _set_avatar_verified_task_state(
+            'working' if approved else 'blocked',
+            lifecycle_id,
+            source='approval_queue',
+            approval_state='approved' if approved else 'denied',
+        )
         w.answer_confirm(approved)
 
     def _tool_agent_progress(text, lifecycle_id=task_id):
@@ -13426,15 +13484,21 @@ def _launch_tool_agent(task, mode_decision=None):
 
     def _tool_agent_error(text, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ToolAgentError')
+        _set_avatar_verified_task_state('failed', lifecycle_id)
         add_chat_message('خطأ', 'تعذر تنفيذ مهمة الوكيل: ' + str(text), '#ff7777')
 
     worker.confirm_requested.connect(_answer_tool_agent_confirmation)
     worker.progress_ready.connect(_tool_agent_progress)
-    worker.verification_ready.connect(
-        lambda verified, lifecycle_id=task_id: AGENT_TASK_LIFECYCLE.complete(
+    def _tool_agent_verification(verified, lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.complete(
             lifecycle_id, verified if isinstance(verified, bool) else None
         )
-    )
+        _set_avatar_verified_task_state(
+            'completed' if verified is True else 'uncertain',
+            lifecycle_id,
+        )
+
+    worker.verification_ready.connect(_tool_agent_verification)
     worker.result_ready.connect(_on_agent_reply)
     worker.error_ready.connect(_tool_agent_error)
     def _tool_agent_finished(lifecycle_id=task_id):
@@ -17695,8 +17759,17 @@ def _launch_computer_agent(task):
 
     def _answer_computer_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
+        _set_avatar_verified_task_state(
+            'needs_approval', lifecycle_id, source='approval_queue', approval_state='required'
+        )
         approved = _confirm_dialog(question)
         AGENT_TASK_LIFECYCLE.answer_approval(lifecycle_id, approved)
+        _set_avatar_verified_task_state(
+            'working' if approved else 'blocked',
+            lifecycle_id,
+            source='approval_queue',
+            approval_state='approved' if approved else 'denied',
+        )
         w.answer_confirm(approved)
 
     def _computer_agent_progress(text, lifecycle_id=task_id):
@@ -19103,11 +19176,21 @@ def _launch_tool_agent(task, mode_decision=None):
     tool_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('tools')
     _ACTIVE_AGENT_TASK_IDS['tools'] = task_id
+    _set_avatar_verified_task_state('working', task_id, approval_state='none')
 
     def _answer_tool_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
+        _set_avatar_verified_task_state(
+            'needs_approval', lifecycle_id, source='approval_queue', approval_state='required'
+        )
         approved = _confirm_dialog(question)
         AGENT_TASK_LIFECYCLE.answer_approval(lifecycle_id, approved)
+        _set_avatar_verified_task_state(
+            'working' if approved else 'blocked',
+            lifecycle_id,
+            source='approval_queue',
+            approval_state='approved' if approved else 'denied',
+        )
         w.answer_confirm(approved)
 
     def _tool_agent_progress(text, lifecycle_id=task_id):
@@ -19116,15 +19199,21 @@ def _launch_tool_agent(task, mode_decision=None):
 
     def _tool_agent_error(text, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ToolAgentError')
+        _set_avatar_verified_task_state('failed', lifecycle_id)
         add_chat_message('خطأ', 'تعذر تنفيذ مهمة الوكيل: ' + str(text), '#ff7777')
 
     worker.confirm_requested.connect(_answer_tool_agent_confirmation)
     worker.progress_ready.connect(_tool_agent_progress)
-    worker.verification_ready.connect(
-        lambda verified, lifecycle_id=task_id: AGENT_TASK_LIFECYCLE.complete(
+    def _tool_agent_verification(verified, lifecycle_id=task_id):
+        AGENT_TASK_LIFECYCLE.complete(
             lifecycle_id, verified if isinstance(verified, bool) else None
         )
-    )
+        _set_avatar_verified_task_state(
+            'completed' if verified is True else 'uncertain',
+            lifecycle_id,
+        )
+
+    worker.verification_ready.connect(_tool_agent_verification)
     worker.result_ready.connect(_on_agent_reply)
     worker.error_ready.connect(_tool_agent_error)
     def _tool_agent_finished(lifecycle_id=task_id):
