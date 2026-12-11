@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 EPSILON_SQUARED = 1e-12
 
 ARKIT = (
@@ -92,10 +92,68 @@ def _map_channels(names: list[str]) -> dict[str, Any]:
     }
 
 
+def _assess_facial_mesh(shape_names: list[str], nonzero_shape_names: list[str]) -> dict[str, Any]:
+    """Assess one mesh independently; never combine keys from separate meshes."""
+    channels = _map_channels(shape_names)
+    nonzero = set(nonzero_shape_names)
+    # VEIO's GLB contract explicitly permits the silence viseme to be neutral.
+    required_deformation = {
+        source_name
+        for target_name, source_name in channels["mapped_channels"].items()
+        if target_name != "viseme_sil"
+    }
+    missing_deformation = sorted(required_deformation - nonzero)
+    no_duplicates = not channels["duplicate_channel_sources"]
+    ready = (
+        channels["has_all_arkit_names"]
+        and channels["has_all_viseme_names"]
+        and not missing_deformation
+        and no_duplicates
+    )
+    return {
+        **channels,
+        "facial_channels_without_vertex_deformation": missing_deformation,
+        "has_unique_channel_mapping": no_duplicates,
+        "facial_morphs_ready": ready,
+    }
+
+
+def _linked_armature_names(mesh: Any) -> list[str]:
+    names: list[str] = []
+    parent = getattr(mesh, "parent", None)
+    if parent is not None and getattr(parent, "type", None) == "ARMATURE":
+        names.append(str(parent.name))
+    for modifier in getattr(mesh, "modifiers", []):
+        target = getattr(modifier, "object", None)
+        if getattr(modifier, "type", None) == "ARMATURE" and target is not None:
+            name = str(target.name)
+            if name not in names:
+                names.append(name)
+    return names
+
+
+def _armature_coverage(armature: Any) -> dict[str, Any]:
+    bones = [str(bone.name) for bone in armature.data.bones]
+    available = {_bone(name) for name in bones}
+    missing = [name for name in REQUIRED_BONES if _bone(name) not in available]
+    return {
+        "name": str(armature.name),
+        "bone_count": len(bones),
+        "bones": bones,
+        "required_bones_present": len(REQUIRED_BONES) - len(missing),
+        "required_bones_count": len(REQUIRED_BONES),
+        "missing_required_bones": missing,
+        "has_complete_talkinghead_humanoid": not missing,
+    }
+
+
 def _shape_report(obj: Any) -> dict[str, Any]:
     blocks = getattr(getattr(getattr(obj, "data", None), "shape_keys", None), "key_blocks", None)
     if not blocks:
-        return {"object": obj.name, "shape_key_count": 0, "shape_keys": [], "nonzero_shape_keys": []}
+        return {
+            "object": obj.name, "shape_key_count": 0, "shape_keys": [],
+            "nonzero_shape_keys": [], "facial_assessment": _assess_facial_mesh([], []),
+        }
     basis = blocks.get("Basis") or blocks[0]
     nonzero: list[str] = []
     for block in blocks:
@@ -105,12 +163,14 @@ def _shape_report(obj: Any) -> dict[str, Any]:
             if (point.co - basis.data[index].co).length_squared > EPSILON_SQUARED:
                 nonzero.append(block.name)
                 break
+    names = [block.name for block in blocks]
     return {
         "object": obj.name,
-        "shape_key_count": len(blocks),
-        "shape_keys": [block.name for block in blocks],
+        "shape_key_count": len(names),
+        "shape_keys": names,
         "nonzero_shape_keys": nonzero,
         "basis_key": basis.name,
+        "facial_assessment": _assess_facial_mesh(names, nonzero),
     }
 
 
@@ -126,12 +186,30 @@ def _inspect_scene(source: Path, bpy: Any) -> dict[str, Any]:
     objects = list(bpy.context.scene.objects)
     meshes = [obj for obj in objects if obj.type == "MESH"]
     armatures = [obj for obj in objects if obj.type == "ARMATURE"]
-    shape_reports = [_shape_report(obj) for obj in meshes]
-    shape_names = sorted({name for report in shape_reports for name in report["shape_keys"]})
-    channels = _map_channels(shape_names)
-    bones = {bone.name for armature in armatures for bone in armature.data.bones}
-    normalized_bones = {_bone(name) for name in bones}
-    missing_bones = [name for name in REQUIRED_BONES if _bone(name) not in normalized_bones]
+    armature_reports = {arm.name: _armature_coverage(arm) for arm in armatures}
+    shape_reports = {obj.name: _shape_report(obj) for obj in meshes}
+
+    mesh_candidates: list[dict[str, Any]] = []
+    for mesh in meshes:
+        shape = shape_reports[mesh.name]
+        linked = _linked_armature_names(mesh)
+        complete_linked = [
+            name for name in linked
+            if name in armature_reports and armature_reports[name]["has_complete_talkinghead_humanoid"]
+        ]
+        assessment = shape["facial_assessment"]
+        mesh_candidates.append({
+            "mesh": mesh.name,
+            "vertex_count": len(getattr(mesh.data, "vertices", [])),
+            "polygon_count": len(getattr(mesh.data, "polygons", [])),
+            "linked_armatures": linked,
+            "has_linked_complete_talkinghead_humanoid": bool(complete_linked),
+            "complete_linked_armatures": complete_linked,
+            "facial_assessment": assessment,
+            "candidate_for_final_glb_contract": (
+                assessment["facial_morphs_ready"] and bool(complete_linked)
+            ),
+        })
 
     images = []
     for image in bpy.data.images:
@@ -149,11 +227,6 @@ def _inspect_scene(source: Path, bpy: Any) -> dict[str, Any]:
             "is_missing": bool(raw and not packed and not exists),
         })
 
-    nonzero = {name for report in shape_reports for name in report["nonzero_shape_keys"]}
-    no_deformation = sorted(
-        source_name for source_name in channels["mapped_channels"].values()
-        if source_name not in nonzero
-    )
     actions = []
     for action in bpy.data.actions:
         frame_range = getattr(action, "frame_range", None)
@@ -164,9 +237,18 @@ def _inspect_scene(source: Path, bpy: Any) -> dict[str, Any]:
         })
 
     missing_images = [item["name"] for item in images if item["is_missing"]]
-    candidate = bool(meshes and armatures) and not missing_bones
-    candidate = candidate and channels["has_all_arkit_names"] and channels["has_all_viseme_names"]
-    candidate = candidate and not no_deformation and not missing_images
+    candidate_meshes = [item for item in mesh_candidates if item["candidate_for_final_glb_contract"]]
+    candidate_ready = bool(candidate_meshes) and not missing_images
+    best_mesh = max(
+        mesh_candidates,
+        key=lambda item: (
+            item["facial_assessment"]["arkit_present_count"]
+            + item["facial_assessment"]["visemes_present_count"],
+            item["has_linked_complete_talkinghead_humanoid"],
+            item["facial_assessment"]["facial_morphs_ready"],
+        ),
+        default=None,
+    )
 
     return {
         "tool": {"name": "VEIO MetaPerson FBX Preflight", "version": VERSION},
@@ -181,32 +263,32 @@ def _inspect_scene(source: Path, bpy: Any) -> dict[str, Any]:
                 "name": obj.name, "type": obj.type,
                 "vertices": len(getattr(getattr(obj, "data", None), "vertices", [])),
                 "polygons": len(getattr(getattr(obj, "data", None), "polygons", [])),
-                "materials": [mat.name for mat in getattr(getattr(obj, "data", None), "materials", []) if mat],
+                "materials": [
+                    mat.name for mat in getattr(getattr(obj, "data", None), "materials", []) if mat
+                ],
                 "parent": obj.parent.name if obj.parent else None,
+                "linked_armatures": _linked_armature_names(obj) if obj.type == "MESH" else [],
             } for obj in objects],
-            "armatures": {arm.name: [bone.name for bone in arm.data.bones] for arm in armatures},
-            "required_humanoid_bones_present": len(REQUIRED_BONES) - len(missing_bones),
-            "required_humanoid_bones_count": len(REQUIRED_BONES),
-            "missing_humanoid_bones": missing_bones,
-            "has_minimum_hips_and_head": {"hips", "head"}.issubset(normalized_bones),
-            "shape_key_meshes": shape_reports,
-            "facial_channels": channels,
-            "facial_channels_without_vertex_deformation": no_deformation,
-            "images": images, "missing_images": missing_images,
+            "armatures": armature_reports,
+            "shape_key_meshes": list(shape_reports.values()),
+            "facial_mesh_candidates": mesh_candidates,
+            "best_facial_mesh_candidate": best_mesh,
+            "images": images,
+            "missing_images": missing_images,
             "animation_actions": actions,
         },
         "readiness": {
-            "has_mesh": bool(meshes), "has_armature": bool(armatures),
-            "has_minimum_humanoid_rig": bool(armatures) and {"hips", "head"}.issubset(normalized_bones),
-            "has_all_52_arkit_names": channels["has_all_arkit_names"],
-            "has_all_15_viseme_names": channels["has_all_viseme_names"],
-            "all_facial_targets_deform_vertices": not no_deformation,
+            "has_mesh": bool(meshes),
+            "has_armature": bool(armatures),
+            "has_candidate_face_mesh_with_all_52_arkit_and_15_visemes": bool(candidate_meshes),
+            "candidate_face_mesh_names": [item["mesh"] for item in candidate_meshes],
             "textures_resolved": not missing_images,
-            "candidate_for_final_glb_validation": candidate,
+            "candidate_for_final_glb_contract": candidate_ready,
             "license_review_required": True,
         },
         "important_note": (
-            "Preflight only. This script does not convert, rename, repair, or license-certify the FBX. "
+            "Preflight only. Face channels must exist and deform on one mesh linked to one complete "
+            "humanoid armature. This script does not convert, rename, repair, or license-certify the FBX. "
             "A separate GLB must pass VEIO's final model contract and Windows visual acceptance."
         ),
     }
@@ -250,9 +332,12 @@ def main() -> int:
     print("FBX inspection completed.")
     print("Meshes: " + str(sum(1 for obj in scene["objects"] if obj["type"] == "MESH")))
     print("Armatures: " + str(len(scene["armatures"])))
-    print("ARKit channels: " + str(scene["facial_channels"]["arkit_present_count"]) + "/52")
-    print("Visemes: " + str(scene["facial_channels"]["visemes_present_count"]) + "/15")
-    print("Candidate for final GLB validation: " + ("yes" if report["readiness"]["candidate_for_final_glb_validation"] else "no; inspect JSON report"))
+    if scene["best_facial_mesh_candidate"]:
+        facial = scene["best_facial_mesh_candidate"]["facial_assessment"]
+        print("Best single-mesh facial channels: " + str(facial["arkit_present_count"]) + "/52 ARKit; " + str(facial["visemes_present_count"]) + "/15 visemes")
+    else:
+        print("No facial mesh candidates were imported.")
+    print("Candidate for final GLB validation: " + ("yes" if report["readiness"]["candidate_for_final_glb_contract"] else "no; inspect JSON report"))
     print("Report: " + str(output))
     return 0
 
