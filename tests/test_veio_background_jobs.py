@@ -82,7 +82,7 @@ def test_per_owner_concurrency_limit_does_not_block_another_session():
             registry.start("work", "Second", "session-a", runner_for(1))
         assert exc.value.code == "JOB_LIMIT_REACHED"
         second = registry.start("work", "Other session", "session-b", runner_for(1))
-        assert registry.get("session-b", second)["owner"] if "owner" in registry.get("session-b", second) else True
+        assert registry.get("session-b", second)["status"] in {"queued", "running"}
     finally:
         gates[0].set()
         gates[1].set()
@@ -315,3 +315,5 @@ def test_main_registers_session_scoped_job_tools_and_background_pytest():
     assert "subprocess.Popen(" in body
     assert "subprocess.run(" not in body
     assert "JobResult(" in body
+    assert "process.stdout.read(4096)" in body
+    assert "AgentJobRegistry" in source
