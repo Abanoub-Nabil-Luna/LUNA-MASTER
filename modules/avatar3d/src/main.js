@@ -14,6 +14,7 @@ import { VirtualPropController } from "./virtual-props.js";
 import { VirtualNotificationLayer } from "./virtual-notifications.js";
 import { getMotionPreviewCatalog, playMotionPreview, resetMotionPreview } from "./motion-preview.js";
 import { getAvatarStagePreset, normalizeAvatarStage } from "./stage-presets.js";
+import { chooseSpeechGesture } from "./speech-gesture-selector.js";
 import {
   createDefaultVirtualPropCalibration,
   normalizeVirtualPropCalibration,
@@ -85,6 +86,7 @@ let currentAvatarState = "ready";
 let noticeTimer = 0;
 let screenFocusUntil = 0;
 let lastSpeechGestureAt = -10;
+let lastSpeechGestureName = "";
 let calibrationHand = "right";
 let activeFaceModelName = "luna-default";
 const activeFaceCalibrationMorphs = new Set();
@@ -280,12 +282,23 @@ function applySpeechEmphasis(frame, { headMotionBlocked = false } = {}) {
   const now = Number(frame.time) || 0;
   const cooldown = 2.35 / Math.max(0.8, Math.min(1.3, pace));
   if (now - lastSpeechGestureAt < cooldown) return false;
-  const action = energy >= 0.62
-    ? { hands: { choice: "soft_emphasis", confidence: 0.92 } }
-    : headMotionBlocked ? null : { head: { choice: "nod_small", confidence: 0.86 } };
+  const action = chooseSpeechGesture({
+    energy,
+    emphasis,
+    pause,
+    pace,
+    headMotionBlocked,
+    previousName: lastSpeechGestureName,
+  });
   if (!action) return false;
-  const applied = motion.director.apply(action, "avatar").some((item) => item.applied);
-  if (applied) lastSpeechGestureAt = now;
+  const answer = {
+    [action.channel]: { choice: action.name, confidence: action.confidence },
+  };
+  const applied = motion.director.apply(answer, "avatar").some((item) => item.applied);
+  if (applied) {
+    lastSpeechGestureAt = now;
+    lastSpeechGestureName = action.name;
+  }
   return applied;
 }
 
