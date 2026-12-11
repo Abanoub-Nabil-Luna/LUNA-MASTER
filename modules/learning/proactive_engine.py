@@ -699,7 +699,17 @@ class ProactiveEngine(QObject):
         with self._lock:
             items = [dict(item) for item in self._reminders
                      if include_done or not item.get("done", False)]
-        items.sort(key=lambda item: item.get("date_time", ""))
+
+        def due_in_utc(item: dict[str, Any]) -> datetime:
+            try:
+                return self._normalize_datetime(
+                    item.get("date_time"), item.get("time_zone")
+                ).astimezone(timezone.utc)
+            except (TypeError, ValueError):
+                # Invalid legacy rows sort last; they are never treated as due.
+                return datetime.max.replace(tzinfo=timezone.utc)
+
+        items.sort(key=due_in_utc)
         return items
 
     def pause_reminder(self, reminder_id: str) -> bool:
