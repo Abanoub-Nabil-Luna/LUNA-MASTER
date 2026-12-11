@@ -472,7 +472,7 @@ class ToolAgent:
             # The registry owns dispatch, per-tool serialization, result validation,
             # and lifecycle events. VEIO's central permission decision above remains
             # the mandatory admission gate before this call.
-            raw_out = self.tool_registry.execute(name, args, scope=self.tool_scope)
+            raw_out = self.tool_registry.execute_prevalidated(name, args, scope=self.tool_scope)
             out = str(raw_out)
         except Exception as exc:  # noqa: BLE001
             return f"ERROR: {type(exc).__name__}: {str(exc)[:200]}", False
