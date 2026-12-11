@@ -93,3 +93,15 @@ def test_voice_settings_do_not_store_audio_samples_or_enable_automatic_memory():
     assert "MEMORY_PLUS.observe(message, source='chat')" in main_source
     assert "if PARTIAL_FEATURES.state.get('memory_auto_consent', False):" in main_source
     assert "persona_guidance(PARTIAL_FEATURES.state)" in main_source
+
+
+
+def test_catalog_speaker_names_match_the_vendored_voice_tut_ui_registry():
+    import re
+
+    speaker_source = (
+        ROOT / "third_party" / "VoiceTuT-TTS" / "voicetut_tts" / "speakers.py"
+    ).read_text(encoding="utf-8")
+    block = speaker_source.split("ARABIC_NAMES: Dict[str, str] = {", 1)[1].split("\n}", 1)[0]
+    bundled = set(re.findall(r'"([A-Z][a-z]+)":', block))
+    assert bundled == set(VOICE_IDS)

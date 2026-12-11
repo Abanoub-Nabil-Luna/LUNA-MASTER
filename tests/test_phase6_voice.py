@@ -128,7 +128,7 @@ def test_synthesize_podcast_removes_segments_when_tts_fails(tmp_path):
 
     with pytest.raises(PodcastStudioError):
         synthesize_podcast([{"role": "host", "text": "نص طويل بما يكفي هنا"}], tmp_path, tts=bad_tts)
-    assert not list(tmp_path.glob("podcast_*.mp3"))
+    assert not list(tmp_path.glob("podcast_*.wav"))
 
 
 def test_synthesize_podcast_rejects_empty_turns(tmp_path):
@@ -154,7 +154,7 @@ def test_synthesize_podcast_custom_voices(tmp_path):
 
 def test_describe_podcast_reports_unstitched_honestly():
     pack = {"title": "مادة", "mode": "offline", "turns": [{"role": "host", "text": "أ"}]}
-    audio = {"title": "مادة", "turns": 3, "stitched": False, "segments": [Path("a.mp3")] * 3}
+    audio = {"title": "مادة", "turns": 3, "stitched": False, "segments": [Path("a.wav")] * 3}
     text = describe_podcast(pack, audio)
     assert "ffmpeg" in text and "منفصلة" in text and "دون نموذج" in text
 
