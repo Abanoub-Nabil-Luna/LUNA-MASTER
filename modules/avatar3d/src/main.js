@@ -353,13 +353,22 @@ function applyState(payload) {
   const personaInput = payload.personaSurface || payload.persona_surface ||
     frame.personaSurface || frame.persona_surface || frame.presentation;
   if (personaInput || frame.emotion || frame.presentation?.task_state) {
+    const rawTaskState = personaInput?.taskState || personaInput?.task_state ||
+      frame.presentation?.task_state || frame.state || "idle";
+    const taskState = ({
+      ready: "idle",
+      offline: "idle",
+      planned: "thinking",
+      needs_approval: "waiting_approval",
+      completed: "happy_success",
+      error: "blocked",
+    })[String(rawTaskState).toLowerCase()] || rawTaskState;
     personaAdapter.applyPayload({
       ...payload,
       personaSurface: {
         ...(personaInput && typeof personaInput === "object" ? personaInput : {}),
         emotion: personaInput?.emotion || frame.emotion,
-        taskState: personaInput?.taskState || personaInput?.task_state ||
-          frame.presentation?.task_state || frame.state,
+        taskState,
         gestureIntent: personaInput?.gestureIntent || personaInput?.gesture_intent,
         text: personaInput?.text || frame.text || frame.transcript || "",
       },
