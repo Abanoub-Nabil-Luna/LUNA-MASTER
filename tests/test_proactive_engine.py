@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import json
 import sys
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QCoreApplication
+from PySide6.QtCore import QCoreApplication, QThread
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "modules" / "learning"))
@@ -665,7 +667,10 @@ def test_main_routes_all_chat_created_reminders_to_the_active_session():
 
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     compile(source, "main.py", "exec")
-    assert "proactive.notification_targeted.connect(_deliver_reminder_to_session)" in source
+    assert "proactive.notification_targeted.connect(_REMINDER_DELIVERY_BRIDGE.deliver_targeted)" in source
+    assert "proactive.notification.connect(_REMINDER_DELIVERY_BRIDGE.deliver_generic)" in source
+    assert "class _ReminderDeliveryBridge(QObject)" in source
+    assert "@Slot(str, str, str)" in source
     assert source.count('target_session_id=str(active_session().get("id", "") or "")') == 3
     assert 'session = next(' in source
     assert 'if str(CHAT_DATA.get("active_id", "")) == owner:' in source
@@ -745,3 +750,31 @@ def test_main_accepts_rfc5545_rrule_in_arabic_reminder_commands():
     assert "((?:RRULE:|FREQ=).+)$" in source
     assert "proactive.add_recurring_reminder(" in source
     assert 'target_session_id=str(active_session().get("id", "") or "")' in source
+
+
+
+def test_tray_notification_request_from_worker_runs_on_qt_object_thread(
+    tmp_path, qt_app
+):
+    engine = ProactiveEngine(
+        reminders_path=tmp_path / "reminders.json",
+        check_interval_ms=60_000_000,
+    )
+    observed_threads = []
+    engine._ensure_tray = lambda: (observed_threads.append(QThread.currentThread()), None)[1]
+    worker = threading.Thread(
+        target=lambda: engine.send_notification("VEIO", "background notification"),
+        daemon=True,
+    )
+    try:
+        worker.start()
+        worker.join(timeout=1)
+        assert not worker.is_alive()
+        deadline = time.monotonic() + 1.0
+        while not observed_threads and time.monotonic() < deadline:
+            qt_app.processEvents()
+            time.sleep(0.01)
+        assert len(observed_threads) == 1
+        assert observed_threads[0] == engine.thread()
+    finally:
+        engine.shutdown()
