@@ -666,7 +666,7 @@ def test_main_routes_all_chat_created_reminders_to_the_active_session():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     compile(source, "main.py", "exec")
     assert "proactive.notification_targeted.connect(_deliver_reminder_to_session)" in source
-    assert 'target_session_id=str(active_session().get("id", "") or "")' in source
+    assert source.count('target_session_id=str(active_session().get("id", "") or "")') == 3
     assert 'session = next(' in source
     assert 'if str(CHAT_DATA.get("active_id", "")) == owner:' in source
 
