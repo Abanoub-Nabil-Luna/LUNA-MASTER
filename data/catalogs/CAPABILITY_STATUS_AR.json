@@ -1,9 +1,9 @@
 {
   "total": 77,
   "counts": {
-    "ready": 66,
+    "ready": 67,
     "partial": 7,
-    "needs_setup": 4
+    "needs_setup": 3
   },
   "features": [
     {
@@ -160,7 +160,7 @@
       "key": "background_voice",
       "label": "التحدث دون فتح الواجهة",
       "group": "الصوت والتواصل",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "key": "computer_control",

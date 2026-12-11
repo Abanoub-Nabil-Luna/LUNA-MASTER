@@ -3169,7 +3169,7 @@
         "runtime_resource"
       ],
       "owner": "multimodal_perception",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "id": "CAP-computer_control",

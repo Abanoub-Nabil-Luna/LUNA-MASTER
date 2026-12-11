@@ -151,3 +151,11 @@ piper-tts>=1.2
 # Recording never starts without explicit participant consent.
 faster-whisper>=1.0
 pyannote-audio>=3.1
+
+# Background voice (CAP-background_voice). openWakeWord (Apache-2.0) for
+# wake-word scoring and vosk (Apache-2.0) for local Arabic partial
+# transcription; sounddevice (MIT) for the microphone stream. All audio
+# frames stay on the device — no network calls in any path.
+openwakeword>=0.5
+vosk>=1.9
+sounddevice>=0.4

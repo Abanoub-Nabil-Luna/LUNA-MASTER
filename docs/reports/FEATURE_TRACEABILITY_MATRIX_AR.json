@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T11:44:31.880198+00:00",
+  "generated_at_utc": "2026-12-11T11:56:48.761389+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -13,8 +13,8 @@
   },
   "counts": {
     "partial": 161,
-    "needs_setup": 10,
-    "implemented_needs_device_test": 66
+    "needs_setup": 9,
+    "implemented_needs_device_test": 67
   },
   "total": 237,
   "items": [
@@ -6200,19 +6200,25 @@
         "runtime_resource"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "needs_setup",
-      "status": "needs_setup",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
           "modules/core/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/voice/luna_background_voice.py"
         ],
         "code_matched_needle": [
           "background_voice",
+          "background_voice",
           "background_voice"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_luna_background_voice.py"
+        ],
+        "test_matched_needle": [
+          "background_voice"
+        ],
         "capability_label": "التحدث دون فتح الواجهة"
       },
       "verified_complete": false,

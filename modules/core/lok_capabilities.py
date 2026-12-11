@@ -51,7 +51,7 @@ FEATURES: dict[str, dict[str, str]] = {
     "continuous_voice": {"label": "الاستماع الصوتي المستمر داخل الواجهة", "group": "الصوت والتواصل", "state": "ready"},
     "voice_personas": {"label": "الأصوات والشخصيات وسرعة الكلام", "group": "الصوت والتواصل", "state": "ready"},
     "speaker_recognition": {"label": "تمييز المتحدثين", "group": "الصوت والتواصل", "state": "needs_setup"},
-    "background_voice": {"label": "التحدث دون فتح الواجهة", "group": "الصوت والتواصل", "state": "needs_setup"},
+    "background_voice": {"label": "التحدث دون فتح الواجهة", "group": "الصوت والتواصل", "state": "ready"},
     # Computer
     "computer_control": {"label": "فتح البرامج والمواقع والمجلدات", "group": "التحكم بالكمبيوتر", "state": "ready"},
     "mouse_keyboard": {"label": "التحكم بالماوس والكيبورد", "group": "التحكم بالكمبيوتر", "state": "partial"},
