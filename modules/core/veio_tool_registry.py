@@ -308,20 +308,21 @@ class ToolRegistry:
         return {item.name: item.legacy_tool if item.legacy_tool is not None else item
                 for item in self.get_all(scope)}
 
-    def execute(self, name: str, args: Any, scope: str = ROOT,
-                permission_check: Callable[[ToolDefinition, dict[str, Any]], bool] | None = None) -> Any:
-        definition = self.get(name, scope)
-        if definition is None:
-            raise ToolRegistryError(f"unknown or unavailable tool: {name}")
-        safe_args = self.validate(name, args, scope)
+    def _execute_definition(
+        self,
+        definition: ToolDefinition,
+        safe_args: dict[str, Any],
+        scope: str,
+        permission_check: Callable[[ToolDefinition, dict[str, Any]], bool] | None = None,
+    ) -> Any:
         if permission_check is not None and not permission_check(definition, safe_args):
-            raise PermissionError(f"tool execution denied: {name}")
+            raise PermissionError(f"tool execution denied: {definition.name}")
         lock = None
         if not definition.parallel_safe:
             key = definition.exclusive_group or f"tool:{definition.name}"
             with self._lock:
                 lock = self._group_locks.setdefault(key, threading.RLock())
-        self._emit({"event": "tool.call_started", "scope": scope, "tool": name,
+        self._emit({"event": "tool.call_started", "scope": scope, "tool": definition.name,
                     "owner": definition.owner})
         try:
             if lock is None:
@@ -329,13 +330,46 @@ class ToolRegistry:
             else:
                 with lock:
                     result = definition.execute(safe_args)
-            safe_result = self.validate_result(name, result, scope)
-            self._emit({"event": "tool.call_completed", "scope": scope, "tool": name})
+            safe_result = self.validate_result(definition.name, result, scope)
+            self._emit({"event": "tool.call_completed", "scope": scope, "tool": definition.name})
             return safe_result
         except Exception as exc:
-            self._emit({"event": "tool.call_failed", "scope": scope, "tool": name,
+            self._emit({"event": "tool.call_failed", "scope": scope, "tool": definition.name,
                         "error_type": type(exc).__name__})
             raise
+
+    def execute(self, name: str, args: Any, scope: str = ROOT,
+                permission_check: Callable[[ToolDefinition, dict[str, Any]], bool] | None = None) -> Any:
+        definition = self.get(name, scope)
+        if definition is None:
+            raise ToolRegistryError(f"unknown or unavailable tool: {name}")
+        safe_args = self.validate(name, args, scope)
+        return self._execute_definition(definition, safe_args, scope, permission_check)
+
+    def execute_prevalidated(
+        self, name: str, args: dict[str, Any], scope: str = ROOT,
+        permission_check: Callable[[ToolDefinition, dict[str, Any]], bool] | None = None,
+    ) -> Any:
+        """Execute the exact dict returned by validate(), preserving action identity.
+
+        This narrow path is for ToolAgent's effect-time permission fingerprint:
+        if the handler mutates the admitted arguments, the same object changes and
+        the one-shot approval no longer matches. Callers must not share this dict.
+        """
+        definition = self.get(name, scope)
+        if definition is None:
+            raise ToolRegistryError(f"unknown or unavailable tool: {name}")
+        if not isinstance(args, dict):
+            raise ToolRegistryError("prevalidated arguments must be an object")
+        try:
+            encoded = json.dumps(args, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        except (TypeError, ValueError, UnicodeError) as exc:
+            raise ToolRegistryError("prevalidated arguments are not finite JSON data") from exc
+        if len(encoded.encode("utf-8")) > 64_000:
+            raise ToolRegistryError("prevalidated arguments exceed the size limit")
+        if definition.parameters_schema is not None:
+            validate_schema(args, definition.parameters_schema)
+        return self._execute_definition(definition, args, scope, permission_check)
 
     @classmethod
     def from_legacy(cls, tools: Iterable[Any]) -> "ToolRegistry":
