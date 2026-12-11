@@ -98,3 +98,12 @@ Official references:
 - https://docs.metaperson.avatarsdk.com/business-integration/release_notes/desktop/
 - https://avatarsdk.com/facial-rig/
 - https://api.avatarsdk.com/doc/head_20/
+
+
+### One-command Windows work-copy launcher
+
+From the repository root in PowerShell:
+
+    .\tools\prepare-metaperson-workcopy.ps1 -FbxPath "C:\path\to\MetaPerson.fbx"
+
+The launcher discovers Blender or accepts \`-BlenderPath\`, creates a sibling \`.veio-work.blend\` plus JSON provenance manifest, and verifies the original FBX SHA-256 before and after. Use \`-OutputPath\` to choose a separate destination, \`-SkipAnimation\` to omit imported action tracks, or \`-Force\` only to replace the chosen work copy and its manifest. It never targets the source FBX as an output.
