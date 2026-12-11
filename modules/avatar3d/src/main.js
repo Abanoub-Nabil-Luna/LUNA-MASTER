@@ -576,6 +576,9 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     activeBehaviorEyeMorphs = new Set();
     activeFaceModelName = String(fileName || "luna-default");
     motion = createMotionEngine(head, activeFaceModelName, profile);
+    lastPersonaGesture = "";
+    lastPersonaGestureIntent = "";
+    lastPersonaExpression = "";
     virtualProps = new VirtualPropController(head, { calibration: readSavedPropCalibration() });
     try {
       sideNotifications = new VirtualNotificationLayer(head.armature);
