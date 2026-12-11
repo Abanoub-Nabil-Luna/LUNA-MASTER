@@ -5729,7 +5729,20 @@ def _deliver_reminder_to_session(session_id, title, message):
         refresh_chat_list()
 
 
-proactive.notification_targeted.connect(_deliver_reminder_to_session)
+class _ReminderDeliveryBridge(QObject):
+    """Marshal reminder chat updates to the GUI thread, including agent-triggered run-now."""
+
+    @Slot(str, str, str)
+    def deliver_targeted(self, session_id, title, message):
+        _deliver_reminder_to_session(session_id, title, message)
+
+    @Slot(str, str)
+    def deliver_generic(self, title, message):
+        add_chat_message(title, message, '#7ee787')
+
+
+_REMINDER_DELIVERY_BRIDGE = _ReminderDeliveryBridge(window)
+proactive.notification_targeted.connect(_REMINDER_DELIVERY_BRIDGE.deliver_targeted)
 try:
     INTEGRATIONS.bind_reminder_manager(proactive)
 except Exception as _reminder_bind_error:
@@ -5740,7 +5753,7 @@ try:
     proactive.tray.setToolTip('VEIO — مساعدك الذكي')
 except Exception:
     pass
-proactive.notification.connect(lambda t, m: add_chat_message(t, m, '#7ee787'))
+proactive.notification.connect(_REMINDER_DELIVERY_BRIDGE.deliver_generic)
 app.aboutToQuit.connect(proactive.shutdown)
 app.aboutToQuit.connect(INTEGRATIONS.close)
 app.aboutToQuit.connect(VOICE_SERVICES.stop_all)  # إيقاف خدمات الصوت التي بدأها VEIO فقط
