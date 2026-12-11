@@ -10,7 +10,7 @@ RUNBOOK = (ROOT / "docs" / "plans" / "AVATAR_WINDOWS_CALIBRATION_RUNBOOK_AR.md")
 
 
 def test_settings_persist_voice_choice_rate_and_output_volume():
-    assert "PARTIAL_FEATURES.state.get('voice_name', 'ar-EG-ShakirNeural')" in MAIN
+    assert "PARTIAL_FEATURES.state.get('voice_name', DEFAULT_VOICE) or DEFAULT_VOICE" in MAIN
     assert "PARTIAL_FEATURES.state['voice_name']" in MAIN
     assert "PARTIAL_FEATURES.state['voice_rate']" in MAIN
     assert "PARTIAL_FEATURES.state['voice_volume']" in MAIN

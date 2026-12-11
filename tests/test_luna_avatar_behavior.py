@@ -461,14 +461,12 @@ def test_sentence_boundary_fallback_splits_coarse_timing_across_words():
     assert all(left["end_ms"] <= right["start_ms"] for left, right in zip(timeline, timeline[1:]))
 
 
-def test_edge_tts_word_boundaries_are_retained_for_avatar_lipsync():
+def test_local_tts_produces_approximate_viseme_timeline_for_avatar_lipsync():
     from pathlib import Path
 
     main = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert "boundary='WordBoundary'" in main
-    assert "attempt_boundaries.append({" in main
-    assert "self.viseme_timeline = build_viseme_timeline(word_boundaries)" in main
     assert "build_approximate_viseme_timeline(current_tts_text, duration_ms)" in main
+    assert "from loky_speech import synthesize_voicetut" in main
 
 
 

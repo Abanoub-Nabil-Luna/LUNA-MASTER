@@ -49,11 +49,11 @@ def test_reverse_engineer_is_static_and_limited_to_project(tmp_path):
     assert result['note'].startswith('تحليل ساكن')
 
 
-def test_tts_worker_retries_empty_audio_and_reports_clear_error():
+def test_tts_worker_validates_output_and_reports_clear_error():
     source = (Path(__file__).parents[1] / 'main.py').read_text(encoding='utf-8')
-    assert "attempts = [(voices[0], self.rate), (voices[0], '-2%'), (voices[1], '-2%')]" in source
-    assert 'No audio was received' in source
-    assert 'بعد عدة محاولات' in source
+    assert 'if not os.path.isfile(path) or os.path.getsize(path) < 1024:' in source
+    assert 'ملف VoiceTuT الناتج غير صالح أو فارغ.' in source
+    assert 'لا يوجد نص صالح لتحويله إلى صوت.' in source
 
 
 def test_group_three_reminders_delegate_to_the_shared_manager(tmp_path):
