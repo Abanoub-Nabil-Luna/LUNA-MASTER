@@ -570,3 +570,102 @@ def test_valid_rrule_can_be_saved_without_dateutil_but_execution_fails_closed(
             {**rule, "dtstart": datetime(2026, 12, 11, 9, 0).astimezone().isoformat()},
             datetime(2026, 12, 11, 8, 0).astimezone(),
         )
+
+
+
+def test_targeted_one_shot_reminder_persists_owner_and_emits_only_targeted_chat_signal(
+    tmp_path, qt_app, monkeypatch
+):
+    path = tmp_path / "reminders.json"
+    now = datetime(2026, 12, 11, 9, 0, 0).astimezone()
+    first = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
+    monkeypatch.setattr(first, "_now", lambda: now)
+    reminder_id = first.add_reminder(
+        "اجتماع المشروع",
+        now + timedelta(hours=1),
+        target_session_id="session-origin",
+    )
+    first.shutdown()
+
+    restored = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
+    targeted = []
+    generic = []
+    restored.notification_targeted.connect(
+        lambda owner, title, message: targeted.append((owner, title, message))
+    )
+    restored.notification.connect(lambda title, message: generic.append((title, message)))
+    try:
+        saved = restored.list_reminders()[0]
+        assert saved["id"] == reminder_id
+        assert saved["target_session_id"] == "session-origin"
+        assert restored.run_reminder_now(reminder_id) is True
+        assert targeted == [("session-origin", "تذكير من VEIO", "اجتماع المشروع")]
+        assert generic == []
+    finally:
+        restored.shutdown()
+
+
+def test_targeted_recurring_reminder_emits_session_notice_on_due_check(
+    tmp_path, qt_app, monkeypatch
+):
+    engine = ProactiveEngine(
+        reminders_path=tmp_path / "reminders.json",
+        check_interval_ms=60_000_000,
+    )
+    now = datetime(2026, 12, 11, 9, 0, 0).astimezone()
+    monkeypatch.setattr(engine, "_now", lambda: now)
+    reminder_id = engine.add_recurring_reminder(
+        "مراجعة التقرير",
+        "daily at 09:00",
+        target_session_id="session-study",
+    )
+    targeted = []
+    engine.notification_targeted.connect(
+        lambda owner, title, message: targeted.append((owner, title, message))
+    )
+    try:
+        item = engine.list_reminders()[0]
+        monkeypatch.setattr(
+            engine, "_now",
+            lambda: engine._normalize_datetime(item["date_time"]) + timedelta(seconds=1),
+        )
+        engine.check_reminders()
+        assert targeted == [("session-study", "تذكير من VEIO", "مراجعة التقرير")]
+        after = next(row for row in engine.list_reminders() if row["id"] == reminder_id)
+        assert after["target_session_id"] == "session-study"
+        assert after["status"] == "active"
+    finally:
+        engine.shutdown()
+
+
+def test_legacy_reminder_without_target_keeps_generic_notification_channel(
+    tmp_path, qt_app, monkeypatch
+):
+    engine = ProactiveEngine(
+        reminders_path=tmp_path / "reminders.json",
+        check_interval_ms=60_000_000,
+    )
+    now = datetime(2026, 12, 11, 9, 0, 0).astimezone()
+    monkeypatch.setattr(engine, "_now", lambda: now)
+    reminder_id = engine.add_reminder("تذكير قديم", now + timedelta(hours=1))
+    targeted = []
+    generic = []
+    engine.notification_targeted.connect(lambda *args: targeted.append(args))
+    engine.notification.connect(lambda *args: generic.append(args))
+    try:
+        assert engine.run_reminder_now(reminder_id) is True
+        assert targeted == []
+        assert generic == [("تذكير من VEIO", "تذكير قديم")]
+    finally:
+        engine.shutdown()
+
+
+def test_main_routes_all_chat_created_reminders_to_the_active_session():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    compile(source, "main.py", "exec")
+    assert "proactive.notification_targeted.connect(_deliver_reminder_to_session)" in source
+    assert 'target_session_id=str(active_session().get("id", "") or "")' in source
+    assert 'session = next(' in source
+    assert 'if str(CHAT_DATA.get("active_id", "")) == owner:' in source
