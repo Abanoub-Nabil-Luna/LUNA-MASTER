@@ -159,3 +159,131 @@ def test_prepare_rejects_workspace_size_over_limit(tmp_path):
     huge.write_bytes(b"x" * (sandbox.MAX_FILE_BYTES + 1))
     with pytest.raises(WindowsSandboxError, match="لم يتم العثور"):
         sandbox.prepare(project)
+
+
+
+def test_prepare_persists_manifest_and_can_be_loaded_after_restart(tmp_path):
+    project, sandbox = _sandbox(tmp_path)
+    (project / "main.py").write_text("print(1)", encoding="utf-8")
+
+    prepared = sandbox.prepare(project)
+    restored = LunaWindowsSandbox(
+        project,
+        sandbox.state_root,
+        windows=True,
+        sandbox_executable=sandbox.sandbox_executable,
+        home=tmp_path,
+    )
+    loaded = restored.get_session(prepared["session_id"])
+    assert loaded["session_id"] == prepared["session_id"]
+    assert Path(loaded["input_snapshot"]).is_dir()
+    assert Path(loaded["output_folder"]).is_dir()
+    assert Path(loaded["config"]).is_file()
+    assert loaded["launch_requested"] is False
+
+
+def test_launch_opens_only_validated_generated_wsb_file_once(tmp_path, monkeypatch):
+    import luna_windows_sandbox as sandbox_module
+
+    project, sandbox = _sandbox(tmp_path)
+    (project / "main.py").write_text("print(1)", encoding="utf-8")
+    prepared = sandbox.prepare(project)
+    opened = []
+    monkeypatch.setattr(
+        sandbox_module.os, "startfile",
+        lambda value: opened.append(str(value)),
+        raising=False,
+    )
+
+    result = sandbox.launch(prepared["session_id"])
+    assert opened == [prepared["config"]]
+    assert result["launch_requested"] is True
+    assert result["session_id"] == prepared["session_id"]
+    assert "launcher_pid" not in result
+    assert "لا يؤكد" in result["note"]
+    saved = sandbox.get_session(prepared["session_id"])
+    assert saved["launch_requested"] is True
+    assert saved["launched"] is False
+    with pytest.raises(WindowsSandboxError, match="بالفعل"):
+        sandbox.launch(prepared["session_id"])
+    assert len(opened) == 1
+
+
+@pytest.mark.parametrize(
+    ("mutate", "expected_message"),
+    [
+        ("network", "تعطيل الاتصالات"),
+        ("writable_input", "المجلدات المربوطة"),
+        ("logon", "عناصر غير معتمدة"),
+        ("extra_mapping", "عناصر غير معتمدة أو مكررة"),
+    ],
+)
+def test_launch_rejects_modified_or_unapproved_wsb_configuration(
+    tmp_path, monkeypatch, mutate, expected_message
+):
+    import luna_windows_sandbox as sandbox_module
+
+    project, sandbox = _sandbox(tmp_path)
+    (project / "main.py").write_text("print(1)", encoding="utf-8")
+    prepared = sandbox.prepare(project)
+    config = Path(prepared["config"])
+    root = ET.parse(config).getroot()
+    settings = {child.tag: child for child in root}
+    if mutate == "network":
+        settings["Networking"].text = "Enable"
+    elif mutate == "writable_input":
+        first = settings["MappedFolders"].findall("MappedFolder")[0]
+        first.find("ReadOnly").text = "false"
+    elif mutate == "logon":
+        ET.SubElement(root, "LogonCommand")
+    elif mutate == "extra_mapping":
+        ET.SubElement(settings["MappedFolders"], "MappedFolder")
+    config.write_bytes(ET.tostring(root, encoding="utf-8", xml_declaration=True))
+    opened = []
+    monkeypatch.setattr(
+        sandbox_module.os, "startfile",
+        lambda value: opened.append(str(value)),
+        raising=False,
+    )
+
+    with pytest.raises(WindowsSandboxError, match=expected_message):
+        sandbox.launch(prepared["session_id"])
+    assert opened == []
+    assert sandbox.get_session(prepared["session_id"])["launch_requested"] is False
+
+
+def test_launch_rejects_foreign_session_ids_and_corrupt_manifests(tmp_path, monkeypatch):
+    import json
+    import luna_windows_sandbox as sandbox_module
+
+    project, sandbox = _sandbox(tmp_path)
+    (project / "main.py").write_text("print(1)", encoding="utf-8")
+    prepared = sandbox.prepare(project)
+    opened = []
+    monkeypatch.setattr(
+        sandbox_module.os, "startfile",
+        lambda value: opened.append(str(value)),
+        raising=False,
+    )
+    with pytest.raises(WindowsSandboxError):
+        sandbox.launch("../outside")
+
+    manifest_path = Path(prepared["config"]).parent / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["config"] = str(tmp_path / "foreign.wsb")
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(WindowsSandboxError):
+        sandbox.launch(prepared["session_id"])
+    assert opened == []
+
+
+def test_launch_requires_windows_feature_and_shell_association(tmp_path, monkeypatch):
+    import luna_windows_sandbox as sandbox_module
+
+    project, sandbox = _sandbox(tmp_path)
+    (project / "main.py").write_text("print(1)", encoding="utf-8")
+    prepared = sandbox.prepare(project)
+    monkeypatch.delattr(sandbox_module.os, "startfile", raising=False)
+    with pytest.raises(WindowsSandboxError, match="Shell"):
+        sandbox.launch(prepared["session_id"])
+    assert sandbox.get_session(prepared["session_id"])["launch_requested"] is False
