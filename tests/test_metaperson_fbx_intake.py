@@ -10,9 +10,12 @@ INTAKE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(INTAKE)
 
 
+def _complete_names():
+    return list(INTAKE.ARKIT) + list(INTAKE.AVATARSDK_VISEMES)
+
+
 def test_metaperson_viseme_aliases_map_to_talkinghead_names():
-    names = list(INTAKE.ARKIT) + list(INTAKE.AVATARSDK_VISEMES)
-    result = INTAKE._map_channels(names)
+    result = INTAKE._assess_facial_mesh(_complete_names(), _complete_names())
     assert result["arkit_present_count"] == 52
     assert result["visemes_present_count"] == 15
     assert result["has_all_arkit_names"]
@@ -23,7 +26,8 @@ def test_metaperson_viseme_aliases_map_to_talkinghead_names():
 
 
 def test_shape_key_matching_is_case_and_separator_insensitive():
-    result = INTAKE._map_channels(["Eye_Blink_Left", "MOUTH-SMILE-RIGHT", "viseme-aa"])
+    names = ["Eye_Blink_Left", "MOUTH-SMILE-RIGHT", "viseme-aa"]
+    result = INTAKE._map_channels(names)
     assert result["mapped_channels"]["eyeBlinkLeft"] == "Eye_Blink_Left"
     assert result["mapped_channels"]["mouthSmileRight"] == "MOUTH-SMILE-RIGHT"
     assert result["mapped_channels"]["viseme_aa"] == "viseme-aa"
@@ -42,3 +46,35 @@ def test_mixamo_bone_prefixes_are_normalized():
     assert INTAKE._bone("mixamorig:Hips") == "hips"
     assert INTAKE._bone("mixamorig:LeftForeArm") == "leftforearm"
     assert INTAKE._bone("Head") == "head"
+
+
+def test_neutral_silence_viseme_does_not_fail_deformation_check():
+    names = _complete_names()
+    nonzero = [name for name in names if name not in {"sil", "viseme_sil"}]
+    result = INTAKE._assess_facial_mesh(names, nonzero)
+    assert result["facial_morphs_ready"] is True
+    assert result["facial_channels_without_vertex_deformation"] == []
+
+
+def test_empty_arkit_shape_is_not_accepted_as_a_real_morph():
+    names = _complete_names()
+    nonzero = [name for name in names if name != "mouthSmileLeft"]
+    result = INTAKE._assess_facial_mesh(names, nonzero)
+    assert result["has_all_arkit_names"] is True
+    assert result["facial_morphs_ready"] is False
+    assert result["facial_channels_without_vertex_deformation"] == ["mouthSmileLeft"]
+
+
+def test_channels_split_across_meshes_do_not_form_a_valid_face_mesh():
+    first = INTAKE._assess_facial_mesh(list(INTAKE.ARKIT[:26]), list(INTAKE.ARKIT[:26]))
+    second = INTAKE._assess_facial_mesh(list(INTAKE.ARKIT[26:]) + list(INTAKE.VISEMES),
+                                        list(INTAKE.ARKIT[26:]) + list(INTAKE.VISEMES))
+    assert first["facial_morphs_ready"] is False
+    assert second["facial_morphs_ready"] is False
+
+
+def test_duplicate_viseme_aliases_are_not_silently_accepted():
+    names = _complete_names() + ["viseme-I"]
+    result = INTAKE._assess_facial_mesh(names, names)
+    assert "viseme_I" in result["duplicate_channel_sources"]
+    assert result["facial_morphs_ready"] is False
