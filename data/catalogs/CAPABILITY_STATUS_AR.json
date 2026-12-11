@@ -1,9 +1,9 @@
 {
   "total": 77,
   "counts": {
-    "ready": 73,
+    "ready": 74,
     "partial": 0,
-    "needs_setup": 4
+    "needs_setup": 3
   },
   "features": [
     {
@@ -208,7 +208,7 @@
       "key": "ocr",
       "label": "OCR للصور وملفات PDF الممسوحة",
       "group": "الملفات والمحتوى",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "key": "project_analysis",

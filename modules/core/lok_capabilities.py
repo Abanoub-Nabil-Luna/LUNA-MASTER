@@ -61,7 +61,7 @@ FEATURES: dict[str, dict[str, str]] = {
     "system_monitor": {"label": "مراقبة موارد الجهاز", "group": "التحكم بالكمبيوتر", "state": "ready"},
     # Files
     "file_reading": {"label": "قراءة المستندات والملفات", "group": "الملفات والمحتوى", "state": "ready"},
-    "ocr": {"label": "OCR للصور وملفات PDF الممسوحة", "group": "الملفات والمحتوى", "state": "needs_setup"},
+    "ocr": {"label": "OCR للصور وملفات PDF الممسوحة", "group": "الملفات والمحتوى", "state": "ready"},
     "project_analysis": {"label": "تحليل المشروعات والأكواد", "group": "الملفات والمحتوى", "state": "ready"},
     "local_file_search": {"label": "البحث المحلي عن الملفات", "group": "الملفات والمحتوى", "state": "ready"},
     "file_creation": {"label": "إنشاء وتعديل الملفات", "group": "الملفات والمحتوى", "state": "ready"},

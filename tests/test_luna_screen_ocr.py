@@ -5,6 +5,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[1]
 VISION = REPO / "modules" / "vision"
 for p in (str(REPO), str(VISION)):
@@ -105,3 +107,29 @@ def test_full_flow_with_injected_engine():
     assert out["feature_id"] == "LOKY-087"
     assert out["total_lines"] == 3
     assert any(f["kind"] == "exception_python" for f in out["findings"])
+
+
+def test_real_rapidocr_engine_reads_error_line(tmp_path):
+    pytest.importorskip("rapidocr_onnxruntime")
+    from rapidocr_onnxruntime import RapidOCR
+
+    PIL_Image = pytest.importorskip("PIL.Image")
+    PIL_Draw = pytest.importorskip("PIL.ImageDraw")
+    PIL_Font = pytest.importorskip("PIL.ImageFont")
+    import glob
+    candidates = glob.glob("/usr/share/fonts/**/DejaVuSans-Bold.ttf", recursive=True) + \
+        glob.glob("/usr/share/fonts/truetype/*/*-Bold.ttf")
+    if candidates:
+        font = PIL_Font.truetype(candidates[0], 36)
+    else:
+        font = PIL_Font.load_default(size=48)
+    image_path = tmp_path / "screen_probe.png"
+    img = PIL_Image.new("RGB", (640, 160), "white")
+    PIL_Draw.Draw(img).text((24, 56), "Error: failed to load module", fill="black", font=font)
+    img.save(image_path)
+
+    report = ocr.analyze_screenshot(lambda: RapidOCR(), str(image_path))
+    assert report["state"] == ocr.STATE_OK
+    assert report["total_lines"] >= 1
+    assert any("error" in f["text"].lower() for f in report["findings"])
+    assert report["error_kinds"]

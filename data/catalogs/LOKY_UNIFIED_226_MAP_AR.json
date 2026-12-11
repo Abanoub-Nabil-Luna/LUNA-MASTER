@@ -3262,7 +3262,7 @@
         "multimodal_perception"
       ],
       "owner": "multimodal_perception",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "id": "CAP-project_analysis",

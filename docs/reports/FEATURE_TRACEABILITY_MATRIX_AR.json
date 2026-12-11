@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T14:46:21.030098+00:00",
+  "generated_at_utc": "2026-12-11T15:29:11.772857+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,8 +12,8 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "implemented_needs_device_test": 227,
-    "needs_setup": 10
+    "implemented_needs_device_test": 234,
+    "needs_setup": 3
   },
   "total": 237,
   "items": [
@@ -385,7 +385,7 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
           "modules/core/loky_group2.py"
@@ -393,8 +393,12 @@
         "code_matched_needle": [
           "فهم البيئة ثلاثي الأبعاد بالكاميرا"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_loky_evidence_setup_group.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-011"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -2402,16 +2406,22 @@
       ],
       "owner": "experience_layer",
       "catalog_state": "requires_feature_level_audit",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group10.py"
+          "modules/core/loky_group10.py",
+          "modules/core/loky_windows_native.py"
         ],
         "code_matched_needle": [
+          "LOKY-066",
           "LOKY-066"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_loky_evidence_setup_group.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-066"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -3123,7 +3133,7 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
           "main.py",
@@ -3133,8 +3143,12 @@
           "وضع القيادة الصوتية الكامل",
           "LOKY-085"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_loky_evidence_setup_group.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-085"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -3856,7 +3870,7 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
           "main.py",
@@ -3866,8 +3880,12 @@
           "التفاعل الطبيعي بالإشارات والصوت",
           "LOKY-105"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_loky_evidence_setup_group.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-105"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -4319,7 +4337,7 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
           "main.py",
@@ -4329,8 +4347,12 @@
           "استوديو الصوت الذكي",
           "LOKY-118"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_loky_evidence_setup_group.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-118"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -4602,7 +4624,7 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
           "main.py",
@@ -4612,8 +4634,12 @@
           "مختبر المؤثرات الصوتية",
           "LOKY-126"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_loky_evidence_setup_group.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-126"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -6830,10 +6856,12 @@
         ],
         "test_files": [
           "tests/test_loky_evidence_capability_runtime.py",
+          "tests/test_loky_evidence_setup_group.py",
           "tests/test_partial_features.py",
           "tests/test_post_merge_repair.py"
         ],
         "test_matched_needle": [
+          "mouse_keyboard",
           "mouse_keyboard",
           "mouse_keyboard",
           "mouse_keyboard"
@@ -7032,8 +7060,8 @@
         "multimodal_perception"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "needs_setup",
-      "status": "needs_setup",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
           "main.py",
