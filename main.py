@@ -7332,6 +7332,87 @@ def _build_agent_tools(privacy_local):
         Tool('apply_project_patch', _AGENT_APPLY_PROJECT_PATCH_DESCRIPTION, {'path': 'relative existing project file', 'patch': 'single-file unified diff'}, apply_project_patch_tool, risk='write', always_confirm=True, permission='fs_write'),
         Tool('run_project_tests', _AGENT_RUN_PROJECT_TESTS_DESCRIPTION, {'target': 'relative test file or folder, default tests'}, run_project_tests, risk='write', always_confirm=True, permission='shell'),
     ])
+    # Real Windows Sandbox: preparation copies a sanitized snapshot, while
+    # launch opens only the validated VEIO-generated .wsb after central approval.
+    try:
+        from luna_windows_sandbox import LunaWindowsSandbox, WindowsSandboxError
+        _windows_sandbox = LunaWindowsSandbox(
+            BASE_DIR,
+            BASE_DIR / 'lok_data' / 'windows_sandbox',
+        )
+
+        def windows_sandbox_status(_args):
+            return json.dumps(_windows_sandbox.status(), ensure_ascii=False, indent=2)
+
+        _SANDBOX_PREPARE_DESCRIPTION = (
+            'Create a sanitized, read-only snapshot of one selected workspace and a '
+            'network-disabled Windows Sandbox configuration. This reads local files.'
+        )
+
+        def windows_sandbox_prepare(args):
+            _require_agent_tool_permission(
+                'privacy_read', 'windows_sandbox_prepare', _SANDBOX_PREPARE_DESCRIPTION
+            )
+            workspace = str(args.get('workspace', '') or '').strip() or str(BASE_DIR)
+            try:
+                result = _windows_sandbox.prepare(workspace)
+                return (
+                    'تم تجهيز مساحة Windows Sandbox دون تشغيلها.\\n'
+                    + json.dumps(result, ensure_ascii=False, indent=2)
+                    + '\\nافتحها بأداة windows_sandbox_launch بعد الموافقة؛ لم يتم تشغيل أوامر داخلها.'
+                )
+            except WindowsSandboxError as exc:
+                return 'تعذر تجهيز Windows Sandbox: ' + str(exc)
+
+        _SANDBOX_LAUNCH_DESCRIPTION = (
+            'Open one prepared VEIO Windows Sandbox .wsb configuration through Windows. '
+            'This starts a separate disposable desktop and does not run a command inside it.'
+        )
+
+        def windows_sandbox_launch(args):
+            _require_agent_tool_permission(
+                'app_control', 'windows_sandbox_launch', _SANDBOX_LAUNCH_DESCRIPTION
+            )
+            session_id = str(args.get('session_id', '') or '').strip()
+            try:
+                result = _windows_sandbox.launch(session_id)
+                return (
+                    'تم إرسال طلب فتح Windows Sandbox. لم يتم التحقق بعد من جاهزية سطح المكتب الافتراضي.\\n'
+                    + json.dumps(result, ensure_ascii=False, indent=2)
+                )
+            except WindowsSandboxError as exc:
+                return 'تم رفض تشغيل Windows Sandbox أو تعذر فتحه: ' + str(exc)
+
+        tools.extend([
+            Tool(
+                'windows_sandbox_status',
+                'Check whether the Windows Sandbox feature and executable are available on this computer.',
+                {},
+                windows_sandbox_status,
+                risk='read',
+            ),
+            Tool(
+                'windows_sandbox_prepare',
+                _SANDBOX_PREPARE_DESCRIPTION,
+                {'workspace': 'one project or user workspace folder allowed by the VEIO Sandbox policy'},
+                windows_sandbox_prepare,
+                risk='costly',
+                always_confirm=True,
+                permission='privacy_read',
+            ),
+            Tool(
+                'windows_sandbox_launch',
+                _SANDBOX_LAUNCH_DESCRIPTION,
+                {'session_id': 'the session_id returned by windows_sandbox_prepare'},
+                windows_sandbox_launch,
+                risk='write',
+                always_confirm=True,
+                permission='app_control',
+            ),
+        ])
+    except Exception as _sandbox_import_error:
+        LOK.audit('windows_sandbox_tools_unavailable', {'error': type(_sandbox_import_error).__name__})
+
     # Bundled/user skills provide bounded read-only guidance. Their allowed-tools
     # metadata never grants permissions; only VEIO Tool objects below control access.
     if SKILL_REGISTRY is not None:
