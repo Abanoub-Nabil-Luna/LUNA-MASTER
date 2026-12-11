@@ -378,3 +378,66 @@ def test_explicit_time_zone_is_validated_and_interval_remains_elapsed_time():
     assert rule == {
         "kind": "interval", "seconds": 1800, "time_zone": "Africa/Cairo"
     }
+
+
+
+def test_rfc5545_rrule_weekly_byday_count_persists_first_occurrence_anchor(
+    tmp_path, qt_app, monkeypatch
+):
+    zone = _iana_zone_or_skip("Africa/Cairo")
+    start = datetime(2026, 12, 6, 10, 0, tzinfo=zone)  # Sunday
+    path = tmp_path / "reminders.json"
+    first = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
+    monkeypatch.setattr(first, "_now", lambda: start)
+
+    reminder_id = first.add_recurring_reminder(
+        "مراجعة أسبوعية",
+        "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=3",
+        time_zone="Africa/Cairo",
+    )
+    row = first.list_reminders()[0]
+    first_due = datetime(2026, 12, 7, 10, 0, tzinfo=zone)
+    second_due = datetime(2026, 12, 9, 10, 0, tzinfo=zone)
+    third_due = datetime(2026, 12, 14, 10, 0, tzinfo=zone)
+
+    assert row["id"] == reminder_id
+    assert row["repeat"]["kind"] == "rrule"
+    assert row["repeat"]["time_zone"] == "Africa/Cairo"
+    assert row["repeat"]["dtstart"] == first_due.isoformat()
+    assert ProactiveEngine._normalize_datetime(row["date_time"]) == first_due
+    assert next_recurrence_time(row["repeat"], first_due + timedelta(minutes=1)) == second_due
+    assert next_recurrence_time(row["repeat"], second_due + timedelta(minutes=1)) == third_due
+    with pytest.raises(ValueError, match="انتهت"):
+        next_recurrence_time(row["repeat"], third_due + timedelta(minutes=1))
+    first.shutdown()
+
+    restored = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
+    try:
+        saved = restored.list_reminders()[0]
+        assert saved["repeat"]["dtstart"] == first_due.isoformat()
+        assert saved["repeat"]["expression"] == "FREQ=WEEKLY;BYDAY=MO,WE;COUNT=3"
+    finally:
+        restored.shutdown()
+
+
+def test_rfc5545_rrule_rejects_invalid_expression_and_multiline_input():
+    for schedule in (
+        "RRULE:FREQ=NOPE;COUNT=2",
+        "RRULE:FREQ=DAILY\nDTSTART:20261211T090000Z",
+        "FREQ=DAILY;UNKNOWN=VALUE",
+    ):
+        with pytest.raises(ValueError):
+            parse_recurrence_schedule(schedule)
+
+
+def test_rfc5545_monthly_rule_supports_until_bound():
+    zone = _iana_zone_or_skip("Africa/Cairo")
+    rule = parse_recurrence_schedule(
+        "RRULE:FREQ=MONTHLY;BYMONTHDAY=1;COUNT=3",
+        time_zone="Africa/Cairo",
+    )
+    start = datetime(2026, 12, 1, 9, 0, tzinfo=zone)
+    # The start date itself is the first recurrence; after it, the next is Jan 1.
+    rule["dtstart"] = start.isoformat()
+    next_due = next_recurrence_time(rule, start + timedelta(minutes=1))
+    assert next_due == datetime(2027, 1, 1, 9, 0, tzinfo=zone)
