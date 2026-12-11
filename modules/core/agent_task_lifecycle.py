@@ -1,27 +1,32 @@
-"""Local, privacy-preserving lifecycle summaries for VEIO agent tasks.
+"""Privacy-preserving task lifecycle with an optional append-only SQLite journal.
 
-This tracker stores only task mode, lifecycle phase and counters. It never stores
-the user's prompt, tool arguments, screenshots, UI text or raw progress messages.
+Only operational metadata is persisted: task id, mode, phase and counters.
+Prompts, tool arguments, screenshots, UI text and raw progress messages are
+never accepted by this API or written to disk.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
 from threading import RLock
 from time import monotonic
-import re
 from typing import Any
+import hashlib
+import json
+import re
+import sqlite3
 
 
-_ACTIVE_PHASES = {"planning", "awaiting_approval", "running", "verifying"}
-_TERMINAL_PHASES = {"completed", "failed", "cancelled", "blocked"}
-_ALLOWED_TRANSITIONS = {
+_ACTIVE = {"planning", "awaiting_approval", "running", "verifying"}
+_TERMINAL = {"completed", "failed", "cancelled", "blocked", "interrupted"}
+_TRANSITIONS = {
     "planning": {"awaiting_approval", "running", "verifying", "completed", "failed", "cancelled", "blocked"},
     "awaiting_approval": {"running", "blocked", "cancelled", "failed"},
     "running": {"awaiting_approval", "verifying", "completed", "failed", "cancelled", "blocked"},
     "verifying": {"running", "awaiting_approval", "completed", "failed", "cancelled", "blocked"},
 }
-
-_PHASE_LABELS = {
+_LABELS = {
     "planning": "بيجهّز المهمة",
     "awaiting_approval": "مستني موافقتك",
     "running": "بينفّذ المهمة",
@@ -30,22 +35,13 @@ _PHASE_LABELS = {
     "failed": "المهمة فشلت",
     "cancelled": "المهمة اتلغت",
     "blocked": "المهمة اتوقفت",
+    "interrupted": "المهمة توقفت بسبب انقطاع التطبيق",
 }
-_MODE_LABELS = {"tools": "وكيل الأدوات", "computer": "وكيل الكمبيوتر", "other": "وكيل VEIO"}
+_MODES = {"tools": "وكيل الأدوات", "computer": "وكيل الكمبيوتر", "other": "وكيل VEIO"}
 _TONES = {
-    "planning": "warning",
-    "awaiting_approval": "warning",
-    "running": "online",
-    "verifying": "warning",
-    "completed": "online",
-    "failed": "danger",
-    "cancelled": "neutral",
-    "blocked": "warning",
-}
-_VERIFICATION_LABELS = {
-    "verified": "المراجعة الداخلية نجحت",
-    "needs_review": "المراجعة الداخلية رصدت ملاحظات",
-    "not_reported": "لا يوجد تقرير تحقق مستقل",
+    "planning": "warning", "awaiting_approval": "warning", "running": "online",
+    "verifying": "warning", "completed": "online", "failed": "danger",
+    "cancelled": "neutral", "blocked": "warning", "interrupted": "warning",
 }
 
 
@@ -54,22 +50,160 @@ class _TaskRecord:
     task_id: int
     mode: str
     phase: str
-    progress_events: int
-    approval_requests: int
-    verification: str
-    screen_evidence: bool
-    error_type: str
-    updated_at: float
+    progress_events: int = 0
+    approval_requests: int = 0
+    verification: str = "not_reported"
+    screen_evidence: bool = False
+    error_type: str = ""
+    updated_at: float = 0.0
 
 
 class AgentTaskLifecycle:
-    """Thread-safe, bounded in-memory state for the holographic agent status card."""
+    """Thread-safe task state; optionally persists a hash-chained metadata journal."""
 
-    def __init__(self, max_history: int = 12):
+    def __init__(self, max_history: int = 12, store_path: str | Path | None = None):
         self._lock = RLock()
         self._max_history = max(2, min(50, int(max_history)))
         self._next_id = 1
         self._tasks: dict[int, _TaskRecord] = {}
+        self._db: sqlite3.Connection | None = None
+        self._integrity_ok = True
+        self._event_count = 0
+        if store_path is not None:
+            self._open_store(Path(store_path))
+            self._restore()
+            self._recover_interrupted()
+
+    @staticmethod
+    def _now() -> str:
+        return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+    def _open_store(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(str(path), timeout=10, check_same_thread=False)
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("PRAGMA synchronous=FULL")
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA busy_timeout=10000")
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS agent_task_events (
+                seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                task_id INTEGER NOT NULL,
+                event_type TEXT NOT NULL,
+                occurred_at TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                previous_hash TEXT NOT NULL,
+                event_hash TEXT NOT NULL
+            )
+        """)
+        db.execute("CREATE INDEX IF NOT EXISTS idx_agent_task_events_task ON agent_task_events(task_id, seq)")
+        db.executescript("""
+            CREATE TRIGGER IF NOT EXISTS agent_task_events_no_update
+            BEFORE UPDATE ON agent_task_events
+            BEGIN SELECT RAISE(ABORT, 'agent task journal is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS agent_task_events_no_delete
+            BEFORE DELETE ON agent_task_events
+            BEGIN SELECT RAISE(ABORT, 'agent task journal is append-only'); END;
+        """)
+        db.commit()
+        self._db = db
+
+    @staticmethod
+    def _canonical(payload: dict[str, Any]) -> str:
+        return json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                          separators=(",", ":"), allow_nan=False)
+
+    @staticmethod
+    def _hash(seq: int, task_id: int, event_type: str, occurred_at: str,
+              payload_json: str, previous_hash: str) -> str:
+        material = "\0".join((str(seq), str(task_id), event_type, occurred_at,
+                              previous_hash, payload_json))
+        return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+    def _persist(self, record: _TaskRecord, event_type: str) -> None:
+        if self._db is None or not self._integrity_ok:
+            return
+        payload = asdict(record)
+        payload.pop("updated_at", None)  # monotonic time is process-local.
+        payload["schema_version"] = 1
+        payload_json = self._canonical(payload)
+        occurred_at = self._now()
+        try:
+            last = self._db.execute(
+                "SELECT seq, event_hash FROM agent_task_events ORDER BY seq DESC LIMIT 1"
+            ).fetchone()
+            seq = int(last[0]) + 1 if last else 1
+            previous_hash = str(last[1]) if last else "0" * 64
+            digest = self._hash(seq, record.task_id, event_type, occurred_at,
+                                payload_json, previous_hash)
+            self._db.execute(
+                "INSERT INTO agent_task_events(task_id,event_type,occurred_at,payload_json,previous_hash,event_hash) "
+                "VALUES(?,?,?,?,?,?)",
+                (record.task_id, event_type, occurred_at, payload_json, previous_hash, digest),
+            )
+            self._db.commit()
+            self._event_count += 1
+        except sqlite3.Error:
+            self._integrity_ok = False
+
+    @staticmethod
+    def _from_payload(payload: dict[str, Any]) -> _TaskRecord:
+        allowed = {
+            "task_id", "mode", "phase", "progress_events", "approval_requests",
+            "verification", "screen_evidence", "error_type",
+        }
+        if payload.get("schema_version") != 1 or set(payload) - (allowed | {"schema_version"}):
+            raise ValueError("unsupported task journal payload")
+        mode = str(payload["mode"])
+        phase = str(payload["phase"])
+        if mode not in {"tools", "computer", "other"} or phase not in _ACTIVE | _TERMINAL:
+            raise ValueError("invalid task journal state")
+        return _TaskRecord(
+            task_id=int(payload["task_id"]),
+            mode=mode,
+            phase=phase,
+            progress_events=max(0, int(payload["progress_events"])),
+            approval_requests=max(0, int(payload["approval_requests"])),
+            verification=str(payload["verification"]),
+            screen_evidence=bool(payload["screen_evidence"]),
+            error_type=re.sub(r"[^A-Za-z0-9_.-]", "", str(payload["error_type"]))[:48],
+            updated_at=monotonic(),
+        )
+
+    def _restore(self) -> None:
+        assert self._db is not None
+        previous = "0" * 64
+        latest: dict[int, _TaskRecord] = {}
+        valid = 0
+        rows = self._db.execute(
+            "SELECT seq,task_id,event_type,occurred_at,payload_json,previous_hash,event_hash "
+            "FROM agent_task_events ORDER BY seq"
+        )
+        for seq, task_id, kind, at, payload_json, stored_previous, stored_hash in rows:
+            expected = self._hash(int(seq), int(task_id), str(kind), str(at),
+                                  str(payload_json), previous)
+            if str(stored_previous) != previous or str(stored_hash) != expected:
+                self._integrity_ok = False
+                break
+            try:
+                record = self._from_payload(json.loads(payload_json))
+            except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+                self._integrity_ok = False
+                break
+            latest[record.task_id] = record
+            previous = str(stored_hash)
+            valid += 1
+        self._event_count = valid
+        self._next_id = max(latest, default=0) + 1
+        ordered = sorted(latest.values(), key=lambda item: item.task_id)
+        self._tasks = {item.task_id: item for item in ordered[-self._max_history:]}
+
+    def _recover_interrupted(self) -> None:
+        for record in list(self._tasks.values()):
+            if record.phase in _ACTIVE:
+                record.phase = "interrupted"
+                record.updated_at = monotonic()
+                self._persist(record, "task.interrupted")
 
     @staticmethod
     def _mode(value: Any) -> str:
@@ -77,174 +211,187 @@ class AgentTaskLifecycle:
         return value if value in {"tools", "computer"} else "other"
 
     def begin(self, mode: str = "other") -> int:
-        """Start a task without accepting or retaining its prompt or private content."""
         with self._lock:
             task_id = self._next_id
             self._next_id += 1
-            self._tasks[task_id] = _TaskRecord(
-                task_id=task_id,
-                mode=self._mode(mode),
-                phase="planning",
-                progress_events=0,
-                approval_requests=0,
-                verification="not_reported",
-                screen_evidence=False,
-                error_type="",
-                updated_at=monotonic(),
-            )
+            record = _TaskRecord(task_id, self._mode(mode), "planning", updated_at=monotonic())
+            self._tasks[task_id] = record
+            self._persist(record, "task.started")
             self._prune()
             return task_id
 
     def _prune(self) -> None:
         while len(self._tasks) > self._max_history:
-            removable = next(
-                (key for key, record in self._tasks.items() if record.phase in _TERMINAL_PHASES),
-                None,
-            )
-            if removable is None:
-                break
-            self._tasks.pop(removable, None)
+            old = next((key for key, rec in self._tasks.items() if rec.phase in _TERMINAL), None)
+            if old is None:
+                return
+            self._tasks.pop(old, None)
 
-    def _get_active(self, task_id: int) -> _TaskRecord | None:
+    def _active(self, task_id: int) -> _TaskRecord | None:
         record = self._tasks.get(int(task_id))
-        if record is None or record.phase not in _ACTIVE_PHASES:
-            return None
-        return record
+        return record if record is not None and record.phase in _ACTIVE else None
 
     @staticmethod
     def _transition(record: _TaskRecord, phase: str) -> bool:
         if phase == record.phase:
             record.updated_at = monotonic()
             return True
-        if phase not in _ALLOWED_TRANSITIONS.get(record.phase, set()):
+        if phase not in _TRANSITIONS.get(record.phase, set()):
             return False
         record.phase = phase
         record.updated_at = monotonic()
         return True
 
     def record_progress(self, task_id: int) -> bool:
-        """Record that progress occurred; raw progress text is intentionally discarded."""
         with self._lock:
-            record = self._get_active(task_id)
-            if record is None:
+            rec = self._active(task_id)
+            if rec is None:
                 return False
-            if record.phase in {"planning", "verifying"}:
-                self._transition(record, "running")
-            record.progress_events += 1
-            record.updated_at = monotonic()
+            if rec.phase in {"planning", "verifying"}:
+                self._transition(rec, "running")
+            rec.progress_events += 1
+            rec.updated_at = monotonic()
+            self._persist(rec, "task.progress")
             return True
 
     def request_approval(self, task_id: int) -> bool:
         with self._lock:
-            record = self._get_active(task_id)
-            if record is None:
+            rec = self._active(task_id)
+            if rec is None or not self._transition(rec, "awaiting_approval"):
                 return False
-            if not self._transition(record, "awaiting_approval"):
-                return False
-            record.approval_requests += 1
+            rec.approval_requests += 1
+            self._persist(rec, "task.approval_requested")
             return True
 
     def answer_approval(self, task_id: int, approved: bool) -> bool:
         with self._lock:
-            record = self._get_active(task_id)
-            if record is None:
+            rec = self._active(task_id)
+            if rec is None or not self._transition(rec, "running" if approved else "blocked"):
                 return False
-            return self._transition(record, "running" if approved else "blocked")
+            self._persist(rec, "task.approval_answered")
+            return True
 
     def begin_verification(self, task_id: int) -> bool:
         with self._lock:
-            record = self._get_active(task_id)
-            return bool(record and self._transition(record, "verifying"))
-
-    def complete(
-        self,
-        task_id: int,
-        verified: bool | None = None,
-        screen_evidence: bool = False,
-    ) -> bool:
-        with self._lock:
-            record = self._get_active(task_id)
-            if record is None or not self._transition(record, "completed"):
+            rec = self._active(task_id)
+            if rec is None or not self._transition(rec, "verifying"):
                 return False
-            if verified is True:
-                record.verification = "verified"
-            elif verified is False:
-                record.verification = "needs_review"
-            else:
-                record.verification = "not_reported"
-            record.screen_evidence = bool(screen_evidence)
+            self._persist(rec, "task.verification_started")
+            return True
+
+    def complete(self, task_id: int, verified: bool | None = None,
+                 screen_evidence: bool = False) -> bool:
+        with self._lock:
+            rec = self._active(task_id)
+            if rec is None or not self._transition(rec, "completed"):
+                return False
+            rec.verification = "verified" if verified is True else (
+                "needs_review" if verified is False else "not_reported"
+            )
+            rec.screen_evidence = bool(screen_evidence)
+            self._persist(rec, "task.completed")
             return True
 
     def block(self, task_id: int) -> bool:
-        """Mark a task that needs more user input or was denied authorization."""
         with self._lock:
-            record = self._get_active(task_id)
-            return bool(record and self._transition(record, "blocked"))
+            rec = self._active(task_id)
+            if rec is None or not self._transition(rec, "blocked"):
+                return False
+            self._persist(rec, "task.blocked")
+            return True
 
     def fail(self, task_id: int, error_type: str = "Error") -> bool:
-        """Retain only a sanitized exception class, never the exception message."""
         with self._lock:
-            record = self._get_active(task_id)
-            if record is None or not self._transition(record, "failed"):
+            rec = self._active(task_id)
+            if rec is None or not self._transition(rec, "failed"):
                 return False
-            candidate = str(error_type or "Error").split(":", 1)[0]
-            record.error_type = re.sub(r"[^A-Za-z0-9_.-]", "", candidate)[:48] or "Error"
+            token = str(error_type or "Error").split(":", 1)[0]
+            rec.error_type = re.sub(r"[^A-Za-z0-9_.-]", "", token)[:48] or "Error"
+            self._persist(rec, "task.failed")
             return True
 
     def cancel(self, task_id: int) -> bool:
         with self._lock:
-            record = self._get_active(task_id)
-            return bool(record and self._transition(record, "cancelled"))
+            rec = self._active(task_id)
+            if rec is None or not self._transition(rec, "cancelled"):
+                return False
+            self._persist(rec, "task.cancelled")
+            return True
 
     def cancel_if_active(self, task_id: int) -> bool:
-        """Mark a worker that exited without a result/error as cancelled/stopped."""
         return self.cancel(task_id)
 
     def cancel_all(self) -> int:
-        """Cancel every active lifecycle record and return the number changed."""
         with self._lock:
-            cancelled = 0
-            for record in self._tasks.values():
-                if record.phase in _ACTIVE_PHASES and self._transition(record, "cancelled"):
-                    cancelled += 1
-            return cancelled
+            total = 0
+            for rec in self._tasks.values():
+                if rec.phase in _ACTIVE and self._transition(rec, "cancelled"):
+                    self._persist(rec, "task.cancelled")
+                    total += 1
+            return total
+
+    def events(self, task_id: int | None = None, limit: int = 100) -> list[dict[str, Any]]:
+        with self._lock:
+            if self._db is None:
+                return []
+            limit = max(1, min(int(limit), 1000))
+            if task_id is None:
+                rows = self._db.execute(
+                    "SELECT seq,task_id,event_type,occurred_at,payload_json,event_hash "
+                    "FROM agent_task_events ORDER BY seq DESC LIMIT ?", (limit,)
+                ).fetchall()
+            else:
+                rows = self._db.execute(
+                    "SELECT seq,task_id,event_type,occurred_at,payload_json,event_hash "
+                    "FROM agent_task_events WHERE task_id=? ORDER BY seq DESC LIMIT ?",
+                    (int(task_id), limit),
+                ).fetchall()
+            return [
+                {"seq": int(seq), "task_id": int(tid), "event": str(kind),
+                 "occurred_at": str(at), "state": json.loads(payload), "hash": str(digest)}
+                for seq, tid, kind, at, payload, digest in reversed(rows)
+            ]
+
+    def integrity_report(self) -> dict[str, Any]:
+        with self._lock:
+            return {"ok": bool(self._integrity_ok), "events": int(self._event_count),
+                    "persistent": self._db is not None}
 
     def panel_status(self) -> dict[str, Any]:
-        """Return safe Arabic UI data; no prompt, tool output or screen text is exposed."""
         with self._lock:
             if not self._tasks:
-                return {
-                    "value": "جاهز",
-                    "detail": "لا توجد مهمة وكيل مسجلة حاليًا.",
-                    "tone": "neutral",
-                    "active_count": 0,
-                }
-
-            active = [record for record in self._tasks.values() if record.phase in _ACTIVE_PHASES]
-            record = max(active or list(self._tasks.values()), key=lambda item: item.updated_at)
-            label = _PHASE_LABELS[record.phase]
-            mode_label = _MODE_LABELS[record.mode]
-            detail_parts = [
-                mode_label,
-                f"تحديثات: {record.progress_events}",
-                f"طلبات موافقة: {record.approval_requests}",
+                return {"value": "جاهز", "detail": "لا توجد مهمة وكيل مسجلة حاليًا.",
+                        "tone": "neutral", "active_count": 0}
+            active = [rec for rec in self._tasks.values() if rec.phase in _ACTIVE]
+            rec = max(active or list(self._tasks.values()), key=lambda item: item.updated_at)
+            details = [
+                _MODES[rec.mode], f"تحديثات: {rec.progress_events}",
+                f"طلبات موافقة: {rec.approval_requests}",
             ]
-            if record.phase == "completed":
-                if record.screen_evidence:
-                    detail_parts.append("وكيل الكمبيوتر أبلغ عن دليل مرئي؛ لم يُجرَ تحقق مستقل")
+            if rec.phase == "completed":
+                if rec.screen_evidence:
+                    details.append("الأفاتار أبلغ عن دليل مرئي؛ لم يُجرَ تحقق مستقل")
                 else:
-                    detail_parts.append(_VERIFICATION_LABELS.get(record.verification, _VERIFICATION_LABELS["not_reported"]))
-            elif record.phase == "failed" and record.error_type:
-                detail_parts.append(f"نوع الخطأ: {record.error_type}")
+                    details.append({
+                        "verified": "المراجعة الداخلية نجحت",
+                        "needs_review": "المراجعة الداخلية رصدت ملاحظات",
+                    }.get(rec.verification, "لا يوجد تقرير تحقق مستقل"))
+            elif rec.phase == "failed" and rec.error_type:
+                details.append(f"نوع الخطأ: {rec.error_type}")
             if len(active) > 1:
-                detail_parts.append(f"مهام نشطة: {len(active)}")
-
+                details.append(f"مهام نشطة: {len(active)}")
             return {
-                "value": f"{len(active)} مهام نشطة" if len(active) > 1 else label,
-                "detail": " · ".join(detail_parts)[:220],
-                "tone": _TONES[record.phase],
+                "value": f"{len(active)} مهام نشطة" if len(active) > 1 else _LABELS[rec.phase],
+                "detail": " · ".join(details)[:220],
+                "tone": _TONES[rec.phase],
                 "active_count": len(active),
             }
+
+    def close(self) -> None:
+        with self._lock:
+            if self._db is not None:
+                self._db.close()
+                self._db = None
 
 
 __all__ = ["AgentTaskLifecycle"]
