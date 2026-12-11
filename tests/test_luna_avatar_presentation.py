@@ -75,3 +75,44 @@ def test_cue_maps_to_existing_luna_reaction_and_gesture_names():
 def test_screen_gaze_hint_does_not_create_a_screen_target():
     effect = resolve_avatar_presentation_effects({"gazeTarget": "screen"})
     assert "semantic_gaze" not in effect
+
+def test_behavior_frame_carries_presentation_metadata_without_renderer_dependencies():
+    from luna_avatar_behavior import LunaAvatarBehaviorEngine
+
+    engine = LunaAvatarBehaviorEngine(seed=7)
+    engine.set_presentation_context({
+        "socialTone": "bright",
+        "relationshipStage": "trusted",
+        "taskState": "completed",
+    })
+    frame = engine.step(0.02)
+    assert frame.presentation["social_tone"] == "bright"
+    assert frame.presentation["relationship_stage"] == "trusted"
+    # Untrusted presentation context cannot forge authoritative task status.
+    assert frame.presentation["task_state"] == "idle"
+
+
+def test_verified_task_state_requires_a_trusted_source_and_unique_event_id():
+    from luna_avatar_behavior import LunaAvatarBehaviorEngine
+
+    engine = LunaAvatarBehaviorEngine(seed=11)
+    assert not engine.set_verified_task_state(
+        "completed", source="model_text", event_id="model-1"
+    )
+    assert engine.set_verified_task_state(
+        "needs_approval",
+        source="approval_queue",
+        event_id="approval-1",
+        approval_state="required",
+    )
+    frame = engine.step(0.01)
+    assert frame.presentation["task_state"] == "needs_approval"
+    assert frame.presentation["approval_state"] == "required"
+    assert not engine.set_verified_task_state(
+        "completed", source="agent_runtime", event_id="approval-1"
+    )
+    assert engine.set_verified_task_state(
+        "completed", source="agent_runtime", event_id="task-2"
+    )
+    assert engine.step(0.01).presentation["task_state"] == "completed"
+
