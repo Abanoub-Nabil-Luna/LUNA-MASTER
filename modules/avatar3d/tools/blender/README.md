@@ -79,3 +79,12 @@ From the repository root in PowerShell:
     .\tools\run-metaperson-preflight.ps1 -FbxPath "C:\path\to\MetaPerson.fbx"
 
 Pass \`-BlenderPath "C:\path\to\blender.exe"\` when Blender is not on PATH or in its standard install folder. The launcher does not install Blender, overwrite an existing report unless \`-Force\` is supplied, and verifies that the source FBX SHA-256 is unchanged after inspection.
+
+
+## Separate Blender working copy
+
+After the original FBX is available, create an editable Blender project without altering the source:
+
+    blender --background --python modules/avatar3d/tools/blender/prepare-metaperson-workcopy.py -- --input "C:\path\to\MetaPerson.fbx"
+
+The default output is \`MetaPerson.veio-work.blend\` beside the source, plus a JSON provenance manifest. The tool imports the FBX into a clean scene, packs available images, stores the original filename and SHA-256 in scene metadata, and saves a new Blender project. It does not rename bones or shape keys, retarget animations, generate morphs, repair geometry, or export GLB. It refuses to overwrite an existing work copy unless \`--force\` is explicitly passed. Always keep the downloaded FBX unchanged and create another duplicate of the .blend before destructive modeling operations.
