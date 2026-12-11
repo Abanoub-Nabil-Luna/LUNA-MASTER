@@ -388,8 +388,16 @@ class ProactiveEngine(QObject):
                 raw_time = item.get("date_time", item.get("time", item.get("when")))
                 if not text or not raw_time:
                     continue
+                zone_name = str(item.get("time_zone", "") or "").strip()[:100]
                 try:
-                    due = self._normalize_datetime(raw_time, item.get("time_zone"))
+                    due = self._normalize_datetime(raw_time, zone_name or None)
+                except RecurrenceDependencyError:
+                    # The persisted ISO timestamp still identifies the exact instant;
+                    # zone data is only needed to interpret a naive local wall time.
+                    try:
+                        due = self._normalize_datetime(raw_time)
+                    except (TypeError, ValueError):
+                        continue
                 except (TypeError, ValueError):
                     continue
                 raw_status = str(item.get("status", "")).strip().lower()
@@ -409,7 +417,6 @@ class ProactiveEngine(QObject):
                         if isinstance(value, str)
                     ][-20:],
                 }
-                zone_name = _validated_time_zone(item.get("time_zone"))
                 if zone_name:
                     row["time_zone"] = zone_name
                 repeat = item.get("repeat")
@@ -646,7 +653,10 @@ class ProactiveEngine(QObject):
                 if item.get("done") or item.get("status", "active") == "paused":
                     continue
                 try:
-                    due = self._normalize_datetime(item.get("date_time"), item.get("time_zone"))
+                    try:
+                        due = self._normalize_datetime(item.get("date_time"), item.get("time_zone"))
+                    except RecurrenceDependencyError:
+                        due = self._normalize_datetime(item.get("date_time"))
                 except (TypeError, ValueError):
                     continue
                 if now >= due:
