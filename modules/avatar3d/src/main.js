@@ -13,6 +13,7 @@ import { buildLunaGestureCatalog } from "./luna-gesture-catalog.js";
 import { VirtualPropController } from "./virtual-props.js";
 import { VirtualNotificationLayer } from "./virtual-notifications.js";
 import { getMotionPreviewCatalog, playMotionPreview, resetMotionPreview } from "./motion-preview.js";
+import { getAvatarStagePreset, normalizeAvatarStage } from "./stage-presets.js";
 import {
   createDefaultVirtualPropCalibration,
   normalizeVirtualPropCalibration,
@@ -28,6 +29,8 @@ const resetButton = document.getElementById("reset-view");
 const statusNode = document.getElementById("model-status");
 const stateNode = document.getElementById("state-indicator");
 const moodNode = document.getElementById("mood-readout");
+const taskStateNode = document.getElementById("task-state-indicator");
+const stagePresetSelect = document.getElementById("stage-preset");
 const noticeNode = document.getElementById("notice");
 const viewButtons = [...document.querySelectorAll("[data-avatar-view]")];
 const calibrationButton = document.getElementById("calibrate-props");
@@ -127,7 +130,52 @@ function setModelStatus(message) {
   statusNode.textContent = String(message || "");
 }
 
-function setStateLabel(state, emotion) {
+const STAGE_STORAGE_KEY = "veio.luna.avatar-stage.v1";
+
+function setStagePreset(value, persist = true) {
+  const preset = getAvatarStagePreset(value);
+  shell.dataset.stage = preset.id;
+  if (stagePresetSelect) stagePresetSelect.value = preset.id;
+  if (persist) {
+    try {
+      window.localStorage.setItem(STAGE_STORAGE_KEY, preset.id);
+    } catch {
+      // Scene selection remains active for this session without local storage.
+    }
+  }
+  return preset;
+}
+
+function restoreStagePreset() {
+  let saved = "frost";
+  try {
+    saved = normalizeAvatarStage(window.localStorage.getItem(STAGE_STORAGE_KEY));
+  } catch {
+    saved = "frost";
+  }
+  setStagePreset(saved, false);
+}
+
+function setTaskStateLabel(presentation = {}) {
+  if (!taskStateNode) return;
+  const labels = {
+    working: "جارٍ العمل",
+    planned: "مخطط",
+    needs_approval: "بانتظار الموافقة",
+    uncertain: "غير مؤكد",
+    completed: "اكتملت المهمة",
+    failed: "تعذرت المهمة",
+    blocked: "متوقفة",
+    expired: "انتهت المهلة",
+  };
+  const state = String(presentation?.task_state || "idle").toLowerCase();
+  const label = labels[state];
+  taskStateNode.hidden = !label;
+  taskStateNode.textContent = label || "";
+  taskStateNode.dataset.state = label ? state : "idle";
+}
+
+function setStateLabel(state, emotion, presentation = {}) {
   const labels = {
     ready: "ONLINE",
     listening: "LISTENING",
@@ -138,6 +186,7 @@ function setStateLabel(state, emotion) {
   };
   stateNode.textContent = labels[state] || "ONLINE";
   moodNode.textContent = String(emotion || "NEUTRAL").toUpperCase();
+  setTaskStateLabel(presentation);
 }
 
 function setView(view) {
@@ -245,7 +294,7 @@ function applyState(payload) {
   pendingState = payload;
   const frame = payload.frame || {};
   currentAvatarState = payload.state || frame.state || "ready";
-  setStateLabel(currentAvatarState, frame.emotion);
+  setStateLabel(currentAvatarState, frame.emotion, frame.presentation || {});
 
   if (!head || !head.armature || !motion) return;
 
@@ -1002,6 +1051,9 @@ function resetView() {
   // Natural gaze returns to the behavior engine's camera-centered target.
   showNotice("تمت إعادة ضبط زاوية الشخصية؛ النظرات الطبيعية مستمرة.");
 }
+
+stagePresetSelect?.addEventListener("change", () => setStagePreset(stagePresetSelect.value));
+restoreStagePreset();
 
 loadButton.addEventListener("click", () => modelInput.click());
 modelInput.addEventListener("change", (event) => {
