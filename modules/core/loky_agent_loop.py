@@ -28,6 +28,7 @@ from datetime import datetime
 from typing import Any, Callable
 
 from modules.foundation.outbound_guard import find_outbound_secrets
+from veio_tool_registry import ToolRegistry, ToolRegistryError
 
 URL_RE = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
 MAX_OBS_CHARS = 3500
@@ -52,6 +53,10 @@ class Tool:
     risk: str = "read"                   # read | write | costly
     always_confirm: bool = False         # ask the user even in "auto" level
     permission: str = ""                  # central permission required before executing the tool
+    parameters_schema: dict[str, Any] | None = None
+    output_schema: dict[str, Any] | None = None
+    parallel_safe: bool = False
+    exclusive_group: str = ""
 
 
 _ACTIVE_TOOL_ACTION: contextvars.ContextVar[tuple[str, dict] | None] = contextvars.ContextVar(
@@ -333,7 +338,12 @@ class ToolAgent:
                  grant_permission: Callable[[str, str], bool] | None = None) -> None:
         self.llm, self.confirm, self.progress, self.should_stop = llm, confirm, progress, should_stop
         self.grant_permission = grant_permission
-        self.tools = {t.name: t for t in tools}
+        # Keep legacy duplicate-name behavior (last definition wins) while routing
+        # every tool through a shared schema and scope registry.
+        legacy_tools = {t.name: t for t in tools}
+        self.tool_registry = ToolRegistry.from_legacy(legacy_tools.values())
+        self.tool_scope = ToolRegistry.ROOT
+        self.tools = self.tool_registry.as_legacy_map(self.tool_scope)
         self.level = level if level in self.LEVELS else "ask"
         self.max_steps, self.max_seconds = max_steps, max_seconds
         self.verify = verify if verify in ("auto", "always", "never") else "auto"
@@ -446,6 +456,10 @@ class ToolAgent:
             return f"ERROR: unknown tool '{name}'. Available: {', '.join(self.tools)}", False
         if not isinstance(args, dict):
             return "ERROR: args must be a JSON object", False
+        try:
+            args = self.tool_registry.validate(name, args, self.tool_scope)
+        except ToolRegistryError as exc:
+            return f"ERROR: invalid tool arguments: {str(exc)[:180]}", False
         if name == "read_page":  # only URLs the user wrote or a search returned
             url = str(args.get("url", "")).strip()
             if url not in self.seen_urls:
@@ -455,7 +469,10 @@ class ToolAgent:
             return f"DENIED: {why}", False
         action_token = _ACTIVE_TOOL_ACTION.set((name, args))
         try:
-            out = str(tool.fn(args))
+            raw_out = tool.fn(args)
+            if tool.output_schema is not None:
+                raw_out = self.tool_registry.validate_result(name, raw_out, self.tool_scope)
+            out = str(raw_out)
         except Exception as exc:  # noqa: BLE001
             return f"ERROR: {type(exc).__name__}: {str(exc)[:200]}", False
         finally:
