@@ -14,9 +14,10 @@ def _write_glb(
     extension_name: str = "VRMC_vrm",
     include_humanoid: bool = True,
     external_uri: str | None = None,
+    model_name: str = "LUNA Test",
 ) -> Path:
     metadata = {
-        "name": "LUNA Test",
+        "name": model_name,
         "authors": ["VEIO tests"],
         "licenseName": "Test License",
         "licenseUrl": "https://example.invalid/license",
@@ -440,3 +441,54 @@ def test_legacy_vrm0_license_metadata_is_preserved(tmp_path):
     assert info.license_url == "https://example.invalid/license"
     assert info.other_license_url == "https://example.invalid/other"
     assert info.copyright_information == "Test copyright notice"
+
+def test_vrm_library_keeps_multiple_models_and_switches_active_model(tmp_path):
+    first = _write_glb(tmp_path / "first.vrm", model_name="LUNA First")
+    second = _write_glb(tmp_path / "second.vrm", model_name="LUNA Second")
+    store = LunaAvatarModelStore(tmp_path / "project")
+
+    first_info = store.import_model(first)
+    second_info = store.import_model(second)
+
+    library = store.list_library_models()
+    assert len(library) == 2
+    assert next(entry for entry in library if entry["title"] == "LUNA Second")["active"] is True
+    assert store.current_model() == second_info
+
+    selected = store.select_library_model(
+        next(entry["id"] for entry in library if entry["title"] == "LUNA First")
+    )
+    assert selected.title == "LUNA First"
+    assert store.current_model() == first_info
+    assert len(store.list_library_models()) == 2
+
+
+def test_vrm_library_deduplicates_same_model_and_protects_active_asset(tmp_path):
+    source = _write_glb(tmp_path / "same.vrm")
+    store = LunaAvatarModelStore(tmp_path / "project")
+    store.import_model(source)
+    store.import_model(source)
+
+    library = store.list_library_models()
+    assert len(library) == 1
+    model_id = library[0]["id"]
+    assert store.remove_library_model(model_id) is False
+    assert store.current_model() is not None
+    assert store.list_library_models()[0]["active"] is True
+
+
+def test_vrm_library_can_remove_an_inactive_model_without_touching_active(tmp_path):
+    first = _write_glb(tmp_path / "first.vrm", model_name="LUNA First")
+    second = _write_glb(tmp_path / "second.vrm", model_name="LUNA Second")
+    store = LunaAvatarModelStore(tmp_path / "project")
+    store.import_model(first)
+    store.import_model(second)
+
+    first_entry = next(entry for entry in store.list_library_models() if entry["title"] == "LUNA First")
+    assert store.remove_library_model(first_entry["id"]) is True
+    remaining = store.list_library_models()
+    assert len(remaining) == 1
+    assert remaining[0]["title"] == "LUNA Second"
+    assert remaining[0]["active"] is True
+    assert store.current_model().title == "LUNA Second"
+
