@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T14:46:21.173362+00:00",
+  "generated_at_utc": "2026-12-11T15:58:09.106338+00:00",
   "method": "إعادة تحقق: كل ملف وكل إبرة في evidence أُعيد فحصها مقابل الشجرة الفعلية. إبرة الكود تُعد مؤكدة إن وردت في ≥1 ملف كود موجود؛ إبرة الاختبار كذلك.",
   "counts": {
     "code_files_missing": 0,
-    "code_files_ok": 611,
+    "code_files_ok": 612,
     "test_files_missing": 0,
-    "test_files_ok": 298,
+    "test_files_ok": 306,
     "code_needle_ok": 237,
     "code_needle_fail": 0,
-    "test_needle_ok": 198,
-    "test_needle_fail": 39
+    "test_needle_ok": 204,
+    "test_needle_fail": 33
   },
   "total_items": 237,
   "items": [
@@ -228,16 +228,21 @@
     },
     {
       "id": "LOKY-011",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group2.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_setup_group.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -1595,16 +1600,25 @@
     },
     {
       "id": "LOKY-066",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group10.py",
           "exists": true
+        },
+        {
+          "path": "modules/core/loky_windows_native.py",
+          "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_setup_group.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -2138,7 +2152,7 @@
     },
     {
       "id": "LOKY-085",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -2149,9 +2163,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_setup_group.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -2645,7 +2664,7 @@
     },
     {
       "id": "LOKY-105",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -2656,9 +2675,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_setup_group.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -2956,7 +2980,7 @@
     },
     {
       "id": "LOKY-118",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -2967,9 +2991,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_setup_group.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -3151,7 +3180,7 @@
     },
     {
       "id": "LOKY-126",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -3162,9 +3191,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_setup_group.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -4858,6 +4892,10 @@
           "exists": true
         },
         {
+          "path": "tests/test_loky_evidence_setup_group.py",
+          "exists": true
+        },
+        {
           "path": "tests/test_partial_features.py",
           "exists": true
         },
@@ -5028,7 +5066,7 @@
     },
     {
       "id": "CAP-ocr",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -5435,6 +5473,10 @@
       "test_files": [
         {
           "path": "tests/test_partial_features.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_veio_background_jobs.py",
           "exists": true
         }
       ],
