@@ -235,7 +235,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem, QTextBrowser, QCheckBox, QSplitter, QMessageBox, QMenu, QTabWidget, QInputDialog,
     QGridLayout, QToolButton, QGraphicsDropShadowEffect
 )
-from PySide6.QtCore import (Qt, QTimer, QThread, Signal, QUrl, QPointF, QRectF, QObject,
+from PySide6.QtCore import (Qt, QTimer, QThread, Signal, Slot, QUrl, QPointF, QRectF, QObject,
                             QPropertyAnimation, QEasingCurve, QAbstractAnimation, QEvent)
 from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon,
                            QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence,
@@ -6356,6 +6356,69 @@ AGENT_TASK_LIFECYCLE = AgentTaskLifecycle(
 atexit.register(AGENT_TASK_LIFECYCLE.close)
 AGENT_JOBS = AgentJobRegistry(max_workers=4, max_concurrent_per_owner=4, max_jobs=120)
 atexit.register(AGENT_JOBS.close)
+
+
+class _AgentJobCompletionBridge(QObject):
+    """Deliver privacy-safe job completion notices on the Qt GUI thread."""
+
+    settled = Signal(object)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.settled.connect(self._on_settled)
+
+    @Slot(object)
+    def _on_settled(self, event):
+        if not isinstance(event, dict) or event.get("event") != "job.settled":
+            return
+        owner = str(event.get("owner", "") or "")
+        job_id = str(event.get("job_id", "") or "")
+        status = str(event.get("status", "") or "")
+        kind = str(event.get("kind", "work") or "work")
+        if not owner or not job_id or status not in {"completed", "failed", "killed"}:
+            return
+        session = next(
+            (item for item in CHAT_DATA.get("sessions", [])
+             if isinstance(item, dict) and str(item.get("id", "")) == owner),
+            None,
+        )
+        if session is None:
+            return
+        labels = {
+            "completed": "اكتملت",
+            "failed": "انتهت بفشل",
+            "killed": "اتوقفت",
+        }
+        message = f"المهمة الخلفية {job_id} ({kind}) {labels[status]}. استخدم job_output لعرض النتيجة."
+        record = {"sender": "VEIO Jobs", "message": message}
+        messages = session.get("messages")
+        if not isinstance(messages, list):
+            messages = []
+            session["messages"] = messages
+        messages.append(record)
+        session["updated_at"] = datetime.now().isoformat()
+        try:
+            persist_chats()
+        except Exception as exc:
+            LOK.audit("background_job_notice_save_failed", {"error": type(exc).__name__})
+            return
+
+        # Only repaint the view when the owning conversation is already open.
+        if str(CHAT_DATA.get("active_id", "")) == owner:
+            chat.append(render_message_html("VEIO Jobs", message, len(messages) - 1))
+            QTimer.singleShot(0, scroll_chat_to_end)
+            refresh_chat_list()
+        elif "proactive" in globals() and not window.isActiveWindow():
+            try:
+                proactive.send_notification("VEIO — مهمة خلفية", message)
+            except Exception:
+                pass
+
+
+_AGENT_JOB_COMPLETION_BRIDGE = _AgentJobCompletionBridge(window)
+_AGENT_JOB_EVENT_DISPOSE = AGENT_JOBS.subscribe(
+    lambda event: _AGENT_JOB_COMPLETION_BRIDGE.settled.emit(event)
+)
 _ACTIVE_AGENT_TASK_IDS = {}
 
 
