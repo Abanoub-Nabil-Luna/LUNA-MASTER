@@ -41,7 +41,7 @@ def test_avatar_capability_tool_reports_the_active_renderer_and_available_featur
         '"virtual_props_ready"', '"side_notifications_supported"', '"virtual_prop_ids"',
     ):
         assert field in block
-    assert "ev_avatar.available_gestures" in block
+    assert "list(ev_avatar.available_gestures)" in block
     assert "ev_avatar.get_virtual_prop_status()" in block
     assert 'risk="read"' in MAIN
 

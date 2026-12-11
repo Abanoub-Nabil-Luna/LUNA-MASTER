@@ -7261,7 +7261,7 @@ def _build_agent_tools(privacy_local):
         """Describe only capabilities exposed by the selected, currently active renderer."""
         try:
             renderer = str(getattr(ev_avatar, "renderer_mode", "unknown") or "unknown")
-            gestures = list(getattr(ev_avatar, "available_gestures", ()))
+            gestures = list(ev_avatar.available_gestures)
             prop_status = ev_avatar.get_virtual_prop_status()
             if not isinstance(prop_status, dict):
                 prop_status = {}

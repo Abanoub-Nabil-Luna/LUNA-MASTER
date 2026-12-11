@@ -242,3 +242,6 @@ The JavaScript bridge exposes `getVirtualPropCalibration()`, `setVirtualPropCali
 | VRM | 4 إيماءات آمنة: wave وnod وthink وtilt | تُحوّل إلى greeting/acknowledge/thinking/curious clips الموجودة؛ لا نعلن بقية الحركات ما لم يوجد clip حقيقي |
 
 اختبار `tests/test_luna_avatar_interaction_contract.py` يقارن قائمة Python مباشرةً بمفاتيح خريطة JavaScript حتى لا تنفصل القدرات المعروضة عن الحركات التي ينفذها 3D.
+
+
+- أداة المحادثة `luna_avatar_capabilities` تقرأ العارض النشط والإيماءات التي يدعمها، حالة تمكين الأشياء الافتراضية، جاهزية TalkingHead، وحالة الغرض الممسوك. هي قراءة محلية فقط ولا تبدأ اتصالًا أو تفعيلًا.
