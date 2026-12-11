@@ -36,6 +36,15 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
+@dataclass(frozen=True)
+class JobResult:
+    """Optional explicit producer outcome; execution can finish with a failed job."""
+
+    result: str = ""
+    status: str = "completed"
+    detail: str = ""
+
+
 @dataclass
 class _Chunk:
     offset: int
@@ -207,10 +216,17 @@ class AgentJobRegistry:
 
         result = ""
         error_type = ""
-        detail = ""
+        detail = "Work finished."
+        requested_status = "completed"
         try:
             raw = runner(JobHandle(self, job_id), record.cancel_event)
-            if raw is not None:
+            if isinstance(raw, JobResult):
+                if raw.status not in {"completed", "failed"}:
+                    raise AgentJobError("Producer returned an unsupported job outcome.")
+                result = str(raw.result or "")[: self.max_result_chars]
+                requested_status = raw.status
+                detail = str(raw.detail or detail)[:240]
+            elif raw is not None:
                 result = str(raw)[: self.max_result_chars]
         except Exception as exc:
             error_type = type(exc).__name__[:80]
@@ -224,10 +240,10 @@ class AgentJobRegistry:
             current.error_type = error_type
             if current.cancel_event.is_set():
                 self._settle_locked(current, "killed", "Cancellation requested; producer stopped.")
-            elif error_type:
+            elif error_type or requested_status == "failed":
                 self._settle_locked(current, "failed", detail)
             else:
-                self._settle_locked(current, "completed", "Work finished.")
+                self._settle_locked(current, "completed", detail)
             self._condition.notify_all()
 
     def _settle_locked(self, record: _JobRecord, status: str, detail: str) -> None:
@@ -500,4 +516,4 @@ class AgentJobRegistry:
         self._executor.shutdown(wait=bool(wait), cancel_futures=True)
 
 
-__all__ = ["AgentJobRegistry", "AgentJobError", "JobHandle", "ACTIVE_STATES", "TERMINAL_STATES"]
+__all__ = ["AgentJobRegistry", "AgentJobError", "JobHandle", "JobResult", "ACTIVE_STATES", "TERMINAL_STATES"]
