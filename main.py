@@ -6854,6 +6854,104 @@ def _build_agent_tools(privacy_local):
              job_kill, risk='write', always_confirm=True),
     ])
 
+    def _owned_reminder(reminder_id):
+        key = str(reminder_id or '').strip()
+        if not key or len(key) > 64:
+            raise ValueError('معرّف التذكير غير صالح.')
+        item = next(
+            (row for row in proactive.list_reminders(include_done=True)
+             if str(row.get('id', '')) == key),
+            None,
+        )
+        if item is None:
+            raise ValueError('التذكير غير موجود أو انتهت صلاحيته.')
+        owner = str(item.get('target_session_id', '') or '')
+        if owner and owner != job_owner:
+            raise ValueError('هذا التذكير تابع لمحادثة أخرى.')
+        return item
+
+    def agent_reminder_list(args):
+        try:
+            limit = max(1, min(50, int(args.get('limit', 20))))
+        except (TypeError, ValueError):
+            limit = 20
+        items = proactive.list_reminders(include_done=True)
+        owned = [
+            item for item in items
+            if not item.get('target_session_id')
+            or str(item.get('target_session_id')) == job_owner
+        ]
+        if not owned:
+            return 'لا توجد تذكيرات مرتبطة بهذه المحادثة.'
+        rows = []
+        for index, item in enumerate(owned[:limit], 1):
+            status = 'done' if item.get('done') else str(item.get('status', 'active'))
+            schedule = str(item.get('schedule_text', '') or '')
+            zone = str(item.get('time_zone') or (item.get('repeat') or {}).get('time_zone') or '')
+            rows.append(
+                f"{index}. {item['id']} [{status}] {item.get('message', '')} — "
+                f"{item.get('date_time', '')}"
+                + (f" — {schedule}" if schedule else '')
+                + (f" — {zone}" if zone else '')
+            )
+        return '\\n'.join(rows)
+
+    def agent_create_reminder(args):
+        message = str(args.get('message', '') or '').strip()
+        due = str(args.get('date_time', '') or '').strip()
+        zone = str(args.get('time_zone', '') or '').strip() or None
+        reminder_id = proactive.add_reminder(
+            message, due, time_zone=zone, target_session_id=job_owner
+        )
+        return f"تم حفظ التذكير {reminder_id} في المحادثة الحالية."
+
+    def agent_create_recurring_reminder(args):
+        message = str(args.get('message', '') or '').strip()
+        schedule = str(args.get('schedule', '') or '').strip()
+        zone = str(args.get('time_zone', '') or '').strip() or None
+        reminder_id = proactive.add_recurring_reminder(
+            message, schedule, time_zone=zone, target_session_id=job_owner
+        )
+        return f"تم حفظ التذكير المتكرر {reminder_id} في المحادثة الحالية."
+
+    def agent_reminder_action(args, action):
+        item = _owned_reminder(args.get('reminder_id'))
+        reminder_id = item['id']
+        actions = {
+            'pause': proactive.pause_reminder,
+            'resume': proactive.resume_reminder,
+            'run_now': proactive.run_reminder_now,
+            'cancel': proactive.cancel_reminder,
+        }
+        if not actions[action](reminder_id):
+            return 'لم يتغير التذكير؛ قد يكون متوقفًا أو مكتملًا بالفعل.'
+        labels = {
+            'pause': 'تم إيقاف التذكير مؤقتًا.',
+            'resume': 'تم استئناف التذكير.',
+            'run_now': 'تم تنفيذ التذكير الآن.',
+            'cancel': 'تم إلغاء التذكير.',
+        }
+        return labels[action]
+
+    tools.extend([
+        Tool('list_reminders', 'List reminders created in this chat session plus legacy reminders without an owner. Does not expose reminders owned by other chats.',
+             {'limit': 'optional number of reminders, 1-50'}, agent_reminder_list, risk='read'),
+        Tool('create_reminder', 'Create a one-time reminder. Use an ISO-8601 date_time; optional time_zone is an IANA name such as Africa/Cairo. The reminder is delivered to this chat session.',
+             {'message': 'reminder text', 'date_time': 'ISO-8601 date and time', 'time_zone': 'optional IANA timezone'},
+             agent_create_reminder, risk='write', always_confirm=True),
+        Tool('create_recurring_reminder', 'Create a recurring reminder using Arabic/English daily/weekly/interval syntax, cron, or RFC 5545 RRULE. Optional IANA time_zone. The reminder is delivered to this chat session.',
+             {'message': 'reminder text', 'schedule': 'e.g. daily at 09:00, every 30 minutes, or RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=8', 'time_zone': 'optional IANA timezone'},
+             agent_create_recurring_reminder, risk='write', always_confirm=True),
+        Tool('pause_reminder', 'Pause a reminder owned by this chat session.',
+             {'reminder_id': 'exact reminder ID'}, lambda a: agent_reminder_action(a, 'pause'), risk='write', always_confirm=True),
+        Tool('resume_reminder', 'Resume a paused reminder owned by this chat session.',
+             {'reminder_id': 'exact reminder ID'}, lambda a: agent_reminder_action(a, 'resume'), risk='write', always_confirm=True),
+        Tool('run_reminder_now', 'Deliver an active reminder immediately. A one-time reminder is completed; a recurring reminder keeps its next scheduled time.',
+             {'reminder_id': 'exact reminder ID'}, lambda a: agent_reminder_action(a, 'run_now'), risk='write', always_confirm=True),
+        Tool('cancel_reminder', 'Cancel a reminder owned by this chat session.',
+             {'reminder_id': 'exact reminder ID'}, lambda a: agent_reminder_action(a, 'cancel'), risk='write', always_confirm=True),
+    ])
+
     def _require_agent_tool_permission(permission, tool_name, description):
         _luna_gate.require(
             permission, central_permission_description(tool_name, description), origin='agent')
