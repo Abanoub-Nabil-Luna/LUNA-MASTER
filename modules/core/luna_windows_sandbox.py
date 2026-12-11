@@ -310,11 +310,27 @@ class LunaWindowsSandbox:
                 raise WindowsSandboxError("أحد ملفات جلسة Sandbox رابط رمزي؛ تم رفض التشغيل.")
         if not input_dir.is_dir() or not output_dir.is_dir() or not config_path.is_file():
             raise WindowsSandboxError("ملفات جلسة Sandbox غير مكتملة.")
-        if str(Path(manifest.get("input_snapshot", "")).resolve(strict=True)) != str(input_dir.resolve(strict=True)):
+        try:
+            recorded_paths = (
+                manifest.get("input_snapshot"),
+                manifest.get("output_folder"),
+                manifest.get("config"),
+            )
+            if any(not isinstance(value, str) or not value.strip() for value in recorded_paths):
+                raise ValueError("missing manifest path")
+            resolved_recorded = tuple(Path(value).resolve(strict=True) for value in recorded_paths)
+            resolved_expected = (
+                input_dir.resolve(strict=True),
+                output_dir.resolve(strict=True),
+                config_path.resolve(strict=True),
+            )
+        except (OSError, RuntimeError, TypeError, ValueError):
+            raise WindowsSandboxError("مسارات جلسة Sandbox المحفوظة غير موجودة أو غير صالحة.") from None
+        if resolved_recorded[0] != resolved_expected[0]:
             raise WindowsSandboxError("مسار مدخلات Sandbox لا يطابق سجل الجلسة.")
-        if str(Path(manifest.get("output_folder", "")).resolve(strict=True)) != str(output_dir.resolve(strict=True)):
+        if resolved_recorded[1] != resolved_expected[1]:
             raise WindowsSandboxError("مسار المخرجات لا يطابق سجل الجلسة.")
-        if str(Path(manifest.get("config", "")).resolve(strict=True)) != str(config_path.resolve(strict=True)):
+        if resolved_recorded[2] != resolved_expected[2]:
             raise WindowsSandboxError("ملف الإعداد لا يطابق سجل الجلسة.")
         if config_path.stat().st_size > self.MAX_CONFIG_BYTES:
             raise WindowsSandboxError("ملف إعداد Sandbox أكبر من الحد المسموح.")
