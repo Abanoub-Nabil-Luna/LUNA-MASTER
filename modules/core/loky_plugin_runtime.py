@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import tempfile
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -31,6 +32,9 @@ MAX_STDIO_CHARS = 4_000
 EXECUTION_TIMEOUT_MS = 5_000
 CALLBACK_TIMEOUT_MS = 1_000
 MAX_MEMORY_BYTES = 128 * 1024 * 1024
+MAX_PLUGIN_STATE_BYTES = 128 * 1024
+MAX_ENABLED_PLUGINS = 1000
+PLUGIN_STATE_FILENAME = ".veio-plugin-state.json"
 
 
 class PluginRuntimeError(RuntimeError):
@@ -47,6 +51,10 @@ class PluginRuntimeUnavailable(PluginRuntimeError):
 
 class PluginApprovalRequired(PluginRuntimeError):
     """The caller did not provide a positive approval for this exact execution."""
+
+
+class PluginDisabledError(PluginRuntimeError):
+    """The plugin is installed but has not been explicitly enabled by the user."""
 
 
 class PluginExecutionError(PluginRuntimeError):
@@ -98,10 +106,137 @@ class WasmPluginRuntime:
         plugins_root: str | Path,
         *,
         sandbox_module=None,
+        event_bus=None,
     ) -> None:
         # Preserve a final symlink for detection; never silently resolve it away.
         self.plugins_root = Path(plugins_root).expanduser().absolute()
         self._sandbox_module = sandbox_module
+        self._event_bus = event_bus
+        self._state_lock = threading.RLock()
+
+    def set_event_bus(self, event_bus) -> None:
+        """Attach VEIO's shared interaction bus after AppFoundation is initialized."""
+        self._event_bus = event_bus
+
+    def _publish_event(self, name: str, payload: dict[str, Any]) -> None:
+        if self._event_bus is None:
+            return
+        try:
+            self._event_bus.publish(name, payload, source="plugin_runtime")
+        except Exception:
+            # An observer must never make installation, permission, or execution fail.
+            return
+
+    def _plugin_state_path(self) -> Path:
+        return self.plugins_root / PLUGIN_STATE_FILENAME
+
+    def _read_plugin_state(self) -> dict[str, Any]:
+        root = self.plugins_root
+        if root.is_symlink():
+            raise PluginValidationError("Plugin storage root must not be a symlink.")
+        if not root.exists():
+            return {"schema_version": 1, "enabled": []}
+        if not root.is_dir():
+            raise PluginValidationError("Plugin storage root is not a directory.")
+        path = self._plugin_state_path()
+        if path.is_symlink():
+            raise PluginValidationError("Plugin lifecycle state must not be a symlink.")
+        if not path.exists():
+            return {"schema_version": 1, "enabled": []}
+        try:
+            if not path.is_file() or path.stat().st_size > MAX_PLUGIN_STATE_BYTES:
+                raise PluginValidationError("Plugin lifecycle state is invalid or too large.")
+            data = json.loads(
+                path.read_text(encoding="utf-8"),
+                parse_constant=self._reject_json_constant,
+            )
+        except PluginValidationError:
+            raise
+        except (OSError, UnicodeError, ValueError, TypeError, RecursionError):
+            raise PluginValidationError("Plugin lifecycle state is not valid JSON.") from None
+        if (
+            not isinstance(data, dict)
+            or set(data) != {"schema_version", "enabled"}
+            or type(data.get("schema_version")) is not int
+            or data["schema_version"] != 1
+            or not isinstance(data.get("enabled"), list)
+            or len(data["enabled"]) > MAX_ENABLED_PLUGINS
+        ):
+            raise PluginValidationError("Plugin lifecycle state does not match schema v1.")
+        enabled = data["enabled"]
+        if (
+            any(not isinstance(item, str) or not PLUGIN_ID_RE.fullmatch(item) for item in enabled)
+            or len(set(enabled)) != len(enabled)
+        ):
+            raise PluginValidationError("Plugin lifecycle state contains invalid or duplicate IDs.")
+        return {"schema_version": 1, "enabled": sorted(enabled)}
+
+    def _write_plugin_state(self, state: dict[str, Any]) -> None:
+        root = self.plugins_root
+        if root.is_symlink():
+            raise PluginValidationError("Plugin storage root must not be a symlink.")
+        root.mkdir(parents=True, exist_ok=True)
+        path = self._plugin_state_path()
+        if path.is_symlink():
+            raise PluginValidationError("Plugin lifecycle state must not be a symlink.")
+        enabled = sorted(set(state.get("enabled", [])))
+        if len(enabled) > MAX_ENABLED_PLUGINS or any(
+            not isinstance(item, str) or not PLUGIN_ID_RE.fullmatch(item) for item in enabled
+        ):
+            raise PluginValidationError("Plugin lifecycle state exceeds its valid ID limit.")
+        payload = {"schema_version": 1, "enabled": enabled}
+        temp_path = None
+        try:
+            fd, raw_temp = tempfile.mkstemp(
+                prefix=".veio-plugin-state-", suffix=".tmp", dir=str(root)
+            )
+            temp_path = Path(raw_temp)
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+                json.dump(payload, stream, ensure_ascii=False, indent=2)
+                stream.write("\\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            try:
+                os.chmod(temp_path, 0o600)
+            except OSError:
+                pass
+            os.replace(str(temp_path), str(path))
+        except Exception:
+            if temp_path is not None:
+                try:
+                    temp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise PluginValidationError("Plugin lifecycle state could not be saved safely.") from None
+
+    def is_plugin_enabled(self, plugin_id: str) -> bool:
+        """Return the explicit local enable state for a validated installed plugin."""
+        self._plugin_files(plugin_id)
+        with self._state_lock:
+            state = self._read_plugin_state()
+            return plugin_id in state["enabled"]
+
+    def set_plugin_enabled(self, plugin_id: str, enabled: bool) -> bool:
+        """Explicitly enable/disable an installed plugin; new installs are disabled."""
+        if not isinstance(enabled, bool):
+            raise PluginValidationError("Plugin enabled state must be a boolean.")
+        self._plugin_files(plugin_id)
+        with self._state_lock:
+            state = self._read_plugin_state()
+            active = set(state["enabled"])
+            was_enabled = plugin_id in active
+            if enabled:
+                active.add(plugin_id)
+            else:
+                active.discard(plugin_id)
+            if active != set(state["enabled"]):
+                self._write_plugin_state({"schema_version": 1, "enabled": list(active)})
+        if enabled != was_enabled:
+            self._publish_event(
+                "plugin.enabled" if enabled else "plugin.disabled",
+                {"plugin_id": plugin_id},
+            )
+        return enabled
 
     @staticmethod
     def _reject_json_constant(value: str):
@@ -217,6 +352,7 @@ class WasmPluginRuntime:
     def inspect_plugin(self, plugin_id: str) -> dict[str, Any]:
         """Validate a plugin package and return safe metadata without executing it."""
         manifest, _source, digest = self._plugin_files(plugin_id)
+        enabled = self.is_plugin_enabled(plugin_id)
         return {
             "id": manifest.plugin_id,
             "name": manifest.name,
@@ -226,7 +362,8 @@ class WasmPluginRuntime:
             "entrypoint": manifest.entrypoint,
             "capabilities": list(manifest.capabilities),
             "source_sha256": digest,
-            "execution_enabled": False,
+            "enabled": enabled,
+            "execution_enabled": enabled,
         }
 
     @staticmethod
@@ -291,6 +428,12 @@ class WasmPluginRuntime:
             if destination.exists() or destination.is_symlink():
                 raise PluginValidationError("A plugin with this ID is already installed.")
             os.replace(staged_plugin, destination)
+            # New/updated installations must be explicitly enabled by the user.
+            with self._state_lock:
+                state = self._read_plugin_state()
+                enabled_ids = set(state["enabled"])
+                enabled_ids.discard(plugin_id)
+                self._write_plugin_state({"schema_version": 1, "enabled": list(enabled_ids)})
         except PluginRuntimeError:
             raise
         except Exception:
@@ -298,6 +441,10 @@ class WasmPluginRuntime:
         finally:
             shutil.rmtree(staging_root, ignore_errors=True)
 
+        self._publish_event("plugin.installed", {
+            "plugin_id": plugin_id,
+            "version": manifest.version,
+        })
         return self.inspect_plugin(plugin_id)
 
     def list_plugins(self) -> list[dict[str, Any]]:
@@ -327,7 +474,8 @@ class WasmPluginRuntime:
 
     def remove_plugin(self, plugin_id: str) -> bool:
         """Remove only the two regular files of one VEIO-managed plugin folder."""
-        _manifest, _source, _digest = self._plugin_files(plugin_id)
+        manifest, _source, _digest = self._plugin_files(plugin_id)
+        self.set_plugin_enabled(plugin_id, False)
         root = self.plugins_root
         resolved_root = root.resolve(strict=True)
         folder = root / plugin_id
@@ -336,6 +484,7 @@ class WasmPluginRuntime:
         (folder / ENTRYPOINT_NAME).unlink()
         (folder / MANIFEST_NAME).unlink()
         folder.rmdir()
+        self._publish_event("plugin.removed", {"plugin_id": plugin_id})
         return True
 
     def prepare_execution_request(
@@ -416,6 +565,8 @@ class WasmPluginRuntime:
     ) -> dict[str, Any]:
         """Execute after central, one-use authorization for the exact code/input digests."""
         manifest, source, source_digest = self._plugin_files(plugin_id)
+        if not self.is_plugin_enabled(plugin_id):
+            raise PluginDisabledError("Plugin is disabled. Enable it in VEIO Settings before running.")
         request = self.prepare_execution_request(plugin_id, payload)
         if request.source_sha256 != source_digest:
             raise PluginValidationError("Plugin source changed while preparing execution.")
@@ -431,8 +582,12 @@ class WasmPluginRuntime:
         if approved is not True:
             raise PluginApprovalRequired("Execution was not approved; no plugin code was run.")
 
-        engine = self._load_engine()
+        # Re-check after the user prompt: disabling while approval is open blocks this run.
+        if not self.is_plugin_enabled(plugin_id):
+            raise PluginDisabledError("Plugin was disabled before execution; the guest was not started.")
+        self._publish_event("plugin.execution_started", {"plugin_id": plugin_id})
         try:
+            engine = self._load_engine()
             limits = engine.ResourceLimits(
                 execution_timeout_ms=EXECUTION_TIMEOUT_MS,
                 callback_timeout_ms=CALLBACK_TIMEOUT_MS,
@@ -450,15 +605,29 @@ class WasmPluginRuntime:
                 result_variable="__veio_result",
             )
             result = sandbox.execute(self._guest_program(source, input_json))
+        except PluginRuntimeError:
+            self._publish_event("plugin.execution_failed", {
+                "plugin_id": plugin_id, "error_type": "runtime_unavailable",
+            })
+            raise
         except Exception as exc:
+            self._publish_event("plugin.execution_failed", {
+                "plugin_id": plugin_id, "error_type": type(exc).__name__,
+            })
             raise PluginExecutionError(
                 f"Plugin execution failed ({type(exc).__name__}); guest details were withheld."
             ) from None
 
         result_error = getattr(result, "result_error", None)
         if result_error:
+            self._publish_event("plugin.execution_failed", {
+                "plugin_id": plugin_id, "error_type": "invalid_result",
+            })
             raise PluginExecutionError("Plugin did not return a JSON-serializable result.")
         if not hasattr(result, "result"):
+            self._publish_event("plugin.execution_failed", {
+                "plugin_id": plugin_id, "error_type": "invalid_result_object",
+            })
             raise PluginExecutionError("The WebAssembly runtime returned an invalid result object.")
         plugin_result = result.result
         try:
@@ -466,8 +635,12 @@ class WasmPluginRuntime:
                 plugin_result, max_bytes=MAX_RESULT_BYTES, label="Plugin result"
             )
         except PluginValidationError:
+            self._publish_event("plugin.execution_failed", {
+                "plugin_id": plugin_id, "error_type": "invalid_output",
+            })
             raise PluginExecutionError("Plugin result is not bounded JSON data.") from None
 
+        self._publish_event("plugin.execution_completed", {"plugin_id": plugin_id})
         return {
             "plugin_id": manifest.plugin_id,
             "plugin_version": manifest.version,
