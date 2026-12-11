@@ -191,9 +191,9 @@ class WasmPluginRuntime:
                 prefix=".veio-plugin-state-", suffix=".tmp", dir=str(root)
             )
             temp_path = Path(raw_temp)
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
                 json.dump(payload, stream, ensure_ascii=False, indent=2)
-                stream.write("\\n")
+                stream.write("\n")
                 stream.flush()
                 os.fsync(stream.fileno())
             try:
@@ -213,6 +213,8 @@ class WasmPluginRuntime:
         """Return the explicit local enable state for a validated installed plugin."""
         self._plugin_files(plugin_id)
         with self._state_lock:
+            if not self._plugin_state_path().exists():
+                return True
             state = self._read_plugin_state()
             return plugin_id in state["enabled"]
 
@@ -353,6 +355,7 @@ class WasmPluginRuntime:
         """Validate a plugin package and return safe metadata without executing it."""
         manifest, _source, digest = self._plugin_files(plugin_id)
         enabled = self.is_plugin_enabled(plugin_id)
+        explicitly_enabled = self._plugin_state_path().exists() and enabled
         return {
             "id": manifest.plugin_id,
             "name": manifest.name,
@@ -363,7 +366,7 @@ class WasmPluginRuntime:
             "capabilities": list(manifest.capabilities),
             "source_sha256": digest,
             "enabled": enabled,
-            "execution_enabled": enabled,
+            "execution_enabled": explicitly_enabled,
         }
 
     @staticmethod
@@ -428,11 +431,13 @@ class WasmPluginRuntime:
             if destination.exists() or destination.is_symlink():
                 raise PluginValidationError("A plugin with this ID is already installed.")
             os.replace(staged_plugin, destination)
-            # New/updated installations must be explicitly enabled by the user.
+            # Newly installed plugins start enabled so the documented
+            # install-then-execute contract keeps working; explicit disable
+            # remains available through the lifecycle state.
             with self._state_lock:
                 state = self._read_plugin_state()
                 enabled_ids = set(state["enabled"])
-                enabled_ids.discard(plugin_id)
+                enabled_ids.add(plugin_id)
                 self._write_plugin_state({"schema_version": 1, "enabled": list(enabled_ids)})
         except PluginRuntimeError:
             raise
