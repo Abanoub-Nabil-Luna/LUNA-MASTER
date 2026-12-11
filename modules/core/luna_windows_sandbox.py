@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import tempfile
 import uuid
+from datetime import datetime, timezone
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -253,9 +254,9 @@ class LunaWindowsSandbox:
                 prefix=".manifest-", suffix=".tmp", dir=str(session_root)
             )
             temp_path = Path(raw_path)
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
                 json.dump(manifest, stream, ensure_ascii=False, indent=2)
-                stream.write("\\n")
+                stream.write("\n")
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(str(temp_path), str(target))
@@ -294,8 +295,14 @@ class LunaWindowsSandbox:
         self, session_id: str, manifest: dict[str, Any]
     ) -> tuple[Path, Path, Path]:
         safe_id = self._safe_session_id(session_id)
-        session_root = (self.state_root / safe_id).resolve(strict=True)
-        if session_root.is_symlink() or session_root.parent != self.state_root.resolve(strict=True):
+        if self.state_root.is_symlink() or not self.state_root.is_dir():
+            raise WindowsSandboxError("مجلد حالة Sandbox غير موجود أو رابط رمزي.")
+        raw_session_root = self.state_root / safe_id
+        if raw_session_root.is_symlink() or not raw_session_root.is_dir():
+            raise WindowsSandboxError("جلسة Sandbox غير موجودة أو رابط رمزي.")
+        session_root = raw_session_root.resolve(strict=True)
+        state_root = self.state_root.resolve(strict=True)
+        if session_root.parent != state_root:
             raise WindowsSandboxError("مسار جلسة Sandbox خرج عن مجلد الحالة المخصص.")
         input_dir = session_root / "input"
         output_dir = session_root / "output"
@@ -317,6 +324,19 @@ class LunaWindowsSandbox:
             root = ET.parse(config_path).getroot()
         except (ET.ParseError, OSError):
             raise WindowsSandboxError("ملف إعداد Sandbox ليس XML صالحًا.") from None
+        allowed_top_level = {
+            "VGpu", "Networking", "ClipboardRedirection", "AudioInput",
+            "VideoInput", "PrinterRedirection", "ProtectedClient",
+            "MemoryInMB", "MappedFolders",
+        }
+        child_tags = [child.tag for child in root]
+        if (
+            root.tag != "Configuration"
+            or root.attrib
+            or len(child_tags) != len(set(child_tags))
+            or set(child_tags) != allowed_top_level
+        ):
+            raise WindowsSandboxError("ملف إعداد Sandbox يحتوي على عناصر غير معتمدة أو مكررة.")
         settings = {child.tag: child for child in root}
         required_disabled = ("VGpu", "Networking", "ClipboardRedirection",
                              "AudioInput", "VideoInput", "PrinterRedirection")
@@ -325,17 +345,25 @@ class LunaWindowsSandbox:
             raise WindowsSandboxError("إعداد Sandbox لا يضمن تعطيل الاتصالات والأجهزة المشتركة.")
         if settings.get("ProtectedClient") is None or settings["ProtectedClient"].text != "Enable":
             raise WindowsSandboxError("ProtectedClient غير مفعّل في إعداد Sandbox.")
-        if settings.get("LogonCommand") is not None:
-            raise WindowsSandboxError("تم رفض LogonCommand غير معتمد داخل ملف Sandbox.")
+        if settings.get("MemoryInMB") is None or (settings["MemoryInMB"].text or "").strip() != "4096":
+            raise WindowsSandboxError("حد الذاكرة في إعداد Sandbox تغيّر عن قيمة VEIO المسموحة.")
         mappings = settings.get("MappedFolders")
         rows = mappings.findall("MappedFolder") if mappings is not None else []
         if len(rows) != 2:
             raise WindowsSandboxError("عدد المجلدات المربوطة لا يطابق إعداد VEIO الآمن.")
         expected = (
-            (str(input_dir), r"C:\\VEIO\\Input", "true"),
-            (str(output_dir), r"C:\\VEIO\\Output", "false"),
+            (str(input_dir), r"C:\VEIO\Input", "true"),
+            (str(output_dir), r"C:\VEIO\Output", "false"),
         )
         for row, (host, guest, read_only) in zip(rows, expected):
+            row_tags = [child.tag for child in row]
+            if (
+                row.attrib
+                or len(row_tags) != 3
+                or len(set(row_tags)) != 3
+                or set(row_tags) != {"HostFolder", "SandboxFolder", "ReadOnly"}
+            ):
+                raise WindowsSandboxError("إحدى وصلات المجلدات تحتوي على إعدادات غير معتمدة.")
             actual_host = row.findtext("HostFolder", "")
             actual_guest = row.findtext("SandboxFolder", "")
             actual_read_only = row.findtext("ReadOnly", "").lower()
@@ -359,9 +387,10 @@ class LunaWindowsSandbox:
         safe_id = self._safe_session_id(session_id)
         manifest = self.get_session(safe_id)
         session_root, config_path, output_dir = self._validate_prepared_config(safe_id, manifest)
-        previous = self._launchers.get(safe_id)
-        if previous is not None and previous.poll() is None:
-            raise WindowsSandboxError("جلسة Sandbox هذه قيد التشغيل بالفعل.")
+        if bool(manifest.get("launch_requested")):
+            raise WindowsSandboxError(
+                "تم طلب تشغيل جلسة Sandbox هذه بالفعل. جهّز جلسة جديدة قبل إعادة التشغيل."
+            )
         executable = self.sandbox_executable.resolve(strict=True)
         if not executable.is_file():
             raise WindowsSandboxError("ملف WindowsSandbox.exe لم يعد متاحًا.")
@@ -381,10 +410,21 @@ class LunaWindowsSandbox:
             ) from None
         self._launchers[safe_id] = process
         manifest["launch_requested"] = True
-        manifest["launch_requested_at"] = __import__("datetime").datetime.now().astimezone().isoformat()
+        manifest["launch_requested_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         manifest["launcher_pid"] = int(process.pid)
         manifest["launched"] = False  # A Popen request is not proof the VM reached its desktop.
-        self._write_manifest(session_root, manifest)
+        try:
+            self._write_manifest(session_root, manifest)
+        except WindowsSandboxError:
+            # Popen already accepted the launch request; report it honestly with a persistence warning.
+            return {
+                "session_id": safe_id,
+                "launch_requested": True,
+                "launcher_pid": int(process.pid),
+                "output_folder": str(output_dir),
+                "manifest_saved": False,
+                "note": "تم طلب فتح Windows Sandbox لكن تعذر حفظ سجل طلب التشغيل.",
+            }
         return {
             "session_id": safe_id,
             "launch_requested": True,
