@@ -55,3 +55,14 @@ See [vroid/README.md](vroid/README.md) for the conversion sequence, required Ble
 **Important:** the upstream v1.8.2 guide explicitly marks several ARKit mappings as TODO. The generated file may contain empty placeholder shape keys; it must not be described as a fully calibrated 52-shape model until checked in the MotionEngine calibration lab. Run all scripts on a duplicate `.blend` file because the upstream shape-key builder has `OVERRIDE = True` and can replace matching keys.
 
 The bundled add-on includes an adapted `apply_modifiers` helper from `przemir/ApplyModifierForObjectWithShapeKeys`. Its separate MIT copyright and permission notice is preserved at `THIRD_PARTY_LICENSES/ApplyModifierForObjectWithShapeKeys-MIT.txt`; this is in addition to the TalkingHead MIT license.
+
+
+## MetaPerson / AvatarSDK FBX preflight (read-only)
+
+Before running any rename, shape-key generation, or conversion operation, create a non-destructive intake report with Blender:
+
+    blender --background --python modules/avatar3d/tools/blender/inspect-metaperson-fbx.py -- --input "C:\path\to\MetaPerson.fbx" --output "C:\path\to\LUNA-fbx-preflight.json"
+
+The report records the source SHA-256 and size; mesh/object/material counts; armatures and humanoid bone coverage; shape-key names and nonzero vertex deformation; the 52 ARKit channel names; the 15 TalkingHead visemes including AvatarSDK aliases; animation actions; and unresolved texture paths.
+
+The tool imports the FBX into a fresh temporary Blender scene. It never saves the scene or modifies the source file. It does not rename, repair, convert, or certify licensing. A candidate report is only a preflight result: export a separate GLB, run the existing final-model validator, then perform visual acceptance on Windows. Keep the original FBX and any sibling texture folder unchanged.
