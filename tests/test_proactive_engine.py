@@ -441,3 +441,83 @@ def test_rfc5545_monthly_rule_supports_until_bound():
     rule["dtstart"] = start.isoformat()
     next_due = next_recurrence_time(rule, start + timedelta(minutes=1))
     assert next_due == datetime(2027, 1, 1, 9, 0, tzinfo=zone)
+
+
+
+def test_run_now_completes_one_shot_reminder_exactly_once(
+    tmp_path, qt_app, monkeypatch
+):
+    engine = ProactiveEngine(
+        reminders_path=tmp_path / "reminders.json",
+        check_interval_ms=60_000_000,
+    )
+    now = datetime(2026, 12, 11, 9, 0, 0)
+    monkeypatch.setattr(engine, "_now", lambda: now)
+    notices = []
+    engine.reminder_due.connect(notices.append)
+    reminder_id = engine.add_reminder(
+        "موعد فوري",
+        (now + timedelta(hours=2)).isoformat(),
+    )
+    try:
+        assert engine.run_reminder_now(reminder_id) is True
+        assert engine.run_reminder_now(reminder_id) is False
+        assert notices == ["موعد فوري"]
+        assert engine.list_reminders() == []
+        stored = json.loads((tmp_path / "reminders.json").read_text(encoding="utf-8"))
+        row = next(item for item in stored if item["id"] == reminder_id)
+        assert row["done"] is True
+        assert row["status"] == "done"
+        assert row["history"] == [now.isoformat()]
+    finally:
+        engine.shutdown()
+
+
+def test_run_now_on_recurring_reminder_preserves_next_due_time(
+    tmp_path, qt_app, monkeypatch
+):
+    engine = ProactiveEngine(
+        reminders_path=tmp_path / "reminders.json",
+        check_interval_ms=60_000_000,
+    )
+    now = datetime(2026, 12, 11, 9, 0, 0)
+    monkeypatch.setattr(engine, "_now", lambda: now)
+    notices = []
+    engine.reminder_due.connect(notices.append)
+    reminder_id = engine.add_recurring_reminder(
+        "مراجعة دورية", "daily at 10:00"
+    )
+    try:
+        before = engine.list_reminders()[0]
+        next_due = before["date_time"]
+        assert engine.run_reminder_now(reminder_id) is True
+        after = engine.list_reminders()[0]
+        assert notices == ["مراجعة دورية"]
+        assert after["date_time"] == next_due
+        assert after["repeat"] == before["repeat"]
+        assert after["run_count"] == 1
+        assert after["status"] == "active"
+        assert after["history"] == [now.isoformat()]
+    finally:
+        engine.shutdown()
+
+
+def test_run_now_does_not_override_a_paused_reminder(tmp_path, qt_app):
+    engine = ProactiveEngine(
+        reminders_path=tmp_path / "reminders.json",
+        check_interval_ms=60_000_000,
+    )
+    reminder_id = engine.add_recurring_reminder(
+        "تذكير متوقف", "daily at 10:00"
+    )
+    notices = []
+    engine.reminder_due.connect(notices.append)
+    try:
+        assert engine.pause_reminder(reminder_id) is True
+        assert engine.run_reminder_now(reminder_id) is False
+        assert notices == []
+        item = engine.list_reminders()[0]
+        assert item["status"] == "paused"
+        assert item["run_count"] == 0
+    finally:
+        engine.shutdown()
