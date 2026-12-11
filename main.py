@@ -2007,8 +2007,8 @@ class TTSWorker(QThread):
     def run(self):
         path = None
         try:
-            clean_text = re.sub(r'[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f]', ' ', str(self.text or '')).strip()
-            clean_text = re.sub(r'\\s+', ' ', clean_text)[:3000]
+            clean_text = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', ' ', str(self.text or '')).strip()
+            clean_text = re.sub(r'\s+', ' ', clean_text)[:3000]
             if not clean_text:
                 raise RuntimeError('لا يوجد نص صالح لتحويله إلى صوت.')
             speaker = speaker_id_from_name(self.voice)
@@ -6102,7 +6102,7 @@ def handle_extended_feature_command(message):
         return '## ملفات الأصوات المحفوظة\n' + '\n'.join(
             f"• {name}: {prof.get('voice', '')} — سرعة {prof.get('rate', '')}" for name, prof in profiles.items())
     # Select from the built-in Egyptian VoiceTuT speakers.
-    voice_match = re.match(r'^(?:اختار صوت|اختر صوت)\\s+(.+)$', text)
+    voice_match = re.match(r'^(?:اختار صوت|اختر صوت)\s+(.+)$', text)
     if voice_match:
         if not CAPABILITIES.enabled('voice_personas'):
             return 'فعّل مهارة الأصوات والشخصيات من مركز المهارات أولًا.'
@@ -8178,7 +8178,7 @@ def handle_media_study_command(message):
         return True
 
     # Assign podcast roles using local Egyptian VoiceTuT speakers.
-    podcast_host_voice = re.match(r'^صوت\\s+مذيع\\s+البودكاست\\s+(.+)$', text)
+    podcast_host_voice = re.match(r'^صوت\s+مذيع\s+البودكاست\s+(.+)$', text)
     if podcast_host_voice:
         selected_speaker = speaker_id_from_name(podcast_host_voice.group(1))
         if selected_speaker is None:
@@ -8187,7 +8187,7 @@ def handle_media_study_command(message):
         voices['host'] = selected_speaker
         PARTIAL_FEATURES._save()
         return f"تم ضبط صوت المذيع على {speaker_label(selected_speaker)}."
-    podcast_expert_voice = re.match(r'^صوت\\s+خبير\\s+البودكاست\\s+(.+)$', text)
+    podcast_expert_voice = re.match(r'^صوت\s+خبير\s+البودكاست\s+(.+)$', text)
     if podcast_expert_voice:
         selected_speaker = speaker_id_from_name(podcast_expert_voice.group(1))
         if selected_speaker is None:
