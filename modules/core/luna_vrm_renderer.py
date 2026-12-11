@@ -300,7 +300,8 @@ class LunaAvatarModelStore:
             **saved.to_dict(),
             "source_file_name": entry["source_file_name"] or info.file_name,
             "library_id": key,
-            "storage": "local-only-library",
+            "storage": "local-only",
+            "library": "vrm-model-library",
             "renderer": "three-vrm",
         }
         temporary_metadata = self.metadata_path.with_suffix(".json.tmp")
