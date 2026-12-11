@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+ROOT = Path(__file__).resolve().parent.parent
+
 for _p in (str(Path(__file__).resolve().parent.parent / "modules" / "study"),
            str(Path(__file__).resolve().parent.parent / "modules" / "core"),
            str(Path(__file__).resolve().parent.parent)):
