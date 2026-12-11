@@ -250,7 +250,9 @@ class LunaAvatarModelStore:
         try:
             active_metadata = json.loads(self.metadata_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            pass
+            active_metadata = {}
+        if not isinstance(active_metadata, dict):
+            active_metadata = {}
         active_id = str(active_metadata.get("library_id") or "")
         result: list[dict[str, Any]] = []
         for entry in self._read_library_index():
@@ -325,7 +327,9 @@ class LunaAvatarModelStore:
         try:
             active_metadata = json.loads(self.metadata_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            pass
+            active_metadata = {}
+        if not isinstance(active_metadata, dict):
+            active_metadata = {}
         if str(active_metadata.get("library_id") or "") == key:
             return False
         entries = self._read_library_index()
@@ -347,6 +351,8 @@ class LunaAvatarModelStore:
             try:
                 shutil.copyfile(info.path, temporary_library)
                 self.validate(temporary_library)
+                if self._file_sha256(temporary_library) != model_id:
+                    raise AvatarModelError("تغير ملف الشخصية أثناء الاستيراد؛ لم تتم إضافته إلى المكتبة.")
                 os.replace(temporary_library, library_target)
             except (OSError, AvatarModelError) as error:
                 temporary_library.unlink(missing_ok=True)
