@@ -1,4 +1,6 @@
-# Optional cron expressions for recurring reminders.
+# Optional cron expressions and IANA timezone support for recurring reminders.
+# tzdata supplies the IANA database on Windows and other systems without zoneinfo data.
+tzdata>=2024.1
 croniter>=2.0,<7.0
 
 # Optional isolated browser automation (LUNA-owned Playwright adapter).
