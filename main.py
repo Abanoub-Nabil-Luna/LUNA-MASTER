@@ -44,6 +44,7 @@ for _module_group in ('core', 'study', 'learning', 'ui'):
     if str(_module_path) not in sys.path:
         sys.path.insert(0, str(_module_path))
 from datetime import datetime, timedelta
+from veio_session_event_store import SessionEventStore, SessionEventStoreError
 from urllib.parse import quote, unquote
 
 import sounddevice as sd
@@ -845,7 +846,25 @@ def new_session_data():
             'created_at': datetime.now().isoformat(),
             'updated_at': datetime.now().isoformat(), 'messages': []}
 
-CHAT_DATA = load_json(CHAT_HISTORY_PATH, {})
+# JSON remains the compatibility snapshot and recovery source. The SQLite
+# journal is a secondary append-only event history, written only after the
+# atomic JSON snapshot succeeds.
+CHAT_EVENT_STORE = None
+try:
+    CHAT_EVENT_STORE = SessionEventStore(BASE_DIR / 'lok_data' / 'chat_sessions.sqlite3')
+    atexit.register(CHAT_EVENT_STORE.close)
+except Exception:
+    CHAT_EVENT_STORE = None
+
+_loaded_chat_data = load_json(CHAT_HISTORY_PATH, None)
+if isinstance(_loaded_chat_data, dict) and isinstance(_loaded_chat_data.get('sessions'), list):
+    CHAT_DATA = _loaded_chat_data
+else:
+    try:
+        CHAT_DATA = CHAT_EVENT_STORE.snapshot() if CHAT_EVENT_STORE is not None else {}
+    except Exception:
+        CHAT_DATA = {}
+
 if not isinstance(CHAT_DATA, dict):
     CHAT_DATA = {}
 if not isinstance(CHAT_DATA.get('sessions'), list):
@@ -876,7 +895,20 @@ def active_session():
 
 
 def persist_chats():
+    global CHAT_EVENT_STORE
+    # Persist the legacy snapshot first; a journal failure must never cause
+    # next startup to prefer a stale SQLite projection over newer chat JSON.
     save_json(CHAT_HISTORY_PATH, CHAT_DATA)
+    if CHAT_EVENT_STORE is not None:
+        try:
+            CHAT_EVENT_STORE.sync(CHAT_DATA)
+        except Exception:
+            # Keep the application usable; the JSON snapshot remains current.
+            try:
+                CHAT_EVENT_STORE.close()
+            except Exception:
+                pass
+            CHAT_EVENT_STORE = None
 
 # ============================================================
 # عمال الخلفية
