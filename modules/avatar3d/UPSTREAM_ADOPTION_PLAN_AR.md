@@ -1,0 +1,106 @@
+# VEIO / LUNA — Upstream Avatar Adoption and Replacement Plan
+
+Date: 2026-12-11
+Target repository: Abanoub-Nabil-Luna/LUNA-MASTER
+Base branch: main
+Working branch: feat/avatar-upstream-ailis-integration-20261211
+
+## Decision
+
+The avatar work will be upgraded by selective upstream adoption, not by replacing the current renderer blindly and not by restarting the avatar project.
+
+The user's own model file is not a prerequisite. VEIO must ship with a properly licensed, redistributable starter character and retain a path to replace it later.
+
+## Sources inspected
+
+### AILIS
+- Repository: https://github.com/haowenGuo/AILIS
+- Root project license: MIT.
+- Useful implementation areas inspected:
+  - src/character/character-runtime.js
+  - src/character/character-state-machine.js
+  - src/character/behavior-scheduler.js
+  - src/character/emotion-mixer.js
+  - src/character/motion-library.js
+  - src/character/persona-surface.js
+  - src/character/scene-director.js
+  - src/character/vrm-driver.js
+  - src/character/chatvrm-amica-screenplay.js
+  - electron/ailis-persona-renderer.cjs
+- Adoption candidates: persona surface protocol, task-state machine, behavior scheduler, scene director, motion selection, expression mixing, explicit VRM driver contract.
+- Important distinction: the repository's MIT license covers its code, but the checked-in Resources/AILIS.vrm and Resources/AILIS.web.vrm do not have a separately verified model-asset license/attribution record in the inspected repository paths. Do not redistribute either binary until its embedded VRM metadata and upstream asset rights are verified.
+- The AILIS renderer's default audio-envelope lip-sync is not phoneme-accurate. Do not replace VEIO's face/viseme contract with an amplitude-only mouth animation.
+
+### xiaoke.ai
+- Repository: https://github.com/liupig/xiaokeai
+- Root project license: Apache-2.0.
+- Adopt selectively: character selection and lifecycle UX, stage/lighting presets, model switching UX, motion library organization, camera/sight interaction, character-life journal concepts.
+- Do not import unrelated backend/platform subsystems or heavy features without a Windows 10 / 8 GB RAM impact review.
+- Verify each bundled model, motion, texture, and other asset license separately; repository-level Apache-2.0 is not blanket permission for third-party assets.
+
+### Hannah
+- Repository: https://github.com/Vanth-Labs/hannah
+- Root project license: MIT (verify current upstream before each import).
+- Adopt selectively: co-speech gesture scheduling, body-motion layering, interruptible motion priorities, emotion-to-gesture orchestration.
+- Do not import English-only phoneme assumptions as Arabic lip-sync.
+
+### ARPA AVATAR
+- Repository: https://github.com/ARPAHLS/avatar
+- Root project license: MIT (verify current upstream before each import).
+- Adopt selectively: transparent always-on-top desktop avatar surface, local control protocol, animation source management, settings UX.
+- Keep VEIO's own permission and IPC boundaries.
+
+### Speech / facial animation references
+- Inworld TTS viseme timing: https://docs.inworld.ai/tts/capabilities/lipsync
+- NVIDIA Audio2Face-3D: https://github.com/NVIDIA/Audio2Face-3D
+- Evaluate as replaceable adapters/providers, not as mandatory heavyweight runtime dependencies.
+
+## Current VEIO implementation that must not be discarded
+
+- TalkingHead full-body GLB renderer.
+- MotionEngine FACS, expression, head/hand gesture channels and calibration.
+- Strict GLB contract requiring actual geometric deformation for all 52 ARKit channels and 15 Oculus visemes.
+- HumanMotionBridge and BehaviorBridge.
+- Existing Arabic alignment and Qt-owned TTS integration.
+- Virtual props, hand/IK calibration, screen focus/gaze, stage presets, and renderer fallback.
+- Existing tests and license/provenance records.
+
+Current model provenance is documented in:
+- modules/avatar3d/assets/LUNA_MODEL_PROVENANCE.md
+- modules/avatar3d/assets/MICROSOFT_ROCKETBOX_LICENSE.md
+
+The currently selected Rocketbox-derived GLB is a compatible, MIT-licensed technical base with 52 ARKit + 15 Oculus channels. Its visual art direction is not approved as the final LUNA identity. It remains the safe fallback until a better external model passes the same technical and legal gates.
+
+## Avatar asset decision
+
+Do not copy AILIS.vrm into VEIO merely because AILIS's code is MIT. The binary model's independent rights were not established during this review.
+
+Candidate alternative: create/select a realistic CC0 model using https://github.com/ffunch/vrm-avatar-maker. Its repository states that its code is MIT and its model assets are CC0. However, its output is VRM 1.0 and advertises five basic mouth shapes, not VEIO's full 52 ARKit + 15 Oculus contract. It is therefore a candidate source, not an approved drop-in replacement. A conversion/retargeting and real deformation validation are mandatory.
+
+A replacement model is approved only when all of these pass:
+1. Independent asset license and redistribution rights are recorded.
+2. Full-body humanoid skeleton maps to the required bones.
+3. Every required face channel has real vertex deformation, not a placeholder.
+4. The model stays within VEIO's size and memory budget.
+5. It renders in the actual Windows WebEngine build.
+6. Arabic speech, expressions, gaze, blink, breathing, and gestures are visually calibrated.
+
+## Integration sequence
+
+1. Port selected AILIS character-runtime modules under a dedicated upstream namespace, retaining MIT notice and pinned source commit.
+2. Add an adapter between VEIO's existing persona/task payload and the AILIS-style normalized persona surface. Preserve VEIO field names and backward compatibility.
+3. Connect task state, expression mix, scene mood, gesture selection, and idle behavior to the existing TalkingHead + MotionEngine driver.
+4. Add Hannah-style co-speech gesture scheduling only where it does not conflict with MotionEngine ownership or VEIO's existing human-motion bridge.
+5. Improve stage, model-switching, and desktop overlay UX using xiaoke.ai / ARPA patterns without importing their entire applications.
+6. Add a CC0 character candidate and run it through the GLB conversion/validation gate. Keep Rocketbox as fallback until the new model passes.
+7. Evaluate real-time viseme timing providers against Arabic Egyptian TTS. Keep the current Qt playback path and avoid a WebAudio-only dependency unless a tested bridge exists.
+8. Run focused unit tests, avatar package tests, full repository tests, Windows build/smoke tests, then actual device acceptance.
+
+## Non-goals / safety rails
+
+- Do not wholesale merge another desktop companion.
+- Do not replace a working engine with an untested engine based on stars or screenshots.
+- Do not copy a competitor's model, motion pack, textures, or other binary assets without checking their individual terms.
+- Do not claim Windows visual acceptance, Arabic phoneme accuracy, or performance benchmarks until measured on the target device.
+- Keep VEIO as the product name and LUNA as the character/persona name.
+- Keep main as the canonical branch; use this fresh branch for reviewable, selective adoption.
