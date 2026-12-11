@@ -3803,7 +3803,7 @@ def play_audio(filename, viseme_timeline=None, spoken_text='', prosody_timeline=
     global current_viseme_timeline, current_speech_prosody_timeline, current_tts_text
     voice_off = (not voice_reply_checkbox.isChecked()) and not FORCE_VOICE_ONCE
     FORCE_VOICE_ONCE = False
-    if LOK.emergency_stopped or PARTIAL_FEATURES.state.get('privacy_mode') == 'private' or voice_off:
+    if LOK.emergency_stopped or voice_off:
         current_viseme_timeline = []
         current_speech_prosody_timeline = []
         current_tts_text = ''
@@ -3903,8 +3903,7 @@ def _apply_async_tts_viseme_alignment(worker, timeline):
     global current_viseme_timeline
     try:
         if (not timeline or not current_audio_file or not worker.output_path
-                or ev_avatar.state != 'speaking' or LOK.emergency_stopped
-                or PARTIAL_FEATURES.state.get('privacy_mode') == 'private'):
+                or ev_avatar.state != 'speaking' or LOK.emergency_stopped):
             return
         current_path = os.path.normcase(os.path.abspath(current_audio_file))
         worker_path = os.path.normcase(os.path.abspath(worker.output_path))
@@ -3919,6 +3918,13 @@ def speak_text(text, force=False):
     # force=True: زر «استماع» تحت الرد؛ يتجاوز خيار «الرد بالصوت» فقط، ويحترم الطوارئ والخصوصية وصلاحية الصوت.
     voice_off = (not force) and (not voice_reply_checkbox.isChecked())
     if LOK.emergency_stopped or voice_off or not CAPABILITIES.enabled('voice_output'):
+        resume_continuous_voice()
+        QTimer.singleShot(300, start_wake_word_listener)
+        return
+    pack_status = voicetut_checkpoint_status()
+    if not pack_status['ready']:
+        if force and 'settings_audio_status' in globals():
+            settings_audio_status.setText(pack_status['reason'])
         resume_continuous_voice()
         QTimer.singleShot(300, start_wake_word_listener)
         return

@@ -80,3 +80,16 @@ def test_legacy_edge_voice_ids_are_only_kept_as_migration_markers():
     assert "import edge_tts" not in main_source
     assert "edge-tts" not in requirements
     assert "edge-tts" not in desktop_requirements
+
+
+
+def test_voice_settings_do_not_store_audio_samples_or_enable_automatic_memory():
+    main_source = (ROOT / "main.py").read_text(encoding="utf-8")
+    profile_source = (ROOT / "modules" / "core" / "luna_voice_profiles.py").read_text(encoding="utf-8")
+    assert "voice_name" in profile_source
+    assert "voice_rate" in main_source
+    assert "memory_auto_consent" in main_source
+    assert "setChecked(bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False)))" in main_source
+    assert "MEMORY_PLUS.observe(message, source='chat')" in main_source
+    assert "if PARTIAL_FEATURES.state.get('memory_auto_consent', False):" in main_source
+    assert "persona_guidance(PARTIAL_FEATURES.state)" in main_source

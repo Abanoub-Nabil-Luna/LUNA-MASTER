@@ -308,3 +308,19 @@ def test_private_mode_can_use_local_voice_tut_without_a_network_tts_gate():
 def test_voice_tut_is_not_a_mandatory_desktop_install_dependency():
     requirements = (ROOT / "requirements-desktop.txt").read_text(encoding="utf-8")
     assert "edge-tts" not in requirements
+
+
+
+def test_local_audio_playback_is_not_blocked_by_private_mode():
+    block = MAIN_PY.split("def play_audio(filename", 1)[1].split("def _on_audio_duration_changed", 1)[0]
+    assert "privacy_mode" not in block
+    assert "player.play()" in block
+    align = MAIN_PY.split("def _apply_async_tts_viseme_alignment", 1)[1].split("def speak_text", 1)[0]
+    assert "privacy_mode" not in align
+
+
+def test_missing_voice_tut_checkpoint_keeps_normal_chat_text_only():
+    block = MAIN_PY.split("def speak_text(text, force=False):", 1)[1].split("def stop_speech_interrupt_monitor", 1)[0]
+    assert "pack_status = voicetut_checkpoint_status()" in block
+    assert "if not pack_status['ready']:" in block
+    assert block.index("return") < block.index("tts = TTSWorker")
