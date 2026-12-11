@@ -1148,6 +1148,33 @@ class VisualAvatar(QWidget):
             self.update()
         return started
 
+    def set_presentation_context(self, cue: dict) -> dict:
+        """Update the shared renderer-neutral presentation metadata."""
+        result = self._behavior.set_presentation_context(cue)
+        self._behavior_frame = self._behavior.step(0.0)
+        self.update()
+        return result
+
+    def set_verified_task_state(
+        self,
+        task_state: str,
+        *,
+        source: str,
+        event_id: str,
+        approval_state: str | None = None,
+    ) -> bool:
+        """Expose trusted runtime task state without trusting model-authored tags."""
+        changed = self._behavior.set_verified_task_state(
+            task_state,
+            source=source,
+            event_id=event_id,
+            approval_state=approval_state,
+        )
+        if changed:
+            self._behavior_frame = self._behavior.step(0.0)
+            self.update()
+        return changed
+
     def set_attention_target(self, x, y=0.0) -> None:
         self._manual_attention = x is not None
         self._behavior.set_attention_target(x, y)
