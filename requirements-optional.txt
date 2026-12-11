@@ -1,3 +1,6 @@
+# Optional RFC 5545 RRULE parsing for recurring reminders.
+python-dateutil>=2.8.2,<3
+
 # Optional cron expressions and IANA timezone support for recurring reminders.
 # tzdata supplies the IANA database on Windows and other systems without zoneinfo data.
 tzdata>=2024.1
