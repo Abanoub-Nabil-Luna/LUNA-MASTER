@@ -33,8 +33,10 @@
 | تكامل Agent Loop | **modules/core/loky_agent_loop.py** | تكييف أدوات VEIO القديمة عبر Legacy Adapter، ورفض مفاتيح المعاملات غير المعلنة، والتحقق من JSON قبل التنفيذ؛ كل التنفيذ يمر عبر registry مع قفل وأحداث lifecycle، مع الحفاظ على هوية نفس كائن المعاملات حتى تظل موافقة VEIO مرتبطة بالفعل نفسه وتُرفض إذا عدّل handler الهدف بعد الموافقة |
 | سجل دورة حياة Agent | **modules/core/agent_task_lifecycle.py** | سجل SQLite اختياري قائم على أحداث متتابعة مع Hash Chain، واستعادة الحالات بعد انقطاع التطبيق، وتسجيل حالة الموافقات والتقدم والتحقق |
 | سجل أحداث المحادثة | **modules/core/veio_session_event_store.py** | سجل SQLite ملحق فقط لأحداث إنشاء/تعديل/حذف الجلسة، وإلحاق الرسائل وتعديلها، وترتيب الجلسات وتحديد النشطة؛ مع Replay وHash Chain وكشف العبث |
-| تفعيل السجلات | **main.py** | يستخدم VEIO سجلين محليين تحت lok_data؛ يحفظ chat_history.json ذريًا أولًا ثم يزامن سجل الأحداث، ويستعيد من SQLite فقط عند غياب/تلف JSON. ملف JSON يظل نسخة التوافق الأساسية حاليًا |
-| اختبارات جديدة | **tests/test_veio_tool_registry.py** و**tests/test_agent_task_lifecycle_persistence.py** | تغطي التحقق، والنطاقات، والقيود، والاستعادة، والخصوصية، وكشف تلف سلسلة الأحداث |
+| Background Job Registry | **modules/core/veio_background_jobs.py** | تشغيل خلفي مستقل، وملكية مرتبطة بجلسة المحادثة، وحدود تزامن لكل مالك، وذاكرة مخرجات محدودة، وقراءة offset، وانتظار بمهلة، وإلغاء تعاوني، وتسوية first-wins |
+| ربط Jobs بالوكيل | **main.py** | أدوات `job_output` و`job_list` و`job_kill` لكل جلسة. أداة `run_project_tests` تبدأ pytest في الخلفية بعد بوابة موافقة shell؛ الإلغاء يوقف العملية ويُعلن killed بعد توقفها |
+| تفعيل السجلات والـJobs | **main.py** | يستخدم VEIO سجلين محليين تحت lok_data؛ يحفظ chat_history.json ذريًا أولًا ثم يزامن سجل الأحداث، ويستعيد من SQLite فقط عند غياب/تلف JSON. Registry الـJobs في الذاكرة ولا يستعيد العمليات بعد إغلاق التطبيق |
+| اختبارات جديدة | **tests/test_veio_tool_registry.py** و**tests/test_agent_task_lifecycle_persistence.py** و**tests/test_veio_session_event_store.py** و**tests/test_veio_background_jobs.py** | تغطي عقود الأدوات، والمهام والجلسات، والخصوصية، وملكية Jobs، والانتظار، والإلغاء، وحدود المخرجات |
 
 ### حدود السجل الدائم
 
@@ -51,8 +53,9 @@
 | Session Event Store كامل | تم تقوية سجل مهام الوكيل فقط؛ سجل المحادثات لم يتحول بالكامل إلى Event Store | ترحيل تدريجي مع Replay، وFork/Resume، واختبارات توافق البيانات القديمة |
 | Plugin Transactions | VEIO لديه بالفعل Runtime اختياري داخل Eryx/WASM لا يستورد كود الإضافة في Python host، ومعاينة وفحصًا وتثبيتًا ذريًا عبر staging، وتعطيلًا افتراضيًا للإضافات الجديدة، وموافقة مرتبطة ببصمة الكود والمدخلات، وإزالة وتوقيعًا عبر Sigstore؛ كما أن مركز الإضافات يدير Skills وMCP وPython plugins | لا نعيد بناء هذا النظام ولا نستبدله. التحسين المحتمل هو Resolver لتبعيات الحزم وإدارة Profiles/Locks وتوافق الإصدارات وتجربة rollback أوسع على مستوى مجموعة إضافات كاملة |
 | CUA provider registry and app identity | VEIO لديه بالفعل تحكم UIA أصليًا موصولًا في `main.py` عبر `screen_*`، مع `app_control`، وحجب حقول كلمة المرور، والتحقق من الكتابة، إضافة إلى ComputerAgent متعدد الشاشات | لا نكرر محرك التحكم. نطوّر مزودًا/هوية مستقرة للتطبيق والنافذة، وموافقات مرتبطة بالهوية، وإدارة موارد Session، ومزودات cross-platform؛ مع عدم إضعاف بوابة VEIO الحالية |
-| Process Sandbox | تجهيز .wsb في VEIO لا يشغّل Sandbox ولا يفرض وحده عزل عمليات التطبيق | Backend حقيقي لكل نظام، وقياس مستوى الإنفاذ، واختبار رفض الكتابة خارج Workspace، ومعالجة فشل العزل دون فتح التنفيذ |
-| Background Jobs and Schedule | VEIO لديه `LunaSubagentManager` ومتعقب مهام وProactive/reminders، لكن المهام الفرعية الحالية foregrounded وصريحة وليست منصة jobs مستقلة | Jobs owner-fenced لكل Session، polling/list/wait/cancel، إشعارات الإكمال داخل الجلسة، وجدولة RFC 5545 مستمرة مع pause/resume/run-now |
+| Background Jobs | أضيف `AgentJobRegistry` داخل `modules/core/veio_background_jobs.py` بملكية per-chat-session و`job_output/list/kill` وربط pytest بالخلفية؛ لكنه in-process فقط ولا يرسل completion wake-up تلقائيًا ولا يستعيد العمليات بعد restart | توسيع Producers لتشمل عمليات أخرى، وإضافة completion notice إلى الواجهة/دورة الوكيل، وبناء backend دائم فقط للمهام التي يمكن استئنافها بأمان؛ لا نحاول إعادة تشغيل عمليات قد تكون نفذت آثارًا جانبية |
+| Schedule | لدى VEIO تذكيرات وموجزات وProactive engine، لكنها ليست بعد خدمة جدولة مهام عامة بمعيار RFC 5545 | خدمة مهام مستمرة بأنواع after/at/every/daily/weekly/cron/rrule، مع pause/resume/run-now، ومعالجة المناطق الزمنية، وتسليم الإشعارات إلى جلسة محددة |
+
 | Agent Teams and Delegation Providers | VEIO لديه مجلس مراجعة ووكلاء متخصصين وSubagent manager محدود؛ لا يوجد حتى الآن نفس اتساع مزودي الأبناء الخارجيين ولوحة Team مشتركة | Provider registry للأبناء، fork من تاريخ الجلسة، رسائل وإيقاف واكتشاف الأبناء، ولوحة مهام مشتركة مع اعتماديات |
 | Full Session Event Sourcing | أضيف سجل أحداث SQLite للجلسات والرسائل مع Replay وHash Chain، لكن `chat_history.json` ما زال نسخة التوافق الأساسية، والسجل لا يسجل بعد كل turn/tool/retry event أو عمليات fork | بعد إثبات الاستقرار: نقل ملكية الحالة تدريجيًا إلى event store، وإضافة أحداث turn/tool/cancellation/compaction وfork/resume مع ترحيل قابل للرجوع واختبارات على سجل محادثات حقيقي |
 | Process Sandbox | تجهيز `.wsb` في VEIO لا يشغّل Sandbox ولا يفرض وحده عزل عمليات التطبيق | Backend حقيقي للعمليات على Windows أولًا، وإنفاذ قابل للقياس، وفشل مغلق عند تعذر العزل؛ لا تُسمى إضافة WASM أو تجهيز ملف .wsb عزلًا عامًا |
@@ -63,15 +66,15 @@
 
 ## نتيجة التحقق
 
-دُفعت التعديلات إلى main، وظهرت تشغيلات GitHub Actions **48809525719** و**48810363879**؛ الاثنان انتهيا قبل تخصيص أي Runner (`runner_id=0` و`steps=[]`) مع تخطي بناء Windows. لذلك لم تنفذ خطوات الاختبار. تشغيل CI كامل فعلي ما زال مطلوبًا، خصوصًا بعد إضافة سجل أحداث المحادثة.
+دُفعت دفعات Tool Registry وSession Event Store السابقة، ثم أضيفت Background Jobs واختباراتها. تشغيلات GitHub Actions القديمة **48809525719** و**48810363879** و**48811499286** لم تخصص Runner (`runner_id=0` و`steps=[]`). أحدث دفعة Jobs لها تشغيل جديد **48813307356**؛ يجب انتظار نتيجته الفعلية قبل إعلان الاختبارات ناجحة أو فاشلة.
 
 ## الخطوة الهندسية التالية
 
-1. إغلاق اختبارات Tool Registry ودورة حياة المهام على Runner فعلي.
-2. تحويل مركز الإضافات إلى معاملات تثبيت وتفعيل وتراجع آمنة، مع الحفاظ على عدم تشغيل أي Plugin تلقائيًا.
-3. تنفيذ Windows CUA Native على مزود مستقل، ثم اختباره على Windows.
-4. بناء Sandbox حقيقي مع إنفاذ قابل للقياس؛ لا يُربط بتنفيذ مهام VEIO قبل إثبات الحدود.
-5. استكمال ترحيل سجل المحادثات تدريجيًا من سجل أحداث الرسائل الحالي إلى مصدر حقيقة event-sourced كامل، مع إضافة turn/tool/fork/resume events دون كسر ملفات المستخدم القديمة.
+1. توسيع Job Producers إلى مهام طويلة أخرى، ثم إضافة إشعار اكتمال داخل واجهة VEIO دون polling.
+2. بناء خدمة Schedule عامة مع recurrence وtime-zone tests وتسليم إلى جلسة مستهدفة.
+3. استكمال Event Sourcing لأحداث turn/tool/fork/resume ونقل ملكية الحالة تدريجيًا من JSON.
+4. بناء Sandbox حقيقي لعمليات Windows مع إثبات إنفاذ الحدود قبل ربطه بالوكيل.
+5. تطوير هوية التطبيق/النافذة ومزودي CUA دون استبدال محرك UIA الموجود.
 
 ## مراجع المصدر
 
