@@ -176,7 +176,7 @@ def test_mode_router_keeps_all_expected_modes_available():
     labels = all_mode_labels()
     assert set(labels) == {
         "chat", "teaching", "study", "research", "planning", "writing",
-        "creative", "execution", "computer", "focus", "vision",
+        "creative", "execution", "browser", "computer", "focus", "vision",
     }
 
 

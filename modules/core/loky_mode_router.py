@@ -175,7 +175,8 @@ _BROWSER = re.compile(
     r"visit\s+(?:the\s+)?(?:website|site|webpage)|browse(?:\s+(?:the\s+)?(?:website|site|web|internet))?|"
     r"navigate\s+to|inspect\s+(?:the\s+)?page|use\s+(?:the\s+)?browser|"
     r"go\s+back|go\s+forward|reload\s+(?:the\s+)?page)"
-)_TEACHING = re.compile(
+)
+_TEACHING = re.compile(
     r"(?:علمني|علميني|علمني|علّم|علّمني|اشرح|اشرحي|فهمني|فهميني|"
     r"درسني|درّسني|علمني ازاي|خطوه بخطوه|خطوه خطوة|ببساطه|"
     r"اختبرني|اسالني|اسألني|اعمل لي اسئله|اسئله تدريب|شرح تفصيلي|"

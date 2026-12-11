@@ -570,6 +570,9 @@ def test_browser_agent_tools_use_luna_central_permission_contract(monkeypatch):
         "browser_scan_course",
         "browser_click_element",
         "browser_type_text",
+        "browser_reload_page",
+        "browser_go_back",
+        "browser_go_forward",
     }
     assert all(spec["permission"] == "browser" for spec in specs.values())
     assert all(spec["risk"] == "costly" for spec in specs.values())

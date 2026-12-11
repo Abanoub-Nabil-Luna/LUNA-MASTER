@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T00:32:38.940763+00:00",
+  "generated_at_utc": "2026-12-11T02:28:08.557680+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -1521,10 +1521,12 @@
         "code_files": [
           "main.py",
           "modules/core/loky_archive_index.py",
+          "modules/core/loky_group13.py",
           "modules/core/loky_group5.py"
         ],
         "code_matched_needle": [
           "الأرشيف الذكي",
+          "LOKY-047",
           "LOKY-047",
           "الأرشيف الذكي"
         ],
@@ -1860,11 +1862,13 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/loky_group13.py",
           "modules/core/loky_group8.py",
           "modules/core/loky_source_rights.py"
         ],
         "code_matched_needle": [
           "مدير الحقوق والمصادر",
+          "LOKY-057",
           "LOKY-057",
           "LOKY-057"
         ],
@@ -2518,10 +2522,14 @@
       "status": "partial",
       "evidence": {
         "code_files": [
+          "main.py",
+          "modules/core/loky_group13.py",
           "modules/core/loky_group7.py",
           "modules/core/loky_task_evidence.py"
         ],
         "code_matched_needle": [
+          "إثبات إنجاز المهام بالأدلة",
+          "LOKY-076",
           "LOKY-076",
           "LOKY-076"
         ],
@@ -3076,10 +3084,12 @@
         "code_files": [
           "main.py",
           "modules/core/loky_gradual_autonomy.py",
+          "modules/core/loky_group13.py",
           "modules/core/loky_group8.py"
         ],
         "code_matched_needle": [
           "الاستقلال التدريجي",
+          "LOKY-092",
           "LOKY-092",
           "LOKY-092"
         ],
@@ -3240,10 +3250,12 @@
         "code_files": [
           "main.py",
           "modules/core/loky_experience_reasoning.py",
+          "modules/core/loky_group13.py",
           "modules/core/loky_group7.py"
         ],
         "code_matched_needle": [
           "الاستنتاج عبر الخبرات",
+          "LOKY-097",
           "LOKY-097",
           "LOKY-097"
         ],
@@ -4564,10 +4576,12 @@
         "code_files": [
           "main.py",
           "modules/core/loky_capability_benchmark.py",
+          "modules/core/loky_group13.py",
           "modules/core/loky_group9.py"
         ],
         "code_matched_needle": [
           "مختبر قياس الذكاء والأداء",
+          "LOKY-138",
           "LOKY-138",
           "LOKY-138"
         ],

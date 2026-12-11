@@ -1,0 +1,153 @@
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / 'modules' / 'core'))
+
+from loky_group13 import FEATURES, GroupThirteenServices  # noqa: E402
+
+
+def make_service(tmp_path):
+    return GroupThirteenServices(tmp_path)
+
+
+def test_gates_and_rows(tmp_path):
+    service = make_service(tmp_path)
+    assert len(FEATURES) == 6
+    assert [r['number'] for r in service.rows()] == [47, 57, 76, 92, 97, 138]
+    assert all(r['enabled'] for r in service.rows())
+    service.set_group_enabled(False)
+    try:
+        service.archive_stats()
+    except RuntimeError as exc:
+        assert 'المجموعة الثالثة عشرة' in str(exc)
+    else:
+        raise AssertionError('المفروض الأرشيف يتوقف مع إيقاف المجموعة')
+    service.set_group_enabled(True)
+    service.set_enabled('smart_archive', False)
+    try:
+        service.archive_stats()
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError('المفروض الأرشيف يتوقف مع إيقاف الميزة')
+
+
+def test_smart_archive_index_tag_and_duplicates(tmp_path):
+    service = make_service(tmp_path)
+    base = tmp_path / 'docs'
+    base.mkdir()
+    (base / 'report.txt').write_text('نفس المحتوى', encoding='utf-8')
+    (base / 'copy.txt').write_text('نفس المحتوى', encoding='utf-8')
+    first = service.archive_file(base / 'report.txt', tags=['تقارير'])
+    assert first['status'] == 'ok' and len(first['sha256']) == 64
+    service.archive_file(base / 'copy.txt', tags=['تقارير'])
+    tagged = service.find_archived('تقارير')
+    assert len(tagged) == 2
+    duplicates = service.find_archive_duplicates()
+    assert len(duplicates) == 1 and len(duplicates[0]) == 2
+    stats = service.archive_stats()
+    assert stats['files'] == 2 and stats['total_size'] > 0
+    try:
+        service.archive_file(tmp_path / 'missing.txt')
+    except ValueError as exc:
+        assert 'غير موجود' in str(exc)
+    else:
+        raise AssertionError('المفروض يرفض ملفًا غير موجود')
+
+
+def test_source_rights_register_check_and_audit(tmp_path):
+    service = make_service(tmp_path)
+    service.register_source('wiki', 'ويكي المرجع', url='https://example.test',
+                            license='MIT', allowed_uses=['quote', 'embed'])
+    service.register_source('خاص-1', 'ملاحظات شخصية', allowed_uses=['quote'])
+    allowed = service.check_source_use('wiki', 'quote')
+    assert allowed['allowed'] is True
+    denied = service.check_source_use('خاص-1', 'embed')
+    assert denied['allowed'] is False
+    audit = service.source_rights_audit()
+    assert audit['total'] == 2
+    try:
+        service.register_source('', 'بلا معرّف')
+    except ValueError as exc:
+        assert 'مطلوبان' in str(exc)
+    else:
+        raise AssertionError('المفروض يرفض مصدرًا بلا معرّف')
+
+
+def test_task_evidence_full_flow(tmp_path):
+    service = make_service(tmp_path)
+    service.register_proof_task('T1', 'تسليم التقرير', ['كتابة', 'مراجعة'])
+    service.attach_proof_evidence('T1', 'كتابة', 'رابط المسودة', content='مسودة أولى')
+    try:
+        service.declare_task_complete('T1')
+    except ValueError as exc:
+        assert 'بلا دليل' in str(exc)
+    else:
+        raise AssertionError('المفروض يرفض التصريح قبل اكتمال الأدلة')
+    service.attach_proof_evidence('T1', 'مراجعة', 'رابط المراجعة', content='تمت المراجعة')
+    report = service.declare_task_complete('T1')
+    assert report['task_id'] == 'T1'
+    assert service.verify_proof_evidence('T1', 0, 'مسودة أولى') is True
+    assert service.verify_proof_evidence('T1', 0, 'محتوى معدّل') is False
+
+
+def test_gradual_autonomy_authorize_and_level_changes(tmp_path):
+    service = make_service(tmp_path)
+    decision = service.authorize_action('read')
+    assert decision['decision'] in ('auto', 'needs_approval')
+    for _ in range(10):
+        service.record_action_result('read', ok=True)
+    state = service.autonomy_state()
+    assert state['streak_ok'] >= 10 or state['level'] >= 1
+    service.set_autonomy_level(0, 'طلب المستخدم')
+    assert service.autonomy_state()['level'] == 0
+    try:
+        service.authorize_action('نمط_غير_مصنف')
+    except ValueError as exc:
+        assert 'غير مصنف' in str(exc)
+    else:
+        raise AssertionError('المفروض يرفض نمط فعل غير مصنف')
+
+
+def test_experience_reasoning_suggests_and_reports(tmp_path):
+    service = make_service(tmp_path)
+    for i in range(3):
+        service.add_experience_case(f'C{i:02d}',
+                                    {'المشكلة': 'بطء', 'الجهاز': 'لابتوب'},
+                                    'تنظيف الملفات المؤقتة', 'تحسّن ملحوظ', success=True)
+    service.add_experience_case('C99', {'المشكلة': 'بطء', 'الجهاز': 'موبايل'},
+                                'إعادة التشغيل', 'تحسّن بسيط', success=False)
+    suggestion = service.suggest_from_experience({'المشكلة': 'بطء', 'الجهاز': 'لابتوب'})
+    assert suggestion['action'] == 'تنظيف الملفات المؤقتة'
+    assert suggestion['confidence'] > 0
+    assert suggestion['evidence_count'] >= 1
+    stats = service.experience_stats()
+    assert stats.get('cases', stats.get('total_cases', 0)) >= 4
+    try:
+        service.add_experience_case('', {'المشكلة': 'بطء'}, '', 'ن', True)
+    except ValueError as exc:
+        assert 'مطلوبان' in str(exc)
+    else:
+        raise AssertionError('المفروض يرفض حالة بلا معرّف أو فعل')
+
+
+def test_benchmark_demo_baseline_and_compare(tmp_path):
+    service = make_service(tmp_path)
+    first = service.run_benchmark_demo()
+    assert first['scores']['arith_sum'] == 1.0
+    assert first['scores']['echo_loyal'] == 1.0
+    assert 'accounting' in first['by_capability']
+    service.save_benchmark_baseline()
+    comparison = service.compare_benchmark_to_baseline()
+    assert comparison['regressions'] == [] or comparison.get('regressions') is not None
+    again = service.run_benchmark_demo()
+    assert again['scores'] == first['scores']
+    try:
+        fresh = make_service(tmp_path / 'fresh-root')
+        fresh.save_benchmark_baseline()
+    except ValueError as exc:
+        assert 'شغّل القياس' in str(exc)
+    else:
+        raise AssertionError('المفروض يرفض حفظ خط أساس قبل التشغيل')

@@ -2,6 +2,8 @@
 from __future__ import annotations
 import re
 
+from loky_mode_router import normalize_text
+
 # These are explicit task/action phrases, not ordinary conversational questions.
 _ACTION = re.compile(
     r'(?:عدّل|عدل|تعدل|تعدّل|اصلح|أصلح|تصلح|صلّح|صلح|نفّذ|نفذ|تنفذ|اختبر|تختبر|شغّل الاختبارات|شغل الاختبارات|'
@@ -26,6 +28,10 @@ def should_route_to_agent(message: str, has_attachments: bool = False) -> bool:
     text = str(message or '').strip()
     if not text:
         return False
-    if has_attachments and _ACTION.search(text):
+    normalized = normalize_text(text)
+    if has_attachments and (_ACTION.search(text) or _ACTION.search(normalized)):
         return True
-    return bool(_ACTION.search(text) or _BROWSER_ACTION.search(text))
+    return bool(
+        _ACTION.search(text) or _ACTION.search(normalized)
+        or _BROWSER_ACTION.search(text) or _BROWSER_ACTION.search(normalized)
+    )

@@ -114,6 +114,7 @@ from loky_group10 import GroupTenServices, FEATURES as GROUP_TEN_FEATURES
 from loky_extra_hub import ExtraHubServices, FEATURES as EXTRA_FEATURES
 from loky_group11 import GroupElevenServices, FEATURES as GROUP_ELEVEN_FEATURES
 from loky_group12 import GroupTwelveServices, FEATURES as GROUP_TWELVE_FEATURES
+from loky_group13 import GroupThirteenServices, FEATURES as GROUP_THIRTEEN_FEATURES
 from lok_capabilities import (
     CapabilityRegistry, DocumentReader, BackupManager, PluginRegistry,
     LocalKnowledgeBase, VSCodeTools, MediaController, ScreenReader,
@@ -337,6 +338,7 @@ GROUP_TEN = GroupTenServices(BASE_DIR)
 EXTRA_HUB = ExtraHubServices(BASE_DIR)
 GROUP_ELEVEN = GroupElevenServices(BASE_DIR)
 GROUP_TWELVE = GroupTwelveServices(BASE_DIR)
+GROUP_THIRTEEN = GroupThirteenServices(BASE_DIR)
 # خط الأساس 226 عنصرًا محفوظ؛ سجل المتطلبات الموسّع يضم 160 عنصر كتالوج + 78 قدرة ضمن الأنظمة الـ11.
 ARCHITECTURE = UnifiedArchitecture.from_project(BASE_DIR, FEATURES)
 HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWLEDGE, safety=LOK,
@@ -4473,6 +4475,12 @@ def open_features_center(embedded=False):
     else:
         group_twelve_button.clicked.connect(open_group_twelve_center)
     bulk_row.addWidget(group_twelve_button)
+    group_thirteen_button = QPushButton('فتح المجموعة الثالثة عشرة: الأرشيف والحقوق والأدلة ←')
+    if embedded:
+        group_thirteen_button.clicked.connect(lambda: feature_sections.setCurrentIndex(14))
+    else:
+        group_thirteen_button.clicked.connect(open_group_thirteen_center)
+    bulk_row.addWidget(group_thirteen_button)
     outer.addLayout(bulk_row)
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
@@ -4522,7 +4530,10 @@ def open_features_center(embedded=False):
     group_twelve_toggle = QCheckBox('تشغيل ميزات المجموعة الثانية عشرة')
     group_twelve_toggle.setChecked(bool(GROUP_TWELVE.data.get('groups', {}).get('group12', True)))
     group_twelve_toggle.toggled.connect(GROUP_TWELVE.set_group_enabled)
-    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle); group_switches.addWidget(group_eight_toggle); group_switches.addWidget(group_nine_toggle); group_switches.addWidget(group_ten_toggle); group_switches.addWidget(extra_hub_toggle); group_switches.addWidget(group_eleven_toggle); group_switches.addWidget(group_twelve_toggle)
+    group_thirteen_toggle = QCheckBox('تشغيل ميزات المجموعة الثالثة عشرة')
+    group_thirteen_toggle.setChecked(bool(GROUP_THIRTEEN.data.get('groups', {}).get('group13', True)))
+    group_thirteen_toggle.toggled.connect(GROUP_THIRTEEN.set_group_enabled)
+    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle); group_switches.addWidget(group_eight_toggle); group_switches.addWidget(group_nine_toggle); group_switches.addWidget(group_ten_toggle); group_switches.addWidget(extra_hub_toggle); group_switches.addWidget(group_eleven_toggle); group_switches.addWidget(group_twelve_toggle); group_switches.addWidget(group_thirteen_toggle)
     outer.addLayout(group_switches)
     skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة والثامنة والتاسعة والعاشرة والقدرات الإضافية مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
     skills_note.setWordWrap(True)
@@ -4586,6 +4597,7 @@ def open_features_center(embedded=False):
             (open_extra_center, 'القدرات الإضافية · عقل لونا الموصول'),
             (open_group_eleven_center, 'المجموعة الحادية عشرة · الأجهزة والإدراك'),
             (open_group_twelve_center, 'المجموعة الثانية عشرة · الملفات والوقت والتشخيص'),
+            (open_group_thirteen_center, 'المجموعة الثالثة عشرة · الأرشيف والحقوق والأدلة'),
         )
         loaded_feature_groups = set()
         for _builder, _title in feature_groups:
@@ -5410,6 +5422,41 @@ def open_group_twelve_center(embedded=False):
     lay,out=page(44,'التنبؤ بالمشكلات والمخاطر','risk_prediction'); lay.addWidget(button(out,lambda:(GROUP_TWELVE.record_metric('حرارة_المعالج',40.0,70.0,85.0),GROUP_TWELVE.record_metric('حرارة_المعالج',48.0,70.0,85.0),GROUP_TWELVE.record_metric('حرارة_المعالج',56.0,70.0,85.0),GROUP_TWELVE.predict_risk('حرارة_المعالج'),GROUP_TWELVE.risks_report())[-1],'سجّل قراءات مؤشر من جهازك وشاهد الاتجاه والمستوى والدقائق حتى حد التحذير'))
     def toggle_all(value):
         for _,_,key in GROUP_TWELVE_FEATURES: GROUP_TWELVE.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
+
+
+def open_group_thirteen_center(embedded=False):
+    if not GROUP_THIRTEEN.data.get('groups', {}).get('group13', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الثالثة عشرة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الثالثة عشرة: الأرشيف والحقوق والأدلة — 6 ميزات')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('نوى محلية صادقة مكملة لقدرات لونا الحالية (بدون تكرار أي قدرة موجودة): أرشفة ذكية بوسوم وبصمات SHA-256 واكتشاف التكرارات، إدارة حقوق مصادر التعلم (اقتباس/تضمين/إعادة نشر)، دفتر إثبات إنجاز المهام بالأدلة، استقلالية تدريجية آمنة ترتفع بالنجاح وتنخفض بالأخطاء، استنتاج عبر حالات الخبرة المتشابهة، ومختبر قياس قدرات بخط أساس محلي. كل شيء داخلي وبلا شبكة.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل ميزات المجموعة الثالثة عشرة'); master.setChecked(all(x['enabled'] for x in GROUP_THIRTEEN.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_THIRTEEN.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_THIRTEEN.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذّر تنفيذ الميزة',str(e))
+    def button(out,fn,label):
+        b=QPushButton(label); b.clicked.connect(lambda checked=False,o=out,f=fn: run(o,f)); return b
+    lay,out=page(47,'الأرشيف الذكي','smart_archive'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.archive_file(BASE_DIR/'README.md',['مشروع','جذر']),GROUP_THIRTEEN.find_archived('مشروع'),GROUP_THIRTEEN.find_archive_duplicates(),GROUP_THIRTEEN.archive_stats())[-1],'أرشف ملفًا من مشروعك بوسوم ثم ابحث بالوسم واكتشف التكرارات وشاهد الإحصاءات'))
+    lay,out=page(57,'إدارة الحقوق والمصادر','source_rights'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.register_source('ويكي-مرجع','ويكي المرجع',url='https://example.test',license='MIT',allowed_uses=['quote','embed']),GROUP_THIRTEEN.register_source('خاص-1','ملاحظات شخصية',allowed_uses=['quote']),GROUP_THIRTEEN.check_source_use('ويكي-مرجع','quote'),GROUP_THIRTEEN.check_source_use('خاص-1','embed'),GROUP_THIRTEEN.source_rights_audit())[-1],'سجّل مصدرًا مرخّصًا وآخر خاصًا ثم اختبر الاستخدام المسموح وراجع تقرير الحقوق'))
+    lay,out=page(76,'إثبات إنجاز المهام بالأدلة','task_evidence'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.register_proof_task('مهمة-عرض','عرض توضيحي للإثبات',['تحضير','تنفيذ']),GROUP_THIRTEEN.attach_proof_evidence('مهمة-عرض','تحضير','تم تجهيز الملفات','محتوى الدليل الأول'),GROUP_THIRTEEN.attach_proof_evidence('مهمة-عرض','تنفيذ','تم التنفيذ والتحقق','محتوى الدليل الثاني'),GROUP_THIRTEEN.declare_task_complete('مهمة-عرض'),GROUP_THIRTEEN.proof_report('مهمة-عرض'))[-1],'سجّل مهمة بمعايير إنجاز وأرفق أدلة ببصمة SHA-256 ثم أعلن الإنجاز وشاهد التقرير'))
+    lay,out=page(92,'الاستقلالية التدريجية','gradual_autonomy'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.authorize_action('read'),GROUP_THIRTEEN.record_action_result('read',True),GROUP_THIRTEEN.record_action_result('read',True),GROUP_THIRTEEN.record_action_result('read',True),GROUP_THIRTEEN.autonomy_state())[-1],'اجرأ فعلًا منخفض الخطورة وسجّل نتائجه الناجحة وشاهد كيف ترتفع درجة الاستقلالية تدريجيًا'))
+    lay,out=page(97,'الاستنتاج عبر الخبرات','experience_reasoning'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.add_experience_case('ح-1',{'جهاز':'لابتوب','عرض':'بطء'},'تنظيف بدء التشغيل','تحسّن ملحوظ',True),GROUP_THIRTEEN.add_experience_case('ح-2',{'جهاز':'لابتوب','عرض':'بطء'},'تنظيف بدء التشغيل','تحسّن ملحوظ',True),GROUP_THIRTEEN.add_experience_case('ح-3',{'جهاز':'لابتوب','عرض':'بطء'},'تحديث التعريفات','بلا تحسّن',False),GROUP_THIRTEEN.suggest_from_experience({'جهاز':'لابتوب','عرض':'بطء'}),GROUP_THIRTEEN.experience_stats())[-1],'أضف حالات خبرة متشابهة ثم اطلب اقتراحًا لسياق مماثل وشاهد الثقة وعدد الأدلة'))
+    lay,out=page(138,'مختبر قياس الذكاء والأداء','capability_benchmark'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.run_benchmark_demo(),GROUP_THIRTEEN.save_benchmark_baseline(),GROUP_THIRTEEN.compare_benchmark_to_baseline())[-1],'شغّل قياسًا تجريبيًا محليًا لقدرات لونا ثم احفظ خط أساس وقارن نتائج جديدة به'))
+    def toggle_all(value):
+        for _,_,key in GROUP_THIRTEEN_FEATURES: GROUP_THIRTEEN.set_enabled(key,value)
         for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
     master.toggled.connect(toggle_all)
     if not embedded:
