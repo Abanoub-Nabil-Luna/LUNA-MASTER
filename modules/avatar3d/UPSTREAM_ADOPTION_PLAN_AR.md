@@ -104,3 +104,11 @@ A replacement model is approved only when all of these pass:
 - Do not claim Windows visual acceptance, Arabic phoneme accuracy, or performance benchmarks until measured on the target device.
 - Keep VEIO as the product name and LUNA as the character/persona name.
 - Keep main as the canonical branch; use this fresh branch for reviewable, selective adoption.
+
+## Implementation progress (2026-12-11)
+
+- Selected AILIS modules are vendored at pinned source commit `361a733e1a613eec7e63d334b48ff18d8c23a6c1`, with AILIS and ChatVRM/Amica license notices retained.
+- `AilisPersonaAdapter` is now connected to the live `main.js` payload path. Supported emotion states are routed to the existing MotionEngine FACS catalog; supported gesture intents are mapped to existing gestures; scene mood changes the avatar stage background.
+- Arabic emotion keyword detection was corrected to use Unicode letter boundaries (ASCII `\\b` does not correctly delimit Arabic words).
+- This is an incremental integration, not a claim of full scene-lighting/camera integration or full AILIS behavior-scheduler adoption. The AILIS behavior scheduler directly targets a VRM runtime and remains isolated until a safe TalkingHead-compatible adapter is justified.
+- GitHub Actions runs for the initial and follow-up PR revisions have reported failure, but the connector did not expose job step logs; no passing CI result is claimed. Re-run and diagnose in the repository before merge.
