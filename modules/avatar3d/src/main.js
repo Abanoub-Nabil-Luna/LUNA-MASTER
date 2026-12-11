@@ -94,6 +94,8 @@ const activeFaceCalibrationMorphs = new Set();
 const humanMotionBridge = new HumanMotionBridge({ transitionMs: 145 });
 const behaviorGestureState = {};
 let lastPersonaGesture = "";
+let lastPersonaGestureIntent = "";
+let lastPersonaExpression = "";
 
 const CALIBRATION_GROUPS = [
   { key: "position", title: "موضع الغرض من راحة اليد", min: -0.25, max: 0.25, step: 0.005, scale: 1, unit: "m" },
@@ -325,7 +327,10 @@ const personaAdapter = new AilisPersonaAdapter({
     const best = Object.entries(mix || {})
       .filter(([name, weight]) => motion.face.facs.expressions[name] && Number(weight) > 0.02)
       .sort((a, b) => b[1] - a[1])[0];
-    if (best) motion.face.play(best[0]);
+    if (best && best[0] !== lastPersonaExpression) {
+      lastPersonaExpression = best[0];
+      motion.face.play(best[0]);
+    }
   },
   applySceneMood(mood) {
     if (!shell || !mood) return;
@@ -333,7 +338,8 @@ const personaAdapter = new AilisPersonaAdapter({
     shell.style.setProperty("--luna-persona-background", String(mood.background || "#071827"));
   },
   playMotion(intent) {
-    if (!motion?.body || currentAvatarState === "speaking") return false;
+    if (!motion?.body || currentAvatarState === "speaking" || lastPersonaGestureIntent === intent) return false;
+    lastPersonaGestureIntent = intent;
     const name = PERSONA_GESTURE_TO_MOTION[intent];
     if (!name || !motion.body.names.includes(name) || lastPersonaGesture === name) return false;
     lastPersonaGesture = name;
@@ -374,6 +380,8 @@ function applyState(payload) {
       },
       display_text: payload.display_text || frame.text || frame.transcript || "",
     });
+    const activeIntent = personaAdapter.getState().surface.gestureIntent;
+    if (activeIntent === "none") lastPersonaGestureIntent = "";
   }
 
   if (!head || !head.armature || !motion) return;
