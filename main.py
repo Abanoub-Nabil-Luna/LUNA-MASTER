@@ -7160,13 +7160,14 @@ def _build_agent_tools(privacy_local):
         risk="read",
     ))
 
-    _LUNA_VIRTUAL_PROP_IDS = {"phone", "tablet", "cup", "stylus", "laser", "card"}
     _AGENT_LUNA_VIRTUAL_PROP_DESCRIPTION = (
         "Show, transfer or clear one of LUNA's six procedural hand props in the local 3D renderer. "
         "Requires the user-enabled virtual props setting and a one-use app_control approval."
     )
 
     if bool(PARTIAL_FEATURES.state.get("virtual_props_enabled", False)):
+        _LUNA_VIRTUAL_PROP_IDS = {"phone", "tablet", "cup", "stylus", "laser", "card"}
+
         def manage_luna_virtual_prop(args):
             if LOK.emergency_stopped:
                 return "تم رفض التعامل مع الغرض الافتراضي لأن إيقاف الطوارئ مفعّل."
