@@ -14,7 +14,7 @@ def test_workcopy_requires_existing_fbx_and_blend_destination(tmp_path: Path):
     source = tmp_path / "MetaPerson.fbx"
     source.write_bytes(b"fbx")
     output = tmp_path / "LUNA.veio-work.blend"
-    assert WORKCOPY._validate_paths(source, output) == (source.resolve(), output.with_suffix(".blend.json").resolve())
+    assert WORKCOPY._validate_paths(source, output) == (source.resolve(), output.resolve(), output.with_suffix(".blend.json").resolve())
 
 
 def test_workcopy_refuses_to_overwrite_original_fbx(tmp_path: Path):
@@ -46,7 +46,7 @@ def test_workcopy_allows_explicit_replace_of_work_copy_only(tmp_path: Path):
     source.write_bytes(b"fbx")
     output = tmp_path / "LUNA.veio-work.blend"
     output.write_bytes(b"existing")
-    assert WORKCOPY._validate_paths(source, output, force=True)[0] == source.resolve()
+    assert WORKCOPY._validate_paths(source, output, force=True) == (source.resolve(), output.resolve(), output.with_suffix(".blend.json").resolve())
 
 
 def test_workcopy_rejects_non_fbx_sources_and_non_blend_destinations(tmp_path: Path):
