@@ -120,6 +120,53 @@ def validate_recurrence_rule(value: Any) -> dict[str, Any]:
         raise ValueError("قاعدة التكرار غير صالحة.")
     kind = str(value.get("kind", "")).strip().lower()
     zone_name = _validated_time_zone(value.get("time_zone"))
+    if kind == "rrule":
+        expression = str(value.get("expression", "") or "").strip()
+        if expression.upper().startswith("RRULE:"):
+            expression = expression.split(":", 1)[1].strip()
+        if (
+            not expression
+            or len(expression) > 512
+            or "\n" in expression
+            or "\r" in expression
+            or not re.fullmatch(r"[A-Za-z0-9=;,:+TZ.\-]+", expression)
+            or not re.search(r"(?:^|;)FREQ=(?:SECONDLY|MINUTELY|HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(?:;|$)", expression, re.I)
+        ):
+            raise ValueError("RRULE يجب أن يكون سطر RFC 5545 واحدًا ويحتوي على FREQ صالح.")
+        try:
+            from dateutil.rrule import rrulestr
+        except ImportError:
+            pass
+        else:
+            sample_zone = ZoneInfo(zone_name) if zone_name else timezone.utc
+            sample_start = datetime(2000, 1, 3, 9, 0, tzinfo=sample_zone)
+            try:
+                rrulestr(expression, dtstart=sample_start)
+            except Exception:
+                raise ValueError("قاعدة RRULE غير صالحة أو تحتوي على خاصية غير مدعومة.") from None
+        result = {"kind": "rrule", "expression": expression}
+        if zone_name:
+            result["time_zone"] = zone_name
+        raw_start = value.get("dtstart")
+        if raw_start not in (None, ""):
+            try:
+                start = datetime.fromisoformat(str(raw_start).strip().replace("Z", "+00:00"))
+            except (TypeError, ValueError):
+                raise ValueError("DTSTART المحفوظ داخل قاعدة RRULE غير صالح.") from None
+            if start.tzinfo is None:
+                if zone_name:
+                    zone = ZoneInfo(zone_name)
+                    candidate = start.replace(tzinfo=zone, fold=0)
+                    round_trip = candidate.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None)
+                    if round_trip != start:
+                        raise ValueError("DTSTART يقع في وقت محلي غير موجود بسبب الانتقال الصيفي.")
+                    start = candidate
+                else:
+                    start = start.astimezone()
+            elif zone_name:
+                start = start.astimezone(ZoneInfo(zone_name))
+            result["dtstart"] = start.isoformat()
+        return result
     if kind == "cron":
         expression = _cron_expression(str(value.get("expression", "")))
         if not expression:
@@ -173,6 +220,17 @@ def parse_recurrence_schedule(schedule: str, time_zone: str | None = None) -> di
         raise ValueError("اكتب جدول التكرار المطلوب.")
 
     zone_name = _validated_time_zone(time_zone)
+    raw_schedule = str(schedule or "").strip()
+    rrule_expression = (
+        raw_schedule.split(":", 1)[1].strip()
+        if raw_schedule.upper().startswith("RRULE:")
+        else raw_schedule
+    )
+    if rrule_expression.upper().startswith("FREQ="):
+        return validate_recurrence_rule({
+            "kind": "rrule", "expression": rrule_expression, "time_zone": zone_name
+        })
+
     cron_expression = _cron_expression(schedule)
     if cron_expression:
         return validate_recurrence_rule({
@@ -232,6 +290,38 @@ def next_recurrence_time(rule: dict[str, Any], after: datetime) -> datetime:
     zone = ZoneInfo(zone_name) if zone_name else None
     reference = after.astimezone(zone) if zone else after.astimezone()
     kind = rule["kind"]
+    if kind == "rrule":
+        try:
+            from dateutil.rrule import rrulestr
+        except ImportError:
+            raise RecurrenceDependencyError(
+                "قواعد RRULE تحتاج الاعتماد الاختياري python-dateutil."
+            ) from None
+        raw_start = rule.get("dtstart")
+        if raw_start:
+            try:
+                series_start = datetime.fromisoformat(str(raw_start).replace("Z", "+00:00"))
+            except (TypeError, ValueError):
+                raise ValueError("DTSTART المحفوظ داخل قاعدة RRULE غير صالح.") from None
+            if zone is not None:
+                if series_start.tzinfo is None:
+                    series_start = series_start.replace(tzinfo=zone, fold=0)
+                else:
+                    series_start = series_start.astimezone(zone)
+        else:
+            series_start = reference
+        try:
+            recurrence = rrulestr(rule["expression"], dtstart=series_start)
+            result = recurrence.after(reference, inc=False)
+        except Exception:
+            raise ValueError("تعذر حساب الموعد التالي من قاعدة RRULE.") from None
+        if result is None:
+            raise ValueError("انتهت كل مرات قاعدة RRULE المحددة.")
+        if result.tzinfo is None and reference.tzinfo is not None:
+            result = result.replace(tzinfo=reference.tzinfo)
+        if zone is not None:
+            return result.astimezone(zone)
+        return result.astimezone(reference.tzinfo) if result.tzinfo else result
     if kind == "interval":
         # Intervals mean elapsed time, not a wall-clock jump across DST.
         return (
@@ -519,6 +609,11 @@ class ProactiveEngine(QObject):
             raise ValueError(f"محتوى التذكير أطول من {MAX_REMINDER_TEXT} حرف.")
         rule = parse_recurrence_schedule(schedule, time_zone=time_zone)
         now = self._now()
+        if rule["kind"] == "rrule":
+            series_zone = ZoneInfo(rule["time_zone"]) if rule.get("time_zone") else None
+            series_start = now.astimezone(series_zone) if series_zone else now.astimezone()
+            rule["dtstart"] = series_start.isoformat()
+            rule = validate_recurrence_rule(rule)
         due = next_recurrence_time(rule, now)
         reminder = {
             "id": uuid.uuid4().hex,
