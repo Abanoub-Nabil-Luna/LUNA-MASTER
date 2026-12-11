@@ -32,7 +32,8 @@
 | Tool Registry والعقود | **modules/core/veio_tool_registry.py** | سجل أدوات هرمي، ونطاقات، وShadowing، وتسجيل قابل للإزالة، وقيود allow/deny، والتحقق من مخططات JSON للمدخلات والمخرجات، وحدود حجم وبيانات JSON، وتسلسل الأدوات غير الآمنة للتوازي |
 | تكامل Agent Loop | **modules/core/loky_agent_loop.py** | تكييف أدوات VEIO القديمة عبر Legacy Adapter، ورفض مفاتيح المعاملات غير المعلنة، والتحقق من JSON قبل التنفيذ؛ كل التنفيذ يمر عبر registry مع قفل وأحداث lifecycle، مع الحفاظ على هوية نفس كائن المعاملات حتى تظل موافقة VEIO مرتبطة بالفعل نفسه وتُرفض إذا عدّل handler الهدف بعد الموافقة |
 | سجل دورة حياة Agent | **modules/core/agent_task_lifecycle.py** | سجل SQLite اختياري قائم على أحداث متتابعة مع Hash Chain، واستعادة الحالات بعد انقطاع التطبيق، وتسجيل حالة الموافقات والتقدم والتحقق |
-| تفعيل السجل | **main.py** | يستخدم VEIO سجلًا محليًا تحت lok_data/agent_task_lifecycle.sqlite3 ويغلق الاتصال عند خروج العملية |
+| سجل أحداث المحادثة | **modules/core/veio_session_event_store.py** | سجل SQLite ملحق فقط لأحداث إنشاء/تعديل/حذف الجلسة، وإلحاق الرسائل وتعديلها، وترتيب الجلسات وتحديد النشطة؛ مع Replay وHash Chain وكشف العبث |
+| تفعيل السجلات | **main.py** | يستخدم VEIO سجلين محليين تحت lok_data؛ يحفظ chat_history.json ذريًا أولًا ثم يزامن سجل الأحداث، ويستعيد من SQLite فقط عند غياب/تلف JSON. ملف JSON يظل نسخة التوافق الأساسية حاليًا |
 | اختبارات جديدة | **tests/test_veio_tool_registry.py** و**tests/test_agent_task_lifecycle_persistence.py** | تغطي التحقق، والنطاقات، والقيود، والاستعادة، والخصوصية، وكشف تلف سلسلة الأحداث |
 
 ### حدود السجل الدائم
@@ -51,7 +52,7 @@
 | Process Sandbox | تجهيز .wsb في VEIO لا يشغّل Sandbox ولا يفرض وحده عزل عمليات التطبيق | Backend حقيقي لكل نظام، وقياس مستوى الإنفاذ، واختبار رفض الكتابة خارج Workspace، ومعالجة فشل العزل دون فتح التنفيذ |
 | Background Jobs and Schedule | VEIO لديه `LunaSubagentManager` ومتعقب مهام وProactive/reminders، لكن المهام الفرعية الحالية foregrounded وصريحة وليست منصة jobs مستقلة | Jobs owner-fenced لكل Session، polling/list/wait/cancel، إشعارات الإكمال داخل الجلسة، وجدولة RFC 5545 مستمرة مع pause/resume/run-now |
 | Agent Teams and Delegation Providers | VEIO لديه مجلس مراجعة ووكلاء متخصصين وSubagent manager محدود؛ لا يوجد حتى الآن نفس اتساع مزودي الأبناء الخارجيين ولوحة Team مشتركة | Provider registry للأبناء، fork من تاريخ الجلسة، رسائل وإيقاف واكتشاف الأبناء، ولوحة مهام مشتركة مع اعتماديات |
-| Session Event Store | سجل محادثات VEIO الأساسي ما زال `chat_history.json`؛ تمت إضافة سجل دائم لمهام الوكيل فقط | ترحيل آمن إلى أحداث جلسات (messages/turns/tool events) مع replay وfork واستعادة، مع إبقاء ترحيل JSON القديم واختبارات سلامة البيانات |
+| Full Session Event Sourcing | أضيف سجل أحداث SQLite للجلسات والرسائل مع Replay وHash Chain، لكن `chat_history.json` ما زال نسخة التوافق الأساسية، والسجل لا يسجل بعد كل turn/tool/retry event أو عمليات fork | بعد إثبات الاستقرار: نقل ملكية الحالة تدريجيًا إلى event store، وإضافة أحداث turn/tool/cancellation/compaction وfork/resume مع ترحيل قابل للرجوع واختبارات على سجل محادثات حقيقي |
 | Process Sandbox | تجهيز `.wsb` في VEIO لا يشغّل Sandbox ولا يفرض وحده عزل عمليات التطبيق | Backend حقيقي للعمليات على Windows أولًا، وإنفاذ قابل للقياس، وفشل مغلق عند تعذر العزل؛ لا تُسمى إضافة WASM أو تجهيز ملف .wsb عزلًا عامًا |
 | Browser Provider lifecycle | VEIO لديه Playwright adapter بملف Chromium معزول وبوابة موافقة، كما أن لديه اختيارًا اختياريًا لمحرك browser-use | توحيد واجهة المزودين، وربط كل متصفح بالجلسة المالكة، وإغلاق الموارد المملوكة عند الإلغاء/انتهاء الجلسة، واختبارات التبديل بين المزودات |
 | Profile and bundle composition | لدى VEIO متجر وإدارة Skills وMCP وWASM plugins موقعة وتثبيت مرحلي؛ لا نعيد بناء دورة الإضافة الأساسية | ما يزال مجالًا لتحسين Profiles/lockfiles وحل تبعيات الحزم وتوافق نسخ مجموعة إضافات وتراجع ذري لمجموعة كاملة |
@@ -60,7 +61,7 @@
 
 ## نتيجة التحقق
 
-دُفعت التعديلات إلى main، وظهرت تشغيلات GitHub Actions **48809525719** و**48810363879**. انتهى الاثنان بـfailure قبل تخصيص أي Runner: بيانات الوظائف أظهرت runner_id=0 وsteps=[]، مع تخطي بناء Windows. لذلك لم تنفذ خطوات الاختبار؛ لا يمكن اعتبارها نجاحًا ولا فشلًا برمجيًا، وما زال CI الفعلي الكامل مطلوبًا.
+دُفعت التعديلات إلى main، وظهرت تشغيلات GitHub Actions **48809525719** و**48810363879**؛ الاثنان انتهيا قبل تخصيص أي Runner (`runner_id=0` و`steps=[]`) مع تخطي بناء Windows. لذلك لم تنفذ خطوات الاختبار. تشغيل CI كامل فعلي ما زال مطلوبًا، خصوصًا بعد إضافة سجل أحداث المحادثة.
 
 ## الخطوة الهندسية التالية
 
