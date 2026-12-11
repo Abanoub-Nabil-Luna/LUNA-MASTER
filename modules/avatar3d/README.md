@@ -272,3 +272,15 @@ npm run test:motion
 
 These tests are authored but have not yet been executed on a valid GitHub runner; do not interpret their presence as a passing CI result.
 
+## Local VRM character library
+
+Imported VRM 0.x/1.0 models are validated before being stored in VEIO's local avatar library. The library is keyed by the SHA-256 digest of each model, so importing the same file twice does not create duplicates. Selecting a library entry copies it atomically into the active-model slot and restores it through the existing three-vrm renderer. The context menu shows the local model title, author and license metadata; inactive entries can be removed only after a confirmation. The active entry cannot be removed until another model is selected.
+
+The library stores the local VRM binaries under `lok_data/avatar_models/library/` and keeps the active compatibility file as `luna_avatar.vrm`. It does not upload models or download external assets. The 100 MB per-model validation limit and self-contained-resource requirement remain in force.
+
+Library safety tests:
+
+```powershell
+pytest -q tests/test_luna_vrm_renderer.py
+```
+
