@@ -15,6 +15,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QMessageBox
@@ -99,10 +100,24 @@ def _simple_cron_fields(expression: str) -> tuple[str, str] | None:
     return minute, hour
 
 
+def _validated_time_zone(value: Any) -> str | None:
+    if value in (None, ""):
+        return None
+    name = str(value).strip()
+    if not name or len(name) > 100 or any(ord(char) < 32 for char in name):
+        raise ValueError("منطقة التوقيت غير صالحة.")
+    try:
+        ZoneInfo(name)
+    except ZoneInfoNotFoundError:
+        raise ValueError(f"منطقة التوقيت غير معروفة: {name}") from None
+    return name
+
+
 def validate_recurrence_rule(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError("قاعدة التكرار غير صالحة.")
     kind = str(value.get("kind", "")).strip().lower()
+    zone_name = _validated_time_zone(value.get("time_zone"))
     if kind == "cron":
         expression = _cron_expression(str(value.get("expression", "")))
         if not expression:
@@ -111,12 +126,14 @@ def validate_recurrence_rule(value: Any) -> dict[str, Any]:
             from croniter import croniter
         except ImportError:
             # Preserve advanced stored cron rules if the optional parser is absent.
-            # Creation/execution will fail closed with a specific dependency message.
             pass
         else:
             if not croniter.is_valid(expression):
                 raise ValueError("تعبير Cron غير صالح.")
-        return {"kind": "cron", "expression": expression}
+        result = {"kind": "cron", "expression": expression}
+        if zone_name:
+            result["time_zone"] = zone_name
+        return result
     if kind == "interval":
         seconds = int(value.get("seconds", 0))
         if seconds < 60 or seconds > 365 * 24 * 3600:
@@ -126,7 +143,10 @@ def validate_recurrence_rule(value: Any) -> dict[str, Any]:
         clock = str(value.get("time", ""))
         if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", clock):
             raise ValueError("وقت التكرار غير صالح.")
-        return {"kind": kind, "time": clock}
+        result = {"kind": kind, "time": clock}
+        if zone_name:
+            result["time_zone"] = zone_name
+        return result
     if kind == "weekly":
         clock = str(value.get("time", ""))
         weekday = int(value.get("weekday", -1))
@@ -134,20 +154,24 @@ def validate_recurrence_rule(value: Any) -> dict[str, Any]:
             raise ValueError("يوم الأسبوع غير صالح.")
         if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", clock):
             raise ValueError("وقت التكرار غير صالح.")
-        return {"kind": "weekly", "weekday": weekday, "time": clock}
+        result = {"kind": "weekly", "weekday": weekday, "time": clock}
+        if zone_name:
+            result["time_zone"] = zone_name
+        return result
     raise ValueError("نوع التكرار غير مدعوم.")
 
 
-def parse_recurrence_schedule(schedule: str) -> dict[str, Any]:
+def parse_recurrence_schedule(schedule: str, time_zone: str | None = None) -> dict[str, Any]:
     """Parse explicit Arabic/English repeat schedules without a cron dependency."""
     text = _normalize_schedule_text(schedule)
     if not text:
         raise ValueError("اكتب جدول التكرار المطلوب.")
 
+    zone_name = _validated_time_zone(time_zone)
     cron_expression = _cron_expression(schedule)
     if cron_expression:
         return validate_recurrence_rule({
-            "kind": "cron", "expression": cron_expression
+            "kind": "cron", "expression": cron_expression, "time_zone": zone_name
         })
 
     interval = re.search(
@@ -169,7 +193,7 @@ def parse_recurrence_schedule(schedule: str) -> dict[str, Any]:
 
     clock = _parse_schedule_clock(text)
     if re.search(r"(?:ايام\s+العمل|كل\s+يوم\s+عمل|weekdays|mon-fri)", text, re.I):
-        return validate_recurrence_rule({"kind": "weekdays", "time": clock})
+        return validate_recurrence_rule({"kind": "weekdays", "time": clock, "time_zone": zone_name})
 
     if re.search(r"(?:كل\s+اسبوع|اسبوعيا|weekly)", text, re.I):
         weekday = None
@@ -182,11 +206,11 @@ def parse_recurrence_schedule(schedule: str) -> dict[str, Any]:
                 "حدد يوم الأسبوع أيضًا، مثل «كل أسبوع يوم الاثنين الساعة 9 صباحًا»."
             )
         return validate_recurrence_rule({
-            "kind": "weekly", "weekday": weekday, "time": clock
+            "kind": "weekly", "weekday": weekday, "time": clock, "time_zone": zone_name
         })
 
     if re.search(r"(?:كل\s+يوم|يوميا|daily|every\s+day)", text, re.I):
-        return validate_recurrence_rule({"kind": "daily", "time": clock})
+        return validate_recurrence_rule({"kind": "daily", "time": clock, "time_zone": zone_name})
 
     raise ValueError(
         "لم أفهم جدول التكرار. استخدم مثلًا: «كل يوم الساعة 9 صباحًا»، "
@@ -195,17 +219,26 @@ def parse_recurrence_schedule(schedule: str) -> dict[str, Any]:
 
 
 def next_recurrence_time(rule: dict[str, Any], after: datetime) -> datetime:
-    """Return the next local occurrence strictly after the supplied time."""
+    """Return the next occurrence; IANA zones preserve wall-clock behavior across DST."""
     rule = validate_recurrence_rule(rule)
-    reference = after.astimezone()
+    zone_name = rule.get("time_zone")
+    zone = ZoneInfo(zone_name) if zone_name else None
+    reference = after.astimezone(zone) if zone else after.astimezone()
     kind = rule["kind"]
     if kind == "interval":
-        return reference + timedelta(seconds=rule["seconds"])
+        # Intervals mean elapsed time, not a wall-clock jump across DST.
+        return (
+            reference.astimezone(timezone.utc) + timedelta(seconds=rule["seconds"])
+        ).astimezone(reference.tzinfo)
     if kind == "cron":
         expression = rule["expression"]
         try:
             from croniter import croniter
         except ImportError:
+            if zone is not None:
+                raise RecurrenceDependencyError(
+                    "تعبير Cron مع منطقة توقيت IANA يحتاج croniter."
+                ) from None
             simple = _simple_cron_fields(expression)
             if simple is None:
                 raise RecurrenceDependencyError(
@@ -216,8 +249,7 @@ def next_recurrence_time(rule: dict[str, Any], after: datetime) -> datetime:
             if minute_field == "*" and hour_field == "*":
                 return candidate + timedelta(minutes=1)
             if hour_field == "*":
-                target_minute = int(minute_field)
-                candidate = candidate.replace(minute=target_minute)
+                candidate = candidate.replace(minute=int(minute_field))
                 return candidate if candidate > reference else candidate + timedelta(hours=1)
             target_hour = int(hour_field)
             if minute_field == "*":
@@ -227,31 +259,51 @@ def next_recurrence_time(rule: dict[str, Any], after: datetime) -> datetime:
                         return next_minute
                 candidate = candidate.replace(hour=target_hour, minute=0)
             else:
-                candidate = candidate.replace(
-                    hour=target_hour, minute=int(minute_field)
-                )
+                candidate = candidate.replace(hour=target_hour, minute=int(minute_field))
             return candidate if candidate > reference else candidate + timedelta(days=1)
-        iterator = croniter(expression, reference)
-        result = iterator.get_next(datetime)
+        result = croniter(expression, reference).get_next(datetime)
         if result.tzinfo is None:
             result = result.replace(tzinfo=reference.tzinfo)
         return result.astimezone(reference.tzinfo)
 
     hour, minute = (int(part) for part in rule["time"].split(":"))
-    candidate = reference.replace(hour=hour, minute=minute, second=0, microsecond=0)
-    if kind == "daily":
-        return candidate if candidate > reference else candidate + timedelta(days=1)
-    if kind == "weekly":
-        days = (rule["weekday"] - reference.weekday()) % 7
-        candidate += timedelta(days=days)
-        return candidate if candidate > reference else candidate + timedelta(days=7)
-    for offset in range(0, 8):
-        candidate = reference.replace(
-            hour=hour, minute=minute, second=0, microsecond=0
-        ) + timedelta(days=offset)
-        if candidate.weekday() < 5 and candidate > reference:
+    if zone is None:
+        candidate = reference.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if kind == "daily":
+            return candidate if candidate > reference else candidate + timedelta(days=1)
+        if kind == "weekly":
+            days = (rule["weekday"] - reference.weekday()) % 7
+            candidate += timedelta(days=days)
+            return candidate if candidate > reference else candidate + timedelta(days=7)
+        for offset in range(0, 8):
+            candidate = reference.replace(
+                hour=hour, minute=minute, second=0, microsecond=0
+            ) + timedelta(days=offset)
+            if candidate.weekday() < 5 and candidate > reference:
+                return candidate
+        raise ValueError("تعذر حساب الموعد المتكرر التالي.")
+
+    def wall_candidate(day):
+        wall = datetime(day.year, day.month, day.day, hour, minute)
+        candidate = wall.replace(tzinfo=zone, fold=0)
+        # Skip nonexistent spring-forward times. fold=0 chooses the earlier instant
+        # for an ambiguous fall-back wall time.
+        round_trip = (
+            candidate.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None)
+        )
+        return candidate if round_trip == wall else None
+
+    reference_utc = reference.astimezone(timezone.utc)
+    for offset in range(0, 15):
+        day = reference.date() + timedelta(days=offset)
+        if kind == "weekly" and day.weekday() != rule["weekday"]:
+            continue
+        if kind == "weekdays" and day.weekday() >= 5:
+            continue
+        candidate = wall_candidate(day)
+        if candidate is not None and candidate.astimezone(timezone.utc) > reference_utc:
             return candidate
-    raise ValueError("تعذر حساب الموعد المتكرر التالي.")
+    raise ValueError("تعذر حساب الموعد المتكرر التالي في منطقة التوقيت المحددة.")
 
 
 class ProactiveEngine(QObject):
@@ -407,13 +459,15 @@ class ProactiveEngine(QObject):
         self._emit_changed()
         return reminder["id"]
 
-    def add_recurring_reminder(self, message: str, schedule: str) -> str:
+    def add_recurring_reminder(
+        self, message: str, schedule: str, time_zone: str | None = None
+    ) -> str:
         text = str(message or "").strip()
         if not text:
             raise ValueError("اكتب محتوى التذكير أولًا.")
         if len(text) > MAX_REMINDER_TEXT:
             raise ValueError(f"محتوى التذكير أطول من {MAX_REMINDER_TEXT} حرف.")
-        rule = parse_recurrence_schedule(schedule)
+        rule = parse_recurrence_schedule(schedule, time_zone=time_zone)
         now = self._now()
         due = next_recurrence_time(rule, now)
         reminder = {
