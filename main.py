@@ -246,6 +246,7 @@ from veio_windows_focus_settings import build_windows_settings_tab, build_focus_
 from luna_holographic_control_room import HolographicControlRoom
 from luna_avatar_performance import resolve_profile
 from agent_task_lifecycle import AgentTaskLifecycle
+from veio_background_jobs import AgentJobRegistry, AgentJobError, JobResult
 
 # ============================================================
 # إعدادات ومسارات
@@ -6353,6 +6354,8 @@ AGENT_TASK_LIFECYCLE = AgentTaskLifecycle(
     store_path=BASE_DIR / 'lok_data' / 'agent_task_lifecycle.sqlite3'
 )
 atexit.register(AGENT_TASK_LIFECYCLE.close)
+AGENT_JOBS = AgentJobRegistry(max_workers=4, max_concurrent_per_owner=4, max_jobs=120)
+atexit.register(AGENT_JOBS.close)
 _ACTIVE_AGENT_TASK_IDS = {}
 
 
@@ -6618,6 +6621,75 @@ def _build_agent_tools(privacy_local):
     """أدوات الوكيل. في وضع الخصوصية لا توجد أدوات تتصل بالإنترنت."""
     tools = [math_tool_spec(),
              Tool('now', 'Current local date and time.', {}, lambda a: datetime.now().strftime('%A %Y-%m-%d %H:%M'))]
+    # Background jobs are fenced to the exact chat session, not merely to a visible ID.
+    job_owner = str(active_session().get('id', '') or '')
+
+    def job_output(args):
+        job_id = str(args.get('job_id', '') or '').strip()
+        wait_value = args.get('wait', False)
+        should_wait = wait_value is True or str(wait_value).strip().lower() in {'1', 'true', 'yes'}
+        try:
+            timeout_ms = max(0, min(60_000, int(args.get('timeout_ms', 10_000))))
+        except (TypeError, ValueError):
+            timeout_ms = 10_000
+        result = AGENT_JOBS.read_output(
+            job_owner, job_id, wait=should_wait, timeout_ms=timeout_ms
+        )
+        job = result['job']
+        rows = [f"JOB {job['id']} [{job['status']}] — {job['label']}"]
+        if job.get('progress'):
+            rows.append('Progress: ' + job['progress'])
+        if result.get('dropped_bytes'):
+            rows.append(f"تنبيه: تم حذف {result['dropped_bytes']} بايت من أقدم المخرجات بسبب حد الاحتفاظ.")
+        if result.get('truncated'):
+            rows.append('تنبيه: تم اختصار المخرجات المعروضة إلى الحد الآمن لهذه القراءة.')
+        if result.get('timed_out'):
+            rows.append('ما زالت المهمة تعمل؛ انتهت مهلة الانتظار فقط ولم يتم إلغاؤها.')
+        if result.get('stdout'):
+            rows.append('STDOUT:\n' + result['stdout'])
+        if result.get('stderr'):
+            rows.append('STDERR:\n' + result['stderr'])
+        if result.get('log'):
+            rows.append('LOG:\n' + result['log'])
+        if result.get('result'):
+            rows.append('RESULT:\n' + result['result'])
+        if job.get('detail') and job['status'] in {'completed', 'failed', 'killed'}:
+            rows.append('DETAIL: ' + job['detail'])
+        if job.get('error_type'):
+            rows.append('ERROR TYPE: ' + job['error_type'])
+        return '\n\n'.join(rows)
+
+    def job_list(args):
+        try:
+            limit = max(1, min(50, int(args.get('limit', 20))))
+        except (TypeError, ValueError):
+            limit = 20
+        rows = AGENT_JOBS.list(job_owner, limit=limit)
+        if not rows:
+            return 'لا توجد مهام خلفية في جلسة المحادثة الحالية.'
+        return '\n'.join(
+            f"{row['id']} [{row['kind']}] {row['status']} — {row['label']}"
+            + (f" — {row['progress']}" if row.get('progress') else '')
+            for row in rows
+        )
+
+    def job_kill(args):
+        job_id = str(args.get('job_id', '') or '').strip()
+        reason = str(args.get('reason', '') or 'طلب المستخدم إيقاف المهمة')[:160]
+        outcome = AGENT_JOBS.kill(job_owner, job_id, reason)
+        job = outcome['job']
+        return f"{outcome['outcome']}: {job['id']} [{job['status']}] — {job['label']}"
+
+    tools.extend([
+        Tool('job_output', 'Read output and status for a background job owned by this chat session. Set wait=true to wait briefly for output or completion; a timeout never cancels the job.',
+             {'job_id': 'job ID returned by a background task', 'wait': 'optional true/false', 'timeout_ms': 'optional wait from 0 to 60000'},
+             job_output, risk='read'),
+        Tool('job_list', 'List background jobs belonging only to the current chat session.',
+             {'limit': 'optional number of recent jobs, 1-50'}, job_list, risk='read'),
+        Tool('job_kill', 'Request cooperative cancellation of a background job belonging to this chat session. The job is marked killed only after the producer stops.',
+             {'job_id': 'job ID to cancel', 'reason': 'optional short cancellation reason'},
+             job_kill, risk='write', always_confirm=True),
+    ])
 
     def _require_agent_tool_permission(permission, tool_name, description):
         _luna_gate.require(
@@ -6998,24 +7070,88 @@ def _build_agent_tools(privacy_local):
         except Exception as exc:
             return f'تعذر تطبيق التعديل ({type(exc).__name__}).'
 
-    _AGENT_RUN_PROJECT_TESTS_DESCRIPTION = 'Run pytest for a project test file or test folder. This executes project test code and requires approval.'
+    _AGENT_RUN_PROJECT_TESTS_DESCRIPTION = 'Start pytest for one project test file or test folder as a background job. Project test code executes and requires approval before the process starts.'
 
     def run_project_tests(args):
         target = str(args.get('target', 'tests')).strip() or 'tests'
         test_path = _safe_project_path(target)
         if not test_path.exists(): return 'مسار الاختبار غير موجود.'
         if test_path.is_file() and test_path.suffix != '.py': return 'يمكن تشغيل اختبارات Python فقط.'
+        if not (test_path.is_file() or test_path.is_dir()):
+            return 'مسار الاختبار ليس ملف Python أو مجلدًا.'
         _require_agent_tool_permission("shell", "run_project_tests", _AGENT_RUN_PROJECT_TESTS_DESCRIPTION)
         cmd = [sys.executable, '-m', 'pytest', '-q', str(test_path)]
+
+        def _pytest_job(handle, cancel_event):
+            import time as _time
+            process = subprocess.Popen(
+                cmd, cwd=str(_project_root), stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, text=True, encoding='utf-8',
+                errors='replace', bufsize=1, shell=False,
+            )
+            started_at = _time.monotonic()
+            timed_out = False
+            reader_error = []
+
+            def _read_output():
+                try:
+                    if process.stdout is not None:
+                        for line in process.stdout:
+                            handle.append(line, stream='stdout')
+                except Exception as exc:
+                    reader_error.append(type(exc).__name__)
+
+            reader = threading.Thread(
+                target=_read_output, name='veio-pytest-output', daemon=True
+            )
+            reader.start()
+            while process.poll() is None:
+                if cancel_event.wait(0.10):
+                    try:
+                        process.terminate()
+                        process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=5)
+                    break
+                if _time.monotonic() - started_at > 120:
+                    timed_out = True
+                    process.kill()
+                    process.wait(timeout=5)
+                    break
+            return_code = process.wait()
+            reader.join(timeout=5)
+            if timed_out:
+                handle.append('\nانتهت مهلة pytest بعد 120 ثانية.\n', stream='stderr')
+                return JobResult(
+                    result=f'pytest timed out after 120 seconds (exit code {return_code}).',
+                    status='failed', detail='Test run exceeded its 120-second limit.',
+                )
+            if cancel_event.is_set():
+                handle.append('\nتم إيقاف عملية pytest بناءً على طلب الإلغاء.\n', stream='log')
+                return 'pytest cancellation requested.'
+            if reader_error:
+                handle.append('Output reader warning: ' + reader_error[0], stream='log')
+            if return_code == 0:
+                return JobResult(result='pytest exited with code 0.',
+                                 status='completed', detail='Test process finished.')
+            return JobResult(
+                result=f'pytest exited with code {return_code}. Read output for test failures.',
+                status='failed', detail=f'pytest exited with non-zero code {return_code}.',
+            )
+
         try:
-            proc = subprocess.run(cmd, cwd=str(_project_root), capture_output=True, text=True,
-                                  timeout=120, shell=False)
-            output = (proc.stdout + '\n' + proc.stderr).strip()
-            return f'Exit code: {proc.returncode}\n{output[-9000:]}'
-        except subprocess.TimeoutExpired:
-            return 'انتهت مهلة الاختبارات بعد 120 ثانية.'
-        except Exception as exc:
-            return f'تعذر تشغيل الاختبارات: {type(exc).__name__}: {exc}'
+            job_id = AGENT_JOBS.start(
+                'pytest', 'pytest ' + str(test_path.relative_to(_project_root)),
+                job_owner, _pytest_job,
+            )
+        except AgentJobError as exc:
+            return f'تعذر بدء الاختبارات في الخلفية: {exc}'
+        return (
+            f'بدأت الاختبارات في الخلفية. Job ID: {job_id}\n'
+            'استخدم job_output لقراءة المخرجات أو الانتظار، وjob_list لمتابعة المهام. '
+            'لن أعتبر الاختبارات ناجحة قبل ظهور الحالة completed ورمز خروج 0.'
+        )
 
     tools.extend([
         Tool('list_project_files', 'List files inside the LOKY project folder only.', {'folder': 'relative folder, default .'}, list_project_files),
