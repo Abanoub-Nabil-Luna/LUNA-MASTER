@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -328,9 +328,7 @@ def test_elapsed_interval_across_dst_uses_real_elapsed_time():
     start = datetime(2026, 3, 8, 1, 30, tzinfo=zone)
     due = next_recurrence_time(rule, start)
     assert due == datetime(2026, 3, 8, 3, 30, tzinfo=zone)
-    assert due.astimezone(__import__("datetime").timezone.utc) - start.astimezone(
-        __import__("datetime").timezone.utc
-    ) == timedelta(hours=1)
+    assert due.astimezone(timezone.utc) - start.astimezone(timezone.utc) == timedelta(hours=1)
 
 
 def test_one_shot_local_time_rejects_nonexistent_dst_wall_time():
