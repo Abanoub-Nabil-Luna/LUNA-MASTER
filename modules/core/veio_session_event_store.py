@@ -112,8 +112,8 @@ class SessionEventStore:
         if not session_id or len(session_id) > 128:
             raise SessionEventStoreError("A chat session has an invalid ID.")
         messages = session.get("messages", [])
-        if not isinstance(messages, list):
-            raise SessionEventStoreError("A chat session messages field must be a list.")
+        if not isinstance(messages, list) or any(not isinstance(item, dict) for item in messages):
+            raise SessionEventStoreError("A chat session messages field must be a list of objects.")
         session["id"] = session_id
         return session
 
