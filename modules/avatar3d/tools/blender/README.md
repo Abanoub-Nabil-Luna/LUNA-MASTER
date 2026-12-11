@@ -66,3 +66,16 @@ Before running any rename, shape-key generation, or conversion operation, create
 The report records the source SHA-256 and size; mesh/object/material counts; armatures and humanoid bone coverage; shape-key names and nonzero vertex deformation; the 52 ARKit channel names; the 15 TalkingHead visemes including AvatarSDK aliases; animation actions; and unresolved texture paths.
 
 The tool imports the FBX into a fresh temporary Blender scene. It never saves the scene or modifies the source file. It does not rename, repair, convert, or certify licensing. A candidate report is only a preflight result: export a separate GLB, run the existing final-model validator, then perform visual acceptance on Windows. Keep the original FBX and any sibling texture folder unchanged.
+
+
+## Stronger per-mesh validation
+
+The preflight does not combine face channels found on different meshes. Every candidate face mesh is assessed independently for all 52 ARKit names, all 15 visemes, nonzero vertex deformation, and a link to a single armature containing VEIO's complete required humanoid bone set. The neutral \`viseme_sil\` channel is allowed to remain undeformed, matching VEIO's GLB contract. Duplicate aliases and empty facial targets are reported and prevent a candidate from being marked ready.
+
+## Windows launcher
+
+From the repository root in PowerShell:
+
+    .\tools\run-metaperson-preflight.ps1 -FbxPath "C:\path\to\MetaPerson.fbx"
+
+Pass \`-BlenderPath "C:\path\to\blender.exe"\` when Blender is not on PATH or in its standard install folder. The launcher does not install Blender, overwrite an existing report unless \`-Force\` is supplied, and verifies that the source FBX SHA-256 is unchanged after inspection.
