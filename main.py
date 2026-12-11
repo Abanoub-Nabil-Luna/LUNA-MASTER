@@ -6315,6 +6315,7 @@ def _launch_computer_agent(task):
     computer_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('computer')
     _ACTIVE_AGENT_TASK_IDS['computer'] = task_id
+    _set_avatar_verified_task_state('working', task_id, approval_state='none')
 
     def _answer_computer_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
@@ -6338,6 +6339,7 @@ def _launch_computer_agent(task):
     def _computer_agent_outcome(outcome, lifecycle_id=task_id):
         if not isinstance(outcome, dict):
             AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentOutcomeMissing')
+            _set_avatar_verified_task_state('failed', lifecycle_id)
             return
         status = outcome.get('status')
         if status == 'completed':
@@ -6345,18 +6347,23 @@ def _launch_computer_agent(task):
                 lifecycle_id,
                 screen_evidence=bool(outcome.get('screen_evidence', False)),
             )
+            _set_avatar_verified_task_state('completed', lifecycle_id)
         elif status == 'blocked':
             AGENT_TASK_LIFECYCLE.block(lifecycle_id)
+            _set_avatar_verified_task_state('blocked', lifecycle_id)
         elif status == 'cancelled':
             AGENT_TASK_LIFECYCLE.cancel(lifecycle_id)
+            _set_avatar_verified_task_state('expired', lifecycle_id)
         else:
             AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentIncomplete')
+            _set_avatar_verified_task_state('failed', lifecycle_id)
 
     def _computer_agent_result(text, lifecycle_id=task_id):
         _on_agent_reply(text)
 
     def _computer_agent_error(text, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentError')
+        _set_avatar_verified_task_state('failed', lifecycle_id)
         add_chat_message('خطأ', 'تعذر تنفيذ المهمة على الجهاز: ' + str(text), '#ff7777')
 
     def _computer_agent_finished(lifecycle_id=task_id):
@@ -12041,6 +12048,7 @@ def _launch_computer_agent(task):
     computer_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('computer')
     _ACTIVE_AGENT_TASK_IDS['computer'] = task_id
+    _set_avatar_verified_task_state('working', task_id, approval_state='none')
 
     def _answer_computer_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
@@ -12064,6 +12072,7 @@ def _launch_computer_agent(task):
     def _computer_agent_outcome(outcome, lifecycle_id=task_id):
         if not isinstance(outcome, dict):
             AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentOutcomeMissing')
+            _set_avatar_verified_task_state('failed', lifecycle_id)
             return
         status = outcome.get('status')
         if status == 'completed':
@@ -12071,18 +12080,23 @@ def _launch_computer_agent(task):
                 lifecycle_id,
                 screen_evidence=bool(outcome.get('screen_evidence', False)),
             )
+            _set_avatar_verified_task_state('completed', lifecycle_id)
         elif status == 'blocked':
             AGENT_TASK_LIFECYCLE.block(lifecycle_id)
+            _set_avatar_verified_task_state('blocked', lifecycle_id)
         elif status == 'cancelled':
             AGENT_TASK_LIFECYCLE.cancel(lifecycle_id)
+            _set_avatar_verified_task_state('expired', lifecycle_id)
         else:
             AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentIncomplete')
+            _set_avatar_verified_task_state('failed', lifecycle_id)
 
     def _computer_agent_result(text, lifecycle_id=task_id):
         _on_agent_reply(text)
 
     def _computer_agent_error(text, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentError')
+        _set_avatar_verified_task_state('failed', lifecycle_id)
         add_chat_message('خطأ', 'تعذر تنفيذ المهمة على الجهاز: ' + str(text), '#ff7777')
 
     def _computer_agent_finished(lifecycle_id=task_id):
@@ -17756,6 +17770,7 @@ def _launch_computer_agent(task):
     computer_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('computer')
     _ACTIVE_AGENT_TASK_IDS['computer'] = task_id
+    _set_avatar_verified_task_state('working', task_id, approval_state='none')
 
     def _answer_computer_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
@@ -17779,6 +17794,7 @@ def _launch_computer_agent(task):
     def _computer_agent_outcome(outcome, lifecycle_id=task_id):
         if not isinstance(outcome, dict):
             AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentOutcomeMissing')
+            _set_avatar_verified_task_state('failed', lifecycle_id)
             return
         status = outcome.get('status')
         if status == 'completed':
@@ -17786,18 +17802,23 @@ def _launch_computer_agent(task):
                 lifecycle_id,
                 screen_evidence=bool(outcome.get('screen_evidence', False)),
             )
+            _set_avatar_verified_task_state('completed', lifecycle_id)
         elif status == 'blocked':
             AGENT_TASK_LIFECYCLE.block(lifecycle_id)
+            _set_avatar_verified_task_state('blocked', lifecycle_id)
         elif status == 'cancelled':
             AGENT_TASK_LIFECYCLE.cancel(lifecycle_id)
+            _set_avatar_verified_task_state('expired', lifecycle_id)
         else:
             AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentIncomplete')
+            _set_avatar_verified_task_state('failed', lifecycle_id)
 
     def _computer_agent_result(text, lifecycle_id=task_id):
         _on_agent_reply(text)
 
     def _computer_agent_error(text, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentError')
+        _set_avatar_verified_task_state('failed', lifecycle_id)
         add_chat_message('خطأ', 'تعذر تنفيذ المهمة على الجهاز: ' + str(text), '#ff7777')
 
     def _computer_agent_finished(lifecycle_id=task_id):
