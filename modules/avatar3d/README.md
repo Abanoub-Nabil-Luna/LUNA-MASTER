@@ -24,7 +24,7 @@ The upstream MotionEngine `Director`, `Face`, `Body`, and `TalkingHeadAdapter` a
 
 ## Default LUNA model
 
-The default prototype uses Microsoft Rocketbox Female_Adult_07, converted to a compact 4.48 MB GLB. It contains all 52 ARKit blendshapes and 15 Oculus visemes. The prepare:model script downloads the pinned MIT source once and patches the three node names TalkingHead requires (Armature, LeftEye, RightEye). The model is cached locally and embedded into the desktop renderer at build time; no model download is needed when VEIO is running. See assets/LUNA_MODEL_PROVENANCE.md for the exact upstream commit and licensing.
+The default prototype uses Microsoft Rocketbox Female_Adult_07, converted to a compact 4.48 MB GLB. It contains all 52 ARKit blendshapes and 15 Oculus visemes. The prepare:model script downloads the pinned MIT source once and patches the three node names TalkingHead requires (Armature, LeftEye, RightEye). The model is cached locally and embedded into the desktop renderer at build time; no model download is needed when VEIO is running. See assets/LUNA_MODEL_PROVENANCE.md for the exact upstream commit and licensing. The current stronger CC0 conversion candidate is Attractor Mechanic; it is not yet the default. Its non-destructive FBX inspection and conversion gates are documented in [ATTRACTOR_MECHANIC_CONVERSION_PLAN_AR.md](ATTRACTOR_MECHANIC_CONVERSION_PLAN_AR.md).
 
 ## Final LUNA character export gate
 
