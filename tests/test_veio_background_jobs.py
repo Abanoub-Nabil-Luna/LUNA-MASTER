@@ -273,3 +273,45 @@ def test_registry_closes_and_rejects_new_jobs():
     with pytest.raises(AgentJobError) as exc:
         registry.start("work", "Closed", "session-a", lambda handle, cancel: "ok")
     assert exc.value.code == "JOB_SERVICE_CLOSED"
+
+
+
+def test_explicit_failed_outcome_keeps_result_and_terminal_detail():
+    from veio_background_jobs import JobResult
+
+    registry = AgentJobRegistry()
+    job_id = registry.start(
+        "pytest", "Test failure", "session-a",
+        lambda handle, cancel: (
+            handle.append("2 failed"),
+            JobResult("pytest exited with code 1", status="failed",
+                      detail="pytest exited with non-zero code 1."),
+        )[1],
+    )
+    try:
+        job = registry.wait("session-a", job_id)
+        assert job["status"] == "failed"
+        assert job["detail"] == "pytest exited with non-zero code 1."
+        output = registry.read_output("session-a", job_id)
+        assert output["stdout"] == "2 failed"
+        assert output["result"] == "pytest exited with code 1"
+    finally:
+        registry.close(wait=True)
+
+
+def test_main_registers_session_scoped_job_tools_and_background_pytest():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "AGENT_JOBS = AgentJobRegistry(" in source
+    assert "job_owner = str(active_session().get('id', '') or '')" in source
+    assert "Tool('job_output'" in source
+    assert "Tool('job_list'" in source
+    assert "Tool('job_kill'" in source
+    start = source.index("    def run_project_tests(args):")
+    end = source.index("\n    tools.extend([", start)
+    body = source[start:end]
+    assert "AGENT_JOBS.start(" in body
+    assert "subprocess.Popen(" in body
+    assert "subprocess.run(" not in body
+    assert "JobResult(" in body
