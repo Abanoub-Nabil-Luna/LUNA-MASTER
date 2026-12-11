@@ -14,6 +14,8 @@ from modules.foundation.permissions import PermissionDenied
 
 IMAGE_ANALYSIS_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp', '.tif', '.tiff'}
 
+DEFAULT_STATE = {'wake_word_enabled': True}
+
 
 def is_image_attachment(path: str | Path) -> bool:
     """Return whether an attachment is a supported image for visual analysis."""
@@ -40,9 +42,12 @@ class PartialFeatureSuite:
     def _load(self):
         try:
             value = json.loads(self.state_path.read_text(encoding='utf-8'))
-            return value if isinstance(value, dict) else {}
+            state = value if isinstance(value, dict) else {}
         except (OSError, ValueError):
-            return {}
+            state = {}
+        for key, default in DEFAULT_STATE.items():
+            state.setdefault(key, default)
+        return state
 
     def _save(self):
         with self._lock:

@@ -1,6 +1,12 @@
 from pathlib import Path
 import json
+import sys
 import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = ROOT / 'modules' / 'core'
+if str(CORE) not in sys.path:
+    sys.path.insert(0, str(CORE))
 
 
 class WakeWordSourceTests(unittest.TestCase):
@@ -18,9 +24,48 @@ class WakeWordSourceTests(unittest.TestCase):
         self.assertIn('sd.rec(int(1.0 * 16000)', self.worker)
 
     def test_audio_is_not_saved_and_silence_is_skipped(self):
-        self.assertIn('if rms < 0.010', self.worker)
+        self.assertIn('from loky_audio_gate import AdaptiveNoiseGate', self.worker)
+        self.assertIn('if not gate.is_speech(rms)', self.worker)
+        self.assertIn('gate = AdaptiveNoiseGate()', self.worker)
         self.assertNotIn('open(', self.worker)
         self.assertNotIn('requests.', self.worker)
+
+    def test_adaptive_gate_learns_room_and_uses_hysteresis(self):
+        from loky_audio_gate import AdaptiveNoiseGate
+        gate = AdaptiveNoiseGate()
+        for _ in range(40):
+            self.assertFalse(gate.is_speech(0.004))
+        self.assertFalse(gate.is_speech(0.004))
+        self.assertTrue(gate.is_speech(0.09))
+        self.assertTrue(gate.is_speech(0.07))
+        self.assertFalse(gate.is_speech(0.004))
+
+    def test_adaptive_gate_floor_drifts_slowly_during_speech(self):
+        from loky_audio_gate import AdaptiveNoiseGate
+        gate = AdaptiveNoiseGate()
+        gate.is_speech(0.005)
+        for _ in range(20):
+            gate.is_speech(0.10)
+        self.assertLess(gate.floor, 0.02)
+
+    def test_openwakeword_requires_two_consecutive_frames(self):
+        self.assertIn('hits = 0', self.worker)
+        self.assertIn('if hits >= 2:', self.worker)
+
+    def test_missing_portaudio_reports_honestly(self):
+        self.assertIn('sd = None', self.worker)
+        self.assertIn('sounddevice/PortAudio', self.worker)
+
+    def test_wake_word_is_enabled_by_default_but_stays_off_when_user_disables(self):
+        import tempfile
+        from lok_partial_features import PartialFeatureSuite
+        with tempfile.TemporaryDirectory() as tmp:
+            suite = PartialFeatureSuite(tmp)
+            self.assertIs(True, suite.state.get('wake_word_enabled'))
+            suite.state['wake_word_enabled'] = False
+            suite._save()
+            reloaded = PartialFeatureSuite(tmp)
+            self.assertIs(False, reloaded.state.get('wake_word_enabled'))
 
     def test_phrase_match_requires_wake_token(self):
         self.assertIn('token in {"لونا", "luna", "لوك", "لوكي", "لوكى", "لووك", "لوكيي", "يالوك", "يالوكي"}', self.worker)
