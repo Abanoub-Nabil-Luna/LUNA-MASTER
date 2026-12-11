@@ -390,3 +390,25 @@ def test_queued_cancellation_emits_one_settlement_notice():
         release.set()
         registry.close(wait=True)
     assert registry.wait("session-a", first)["status"] == "completed"
+
+
+
+def test_main_registers_session_owned_reminder_management_tools():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    compile(source, "main.py", "exec")
+    for tool_name in (
+        "list_reminders",
+        "create_reminder",
+        "create_recurring_reminder",
+        "pause_reminder",
+        "resume_reminder",
+        "run_reminder_now",
+        "cancel_reminder",
+    ):
+        assert f"Tool('{tool_name}'" in source
+    assert "owner and owner != job_owner" in source
+    assert "target_session_id=job_owner" in source
+    assert "proactive.list_reminders(include_done=True)" in source
+    assert "always_confirm=True" in source
