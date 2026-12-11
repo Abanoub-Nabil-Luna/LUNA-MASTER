@@ -110,6 +110,7 @@ from loky_group9 import GroupNineServices, FEATURES as GROUP_NINE_FEATURES
 from loky_group10 import GroupTenServices, FEATURES as GROUP_TEN_FEATURES
 from loky_extra_hub import ExtraHubServices, FEATURES as EXTRA_FEATURES
 from loky_group11 import GroupElevenServices, FEATURES as GROUP_ELEVEN_FEATURES
+from loky_group12 import GroupTwelveServices, FEATURES as GROUP_TWELVE_FEATURES
 from lok_capabilities import (
     CapabilityRegistry, DocumentReader, BackupManager, PluginRegistry,
     LocalKnowledgeBase, VSCodeTools, MediaController, ScreenReader,
@@ -332,6 +333,7 @@ GROUP_NINE = GroupNineServices(BASE_DIR)
 GROUP_TEN = GroupTenServices(BASE_DIR)
 EXTRA_HUB = ExtraHubServices(BASE_DIR)
 GROUP_ELEVEN = GroupElevenServices(BASE_DIR)
+GROUP_TWELVE = GroupTwelveServices(BASE_DIR)
 # خط الأساس 226 عنصرًا محفوظ؛ سجل المتطلبات الموسّع يضم 160 عنصر كتالوج + 78 قدرة ضمن الأنظمة الـ11.
 ARCHITECTURE = UnifiedArchitecture.from_project(BASE_DIR, FEATURES)
 HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWLEDGE, safety=LOK,
@@ -4504,6 +4506,12 @@ def open_features_center(embedded=False):
     else:
         group_eleven_button.clicked.connect(open_group_eleven_center)
     bulk_row.addWidget(group_eleven_button)
+    group_twelve_button = QPushButton('فتح المجموعة الثانية عشرة: الملفات والوقت والتشخيص ←')
+    if embedded:
+        group_twelve_button.clicked.connect(lambda: feature_sections.setCurrentIndex(13))
+    else:
+        group_twelve_button.clicked.connect(open_group_twelve_center)
+    bulk_row.addWidget(group_twelve_button)
     outer.addLayout(bulk_row)
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
@@ -4550,7 +4558,10 @@ def open_features_center(embedded=False):
     group_eleven_toggle = QCheckBox('تشغيل ميزات المجموعة الحادية عشرة')
     group_eleven_toggle.setChecked(bool(GROUP_ELEVEN.data.get('groups', {}).get('group11', True)))
     group_eleven_toggle.toggled.connect(GROUP_ELEVEN.set_group_enabled)
-    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle); group_switches.addWidget(group_eight_toggle); group_switches.addWidget(group_nine_toggle); group_switches.addWidget(group_ten_toggle); group_switches.addWidget(extra_hub_toggle); group_switches.addWidget(group_eleven_toggle)
+    group_twelve_toggle = QCheckBox('تشغيل ميزات المجموعة الثانية عشرة')
+    group_twelve_toggle.setChecked(bool(GROUP_TWELVE.data.get('groups', {}).get('group12', True)))
+    group_twelve_toggle.toggled.connect(GROUP_TWELVE.set_group_enabled)
+    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle); group_switches.addWidget(group_eight_toggle); group_switches.addWidget(group_nine_toggle); group_switches.addWidget(group_ten_toggle); group_switches.addWidget(extra_hub_toggle); group_switches.addWidget(group_eleven_toggle); group_switches.addWidget(group_twelve_toggle)
     outer.addLayout(group_switches)
     skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة والثامنة والتاسعة والعاشرة والقدرات الإضافية مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
     skills_note.setWordWrap(True)
@@ -4613,6 +4624,7 @@ def open_features_center(embedded=False):
             (open_group_ten_center, 'المجموعة العاشرة · المختبرات والخطط'),
             (open_extra_center, 'القدرات الإضافية · عقل لونا الموصول'),
             (open_group_eleven_center, 'المجموعة الحادية عشرة · الأجهزة والإدراك'),
+            (open_group_twelve_center, 'المجموعة الثانية عشرة · الملفات والوقت والتشخيص'),
         )
         loaded_feature_groups = set()
         for _builder, _title in feature_groups:
@@ -5405,6 +5417,38 @@ def open_group_eleven_center(embedded=False):
     lay,out=page(124,'مختبر الإلكترونيات والدوائر','electronics_lab'); lay.addWidget(button(out,lambda:(GROUP_ELEVEN.ohms_law(v=5,r=1000),GROUP_ELEVEN.parallel_resistance([100,100]),GROUP_ELEVEN.led_resistor(5.0,2.0,20.0),GROUP_ELEVEN.voltage_divider(9.0,1000.0,500.0),GROUP_ELEVEN.timer_555(1000,10000,1.0),GROUP_ELEVEN.lab_report())[-1],'احسب قانون أوم، توازي مقاومتين، مقاومة ليد، مقسّم جهد، وتردد مؤقت 555'))
     def toggle_all(value):
         for _,_,key in GROUP_ELEVEN_FEATURES: GROUP_ELEVEN.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
+
+def open_group_twelve_center(embedded=False):
+    if not GROUP_TWELVE.data.get('groups', {}).get('group12', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الثانية عشرة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الثانية عشرة: الملفات والوقت والتشخيص — 4 ميزات')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('نوى محلية صادقة مكملة لقدرات لونا الحالية (بدون تكرار أي قدرة موجودة): دفتر تراجع واستعادة ملفات بلقطات آمنة، مخطط يوم بالموعد النهائي والأولوية وكتل تركيز، تشخيص سببي على رسم أسباب ثابت، وتنبؤ مخاطر باتجاه خطي على قراءات جهازك. كل شيء داخلي وبلا شبكة، والتنفيذ الفعلي على الملفات يبقى داخل مجلد مسموح تمرّره أنت.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل ميزات المجموعة الثانية عشرة'); master.setChecked(all(x['enabled'] for x in GROUP_TWELVE.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_TWELVE.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_TWELVE.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذّر تنفيذ الميزة',str(e))
+    def button(out,fn,label):
+        b=QPushButton(label); b.clicked.connect(lambda checked=False,o=out,f=fn: run(o,f)); return b
+    lay,out=page(5,'التراجع واستعادة الملفات','file_undo'); lay.addWidget(button(out,lambda:(GROUP_TWELVE.record_write('ملاحظات.txt','النسخة الجديدة','النسخة القديمة'),GROUP_TWELVE.record_delete('تقرير.txt','محتوى محذوف'),GROUP_TWELVE.record_move('صورة.jpg','أرشيف/صورة.jpg'),GROUP_TWELVE.undo(),GROUP_TWELVE.undo_journal())[-1],'سجّل كتابة وحذف ونقل ثم تراجع خطوة واعرض الدفتر'))
+    lay,out=page(27,'مدير الوقت الذكي','time_manager'); lay.addWidget(button(out,lambda:(GROUP_TWELVE.add_task('إصلاح عاجل',50,1,30),GROUP_TWELVE.add_task('كتابة تقرير',120,3,60),GROUP_TWELVE.add_task('مراجعة بريد',40,2),GROUP_TWELVE.plan_day(300),GROUP_TWELVE.time_report())[-1],'أضف مهام بأولويات ومواعيد ثم خطّط يومًا بكتل تركيز واستراحات'))
+    lay,out=page(40,'التشخيص السببي للأعطال','causal_diagnosis'); lay.addWidget(button(out,lambda:(GROUP_TWELVE.diagnose(['بطء','سخونة']),GROUP_TWELVE.diagnose(['بطء'],{'ضغط_المعالج':True}),GROUP_TWELVE.known_symptoms())[-1],'شخّص من أعراض الجهاز ورتّب الأسباب الأقرب مع فحص مقترح لكل سبب'))
+    lay,out=page(44,'التنبؤ بالمشكلات والمخاطر','risk_prediction'); lay.addWidget(button(out,lambda:(GROUP_TWELVE.record_metric('حرارة_المعالج',40.0,70.0,85.0),GROUP_TWELVE.record_metric('حرارة_المعالج',48.0,70.0,85.0),GROUP_TWELVE.record_metric('حرارة_المعالج',56.0,70.0,85.0),GROUP_TWELVE.predict_risk('حرارة_المعالج'),GROUP_TWELVE.risks_report())[-1],'سجّل قراءات مؤشر من جهازك وشاهد الاتجاه والمستوى والدقائق حتى حد التحذير'))
+    def toggle_all(value):
+        for _,_,key in GROUP_TWELVE_FEATURES: GROUP_TWELVE.set_enabled(key,value)
         for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
     master.toggled.connect(toggle_all)
     if not embedded:

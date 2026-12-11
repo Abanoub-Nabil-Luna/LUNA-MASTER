@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T00:22:12.088415+00:00",
+  "generated_at_utc": "2026-12-11T00:32:38.940763+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -164,10 +164,14 @@
       "status": "partial",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group1.py"
+          "main.py",
+          "modules/core/loky_group1.py",
+          "modules/core/loky_group12.py"
         ],
         "code_matched_needle": [
-          "التراجع واستعادة الملفات"
+          "التراجع واستعادة الملفات",
+          "التراجع واستعادة الملفات",
+          "LOKY-005"
         ],
         "test_files": [],
         "test_matched_needle": [],
@@ -801,10 +805,12 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/loky_group12.py",
           "modules/core/loky_group3.py"
         ],
         "code_matched_needle": [
           "تنظيم الملفات التلقائي",
+          "LOKY-025",
           "تنظيم الملفات التلقائي"
         ],
         "test_files": [],
@@ -867,10 +873,12 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/loky_group12.py",
           "modules/core/loky_group3.py"
         ],
         "code_matched_needle": [
           "مدير الوقت الذكي",
+          "LOKY-027",
           "مدير الوقت الذكي"
         ],
         "test_files": [],
@@ -1290,10 +1298,12 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/loky_group12.py",
           "modules/core/loky_group4.py"
         ],
         "code_matched_needle": [
           "التشخيص السببي للأعطال",
+          "LOKY-040",
           "التشخيص السببي للأعطال"
         ],
         "test_files": [],
@@ -1411,10 +1421,12 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/loky_group12.py",
           "modules/core/loky_group5.py"
         ],
         "code_matched_needle": [
           "التنبؤ بالمشكلات والمخاطر",
+          "LOKY-044",
           "التنبؤ بالمشكلات والمخاطر"
         ],
         "test_files": [],
@@ -1611,10 +1623,12 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/loky_group12.py",
           "modules/core/loky_group5.py"
         ],
         "code_matched_needle": [
           "البحث الطبيعي عن الملفات",
+          "LOKY-050",
           "البحث الطبيعي عن الملفات"
         ],
         "test_files": [],
