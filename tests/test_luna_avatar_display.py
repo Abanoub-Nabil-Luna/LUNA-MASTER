@@ -171,4 +171,6 @@ def test_display_routes_all_virtual_prop_and_notification_interactions_to_talkin
     assert "return self._talkinghead.notify_side_panel(title, body, tone, ttl_ms)" in display
     assert "def clear_side_notifications(" in display
     assert "return self._talkinghead.clear_side_notifications()" in display
+    assert 'VRM_GESTURE_REACTIONS.get(key)' in display
+    assert 'self._fallback.react(reaction)' in display
     assert '"laser", "card"' in (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")

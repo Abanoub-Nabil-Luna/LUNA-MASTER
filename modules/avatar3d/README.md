@@ -239,6 +239,6 @@ The JavaScript bridge exposes `getVirtualPropCalibration()`, `setVirtualPropCali
 |---|---|---|
 | Qt | كتالوج Qt الكامل (ومن ضمنه jump وdance) | حركات الرسم الخفيف فقط؛ لا توجد مجسمات يد ثلاثية الأبعاد |
 | TalkingHead | 18 إيماءة معرفة في `FRAME_GESTURES` | يتطلب نموذج GLB جاهزًا؛ أي اسم غير موجود في خريطة MotionEngine لا يظهر كخيار |
-| VRM | لا توجد إيماءات يدوية عبر أداة المحادثة حاليًا | ردود الفعل السياقية والتعبيرات والإطار الطبيعي مستمرة؛ إضافة clips يدوية مستقلة ما زالت عملًا لاحقًا |
+| VRM | 4 إيماءات آمنة: wave وnod وthink وtilt | تُحوّل إلى greeting/acknowledge/thinking/curious clips الموجودة؛ لا نعلن بقية الحركات ما لم يوجد clip حقيقي |
 
 اختبار `tests/test_luna_avatar_interaction_contract.py` يقارن قائمة Python مباشرةً بمفاتيح خريطة JavaScript حتى لا تنفصل القدرات المعروضة عن الحركات التي ينفذها 3D.
