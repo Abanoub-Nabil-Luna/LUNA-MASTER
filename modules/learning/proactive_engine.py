@@ -138,7 +138,10 @@ def validate_recurrence_rule(value: Any) -> dict[str, Any]:
         seconds = int(value.get("seconds", 0))
         if seconds < 60 or seconds > 365 * 24 * 3600:
             raise ValueError("الفاصل المتكرر يجب أن يكون من دقيقة إلى سنة.")
-        return {"kind": "interval", "seconds": seconds}
+        result = {"kind": "interval", "seconds": seconds}
+        if zone_name:
+            result["time_zone"] = zone_name
+        return result
     if kind in {"daily", "weekdays"}:
         clock = str(value.get("time", ""))
         if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", clock):
@@ -189,7 +192,9 @@ def parse_recurrence_schedule(schedule: str, time_zone: str | None = None) -> di
             seconds = amount * 60
         else:
             seconds = amount * 3600
-        return validate_recurrence_rule({"kind": "interval", "seconds": seconds})
+        return validate_recurrence_rule({
+            "kind": "interval", "seconds": seconds, "time_zone": zone_name
+        })
 
     clock = _parse_schedule_clock(text)
     if re.search(r"(?:ايام\s+العمل|كل\s+يوم\s+عمل|weekdays|mon-fri)", text, re.I):
