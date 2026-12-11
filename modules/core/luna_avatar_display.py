@@ -14,6 +14,7 @@ from luna_avatar_interaction_contract import VRM_GESTURE_REACTIONS, gestures_for
 from luna_avatar_host import LunaAvatarHost
 from luna_avatar_performance import AvatarPerformanceProfile
 from luna_vrm_renderer import AvatarModelError, LunaAvatarModelStore, LunaVrmRenderer
+from luna_avatar_presentation import normalize_avatar_presentation, resolve_avatar_presentation_effects
 
 
 class LunaAvatarDisplay(QWidget):
@@ -174,6 +175,44 @@ class LunaAvatarDisplay(QWidget):
 
     def set_follow_cursor(self, follow: bool) -> None:
         self._fallback.set_follow_cursor(follow)
+
+    def apply_presentation_cue(self, cue: dict) -> dict:
+        """Apply a validated persona cue without granting task or screen authority."""
+        normalized = normalize_avatar_presentation(cue)
+        if not normalized:
+            return {"ok": False, "reason": "no_valid_presentation_cue"}
+        result = self._fallback.apply_presentation_cue(normalized)
+        effects = resolve_avatar_presentation_effects(normalized)
+        semantic_gaze = effects.get("semantic_gaze")
+        if semantic_gaze:
+            duration_ms = int(max(250, min(2500, float(effects.get("duration", 2.8)) * 1000)))
+            self.set_semantic_gaze(semantic_gaze, duration_ms=duration_ms)
+        return {
+            **result,
+            "presentation": dict(normalized),
+            "semantic_gaze_applied": bool(semantic_gaze),
+        }
+
+    def set_presentation_context(self, cue: dict) -> dict:
+        """Update avatar metadata while leaving its current motion untouched."""
+        normalized = normalize_avatar_presentation(cue)
+        return self._fallback.set_presentation_context(normalized)
+
+    def set_verified_task_state(
+        self,
+        task_state: str,
+        *,
+        source: str,
+        event_id: str,
+        approval_state: str | None = None,
+    ) -> bool:
+        """Forward authoritative task state from VEIO's trusted runtime only."""
+        return self._fallback.set_verified_task_state(
+            task_state,
+            source=source,
+            event_id=event_id,
+            approval_state=approval_state,
+        )
 
     def set_emotion(
         self, emotion: str, intensity: float = 0.55, confidence: float = 1.0, duration: float = 3.5
