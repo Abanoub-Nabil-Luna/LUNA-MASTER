@@ -332,7 +332,7 @@ class ProactiveEngine(QObject):
         QTimer.singleShot(0, self.check_reminders)
 
     @staticmethod
-    def _normalize_datetime(value: Any) -> datetime:
+    def _normalize_datetime(value: Any, time_zone: str | None = None) -> datetime:
         if isinstance(value, datetime):
             parsed = value
         elif isinstance(value, str):
@@ -340,8 +340,22 @@ class ProactiveEngine(QObject):
         else:
             raise ValueError("موعد التذكير يجب أن يكون تاريخًا ووقتًا صالحين.")
 
-        # توحيد المقارنة: إذا كان الموعد بلا منطقة زمنية نعتبره بالتوقيت المحلي.
-        if parsed.tzinfo is None:
+        zone_name = _validated_time_zone(time_zone)
+        if zone_name:
+            zone = ZoneInfo(zone_name)
+            if parsed.tzinfo is None:
+                wall = parsed
+                candidate = wall.replace(tzinfo=zone, fold=0)
+                round_trip = (
+                    candidate.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None)
+                )
+                if round_trip != wall:
+                    raise ValueError("الوقت المحلي غير موجود بسبب الانتقال الصيفي في منطقة التوقيت المحددة.")
+                # fold=0 selects the earlier instant when the wall time occurs twice.
+                parsed = candidate
+            else:
+                parsed = parsed.astimezone(zone)
+        elif parsed.tzinfo is None:
             parsed = parsed.astimezone()
         else:
             parsed = parsed.astimezone()
@@ -368,7 +382,7 @@ class ProactiveEngine(QObject):
                 if not text or not raw_time:
                     continue
                 try:
-                    due = self._normalize_datetime(raw_time)
+                    due = self._normalize_datetime(raw_time, item.get("time_zone"))
                 except (TypeError, ValueError):
                     continue
                 raw_status = str(item.get("status", "")).strip().lower()
@@ -429,14 +443,17 @@ class ProactiveEngine(QObject):
     def _emit_changed(self) -> None:
         self.reminders_changed.emit(self.list_reminders())
 
-    def add_reminder(self, message: str, date_time: datetime | str) -> str:
-        """إضافة تذكير بموعد مطلق وإرجاع معرّفه."""
+    def add_reminder(
+        self, message: str, date_time: datetime | str, time_zone: str | None = None
+    ) -> str:
+        """Add a one-shot reminder; optional IANA zone disambiguates local wall time."""
         text = str(message or "").strip()
         if not text:
             raise ValueError("اكتب محتوى التذكير أولًا.")
         if len(text) > MAX_REMINDER_TEXT:
             raise ValueError(f"محتوى التذكير أطول من {MAX_REMINDER_TEXT} حرف.")
-        due = self._normalize_datetime(date_time)
+        zone_name = _validated_time_zone(time_zone)
+        due = self._normalize_datetime(date_time, zone_name)
         if due <= self._now():
             raise ValueError("موعد التذكير يجب أن يكون في المستقبل.")
 
@@ -449,6 +466,8 @@ class ProactiveEngine(QObject):
             "history": [],
             "created_at": self._now().isoformat(),
         }
+        if zone_name:
+            reminder["time_zone"] = zone_name
         with self._lock:
             self._reminders.append(reminder)
             try:
@@ -603,7 +622,7 @@ class ProactiveEngine(QObject):
                 if item.get("done") or item.get("status", "active") == "paused":
                     continue
                 try:
-                    due = self._normalize_datetime(item.get("date_time"))
+                    due = self._normalize_datetime(item.get("date_time"), item.get("time_zone"))
                 except (TypeError, ValueError):
                     continue
                 if now >= due:
