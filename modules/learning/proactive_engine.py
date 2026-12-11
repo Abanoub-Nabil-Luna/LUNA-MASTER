@@ -694,6 +694,51 @@ class ProactiveEngine(QObject):
         self._emit_changed()
         return True
 
+    def run_reminder_now(self, reminder_id: str) -> bool:
+        """Deliver one reminder immediately without shifting a recurring reminder's schedule."""
+        key = str(reminder_id or "").strip()
+        if not key:
+            return False
+        with self._lock:
+            item = next(
+                (row for row in self._reminders
+                 if row.get("id") == key and not row.get("done")
+                 and row.get("status", "active") == "active"),
+                None,
+            )
+            if item is None:
+                return False
+            previous = dict(item)
+            now = self._now()
+            history = item.get("history", [])
+            if not isinstance(history, list):
+                history = []
+            history.append(now.isoformat())
+            item["history"] = history[-20:]
+            if item.get("repeat"):
+                item["last_fired_at"] = now.isoformat()
+                try:
+                    item["run_count"] = max(0, int(item.get("run_count", 0) or 0)) + 1
+                except (TypeError, ValueError):
+                    item["run_count"] = 1
+                # Keep date_time/DTSTART untouched: this is an extra manual run,
+                # not a change to the recurring series or its next scheduled time.
+            else:
+                item["done"] = True
+                item["status"] = "done"
+            try:
+                self._save_reminders()
+            except Exception:
+                item.clear()
+                item.update(previous)
+                raise
+            delivered = dict(item)
+        message = str(delivered.get("message", "تذكير جديد"))
+        self.send_notification("تذكير من VEIO", message)
+        self.reminder_due.emit(message)
+        self._emit_changed()
+        return True
+
     def cancel_reminder(self, reminder_id: str) -> bool:
         key = str(reminder_id or "").strip()
         if not key:
