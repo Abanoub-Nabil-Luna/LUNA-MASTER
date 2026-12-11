@@ -125,7 +125,48 @@ class AgentJobRegistry:
         )
         self._jobs: dict[str, _JobRecord] = {}
         self._order: deque[str] = deque()
+        self._listeners: list[Callable[[dict[str, Any]], None]] = []
         self._closed = False
+
+    def subscribe(self, callback: Callable[[dict[str, Any]], None]) -> Callable[[], None]:
+        """Subscribe to owner-scoped lifecycle notices; payloads never contain job output."""
+        if not callable(callback):
+            raise TypeError("job event listener must be callable")
+        with self._lock:
+            self._listeners.append(callback)
+        disposed = False
+
+        def dispose() -> None:
+            nonlocal disposed
+            if disposed:
+                return
+            disposed = True
+            with self._lock:
+                if callback in self._listeners:
+                    self._listeners.remove(callback)
+
+        return dispose
+
+    @staticmethod
+    def _settled_notice(record: _JobRecord) -> dict[str, Any]:
+        # Do not include labels, output, result, errors or cancellation reasons.
+        return {
+            "event": "job.settled",
+            "job_id": record.job_id,
+            "owner": record.owner,
+            "kind": record.kind,
+            "status": record.status,
+        }
+
+    def _emit_notice(self, payload: dict[str, Any]) -> None:
+        with self._lock:
+            listeners = list(self._listeners)
+        for listener in listeners:
+            try:
+                listener(dict(payload))
+            except Exception:
+                # UI observers must never change a producer's completion outcome.
+                continue
 
     @staticmethod
     def _validate_owner(owner: Any) -> str:
@@ -202,17 +243,22 @@ class AgentJobRegistry:
             return job_id
 
     def _run(self, job_id: str, runner: Callable[[JobHandle, Event], Any]) -> None:
+        pre_start_notice = None
         with self._condition:
             record = self._jobs.get(job_id)
             if record is None or record.settled_event.is_set():
                 return
             if record.cancel_event.is_set():
                 self._settle_locked(record, "killed", "Cancelled before execution.")
-                return
-            record.status = "running"
-            record.started_at = _now()
-            record.updated_at = record.started_at
-            self._condition.notify_all()
+                pre_start_notice = self._settled_notice(record)
+            else:
+                record.status = "running"
+                record.started_at = _now()
+                record.updated_at = record.started_at
+                self._condition.notify_all()
+        if pre_start_notice is not None:
+            self._emit_notice(pre_start_notice)
+            return
 
         result = ""
         error_type = ""
@@ -232,6 +278,7 @@ class AgentJobRegistry:
             error_type = type(exc).__name__[:80]
             detail = f"Producer failed ({error_type})."
 
+        settled_notice = None
         with self._condition:
             current = self._jobs.get(job_id)
             if current is None or current.settled_event.is_set():
@@ -244,7 +291,10 @@ class AgentJobRegistry:
                 self._settle_locked(current, "failed", detail)
             else:
                 self._settle_locked(current, "completed", detail)
+            settled_notice = self._settled_notice(current)
             self._condition.notify_all()
+        if settled_notice is not None:
+            self._emit_notice(settled_notice)
 
     def _settle_locked(self, record: _JobRecord, status: str, detail: str) -> None:
         if record.status in TERMINAL_STATES:
@@ -439,6 +489,7 @@ class AgentJobRegistry:
         owner = self._validate_owner(owner)
         job_id = self._validate_id(job_id)
         reason = " ".join(str(reason or "").split())[:160] or "User requested cancellation."
+        settled_notice = None
         with self._condition:
             record = self._owned_locked(owner, job_id)
             if record.status in TERMINAL_STATES:
@@ -449,12 +500,16 @@ class AgentJobRegistry:
             future = record.future
             if future is not None and future.cancel():
                 self._settle_locked(record, "killed", reason)
+                settled_notice = self._settled_notice(record)
                 outcome = "cancelled-before-start"
             else:
                 record.status = "stopping"
                 outcome = "cancellation-requested"
             self._condition.notify_all()
-            return {"outcome": outcome, "job": self._view(record)}
+            result = {"outcome": outcome, "job": self._view(record)}
+        if settled_notice is not None:
+            self._emit_notice(settled_notice)
+        return result
 
     def wait(self, owner: str, job_id: str, timeout_ms: int = 30_000) -> dict[str, Any]:
         owner = self._validate_owner(owner)
@@ -498,6 +553,7 @@ class AgentJobRegistry:
             }
 
     def close(self, wait: bool = False) -> None:
+        settled_notices = []
         with self._condition:
             if self._closed:
                 return
@@ -510,9 +566,12 @@ class AgentJobRegistry:
                 future = record.future
                 if future is not None and future.cancel():
                     self._settle_locked(record, "killed", "Cancelled during VEIO shutdown before start.")
+                    settled_notices.append(self._settled_notice(record))
                 else:
                     record.status = "stopping"
             self._condition.notify_all()
+        for notice in settled_notices:
+            self._emit_notice(notice)
         self._executor.shutdown(wait=bool(wait), cancel_futures=True)
 
 
