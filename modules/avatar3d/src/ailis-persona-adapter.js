@@ -8,11 +8,11 @@ import { CharacterSceneDirector } from "../vendor/ailis-character-runtime/scene-
 import { surfaceToScreenplay } from "../vendor/ailis-character-runtime/chatvrm-amica-screenplay.js";
 
 const ARABIC_EMOTION_HINTS = Object.freeze([
-  [/\b(?:مبسوط|فرحان|سعيد|حلو|رائع|ممتاز|شكرا|شكرًا)\b/u, "happy"],
-  [/\b(?:زعلان|حزين|متضايق|آسف|اسف)\b/u, "sad"],
-  [/\b(?:غضبان|غاضب|متنرفز)\b/u, "angry"],
-  [/\b(?:مندهش|متفاجئ|مفاجأة)\b/u, "surprised"],
-  [/\b(?:بفكر|خليني أفكر|دعني أفكر|ثانية|لحظة)\b/u, "thinking"],
+  [/(?:^|[^\p{L}])(?:مبسوط|فرحان|سعيد|حلو|رائع|ممتاز|شكرا|شكرًا)(?=$|[^\p{L}])/u, "happy"],
+  [/(?:^|[^\p{L}])(?:زعلان|حزين|متضايق|آسف|اسف)(?=$|[^\p{L}])/u, "sad"],
+  [/(?:^|[^\p{L}])(?:غضبان|غاضب|متنرفز)(?=$|[^\p{L}])/u, "angry"],
+  [/(?:^|[^\p{L}])(?:مندهش|متفاجئ|مفاجأة)(?=$|[^\p{L}])/u, "surprised"],
+  [/(?:^|[^\p{L}])(?:بفكر|خليني أفكر|دعني أفكر|ثانية|لحظة)(?=$|[^\p{L}])/u, "thinking"],
 ]);
 
 function withArabicEmotionHint(payload = {}) {
