@@ -495,3 +495,13 @@ def test_vrm_library_can_remove_an_inactive_model_without_touching_active(tmp_pa
     assert remaining[0]["active"] is True
     assert store.current_model().title == "LUNA Second"
 
+def test_avatar_display_exposes_local_vrm_library_and_guards_active_deletion():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "def load_library_model" in source
+    assert "def remove_library_entry" in source
+    assert "self._store.list_library_models()" in source
+    assert "if entry.get(\"active\")" in source
+    assert "QMessageBox.StandardButton.No" in source
+    assert "self._store.remove_library_model(str(model_id))" in source
+
