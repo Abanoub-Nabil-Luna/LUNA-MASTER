@@ -1,10 +1,10 @@
-"""Prepare disposable, network-isolated Windows Sandbox workspaces for VEIO.
+"""Prepare and open disposable, network-isolated Windows Sandbox workspaces for VEIO.
 
-This module only creates a sanitized snapshot and a .wsb configuration. It never
-launches Windows Sandbox or executes commands. The mapped input snapshot is
-read-only; the only writable host mapping is a dedicated output directory.
-Networking, clipboard, vGPU, audio/video input, and printer redirection are
-disabled in the generated configuration.
+VEIO snapshots a sanitized workspace, validates its .wsb configuration again
+before launch, and opens only that generated configuration through the Windows
+file association. It does not inject commands or run arbitrary host processes
+inside the guest. Input is read-only; the only writable host mapping is a
+dedicated output directory.
 """
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import tempfile
 import uuid
 from datetime import datetime, timezone
@@ -71,7 +70,6 @@ class LunaWindowsSandbox:
             if sandbox_executable is not None
             else (Path(discovered) if discovered else None)
         )
-        self._launchers: dict[str, subprocess.Popen] = {}
 
     def status(self) -> dict[str, Any]:
         available = bool(
@@ -349,7 +347,7 @@ class LunaWindowsSandbox:
             raise WindowsSandboxError("حد الذاكرة في إعداد Sandbox تغيّر عن قيمة VEIO المسموحة.")
         mappings = settings.get("MappedFolders")
         rows = mappings.findall("MappedFolder") if mappings is not None else []
-        if len(rows) != 2:
+        if mappings is None or mappings.attrib or len(mappings) != 2 or len(rows) != 2:
             raise WindowsSandboxError("عدد المجلدات المربوطة لا يطابق إعداد VEIO الآمن.")
         expected = (
             (str(input_dir), r"C:\VEIO\Input", "true"),
@@ -376,7 +374,7 @@ class LunaWindowsSandbox:
         return session_root, config_path, output_dir
 
     def launch(self, session_id: str) -> dict[str, Any]:
-        """Launch only a VEIO-generated, validated .wsb file; no arbitrary command execution."""
+        """Open a VEIO-generated .wsb file through Windows file association."""
         if not self.windows:
             raise WindowsSandboxError("تشغيل Windows Sandbox متاح على Windows فقط.")
         status = self.status()
@@ -391,36 +389,26 @@ class LunaWindowsSandbox:
             raise WindowsSandboxError(
                 "تم طلب تشغيل جلسة Sandbox هذه بالفعل. جهّز جلسة جديدة قبل إعادة التشغيل."
             )
-        executable = self.sandbox_executable.resolve(strict=True)
-        if not executable.is_file():
-            raise WindowsSandboxError("ملف WindowsSandbox.exe لم يعد متاحًا.")
+        start_file = getattr(os, "startfile", None)
+        if not callable(start_file):
+            raise WindowsSandboxError("فتح ملفات .wsb عبر Windows Shell غير متاح في هذه العملية.")
         try:
-            process = subprocess.Popen(
-                [str(executable), str(config_path)],
-                cwd=str(session_root),
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                shell=False,
-                close_fds=True,
-            )
-        except (OSError, ValueError) as exc:
+            # Microsoft documents opening a .wsb file via its Windows file association.
+            start_file(str(config_path))
+        except OSError as exc:
             raise WindowsSandboxError(
-                f"تعذر طلب تشغيل Windows Sandbox ({type(exc).__name__})."
+                f"تعذر فتح ملف Windows Sandbox ({type(exc).__name__})."
             ) from None
-        self._launchers[safe_id] = process
+
         manifest["launch_requested"] = True
         manifest["launch_requested_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        manifest["launcher_pid"] = int(process.pid)
-        manifest["launched"] = False  # A Popen request is not proof the VM reached its desktop.
+        manifest["launched"] = False  # Shell acceptance is not proof that the guest desktop is ready.
         try:
             self._write_manifest(session_root, manifest)
         except WindowsSandboxError:
-            # Popen already accepted the launch request; report it honestly with a persistence warning.
             return {
                 "session_id": safe_id,
                 "launch_requested": True,
-                "launcher_pid": int(process.pid),
                 "output_folder": str(output_dir),
                 "manifest_saved": False,
                 "note": "تم طلب فتح Windows Sandbox لكن تعذر حفظ سجل طلب التشغيل.",
@@ -428,7 +416,6 @@ class LunaWindowsSandbox:
         return {
             "session_id": safe_id,
             "launch_requested": True,
-            "launcher_pid": int(process.pid),
             "output_folder": str(output_dir),
             "note": "تم طلب فتح Windows Sandbox؛ هذا لا يؤكد أن سطح المكتب الافتراضي أصبح جاهزًا.",
         }
