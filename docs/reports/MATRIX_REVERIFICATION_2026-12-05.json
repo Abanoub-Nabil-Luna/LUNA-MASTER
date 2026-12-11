@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T16:33:48.463403+00:00",
+  "generated_at_utc": "2026-12-11T16:36:20.660152+00:00",
   "method": "إعادة تحقق: كل ملف وكل إبرة في evidence أُعيد فحصها مقابل الشجرة الفعلية. إبرة الكود تُعد مؤكدة إن وردت في ≥1 ملف كود موجود؛ إبرة الاختبار كذلك.",
   "counts": {
     "code_files_missing": 0,
     "code_files_ok": 620,
     "test_files_missing": 0,
-    "test_files_ok": 314,
+    "test_files_ok": 315,
     "code_needle_ok": 237,
     "code_needle_fail": 0,
     "test_needle_ok": 204,
@@ -5446,6 +5446,10 @@
         },
         {
           "path": "tests/test_proactive_engine.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_veio_background_jobs.py",
           "exists": true
         },
         {
