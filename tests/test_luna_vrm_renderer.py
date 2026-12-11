@@ -149,7 +149,10 @@ def test_import_copies_model_into_private_local_data_and_can_restore_it(tmp_path
     assert store.current_model() == imported
     metadata = json.loads(store.metadata_path.read_text(encoding="utf-8"))
     assert metadata["storage"] == "local-only"
+    assert metadata["library"] == "vrm-model-library"
+    assert len(metadata["library_id"]) == 64
     assert metadata["source_file_name"] == "selected.vrm"
+    assert len(store.list_library_models()) == 1
     assert store.root.parts[-2:] == ("lok_data", "avatar_models")
 
 
