@@ -5695,6 +5695,41 @@ hamburger_menu.aboutToShow.connect(sync_hamburger_menu)
 proactive = ProactiveEngine(window)
 # All reminder entry points share one in-memory scheduler and one persisted store.
 GROUP_THREE.reminder_manager = proactive
+
+
+def _deliver_reminder_to_session(session_id, title, message):
+    """Persist a due reminder in the chat that created it, not whichever chat is open."""
+    owner = str(session_id or "").strip()
+    if not owner:
+        return
+    session = next(
+        (item for item in CHAT_DATA.get("sessions", [])
+         if isinstance(item, dict) and str(item.get("id", "")) == owner),
+        None,
+    )
+    if session is None:
+        LOK.audit("reminder_target_session_missing", {"session_id": owner[:128]})
+        return
+    messages = session.get("messages")
+    if not isinstance(messages, list):
+        messages = []
+        session["messages"] = messages
+    messages.append({
+        "sender": str(title or "تذكير من VEIO")[:120],
+        "message": str(message or "")[:4000],
+    })
+    session["updated_at"] = datetime.now().isoformat()
+    try:
+        persist_chats()
+    except Exception as exc:
+        LOK.audit("reminder_target_persist_failed", {"error": type(exc).__name__})
+    if str(CHAT_DATA.get("active_id", "")) == owner:
+        chat.append(render_message_html(str(title or "تذكير من VEIO"), str(message or ""), len(messages) - 1))
+        QTimer.singleShot(0, scroll_chat_to_end)
+        refresh_chat_list()
+
+
+proactive.notification_targeted.connect(_deliver_reminder_to_session)
 try:
     INTEGRATIONS.bind_reminder_manager(proactive)
 except Exception as _reminder_bind_error:
@@ -5731,7 +5766,10 @@ def handle_reminder_command(message):
             if not content:
                 return 'اكتب محتوى التذكير.'
             try:
-                proactive.add_recurring_reminder(content, schedule)
+                proactive.add_recurring_reminder(
+                    content, schedule,
+                    target_session_id=str(active_session().get("id", "") or ""),
+                )
             except (TypeError, ValueError) as exc:
                 return 'تعذر حفظ التذكير المتكرر: ' + str(exc)
             return f"تمام، حفظت تذكيرًا متكررًا: {content} — {schedule}."
@@ -5741,7 +5779,10 @@ def handle_reminder_command(message):
         seconds = amount if unit in ('ثانية', 'ثواني') else amount * (3600 if unit in ('ساعة', 'ساعات') else 60)
         if amount <= 0 or seconds > 7 * 24 * 3600: return 'حدد مدة من ثانية واحدة وحتى 7 أيام.'
         due = datetime.now() + timedelta(seconds=seconds)
-        proactive.add_reminder('انتهى المؤقت.', due.isoformat(timespec='seconds'))
+        proactive.add_reminder(
+            'انتهى المؤقت.', due.isoformat(timespec='seconds'),
+            target_session_id=str(active_session().get("id", "") or ""),
+        )
         return f'بدأت مؤقت لمدة {amount} {unit}.'
     if low in ('اعرض التذكيرات','عرض التذكيرات','ايه التذكيرات','ما هي التذكيرات','ما التذكيرات','تذكيراتي'):
         items = proactive.list_reminders()
@@ -5793,7 +5834,10 @@ def handle_reminder_command(message):
     now = datetime.now(); due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
     if tomorrow: due += timedelta(days=1)
     elif due <= now: return 'الوقت ده عدى النهارده. اكتب بكرة لو عايز التذكير في اليوم التالي.'
-    proactive.add_reminder(content.strip(), due.isoformat(timespec='seconds'))
+    proactive.add_reminder(
+        content.strip(), due.isoformat(timespec='seconds'),
+        target_session_id=str(active_session().get("id", "") or ""),
+    )
     return f"تمام، هفكّرك بـ {content.strip()} الساعة {hour:02d}:{minute:02d}."
 
 
