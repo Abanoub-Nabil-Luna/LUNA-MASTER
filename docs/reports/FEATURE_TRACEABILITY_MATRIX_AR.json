@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T02:28:08.557680+00:00",
+  "generated_at_utc": "2026-12-11T02:47:12.714989+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -2209,14 +2209,20 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/loky_automation_planner.py",
           "modules/core/loky_group10.py"
         ],
         "code_matched_needle": [
           "منشئ الأتمتة المرئي",
+          "LOKY-067",
           "LOKY-067"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_loky_automation_planner.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-067"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -4284,14 +4290,20 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/loky_forensics_lab.py",
           "modules/core/loky_group10.py"
         ],
         "code_matched_needle": [
           "مختبر التحقيق الرقمي",
+          "LOKY-129",
           "LOKY-129"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_loky_forensics_lab.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-129"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -4714,14 +4726,20 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/loky_data_control.py",
           "modules/core/loky_group8.py"
         ],
         "code_matched_needle": [
           "مركز التحكم الكامل في البيانات",
+          "LOKY-142",
           "LOKY-142"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_loky_data_control.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-142"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
