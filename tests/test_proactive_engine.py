@@ -669,3 +669,34 @@ def test_main_routes_all_chat_created_reminders_to_the_active_session():
     assert 'target_session_id=str(active_session().get("id", "") or "")' in source
     assert 'session = next(' in source
     assert 'if str(CHAT_DATA.get("active_id", "")) == owner:' in source
+
+
+
+def test_missed_recurring_occurrences_are_coalesced_to_one_notification(
+    tmp_path, qt_app, monkeypatch
+):
+    engine = ProactiveEngine(
+        reminders_path=tmp_path / "reminders.json",
+        check_interval_ms=60_000_000,
+    )
+    created_at = datetime(2026, 12, 10, 8, 0, 0).astimezone()
+    monkeypatch.setattr(engine, "_now", lambda: created_at)
+    reminder_id = engine.add_recurring_reminder(
+        "ملخص الصباح", "daily at 09:00"
+    )
+    notifications = []
+    engine.reminder_due.connect(notifications.append)
+
+    # Simulate reopening VEIO several days after multiple scheduled occurrences.
+    now = datetime(2026, 12, 14, 12, 0, 0).astimezone()
+    monkeypatch.setattr(engine, "_now", lambda: now)
+    try:
+        engine.check_reminders()
+        assert notifications == ["ملخص الصباح"]
+        item = next(row for row in engine.list_reminders() if row["id"] == reminder_id)
+        assert item["run_count"] == 1
+        assert item["date_time"] == datetime(2026, 12, 15, 9, 0, tzinfo=now.tzinfo).isoformat()
+        engine.check_reminders()
+        assert notifications == ["ملخص الصباح"]
+    finally:
+        engine.shutdown()
