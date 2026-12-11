@@ -149,7 +149,7 @@ def test_persona_values_returns_clamped_copy_without_mutating_state():
 def test_persona_speech_speed_is_subtle_bounded_and_respects_saved_rate():
     from loky_persona import persona_speech_speed
 
-    neutral = persona_speech_speed({}, "-5%")
+    neutral = persona_speech_speed({"persona": {"formality": 50, "detail": 50}}, "-5%")
     formal = persona_speech_speed({"persona": {"formality": 100, "detail": 100}}, "-5%")
     casual = persona_speech_speed({"persona": {"formality": 0, "detail": 0}}, "-5%")
     assert 0.85 <= formal <= neutral <= casual <= 1.20

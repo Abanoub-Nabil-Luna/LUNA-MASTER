@@ -147,7 +147,7 @@ def test_synthesize_podcast_custom_voices(tmp_path):
     synthesize_podcast([{"role": "host", "text": "أ"}, {"role": "expert", "text": "ب"}],
                        tmp_path, voices={"host": "Ahmed", "expert": "Yasmin"},
                        tts=fake_tts)
-    assert set(used) == {"ar-SA-HostNeural", "ar-SA-ExpertNeural"}
+    assert set(used) == {"Ahmed", "Yasmin"}
 
 
 # ---------- describe ----------

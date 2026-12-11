@@ -1,5 +1,11 @@
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "modules" / "core"))
+
 from luna_voice_profiles import (
     DEFAULT_PODCAST_VOICES, DEFAULT_VOICE, VOICE_IDS, VOICE_OPTIONS,
     speaker_id_from_name, speaker_label, sanitize_voice_state, voicetut_checkpoint_status,
@@ -61,3 +67,16 @@ def test_checkpoint_status_never_downloads_and_requires_local_manifest(tmp_path,
     (root / "reference_speakers").mkdir()
     (root / "reference_speakers" / "references.json").write_text("[]", encoding="utf-8")
     assert voicetut_checkpoint_status()["ready"] is True
+
+
+
+def test_legacy_edge_voice_ids_are_only_kept_as_migration_markers():
+    main_source = (ROOT / "main.py").read_text(encoding="utf-8")
+    requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    desktop_requirements = (ROOT / "requirements-desktop.txt").read_text(encoding="utf-8")
+    assert "ar-EG-SalmaNeural" not in main_source
+    assert "ar-EG-ShakirNeural" not in main_source
+    assert "بودي" not in main_source and "سلمى" not in main_source
+    assert "import edge_tts" not in main_source
+    assert "edge-tts" not in requirements
+    assert "edge-tts" not in desktop_requirements
