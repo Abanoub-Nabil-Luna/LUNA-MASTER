@@ -3261,6 +3261,9 @@ options_row = QHBoxLayout()
 voice_reply_checkbox = QCheckBox('الرد بالصوت'); voice_reply_checkbox.setChecked(PARTIAL_FEATURES.state.get('privacy_mode') != 'private')
 if sanitize_voice_state(PARTIAL_FEATURES.state):
     PARTIAL_FEATURES._save()
+_saved_voicetut_path = str(PARTIAL_FEATURES.state.get('voicetut_model_path', '') or '').strip()
+if _saved_voicetut_path and not os.getenv('LOKY_VOICETUT_MODEL_PATH'):
+    os.environ['LOKY_VOICETUT_MODEL_PATH'] = _saved_voicetut_path
 voice_selector = QComboBox()
 for _speaker_id, _speaker_label in VOICE_OPTIONS:
     voice_selector.addItem(_speaker_label, _speaker_id)
@@ -3915,7 +3918,7 @@ def speak_text(text, force=False):
     global FORCE_VOICE_ONCE
     # force=True: زر «استماع» تحت الرد؛ يتجاوز خيار «الرد بالصوت» فقط، ويحترم الطوارئ والخصوصية وصلاحية الصوت.
     voice_off = (not force) and (not voice_reply_checkbox.isChecked())
-    if LOK.emergency_stopped or PARTIAL_FEATURES.state.get('privacy_mode') == 'private' or voice_off or not CAPABILITIES.enabled('voice_output'):
+    if LOK.emergency_stopped or voice_off or not CAPABILITIES.enabled('voice_output'):
         resume_continuous_voice()
         QTimer.singleShot(300, start_wake_word_listener)
         return
@@ -9682,10 +9685,12 @@ voice_card_layout.addWidget(voice_page_status)
 def _sync_voice_page_status():
     wake = bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False))
     continuous = bool(continuous_voice_worker is not None and continuous_voice_worker.isRunning())
+    pack_status = voicetut_checkpoint_status()
     status_text = (
         'الحالة: ' + ('كلمة التنشيط تعمل' if wake else 'كلمة التنشيط متوقفة') +
         '  ·  ' + ('الاستماع المستمر نشط' if continuous else 'الاستماع المستمر متوقف') +
-        '  ·  ' + ('الرد الصوتي مفعّل' if voice_reply_checkbox.isChecked() else 'الرد الصوتي مكتوب فقط')
+        '  ·  ' + ('الرد الصوتي مفعّل' if voice_reply_checkbox.isChecked() else 'الرد الصوتي مكتوب فقط') +
+        '  ·  ' + ('VoiceTuT جاهز محليًا' if pack_status['ready'] else 'VoiceTuT غير مثبت؛ الرد النصي يعمل')
     )
     voice_page_status.setText(status_text)
     if 'settings_audio_status' in globals():
@@ -10214,10 +10219,20 @@ settings_audio_actions.addWidget(settings_audio_stop_all_button)
 settings_audio_layout.addLayout(settings_audio_actions)
 settings_audio_status = QLabel(''); settings_audio_status.setObjectName('workspaceCardHint')
 settings_audio_status.setWordWrap(True); settings_audio_layout.addWidget(settings_audio_status)
+voice_pack_status_label = QLabel(voicetut_checkpoint_status()['reason'])
+voice_pack_status_label.setObjectName('workspaceCardHint')
+voice_pack_status_label.setWordWrap(True)
+settings_audio_layout.addWidget(voice_pack_status_label)
+settings_voice_pack_note = QLabel('VoiceTuT هو محرك اللهجة المصرية محليًا. الأوزان المنشورة حوالي 2.47GB، ولا يتم تنزيلها تلقائيًا. اختر مجلد checkpoint موجودًا يحتوي model.safetensors وreference_speakers/references.json. على الأجهزة محدودة الذاكرة قد يكون توليد الصوت بطيئًا أو غير متاح.')
+settings_voice_pack_note.setObjectName('workspaceCardHint')
+settings_voice_pack_note.setWordWrap(True)
+settings_audio_layout.addWidget(settings_voice_pack_note)
+settings_voicetut_model_button = _workspace_button('اختيار مجلد نموذج VoiceTuT المحلي')
+settings_audio_layout.addWidget(settings_voicetut_model_button)
 settings_arabic_align_toggle = QCheckBox('تحسين مزامنة حروف العربية مع حركة الفم')
 settings_arabic_align_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False)))
 settings_audio_layout.addWidget(settings_arabic_align_toggle)
-settings_arabic_align_note = QLabel('خيار متقدم وثقيل نسبيًا: يستخدم WhisperX ونموذج العربية الموجود في الكاش فقط، دون تنزيل تلقائي. يلزم توفر ملفات Punkt محليًا. عند غيابها يستمر توقيت Edge TTS المعتاد. المسار الاختياري: LOKY_WHISPERX_ALIGN_MODEL_DIR.')
+settings_arabic_align_note = QLabel('خيار متقدم وثقيل نسبيًا: يحاذي صوت VoiceTuT المحلي مع النص باستخدام WhisperX ونموذج العربية الموجود في الكاش فقط، دون تنزيل تلقائي. يلزم توفر ملفات Punkt محليًا. المسار الاختياري: LOKY_WHISPERX_ALIGN_MODEL_DIR.')
 settings_arabic_align_note.setObjectName('workspaceCardHint'); settings_arabic_align_note.setWordWrap(True)
 settings_audio_layout.addWidget(settings_arabic_align_note)
 
@@ -10467,7 +10482,7 @@ settings_continuous_toggle.toggled.connect(_voice_page_continuous_changed)
 settings_voice_selector.currentIndexChanged.connect(voice_selector.setCurrentIndex)
 
 def settings_voice_choice_changed(_index=None):
-    PARTIAL_FEATURES.state['voice_name'] = str(voice_selector.currentData() or 'ar-EG-ShakirNeural')
+    PARTIAL_FEATURES.state['voice_name'] = str(voice_selector.currentData() or DEFAULT_VOICE)
     PARTIAL_FEATURES._save()
     settings_audio_status.setText('تم حفظ صوت LUNA للاستخدام في الردود القادمة.')
 
@@ -10496,11 +10511,34 @@ def settings_voice_volume_changed(value):
     voice_volume_save_timer.start()
 
 def preview_luna_voice():
-    if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
-        settings_audio_status.setText('وضع الخصوصية الخاص يمنع طلب الصوت السحابي؛ لم يتم تشغيل المعاينة.')
+def choose_voicetut_model_folder():
+    selected = QFileDialog.getExistingDirectory(
+        window, 'حدد مجلد checkpoint الخاص بـ VoiceTuT المصري',
+        str(PARTIAL_FEATURES.state.get('voicetut_model_path', '') or Path.home())
+    )
+    if not selected:
         return
+    status = voicetut_checkpoint_status(selected)
+    if not status['ready']:
+        settings_audio_status.setText(status['reason'])
+        voice_pack_status_label.setText(status['reason'])
+        return
+    PARTIAL_FEATURES.state['voicetut_model_path'] = selected
+    PARTIAL_FEATURES._save()
+    os.environ['LOKY_VOICETUT_MODEL_PATH'] = selected
+    voice_pack_status_label.setText('حزمة VoiceTuT جاهزة محليًا: ' + selected)
+    settings_audio_status.setText('تم حفظ مجلد النموذج. لم يتم تنزيل أو رفع أي ملف.')
+    _sync_voice_page_status()
+
+
+def preview_luna_voice():
     if LOK.emergency_stopped or not CAPABILITIES.enabled('voice_output'):
         settings_audio_status.setText('الرد الصوتي غير متاح حاليًا؛ راجع المهارة وإيقاف الطوارئ.')
+        return
+    status = voicetut_checkpoint_status()
+    voice_pack_status_label.setText(status['reason'])
+    if not status['ready']:
+        settings_audio_status.setText('المعاينة غير متاحة؛ اختر مجلد نموذج VoiceTuT محليًا أولًا.')
         return
     settings_audio_status.setText('جارٍ تجهيز جملة معايرة قصيرة بالصوت المختار...')
     speak_text('مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.', force=True)
@@ -10538,6 +10576,7 @@ def reset_luna_personality():
 
 settings_persona_reset_button.clicked.connect(reset_luna_personality)
 settings_voice_preview_button.clicked.connect(preview_luna_voice)
+settings_voicetut_model_button.clicked.connect(choose_voicetut_model_folder)
 settings_voice_speed_combo.currentIndexChanged.connect(settings_voice_speed_changed)
 settings_voice_volume_slider.valueChanged.connect(settings_voice_volume_changed)
 settings_voice_selector.currentIndexChanged.connect(settings_voice_choice_changed)
