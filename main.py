@@ -7086,18 +7086,27 @@ def _build_agent_tools(privacy_local):
             import time as _time
             process = subprocess.Popen(
                 cmd, cwd=str(_project_root), stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT, text=True, encoding='utf-8',
-                errors='replace', bufsize=1, shell=False,
+                stderr=subprocess.STDOUT, bufsize=0, shell=False,
             )
             started_at = _time.monotonic()
             timed_out = False
             reader_error = []
 
             def _read_output():
+                import codecs as _codecs
+                decoder = _codecs.getincrementaldecoder('utf-8')('replace')
                 try:
                     if process.stdout is not None:
-                        for line in process.stdout:
-                            handle.append(line, stream='stdout')
+                        while True:
+                            chunk = process.stdout.read(4096)
+                            if not chunk:
+                                break
+                            decoded = decoder.decode(chunk)
+                            if decoded:
+                                handle.append(decoded, stream='stdout')
+                        tail = decoder.decode(b'', final=True)
+                        if tail:
+                            handle.append(tail, stream='stdout')
                 except Exception as exc:
                     reader_error.append(type(exc).__name__)
 
