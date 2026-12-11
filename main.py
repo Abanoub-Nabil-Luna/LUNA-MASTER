@@ -7258,6 +7258,51 @@ def _build_agent_tools(privacy_local):
             "لوحات الإشعارات ثلاثية الأبعاد غير متاحة في العارض الحالي."
         )
 
+    def inspect_luna_avatar_interactions(_args):
+        """Describe only capabilities exposed by the selected, currently active renderer."""
+        try:
+            renderer = str(getattr(ev_avatar, "renderer_mode", "unknown") or "unknown")
+            gestures = list(ev_avatar.available_gestures)
+            prop_status = ev_avatar.get_virtual_prop_status()
+            if not isinstance(prop_status, dict):
+                prop_status = {}
+        except Exception as exc:
+            return json.dumps({
+                "available": False,
+                "error": type(exc).__name__,
+                "renderer": "unknown",
+                "manual_gestures": [],
+                "virtual_props_enabled": False,
+                "virtual_props_ready": False,
+                "side_notifications_supported": False,
+            }, ensure_ascii=False)
+        props_enabled = bool(PARTIAL_FEATURES.state.get("virtual_props_enabled", False))
+        talkinghead = renderer == "talkinghead"
+        return json.dumps({
+            "available": True,
+            "renderer": renderer,
+            "manual_gestures": gestures,
+            "virtual_props_enabled": props_enabled,
+            "virtual_props_supported": talkinghead,
+            "virtual_props_ready": bool(talkinghead and prop_status.get("renderer_ready")),
+            "held_prop": {
+                "active": bool(prop_status.get("active")),
+                "prop": prop_status.get("prop"),
+                "hand": prop_status.get("hand"),
+                "ikApplied": bool(prop_status.get("ikApplied", False)),
+            },
+            "side_notifications_supported": bool(talkinghead and prop_status.get("renderer_ready")),
+            "virtual_prop_ids": sorted(_LUNA_VIRTUAL_PROP_IDS) if props_enabled else [],
+        }, ensure_ascii=False, allow_nan=False)
+
+    tools.append(Tool(
+        "luna_avatar_capabilities",
+        "Inspect the active LUNA renderer and the interaction features it can currently run. Use before choosing a gesture, virtual prop or side notification.",
+        {},
+        inspect_luna_avatar_interactions,
+        risk="read",
+    ))
+
     tools.append(Tool(
         "luna_avatar_notification",
         "Show or clear a short local 3D information panel beside LUNA. This never sends data to a network service.",

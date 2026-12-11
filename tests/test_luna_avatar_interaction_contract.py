@@ -7,7 +7,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "modules" / "core"))
 
-from luna_avatar_interaction_contract import TALKINGHEAD_GESTURES, gestures_for_renderer
+from luna_avatar_interaction_contract import (
+    TALKINGHEAD_GESTURES, VRM_GESTURE_REACTIONS, gestures_for_renderer,
+)
 
 
 def test_talkinghead_gesture_contract_matches_the_javascript_bridge_catalog():
@@ -33,7 +35,20 @@ def test_qt_fallback_keeps_its_native_gesture_catalog():
     assert gestures_for_renderer("qt", qt) == qt
 
 
-def test_vrm_and_loading_renderers_do_not_claim_manual_gesture_support():
-    assert gestures_for_renderer("vrm", ("wave", "nod")) == ()
+def test_vrm_exposes_only_existing_context_reaction_clips():
+    assert gestures_for_renderer("vrm", ("jump", "dance")) == tuple(VRM_GESTURE_REACTIONS)
+    assert VRM_GESTURE_REACTIONS == {
+        "wave": "greeting",
+        "nod": "acknowledge",
+        "think": "thinking",
+        "tilt": "curious",
+    }
+    vrm_viewer = (ROOT / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
+    assert 'reaction === "greeting"' in vrm_viewer
+    for reaction in ("acknowledge", "thinking", "curious"):
+        assert reaction in vrm_viewer
+
+
+def test_loading_and_unknown_renderers_do_not_claim_manual_gesture_support():
     assert gestures_for_renderer("loading", ("wave", "nod")) == ()
     assert gestures_for_renderer("unknown", ("wave",)) == ()

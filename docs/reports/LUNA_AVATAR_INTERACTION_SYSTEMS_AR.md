@@ -2,21 +2,31 @@
 
 ## ما تم ربطه برمجيًا
 
-1. توحيد إيماءات الشخصية في أداة محادثة `luna_avatar_gesture` تستخدم كتالوج الإيماءات الموجود في VisualAvatar؛ لا يوجد محرك Gesture ثانٍ.
-2. إتاحة الأشياء الإجرائية الستة الموجودة بالفعل في محرك Three.js عبر واجهة Python: هاتف، تابلت، كوب، قلم، مؤشر ليزر وكارت عرض.
-3. ربط نقل الغرض إلى اليد الأخرى والترك وقراءة الحالة.
-4. ربط لوحات الإشعارات الجانبية في 3D بأداة محلية في LUNA، مع المسح اليدوي والمدة واللون.
-5. جعل كل أوامر Python إلى WebEngine تمر عبر إشارة Qt ذات AutoConnection حتى يتم تنفيذ JavaScript على خيط الواجهة، لا داخل عامل ToolAgent.
-6. منع ادعاء دعم الإمساك في VRM أو Qt fallback؛ الإمساك الفعلي يتطلب TalkingHead GLB جاهزًا.
-7. الإعداد متوقف افتراضيًا. عند تفعيله، كل إمساك/نقل/ترك يتطلب موافقة app_control مستقلة. الإيماءات واللوحات الجانبية لا تتعامل مع نظام التشغيل أو الشبكة.
+1. أداة محادثة `luna_avatar_gesture` تستخدم عقدًا واعيًا بالعارض: Qt يعرض كتالوجه الأصلي، TalkingHead يعرض 18 حركة من خريطة MotionEngine، وVRM يعرض أربع حركات تترجم إلى clips رد الفعل الموجودة.
+2. أضيف `luna_avatar_interaction_contract.py` كمصدر Python لقائمة الإيماءات المعروضة، واختبار يطابقها مع مفاتيح `FRAME_GESTURES` في JavaScript.
+3. أداة `luna_avatar_capabilities` تعرض العارض النشط، قائمة الإيماءات المدعومة، جاهزية الأشياء الافتراضية، وحالة الغرض الممسوك قبل تنفيذ أوامر التفاعل.
+3. إتاحة الأشياء الإجرائية الستة الموجودة بالفعل في محرك Three.js عبر واجهة Python: هاتف، تابلت، كوب، قلم، مؤشر ليزر وكارت عرض.
+4. ربط نقل الغرض إلى اليد الأخرى والترك وقراءة الحالة.
+5. ربط لوحات الإشعارات الجانبية في 3D بأداة محلية في LUNA، مع المسح اليدوي والمدة واللون.
+6. جعل أوامر Python إلى WebEngine تمر عبر إشارة Qt حتى ينفذ JavaScript على خيط الواجهة، لا داخل عامل ToolAgent.
+7. تنظيف الأشياء واللوحات الجانبية عند تبديل العارض حتى لا تبقى إضافات مرئية داخل عارض مخفي.
+8. الإعداد متوقف افتراضيًا. عند تفعيله، كل إمساك/نقل/ترك يتطلب موافقة `app_control` مستقلة. الإيماءات واللوحات الجانبية لا تتعامل مع نظام التشغيل أو الشبكة.
+
 
 ## الملفات
 
 - `modules/core/luna_avatar_host.py`: الجسر الآمن إلى WebEngine، إمساك/نقل/ترك/الإشعارات وحالة الغرض.
-- `modules/core/luna_avatar_display.py`: واجهة موحدة للعارض النشط وكتالوج الإيماءات.
+- `modules/core/luna_avatar_display.py` و`modules/core/luna_avatar_interaction_contract.py`: واجهة موحدة وكتالوج إيماءات دقيق حسب العارض.
 - `modules/avatar3d/src/main.js`: واجهات JavaScript المنشورة للوظائف الموجودة.
 - `main.py`: أدوات LUNA الحوارية واشتراطات تفعيل الميزة والموافقة.
-- `tests/test_luna_avatar_host.py`, `tests/test_luna_avatar_display.py`, `tests/test_luna_avatar_interaction_tools.py`: اختبارات عقود الربط والحماية.
+- `tests/test_luna_avatar_host.py`, `tests/test_luna_avatar_display.py`, `tests/test_luna_avatar_interaction_tools.py`, `tests/test_luna_avatar_interaction_contract.py`: اختبارات عقود الربط والحماية وتطابق أسماء الإيماءات مع خريطة 3D.
+
+## توافق الإيماءات حسب العارض
+
+- Qt: يعرض كل حركات الرسم الخفيف المسجلة في `VisualAvatar.GESTURES`.
+- TalkingHead: يعرض فقط أسماء خريطة `FRAME_GESTURES` الـ18 التي لها clip فعلي في MotionEngine؛ لا يعرض `jump` أو `dance` لأن الجسر الحالي لا يربطهما بclip في 3D.
+- VRM: أربع حركات يدوية فقط (`wave`, `nod`, `think`, `tilt`) تُحوّل إلى مقاطع VRM موجودة (`greeting`, `acknowledge`, `thinking`, `curious`) عبر محرك رد الفعل نفسه. بقية الحركات غير معلنة لأن العارض لا يملك clips يدوية لها.
+- القائمة تأتي من `modules/core/luna_avatar_interaction_contract.py`، واختبارها يقارن مجموعة TalkingHead مع مفاتيح `FRAME_GESTURES` في JavaScript.
 
 ## حدود الاعتماد
 

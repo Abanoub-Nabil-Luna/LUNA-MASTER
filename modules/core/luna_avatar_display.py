@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QStackedLayout, Q
 
 from lok_visual_avatar import VisualAvatar
 from luna_avatar_gaze import GazePolicy, semantic_offset
-from luna_avatar_interaction_contract import gestures_for_renderer
+from luna_avatar_interaction_contract import VRM_GESTURE_REACTIONS, gestures_for_renderer
 from luna_avatar_host import LunaAvatarHost
 from luna_avatar_performance import AvatarPerformanceProfile
 from luna_vrm_renderer import AvatarModelError, LunaAvatarModelStore, LunaVrmRenderer
@@ -131,7 +131,11 @@ class LunaAvatarDisplay(QWidget):
         return gestures_for_renderer(renderer, getattr(self._fallback, "GESTURES", ()))
 
     def play_gesture(self, name: str) -> bool:
-        return self._fallback.play_gesture(name)
+        key = str(name or "").strip().lower()
+        if self._active_renderer == "vrm":
+            reaction = VRM_GESTURE_REACTIONS.get(key)
+            return self._fallback.react(reaction) if reaction else False
+        return self._fallback.play_gesture(key)
 
     def set_motion_enabled(self, enabled: bool) -> None:
         self._fallback.set_motion_enabled(enabled)

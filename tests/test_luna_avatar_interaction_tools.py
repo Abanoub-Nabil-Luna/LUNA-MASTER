@@ -33,6 +33,19 @@ def test_virtual_prop_tool_is_opt_in_and_requires_a_central_one_use_approval():
     assert "LOK.emergency_stopped" in block
 
 
+def test_avatar_capability_tool_reports_the_active_renderer_and_available_features():
+    assert '"luna_avatar_capabilities"' in MAIN
+    block = MAIN[MAIN.index("def inspect_luna_avatar_interactions"):MAIN.index('tools.append(Tool(\n        "luna_avatar_capabilities"')]
+    for field in (
+        '"renderer"', '"manual_gestures"', '"virtual_props_enabled"',
+        '"virtual_props_ready"', '"side_notifications_supported"', '"virtual_prop_ids"',
+    ):
+        assert field in block
+    assert "list(ev_avatar.available_gestures)" in block
+    assert "ev_avatar.get_virtual_prop_status()" in block
+    assert 'risk="read"' in MAIN
+
+
 def test_avatar_notification_tool_is_local_bounded_and_clearable():
     start = MAIN.index("def manage_luna_side_notification")
     block = MAIN[start:MAIN.index("return tools", start)]
