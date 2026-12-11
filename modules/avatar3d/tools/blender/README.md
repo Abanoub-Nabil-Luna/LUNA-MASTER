@@ -88,3 +88,13 @@ After the original FBX is available, create an editable Blender project without 
     blender --background --python modules/avatar3d/tools/blender/prepare-metaperson-workcopy.py -- --input "C:\path\to\MetaPerson.fbx"
 
 The default output is \`MetaPerson.veio-work.blend\` beside the source, plus a JSON provenance manifest. The tool imports the FBX into a clean scene, packs available images, stores the original filename and SHA-256 in scene metadata, and saves a new Blender project. It does not rename bones or shape keys, retarget animations, generate morphs, repair geometry, or export GLB. It refuses to overwrite an existing work copy unless \`--force\` is explicitly passed. Always keep the downloaded FBX unchanged and create another duplicate of the .blend before destructive modeling operations.
+
+
+## MetaPerson 2.2.0 / legacy export compatibility
+
+See [the VEIO MetaPerson compatibility report](../../../../docs/reports/METAPERSON_VEIO_EXPORT_COMPATIBILITY_AR.md) before selecting a repair path. The official Desktop 2.2.0 release notes dated 2026-12-09 announce Humanoid facial-rig generation, an Armature-root export option and VRM export with facial animations. Older Avatar SDK Cloud API sets named \`mobile_51\` and \`visemes_15\` are not identical to VEIO's strict 52-ARKit / 15-Oculus-channel GLB contract: the published legacy sets contain 51 ARKit names (without \`tongueOut\`) and 14 Oculus visemes plus \`Laughter\` (without \`viseme_sil\`). The updated preflight flags this legacy signature rather than treating \`Laughter\` as a viseme or silently fabricating missing channels.
+
+Official references:
+- https://docs.metaperson.avatarsdk.com/business-integration/release_notes/desktop/
+- https://avatarsdk.com/facial-rig/
+- https://api.avatarsdk.com/doc/head_20/
