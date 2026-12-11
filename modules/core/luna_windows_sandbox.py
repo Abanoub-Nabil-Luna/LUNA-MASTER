@@ -8,8 +8,12 @@ disabled in the generated configuration.
 """
 from __future__ import annotations
 
+import json
 import os
+import re
 import shutil
+import subprocess
+import tempfile
 import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -66,6 +70,7 @@ class LunaWindowsSandbox:
             if sandbox_executable is not None
             else (Path(discovered) if discovered else None)
         )
+        self._launchers: dict[str, subprocess.Popen] = {}
 
     def status(self) -> dict[str, Any]:
         available = bool(
@@ -230,6 +235,164 @@ class LunaWindowsSandbox:
         path.write_bytes(xml_bytes)
         return path
 
+    @staticmethod
+    def _safe_session_id(value: Any) -> str:
+        session_id = str(value or "").strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{32}", session_id):
+            raise WindowsSandboxError("معرّف جلسة Sandbox غير صالح.")
+        return session_id
+
+    @staticmethod
+    def _write_manifest(session_root: Path, manifest: dict[str, Any]) -> None:
+        target = session_root / "manifest.json"
+        if target.is_symlink():
+            raise WindowsSandboxError("ملف سجل Sandbox رابط رمزي؛ تم رفض الحفظ.")
+        temp_path = None
+        try:
+            fd, raw_path = tempfile.mkstemp(
+                prefix=".manifest-", suffix=".tmp", dir=str(session_root)
+            )
+            temp_path = Path(raw_path)
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+                json.dump(manifest, stream, ensure_ascii=False, indent=2)
+                stream.write("\\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(str(temp_path), str(target))
+        except Exception:
+            if temp_path is not None:
+                try:
+                    temp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise WindowsSandboxError("تعذر حفظ سجل جلسة Sandbox بأمان.") from None
+
+    def get_session(self, session_id: str) -> dict[str, Any]:
+        """Read one previously prepared VEIO Sandbox session from local metadata."""
+        safe_id = self._safe_session_id(session_id)
+        if self.state_root.is_symlink():
+            raise WindowsSandboxError("مجلد حالة Sandbox رابط رمزي؛ تم رفض الوصول.")
+        root = self.state_root / safe_id
+        if root.is_symlink() or not root.is_dir():
+            raise WindowsSandboxError("جلسة Sandbox غير موجودة.")
+        manifest_path = root / "manifest.json"
+        if manifest_path.is_symlink() or not manifest_path.is_file():
+            raise WindowsSandboxError("بيانات جلسة Sandbox غير موجودة أو غير صالحة.")
+        try:
+            if manifest_path.stat().st_size > 64 * 1024:
+                raise WindowsSandboxError("سجل Sandbox أكبر من الحد المسموح.")
+            data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except WindowsSandboxError:
+            raise
+        except (OSError, ValueError, UnicodeError, TypeError):
+            raise WindowsSandboxError("تعذر قراءة سجل جلسة Sandbox.") from None
+        if not isinstance(data, dict) or data.get("session_id") != safe_id:
+            raise WindowsSandboxError("هوية جلسة Sandbox لا تطابق مجلدها.")
+        return data
+
+    def _validate_prepared_config(
+        self, session_id: str, manifest: dict[str, Any]
+    ) -> tuple[Path, Path, Path]:
+        safe_id = self._safe_session_id(session_id)
+        session_root = (self.state_root / safe_id).resolve(strict=True)
+        if session_root.is_symlink() or session_root.parent != self.state_root.resolve(strict=True):
+            raise WindowsSandboxError("مسار جلسة Sandbox خرج عن مجلد الحالة المخصص.")
+        input_dir = session_root / "input"
+        output_dir = session_root / "output"
+        config_path = session_root / "VEIO-ReadOnly-Workspace.wsb"
+        for candidate in (input_dir, output_dir, config_path):
+            if candidate.is_symlink():
+                raise WindowsSandboxError("أحد ملفات جلسة Sandbox رابط رمزي؛ تم رفض التشغيل.")
+        if not input_dir.is_dir() or not output_dir.is_dir() or not config_path.is_file():
+            raise WindowsSandboxError("ملفات جلسة Sandbox غير مكتملة.")
+        if str(Path(manifest.get("input_snapshot", "")).resolve(strict=True)) != str(input_dir.resolve(strict=True)):
+            raise WindowsSandboxError("مسار مدخلات Sandbox لا يطابق سجل الجلسة.")
+        if str(Path(manifest.get("output_folder", "")).resolve(strict=True)) != str(output_dir.resolve(strict=True)):
+            raise WindowsSandboxError("مسار المخرجات لا يطابق سجل الجلسة.")
+        if str(Path(manifest.get("config", "")).resolve(strict=True)) != str(config_path.resolve(strict=True)):
+            raise WindowsSandboxError("ملف الإعداد لا يطابق سجل الجلسة.")
+        if config_path.stat().st_size > self.MAX_CONFIG_BYTES:
+            raise WindowsSandboxError("ملف إعداد Sandbox أكبر من الحد المسموح.")
+        try:
+            root = ET.parse(config_path).getroot()
+        except (ET.ParseError, OSError):
+            raise WindowsSandboxError("ملف إعداد Sandbox ليس XML صالحًا.") from None
+        settings = {child.tag: child for child in root}
+        required_disabled = ("VGpu", "Networking", "ClipboardRedirection",
+                             "AudioInput", "VideoInput", "PrinterRedirection")
+        if any(settings.get(key) is None or (settings[key].text or "").strip() != "Disable"
+               for key in required_disabled):
+            raise WindowsSandboxError("إعداد Sandbox لا يضمن تعطيل الاتصالات والأجهزة المشتركة.")
+        if settings.get("ProtectedClient") is None or settings["ProtectedClient"].text != "Enable":
+            raise WindowsSandboxError("ProtectedClient غير مفعّل في إعداد Sandbox.")
+        if settings.get("LogonCommand") is not None:
+            raise WindowsSandboxError("تم رفض LogonCommand غير معتمد داخل ملف Sandbox.")
+        mappings = settings.get("MappedFolders")
+        rows = mappings.findall("MappedFolder") if mappings is not None else []
+        if len(rows) != 2:
+            raise WindowsSandboxError("عدد المجلدات المربوطة لا يطابق إعداد VEIO الآمن.")
+        expected = (
+            (str(input_dir), r"C:\\VEIO\\Input", "true"),
+            (str(output_dir), r"C:\\VEIO\\Output", "false"),
+        )
+        for row, (host, guest, read_only) in zip(rows, expected):
+            actual_host = row.findtext("HostFolder", "")
+            actual_guest = row.findtext("SandboxFolder", "")
+            actual_read_only = row.findtext("ReadOnly", "").lower()
+            if (
+                Path(actual_host).resolve(strict=True) != Path(host).resolve(strict=True)
+                or actual_guest.casefold() != guest.casefold()
+                or actual_read_only != read_only
+            ):
+                raise WindowsSandboxError("إعداد المجلدات المربوطة تغيّر؛ تم رفض تشغيل Sandbox.")
+        return session_root, config_path, output_dir
+
+    def launch(self, session_id: str) -> dict[str, Any]:
+        """Launch only a VEIO-generated, validated .wsb file; no arbitrary command execution."""
+        if not self.windows:
+            raise WindowsSandboxError("تشغيل Windows Sandbox متاح على Windows فقط.")
+        status = self.status()
+        if not status["available"]:
+            raise WindowsSandboxError(
+                "WindowsSandbox.exe غير متاح. تحقق من إصدار Windows وميزة Windows Sandbox والافتراضية."
+            )
+        safe_id = self._safe_session_id(session_id)
+        manifest = self.get_session(safe_id)
+        session_root, config_path, output_dir = self._validate_prepared_config(safe_id, manifest)
+        previous = self._launchers.get(safe_id)
+        if previous is not None and previous.poll() is None:
+            raise WindowsSandboxError("جلسة Sandbox هذه قيد التشغيل بالفعل.")
+        executable = self.sandbox_executable.resolve(strict=True)
+        if not executable.is_file():
+            raise WindowsSandboxError("ملف WindowsSandbox.exe لم يعد متاحًا.")
+        try:
+            process = subprocess.Popen(
+                [str(executable), str(config_path)],
+                cwd=str(session_root),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                shell=False,
+                close_fds=True,
+            )
+        except (OSError, ValueError) as exc:
+            raise WindowsSandboxError(
+                f"تعذر طلب تشغيل Windows Sandbox ({type(exc).__name__})."
+            ) from None
+        self._launchers[safe_id] = process
+        manifest["launch_requested"] = True
+        manifest["launch_requested_at"] = __import__("datetime").datetime.now().astimezone().isoformat()
+        manifest["launcher_pid"] = int(process.pid)
+        manifest["launched"] = False  # A Popen request is not proof the VM reached its desktop.
+        self._write_manifest(session_root, manifest)
+        return {
+            "session_id": safe_id,
+            "launch_requested": True,
+            "launcher_pid": int(process.pid),
+            "output_folder": str(output_dir),
+            "note": "تم طلب فتح Windows Sandbox؛ هذا لا يؤكد أن سطح المكتب الافتراضي أصبح جاهزًا.",
+        }
+
     def prepare(self, workspace: str | Path) -> dict[str, Any]:
         if not self.windows:
             raise WindowsSandboxError("Windows Sandbox متاح على Windows Pro/Enterprise/Education فقط.")
@@ -263,7 +426,9 @@ class LunaWindowsSandbox:
                 "input_mapping": "read-only",
                 "output_mapping": "dedicated-writable-output-folder",
                 "launched": False,
+                "launch_requested": False,
             }
+            self._write_manifest(session_root, manifest)
             return manifest
         except Exception:
             shutil.rmtree(session_root, ignore_errors=True)
