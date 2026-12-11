@@ -31,6 +31,17 @@ _AVATAR_MAP = {
     "tired": ("sleepy", "none", "none"),
     "curious": ("curious", "tilt", "none"),
     "focused": ("pensive", "none", "none"),
+    "neutral": ("neutral", "none", "none"),
+    "relaxed": ("relaxed", "none", "none"),
+    "tender": ("tender", "tilt", "none"),
+    "concerned": ("concerned", "tilt", "none"),
+    "pensive": ("pensive", "none", "none"),
+    "sleepy": ("sleepy", "none", "none"),
+    "embarrassed": ("embarrassed", "tilt", "none"),
+    "uncertain": ("uncertain", "tilt", "none"),
+    "skeptical_smile": ("skeptical_smile", "tilt", "none"),
+    "amused": ("happy", "nod_small", "none"),
+    "proud": ("proud", "nod_small", "none"),
 }
 
 
