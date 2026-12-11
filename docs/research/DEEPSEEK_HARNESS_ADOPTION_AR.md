@@ -35,9 +35,9 @@
 | سجل أحداث المحادثة | **modules/core/veio_session_event_store.py** | سجل SQLite ملحق فقط لأحداث إنشاء/تعديل/حذف الجلسة، وإلحاق الرسائل وتعديلها، وترتيب الجلسات وتحديد النشطة؛ مع Replay وHash Chain وكشف العبث |
 | Background Job Registry | **modules/core/veio_background_jobs.py** | تشغيل خلفي مستقل، وملكية مرتبطة بجلسة المحادثة، وحدود تزامن لكل مالك، وذاكرة مخرجات محدودة، وقراءة offset، وقراءة مراقب غير مستهلكة، وانتظار بمهلة، وإلغاء تعاوني، وتسوية first-wins، ومستمعو أحداث اكتمال معزولون عن مخرجات المهمة |
 | ربط Jobs والجدولة بالوكيل | **main.py** | أدوات `job_output/list/kill` لكل جلسة، مع pytest بالخلفية ومخرجات 4KiB وإلغاء تعاوني وإشعار اكتمال إلى جلسة المالك عبر Qt دون كشف المخرجات تلقائيًا. أضيفت كذلك أدوات `create_reminder` و`create_recurring_reminder` و`list_reminders` و`pause/resume/run_reminder_now/cancel_reminder`؛ مع تقييد القراءة والتعديل بملكية Session |
-| تحسين محرك التذكيرات | **modules/learning/proactive_engine.py** | دعم اختياري لمناطق IANA صريحة للمواعيد المطلقة والمتكررة؛ daily/weekly/weekdays وCron وRFC 5545 RRULE والفواصل، مع DTSTART ثابت وCOUNT/UNTIL وفحص properties allowlist مستقل عن dateutil؛ تتخطى الوقت غير الموجود عند DST وتختار fold=0 للوقت المكرر، وتدعم التنفيذ الفوري دون تغيير الموعد الدوري التالي، وتوجيه الإشعار إلى الجلسة التي أنشأت التذكير، مع coalesce-one للتذكيرات الفائتة |
+| تحسين محرك التذكيرات والإشعارات | **modules/learning/proactive_engine.py** و**main.py** | دعم IANA وDST وCron وRFC 5545 RRULE مع DTSTART ثابت وCOUNT/UNTIL وخصائص allowlist؛ التنفيذ الفوري دون تغيير الموعد التالي؛ التوجيه إلى Session المنشأ؛ ترتيب القائمة حسب UTC؛ coalesce-one للتذكيرات الفائتة؛ وكل لمس لـQSystemTrayIcon ورسائل المحادثة ينتقل عبر Qt Slots إلى الخيط الرئيسي |
 | تفعيل السجلات والـJobs والتذكيرات | **main.py** و**modules/learning/proactive_engine.py** | chat_history.json يظل النسخة التوافقية الأساسية، وسجل SQLite يزامن بعد الحفظ الذري. Jobs تعمل داخل العملية ولا تستعاد بعد الإغلاق؛ التذكيرات تستمر في reminders.json، وتحفظ target_session_id عند الإنشاء، وتعود إلى نفس محادثة المالك عند الموعد حتى لو كانت محادثة أخرى مفتوحة، مع `tzdata` اختيارية على Windows |
-| اختبارات جديدة | **tests/test_veio_tool_registry.py** و**tests/test_agent_task_lifecycle_persistence.py** و**tests/test_veio_session_event_store.py** و**tests/test_veio_background_jobs.py** و**tests/test_proactive_engine.py** | تغطي عقود الأدوات، والمهام والجلسات، وخصوصية Jobs، وملكية التذكيرات وأدوات الوكيل، والانتظار والإلغاء وإشعارات الاكتمال، وحدود المخرجات، واستعادة التذكيرات، وIANA/DST وRRULE COUNT/DTSTART ورفض الخصائص غير المدعومة، وترتيب UTC وcoalesce-one |
+| اختبارات جديدة | **tests/test_veio_tool_registry.py** و**tests/test_agent_task_lifecycle_persistence.py** و**tests/test_veio_session_event_store.py** و**tests/test_veio_background_jobs.py** و**tests/test_proactive_engine.py** | تغطي عقود الأدوات، والمهام والجلسات، وخصوصية Jobs، وملكية التذكيرات وأدوات الوكيل، والانتظار والإلغاء وإشعارات الاكتمال، وحدود المخرجات، واستعادة التذكيرات، وIANA/DST وRRULE COUNT/DTSTART ورفض الخصائص غير المدعومة، وترتيب UTC وcoalesce-one، وتنفيذ طلب Tray من خيط خلفي على خيط Qt الصحيح؛ 18 اختبار Jobs و38 اختبار Reminder حاليًا |
 
 ### حدود السجل الدائم
 
@@ -65,7 +65,9 @@
 
 ## نتيجة التحقق
 
-دُفعت دفعات Tool Registry وSession Event Store وBackground Jobs وIANA وRRULE وrun-now وتوجيه التذكيرات إلى جلسة المنشأ وأدوات الجدولة داخل الوكيل إلى `main`. آخر تشغيل مفحوص قبل إضافة أدوات الوكيل هو **48824154901**؛ وظيفتا Windows وUbuntu انتهتا قبل تخصيص أي Runner (`runner_id=0` و`steps=[]`)، وبناء Windows تم تخطيه. أُعيد تشغيل الوظائف الفاشلة بطلب ناجح، لكنها فشلت مجددًا بنفس غياب Runner. لا توجد نتيجة اختبار فعلية لهذه الدفعات.
+دُفعت Tool Registry وSession Event Store وBackground Jobs وأدواتها، ومحرك الجدولة وRRULE وIANA وDST وrun-now وتوجيه كل تذكير إلى جلسة المنشأ وأدوات الجدولة داخل الوكيل إلى `main`. ملف `main.py` خضع لإزالة النسخ المتداخلة، والتحقق البنيوي يؤكد وجود نسخة واحدة من runtime والـHUD وجسور الإشعارات وأدوات الوكيل. وصل عدد اختبارات `test_veio_background_jobs.py` إلى 18، وعدد اختبارات `test_proactive_engine.py` إلى 38.
+
+آخر تشغيل GitHub Actions مفحوص هو **48825340660**؛ وظيفتا Ubuntu وWindows انتهتا قبل تخصيص أي Runner (`runner_id=0` و`steps=[]`)، وبناء Windows تم تخطيه. لا توجد نتيجة تنفيذية للاختبارات أو البناء حتى الآن؛ فشل تخصيص Runner لا يثبت نجاح الكود أو فشله. جرت إعادة محاولات سابقة بطلب ناجح، لكنها انتهت بنفس العائق.
 
 ## الخطوة الهندسية التالية
 
