@@ -21,7 +21,7 @@
 
 وتفتح مباشرة في أداة التوليد من الرابط التالي:
 
-https://avatars.somanyrooms.com/editor/#r=VVDLboMwEPyX7dWqgCaE5pZDpR6q3nqOFljAivFGtkkURfx7_QgouXnWM7Mze4cLGStZwz4XQK10bGAPhws6NF8JCtA4kp_-_P0ePKq5vcH-Dj3pljw7E4C9_eN6WAcbKNSqgScCXZD25BBhsKSuyMbFCHce7HaGUCRSGgwalZB-U8C7AnqYPKsY6-hZc0rEJQPSnlGXQj6_PVhq9axYUCurTL_w4oTdBbdwvBQLHusxxWE3grNvlnvoHkFFyC2-OZReoDfK91Kh915Mk6bAZKQfxlCE27gF6htSFXggO65cmT66RH0NGIio6kqEft7CRdXOb4vDqyczwuyA4cizqWPR9Rn7y4Znb2mJy8dsQTTedQNxxlwJav8eI-q47Bs-qp-K4six2G4kqe7SsxfyZ-VttiG4kapXplPtHqrKg-PG2e_wE
+https://avatars.somanyrooms.com/editor/#r=VVDLboMwEPyX7dWqgCaE5pZDpR6q3nqOFljAivFGtkkURfx7_QgouXnWM7Mze4cLGStZwz4XQK10bGAPhws6NF8JCtA4kp_-_P0ePKq5vcH-Dj3pljw7E4C9_8_eN6WAcbKNSqgScCXZD25BBhsKSuyMbFCHce7HaGUCRSGgwalZB-U8C7AnqYPKsY6-hZc0rEJQPSnlGXQj6_PVhq9axYUCurTL_w4oTdBbdwvBQLHusxxWE3grNvlnvoHkFFyC2-OZReoDfK91Kh915Mk6bAZKQfxlCE27gF6htSFXggO65cmT66RH0NGIio6kqEft7CRdXOb4vDqyczwuyA4cizqWPR9Rn7y4Znb2mJy8dsQTTedQNxxlwJav8eI-q47Bs-qp-K4six2G4kqe7SsxfyZ-VttiG4kapXplPtHqrKg-PG2e_wE
 
 ## المصدر والترخيص
 
@@ -39,6 +39,10 @@ https://avatars.somanyrooms.com/editor/#r=VVDLboMwEPyX7dWqgCaE5pZDpR6q3nqOFljAiv
 5. بعد نجاح الاختبارات، حفظ ملف VRM المعتمد داخل حزمة VEIO وتحديث سجل المصدر والترخيص.
 
 **لا تُستبدل شخصية Rocketbox التقنية تلقائيًا بهذه الوصفة قبل تصدير ملف VRM والتحقق منه.** وجود وصفة أو رابط توليد لا يثبت أن ملف 3D قد أُنشئ أو اجتاز اختبار VEIO.
+
+## تصحيح رابط الوصفة — 11 ديسمبر 2026
+
+كان الرابط السابق يحتوي على رمز ناقص الطول، لذلك كان المحرر يتجاهل الوصفة ويرجع إلى الشخصية الافتراضية. أُعيد توليد الرمز من `LUNA_CHARACTER_RECIPE.json` والتحقق من فك ضغطه ومطابقة محتواه؛ الرابط الموجود أعلاه هو المصحح.
 
 ## حالة التصدير النهائي
 
