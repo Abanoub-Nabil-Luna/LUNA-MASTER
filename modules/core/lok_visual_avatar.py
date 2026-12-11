@@ -1211,16 +1211,49 @@ class VisualAvatar(QWidget):
         approval_state: str | None = None,
     ) -> bool:
         """Accept task-state presentation only from a trusted VEIO runtime source."""
+        previous_state = self._behavior.presentation_context.get("task_state", "idle")
         changed = self._behavior.set_verified_task_state(
             task_state,
             source=source,
             event_id=event_id,
             approval_state=approval_state,
         )
-        if changed:
-            self._behavior_frame = self._behavior.step(0.0)
-            self.update()
-        return changed
+        if not changed:
+            return False
+        current_state = self._behavior.presentation_context.get("task_state", "idle")
+        if current_state != previous_state:
+            state_cues = {
+                "working": {
+                    "emotion": "focused", "gesture_intent": "working",
+                    "social_tone": "serious", "duration_hint": "short",
+                },
+                "needs_approval": {
+                    "emotion": "uncertain", "gesture_intent": "thinking",
+                    "social_tone": "calm", "duration_hint": "short",
+                },
+                "completed": {
+                    "emotion": "happy", "gesture_intent": "success",
+                    "social_tone": "bright", "duration_hint": "medium",
+                },
+                "failed": {
+                    "emotion": "concerned", "gesture_intent": "apologize",
+                    "social_tone": "soft", "duration_hint": "short",
+                },
+                "blocked": {
+                    "emotion": "concerned", "gesture_intent": "apologize",
+                    "social_tone": "soft", "duration_hint": "short",
+                },
+                "expired": {
+                    "emotion": "uncertain", "gesture_intent": "thinking",
+                    "social_tone": "calm", "duration_hint": "short",
+                },
+            }
+            cue = state_cues.get(current_state)
+            if cue:
+                self.apply_presentation_cue(cue)
+        self._behavior_frame = self._behavior.step(0.0)
+        self.update()
+        return True
 
     def set_attention_target(self, x, y=0.0) -> None:
         self._manual_attention = x is not None
