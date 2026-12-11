@@ -53,7 +53,7 @@ try:
 except Exception:
     WhisperModel = None
 from computer_control import execute_command, launch_app as _cc_launch_app
-from loky_computer_agent import ComputerAgent, GeminiVision, PyAutoGuiDriver, AgentError
+from loky_computer_agent import ComputerAgent, GeminiVision, PyAutoGuiDriver, AgentError, list_computer_monitors
 from loky_control_sessions import (list_sessions as list_control_sessions,
                                    load_session as load_control_session,
                                    build_replay_plan as build_control_replay_plan,
@@ -1661,10 +1661,11 @@ class ComputerAgentWorker(QThread):
     confirm_requested = Signal(str)
     outcome_ready = Signal(object)
 
-    def __init__(self, task: str, api_key: str):
+    def __init__(self, task: str, api_key: str, monitor_index: int = 1):
         super().__init__()
         self.task = task
         self.api_key = api_key
+        self.monitor_index = int(monitor_index)
         self._confirm_event = threading.Event()
         self._confirm_answer = False
         self._cancelled = False
@@ -1692,11 +1693,14 @@ class ComputerAgentWorker(QThread):
         return self._confirm_answer and not self._cancelled
 
     def run(self):
+        driver = None
         try:
             if self._cancelled:
                 return
+            driver = PyAutoGuiDriver(monitor_index=self.monitor_index)
+            self.progress_ready.emit("الشاشة المختارة: " + driver.monitor_label)
             agent = ComputerAgent(
-                driver=PyAutoGuiDriver(),
+                driver=driver,
                 vision=GeminiVision(self.api_key),
                 confirm=self._confirm,
                 progress=self.progress_ready.emit,
@@ -1715,6 +1719,9 @@ class ComputerAgentWorker(QThread):
         except Exception as exc:
             if not self._cancelled and not self.isInterruptionRequested():
                 self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+        finally:
+            if driver is not None:
+                driver.close()
 
 
 class ControlHud(QDialog):
@@ -6153,26 +6160,52 @@ def _on_agent_reply(text):
 
 
 def _launch_computer_agent(task):
-    """يبدأ مهمة تحكم بالجهاز بعد التحقق من الصلاحية والخصوصية والمفتاح والمكتبة."""
+    """Start visual computer control after explicit feature and per-task screenshot consent."""
     global computer_agent_worker
     if computer_agent_worker is not None and computer_agent_worker.isRunning():
         add_chat_message('LOKY', 'فيه مهمة على الجهاز شغالة بالفعل.', '#ffcc66'); return False
     gates = PARTIAL_FEATURES.state.setdefault('permission_gates', {})
     if not gates.get('computer_agent', False):
-        add_chat_message('LOKY', 'التحكم الكامل بالجهاز ممنوع افتراضيًا. لو عايز تفعّله اكتب: الصلاحية تحكم كامل بالجهاز سماح\n'
-                         'مهم: الوكيل بيبعت لقطات من شاشتك لخدمة Gemini عشان يشوف، فتأكد إن شاشتك مفيهاش حاجة سرية.', '#ffcc66'); return False
+        add_chat_message('LOKY', 'التحكم الكامل بالجهاز ممنوع افتراضيًا. فعّله بإذن صريح أولًا.', '#ffcc66'); return False
     if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
-        add_chat_message('LOKY', 'وضع الخصوصية الخاص بيمنع إرسال لقطات الشاشة لخدمة سحابية، فمش هقدر أتحكم في الجهاز.', '#ffcc66'); return False
+        add_chat_message('LOKY', 'وضع الخصوصية الخاص يمنع إرسال لقطات الشاشة إلى Gemini.', '#ffcc66'); return False
     if LOK.emergency_stopped:
         add_chat_message('LOKY', 'إيقاف الطوارئ مفعّل. ألغِه الأول.', '#ff7777'); return False
     api_key = os.getenv('GEMINI_API_KEY', '').strip()
     if not api_key:
-        add_chat_message('LOKY', 'التحكم بالجهاز محتاج GEMINI_API_KEY في ملف .env عشان الرؤية.', '#ff7777'); return False
+        add_chat_message('LOKY', 'التحكم البصري يحتاج GEMINI_API_KEY في ملف .env.', '#ff7777'); return False
     try:
         import pyautogui  # noqa: F401
-    except ImportError:
-        add_chat_message('LOKY', 'محتاج تثبّت pyautogui الأول:  pip install pyautogui', '#ff7777'); return False
-    worker = ComputerAgentWorker(task, api_key)
+        monitor_rows = list_computer_monitors()
+    except Exception as exc:
+        add_chat_message('LOKY', 'تعذر تجهيز الشاشات: ' + type(exc).__name__, '#ff7777'); return False
+    selected_index = getattr(globals().get('agent_monitor_combo'), 'currentData', lambda: None)()
+    if selected_index is None:
+        selected_index = PARTIAL_FEATURES.state.get('computer_agent_monitor_index', 1)
+    try:
+        selected_index = int(selected_index)
+    except (TypeError, ValueError, OverflowError):
+        selected_index = 1
+    selected = next((row for row in monitor_rows if int(row.get('index', -1)) == selected_index), None)
+    if selected is None:
+        add_chat_message('LOKY', 'الشاشة المختارة غير متاحة الآن؛ حدّث قائمة الشاشات.', '#ffcc66'); return False
+    scope = str(selected.get('label', f'الشاشة {selected_index}'))
+    consent = (
+        'موافقة لهذه المهمة فقط — مشاركة صور الشاشة\n\n'
+        f'ستلتقط LUNA صورًا من: {scope}.\n'
+        'ستُرسل الصور إلى Gemini لتحليل الشاشة واختيار الإجراء التالي، وقد تحتوي على رسائل أو مستندات خاصة. '
+        'لن تبدأ المهمة أو تلتقط صورة قبل موافقتك. يمكنك الإيقاف بزر الإلغاء أو Esc أو تحريك المؤشر إلى أحد أركان الشاشات.\n\n'
+        'هل توافق على مشاركة صور هذه الشاشة مع Gemini لهذه المهمة فقط؟'
+    )
+    if not _confirm_dialog(consent):
+        add_chat_message('LOKY', 'لم تبدأ المهمة ولم تُلتقط أو تُرسل أي صورة؛ لم تتم الموافقة.', '#ffcc66')
+        return False
+    PARTIAL_FEATURES.state['computer_agent_monitor_index'] = selected_index
+    try:
+        PARTIAL_FEATURES._save()
+    except Exception:
+        pass
+    worker = ComputerAgentWorker(task, api_key, monitor_index=selected_index)
     computer_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('computer')
     _ACTIVE_AGENT_TASK_IDS['computer'] = task_id
@@ -10002,6 +10035,60 @@ agent_card, agent_card_layout = _workspace_card(
 )
 agent_task_input = QTextEdit(); agent_task_input.setPlaceholderText('اكتب ما تريد من LUNA تنفيذه...'); agent_task_input.setMinimumHeight(115)
 agent_card_layout.addWidget(agent_task_input)
+
+agent_monitor_row = QHBoxLayout()
+agent_monitor_row.addWidget(QLabel('الشاشة التي ستراها LUNA'))
+agent_monitor_combo = QComboBox()
+agent_monitor_combo.setMinimumWidth(240)
+agent_monitor_refresh = _workspace_button('تحديث الشاشات')
+agent_monitor_row.addWidget(agent_monitor_combo, 1)
+agent_monitor_row.addWidget(agent_monitor_refresh)
+agent_card_layout.addLayout(agent_monitor_row)
+agent_monitor_hint = QLabel('اختيار الشاشة لا يلتقط صورًا. ستظهر موافقة منفصلة قبل مشاركة صور كل مهمة مع Gemini.')
+agent_monitor_hint.setWordWrap(True)
+agent_monitor_hint.setObjectName('workspaceCardHint')
+agent_card_layout.addWidget(agent_monitor_hint)
+
+
+def refresh_agent_monitors():
+    saved = PARTIAL_FEATURES.state.get('computer_agent_monitor_index', 1)
+    try:
+        rows = list_computer_monitors()
+    except Exception:
+        rows = []
+    agent_monitor_combo.blockSignals(True)
+    agent_monitor_combo.clear()
+    for row in rows:
+        agent_monitor_combo.addItem(str(row['label']), int(row['index']))
+    if rows:
+        available = {int(row['index']) for row in rows}
+        try:
+            selected = int(saved)
+        except (TypeError, ValueError, OverflowError):
+            selected = 1
+        if selected not in available:
+            selected = next((int(row['index']) for row in rows if row.get('is_primary')), 1)
+        agent_monitor_combo.setCurrentIndex(max(0, agent_monitor_combo.findData(selected)))
+    else:
+        agent_monitor_combo.addItem('لا توجد شاشة متاحة', -1)
+    agent_monitor_combo.blockSignals(False)
+
+
+def save_agent_monitor(index):
+    value = agent_monitor_combo.itemData(index)
+    if value is None or int(value) < 0:
+        return
+    PARTIAL_FEATURES.state['computer_agent_monitor_index'] = int(value)
+    try:
+        PARTIAL_FEATURES._save()
+    except Exception:
+        pass
+
+
+agent_monitor_combo.currentIndexChanged.connect(save_agent_monitor)
+agent_monitor_refresh.clicked.connect(refresh_agent_monitors)
+refresh_agent_monitors()
+
 agent_actions = QHBoxLayout()
 agent_tools_button = _workspace_button('تنفيذ بأدوات LUNA')
 agent_visual_button = _workspace_button('تحكم بصري بالكمبيوتر')

@@ -82,38 +82,197 @@ class AgentError(Exception):
 
 
 # --------------------------------------------------------------------------- drivers
-class PyAutoGuiDriver:
-    """Real mouse/keyboard/screen access (Windows). Imports lazily so tests can fake it."""
+def _mss_monitor_value(monitor: Any, key: str, default: Any = 0) -> Any:
+    value = getattr(monitor, key, None)
+    if value is None:
+        try:
+            value = monitor[key]
+        except (KeyError, TypeError, AttributeError):
+            value = default
+    return default if value is None else value
 
-    def __init__(self) -> None:
+
+def list_computer_monitors() -> list[dict[str, Any]]:
+    """Return MSS virtual desktop (index 0) and physical monitors without capturing pixels."""
+    try:
+        try:
+            from mss import MSS
+            instance = MSS()
+        except (ImportError, AttributeError):
+            import mss
+            instance = mss.mss()
+    except ImportError:
+        try:
+            import pyautogui
+            width, height = pyautogui.size()
+            return [{"index": 1, "label": f"الشاشة الأساسية ({width}×{height}) — MSS غير مثبت",
+                     "left": 0, "top": 0, "width": int(width), "height": int(height),
+                     "is_virtual": False, "is_primary": True}]
+        except Exception:
+            return []
+    try:
+        raw = list(getattr(instance, "monitors", ()) or ())
+        rows = []
+        for index, monitor in enumerate(raw):
+            left = int(_mss_monitor_value(monitor, "left"))
+            top = int(_mss_monitor_value(monitor, "top"))
+            width = int(_mss_monitor_value(monitor, "width"))
+            height = int(_mss_monitor_value(monitor, "height"))
+            if width <= 0 or height <= 0:
+                continue
+            virtual = index == 0
+            primary = bool(_mss_monitor_value(monitor, "is_primary", False))
+            name = str(_mss_monitor_value(monitor, "name", "") or "").strip()
+            label = (f"سطح المكتب بالكامل ({width}×{height})" if virtual else
+                     f"{name or f'الشاشة {index}'} — {width}×{height}" + (" — أساسية" if primary else ""))
+            rows.append({"index": index, "label": label, "left": left, "top": top,
+                         "width": width, "height": height, "is_virtual": virtual,
+                         "is_primary": primary})
+        return rows
+    finally:
+        try:
+            instance.close()
+        except Exception:
+            pass
+
+
+class PyAutoGuiDriver:
+    """Screen capture and mouse/keyboard input, with explicit multi-monitor coordinates."""
+
+    def __init__(self, monitor_index: int = 1) -> None:
         import pyautogui
-        pyautogui.FAILSAFE = True      # mouse to a screen corner aborts
+        pyautogui.FAILSAFE = True
         pyautogui.PAUSE = 0.15
         self.pg = pyautogui
+        self.monitor_index = int(monitor_index)
+        self._mss = None
+        self._native = None
+        try:
+            try:
+                from mss import MSS
+                self._mss = MSS()
+            except (ImportError, AttributeError):
+                import mss
+                self._mss = mss.mss()
+        except ImportError:
+            self._mss = None
+        rows = list(getattr(self._mss, "monitors", ()) or ()) if self._mss else []
+        self._monitors = []
+        for index, monitor in enumerate(rows):
+            row = {key: int(_mss_monitor_value(monitor, key)) for key in ("left", "top", "width", "height")}
+            row.update(index=index, is_virtual=(index == 0))
+            self._monitors.append(row)
+        if self._monitors:
+            selected = next((m for m in self._monitors if m["index"] == self.monitor_index), None)
+            if selected is None:
+                self.close()
+                raise AgentError(f"الشاشة رقم {self.monitor_index} غير متاحة. حدّث قائمة الشاشات.")
+            self._monitor = selected
+        else:
+            if self.monitor_index != 1:
+                raise AgentError("MSS غير مثبت؛ التحكم متاح على الشاشة الأساسية فقط.")
+            width, height = pyautogui.size()
+            self._monitor = {"index": 1, "left": 0, "top": 0,
+                             "width": int(width), "height": int(height), "is_virtual": False}
+        self.monitor_label = next(
+            (m["label"] for m in list_computer_monitors() if m["index"] == self.monitor_index),
+            f"الشاشة {self.monitor_index}",
+        )
+        self._physical = [m for m in self._monitors if not m["is_virtual"]] or [self._monitor]
+        if os.name == "nt":
+            import ctypes
+            self._native = ctypes.windll.user32
+        self._multi = (len(self._physical) > 1 or self._monitor["is_virtual"]
+                       or self._monitor["left"] != 0 or self._monitor["top"] != 0)
 
     def size(self) -> tuple[int, int]:
-        w, h = self.pg.size()
-        return int(w), int(h)
+        return self._monitor["width"], self._monitor["height"]
 
     def screenshot(self):
-        return self.pg.screenshot()
+        if self._mss is None:
+            return self.pg.screenshot()
+        from PIL import Image
+        shot = self._mss.grab({key: self._monitor[key] for key in ("left", "top", "width", "height")})
+        return Image.frombytes("RGB", shot.size, shot.rgb)
+
+    def _point(self, x: int, y: int) -> tuple[int, int]:
+        x, y = int(x), int(y)
+        width, height = self.size()
+        if not (0 <= x < width and 0 <= y < height):
+            raise AgentError("إحداثيات الإجراء خارج الشاشة المختارة.")
+        gx, gy = self._monitor["left"] + x, self._monitor["top"] + y
+        if not any(m["left"] <= gx < m["left"] + m["width"]
+                   and m["top"] <= gy < m["top"] + m["height"] for m in self._physical):
+            raise AgentError("الإحداثيات تقع في فراغ بين الشاشات؛ تم رفض الإجراء.")
+        return gx, gy
+
+    def _move(self, x: int, y: int) -> None:
+        if self._multi:
+            if self._native is None:
+                raise AgentError("التحكم متعدد الشاشات يتطلب Windows native input.")
+            self._native.SetCursorPos(int(x), int(y))
+        else:
+            self.pg.moveTo(int(x), int(y), duration=0.2)
 
     def click(self, x: int, y: int, button: str = "left", clicks: int = 1) -> None:
-        self.pg.click(x=x, y=y, button=button, clicks=clicks, interval=0.1)
+        if not self._multi:
+            self.pg.click(x=int(x), y=int(y), button=button, clicks=clicks, interval=0.1)
+            return
+        gx, gy = self._point(x, y)
+        self._move(gx, gy)
+        flags = {"left": (0x0002, 0x0004), "right": (0x0008, 0x0010), "middle": (0x0020, 0x0040)}
+        if button not in flags:
+            raise AgentError("زر الماوس غير مدعوم.")
+        down, up = flags[button]
+        for _ in range(max(1, min(3, int(clicks)))):
+            if self.escape_held():
+                raise AgentError("تم الإيقاف الطارئ.")
+            self._native.mouse_event(down, 0, 0, 0, 0)
+            self._native.mouse_event(up, 0, 0, 0, 0)
 
     def move(self, x: int, y: int) -> None:
-        self.pg.moveTo(x, y, duration=0.2)
+        if self._multi:
+            self._move(*self._point(x, y))
+        else:
+            self.pg.moveTo(int(x), int(y), duration=0.2)
 
     def drag(self, x: int, y: int, tx: int, ty: int) -> None:
-        self.pg.moveTo(x, y, duration=0.2)
-        self.pg.dragTo(tx, ty, duration=0.5, button="left")
+        if not self._multi:
+            self.pg.moveTo(x, y, duration=0.2)
+            self.pg.dragTo(tx, ty, duration=0.5, button="left")
+            return
+        start, end = self._point(x, y), self._point(tx, ty)
+        self._move(*start)
+        self._native.mouse_event(0x0002, 0, 0, 0, 0)
+        try:
+            for step in range(1, 9):
+                if self.escape_held():
+                    raise AgentError("تم الإيقاف الطارئ.")
+                ratio = step / 8
+                self._native.SetCursorPos(round(start[0] + (end[0] - start[0]) * ratio),
+                                          round(start[1] + (end[1] - start[1]) * ratio))
+                time.sleep(0.025)
+        finally:
+            self._native.mouse_event(0x0004, 0, 0, 0, 0)
 
     def scroll(self, x: int, y: int, notches: int) -> None:
-        self.pg.moveTo(x, y, duration=0.1)
-        self.pg.scroll(-int(notches) * 120)
+        if self._multi:
+            gx, gy = self._point(x, y)
+            self._move(gx, gy)
+            self._native.mouse_event(0x0800, 0, 0, -max(-20, min(20, int(notches))) * 120, 0)
+        else:
+            self.pg.moveTo(x, y, duration=0.1)
+            self.pg.scroll(-int(notches) * 120)
 
     def hotkey(self, keys: list[str]) -> None:
         self.pg.hotkey(*keys) if len(keys) > 1 else self.pg.press(keys[0])
+
+    def close(self) -> None:
+        if self._mss is not None:
+            try:
+                self._mss.close()
+            finally:
+                self._mss = None
 
     def type_text(self, text: str) -> None:
         """Unicode-safe typing (Arabic etc.). pyautogui.write only handles ASCII."""
@@ -166,10 +325,26 @@ class PyAutoGuiDriver:
             time.sleep(0.008)
 
     def escape_held(self) -> bool:
-        if os.name != "nt":
-            return False
-        import ctypes
-        return bool(ctypes.windll.user32.GetAsyncKeyState(0x1B) & 0x8000)
+        if self._native is not None:
+            try:
+                if self._native.GetAsyncKeyState(0x1B) & 0x8000:
+                    return True
+                import ctypes
+                class POINT(ctypes.Structure):
+                    _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+                point = POINT()
+                if self._native.GetCursorPos(ctypes.byref(point)):
+                    px, py = int(point.x), int(point.y)
+                    for monitor in self._physical:
+                        left, top = monitor["left"], monitor["top"]
+                        right = left + monitor["width"] - 1
+                        bottom = top + monitor["height"] - 1
+                        if any(abs(px - cx) <= 2 and abs(py - cy) <= 2 for cx, cy in
+                               ((left, top), (right, top), (left, bottom), (right, bottom))):
+                            return True
+            except Exception:
+                return False
+        return False
 
 
 class GeminiVision:
@@ -448,7 +623,8 @@ class ComputerAgent:
             if same_count >= 4:
                 return self._finish("الشاشة لا تتغير بعد عدة محاولات؛ توقفت كي لا أعلق.", step - 1)
             note = " (الشاشة لم تتغير بعد آخر خطوة، جرّب طريقة مختلفة)" if same_count >= 1 else ""
-            prompt = (f"USER TASK: {task}\n\nSTEP {step} of max {self.max_steps}.{note}\n"
+            display_note = f"\nCURRENT CAPTURED DISPLAY: {getattr(self.driver, 'monitor_label', 'primary display')}. Coordinates 0-1000 refer only to this display.\n"
+            prompt = (f"USER TASK: {task}{display_note}\nSTEP {step} of max {self.max_steps}.{note}\n"
                       "PREVIOUS ACTIONS (oldest first):\n" + ("\n".join(history[-10:]) or "(none yet)") +
                       "\n\nLook at the screenshot and output the next JSON action.")
             try:
