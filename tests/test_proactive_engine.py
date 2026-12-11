@@ -286,3 +286,97 @@ def test_advanced_cron_is_preserved_and_requires_optional_parser_when_needed():
         assert next_recurrence_time(
             rule, _local(2026, 12, 4, 8, 0)
         ) == _local(2026, 12, 4, 9, 0)
+
+
+
+def _iana_zone_or_skip(name):
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+    try:
+        return ZoneInfo(name)
+    except ZoneInfoNotFoundError:
+        pytest.skip("IANA timezone database is not installed in this environment")
+
+
+def test_daily_recurrence_skips_nonexistent_dst_wall_time():
+    zone = _iana_zone_or_skip("America/New_York")
+    rule = parse_recurrence_schedule(
+        "daily at 02:30", time_zone="America/New_York"
+    )
+    start = datetime(2026, 3, 7, 3, 0, tzinfo=zone)
+    due = next_recurrence_time(rule, start)
+    assert due == datetime(2026, 3, 9, 2, 30, tzinfo=zone)
+
+
+def test_fall_back_ambiguous_wall_time_chooses_earlier_occurrence():
+    zone = _iana_zone_or_skip("America/New_York")
+    rule = parse_recurrence_schedule(
+        "daily at 01:30", time_zone="America/New_York"
+    )
+    start = datetime(2026, 10, 31, 20, 0, tzinfo=zone)
+    due = next_recurrence_time(rule, start)
+    assert due.date().isoformat() == "2026-11-01"
+    assert due.hour == 1 and due.minute == 30
+    assert due.fold == 0
+    assert due.utcoffset() == timedelta(hours=-4)
+
+
+def test_elapsed_interval_across_dst_uses_real_elapsed_time():
+    zone = _iana_zone_or_skip("America/New_York")
+    rule = parse_recurrence_schedule(
+        "every 1 hour", time_zone="America/New_York"
+    )
+    start = datetime(2026, 3, 8, 1, 30, tzinfo=zone)
+    due = next_recurrence_time(rule, start)
+    assert due == datetime(2026, 3, 8, 3, 30, tzinfo=zone)
+    assert due.astimezone(__import__("datetime").timezone.utc) - start.astimezone(
+        __import__("datetime").timezone.utc
+    ) == timedelta(hours=1)
+
+
+def test_one_shot_local_time_rejects_nonexistent_dst_wall_time():
+    _iana_zone_or_skip("America/New_York")
+    with pytest.raises(ValueError, match="غير موجود"):
+        ProactiveEngine._normalize_datetime(
+            datetime(2026, 3, 8, 2, 30), "America/New_York"
+        )
+
+
+def test_one_shot_and_recurring_iana_zones_survive_restart(
+    tmp_path, qt_app, monkeypatch
+):
+    zone = _iana_zone_or_skip("Africa/Cairo")
+    path = tmp_path / "reminders.json"
+    first = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
+    start = datetime(2026, 12, 5, 10, 0, tzinfo=zone)
+    monkeypatch.setattr(first, "_now", lambda: start)
+    one_shot = first.add_reminder(
+        "موعد القاهرة", datetime(2026, 12, 5, 11, 0), time_zone="Africa/Cairo"
+    )
+    recurring = first.add_recurring_reminder(
+        "مراجعة يومية", "daily at 09:00", time_zone="Africa/Cairo"
+    )
+    first.shutdown()
+
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    assert next(item for item in raw if item["id"] == one_shot)["time_zone"] == "Africa/Cairo"
+    recurring_row = next(item for item in raw if item["id"] == recurring)
+    assert recurring_row["repeat"]["time_zone"] == "Africa/Cairo"
+
+    second = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
+    try:
+        items = {item["id"]: item for item in second.list_reminders()}
+        assert items[one_shot]["time_zone"] == "Africa/Cairo"
+        assert items[recurring]["repeat"]["time_zone"] == "Africa/Cairo"
+    finally:
+        second.shutdown()
+
+
+def test_explicit_time_zone_is_validated_and_interval_remains_elapsed_time():
+    with pytest.raises(ValueError):
+        parse_recurrence_schedule("daily at 09:00", time_zone="Not/A_Real_Zone")
+    rule = parse_recurrence_schedule(
+        "every 30 minutes", time_zone="Africa/Cairo"
+    )
+    assert rule == {
+        "kind": "interval", "seconds": 1800, "time_zone": "Africa/Cairo"
+    }
