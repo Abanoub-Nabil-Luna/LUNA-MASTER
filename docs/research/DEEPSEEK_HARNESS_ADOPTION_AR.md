@@ -33,9 +33,10 @@
 | تكامل Agent Loop | **modules/core/loky_agent_loop.py** | تكييف أدوات VEIO القديمة عبر Legacy Adapter، ورفض مفاتيح المعاملات غير المعلنة، والتحقق من JSON قبل التنفيذ؛ كل التنفيذ يمر عبر registry مع قفل وأحداث lifecycle، مع الحفاظ على هوية نفس كائن المعاملات حتى تظل موافقة VEIO مرتبطة بالفعل نفسه وتُرفض إذا عدّل handler الهدف بعد الموافقة |
 | سجل دورة حياة Agent | **modules/core/agent_task_lifecycle.py** | سجل SQLite اختياري قائم على أحداث متتابعة مع Hash Chain، واستعادة الحالات بعد انقطاع التطبيق، وتسجيل حالة الموافقات والتقدم والتحقق |
 | سجل أحداث المحادثة | **modules/core/veio_session_event_store.py** | سجل SQLite ملحق فقط لأحداث إنشاء/تعديل/حذف الجلسة، وإلحاق الرسائل وتعديلها، وترتيب الجلسات وتحديد النشطة؛ مع Replay وHash Chain وكشف العبث |
-| Background Job Registry | **modules/core/veio_background_jobs.py** | تشغيل خلفي مستقل، وملكية مرتبطة بجلسة المحادثة، وحدود تزامن لكل مالك، وذاكرة مخرجات محدودة، وقراءة offset، وانتظار بمهلة، وإلغاء تعاوني، وتسوية first-wins |
-| ربط Jobs بالوكيل | **main.py** | أدوات `job_output` و`job_list` و`job_kill` لكل جلسة. أداة `run_project_tests` تبدأ pytest في الخلفية بعد بوابة موافقة shell؛ الإلغاء يوقف العملية ويُعلن killed بعد توقفها |
-| تفعيل السجلات والـJobs | **main.py** | يستخدم VEIO سجلين محليين تحت lok_data؛ يحفظ chat_history.json ذريًا أولًا ثم يزامن سجل الأحداث، ويستعيد من SQLite فقط عند غياب/تلف JSON. Registry الـJobs في الذاكرة ولا يستعيد العمليات بعد إغلاق التطبيق |
+| Background Job Registry | **modules/core/veio_background_jobs.py** | تشغيل خلفي مستقل، وملكية مرتبطة بجلسة المحادثة، وحدود تزامن لكل مالك، وذاكرة مخرجات محدودة، وقراءة offset، وقراءة مراقب غير مستهلكة، وانتظار بمهلة، وإلغاء تعاوني، وتسوية first-wins |
+| ربط Jobs بالوكيل | **main.py** | أدوات `job_output` و`job_list` و`job_kill` لكل جلسة. أداة `run_project_tests` تبدأ pytest في الخلفية بعد موافقة `shell`، وتقرأ المخرجات على دفعات 4KiB، وتحكم بالنتيجة من رمز خروج العملية؛ الإلغاء يطلب إيقاف العملية ويعلن killed بعد توقفها |
+| تحسين محرك التذكيرات | **modules/learning/proactive_engine.py** | دعم اختياري لمناطق IANA صريحة للمواعيد المطلقة والمتكررة؛ daily/weekly/weekdays وCron والفواصل تحافظ على توقيت الجدار، وتتخطى الوقت غير الموجود عند DST وتختار fold=0 للوقت المكرر؛ الفواصل تحسب الزمن المنقضي عبر UTC |
+| تفعيل السجلات والـJobs والتذكيرات | **main.py** و**modules/learning/proactive_engine.py** | chat_history.json يظل النسخة التوافقية الأساسية، وسجل SQLite يزامن بعد الحفظ الذري. Jobs تعمل داخل العملية ولا تستعاد بعد الإغلاق؛ التذكيرات تستمر في reminders.json وتستعيد المناطق الزمنية الصريحة، مع `tzdata` اختيارية على Windows |
 | اختبارات جديدة | **tests/test_veio_tool_registry.py** و**tests/test_agent_task_lifecycle_persistence.py** و**tests/test_veio_session_event_store.py** و**tests/test_veio_background_jobs.py** | تغطي عقود الأدوات، والمهام والجلسات، والخصوصية، وملكية Jobs، والانتظار، والإلغاء، وحدود المخرجات |
 
 ### حدود السجل الدائم
@@ -50,12 +51,14 @@
 
 | المجال الأقوى في Harness | حالة VEIO الحالية | ما يلزم قبل إعلان الاستبدال |
 |---|---|---|
-| Session Event Store كامل | تم تقوية سجل مهام الوكيل فقط؛ سجل المحادثات لم يتحول بالكامل إلى Event Store | ترحيل تدريجي مع Replay، وFork/Resume، واختبارات توافق البيانات القديمة |
+| Full Session Event Sourcing | يوجد سجل SQLite لأحداث إنشاء الجلسة وحذفها وإلحاق الرسائل وتعديلها وترتيب الجلسات مع Replay وHash Chain؛ لكن `chat_history.json` يظل المصدر التوافقي الأساسي، ولم تُسجل كل أحداث turn/tool/fork/resume بعد | نقل ملكية الحالة تدريجيًا إلى event store بعد اختبارات بيانات حقيقية، وإضافة أحداث turn/tool/cancellation/compaction/fork/resume مع ترحيل قابل للرجوع |
 | Plugin Transactions | VEIO لديه بالفعل Runtime اختياري داخل Eryx/WASM لا يستورد كود الإضافة في Python host، ومعاينة وفحصًا وتثبيتًا ذريًا عبر staging، وتعطيلًا افتراضيًا للإضافات الجديدة، وموافقة مرتبطة ببصمة الكود والمدخلات، وإزالة وتوقيعًا عبر Sigstore؛ كما أن مركز الإضافات يدير Skills وMCP وPython plugins | لا نعيد بناء هذا النظام ولا نستبدله. التحسين المحتمل هو Resolver لتبعيات الحزم وإدارة Profiles/Locks وتوافق الإصدارات وتجربة rollback أوسع على مستوى مجموعة إضافات كاملة |
 | CUA provider registry and app identity | VEIO لديه بالفعل تحكم UIA أصليًا موصولًا في `main.py` عبر `screen_*`، مع `app_control`، وحجب حقول كلمة المرور، والتحقق من الكتابة، إضافة إلى ComputerAgent متعدد الشاشات | لا نكرر محرك التحكم. نطوّر مزودًا/هوية مستقرة للتطبيق والنافذة، وموافقات مرتبطة بالهوية، وإدارة موارد Session، ومزودات cross-platform؛ مع عدم إضعاف بوابة VEIO الحالية |
-| Background Jobs | أضيف `AgentJobRegistry` داخل `modules/core/veio_background_jobs.py` بملكية per-chat-session و`job_output/list/kill` وربط pytest بالخلفية؛ لكنه in-process فقط ولا يرسل completion wake-up تلقائيًا ولا يستعيد العمليات بعد restart | توسيع Producers لتشمل عمليات أخرى، وإضافة completion notice إلى الواجهة/دورة الوكيل، وبناء backend دائم فقط للمهام التي يمكن استئنافها بأمان؛ لا نحاول إعادة تشغيل عمليات قد تكون نفذت آثارًا جانبية |
-| Schedule | لدى VEIO تذكيرات وموجزات وProactive engine، لكنها ليست بعد خدمة جدولة مهام عامة بمعيار RFC 5545 | خدمة مهام مستمرة بأنواع after/at/every/daily/weekly/cron/rrule، مع pause/resume/run-now، ومعالجة المناطق الزمنية، وتسليم الإشعارات إلى جلسة محددة |
-
+| Background Jobs | أضيف `AgentJobRegistry` داخل `modules/core/veio_background_jobs.py` بملكية per-chat-session و`job_output/list/kill` وربط pytest بالخلفية؛ لكنه in-process فقط، والإلغاء تعاوني، ولا يرسل completion wake-up تلقائيًا ولا يستعيد العمليات بعد restart | توسيع Producers لمهام طويلة أخرى، وإضافة completion notice إلى الواجهة/دورة الوكيل، وبناء backend دائم فقط للمهام التي يمكن استئنافها بأمان؛ لا نحاول إعادة تشغيل عمليات قد تكون نفذت آثارًا جانبية |
+| Schedule | `ProactiveEngine` الحالي يحفظ one-shot وinterval وdaily وweekdays وweekly وCron اختياريًا داخل `reminders.json`، مع pause/resume ومناطق IANA اختيارية ومعالجة DST؛ لكنه ليس Schedule service عامًا ولا يدعم RFC 5545 RRULE أو سياسة catch-up موحّدة أو target Session مستقلًا | إضافة RRULE محدود ومدروس، وسياسة catch-up موثقة، وتشغيل فوري اختياري، وتسليم الإشعار إلى Session مستهدفة، مع الحفاظ على `reminders.json` والتذكيرات القديمة؛ `croniter` و`tzdata` optional |
+| Process Sandbox | تجهيز `.wsb` في VEIO لا يشغّل Sandbox ولا يفرض وحده عزل عمليات التطبيق | Backend حقيقي للعمليات على Windows أولًا، وإنفاذ قابل للقياس، وفشل مغلق عند تعذر العزل؛ لا تُسمى إضافة WASM أو تجهيز ملف .wsb عزلًا عامًا |
+| Browser Provider lifecycle | VEIO لديه Playwright adapter بملف Chromium معزول وبوابة موافقة، كما أن لديه اختيارًا اختياريًا لمحرك browser-use | توحيد واجهة المزودين، وربط كل متصفح بالجلسة المالكة، وإغلاق الموارد المملوكة عند الإلغاء/انتهاء الجلسة، واختبارات التبديل بين المزودات |
+| Profile and bundle composition | لدى VEIO متجر وإدارة Skills وMCP وWASM plugins موقعة وتثبيت مرحلي؛ لا نعيد بناء دورة الإضافة الأساسية | ما يزال مجالًا لتحسين Profiles/lockfiles وحل تبعيات الحزم وتوافق نسخ مجموعة إضافات وتراجع ذري لمجموعة كاملة |
 | Agent Teams and Delegation Providers | VEIO لديه مجلس مراجعة ووكلاء متخصصين وSubagent manager محدود؛ لا يوجد حتى الآن نفس اتساع مزودي الأبناء الخارجيين ولوحة Team مشتركة | Provider registry للأبناء، fork من تاريخ الجلسة، رسائل وإيقاف واكتشاف الأبناء، ولوحة مهام مشتركة مع اعتماديات |
 | Full Session Event Sourcing | أضيف سجل أحداث SQLite للجلسات والرسائل مع Replay وHash Chain، لكن `chat_history.json` ما زال نسخة التوافق الأساسية، والسجل لا يسجل بعد كل turn/tool/retry event أو عمليات fork | بعد إثبات الاستقرار: نقل ملكية الحالة تدريجيًا إلى event store، وإضافة أحداث turn/tool/cancellation/compaction وfork/resume مع ترحيل قابل للرجوع واختبارات على سجل محادثات حقيقي |
 | Process Sandbox | تجهيز `.wsb` في VEIO لا يشغّل Sandbox ولا يفرض وحده عزل عمليات التطبيق | Backend حقيقي للعمليات على Windows أولًا، وإنفاذ قابل للقياس، وفشل مغلق عند تعذر العزل؛ لا تُسمى إضافة WASM أو تجهيز ملف .wsb عزلًا عامًا |
@@ -71,7 +74,7 @@
 ## الخطوة الهندسية التالية
 
 1. توسيع Job Producers إلى مهام طويلة أخرى، ثم إضافة إشعار اكتمال داخل واجهة VEIO دون polling.
-2. بناء خدمة Schedule عامة مع recurrence وtime-zone tests وتسليم إلى جلسة مستهدفة.
+2. إكمال Schedule بإضافة RRULE محدود وسياسة catch-up وتشغيل الآن وتسليم الإشعارات إلى Session محددة.
 3. استكمال Event Sourcing لأحداث turn/tool/fork/resume ونقل ملكية الحالة تدريجيًا من JSON.
 4. بناء Sandbox حقيقي لعمليات Windows مع إثبات إنفاذ الحدود قبل ربطه بالوكيل.
 5. تطوير هوية التطبيق/النافذة ومزودي CUA دون استبدال محرك UIA الموجود.
