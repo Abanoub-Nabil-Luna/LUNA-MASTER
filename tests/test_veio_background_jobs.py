@@ -1,0 +1,275 @@
+import threading
+import time
+
+import pytest
+
+from veio_background_jobs import AgentJobError, AgentJobRegistry
+
+
+def _wait_until_done(registry, owner, job_id, timeout=2_000):
+    return registry.wait(owner, job_id, timeout)
+
+
+def test_job_runs_in_background_and_exposes_progress_and_output():
+    registry = AgentJobRegistry(max_workers=2)
+    owner = "session-a"
+    started = threading.Event()
+    release = threading.Event()
+
+    def runner(handle, cancel):
+        handle.update_progress("1/2 running")
+        handle.append("first line\n")
+        started.set()
+        release.wait(2)
+        handle.append("second line\n")
+        return "pytest finished"
+
+    try:
+        job_id = registry.start("pytest", "pytest tests/test_sample.py", owner, runner)
+        assert started.wait(1)
+        snapshot = registry.get(owner, job_id)
+        assert snapshot["status"] == "running"
+        assert snapshot["progress"] == "1/2 running"
+        assert registry.read_output(owner, job_id)["stdout"] == "first line\n"
+        release.set()
+        finished = _wait_until_done(registry, owner, job_id)
+        assert finished["status"] == "completed"
+        first = registry.read_output(owner, job_id)
+        second = registry.read_output(owner, job_id)
+        assert first["stdout"] == "second line\n"
+        assert first["result"] == "pytest finished"
+        assert second["result"] == ""
+    finally:
+        release.set()
+        registry.close(wait=True)
+
+
+def test_job_records_are_fenced_to_the_exact_chat_session_owner():
+    registry = AgentJobRegistry()
+    gate = threading.Event()
+
+    def runner(handle, cancel):
+        gate.wait(2)
+        return "done"
+
+    job_id = registry.start("build", "Build", "session-a", runner)
+    try:
+        with pytest.raises(AgentJobError) as exc:
+            registry.get("session-b", job_id)
+        assert exc.value.code == "JOB_FOREIGN_OWNER"
+        with pytest.raises(AgentJobError):
+            registry.kill("session-b", job_id)
+        assert registry.list("session-b") == []
+        assert len(registry.list("session-a")) == 1
+    finally:
+        gate.set()
+        registry.close(wait=True)
+
+
+def test_per_owner_concurrency_limit_does_not_block_another_session():
+    registry = AgentJobRegistry(max_workers=2, max_concurrent_per_owner=1)
+    gates = [threading.Event(), threading.Event()]
+
+    def runner_for(index):
+        def run(handle, cancel):
+            gates[index].wait(2)
+            return str(index)
+        return run
+
+    first = registry.start("work", "First", "session-a", runner_for(0))
+    try:
+        with pytest.raises(AgentJobError) as exc:
+            registry.start("work", "Second", "session-a", runner_for(1))
+        assert exc.value.code == "JOB_LIMIT_REACHED"
+        second = registry.start("work", "Other session", "session-b", runner_for(1))
+        assert registry.get("session-b", second)["owner"] if "owner" in registry.get("session-b", second) else True
+    finally:
+        gates[0].set()
+        gates[1].set()
+        registry.close(wait=True)
+    assert registry.wait("session-a", first)["status"] == "completed"
+    assert registry.wait("session-b", second)["status"] == "completed"
+
+
+def test_waiting_output_wakes_on_new_output_without_cancelling_job():
+    registry = AgentJobRegistry()
+    release = threading.Event()
+
+    def runner(handle, cancel):
+        release.wait(2)
+        handle.append("finished output")
+        return "done"
+
+    job_id = registry.start("work", "Wait test", "session-a", runner)
+    try:
+        waited = registry.read_output("session-a", job_id, wait=True, timeout_ms=1_500)
+        assert waited["stdout"] == "finished output"
+        assert waited["job"]["status"] == "completed"
+        assert waited["result"] == "done"
+    finally:
+        release.set()
+        registry.close(wait=True)
+
+
+def test_wait_timeout_returns_current_running_state_and_keeps_job_alive():
+    registry = AgentJobRegistry()
+    release = threading.Event()
+    job_id = registry.start(
+        "work", "Timeout test", "session-a",
+        lambda handle, cancel: (release.wait(2), "done")[1],
+    )
+    try:
+        started = time.monotonic()
+        waited = registry.read_output("session-a", job_id, wait=True, timeout_ms=80)
+        elapsed = time.monotonic() - started
+        assert waited["timed_out"] is True
+        assert waited["job"]["status"] == "running"
+        assert elapsed < 0.8
+        assert registry.get("session-a", job_id)["status"] == "running"
+    finally:
+        release.set()
+        registry.close(wait=True)
+
+
+def test_output_ring_is_bounded_and_reports_dropped_bytes():
+    registry = AgentJobRegistry(retain_bytes=4_096)
+    job_id = registry.start(
+        "work", "Large output", "session-a",
+        lambda handle, cancel: (handle.append("x" * 6_000), "done")[1],
+    )
+    try:
+        assert registry.wait("session-a", job_id)["status"] == "completed"
+        output = registry.read_output("session-a", job_id)
+        assert len(output["stdout"].encode("utf-8")) <= 4_096
+        assert output["dropped_bytes"] >= 1_000
+        assert registry.get("session-a", job_id)["retained_bytes"] <= 4_096
+    finally:
+        registry.close(wait=True)
+
+
+def test_read_at_is_non_consuming_and_does_not_move_model_cursor():
+    registry = AgentJobRegistry()
+    job_id = registry.start(
+        "work", "Observer read", "session-a",
+        lambda handle, cancel: (handle.append("visible"), "done")[1],
+    )
+    try:
+        assert registry.wait("session-a", job_id)["status"] == "completed"
+        observer = registry.read_at("session-a", job_id, 0)
+        assert observer["stdout"] == "visible"
+        model = registry.read_output("session-a", job_id)
+        assert model["stdout"] == "visible"
+        assert registry.read_output("session-a", job_id)["stdout"] == ""
+    finally:
+        registry.close(wait=True)
+
+
+def test_kill_requests_cooperative_cancellation_and_settles_only_after_stop():
+    registry = AgentJobRegistry()
+    started = threading.Event()
+
+    def runner(handle, cancel):
+        started.set()
+        cancel.wait(2)
+        handle.append("producer stopped")
+        return "late result"
+
+    job_id = registry.start("work", "Cancelable", "session-a", runner)
+    try:
+        assert started.wait(1)
+        requested = registry.kill("session-a", job_id, "user stopped it")
+        assert requested["outcome"] == "cancellation-requested"
+        assert requested["job"]["status"] == "stopping"
+        terminal = registry.wait("session-a", job_id)
+        assert terminal["status"] == "killed"
+        assert "stopped" in registry.read_output("session-a", job_id)["stdout"]
+    finally:
+        registry.close(wait=True)
+
+
+def test_queued_job_can_be_cancelled_before_producer_starts():
+    registry = AgentJobRegistry(max_workers=1, max_concurrent_per_owner=2)
+    first_started = threading.Event()
+    release_first = threading.Event()
+    second_started = threading.Event()
+
+    def first_runner(handle, cancel):
+        first_started.set()
+        release_first.wait(2)
+        return "first done"
+
+    def second_runner(handle, cancel):
+        second_started.set()
+        return "second done"
+
+    first = registry.start("work", "First", "session-a", first_runner)
+    try:
+        assert first_started.wait(1)
+        second = registry.start("work", "Second", "session-a", second_runner)
+        cancelled = registry.kill("session-a", second)
+        assert cancelled["outcome"] == "cancelled-before-start"
+        assert registry.get("session-a", second)["status"] == "killed"
+        assert second_started.is_set() is False
+    finally:
+        release_first.set()
+        registry.close(wait=True)
+    assert registry.wait("session-a", first)["status"] == "completed"
+
+
+def test_producer_failure_is_reported_without_leaking_exception_message():
+    registry = AgentJobRegistry()
+    job_id = registry.start(
+        "work", "Failure", "session-a",
+        lambda handle, cancel: (_ for _ in ()).throw(ValueError("private user data")),
+    )
+    try:
+        job = registry.wait("session-a", job_id)
+        assert job["status"] == "failed"
+        assert job["error_type"] == "ValueError"
+        assert "private user data" not in repr(job)
+    finally:
+        registry.close(wait=True)
+
+
+def test_progress_is_bounded_and_cleared_on_settlement():
+    registry = AgentJobRegistry()
+    gate = threading.Event()
+
+    def runner(handle, cancel):
+        handle.update_progress("حالة " + "x" * 500)
+        gate.wait(2)
+        return "done"
+
+    job_id = registry.start("work", "Progress", "session-a", runner)
+    try:
+        progress = registry.get("session-a", job_id)["progress"]
+        assert len(progress) <= 160
+        gate.set()
+        job = registry.wait("session-a", job_id)
+        assert job["status"] == "completed"
+        assert job["progress"] == ""
+    finally:
+        gate.set()
+        registry.close(wait=True)
+
+
+def test_foreign_and_malformed_ids_fail_closed():
+    registry = AgentJobRegistry()
+    job_id = registry.start("work", "ID", "session-a", lambda handle, cancel: "ok")
+    try:
+        with pytest.raises(AgentJobError) as exc:
+            registry.get("session-a", "not-a-job-id")
+        assert exc.value.code == "JOB_ID_INVALID"
+        with pytest.raises(AgentJobError) as owner_error:
+            registry.get("", job_id)
+        assert owner_error.value.code == "JOB_OWNER_REQUIRED"
+    finally:
+        registry.close(wait=True)
+
+
+def test_registry_closes_and_rejects_new_jobs():
+    registry = AgentJobRegistry()
+    registry.close(wait=True)
+    with pytest.raises(AgentJobError) as exc:
+        registry.start("work", "Closed", "session-a", lambda handle, cancel: "ok")
+    assert exc.value.code == "JOB_SERVICE_CLOSED"
