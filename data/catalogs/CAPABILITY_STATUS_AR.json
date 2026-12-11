@@ -1,9 +1,9 @@
 {
   "total": 77,
   "counts": {
-    "ready": 69,
-    "partial": 7,
-    "needs_setup": 1
+    "ready": 73,
+    "partial": 0,
+    "needs_setup": 4
   },
   "features": [
     {
@@ -172,7 +172,7 @@
       "key": "mouse_keyboard",
       "label": "التحكم بالماوس والكيبورد",
       "group": "التحكم بالكمبيوتر",
-      "state": "partial"
+      "state": "ready"
     },
     {
       "key": "screen_understanding",
@@ -208,7 +208,7 @@
       "key": "ocr",
       "label": "OCR للصور وملفات PDF الممسوحة",
       "group": "الملفات والمحتوى",
-      "state": "partial"
+      "state": "needs_setup"
     },
     {
       "key": "project_analysis",
@@ -232,7 +232,7 @@
       "key": "format_conversion",
       "label": "تحويل صيغ الملفات",
       "group": "الملفات والمحتوى",
-      "state": "partial"
+      "state": "needs_setup"
     },
     {
       "key": "image_video_analysis",
@@ -382,7 +382,7 @@
       "key": "camera_recognition",
       "label": "الكاميرا والتعرف على الأشياء",
       "group": "مستقبلية",
-      "state": "partial"
+      "state": "needs_setup"
     },
     {
       "key": "usage_analytics",
@@ -442,7 +442,7 @@
       "key": "answer_quality_lab",
       "label": "مدقق جودة الإجابات ومؤشرات الهلوسة",
       "group": "الجودة والموثوقية",
-      "state": "partial"
+      "state": "ready"
     },
     {
       "key": "model_evaluation_lab",
@@ -460,13 +460,13 @@
       "key": "hybrid_runtime",
       "label": "توزيع واعٍ بالموارد بين المحلي والسحابي",
       "group": "التشغيل والأداء",
-      "state": "partial"
+      "state": "ready"
     },
     {
       "key": "audio_denoising",
       "label": "تقليل ضوضاء الصوت قبل التعرف على الكلام",
       "group": "الصوت والتواصل",
-      "state": "partial"
+      "state": "ready"
     }
   ]
 }

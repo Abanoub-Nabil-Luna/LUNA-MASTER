@@ -95,11 +95,13 @@ def derive_state(item: dict, code_hits: list[str], test_hits: list[str]) -> str:
     if item["source"] == "capability":
         state = CAPABILITY_STATE_MAP.get(item.get("state"), "partial")
         return state
-    # مواصفات الكتالوج الـ160: توثيق معماري حتى يثبت العكس بالأدلة.
+    # مواصفات الكتالوگ الـ160: الترقية تتطلب دليلًا من الكود ودليلًا من الاختبارات معًا.
     name = item.get("name", "")
     if code_hits:
+        if test_hits:
+            return "implemented_needs_device_test"
         lowered = name.lower()
-        if any(h in lowered for h in NEEDS_SETUP_HINTS) and not test_hits:
+        if any(h in lowered for h in NEEDS_SETUP_HINTS):
             return "needs_setup"
         return "partial"
     return "specification_only"

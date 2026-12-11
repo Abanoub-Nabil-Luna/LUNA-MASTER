@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-05T13:54:46.436543+00:00",
+  "generated_at_utc": "2026-12-11T14:46:21.173362+00:00",
   "method": "إعادة تحقق: كل ملف وكل إبرة في evidence أُعيد فحصها مقابل الشجرة الفعلية. إبرة الكود تُعد مؤكدة إن وردت في ≥1 ملف كود موجود؛ إبرة الاختبار كذلك.",
   "counts": {
     "code_files_missing": 0,
-    "code_files_ok": 331,
+    "code_files_ok": 611,
     "test_files_missing": 0,
-    "test_files_ok": 55,
-    "code_needle_ok": 122,
-    "code_needle_fail": 115,
-    "test_needle_ok": 24,
-    "test_needle_fail": 213
+    "test_files_ok": 298,
+    "code_needle_ok": 237,
+    "code_needle_fail": 0,
+    "test_needle_ok": 198,
+    "test_needle_fail": 39
   },
   "total_items": 237,
   "items": [
     {
       "id": "LOKY-001",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group1.py",
@@ -36,127 +36,175 @@
     },
     {
       "id": "LOKY-002",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group1.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-003",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group1.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-004",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group1.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-005",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
         {
           "path": "modules/core/loky_group1.py",
           "exists": true
+        },
+        {
+          "path": "modules/core/loky_group12.py",
+          "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-006",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group1.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-007",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group1.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-008",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group1.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-009",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group2.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-010",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -167,9 +215,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -190,52 +243,67 @@
     },
     {
       "id": "LOKY-012",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group2.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-013",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group2.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-014",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group2.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-015",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -246,15 +314,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-016",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -265,15 +338,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-017",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -284,15 +362,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-018",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -303,15 +386,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-019",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -322,15 +410,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-020",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -341,15 +434,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-021",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -360,15 +458,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-022",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -379,30 +482,40 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-023",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group3.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_asr_provider_flip.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-024",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -413,18 +526,27 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-025",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group12.py",
           "exists": true
         },
         {
@@ -432,15 +554,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-026",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -451,18 +578,27 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-027",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group12.py",
           "exists": true
         },
         {
@@ -470,15 +606,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-028",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -489,15 +630,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-029",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -510,17 +656,26 @@
         {
           "path": "modules/core/loky_group3.py",
           "exists": true
+        },
+        {
+          "path": "modules/voice/luna_speaker_recognition.py",
+          "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_luna_speaker_recognition.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-030",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -531,15 +686,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-031",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -550,15 +710,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-032",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -569,15 +734,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-033",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -588,15 +758,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-034",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -607,15 +782,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-035",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -626,15 +806,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-036",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -645,15 +830,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-037",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -664,15 +854,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-038",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -683,33 +878,47 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-039",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group4.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-040",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group12.py",
           "exists": true
         },
         {
@@ -717,30 +926,40 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-041",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group4.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-042",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -751,18 +970,635 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-043",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/loky_group4.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-044",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group12.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group5.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-045",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group5.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-046",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group5.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-047",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_archive_index.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group13.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group5.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_archive_index.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-048",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group5.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-049",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group5.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-050",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group12.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group5.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-051",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group5.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-052",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/integration/loky_translation.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_translation.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-053",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_group_eight.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-054",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-055",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-056",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-057",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group13.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_source_rights.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_source_rights.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-058",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_evolution_map.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_evolution_map.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-059",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_thermal_guard.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_thermal_guard.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-060",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_resource_budgets.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_resource_budgets.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-061",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_correction_learning.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_correction_learning.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-062",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-063",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_notification_center.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_notification_center.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-064",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-065",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-066",
+      "status": "needs_setup",
+      "code_files": [
+        {
+          "path": "modules/core/loky_group10.py",
           "exists": true
         }
       ],
@@ -773,368 +1609,384 @@
       "status_consistent": true
     },
     {
-      "id": "LOKY-044",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-045",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-046",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-047",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-048",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-049",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-050",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-051",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-052",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-053",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-054",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-055",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-056",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-057",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-058",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-059",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-060",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-061",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-062",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-063",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-064",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-065",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-066",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
       "id": "LOKY-067",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_automation_planner.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_automation_planner.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-068",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-069",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-070",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_decision_journal.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_decision_journal.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_release_manager.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-071",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_extra_hub.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_parallel_solutions.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_parallel_solutions.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-072",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_confidence_meter.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_confidence_meter.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-073",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_hidden_dependencies.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_hidden_dependencies.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-074",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-075",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_experiment_branches.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_experiment_branches.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-076",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group13.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_task_evidence.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_task_evidence.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-077",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-078",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-079",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_user_experiment_log.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_user_experiment_log.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-080",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -1162,430 +2014,138 @@
     },
     {
       "id": "LOKY-081",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_temporal_perception.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_temporal_perception.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-082",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_compound_commands.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_compound_commands.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-083",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_file_relations.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_file_relations.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-084",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_work_sessions.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_work_sessions.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-085",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-086",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-087",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-088",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-089",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-090",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-091",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-092",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-093",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-094",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-095",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-096",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-097",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-098",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-099",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-100",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-101",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-102",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-103",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-104",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-105",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-106",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-107",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-108",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-109",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-110",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-111",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-112",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-113",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-114",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-115",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-116",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-117",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-118",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-119",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-120",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-121",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-122",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
-      "status_consistent": true
-    },
-    {
-      "id": "LOKY-123",
-      "status": "partial",
+      "status": "needs_setup",
       "code_files": [
         {
-          "path": "modules/core/loky_unified.py",
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group11.py",
           "exists": true
         }
       ],
@@ -1596,373 +2156,1828 @@
       "status_consistent": true
     },
     {
-      "id": "LOKY-124",
-      "status": "specification_only",
-      "code_files": [],
+      "id": "LOKY-086",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-087",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group11.py",
+          "exists": true
+        },
+        {
+          "path": "modules/vision/__init__.py",
+          "exists": true
+        },
+        {
+          "path": "modules/vision/luna_screen_ocr.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_capability_runtime.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_luna_screen_ocr.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-088",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-089",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_auto_documentation.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_auto_documentation.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-090",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-091",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group11.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-092",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_gradual_autonomy.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group13.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_gradual_autonomy.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-093",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_unified.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-094",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group9.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-095",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-096",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group9.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-097",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_experience_reasoning.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group13.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_experience_reasoning.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-098",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-099",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-100",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-101",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/luna_subagents.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-102",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-103",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group11.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-104",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-105",
+      "status": "needs_setup",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group11.py",
+          "exists": true
+        }
+      ],
       "test_files": [],
-      "code_needle_verified": false,
+      "code_needle_verified": true,
       "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-106",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group9.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-107",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-108",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-109",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-110",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/luna_forecasting.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-111",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group9.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_hypothesis_lab.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_hypothesis_lab.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-112",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-113",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-114",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_memory_plus.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-115",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group9.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_knowledge_gap_detector.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_knowledge_gap_detector.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-116",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/integration/loky_translation.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_translation.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-117",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group9.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-118",
+      "status": "needs_setup",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [],
+      "code_needle_verified": true,
+      "test_needle_verified": false,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-119",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/voice/loky_overlapping_speech.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky119_overlapping_speech.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-120",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-121",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_dialogue_context.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_extra_hub.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_dialogue_context.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-122",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        },
+        {
+          "path": "modules/voice/luna_cinematic_tts.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_luna_cinematic_tts.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-123",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_unified.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "LOKY-124",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group11.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-125",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-126",
-      "status": "specification_only",
-      "code_files": [],
+      "status": "needs_setup",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
       "test_files": [],
-      "code_needle_verified": false,
+      "code_needle_verified": true,
       "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-127",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-128",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-129",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_forensics_lab.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_forensics_lab.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-130",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-131",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-132",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-133",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-134",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/study/loky_adaptive_scheduler.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_adaptive_scheduler.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-135",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_decision_journal.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_decision_journal.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-136",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_project_portfolio.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_project_portfolio.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-137",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-138",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_capability_benchmark.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group13.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group9.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_capability_benchmark.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-139",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-140",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_release_manager.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_release_manager.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-141",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-142",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_data_control.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_data_control.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-143",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-144",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-145",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_regression_detector.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_regression_detector.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-146",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-147",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group6.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-148",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_agent_loop.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-149",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group9.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-150",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_group9.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_skills_assessment.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_skills_assessment.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-151",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_browser_agent.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-152",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_group9.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-153",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/study/loky_media_study_tools.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-154",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/study/loky_study_suite.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-155",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/study/lok_podcast_studio.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-156",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_social_engine.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-157",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/voice/livekit_agent.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-158",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/luna_integrations.py",
+          "exists": true
+        },
+        {
+          "path": "modules/integration/loky_mcp_client.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_mcp_client.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-159",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "main.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_9_11.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "LOKY-160",
-      "status": "specification_only",
-      "code_files": [],
-      "test_files": [],
-      "code_needle_verified": false,
-      "test_needle_verified": false,
-      "audit_state": "SPEC_NO_CODE_EVIDENCE",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/loky_agents.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_misc_modules.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
@@ -2051,9 +4066,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -2089,10 +4109,6 @@
       "status": "implemented_needs_device_test",
       "code_files": [
         {
-          "path": "main.py",
-          "exists": true
-        },
-        {
           "path": "modules/core/lok_assistant_profiles.py",
           "exists": true
         },
@@ -2107,9 +4123,33 @@
         {
           "path": "modules/core/loky_unified.py",
           "exists": true
+        },
+        {
+          "path": "modules/core/luna_avatar_display.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/luna_avatar_host.py",
+          "exists": true
         }
       ],
       "test_files": [
+        {
+          "path": "tests/test_luna_avatar_behavior.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_luna_avatar_display.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_luna_avatar_host.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_luna_vrm_renderer.py",
+          "exists": true
+        },
         {
           "path": "tests/test_visual_avatar_source.py",
           "exists": true
@@ -2291,9 +4331,21 @@
         {
           "path": "modules/core/loky_unified.py",
           "exists": true
+        },
+        {
+          "path": "modules/core/luna_retention.py",
+          "exists": true
         }
       ],
       "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_6_8.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        },
         {
           "path": "tests/test_phase6_voice.py",
           "exists": true
@@ -2332,6 +4384,10 @@
       "test_files": [
         {
           "path": "tests/test_foundation_security_infra.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_mvp_device_validation.py",
           "exists": true
         }
       ],
@@ -2418,9 +4474,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -2460,9 +4521,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_asr_provider_flip.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -2483,9 +4549,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_avatar_windows_calibration.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -2552,6 +4623,10 @@
           "exists": true
         },
         {
+          "path": "tests/test_egyptian_voice_backends.py",
+          "exists": true
+        },
+        {
           "path": "tests/test_voice_interruption_source.py",
           "exists": true
         },
@@ -2590,7 +4665,7 @@
     },
     {
       "id": "CAP-speaker_recognition",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -2611,17 +4686,26 @@
         {
           "path": "modules/core/loky_unified.py",
           "exists": true
+        },
+        {
+          "path": "modules/voice/luna_speaker_recognition.py",
+          "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_luna_speaker_recognition.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "CAP-background_voice",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/lok_capabilities.py",
@@ -2630,11 +4714,24 @@
         {
           "path": "modules/core/loky_unified.py",
           "exists": true
+        },
+        {
+          "path": "modules/voice/luna_background_voice.py",
+          "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_capability_runtime.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_luna_background_voice.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -2656,6 +4753,10 @@
         },
         {
           "path": "modules/core/lok_core.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/lok_web.py",
           "exists": true
         },
         {
@@ -2701,6 +4802,14 @@
           "exists": true
         },
         {
+          "path": "tests/test_loky_mode_router.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        },
+        {
           "path": "tests/test_phase5_automations.py",
           "exists": true
         },
@@ -2720,7 +4829,7 @@
     },
     {
       "id": "CAP-mouse_keyboard",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "main.py",
@@ -2744,6 +4853,10 @@
         }
       ],
       "test_files": [
+        {
+          "path": "tests/test_loky_evidence_capability_runtime.py",
+          "exists": true
+        },
         {
           "path": "tests/test_partial_features.py",
           "exists": true
@@ -2779,9 +4892,18 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_windows_focus_settings.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_windows_native.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -2869,9 +4991,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -2888,15 +5015,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "CAP-ocr",
-      "status": "partial",
+      "status": "needs_setup",
       "code_files": [
         {
           "path": "main.py",
@@ -2911,6 +5043,10 @@
           "exists": true
         },
         {
+          "path": "modules/core/loky_group10.py",
+          "exists": true
+        },
+        {
           "path": "modules/core/loky_group3.py",
           "exists": true
         },
@@ -2919,7 +5055,19 @@
           "exists": true
         },
         {
+          "path": "modules/core/luna_docling.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/luna_file_search.py",
+          "exists": true
+        },
+        {
           "path": "modules/study/loky_media_study_tools.py",
+          "exists": true
+        },
+        {
+          "path": "modules/vision/luna_screen_ocr.py",
           "exists": true
         }
       ],
@@ -2929,7 +5077,27 @@
           "exists": true
         },
         {
+          "path": "tests/test_loky_evidence_capability_runtime.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_luna_docling.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_luna_screen_ocr.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_markitdown_integration.py",
+          "exists": true
+        },
+        {
           "path": "tests/test_media_study_tools.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_office_package_inspector.py",
           "exists": true
         },
         {
@@ -2982,9 +5150,18 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_mode_router.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -3007,6 +5184,10 @@
       ],
       "test_files": [
         {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        },
+        {
           "path": "tests/test_partial_features.py",
           "exists": true
         }
@@ -3018,7 +5199,7 @@
     },
     {
       "id": "CAP-format_conversion",
-      "status": "partial",
+      "status": "needs_setup",
       "code_files": [
         {
           "path": "main.py",
@@ -3033,9 +5214,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_capability_runtime.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -3087,6 +5273,10 @@
           "exists": true
         },
         {
+          "path": "modules/core/loky_focus_mode.py",
+          "exists": true
+        },
+        {
           "path": "modules/core/loky_group3.py",
           "exists": true
         },
@@ -3095,7 +5285,23 @@
           "exists": true
         },
         {
+          "path": "modules/core/loky_mode_router.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_notify.py",
+          "exists": true
+        },
+        {
           "path": "modules/core/loky_unified.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/luna_capability_runtime.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/luna_windows_sandbox.py",
           "exists": true
         },
         {
@@ -3105,15 +5311,55 @@
         {
           "path": "modules/learning/self_improvement.py",
           "exists": true
+        },
+        {
+          "path": "modules/ui/veio_extensions_center.py",
+          "exists": true
+        },
+        {
+          "path": "modules/ui/veio_windows_focus_settings.py",
+          "exists": true
         }
       ],
       "test_files": [
+        {
+          "path": "tests/test_capability_runtime.py",
+          "exists": true
+        },
         {
           "path": "tests/test_command_routing.py",
           "exists": true
         },
         {
           "path": "tests/test_extras.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_group_three.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_focus_mode.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_mode_router.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_proactive_engine.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_windows_focus_settings.py",
           "exists": true
         }
       ],
@@ -3135,9 +5381,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -3245,6 +5496,10 @@
           "exists": true
         },
         {
+          "path": "modules/core/luna_retention.py",
+          "exists": true
+        },
+        {
           "path": "modules/foundation/permissions.py",
           "exists": true
         },
@@ -3268,6 +5523,14 @@
         },
         {
           "path": "tests/test_hardening_2026_11_04.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_luna_retention.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_mvp_device_validation.py",
           "exists": true
         }
       ],
@@ -3301,6 +5564,10 @@
           "exists": true
         },
         {
+          "path": "modules/core/luna_holographic_control_room.py",
+          "exists": true
+        },
+        {
           "path": "modules/integration/gates.py",
           "exists": true
         },
@@ -3311,6 +5578,10 @@
       ],
       "test_files": [
         {
+          "path": "tests/test_avatar_windows_calibration.py",
+          "exists": true
+        },
+        {
           "path": "tests/test_central_gating_phase1.py",
           "exists": true
         },
@@ -3320,6 +5591,10 @@
         },
         {
           "path": "tests/test_integration_bootstrap.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_luna_avatar_interaction_tools.py",
           "exists": true
         },
         {
@@ -3348,6 +5623,14 @@
         },
         {
           "path": "tests/test_web_intelligence.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_windows_device_validation.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_windows_focus_settings.py",
           "exists": true
         }
       ],
@@ -3387,11 +5670,27 @@
           "exists": true
         },
         {
+          "path": "tests/test_loky_automatic_mode_integration.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_loky_evidence_capability_runtime.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        },
+        {
           "path": "tests/test_partial_features.py",
           "exists": true
         },
         {
           "path": "tests/test_web_intelligence.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_windows_device_validation.py",
           "exists": true
         }
       ],
@@ -3440,9 +5739,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -3509,7 +5813,23 @@
           "exists": true
         },
         {
+          "path": "modules/core/loky_patch.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_project_map.py",
+          "exists": true
+        },
+        {
           "path": "modules/core/loky_unified.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/luna_file_search.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/luna_windows_sandbox.py",
           "exists": true
         },
         {
@@ -3622,13 +5942,26 @@
           "exists": true
         },
         {
+          "path": "modules/core/loky_group7.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_group8.py",
+          "exists": true
+        },
+        {
           "path": "modules/core/loky_unified.py",
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -3695,9 +6028,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_groups_1_5.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -3722,7 +6060,7 @@
     },
     {
       "id": "CAP-meeting_notes",
-      "status": "needs_setup",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/lok_capabilities.py",
@@ -3731,17 +6069,26 @@
         {
           "path": "modules/core/loky_unified.py",
           "exists": true
+        },
+        {
+          "path": "modules/voice/luna_meeting_notes.py",
+          "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_luna_meeting_notes.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "CAP-camera_recognition",
-      "status": "partial",
+      "status": "needs_setup",
       "code_files": [
         {
           "path": "main.py",
@@ -3760,9 +6107,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_capability_runtime.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -3786,6 +6138,10 @@
       "test_files": [
         {
           "path": "tests/test_capabilities.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_mvp_device_validation.py",
           "exists": true
         }
       ],
@@ -3815,9 +6171,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
@@ -3981,7 +6342,7 @@
     },
     {
       "id": "CAP-answer_quality_lab",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/lok_capabilities.py",
@@ -3992,14 +6353,43 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_capability_runtime.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "CAP-model_evaluation_lab",
+      "status": "implemented_needs_device_test",
+      "code_files": [
+        {
+          "path": "modules/core/lok_capabilities.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/loky_unified.py",
+          "exists": true
+        }
+      ],
+      "test_files": [
+        {
+          "path": "tests/test_mvp_device_validation.py",
+          "exists": true
+        }
+      ],
+      "code_needle_verified": true,
+      "test_needle_verified": true,
+      "audit_state": "EVIDENCE_RECONFIRMED",
+      "status_consistent": true
+    },
+    {
+      "id": "CAP-model_finetuning",
       "status": "implemented_needs_device_test",
       "code_files": [
         {
@@ -4018,27 +6408,8 @@
       "status_consistent": true
     },
     {
-      "id": "CAP-model_finetuning",
-      "status": "needs_setup",
-      "code_files": [
-        {
-          "path": "modules/core/lok_capabilities.py",
-          "exists": true
-        },
-        {
-          "path": "modules/core/loky_unified.py",
-          "exists": true
-        }
-      ],
-      "test_files": [],
-      "code_needle_verified": true,
-      "test_needle_verified": false,
-      "audit_state": "EVIDENCE_RECONFIRMED",
-      "status_consistent": true
-    },
-    {
       "id": "CAP-hybrid_runtime",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/lok_capabilities.py",
@@ -4049,15 +6420,20 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_capability_runtime.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     },
     {
       "id": "CAP-audio_denoising",
-      "status": "partial",
+      "status": "implemented_needs_device_test",
       "code_files": [
         {
           "path": "modules/core/lok_capabilities.py",
@@ -4068,9 +6444,14 @@
           "exists": true
         }
       ],
-      "test_files": [],
+      "test_files": [
+        {
+          "path": "tests/test_loky_evidence_capability_runtime.py",
+          "exists": true
+        }
+      ],
       "code_needle_verified": true,
-      "test_needle_verified": false,
+      "test_needle_verified": true,
       "audit_state": "EVIDENCE_RECONFIRMED",
       "status_consistent": true
     }

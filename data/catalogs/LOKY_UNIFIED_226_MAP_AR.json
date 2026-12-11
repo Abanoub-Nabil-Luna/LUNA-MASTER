@@ -3193,7 +3193,7 @@
         "security_governance"
       ],
       "owner": "action_tool_layer",
-      "state": "partial"
+      "state": "ready"
     },
     {
       "id": "CAP-screen_understanding",
@@ -3262,7 +3262,7 @@
         "multimodal_perception"
       ],
       "owner": "multimodal_perception",
-      "state": "partial"
+      "state": "needs_setup"
     },
     {
       "id": "CAP-project_analysis",
@@ -3309,7 +3309,7 @@
         "action_tool_layer"
       ],
       "owner": "action_tool_layer",
-      "state": "partial"
+      "state": "needs_setup"
     },
     {
       "id": "CAP-image_video_analysis",
@@ -3601,7 +3601,7 @@
         "multimodal_perception"
       ],
       "owner": "multimodal_perception",
-      "state": "partial"
+      "state": "needs_setup"
     },
     {
       "id": "CAP-usage_analytics",
@@ -3730,7 +3730,7 @@
         "cognitive_core"
       ],
       "owner": "reliability_recovery",
-      "state": "partial"
+      "state": "ready"
     },
     {
       "id": "CAP-model_evaluation_lab",
@@ -3769,7 +3769,7 @@
         "security_governance"
       ],
       "owner": "runtime_resource",
-      "state": "partial"
+      "state": "ready"
     },
     {
       "id": "CAP-audio_denoising",
@@ -3781,7 +3781,7 @@
         "runtime_resource"
       ],
       "owner": "multimodal_perception",
-      "state": "partial"
+      "state": "ready"
     }
   ],
   "note": "owner = النظام الذي يتبعه العنصر في الشجرة؛ systems = كل الأنظمة المشاركة. اختيار المالك لميزات الكتالوج يعتمد على كلمات الاسم ويمكن تعديله في OWNER_HINTS."

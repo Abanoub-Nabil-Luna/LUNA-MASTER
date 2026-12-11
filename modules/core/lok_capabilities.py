@@ -54,18 +54,18 @@ FEATURES: dict[str, dict[str, str]] = {
     "background_voice": {"label": "التحدث دون فتح الواجهة", "group": "الصوت والتواصل", "state": "ready"},
     # Computer
     "computer_control": {"label": "فتح البرامج والمواقع والمجلدات", "group": "التحكم بالكمبيوتر", "state": "ready"},
-    "mouse_keyboard": {"label": "التحكم بالماوس والكيبورد", "group": "التحكم بالكمبيوتر", "state": "partial"},
+    "mouse_keyboard": {"label": "التحكم بالماوس والكيبورد", "group": "التحكم بالكمبيوتر", "state": "ready"},
     "screen_understanding": {"label": "التقاط الشاشة وقراءة النصوص", "group": "التحكم بالكمبيوتر", "state": "ready"},
     "window_management": {"label": "إدارة النوافذ", "group": "التحكم بالكمبيوتر", "state": "ready"},
     "workflow_automation": {"label": "تنفيذ سير عمل متعدد الخطوات", "group": "التحكم بالكمبيوتر", "state": "ready"},
     "system_monitor": {"label": "مراقبة موارد الجهاز", "group": "التحكم بالكمبيوتر", "state": "ready"},
     # Files
     "file_reading": {"label": "قراءة المستندات والملفات", "group": "الملفات والمحتوى", "state": "ready"},
-    "ocr": {"label": "OCR للصور وملفات PDF الممسوحة", "group": "الملفات والمحتوى", "state": "partial"},
+    "ocr": {"label": "OCR للصور وملفات PDF الممسوحة", "group": "الملفات والمحتوى", "state": "needs_setup"},
     "project_analysis": {"label": "تحليل المشروعات والأكواد", "group": "الملفات والمحتوى", "state": "ready"},
     "local_file_search": {"label": "البحث المحلي عن الملفات", "group": "الملفات والمحتوى", "state": "ready"},
     "file_creation": {"label": "إنشاء وتعديل الملفات", "group": "الملفات والمحتوى", "state": "ready"},
-    "format_conversion": {"label": "تحويل صيغ الملفات", "group": "الملفات والمحتوى", "state": "partial"},
+    "format_conversion": {"label": "تحويل صيغ الملفات", "group": "الملفات والمحتوى", "state": "needs_setup"},
     "image_video_analysis": {"label": "تحليل الصور والفيديو", "group": "الملفات والمحتوى", "state": "ready"},
     # Proactive
     "reminders": {"label": "التذكيرات والتنبيهات", "group": "الاستقلالية والمبادرة", "state": "ready"},
@@ -96,7 +96,7 @@ FEATURES: dict[str, dict[str, str]] = {
     "utilities": {"label": "الآلة الحاسبة والمؤقت", "group": "التخصيص والترفيه", "state": "ready"},
     "translation_writing": {"label": "الترجمة والكتابة والتلخيص", "group": "التخصيص والترفيه", "state": "ready"},
     "meeting_notes": {"label": "ملاحظات الاجتماعات بموافقة المشاركين", "group": "التخصيص والترفيه", "state": "ready"},
-    "camera_recognition": {"label": "الكاميرا والتعرف على الأشياء", "group": "مستقبلية", "state": "partial"},
+    "camera_recognition": {"label": "الكاميرا والتعرف على الأشياء", "group": "مستقبلية", "state": "needs_setup"},
     "usage_analytics": {"label": "إحصائيات استخدام الكمبيوتر", "group": "مستقبلية", "state": "ready"},
     "backup_restore": {"label": "النسخ الاحتياطي والاستعادة", "group": "مستقبلية", "state": "ready"},
     # Added capabilities stay inside the existing 11 core systems.
@@ -107,11 +107,11 @@ FEATURES: dict[str, dict[str, str]] = {
     "quiz_auto_grading": {"label": "تصحيح اختبارات الاختيار من متعدد وإظهار التفسير", "group": "التعلم والدراسة", "state": "ready"},
     "pdf_authoring_images": {"label": "إنشاء مستندات PDF عربية وإدراج صور محلية", "group": "الملفات والمحتوى", "state": "ready"},
     "image_generation": {"label": "إنشاء صور عبر مزود صور خارجي بعد إعداد المفتاح", "group": "الوسائط والإبداع", "state": "ready"},
-    "answer_quality_lab": {"label": "مدقق جودة الإجابات ومؤشرات الهلوسة", "group": "الجودة والموثوقية", "state": "partial"},
+    "answer_quality_lab": {"label": "مدقق جودة الإجابات ومؤشرات الهلوسة", "group": "الجودة والموثوقية", "state": "ready"},
     "model_evaluation_lab": {"label": "مختبر قياس التفكير والبرمجة واللغة والسرعة", "group": "الجودة والموثوقية", "state": "ready"},
     "model_finetuning": {"label": "تهيئة Fine-Tuning وLoRA وQLoRA للنماذج المفتوحة", "group": "التعلم والتطوير", "state": "ready"},
-    "hybrid_runtime": {"label": "توزيع واعٍ بالموارد بين المحلي والسحابي", "group": "التشغيل والأداء", "state": "partial"},
-    "audio_denoising": {"label": "تقليل ضوضاء الصوت قبل التعرف على الكلام", "group": "الصوت والتواصل", "state": "partial"},
+    "hybrid_runtime": {"label": "توزيع واعٍ بالموارد بين المحلي والسحابي", "group": "التشغيل والأداء", "state": "ready"},
+    "audio_denoising": {"label": "تقليل ضوضاء الصوت قبل التعرف على الكلام", "group": "الصوت والتواصل", "state": "ready"},
 }
 
 STATE_LABELS = {"ready": "متاحة", "partial": "متاحة جزئيًا", "needs_setup": "تحتاج إعدادًا"}
