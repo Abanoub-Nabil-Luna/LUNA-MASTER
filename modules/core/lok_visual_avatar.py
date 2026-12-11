@@ -32,6 +32,7 @@ from PySide6.QtWidgets import QWidget, QMenu
 
 from luna_avatar_behavior import AvatarFrame, LunaAvatarBehaviorEngine, respiration_envelope
 from luna_avatar_director import build_motionengine_answers, build_qt_fallback_cues
+from luna_avatar_presentation import normalize_avatar_presentation, resolve_avatar_presentation_effects
 
 
 # ---------------------------------------------------------------------------
@@ -1164,6 +1165,79 @@ class VisualAvatar(QWidget):
         approval_state: str | None = None,
     ) -> bool:
         """Expose trusted runtime task state without trusting model-authored tags."""
+        changed = self._behavior.set_verified_task_state(
+            task_state,
+            source=source,
+            event_id=event_id,
+            approval_state=approval_state,
+        )
+        if changed:
+            self._behavior_frame = self._behavior.step(0.0)
+            self.update()
+        return changed
+
+    def apply_presentation_cue(self, cue: dict) -> dict:
+        """Apply a structured persona cue through the existing LUNA controllers."""
+        normalized = normalize_avatar_presentation(cue)
+        if not normalized:
+            return {"ok": False, "reason": "no_valid_presentation_cue"}
+        self._behavior.set_presentation_context(normalized)
+        effects = resolve_avatar_presentation_effects(normalized)
+        intensity = float(effects.get("intensity", 0.48))
+        duration = float(effects.get("duration", 2.8))
+        confidence = max(0.30, min(1.0, intensity))
+        emotion = str(effects.get("emotion") or "neutral")
+        emotion_applied = self._behavior.set_emotion(
+            emotion, intensity=intensity, confidence=confidence, duration=duration
+        ) if effects.get("emotion") else False
+        reaction = str(effects.get("reaction") or "")
+        reaction_applied = self._behavior.trigger_reaction(reaction, intensity) if reaction else False
+        gesture = str(effects.get("gesture") or "")
+        gesture_applied = self._behavior.set_gesture(gesture, intensity) if gesture else False
+        if gesture_applied:
+            # Qt is only a fallback renderer; the 3D renderer consumes the same
+            # normalized behavior frame and the MotionEngine decision below.
+            self._motion.play(gesture)
+
+        next_sequence = self.last_motion_decision_sequence + 1
+        decision = build_motionengine_answers(
+            "avatar", emotion, confidence, text="", variation=next_sequence
+        )
+        gesture_channel = effects.get("gesture_channel")
+        if gesture_applied and gesture_channel in {"head", "hands"}:
+            decision["answers"][gesture_channel] = {
+                "choice": gesture,
+                "confidence": confidence,
+            }
+        self.last_motion_decision = decision
+        self.last_motion_decision_sequence = next_sequence
+        self._behavior_frame = self._behavior.step(0.0)
+        self.update()
+        return {
+            "ok": True,
+            "emotion_applied": emotion_applied,
+            "reaction_applied": reaction_applied,
+            "gesture_applied": gesture_applied,
+            "gesture": gesture if gesture_applied else "",
+            "decision_sequence": next_sequence,
+        }
+
+    def set_presentation_context(self, cue: dict) -> dict:
+        """Update metadata without asking the renderer to perform a reaction."""
+        result = self._behavior.set_presentation_context(cue)
+        self._behavior_frame = self._behavior.step(0.0)
+        self.update()
+        return result
+
+    def set_verified_task_state(
+        self,
+        task_state: str,
+        *,
+        source: str,
+        event_id: str,
+        approval_state: str | None = None,
+    ) -> bool:
+        """Accept task-state presentation only from a trusted VEIO runtime source."""
         changed = self._behavior.set_verified_task_state(
             task_state,
             source=source,
