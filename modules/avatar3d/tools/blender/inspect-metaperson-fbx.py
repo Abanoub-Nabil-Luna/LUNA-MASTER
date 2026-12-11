@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 EPSILON_SQUARED = 1e-12
 
 ARKIT = (
@@ -45,6 +45,8 @@ AVATARSDK_VISEMES = {
     "RR": "viseme_RR", "aa": "viseme_aa", "E": "viseme_E",
     "ih": "viseme_I", "oh": "viseme_O", "ou": "viseme_U",
 }
+KNOWN_SPECIAL_FACE_KEYS = {"laughter"}
+
 REQUIRED_BONES = (
     "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftEye", "RightEye",
     "LeftShoulder", "RightShoulder", "LeftArm", "RightArm", "LeftForeArm",
@@ -71,10 +73,14 @@ def _map_channels(names: list[str]) -> dict[str, Any]:
     aliases = {_key(source): target for source, target in AVATARSDK_VISEMES.items()}
     found: dict[str, list[str]] = {name: [] for name in expected}
     unmapped: list[str] = []
+    known_special: list[str] = []
     for source in names:
-        target = direct.get(_key(source)) or aliases.get(_key(source))
+        normalized = _key(source)
+        target = direct.get(normalized) or aliases.get(normalized)
         if target:
             found[target].append(source)
+        elif normalized in KNOWN_SPECIAL_FACE_KEYS:
+            known_special.append(source)
         else:
             unmapped.append(source)
     missing_arkit = [name for name in ARKIT if not found[name]]
@@ -86,9 +92,19 @@ def _map_channels(names: list[str]) -> dict[str, Any]:
         "missing_viseme_channels": missing_visemes,
         "arkit_present_count": len(ARKIT) - len(missing_arkit),
         "visemes_present_count": len(VISEMES) - len(missing_visemes),
+        "known_special_face_keys": known_special,
         "unmapped_shape_keys": unmapped,
         "has_all_arkit_names": not missing_arkit,
         "has_all_viseme_names": not missing_visemes,
+        "meta_person_mobile_51_signature": (
+            all(found[name] for name in ARKIT if name != "tongueOut")
+            and not found["tongueOut"]
+        ),
+        "meta_person_legacy_visemes_15_signature": (
+            all(found[name] for name in VISEMES if name != "viseme_sil")
+            and not found["viseme_sil"]
+            and bool(known_special)
+        ),
     }
 
 
@@ -288,8 +304,10 @@ def _inspect_scene(source: Path, bpy: Any) -> dict[str, Any]:
         },
         "important_note": (
             "Preflight only. Face channels must exist and deform on one mesh linked to one complete "
-            "humanoid armature. This script does not convert, rename, repair, or license-certify the FBX. "
-            "A separate GLB must pass VEIO's final model contract and Windows visual acceptance."
+            "humanoid armature. Legacy Avatar SDK mobile_51 and visemes_15 exports may omit tongueOut "
+            "and viseme_sil and include Laughter instead; such a file does not pass VEIO's strict "
+            "52-ARKit/15-viseme GLB contract until the missing semantic channels are correctly authored. "
+            "This script does not convert, rename, repair, or license-certify the FBX."
         ),
     }
 
