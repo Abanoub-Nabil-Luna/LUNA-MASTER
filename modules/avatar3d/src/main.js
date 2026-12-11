@@ -1,4 +1,5 @@
 import { TalkingHead } from "../vendor/talkinghead/modules/talkinghead.mjs";
+import { AilisPersonaAdapter } from "./ailis-persona-adapter.js";
 import { MotionEngine } from "../vendor/motion-engine/src/index.js";
 import { applyBehaviorEyeFrame as applyRawBehaviorEyeFrame } from "./behavior-bridge.js";
 import { HumanMotionBridge, applyBehaviorGestureFrame } from "./human-motion-bridge.js";
@@ -92,6 +93,7 @@ let activeFaceModelName = "luna-default";
 const activeFaceCalibrationMorphs = new Set();
 const humanMotionBridge = new HumanMotionBridge({ transitionMs: 145 });
 const behaviorGestureState = {};
+let lastPersonaGesture = "";
 
 const CALIBRATION_GROUPS = [
   { key: "position", title: "موضع الغرض من راحة اليد", min: -0.25, max: 0.25, step: 0.005, scale: 1, unit: "m" },
@@ -302,12 +304,68 @@ function applySpeechEmphasis(frame, { headMotionBlocked = false } = {}) {
   return applied;
 }
 
+const PERSONA_GESTURE_TO_MOTION = Object.freeze({
+  greeting: "wave",
+  farewell: "wave",
+  listening: "nod_small",
+  thinking: "think",
+  approval: "nod",
+  success: "thumbs_up",
+  celebrate: "celebrate",
+  comfort: "hand_on_heart",
+  apologize: "bow",
+  surprised: "hand_raise",
+  angry: "shake",
+  working: "point",
+});
+
+const personaAdapter = new AilisPersonaAdapter({
+  applyExpressionMix(mix) {
+    if (!motion?.face?.facs?.expressions) return;
+    const best = Object.entries(mix || {})
+      .filter(([name, weight]) => motion.face.facs.expressions[name] && Number(weight) > 0.02)
+      .sort((a, b) => b[1] - a[1])[0];
+    if (best) motion.face.play(best[0]);
+  },
+  applySceneMood(mood) {
+    if (!shell || !mood) return;
+    shell.dataset.personaState = String(mood.state || "idle");
+    shell.style.setProperty("--luna-persona-background", String(mood.background || "#071827"));
+  },
+  playMotion(intent) {
+    if (!motion?.body || currentAvatarState === "speaking") return false;
+    const name = PERSONA_GESTURE_TO_MOTION[intent];
+    if (!name || !motion.body.names.includes(name) || lastPersonaGesture === name) return false;
+    lastPersonaGesture = name;
+    void motion.body.play(name).finally(() => {
+      if (lastPersonaGesture === name) lastPersonaGesture = "";
+    });
+    return true;
+  },
+});
+
 function applyState(payload) {
   if (!payload || typeof payload !== "object") return;
   pendingState = payload;
   const frame = payload.frame || {};
   currentAvatarState = payload.state || frame.state || "ready";
   setStateLabel(currentAvatarState, frame.emotion, frame.presentation || {});
+  const personaInput = payload.personaSurface || payload.persona_surface ||
+    frame.personaSurface || frame.persona_surface || frame.presentation;
+  if (personaInput || frame.emotion || frame.presentation?.task_state) {
+    personaAdapter.applyPayload({
+      ...payload,
+      personaSurface: {
+        ...(personaInput && typeof personaInput === "object" ? personaInput : {}),
+        emotion: personaInput?.emotion || frame.emotion,
+        taskState: personaInput?.taskState || personaInput?.task_state ||
+          frame.presentation?.task_state || frame.state,
+        gestureIntent: personaInput?.gestureIntent || personaInput?.gesture_intent,
+        text: personaInput?.text || frame.text || frame.transcript || "",
+      },
+      display_text: payload.display_text || frame.text || frame.transcript || "",
+    });
+  }
 
   if (!head || !head.armature || !motion) return;
 
@@ -318,6 +376,7 @@ function applyState(payload) {
     screenFocusUntil = 0;
     clearLunaScreenFocus(head);
     motion.body.stop();
+    lastPersonaGesture = "";
     motion.face.reset();
     humanMotionBridge.reset(head);
     activeBehaviorEyeMorphs = applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs);
@@ -1172,6 +1231,7 @@ window.VEIOAvatar = {
   dispose() {
     humanMotionBridge.reset(head);
     behaviorGestureState.lastGesture = "";
+    lastPersonaGesture = "";
     stopNotificationTicker();
     if (sideNotifications) {
       sideNotifications.dispose();
