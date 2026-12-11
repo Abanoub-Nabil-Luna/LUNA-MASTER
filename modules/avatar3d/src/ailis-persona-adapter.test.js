@@ -23,6 +23,13 @@ describe("AilisPersonaAdapter", () => {
     expect(explicit.surface.emotion).toBe("sad");
   });
 
+  it("detects Arabic emotion words with Unicode-aware boundaries", () => {
+    const adapter = new AilisPersonaAdapter();
+    expect(adapter.applyPayload({ display_text: "أنا زعلان منك" }).surface.emotion).toBe("sad");
+    expect(adapter.applyPayload({ display_text: "أنا غضبان" }).surface.emotion).toBe("angry");
+    expect(adapter.applyPayload({ display_text: "أنا متفاجئ" }).surface.emotion).toBe("surprised");
+  });
+
   it("forwards expression and scene data through renderer-neutral callbacks", () => {
     const applyExpressionMix = vi.fn();
     const applySceneMood = vi.fn();
