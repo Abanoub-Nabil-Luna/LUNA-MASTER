@@ -109,6 +109,7 @@ from loky_group8 import GroupEightServices, FEATURES as GROUP_EIGHT_FEATURES
 from loky_group9 import GroupNineServices, FEATURES as GROUP_NINE_FEATURES
 from loky_group10 import GroupTenServices, FEATURES as GROUP_TEN_FEATURES
 from loky_extra_hub import ExtraHubServices, FEATURES as EXTRA_FEATURES
+from loky_group11 import GroupElevenServices, FEATURES as GROUP_ELEVEN_FEATURES
 from lok_capabilities import (
     CapabilityRegistry, DocumentReader, BackupManager, PluginRegistry,
     LocalKnowledgeBase, VSCodeTools, MediaController, ScreenReader,
@@ -330,6 +331,7 @@ GROUP_EIGHT = GroupEightServices(BASE_DIR)
 GROUP_NINE = GroupNineServices(BASE_DIR)
 GROUP_TEN = GroupTenServices(BASE_DIR)
 EXTRA_HUB = ExtraHubServices(BASE_DIR)
+GROUP_ELEVEN = GroupElevenServices(BASE_DIR)
 # خط الأساس 226 عنصرًا محفوظ؛ سجل المتطلبات الموسّع يضم 160 عنصر كتالوج + 78 قدرة ضمن الأنظمة الـ11.
 ARCHITECTURE = UnifiedArchitecture.from_project(BASE_DIR, FEATURES)
 HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWLEDGE, safety=LOK,
@@ -4496,6 +4498,12 @@ def open_features_center(embedded=False):
     else:
         extra_hub_button.clicked.connect(open_extra_center)
     bulk_row.addWidget(extra_hub_button)
+    group_eleven_button = QPushButton('فتح المجموعة الحادية عشرة: الأجهزة والإدراك ←')
+    if embedded:
+        group_eleven_button.clicked.connect(lambda: feature_sections.setCurrentIndex(12))
+    else:
+        group_eleven_button.clicked.connect(open_group_eleven_center)
+    bulk_row.addWidget(group_eleven_button)
     outer.addLayout(bulk_row)
     group_switches = QHBoxLayout()
     legacy_toggle = QCheckBox('تشغيل ميزات المجموعة الأولى (القديمة)')
@@ -4539,7 +4547,10 @@ def open_features_center(embedded=False):
     extra_hub_toggle = QCheckBox('تشغيل القدرات الإضافية الموصولة')
     extra_hub_toggle.setChecked(bool(EXTRA_HUB.data.get('groups', {}).get('extra', True)))
     extra_hub_toggle.toggled.connect(EXTRA_HUB.set_group_enabled)
-    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle); group_switches.addWidget(group_eight_toggle); group_switches.addWidget(group_nine_toggle); group_switches.addWidget(group_ten_toggle); group_switches.addWidget(extra_hub_toggle)
+    group_eleven_toggle = QCheckBox('تشغيل ميزات المجموعة الحادية عشرة')
+    group_eleven_toggle.setChecked(bool(GROUP_ELEVEN.data.get('groups', {}).get('group11', True)))
+    group_eleven_toggle.toggled.connect(GROUP_ELEVEN.set_group_enabled)
+    group_switches.addWidget(legacy_toggle); group_switches.addWidget(group_two_toggle); group_switches.addWidget(group_three_toggle); group_switches.addWidget(group_four_toggle); group_switches.addWidget(group_five_toggle); group_switches.addWidget(group_six_toggle); group_switches.addWidget(group_seven_toggle); group_switches.addWidget(group_eight_toggle); group_switches.addWidget(group_nine_toggle); group_switches.addWidget(group_ten_toggle); group_switches.addWidget(extra_hub_toggle); group_switches.addWidget(group_eleven_toggle)
     outer.addLayout(group_switches)
     skills_note = QLabel('المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة والثامنة والتاسعة والعاشرة والقدرات الإضافية مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.')
     skills_note.setWordWrap(True)
@@ -4601,6 +4612,7 @@ def open_features_center(embedded=False):
             (open_group_nine_center, 'المجموعة التاسعة · الأنوية المحلية'),
             (open_group_ten_center, 'المجموعة العاشرة · المختبرات والخطط'),
             (open_extra_center, 'القدرات الإضافية · عقل لونا الموصول'),
+            (open_group_eleven_center, 'المجموعة الحادية عشرة · الأجهزة والإدراك'),
         )
         loaded_feature_groups = set()
         for _builder, _title in feature_groups:
@@ -5358,6 +5370,41 @@ def open_extra_center(embedded=False):
     lay,out=page(12,'الإدراك الزمني لتوقيت الخطوات','temporal_perception'); lay.addWidget(button(out,lambda:(EXTRA_HUB.workflow_eta(['جمع','تحليل','تقرير']),EXTRA_HUB.workflow_eta(['جمع','تحليل','تقرير']),EXTRA_HUB.workflow_eta(['جمع','تحليل','تقرير'],done=['جمع']))[-1],'لاحظ نمط سير عمل ثلاث مرات وتوقّع الخطوة التالية والزمن المتبقي'))
     def toggle_all(value):
         for _,_,key in EXTRA_FEATURES: EXTRA_HUB.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
+
+
+def open_group_eleven_center(embedded=False):
+    if not GROUP_ELEVEN.data.get('groups', {}).get('group11', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الحادية عشرة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الحادية عشرة: الأجهزة والإدراك — 6 ميزات')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('نوى محلية حقيقية تعمل على بيانات جهازك (اللابتوب): تقطيع طاقة المايك وقواعد أوامر صوتية، فهم أخطاء نص الشاشة، إدارة الأجهزة الطرفية بتتفاوض صريح، شبكة إشغال للغرفة من قراءات المسافة ومسارات آمنة، دمج إشارات الكاميرا مع الكلام في نية واحدة، وحاسبات إلكترونية حتمية. كل شيء داخلي وبلا شبكة، والتشغيل الفعلي على العتاد يبقى خطة صادقة تنتظر طبقة التنفيذ على جهازك.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل ميزات المجموعة الحادية عشرة'); master.setChecked(all(x['enabled'] for x in GROUP_ELEVEN.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_ELEVEN.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_ELEVEN.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذّر تنفيذ الميزة',str(e))
+    def button(out,fn,label):
+        b=QPushButton(label); b.clicked.connect(lambda checked=False,o=out,f=fn: run(o,f)); return b
+    lay,out=page(85,'وضع القيادة الصوتية الكامل','voice_command'); lay.addWidget(button(out,lambda:(GROUP_ELEVEN.configure_voice_mode('لونا',0.35),GROUP_ELEVEN.feed_audio_envelope([0.05,0.6,0.8,0.7,0.3,0.1,0.5,0.9,0.7,0.1]),GROUP_ELEVEN.match_voice_command('لونا افتح المتصفح'),GROUP_ELEVEN.voice_mode_report())[-1],'اضبط كلمة الاستيقاظ، قطّع طاقة مايك عيّنة، وطابق أمرًا صوتيًا واعرض التقرير'))
+    lay,out=page(87,'فهم الأخطاء من الصور','screen_error_reader'); lay.addWidget(button(out,lambda:(GROUP_ELEVEN.analyze_screen_text('Traceback (most recent call last):\n  File "app.py", line 9\nValueError: قيمة غير صالحة\n0x00000005 Access is denied'),GROUP_ELEVEN.screen_error_report())[-1],'حلّل نص شاشة فيه تتبع بايثون ورمز نظام ورسالة وصول واعرض التقرير'))
+    lay,out=page(91,'مدير الأجهزة الطرفية','peripheral_manager'); lay.addWidget(button(out,lambda:(GROUP_ELEVEN.register_peripheral('مايك USB','microphone',['capture_audio']),GROUP_ELEVEN.connect_peripheral('P001'),GROUP_ELEVEN.negotiate_profile('P001',{'capabilities':['capture_audio','print'],'profile':'استوديو'}),GROUP_ELEVEN.peripheral_report())[-1],'سجّل جهازًا، صِله، تفاوض على القدرات (طباعة ستُرفض)، واعرض الحالة'))
+    lay,out=page(103,'الإدراك المكاني المتقدم','spatial_perception'); lay.addWidget(button(out,lambda:(GROUP_ELEVEN.define_room(4.0,5.0,0.25),GROUP_ELEVEN.ingest_range_scan([{'angle_deg':0,'distance_m':2.0},{'angle_deg':30,'distance_m':1.5},{'angle_deg':-20,'distance_m':1.0}]),GROUP_ELEVEN.path_clear(2.0,2.0),GROUP_ELEVEN.nearest_free_direction())[-1],'عرّف غرفة، أدخل قراءات مسافة من حسّاس، وافحص مسارًا وأفضل اتجاه خالٍ'))
+    lay,out=page(105,'التفاعل الطبيعي بالإشارات والصوت','gesture_voice_fusion'); lay.addWidget(button(out,lambda:(GROUP_ELEVEN.fuse('point_right',100.0,'افتح ده',100.4),GROUP_ELEVEN.fuse('thumbs_up',200.0,'الحالة كويسة',200.3),GROUP_ELEVEN.fusion_history())[-1],'ادمج إشارة كاميرا مع جملة مايك في نية واحدة واعرض سجل الدمج'))
+    lay,out=page(124,'مختبر الإلكترونيات والدوائر','electronics_lab'); lay.addWidget(button(out,lambda:(GROUP_ELEVEN.ohms_law(v=5,r=1000),GROUP_ELEVEN.parallel_resistance([100,100]),GROUP_ELEVEN.led_resistor(5.0,2.0,20.0),GROUP_ELEVEN.voltage_divider(9.0,1000.0,500.0),GROUP_ELEVEN.timer_555(1000,10000,1.0),GROUP_ELEVEN.lab_report())[-1],'احسب قانون أوم، توازي مقاومتين، مقاومة ليد، مقسّم جهد، وتردد مؤقت 555'))
+    def toggle_all(value):
+        for _,_,key in GROUP_ELEVEN_FEATURES: GROUP_ELEVEN.set_enabled(key,value)
         for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
     master.toggled.connect(toggle_all)
     if not embedded:

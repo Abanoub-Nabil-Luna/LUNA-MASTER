@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-10T23:40:14.628789+00:00",
+  "generated_at_utc": "2026-12-11T00:02:50.662064+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,9 +12,8 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "partial": 156,
-    "needs_setup": 10,
-    "specification_only": 6,
+    "partial": 160,
+    "needs_setup": 12,
     "implemented_needs_device_test": 65
   },
   "total": 237,
@@ -2827,10 +2826,16 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "needs_setup",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group11.py"
+        ],
+        "code_matched_needle": [
+          "وضع القيادة الصوتية الكامل",
+          "LOKY-085"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -2886,10 +2891,16 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group11.py"
+        ],
+        "code_matched_needle": [
+          "فهم الأخطاء من الصور",
+          "LOKY-087"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -3014,10 +3025,16 @@
       ],
       "owner": "cognitive_core",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group11.py"
+        ],
+        "code_matched_needle": [
+          "مدير الأجهزة الطرفية",
+          "LOKY-091"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -3398,10 +3415,16 @@
       ],
       "owner": "cognitive_core",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group11.py"
+        ],
+        "code_matched_needle": [
+          "الإدراك المكاني المتقدم",
+          "LOKY-103"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -3456,10 +3479,16 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "needs_setup",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group11.py"
+        ],
+        "code_matched_needle": [
+          "التفاعل الطبيعي بالإشارات والصوت",
+          "LOKY-105"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
@@ -4069,10 +4098,16 @@
       ],
       "owner": "action_tool_layer",
       "catalog_state": "requires_feature_level_audit",
-      "status": "specification_only",
+      "status": "partial",
       "evidence": {
-        "code_files": [],
-        "code_matched_needle": [],
+        "code_files": [
+          "main.py",
+          "modules/core/loky_group11.py"
+        ],
+        "code_matched_needle": [
+          "مختبر الإلكترونيات والدوائر",
+          "LOKY-124"
+        ],
         "test_files": [],
         "test_matched_needle": [],
         "capability_label": null
