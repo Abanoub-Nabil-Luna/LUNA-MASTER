@@ -131,6 +131,10 @@ jobs:
           tests/test_luna_avatar_interaction_contract.py
           tests/test_luna_avatar_interaction_tools.py
           tests/test_luna_voice_profiles.py
+          tests/test_phase6_audio.py
+          tests/test_phase6_voice.py
+          modules/study/lok_podcast_studio.py
+          modules/study/loky_media_study_tools.py
           tests/test_luna_avatar_companion.py
           tests/test_loky_arabic_alignment.py
           tests/test_windows_native.py
