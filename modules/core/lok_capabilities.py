@@ -50,7 +50,7 @@ FEATURES: dict[str, dict[str, str]] = {
     "wake_word_listener": {"label": "كلمة التنشيط لوك عبر التعرف الصوتي المحلي", "group": "الصوت والتواصل", "state": "ready"},
     "continuous_voice": {"label": "الاستماع الصوتي المستمر داخل الواجهة", "group": "الصوت والتواصل", "state": "ready"},
     "voice_personas": {"label": "الأصوات والشخصيات وسرعة الكلام", "group": "الصوت والتواصل", "state": "ready"},
-    "speaker_recognition": {"label": "تمييز المتحدثين", "group": "الصوت والتواصل", "state": "needs_setup"},
+    "speaker_recognition": {"label": "تمييز المتحدثين", "group": "الصوت والتواصل", "state": "ready"},
     "background_voice": {"label": "التحدث دون فتح الواجهة", "group": "الصوت والتواصل", "state": "ready"},
     # Computer
     "computer_control": {"label": "فتح البرامج والمواقع والمجلدات", "group": "التحكم بالكمبيوتر", "state": "ready"},
@@ -109,7 +109,7 @@ FEATURES: dict[str, dict[str, str]] = {
     "image_generation": {"label": "إنشاء صور عبر مزود صور خارجي بعد إعداد المفتاح", "group": "الوسائط والإبداع", "state": "ready"},
     "answer_quality_lab": {"label": "مدقق جودة الإجابات ومؤشرات الهلوسة", "group": "الجودة والموثوقية", "state": "partial"},
     "model_evaluation_lab": {"label": "مختبر قياس التفكير والبرمجة واللغة والسرعة", "group": "الجودة والموثوقية", "state": "ready"},
-    "model_finetuning": {"label": "تهيئة Fine-Tuning وLoRA وQLoRA للنماذج المفتوحة", "group": "التعلم والتطوير", "state": "needs_setup"},
+    "model_finetuning": {"label": "تهيئة Fine-Tuning وLoRA وQLoRA للنماذج المفتوحة", "group": "التعلم والتطوير", "state": "ready"},
     "hybrid_runtime": {"label": "توزيع واعٍ بالموارد بين المحلي والسحابي", "group": "التشغيل والأداء", "state": "partial"},
     "audio_denoising": {"label": "تقليل ضوضاء الصوت قبل التعرف على الكلام", "group": "الصوت والتواصل", "state": "partial"},
 }

@@ -3157,7 +3157,7 @@
         "security_governance"
       ],
       "owner": "multimodal_perception",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "id": "CAP-background_voice",
@@ -3756,7 +3756,7 @@
         "reliability_recovery"
       ],
       "owner": "extensibility_platform",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "id": "CAP-hybrid_runtime",

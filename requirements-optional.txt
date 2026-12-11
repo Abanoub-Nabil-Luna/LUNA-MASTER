@@ -159,3 +159,19 @@ pyannote-audio>=3.1
 openwakeword>=0.5
 vosk>=1.9
 sounddevice>=0.4
+
+# Speaker recognition (CAP-speaker_recognition). resemblyzer (Apache-2.0)
+# for local d-vector voice embeddings. Voice profiles are stored only on
+# the device as JSON and can be deleted at any time; identification is a
+# personalization hint, never a security gate.
+resemblyzer>=0.1
+
+# Local LoRA/QLoRA fine-tuning (CAP-model_finetuning). peft + transformers
+# (Apache-2.0), datasets (Apache-2.0), accelerate (Apache-2.0), and
+# bitsandbytes (MIT, QLoRA 4-bit only). Install torch first for your
+# platform; training runs only after explicit confirmation on the owner's
+# device. Install torch first: python -m pip install torch --index-url https://download.pytorch.org/whl/cu121
+peft>=0.10
+datasets>=2.18
+accelerate>=0.30
+bitsandbytes>=0.43

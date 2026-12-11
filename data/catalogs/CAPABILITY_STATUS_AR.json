@@ -1,9 +1,9 @@
 {
   "total": 77,
   "counts": {
-    "ready": 67,
+    "ready": 69,
     "partial": 7,
-    "needs_setup": 3
+    "needs_setup": 1
   },
   "features": [
     {
@@ -154,7 +154,7 @@
       "key": "speaker_recognition",
       "label": "تمييز المتحدثين",
       "group": "الصوت والتواصل",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "key": "background_voice",
@@ -454,7 +454,7 @@
       "key": "model_finetuning",
       "label": "تهيئة Fine-Tuning وLoRA وQLoRA للنماذج المفتوحة",
       "group": "التعلم والتطوير",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "key": "hybrid_runtime",

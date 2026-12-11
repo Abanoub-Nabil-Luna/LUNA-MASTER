@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T11:56:48.761389+00:00",
+  "generated_at_utc": "2026-12-11T13:06:54.480582+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -13,8 +13,8 @@
   },
   "counts": {
     "partial": 161,
-    "needs_setup": 9,
-    "implemented_needs_device_test": 67
+    "needs_setup": 7,
+    "implemented_needs_device_test": 69
   },
   "total": 237,
   "items": [
@@ -943,15 +943,21 @@
         "code_files": [
           "main.py",
           "modules/core/lok_capabilities.py",
-          "modules/core/loky_group3.py"
+          "modules/core/loky_group3.py",
+          "modules/voice/luna_speaker_recognition.py"
         ],
         "code_matched_needle": [
           "تمييز المتحدثين",
           "تمييز المتحدثين",
+          "تمييز المتحدثين",
           "تمييز المتحدثين"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_luna_speaker_recognition.py"
+        ],
+        "test_matched_needle": [
+          "تمييز المتحدثين"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -6165,25 +6171,31 @@
         "security_governance"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "needs_setup",
-      "status": "needs_setup",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
           "main.py",
           "modules/core/lok_capabilities.py",
           "modules/core/lok_core.py",
           "modules/core/loky_group3.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/voice/luna_speaker_recognition.py"
         ],
         "code_matched_needle": [
           "تمييز المتحدثين",
           "speaker_recognition",
           "speaker_recognition",
           "تمييز المتحدثين",
+          "speaker_recognition",
           "speaker_recognition"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_luna_speaker_recognition.py"
+        ],
+        "test_matched_needle": [
+          "speaker_recognition"
+        ],
         "capability_label": "تمييز المتحدثين"
       },
       "verified_complete": false,
@@ -8016,8 +8028,8 @@
         "reliability_recovery"
       ],
       "owner": "extensibility_platform",
-      "catalog_state": "needs_setup",
-      "status": "needs_setup",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
           "modules/core/lok_capabilities.py",
