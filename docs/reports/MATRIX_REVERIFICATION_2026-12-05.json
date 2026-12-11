@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T15:58:09.106338+00:00",
+  "generated_at_utc": "2026-12-11T16:33:48.463403+00:00",
   "method": "إعادة تحقق: كل ملف وكل إبرة في evidence أُعيد فحصها مقابل الشجرة الفعلية. إبرة الكود تُعد مؤكدة إن وردت في ≥1 ملف كود موجود؛ إبرة الاختبار كذلك.",
   "counts": {
     "code_files_missing": 0,
-    "code_files_ok": 612,
+    "code_files_ok": 620,
     "test_files_missing": 0,
-    "test_files_ok": 306,
+    "test_files_ok": 314,
     "code_needle_ok": 237,
     "code_needle_fail": 0,
     "test_needle_ok": 204,
@@ -660,6 +660,10 @@
         },
         {
           "path": "modules/core/loky_group3.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/luna_capability_runtime.py",
           "exists": true
         },
         {
@@ -2211,6 +2215,10 @@
           "exists": true
         },
         {
+          "path": "modules/core/luna_capability_runtime.py",
+          "exists": true
+        },
+        {
           "path": "modules/vision/__init__.py",
           "exists": true
         },
@@ -3007,6 +3015,10 @@
       "status": "implemented_needs_device_test",
       "code_files": [
         {
+          "path": "modules/core/luna_capability_runtime.py",
+          "exists": true
+        },
+        {
           "path": "modules/voice/loky_overlapping_speech.py",
           "exists": true
         }
@@ -3092,6 +3104,10 @@
         },
         {
           "path": "modules/core/loky_group10.py",
+          "exists": true
+        },
+        {
+          "path": "modules/core/luna_capability_runtime.py",
           "exists": true
         },
         {
@@ -4722,11 +4738,23 @@
           "exists": true
         },
         {
+          "path": "modules/core/luna_capability_runtime.py",
+          "exists": true
+        },
+        {
           "path": "modules/voice/luna_speaker_recognition.py",
           "exists": true
         }
       ],
       "test_files": [
+        {
+          "path": "tests/test_adoption_integration_wiring.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_capability_runtime.py",
+          "exists": true
+        },
         {
           "path": "tests/test_luna_speaker_recognition.py",
           "exists": true
@@ -4750,11 +4778,23 @@
           "exists": true
         },
         {
+          "path": "modules/core/luna_capability_runtime.py",
+          "exists": true
+        },
+        {
           "path": "modules/voice/luna_background_voice.py",
           "exists": true
         }
       ],
       "test_files": [
+        {
+          "path": "tests/test_adoption_integration_wiring.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_capability_runtime.py",
+          "exists": true
+        },
         {
           "path": "tests/test_loky_evidence_capability_runtime.py",
           "exists": true
@@ -5093,6 +5133,10 @@
           "exists": true
         },
         {
+          "path": "modules/core/luna_capability_runtime.py",
+          "exists": true
+        },
+        {
           "path": "modules/core/luna_docling.py",
           "exists": true
         },
@@ -5111,7 +5155,15 @@
       ],
       "test_files": [
         {
+          "path": "tests/test_adoption_integration_wiring.py",
+          "exists": true
+        },
+        {
           "path": "tests/test_capabilities.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_capability_runtime.py",
           "exists": true
         },
         {
@@ -6113,11 +6165,23 @@
           "exists": true
         },
         {
+          "path": "modules/core/luna_capability_runtime.py",
+          "exists": true
+        },
+        {
           "path": "modules/voice/luna_meeting_notes.py",
           "exists": true
         }
       ],
       "test_files": [
+        {
+          "path": "tests/test_adoption_integration_wiring.py",
+          "exists": true
+        },
+        {
+          "path": "tests/test_capability_runtime.py",
+          "exists": true
+        },
         {
           "path": "tests/test_luna_meeting_notes.py",
           "exists": true

@@ -420,6 +420,48 @@ class CapabilityRuntime:
                 "detail": "المتاح هو UIA للقراءة فقط ووكيل كمبيوتر مستقل محمي بالموافقات؛ خادم Windows-MCP وأدواته الأصلية غير موصولة.",
                 "runtime": "loky_windows_uia.py + loky_computer_agent.py",
             },
+            {
+                "key": "background_voice_listener",
+                "name": "Background Voice — الاستماع الخلفي (openWakeWord/Vosk)",
+                "state": "adapted" if (root / "modules" / "voice" / "luna_background_voice.py").is_file() else "missing",
+                "detail": "خط استماع محلي خالص: VAD طاقة بأرضية ضوضاء تكيفية من Platypush + كشف كلمة التنبيه عبر openWakeWord أو مطابقة نصّية Vosk لعبارة «لونا». يصدر أحداث استيقاظ/أمر فقط، والتسجيل الحقيقي من المايك يحتاج تثبيت الحزم الاختيارية وجهاز Windows.",
+                "runtime": "modules/voice/luna_background_voice.py",
+            },
+            {
+                "key": "speaker_recognition",
+                "name": "Speaker Recognition — تمييز المتحدثين",
+                "state": "adapted" if (root / "modules" / "voice" / "luna_speaker_recognition.py").is_file() else "missing",
+                "detail": "تسجيل بصمات صوتية محلية (enrollment بموافقة صريحة) ثم تمييز المتحدث من متجه d-vector على نمط resemblyzer؛ البصمة تبقى على الجهاز في JSON محلي، والتسجيل من المايك الفعلي يحتاج جهاز Windows.",
+                "runtime": "modules/voice/luna_speaker_recognition.py",
+            },
+            {
+                "key": "meeting_notes",
+                "name": "Meeting Notes — ملاحظات الاجتماعات",
+                "state": "adapted" if (root / "modules" / "voice" / "luna_meeting_notes.py").is_file() else "missing",
+                "detail": "بوابة موافقة صريحة لكل اجتماع ثم تحضير محضر منسّق: متحدّثون، خط زمني، نقاط قرارات، وبنود عمل؛ faster-whisper وpyannote اختياريان مع تحميل مؤجل، والنسخ الحقيقي يحتاج تثبيت الحزم والنماذج.",
+                "runtime": "modules/voice/luna_meeting_notes.py",
+            },
+            {
+                "key": "overlapping_speech",
+                "name": "Overlapping Speech — فهم الكلام المتداخل",
+                "state": "adapted" if (root / "modules" / "voice" / "loky_overlapping_speech.py").is_file() else "missing",
+                "detail": "كشف تداخل المتحدثين وفصل أدوارهم على تسجيل محلي باختياريين pyannote-audio وwhisperX بتحميل مؤجل؛ بدون الحزم تعود حالة needs_setup صادقة بدل نتائج وهمية.",
+                "runtime": "modules/voice/loky_overlapping_speech.py",
+            },
+            {
+                "key": "cinematic_tts",
+                "name": "Cinematic TTS — الإخراج الصوتي السينمائي",
+                "state": "adapted" if (root / "modules" / "voice" / "luna_cinematic_tts.py").is_file() else "missing",
+                "detail": "تقسيم خطة سرد نصية إلى مقاطع صوتية مؤقتة بأسلوب سينمائي عبر Piper TTS الاختياري بتحميل مؤجل؛ المنطق التحريري Python خالص مُختبَر عبر حَقن مُخلّق صوتي، والصوت الفعلي يحتاج تثبيت piper-tts وصوت محلي.",
+                "runtime": "modules/voice/luna_cinematic_tts.py",
+            },
+            {
+                "key": "screen_ocr",
+                "name": "Screen OCR — فهم الأخطاء من الصور (RapidOCR)",
+                "state": "adapted" if (root / "modules" / "vision" / "luna_screen_ocr.py").is_file() else "missing",
+                "detail": "تحويل لقطة شاشة تحتوي رسالة خطأ إلى تقرير منسّق بـOCR محلي؛ محرك RapidOCR (Apache-2.0) اختياري بتحميل مؤجل مع اختبار حقيقي للمحرك في اختبارات المشروع، والالتقاط من الشاشة مباشرة يحتاج جهاز Windows.",
+                "runtime": "modules/vision/luna_screen_ocr.py + rapidocr-onnxruntime (اختياري)",
+            },
         ]
         return rows
 

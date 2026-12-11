@@ -63,6 +63,8 @@ EXPECTED = {
     "pydantic_ai", "pywinauto", "qwen_computer_use", "qwencleo_asr",
     "realtimestt", "statsforecast", "voicetut_tts", "windows_mcp",
     "hardware_intelligence", "network_intelligence",
+    "background_voice_listener", "speaker_recognition", "meeting_notes",
+    "overlapping_speech", "cinematic_tts", "screen_ocr",
     "docling",
     "data_science",
     "windows_sandbox",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T16:20:50.381747+00:00",
+  "generated_at_utc": "2026-12-11T16:33:48.284259+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -1047,9 +1047,11 @@
           "main.py",
           "modules/core/lok_capabilities.py",
           "modules/core/loky_group3.py",
+          "modules/core/luna_capability_runtime.py",
           "modules/voice/luna_speaker_recognition.py"
         ],
         "code_matched_needle": [
+          "تمييز المتحدثين",
           "تمييز المتحدثين",
           "تمييز المتحدثين",
           "تمييز المتحدثين",
@@ -3211,12 +3213,14 @@
         "code_files": [
           "main.py",
           "modules/core/loky_group11.py",
+          "modules/core/luna_capability_runtime.py",
           "modules/vision/__init__.py",
           "modules/vision/luna_screen_ocr.py"
         ],
         "code_matched_needle": [
           "فهم الأخطاء من الصور",
           "LOKY-087",
+          "فهم الأخطاء من الصور",
           "LOKY-087",
           "LOKY-087"
         ],
@@ -4375,9 +4379,11 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
+          "modules/core/luna_capability_runtime.py",
           "modules/voice/loky_overlapping_speech.py"
         ],
         "code_matched_needle": [
+          "فهم الكلام المتداخل",
           "LOKY-119"
         ],
         "test_files": [
@@ -4486,11 +4492,13 @@
         "code_files": [
           "main.py",
           "modules/core/loky_group10.py",
+          "modules/core/luna_capability_runtime.py",
           "modules/voice/luna_cinematic_tts.py"
         ],
         "code_matched_needle": [
           "الإخراج الصوتي السينمائي",
           "LOKY-122",
+          "الإخراج الصوتي السينمائي",
           "LOKY-122"
         ],
         "test_files": [
@@ -6701,6 +6709,7 @@
           "modules/core/lok_core.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_unified.py",
+          "modules/core/luna_capability_runtime.py",
           "modules/voice/luna_speaker_recognition.py"
         ],
         "code_matched_needle": [
@@ -6709,12 +6718,17 @@
           "speaker_recognition",
           "تمييز المتحدثين",
           "speaker_recognition",
+          "speaker_recognition",
           "speaker_recognition"
         ],
         "test_files": [
+          "tests/test_adoption_integration_wiring.py",
+          "tests/test_capability_runtime.py",
           "tests/test_luna_speaker_recognition.py"
         ],
         "test_matched_needle": [
+          "speaker_recognition",
+          "speaker_recognition",
           "speaker_recognition"
         ],
         "capability_label": "تمييز المتحدثين"
@@ -6739,18 +6753,24 @@
         "code_files": [
           "modules/core/lok_capabilities.py",
           "modules/core/loky_unified.py",
+          "modules/core/luna_capability_runtime.py",
           "modules/voice/luna_background_voice.py"
         ],
         "code_matched_needle": [
           "background_voice",
           "background_voice",
+          "background_voice",
           "background_voice"
         ],
         "test_files": [
+          "tests/test_adoption_integration_wiring.py",
+          "tests/test_capability_runtime.py",
           "tests/test_loky_evidence_capability_runtime.py",
           "tests/test_luna_background_voice.py"
         ],
         "test_matched_needle": [
+          "background_voice",
+          "background_voice",
           "background_voice",
           "background_voice"
         ],
@@ -7070,6 +7090,7 @@
           "modules/core/loky_group10.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_unified.py",
+          "modules/core/luna_capability_runtime.py",
           "modules/core/luna_docling.py",
           "modules/core/luna_file_search.py",
           "modules/study/loky_media_study_tools.py",
@@ -7085,10 +7106,13 @@
           "ocr",
           "ocr",
           "ocr",
+          "ocr",
           "ocr"
         ],
         "test_files": [
+          "tests/test_adoption_integration_wiring.py",
           "tests/test_capabilities.py",
+          "tests/test_capability_runtime.py",
           "tests/test_loky_evidence_capability_runtime.py",
           "tests/test_luna_docling.py",
           "tests/test_luna_screen_ocr.py",
@@ -7099,6 +7123,8 @@
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "ocr",
+          "ocr",
           "ocr",
           "ocr",
           "ocr",
@@ -8146,17 +8172,23 @@
         "code_files": [
           "modules/core/lok_capabilities.py",
           "modules/core/loky_unified.py",
+          "modules/core/luna_capability_runtime.py",
           "modules/voice/luna_meeting_notes.py"
         ],
         "code_matched_needle": [
           "meeting_notes",
           "meeting_notes",
+          "meeting_notes",
           "meeting_notes"
         ],
         "test_files": [
+          "tests/test_adoption_integration_wiring.py",
+          "tests/test_capability_runtime.py",
           "tests/test_luna_meeting_notes.py"
         ],
         "test_matched_needle": [
+          "meeting_notes",
+          "meeting_notes",
           "meeting_notes"
         ],
         "capability_label": "ملاحظات الاجتماعات بموافقة المشاركين"
