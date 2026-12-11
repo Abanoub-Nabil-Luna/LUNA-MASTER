@@ -29,7 +29,7 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _validate_paths(source: Path, output: Path, force: bool = False) -> tuple[Path, Path]:
+def _validate_paths(source: Path, output: Path, force: bool = False) -> tuple[Path, Path, Path]:
     source = source.expanduser().resolve(strict=True)
     output = output.expanduser().resolve()
     if not source.is_file() or source.suffix.lower() != ".fbx":
@@ -41,7 +41,7 @@ def _validate_paths(source: Path, output: Path, force: bool = False) -> tuple[Pa
     manifest = output.with_suffix(output.suffix + ".json")
     if not force and (output.exists() or manifest.exists()):
         raise FileExistsError("Working copy or manifest already exists; choose another path or pass --force.")
-    return source, manifest
+    return source, output, manifest
 
 
 def _import_fbx(bpy: Any, source: Path, skip_animation: bool) -> None:
@@ -101,7 +101,7 @@ def main() -> int:
     source = Path(args.input)
     output = Path(args.output) if args.output else Path(args.input).with_name(Path(args.input).stem + ".veio-work.blend")
     try:
-        source, manifest_path = _validate_paths(source, output, args.force)
+        source, output, manifest_path = _validate_paths(source, output, args.force)
     except (OSError, ValueError) as error:
         print("[VEIO work copy] " + str(error), file=sys.stderr)
         return 2
