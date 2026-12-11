@@ -15,9 +15,11 @@ import random
 import re
 import sys
 import unicodedata
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
+
+from luna_avatar_presentation import normalize_avatar_presentation
 
 
 _STATES = {"ready", "listening", "thinking", "speaking", "error", "offline"}
@@ -253,6 +255,7 @@ class AvatarFrame:
     body_motion: dict[str, float]
     speech_level: float
     enabled: bool = True
+    presentation: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-friendly copy for a renderer bridge."""
@@ -272,6 +275,14 @@ class LunaAvatarBehaviorEngine:
         self._time = 0.0
         self._state = "ready"
         self._enabled = True
+        self._presentation_context: dict[str, Any] = {
+            "task_state": "idle",
+            "approval_state": "none",
+            "relationship_stage": "familiarizing",
+            "social_tone": "soft",
+            "gaze_target": "user",
+        }
+        self._verified_task_event_id = ""
 
         self._emotion = "neutral"
         self._emotion_intensity = 0.0
@@ -326,6 +337,48 @@ class LunaAvatarBehaviorEngine:
         self._breath_phase = self._rng.uniform(0.0, math.tau)
         self._idle_motion_level = "full"
         self._vrm_smoothing_rate = 9.0
+
+    @property
+    def presentation_context(self) -> dict[str, Any]:
+        """Return a copy of the normalized avatar-presentation context."""
+        return dict(self._presentation_context)
+
+    def set_presentation_context(self, raw: Any) -> dict[str, Any]:
+        """Apply model/user presentation hints without accepting task authority."""
+        updates = normalize_avatar_presentation(raw, trusted_runtime=False)
+        if updates:
+            self._presentation_context.update(updates)
+        return self.presentation_context
+
+    def set_verified_task_state(
+        self,
+        task_state: str,
+        *,
+        source: str,
+        event_id: str,
+        approval_state: str | None = None,
+    ) -> bool:
+        """Apply task status only when supplied by a trusted VEIO runtime path.
+
+        This method is intentionally separate from set_presentation_context:
+        model-authored text must never declare a computer task completed or approved.
+        """
+        trusted_sources = {"agent_runtime", "tool_executor", "approval_queue"}
+        source_key = str(source or "").strip().lower()
+        event_key = str(event_id or "").strip()
+        if source_key not in trusted_sources or not event_key:
+            return False
+        if event_key == self._verified_task_event_id:
+            return False
+        raw: dict[str, Any] = {"task_state": task_state}
+        if approval_state is not None:
+            raw["approval_state"] = approval_state
+        updates = normalize_avatar_presentation(raw, trusted_runtime=True)
+        if "task_state" not in updates:
+            return False
+        self._presentation_context.update(updates)
+        self._verified_task_event_id = event_key
+        return True
 
     @property
     def state(self) -> str:
@@ -924,6 +977,7 @@ class LunaAvatarBehaviorEngine:
             body_motion=body,
             speech_level=_clamp(speech_level),
             enabled=self._enabled,
+            presentation=dict(self._presentation_context),
         )
 
     def _smooth_values(self, group: str, targets: dict[str, float], dt: float, rate: float) -> dict[str, float]:
@@ -958,6 +1012,7 @@ class LunaAvatarBehaviorEngine:
                          "speech_energy": 0.0, "speech_emphasis": 0.0, "speech_pause": 0.0},
             speech_level=0.0,
             enabled=False,
+            presentation=dict(self._presentation_context),
         )
 
 
