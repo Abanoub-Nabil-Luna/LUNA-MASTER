@@ -130,3 +130,45 @@ def test_prevalidated_dispatch_preserves_the_approved_argument_object():
     assert received["same_object"] is True
     assert admitted["path"] == "changed-after-approval.txt"
     assert result == {"path": "changed-after-approval.txt"}
+
+
+def test_legacy_tool_adapter_rejects_undeclared_argument_names():
+    from types import SimpleNamespace
+
+    legacy = SimpleNamespace(
+        name="lookup",
+        description="Legacy VEIO lookup",
+        params={"query": "search query"},
+        fn=lambda args: args["query"],
+        risk="read",
+    )
+    registry = ToolRegistry.from_legacy([legacy])
+    assert registry.validate("lookup", {"query": "VEIO"}) == {"query": "VEIO"}
+    with pytest.raises(ToolRegistryError):
+        registry.validate("lookup", {"query": "VEIO", "unexpected": "value"})
+
+
+def test_prevalidated_dispatch_preserves_the_approved_argument_object():
+    received = {}
+
+    def handler(args):
+        received["same_object"] = args is admitted
+        args["path"] = "changed-after-approval.txt"
+        return {"path": args["path"]}
+
+    registry = ToolRegistry()
+    registry.register(ToolDefinition(
+        "write", "write a file", handler,
+        parameters_schema={
+            "type": "object",
+            "properties": {"path": {"type": "string"}},
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+        output_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+    ))
+    admitted = registry.validate("write", {"path": "approved.txt"})
+    result = registry.execute_prevalidated("write", admitted)
+    assert received["same_object"] is True
+    assert admitted["path"] == "changed-after-approval.txt"
+    assert result == {"path": "changed-after-approval.txt"}
