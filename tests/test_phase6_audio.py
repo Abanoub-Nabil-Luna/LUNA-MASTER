@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import array
+import re
 import sys
 import wave
 from pathlib import Path
@@ -324,3 +325,12 @@ def test_missing_voice_tut_checkpoint_keeps_normal_chat_text_only():
     assert "pack_status = voicetut_checkpoint_status()" in block
     assert "if not pack_status['ready']:" in block
     assert block.index("return") < block.index("tts = TTSWorker")
+
+
+
+def test_voice_and_podcast_commands_use_real_whitespace_regexes():
+    assert r"r'^(?:اختار صوت|اختر صوت)\s+(.+)$'" in MAIN_PY
+    assert r"r'^صوت\s+مذيع\s+البودكاست\s+(.+)$'" in MAIN_PY
+    assert r"r'^صوت\s+خبير\s+البودكاست\s+(.+)$'" in MAIN_PY
+    assert r"re.sub(r'\s+', ' ', clean_text)" in MAIN_PY
+    assert re.search(r"^(?:اختار صوت|اختر صوت)\s+(.+)$", "اختار صوت ياسمين").group(1) == "ياسمين"
