@@ -394,6 +394,8 @@ function applyState(payload) {
     clearLunaScreenFocus(head);
     motion.body.stop();
     lastPersonaGesture = "";
+    lastPersonaGestureIntent = "";
+    lastPersonaExpression = "";
     motion.face.reset();
     humanMotionBridge.reset(head);
     activeBehaviorEyeMorphs = applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs);
@@ -582,6 +584,7 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
       sideNotifications = null;
     }
     motion.face.play("neutral");
+    lastPersonaExpression = "neutral";
     head.setView(currentView);
     modelReady = true;
     modelLoading = false;
@@ -1017,6 +1020,7 @@ function resetFaceCalibrationChannels() {
   if (motion?.face) {
     motion.face.reset();
     motion.face.play("neutral");
+    lastPersonaExpression = "neutral";
   }
   renderFaceCalibrationChannels();
   if (faceCalibrationRigStatus) faceCalibrationRigStatus.textContent = "تمت إزالة قيم المعاينة المؤقتة وإرجاع الوجه إلى الوضع الطبيعي.";
@@ -1042,6 +1046,7 @@ function applyFaceExpressionCalibration() {
   motion.dispose();
   motion = createMotionEngine(head, activeFaceModelName);
   motion.face.play("neutral");
+  lastPersonaExpression = "neutral";
   playMotionPreview(motion, { expression: name });
   renderMotionPreviewOptions();
   if (faceCalibrationExpressionSelect) faceCalibrationExpressionSelect.value = name;
@@ -1249,6 +1254,8 @@ window.VEIOAvatar = {
     humanMotionBridge.reset(head);
     behaviorGestureState.lastGesture = "";
     lastPersonaGesture = "";
+    lastPersonaGestureIntent = "";
+    lastPersonaExpression = "";
     stopNotificationTicker();
     if (sideNotifications) {
       sideNotifications.dispose();
