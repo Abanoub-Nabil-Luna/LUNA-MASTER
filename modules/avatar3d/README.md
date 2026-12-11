@@ -245,3 +245,30 @@ The JavaScript bridge exposes `getVirtualPropCalibration()`, `setVirtualPropCali
 
 
 - أداة المحادثة `luna_avatar_capabilities` تقرأ العارض النشط والإيماءات التي يدعمها، حالة تمكين الأشياء الافتراضية، جاهزية TalkingHead، وحالة الغرض الممسوك. هي قراءة محلية فقط ولا تبدأ اتصالًا أو تفعيلًا.
+
+## Competitor-informed presentation controls
+
+The avatar can consume an optional structured presentation cue from the assistant:
+
+- `[EMOTION:happy]`, `[GESTUREINTENT:greeting]`, `[SOCIALTONE:bright]`
+- `[RELATIONSHIPSTAGE:trusted]`, `[GAZETARGET:user]`, `[DURATIONHINT:short]`
+- `[ACTION:wave]` and the other allowlisted presentation actions.
+
+The parser removes supported control tags before a reply is stored, displayed or spoken. It preserves tags inside inline/fenced code. These cues only affect presentation; they are not tool instructions, permission grants, or evidence that a task succeeded. A model-authored `TASKSTATE` or `APPROVALSTATE` is ignored.
+
+Verified task states arrive through VEIO's trusted ToolAgent/ComputerAgent lifecycle and are displayed separately from the avatar's listening/thinking/speaking state. A task is shown as completed only after the trusted runtime reports a completion state; inconclusive checks remain uncertain.
+
+The HUD offers local scene presets (Frost, Studio, Warm, Transparent). They use CSS-only local styling, persist locally when storage is available, and add no image, model, network or 3D rendering dependency.
+
+Pure presentation-contract tests:
+```powershell
+pytest -q tests/test_luna_avatar_presentation.py
+``
+
+Stage preset tests run through the existing avatar Vitest suite:
+```powershell
+npm run test:motion
+``
+
+These tests are authored but have not yet been executed on a valid GitHub runner; do not interpret their presence as a passing CI result.
+
