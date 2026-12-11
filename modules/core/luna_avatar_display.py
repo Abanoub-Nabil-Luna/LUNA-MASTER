@@ -494,6 +494,32 @@ class LunaAvatarDisplay(QWidget):
             show_errors=show_errors,
         )
 
+    def remove_library_entry(self, model_id: str, show_confirmation: bool = True) -> bool:
+        """Remove an inactive VRM library entry after an explicit local confirmation."""
+        entries = {entry["id"]: entry for entry in self._store.list_library_models()}
+        entry = entries.get(str(model_id or "").strip().lower())
+        if entry is None:
+            return False
+        if entry.get("active"):
+            QMessageBox.information(
+                self,
+                "مكتبة شخصيات LUNA",
+                "لا يمكن إزالة الشخصية النشطة. فعّل شخصية أخرى أولًا.",
+            )
+            return False
+        if show_confirmation:
+            label = str(entry.get("title") or entry.get("file_name") or "هذه الشخصية")[:100]
+            answer = QMessageBox.question(
+                self,
+                "إزالة شخصية من المكتبة",
+                f"هل تريد إزالة «{label}» من مكتبة هذا الجهاز؟ لن يتم حذف الملف الأصلي الذي استوردته.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return False
+        return self._store.remove_library_model(str(model_id))
+
     def load_saved_model(self) -> None:
         """Restore whichever custom avatar type was selected most recently."""
         selected_kind = str(self._settings.value("avatar/active_model_kind", "vrm") or "vrm")
@@ -576,9 +602,11 @@ class LunaAvatarDisplay(QWidget):
         if library_entries:
             library_menu = menu.addMenu(f"مكتبة شخصيات LUNA ({len(library_entries)})")
             for entry in library_entries[:20]:
-                title = str(entry.get("title") or "شخصية بلا اسم")[:70]
-                author = str(entry.get("author") or "").strip()[:35]
-                label = title + (f" — {author}" if author else "")
+                title = str(entry.get("title") or "شخصية بلا اسم")[:60]
+                author = str(entry.get("author") or "").strip()[:28]
+                license_name = str(entry.get("license_name") or "").strip()[:24]
+                details = [item for item in (author, license_name) if item]
+                label = title + (f" — {' · '.join(details)}" if details else "")
                 if entry.get("active"):
                     label = "✓ " + label
                 action = library_menu.addAction(label)
@@ -587,6 +615,15 @@ class LunaAvatarDisplay(QWidget):
                 action.triggered.connect(
                     lambda checked=False, model_id=entry["id"]: self.load_library_model(model_id)
                 )
+            inactive_models = [entry for entry in library_entries if not entry.get("active")]
+            if inactive_models:
+                remove_menu = menu.addMenu("إزالة شخصية غير نشطة من المكتبة")
+                for entry in inactive_models[:20]:
+                    title = str(entry.get("title") or entry.get("file_name") or "شخصية بلا اسم")[:70]
+                    remove_action = remove_menu.addAction(title)
+                    remove_action.triggered.connect(
+                        lambda checked=False, model_id=entry["id"]: self.remove_library_entry(model_id)
+                    )
             if len(library_entries) > 20:
                 library_menu.addSection(f"تظهر أول 20 شخصية من أصل {len(library_entries)}")
         saved_glb_path = str(self._settings.value("avatar/custom_glb_path", "") or "").strip()
