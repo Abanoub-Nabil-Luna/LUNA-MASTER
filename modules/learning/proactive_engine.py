@@ -402,6 +402,9 @@ class ProactiveEngine(QObject):
                         if isinstance(value, str)
                     ][-20:],
                 }
+                zone_name = _validated_time_zone(item.get("time_zone"))
+                if zone_name:
+                    row["time_zone"] = zone_name
                 repeat = item.get("repeat")
                 if repeat is not None:
                     try:
