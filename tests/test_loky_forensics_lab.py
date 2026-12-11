@@ -70,7 +70,7 @@ def test_custody_requires_sealed_and_purpose():
         assert False
     except ValueError:
         pass
-    lab.transfer("ev1", "أ", "ب", "مراجعة")
+    lab.transfer("ev1", "أ", "ب", "مراجعة", ts=123.0)
     assert lab.custody_chain("ev1")[0]["to"] == "ب"
 
 

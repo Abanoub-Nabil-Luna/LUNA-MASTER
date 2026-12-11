@@ -22,7 +22,7 @@ def make_plan(**overrides):
     d = dict(
         plan_id="p1", name="أرشفة يومية",
         steps=[
-            lap.AutomationStep("s1", "تسجيل_ملاحظة", {"نص": "بدء الأرشفة"}),
+            lap.AutomationStep("s1", "تسجيل_ملاحظة", {"نص": "بدء الأرشفة"}, next_step="s2"),
             lap.AutomationStep("s2", "تجميع_بيانات", {"مصدر": "مجلد الأعمال"}, next_step=None),
         ],
     )

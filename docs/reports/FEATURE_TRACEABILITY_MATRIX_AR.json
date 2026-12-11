@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T02:47:12.714989+00:00",
+  "generated_at_utc": "2026-12-11T03:08:15.339485+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,8 +12,8 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "partial": 160,
-    "needs_setup": 12,
+    "partial": 161,
+    "needs_setup": 11,
     "implemented_needs_device_test": 65
   },
   "total": 237,
@@ -2923,14 +2923,22 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group11.py"
+          "modules/core/loky_group11.py",
+          "modules/vision/__init__.py",
+          "modules/vision/luna_screen_ocr.py"
         ],
         "code_matched_needle": [
           "فهم الأخطاء من الصور",
+          "LOKY-087",
+          "LOKY-087",
           "LOKY-087"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_luna_screen_ocr.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-087"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -4068,18 +4076,24 @@
       ],
       "owner": "multimodal_perception",
       "catalog_state": "requires_feature_level_audit",
-      "status": "needs_setup",
+      "status": "partial",
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py"
+          "modules/core/loky_group10.py",
+          "modules/voice/luna_cinematic_tts.py"
         ],
         "code_matched_needle": [
           "الإخراج الصوتي السينمائي",
+          "LOKY-122",
           "LOKY-122"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_luna_cinematic_tts.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-122"
+        ],
         "capability_label": null
       },
       "verified_complete": false,
@@ -6513,9 +6527,11 @@
           "modules/core/loky_unified.py",
           "modules/core/luna_docling.py",
           "modules/core/luna_file_search.py",
-          "modules/study/loky_media_study_tools.py"
+          "modules/study/loky_media_study_tools.py",
+          "modules/vision/luna_screen_ocr.py"
         ],
         "code_matched_needle": [
+          "ocr",
           "ocr",
           "ocr",
           "ocr",
@@ -6529,6 +6545,7 @@
         "test_files": [
           "tests/test_capabilities.py",
           "tests/test_luna_docling.py",
+          "tests/test_luna_screen_ocr.py",
           "tests/test_markitdown_integration.py",
           "tests/test_media_study_tools.py",
           "tests/test_office_package_inspector.py",
@@ -6536,6 +6553,7 @@
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "ocr",
           "ocr",
           "ocr",
           "ocr",
@@ -7566,14 +7584,20 @@
       "evidence": {
         "code_files": [
           "modules/core/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/voice/luna_meeting_notes.py"
         ],
         "code_matched_needle": [
           "meeting_notes",
+          "meeting_notes",
           "meeting_notes"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_luna_meeting_notes.py"
+        ],
+        "test_matched_needle": [
+          "meeting_notes"
+        ],
         "capability_label": "ملاحظات الاجتماعات بموافقة المشاركين"
       },
       "verified_complete": false,

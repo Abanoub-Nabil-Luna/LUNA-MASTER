@@ -132,3 +132,22 @@ argostranslate>=1.9
 # Adaptive study scheduling (LOKY-134). fsrs / py-fsrs (MIT) — the FSRS
 # spaced-repetition algorithm adopted by Anki. Pure Python, no heavy deps.
 fsrs>=4.0
+
+# ------------------------------------------------------------------
+# Tier A adoptions for needs_setup items (all optional, lazy-loaded,
+# the app stays fully functional without them).
+
+# Screenshot error understanding (LOKY-087). RapidOCR (Apache-2.0) —
+# local ONNX OCR; no cloud calls, images never leave the device.
+rapidocr-onnxruntime>=1.3
+
+# Cinematic voice output (LOKY-122). Piper TTS (MIT) with MIT voice
+# models; synthesis is fully offline. Set LUNA_PIPER_VOICE to a
+# downloaded .onnx voice file.
+piper-tts>=1.2
+
+# Meeting notes (CAP-meeting_notes). faster-whisper (MIT) for offline
+# transcription and pyannote-audio (MIT) for speaker diarization.
+# Recording never starts without explicit participant consent.
+faster-whisper>=1.0
+pyannote-audio>=3.1

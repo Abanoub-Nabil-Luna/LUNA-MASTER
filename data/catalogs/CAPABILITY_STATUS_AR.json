@@ -1,9 +1,9 @@
 {
   "total": 77,
   "counts": {
-    "ready": 65,
+    "ready": 66,
     "partial": 7,
-    "needs_setup": 5
+    "needs_setup": 4
   },
   "features": [
     {
@@ -376,7 +376,7 @@
       "key": "meeting_notes",
       "label": "ملاحظات الاجتماعات بموافقة المشاركين",
       "group": "التخصيص والترفيه",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "key": "camera_recognition",
