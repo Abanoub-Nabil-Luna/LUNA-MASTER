@@ -1,6 +1,7 @@
 """Canonical Egyptian VoiceTuT speaker catalogue and safe settings migration."""
 from __future__ import annotations
 
+import importlib.util
 import os
 from pathlib import Path
 from typing import Any
@@ -93,4 +94,17 @@ def voicetut_checkpoint_status(model_path: str | Path | None = None) -> dict[str
     has_weights = any((root / name).is_file() for name in ("model.safetensors", "pytorch_model.bin", "model.pt"))
     if not root.is_dir() or not references.is_file() or not has_weights:
         return {"ready": False, "path": str(root), "reason": "checkpoint غير مكتمل؛ يلزم ملف أوزان وreference_speakers/references.json."}
+    try:
+        runtime_missing = [
+            name for name in ("torch", "voicetut_tts")
+            if importlib.util.find_spec(name) is None
+        ]
+    except (ImportError, ValueError):
+        runtime_missing = ["torch/voicetut_tts"]
+    if runtime_missing:
+        return {
+            "ready": False,
+            "path": str(root),
+            "reason": "الأوزان موجودة، لكن متطلبات تشغيل VoiceTuT غير مكتملة. ثبّت PyTorch المتوافق ثم requirements-voicetut.txt.",
+        }
     return {"ready": True, "path": str(root), "reason": "حزمة VoiceTuT المحلية جاهزة."}

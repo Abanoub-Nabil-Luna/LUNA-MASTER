@@ -66,6 +66,8 @@ def test_checkpoint_status_never_downloads_and_requires_local_manifest(tmp_path,
     (root / "model.safetensors").write_bytes(b"weights")
     (root / "reference_speakers").mkdir()
     (root / "reference_speakers" / "references.json").write_text("[]", encoding="utf-8")
+    import luna_voice_profiles
+    monkeypatch.setattr(luna_voice_profiles.importlib.util, "find_spec", lambda _name: object())
     assert voicetut_checkpoint_status()["ready"] is True
 
 
@@ -105,3 +107,17 @@ def test_catalog_speaker_names_match_the_vendored_voice_tut_ui_registry():
     block = speaker_source.split("ARABIC_NAMES: Dict[str, str] = {", 1)[1].split("\n}", 1)[0]
     bundled = set(re.findall(r'"([A-Z][a-z]+)":', block))
     assert bundled == set(VOICE_IDS)
+
+
+def test_checkpoint_status_requires_local_runtime_packages(tmp_path, monkeypatch):
+    import luna_voice_profiles
+
+    root = tmp_path / "voice"
+    (root / "reference_speakers").mkdir(parents=True)
+    (root / "model.safetensors").write_bytes(b"weights")
+    (root / "reference_speakers" / "references.json").write_text("[]", encoding="utf-8")
+    monkeypatch.setenv("LOKY_VOICETUT_MODEL_PATH", str(root))
+    monkeypatch.setattr(luna_voice_profiles.importlib.util, "find_spec", lambda _name: None)
+    status = voicetut_checkpoint_status()
+    assert status["ready"] is False
+    assert "PyTorch" in status["reason"]
