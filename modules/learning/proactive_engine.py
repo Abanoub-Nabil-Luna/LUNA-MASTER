@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, QTimer, Signal, Slot
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QMessageBox
 
 
@@ -436,6 +436,7 @@ class ProactiveEngine(QObject):
 
     notification = Signal(str, str)
     notification_targeted = Signal(str, str, str)
+    tray_notification_requested = Signal(str, str)
     reminder_due = Signal(str)
     reminder_due_for_session = Signal(str, str)
     reminders_changed = Signal(list)
@@ -445,6 +446,8 @@ class ProactiveEngine(QObject):
                  reminders_path: Optional[str | Path] = None,
                  check_interval_ms: int = CHECK_INTERVAL_MS):
         super().__init__(parent)
+        # All tray access is marshalled to this QObject's Qt thread.
+        self.tray_notification_requested.connect(self._show_tray_notification)
         self.reminders_path = Path(reminders_path or REMINDERS_PATH).expanduser().resolve()
         self._lock = threading.RLock()
         self._closed = False
@@ -838,6 +841,24 @@ class ProactiveEngine(QObject):
         self._tray = tray
         return tray
 
+    @Slot(str, str)
+    def _show_tray_notification(self, title: str, message: str) -> None:
+        """Touch QSystemTrayIcon only on the engine's owning Qt thread."""
+        tray = self._ensure_tray()
+        if tray is not None:
+            try:
+                tray.show()
+                tray.showMessage(
+                    title or "VEIO",
+                    message,
+                    QSystemTrayIcon.MessageIcon.Information,
+                    8_000,
+                )
+            except Exception as exc:
+                self.error_occurred.emit(
+                    f"تعذر عرض إشعار النظام: {type(exc).__name__}"
+                )
+
     def send_notification(
         self, title: str, message: str, target_session_id: str | None = None
     ) -> None:
@@ -850,14 +871,8 @@ class ProactiveEngine(QObject):
             self.notification_targeted.emit(target, title, message)
         else:
             self.notification.emit(title, message)
-        tray = self._ensure_tray()
-        if tray is not None:
-            try:
-                tray.show()
-                tray.showMessage(title or "LOK", message,
-                                 QSystemTrayIcon.MessageIcon.Information, 8_000)
-            except Exception as exc:
-                self.error_occurred.emit(f"تعذر عرض إشعار النظام: {exc}")
+        # If called from ToolAgentWorker this signal is queued back to the GUI thread.
+        self.tray_notification_requested.emit(title, message)
 
     def check_reminders(self) -> None:
         if self._closed:
