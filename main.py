@@ -46,7 +46,6 @@ from datetime import datetime, timedelta
 from urllib.parse import quote, unquote
 
 import sounddevice as sd
-import edge_tts
 from dotenv import load_dotenv
 from groq import Groq
 try:
@@ -76,7 +75,11 @@ from lok_automations import (save_automation as save_control_automation,
 from loky_agent_loop import ToolAgent, Tool, math_tool_spec, central_permission_description
 from loky_persona import (
     DEFAULT as PERSONA_DEFAULT, LABELS as PERSONA_LABELS, persona_values,
-    persona_guidance, handle_command as persona_command,
+    persona_guidance, handle_command as persona_command, persona_speech_speed,
+)
+from luna_voice_profiles import (
+    VOICE_OPTIONS, DEFAULT_VOICE, DEFAULT_PODCAST_VOICES,
+    speaker_id_from_name, speaker_label, sanitize_voice_state, voicetut_checkpoint_status,
 )
 from loky_extras import (export_office, parse_export_request, parse_office_request, build_office_prompt,
                          make_challenge, challenge_text, morning_brief, rewrite_explain_level, explain_screen)
@@ -1382,7 +1385,7 @@ class MediaStudyWorker(QThread):
                 source = self._ensure_source(study_suite, media_tools, self.payload)
                 summary = study_suite.summarize(source['id'], style='مراجعة صوتية سهلة قبل الامتحان')
                 script = f"مرحبًا. هذه مراجعة صوتية لمادة {source['name']}.\n\n{summary}\n\nفي النهاية، حاول أن تشرح أهم فكرة من الدرس دون الرجوع إلى الملف."
-                audio = media_tools.create_audio_overview(source['name'], script, voice=self.payload.get('voice', 'ar-EG-SalmaNeural'))
+                audio = media_tools.create_audio_overview(source['name'], script, voice=self.payload.get('voice', DEFAULT_VOICE))
                 txt = media_tools.output_dir / f"audio_script_{datetime.now():%Y%m%d_%H%M%S}.txt"
                 txt.write_text(script, encoding='utf-8')
                 result = '## المراجعة الصوتية جاهزة: ' + source['name'] + '\n🔊 ' + self._link(audio, 'تشغيل الملخص الصوتي') + '\n📝 ' + self._link(txt, 'قراءة نص الملخص')
@@ -2002,104 +2005,40 @@ class TTSWorker(QThread):
     def run(self):
         path = None
         try:
-            clean_text = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', ' ', str(self.text or '')).strip()
-            clean_text = re.sub(r'\s+', ' ', clean_text)[:3000]
+            clean_text = re.sub(r'[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f]', ' ', str(self.text or '')).strip()
+            clean_text = re.sub(r'\\s+', ' ', clean_text)[:3000]
             if not clean_text:
                 raise RuntimeError('لا يوجد نص صالح لتحويله إلى صوت.')
-            selected_tts = str(os.getenv('LOKY_TTS_BACKEND', 'edge-tts')).strip().lower()
-            if selected_tts in {'voicetut', 'voice-tut', 'voicetut-tts'}:
-                fd, path = tempfile.mkstemp(suffix='.wav')
-                os.close(fd)
-                self.output_path = path
-                from loky_speech import synthesize_voicetut
-                speaker = 'Shaker' if self.voice == 'ar-EG-ShakirNeural' else 'Sarah'
-                synthesize_voicetut(clean_text, path, speaker=speaker, rate=self.rate)
-                if self._cancelled.is_set() or self.isInterruptionRequested():
-                    raise InterruptedError('تم إيقاف الرد الصوتي.')
-                self.file_ready.emit(path)
-                self._emit_optional_arabic_alignment(path, clean_text)
-                return
-            if selected_tts in {'kokoro', 'kokoro-onnx', 'kokoro-tts'}:
-                fd, path = tempfile.mkstemp(suffix='.wav')
-                os.close(fd)
-                self.output_path = path
-                from loky_speech import synthesize_kokoro
-                synthesize_kokoro(clean_text, path, rate=self.rate)
-                if self._cancelled.is_set() or self.isInterruptionRequested():
-                    raise InterruptedError('تم إيقاف الرد الصوتي.')
-                self.file_ready.emit(path)
-                self._emit_optional_arabic_alignment(path, clean_text)
-                return
-            fd, path = tempfile.mkstemp(suffix='.mp3')
+            speaker = speaker_id_from_name(self.voice)
+            if speaker is None:
+                raise RuntimeError('الصوت المختار غير موجود في مكتبة VoiceTuT المصرية. اختر صوتًا من القائمة.')
+            status = voicetut_checkpoint_status()
+            if not status["ready"]:
+                raise RuntimeError(status["reason"] + ' أجبني نصيًا الآن، وأضف checkpoint محليًا عند رغبتك في تشغيل الصوت.')
+            if self._cancelled.is_set() or self.isInterruptionRequested():
+                raise InterruptedError('تم إيقاف الرد الصوتي.')
+            fd, path = tempfile.mkstemp(suffix='.wav')
             os.close(fd)
             self.output_path = path
-            # Edge TTS can intermittently return a successful stream with no audio
-            # frames. Retry with a neutral rate and the other supported Egyptian voice.
-            preferred = self.voice if self.voice in ('ar-EG-ShakirNeural', 'ar-EG-SalmaNeural') else 'ar-EG-SalmaNeural'
-            voices = [preferred, 'ar-EG-SalmaNeural' if preferred == 'ar-EG-ShakirNeural' else 'ar-EG-ShakirNeural']
-            attempts = [(voices[0], self.rate), (voices[0], '-2%'), (voices[1], '-2%')]
-            last_error = None
-            word_boundaries = []
-            for attempt_voice, attempt_rate in attempts:
-                if self._cancelled.is_set() or self.isInterruptionRequested():
-                    raise InterruptedError('تم إيقاف الرد الصوتي.')
-                audio_parts = []
-                attempt_boundaries = []
-                async def generate():
-                    try:
-                        communicate = edge_tts.Communicate(clean_text, attempt_voice, rate=attempt_rate,
-                                                            pitch='+0Hz', boundary='WordBoundary')
-                    except TypeError:
-                        # Compatibility with older edge-tts releases that only expose sentence boundaries.
-                        communicate = edge_tts.Communicate(clean_text, attempt_voice, rate=attempt_rate,
-                                                            pitch='+0Hz')
-                    async for chunk in communicate.stream():
-                        if self._cancelled.is_set() or self.isInterruptionRequested():
-                            return
-                        if chunk.get('type') == 'audio':
-                            data = chunk.get('data', b'')
-                            if data: audio_parts.append(data)
-                        elif chunk.get('type') in ('WordBoundary', 'SentenceBoundary'):
-                            attempt_boundaries.append({
-                                'offset': chunk.get('offset', 0),
-                                'duration': chunk.get('duration', 0),
-                                'text': chunk.get('text', ''),
-                            })
-                try:
-                    asyncio.run(generate())
-                    audio_data = b''.join(audio_parts)
-                    if len(audio_data) < 1024:
-                        raise RuntimeError('No audio was received')
-                    with open(path, 'wb') as audio_file:
-                        audio_file.write(audio_data)
-                    word_boundaries = attempt_boundaries
-                    last_error = None
-                    break
-                except InterruptedError:
-                    raise
-                except Exception as error:
-                    last_error = error
-                    time.sleep(0.35)
-            if last_error is not None:
-                raise RuntimeError('خدمة الصوت لم تُرجع بيانات صوتية بعد عدة محاولات. تحقق من الإنترنت أو جرّب الصوت الآخر. التفاصيل: ' + str(last_error))
+            from loky_speech import synthesize_voicetut
+            pace = persona_speech_speed(PARTIAL_FEATURES.state, self.rate)
+            synthesize_voicetut(clean_text, path, speaker=speaker, rate=self.rate, speed=pace)
             if self._cancelled.is_set() or self.isInterruptionRequested():
                 raise InterruptedError('تم إيقاف الرد الصوتي.')
             if not os.path.isfile(path) or os.path.getsize(path) < 1024:
-                raise RuntimeError('ملف الصوت الناتج غير صالح أو فارغ.')
-            self.viseme_timeline = build_viseme_timeline(word_boundaries)
-            self.prosody_timeline = build_speech_prosody_timeline(word_boundaries)
+                raise RuntimeError('ملف VoiceTuT الناتج غير صالح أو فارغ.')
             self.file_ready.emit(path)
             self._emit_optional_arabic_alignment(path, clean_text)
         except InterruptedError:
             if path and os.path.exists(path):
                 try: os.remove(path)
                 except OSError: pass
-        except Exception as e:
+        except Exception as error:
             if path and os.path.exists(path):
                 try: os.remove(path)
                 except OSError: pass
             if not self._cancelled.is_set():
-                self.error_ready.emit(str(e))
+                self.error_ready.emit(str(error))
 
 
 class SingleSuggestionWorker(QThread):
@@ -2555,9 +2494,11 @@ voice_menu = hamburger_menu.addMenu('إعدادات الصوت')
 voice_reply_action = voice_menu.addAction('الرد بالصوت')
 voice_reply_action.setCheckable(True)
 voice_reply_action.setChecked(True)
-voice_names_menu = voice_menu.addMenu('اختيار صوت LUNA')
-voice_bodi_action = voice_names_menu.addAction('بودي')
-voice_salma_action = voice_names_menu.addAction('سلمى')
+voice_names_menu = voice_menu.addMenu('اختيار صوت LUNA — VoiceTuT المصري')
+voice_name_actions = {}
+for _speaker_id, _speaker_label in VOICE_OPTIONS:
+    _action = voice_names_menu.addAction(_speaker_label)
+    voice_name_actions[_speaker_id] = _action
 voice_stop_action = voice_menu.addAction('⏹ إيقاف الصوت')
 continuous_voice_action = voice_menu.addAction('🎧 الاستماع المستمر')
 continuous_voice_action.setCheckable(True)
@@ -3318,8 +3259,12 @@ column_layout.addWidget(input_frame)
 apply_card_shadow(input_frame, blur=30, offset_y=6, alpha=26)
 options_row = QHBoxLayout()
 voice_reply_checkbox = QCheckBox('الرد بالصوت'); voice_reply_checkbox.setChecked(PARTIAL_FEATURES.state.get('privacy_mode') != 'private')
-voice_selector = QComboBox(); voice_selector.addItem('بودي', 'ar-EG-ShakirNeural'); voice_selector.addItem('سلمى', 'ar-EG-SalmaNeural')
-_saved_voice_name = str(PARTIAL_FEATURES.state.get('voice_name', 'ar-EG-ShakirNeural') or 'ar-EG-ShakirNeural')
+if sanitize_voice_state(PARTIAL_FEATURES.state):
+    PARTIAL_FEATURES._save()
+voice_selector = QComboBox()
+for _speaker_id, _speaker_label in VOICE_OPTIONS:
+    voice_selector.addItem(_speaker_label, _speaker_id)
+_saved_voice_name = str(PARTIAL_FEATURES.state.get('voice_name', DEFAULT_VOICE) or DEFAULT_VOICE)
 _saved_voice_index = voice_selector.findData(_saved_voice_name)
 voice_selector.setCurrentIndex(max(0, _saved_voice_index))
 stop_button = QPushButton('⏹ إيقاف الصوت')
@@ -5566,8 +5511,12 @@ privacy_balanced_action.triggered.connect(lambda checked=False: (message_input.s
 privacy_private_action.triggered.connect(lambda checked=False: (message_input.setPlainText('الخصوصية خاص'), send_message()))
 voice_reply_action.toggled.connect(voice_reply_checkbox.setChecked)
 voice_reply_checkbox.toggled.connect(voice_reply_action.setChecked)
-voice_bodi_action.triggered.connect(lambda checked=False: voice_selector.setCurrentIndex(0))
-voice_salma_action.triggered.connect(lambda checked=False: voice_selector.setCurrentIndex(1))
+for _speaker_id, _action in voice_name_actions.items():
+    _action.triggered.connect(
+        lambda checked=False, speaker=_speaker_id: voice_selector.setCurrentIndex(
+            max(0, voice_selector.findData(speaker))
+        )
+    )
 voice_stop_action.triggered.connect(lambda checked=False: stop_button.click())
 show_history_action.triggered.connect(lambda checked=False: sidebar.setVisible(not sidebar.isVisible()))
 
@@ -6099,17 +6048,16 @@ def handle_extended_feature_command(message):
             return 'لا توجد ملفات أصوات محفوظة. احفظ الصوت الحالي بكتابة: سمِّ الصوت الحالي باسم الاسم'
         return '## ملفات الأصوات المحفوظة\n' + '\n'.join(
             f"• {name}: {prof.get('voice', '')} — سرعة {prof.get('rate', '')}" for name, prof in profiles.items())
-    # Voice selection uses the existing UI control.
-    voice_match = re.match(r'^(?:صوت لوكي|اختار صوت|اختر صوت)\s+(بودي|سلمى)$', text)
+    # Select from the built-in Egyptian VoiceTuT speakers.
+    voice_match = re.match(r'^(?:اختار صوت|اختر صوت)\\s+(.+)$', text)
     if voice_match:
         if not CAPABILITIES.enabled('voice_personas'):
             return 'فعّل مهارة الأصوات والشخصيات من مركز المهارات أولًا.'
-        wanted = voice_match.group(1)
-        for i in range(voice_selector.count()):
-            if voice_selector.itemText(i) == wanted:
-                voice_selector.setCurrentIndex(i)
-                return f'تم اختيار صوت {wanted} للردود القادمة.'
-        return 'الصوت المطلوب غير موجود ضمن الأصوات المثبتة.'
+        wanted = speaker_id_from_name(voice_match.group(1))
+        if wanted is None:
+            return 'الصوت غير موجود. الأصوات المتاحة: ' + '، '.join(label for _id, label in VOICE_OPTIONS)
+        voice_selector.setCurrentIndex(max(0, voice_selector.findData(wanted)))
+        return f'تم اختيار صوت {speaker_label(wanted)} للردود القادمة.'
     # Explicit explanation of what will happen, without executing the action.
     if text.startswith(('قبل ما ', 'اشرح لي قبل ')):
         return PARTIAL_FEATURES.explain(text.split(' ', 2)[-1])
@@ -8176,19 +8124,25 @@ def handle_media_study_command(message):
         _launch_media_study('audio_merge', {'privacy_local_only': privacy_local, 'paths': audio_paths})
         return True
 
-    # أصوات البودكاست المخصصة من الأصوات المثبتة.
-    podcast_host_voice = re.match(r'^صوت\s+مذيع\s+البودكاست\s+(بودي|سلمى)$', text)
+    # Assign podcast roles using local Egyptian VoiceTuT speakers.
+    podcast_host_voice = re.match(r'^صوت\\s+مذيع\\s+البودكاست\\s+(.+)$', text)
     if podcast_host_voice:
-        voices = PARTIAL_FEATURES.state.setdefault('podcast_voices', {})
-        voices['host'] = 'ar-EG-ShakirNeural' if podcast_host_voice.group(1) == 'بودي' else 'ar-EG-SalmaNeural'
+        selected_speaker = speaker_id_from_name(podcast_host_voice.group(1))
+        if selected_speaker is None:
+            return 'حدد صوتًا من كتالوج VoiceTuT: ' + '، '.join(label for _id, label in VOICE_OPTIONS)
+        voices = PARTIAL_FEATURES.state.setdefault('podcast_voices', dict(DEFAULT_PODCAST_VOICES))
+        voices['host'] = selected_speaker
         PARTIAL_FEATURES._save()
-        return f"تم تثبيت صوت المذيع للبودكاست على {podcast_host_voice.group(1)}."
-    podcast_expert_voice = re.match(r'^صوت\s+خبير\s+البودكاست\s+(بودي|سلمى)$', text)
+        return f"تم ضبط صوت المذيع على {speaker_label(selected_speaker)}."
+    podcast_expert_voice = re.match(r'^صوت\\s+خبير\\s+البودكاست\\s+(.+)$', text)
     if podcast_expert_voice:
-        voices = PARTIAL_FEATURES.state.setdefault('podcast_voices', {})
-        voices['expert'] = 'ar-EG-ShakirNeural' if podcast_expert_voice.group(1) == 'بودي' else 'ar-EG-SalmaNeural'
+        selected_speaker = speaker_id_from_name(podcast_expert_voice.group(1))
+        if selected_speaker is None:
+            return 'حدد صوتًا من كتالوج VoiceTuT: ' + '، '.join(label for _id, label in VOICE_OPTIONS)
+        voices = PARTIAL_FEATURES.state.setdefault('podcast_voices', dict(DEFAULT_PODCAST_VOICES))
+        voices['expert'] = selected_speaker
         PARTIAL_FEATURES._save()
-        return f"تم تثبيت صوت الخبير للبودكاست على {podcast_expert_voice.group(1)}."
+        return f"تم ضبط صوت الخبير على {speaker_label(selected_speaker)}."
 
     # فحص الميكروفون: محلي وواضح.
     if re.match(r'^(?:افحص|فحص)\s+الميكروفون$', text):
@@ -9711,8 +9665,10 @@ voice_reply_toggle.setChecked(voice_reply_checkbox.isChecked())
 voice_card_layout.addWidget(voice_wake_toggle)
 voice_card_layout.addWidget(voice_continuous_toggle)
 voice_card_layout.addWidget(voice_reply_toggle)
-voice_choice_row = QHBoxLayout(); voice_choice_row.addWidget(QLabel('الصوت المستخدم'))
-voice_page_selector = QComboBox(); voice_page_selector.addItem('بودي', 'ar-EG-ShakirNeural'); voice_page_selector.addItem('سلمى', 'ar-EG-SalmaNeural')
+voice_choice_row = QHBoxLayout(); voice_choice_row.addWidget(QLabel('الصوت المستخدم — VoiceTuT المصري'))
+voice_page_selector = QComboBox()
+for _speaker_id, _speaker_label in VOICE_OPTIONS:
+    voice_page_selector.addItem(_speaker_label, _speaker_id)
 voice_page_selector.setCurrentIndex(max(0, voice_selector.currentIndex()))
 voice_choice_row.addWidget(voice_page_selector, 1); voice_card_layout.addLayout(voice_choice_row)
 voice_actions_row = QHBoxLayout()
@@ -10212,10 +10168,10 @@ settings_voice_reply_toggle = QCheckBox('الرد بالصوت'); settings_voice
 settings_audio_layout.addWidget(settings_wake_toggle)
 settings_audio_layout.addWidget(settings_continuous_toggle)
 settings_audio_layout.addWidget(settings_voice_reply_toggle)
-settings_voice_row = QHBoxLayout(); settings_voice_row.addWidget(QLabel('صوت LUNA'))
+settings_voice_row = QHBoxLayout(); settings_voice_row.addWidget(QLabel('صوت LUNA — VoiceTuT المصري'))
 settings_voice_selector = QComboBox()
-settings_voice_selector.addItem('بودي', 'ar-EG-ShakirNeural')
-settings_voice_selector.addItem('سلمى', 'ar-EG-SalmaNeural')
+for _speaker_id, _speaker_label in VOICE_OPTIONS:
+    settings_voice_selector.addItem(_speaker_label, _speaker_id)
 settings_voice_selector.setCurrentIndex(max(0, voice_selector.currentIndex()))
 settings_voice_row.addWidget(settings_voice_selector, 1)
 settings_audio_layout.addLayout(settings_voice_row)
