@@ -469,9 +469,10 @@ class ToolAgent:
             return f"DENIED: {why}", False
         action_token = _ACTIVE_TOOL_ACTION.set((name, args))
         try:
-            raw_out = tool.fn(args)
-            if tool.output_schema is not None:
-                raw_out = self.tool_registry.validate_result(name, raw_out, self.tool_scope)
+            # The registry owns dispatch, per-tool serialization, result validation,
+            # and lifecycle events. VEIO's central permission decision above remains
+            # the mandatory admission gate before this call.
+            raw_out = self.tool_registry.execute(name, args, scope=self.tool_scope)
             out = str(raw_out)
         except Exception as exc:  # noqa: BLE001
             return f"ERROR: {type(exc).__name__}: {str(exc)[:200]}", False
