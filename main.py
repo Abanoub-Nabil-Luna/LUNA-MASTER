@@ -6333,6 +6333,7 @@ def _launch_computer_agent(task):
 
     def _computer_agent_progress(text, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.record_progress(lifecycle_id)
+        _set_avatar_verified_task_state('working', lifecycle_id, approval_state='none')
         add_chat_message('LOKY', '🖱️ ' + str(text), '#8fd3ff', save=False)
 
     def _computer_agent_outcome(outcome, lifecycle_id=task_id):
@@ -7760,6 +7761,7 @@ def _launch_tool_agent(task, mode_decision=None):
 
     def _tool_agent_progress(text, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.record_progress(lifecycle_id)
+        _set_avatar_verified_task_state('working', lifecycle_id, approval_state='none')
         add_chat_message('LOKY', '🔧 ' + str(text), '#8fd3ff', save=False)
 
     def _tool_agent_error(text, lifecycle_id=task_id):
@@ -12066,6 +12068,7 @@ def _launch_computer_agent(task):
 
     def _computer_agent_progress(text, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.record_progress(lifecycle_id)
+        _set_avatar_verified_task_state('working', lifecycle_id, approval_state='none')
         add_chat_message('LOKY', '🖱️ ' + str(text), '#8fd3ff', save=False)
 
     def _computer_agent_outcome(outcome, lifecycle_id=task_id):
@@ -13493,6 +13496,7 @@ def _launch_tool_agent(task, mode_decision=None):
 
     def _tool_agent_progress(text, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.record_progress(lifecycle_id)
+        _set_avatar_verified_task_state('working', lifecycle_id, approval_state='none')
         add_chat_message('LOKY', '🔧 ' + str(text), '#8fd3ff', save=False)
 
     def _tool_agent_error(text, lifecycle_id=task_id):
