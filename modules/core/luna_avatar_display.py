@@ -113,6 +113,11 @@ class LunaAvatarDisplay(QWidget):
     def set_state(self, state: str) -> None:
         self._fallback.set_state(state)
 
+    @property
+    def available_gestures(self) -> tuple[str, ...]:
+        """Names accepted by the shared Qt/3D behavior controller."""
+        return tuple(getattr(self._fallback, "GESTURES", ()))
+
     def play_gesture(self, name: str) -> bool:
         return self._fallback.play_gesture(name)
 
@@ -300,7 +305,7 @@ class LunaAvatarDisplay(QWidget):
         self._talkinghead.open_model_picker()
 
     def show_virtual_prop(self, prop: str, hand: str = "right") -> bool:
-        """Show a virtual prop when the active TalkingHead renderer is available."""
+        """Show a supported virtual prop on the active TalkingHead renderer."""
         if self._active_renderer != "talkinghead":
             return False
         return self._talkinghead.show_virtual_prop(prop, hand)
@@ -309,6 +314,33 @@ class LunaAvatarDisplay(QWidget):
         if self._active_renderer != "talkinghead":
             return False
         return self._talkinghead.clear_virtual_prop()
+
+    def transfer_virtual_prop(self, hand: str | None = None) -> bool:
+        """Transfer a held 3D prop to the opposite or requested hand."""
+        if self._active_renderer != "talkinghead":
+            return False
+        return self._talkinghead.transfer_virtual_prop(hand)
+
+    def get_virtual_prop_status(self) -> dict:
+        if self._active_renderer != "talkinghead":
+            return {
+                "active": False, "prop": None, "hand": None,
+                "ikApplied": False, "renderer_ready": False,
+            }
+        return self._talkinghead.get_virtual_prop_status()
+
+    def notify_side_panel(
+        self, title: str, body: str, tone: str = "neutral", ttl_ms: int = 6000
+    ) -> bool:
+        """Show a local, bounded 3D notification beside the active avatar."""
+        if self._active_renderer != "talkinghead":
+            return False
+        return self._talkinghead.notify_side_panel(title, body, tone, ttl_ms)
+
+    def clear_side_notifications(self) -> bool:
+        if self._active_renderer != "talkinghead":
+            return False
+        return self._talkinghead.clear_side_notifications()
 
     def reset_model_view(self) -> None:
         if self._active_renderer == "vrm":

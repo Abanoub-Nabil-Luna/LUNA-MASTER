@@ -7125,6 +7125,150 @@ def _build_agent_tools(privacy_local):
                       {'service': 'one of: gateway, livekit, pipecat, all'},
                       stop_luna_voice_service, risk='write', always_confirm=True,
                       permission='app_control'))
+    # LUNA's own visual interactions use the existing avatar controller.
+    # Gestures are local presentation only; object manipulation requires the
+    # virtual-props setting plus a one-use app_control approval.
+    _LUNA_AVATAR_GESTURE_DESCRIPTION = (
+        "Play one named LUNA avatar gesture on the active renderer. "
+        "This changes only the avatar pose; it does not control Windows or external apps."
+    )
+
+    def play_luna_avatar_gesture(args):
+        if LOK.emergency_stopped:
+            return "تم رفض الحركة لأن إيقاف الطوارئ مفعّل."
+        gesture = str(args.get("gesture", "") or "").strip().lower()
+        allowed = set(getattr(ev_avatar, "available_gestures", ()))
+        if gesture not in allowed:
+            return "اسم الإيماءة غير مدعوم. استخدم اسمًا من كتالوج LUNA للحركات."
+        try:
+            started = bool(ev_avatar.play_gesture(gesture))
+        except Exception as exc:
+            return f"تعذر تشغيل إيماءة LUNA ({type(exc).__name__})."
+        return (
+            f"بدأت إيماءة LUNA: {gesture}."
+            if started else
+            "لم تبدأ الحركة؛ قد تكون LUNA غير متصلة أو الحركة متوقفة أو قناة الجسم مشغولة."
+        )
+
+    tools.append(Tool(
+        "luna_avatar_gesture",
+        _LUNA_AVATAR_GESTURE_DESCRIPTION,
+        {"gesture": "supported gesture name, e.g. wave, nod, explain, present, celebrate, point, think"},
+        play_luna_avatar_gesture,
+        risk="read",
+    ))
+
+    _LUNA_VIRTUAL_PROP_IDS = {"phone", "tablet", "cup", "stylus", "laser", "card"}
+    _AGENT_LUNA_VIRTUAL_PROP_DESCRIPTION = (
+        "Show, transfer or clear one of LUNA's six procedural hand props in the local 3D renderer. "
+        "Requires the user-enabled virtual props setting and a one-use app_control approval."
+    )
+
+    if bool(PARTIAL_FEATURES.state.get("virtual_props_enabled", False)):
+        def manage_luna_virtual_prop(args):
+            if LOK.emergency_stopped:
+                return "تم رفض التعامل مع الغرض الافتراضي لأن إيقاف الطوارئ مفعّل."
+            if not PARTIAL_FEATURES.state.get("virtual_props_enabled", False):
+                return "الأشياء الافتراضية متوقفة من إعدادات VEIO."
+            action = str(args.get("action", "show") or "show").strip().lower()
+            if action not in {"show", "transfer", "clear"}:
+                return "الإجراء يجب أن يكون show أو transfer أو clear."
+            prop = str(args.get("prop", "") or "").strip().lower()
+            hand = str(args.get("hand", "right") or "right").strip().lower()
+            if action == "show" and prop not in _LUNA_VIRTUAL_PROP_IDS:
+                return "الغرض غير معروف. المتاح: phone, tablet, cup, stylus, laser, card."
+            if action in {"show", "transfer"} and hand not in {"left", "right", "other", "opposite"}:
+                return "اليد يجب أن تكون left أو right أو other."
+            _require_agent_tool_permission(
+                "app_control", "luna_virtual_prop", _AGENT_LUNA_VIRTUAL_PROP_DESCRIPTION
+            )
+            if action == "show":
+                accepted = ev_avatar.show_virtual_prop(prop, hand)
+                return (
+                    f"تم إرسال طلب عرض {prop} في اليد {hand} داخل عارض LUNA ثلاثي الأبعاد."
+                    if accepted else
+                    "عارض TalkingHead غير جاهز أو غير نشط؛ لا يوجد تأكيد بأن الغرض ظهر."
+                )
+            if action == "transfer":
+                target = None if hand in {"other", "opposite"} else hand
+                accepted = ev_avatar.transfer_virtual_prop(target)
+                return (
+                    "تم إرسال طلب نقل الغرض إلى اليد المقابلة أو المحددة."
+                    if accepted else
+                    "لا يمكن نقل الغرض الآن؛ تأكد من وجود غرض ممسوك وأن عارض 3D نشط."
+                )
+            accepted = ev_avatar.clear_virtual_prop()
+            return "تم إرسال طلب ترك الغرض الافتراضي." if accepted else "لم يوجد غرض يمكن إزالته أو أن عارض 3D غير نشط."
+
+        def luna_virtual_prop_status(_args):
+            try:
+                return json.dumps(ev_avatar.get_virtual_prop_status(), ensure_ascii=False)
+            except Exception as exc:
+                return f"تعذر قراءة حالة الغرض الافتراضي ({type(exc).__name__})."
+
+        tools.append(Tool(
+            "luna_virtual_prop",
+            _AGENT_LUNA_VIRTUAL_PROP_DESCRIPTION,
+            {
+                "action": "show | transfer | clear",
+                "prop": "phone | tablet | cup | stylus | laser | card; required for show",
+                "hand": "left | right for show/transfer; other for transfer to the opposite hand",
+            },
+            manage_luna_virtual_prop,
+            risk="write",
+            always_confirm=True,
+            permission="app_control",
+        ))
+        tools.append(Tool(
+            "luna_virtual_prop_status",
+            "Read whether LUNA currently holds a virtual 3D prop and which hand carries it.",
+            {},
+            luna_virtual_prop_status,
+            risk="read",
+        ))
+
+    def manage_luna_side_notification(args):
+        action = str(args.get("action", "show") or "show").strip().lower()
+        if action == "clear":
+            return (
+                "تم إرسال طلب مسح لوحات LUNA الجانبية."
+                if ev_avatar.clear_side_notifications()
+                else "لوحات 3D الجانبية غير متاحة في العارض الحالي."
+            )
+        if action != "show":
+            return "الإجراء يجب أن يكون show أو clear."
+        title = str(args.get("title", "LUNA") or "LUNA")[:48]
+        body = str(args.get("body", "") or "")[:180]
+        tone = str(args.get("tone", "neutral") or "neutral").strip().lower()
+        if tone not in {"online", "warning", "danger", "neutral"}:
+            tone = "neutral"
+        try:
+            ttl_ms = max(0, min(120_000, int(args.get("ttl_ms", 6000))))
+        except (TypeError, ValueError, OverflowError):
+            return "مدة الإشعار يجب أن تكون رقمًا بالمللي ثانية بين 0 و120000."
+        if not body.strip():
+            return "اكتب نصًا قصيرًا للوحة الجانبية."
+        accepted = ev_avatar.notify_side_panel(title, body, tone, ttl_ms)
+        return (
+            "تم إرسال لوحة إشعار محلية إلى جانب LUNA."
+            if accepted else
+            "لوحات الإشعارات ثلاثية الأبعاد غير متاحة في العارض الحالي."
+        )
+
+    tools.append(Tool(
+        "luna_avatar_notification",
+        "Show or clear a short local 3D information panel beside LUNA. This never sends data to a network service.",
+        {
+            "action": "show | clear",
+            "title": "optional heading, maximum 48 characters",
+            "body": "panel text, maximum 180 characters; required for show",
+            "tone": "online | warning | danger | neutral",
+            "ttl_ms": "display duration in milliseconds; 0 keeps it until cleared, maximum 120000",
+        },
+        manage_luna_side_notification,
+        risk="read",
+    ))
+
     return tools
 
 
@@ -10102,10 +10246,10 @@ settings_persona_layout.addWidget(settings_persona_reset_button)
 settings_persona_layout.addWidget(settings_persona_status)
 
 settings_props_card, settings_props_layout = _workspace_card(settings_page_layout, 'الأشياء الافتراضية')
-settings_virtual_props_toggle = QCheckBox('السماح لـ LUNA بإمساك هاتف أو تابلت أو كوب أو قلم افتراضي')
+settings_virtual_props_toggle = QCheckBox('السماح لـ LUNA بإمساك الهاتف والتابلت والكوب والقلم ومؤشر الليزر وكارت العرض')
 settings_virtual_props_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('virtual_props_enabled', False)))
 settings_props_layout.addWidget(settings_virtual_props_toggle)
-settings_props_note = QLabel('مجسمات Procedural محلية خفيفة في عارض TalkingHead فقط. الميزة متوقفة افتراضيًا، ووضع اليد يحتاج معايرة بصرية على موديل LUNA النهائي.')
+settings_props_note = QLabel('ستة مجسمات Procedural محلية خفيفة في عارض TalkingHead فقط: هاتف، تابلت، كوب، قلم، مؤشر ليزر وكارت عرض. يلزم تفعيل الميزة، وكل إمساك أو نقل لليد يحتاج موافقة مستقلة. القبضة والـIK يحتاجان معايرة بصرية على موديل LUNA النهائي.')
 settings_props_note.setObjectName('workspaceCardHint'); settings_props_note.setWordWrap(True)
 settings_props_layout.addWidget(settings_props_note)
 
