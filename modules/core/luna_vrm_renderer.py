@@ -6,8 +6,10 @@ Three.js viewer has been built. No model or rendering data is sent over a networ
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import shutil
 import struct
 import tempfile
@@ -71,6 +73,9 @@ class LunaAvatarModelStore:
             self.root.mkdir(parents=True, exist_ok=True)
         self.model_path = self.root / self.MODEL_NAME
         self.metadata_path = self.root / "luna_avatar.json"
+        self.library_root = self.root / "library"
+        self.library_root.mkdir(parents=True, exist_ok=True)
+        self.library_index_path = self.root / "library.json"
 
     @staticmethod
     def validate(path: str | Path) -> VrmModelInfo:
@@ -191,32 +196,172 @@ class LunaAvatarModelStore:
             copyright_information=str(meta.get("copyrightInformation") or "")[:500],
         )
 
-    def import_model(self, source: str | Path) -> VrmModelInfo:
-        """Validate first, then copy into VEIO's ignored local avatar-data folder."""
-        info = self.validate(source)
-        target = self.model_path
-        if Path(info.path).resolve() != target.resolve():
-            temporary = target.with_name("luna_avatar.tmp.vrm")
+    @staticmethod
+    def _file_sha256(path: str | Path) -> str:
+        digest = hashlib.sha256()
+        with Path(path).open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+
+    def _read_library_index(self) -> list[dict[str, Any]]:
+        try:
+            data = json.loads(self.library_index_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        if not isinstance(data, dict) or data.get("version") != 1:
+            return []
+        entries = data.get("models")
+        if not isinstance(entries, list):
+            return []
+        valid: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            model_id = str(entry.get("id") or "").strip().lower()
+            file_name = str(entry.get("file_name") or "").strip()
+            if (
+                not re.fullmatch(r"[a-f0-9]{64}", model_id)
+                or file_name != f"{model_id}.vrm"
+                or model_id in seen
+            ):
+                continue
+            seen.add(model_id)
+            valid.append({
+                "id": model_id,
+                "file_name": file_name,
+                "source_file_name": str(entry.get("source_file_name") or "")[:180],
+            })
+        return valid
+
+    def _write_library_index(self, entries: list[dict[str, Any]]) -> None:
+        payload = {"version": 1, "models": entries}
+        temporary = self.library_index_path.with_suffix(".json.tmp")
+        temporary.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        os.replace(temporary, self.library_index_path)
+
+    def list_library_models(self) -> list[dict[str, Any]]:
+        """Return validated, local-only VRM library entries without loading textures."""
+        active_metadata: dict[str, Any] = {}
+        try:
+            active_metadata = json.loads(self.metadata_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+        active_id = str(active_metadata.get("library_id") or "")
+        result: list[dict[str, Any]] = []
+        for entry in self._read_library_index():
+            path = self.library_root / entry["file_name"]
+            if not path.is_file():
+                continue
             try:
-                shutil.copyfile(info.path, temporary)
-                self.validate(temporary)
-                os.replace(temporary, target)
-            except (OSError, AvatarModelError) as error:
-                temporary.unlink(missing_ok=True)
-                if isinstance(error, AvatarModelError):
-                    raise
-                raise AvatarModelError(f"تعذر حفظ نموذج LUNA محليًا: {error}") from None
-        saved = self.validate(target)
+                info = self.validate(path)
+            except AvatarModelError:
+                continue
+            result.append({
+                "id": entry["id"],
+                "title": info.title,
+                "author": info.author,
+                "file_name": entry["source_file_name"] or info.file_name,
+                "spec_version": info.spec_version,
+                "file_size": info.file_size,
+                "license_name": info.license_name,
+                "license_url": info.license_url,
+                "active": entry["id"] == active_id,
+            })
+        result.sort(key=lambda item: (not item["active"], item["title"].casefold(), item["id"]))
+        return result
+
+    def _activate_library_model(self, model_id: str) -> VrmModelInfo:
+        key = str(model_id or "").strip().lower()
+        if not re.fullmatch(r"[a-f0-9]{64}", key):
+            raise AvatarModelError("معرّف شخصية المكتبة غير صالح.")
+        entries = {entry["id"]: entry for entry in self._read_library_index()}
+        entry = entries.get(key)
+        if entry is None:
+            raise AvatarModelError("الشخصية غير موجودة في مكتبة LUNA المحلية.")
+        source = self.library_root / entry["file_name"]
+        info = self.validate(source)
+        temporary = self.model_path.with_name("luna_avatar.tmp.vrm")
+        try:
+            shutil.copyfile(source, temporary)
+            self.validate(temporary)
+            os.replace(temporary, self.model_path)
+        except (OSError, AvatarModelError) as error:
+            temporary.unlink(missing_ok=True)
+            if isinstance(error, AvatarModelError):
+                raise
+            raise AvatarModelError(f"تعذر تفعيل شخصية المكتبة: {error}") from None
+        saved = self.validate(self.model_path)
         metadata = {
             **saved.to_dict(),
-            "source_file_name": info.file_name,
-            "storage": "local-only",
+            "source_file_name": entry["source_file_name"] or info.file_name,
+            "library_id": key,
+            "storage": "local-only-library",
             "renderer": "three-vrm",
         }
         temporary_metadata = self.metadata_path.with_suffix(".json.tmp")
-        temporary_metadata.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
-        temporary_metadata.replace(self.metadata_path)
+        temporary_metadata.write_text(
+            json.dumps(metadata, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        os.replace(temporary_metadata, self.metadata_path)
         return saved
+
+    def select_library_model(self, model_id: str) -> VrmModelInfo:
+        """Activate an existing model from the private local VRM library."""
+        return self._activate_library_model(model_id)
+
+    def remove_library_model(self, model_id: str) -> bool:
+        """Remove one local library entry; never remove the currently active model."""
+        key = str(model_id or "").strip().lower()
+        if not re.fullmatch(r"[a-f0-9]{64}", key):
+            return False
+        active_metadata: dict[str, Any] = {}
+        try:
+            active_metadata = json.loads(self.metadata_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+        if str(active_metadata.get("library_id") or "") == key:
+            return False
+        entries = self._read_library_index()
+        kept = [entry for entry in entries if entry["id"] != key]
+        if len(kept) == len(entries):
+            return False
+        self._write_library_index(kept)
+        (self.library_root / f"{key}.vrm").unlink(missing_ok=True)
+        return True
+
+    def import_model(self, source: str | Path) -> VrmModelInfo:
+        """Validate, add to the local multi-model library, and activate the import."""
+        info = self.validate(source)
+        model_id = self._file_sha256(info.path)
+        library_file_name = f"{model_id}.vrm"
+        library_target = self.library_root / library_file_name
+        if not library_target.is_file():
+            temporary_library = self.library_root / f".{model_id}.tmp.vrm"
+            try:
+                shutil.copyfile(info.path, temporary_library)
+                self.validate(temporary_library)
+                os.replace(temporary_library, library_target)
+            except (OSError, AvatarModelError) as error:
+                temporary_library.unlink(missing_ok=True)
+                if isinstance(error, AvatarModelError):
+                    raise
+                raise AvatarModelError(f"تعذر إضافة الموديل إلى مكتبة LUNA: {error}") from None
+
+        entries = self._read_library_index()
+        if not any(entry["id"] == model_id for entry in entries):
+            entries.append({
+                "id": model_id,
+                "file_name": library_file_name,
+                "source_file_name": info.file_name[:180],
+            })
+            self._write_library_index(entries)
+        return self._activate_library_model(model_id)
 
     def current_model(self) -> VrmModelInfo | None:
         if not self.model_path.is_file():
