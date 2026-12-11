@@ -215,7 +215,7 @@ def test_launch_opens_only_validated_generated_wsb_file_once(tmp_path, monkeypat
         ("network", "تعطيل الاتصالات"),
         ("writable_input", "المجلدات المربوطة"),
         ("logon", "عناصر غير معتمدة"),
-        ("extra_mapping", "عناصر غير معتمدة أو مكررة"),
+        ("extra_mapping", "عدد المجلدات المربوطة"),
     ],
 )
 def test_launch_rejects_modified_or_unapproved_wsb_configuration(
