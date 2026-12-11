@@ -615,6 +615,11 @@ class ProactiveEngine(QObject):
             rule["dtstart"] = series_start.isoformat()
             rule = validate_recurrence_rule(rule)
         due = next_recurrence_time(rule, now)
+        if rule["kind"] == "rrule":
+            # Anchor COUNT/INTERVAL to the first scheduled occurrence, not the
+            # moment the user created the reminder.
+            rule["dtstart"] = due.isoformat()
+            rule = validate_recurrence_rule(rule)
         reminder = {
             "id": uuid.uuid4().hex,
             "message": text,
