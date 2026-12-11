@@ -489,9 +489,13 @@ class AgentJobRegistry:
             active = [item for item in self._jobs.values() if item.status in ACTIVE_STATES]
             for record in active:
                 record.cancel_event.set()
-                record.status = "stopping"
                 record.detail = "VEIO is shutting down."
                 record.updated_at = _now()
+                future = record.future
+                if future is not None and future.cancel():
+                    self._settle_locked(record, "killed", "Cancelled during VEIO shutdown before start.")
+                else:
+                    record.status = "stopping"
             self._condition.notify_all()
         self._executor.shutdown(wait=bool(wait), cancel_futures=True)
 
