@@ -111,7 +111,7 @@ A replacement model is approved only when all of these pass:
 - `AilisPersonaAdapter` is now connected to the live `main.js` payload path. Supported emotion states are routed to the existing MotionEngine FACS catalog; supported gesture intents are mapped to existing gestures; scene mood changes the avatar stage background.
 - Arabic emotion keyword detection was corrected to use Unicode letter boundaries (ASCII `\\b` does not correctly delimit Arabic words).
 - This is an incremental integration, not a claim of full scene-lighting/camera integration or full AILIS behavior-scheduler adoption. The AILIS behavior scheduler directly targets a VRM runtime and remains isolated until a safe TalkingHead-compatible adapter is justified.
-- GitHub Actions runs for the initial and follow-up PR revisions have reported failure, but the connector did not expose job step logs; no passing CI result is claimed. Re-run and diagnose in the repository before merge.
+- GitHub Actions run `48825745143` was retried once (attempt 2) and both validation jobs failed before any workflow step started: the GitHub Jobs API reported `runner_id: 0`, an empty `steps` array, and identical two-second start/completion windows. The package job was skipped because validation failed. Job-log downloads returned `BlobNotFound`, and no artifacts were produced. This is evidence of a runner-allocation / Actions infrastructure failure, not evidence that the source tests failed; it also does not prove the code passes. CI remains unverified and the PR must stay draft until a run executes actual steps and passes.
 
 ## Updated replacement-model decision (2026-12-11)
 
