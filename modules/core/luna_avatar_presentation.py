@@ -105,6 +105,14 @@ _GESTURE_EFFECTS = {
     "angry": {"emotion": "angry"},
     "dance": {},
 }
+GESTURE_CHANNELS = {
+    "wave": "hands", "celebrate": "hands", "shrug": "hands",
+    "open_palms": "hands", "hand_raise": "hands", "point": "hands",
+    "wait": "hands", "think": "hands", "facepalm": "hands",
+    "hand_on_heart": "hands", "explain": "hands", "present": "hands",
+    "soft_emphasis": "hands", "nod": "head", "shake": "head",
+    "tilt": "head", "look_around": "head", "perk_up": "head",
+}
 
 def _token(value: Any) -> str:
     text = str(value or "").strip().casefold().replace("-", "_").replace(" ", "_")
@@ -209,6 +217,9 @@ def resolve_avatar_presentation_effects(
     emotion = normalized.get("emotion") or expression_map.get(normalized.get("expression", ""))
     if emotion:
         effect["emotion"] = emotion
+    gesture = effect.get("gesture")
+    if gesture:
+        effect["gesture_channel"] = GESTURE_CHANNELS.get(gesture)
     tone = normalized.get("social_tone", "soft")
     relationship = normalized.get("relationship_stage", "familiarizing")
     effect["intensity"] = max(0.0, min(1.0, _INTENSITY_BY_TONE[tone] * _RELATIONSHIP_SCALE[relationship]))
