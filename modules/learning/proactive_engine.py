@@ -28,7 +28,7 @@ MAX_REMINDER_TEXT = 2_000
 
 
 class RecurrenceDependencyError(ValueError):
-    """A valid recurrence requires an optional parser that is not installed."""
+    """A recurrence needs an optional parser or IANA timezone database that is missing."""
 
 
 _WEEKDAYS = {
@@ -769,9 +769,11 @@ class ProactiveEngine(QObject):
                             # Keep schedules paused rather than losing them when an
                             # optional parser or IANA time-zone database is unavailable.
                             item["status"] = "paused"
+                            error_text = str(exc).lower()
                             item["repeat_error"] = (
                                 "timezone_data_required"
-                                if "tzdata" in str(exc).lower() or "time-zone" in str(exc).lower()
+                                if "tzdata" in error_text or "time-zone" in error_text
+                                else "rrule_parser_required" if "python-dateutil" in error_text
                                 else "croniter_required"
                             )
                             item["last_fired_at"] = now.isoformat()
