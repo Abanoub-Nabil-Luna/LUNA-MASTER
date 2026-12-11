@@ -317,3 +317,70 @@ def test_main_registers_session_scoped_job_tools_and_background_pytest():
     assert "JobResult(" in body
     assert "process.stdout.read(4096)" in body
     assert "AgentJobRegistry" in source
+
+
+
+def test_settlement_listeners_receive_only_safe_metadata_once():
+    registry = AgentJobRegistry()
+    received = []
+    settled = threading.Event()
+
+    def collect(event):
+        received.append(event)
+        settled.set()
+
+    dispose = registry.subscribe(collect)
+    registry.subscribe(lambda event: (_ for _ in ()).throw(RuntimeError("observer failure")))
+    job_id = registry.start(
+        "pytest", "private/path/test_file.py", "session-a",
+        lambda handle, cancel: "PRIVATE_TEST_OUTPUT",
+    )
+    try:
+        assert registry.wait("session-a", job_id)["status"] == "completed"
+        assert settled.wait(1)
+        assert len(received) == 1
+        notice = received[0]
+        assert notice == {
+            "event": "job.settled",
+            "job_id": job_id,
+            "owner": "session-a",
+            "kind": "pytest",
+            "status": "completed",
+        }
+        assert "PRIVATE_TEST_OUTPUT" not in repr(notice)
+        dispose()
+        settled.clear()
+        second = registry.start("pytest", "another", "session-a", lambda handle, cancel: "done")
+        assert registry.wait("session-a", second)["status"] == "completed"
+        assert not settled.wait(0.05)
+        assert len(received) == 1
+    finally:
+        dispose()
+        registry.close(wait=True)
+
+
+def test_queued_cancellation_emits_one_settlement_notice():
+    registry = AgentJobRegistry(max_workers=1, max_concurrent_per_owner=3)
+    received = []
+    registry.subscribe(received.append)
+    release = threading.Event()
+    started = threading.Event()
+
+    def first_runner(handle, cancel):
+        started.set()
+        release.wait(2)
+        return "first"
+
+    first = registry.start("work", "first", "session-a", first_runner)
+    try:
+        assert started.wait(1)
+        second = registry.start("work", "second", "session-a", lambda handle, cancel: "second")
+        result = registry.kill("session-a", second)
+        assert result["outcome"] == "cancelled-before-start"
+        notices = [item for item in received if item["job_id"] == second]
+        assert len(notices) == 1
+        assert notices[0]["status"] == "killed"
+    finally:
+        release.set()
+        registry.close(wait=True)
+    assert registry.wait("session-a", first)["status"] == "completed"
