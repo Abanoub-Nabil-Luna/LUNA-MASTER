@@ -435,7 +435,9 @@ class ProactiveEngine(QObject):
     """إدارة تذكيرات محفوظة محليًا وفحصها دوريًا داخل خيط واجهة Qt."""
 
     notification = Signal(str, str)
+    notification_targeted = Signal(str, str, str)
     reminder_due = Signal(str)
+    reminder_due_for_session = Signal(str, str)
     reminders_changed = Signal(list)
     error_occurred = Signal(str)
 
@@ -537,6 +539,11 @@ class ProactiveEngine(QObject):
                 }
                 if zone_name:
                     row["time_zone"] = zone_name
+                target_session_id = str(item.get("target_session_id", "") or "").strip()
+                if target_session_id and len(target_session_id) <= 128 and not any(
+                    ord(char) < 32 for char in target_session_id
+                ):
+                    row["target_session_id"] = target_session_id
                 repeat = item.get("repeat")
                 if repeat is not None:
                     try:
@@ -593,7 +600,11 @@ class ProactiveEngine(QObject):
         self.reminders_changed.emit(self.list_reminders())
 
     def add_reminder(
-        self, message: str, date_time: datetime | str, time_zone: str | None = None
+        self,
+        message: str,
+        date_time: datetime | str,
+        time_zone: str | None = None,
+        target_session_id: str | None = None,
     ) -> str:
         """Add a one-shot reminder; optional IANA zone disambiguates local wall time."""
         text = str(message or "").strip()
@@ -617,6 +628,11 @@ class ProactiveEngine(QObject):
         }
         if zone_name:
             reminder["time_zone"] = zone_name
+        target = str(target_session_id or "").strip()
+        if target:
+            if len(target) > 128 or any(ord(char) < 32 for char in target):
+                raise ValueError("معرّف جلسة المحادثة المستهدفة غير صالح.")
+            reminder["target_session_id"] = target
         with self._lock:
             self._reminders.append(reminder)
             try:
@@ -628,7 +644,11 @@ class ProactiveEngine(QObject):
         return reminder["id"]
 
     def add_recurring_reminder(
-        self, message: str, schedule: str, time_zone: str | None = None
+        self,
+        message: str,
+        schedule: str,
+        time_zone: str | None = None,
+        target_session_id: str | None = None,
     ) -> str:
         text = str(message or "").strip()
         if not text:
@@ -660,6 +680,11 @@ class ProactiveEngine(QObject):
             "schedule_text": str(schedule).strip()[:160],
             "run_count": 0,
         }
+        target = str(target_session_id or "").strip()
+        if target:
+            if len(target) > 128 or any(ord(char) < 32 for char in target):
+                raise ValueError("معرّف جلسة المحادثة المستهدفة غير صالح.")
+            reminder["target_session_id"] = target
         with self._lock:
             self._reminders.append(reminder)
             try:
@@ -762,8 +787,11 @@ class ProactiveEngine(QObject):
                 raise
             delivered = dict(item)
         message = str(delivered.get("message", "تذكير جديد"))
-        self.send_notification("تذكير من VEIO", message)
+        target = str(delivered.get("target_session_id", "") or "").strip() or None
+        self.send_notification("تذكير من VEIO", message, target_session_id=target)
         self.reminder_due.emit(message)
+        if target:
+            self.reminder_due_for_session.emit(target, message)
         self._emit_changed()
         return True
 
@@ -800,12 +828,18 @@ class ProactiveEngine(QObject):
         self._tray = tray
         return tray
 
-    def send_notification(self, title: str, message: str) -> None:
-        title = str(title or "LOK").strip()[:120]
+    def send_notification(
+        self, title: str, message: str, target_session_id: str | None = None
+    ) -> None:
+        title = str(title or "VEIO").strip()[:120]
         message = str(message or "").strip()[:MAX_REMINDER_TEXT]
         if not message:
             return
-        self.notification.emit(title, message)
+        target = str(target_session_id or "").strip()
+        if target and len(target) <= 128 and not any(ord(char) < 32 for char in target):
+            self.notification_targeted.emit(target, title, message)
+        else:
+            self.notification.emit(title, message)
         tray = self._ensure_tray()
         if tray is not None:
             try:
@@ -882,8 +916,11 @@ class ProactiveEngine(QObject):
                     return
         for item in due_items:
             message = str(item.get("message", "تذكير جديد"))
-            self.send_notification("تذكير من LOK", message)
+            target = str(item.get("target_session_id", "") or "").strip() or None
+            self.send_notification("تذكير من VEIO", message, target_session_id=target)
             self.reminder_due.emit(message)
+            if target:
+                self.reminder_due_for_session.emit(target, message)
         if due_items:
             self._emit_changed()
 
