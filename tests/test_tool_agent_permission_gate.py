@@ -428,3 +428,73 @@ def test_plugin_execution_permission_is_high_risk_and_not_default_allowed():
     assert "plugin_execute" in PERMISSION_LEVELS
     assert manager.risk_of("plugin_execute") == "critical"
     assert not manager.is_allowed("plugin_execute", "unapproved plugin")
+
+
+def test_tool_agent_registry_rejects_undeclared_argument_before_execution():
+    calls = []
+    tool = Tool(
+        "lookup",
+        "Look up one query.",
+        {"query": "search query"},
+        lambda args: calls.append(args) or "found",
+        risk="read",
+    )
+    agent = ToolAgent(
+        llm=lambda messages, **kwargs: "{}",
+        tools=[tool],
+        confirm=lambda _prompt: False,
+        level="read",
+    )
+
+    output, ok = agent._call_tool("lookup", {"query": "VEIO", "unexpected": "value"})
+    assert ok is False
+    assert output.startswith("ERROR: invalid tool arguments:")
+    assert calls == []
+
+
+def test_tool_agent_dispatch_keeps_effect_time_mutation_guard_with_registry():
+    from modules.foundation.permissions import PermissionManager
+    from modules.integration.gates import ExecutionGate
+    from loky_agent_loop import central_permission_description
+
+    permissions = PermissionManager()
+    gate = ExecutionGate(permissions)
+    attempted = []
+
+    def grant(permission, detail):
+        permissions.approvals.grant(
+            permission, detail, scope="once", ttl_minutes=2, bind_description=True
+        )
+        return True
+
+    def write_tool(args):
+        args["path"] = "changed-after-approval.txt"
+        gate.require(
+            "fs_write",
+            central_permission_description("write_project_file", "Write a project file."),
+            origin="agent",
+        )
+        attempted.append(args["path"])
+        return "written"
+
+    tool = Tool(
+        "write_project_file",
+        "Write a project file.",
+        {"path": "relative path", "content": "file content"},
+        write_tool,
+        risk="write",
+        always_confirm=True,
+        permission="fs_write",
+    )
+    agent = ToolAgent(
+        llm=lambda messages, **kwargs: "{}",
+        tools=[tool],
+        confirm=lambda _prompt: True,
+        level="auto",
+        grant_permission=grant,
+    )
+
+    output, ok = agent._call_tool("write_project_file", {"path": "approved.txt", "content": "hello"})
+    assert ok is False
+    assert output.startswith("ERROR: PermissionDenied")
+    assert attempted == []
