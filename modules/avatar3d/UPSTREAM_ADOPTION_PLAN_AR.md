@@ -112,3 +112,9 @@ A replacement model is approved only when all of these pass:
 - Arabic emotion keyword detection was corrected to use Unicode letter boundaries (ASCII `\\b` does not correctly delimit Arabic words).
 - This is an incremental integration, not a claim of full scene-lighting/camera integration or full AILIS behavior-scheduler adoption. The AILIS behavior scheduler directly targets a VRM runtime and remains isolated until a safe TalkingHead-compatible adapter is justified.
 - GitHub Actions runs for the initial and follow-up PR revisions have reported failure, but the connector did not expose job step logs; no passing CI result is claimed. Re-run and diagnose in the repository before merge.
+
+## Updated replacement-model decision (2026-12-11)
+
+A stronger model candidate was found after the first plan: `Attractor Mechanic` from `s0ck3t/VideoIntoBlenderModel`. Its upstream asset register identifies the FBX as CC0-1.0 and reports a 61-bone humanoid rig, 52 ARKit shape keys, 28,607 vertices, 63,995 polygons and a 4K diffuse texture. It is now the leading conversion candidate. The 4K texture should be reduced to 1K/2K for VEIO's low-memory Windows target, while preserving all shape keys and validating all face deformations. The asset is not yet copied or selected as the default model. See `modules/avatar3d/AVATAR_ASSET_CANDIDATES_AR.md` for the comparison with HumanForge and TLTMedia VALID.
+
+The HumanForge realistic-human pipeline remains a strong alternate because it offers CC0 assets and an approximately 3 MB GLB export, but its checked manifest exposes 34 named expression units, not the 52 required by VEIO. The earlier VRM Avatar Maker candidate is therefore no longer the leading replacement path.
