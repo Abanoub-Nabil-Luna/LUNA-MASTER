@@ -158,6 +158,8 @@ jobs:
           tests/test_loky_automatic_mode_integration.py
           tests/test_avatar_windows_calibration.py
           tests/test_persona_eval.py
+          modules/avatar3d/tools/blender/inspect-metaperson-fbx.py
+          tests/test_metaperson_fbx_intake.py
 
       - name: Bandit Python security report (non-blocking)
         if: always()
