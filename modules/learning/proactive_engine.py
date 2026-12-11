@@ -109,7 +109,9 @@ def _validated_time_zone(value: Any) -> str | None:
     try:
         ZoneInfo(name)
     except ZoneInfoNotFoundError:
-        raise ValueError(f"منطقة التوقيت غير معروفة: {name}") from None
+        raise RecurrenceDependencyError(
+            f"منطقة التوقيت {name} تحتاج قاعدة IANA time-zone. على Windows ثبّت tzdata الاختيارية."
+        ) from None
     return name
 
 
@@ -414,6 +416,20 @@ class ProactiveEngine(QObject):
                 if repeat is not None:
                     try:
                         row["repeat"] = validate_recurrence_rule(repeat)
+                    except RecurrenceDependencyError:
+                        # Keep a valid schedule visible and paused if optional zone
+                        # data is missing; never silently discard a user's reminder.
+                        if not isinstance(repeat, dict):
+                            continue
+                        legacy_rule = dict(repeat)
+                        zone_name = str(legacy_rule.pop("time_zone", "") or "").strip()
+                        try:
+                            row["repeat"] = validate_recurrence_rule(legacy_rule)
+                        except (TypeError, ValueError):
+                            continue
+                        row["repeat"]["time_zone"] = zone_name
+                        row["status"] = "paused"
+                        row["repeat_error"] = "timezone_data_required"
                     except (TypeError, ValueError):
                         continue
                     row["schedule_text"] = str(item.get("schedule_text", ""))[:160]
@@ -639,11 +655,15 @@ class ProactiveEngine(QObject):
                     if repeat:
                         try:
                             item["date_time"] = next_recurrence_time(repeat, now).isoformat()
-                        except RecurrenceDependencyError:
-                            # Do not discard a valid persisted schedule if an optional
-                            # parser was removed after the reminder had been created.
+                        except RecurrenceDependencyError as exc:
+                            # Keep schedules paused rather than losing them when an
+                            # optional parser or IANA time-zone database is unavailable.
                             item["status"] = "paused"
-                            item["repeat_error"] = "croniter_required"
+                            item["repeat_error"] = (
+                                "timezone_data_required"
+                                if "tzdata" in str(exc).lower() or "time-zone" in str(exc).lower()
+                                else "croniter_required"
+                            )
                             item["last_fired_at"] = now.isoformat()
                             try:
                                 item["run_count"] = max(0, int(item.get("run_count", 0) or 0)) + 1
