@@ -50,6 +50,7 @@ class FakePage:
         self.clicked = None
         self.filled = None
         self.closed = False
+        self.history_actions = []
         self.element_meta = {
             "tag": "input",
             "type": "text",
@@ -64,6 +65,20 @@ class FakePage:
 
     def goto(self, url, wait_until=None, timeout=None):
         self.url = url
+        return FakeResponse()
+
+    def go_back(self, wait_until=None, timeout=None):
+        self.history_actions.append("back")
+        self.url = "https://example.com/previous"
+        return FakeResponse()
+
+    def go_forward(self, wait_until=None, timeout=None):
+        self.history_actions.append("forward")
+        self.url = "https://example.com/next"
+        return FakeResponse()
+
+    def reload(self, wait_until=None, timeout=None):
+        self.history_actions.append("reload")
         return FakeResponse()
 
     def title(self):
@@ -327,6 +342,9 @@ def test_tool_specs_require_central_browser_approval(fake_browser):
     assert {item["name"] for item in specs} == {
         "browser_open_page",
         "browser_inspect_page",
+        "browser_go_back",
+        "browser_go_forward",
+        "browser_reload_page",
         "browser_collect_lectures",
         "browser_scan_course",
         "browser_click_element",
@@ -334,6 +352,21 @@ def test_tool_specs_require_central_browser_approval(fake_browser):
     }
     assert all(item["permission"] == "browser" for item in specs)
     assert all(item["always_confirm"] is True for item in specs)
+
+
+def test_browser_history_controls_require_approval_and_use_the_active_tab(fake_browser):
+    agent, context, _manager, approvals = fake_browser
+
+    assert "رجعت للصفحة السابقة" in agent.go_back()
+    assert "انتقلت للصفحة التالية" in agent.go_forward()
+    assert "تم تحديث الصفحة الحالية" in agent.reload_page()
+
+    assert context.page.history_actions == ["back", "forward", "reload"]
+    assert [name for name, _description in approvals] == [
+        "browser_go_back",
+        "browser_go_forward",
+        "browser_reload_page",
+    ]
 
 
 def test_accessibility_inspection_includes_semantics_without_field_values(fake_browser):

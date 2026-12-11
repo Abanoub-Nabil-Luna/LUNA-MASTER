@@ -9,6 +9,7 @@ if str(CORE) not in sys.path:
     sys.path.insert(0, str(CORE))
 
 from loky_mode_router import all_mode_labels, choose_mode, normalize_text  # noqa: E402
+from loky_v5_auto_router import should_route_to_agent  # noqa: E402
 
 
 def test_default_conversation_does_not_trigger_tools():
@@ -46,6 +47,36 @@ def test_platform_and_course_requests_select_study_mode_and_delegate():
         decision = choose_mode(prompt)
         assert decision.mode == "study", prompt
         assert decision.requires_agent is True
+
+
+def test_general_browser_requests_select_browser_mode_and_delegate():
+    for prompt in (
+        "افتحي الموقع https://example.com",
+        "ادخل على صفحة الدعم",
+        "تصفح موقع الشركة",
+        "افحص الصفحة الحالية",
+        "open the website https://example.com",
+        "browse the internet",
+        "use the browser to open the page",
+    ):
+        decision = choose_mode(prompt)
+        assert decision.mode == "browser", prompt
+        assert decision.requires_agent is True
+        assert should_route_to_agent(prompt) is True
+
+
+def test_explicit_browser_prefix_selects_the_browser_agent():
+    decision = choose_mode("وضع المتصفح: افتح صفحة الدعم")
+    assert decision.mode == "browser"
+    assert decision.requires_agent is True
+    assert decision.explicit is True
+
+
+def test_browser_mode_does_not_capture_plain_chat_or_general_research():
+    assert choose_mode("يعني ايه المتصفح؟").mode != "browser"
+    research = choose_mode("ابحثي عن أحدث أخبار الذكاء الاصطناعي")
+    assert research.mode == "research"
+    assert research.mode != "browser"
 
 
 def test_research_requests_are_distinct_from_local_file_search():

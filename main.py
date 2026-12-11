@@ -7401,10 +7401,11 @@ def _launch_tool_agent(task, mode_decision=None):
         (mode_decision is not None and mode_decision.mode == 'study')
         or bool(re.search(r'(?:منصة|المنصه|الكورس|الكورسات|محاضرات|محاضره|المحاضرات|lectures|course platform|learning platform)', task, re.I))
     )
+    browser_general_task = mode_decision is not None and mode_decision.mode == 'browser'
     worker = ToolAgentWorker(
         task, context, level, _build_agent_tools(privacy_local),
-        max_steps=30 if browser_study_task else 16,
-        max_seconds=360 if browser_study_task else 210,
+        max_steps=30 if browser_study_task else (24 if browser_general_task else 16),
+        max_seconds=360 if browser_study_task else (300 if browser_general_task else 210),
     )
     tool_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('tools')
