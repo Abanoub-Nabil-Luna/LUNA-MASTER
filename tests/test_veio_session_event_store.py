@@ -143,3 +143,16 @@ def test_invalid_chat_snapshots_are_rejected_without_journal_mutation(tmp_path):
         })
     assert store.integrity_report()["events"] == 0
     store.close()
+
+
+def test_main_keeps_atomic_json_compatibility_snapshot_before_event_sync():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    persist_start = source.index("def persist_chats():")
+    persist_end = source.index("# ============================================================", persist_start)
+    body = source[persist_start:persist_end]
+    json_save = body.index("save_json(CHAT_HISTORY_PATH, CHAT_DATA)")
+    event_sync = body.index("CHAT_EVENT_STORE.sync(CHAT_DATA)")
+    assert json_save < event_sync
+    assert "SessionEventStore(BASE_DIR / 'lok_data' / 'chat_sessions.sqlite3')" in source
