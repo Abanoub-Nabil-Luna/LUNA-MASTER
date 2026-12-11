@@ -11,7 +11,7 @@
     <title>VEIO — LUNA Digital Human</title>
   </head>
   <body>
-    <main id="avatar-shell" aria-label="LUNA 3D avatar">
+    <main id="avatar-shell" data-stage="frost" aria-label="LUNA 3D avatar">
       <div id="avatar-canvas" aria-label="LUNA full-body 3D avatar"></div>
       <div class="scanlines" aria-hidden="true"></div>
       <header class="hud">
@@ -32,6 +32,15 @@
       </div>
 
       <div class="bottom-hud">
+        <label class="stage-control" for="stage-preset">
+          <span>المشهد</span>
+          <select id="stage-preset" aria-label="اختيار مشهد الأفاتار">
+            <option value="frost">Frost</option>
+            <option value="studio">استوديو</option>
+            <option value="warm">دافئ</option>
+            <option value="transparent">شفاف</option>
+          </select>
+        </label>
         <div class="model-status">
           <span class="status-dot"></span>
           <span id="model-status">PREPARING LUNA MODEL · 52 ARKIT / 15 VISEMES</span>
