@@ -481,6 +481,19 @@ class LunaAvatarDisplay(QWidget):
             return
         QMessageBox.information(self, "شخصية LUNA", "ملف GLB المحفوظ لم يعد موجودًا على هذا الجهاز.")
 
+    def load_library_model(self, model_id: str, show_errors: bool = True) -> bool:
+        """Activate one previously imported model from the local VRM library."""
+        entries = {entry["id"]: entry for entry in self._store.list_library_models()}
+        entry = entries.get(str(model_id or "").strip().lower())
+        if entry is None:
+            if show_errors:
+                QMessageBox.information(self, "مكتبة شخصيات LUNA", "الشخصية لم تعد موجودة في المكتبة المحلية.")
+            return False
+        return self.load_model_file(
+            self._store.library_root / entry["file_name"],
+            show_errors=show_errors,
+        )
+
     def load_saved_model(self) -> None:
         """Restore whichever custom avatar type was selected most recently."""
         selected_kind = str(self._settings.value("avatar/active_model_kind", "vrm") or "vrm")
@@ -556,9 +569,26 @@ class LunaAvatarDisplay(QWidget):
         menu.addSeparator()
         import_vrm = menu.addAction("استيراد موديل VRM…")
         import_vrm.triggered.connect(self.choose_model)
-        saved_vrm = menu.addAction("عرض شخصية VRM المحفوظة محليًا")
+        saved_vrm = menu.addAction("عرض شخصية VRM النشطة")
         saved_vrm.setEnabled(self._store.current_model() is not None)
         saved_vrm.triggered.connect(self.load_saved_vrm)
+        library_entries = self._store.list_library_models()
+        if library_entries:
+            library_menu = menu.addMenu(f"مكتبة شخصيات LUNA ({len(library_entries)})")
+            for entry in library_entries[:20]:
+                title = str(entry.get("title") or "شخصية بلا اسم")[:70]
+                author = str(entry.get("author") or "").strip()[:35]
+                label = title + (f" — {author}" if author else "")
+                if entry.get("active"):
+                    label = "✓ " + label
+                action = library_menu.addAction(label)
+                action.setCheckable(True)
+                action.setChecked(bool(entry.get("active")))
+                action.triggered.connect(
+                    lambda checked=False, model_id=entry["id"]: self.load_library_model(model_id)
+                )
+            if len(library_entries) > 20:
+                library_menu.addSection(f"تظهر أول 20 شخصية من أصل {len(library_entries)}")
         saved_glb_path = str(self._settings.value("avatar/custom_glb_path", "") or "").strip()
         saved_glb = menu.addAction("إعادة تحميل موديل GLB المحفوظ محليًا")
         saved_glb.setEnabled(bool(saved_glb_path) and Path(saved_glb_path).is_file())
