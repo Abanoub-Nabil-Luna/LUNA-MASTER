@@ -700,3 +700,48 @@ def test_missed_recurring_occurrences_are_coalesced_to_one_notification(
         assert notifications == ["ملخص الصباح"]
     finally:
         engine.shutdown()
+
+
+
+def test_reminder_list_sorts_by_real_utc_instant_across_timezones(
+    tmp_path, qt_app, monkeypatch
+):
+    cairo = _iana_zone_or_skip("Africa/Cairo")
+    new_york = _iana_zone_or_skip("America/New_York")
+    engine = ProactiveEngine(
+        reminders_path=tmp_path / "reminders.json",
+        check_interval_ms=60_000_000,
+    )
+    now = datetime(2026, 12, 10, 0, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(engine, "_now", lambda: now)
+    try:
+        # Insert New York first even though its absolute instant is later.
+        new_york_id = engine.add_reminder(
+            "New York",
+            datetime(2026, 12, 11, 4, 0, tzinfo=new_york),
+            time_zone="America/New_York",
+        )
+        cairo_id = engine.add_reminder(
+            "Cairo",
+            datetime(2026, 12, 11, 10, 0, tzinfo=cairo),
+            time_zone="Africa/Cairo",
+        )
+        ordered = engine.list_reminders()
+        assert [item["id"] for item in ordered] == [cairo_id, new_york_id]
+        instants = [
+            ProactiveEngine._normalize_datetime(item["date_time"]).astimezone(timezone.utc)
+            for item in ordered
+        ]
+        assert instants == sorted(instants)
+    finally:
+        engine.shutdown()
+
+
+def test_main_accepts_rfc5545_rrule_in_arabic_reminder_commands():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    compile(source, "main.py", "exec")
+    assert "((?:RRULE:|FREQ=).+)$" in source
+    assert "proactive.add_recurring_reminder(" in source
+    assert 'target_session_id=str(active_session().get("id", "") or "")' in source
