@@ -521,3 +521,52 @@ def test_run_now_does_not_override_a_paused_reminder(tmp_path, qt_app):
         assert item["run_count"] == 0
     finally:
         engine.shutdown()
+
+
+
+def test_rrule_unknown_duplicate_and_conflicting_properties_fail_without_dateutil(
+    monkeypatch,
+):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def without_dateutil(name, *args, **kwargs):
+        if name == "dateutil.rrule" or name.startswith("dateutil."):
+            raise ImportError("dateutil intentionally unavailable in this test")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", without_dateutil)
+    invalid_rules = [
+        "FREQ=DAILY;UNKNOWN=VALUE",
+        "FREQ=DAILY;COUNT=2;COUNT=3",
+        "FREQ=DAILY;COUNT=2;UNTIL=20261231T000000Z",
+        "FREQ=DAILY;INTERVAL=0",
+        "FREQ=DAILY;COUNT=-1",
+    ]
+    for rule in invalid_rules:
+        with pytest.raises(ValueError):
+            parse_recurrence_schedule(rule)
+
+
+def test_valid_rrule_can_be_saved_without_dateutil_but_execution_fails_closed(
+    monkeypatch,
+):
+    import builtins
+    from proactive_engine import RecurrenceDependencyError
+
+    real_import = builtins.__import__
+
+    def without_dateutil(name, *args, **kwargs):
+        if name == "dateutil.rrule" or name.startswith("dateutil."):
+            raise ImportError("dateutil intentionally unavailable in this test")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", without_dateutil)
+    rule = parse_recurrence_schedule("FREQ=DAILY;COUNT=3")
+    assert rule == {"kind": "rrule", "expression": "FREQ=DAILY;COUNT=3"}
+    with pytest.raises(RecurrenceDependencyError):
+        next_recurrence_time(
+            {**rule, "dtstart": datetime(2026, 12, 11, 9, 0).astimezone().isoformat()},
+            datetime(2026, 12, 11, 8, 0).astimezone(),
+        )
