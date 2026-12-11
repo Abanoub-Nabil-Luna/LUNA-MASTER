@@ -120,6 +120,16 @@ jobs:
           modules/core/loky_memory_plus.py
           modules/core/luna_holographic_control_room.py
           modules/foundation/outbound_guard.py
+          modules/core/veio_tool_registry.py
+          modules/core/veio_session_event_store.py
+          modules/core/veio_background_jobs.py
+          modules/core/agent_task_lifecycle.py
+          modules/core/loky_agent_loop.py
+          tests/test_veio_tool_registry.py
+          tests/test_veio_session_event_store.py
+          tests/test_veio_background_jobs.py
+          tests/test_agent_task_lifecycle_persistence.py
+          tests/test_tool_agent_permission_gate.py
           tests/test_luna_docling.py
           tests/test_luna_system_diagnostics.py
           tests/test_luna_data_analysis.py
