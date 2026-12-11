@@ -219,9 +219,25 @@ class LunaAvatarHost(QWidget):
             return
 
 
+    def _clear_active_visual_extensions(self) -> None:
+        """Do not leave hidden props or notifications behind when switching renderers."""
+        if self._active and self._web_ready and self._view is not None:
+            self._dispatch_avatar_script(
+                "window.VEIOAvatar && window.VEIOAvatar.clearVirtualProp();"
+            )
+            self._dispatch_avatar_script(
+                "window.VEIOAvatar && window.VEIOAvatar.clearSideNotifications();"
+            )
+        self._virtual_prop_status = {
+            "active": False, "prop": None, "hand": None, "ikApplied": False
+        }
+
     def set_active(self, active: bool) -> None:
         """Switch WebEngine visibility without replacing the shared behavior controller."""
-        self._active = bool(active)
+        active = bool(active)
+        if not active and self._active:
+            self._clear_active_visual_extensions()
+        self._active = active
         if self._active:
             self.setFixedSize(276, 360)
             if self._web_ready and self._view is not None:
@@ -238,6 +254,8 @@ class LunaAvatarHost(QWidget):
         self.rendererModeChanged.emit(self.renderer_mode)
 
     def show_qt_fallback(self) -> None:
+        if self._active:
+            self._clear_active_visual_extensions()
         self._active = False
         self._bridge_timer.stop()
         self._model_status_timer.stop()
