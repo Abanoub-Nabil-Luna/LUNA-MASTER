@@ -1,3 +1,4 @@
+import atexit
 import sys, os, html, json, re, uuid, psutil, subprocess, asyncio, tempfile, threading, time
 from pathlib import Path
 
@@ -6316,7 +6317,10 @@ def _launch_computer_agent(task):
 
 tool_agent_worker = None
 council_worker = None
-AGENT_TASK_LIFECYCLE = AgentTaskLifecycle()
+AGENT_TASK_LIFECYCLE = AgentTaskLifecycle(
+    store_path=BASE_DIR / 'lok_data' / 'agent_task_lifecycle.sqlite3'
+)
+atexit.register(AGENT_TASK_LIFECYCLE.close)
 _ACTIVE_AGENT_TASK_IDS = {}
 
 
