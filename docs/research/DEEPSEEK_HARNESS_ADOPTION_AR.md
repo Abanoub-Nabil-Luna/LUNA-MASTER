@@ -65,7 +65,7 @@
 
 ## نتيجة التحقق
 
-دُفعت دفعات Tool Registry وSession Event Store وBackground Jobs وIANA وRRULE إلى `main`. آخر تشغيل GitHub Actions مفحوص قبل دفعة RRULE هو **48815500523**؛ وظائف Windows وUbuntu انتهت قبل تخصيص أي Runner (`runner_id=0` و`steps=[]`)، وبناء Windows تم تخطيه. لذلك لم تُنفذ الاختبارات أو البناء لهذه الدفعات، ويظل التحقق الكامل على Runner فعلي مطلوبًا.
+دُفعت دفعات Tool Registry وSession Event Store وBackground Jobs وIANA وRRULE وrun-now إلى `main`. آخر تشغيل اختبارات مفحوص هو **48817401016**؛ وظائف Windows وUbuntu انتهت قبل تخصيص أي Runner (`runner_id=0` و`steps=[]`)، وبناء Windows تم تخطيه. لذلك لم تُنفذ الاختبارات أو البناء، ولا يوجد حتى الآن نجاح أو فشل برمجي مؤكد لهذه التغييرات.
 
 ## الخطوة الهندسية التالية
 
