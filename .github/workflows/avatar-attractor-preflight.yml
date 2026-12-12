@@ -7,6 +7,11 @@ on:
       - ".github/workflows/avatar-attractor-preflight.yml"
       - "modules/avatar3d/tools/blender/inspect-metaperson-fbx.py"
       - "modules/avatar3d/tools/blender/render-fbx-preview.py"
+      - "modules/avatar3d/tools/blender/convert-attractor-to-luna.py"
+      - "modules/avatar3d/scripts/sparsify-morph-targets.mjs"
+      - "modules/avatar3d/src/luna-glb-contract.js"
+      - "modules/avatar3d/src/luna-glb-contract.test.js"
+      - "tests/test_attractor_conversion_recipe.py"
       - "modules/avatar3d/ATTRACTOR_MECHANIC_CONVERSION_PLAN_AR.md"
   workflow_dispatch:
 
