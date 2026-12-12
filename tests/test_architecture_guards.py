@@ -57,6 +57,29 @@ GATE_EXEMPT_MODULES = [
     'voice/service_manager.py',
 ]
 
+# وحدات ما زال فيها أنماط أسرار خاصة (تنظيف/كشف) — تُهاجر تدريجيًا إلى
+# modules/foundation/secrets.py في دفعات المرحلة الثانية. القائمة تتقلص فقط:
+# يُحذف الاسم عند هجرة الوحدة، ولا يُضاف إليه اسم جديد أبدًا.
+SECRET_PATTERN_EXEMPT_MODULES = [
+    'main.py',  # fallback دفاعي لمعالج الانهيار المبكر (قبل توفر الاستيرادات)
+    'core/lok_web.py',
+    'core/loky_error_log.py',
+    'core/loky_finetuning.py',
+    'core/loky_group6.py',
+    'core/loky_memory_factory.py',
+    'core/loky_memory_plus.py',
+    'core/loky_windows_native.py',
+    'foundation/logging_setup.py',
+    'integration/loky_mcp_client.py',
+]
+
+# أشكال التوكينات المعروفة — وجودها في re.compile خارج foundation/secrets.py
+# يعني نظام تنظيف/كشف متفرقًا (يمنعه هذا الحارس).
+_SECRET_TOKEN_MARKER = re.compile(
+    r'gsk_|AKIA|AIza[0-9]|xox[bpars]|gh\[pousr\]|gh[pros]_'
+    r'|sk-\[A-Za-z|PRIVATE KEY|Bearer\\s'
+)
+
 
 def _module_files() -> list[Path]:
     return sorted(MODULES_ROOT.rglob('*.py'))
@@ -135,3 +158,61 @@ def test_foundation_has_no_circular_imports():
     for node in sorted(graph):
         visit(node, [])
     assert not cycles, f'استيراد دائري داخل modules/foundation: {cycles}'
+
+
+_RE_PATTERN_CALLS = {'compile', 'sub', 'search', 'match', 'fullmatch',
+                     'findall', 'finditer', 'split'}
+
+
+def _secret_pattern_hits(rel_path: str) -> list[int]:
+    """أرقام أسطر أنماط سر داخل نداءات re في ملف — بلا دلالة على القيم."""
+    path = MODULES_ROOT / rel_path
+    if not path.is_file():
+        path = PROJECT_ROOT / rel_path
+    if not path.is_file():
+        return []
+    source = path.read_text(encoding='utf-8-sig', errors='ignore')
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return []
+    lines = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
+                and node.func.attr in _RE_PATTERN_CALLS:
+            args = node.args
+            if args and isinstance(args[0], ast.Constant) \
+                    and isinstance(args[0].value, str) \
+                    and _SECRET_TOKEN_MARKER.search(args[0].value):
+                lines.append(node.lineno)
+    return lines
+
+
+def test_no_new_secret_pattern_implementations():
+    """لا وحدة جديدة تُنشئ أنماط أسرار خاصة — المصدر الوحيد foundation.secrets."""
+    offenders = []
+    scan_root = MODULES_ROOT
+    for path in sorted(scan_root.rglob('*.py')):
+        rel = path.relative_to(MODULES_ROOT).as_posix()
+        if rel in SECRET_PATTERN_EXEMPT_MODULES or rel == 'foundation/secrets.py':
+            continue
+        if _secret_pattern_hits(rel):
+            offenders.append(rel)
+    for rel in ('main.py', 'control_tower_app.py', 'control_tower_cli.py',
+                'lok_ui_kit.py'):
+        if rel not in SECRET_PATTERN_EXEMPT_MODULES and _secret_pattern_hits(rel):
+            offenders.append(rel)
+    assert not offenders, (
+        'وحدات جديدة بأنماط أسرار خاصة — استورد من modules/foundation/secrets.py '
+        f'(TOKEN_PATTERNS / scrub_text)، لا تنشئ نمطًا جديدًا: {offenders}')
+
+
+def test_secret_pattern_exempt_list_stays_clean():
+    """أسماء قائمة استثناء أنماط الأسرار تُحذف عند هجرة الوحدة — تتقلص فقط."""
+    unjustified = []
+    for rel in SECRET_PATTERN_EXEMPT_MODULES:
+        if not _secret_pattern_hits(rel):
+            unjustified.append(rel)
+    assert not unjustified, (
+        'وحدات في قائمة استثناء أنماط الأسرار لم تعد تحتوي أنماطًا — '
+        f'احذفها من القائمة ولا تحافظ عليها: {unjustified}')

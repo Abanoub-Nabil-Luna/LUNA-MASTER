@@ -13,25 +13,16 @@ from __future__ import annotations
 import re
 from typing import Any
 
+# أنماط التوكينات المعروفة مصدرها المركزي (foundation.secrets — المرحلة 2):
+# نفس الأسماء المتعاقد عليها، مع عتبات أدق (sk-/gsk_ ≥16).
+from modules.foundation.secrets import TOKEN_PATTERNS
+
 
 _MAX_NODES = 10_000
 _MAX_DEPTH = 24
 _MAX_TEXT_CHARS = 128_000
 
-_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("private_key", re.compile(
-        r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----", re.IGNORECASE
-    )),
-    ("openai_or_compatible_key", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b")),
-    ("groq_key", re.compile(r"\bgsk_[A-Za-z0-9_-]{20,}\b")),
-    ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b")),
-    ("aws_access_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
-    ("github_token", re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{20,}\b")),
-    ("slack_token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b")),
-    ("bearer_token", re.compile(
-        r"\bBearer\s+[A-Za-z0-9._~+/=-]{20,}", re.IGNORECASE
-    )),
-)
+_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = TOKEN_PATTERNS
 _ASSIGNMENT = re.compile(
     r"\b(api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|"
     r"client[_-]?secret|password|passwd|secret|private[_-]?key)\b"

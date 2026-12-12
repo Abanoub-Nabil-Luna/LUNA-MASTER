@@ -10,6 +10,14 @@ from pathlib import Path
 def _luna_scrub(text):
     import re as _re
     text = str(text)
+    try:
+        from modules.foundation.secrets import scrub_text
+        return scrub_text(text)
+    except Exception:
+        pass
+    # Fallback الدفاعي عند فشل استيراد foundation أثناء انهيار إقلاع مبكر —
+    # الحماية يجب ألا تعتمد على أن الوحدات سليمة. (استثناء موثق لحارس
+    # المصدر الواحد في tests/test_architecture_guards.py)
     for _pat in (
         _re.compile(r'(sk-[A-Za-z0-9_\-]{10,})'),
         _re.compile(r'(gsk_[A-Za-z0-9_\-]{10,})'),
