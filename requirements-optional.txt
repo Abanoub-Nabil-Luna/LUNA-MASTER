@@ -180,3 +180,8 @@ peft>=0.10
 datasets>=2.18
 accelerate>=0.30
 bitsandbytes>=0.43
+
+
+# Optional, local-only analytical engine (MIT). The VEIO adapter exposes no SQL,
+# reads one allow-listed local file, and returns aggregate metadata only.
+duckdb==2.0.1

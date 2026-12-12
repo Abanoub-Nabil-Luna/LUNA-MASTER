@@ -40,31 +40,67 @@ class LunaDataAnalyzer:
             if root.is_dir() and not root.is_symlink()
         )
 
-    def _resolve_input(self, value: str | Path) -> Path:
+    def _resolve_local_file(
+        self,
+        value: str | Path,
+        *,
+        allowed_suffixes: tuple[str, ...],
+        max_file_bytes: int,
+        path_message: str,
+        format_message: str,
+        size_message: str,
+        reject_globs: bool = False,
+    ) -> Path:
         raw = str(value or "").strip()
         if not raw or len(raw) > 1024:
-            raise DataAnalysisError("اكتب مسار ملف CSV صالحًا.")
+            raise DataAnalysisError(path_message)
         candidate = Path(raw).expanduser()
         if candidate.is_symlink():
             raise DataAnalysisError("روابط الملفات الرمزية غير مسموح بها.")
+        if reject_globs and any(char in str(candidate) for char in "*?[]{}"):
+            raise DataAnalysisError("اسم الملف أو مساره يحتوي على رموز wildcard غير مدعومة.")
         try:
             resolved = candidate.resolve(strict=True)
         except (OSError, RuntimeError):
-            raise DataAnalysisError("ملف CSV غير موجود أو يتعذر الوصول إليه.") from None
+            raise DataAnalysisError("الملف غير موجود أو يتعذر الوصول إليه.") from None
         if not resolved.is_file():
             raise DataAnalysisError("المسار المحدد ليس ملفًا.")
-        if resolved.suffix.casefold() != ".csv":
-            raise DataAnalysisError("تحليل البيانات الحالي يقبل CSV فقط.")
+        if resolved.suffix.casefold() not in allowed_suffixes:
+            raise DataAnalysisError(format_message)
         if not any(resolved.is_relative_to(root) for root in self.allowed_roots):
             raise DataAnalysisError(
                 "لخصوصية البيانات، التحليل مسموح داخل مجلد المشروع أو Desktop/Downloads/Documents/Pictures فقط."
             )
         try:
-            if resolved.stat().st_size > self.MAX_FILE_BYTES:
-                raise DataAnalysisError("حجم CSV أكبر من 8 ميجابايت.")
+            if resolved.stat().st_size > max_file_bytes:
+                raise DataAnalysisError(size_message)
         except OSError:
             raise DataAnalysisError("تعذر قراءة معلومات الملف.") from None
         return resolved
+
+    def _resolve_input(self, value: str | Path) -> Path:
+        return self._resolve_local_file(
+            value,
+            allowed_suffixes=(".csv",),
+            max_file_bytes=self.MAX_FILE_BYTES,
+            path_message="اكتب مسار ملف CSV صالحًا.",
+            format_message="تحليل البيانات الحالي يقبل CSV فقط.",
+            size_message="حجم CSV أكبر من 8 ميجابايت.",
+        )
+
+    def resolve_local_dataset(
+        self, value: str | Path, *, max_file_bytes: int = 256 * 1024 * 1024
+    ) -> Path:
+        """Resolve exactly one allow-listed local tabular file; no globs or URLs."""
+        return self._resolve_local_file(
+            value,
+            allowed_suffixes=(".csv", ".parquet", ".json", ".jsonl", ".ndjson"),
+            max_file_bytes=max_file_bytes,
+            path_message="اكتب مسار ملف بيانات محلي صالحًا.",
+            format_message="تحليل DuckDB يقبل CSV أو Parquet أو JSON/JSONL/NDJSON فقط.",
+            size_message="حجم الملف تجاوز الحد الآمن (256 ميجابايت).",
+            reject_globs=True,
+        )
 
     @staticmethod
     def _cell_number(value: Any) -> float | None:

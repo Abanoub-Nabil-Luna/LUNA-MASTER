@@ -159,3 +159,15 @@ These integrations are opt-in and do not claim model quality is verified until a
 - Skill trust: `SkillRegistry.read_resource()` refreshes discovery and trust state on every resource read, so removal of `SKILL.md` or project trust revocation removes access immediately.
 - Boundaries: this is a bounded heuristic detector, not a full DLP engine. It does not block ordinary personal information, replace OAuth scope minimization, provide secret storage, or change VEIO's cloud privacy policy.
 - Tests: `tests/test_outbound_guard.py`, `tests/test_tool_agent_permission_gate.py`, and `tests/test_agent_skills.py`.
+
+
+## 16. DuckDB — optional local tabular analytics
+
+- Repository: https://github.com/duckdb/duckdb and Python client: https://github.com/duckdb/duckdb-python.
+- Release: DuckDB 2.0.1, pinned in requirements-optional.txt; MIT license retained in THIRD_PARTY_LICENSES/duckdb-MIT.txt.
+- LUNA adapter: modules/core/luna_duckdb_analysis.py::LunaDuckDBAnalyzer. It accepts one validated local CSV/Parquet/JSON/JSONL/NDJSON file and returns schema plus aggregate statistics only.
+- Security: the model cannot pass SQL. The adapter uses internally generated, quoted aggregate expressions; the DuckDB connection allow-lists the exact source path and private spill directory, disables external access, disables automatic extension installation/community/custom repositories/persistent secrets, and locks configuration before aggregation.
+- Permission: analyze_local_dataset_duckdb is registered only when DuckDB is locally installed and the shared local-file guard exists. Every call requires the central privacy_read approval.
+- Fallback: the standard-library analyze_local_csv tool remains available without DuckDB; the optional engine is not imported at application startup unless installed.
+- Packaging: PyInstaller collects the package only when present and includes the MIT notice. The Windows workflow verifies the notice file.
+- Tests: tests/test_luna_duckdb_analysis.py covers supported formats, aggregate-only output, local path scope, size limits, wildcard rejection, column constraints, and quoted paths. The target-device performance benchmark remains outstanding.

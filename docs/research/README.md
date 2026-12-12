@@ -111,3 +111,8 @@ The reviewed source is [docling-project/docling](https://github.com/docling-proj
 Microsoft Windows Sandbox is used only as an optional manual isolation target. VEIO prepares a sanitized workspace and configuration but never launches the sandbox or runs commands. The host input is mapped read-only, output is a separate writable directory, and networking/clipboard/vGPU/audio/video/printer redirection are disabled in the generated configuration. The user must review and open the `.wsb` file manually.
 
 The outbound credential guard is a VEIO-native adaptation of the reviewed OpenEidon security boundary. It blocks credential-like patterns in network/browser arguments before consent or authorization. It is intentionally a heuristic with strict bounds, not a complete data-loss-prevention product.
+
+
+### DuckDB — local tabular analytics (optional)
+
+VEIO includes an optional, bounded DuckDB adapter for one local CSV/Parquet/JSON/JSONL/NDJSON file. It does not accept free-form SQL or return source rows/category values. File access is restricted to the validated source path and a private temporary spill directory; external access is disabled. Every analysis requires the existing privacy_read approval. The standard-library CSV analyzer remains available as the lightweight fallback. See [the 12 December adoption report](DUCKDB_ADOPTION_2026-12-12_AR.md).

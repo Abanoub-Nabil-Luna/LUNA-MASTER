@@ -93,6 +93,7 @@ optional_runtime_modules = (
     "torch",
     "torchaudio",
     "soundfile",
+    "duckdb",
 )
 try:
     import importlib.util
@@ -152,6 +153,7 @@ datas = [
     (str(PROJECT_ROOT / ".env.example"), "."),
     (str(PROJECT_ROOT / "VERSION"), "."),
     (str(PROJECT_ROOT / "VERSION_INFO_AR.txt"), "."),
+    (str(PROJECT_ROOT / "THIRD_PARTY_LICENSES" / "duckdb-MIT.txt"), "THIRD_PARTY_LICENSES"),
     (str(PROJECT_ROOT / "packaging" / "windows" / "Start_VEIO.bat"), "."),
     (str(PROJECT_ROOT / "packaging" / "windows" / "README_FIRST_AR.txt"), "."),
     (str(PROJECT_ROOT / "packaging" / "windows" / "check_device_requirements.ps1"), "."),
