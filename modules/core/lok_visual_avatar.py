@@ -1139,7 +1139,11 @@ class VisualAvatar(QWidget):
         try:
             from loky_emotional_intelligence import analyze_emotion
             result = analyze_emotion(str(text or ""))
-            return self._apply_motion_decision("avatar", str(text or ""), result.to_dict())
+            data = result.to_dict()
+            decision = self._apply_motion_decision("avatar", str(text or ""), data)
+            from luna_emotion_prosody import apply_emotion_prosody
+            apply_emotion_prosody(self._behavior, data.get("emotion"), data.get("confidence", 0.0))
+            return decision
         except Exception:
             return None
 
