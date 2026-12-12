@@ -69,7 +69,7 @@ SECRET_PATTERN_EXEMPT_MODULES = [
     'core/loky_error_log.py',
     'core/loky_finetuning.py',
     'core/loky_group6.py',
-    'core/loky_memory_factory.py',
+    'core/memory/loky_memory_factory.py',  # منقولة إلى مجال memory (دفعة 7)
     'core/memory/loky_memory_plus.py',  # منقولة إلى مجال memory (دفعة 6)
     'core/loky_windows_native.py',
     'foundation/logging_setup.py',

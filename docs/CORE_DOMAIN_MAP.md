@@ -5,7 +5,7 @@
 أرقام «مستورد من خارج core» = عدد ملفات Python التي تستورد الوحدة من خارج `modules/core` (main/tests/modules/tools).
 `⚠ لا يوجد مستورد خارجي معروف` = لا يستوردها ملف من main/tests/modules/tools حاليًا — قد تكون مستوردة داخليًا أو ديناميكيًا؛ مرشح مراجعة استخدام وليس حذفًا آليًا (قواعد الخطة).
 
-## memory (16 وحدة) — منقول جزئيًا (11/16)
+## memory (16 وحدة) — منقول بالكامل (16/16)
 
 - `loky_archive_index` — مستورد من خارج core: 2
 - `loky_context` — مستورد من خارج core: 3
@@ -18,9 +18,9 @@
 - `loky_embeddings` — مستورد من خارج core: 3
 - `loky_experience_reasoning` — مستورد من خارج core: 1
 - `loky_memory_factory` — مستورد من خارج core: 2
-- `loky_memory_graphiti` — مستورد من خارج core: 2
-- `loky_memory_mem0` — مستورد من خارج core: 1
-- `loky_memory_plus` — مستورد من خارج core: 8
+- `loky_memory_graphiti` — مستورد من خارج core: 4
+- `loky_memory_mem0` — مستورد من خارج core: 3
+- `loky_memory_plus` — مستورد من خارج core: 9
 - `loky_vector_memory` — مستورد من خارج core: 1
 - `luna_retention` — مستورد من خارج core: 1
 
@@ -38,7 +38,7 @@
 - `loky_computer_agent` — مستورد من خارج core: 8
 - `loky_confidence_meter` — مستورد من خارج core: 1
 - `loky_control_sessions` — مستورد من خارج core: 5
-- `loky_emotional_intelligence` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
+- `loky_emotional_intelligence` — مستورد من خارج core: 2
 - `loky_friend` — مستورد من خارج core: 2
 - `loky_gradual_autonomy` — مستورد من خارج core: 1
 - `loky_legacy_agent_loop` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
@@ -52,13 +52,14 @@
 - `luna_subagents` — مستورد من خارج core: 2
 - `luna_windows_sandbox` — مستورد من خارج core: 3
 
-## voice (5 وحدة)
+## voice (6 وحدة)
 
 - `lok_wake_word` — مستورد من خارج core: 1
 - `loky_speech` — مستورد من خارج core: 11
 - `loky_turn_detection` — مستورد من خارج core: 1
 - `loky_voice_services` — مستورد من خارج core: 4
-- `luna_voice_profiles` — مستورد من خارج core: 5
+- `luna_emotion_prosody` — مستورد من خارج core: 1
+- `luna_voice_profiles` — مستورد من خارج core: 6
 
 ## vision (2 وحدة)
 
@@ -179,13 +180,13 @@
 - `luna_accuracy` — مستورد من خارج core: 3
 - `luna_forecasting` — مستورد من خارج core: 2
 
-## ui_support (16 وحدة)
+## ui_support (17 وحدة)
 
 - `lok_avatars` — مستورد من خارج core: 3
 - `lok_brand` — مستورد من خارج core: 1
-- `loky_persona` — مستورد من خارج core: 2
+- `loky_persona` — مستورد من خارج core: 3
 - `loky_social_engine` — مستورد من خارج core: 4
-- `luna_avatar_behavior` — مستورد من خارج core: 5
+- `luna_avatar_behavior` — مستورد من خارج core: 6
 - `luna_avatar_companion` — مستورد من خارج core: 2
 - `luna_avatar_director` — مستورد من خارج core: 1
 - `luna_avatar_gaze` — مستورد من خارج core: 1
@@ -196,9 +197,10 @@
 - `luna_avatar_presentation` — مستورد من خارج core: 2
 - `luna_control_room_layout` — مستورد من خارج core: 2
 - `luna_holographic_control_room` — مستورد من خارج core: 2
+- `luna_persona_profile` — مستورد من خارج core: 1
 - `luna_vrm_renderer` — مستورد من خارج core: 1
 
 ## الحالة
 
-- `memory`: نُقلت فعليًا 11 من 16 وحدة إلى `modules/core/memory/` مع طبقة توافق في المسارات القديمة (دفعة 6). الباقي مصنَّف هنا ولم يُنقل بعد — راجع استيراداته واختباراته قبل نقله.
+- `memory`: نُقلت فعليًا 16 من 16 وحدة إلى `modules/core/memory/` مع طبقة توافق في المسارات القديمة (دفعة 6). الباقي مصنَّف هنا ولم يُنقل بعد — راجع استيراداته واختباراته قبل نقله.
 - بقية المجالات: مصنّفة وموثقة هنا؛ النقل الفعلي يجري دفعةً لكل مجال مع طبقة توافق وقياس كامل مقابل الأساس.

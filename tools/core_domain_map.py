@@ -31,7 +31,7 @@ DOMAINS = ('memory', 'agents', 'voice', 'vision', 'safety', 'providers',
 RULES = (
     ('memory', r'daily_memory|dialog_memory|memory_plus|dialogue_context|^loky_context$|embeddings|correction_learning|experience_reasoning|decision_journal|archive_index|data_control'),
     ('safety', r'gate|permission|privacy|audit|approval|consent|redact|forensics|guard|restrict'),
-    ('voice', r'speech|wake_word|audio|voice|tts|stt|speaker'),
+    ('voice', r'speech|wake_word|audio|voice|tts|stt|speaker|prosody'),
     ('vision', r'vision|screen_|image|ocr|avatar_display|visual'),
     ('providers', r'model_router|web$|^lok_web$|deepeval|^loky_eval|provider|llm_|api_'),
     ('agents', r'agent|cognition|reasoning|compound|autonomy|control_session|council|planner|correction_|confidence|emotional|friend'),
@@ -120,7 +120,9 @@ def build_doc() -> str:
             continue
         moved = ''
         if domain == 'memory':
-            moved = f' — منقول جزئيًا ({memory_moved}/{len(mods)})'
+            moved = (f' — منقول بالكامل ({memory_moved}/{len(mods)})'
+                     if memory_moved == len(mods)
+                     else f' — منقول جزئيًا ({memory_moved}/{len(mods)})')
         lines.append(f'## {domain} ({len(mods)} وحدة){moved}')
         lines.append('')
         for m in mods:
