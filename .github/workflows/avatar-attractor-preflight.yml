@@ -31,6 +31,11 @@ jobs:
         with:
           version: "4.5"
 
+      - name: Set up Node.js for the VEIO GLB contract
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Download pinned Attractor source assets
         shell: bash
         run: |
@@ -71,6 +76,33 @@ jobs:
             --input build/attractor/attractor_mechanic_tpose.fbx \
             --output build/attractor/attractor-preview.png
 
+      - name: Convert Attractor FBX into a raw LUNA candidate GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender --background --python modules/avatar3d/tools/blender/convert-attractor-to-luna.py -- \
+            --input build/attractor/attractor_mechanic_tpose.fbx \
+            --output build/attractor/LUNA-Attractor-raw.glb \
+            --max-texture-edge 1024 --force
+
+      - name: Sparse-optimize morph targets and validate the final GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          node modules/avatar3d/scripts/sparsify-morph-targets.mjs \
+            build/attractor/LUNA-Attractor-raw.glb \
+            build/attractor/LUNA-Attractor.glb
+          node modules/avatar3d/scripts/validate-luna-final-model.mjs \
+            build/attractor/LUNA-Attractor.glb
+          python3 - <<'PY'
+          from pathlib import Path
+          candidate = Path("build/attractor/LUNA-Attractor.glb")
+          size = candidate.stat().st_size
+          if size > 10 * 1024 * 1024:
+              raise SystemExit(f"GLB exceeds VEIO's 10 MiB budget: {size} bytes")
+          print(f"Validated candidate size: {size:,} bytes")
+          PY
+
       - name: Write concise inspection summary
         if: always()
         shell: bash
@@ -89,20 +121,45 @@ jobs:
               best = scene.get("best_facial_mesh_candidate") or {}
               face = best.get("facial_assessment") or {}
               lines = [
-                  "# Attractor Mechanic preflight",
+                  "# Attractor Mechanic conversion report",
                   "",
-                  f"- FBX SHA-256: {report['source']['sha256']}",
-                  f"- Size: {report['source']['size_bytes']:,} bytes",
+                  f"- FBX SHA-256: `{report['source']['sha256']}`",
+                  f"- Source size: {report['source']['size_bytes']:,} bytes",
                   f"- Meshes: {sum(obj['type'] == 'MESH' for obj in scene['objects'])}",
                   f"- Armatures: {len(scene['armatures'])}",
-                  f"- Best face mesh: {best.get('mesh', 'none')}",
+                  f"- Best face mesh: `{best.get('mesh', 'none')}`",
                   f"- ARKit channels present: {face.get('arkit_present_count', 0)}/52",
-                  f"- Oculus visemes present: {face.get('visemes_present_count', 0)}/15",
+                  f"- Oculus visemes present in source: {face.get('visemes_present_count', 0)}/15",
+                  f"- Eye gaze via ARKit morphs: {face.get('has_eye_gaze_morph_fallback', False)}",
                   f"- Complete linked humanoid: {best.get('has_linked_complete_talkinghead_humanoid', False)}",
-                  f"- All final face morphs ready: {face.get('facial_morphs_ready', False)}",
                   f"- Textures missing: {len(scene.get('missing_images', []))}",
+              ]
+              conversion_path = Path("build/attractor/LUNA-Attractor-raw.glb.conversion-report.json")
+              sparsify_path = Path("build/attractor/LUNA-Attractor.glb.sparsify-report.json")
+              if conversion_path.exists():
+                  conversion = json.loads(conversion_path.read_text(encoding="utf-8"))
+                  lines += [
+                      "",
+                      "## Conversion",
+                      f"- Raw GLB bytes: {conversion['output']['size_bytes']:,}",
+                      f"- Core bones renamed: {len(conversion['rig']['renamed_bones'])}",
+                      f"- Derived visemes: {len(conversion['facial']['generated_visemes'])}",
+                      "- Viseme calibration: provisional / not calibrated",
+                  ]
+              if sparsify_path.exists():
+                  optimized = json.loads(sparsify_path.read_text(encoding="utf-8"))
+                  lines += [
+                      "",
+                      "## Optimized GLB",
+                      f"- Output size: {optimized['outputBytes']:,} bytes ({optimized['outputMiB']} MiB)",
+                      f"- Dense morph bytes read: {optimized['totalDenseBytesRead']:,}",
+                      f"- Sparse morph bytes written: {optimized['totalSparseBytesWritten']:,}",
+                      f"- Runtime budget passed: {optimized['withinRuntimeBudget']}",
+                      f"- VEIO contract passed: {optimized['validation']['valid']}",
+                  ]
+              lines += [
                   "",
-                  "This is an intake report only. It does not claim GLB conversion or production acceptance.",
+                  "This artifact is a conversion candidate. It is not the default model and still needs visual, Arabic lip-sync, and Windows runtime acceptance.",
               ]
               summary_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
@@ -111,10 +168,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: LUNA-Attractor-preflight
+          name: LUNA-Attractor-preflight-and-conversion
           path: |
             build/attractor/attractor-preflight.json
             build/attractor/attractor-preview.png
+            build/attractor/LUNA-Attractor-raw.glb
+            build/attractor/LUNA-Attractor-raw.glb.conversion-report.json
+            build/attractor/LUNA-Attractor.glb
+            build/attractor/LUNA-Attractor.glb.sparsify-report.json
             build/attractor/summary.md
           if-no-files-found: warn
           retention-days: 14
