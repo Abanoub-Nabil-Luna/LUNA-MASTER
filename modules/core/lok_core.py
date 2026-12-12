@@ -10,6 +10,8 @@ import json
 import os
 import re
 import threading
+
+from modules.foundation.secrets import scrub_text
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -44,13 +46,6 @@ DEFAULT_CONFIG = {
 class LOKCore:
     """Runtime coordinator for safety controls, audit events and local context."""
 
-    SECRET_PATTERN = re.compile(
-        r"(?i)(api[_-]?key|token|password|secret)\s*[:=]\s*[^\s,;]+"
-    )
-    # Bare credentials that appear without a "key=" label (e.g. pasted into chat).
-    BARE_SECRET_PATTERN = re.compile(
-        r"(?i)\b(?:gsk_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|bearer\s+[A-Za-z0-9._~+/=-]{20,})"
-    )
     AUDIT_MAX_BYTES = 5 * 1024 * 1024  # rotate the audit log at 5 MB
     AUDIT_BACKUPS = 3
 
@@ -114,8 +109,7 @@ class LOKCore:
         """Append a bounded, secret-redacted JSONL audit record."""
         try:
             payload = json.dumps(details if details is not None else {}, ensure_ascii=False, default=str)
-            payload = self.SECRET_PATTERN.sub(r"\1=[REDACTED]", payload)
-            payload = self.BARE_SECRET_PATTERN.sub("[REDACTED]", payload)[:4000]
+            payload = scrub_text(payload, replacement="[REDACTED]")[:4000]
             record = {
                 "time": datetime.now().astimezone().isoformat(timespec="seconds"),
                 "event": str(event)[:100], "details": payload,

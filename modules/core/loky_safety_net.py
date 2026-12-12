@@ -15,56 +15,20 @@ BACKUP_DIRS = ("lok_data", "study_data")
 MAX_BACKUP_BYTES = 150 * 1024 * 1024
 MAX_LOG_ENTRY_CHARS = 100_000
 
-_SENSITIVE_LOG_KEYS = (
-    r"api[-_]?key|access[-_]?token|refresh[-_]?token|token|secret|password|"
-    r"passwd|authorization|cookie|session|client[-_]?secret|private[-_]?key"
-)
-_SECRET_ASSIGNMENT_RE = re.compile(
-    rf"(?i)\b({_SENSITIVE_LOG_KEYS})\b(\s*[:=]\s*)"
-    r"(?:\"([^\"\r\n]*)\"|'([^'\r\n]*)'|([^\s,;&\"']+))"
-)
-_JSON_SECRET_VALUE_RE = re.compile(
-    rf'(?i)("(?:{_SENSITIVE_LOG_KEYS})"\s*:\s*)"((?:\\.|[^"\\])*)"'
-)
-_QUERY_SECRET_RE = re.compile(
-    rf"(?i)([?&](?:{_SENSITIVE_LOG_KEYS})=)[^&#\s\"'<>]+"
-)
-_BEARER_RE = re.compile(r"(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+")
-_URL_USERINFO_RE = re.compile(r"(?i)\b(https?://)[^\s/@:]+:[^\s/@]+@")
-_PRIVATE_KEY_RE = re.compile(
-    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----",
-    re.DOTALL,
-)
-_KNOWN_TOKEN_RE = re.compile(
-    r"\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})\b"
-)
 
 
 def sanitize_log_text(value: object, max_chars: int = MAX_LOG_ENTRY_CHARS) -> str:
-    """Redact common credentials/tokens before text is written to persistent logs."""
-    text = str(value or "")
-    text = _PRIVATE_KEY_RE.sub("[redacted private key]", text)
-    # Redact bearer/basic pairs before generic key=value matching so the
-    # scheme and its complete credential cannot be split by whitespace.
-    text = _BEARER_RE.sub(r"\1 [redacted]", text)
-    text = _SECRET_ASSIGNMENT_RE.sub(
-        lambda match: f"{match.group(1)}{match.group(2)}[redacted]",
-        text,
-    )
-    text = _JSON_SECRET_VALUE_RE.sub(
-        lambda match: match.group(1) + '"[redacted]"',
-        text,
-    )
-    text = _QUERY_SECRET_RE.sub(r"\1[redacted]", text)
-    text = _URL_USERINFO_RE.sub(r"\1[redacted]@", text)
-    text = _KNOWN_TOKEN_RE.sub("[redacted token]", text)
-    limit = max(0, int(max_chars))
-    marker = "\n[log entry truncated]"
-    if len(text) > limit:
-        if limit <= len(marker):
-            return marker[:limit]
-        text = text[:limit - len(marker)] + marker
-    return text
+    """Redact common credentials/tokens before text is written to persistent logs.
+
+    التنظيف نفسه مفوَّض للمصدر المركزي (modules.foundation.secrets — المرحلة 2)
+    بنفس الترتيب والأقنعة المثبتة سابقًا هنا، مع تغطية أوسع (gsk_/AIza/xox).
+    """
+    try:
+        from modules.foundation.secrets import scrub_text
+    except Exception:
+        # فشل استيراد لا يوقف حماية السجلات — أسوأ حالة: اقتصاص بلا تنظيف.
+        return str(value or "")[: max(0, int(max_chars))]
+    return scrub_text(str(value or ""), max_chars=max_chars)
 
 
 def _log_path(log_dir: Path) -> Path:

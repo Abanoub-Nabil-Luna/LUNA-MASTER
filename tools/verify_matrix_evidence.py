@@ -24,8 +24,8 @@ def read_text(p: Path):
     except OSError:
         return None
 
-def file_has_needle(rel: str, needle: str) -> bool:
-    p = ROOT / rel
+def file_has_needle_at(root: Path, rel: str, needle: str) -> bool:
+    p = root / rel
     key = str(p)
     if key not in _cache:
         _cache[key] = read_text(p)
@@ -34,9 +34,8 @@ def file_has_needle(rel: str, needle: str) -> bool:
         return False
     return needle in txt
 
-def main() -> int:
-    data = json.loads(MATRIX.read_text(encoding='utf-8'))
-    items = data.get('items', [])
+def verify_items(items: list, root: Path) -> tuple[dict, list]:
+    """تحقق نقي من الإدلاءات (يستخدمه CLI واختبارات CI) — لا يكتب أي ملف."""
     results = []
     counts = {'code_files_missing': 0, 'code_files_ok': 0,
               'test_files_missing': 0, 'test_files_ok': 0,
@@ -51,12 +50,12 @@ def main() -> int:
         needles_code = ev.get('code_matched_needle', []) or []
         any_needle_ok = False
         for cf in code_files:
-            exists = (ROOT / cf).is_file()
+            exists = (root / cf).is_file()
             rec['code_files'].append({'path': cf, 'exists': exists})
             counts['code_files_ok' if exists else 'code_files_missing'] += 1
         # needle check: each needle must appear in at least one existing code file
         for nd in needles_code:
-            if nd and any(file_has_needle(cf, nd) for cf in code_files):
+            if nd and any(file_has_needle_at(root, cf, nd) for cf in code_files):
                 any_needle_ok = True
                 break
         rec['code_needle_verified'] = any_needle_ok
@@ -70,7 +69,7 @@ def main() -> int:
             rec['test_files'].append({'path': tf, 'exists': exists})
             counts['test_files_ok' if exists else 'test_files_missing'] += 1
         for nd in needles_test:
-            if nd and any(file_has_needle(tf, nd) for tf in test_files):
+            if nd and any(file_has_needle_at(root, tf, nd) for tf in test_files):
                 any_tneedle_ok = True
                 break
         rec['test_needle_verified'] = any_tneedle_ok
@@ -91,7 +90,13 @@ def main() -> int:
         rec['status_consistent'] = (code_files and it.get('status') != 'specification_only') or \
                                    (not code_files and it.get('status') == 'specification_only')
         results.append(rec)
+    return counts, results
 
+
+def main() -> int:
+    data = json.loads(MATRIX.read_text(encoding='utf-8'))
+    items = data.get('items', [])
+    counts, results = verify_items(items, ROOT)
     now = datetime.now(timezone.utc).isoformat()
     out = {
         'schema_version': 1,

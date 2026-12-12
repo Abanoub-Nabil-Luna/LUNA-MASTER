@@ -44,9 +44,11 @@ jobs:
       - name: Ruff (error rules)
         run: python -m ruff check .
 
-      - name: Architecture and foundation tests
+      - name: Architecture, secrets and traceability tests
         run: |
           python -m pytest tests/test_architecture_guards.py \
+            tests/test_foundation_secrets.py \
+            tests/test_feature_traceability.py \
             tests/test_foundation_hardening.py \
             tests/test_foundation_contracts.py \
             tests/test_foundation_events_tasks.py \
