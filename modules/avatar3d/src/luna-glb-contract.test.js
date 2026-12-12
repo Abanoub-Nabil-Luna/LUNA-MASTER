@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sparsifyMorphTargets } from "../scripts/sparsify-morph-targets.mjs";
 import {
   inspectLunaGlb,
   LUNA_ARKIT_CHANNELS,
@@ -104,6 +105,8 @@ describe("LUNA final GLB contract", () => {
     expect(report.skeleton.missingBreathingBones).toEqual([]);
     expect(report.skeleton.hasBreathingSupport).toBe(true);
     expect(report.skeleton.hasCompleteSkin).toBe(true);
+    expect(report.skeleton.hasEyeControl).toBe(true);
+    expect(report.skeleton.hasEyeGazeMorphFallback).toBe(true);
     expect(report.facial.arkitPresent).toBe(52);
     expect(report.facial.visemesPresent).toBe(15);
     expect(report.facial.bestFacePrimitive.nonDeforming).toEqual([]);
@@ -215,3 +218,35 @@ describe("LUNA final GLB contract", () => {
     expect(LUNA_REQUIRED_BONES).toContain("RightFoot");
   });
 });
+
+  it("sparsifies dense ARKit and viseme targets without changing the strict GLB contract", () => {
+    const input = toGlb(makeGlbDocument());
+    const result = sparsifyMorphTargets(input);
+
+    expect(result.report.targetCount).toBe(67);
+    expect(result.report.convertedAccessorCount).toBe(66);
+    expect(result.report.neutralTargetCount).toBe(1);
+    expect(result.report.validation.valid).toBe(true);
+    expect(result.report.withinRuntimeBudget).toBe(true);
+
+    const validated = inspectLunaGlb(result.bytes);
+    expect(validated.valid).toBe(true);
+    expect(validated.skeleton.hasEyeGazeMorphFallback).toBe(true);
+    expect(validated.facial.bestFacePrimitive.nonDeforming).toEqual([]);
+  });
+
+  it("refuses to sparsify a required channel that has no actual vertex deformation", () => {
+    const input = toGlb(makeGlbDocument({ zeroMorph: "jawOpen" }));
+    expect(() => sparsifyMorphTargets(input)).toThrow(/jawOpen.*no non-zero POSITION deltas/i);
+  });
+
+  it("keeps viseme_sil as the only intentionally neutral target", () => {
+    const result = sparsifyMorphTargets(toGlb(makeGlbDocument()));
+    const validated = inspectLunaGlb(result.bytes);
+    expect(validated.valid).toBe(true);
+    expect(result.report.targets.find(item => item.name === "viseme_sil")).toEqual({
+      name: "viseme_sil",
+      nonzeroVertices: 0,
+      sparseBytes: 0
+    });
+  });
