@@ -111,11 +111,12 @@ try {
     $Preflight = Join-Path $OutputRoot "attractor-preflight.json"
     $Preview = Join-Path $OutputRoot "attractor-preview.png"
     $RawGlb = Join-Path $OutputRoot "LUNA-Attractor-raw.glb"
+    $SparsedGlb = Join-Path $OutputRoot "LUNA-Attractor-sparsed.glb"
     $CandidateGlb = Join-Path $OutputRoot "LUNA-Attractor.glb"
 
     Push-Location $RepoRoot
     try {
-        Write-Host "[1/5] Read-only FBX preflight"
+        Write-Host "[1/6] Read-only FBX preflight"
         $preflightArgs = @(
             "--background", "--python",
             (Join-Path $AvatarRoot "tools/blender/inspect-metaperson-fbx.py"),
@@ -124,7 +125,7 @@ try {
         & $Blender @preflightArgs
         Assert-LastExitCode "FBX preflight"
 
-        Write-Host "[2/5] Render source preview"
+        Write-Host "[2/6] Render source preview"
         $previewArgs = @(
             "--background", "--python",
             (Join-Path $AvatarRoot "tools/blender/render-fbx-preview.py"),
@@ -133,7 +134,7 @@ try {
         & $Blender @previewArgs
         Assert-LastExitCode "FBX preview"
 
-        Write-Host "[3/5] Convert FBX to a raw LUNA candidate GLB"
+        Write-Host "[3/6] Convert FBX to a raw LUNA candidate GLB"
         $convertArgs = @(
             "--background", "--python",
             (Join-Path $AvatarRoot "tools/blender/convert-attractor-to-luna.py"),
@@ -143,11 +144,15 @@ try {
         & $Blender @convertArgs
         Assert-LastExitCode "Blender conversion"
 
-        Write-Host "[4/5] Sparse-optimize facial morph accessors"
-        & $nodeCommand.Source (Join-Path $AvatarRoot "scripts/sparsify-morph-targets.mjs") $RawGlb $CandidateGlb
+        Write-Host "[4/6] Sparse-optimize facial morph accessors"
+        & $nodeCommand.Source (Join-Path $AvatarRoot "scripts/sparsify-morph-targets.mjs") $RawGlb $SparsedGlb
         Assert-LastExitCode "Sparse morph optimization"
 
-        Write-Host "[5/5] Run VEIO's strict final GLB contract"
+        Write-Host "[5/6] Quantize skin attributes into the runtime budget"
+        & $nodeCommand.Source (Join-Path $AvatarRoot "scripts/quantize-luna-skin-attributes.mjs") $SparsedGlb $CandidateGlb
+        Assert-LastExitCode "Skin attribute quantization"
+
+        Write-Host "[6/6] Run VEIO's strict final GLB contract"
         & $nodeCommand.Source (Join-Path $AvatarRoot "scripts/validate-luna-final-model.mjs") $CandidateGlb
         Assert-LastExitCode "Final GLB validation"
 

@@ -223,6 +223,7 @@ export function sparsifyMorphTargets(input, { epsilon = DEFAULT_EPSILON } = {}) 
   const report = {
     targetCount: 0,
     convertedAccessorCount: 0,
+    alreadySparseCount: 0,
     neutralTargetCount: 0,
     totalDenseBytesRead: 0,
     totalSparseBytesWritten: 0,
@@ -244,6 +245,13 @@ export function sparsifyMorphTargets(input, { epsilon = DEFAULT_EPSILON } = {}) 
         const accessorIndex = target.POSITION;
         if (processed.has(accessorIndex)) continue;
         const targetName = names[targetIndex] || ("mesh" + meshIndex + ".primitive" + primitiveIndex + ".target" + targetIndex);
+        const accessorForCheck = document.accessors?.[accessorIndex];
+        if (accessorForCheck?.sparse || !Number.isInteger(accessorForCheck?.bufferView)) {
+          report.alreadySparseCount = (report.alreadySparseCount ?? 0) + 1;
+          report.targets.push({ name: targetName, alreadySparse: true });
+          processed.add(accessorIndex);
+          continue;
+        }
         const extracted = readDenseMorph(document, parsed.binary, accessorIndex, epsilon);
         report.totalDenseBytesRead += extracted.originalBytes;
         const accessor = extracted.accessor;
@@ -320,6 +328,17 @@ export function sparsifyMorphTargets(input, { epsilon = DEFAULT_EPSILON } = {}) 
         processed.add(accessorIndex);
       }
     }
+  }
+
+  if (report.convertedAccessorCount === 0 && report.neutralTargetCount === 0) {
+    report.inputBytes = input.length;
+    report.outputBytes = input.length;
+    report.outputMiB = Number((input.length / (1024 * 1024)).toFixed(2));
+    report.savingsBytes = 0;
+    report.withinRuntimeBudget = input.length <= MAX_MODEL_BYTES;
+    const passThroughValidation = inspectLunaGlb(input);
+    report.validation = { valid: passThroughValidation.valid, issues: passThroughValidation.issues };
+    return { bytes: input, report };
   }
 
   const appendedBinary = Buffer.concat(parts, cursor);

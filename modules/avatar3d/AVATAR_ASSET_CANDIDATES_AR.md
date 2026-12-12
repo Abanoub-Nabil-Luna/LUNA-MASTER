@@ -2,6 +2,7 @@
 
 Date: 2026-12-11
 Decision status: candidate selected for conversion testing; NOT yet the shipped model.
+Update 2026-12-12: the conversion pipeline now passes VEIO's strict GLB contract end-to-end on Linux (9.90 MiB candidate); see docs/reports/LUNA_ATTRACTOR_CONVERSION_2026-12-12_AR.md. Visual acceptance and default-model replacement remain required.
 
 ## Primary candidate: Attractor Mechanic (CC0)
 
