@@ -81,7 +81,7 @@
 ## providers (9 وحدة)
 
 - `lok_model_router` — مستورد من خارج core: 6
-- `lok_web` — مستورد من خارج core: 8
+- `lok_web` — مستورد من خارج core: 9
 - `loky_deepeval` — مستورد من خارج core: 1
 - `loky_eval` — مستورد من خارج core: 4
 - `loky_eval_deepeval` — مستورد من خارج core: 2

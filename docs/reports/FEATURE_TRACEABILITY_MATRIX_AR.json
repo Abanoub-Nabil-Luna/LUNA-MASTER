@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T16:36:24.912269+00:00",
+  "generated_at_utc": "2026-12-12T16:40:57.218427+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -5565,7 +5565,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_browser_agent.py"
+          "modules/core/agents/loky_browser_agent.py"
         ],
         "code_matched_needle": [
           "LOKY-151"
