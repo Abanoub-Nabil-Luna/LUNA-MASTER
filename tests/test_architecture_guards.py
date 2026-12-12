@@ -80,6 +80,78 @@ _SECRET_TOKEN_MARKER = re.compile(
     r'|sk-\[A-Za-z|PRIVATE KEY|Bearer\\s'
 )
 
+# ---------------------------------------------------------------------------
+# حارس المزودين (المرحلة الثانية — §8.1 من خطة التطوير): كل نداءات النماذج
+# تمر عبر lok_model_router — لا استيراد SDK مزود ولا نقطة نهاية مزود خارج
+# الموجّه إلا في القائمة المجمّدة أدناه (قرارات تصميمية موثقة لكل اسم،
+# دمجها في الموجّه عمل دفعات قادمة). القائمة تتقلص فقط.
+# ---------------------------------------------------------------------------
+_DIRECT_PROVIDER_SDK = re.compile(
+    r'^\s*(?:from|import)\s+(?:groq|openai|anthropic'
+    r'|google\.generativeai|google\.genai)\b', re.M)
+_DIRECT_PROVIDER_ENDPOINT = re.compile(
+    r'https?://(?:api\.(?:groq|openai|anthropic|x\.ai|nvidia)\.com'
+    r'|generativelanguage\.googleapis\.com'
+    r'|api\.inference\.ai\.nvidia\.com'
+    r'|openrouter\.ai/api)')
+
+PROVIDER_DIRECT_EXEMPT_MODULES = [
+    'core/lok_model_router.py',      # الموجّه المركزي نفسه — المصدر المعتمد
+    'core/lok_partial_features.py',  # رؤية Qwen عبر Groq — قرار تصميمي موثق (يحتاج اختبار جهاز قبل أي نقل)
+    'core/loky_computer_agent.py',   # GeminiVision لتحكم الكمبيوتر — قرار تصميمي موثق
+    'core/loky_embeddings.py',       # تضمينات محلية/خاصة بالفهرسة
+    'core/loky_providers.py',        # راوتر النقل (speech/litellm) — دمجه في الموجّه دفعة قادمة
+    'core/loky_speech.py',           # STT/TTS
+    'study/loky_media_study_tools.py',  # تفريغ/وسائط الدراسة
+    'learning/autonomous_learning.py',
+    'learning/self_improvement.py',
+]
+
+
+def _direct_provider_hits(rel_path: str) -> list[str]:
+    """وصف موجز لنقاط الاتصال المباشر في ملف (بلا قيم)."""
+    path = MODULES_ROOT / rel_path
+    if not path.is_file():
+        path = PROJECT_ROOT / rel_path
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding='utf-8-sig', errors='ignore')
+    hits = [f'sdk-import@{text[:m.start()].count(chr(10)) + 1}'
+            for m in _DIRECT_PROVIDER_SDK.finditer(text)]
+    hits += [f'endpoint@{text[:m.start()].count(chr(10)) + 1}'
+             for m in _DIRECT_PROVIDER_ENDPOINT.finditer(text)]
+    return hits
+
+
+def test_no_new_direct_provider_calls():
+    """لا نداء مزود جديد خارج الموجّه — الواجهات تُستبدل دون تعديل main."""
+    offenders = {}
+    for path in sorted(MODULES_ROOT.rglob('*.py')):
+        rel = path.relative_to(MODULES_ROOT).as_posix()
+        if rel in PROVIDER_DIRECT_EXEMPT_MODULES:
+            continue
+        hits = _direct_provider_hits(rel)
+        if hits:
+            offenders[rel] = hits[:5]
+    for rel in ('main.py', 'control_tower_app.py', 'control_tower_cli.py',
+                'lok_ui_kit.py'):
+        if rel not in PROVIDER_DIRECT_EXEMPT_MODULES:
+            hits = _direct_provider_hits(rel)
+            if hits:
+                offenders[rel] = hits[:5]
+    assert not offenders, (
+        'نداءات مزود مباشرة خارج lok_model_router — مرّرها عبر الموجّه أو '
+        f'وثّق قرار التصميم في PROVIDER_DIRECT_EXEMPT_MODULES (تتقلص فقط): {offenders}')
+
+
+def test_provider_direct_exempt_list_stays_clean():
+    """أسماء قائمة استثناء المزودين تُحذف عند دمج الوحدة في الموجّه — تتقلص فقط."""
+    unjustified = [rel for rel in PROVIDER_DIRECT_EXEMPT_MODULES
+                   if not _direct_provider_hits(rel)]
+    assert not unjustified, (
+        'وحدات في قائمة استثناء المزودين لم تعد تتصل مباشرة — '
+        f'احذفها من القائمة ولا تحافظ عليها: {unjustified}')
+
 
 def _module_files() -> list[Path]:
     return sorted(MODULES_ROOT.rglob('*.py'))

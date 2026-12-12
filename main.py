@@ -57,7 +57,6 @@ from urllib.parse import quote, unquote
 
 import sounddevice as sd
 from dotenv import load_dotenv
-from groq import Groq
 try:
     from faster_whisper import WhisperModel  # اختياري: بدونه يعمل التطبيق ويتعطل التفريغ الصوتي فقط
 except Exception:
@@ -447,7 +446,6 @@ except Exception as _plugin_runtime_init_error:
     except Exception:
         pass
 
-API_KEY = os.getenv('GROQ_API_KEY')  # يبقى للخدمات القديمة التي تعتمد على Groq، مثل تحليل الصور.
 try:
     MODEL_ROUTER = ModelRouter.from_env()
 except Exception as _router_config_error:
@@ -455,6 +453,9 @@ except Exception as _router_config_error:
     MODEL_ROUTER = ModelRouter('groq')
     LOK.audit('model_router_config_fallback', {'error': str(_router_config_error)[:300]})
 MODEL = MODEL_ROUTER.model
+# مفتاح Groq للخدمات القديمة (تحليل الصور/التعلم) من المصدر الوحيد: الموجّه —
+# التوحيد في المرحلة الثانية؛ None عند غيابه كما كان (نفس الدلالة عند `if not API_KEY`).
+API_KEY = MODEL_ROUTER.api_key('groq') or None
 
 def _luna_allow_cloud() -> bool:
     """The private mode is enforced by the provider router, not just by UI controls."""
