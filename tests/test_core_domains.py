@@ -43,10 +43,15 @@ PROVIDERS_MODULES = (
     'loky_providers', 'loky_v5_auto_router',
 )
 
+QUALITY_MODULES = (
+    'loky_knowledge_gap_detector', 'loky_regression_detector',
+)
+
 MOVED_DOMAINS = {
     'memory': (CORE / 'memory', MEMORY_MODULES, 'دفعة 6-7'),
     'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-15'),
     'providers': (CORE / 'providers', PROVIDERS_MODULES, 'دفعة 16-18'),
+    'quality': (CORE / 'quality', QUALITY_MODULES, 'دفعة 19'),
 }
 
 
@@ -82,6 +87,16 @@ def test_providers_domain_matches_physical_layout():
     assert physical == sorted(PROVIDERS_MODULES)
     for name in PROVIDERS_MODULES:
         assert classify(name) == 'providers', f'{name} classified outside providers'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
+def test_quality_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'quality').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(QUALITY_MODULES)
+    for name in QUALITY_MODULES:
+        assert classify(name) == 'quality', f'{name} classified outside quality'
         shim = CORE / f'{name}.py'
         assert shim.exists(), f'compat shim missing for {name}'
 
@@ -129,6 +144,6 @@ def test_domain_map_doc_is_fresh():
 def test_no_new_top_level_directory_collisions():
     for p in CORE.iterdir():
         if p.is_dir() and p.name not in ('__pycache__', 'memory', 'agents',
-                                        'providers'):
+                                        'providers', 'quality'):
             raise AssertionError(
                 f'untracked core subpackage {p.name}/ — add it to the domain map flow first')
