@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T01:44:04.000699+00:00",
+  "generated_at_utc": "2026-12-12T12:58:17.943478+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -1669,16 +1669,20 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group5.py"
+          "modules/core/loky_group5.py",
+          "modules/vision/loky_gesture_control.py"
         ],
         "code_matched_needle": [
           "التحكم بإيماءات اليد",
-          "التحكم بإيماءات اليد"
+          "التحكم بإيماءات اليد",
+          "LOKY-046"
         ],
         "test_files": [
+          "tests/test_loky046_gesture_control.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "test_matched_needle": [
+          "LOKY-046",
           "LOKY-046"
         ],
         "capability_label": null
@@ -7438,12 +7442,16 @@
           "modules/core/loky_unified.py",
           "modules/core/luna_capability_runtime.py",
           "modules/core/luna_windows_sandbox.py",
+          "modules/core/veio_proactive_v2.py",
+          "modules/host/veio_background_host.py",
           "modules/learning/proactive_engine.py",
           "modules/learning/self_improvement.py",
           "modules/ui/veio_extensions_center.py",
           "modules/ui/veio_windows_focus_settings.py"
         ],
         "code_matched_needle": [
+          "reminders",
+          "reminders",
           "reminders",
           "reminders",
           "reminders",
@@ -7474,9 +7482,13 @@
           "tests/test_mvp_device_validation.py",
           "tests/test_proactive_engine.py",
           "tests/test_veio_background_jobs.py",
+          "tests/test_veio_durable_host.py",
+          "tests/test_veio_proactive_core.py",
           "tests/test_windows_focus_settings.py"
         ],
         "test_matched_needle": [
+          "reminders",
+          "reminders",
           "reminders",
           "reminders",
           "reminders",
@@ -7708,7 +7720,8 @@
           "modules/core/loky_unified.py",
           "modules/core/luna_holographic_control_room.py",
           "modules/integration/gates.py",
-          "modules/learning/self_improvement.py"
+          "modules/learning/self_improvement.py",
+          "modules/workers/background.py"
         ],
         "code_matched_needle": [
           "emergency_stop",
@@ -7718,7 +7731,8 @@
           "emergency_stop",
           "إيقاف الطوارئ",
           "emergency_stop",
-          "إيقاف الطوارئ"
+          "إيقاف الطوارئ",
+          "emergency_stop"
         ],
         "test_files": [
           "tests/test_avatar_windows_calibration.py",
