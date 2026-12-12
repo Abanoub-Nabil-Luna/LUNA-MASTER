@@ -38,7 +38,7 @@ def engine(tmp_path, qt_app, monkeypatch):
     monkeypatch.setattr(
         instance,
         "send_notification",
-        lambda title, message: notifications.append((title, message)),
+        lambda title, message, target_session_id=None: notifications.append((title, message)),
     )
     yield instance, notifications
     instance.shutdown()
@@ -217,7 +217,7 @@ def test_paused_reminder_is_persisted_and_does_not_fire_until_resumed(
     second = ProactiveEngine(reminders_path=path, check_interval_ms=60_000_000)
     notifications = []
     monkeypatch.setattr(second, "send_notification",
-                        lambda title, message: notifications.append((title, message)))
+                        lambda title, message, target_session_id=None: notifications.append((title, message)))
     overdue = start + timedelta(minutes=2)
     monkeypatch.setattr(second, "_now", lambda: overdue)
     try:
