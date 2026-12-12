@@ -219,7 +219,6 @@ describe("LUNA final GLB contract", () => {
     expect(LUNA_REQUIRED_BONES).toContain("LeftHand");
     expect(LUNA_REQUIRED_BONES).toContain("RightFoot");
   });
-});
 
   it("sparsifies dense ARKit and viseme targets without changing the strict GLB contract", () => {
     const input = toGlb(makeGlbDocument({ vertexCount: 100 }));
