@@ -177,7 +177,10 @@ def test_alignment_rejects_long_audio_before_loading_models(tmp_path, monkeypatc
 
 
 def test_main_keeps_arabic_alignment_optional_and_preserves_word_boundary_fallback():
-    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    import sys
+    sys.path.insert(0, str(ROOT / 'tests'))
+    from main_source import main_source
+    source = main_source()
     WORKERS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
     assert "arabic_tts_alignment_enabled" in source
     assert "settings_arabic_align_toggle" in source

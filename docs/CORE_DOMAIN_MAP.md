@@ -55,11 +55,11 @@
 ## voice (6 وحدة) — منقول بالكامل (6/6)
 
 - `lok_wake_word` — مستورد من خارج core: 1
-- `loky_speech` — مستورد من خارج core: 11
+- `loky_speech` — مستورد من خارج core: 12
 - `loky_turn_detection` — مستورد من خارج core: 2
 - `loky_voice_services` — مستورد من خارج core: 4
 - `luna_emotion_prosody` — مستورد من خارج core: 2
-- `luna_voice_profiles` — مستورد من خارج core: 8
+- `luna_voice_profiles` — مستورد من خارج core: 9
 
 ## vision (2 وحدة) — منقول بالكامل (2/2)
 
@@ -186,7 +186,7 @@
 - `lok_brand` — مستورد من خارج core: 2
 - `loky_persona` — مستورد من خارج core: 5
 - `loky_social_engine` — مستورد من خارج core: 5
-- `luna_avatar_behavior` — مستورد من خارج core: 7
+- `luna_avatar_behavior` — مستورد من خارج core: 8
 - `luna_avatar_companion` — مستورد من خارج core: 2
 - `luna_avatar_director` — مستورد من خارج core: 2
 - `luna_avatar_gaze` — مستورد من خارج core: 2

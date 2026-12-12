@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXTRACTED_PARTS = (
     'services/agent_tools',
     'services/llm_wrappers',
+    'services/voice_runtime',
     'ui/study_menu',
     'ui/feature_centers',
     'ui/integrations_center',

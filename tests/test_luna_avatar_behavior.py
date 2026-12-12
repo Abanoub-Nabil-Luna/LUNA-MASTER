@@ -465,8 +465,12 @@ def test_sentence_boundary_fallback_splits_coarse_timing_across_words():
 
 def test_local_tts_produces_approximate_viseme_timeline_for_avatar_lipsync():
     from pathlib import Path
+    import sys
 
-    main = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tests'))
+    from main_source import main_source
+    # تشغيل TTS ولipsync في modules/services/voice_runtime.py منذ دفعة D1.
+    main = main_source()
 
     WORKERS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
     assert "build_approximate_viseme_timeline(current_tts_text, duration_ms)" in main
@@ -593,8 +597,11 @@ def test_approximate_tts_prosody_reserves_time_for_estimated_punctuation_gaps():
 
 def test_main_audio_clock_routes_timed_prosody_to_the_shared_avatar_controller():
     from pathlib import Path
+    import sys
 
-    main = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tests'))
+    from main_source import main_source
+    main = main_source()
     assert "speech_prosody_at," in main
     assert "pace, energy, emphasis, pause = speech_prosody_at(" in main
     assert "ev_avatar.set_speech_prosody(pace, energy, emphasis, pause)" in main
