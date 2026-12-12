@@ -136,6 +136,80 @@ function appendAligned(parts, cursor, bytes, alignment = 4) {
   return { offset, cursor: offset + bytes.length };
 }
 
+function compactBinaryBufferViews(document, binary) {
+  const views = Array.isArray(document.bufferViews) ? document.bufferViews : [];
+  const accessors = Array.isArray(document.accessors) ? document.accessors : [];
+  const images = Array.isArray(document.images) ? document.images : [];
+  const used = new Set();
+
+  for (const accessor of accessors) {
+    if (Number.isInteger(accessor?.bufferView)) used.add(accessor.bufferView);
+    if (Number.isInteger(accessor?.sparse?.indices?.bufferView)) {
+      used.add(accessor.sparse.indices.bufferView);
+    }
+    if (Number.isInteger(accessor?.sparse?.values?.bufferView)) {
+      used.add(accessor.sparse.values.bufferView);
+    }
+  }
+  for (const image of images) {
+    if (Number.isInteger(image?.bufferView)) used.add(image.bufferView);
+  }
+
+  const remap = new Map();
+  const compactViews = [];
+  const parts = [];
+  let cursor = 0;
+  for (const oldIndex of [...used].sort((a, b) => a - b)) {
+    const view = views[oldIndex];
+    if (!view) throw new Error("A glTF object references missing bufferView " + oldIndex + ".");
+    if ((view.buffer ?? 0) !== 0) {
+      throw new Error("Only a single embedded GLB buffer is supported by the morph optimizer.");
+    }
+    const offset = view.byteOffset ?? 0;
+    const length = view.byteLength;
+    if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(length) ||
+        length <= 0 || offset + length > binary.length) {
+      throw new Error("bufferView " + oldIndex + " has invalid byte bounds.");
+    }
+    const aligned = appendAligned(parts, cursor, binary.subarray(offset, offset + length), 4);
+    cursor = aligned.cursor;
+    const newIndex = compactViews.length;
+    remap.set(oldIndex, newIndex);
+    compactViews.push({ ...view, buffer: 0, byteOffset: aligned.offset });
+  }
+
+  const mapReference = (index, description) => {
+    if (!Number.isInteger(index)) return index;
+    const next = remap.get(index);
+    if (!Number.isInteger(next)) {
+      throw new Error("Could not remap " + description + " bufferView " + index + ".");
+    }
+    return next;
+  };
+  for (const accessor of accessors) {
+    if (Number.isInteger(accessor?.bufferView)) {
+      accessor.bufferView = mapReference(accessor.bufferView, "accessor");
+    }
+    if (Number.isInteger(accessor?.sparse?.indices?.bufferView)) {
+      accessor.sparse.indices.bufferView = mapReference(
+        accessor.sparse.indices.bufferView, "sparse indices"
+      );
+    }
+    if (Number.isInteger(accessor?.sparse?.values?.bufferView)) {
+      accessor.sparse.values.bufferView = mapReference(
+        accessor.sparse.values.bufferView, "sparse values"
+      );
+    }
+  }
+  for (const image of images) {
+    if (Number.isInteger(image?.bufferView)) {
+      image.bufferView = mapReference(image.bufferView, "image");
+    }
+  }
+  document.bufferViews = compactViews;
+  return Buffer.concat(parts, cursor);
+}
+
 export function sparsifyMorphTargets(input, { epsilon = DEFAULT_EPSILON } = {}) {
   if (!(epsilon >= 0) || !Number.isFinite(epsilon)) {
     throw new TypeError("epsilon must be a finite non-negative number.");
@@ -248,7 +322,8 @@ export function sparsifyMorphTargets(input, { epsilon = DEFAULT_EPSILON } = {}) 
     }
   }
 
-  const binary = Buffer.concat(parts, cursor);
+  const appendedBinary = Buffer.concat(parts, cursor);
+  const binary = compactBinaryBufferViews(document, appendedBinary);
   const bytes = makeGlb(document, binary, parsed.extraChunks);
   report.inputBytes = input.length;
   report.outputBytes = bytes.length;
