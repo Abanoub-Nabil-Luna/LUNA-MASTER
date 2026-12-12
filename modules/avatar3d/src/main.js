@@ -32,6 +32,9 @@ const statusNode = document.getElementById("model-status");
 const stateNode = document.getElementById("state-indicator");
 const moodNode = document.getElementById("mood-readout");
 const taskStateNode = document.getElementById("task-state-indicator");
+const perfStatsNode = document.getElementById("perf-stats");
+const perfModeEnabled = new URLSearchParams(window.location.search).has("perf");
+if (perfModeEnabled && perfStatsNode) perfStatsNode.hidden = false;
 const stagePresetSelect = document.getElementById("stage-preset");
 const noticeNode = document.getElementById("notice");
 const viewButtons = [...document.querySelectorAll("[data-avatar-view]")];
@@ -499,6 +502,9 @@ function initializeTalkingHead() {
       cameraZoomEnable: true,
       dracoEnabled: false,
       avatarMute: true,
+      // وضع القياس (?perf=1): لوحة FPS حقيقية من حلقة رسم TalkingHead نفسها.
+      statsNode: perfModeEnabled && perfStatsNode ? perfStatsNode : null,
+      statsStyle: perfModeEnabled ? "position:relative;top:auto;left:auto;" : null,
       // LUNA's behavior engine owns blink, gaze, breathing and head motion.
       avatarIdleEyeContact: 0,
       avatarIdleHeadMove: 0,
