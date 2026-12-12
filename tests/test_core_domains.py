@@ -60,6 +60,7 @@ FOUNDATION_MODULES = (
     'loky_error_log',
     'loky_notification_center',
     'loky_release_manager',
+    'loky_v5_capabilities',
 )
 
 MOVED_DOMAINS = {
