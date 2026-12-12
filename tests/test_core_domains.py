@@ -47,6 +47,7 @@ QUALITY_MODULES = (
     'loky_hidden_dependencies',
     'loky_knowledge_gap_detector',
     'loky_regression_detector',
+    'loky_task_checkpoints',
     'loky_task_evidence',
 )
 
