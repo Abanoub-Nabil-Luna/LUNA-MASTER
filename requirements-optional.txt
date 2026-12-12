@@ -185,3 +185,7 @@ bitsandbytes>=0.43
 # Optional, local-only analytical engine (MIT). The VEIO adapter exposes no SQL,
 # reads one allow-listed local file, and returns aggregate metadata only.
 duckdb==2.0.1
+
+# Optional LOKY-046 hand-gesture recognition (MediaPipe, Apache-2.0).
+# Loaded lazily only when the user requests gesture control; camera frames remain on-device.
+mediapipe>=0.10
