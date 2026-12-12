@@ -355,7 +355,7 @@ class TestLunaGate:
 
     def test_agent_shell_branch_protected_in_source(self):
         """حماية مصدر: فرع shell في الوكيل يستدعي البوابة قبل subprocess."""
-        source = Path('modules/core/loky_computer_agent.py').read_text(encoding='utf-8')
+        source = Path('modules/core/agents/loky_computer_agent.py').read_text(encoding='utf-8')
         require_pos = source.find('luna_gate.require("shell", cmd, origin="agent")')
         subprocess_pos = source.find('subprocess.run(cmd, shell=True')
         assert require_pos != -1, 'بوابة shell مفقودة من الوكيل'
