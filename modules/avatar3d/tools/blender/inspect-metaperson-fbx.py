@@ -47,11 +47,18 @@ AVATARSDK_VISEMES = {
 }
 KNOWN_SPECIAL_FACE_KEYS = {"laughter"}
 
+# Core body joints; Attractor supplies eye gaze through its real ARKit eyeLook
+# morphs, which VEIO's behavior bridge already drives directly.
 REQUIRED_BONES = (
-    "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftEye", "RightEye",
+    "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
     "LeftShoulder", "RightShoulder", "LeftArm", "RightArm", "LeftForeArm",
     "RightForeArm", "LeftHand", "RightHand", "LeftUpLeg", "RightUpLeg",
     "LeftLeg", "RightLeg", "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase",
+)
+EYE_BONES = ("LeftEye", "RightEye")
+EYE_GAZE_CHANNELS = (
+    "eyeLookDownLeft", "eyeLookDownRight", "eyeLookInLeft", "eyeLookInRight",
+    "eyeLookOutLeft", "eyeLookOutRight", "eyeLookUpLeft", "eyeLookUpRight",
 )
 
 
@@ -61,7 +68,7 @@ def _key(name: str) -> str:
 
 def _bone(name: str) -> str:
     value = _key(name)
-    for prefix in ("mixamorig", "armature"):
+    for prefix in ("mixamorig", "armature", "rig"):
         if value.startswith(prefix):
             value = value[len(prefix):]
     return value
@@ -126,10 +133,20 @@ def _assess_facial_mesh(shape_names: list[str], nonzero_shape_names: list[str]) 
         and not missing_deformation
         and no_duplicates
     )
+    eye_gaze_sources = {
+        target_name: channels["mapped_channels"].get(target_name)
+        for target_name in EYE_GAZE_CHANNELS
+    }
+    eye_gaze_ready = all(
+        source_name is not None and source_name in nonzero
+        for source_name in eye_gaze_sources.values()
+    )
     return {
         **channels,
         "facial_channels_without_vertex_deformation": missing_deformation,
         "has_unique_channel_mapping": no_duplicates,
+        "eye_gaze_morph_sources": eye_gaze_sources,
+        "has_eye_gaze_morph_fallback": eye_gaze_ready,
         "facial_morphs_ready": ready,
     }
 
@@ -152,6 +169,7 @@ def _armature_coverage(armature: Any) -> dict[str, Any]:
     bones = [str(bone.name) for bone in armature.data.bones]
     available = {_bone(name) for name in bones}
     missing = [name for name in REQUIRED_BONES if _bone(name) not in available]
+    missing_eye_bones = [name for name in EYE_BONES if _bone(name) not in available]
     return {
         "name": str(armature.name),
         "bone_count": len(bones),
@@ -159,6 +177,8 @@ def _armature_coverage(armature: Any) -> dict[str, Any]:
         "required_bones_present": len(REQUIRED_BONES) - len(missing),
         "required_bones_count": len(REQUIRED_BONES),
         "missing_required_bones": missing,
+        "missing_eye_bones": missing_eye_bones,
+        "has_eye_bone_pair": not missing_eye_bones,
         "has_complete_talkinghead_humanoid": not missing,
     }
 
