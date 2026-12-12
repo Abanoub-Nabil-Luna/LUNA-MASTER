@@ -55,6 +55,7 @@ QUALITY_MODULES = (
 )
 
 FOUNDATION_MODULES = (
+    'lok_assistant_profiles',
     'lok_automations',
     'lok_feature_catalog',
     'loky_error_log',
