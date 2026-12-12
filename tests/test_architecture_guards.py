@@ -50,7 +50,7 @@ GATE_EXEMPT_MODULES = [
     'core/features/loky_patch.py',
     'core/integrations/loky_plugin_runtime.py',
     'core/safety/loky_safety_net.py',
-    'core/loky_voice_services.py',
+    'core/core_voice/loky_voice_services.py',
     'core/integrations/luna_google_calendar.py',
     'core/integrations/luna_oauth.py',
     'core/agents/luna_windows_sandbox.py',

@@ -38,7 +38,7 @@
 - `loky_computer_agent` — مستورد من خارج core: 9
 - `loky_confidence_meter` — مستورد من خارج core: 2
 - `loky_control_sessions` — مستورد من خارج core: 6
-- `loky_emotional_intelligence` — مستورد من خارج core: 2
+- `loky_emotional_intelligence` — مستورد من خارج core: 3
 - `loky_friend` — مستورد من خارج core: 2
 - `loky_gradual_autonomy` — مستورد من خارج core: 2
 - `loky_legacy_agent_loop` — مستورد من خارج core: 1
@@ -56,19 +56,19 @@
 
 - `lok_wake_word` — مستورد من خارج core: 1
 - `loky_speech` — مستورد من خارج core: 11
-- `loky_turn_detection` — مستورد من خارج core: 1
+- `loky_turn_detection` — مستورد من خارج core: 2
 - `loky_voice_services` — مستورد من خارج core: 4
-- `luna_emotion_prosody` — مستورد من خارج core: 1
+- `luna_emotion_prosody` — مستورد من خارج core: 2
 - `luna_voice_profiles` — مستورد من خارج core: 7
 
 ## vision (2 وحدة)
 
-- `lok_visual_avatar` — مستورد من خارج core: 1
+- `lok_visual_avatar` — مستورد من خارج core: 2
 - `luna_avatar_display` — مستورد من خارج core: 2
 
 ## safety (9 وحدة)
 
-- `loky_audio_gate` — مستورد من خارج core: 1
+- `loky_audio_gate` — مستورد من خارج core: 2
 - `loky_chat_audit` — مستورد من خارج core: 2
 - `loky_forensics_lab` — مستورد من خارج core: 2
 - `loky_resource_budgets` — مستورد من خارج core: 1
@@ -141,7 +141,7 @@
 - `loky_patch` — مستورد من خارج core: 2
 - `loky_project_map` — مستورد من خارج core: 2
 - `loky_project_portfolio` — مستورد من خارج core: 2
-- `loky_qwencleo` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
+- `loky_qwencleo` — مستورد من خارج core: 1
 - `loky_skill_security` — مستورد من خارج core: 3
 - `loky_skills` — مستورد من خارج core: 6
 - `loky_skills_assessment` — مستورد من خارج core: 2
@@ -186,19 +186,19 @@
 - `lok_brand` — مستورد من خارج core: 2
 - `loky_persona` — مستورد من خارج core: 4
 - `loky_social_engine` — مستورد من خارج core: 5
-- `luna_avatar_behavior` — مستورد من خارج core: 6
+- `luna_avatar_behavior` — مستورد من خارج core: 7
 - `luna_avatar_companion` — مستورد من خارج core: 2
-- `luna_avatar_director` — مستورد من خارج core: 1
-- `luna_avatar_gaze` — مستورد من خارج core: 1
-- `luna_avatar_host` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
+- `luna_avatar_director` — مستورد من خارج core: 2
+- `luna_avatar_gaze` — مستورد من خارج core: 2
+- `luna_avatar_host` — مستورد من خارج core: 1
 - `luna_avatar_identity` — مستورد من خارج core: 1
-- `luna_avatar_interaction_contract` — مستورد من خارج core: 2
-- `luna_avatar_performance` — مستورد من خارج core: 3
-- `luna_avatar_presentation` — مستورد من خارج core: 3
+- `luna_avatar_interaction_contract` — مستورد من خارج core: 3
+- `luna_avatar_performance` — مستورد من خارج core: 4
+- `luna_avatar_presentation` — مستورد من خارج core: 5
 - `luna_control_room_layout` — مستورد من خارج core: 3
 - `luna_holographic_control_room` — مستورد من خارج core: 2
 - `luna_persona_profile` — مستورد من خارج core: 1
-- `luna_vrm_renderer` — مستورد من خارج core: 1
+- `luna_vrm_renderer` — مستورد من خارج core: 2
 
 ## الحالة
 

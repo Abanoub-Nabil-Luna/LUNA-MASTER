@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T18:31:59.849890+00:00",
+  "generated_at_utc": "2026-12-12T18:34:51.500236+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -6096,9 +6096,10 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_vision/lok_visual_avatar.py",
+          "modules/core/core_vision/luna_avatar_display.py",
           "modules/core/features/loky_unified.py",
           "modules/core/lok_visual_avatar.py",
-          "modules/core/luna_avatar_display.py",
           "modules/core/ui_support/luna_avatar_host.py"
         ],
         "code_matched_needle": [
@@ -6107,9 +6108,11 @@
           "visual_avatar",
           "visual_avatar",
           "visual_avatar",
+          "visual_avatar",
           "visual_avatar"
         ],
         "test_files": [
+          "tests/test_core_domains.py",
           "tests/test_luna_avatar_behavior.py",
           "tests/test_luna_avatar_display.py",
           "tests/test_luna_avatar_host.py",
@@ -6117,6 +6120,7 @@
           "tests/test_visual_avatar_source.py"
         ],
         "test_matched_needle": [
+          "visual_avatar",
           "visual_avatar",
           "visual_avatar",
           "visual_avatar",
