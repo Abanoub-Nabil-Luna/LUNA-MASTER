@@ -75,7 +75,7 @@
 - `loky_safety_net` — مستورد من خارج core: 7
 - `loky_source_rights` — مستورد من خارج core: 1
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 22
+- `luna_gate` — مستورد من خارج core: 23
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة)
@@ -94,7 +94,7 @@
 
 - `lok_assistant_profiles` — مستورد من خارج core: 6
 - `lok_automations` — مستورد من خارج core: 2
-- `lok_capabilities` — مستورد من خارج core: 21
+- `lok_capabilities` — مستورد من خارج core: 22
 - `lok_core` — مستورد من خارج core: 3
 - `lok_feature_catalog` — مستورد من خارج core: 1
 - `lok_partial_features` — مستورد من خارج core: 10

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T18:14:20.595343+00:00",
+  "generated_at_utc": "2026-12-12T18:14:38.211173+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -2959,7 +2959,7 @@
         "code_files": [
           "main.py",
           "modules/core/agents/loky_control_sessions.py",
-          "modules/core/lok_partial_features.py"
+          "modules/core/foundation/lok_partial_features.py"
         ],
         "code_matched_needle": [
           "وضع المراقب الهادئ",
@@ -6961,7 +6961,7 @@
         "code_files": [
           "main.py",
           "modules/core/foundation/lok_capabilities.py",
-          "modules/core/lok_partial_features.py",
+          "modules/core/foundation/lok_partial_features.py",
           "modules/core/loky_unified.py",
           "modules/integration/permissions_bridge.py"
         ],
@@ -7045,7 +7045,7 @@
       "evidence": {
         "code_files": [
           "modules/core/foundation/lok_capabilities.py",
-          "modules/core/lok_partial_features.py",
+          "modules/core/foundation/lok_partial_features.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7081,7 +7081,7 @@
         "code_files": [
           "main.py",
           "modules/core/foundation/lok_capabilities.py",
-          "modules/core/lok_partial_features.py",
+          "modules/core/foundation/lok_partial_features.py",
           "modules/core/loky_unified.py",
           "modules/integration/permissions_bridge.py"
         ],
@@ -7190,7 +7190,7 @@
         "code_files": [
           "main.py",
           "modules/core/foundation/lok_capabilities.py",
-          "modules/core/lok_partial_features.py",
+          "modules/core/foundation/lok_partial_features.py",
           "modules/core/loky_group10.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_unified.py",
@@ -7439,9 +7439,9 @@
           "modules/core/agents/luna_windows_sandbox.py",
           "modules/core/foundation/lok_capabilities.py",
           "modules/core/foundation/lok_core.py",
+          "modules/core/foundation/lok_partial_features.py",
           "modules/core/foundation/loky_focus_mode.py",
           "modules/core/foundation/loky_notify.py",
-          "modules/core/lok_partial_features.py",
           "modules/core/loky_extras.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_group4.py",
@@ -7598,7 +7598,7 @@
         "code_files": [
           "main.py",
           "modules/core/foundation/lok_capabilities.py",
-          "modules/core/lok_partial_features.py",
+          "modules/core/foundation/lok_partial_features.py",
           "modules/core/loky_unified.py",
           "modules/core/veio_background_jobs.py",
           "modules/ui/bridges.py"
@@ -7643,7 +7643,7 @@
         "code_files": [
           "main.py",
           "modules/core/foundation/lok_capabilities.py",
-          "modules/core/lok_partial_features.py",
+          "modules/core/foundation/lok_partial_features.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7679,7 +7679,7 @@
         "code_files": [
           "modules/core/foundation/lok_capabilities.py",
           "modules/core/foundation/lok_core.py",
-          "modules/core/lok_partial_features.py",
+          "modules/core/foundation/lok_partial_features.py",
           "modules/core/loky_unified.py",
           "modules/core/memory/luna_retention.py",
           "modules/foundation/permissions.py",
@@ -7805,7 +7805,7 @@
         "code_files": [
           "main.py",
           "modules/core/foundation/lok_capabilities.py",
-          "modules/core/lok_partial_features.py",
+          "modules/core/foundation/lok_partial_features.py",
           "modules/core/loky_unified.py",
           "modules/integration/permissions_bridge.py"
         ],

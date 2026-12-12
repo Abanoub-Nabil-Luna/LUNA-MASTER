@@ -60,6 +60,7 @@ FOUNDATION_MODULES = (
     'lok_capabilities',
     'lok_core',
     'lok_feature_catalog',
+    'lok_partial_features',
     'loky_error_log',
     'loky_focus_mode',
     'loky_foundation',
