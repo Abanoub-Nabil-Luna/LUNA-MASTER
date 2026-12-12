@@ -7,7 +7,10 @@ class VoiceInterruptionSourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = Path(__file__).resolve().parents[1]
-        cls.main = (cls.root / 'main.py').read_text(encoding='utf-8')
+        # تشغيل الصوت والمقاطعة انتقل إلى modules/services/voice_runtime.py (دفعة D1) —
+        # العقود تُفحص على النص المركب main.py + الوحدة كما في tests/main_source.py.
+        cls.main = ((cls.root / 'main.py').read_text(encoding='utf-8')
+                    + '\n' + (cls.root / 'modules' / 'services' / 'voice_runtime.py').read_text(encoding='utf-8'))
         cls.workers = (cls.root / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
         cls.registry = (cls.root / 'modules' / 'core' / 'lok_capabilities.py').read_text(encoding='utf-8')
         cls.status = json.loads((cls.root / 'data' / 'catalogs' / 'CAPABILITY_STATUS_AR.json').read_text(encoding='utf-8'))

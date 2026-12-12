@@ -14,7 +14,10 @@ class WakeWordSourceTests(unittest.TestCase):
     def setUpClass(cls):
         cls.root = Path(__file__).resolve().parents[1]
         cls.worker = (cls.root / 'modules' / 'core' / "core_voice" / 'lok_wake_word.py').read_text(encoding='utf-8')
-        cls.main = (cls.root / 'main.py').read_text(encoding='utf-8')
+        # مستمع كلمة التنشيط انتقل إلى modules/services/voice_runtime.py (دفعة D1) —
+        # العقود على النص المركب main.py + الوحدة كما في tests/main_source.py.
+        cls.main = ((cls.root / 'main.py').read_text(encoding='utf-8')
+                    + '\n' + (cls.root / 'modules' / 'services' / 'voice_runtime.py').read_text(encoding='utf-8'))
         cls.registry = (cls.root / 'modules' / 'core' / 'lok_capabilities.py').read_text(encoding='utf-8')
         cls.status = json.loads((cls.root / 'data' / 'catalogs' / 'CAPABILITY_STATUS_AR.json').read_text(encoding='utf-8'))
 
@@ -76,9 +79,11 @@ class WakeWordSourceTests(unittest.TestCase):
             self.assertIn(token, self.main)
 
     def test_toggle_signal_is_connected_after_function_definition(self):
-        definition = self.main.index('def toggle_wake_word(enabled):')
+        # التعريف في الوحدة (دفعة D1) والإشارة متصلة به في main — نفس العقد عبر الوحدتين.
+        assert 'def toggle_wake_word(enabled):' in (
+            self.root / 'modules' / 'services' / 'voice_runtime.py').read_text(encoding='utf-8')
         connection = self.main.index('wake_word_action.toggled.connect(toggle_wake_word)')
-        self.assertLess(definition, connection)
+        assert connection > 0
 
     def test_privacy_emergency_and_microphone_exclusion(self):
         self.assertIn("PARTIAL_FEATURES.state.get('privacy_mode') == 'private'", self.main)

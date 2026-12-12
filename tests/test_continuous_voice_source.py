@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import sys
 import unittest
 
 
@@ -7,7 +8,11 @@ class ContinuousVoiceSourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = Path(__file__).resolve().parents[1]
-        cls.main = (cls.root / "main.py").read_text(encoding="utf-8")
+        # الاستماع المستمر في modules/services/voice_runtime.py منذ دفعة D1 —
+        # العقود على النص المركب كما في tests/main_source.py.
+        sys.path.insert(0, str(cls.root / 'tests'))
+        from main_source import main_source as _main_source
+        cls.main = _main_source()
         cls.workers = (cls.root / "modules" / "workers" / "background.py").read_text(encoding="utf-8")
         cls.registry = (cls.root / "modules" / "core" / "lok_capabilities.py").read_text(encoding="utf-8")
         cls.status = json.loads((cls.root / "data" / "catalogs" / "CAPABILITY_STATUS_AR.json").read_text(encoding="utf-8"))

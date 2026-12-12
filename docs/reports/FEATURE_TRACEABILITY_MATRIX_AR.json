@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T20:32:58.440378+00:00",
+  "generated_at_utc": "2026-12-12T22:19:40.369970+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -6196,10 +6196,10 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/features/loky_unified.py"
+          "modules/core/features/loky_unified.py",
+          "modules/services/voice_runtime.py"
         ],
         "code_matched_needle": [
           "voice_interruption",
@@ -6625,9 +6625,9 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/features/loky_unified.py"
+          "modules/core/features/loky_unified.py",
+          "modules/services/voice_runtime.py"
         ],
         "code_matched_needle": [
           "voice_input",
@@ -6660,9 +6660,9 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/features/loky_unified.py",
+          "modules/services/voice_runtime.py",
           "modules/ui/settings_slots.py"
         ],
         "code_matched_needle": [
@@ -6700,18 +6700,22 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
-          "modules/core/features/loky_unified.py"
+          "modules/core/features/loky_unified.py",
+          "modules/services/voice_runtime.py"
         ],
         "code_matched_needle": [
+          "wake_word_listener",
           "wake_word_listener",
           "wake_word_listener",
           "wake_word_listener",
           "wake_word_listener"
         ],
         "test_files": [
+          "tests/test_voice_runtime_extraction.py",
           "tests/test_wake_word_source.py"
         ],
         "test_matched_needle": [
+          "wake_word_listener",
           "wake_word_listener"
         ],
         "capability_label": "كلمة التنشيط لوك عبر التعرف الصوتي المحلي"
@@ -6739,9 +6743,11 @@
           "modules/core/core_foundation/lok_core.py",
           "modules/core/features/loky_group3.py",
           "modules/core/features/loky_unified.py",
+          "modules/services/voice_runtime.py",
           "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
+          "continuous_voice",
           "continuous_voice",
           "continuous_voice",
           "continuous_voice",
@@ -6754,9 +6760,11 @@
           "tests/test_egyptian_voice_backends.py",
           "tests/test_loky_evidence_groups_1_5.py",
           "tests/test_voice_interruption_source.py",
+          "tests/test_voice_runtime_extraction.py",
           "tests/test_wake_word_source.py"
         ],
         "test_matched_needle": [
+          "continuous_voice",
           "continuous_voice",
           "continuous_voice",
           "continuous_voice",
@@ -7770,6 +7778,7 @@
           "modules/integration/gates.py",
           "modules/learning/self_improvement.py",
           "modules/services/agent_tools.py",
+          "modules/services/voice_runtime.py",
           "modules/ui/integrations_center.py",
           "modules/ui/page_actions.py",
           "modules/ui/settings_slots.py",
@@ -7785,6 +7794,7 @@
           "إيقاف الطوارئ",
           "emergency_stop",
           "إيقاف الطوارئ",
+          "emergency_stop",
           "emergency_stop",
           "emergency_stop",
           "emergency_stop",

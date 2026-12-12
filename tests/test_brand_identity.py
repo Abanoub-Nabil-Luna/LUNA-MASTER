@@ -4,7 +4,12 @@ BASE = Path(__file__).resolve().parents[1]
 
 
 def test_product_brand_and_assistant_persona_are_separate():
-    main = (BASE / "main.py").read_text(encoding="utf-8")
+    # تشغيل الصوت (ومعه WakeWordWorker) في modules/services/voice_runtime.py منذ دفعة D1 —
+    # عقود الهوية تُفحص على النص المركب main.py + الوحدات المستخرجة.
+    import sys
+    sys.path.insert(0, str(BASE / 'tests'))
+    from main_source import main_source
+    main = main_source()
     brand = (BASE / "modules" / "core" / "ui_support" / "lok_brand.py").read_text(encoding="utf-8")
 
     assert "app.setApplicationName('VEIO')" in main
