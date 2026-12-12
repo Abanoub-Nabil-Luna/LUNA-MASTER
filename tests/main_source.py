@@ -13,6 +13,7 @@ EXTRACTED_PARTS = (
     'services/agent_tools',
     'services/llm_wrappers',
     'services/voice_runtime',
+    'services/chat_runtime',
     'ui/study_menu',
     'ui/feature_centers',
     'ui/integrations_center',

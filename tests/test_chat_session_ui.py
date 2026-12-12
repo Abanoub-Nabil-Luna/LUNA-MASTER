@@ -3,15 +3,16 @@ import re
 from pathlib import Path
 
 MAIN = Path(__file__).resolve().parents[1] / 'main.py'
+MODULE = Path(__file__).resolve().parents[1] / 'modules' / 'services' / 'chat_runtime.py'
 from main_source import main_source as _main_source
 SOURCE = _main_source()
 TREE = ast.parse(SOURCE)
 TITLE_NODE = next(
-    node for node in TREE.body
+    node for node in ast.parse(MODULE.read_text(encoding='utf-8')).body
     if isinstance(node, ast.FunctionDef) and node.name == 'make_conversation_title'
 )
 _NAMESPACE = {'re': re}
-exec(compile(ast.Module(body=[TITLE_NODE], type_ignores=[]), str(MAIN), 'exec'), _NAMESPACE)
+exec(compile(ast.Module(body=[TITLE_NODE], type_ignores=[]), str(MODULE), 'exec'), _NAMESPACE)
 make_conversation_title = _NAMESPACE['make_conversation_title']
 
 

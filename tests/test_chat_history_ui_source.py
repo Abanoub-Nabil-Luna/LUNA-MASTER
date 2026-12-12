@@ -15,5 +15,5 @@ def test_chat_history_search_and_context_menu_are_wired():
 def test_chat_history_pin_delete_and_persistence_are_implemented():
     source = _main_source()
     assert "session['pinned'] = not bool(session.get('pinned'))" in source
-    assert "CHAT_DATA['sessions'] = [s for s in CHAT_DATA['sessions'] if s.get('id') != session.get('id')]" in source
+    assert "chat_data()['sessions'] = [s for s in chat_data()['sessions'] if s.get('id') != session.get('id')]" in source
     assert "persist_chats(); render_active_session()" in source

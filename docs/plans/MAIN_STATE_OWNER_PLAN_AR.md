@@ -63,3 +63,19 @@
 في PR مستقل. بدون موافقة تبقى المرحلة 4 متوقفة، وننتقل لبنود المرحلة 6 القابلة
 للتنفيذ من بيئة Linux (تم: دليل VEIO، هذه الخطة؛ يبقى: Credential Manager/DPAPI
 وقياسات الأداء — جهاز Windows فقط).
+
+## 6. سجل التنفيذ
+
+- **D1 — حالة الصوت/الاستماع**: تمت في `modules/services/voice_runtime.py`
+  (PR #196). main.py: 7730 → 7351 سطرًا. المجموعة الكاملة مطابقة لخط الأساس.
+- **D2 — حالة المحادثة (الجزء أ)**: تمت في `modules/services/chat_runtime.py`
+  (مالك CHAT_DATA وCHAT_EVENT_STORE وconversation + الدوال الثماني المنقولة
+  حرفيًا: new_session_data وactive_session وpersist_chats وrefresh_system_prompt
+  وmake_conversation_title و_mirror_to_conversation و_replaced_mirrored_user_turn
+  وrebuild_conversation؛ التهيئة عبر initialize() في نفس موضع كتلة الإقلاع
+  القديمة، والقراءات من main عبر chat_data()/conversation_ref()).
+  main.py: 7351 → 7238 سطرًا. قائمة فشل المجموعة الكاملة مطابقة حرفيًا
+  لخط الأساس. الحرس: tests/test_chat_runtime_extraction.py.
+- **D2 (الجزء ب) — المرفقات attached_files**: لم تُنقل بعد (~152 إحالة، أغلبها
+  في أوامر دراسة الوسائط) — دفعة تالية مستقلة بنفس النمط.
+- **D3/D4**: كما في الخطة أعلاه (دوال مساعدة نقية، ثم send_message أخيرًا).
