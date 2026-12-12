@@ -47,7 +47,7 @@ def test_main_wires_monitor_selection_and_per_task_image_consent():
 
 
 def test_multi_monitor_coordinate_validation_is_present():
-    source = (CORE / "loky_computer_agent.py").read_text(encoding="utf-8")
+    source = (CORE / "agents" / "loky_computer_agent.py").read_text(encoding="utf-8")
     assert "def _point(self, x: int, y: int)" in source
     assert "فراغ بين الشاشات" in source
     assert "SetCursorPos" in source
