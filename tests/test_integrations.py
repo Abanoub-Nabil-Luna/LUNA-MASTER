@@ -535,6 +535,9 @@ def test_windows_mcp_rejects_userinfo_and_fragment():
 
 def test_main_wires_integrations_safely():
     main = (ROOT / 'main.py').read_text(encoding='utf-8')
+    # دفعة 24: وحدات الواجهة المستخرجة؛ مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
+    for _extracted_ui in ('study_menu', 'feature_centers', 'integrations_center', 'semantic_memory_page'):
+        main = main + '\n' + (ROOT / 'modules' / 'ui' / (_extracted_ui + '.py')).read_text(encoding='utf-8')
     WORKERS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
     # أدوات الوكيل مستخرجة إلى modules/services/agent_tools.py (المرحلة الثالثة).
     AGENT_TOOLS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'services' / 'agent_tools.py').read_text(encoding='utf-8')

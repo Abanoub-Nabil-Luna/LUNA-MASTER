@@ -1,0 +1,220 @@
+# -*- coding: utf-8 -*-
+"""قائمة أدوات الدراسة ومؤقت التركيز — منتقاة حرفيًا من main.py (المرحلة 3، دفعة 24).
+
+عقد ربط صارم بنمط services/commands وservices/agent_tools: `bind(**services)`
+يقبل 8 أسماء لا غير (فتبقى أجسام الدوال حرفية بلا أي تعديل) ويرفض
+الناقص والزائد. كل الأسماء المربوطة تُقرأ وقت تنفيذ الدوال لا وقت التثبيت،
+والربط في main قبل `app.exec()` — مكافئ لنطاق main السابق.
+"""
+from __future__ import annotations
+
+import re
+
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import (QDialog, QHBoxLayout, QInputDialog, QLabel,
+                               QMenu, QMessageBox, QPushButton,
+                               QVBoxLayout, QWidget)
+
+REQUIRED = (
+    'STUDY_SUITE',
+    'message_input',
+    'send_message',
+    'start_focus_session',
+    'stop_focus_session',
+    'study_tools_button',
+    'study_tools_page_button',
+    'window',
+)
+_bound: dict = {}
+
+STUDY_SUITE = None
+message_input = None
+send_message = None
+start_focus_session = None
+stop_focus_session = None
+study_tools_button = None
+study_tools_page_button = None
+window = None
+
+def bind(**services) -> None:
+    """يربط خدمات الوحدة بالأسماء الأصلية — يرفض الناقص والزائد (fail-closed)."""
+    missing = [name for name in REQUIRED if name not in services]
+    extra = [name for name in services if name not in REQUIRED]
+    if missing or extra:
+        raise TypeError(f'study_menu bind: missing={missing} extra={extra}')
+    for name, value in services.items():
+        globals()[name] = value
+    _bound.update(services)
+
+
+def bound() -> dict:
+    """أسماء الخدمات المربوطة فعليًا (للحراسة والاختبارات)."""
+    return dict(_bound)
+
+
+def show_study_tools_menu():
+    anchor = STUDY_MENU_ANCHOR if isinstance(STUDY_MENU_ANCHOR, QWidget) else study_tools_button
+    menu = QMenu(anchor)
+
+    def add_group(title, items):
+        submenu = menu.addMenu(title)
+        for label, prompt in items:
+            action = submenu.addAction(label)
+            if prompt == '__focus_timer__':
+                action.triggered.connect(lambda checked=False: show_study_focus_timer(25))
+            elif prompt == '__compare__':
+                def ask_compare(checked=False):
+                    first, ok = QInputDialog.getText(window, 'مقارنة مفاهيم', 'اكتب المفهوم الأول:')
+                    if not ok or not first.strip(): return
+                    second, ok = QInputDialog.getText(window, 'مقارنة مفاهيم', 'اكتب المفهوم الثاني:')
+                    if ok and second.strip():
+                        message_input.setPlainText(f'قارن بين مفهومين: {first.strip()} | {second.strip()}')
+                        send_message()
+                action.triggered.connect(ask_compare)
+            elif prompt == '__source_question__':
+                def ask_source_question(checked=False):
+                    question, ok = QInputDialog.getText(window, 'اسأل من الملف', 'اكتب سؤالك عن الملف المرفق أو المصدر المحفوظ:')
+                    if ok and question.strip():
+                        message_input.setPlainText('اسأل من الملف: ' + question.strip())
+                        send_message()
+                action.triggered.connect(ask_source_question)
+            elif prompt == '__notebook_create__':
+                def create_notebook_from_menu(checked=False):
+                    title, ok = QInputDialog.getText(window, 'دفتر دراسة جديد', 'اسم الدفتر أو المادة:')
+                    if ok and title.strip():
+                        message_input.setPlainText('دفتر دراسة: ' + title.strip())
+                        send_message()
+                action.triggered.connect(create_notebook_from_menu)
+            elif prompt == '__notebook_add__':
+                def add_to_notebook_from_menu(checked=False):
+                    notebooks = STUDY_SUITE.list_notebooks()
+                    if not notebooks:
+                        QMessageBox.information(window, 'دفاتر الدراسة', 'أنشئ دفترًا أولًا، ثم أرفق الملف واختر إضافته إليه.')
+                        return
+                    labels = [f"{row.get('title', 'دفتر')} — {row.get('subject', 'عام')} ({row.get('id', '')})" for row in notebooks]
+                    choice, ok = QInputDialog.getItem(window, 'اختيار دفتر', 'أضف الملف المرفق إلى:', labels, 0, False)
+                    if ok and choice:
+                        notebook_id = choice.rsplit('(', 1)[-1].rstrip(')')
+                        message_input.setPlainText('أضف المصدر إلى الدفتر ' + notebook_id)
+                        send_message()
+                action.triggered.connect(add_to_notebook_from_menu)
+            elif prompt == '__plan__':
+                def make_plan_from_menu(checked=False):
+                    subject, ok = QInputDialog.getText(window, 'خطة مذاكرة', 'اسم المادة:')
+                    if not ok or not subject.strip(): return
+                    topics, ok = QInputDialog.getText(window, 'موضوعات الخطة', 'اكتب الموضوعات وافصل بينها بفاصلة:')
+                    if not ok or not topics.strip(): return
+                    exam_date, ok = QInputDialog.getText(window, 'موعد الامتحان', 'التاريخ بصيغة YYYY-MM-DD:')
+                    if not ok or not re.fullmatch(r'20\d{2}-\d{2}-\d{2}', exam_date.strip()):
+                        QMessageBox.warning(window, 'تاريخ غير صحيح', 'اكتب التاريخ بصيغة YYYY-MM-DD.')
+                        return
+                    minutes, ok = QInputDialog.getInt(window, 'وقت المذاكرة', 'دقائق المذاكرة يوميًا:', 60, 15, 600, 15)
+                    if ok:
+                        message_input.setPlainText(f'خطة مذاكرة: {subject.strip()} | {topics.strip()} | {exam_date.strip()} | {minutes}')
+                        send_message()
+                action.triggered.connect(make_plan_from_menu)
+            else:
+                action.triggered.connect(lambda checked=False, value=prompt: (message_input.setPlainText(value), send_message()))
+
+    add_group('📖 فهم المادة والمصادر', [
+        ('تلخيص الملف', 'لخص الملف'), ('ملاحظات Cornell', 'ملاحظات كورنيل'),
+        ('اسأل سؤالًا من الملف', '__source_question__'), ('دليل مذاكرة شامل', 'اعمل دليل مذاكرة'),
+        ('قاموس المصطلحات', 'اعمل قاموس مصطلحات'), ('ورقة القوانين', 'اعمل ورقة قوانين'),
+        ('قارن بين مفهومين', '__compare__'), ('خريطة ذهنية', 'اعمل خريطة ذهنية'),
+        ('عرض شرائح للمذاكرة', 'اعمل عرض شرائح'), ('ملخص صوتي', 'اعمل ملخص صوتي'),
+        ('تلخيص فيديو/محاضرة', 'لخص الفيديو')])
+    add_group('📝 الاختبارات والتدريب', [
+        ('اختبار تشخيصي', 'اعمل اختبار تشخيصي'), ('امتحان متنوع 15 سؤال', 'اعمل امتحان متنوع 15 سؤال'),
+        ('امتحان سريع 5 أسئلة', 'اعمل امتحان سريع 5 سؤال'), ('إنشاء 20 بطاقة مراجعة', 'اعمل بطاقات مراجعة 20'),
+        ('مراجعة البطاقات المستحقة', 'راجع بطاقاتي'), ('درس علاجي حسب أخطائي', 'اعمل درس علاجي'),
+        ('تعلم موجّه سؤالًا بسؤال', 'ابدأ التعلم الموجه'), ('تقييم المستوى', 'تقييم المستوى'),
+        ('تحدي اليوم', 'تحدي اليوم'), ('إجابات التحدي', 'إجابات التحدي')])
+    add_group('📅 التخطيط والمتابعة', [
+        ('إنشاء دفتر دراسة', '__notebook_create__'), ('إضافة الملف إلى دفتر', '__notebook_add__'),
+        ('عرض دفاتر الدراسة', 'اعرض دفاتر الدراسة'), ('خطة مذاكرة جديدة', '__plan__'),
+        ('مهام خطة اليوم', 'خطة اليوم'),
+        ('تقرير التقدم الدراسي', 'تقدمي الدراسي'), ('حصاد اليوم الدراسي', 'حصاد اليوم'),
+        ('مؤقت تركيز 25 دقيقة', '__focus_timer__')])
+    menu.exec(anchor.mapToGlobal(anchor.rect().bottomLeft()))
+
+
+def show_study_focus_timer(minutes=25):
+    """A small Pomodoro timer; records elapsed focus time locally."""
+    dialog = QDialog(window)
+    dialog.setWindowTitle('مؤقت التركيز — VEIO')
+    dialog.setMinimumWidth(330)
+    layout = QVBoxLayout(dialog)
+    title = QLabel('وقت تركيز بدون مقاطعة')
+    title.setAlignment(Qt.AlignCenter)
+    title.setObjectName('focusTitle')
+    clock = QLabel(f'{int(minutes):02d}:00')
+    clock.setAlignment(Qt.AlignCenter)
+    clock.setObjectName('focusClock')
+    status = QLabel('اضغط بدء لبدء جلسة التركيز.')
+    status.setAlignment(Qt.AlignCenter)
+    buttons = QHBoxLayout()
+    start_btn = QPushButton('بدء')
+    reset_btn = QPushButton('إعادة')
+    close_btn = QPushButton('إغلاق')
+    buttons.addWidget(start_btn); buttons.addWidget(reset_btn); buttons.addWidget(close_btn)
+    layout.addWidget(title); layout.addWidget(clock); layout.addWidget(status); layout.addLayout(buttons)
+    remaining = max(1, min(int(minutes), 180)) * 60
+    elapsed = 0
+    timer = QTimer(dialog); timer.setInterval(1000)
+    paused = True
+
+    def render():
+        clock.setText(f'{remaining // 60:02d}:{remaining % 60:02d}')
+
+    recorded = False
+
+    def tick():
+        nonlocal remaining, elapsed, recorded
+        remaining = max(0, remaining - 1); elapsed += 1; render()
+        if remaining == 0:
+            timer.stop(); stop_focus_session(); start_btn.setEnabled(False); status.setText('انتهت جلسة التركيز! خذ استراحة قصيرة.')
+            try:
+                STUDY_SUITE.record_study_session('جلسة تركيز', max(1, elapsed // 60), 'اكتملت جلسة المؤقت'); recorded = True
+            except Exception: pass
+            QMessageBox.information(dialog, 'انتهى وقت التركيز', 'أحسنت! تم تسجيل جلسة المذاكرة.')
+
+    def toggle():
+        nonlocal paused
+        if paused:
+            try:
+                start_focus_session(max(1, (remaining + 59) // 60))
+            except ValueError as error:
+                QMessageBox.warning(dialog, 'تعذر بدء التركيز', str(error))
+                return
+            paused = False; timer.start(); start_btn.setText('إيقاف مؤقت'); status.setText('ركز في المهمة الحالية. إشعارات VEIO مكتومة.')
+        else:
+            paused = True; timer.stop(); stop_focus_session()
+            start_btn.setText('متابعة'); status.setText('المؤقت متوقف مؤقتًا؛ أُعيدت إشعارات VEIO.')
+
+    def flush_partial():
+        # Closing or resetting early still counts the whole minutes already focused.
+        nonlocal recorded
+        if not recorded and elapsed >= 60:
+            try:
+                STUDY_SUITE.record_study_session('جلسة تركيز', elapsed // 60, 'جلسة مؤقت أُنهيت قبل اكتمالها'); recorded = True
+            except Exception: pass
+
+    def reset():
+        nonlocal remaining, elapsed, paused, recorded
+        timer.stop(); stop_focus_session(); flush_partial(); recorded = False; remaining = max(1, min(int(minutes), 180)) * 60; elapsed = 0; paused = True
+        start_btn.setEnabled(True); start_btn.setText('بدء'); status.setText('تمت إعادة ضبط المؤقت.'); render()
+
+    start_btn.clicked.connect(toggle); reset_btn.clicked.connect(reset); close_btn.clicked.connect(dialog.accept)
+    timer.timeout.connect(tick)
+    dialog.finished.connect(lambda _result: stop_focus_session())
+    render(); dialog.exec()
+    timer.stop(); stop_focus_session(); flush_partial()
+
+
+def open_study_tools_from_page():
+    global STUDY_MENU_ANCHOR
+    STUDY_MENU_ANCHOR = study_tools_page_button
+    try:
+        show_study_tools_menu()
+    finally:
+        STUDY_MENU_ANCHOR = None

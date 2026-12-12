@@ -9,6 +9,9 @@ MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
 # أدوات الوكيل مستخرجة إلى modules/services/agent_tools.py (المرحلة الثالثة)؛
 # مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
 MAIN = MAIN + '\n' + (ROOT / 'modules' / 'services' / 'agent_tools.py').read_text(encoding='utf-8')
+# دفعة 24: وحدات الواجهة المستخرجة؛ مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
+for _extracted_ui in ("study_menu", "feature_centers", "integrations_center", "semantic_memory_page"):
+    MAIN = MAIN + '\n' + (ROOT / 'modules' / 'ui' / (_extracted_ui + '.py')).read_text(encoding='utf-8')
 
 
 def _module_source(dotted: str) -> str:

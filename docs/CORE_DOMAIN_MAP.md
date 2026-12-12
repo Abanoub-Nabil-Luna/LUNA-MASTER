@@ -128,13 +128,13 @@
 - `loky_group11` — مستورد من خارج core: 4
 - `loky_group12` — مستورد من خارج core: 2
 - `loky_group13` — مستورد من خارج core: 2
-- `loky_group2` — مستورد من خارج core: 5
-- `loky_group3` — مستورد من خارج core: 3
+- `loky_group2` — مستورد من خارج core: 6
+- `loky_group3` — مستورد من خارج core: 4
 - `loky_group4` — مستورد من خارج core: 3
 - `loky_group5` — مستورد من خارج core: 3
-- `loky_group6` — مستورد من خارج core: 3
-- `loky_group7` — مستورد من خارج core: 3
-- `loky_group8` — مستورد من خارج core: 3
+- `loky_group6` — مستورد من خارج core: 4
+- `loky_group7` — مستورد من خارج core: 4
+- `loky_group8` — مستورد من خارج core: 4
 - `loky_group9` — مستورد من خارج core: 3
 - `loky_hub` — مستورد من خارج core: 2
 - `loky_hybrid_runtime` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
@@ -165,7 +165,7 @@
 - `luna_duckdb_analysis` — مستورد من خارج core: 2
 - `luna_file_search` — مستورد من خارج core: 3
 - `luna_google_calendar` — مستورد من خارج core: 2
-- `luna_integrations` — مستورد من خارج core: 7
+- `luna_integrations` — مستورد من خارج core: 8
 - `luna_oauth` — مستورد من خارج core: 3
 
 ## quality (9 وحدة) — منقول جزئيًا (8/9)

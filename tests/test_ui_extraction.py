@@ -85,9 +85,12 @@ def _ensure_minimal_qt():
                            'QRectF', 'Qt', 'QTimer', 'Signal', 'Slot'),
         'PySide6.QtGui': ('QColor', 'QPainter', 'QPainterPath', 'QPen',
                           'QRadialGradient', 'QTextCursor'),
-        'PySide6.QtWidgets': ('QDialog', 'QFrame', 'QHBoxLayout', 'QLabel',
-                              'QPushButton', 'QTextEdit', 'QToolButton',
-                              'QVBoxLayout'),
+        'PySide6.QtWidgets': ('QApplication', 'QCheckBox', 'QComboBox', 'QDialog',
+                              'QFrame', 'QHBoxLayout', 'QInputDialog', 'QLabel',
+                              'QLineEdit', 'QMenu', 'QMessageBox', 'QPushButton',
+                              'QScrollArea', 'QTabWidget', 'QTextBrowser',
+                              'QTextEdit', 'QListWidgetItem', 'QToolButton',
+                              'QVBoxLayout', 'QWidget'),
     }
     def _qobject_ok(o):
         try:
