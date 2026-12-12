@@ -10631,4 +10631,20 @@ _bind_worker_services(
     warm_up_asr=warm_up_asr,
     whisper_transcribe=whisper_transcribe,
 )
+# Proactive Core background host — opt-in and disabled by default.
+# The host remains Qt-free; it starts only after all desktop services are initialized.
+_background_host = None
+if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
+    try:
+        from modules.host.veio_background_host import BackgroundHost
+        _background_host = BackgroundHost(
+            store_dir=Path('lok_data') / 'background_host',
+            logger=lambda name, data: LOK.audit(f'bg_host_{name}', data))
+        _background_host.start()
+        app.aboutToQuit.connect(lambda: _background_host.stop(timeout=3.0))
+        LOK.audit('background_host_started', {'poll_sources': _background_host.poll_sources()})
+    except Exception as _bg_exc:
+        LOK.audit('background_host_start_failed', {'error': repr(_bg_exc)[:200]})
+        _background_host = None
+
 sys.exit(app.exec())

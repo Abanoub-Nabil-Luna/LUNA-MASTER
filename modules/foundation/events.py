@@ -43,6 +43,13 @@ EVENT_SCHEMAS: dict = {
     'memory.deleted': {'memory_id'},
     # صحة الوحدات
     'module.health_changed': {'module_id', 'health'},
+    # الاستباقية والتكاملات (Proactive Core — الدفعة 1)
+    'integration.event_received': {'source', 'kind', 'event_key'},
+    'proactive.decision': {'event_key', 'decision'},
+    'proactive.brief_ready': {'brief_id'},
+    'approval.requested': {'request_id', 'action'},
+    'approval.resolved': {'request_id', 'decision'},
+    'durable.task_updated': {'task_id', 'state'},
 }
 
 # قواعد أنواع الحقول — القيم خارج النوع تُرفض (fail-closed على التحقق).
