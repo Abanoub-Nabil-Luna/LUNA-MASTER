@@ -24,7 +24,7 @@ class ContinuousVoiceSourceTests(unittest.TestCase):
         self.assertIn("continuous_voice_action.toggled.connect", self.main)
 
     def test_listener_uses_local_arabic_whisper_and_skips_silence(self):
-        speech = (self.root / "modules" / "core" / "loky_speech.py").read_text(encoding="utf-8")
+        speech = (self.root / "modules" / "core" / "core_voice" / "loky_speech.py").read_text(encoding="utf-8")
         self.assertIn("warm_up_asr()", self.workers)
         self.assertIn("WhisperModel(name, device='cpu', compute_type='int8')", speech)
         self.assertIn("def warm_up_asr()", speech)

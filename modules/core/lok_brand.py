@@ -1,34 +1,13 @@
-"""اسم المنتج هو «VEIO / فيو»، واسم شخصية المساعد هو «LUNA / لونا» (كان اسمها الداخلي القديم LOKY / لوكي).
+# -*- coding: utf-8 -*-
+"""طبقة توافق (المرحلة 3، دفعة 23 — مجال ui_support): التنفيذ الحقيقي في ui_support/lok_brand.py.
 
-مبدأ التغيير: VEIO هو اسم التطبيق، وLUNA هو اسم الشخصية. نحتفظ بأسماء وحدات البرمجة القديمة مؤقتًا حتى لا تنكسر الاستيرادات.
+هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
+`lok_brand` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
+الهوية والحالة و`__doc__` و`monkeypatch.setattr` تعمل كما لو كان الملف
+في مكانه الأصلي، بلا أي ازدواج.
 """
-from __future__ import annotations
+import importlib
+import sys
 
-import re
-
-APP_BRAND_AR = "فيو"
-APP_BRAND_EN = "VEIO"
-PERSONA_AR = "لونا"
-PERSONA_EN = "LUNA"
-
-# brandify renders assistant messages, so it intentionally uses the persona name.
-BRAND_AR = PERSONA_AR
-BRAND_EN = PERSONA_EN
-
-_AR_LETTER = "؀-ۿ"
-# «LOKY» ككلمة لوحدها (مش LOKY_API_KEY ولا LOKY.zip ولا LOKY-V5) و«لوكي» بالعربي
-_DISPLAY_EN = re.compile(r"(?<![A-Za-z0-9_])LOKY(?![A-Za-z0-9_.\-/\\])")
-_DISPLAY_AR = re.compile("(?:لوكي|ليو)")
-_INPUT_AR = re.compile(rf"(?<![{_AR_LETTER}])(?:لونا|ليو|LUNA|LOKY)(?![{_AR_LETTER}])", re.I)
-
-
-def brandify(text) -> str:
-    """للعرض: بدّل اسم المساعد القديم بالجديد (ما بيلمسش أسماء المتغيرات/الملفات)."""
-    s = str(text if text is not None else "")
-    s = _DISPLAY_AR.sub(BRAND_AR, s)
-    return _DISPLAY_EN.sub(BRAND_AR, s)
-
-
-def normalize_input(text) -> str:
-    """للإدخال: «LUNA» أو «لونا» → اسم الأمر القديم «لوكي» عشان كل الأوامر والـ regex القديمة تشتغل بالاسم الجديد."""
-    return _INPUT_AR.sub("لوكي", str(text if text is not None else ""))
+_impl = importlib.import_module('ui_support.lok_brand')
+sys.modules[__name__] = _impl

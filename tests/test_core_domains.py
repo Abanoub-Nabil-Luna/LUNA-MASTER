@@ -54,6 +54,21 @@ QUALITY_MODULES = (
     'luna_forecasting',
 )
 
+FEATURES_MODULES = (
+    'loky_group1', 'loky_group2', 'loky_group3', 'loky_group4',
+    'loky_group5', 'loky_group6', 'loky_group7', 'loky_group8',
+    'loky_group9', 'loky_group10', 'loky_group11', 'loky_group12',
+    'loky_group13', 'loky_extras', 'loky_extra_hub', 'loky_hub',
+    'loky_unified', 'loky_unified_architecture', 'loky_skills',
+    'loky_skill_security', 'loky_skills_assessment',
+    'loky_document_tools', 'loky_auto_documentation', 'loky_briefing',
+    'loky_capability_benchmark', 'loky_evolution_map',
+    'loky_experiment_branches', 'loky_finetuning', 'loky_hybrid_runtime',
+    'loky_patch', 'loky_project_map', 'loky_project_portfolio',
+    'loky_qwencleo', 'loky_user_experiment_log', 'veio_durable_runner',
+    'veio_proactive_v2', 'veio_task_board',
+)
+
 # NOTE: the physical package is core_foundation/ (not foundation/) on purpose:
 # modules/foundation/ is a real pre-existing package (secrets, permissions, ...)
 # and a same-named subpackage would shadow it once modules/core is on sys.path.
@@ -79,12 +94,56 @@ FOUNDATION_MODULES = (
     'veio_tool_registry',
 )
 
+INTEGRATIONS_MODULES = (
+    'loky_extensions', 'loky_file_relations', 'loky_link',
+    'loky_office_package', 'loky_plugin_runtime',
+    'loky_plugin_signatures', 'luna_data_analysis', 'luna_docling',
+    'luna_duckdb_analysis', 'luna_file_search', 'luna_google_calendar',
+    'luna_integrations', 'luna_oauth',
+)
+
+SAFETY_MODULES = (
+    'loky_audio_gate', 'loky_chat_audit', 'loky_forensics_lab',
+    'loky_resource_budgets', 'loky_safety_net', 'loky_source_rights',
+    'loky_thermal_guard', 'luna_gate', 'veio_approval_inbox',
+)
+
+UI_SUPPORT_MODULES = (
+    'lok_avatars', 'lok_brand', 'loky_persona', 'loky_social_engine',
+    'luna_avatar_behavior', 'luna_avatar_companion', 'luna_avatar_director',
+    'luna_avatar_gaze', 'luna_avatar_host', 'luna_avatar_identity',
+    'luna_avatar_interaction_contract', 'luna_avatar_performance',
+    'luna_avatar_presentation', 'luna_control_room_layout',
+    'luna_holographic_control_room', 'luna_persona_profile',
+    'luna_vrm_renderer',
+)
+
+# NOTE: the physical packages are core_vision/ and core_voice/ (not vision/,
+# voice/) on purpose: modules/vision/ and modules/voice/ are real pre-existing
+# packages, and a same-named subpackage would shadow them once modules/core is
+# on sys.path (same reason as core_foundation/ above).
+VISION_MODULES = (
+    'lok_visual_avatar',
+    'luna_avatar_display',
+)
+
+VOICE_MODULES = (
+    'lok_wake_word', 'loky_speech', 'loky_turn_detection',
+    'loky_voice_services', 'luna_emotion_prosody', 'luna_voice_profiles',
+)
+
 MOVED_DOMAINS = {
     'memory': (CORE / 'memory', MEMORY_MODULES, 'دفعة 6-7'),
     'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-15'),
     'providers': (CORE / 'providers', PROVIDERS_MODULES, 'دفعة 16-18'),
     'quality': (CORE / 'quality', QUALITY_MODULES, 'دفعة 19-20'),
     'core_foundation': (CORE / 'core_foundation', FOUNDATION_MODULES, 'دفعة 21-22'),
+    'features': (CORE / 'features', FEATURES_MODULES, 'دفعة 23'),
+    'integrations': (CORE / 'integrations', INTEGRATIONS_MODULES, 'دفعة 23'),
+    'safety': (CORE / 'safety', SAFETY_MODULES, 'دفعة 23'),
+    'ui_support': (CORE / 'ui_support', UI_SUPPORT_MODULES, 'دفعة 23'),
+    'core_vision': (CORE / 'core_vision', VISION_MODULES, 'دفعة 23'),
+    'core_voice': (CORE / 'core_voice', VOICE_MODULES, 'دفعة 23'),
 }
 
 
@@ -144,26 +203,118 @@ def test_foundation_domain_matches_physical_layout():
         assert shim.exists(), f'compat shim missing for {name}'
 
 
+def test_features_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'features').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(FEATURES_MODULES)
+    for name in FEATURES_MODULES:
+        assert classify(name) == 'features', f'{name} classified outside features'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
+def test_integrations_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'integrations').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(INTEGRATIONS_MODULES)
+    for name in INTEGRATIONS_MODULES:
+        assert classify(name) == 'integrations', f'{name} classified outside integrations'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
+def test_safety_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'safety').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(SAFETY_MODULES)
+    for name in SAFETY_MODULES:
+        assert classify(name) == 'safety', f'{name} classified outside safety'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
+def test_ui_support_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'ui_support').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(UI_SUPPORT_MODULES)
+    for name in UI_SUPPORT_MODULES:
+        assert classify(name) == 'ui_support', f'{name} classified outside ui_support'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
+def test_vision_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'core_vision').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(VISION_MODULES)
+    for name in VISION_MODULES:
+        assert classify(name) == 'vision', f'{name} classified outside vision'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
+def test_voice_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'core_voice').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(VOICE_MODULES)
+    for name in VOICE_MODULES:
+        assert classify(name) == 'voice', f'{name} classified outside voice'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
 def test_domain_shims_reexport_impl_with_identity():
+    env_skipped = []
     for domain, (_, modules, _) in MOVED_DOMAINS.items():
         for name in modules:
-            flat = __import__(name)
-            impl = __import__(f'{domain}.{name}', fromlist=['x'])
+            try:
+                flat = __import__(name)
+                impl = __import__(f'{domain}.{name}', fromlist=['x'])
+            except ImportError as error:
+                missing = getattr(error, 'name', '') or ''
+                if missing.split('.')[0] in ENV_UNAVAILABLE_DEPS or any(
+                        dep in str(error) for dep in ENV_UNAVAILABLE_DEPS):
+                    env_skipped.append(f'{domain}/{name}: {missing or "ImportError"}')
+                    continue
+                raise
             public = [n for n in dir(impl) if not n.startswith('_')]
             assert public, f'{domain}.{name} impl exposes nothing?'
             for attr in public:
                 assert getattr(flat, attr) is getattr(impl, attr), \
                     f'{domain}.{name}.{attr} identity differs between flat shim and impl'
+    assert all(
+        s.split(': ')[-1].split('.')[0] in ENV_UNAVAILABLE_DEPS for s in env_skipped
+    ), env_skipped
 
 
 __FILE___ADAPTATIONS = {
     # luna_subagents: PROJECT_ROOT was parents[2] from modules/core/; after the
     # move to modules/core/agents/ it is parents[3]. The guard below requires
     # the adapted depth to be present so the exception cannot silently rot.
-    'agents/luna_subagents',
+    'agents/luna_subagents': 'Path(__file__).resolve().parents[3]',
     # luna_capability_runtime: PROJECT_ROOT was parents[2] from modules/core/;
     # after the move to modules/core/core_foundation/ it is parents[3].
-    'core_foundation/luna_capability_runtime',
+    'core_foundation/luna_capability_runtime': 'Path(__file__).resolve().parents[3]',
+    # luna_integrations: CapabilityRuntime project_root was parents[2] from
+    # modules/core/; after the move to modules/core/integrations/ it is
+    # parents[3] (repo root).
+    'integrations/luna_integrations': 'Path(__file__).resolve().parents[3]',
+    # luna_avatar_behavior / luna_avatar_host: avatar asset lookups resolved
+    # modules/avatar3d/... via parents[1] from modules/core/; after the move
+    # to modules/core/ui_support/ they are parents[2] (same resolved paths —
+    # verified against the facs catalog on disk).
+    'ui_support/luna_avatar_behavior': 'Path(__file__).resolve().parents[2]',
+    'ui_support/luna_avatar_host': 'Path(__file__).resolve().parents[2]',
+}
+
+# اعتماديات لا تتوفر في كل بيئة اختبار: مكتبات ثقيلة اختيارية (PySide6،
+# numpy) ووحدات stdlib خاصة بـWindows (msvcrt، winreg، _winapi، nt، _wmi).
+# وحدات تستوردها على مستوى الموديول لا يمكن استيرادها في بيئة Linux أو بلا
+# مكتبات النظام — نفس اصطلاح التخطي البيئي المتبع في اختبارات Qt بالمسار
+# tests/test_luna_avatar_companion.py. فحص الهوية يُطبَّق كاملًا في البيئة
+# المستهدفة (Windows مع الاعتماديات).
+ENV_UNAVAILABLE_DEPS = {
+    'PySide6', 'numpy', 'msvcrt', 'winreg', '_winapi', 'nt', '_wmi',
 }
 
 
@@ -173,8 +324,8 @@ def test_domain_impl_files_were_moved_verbatim():
             key = f'{domain}/{name}'
             impl = (CORE / domain / f'{name}.py').read_text(encoding='utf-8')
             if key in __FILE___ADAPTATIONS:
-                assert 'Path(__file__).resolve().parents[3]' in impl, \
-                    f'{key} is exempted only for the documented parents[3] adaptation'
+                assert __FILE___ADAPTATIONS[key] in impl, \
+                    f'{key} is exempted only for the documented depth adaptation'
             else:
                 assert '__file__' not in impl, \
                     f'{domain}/{name} uses __file__ — path depth changed after move, needs documented adaptation'
@@ -191,6 +342,9 @@ def test_no_new_top_level_directory_collisions():
     for p in CORE.iterdir():
         if p.is_dir() and p.name not in ('__pycache__', 'memory', 'agents',
                                         'providers', 'quality',
-                                        'core_foundation'):
+                                        'core_foundation', 'features',
+                                        'integrations', 'safety',
+                                        'ui_support', 'core_vision',
+                                        'core_voice'):
             raise AssertionError(
                 f'untracked core subpackage {p.name}/ — add it to the domain map flow first')

@@ -73,8 +73,8 @@ def test_motion_engine_direct_channels_replace_the_parallel_custom_renderer():
 
 
 def test_qt_host_bridges_local_user_and_avatar_decisions_to_talkinghead():
-    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
-    visual = (ROOT / "modules" / "core" / "lok_visual_avatar.py").read_text(encoding="utf-8")
+    host = (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    visual = (ROOT / "modules" / "core" / "core_vision" / "lok_visual_avatar.py").read_text(encoding="utf-8")
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     assert "window.VEIOAvatar && window.VEIOAvatar.applyState(" in host
     assert '"decision": self._controller.last_motion_decision' in host
@@ -82,7 +82,7 @@ def test_qt_host_bridges_local_user_and_avatar_decisions_to_talkinghead():
     assert "def observe_user_text" in host
     assert "def observe_avatar_text" in host
     assert "self._behavior.set_gesture(name)" in visual
-    display = (ROOT / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    display = (ROOT / "modules" / "core" / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
     assert "LunaAvatarHost(self, controller=self._fallback)" in display
     assert "ev_avatar = LunaAvatarDisplay(BASE_DIR)" in main
 
@@ -99,7 +99,7 @@ def test_motionengine_upstream_contract_suite_is_present():
 def test_offline_bundle_remains_single_file_and_csp_restricted():
     build_script = (AVATAR / "scripts" / "inline-assets.mjs").read_text(encoding="utf-8")
     html = (AVATAR / "index.html").read_text(encoding="utf-8")
-    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    host = (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
     assert 'createHash("sha256")' in build_script
     assert "script-src 'self' 'sha256-" in build_script
     assert "worker-src 'self' blob: data:" in html
@@ -190,7 +190,7 @@ def test_3d_avatar_loads_a_pinned_local_model_by_default():
     assert "MAX_INLINE_MODEL_BYTES" in model_preparer
 
 def test_webengine_waits_for_completed_glb_load_before_activating_3d():
-    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    host = (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
     main = (AVATAR / "src" / "main.js").read_text(encoding="utf-8")
 
     assert "self._model_status_timer.setInterval(500)" in host
@@ -207,7 +207,7 @@ def test_webengine_waits_for_completed_glb_load_before_activating_3d():
 
 
 def test_model_failure_and_webgl_failure_return_to_the_qt_fallback():
-    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    host = (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
     block = host.split("def _on_web_capability_checked", 1)[1].split("def _use_qt_fallback", 1)[0]
     assert 'status.get("webgl") is False' in block
     assert 'status.get("modelError")' in block
@@ -218,7 +218,7 @@ def test_model_failure_and_webgl_failure_return_to_the_qt_fallback():
     assert "self._stack.setCurrentWidget(self._controller)" in fallback
 
 def test_host_keeps_monitoring_replacement_models_and_removes_duplicate_picker_methods():
-    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    host = (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
     assert host.count("def open_model_picker(self)") == 1
     assert host.count("def reset_model_view(self)") == 1
     ready = host.split("def _on_web_capability_checked", 1)[1].split("def _use_qt_fallback", 1)[0]
@@ -239,7 +239,7 @@ def test_threejs_license_matches_the_pinned_runtime_dependency():
 
 
 def test_talkinghead_model_host_waits_for_an_actual_model_not_only_webgl():
-    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    host = (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
     main = (AVATAR / "src" / "main.js").read_text(encoding="utf-8")
     assert "window.VEIOAvatar.getStatus()" in host
     assert 'status.get("loaded") is True' in host
@@ -248,7 +248,7 @@ def test_talkinghead_model_host_waits_for_an_actual_model_not_only_webgl():
     assert "loading: modelLoading" in main
 
 def test_late_model_ready_callback_does_not_reactivate_talkinghead_after_qt_fallback():
-    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    host = (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
     block = host.split("if status.get(\"webgl\") is True and status.get(\"loaded\") is True:", 1)[1]
     inactive = block.split("self.renderer_mode = \"3d\"", 1)[0]
     assert "if not self._active:" in inactive
@@ -259,7 +259,7 @@ def test_late_model_ready_callback_does_not_reactivate_talkinghead_after_qt_fall
 
 
 def test_host_maps_only_an_explicit_screen_target_into_talkinghead_look_at():
-    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    host = (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
     avatar_main = (AVATAR / "src" / "main.js").read_text(encoding="utf-8")
     assert "def look_at_screen_point(" in host
     assert "self._view.mapFromGlobal(QPoint(int(global_x), int(global_y)))" in host
@@ -272,7 +272,7 @@ def test_host_maps_only_an_explicit_screen_target_into_talkinghead_look_at():
 
 
 def test_talkinghead_host_exposes_all_virtual_props_transfer_and_side_panels():
-    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    host = (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
     web = (AVATAR / "src" / "main.js").read_text(encoding="utf-8")
     for prop in ("phone", "tablet", "cup", "stylus", "laser", "card"):
         assert f'"{prop}"' in host
@@ -289,7 +289,7 @@ def test_talkinghead_host_exposes_all_virtual_props_transfer_and_side_panels():
 
 
 def test_talkinghead_host_bounds_notification_payload_and_rejects_invalid_prop_hand():
-    host = (ROOT / "modules" / "core" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    host = (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
     assert 'if prop_id not in {"phone", "tablet", "cup", "stylus", "laser", "card"}' in host
     assert 'if hand_id not in {"left", "right"}' in host
     assert 'if selected not in {None, "left", "right"}' in host

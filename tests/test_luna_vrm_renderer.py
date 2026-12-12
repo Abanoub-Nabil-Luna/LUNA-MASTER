@@ -194,7 +194,7 @@ def test_local_viewer_uses_no_remote_scripts_or_runtime_cdn():
 
 def test_webengine_renderer_disables_remote_content_and_network_navigation():
     root = Path(__file__).resolve().parents[1]
-    source = (root / "modules" / "core" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
+    source = (root / "modules" / "core" / "ui_support" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
     assert '("LocalContentCanAccessRemoteUrls", False)' in source
     assert 'url.scheme() != "file"' in source
     assert 'Path(url.toLocalFile()).resolve() == self._index_file.resolve()' in source
@@ -229,7 +229,7 @@ def test_three_vrm_viewer_uses_layered_idle_motion_and_joint_safety():
 
 def test_renderer_forwards_webgl_and_model_errors_to_qt_fallback():
     root = Path(__file__).resolve().parents[1]
-    python_source = (root / "modules" / "core" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
+    python_source = (root / "modules" / "core" / "ui_support" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
     js_source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
     assert "titleChanged.connect(self._on_page_title_changed)" in python_source
     assert "def _on_page_title_changed" in python_source
@@ -268,7 +268,7 @@ def test_incomplete_legacy_vrm_0_rig_is_rejected(tmp_path):
 def test_unified_avatar_adapter_is_mounted_by_the_real_application():
     root = Path(__file__).resolve().parents[1]
     main_source = (root / "main.py").read_text(encoding="utf-8")
-    display_source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    display_source = (root / "modules" / "core" / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
     assert "from luna_avatar_display import LunaAvatarDisplay" in main_source
     assert "ev_avatar = LunaAvatarDisplay(BASE_DIR)" in main_source
     for method in (
@@ -281,8 +281,8 @@ def test_unified_avatar_adapter_is_mounted_by_the_real_application():
 
 def test_avatar_display_preserves_behavior_when_3d_renderer_is_active():
     root = Path(__file__).resolve().parents[1]
-    display_source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
-    qt_source = (root / "modules" / "core" / "lok_visual_avatar.py").read_text(encoding="utf-8")
+    display_source = (root / "modules" / "core" / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    qt_source = (root / "modules" / "core" / "core_vision" / "lok_visual_avatar.py").read_text(encoding="utf-8")
     assert "self._fallback.set_external_rendering(True)" in display_source
     assert "self._fallback.behavior_frame" in display_source
     assert "self._behavior.step(behavior_dt)" in qt_source
@@ -340,7 +340,7 @@ def test_model_store_falls_back_to_per_user_app_data_when_install_folder_is_read
 
 def test_model_replacement_uses_revision_and_load_generation_tokens():
     root = Path(__file__).resolve().parents[1]
-    python_source = (root / "modules" / "core" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
+    python_source = (root / "modules" / "core" / "ui_support" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
     js_source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
     assert "veio_revision=" in python_source
     assert "loadModel(" in python_source and "self._model_revision" in python_source
@@ -350,7 +350,7 @@ def test_model_replacement_uses_revision_and_load_generation_tokens():
 
 def test_avatar_display_restores_user_cursor_follow_preference():
     root = Path(__file__).resolve().parents[1]
-    source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(
+    source = (root / "modules" / "core" / "core_vision" / "luna_avatar_display.py").read_text(
         encoding="utf-8"
     ).replace("\r\n", "\n")
     assert "self._fallback.follow_cursor" in source
@@ -386,7 +386,7 @@ def test_viewer_deduplicates_vrm_blink_and_look_at_expression_channels():
 def test_viewer_uses_luna_shoulder_sway_channel():
     root = Path(__file__).resolve().parents[1]
     source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
-    behavior = (root / "modules" / "core" / "luna_avatar_behavior.py").read_text(encoding="utf-8")
+    behavior = (root / "modules" / "core" / "ui_support" / "luna_avatar_behavior.py").read_text(encoding="utf-8")
     assert "body.shoulder_sway" in source
     assert '"shoulder_sway"' in behavior
     assert "leftShoulderNode" in source and "rightShoulderNode" in source
@@ -411,8 +411,8 @@ def test_renderable_bounds_skip_meshes_hidden_as_outliers():
 
 def test_remove_model_unloads_vrm_and_invalidates_pending_renderer_loads():
     root = Path(__file__).resolve().parents[1]
-    python_source = (root / "modules" / "core" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
-    display_source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    python_source = (root / "modules" / "core" / "ui_support" / "luna_vrm_renderer.py").read_text(encoding="utf-8")
+    display_source = (root / "modules" / "core" / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
     js_source = (root / "tools" / "luna-vrm-viewer" / "src" / "main.js").read_text(encoding="utf-8")
     assert "def clear_model(self)" in python_source
     assert "self._renderer.clear_model()" in display_source
@@ -430,8 +430,8 @@ def test_vrm0_orientation_utility_is_not_applied_to_vrm1_models():
 
 def test_low_memory_fallback_unloads_model_but_keeps_saved_model_restore():
     root = Path(__file__).resolve().parents[1]
-    display = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
-    visual = (root / "modules" / "core" / "lok_visual_avatar.py").read_text(encoding="utf-8")
+    display = (root / "modules" / "core" / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    visual = (root / "modules" / "core" / "core_vision" / "lok_visual_avatar.py").read_text(encoding="utf-8")
     assert "self._renderer.clear_model()" in display
     assert "def load_saved_model(self)" in display
     assert "self._fallback.set_saved_model_available(True)" in display
@@ -501,7 +501,7 @@ def test_vrm_library_can_remove_an_inactive_model_without_touching_active(tmp_pa
 
 def test_avatar_display_exposes_local_vrm_library_and_guards_active_deletion():
     root = Path(__file__).resolve().parents[1]
-    source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    source = (root / "modules" / "core" / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
     assert "def load_library_model" in source
     assert "def remove_library_entry" in source
     assert "self._store.list_library_models()" in source

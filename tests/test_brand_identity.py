@@ -5,7 +5,7 @@ BASE = Path(__file__).resolve().parents[1]
 
 def test_product_brand_and_assistant_persona_are_separate():
     main = (BASE / "main.py").read_text(encoding="utf-8")
-    brand = (BASE / "modules" / "core" / "lok_brand.py").read_text(encoding="utf-8")
+    brand = (BASE / "modules" / "core" / "ui_support" / "lok_brand.py").read_text(encoding="utf-8")
 
     assert "app.setApplicationName('VEIO')" in main
     assert "window.setWindowTitle('VEIO — مساعدك الذكي')" in main

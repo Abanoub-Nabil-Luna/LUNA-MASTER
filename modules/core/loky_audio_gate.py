@@ -1,42 +1,13 @@
 # -*- coding: utf-8 -*-
-"""أرضية ضوضاء تكيفية وبوابة طاقة للصوت — نمط Platypus (MIT) بدون أي اعتماديات.
+"""طبقة توافق (المرحلة 3، دفعة 23 — مجال safety): التنفيذ الحقيقي في safety/loky_audio_gate.py.
 
-مُستخدَمة في كلمة التنشيط (lok_wake_word.py) وقابلة لإعادة الاستخدام في أي خط
-استماع محلي: النوافذ الصامتة تُرفض قبل أي عمل ASR، والكلام لا يتقطّع بين
-إطارين بفضل hysteresis.
+هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
+`loky_audio_gate` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
+الهوية والحالة و`__doc__` و`monkeypatch.setattr` تعمل كما لو كان الملف
+في مكانه الأصلي، بلا أي ازدواج.
 """
-from __future__ import annotations
+import importlib
+import sys
 
-
-class AdaptiveNoiseGate:
-    """أرضية ضوضاء تتعلم هدوء الغرفة تدريجيًا مع hysteresis للدخول/الخروج.
-
-    - يتكيّف مع السكون بمعامل smoothing صغير فلا يعلو الأرضية أثناء الكلام.
-    - hard_floor يرفض الصمت المطلق قبل أي حساب.
-    - الدخول في حالة الكلام يتطلب تجاوز الأرضية بنسبة ratio، والخروج
-      يتطلب النزول تحت نسبة أخف (release_ratio) — فيمنع الارتعاش.
-    """
-
-    def __init__(self, ratio: float = 2.2, smoothing: float = 0.05,
-                 hard_floor: float = 0.010, release_ratio: float = 1.3):
-        self.ratio = float(ratio)
-        self.smoothing = float(smoothing)
-        self.hard_floor = float(hard_floor)
-        self.release_ratio = float(release_ratio)
-        self.floor = None
-        self.speaking = False
-
-    def is_speech(self, rms: float) -> bool:
-        rms = float(rms)
-        if self.floor is None:
-            self.floor = rms
-        elif not (self.speaking and rms > self.floor):
-            self.floor += self.smoothing * (rms - self.floor)
-        if rms < self.hard_floor:
-            self.speaking = False
-            return False
-        if not self.speaking and rms >= self.floor * self.ratio:
-            self.speaking = True
-        elif self.speaking and rms < self.floor * self.release_ratio:
-            self.speaking = False
-        return self.speaking
+_impl = importlib.import_module('safety.loky_audio_gate')
+sys.modules[__name__] = _impl

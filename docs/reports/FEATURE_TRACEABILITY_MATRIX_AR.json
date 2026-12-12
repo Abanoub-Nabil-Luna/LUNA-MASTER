@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T18:18:12.804256+00:00",
+  "generated_at_utc": "2026-12-12T18:34:51.500236+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -35,7 +35,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "code_matched_needle": [
           "مدير الموديلات والمزودين"
@@ -72,7 +72,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "code_matched_needle": [
           "تنفيذ المهام المركبة"
@@ -107,7 +107,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "code_matched_needle": [
           "تسجيل المهارات وإعادة تشغيلها"
@@ -142,7 +142,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "code_matched_needle": [
           "مركز مراقبة الكمبيوتر"
@@ -178,8 +178,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group1.py",
-          "modules/core/loky_group12.py"
+          "modules/core/features/loky_group1.py",
+          "modules/core/features/loky_group12.py"
         ],
         "code_matched_needle": [
           "التراجع واستعادة الملفات",
@@ -216,7 +216,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "code_matched_needle": [
           "فريق المساعدين المتخصصين"
@@ -251,7 +251,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "code_matched_needle": [
           "خريطة المعرفة المترابطة"
@@ -286,7 +286,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "code_matched_needle": [
           "مصنع المهارات والإضافات"
@@ -320,7 +320,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "محاكاة القرارات قبل التنفيذ"
@@ -355,7 +355,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "الذكاء الاستباقي",
@@ -390,7 +390,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "فهم البيئة ثلاثي الأبعاد بالكاميرا"
@@ -425,7 +425,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "مهندس الاختبارات التلقائية"
@@ -459,7 +459,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "فهم أسلوب الحديث والنبرة"
@@ -493,7 +493,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "البحث الدلالي الشامل"
@@ -528,7 +528,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "مدير مساحة العمل",
@@ -564,7 +564,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "الحارس الأمني",
@@ -601,7 +601,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "المدرس الشخصي",
@@ -637,7 +637,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "استوديو الإنتاج الإبداعي",
@@ -673,7 +673,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "وضع العمل دون إنترنت",
@@ -710,7 +710,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "code_matched_needle": [
           "مدير المشاريع المستقل",
@@ -747,7 +747,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "ذاكرة الأحداث الزمنية",
@@ -784,7 +784,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "وضع الوكيل المستقل",
@@ -821,7 +821,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "المحادثة الصوتية الطبيعية المستمرة"
@@ -859,7 +859,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "الهندسة العكسية للبرامج",
@@ -896,8 +896,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group12.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group12.py",
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "تنظيم الملفات التلقائي",
@@ -935,7 +935,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "تطوير شخصية الأفاتار",
@@ -972,8 +972,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group12.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group12.py",
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "مدير الوقت الذكي",
@@ -1011,7 +1011,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "الباحث المتقدم على الإنترنت",
@@ -1051,7 +1051,7 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/luna_capability_runtime.py",
-          "modules/core/loky_group3.py",
+          "modules/core/features/loky_group3.py",
           "modules/voice/luna_speaker_recognition.py"
         ],
         "code_matched_needle": [
@@ -1094,7 +1094,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "منشئ البرامج الشخصي",
@@ -1132,7 +1132,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "تحسين أداء الكمبيوتر",
@@ -1169,7 +1169,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "فهم المستندات المتقدم",
@@ -1206,7 +1206,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "بيئة العمل الشخصية",
@@ -1244,7 +1244,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "المراجع الذاتي",
@@ -1281,7 +1281,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "code_matched_needle": [
           "نظام التوسع المفتوح",
@@ -1316,7 +1316,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "code_matched_needle": [
           "مركز القيادة الموحد",
@@ -1352,7 +1352,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "code_matched_needle": [
           "الإدراك السياقي المترابط",
@@ -1387,7 +1387,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "code_matched_needle": [
           "محرك الأتمتة القائم على الأحداث",
@@ -1421,7 +1421,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "code_matched_needle": [
           "استمرارية المهام واستعادتها بعد التعطل"
@@ -1455,8 +1455,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group12.py",
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group12.py",
+          "modules/core/features/loky_group4.py"
         ],
         "code_matched_needle": [
           "التشخيص السببي للأعطال",
@@ -1491,7 +1491,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "code_matched_needle": [
           "طبقة تحكم موحدة بالتطبيقات"
@@ -1525,7 +1525,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "code_matched_needle": [
           "HUD عائمة على سطح المكتب",
@@ -1559,7 +1559,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "code_matched_needle": [
           "إدارة أولويات وموارد المهام لحظيًا"
@@ -1594,8 +1594,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group12.py",
-          "modules/core/loky_group5.py"
+          "modules/core/features/loky_group12.py",
+          "modules/core/features/loky_group5.py"
         ],
         "code_matched_needle": [
           "التنبؤ بالمشكلات والمخاطر",
@@ -1633,7 +1633,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group5.py"
+          "modules/core/features/loky_group5.py"
         ],
         "code_matched_needle": [
           "الوعي بتغير النشاط",
@@ -1669,7 +1669,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group5.py",
+          "modules/core/features/loky_group5.py",
           "modules/vision/loky_gesture_control.py"
         ],
         "code_matched_needle": [
@@ -1709,8 +1709,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group5.py",
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group5.py",
           "modules/core/memory/loky_archive_index.py"
         ],
         "code_matched_needle": [
@@ -1752,7 +1752,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group5.py"
+          "modules/core/features/loky_group5.py"
         ],
         "code_matched_needle": [
           "مجلس الخبراء",
@@ -1788,7 +1788,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group5.py"
+          "modules/core/features/loky_group5.py"
         ],
         "code_matched_needle": [
           "التوأم الرقمي للكمبيوتر",
@@ -1824,8 +1824,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group12.py",
-          "modules/core/loky_group5.py"
+          "modules/core/features/loky_group12.py",
+          "modules/core/features/loky_group5.py"
         ],
         "code_matched_needle": [
           "البحث الطبيعي عن الملفات",
@@ -1863,7 +1863,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group5.py"
+          "modules/core/features/loky_group5.py"
         ],
         "code_matched_needle": [
           "حارس جودة الكود",
@@ -1937,7 +1937,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "مختبر المحاكاة العلمية",
@@ -1976,7 +1976,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "مدير النسخ الاحتياطي الذكي",
@@ -2013,7 +2013,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "الواجهة المتكيفة",
@@ -2049,7 +2049,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "مختبر البحث والاكتشاف",
@@ -2085,9 +2085,9 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group8.py",
-          "modules/core/loky_source_rights.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group8.py",
+          "modules/core/safety/loky_source_rights.py"
         ],
         "code_matched_needle": [
           "مدير الحقوق والمصادر",
@@ -2127,8 +2127,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_evolution_map.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_evolution_map.py",
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "خريطة تطور LOKY",
@@ -2166,8 +2166,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group6.py",
-          "modules/core/loky_thermal_guard.py"
+          "modules/core/features/loky_group6.py",
+          "modules/core/safety/loky_thermal_guard.py"
         ],
         "code_matched_needle": [
           "الحماية الحرارية",
@@ -2205,8 +2205,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py",
-          "modules/core/loky_resource_budgets.py"
+          "modules/core/features/loky_group8.py",
+          "modules/core/safety/loky_resource_budgets.py"
         ],
         "code_matched_needle": [
           "مدير استهلاك الموارد",
@@ -2243,7 +2243,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group6.py",
+          "modules/core/features/loky_group6.py",
           "modules/core/memory/loky_correction_learning.py"
         ],
         "code_matched_needle": [
@@ -2282,7 +2282,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "مختبر توافق البرامج",
@@ -2318,7 +2318,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/loky_notification_center.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "مركز الإشعارات الذكي",
@@ -2356,7 +2356,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "التعافي الذاتي",
@@ -2391,7 +2391,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "نظام الصلاحيات الذكي",
@@ -2426,7 +2426,7 @@
       "evidence": {
         "code_files": [
           "modules/core/agents/loky_windows_native.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "LOKY-066",
@@ -2463,7 +2463,7 @@
         "code_files": [
           "main.py",
           "modules/core/agents/loky_automation_planner.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "منشئ الأتمتة المرئي",
@@ -2500,7 +2500,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "LOKY-068"
@@ -2533,7 +2533,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "LOKY-069"
@@ -2568,7 +2568,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group6.py",
+          "modules/core/features/loky_group6.py",
           "modules/core/memory/loky_decision_journal.py"
         ],
         "code_matched_needle": [
@@ -2611,8 +2611,8 @@
         "code_files": [
           "main.py",
           "modules/core/agents/loky_parallel_solutions.py",
-          "modules/core/loky_extra_hub.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "الحلول المتوازية",
@@ -2653,7 +2653,7 @@
         "code_files": [
           "main.py",
           "modules/core/agents/loky_confidence_meter.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "مقياس الثقة والشك",
@@ -2692,7 +2692,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py",
+          "modules/core/features/loky_group8.py",
           "modules/core/quality/loky_hidden_dependencies.py"
         ],
         "code_matched_needle": [
@@ -2731,7 +2731,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "بيئة تجارب معزولة",
@@ -2766,8 +2766,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_experiment_branches.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_experiment_branches.py",
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "إدارة فروع التجارب",
@@ -2806,8 +2806,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group7.py",
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group7.py",
           "modules/core/quality/loky_task_evidence.py"
         ],
         "code_matched_needle": [
@@ -2848,7 +2848,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "مدير التحديثات الذكي",
@@ -2884,7 +2884,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "الوعي بتعدد الشاشات",
@@ -2919,8 +2919,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group7.py",
-          "modules/core/loky_user_experiment_log.py"
+          "modules/core/features/loky_group7.py",
+          "modules/core/features/loky_user_experiment_log.py"
         ],
         "code_matched_needle": [
           "سجل تجارب المستخدم",
@@ -2998,7 +2998,7 @@
       "evidence": {
         "code_files": [
           "modules/core/agents/loky_temporal_perception.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "LOKY-081",
@@ -3037,7 +3037,7 @@
         "code_files": [
           "main.py",
           "modules/core/agents/loky_compound_commands.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "الأوامر المركبة الطبيعية",
@@ -3076,8 +3076,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_file_relations.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py",
+          "modules/core/integrations/loky_file_relations.py"
         ],
         "code_matched_needle": [
           "ذاكرة العلاقات بين الملفات",
@@ -3117,7 +3117,7 @@
         "code_files": [
           "main.py",
           "modules/core/agents/loky_work_sessions.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "code_matched_needle": [
           "مدير جلسات العمل",
@@ -3157,7 +3157,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group11.py"
+          "modules/core/features/loky_group11.py"
         ],
         "code_matched_needle": [
           "وضع القيادة الصوتية الكامل",
@@ -3193,7 +3193,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "مولّد الواجهات التفاعلية الفورية",
@@ -3231,7 +3231,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/luna_capability_runtime.py",
-          "modules/core/loky_group11.py",
+          "modules/core/features/loky_group11.py",
           "modules/vision/__init__.py",
           "modules/vision/luna_screen_ocr.py"
         ],
@@ -3276,7 +3276,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "العمل الجماعي المحلي",
@@ -3312,8 +3312,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_auto_documentation.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_auto_documentation.py",
+          "modules/core/features/loky_group6.py"
         ],
         "code_matched_needle": [
           "التوثيق التلقائي",
@@ -3352,7 +3352,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "code_matched_needle": [
           "التنبؤ بنتائج الأوامر",
@@ -3388,7 +3388,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group11.py"
+          "modules/core/features/loky_group11.py"
         ],
         "code_matched_needle": [
           "مدير الأجهزة الطرفية",
@@ -3425,8 +3425,8 @@
         "code_files": [
           "main.py",
           "modules/core/agents/loky_gradual_autonomy.py",
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "الاستقلال التدريجي",
@@ -3465,7 +3465,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "LOKY-093"
@@ -3500,7 +3500,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "code_matched_needle": [
           "التفكير متعدد الطبقات",
@@ -3536,7 +3536,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "نموذج العالم الرقمي",
@@ -3572,7 +3572,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "code_matched_needle": [
           "الوعي المعرفي الذاتي",
@@ -3608,8 +3608,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group7.py",
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group7.py",
           "modules/core/memory/loky_experience_reasoning.py"
         ],
         "code_matched_needle": [
@@ -3649,7 +3649,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "code_matched_needle": [
           "LOKY-098"
@@ -3684,7 +3684,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "مختبر تطوير الذات",
@@ -3720,7 +3720,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "محرك الاكتشاف المستقل",
@@ -3790,7 +3790,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "code_matched_needle": [
           "التطور القائم على النتائج",
@@ -3826,7 +3826,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group11.py"
+          "modules/core/features/loky_group11.py"
         ],
         "code_matched_needle": [
           "الإدراك المكاني المتقدم",
@@ -3862,7 +3862,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "دمج الحواس",
@@ -3898,7 +3898,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group11.py"
+          "modules/core/features/loky_group11.py"
         ],
         "code_matched_needle": [
           "التفاعل الطبيعي بالإشارات والصوت",
@@ -3934,7 +3934,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "code_matched_needle": [
           "فهم السياق الخفي",
@@ -3971,7 +3971,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "الشخصية الديناميكية المتطورة",
@@ -4007,7 +4007,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "التواصل التعبيري المتكامل",
@@ -4044,7 +4044,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "الاستمرارية الشخصية",
@@ -4115,7 +4115,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group9.py",
+          "modules/core/features/loky_group9.py",
           "modules/core/quality/loky_hypothesis_lab.py"
         ],
         "code_matched_needle": [
@@ -4155,7 +4155,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "مركز القيادة الشامل",
@@ -4190,7 +4190,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "محرك التحقق من الحقيقة",
@@ -4258,7 +4258,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group9.py",
+          "modules/core/features/loky_group9.py",
           "modules/core/quality/loky_knowledge_gap_detector.py"
         ],
         "code_matched_needle": [
@@ -4332,7 +4332,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "code_matched_needle": [
           "استخراج المعرفة من الخبرات والملفات",
@@ -4367,7 +4367,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "استوديو الصوت الذكي",
@@ -4439,7 +4439,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "مختبر جودة النطق",
@@ -4474,8 +4474,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_extra_hub.py",
-          "modules/core/loky_group7.py",
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/features/loky_group7.py",
           "modules/core/memory/loky_dialogue_context.py"
         ],
         "code_matched_needle": [
@@ -4516,7 +4516,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/luna_capability_runtime.py",
-          "modules/core/loky_group10.py",
+          "modules/core/features/loky_group10.py",
           "modules/voice/luna_cinematic_tts.py"
         ],
         "code_matched_needle": [
@@ -4556,7 +4556,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "LOKY-123"
@@ -4591,7 +4591,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group11.py"
+          "modules/core/features/loky_group11.py"
         ],
         "code_matched_needle": [
           "مختبر الإلكترونيات والدوائر",
@@ -4627,7 +4627,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "استوديو تطوير الألعاب",
@@ -4662,7 +4662,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "مختبر المؤثرات الصوتية",
@@ -4697,7 +4697,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "مخرج الفيديو الذكي",
@@ -4732,7 +4732,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "code_matched_needle": [
           "كشف التهديدات المتقدمة",
@@ -4767,8 +4767,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_forensics_lab.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py",
+          "modules/core/safety/loky_forensics_lab.py"
         ],
         "code_matched_needle": [
           "مختبر التحقيق الرقمي",
@@ -4805,7 +4805,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "code_matched_needle": [
           "LOKY-130"
@@ -4839,7 +4839,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "code_matched_needle": [
           "حوكمة البيانات والخصوصية",
@@ -4874,7 +4874,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "LOKY-132"
@@ -4908,7 +4908,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "مدير الحياة الرقمية على الكمبيوتر",
@@ -4979,7 +4979,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py",
+          "modules/core/features/loky_group8.py",
           "modules/core/memory/loky_decision_journal.py"
         ],
         "code_matched_needle": [
@@ -5019,8 +5019,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py",
-          "modules/core/loky_project_portfolio.py"
+          "modules/core/features/loky_group10.py",
+          "modules/core/features/loky_project_portfolio.py"
         ],
         "code_matched_needle": [
           "مدير محفظة المشاريع",
@@ -5058,7 +5058,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "code_matched_needle": [
           "LOKY-137"
@@ -5092,9 +5092,9 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_capability_benchmark.py",
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_capability_benchmark.py",
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group9.py"
         ],
         "code_matched_needle": [
           "مختبر قياس الذكاء والأداء",
@@ -5133,7 +5133,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "مهندس التثبيت والتجهيز الذاتي",
@@ -5169,7 +5169,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/loky_release_manager.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "code_matched_needle": [
           "مدير الإصدارات الاحترافي",
@@ -5207,7 +5207,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "مختبر الإضافات المعزول",
@@ -5243,7 +5243,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py",
+          "modules/core/features/loky_group8.py",
           "modules/core/memory/loky_data_control.py"
         ],
         "code_matched_needle": [
@@ -5283,7 +5283,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "code_matched_needle": [
           "نظام سهولة الوصول والتفاعل",
@@ -5318,7 +5318,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "مختبر تطوير إضافات LOKY",
@@ -5353,7 +5353,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group6.py",
+          "modules/core/features/loky_group6.py",
           "modules/core/quality/loky_regression_detector.py"
         ],
         "code_matched_needle": [
@@ -5392,7 +5392,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "code_matched_needle": [
           "محرك الاختبار العدائي",
@@ -5427,7 +5427,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "code_matched_needle": [
           "مركز تفسير الأداء",
@@ -5496,7 +5496,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "code_matched_needle": [
           "مختبر المحاكاة طويلة المدى",
@@ -5528,8 +5528,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group9.py",
-          "modules/core/loky_skills_assessment.py"
+          "modules/core/features/loky_group9.py",
+          "modules/core/features/loky_skills_assessment.py"
         ],
         "code_matched_needle": [
           "LOKY-150",
@@ -5598,7 +5598,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "code_matched_needle": [
           "LOKY-152"
@@ -5737,7 +5737,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_social_engine.py"
+          "modules/core/ui_support/loky_social_engine.py"
         ],
         "code_matched_needle": [
           "LOKY-156"
@@ -5808,7 +5808,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/luna_integrations.py",
+          "modules/core/integrations/luna_integrations.py",
           "modules/integration/loky_mcp_client.py"
         ],
         "code_matched_needle": [
@@ -5849,7 +5849,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "code_matched_needle": [
           "LOKY Collaborative Workspace",
@@ -5918,7 +5918,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "adaptive_personas",
@@ -5953,7 +5953,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "multi_perspective_reasoning",
@@ -5988,7 +5988,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "mission_briefings",
@@ -6023,7 +6023,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "explainable_actions",
@@ -6060,7 +6060,7 @@
           "main.py",
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "proactive_context",
@@ -6096,12 +6096,14 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_vision/lok_visual_avatar.py",
+          "modules/core/core_vision/luna_avatar_display.py",
+          "modules/core/features/loky_unified.py",
           "modules/core/lok_visual_avatar.py",
-          "modules/core/loky_unified.py",
-          "modules/core/luna_avatar_display.py",
-          "modules/core/luna_avatar_host.py"
+          "modules/core/ui_support/luna_avatar_host.py"
         ],
         "code_matched_needle": [
+          "visual_avatar",
           "visual_avatar",
           "visual_avatar",
           "visual_avatar",
@@ -6110,6 +6112,7 @@
           "visual_avatar"
         ],
         "test_files": [
+          "tests/test_core_domains.py",
           "tests/test_luna_avatar_behavior.py",
           "tests/test_luna_avatar_display.py",
           "tests/test_luna_avatar_host.py",
@@ -6117,6 +6120,7 @@
           "tests/test_visual_avatar_source.py"
         ],
         "test_matched_needle": [
+          "visual_avatar",
           "visual_avatar",
           "visual_avatar",
           "visual_avatar",
@@ -6145,7 +6149,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "spatial_hologram",
@@ -6181,7 +6185,7 @@
           "main.py",
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "voice_interruption",
@@ -6218,8 +6222,8 @@
           "main.py",
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_group2.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_group2.py",
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "decision_simulation",
@@ -6256,7 +6260,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "device_health_briefing",
@@ -6292,7 +6296,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "personal_learning_paths",
@@ -6327,7 +6331,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "privacy_modes",
@@ -6360,7 +6364,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_unified.py",
           "modules/core/memory/luna_retention.py"
         ],
         "code_matched_needle": [
@@ -6400,7 +6404,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_unified.py",
           "modules/foundation/examples.py",
           "modules/integration/__init__.py"
         ],
@@ -6440,7 +6444,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "user_preferences",
@@ -6473,7 +6477,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "conversation_learning",
@@ -6507,8 +6511,8 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_group4.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_group4.py",
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "context_awareness",
@@ -6543,7 +6547,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "multi_step_planning",
@@ -6576,7 +6580,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "answer_review",
@@ -6609,7 +6613,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "voice_input",
@@ -6644,7 +6648,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "voice_output",
@@ -6680,7 +6684,7 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "wake_word_listener",
@@ -6717,8 +6721,8 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
-          "modules/core/loky_group3.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "continuous_voice",
@@ -6763,7 +6767,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "voice_personas",
@@ -6800,8 +6804,8 @@
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
           "modules/core/core_foundation/luna_capability_runtime.py",
-          "modules/core/loky_group3.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_group3.py",
+          "modules/core/features/loky_unified.py",
           "modules/voice/luna_speaker_recognition.py"
         ],
         "code_matched_needle": [
@@ -6847,7 +6851,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/luna_capability_runtime.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_unified.py",
           "modules/voice/luna_background_voice.py"
         ],
         "code_matched_needle": [
@@ -6895,8 +6899,8 @@
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
           "modules/core/core_foundation/loky_system_registry.py",
-          "modules/core/loky_hub.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_hub.py",
+          "modules/core/features/loky_unified.py",
           "modules/core/providers/lok_web.py",
           "modules/foundation/contracts.py",
           "modules/learning/self_improvement.py"
@@ -6962,7 +6966,7 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_partial_features.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_unified.py",
           "modules/integration/permissions_bridge.py"
         ],
         "code_matched_needle": [
@@ -7007,7 +7011,7 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_unified.py",
           "modules/services/agent_tools.py"
         ],
         "code_matched_needle": [
@@ -7046,7 +7050,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_partial_features.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "window_management",
@@ -7082,7 +7086,7 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_partial_features.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_unified.py",
           "modules/integration/permissions_bridge.py"
         ],
         "code_matched_needle": [
@@ -7121,8 +7125,8 @@
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
-          "modules/core/loky_group1.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_group1.py",
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "system_monitor",
@@ -7157,7 +7161,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "file_reading",
@@ -7192,11 +7196,11 @@
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_partial_features.py",
           "modules/core/core_foundation/luna_capability_runtime.py",
-          "modules/core/loky_group10.py",
-          "modules/core/loky_group3.py",
-          "modules/core/loky_unified.py",
-          "modules/core/luna_docling.py",
-          "modules/core/luna_file_search.py",
+          "modules/core/features/loky_group10.py",
+          "modules/core/features/loky_group3.py",
+          "modules/core/features/loky_unified.py",
+          "modules/core/integrations/luna_docling.py",
+          "modules/core/integrations/luna_file_search.py",
           "modules/study/loky_media_study_tools.py",
           "modules/vision/luna_screen_ocr.py"
         ],
@@ -7262,7 +7266,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "project_analysis",
@@ -7296,7 +7300,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "local_file_search",
@@ -7333,7 +7337,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "file_creation",
@@ -7369,7 +7373,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "format_conversion",
@@ -7402,7 +7406,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "image_video_analysis",
@@ -7443,12 +7447,12 @@
           "modules/core/core_foundation/loky_focus_mode.py",
           "modules/core/core_foundation/loky_notify.py",
           "modules/core/core_foundation/luna_capability_runtime.py",
-          "modules/core/loky_extras.py",
-          "modules/core/loky_group3.py",
-          "modules/core/loky_group4.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_extras.py",
+          "modules/core/features/loky_group3.py",
+          "modules/core/features/loky_group4.py",
+          "modules/core/features/loky_unified.py",
+          "modules/core/features/veio_proactive_v2.py",
           "modules/core/providers/loky_mode_router.py",
-          "modules/core/veio_proactive_v2.py",
           "modules/host/veio_background_host.py",
           "modules/learning/proactive_engine.py",
           "modules/learning/self_improvement.py",
@@ -7531,7 +7535,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "task_planning",
@@ -7564,7 +7568,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "proactive_suggestions",
@@ -7599,7 +7603,7 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_partial_features.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_unified.py",
           "modules/core/veio_background_jobs.py",
           "modules/ui/bridges.py"
         ],
@@ -7644,7 +7648,7 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_partial_features.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "download_monitor",
@@ -7680,7 +7684,7 @@
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
           "modules/core/core_foundation/lok_partial_features.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_unified.py",
           "modules/core/memory/luna_retention.py",
           "modules/foundation/permissions.py",
           "modules/learning/self_improvement.py"
@@ -7733,8 +7737,8 @@
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
           "modules/core/core_foundation/loky_foundation.py",
-          "modules/core/loky_unified.py",
-          "modules/core/luna_holographic_control_room.py",
+          "modules/core/features/loky_unified.py",
+          "modules/core/ui_support/luna_holographic_control_room.py",
           "modules/integration/gates.py",
           "modules/learning/self_improvement.py",
           "modules/services/agent_tools.py",
@@ -7806,7 +7810,7 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_partial_features.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_unified.py",
           "modules/integration/permissions_bridge.py"
         ],
         "code_matched_needle": [
@@ -7856,7 +7860,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "suspicious_process_detection",
@@ -7890,7 +7894,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "file_safety_scan",
@@ -7926,7 +7930,7 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "vscode_integration",
@@ -7961,7 +7965,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "code_diagnostics",
@@ -7998,10 +8002,10 @@
           "modules/core/agents/luna_windows_sandbox.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
-          "modules/core/loky_patch.py",
-          "modules/core/loky_project_map.py",
-          "modules/core/loky_unified.py",
-          "modules/core/luna_file_search.py",
+          "modules/core/features/loky_patch.py",
+          "modules/core/features/loky_project_map.py",
+          "modules/core/features/loky_unified.py",
+          "modules/core/integrations/luna_file_search.py",
           "modules/learning/self_improvement.py",
           "modules/services/agent_tools.py"
         ],
@@ -8045,7 +8049,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "sandbox_tests",
@@ -8077,7 +8081,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "plugin_system",
@@ -8110,7 +8114,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "web_learning",
@@ -8142,7 +8146,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "source_verification",
@@ -8176,9 +8180,9 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_group7.py",
-          "modules/core/loky_group8.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_group7.py",
+          "modules/core/features/loky_group8.py",
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "local_knowledge_base",
@@ -8214,7 +8218,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "offline_tasks",
@@ -8249,7 +8253,7 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "media_control",
@@ -8285,7 +8289,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "utilities",
@@ -8319,7 +8323,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "translation_writing",
@@ -8354,7 +8358,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/luna_capability_runtime.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_unified.py",
           "modules/voice/luna_meeting_notes.py"
         ],
         "code_matched_needle": [
@@ -8395,7 +8399,7 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "camera_recognition",
@@ -8431,7 +8435,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "usage_analytics",
@@ -8467,8 +8471,8 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_group1.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_group1.py",
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "backup_restore",
@@ -8505,7 +8509,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "study_workspace",
@@ -8539,7 +8543,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "lecture_transcription",
@@ -8574,7 +8578,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "video_lecture_summary",
@@ -8608,7 +8612,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "source_based_exams",
@@ -8642,7 +8646,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "quiz_auto_grading",
@@ -8676,7 +8680,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "pdf_authoring_images",
@@ -8711,7 +8715,7 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py",
+          "modules/core/features/loky_unified.py",
           "modules/study/loky_media_study_tools.py"
         ],
         "code_matched_needle": [
@@ -8754,7 +8758,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "answer_quality_lab",
@@ -8788,7 +8792,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "model_evaluation_lab",
@@ -8822,7 +8826,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "model_finetuning",
@@ -8856,16 +8860,20 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py",
+          "modules/core/loky_hybrid_runtime.py"
         ],
         "code_matched_needle": [
+          "hybrid_runtime",
           "hybrid_runtime",
           "hybrid_runtime"
         ],
         "test_files": [
+          "tests/test_core_domains.py",
           "tests/test_loky_evidence_capability_runtime.py"
         ],
         "test_matched_needle": [
+          "hybrid_runtime",
           "hybrid_runtime"
         ],
         "capability_label": "توزيع واعٍ بالموارد بين المحلي والسحابي"
@@ -8889,7 +8897,7 @@
       "evidence": {
         "code_files": [
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
           "audio_denoising",

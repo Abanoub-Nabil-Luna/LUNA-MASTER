@@ -28,5 +28,5 @@ def test_smart_without_model_falls_back_open(monkeypatch):
 
 
 def test_speech_segmenter_has_turn_hook():
-    src = (ROOT / 'modules' / 'core' / 'loky_speech.py').read_text(encoding='utf-8')
+    src = (ROOT / 'modules' / 'core' / "core_voice" / 'loky_speech.py').read_text(encoding='utf-8')
     assert 'LOKY_TURN_DETECTION' in src or 'should_close_utterance' in src

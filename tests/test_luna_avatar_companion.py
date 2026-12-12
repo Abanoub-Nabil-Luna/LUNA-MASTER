@@ -9,7 +9,7 @@ CORE = ROOT / "modules" / "core"
 
 
 def test_main_window_close_is_a_hide_to_companion_not_process_exit():
-    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    source = (CORE / "ui_support" / "luna_avatar_companion.py").read_text(encoding="utf-8")
     assert "watched is self._main_window" in source
     assert "event.type() == QEvent.Type.Close" in source
     assert "event.ignore()" in source
@@ -18,8 +18,8 @@ def test_main_window_close_is_a_hide_to_companion_not_process_exit():
 
 
 def test_the_same_avatar_widget_moves_between_workspace_and_desktop_window():
-    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
-    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    source = (CORE / "ui_support" / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    display = (CORE / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
     assert "self._avatar = avatar" in source
     assert "self._home_layout.removeWidget(self._avatar)" in source
     assert "self._floating.attach_avatar(self._avatar)" in source
@@ -29,7 +29,7 @@ def test_the_same_avatar_widget_moves_between_workspace_and_desktop_window():
 
 
 def test_floating_window_is_transparent_frameless_draggable_and_always_on_top():
-    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    source = (CORE / "ui_support" / "luna_avatar_companion.py").read_text(encoding="utf-8")
     assert "Qt.WindowType.FramelessWindowHint" in source
     assert "Qt.WindowType.WindowStaysOnTopHint" in source
     assert "Qt.WidgetAttribute.WA_TranslucentBackground" in source
@@ -40,7 +40,7 @@ def test_floating_window_is_transparent_frameless_draggable_and_always_on_top():
 
 
 def test_system_tray_can_restore_float_hide_and_exit_the_application():
-    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    source = (CORE / "ui_support" / "luna_avatar_companion.py").read_text(encoding="utf-8")
     assert "QSystemTrayIcon.isSystemTrayAvailable()" in source
     assert "self._tray.setContextMenu(self._tray_menu)" in source
     assert "open_action.triggered.connect(self.show_main_window)" in source
@@ -52,7 +52,7 @@ def test_system_tray_can_restore_float_hide_and_exit_the_application():
 
 
 def test_float_remains_recoverable_without_a_system_tray():
-    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    source = (CORE / "ui_support" / "luna_avatar_companion.py").read_text(encoding="utf-8")
     assert "if not self._tray_available:" in source
     assert "self._floating.set_hide_allowed(self._tray_available)" in source
     assert "if not self._tray_available:\n            self.show_main_window()" in source
@@ -74,7 +74,7 @@ def test_main_integrates_close_behavior_tray_menu_and_shortcut():
 
 def test_floating_window_does_not_disable_real_application_shutdown_hooks():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
-    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    source = (CORE / "ui_support" / "luna_avatar_companion.py").read_text(encoding="utf-8")
     assert "app.aboutToQuit.connect(VOICE_SERVICES.stop_all)" in main
     assert "app.aboutToQuit.connect(persist_chats)" in main
     assert "def shutdown(self)" in source
@@ -196,7 +196,7 @@ def test_qt_floating_close_without_tray_restores_the_main_window(qt_application,
 
 
 def test_floating_companion_persists_position_and_supports_edge_snap_across_displays():
-    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    source = (CORE / "ui_support" / "luna_avatar_companion.py").read_text(encoding="utf-8")
     assert "QSettings" in source
     assert '"avatar/floating/x"' in source
     assert '"avatar/floating/y"' in source
@@ -209,7 +209,7 @@ def test_floating_companion_persists_position_and_supports_edge_snap_across_disp
 
 
 def test_snap_to_edge_is_available_from_both_tray_and_floating_menus():
-    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    source = (CORE / "ui_support" / "luna_avatar_companion.py").read_text(encoding="utf-8")
     assert 'self._snap_action = self._tray_menu.addAction("التقاط LUNA عند حافة الشاشة")' in source
     assert 'snap_action = menu.addAction("التقاط LUNA عند حافة الشاشة")' in source
 
@@ -249,7 +249,7 @@ def test_floating_window_clamps_off_screen_positions_and_restores_persisted_loca
 
 
 def test_title_click_does_not_snap_window_unless_a_drag_was_started():
-    source = (CORE / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    source = (CORE / "ui_support" / "luna_avatar_companion.py").read_text(encoding="utf-8")
     release = source.split("def mouseReleaseEvent", 1)[1].split("class LunaFloatingAvatarWindow", 1)[0]
     assert "was_dragging = self._drag_offset is not None" in release
     assert "if was_dragging:" in release

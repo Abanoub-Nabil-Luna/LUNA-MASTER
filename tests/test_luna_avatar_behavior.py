@@ -253,6 +253,7 @@ def test_existing_qt_avatar_is_wired_to_behavior_engine():
         Path(__file__).resolve().parents[1]
         / "modules"
         / "core"
+        / "core_vision"
         / "lok_visual_avatar.py"
     ).read_text(encoding="utf-8")
     assert "LunaAvatarBehaviorEngine()" in source
@@ -274,6 +275,7 @@ def test_manual_attention_target_is_not_overwritten_by_cursor_tracking():
         Path(__file__).resolve().parents[1]
         / "modules"
         / "core"
+        / "core_vision"
         / "lok_visual_avatar.py"
     ).read_text(encoding="utf-8")
     assert "self._manual_attention = x is not None" in source
@@ -360,7 +362,7 @@ def test_facs_catalog_is_loaded_from_the_vendored_motion_engine_for_windows_buil
     project_root = Path(__file__).resolve().parents[1]
     catalog = project_root / "modules" / "avatar3d" / "vendor" / "motion-engine" / "src" / "facs.json"
     spec = (project_root / "VEIO.spec").read_text(encoding="utf-8")
-    behavior = (project_root / "modules" / "core" / "luna_avatar_behavior.py").read_text(encoding="utf-8")
+    behavior = (project_root / "modules" / "core" / "ui_support" / "luna_avatar_behavior.py").read_text(encoding="utf-8")
     assert catalog.is_file()
     assert '"expressions"' in catalog.read_text(encoding="utf-8")
     assert "avatar3d_datas" in spec
@@ -520,6 +522,7 @@ def test_qt_fallback_renders_asymmetric_mouth_and_timed_speech_cues():
         Path(__file__).resolve().parents[1]
         / "modules"
         / "core"
+        / "core_vision"
         / "lok_visual_avatar.py"
     ).read_text(encoding="utf-8")
     assert "mouth_asymmetry: float = 0.0" in source
@@ -599,6 +602,7 @@ def test_main_audio_clock_routes_timed_prosody_to_the_shared_avatar_controller()
         Path(__file__).resolve().parents[1]
         / "modules"
         / "core"
+        / "ui_support"
         / "luna_avatar_host.py"
     ).read_text(encoding="utf-8")
     assert '"frame": self._controller.behavior_frame' in host

@@ -24,8 +24,8 @@ def test_control_room_uses_a_user_writable_persistent_layout_path():
 
 
 def test_profile_import_and_runtime_budget_are_wired_without_extra_dependencies():
-    performance = (CORE / "luna_avatar_performance.py").read_text(encoding="utf-8")
-    display = (CORE / "luna_avatar_display.py").read_text(encoding="utf-8")
+    performance = (CORE / "ui_support" / "luna_avatar_performance.py").read_text(encoding="utf-8")
+    display = (CORE / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
     assert "from dataclasses import asdict, dataclass, replace" in performance
     assert "resolve_profile" not in display  # The host selects the persisted mode.
     assert "def apply_performance_profile(" in display

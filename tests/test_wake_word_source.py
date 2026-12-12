@@ -13,7 +13,7 @@ class WakeWordSourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = Path(__file__).resolve().parents[1]
-        cls.worker = (cls.root / 'modules' / 'core' / 'lok_wake_word.py').read_text(encoding='utf-8')
+        cls.worker = (cls.root / 'modules' / 'core' / "core_voice" / 'lok_wake_word.py').read_text(encoding='utf-8')
         cls.main = (cls.root / 'main.py').read_text(encoding='utf-8')
         cls.registry = (cls.root / 'modules' / 'core' / 'lok_capabilities.py').read_text(encoding='utf-8')
         cls.status = json.loads((cls.root / 'data' / 'catalogs' / 'CAPABILITY_STATUS_AR.json').read_text(encoding='utf-8'))

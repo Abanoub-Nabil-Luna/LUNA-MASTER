@@ -112,17 +112,17 @@ def build_doc() -> str:
         '`⚠ لا يوجد مستورد خارجي معروف` = لا يستوردها ملف من main/tests/modules/tools حاليًا — قد تكون مستوردة داخليًا أو ديناميكيًا؛ مرشح مراجعة استخدام وليس حذفًا آليًا (قواعد الخطة).',
         '',
     ]
-    memory_dir = CORE / 'memory'
-    memory_moved = (len(list(memory_dir.glob('*.py'))) - 1) if memory_dir.is_dir() else 0
+    moved_counts = _physical_moved_counts()
     for domain in DOMAINS:
         mods = by_domain[domain]
         if not mods:
             continue
         moved = ''
-        if domain == 'memory':
-            moved = (f' — منقول بالكامل ({memory_moved}/{len(mods)})'
-                     if memory_moved == len(mods)
-                     else f' — منقول جزئيًا ({memory_moved}/{len(mods)})')
+        moved_n = moved_counts.get(domain, 0)
+        if moved_n:
+            moved = (f' — منقول بالكامل ({moved_n}/{len(mods)})'
+                     if moved_n == len(mods)
+                     else f' — منقول جزئيًا ({moved_n}/{len(mods)})')
         lines.append(f'## {domain} ({len(mods)} وحدة){moved}')
         lines.append('')
         for m in mods:
@@ -131,10 +131,30 @@ def build_doc() -> str:
         lines.append('')
     lines.append('## الحالة')
     lines.append('')
-    lines.append(f'- `memory`: نُقلت فعليًا {memory_moved} من {len(by_domain["memory"])} وحدة إلى `modules/core/memory/` مع طبقة توافق في المسارات القديمة (دفعة 6). الباقي مصنَّف هنا ولم يُنقل بعد — راجع استيراداته واختباراته قبل نقله.')
-    lines.append('- بقية المجالات: مصنّفة وموثقة هنا؛ النقل الفعلي يجري دفعةً لكل مجال مع طبقة توافق وقياس كامل مقابل الأساس.')
+    lines.append('- كل وحدة مصنَّفة نُقلت فعليًا إلى مجلد مجالها تحت `modules/core/` مع طبقة توافق في المسارات القديمة (توجيه وحدة عبر sys.modules — الهوية والحالة بلا ازدواج). الاستثناءان محجوزان بقرار المالك ولم يُنقلا: `loky_legacy_agent_loop` (agents) و`loky_quality_lab` (quality) — لا تُنقلان آليًا.')
+    lines.append('- الحزمتان الفيزيائيتان `core_vision/` و`core_voice/` (وكذلك `core_foundation/`) مقصودتان: تجنّب حجب حزم modules/vision وmodules/voice وmodules/foundation الحقيقية عندما تكون modules/core على sys.path.')
     lines.append('')
     return '\n'.join(lines)
+
+
+_PHYSICAL_DIRS = {
+    'memory': 'memory',
+    'agents': 'agents',
+    'providers': 'providers',
+    'quality': 'quality',
+    'foundation': 'core_foundation',
+    'vision': 'core_vision',
+    'voice': 'core_voice',
+}
+
+
+def _physical_moved_counts() -> dict:
+    counts = {}
+    for domain, dirname in _PHYSICAL_DIRS.items():
+        d = CORE / dirname
+        if d.is_dir():
+            counts[domain] = len([p for p in d.glob('*.py') if p.name != '__init__.py'])
+    return counts
 
 
 def main() -> int:

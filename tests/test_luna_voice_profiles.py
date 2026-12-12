@@ -87,7 +87,7 @@ def test_legacy_edge_voice_ids_are_only_kept_as_migration_markers():
 
 def test_voice_settings_do_not_store_audio_samples_or_enable_automatic_memory():
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
-    profile_source = (ROOT / "modules" / "core" / "luna_voice_profiles.py").read_text(encoding="utf-8")
+    profile_source = (ROOT / "modules" / "core" / "core_voice" / "luna_voice_profiles.py").read_text(encoding="utf-8")
     assert "voice_name" in profile_source
     assert "voice_rate" in main_source
     assert "memory_auto_consent" in main_source
@@ -112,7 +112,7 @@ def test_catalog_speaker_names_match_the_vendored_voice_tut_ui_registry():
 def test_checkpoint_status_requires_local_runtime_packages(tmp_path, monkeypatch):
     import luna_voice_profiles
 
-    root = tmp_path / "voice"
+    root = tmp_path / "core_voice"
     (root / "reference_speakers").mkdir(parents=True)
     (root / "model.safetensors").write_bytes(b"weights")
     (root / "reference_speakers" / "references.json").write_text("[]", encoding="utf-8")
