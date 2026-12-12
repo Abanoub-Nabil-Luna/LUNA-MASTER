@@ -102,6 +102,9 @@ def test_capability_status_is_json_and_can_filter_by_key():
 def test_capability_runtime_is_wired_through_the_single_integration_hub():
     root = Path(__file__).resolve().parents[1]
     main = (root / "main.py").read_text(encoding="utf-8")
+    # أدوات الوكيل مستخرجة إلى modules/services/agent_tools.py (المرحلة الثالثة)؛
+    # مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
+    main += '\n' + (root / 'modules' / 'services' / 'agent_tools.py').read_text(encoding='utf-8') + '\n' + (root / 'modules' / 'services' / 'commands.py').read_text(encoding='utf-8')
     integrations = (root / "modules" / "core" / "luna_integrations.py").read_text(encoding="utf-8")
     required_main = (
         "for spec in INTEGRATIONS.tool_specs():",

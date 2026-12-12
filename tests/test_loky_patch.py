@@ -201,6 +201,9 @@ def test_symlink_target_is_rejected(tmp_path):
 
 def test_main_registers_patch_tool_with_the_existing_fs_write_gate():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
+    # أدوات الوكيل مستخرجة إلى modules/services/agent_tools.py (المرحلة الثالثة)؛
+    # مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
+    source += '\n' + (ROOT / 'modules' / 'services' / 'agent_tools.py').read_text(encoding='utf-8')
     assert "_AGENT_APPLY_PROJECT_PATCH_DESCRIPTION" in source
     assert "_require_agent_tool_permission(" in source
     assert "'apply_project_patch'" in source
