@@ -1,0 +1,120 @@
+name: LUNA Attractor Mechanic model preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/avatar-attractor-preflight.yml"
+      - "modules/avatar3d/tools/blender/inspect-metaperson-fbx.py"
+      - "modules/avatar3d/tools/blender/render-fbx-preview.py"
+      - "modules/avatar3d/ATTRACTOR_MECHANIC_CONVERSION_PLAN_AR.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: luna-attractor-preflight
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    name: Inspect pinned CC0 Attractor FBX with Blender
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out VEIO
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        uses: bradyajohnston/setup-blender@v5
+        with:
+          version: "4.5"
+
+      - name: Download pinned Attractor source assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/attractor
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/s0ck3t/VideoIntoBlenderModel/c1f1fa8f01524d60197c4d65306349e266d339cb/assets/rigs/attractor_mechanic_tpose.fbx" -o build/attractor/attractor_mechanic_tpose.fbx
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/s0ck3t/VideoIntoBlenderModel/c1f1fa8f01524d60197c4d65306349e266d339cb/assets/rigs/attractor_mechanic_tpose.png" -o build/attractor/attractor_mechanic_tpose.png
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          expected = {
+              "attractor_mechanic_tpose.fbx": (21690956, "611c60c0fca0fcc0b4dae0b7a12cc6fdce85602e"),
+              "attractor_mechanic_tpose.png": (17261422, "76fd605c8f0b157b70389f1ba53b3837b195a231"),
+          }
+          root = Path("build/attractor")
+          for name, (expected_size, expected_sha) in expected.items():
+              data = (root / name).read_bytes()
+              git_sha = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
+              if len(data) != expected_size or git_sha != expected_sha:
+                  raise SystemExit(f"Source integrity mismatch for {name}: size={len(data)}, git_sha={git_sha}")
+              print(f"Verified {name}: {len(data)} bytes; Git blob {git_sha}")
+          PY
+
+      - name: Run read-only Blender FBX preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender --background --python modules/avatar3d/tools/blender/inspect-metaperson-fbx.py -- \
+            --input build/attractor/attractor_mechanic_tpose.fbx \
+            --output build/attractor/attractor-preflight.json --skip-animation
+
+      - name: Render neutral source preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender --background --python modules/avatar3d/tools/blender/render-fbx-preview.py -- \
+            --input build/attractor/attractor_mechanic_tpose.fbx \
+            --output build/attractor/attractor-preview.png
+
+      - name: Write concise inspection summary
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          report_path = Path("build/attractor/attractor-preflight.json")
+          summary_path = Path("build/attractor/summary.md")
+          if not report_path.exists():
+              summary_path.write_text("# Attractor preflight\n\nNo JSON report was produced. See workflow logs.\n", encoding="utf-8")
+          else:
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+              scene = report["scene"]
+              best = scene.get("best_facial_mesh_candidate") or {}
+              face = best.get("facial_assessment") or {}
+              lines = [
+                  "# Attractor Mechanic preflight",
+                  "",
+                  f"- FBX SHA-256: {report['source']['sha256']}",
+                  f"- Size: {report['source']['size_bytes']:,} bytes",
+                  f"- Meshes: {sum(obj['type'] == 'MESH' for obj in scene['objects'])}",
+                  f"- Armatures: {len(scene['armatures'])}",
+                  f"- Best face mesh: {best.get('mesh', 'none')}",
+                  f"- ARKit channels present: {face.get('arkit_present_count', 0)}/52",
+                  f"- Oculus visemes present: {face.get('visemes_present_count', 0)}/15",
+                  f"- Complete linked humanoid: {best.get('has_linked_complete_talkinghead_humanoid', False)}",
+                  f"- All final face morphs ready: {face.get('facial_morphs_ready', False)}",
+                  f"- Textures missing: {len(scene.get('missing_images', []))}",
+                  "",
+                  "This is an intake report only. It does not claim GLB conversion or production acceptance.",
+              ]
+              summary_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+
+      - name: Upload source inspection report and preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUNA-Attractor-preflight
+          path: |
+            build/attractor/attractor-preflight.json
+            build/attractor/attractor-preview.png
+            build/attractor/summary.md
+          if-no-files-found: warn
+          retention-days: 14
