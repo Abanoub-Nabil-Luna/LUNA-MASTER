@@ -8,14 +8,15 @@ class ContinuousVoiceSourceTests(unittest.TestCase):
     def setUpClass(cls):
         cls.root = Path(__file__).resolve().parents[1]
         cls.main = (cls.root / "main.py").read_text(encoding="utf-8")
+        cls.workers = (cls.root / "modules" / "workers" / "background.py").read_text(encoding="utf-8")
         cls.registry = (cls.root / "modules" / "core" / "lok_capabilities.py").read_text(encoding="utf-8")
         cls.status = json.loads((cls.root / "data" / "catalogs" / "CAPABILITY_STATUS_AR.json").read_text(encoding="utf-8"))
 
     def test_worker_has_start_stop_pause_and_resume_controls(self):
-        self.assertIn("class ContinuousVoiceWorker(QThread)", self.main)
+        self.assertIn("class ContinuousVoiceWorker(QThread)", self.workers)
         for token in ("def pause(self)", "def resume(self)", "def cancel(self)", "record_utterance(self._stop_event, wait_start_s=1.0, max_s=25.0)"):
-            self.assertIn(token, self.main)
-        self.assertIn("self._resume_event.wait(0.2)", self.main)
+            self.assertIn(token, self.workers)
+        self.assertIn("self._resume_event.wait(0.2)", self.workers)
 
     def test_menu_action_state_is_synchronized_without_recursive_toggle(self):
         self.assertIn("def sync_continuous_voice_action(checked)", self.main)
@@ -24,7 +25,7 @@ class ContinuousVoiceSourceTests(unittest.TestCase):
 
     def test_listener_uses_local_arabic_whisper_and_skips_silence(self):
         speech = (self.root / "modules" / "core" / "loky_speech.py").read_text(encoding="utf-8")
-        self.assertIn("warm_up_asr()", self.main)
+        self.assertIn("warm_up_asr()", self.workers)
         self.assertIn("WhisperModel(name, device='cpu', compute_type='int8')", speech)
         self.assertIn("def warm_up_asr()", speech)
         self.assertIn("LOKY_ASR_BACKEND", speech)

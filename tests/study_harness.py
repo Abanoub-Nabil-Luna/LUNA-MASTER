@@ -6,6 +6,7 @@ from pathlib import Path
 from datetime import datetime
 
 ROOT = Path(__file__).resolve().parents[1]
+WORKERS_PATH = ROOT / 'modules' / 'workers' / 'background.py'
 sys.path.insert(0, str(ROOT))
 from loky_study_suite import StudySuite, StudySuiteError
 from loky_media_study_tools import (MediaStudyTools, MediaStudyError, parse_mcq_answers, clean_reply_for_pdf,
@@ -34,6 +35,8 @@ def Signal(*a):
 
 def load(base_dir, llm=None, privacy=None):
     src = (ROOT / 'main.py').read_text(encoding='utf-8')
+    # عمال الخلفية مستخرجة إلى modules/workers/background.py (المرحلة الثالثة).
+    src += '\n' + (ROOT / WORKERS_PATH).read_text(encoding='utf-8')
     tree = ast.parse(src)
     body = []
     for node in tree.body:

@@ -82,8 +82,9 @@ def test_openai_multiple_image_generation_and_gallery_are_saved(tmp_path, monkey
 
 def test_send_pipeline_routes_image_intent_before_normal_text_model():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
+    WORKERS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
     router_pos = source.index("if handle_media_study_command(message):")
     generic_web_pos = source.index("web_command = WEB.parse_command(message)", router_pos)
     assert "parse_image_generation_request(text)" in source
-    assert "generate_images(prompt" in source
+    assert "generate_images(prompt" in WORKERS_SRC
     assert router_pos < generic_web_pos

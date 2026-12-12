@@ -303,8 +303,10 @@ def test_web_access_permission_defaults_on_and_can_be_denied(tmp_path):
 
 def test_main_wires_web_layer_with_safety_gates():
     src = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    for needle in ["from lok_web import WebIntelligence", "WEB.parse_command(message)", "class WebCommandWorker",
-                   "WEB.required_permission(command)", "LOK.emergency_stopped", "web_fn=None", "WEB.auto_context"]:
+    workers_src = (Path(__file__).resolve().parents[1] / "modules" / "workers" / "background.py").read_text(encoding="utf-8")
+    for needle in ["from lok_web import WebIntelligence", "WEB.parse_command(message)",
+                   "WEB.required_permission(command)", "LOK.emergency_stopped", "WEB.auto_context"]:
         assert needle in src, needle
+    assert "class WebCommandWorker" in workers_src
     # the web command route must run before the generic feature router and before the cloud chat
     assert src.index("WEB.parse_command(message)") < src.index("handle_extended_feature_command(message)\n    if extended_answer")

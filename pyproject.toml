@@ -22,6 +22,12 @@ extend-exclude = [
 # (F401) تُضاف على دفعات لاحقة حسب المجلد كما تنص الخطة.
 select = ["E9", "F63", "F7", "F82", "F821", "F823"]
 
+[tool.ruff.lint.per-file-ignores]
+# عمال الخلفية المستخرجة (المرحلة الثالثة): أسماء الخدمات (MODEL_ROUTER، LOK،...)
+# تُربط متأخرًا عبر bind() من main.py — العقد المعلن في REQUIRED ويحرسه
+# tests/test_workers_extraction.py، لذا F821 هنا إيجابية كاذبة للأداة.
+"modules/workers/background.py" = ["F821"]
+
 [tool.coverage.run]
 source = ["modules"]
 omit = [

@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
+WORKERS_SRC = (ROOT / "modules" / "workers" / "background.py").read_text(encoding="utf-8")
 
 
 def test_mode_router_is_used_for_every_chat_request_and_focus_commands():
@@ -28,8 +29,8 @@ def test_normal_chat_and_vision_receive_request_scoped_mode_guidance():
     assert "mode_guidance=mode_decision.guidance" in MAIN
     assert "mode_label=mode_decision.label_ar" in MAIN
     assert "mode_decision.guidance" in MAIN
-    assert "Mode guidance is request-scoped" in MAIN
-    assert "messages, web_sources = list(self.messages), []" in MAIN
+    assert "Mode guidance is request-scoped" in WORKERS_SRC
+    assert "messages, web_sources = list(self.messages), []" in WORKERS_SRC
 
 
 def test_auto_mode_selection_does_not_persist_or_modify_user_permissions():
@@ -41,6 +42,6 @@ def test_auto_mode_selection_does_not_persist_or_modify_user_permissions():
 
 
 def test_web_context_is_added_without_dropping_selected_mode_guidance():
-    assert "messages, web_sources = list(self.messages), []" in MAIN
-    assert "messages = list(messages)" in MAIN
+    assert "messages, web_sources = list(self.messages), []" in WORKERS_SRC
+    assert "messages = list(messages)" in WORKERS_SRC
     assert "messages = list(self.messages)" not in MAIN

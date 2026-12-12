@@ -465,8 +465,10 @@ def test_local_tts_produces_approximate_viseme_timeline_for_avatar_lipsync():
     from pathlib import Path
 
     main = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+
+    WORKERS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
     assert "build_approximate_viseme_timeline(current_tts_text, duration_ms)" in main
-    assert "from loky_speech import synthesize_voicetut" in main
+    assert "from loky_speech import synthesize_voicetut" in WORKERS_SRC
 
 
 

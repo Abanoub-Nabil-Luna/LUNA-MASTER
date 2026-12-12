@@ -23,6 +23,8 @@ from lok_audio_studio import (AudioStudioError, change_speed, change_volume, con
                               transcript_to_srt, trim_audio)
 
 MAIN_PY = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
+# عمال الخلفية مستخرجة (المرحلة الثالثة): أجسام Workers تعيش في background.py
+WORKERS_PY = (Path(__file__).resolve().parent.parent / "modules" / "workers" / "background.py").read_text(encoding="utf-8")
 
 
 def _write_tone_wav(path: Path, seconds: float = 1.0, rate: int = 8000, channels: int = 1,
@@ -249,8 +251,8 @@ def test_main_imports_audio_studio():
 def test_main_audio_modes():
     for mode in ("elif self.mode == 'audio_trim':", "elif self.mode == 'audio_volume':",
                  "elif self.mode == 'audio_speed':"):
-        assert mode in MAIN_PY
-    assert "trim_audio(src_path, media_tools.output_dir," in MAIN_PY
+        assert mode in WORKERS_PY
+    assert "trim_audio(src_path, media_tools.output_dir," in WORKERS_PY
 
 
 def test_main_audio_commands():
@@ -268,21 +270,21 @@ def test_main_audio_payload_from_attachments():
 
 def test_main_podcast_uses_saved_voices():
     assert "podcast_voices" in MAIN_PY
-    assert "voices=saved_podcast_voices" in MAIN_PY
+    assert "voices=saved_podcast_voices" in WORKERS_PY
     assert "صوت\\s+مذيع\\s+البودكاست" in MAIN_PY and "صوت\\s+خبير\\s+البودكاست" in MAIN_PY
 
 
 def test_main_normalize_and_merge_wiring():
-    assert "elif self.mode == 'audio_normalize':" in MAIN_PY
-    assert "elif self.mode == 'audio_merge':" in MAIN_PY
+    assert "elif self.mode == 'audio_normalize':" in WORKERS_PY
+    assert "elif self.mode == 'audio_merge':" in WORKERS_PY
     assert r'طبّع|طبع|وازن' in MAIN_PY and r'ادمج|امسح\s+معا' in MAIN_PY
-    assert "normalize_volume(src_path, media_tools.output_dir" in MAIN_PY
-    assert "concat_wav(paths_list, media_tools.output_dir)" in MAIN_PY
+    assert "normalize_volume(src_path, media_tools.output_dir" in WORKERS_PY
+    assert "concat_wav(paths_list, media_tools.output_dir)" in WORKERS_PY
 
 
 def test_main_srt_auto_export_in_video_summary():
-    assert "srt_path = save_srt(transcript, media_tools.output_dir, title=f'subtitles_{title}')" in MAIN_PY
-    assert "فتح ملف الترجمة SRT" in MAIN_PY
+    assert "srt_path = save_srt(transcript, media_tools.output_dir, title=f'subtitles_{title}')" in WORKERS_PY
+    assert "فتح ملف الترجمة SRT" in WORKERS_PY
 
 
 def test_main_mic_check_command():
@@ -297,8 +299,8 @@ def test_main_voice_stack_is_local_voice_tut_and_retired_voices_are_not_exposed(
     assert "ar-EG-SalmaNeural" not in MAIN_PY
     assert "ar-EG-ShakirNeural" not in MAIN_PY
     assert "def choose_voicetut_model_folder()" in MAIN_PY
-    assert "synthesize_voicetut(" in MAIN_PY
-    assert "persona_speech_speed(PARTIAL_FEATURES.state, self.rate)" in MAIN_PY
+    assert "synthesize_voicetut(" in WORKERS_PY
+    assert "persona_speech_speed(PARTIAL_FEATURES.state, self.rate)" in WORKERS_PY
     assert "sanitize_voice_state(PARTIAL_FEATURES.state)" in MAIN_PY
 
 
@@ -334,7 +336,7 @@ def test_voice_and_podcast_commands_use_real_whitespace_regexes():
     assert r"r'^(?:اختار صوت|اختر صوت)\s+(.+)$'" in MAIN_PY
     assert r"r'^صوت\s+مذيع\s+البودكاست\s+(.+)$'" in MAIN_PY
     assert r"r'^صوت\s+خبير\s+البودكاست\s+(.+)$'" in MAIN_PY
-    assert r"re.sub(r'\s+', ' ', clean_text)" in MAIN_PY
+    assert r"re.sub(r'\s+', ' ', clean_text)" in WORKERS_PY
     assert re.search(r"^(?:اختار صوت|اختر صوت)\s+(.+)$", "اختار صوت ياسمين").group(1) == "ياسمين"
 
 

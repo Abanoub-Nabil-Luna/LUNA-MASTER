@@ -112,11 +112,13 @@ def test_mindmap_svg_and_editable_powerpoint_are_generated(tmp_path):
 
 def test_main_exposes_study_tool_menu_and_core_study_commands():
     main_source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
+    workers_source = Path(__file__).resolve().parents[1].joinpath("modules", "workers", "background.py").read_text(encoding="utf-8")
     for token in ("study_tools_button", "show_study_tools_menu", "مركز الدراسة", "اعمل اختبار تشخيصي",
                   "ابدأ التعلم الموجه", "اعمل خريطة ذهنية", "اعمل ملخص صوتي", "دفتر دراسة",
-                  "قاموس مصطلحات", "ورقة قوانين", "مؤقت تركيز 25 دقيقة", "self.mode == 'pdf'",
+                  "قاموس مصطلحات", "ورقة قوانين", "مؤقت تركيز 25 دقيقة",
                   "_launch_media_study('exam'", "quiz_kind': 'diagnostic'"):
         assert token in main_source
+    assert "self.mode == 'pdf'" in workers_source
 
 
 def test_glossary_formula_sheet_and_concept_comparison_are_source_grounded(tmp_path):

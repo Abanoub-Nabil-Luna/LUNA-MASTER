@@ -213,8 +213,9 @@ def test_format_result_appends_low_confidence_note():
 def test_main_wires_thinking_and_hybrid_retrieval():
     tree = ast.parse((BASE / "main.py").read_text(encoding="utf-8"))
     source = (BASE / "main.py").read_text(encoding="utf-8")
+    WORKERS_SRC = (BASE / "modules" / "workers" / "background.py").read_text(encoding="utf-8")
     assert "ThinkingEngine(" in source
     assert "classify_request(" in source
-    assert "thinking_fallback" in source  # أي فشل في التفكير يعود للمسار العادي
+    assert "thinking_fallback" in WORKERS_SRC  # أي فشل في التفكير يعود للمسار العادي
     assert "FOUNDATION.memory.hybrid" in source
     assert "embedder_from_env" in source

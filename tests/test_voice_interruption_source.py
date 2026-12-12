@@ -8,13 +8,14 @@ class VoiceInterruptionSourceTests(unittest.TestCase):
     def setUpClass(cls):
         cls.root = Path(__file__).resolve().parents[1]
         cls.main = (cls.root / 'main.py').read_text(encoding='utf-8')
+        cls.workers = (cls.root / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
         cls.registry = (cls.root / 'modules' / 'core' / 'lok_capabilities.py').read_text(encoding='utf-8')
         cls.status = json.loads((cls.root / 'data' / 'catalogs' / 'CAPABILITY_STATUS_AR.json').read_text(encoding='utf-8'))
 
     def test_monitor_uses_short_frames_and_sustained_speech_gate(self):
-        self.assertIn('class SpeechInterruptMonitor(QThread)', self.main)
-        self.assertIn('blocksize=320', self.main)
-        self.assertIn('self._speech_frames >= 7', self.main)
+        self.assertIn('class SpeechInterruptMonitor(QThread)', self.workers)
+        self.assertIn('blocksize=320', self.workers)
+        self.assertIn('self._speech_frames >= 7', self.workers)
 
     def test_monitor_only_runs_during_audio_playback(self):
         self.assertIn('start_speech_interrupt_monitor()', self.main)
