@@ -101,3 +101,16 @@ npm run validate:final -- "C:\Models\LUNA-Attractor.glb"
 - وجود fallback إلى موديل LUNA الحالي حتى اكتمال اختبار Windows.
 
 **القرار الحالي:** الاستمرار في فحص Attractor Mechanic هو أفضل خطوة تالية، لكن لا توجد حتى الآن أدلة كافية لاعتماده أو الادعاء بأنه أصبح موديل LUNA.
+
+## 7. بوابة فحص Blender المؤتمتة (2026-12-12)
+
+أضيف مسار فحص منفصل في المستودع لتشغيل الاستقبال الأولي على GitHub Runner دون تنزيل FBX/PNG على جهاز التطوير:
+
+- Workflow: `.github/workflows/avatar-attractor-preflight.yml`.
+- أداة المعاينة غير المدمرة: `tools/blender/render-fbx-preview.py`؛ تستورد المصدر في مشهد مؤقت وتُنتج صورة معاينة فقط، ولا تحفظ تغييرات في FBX.
+- يثبت الـWorkflow مصدر VideoIntoBlenderModel عند commit `c1f1fa8f01524d60197c4d65306349e266d339cb` ويتحقق من الحجم وGit blob SHA-1 لكل من FBX وPNG قبل الاستيراد.
+- يحفظ تقرير `inspect-metaperson-fbx.py` وصورة المعاينة كـArtifact باسم `LUNA-Attractor-preflight` عند نجاح Runner.
+
+**نتيجة التشغيل الحالية:** التشغيل `48907576661` للموديل فشل، ثم فشل إعادة التشغيل الثانية أيضًا. لم تُرجع GitHub أي Steps أو Logs للـJob، ولم يظهر أي Artifact. وفي نفس الوقت فشل تشغيل Windows رقم `48907576670` قبل توفير سجلات الخطوات أيضًا. لذلك هذه النتيجة لا تثبت فشل FBX أو نجاحه؛ إنها تعني أن بيئة GitHub Actions لم تعطنا نتيجة Blender قابلة للفحص.
+
+**حالة الاستبدال:** لم يتم إنشاء GLB بديل، ولم يتم استبدال `assets/LUNA.glb` أو مسار التحضير الافتراضي. يظل Rocketbox الحالي هو الـFallback التقني. لا يُسمح بتغيير الافتراضي قبل ظهور تقرير FBX، ونجاح عقد GLB، ومراجعة صورة الموديل، ومعايرة visemes، واختبار Windows الفعلي.
