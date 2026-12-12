@@ -3,9 +3,9 @@
 **مولّدة آليًا** بواسطة `tools/core_domain_map.py` (المرحلة 3، دفعة 6 — بند 1.2). لا تعدّلها يدويًا؛ عدّل القواعد أو جدول التجاوزات في الأداة ثم أعد التوليد.
 
 أرقام «مستورد من خارج core» = عدد ملفات Python التي تستورد الوحدة من خارج `modules/core` (main/tests/modules/tools).
-`⚠ غير مستورد` = لا يستوردها أحد حاليًا — مرشح مراجعة استخدام وليس حذفًا آليًا (قواعد الخطة).
+`⚠ لا يوجد مستورد خارجي معروف` = لا يستوردها ملف من main/tests/modules/tools حاليًا — قد تكون مستوردة داخليًا أو ديناميكيًا؛ مرشح مراجعة استخدام وليس حذفًا آليًا (قواعد الخطة).
 
-## memory (16 وحدة) ✅ منقول فعليًا
+## memory (16 وحدة) — منقول جزئيًا (11/16)
 
 - `loky_archive_index` — مستورد من خارج core: 2
 - `loky_context` — مستورد من خارج core: 3
@@ -38,10 +38,10 @@
 - `loky_computer_agent` — مستورد من خارج core: 8
 - `loky_confidence_meter` — مستورد من خارج core: 1
 - `loky_control_sessions` — مستورد من خارج core: 5
-- `loky_emotional_intelligence` — مستورد من خارج core: 0 ⚠ غير مستورد
+- `loky_emotional_intelligence` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_friend` — مستورد من خارج core: 2
 - `loky_gradual_autonomy` — مستورد من خارج core: 1
-- `loky_legacy_agent_loop` — مستورد من خارج core: 0 ⚠ غير مستورد
+- `loky_legacy_agent_loop` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_parallel_agents` — مستورد من خارج core: 2
 - `loky_parallel_solutions` — مستورد من خارج core: 1
 - `loky_pc_remote` — مستورد من خارج core: 7
@@ -62,7 +62,7 @@
 
 ## vision (2 وحدة)
 
-- `lok_visual_avatar` — مستورد من خارج core: 0 ⚠ غير مستورد
+- `lok_visual_avatar` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `luna_avatar_display` — مستورد من خارج core: 2
 
 ## safety (9 وحدة)
@@ -75,7 +75,7 @@
 - `loky_source_rights` — مستورد من خارج core: 1
 - `loky_thermal_guard` — مستورد من خارج core: 1
 - `luna_gate` — مستورد من خارج core: 16
-- `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ غير مستورد
+- `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة)
 
@@ -111,7 +111,7 @@
 - `veio_session_event_store` — مستورد من خارج core: 2
 - `veio_tool_registry` — مستورد من خارج core: 1
 
-## features (36 وحدة)
+## features (37 وحدة)
 
 - `loky_auto_documentation` — مستورد من خارج core: 1
 - `loky_briefing` — مستورد من خارج core: 2
@@ -136,19 +136,20 @@
 - `loky_group8` — مستورد من خارج core: 3
 - `loky_group9` — مستورد من خارج core: 3
 - `loky_hub` — مستورد من خارج core: 2
-- `loky_hybrid_runtime` — مستورد من خارج core: 0 ⚠ غير مستورد
+- `loky_hybrid_runtime` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_patch` — مستورد من خارج core: 2
 - `loky_project_map` — مستورد من خارج core: 2
 - `loky_project_portfolio` — مستورد من خارج core: 2
-- `loky_qwencleo` — مستورد من خارج core: 0 ⚠ غير مستورد
+- `loky_qwencleo` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_skill_security` — مستورد من خارج core: 1
 - `loky_skills` — مستورد من خارج core: 5
 - `loky_skills_assessment` — مستورد من خارج core: 1
 - `loky_unified` — مستورد من خارج core: 4
-- `loky_unified_architecture` — مستورد من خارج core: 0 ⚠ غير مستورد
+- `loky_unified_architecture` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_user_experiment_log` — مستورد من خارج core: 1
-- `veio_durable_runner` — مستورد من خارج core: 0 ⚠ غير مستورد
-- `veio_proactive_v2` — مستورد من خارج core: 0 ⚠ غير مستورد
+- `veio_durable_runner` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
+- `veio_proactive_v2` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
+- `veio_task_board` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## integrations (13 وحدة)
 
@@ -171,7 +172,7 @@
 - `loky_hidden_dependencies` — مستورد من خارج core: 1
 - `loky_hypothesis_lab` — مستورد من خارج core: 1
 - `loky_knowledge_gap_detector` — مستورد من خارج core: 1
-- `loky_quality_lab` — مستورد من خارج core: 0 ⚠ غير مستورد
+- `loky_quality_lab` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_regression_detector` — مستورد من خارج core: 1
 - `loky_task_checkpoints` — مستورد من خارج core: 1
 - `loky_task_evidence` — مستورد من خارج core: 1
@@ -188,7 +189,7 @@
 - `luna_avatar_companion` — مستورد من خارج core: 2
 - `luna_avatar_director` — مستورد من خارج core: 1
 - `luna_avatar_gaze` — مستورد من خارج core: 1
-- `luna_avatar_host` — مستورد من خارج core: 0 ⚠ غير مستورد
+- `luna_avatar_host` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `luna_avatar_identity` — مستورد من خارج core: 1
 - `luna_avatar_interaction_contract` — مستورد من خارج core: 2
 - `luna_avatar_performance` — مستورد من خارج core: 3
@@ -199,5 +200,5 @@
 
 ## الحالة
 
-- `memory`: النقل الفعلي مكتمل إلى `modules/core/memory/` مع طبقة توافق في المسارات القديمة (دفعة 6).
+- `memory`: نُقلت فعليًا 11 من 16 وحدة إلى `modules/core/memory/` مع طبقة توافق في المسارات القديمة (دفعة 6). الباقي مصنَّف هنا ولم يُنقل بعد — راجع استيراداته واختباراته قبل نقله.
 - بقية المجالات: مصنّفة وموثقة هنا؛ النقل الفعلي يجري دفعةً لكل مجال مع طبقة توافق وقياس كامل مقابل الأساس.
