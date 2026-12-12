@@ -14,7 +14,7 @@
 | المؤشر | القيمة |
 |---|---|
 | الإصدار | 0.2.0 (انظر `VERSION_INFO_AR.txt` و[CHANGELOG.md](CHANGELOG.md)) |
-| الاختبارات | آخر تشغيل موثق على Linux (2026-12-12): 2,845 ناجحًا · 31 متخطى · 20 فاشلًا بيئيًا (Windows-native/أصول مولّدة) + 3 أخطاء استيراد بيئية، وRuff نظيف، وعقود JS للأفاتار 296/296 — راجع [تقرير المرحلة الأولى](docs/reports/PHASE_1_FOUNDATION_AUDIT_2026-12-12_AR.md). CI على `main` محجوب برسالة فوترة GitHub (Billing & spending limit)؛ لا تُعتمد إصدارًا قبل تشغيل CI فعلي كامل |
+| الاختبارات | آخر تشغيل موثق على Linux (2026-12-12، بعد إصلاحات vosk/LOKY-046/المصفوفة): 2,962 ناجحًا · 53 متخطى · 0 فاشل — اختبارات طبقة Windows الأصلية والأصول المولّدة (LUNA.glb) تُخطى تلقائيًا خارج بيئتها، و3 ملفات اختبار GUI تحتاج مكتبات Qt النظام في البيئات المصغرة، وRuff نظيف، وعقود JS للأفاتار 296/296 — راجع [تقرير المرحلة الأولى](docs/reports/PHASE_1_FOUNDATION_AUDIT_2026-12-12_AR.md). CI على `main` محجوب برسالة فوترة GitHub (Billing & spending limit)؛ لا تُعتمد إصدارًا قبل تشغيل CI فعلي كامل |
 | حزمة Windows | تُبنى تلقائيًا في GitHub Actions لكل PR |
 | المصفوفة | [docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json](docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json) — 237 سجلًا بأدلة |
 | تدقيق الأنظمة الستين | [data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json](data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json) — 28 نظامًا لها أدلة كود واختبارات؛ الحالات التفصيلية تميّز بين partial وneeds_setup واختبار الجهاز |

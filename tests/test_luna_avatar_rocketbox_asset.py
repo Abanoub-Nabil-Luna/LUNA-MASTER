@@ -4,6 +4,8 @@ import json
 import struct
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 AVATAR = ROOT / "modules" / "avatar3d"
 MODEL = AVATAR / "assets" / "LUNA.glb"
@@ -37,6 +39,8 @@ REQUIRED_BONES = {
 
 
 def _load_glb_json() -> tuple[dict, bytes]:
+    if not MODEL.exists():
+        pytest.skip("LUNA.glb أصل مولّد يُنزَّل وقت البناء (مستثنى من git) — غير متوفر محليًا")
     data = MODEL.read_bytes()
     assert data[:4] == b"glTF", "LUNA asset must be a binary glTF"
     magic, version, total_length = struct.unpack_from("<III", data, 0)
