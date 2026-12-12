@@ -69,6 +69,7 @@ FOUNDATION_MODULES = (
     'loky_release_manager',
     'loky_system_registry',
     'loky_v5_capabilities',
+    'luna_capability_runtime',
     'luna_system_diagnostics',
     'veio_background_jobs',
     'veio_session_event_store',
@@ -157,6 +158,9 @@ __FILE___ADAPTATIONS = {
     # move to modules/core/agents/ it is parents[3]. The guard below requires
     # the adapted depth to be present so the exception cannot silently rot.
     'agents/luna_subagents',
+    # luna_capability_runtime: PROJECT_ROOT was parents[2] from modules/core/;
+    # after the move to modules/core/foundation/ it is parents[3].
+    'foundation/luna_capability_runtime',
 }
 
 

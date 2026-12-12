@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T18:14:38.211173+00:00",
+  "generated_at_utc": "2026-12-12T18:14:55.937906+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -1050,8 +1050,8 @@
         "code_files": [
           "main.py",
           "modules/core/foundation/lok_capabilities.py",
+          "modules/core/foundation/luna_capability_runtime.py",
           "modules/core/loky_group3.py",
-          "modules/core/luna_capability_runtime.py",
           "modules/voice/luna_speaker_recognition.py"
         ],
         "code_matched_needle": [
@@ -3230,15 +3230,15 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/foundation/luna_capability_runtime.py",
           "modules/core/loky_group11.py",
-          "modules/core/luna_capability_runtime.py",
           "modules/vision/__init__.py",
           "modules/vision/luna_screen_ocr.py"
         ],
         "code_matched_needle": [
           "فهم الأخطاء من الصور",
-          "LOKY-087",
           "فهم الأخطاء من الصور",
+          "LOKY-087",
           "LOKY-087",
           "LOKY-087"
         ],
@@ -4401,7 +4401,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/luna_capability_runtime.py",
+          "modules/core/foundation/luna_capability_runtime.py",
           "modules/voice/loky_overlapping_speech.py"
         ],
         "code_matched_needle": [
@@ -4515,14 +4515,14 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/foundation/luna_capability_runtime.py",
           "modules/core/loky_group10.py",
-          "modules/core/luna_capability_runtime.py",
           "modules/voice/luna_cinematic_tts.py"
         ],
         "code_matched_needle": [
           "الإخراج الصوتي السينمائي",
-          "LOKY-122",
           "الإخراج الصوتي السينمائي",
+          "LOKY-122",
           "LOKY-122"
         ],
         "test_files": [
@@ -6799,17 +6799,17 @@
           "main.py",
           "modules/core/foundation/lok_capabilities.py",
           "modules/core/foundation/lok_core.py",
+          "modules/core/foundation/luna_capability_runtime.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_unified.py",
-          "modules/core/luna_capability_runtime.py",
           "modules/voice/luna_speaker_recognition.py"
         ],
         "code_matched_needle": [
           "تمييز المتحدثين",
           "speaker_recognition",
           "speaker_recognition",
-          "تمييز المتحدثين",
           "speaker_recognition",
+          "تمييز المتحدثين",
           "speaker_recognition",
           "speaker_recognition"
         ],
@@ -6846,8 +6846,8 @@
       "evidence": {
         "code_files": [
           "modules/core/foundation/lok_capabilities.py",
+          "modules/core/foundation/luna_capability_runtime.py",
           "modules/core/loky_unified.py",
-          "modules/core/luna_capability_runtime.py",
           "modules/voice/luna_background_voice.py"
         ],
         "code_matched_needle": [
@@ -7191,10 +7191,10 @@
           "main.py",
           "modules/core/foundation/lok_capabilities.py",
           "modules/core/foundation/lok_partial_features.py",
+          "modules/core/foundation/luna_capability_runtime.py",
           "modules/core/loky_group10.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_unified.py",
-          "modules/core/luna_capability_runtime.py",
           "modules/core/luna_docling.py",
           "modules/core/luna_file_search.py",
           "modules/study/loky_media_study_tools.py",
@@ -7442,11 +7442,11 @@
           "modules/core/foundation/lok_partial_features.py",
           "modules/core/foundation/loky_focus_mode.py",
           "modules/core/foundation/loky_notify.py",
+          "modules/core/foundation/luna_capability_runtime.py",
           "modules/core/loky_extras.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_group4.py",
           "modules/core/loky_unified.py",
-          "modules/core/luna_capability_runtime.py",
           "modules/core/providers/loky_mode_router.py",
           "modules/core/veio_proactive_v2.py",
           "modules/host/veio_background_host.py",
@@ -8353,8 +8353,8 @@
       "evidence": {
         "code_files": [
           "modules/core/foundation/lok_capabilities.py",
+          "modules/core/foundation/luna_capability_runtime.py",
           "modules/core/loky_unified.py",
-          "modules/core/luna_capability_runtime.py",
           "modules/voice/luna_meeting_notes.py"
         ],
         "code_matched_needle": [

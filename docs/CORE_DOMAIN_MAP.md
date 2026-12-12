@@ -29,7 +29,7 @@
 - `agent_task_lifecycle` — مستورد من خارج core: 3
 - `computer_control` — مستورد من خارج core: 6
 - `loky_agent_loop` — مستورد من خارج core: 8
-- `loky_agents` — مستورد من خارج core: 7
+- `loky_agents` — مستورد من خارج core: 8
 - `loky_automation_planner` — مستورد من خارج core: 2
 - `loky_browser_agent` — مستورد من خارج core: 4
 - `loky_browser_use` — مستورد من خارج core: 1
@@ -49,8 +49,8 @@
 - `loky_windows_native` — مستورد من خارج core: 4
 - `loky_windows_uia` — مستورد من خارج core: 1
 - `loky_work_sessions` — مستورد من خارج core: 1
-- `luna_subagents` — مستورد من خارج core: 2
-- `luna_windows_sandbox` — مستورد من خارج core: 3
+- `luna_subagents` — مستورد من خارج core: 3
+- `luna_windows_sandbox` — مستورد من خارج core: 4
 
 ## voice (6 وحدة)
 
@@ -107,7 +107,7 @@
 - `loky_system_registry` — مستورد من خارج core: 3
 - `loky_v5_capabilities` — مستورد من خارج core: 3
 - `luna_capability_runtime` — مستورد من خارج core: 2
-- `luna_system_diagnostics` — مستورد من خارج core: 1
+- `luna_system_diagnostics` — مستورد من خارج core: 2
 - `veio_background_jobs` — مستورد من خارج core: 2
 - `veio_session_event_store` — مستورد من خارج core: 2
 - `veio_tool_registry` — مستورد من خارج core: 2
@@ -160,9 +160,9 @@
 - `loky_office_package` — مستورد من خارج core: 2
 - `loky_plugin_runtime` — مستورد من خارج core: 3
 - `loky_plugin_signatures` — مستورد من خارج core: 2
-- `luna_data_analysis` — مستورد من خارج core: 2
+- `luna_data_analysis` — مستورد من خارج core: 3
 - `luna_docling` — مستورد من خارج core: 2
-- `luna_duckdb_analysis` — مستورد من خارج core: 1
+- `luna_duckdb_analysis` — مستورد من خارج core: 2
 - `luna_file_search` — مستورد من خارج core: 2
 - `luna_google_calendar` — مستورد من خارج core: 1
 - `luna_integrations` — مستورد من خارج core: 6
@@ -178,7 +178,7 @@
 - `loky_task_checkpoints` — مستورد من خارج core: 2
 - `loky_task_evidence` — مستورد من خارج core: 1
 - `luna_accuracy` — مستورد من خارج core: 3
-- `luna_forecasting` — مستورد من خارج core: 3
+- `luna_forecasting` — مستورد من خارج core: 4
 
 ## ui_support (17 وحدة)
 
