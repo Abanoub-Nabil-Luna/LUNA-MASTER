@@ -28,8 +28,16 @@ export const LUNA_VISEME_CHANNELS = Object.freeze([
   "viseme_aa", "viseme_E", "viseme_I", "viseme_O", "viseme_U"
 ]);
 
+// The 22 body/hand-independent core joints are required. Eye control may be
+// supplied either by a paired eye-bone set or by the genuine ARKit eye-look morphs.
+export const LUNA_EYE_BONES = Object.freeze(["LeftEye", "RightEye"]);
+export const LUNA_EYE_GAZE_CHANNELS = Object.freeze([
+  "eyeLookDownLeft", "eyeLookDownRight", "eyeLookInLeft", "eyeLookInRight",
+  "eyeLookOutLeft", "eyeLookOutRight", "eyeLookUpLeft", "eyeLookUpRight"
+]);
+
 export const LUNA_REQUIRED_BONES = Object.freeze([
-  "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftEye", "RightEye",
+  "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
   "LeftShoulder", "RightShoulder", "LeftArm", "RightArm", "LeftForeArm",
   "RightForeArm", "LeftHand", "RightHand", "LeftUpLeg", "RightUpLeg",
   "LeftLeg", "RightLeg", "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase"
@@ -171,9 +179,103 @@ function getAccessorLayout(document, binary, accessorIndex) {
   return { bytes, component, components, stride, start, count: accessor.count };
 }
 
+function getMorphAccessorLayout(document, binary, accessorIndex) {
+  const accessors = Array.isArray(document.accessors) ? document.accessors : [];
+  const bufferViews = Array.isArray(document.bufferViews) ? document.bufferViews : [];
+  const accessor = accessors[accessorIndex];
+  if (!accessor || accessor.type !== "VEC3" || accessor.componentType !== 5126 ||
+      !Number.isInteger(accessor.count) || accessor.count <= 0) {
+    return null;
+  }
+
+  // A morph accessor without a bufferView or sparse payload is the glTF
+  // representation of an all-zero target (used only by viseme_sil).
+  if (accessor.bufferView === undefined && accessor.sparse === undefined) {
+    return { kind: "zero", count: accessor.count };
+  }
+
+  if (!accessor.sparse) {
+    const dense = getAccessorLayout(document, binary, accessorIndex);
+    return dense ? { kind: "dense", ...dense } : null;
+  }
+
+  const sparse = accessor.sparse;
+  if (!Number.isInteger(sparse.count) || sparse.count <= 0 || sparse.count > accessor.count) {
+    return null;
+  }
+  const indexInfo = sparse.indices;
+  const valueInfo = sparse.values;
+  const indexView = bufferViews[indexInfo?.bufferView];
+  const valueView = bufferViews[valueInfo?.bufferView];
+  const indexComponent = COMPONENT_INFO[indexInfo?.componentType];
+  if (!indexView || !valueView || !indexComponent ||
+      ![5121, 5123, 5125].includes(indexInfo.componentType) ||
+      indexView.byteStride !== undefined || valueView.byteStride !== undefined) {
+    return null;
+  }
+
+  const indexBufferIndex = Number.isInteger(indexView.buffer) ? indexView.buffer : 0;
+  const valueBufferIndex = Number.isInteger(valueView.buffer) ? valueView.buffer : 0;
+  const indexBuffer = getBufferBytes(document, binary, indexBufferIndex);
+  const valueBuffer = getBufferBytes(document, binary, valueBufferIndex);
+  const buffers = Array.isArray(document.buffers) ? document.buffers : [];
+  const indexBufferInfo = buffers[indexBufferIndex];
+  const valueBufferInfo = buffers[valueBufferIndex];
+  if (!indexBuffer || !valueBuffer || !indexBufferInfo || !valueBufferInfo ||
+      !Number.isInteger(indexBufferInfo.byteLength) || !Number.isInteger(valueBufferInfo.byteLength) ||
+      indexBufferInfo.byteLength > indexBuffer.length || valueBufferInfo.byteLength > valueBuffer.length) {
+    return null;
+  }
+
+  const indexViewOffset = indexView.byteOffset ?? 0;
+  const indexOffset = indexInfo.byteOffset ?? 0;
+  const valueViewOffset = valueView.byteOffset ?? 0;
+  const valueOffset = valueInfo.byteOffset ?? 0;
+  const indexLength = sparse.count * indexComponent.bytes;
+  const valueLength = sparse.count * 12;
+  if (![indexViewOffset, indexOffset, valueViewOffset, valueOffset].every(Number.isInteger) ||
+      [indexViewOffset, indexOffset, valueViewOffset, valueOffset].some(value => value < 0) ||
+      indexViewOffset % indexComponent.bytes !== 0 || indexOffset % indexComponent.bytes !== 0 ||
+      valueViewOffset % 4 !== 0 || valueOffset % 4 !== 0 ||
+      !Number.isInteger(indexView.byteLength) || !Number.isInteger(valueView.byteLength) ||
+      indexOffset + indexLength > indexView.byteLength ||
+      valueOffset + valueLength > valueView.byteLength ||
+      indexViewOffset + indexView.byteLength > indexBufferInfo.byteLength ||
+      valueViewOffset + valueView.byteLength > valueBufferInfo.byteLength ||
+      indexViewOffset + indexView.byteLength > indexBuffer.length ||
+      valueViewOffset + valueView.byteLength > valueBuffer.length) {
+    return null;
+  }
+
+  const indexData = new DataView(indexBuffer.buffer, indexBuffer.byteOffset, indexBuffer.byteLength);
+  let previousIndex = -1;
+  for (let i = 0; i < sparse.count; i += 1) {
+    const currentIndex = indexComponent.read(indexData, indexViewOffset + indexOffset + i * indexComponent.bytes);
+    if (!Number.isInteger(currentIndex) || currentIndex <= previousIndex || currentIndex >= accessor.count) {
+      return null;
+    }
+    previousIndex = currentIndex;
+  }
+
+  return {
+    kind: "sparse",
+    count: sparse.count,
+    bytes: valueBuffer,
+    start: valueViewOffset + valueOffset,
+    component: COMPONENT_INFO[5126],
+    components: 3
+  };
+}
+
+function morphAccessorIsValid(document, binary, accessorIndex, expectedCount) {
+  const layout = getMorphAccessorLayout(document, binary, accessorIndex);
+  return Boolean(layout && layout.count === expectedCount);
+}
+
 function accessorMaxAbs(document, binary, accessorIndex) {
-  const layout = getAccessorLayout(document, binary, accessorIndex);
+  const layout = getMorphAccessorLayout(document, binary, accessorIndex);
   if (!layout) return null;
+  if (layout.kind === "zero") return 0;
 
   const view = new DataView(
     layout.bytes.buffer,
@@ -181,6 +283,19 @@ function accessorMaxAbs(document, binary, accessorIndex) {
     layout.bytes.byteLength
   );
   let maxAbs = 0;
+  if (layout.kind === "sparse") {
+    for (let i = 0; i < layout.count; i += 1) {
+      const elementStart = layout.start + i * 12;
+      for (let c = 0; c < 3; c += 1) {
+        const value = layout.component.read(view, elementStart + c * 4);
+        if (!Number.isFinite(value)) return null;
+        maxAbs = Math.max(maxAbs, Math.abs(value));
+        if (maxAbs > MORPH_EPSILON) return maxAbs;
+      }
+    }
+    return maxAbs;
+  }
+
   for (let i = 0; i < layout.count; i += 1) {
     const elementStart = layout.start + i * layout.stride;
     for (let c = 0; c < layout.components; c += 1) {
@@ -207,6 +322,11 @@ function inspectSkeleton(document) {
   const skins = Array.isArray(document.skins) ? document.skins : [];
   const nodeNames = new Set(nodes.map(node => node?.name).filter(Boolean));
   const missingNodes = LUNA_REQUIRED_BONES.filter(name => !nodeNames.has(name));
+  const eyeBoneSkinIndices = skins.flatMap((skin, index) => {
+    const jointIndices = Array.isArray(skin?.joints) ? skin.joints : [];
+    const joints = new Set(jointIndices.map(nodeIndex => nodes[nodeIndex]?.name).filter(Boolean));
+    return LUNA_EYE_BONES.every(name => joints.has(name)) ? [index] : [];
+  });
   const missingBreathingBones = LUNA_BREATHING_SUPPORT_BONES.filter(name => !nodeNames.has(name));
   const armatureIndex = nodes.findIndex(node => node?.name === "Armature");
   const activeSceneIndex = Number.isInteger(document.scene) ? document.scene : 0;
@@ -226,7 +346,11 @@ function inspectSkeleton(document) {
     hasBreathingSupport: missingBreathingBones.length === 0,
     armatureIsSceneRoot,
     hasCompleteSkin: completeSkinIndices.length > 0,
-    completeSkinIndices
+    completeSkinIndices,
+    hasEyeBonePair: eyeBoneSkinIndices.length > 0,
+    eyeBoneSkinIndices,
+    hasEyeGazeMorphFallback: false,
+    hasEyeControl: eyeBoneSkinIndices.length > 0
   };
 }
 
@@ -272,7 +396,7 @@ function inspectFacialMorphs(document, binary) {
         return Boolean(
           accessor && accessor.type === "VEC3" &&
           accessor.count === basePosition.count &&
-          getAccessorLayout(document, binary, accessorIndex)
+          morphAccessorIsValid(document, binary, accessorIndex, basePosition.count)
         );
       });
       const nonDeforming = [];
@@ -403,6 +527,18 @@ export function inspectLunaGlb(input) {
 
   report.facial = inspectFacialMorphs(document, binary);
   const face = report.facial.bestFacePrimitive;
+  const eyeGazeChannelsPresent = Boolean(face &&
+    LUNA_EYE_GAZE_CHANNELS.every(name => !face.missingArkit.includes(name)));
+  const eyeGazeChannelsDeform = Boolean(face &&
+    LUNA_EYE_GAZE_CHANNELS.every(name =>
+      !face.nonDeforming.includes(name) && !face.unchecked.includes(name)
+    ));
+  report.skeleton.hasEyeGazeMorphFallback = eyeGazeChannelsPresent && eyeGazeChannelsDeform;
+  report.skeleton.hasEyeControl =
+    report.skeleton.hasEyeBonePair || report.skeleton.hasEyeGazeMorphFallback;
+  if (!report.skeleton.hasEyeControl) {
+    report.issues.push("Missing eye control: provide LeftEye/RightEye joints in the face skin or all eight deforming ARKit eye-look morphs.");
+  }
   if (!face) {
     report.issues.push("No skinned mesh primitive with facial morph targets was found.");
   } else {
