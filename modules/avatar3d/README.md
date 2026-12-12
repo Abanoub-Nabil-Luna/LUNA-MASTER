@@ -42,7 +42,7 @@ Before replacing the technical Rocketbox prototype, run this read-only contract 
 npm run validate:final -- "C:\path\to\LUNA_FINAL.glb"
 ```
 
-The validator checks the GLB 2.0 JSON/chunk structure, embedded resources, bufferView/accessor bounds, the TalkingHead root/eye/body joints, a complete skinned humanoid face mesh, all 52 ARKit names, all 15 viseme names, and non-zero vertex `POSITION` deformation for each facial control (except the intentionally neutral `viseme_sil`). Normal-only changes and malformed/out-of-range accessors do not pass. A filename or morph name alone is not accepted as proof of a working shape key. It does not modify the input file.
+The validator checks the GLB 2.0 JSON/chunk structure, embedded resources, dense and sparse bufferView/accessor bounds, the `Armature` scene root, the required TalkingHead body joints and breathing support, a complete skinned humanoid face mesh, and all 52 ARKit plus 15 Oculus viseme names. Eye control must be real: either paired eye joints are present in the face skin, or all eight ARKit `eyeLook*` morphs must deform face vertices. Every non-silence facial target must contain non-zero vertex `POSITION` deformation; the intentionally neutral `viseme_sil` is the sole exception. Normal-only changes and malformed/out-of-range accessors do not pass. A filename or morph name alone is not accepted as proof of a working shape key. It does not modify the input file.
 
 A structurally valid file can be staged as the local `assets/LUNA.glb` (keep the original VRM and export separately as a backup), then run:
 
