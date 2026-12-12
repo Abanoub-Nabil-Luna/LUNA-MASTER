@@ -1,50 +1,13 @@
-"""Catalog feature: LOKY-082 (الأوامر المركبة الطبيعية).
+# -*- coding: utf-8 -*-
+"""طبقة توافق (المرحلة 3، دفعة 8 — مجال agents): التنفيذ الحقيقي في agents/loky_compound_commands.py.
 
-تفكيك أمر طبيعي مركب إلى أوامر فرعية متسلسلة على الروابط العربية
-(و، ثم، بعدين، وبعدها) مع احترام علامات التنصيص: ما بين قوسين لا يُفكَّك.
-منطق Python خالص — تحليل قواعدي محدود معلن، لا فهم لغوي كامل.
+هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
+`loky_compound_commands` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
+الهوية والحالة و`__doc__` و`monkeypatch.setattr` تعمل كما لو كان الملف
+في مكانه الأصلي، بلا أي ازدواج.
 """
-from __future__ import annotations
+import importlib
+import sys
 
-FEATURE_ID = "LOKY-082"
-FEATURE_NAME = "الأوامر المركبة الطبيعية"
-
-CONNECTORS = (" ثم ", " وبعدها ", " بعدين ", " و ")
-SENTINEL = "\x00"
-
-
-def split_compound(text) -> list:
-    """تفكيك خارج التنصيص فقط — يعيد قائمة أوامر فرعية نظيفة (قد تكون فارغة)."""
-    s = str(text or "")
-    out = []
-    quote = None
-    i = 0
-    while i < len(s):
-        ch = s[i]
-        if quote:
-            out.append(ch)
-            if ch == quote:
-                quote = None
-            i += 1
-            continue
-        if ch in ("'", '"'):
-            quote = ch
-            out.append(ch)
-            i += 1
-            continue
-        matched = None
-        for conn in CONNECTORS:
-            if s.startswith(conn, i):
-                matched = conn
-                break
-        if matched:
-            out.append(SENTINEL)
-            i += len(matched)
-        else:
-            out.append(ch)
-            i += 1
-    parts = [p.strip() for p in "".join(out).split(SENTINEL)]
-    return [p for p in parts if p]
-
-
-__all__ = ["CONNECTORS", "FEATURE_ID", "FEATURE_NAME", "split_compound"]
+_impl = importlib.import_module('agents.loky_compound_commands')
+sys.modules[__name__] = _impl
