@@ -18,6 +18,8 @@ import loky_windows_native as W  # noqa: E402
 
 @pytest.fixture()
 def fake_uia(monkeypatch):
+    if sys.platform != "win32":
+        pytest.skip("طبقة التحكم الأصلي تقفل نفسها خارج Windows بالتصميم — السلوك يُختبر على Windows فقط")
     class _Child:
         def __init__(self, title, ctype):
             self._title = title
