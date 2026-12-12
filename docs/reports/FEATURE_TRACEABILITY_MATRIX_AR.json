@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T18:29:26.618834+00:00",
+  "generated_at_utc": "2026-12-12T18:30:35.754090+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -2087,7 +2087,7 @@
           "main.py",
           "modules/core/features/loky_group13.py",
           "modules/core/features/loky_group8.py",
-          "modules/core/loky_source_rights.py"
+          "modules/core/safety/loky_source_rights.py"
         ],
         "code_matched_needle": [
           "مدير الحقوق والمصادر",
@@ -2167,7 +2167,7 @@
         "code_files": [
           "main.py",
           "modules/core/features/loky_group6.py",
-          "modules/core/loky_thermal_guard.py"
+          "modules/core/safety/loky_thermal_guard.py"
         ],
         "code_matched_needle": [
           "الحماية الحرارية",
@@ -2206,7 +2206,7 @@
         "code_files": [
           "main.py",
           "modules/core/features/loky_group8.py",
-          "modules/core/loky_resource_budgets.py"
+          "modules/core/safety/loky_resource_budgets.py"
         ],
         "code_matched_needle": [
           "مدير استهلاك الموارد",
@@ -4768,7 +4768,7 @@
         "code_files": [
           "main.py",
           "modules/core/features/loky_group10.py",
-          "modules/core/loky_forensics_lab.py"
+          "modules/core/safety/loky_forensics_lab.py"
         ],
         "code_matched_needle": [
           "مختبر التحقيق الرقمي",

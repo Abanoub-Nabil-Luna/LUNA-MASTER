@@ -102,6 +102,12 @@ INTEGRATIONS_MODULES = (
     'luna_integrations', 'luna_oauth',
 )
 
+SAFETY_MODULES = (
+    'loky_audio_gate', 'loky_chat_audit', 'loky_forensics_lab',
+    'loky_resource_budgets', 'loky_safety_net', 'loky_source_rights',
+    'loky_thermal_guard', 'luna_gate', 'veio_approval_inbox',
+)
+
 MOVED_DOMAINS = {
     'memory': (CORE / 'memory', MEMORY_MODULES, 'دفعة 6-7'),
     'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-15'),
@@ -110,6 +116,7 @@ MOVED_DOMAINS = {
     'core_foundation': (CORE / 'core_foundation', FOUNDATION_MODULES, 'دفعة 21-22'),
     'features': (CORE / 'features', FEATURES_MODULES, 'دفعة 23'),
     'integrations': (CORE / 'integrations', INTEGRATIONS_MODULES, 'دفعة 23'),
+    'safety': (CORE / 'safety', SAFETY_MODULES, 'دفعة 23'),
 }
 
 
@@ -185,6 +192,16 @@ def test_integrations_domain_matches_physical_layout():
     assert physical == sorted(INTEGRATIONS_MODULES)
     for name in INTEGRATIONS_MODULES:
         assert classify(name) == 'integrations', f'{name} classified outside integrations'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
+def test_safety_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'safety').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(SAFETY_MODULES)
+    for name in SAFETY_MODULES:
+        assert classify(name) == 'safety', f'{name} classified outside safety'
         shim = CORE / f'{name}.py'
         assert shim.exists(), f'compat shim missing for {name}'
 

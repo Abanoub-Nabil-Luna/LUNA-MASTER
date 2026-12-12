@@ -22,7 +22,7 @@
 - `loky_memory_mem0` — مستورد من خارج core: 3
 - `loky_memory_plus` — مستورد من خارج core: 9
 - `loky_vector_memory` — مستورد من خارج core: 1
-- `luna_retention` — مستورد من خارج core: 1
+- `luna_retention` — مستورد من خارج core: 2
 
 ## agents (25 وحدة)
 
@@ -75,7 +75,7 @@
 - `loky_safety_net` — مستورد من خارج core: 8
 - `loky_source_rights` — مستورد من خارج core: 2
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 24
+- `luna_gate` — مستورد من خارج core: 25
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة)
