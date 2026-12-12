@@ -1,0 +1,75 @@
+name: VEIO Security scan (gitleaks)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    # فحص تاريخي كامل أسبوعيًا (السبت 03:00 UTC) — غير حاجز، للتقرير فقط.
+    - cron: "0 3 * * 6"
+  workflow_dispatch:
+
+concurrency:
+  group: veio-gitleaks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GITLEAKS_VERSION: "8.28.0"
+    steps:
+      - name: Check out source (full history for scanning)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks (pinned)
+        shell: bash
+        run: |
+          curl -sSfL -o /tmp/gitleaks.tgz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          sudo tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
+          gitleaks version
+
+      - name: Scan new commits only (blocking — pull_request)
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          gitleaks detect --source . --redact \
+            --report-path gitleaks-report.json --report-format json \
+            --log-opts "origin/${{ github.base_ref }}..HEAD"
+
+      - name: Scan new commits only (blocking — push)
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          gitleaks detect --source . --redact \
+            --report-path gitleaks-report.json --report-format json \
+            --log-opts "HEAD~1..HEAD" || \
+          gitleaks detect --source . --redact \
+            --report-path gitleaks-report.json --report-format json \
+            --log-opts "HEAD"
+
+      - name: Full history scan (non-blocking — schedule/dispatch)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        shell: bash
+        continue-on-error: true
+        run: |
+          gitleaks detect --source . --redact \
+            --report-path gitleaks-report.json --report-format json
+
+      - name: Upload report on findings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.json
+          if-no-files-found: ignore
+          retention-days: 7
