@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 from pathlib import Path
 
@@ -53,3 +54,13 @@ def test_conversion_never_claims_provisional_visemes_are_calibrated():
         "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
         "LeftArm", "RightArm", "LeftHand", "RightHand",
     }
+
+def test_converter_is_pinned_to_the_reviewed_cc0_source_and_git_blob_hash(tmp_path: Path):
+    assert CONVERTER.SOURCE_COMMIT == "c1f1fa8f01524d60197c4d65306349e266d339cb"
+    assert CONVERTER.SOURCE_SIZE_BYTES == 21690956
+    assert CONVERTER.SOURCE_GIT_BLOB_SHA1 == "611c60c0fca0fcc0b4dae0b7a12cc6fdce85602e"
+
+    source = tmp_path / "sample.fbx"
+    source.write_bytes(b"abc")
+    expected = hashlib.sha1(b"blob 3\0abc").hexdigest()
+    assert CONVERTER._git_blob_sha1(source) == expected
