@@ -51,9 +51,10 @@ def test_reverse_engineer_is_static_and_limited_to_project(tmp_path):
 
 def test_tts_worker_validates_output_and_reports_clear_error():
     source = (Path(__file__).parents[1] / 'main.py').read_text(encoding='utf-8')
-    assert 'if not os.path.isfile(path) or os.path.getsize(path) < 1024:' in source
-    assert 'ملف VoiceTuT الناتج غير صالح أو فارغ.' in source
-    assert 'لا يوجد نص صالح لتحويله إلى صوت.' in source
+    WORKERS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
+    assert 'if not os.path.isfile(path) or os.path.getsize(path) < 1024:' in WORKERS_SRC
+    assert 'ملف VoiceTuT الناتج غير صالح أو فارغ.' in WORKERS_SRC
+    assert 'لا يوجد نص صالح لتحويله إلى صوت.' in WORKERS_SRC
 
 
 def test_group_three_reminders_delegate_to_the_shared_manager(tmp_path):

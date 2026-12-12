@@ -120,13 +120,14 @@ def test_cancel_all_marks_every_active_task_and_keeps_completed_history():
 
 def test_agent_worker_cancel_controls_release_approval_waits_and_are_wired():
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
+    workers_source = (ROOT / "modules" / "workers" / "background.py").read_text(encoding="utf-8")
     control_room_source = (CORE / "luna_holographic_control_room.py").read_text(encoding="utf-8")
 
     for class_name, next_class in (
         ("class ToolAgentWorker(QThread):", "class ComputerAgentWorker(QThread):"),
-        ("class ComputerAgentWorker(QThread):", "class ControlHud(QDialog):"),
+        ("class ComputerAgentWorker(QThread):", "class ControlReplayWorker(QThread):"),
     ):
-        worker_source = main_source.split(class_name, 1)[1].split(next_class, 1)[0]
+        worker_source = workers_source.split(class_name, 1)[1].split(next_class, 1)[0]
         assert "def cancel(self):" in worker_source
         assert "self.requestInterruption()" in worker_source
         assert "self._confirm_event.set()" in worker_source
@@ -163,9 +164,9 @@ def test_blocked_computer_task_is_not_reported_as_completed():
 def test_computer_outcome_signal_is_wired_into_lifecycle_state():
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
     computer_source = (CORE / "loky_computer_agent.py").read_text(encoding="utf-8")
-    worker_source = main_source.split("class ComputerAgentWorker(QThread):", 1)[1].split(
-        "class ControlHud(QDialog):", 1
-    )[0]
+    worker_source = (ROOT / "modules" / "workers" / "background.py").read_text(encoding="utf-8").split(
+        "class ComputerAgentWorker(QThread):", 1
+    )[1].split("class ControlReplayWorker(QThread):", 1)[0]
     assert "outcome_ready = Signal(object)" in worker_source
     assert "self.outcome_ready.emit(agent.last_outcome)" in worker_source
     assert "worker.outcome_ready.connect(_computer_agent_outcome)" in main_source

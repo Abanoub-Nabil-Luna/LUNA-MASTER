@@ -336,22 +336,24 @@ def test_diagnose_failure_uses_screenshot_and_handles_import_error(tmp_path):
 
 def test_main_wires_replay_worker_and_commands():
     source = Path(__file__).resolve().parent.parent.joinpath("main.py").read_text(encoding="utf-8")
+    workers_src = Path(__file__).resolve().parent.parent.joinpath("modules", "workers", "background.py").read_text(encoding="utf-8")
     assert "from loky_control_sessions import" in source
-    assert "class ControlReplayWorker(QThread)" in source
+    assert "class ControlReplayWorker(QThread)" in workers_src
     assert "def _launch_session_replay()" in source
     assert "control_replay_worker = None" in source
     assert "سجل جلسات التحكم" in source
     assert "راجع آخر جلسة تحكم" in source
     assert "أعد تشغيل" in source and "جلسة" in source
     assert "build_control_replay_plan" in source
-    assert "ControlSessionReplayer(" in source
-    assert "should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested())" in source
+    assert "ControlSessionReplayer(" in workers_src
+    assert "should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested())" in workers_src
     assert "اقفل نافذة" in source
 
 
 def test_main_wires_failure_diagnosis():
     source = Path(__file__).resolve().parent.parent.joinpath("main.py").read_text(encoding="utf-8")
-    assert "class ControlDiagnosisWorker(QThread)" in source
+    workers_src = Path(__file__).resolve().parent.parent.joinpath("modules", "workers", "background.py").read_text(encoding="utf-8")
+    assert "class ControlDiagnosisWorker(QThread)" in workers_src
     assert "def _launch_failure_diagnosis()" in source
     assert "last_failed_control_session" in source
     assert "diagnose_control_failure" in source

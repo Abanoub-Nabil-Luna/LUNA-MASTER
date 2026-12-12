@@ -1,0 +1,1319 @@
+# -*- coding: utf-8 -*-
+"""عمال الخلفية (QThread) — مستخرجة من main.py (المرحلة الثالثة، دفعة 1).
+
+القواعد:
+- الكود منقول حرفيًا: نفس الإشارات والتوقيت والسلوك — لا Base مشروطة ولا تغيير
+  دورة حياة (خطة التطوير §1.1-3).
+- الاعتماديات على حالة تشغيل main.py (MODEL_ROUTER، LOK، WEB،...) تُربط **متأخرًا**
+  عبر bind() عند نهاية إقلاع main.py — العمال لا يشتغلون إلا بعد اكتمال الإقلاع،
+  فالربط القيمي يعطي نفس السلوك تمامًا.
+- REQUIRED هو العقد المعلن: main.py ملزم بربط كل اسم فيه، ويثبّت ذلك
+  tests/test_workers_extraction.py (يشمل حارس إعادة التعيين لمنع قيم بالية).
+- ما تربطه main.py بنفسه (مكتبة قياسية + PySide6) يستورد هنا مباشرة.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QTimer, QThread, Signal
+from PySide6.QtWidgets import QDialog, QLabel, QVBoxLayout
+
+REQUIRED = (
+    'ACCURACY',
+    'AGENT_ORCHESTRATOR',
+    'AgentError',
+    'AudioStudioError',
+    'BASE_DIR',
+    'ComputerAgent',
+    'ControlSessionReplayer',
+    'DEFAULT_VOICE',
+    'GeminiVision',
+    'LOK',
+    'MEDIA_STUDY',
+    'MODEL_ROUTER',
+    'MediaStudyError',
+    'MediaStudyTools',
+    'PARTIAL_FEATURES',
+    'PODCAST_SYSTEM_PROMPT',
+    'PREDICTION',
+    'PyAutoGuiDriver',
+    'STUDY_SUITE',
+    'SelfImprovementEngine',
+    'StudySuite',
+    'THINKING',
+    'THINKING_ENABLED',
+    'ToolAgent',
+    'WEB',
+    '_agent_route',
+    '_cc_launch_app',
+    '_grant_agent_permission',
+    '_luna_model_complete',
+    '_luna_model_complete_with_info',
+    '_luna_model_is_ready',
+    'build_podcast_script',
+    'capture_control_screen',
+    'change_speed',
+    'change_volume',
+    'classify_request',
+    'clean_facts',
+    'concat_wav',
+    'describe_audio_result',
+    'describe_podcast',
+    'diagnose_control_failure',
+    'format_eval_report',
+    'format_thinking',
+    'is_prediction_request',
+    'normalize_volume',
+    'persona_speech_speed',
+    'record_utterance',
+    'run_eval',
+    'save_eval_history',
+    'save_srt',
+    'script_text',
+    'sd',
+    'speaker_id_from_name',
+    'synthesize_podcast',
+    'trim_audio',
+    'voicetut_checkpoint_status',
+    'warm_up_asr',
+    'whisper_transcribe',
+)
+
+def bind(**services) -> None:
+    """ربط خدمات التشغيل من main.py — يُستدعى مرة عند نهاية الإقلاع.
+
+    يرفض الربط الناقص (NameError متأخر داخل خيط خلفية صعب التشخيص) ويرفض
+    الربط بمفاتيح غير معلنة في REQUIRED (لا حالة خفية غير موثقة).
+    """
+    missing = [name for name in REQUIRED if name not in services]
+    if missing:
+        raise RuntimeError('ربط عمال الخلفية ناقص: ' + ', '.join(missing))
+    extra = [name for name in services if name not in REQUIRED]
+    if extra:
+        raise RuntimeError('ربط عمال الخلفية بأسماء غير معلنة: ' + ', '.join(extra))
+    for name, value in services.items():
+        globals()[name] = value
+
+
+def bound() -> tuple[str, ...]:
+    """الأسماء المربوطة فعليًا — للتشخيص والاختبار."""
+    return tuple(name for name in REQUIRED if name in globals())
+
+
+class AIWorker(QThread):
+    answer_ready = Signal(str, list)
+    error_ready = Signal(str)
+
+    def __init__(self, messages, user_message, current_facts, web_fn=None,
+                 mode_guidance="", mode_label=""):
+        super().__init__()
+        self.messages = messages
+        self.user_message = user_message
+        self.current_facts = current_facts
+        self.web_fn = web_fn  # دالة تعيد (سياق_إنترنت, مصادر) وتعمل هنا خارج خيط الواجهة
+        self.mode_guidance = str(mode_guidance or "")
+        self.mode_label = str(mode_label or "")
+
+    def extract_memories(self, client=None):
+        prompt = f'''حدّث ذاكرة المستخدم مع الاحتفاظ بالمعلومات الصحيحة القديمة، واستبدال ما صححه بوضوح، وإضافة الحقائق المهمة المستقرة فقط عن المستخدم نفسه (اسمه، شغله، دراسته، اهتماماته، تفضيلاته، مشاريعه). ممنوع تحفظ أي معلومة عن المساعد أو النموذج أو قدراته أو حدوده، وممنوع تحفظ معلومات عامة عن العالم. لا تخمّن ولا تحفظ كلمات مرور أو مفاتيح API أو بيانات مالية أو عناوين دقيقة أو أرقام هاتف أو معلومات صحية حساسة. أخرج JSON فقط بالشكل {{"facts": ["..."]}}.
+الذاكرة الحالية: {json.dumps(self.current_facts, ensure_ascii=False)}
+رسالة المستخدم: {self.user_message}'''
+        try:
+            content = _luna_model_complete(
+                [{'role': 'system', 'content': 'أخرج JSON صالحاً فقط.'},
+                 {'role': 'user', 'content': prompt}],
+                temperature=0, max_tokens=1200, purpose='memory')
+            a, b = content.find('{'), content.rfind('}')
+            if a < 0 or b < a:
+                return self.current_facts
+            facts = json.loads(content[a:b+1]).get('facts', [])
+            if not isinstance(facts, list):
+                return self.current_facts
+            blocked = [r'password', r'api[_ -]?key', r'كلمة المرور', r'كلمة السر',
+                       r'مفتاح api', r'رقم البطاقة', r'رقم الحساب', r'عنوان المنزل',
+                       r'رقم الهاتف', r'مرض', r'تشخيص طبي', r'دواء']
+            safe = []
+            for fact in facts:
+                if not isinstance(fact, str):
+                    continue
+                fact = fact.strip()
+                if not fact or len(fact) > 250 or any(re.search(p, fact, re.I) for p in blocked):
+                    continue
+                if fact not in safe:
+                    safe.append(fact)
+            return clean_facts(safe)[:200]
+        except Exception:
+            return self.current_facts
+
+    def run(self):
+        try:
+            if not _luna_model_is_ready('chat'):
+                raise RuntimeError(
+                    f'المزود النشط ({MODEL_ROUTER.provider}) يحتاج مفتاحاً في متغير البيئة {MODEL_ROUTER.api_key_env}.'
+                )
+            messages, web_sources = list(self.messages), []
+            # Mode guidance is request-scoped: it is never written back to chat history
+            # and cannot grant tools or permissions.
+            if self.mode_guidance and messages and messages[-1].get('role') == 'user':
+                mode_note = (
+                    f"\n\n[LUNA AUTO MODE: {self.mode_label}]\n"
+                    + self.mode_guidance
+                )
+                messages[-1] = {
+                    **messages[-1],
+                    'content': str(messages[-1].get('content', '')) + mode_note,
+                }
+            if self.web_fn is not None:
+                try:
+                    web_block, web_sources = self.web_fn()
+                except Exception:
+                    web_block, web_sources = '', []
+                if web_block:  # السياق يُضاف لنسخة الطلب فقط مع الحفاظ على توجيه الوضع التلقائي
+                    messages = list(messages)
+                    messages[-1] = {**messages[-1], 'content': str(messages[-1]['content']) + '\n\n' + web_block}
+
+            def _single_shot() -> str:
+                completion = _luna_model_complete_with_info(
+                    messages, temperature=0.7, max_tokens=1536, purpose='chat')
+                single = completion['text']
+                if completion.get('fallback_used'):
+                    provider_names = {'gemini': 'Gemini', 'openai': 'OpenAI', 'anthropic': 'Anthropic', 'ollama': 'Ollama', 'groq': 'Groq'}
+                    provider_label = provider_names.get(completion.get('provider'), completion.get('provider'))
+                    single = f'↪️ تعذّر استخدام {provider_names.get(completion.get("primary_provider"), completion.get("primary_provider"))}؛ أكملت الرد تلقائيًا عبر {provider_label}.\n\n' + single
+                if web_sources:
+                    single += '\n\n🌐 مصادر من الإنترنت:\n' + '\n'.join(web_sources[:4])
+                return single
+
+            answer = None
+            request_text = str(self.user_message or '').strip()
+            _cls = classify_request(request_text)
+            _is_prediction = is_prediction_request(request_text)
+
+            if _is_prediction:
+                try:
+                    _prediction_context = '\n\n'.join(
+                        str(item.get('content', '')) for item in messages[-8:]
+                        if isinstance(item, dict) and item.get('role') in ('user', 'assistant')
+                    )
+                    answer = PREDICTION.predict(
+                        request_text, context=_prediction_context,
+                        sources=[str(source) for source in web_sources],
+                    )
+                    LOK.audit('prediction_used', {
+                        'kind': _cls.kind, 'sources': len(web_sources),
+                    })
+                except Exception as _prediction_error:
+                    LOK.audit('prediction_fallback', {'error': str(_prediction_error)[:200]})
+                    answer = None
+
+            if answer is None and THINKING_ENABLED and request_text:
+                if _cls.complexity in ('moderate', 'complex'):
+                    try:
+                        _system_context = str(messages[0].get('content', '')) if messages and isinstance(messages[0], dict) else ''
+                        _result = THINKING.think(request_text, context=_system_context,
+                                                 sources=[str(source) for source in web_sources])
+                        answer = format_thinking(_result)
+                        if web_sources:
+                            answer += '\n\n🌐 مصادر من الإنترنت:\n' + '\n'.join(web_sources[:4])
+                        LOK.audit('thinking_used', {'complexity': _cls.complexity, 'kind': _cls.kind,
+                                                    'calls': _result.calls, 'confidence': _result.confidence})
+                    except Exception as _thinking_error:
+                        LOK.audit('thinking_fallback', {'error': str(_thinking_error)[:200]})
+                        answer = None
+            if answer is None:
+                answer = _single_shot()
+
+            # Accuracy checks are automatic for factual, mathematical, coding,
+            # decision, sourced, complex, and prediction answers. Creative/chat
+            # turns stay on the fast path.
+            _verify_needed = (
+                _is_prediction
+                or _cls.kind in ('math', 'code', 'factual', 'decision')
+                or _cls.complexity in ('moderate', 'complex')
+                or bool(web_sources)
+            )
+            if _verify_needed and request_text and answer:
+                try:
+                    _last_user_content = str(messages[-1].get('content', '')) if messages else ''
+                    _marker = '[نتائج بحث إنترنت حديثة'
+                    _evidence = (
+                        _last_user_content[_last_user_content.find(_marker):]
+                        if _marker in _last_user_content else ''
+                    )
+                    ACCURACY.independent.active_provider = MODEL_ROUTER.provider
+                    answer, _quality_report = ACCURACY.verify(
+                        request_text, answer, evidence=_evidence,
+                        sources=[str(source) for source in web_sources],
+                        kind='prediction' if _is_prediction else _cls.kind,
+                        allow_correction=True,
+                    )
+                    _important_issues = [
+                        item.get('message', '') for item in _quality_report.get('issues', [])
+                        if item.get('level') in ('error', 'warning') and item.get('message')
+                    ]
+                    if _quality_report.get('corrected'):
+                        answer += '\n\n🔎 راجعت LUNA الإجابة وصححت ما تعارض مع الأدلة المتاحة.'
+                    if _important_issues:
+                        answer += '\n\n🔎 ملاحظات مراجعة LUNA:\n' + '\n'.join(
+                            f'• {item}' for item in _important_issues[:4]
+                        )
+                    LOK.audit('accuracy_review', {
+                        'kind': 'prediction' if _is_prediction else _cls.kind,
+                        'verified_with_evidence': bool(_evidence),
+                        'confidence_estimate': _quality_report.get('estimated_confidence'),
+                        'issues': len(_quality_report.get('issues', [])),
+                        'corrected': bool(_quality_report.get('corrected')),
+                    })
+                except Exception as _accuracy_error:
+                    LOK.audit('accuracy_review_failed', {'error': str(_accuracy_error)[:240]})
+            # Memory extraction used to make a second full model request after every
+            # answer, noticeably delaying the chat. Run it only on explicit remember requests.
+            remember_intent = any(token in self.user_message.lower() for token in (
+                'افتكر', 'افتكرلي', 'احفظ', 'سجل في الذاكرة', 'خلي بالك', 'remember', 'save this'
+            ))
+            facts = self.extract_memories() if remember_intent else self.current_facts
+            self.answer_ready.emit(answer or 'لم يصل رد.', facts)
+        except Exception as e:
+            self.error_ready.emit(str(e))
+
+
+class VisionAttachmentWorker(QThread):
+    """Analyze attached image files through the configured vision model off the UI thread."""
+    result_ready = Signal(str)
+
+    def __init__(self, image_paths, question, api_key, system_prompt=None):
+        super().__init__()
+        self.image_paths = list(image_paths)
+        self.question = question
+        self.api_key = api_key
+        self.system_prompt = system_prompt  # شخصية الصاحب + سياق المحادثة
+
+    def run(self):
+        results = []
+        for path in self.image_paths:
+            if self.isInterruptionRequested():
+                return
+            answer = PARTIAL_FEATURES.analyze_media(path, self.question, self.api_key, system=self.system_prompt)
+            results.append(f"**{Path(path).name}**\n{answer}")
+        self.result_ready.emit('\n\n'.join(results) if results else 'لم أجد صورة صالحة للتحليل.')
+
+
+class WebCommandWorker(QThread):
+    """ينفذ أوامر الإنترنت (بحث/قراءة/بحث عميق) بعيدًا عن خيط الواجهة."""
+    result_ready = Signal(str)
+
+    def __init__(self, command):
+        super().__init__()
+        self.command = command
+
+    def run(self):
+        try:
+            text = WEB.execute(self.command)
+        except Exception as error:
+            text = f'⚠️ تعذر تنفيذ أمر الإنترنت: {error}'
+        if not self.isInterruptionRequested():
+            self.result_ready.emit(text)
+
+
+class MediaStudyWorker(QThread):
+    """تشغيل توليد الصور وتفريغ الفيديو وإنشاء ملفات الدراسة بعيدًا عن الواجهة."""
+    result_ready = Signal(str)
+    error_ready = Signal(str)
+
+    def __init__(self, mode: str, payload: dict):
+        super().__init__()
+        self.mode = str(mode)
+        self.payload = dict(payload or {})
+
+    @staticmethod
+    def _link(path, label):
+        target = Path(path).resolve()
+        return f"[[LOKY_LINK|{label}|{target.as_uri()}]]"
+
+    @staticmethod
+    def _ensure_source(study_suite, media_tools, payload):
+        """Import an attached source, or reuse the most recently saved study source."""
+        name = str(payload.get('name') or 'مادة دراسية')
+        body = str(payload.get('text') or '').strip()
+        source_path = str(payload.get('path') or '')
+        if not body and source_path:
+            suffix = Path(source_path).suffix.lower()
+            if suffix == '.pdf':
+                body = media_tools.read_pdf(source_path)
+            elif suffix in {'.txt', '.md', '.csv', '.log'}:
+                body = Path(source_path).read_text(encoding='utf-8', errors='replace')[:120000]
+        if len(body) >= 20:
+            # Reuse an unchanged import to avoid filling the study library with duplicates.
+            for metadata in reversed(study_suite.list_sources()):
+                existing = study_suite.get_source(metadata.get('id', ''))
+                if not existing or existing.get('text') != body:
+                    continue
+                same_path = bool(source_path) and str(existing.get('path') or '') == source_path
+                same_unsaved_note = not source_path and existing.get('name') == name
+                if same_path or same_unsaved_note:
+                    if payload.get('notebook_id'):
+                        study_suite.add_source_to_notebook(str(payload['notebook_id']), existing.get('id', ''))
+                    return {k: v for k, v in existing.items() if k != 'text'}
+            kind = Path(source_path).suffix.lower().lstrip('.') or 'document'
+            item = study_suite.import_source(name, body, path=source_path, source_type=kind)
+            if payload.get('notebook_id'):
+                study_suite.add_source_to_notebook(str(payload['notebook_id']), item.get('id', ''))
+            return item
+        sources = study_suite.list_sources()
+        if sources:
+            existing = study_suite.get_source(sources[-1]['id'])
+            if existing:
+                return {k: v for k, v in existing.items() if k != 'text'}
+        raise MediaStudyError('أرفق ملفًا أو أضف مادة إلى مكتبة الدراسة أولًا.')
+
+    def run(self):
+        try:
+            local_only = bool(self.payload.get('privacy_local_only')) and MODEL_ROUTER.provider != 'ollama'
+            study_suite = StudySuite(BASE_DIR, llm=None) if local_only else STUDY_SUITE
+            media_tools = MediaStudyTools(BASE_DIR, llm=None) if local_only else MEDIA_STUDY
+            if local_only:
+                media_tools.auto_images_enabled = False  # الخصوصية: لا توليد صور سحابي
+            if self.mode == 'image':
+                if self.payload.get('privacy_local_only'):
+                    raise MediaStudyError('وضع الخصوصية الخاص يمنع إرسال وصف الصورة إلى خدمة توليد سحابية.')
+                prompt = self.payload.get('prompt', '')
+                paths = media_tools.generate_images(prompt, count=self.payload.get('count', 1), provider=self.payload.get('provider'))
+                path = paths[0]
+                result = '🖼️ تم إنشاء الصورة وحفظها داخل مجلد generated_media.\n' + self._link(path, 'فتح الصورة')
+                result += '\n[[LOKY_IMAGE|' + Path(path).resolve().as_uri() + ']]'
+                _notice = media_tools.vendor_notice()
+                if _notice:
+                    result += '\n' + _notice
+                _lp = getattr(media_tools, 'last_image_prompt', '')
+                if _lp and _lp.strip() != str(self.payload.get('prompt', '')).strip():
+                    result += '\n\nالوصف المحسّن اللي اتبعت للموديل:\n' + _lp[:900]
+            elif self.mode == 'video_summary':
+                source = self.payload.get('source', '')
+                transcript, language = media_tools.transcribe_video(source, self.payload.get('language', 'auto'))
+                title = self.payload.get('title') or (Path(source).stem if not str(source).startswith('http') else 'محاضرة من الإنترنت')
+                summary = media_tools.summarize_transcript(transcript, title)
+                stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+                transcript_path = media_tools.output_dir / f'transcript_{stamp}.txt'
+                transcript_path.write_text(transcript, encoding='utf-8')
+                pdf = media_tools.create_content_pdf(f'ملخص_{title}', summary + '\n\nاللغة المكتشفة: ' + language)
+                srt_line = ''
+                try:
+                    srt_path = save_srt(transcript, media_tools.output_dir, title=f'subtitles_{title}')
+                    srt_line = '\n🎬 ' + self._link(srt_path, 'فتح ملف الترجمة SRT')
+                except AudioStudioError:
+                    srt_line = ''
+                result = ('## ملخص المحاضرة\n' + summary + '\n\n' +
+                          '📄 ' + self._link(pdf, 'فتح ملخص PDF') + '\n' +
+                          '📝 ' + self._link(transcript_path, 'فتح التفريغ النصي الكامل') + srt_line)
+            elif self.mode == 'exam':
+                source_name = self.payload.get('name') or 'مادة دراسية'
+                source_text = str(self.payload.get('text', '')).strip()
+                source_path = str(self.payload.get('path', '') or '')
+                if not source_text and source_path.lower().endswith('.pdf'):
+                    source_text = media_tools.read_pdf(source_path)
+                if not source_text and source_path and Path(source_path).suffix.lower() in {'.mp3','.wav','.m4a','.mp4','.mkv','.mov','.webm'}:
+                    source_text, _lang = media_tools.transcribe_video(source_path)
+                if len(source_text) < 40:
+                    # Reuse the last source explicitly saved in the study library, if present.
+                    sources = study_suite.list_sources()
+                    if sources:
+                        last = study_suite.get_source(sources[-1]['id'])
+                        if last:
+                            source_name, source_text = last['name'], last['text']
+                if len(source_text) < 40:
+                    raise MediaStudyError('أرفق PDF أو مستندًا نصيًا أولًا، أو أضف مصدرًا لمكتبة الدراسة.')
+                source = self._ensure_source(study_suite, media_tools,
+                                              {'name': source_name, 'text': source_text, 'path': source_path})
+                quiz = study_suite.generate_quiz(source['id'], count=int(self.payload.get('count', 12)),
+                                                  difficulty=self.payload.get('difficulty', 'متوسط'),
+                                                  question_types=self.payload.get('question_types') or ['mcq'],
+                                                  quiz_kind=self.payload.get('quiz_kind', 'practice'))
+                exam_pdf, key_pdf = media_tools.create_exam_pdfs(source_name, quiz)
+                preview = []
+                type_labels = {'mcq': 'اختيار من متعدد', 'multi_select': 'اختر كل الصحيح',
+                               'true_false': 'صح/خطأ', 'fill_blank': 'أكمل', 'short_answer': 'سؤال قصير'}
+                for i, q in enumerate(quiz.get('questions', [])[:8], 1):
+                    preview.append(f"{i}. [{type_labels.get(q.get('type', 'mcq'), q.get('type'))}] {q.get('question','')}")
+                    for j, option in enumerate(q.get('options', [])):
+                        label = 'أبجدوهـ'[j] if j < 6 else str(j + 1)
+                        preview.append(f"   {label}) {option}")
+                    if q.get('type') == 'true_false': preview.append('   (اكتب صح أو خطأ)')
+                result = (f"## امتحان جديد من: {source_name}\nمعرّف الاختبار: `{quiz['id']}`\n" +
+                          f"عدد الأسئلة: {len(quiz.get('questions', []))}\nالأنواع: {', '.join(quiz.get('question_types', []))}\n\n" + '\n'.join(preview) +
+                          ('\n…' if len(quiz.get('questions', [])) > 8 else '') + '\n\n' +
+                          '📄 ' + self._link(exam_pdf, 'فتح ورقة الامتحان') + '\n' +
+                          '🔐 ' + self._link(key_pdf, 'فتح مفتاح الإجابة') + '\n\n' +
+                          f"للتصحيح اكتب: صحح الاختبار {quiz['id']}: 1=ب; 2=أ+ج; 3=صح; 4=مصطلح; 5=إجابة قصيرة. الأسئلة القصيرة تعرض للمراجعة ولا تُصحح آليًا بطريقة تخمين.")
+            elif self.mode == 'grade':
+                quiz_id = str(self.payload.get('quiz_id', '')).strip()
+                answers = self.payload.get('answers', [])
+                grade = study_suite.grade_quiz(quiz_id, answers)
+                result = (f"## نتيجة الاختبار\nالدرجة: {grade['score']} من {grade['auto_graded']} "
+                          f"({grade['percent'] if grade['percent'] is not None else '—'}%)\n" 
+                          f"إجمالي الأسئلة: {grade['total']}\n\n" +
+                          '\n'.join(f"{'✅' if d.get('correct') else '❌' if d.get('correct') is False else '📝'} {d['question']}\n"
+                                     f"الإجابة الصحيحة: {d.get('correct_answer', d.get('sample_answer','تحتاج مراجعة'))}\n"
+                                     f"{d.get('explanation','')}" for d in grade['details']))
+            elif self.mode == 'study_summary':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                summary = study_suite.summarize(source['id'], style=self.payload.get('style', 'مذاكرة'))
+                pdf = media_tools.create_content_pdf('ملخص_' + source.get('name', 'المادة'), summary)
+                result = (f"## ملخص: {source.get('name','المادة')}\n" + summary +
+                          '\n\n📄 ' + self._link(pdf, 'فتح ملخص PDF'))
+            elif self.mode == 'notes':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                notes = study_suite.make_cornell_notes(source['id'])
+                cues = notes.get('cues', [])
+                body = 'أسئلة ومفاتيح: \n' + '\n'.join('• ' + str(x) for x in cues)
+                body += '\n\nالملاحظات: \n' + '\n'.join('• ' + str(x) for x in notes.get('notes', []))
+                body += '\n\nالخلاصة: \n' + str(notes.get('summary', ''))
+                pdf = media_tools.create_content_pdf('ملاحظات_Cornell_' + source.get('name', 'المادة'), body)
+                result = ('## ملاحظات Cornell — ' + source.get('name', 'المادة') + '\n' + body +
+                          '\n\n📄 ' + self._link(pdf, 'فتح ملاحظات PDF'))
+            elif self.mode == 'flashcards':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                cards = study_suite.generate_flashcards(source['id'], count=int(self.payload.get('count', 12)))
+                sections = [(f"بطاقة {i}", f"السؤال: {card.get('question','')}\nالإجابة: {card.get('answer','')}\nالصعوبة: {card.get('difficulty','متوسط')}\nالمعرّف: {card.get('id','')}")
+                            for i, card in enumerate(cards, 1)]
+                pdf = media_tools.create_pdf(BASE_DIR, 'بطاقات_' + source.get('name', 'المادة'), sections)
+                csv_path = study_suite.export_flashcards_csv(media_tools.output_dir / f"flashcards_{datetime.now():%Y%m%d_%H%M%S}.csv")
+                preview = '\n\n'.join(f"**{i}. {c.get('question','')}**\nالإجابة: {c.get('answer','')}\nID: `{c.get('id','')}`" for i, c in enumerate(cards[:8], 1))
+                result = (f"## بطاقات مراجعة: {source.get('name','المادة')}\nتم إنشاء {len(cards)} بطاقة وتسجيلها للمراجعة المتباعدة.\n\n" + preview +
+                          '\n\n📄 ' + self._link(pdf, 'فتح البطاقات PDF') +
+                          '\n📊 ' + self._link(csv_path, 'تصدير البطاقات CSV') +
+                          '\n\nبعد مراجعة البطاقة اكتب: قيّم البطاقة <ID> <درجة من 0 إلى 5>.')
+            elif self.mode == 'ask_sources':
+                if self.payload.get('text'):
+                    self._ensure_source(study_suite, media_tools, self.payload)
+                answer = study_suite.ask_sources(self.payload.get('question', ''), notebook_id=self.payload.get('notebook_id'))
+                result = '## إجابة من ملفاتك\n' + answer
+            elif self.mode == 'review_due':
+                cards = study_suite.list_flashcards(due_only=True)
+                _total_due = len(cards)
+                try:
+                    cards = cards[:max(5, int(os.getenv('LOKY_REVIEW_LIMIT', '25')))]  # جلسة مراجعة معقولة
+                except ValueError:
+                    cards = cards[:25]
+                if not cards:
+                    result = 'لا توجد بطاقات مستحقة للمراجعة الآن. أنشئ بطاقات من ملف أو راجع البطاقات القادمة لاحقًا.'
+                else:
+                    sections = []
+                    for i, card in enumerate(cards, 1):
+                        sections.append((f"{i}. {card.get('source_name','المادة')} — {card.get('id','')}",
+                                         f"السؤال: {card.get('question','')}\n\nالإجابة: {card.get('answer','')}"))
+                    pdf = media_tools.create_pdf(BASE_DIR, 'مراجعة_البطاقات_المستحقة', sections)
+                    preview = '\n\n'.join(f"{i}. {c.get('question','')}\nID: `{c.get('id','')}`" for i, c in enumerate(cards[:12], 1))
+                    result = (f"## البطاقات المستحقة ({len(cards)}" + (f" من أصل {_total_due}" if _total_due > len(cards) else "") + ")\n") + preview + '\n\n📄 ' + self._link(pdf, 'فتح ورقة المراجعة PDF') + '\nقيّم كل بطاقة بعد مراجعتها: قيّم البطاقة <ID> <0-5>.'
+            elif self.mode == 'review_card':
+                card = study_suite.review_flashcard(self.payload.get('card_id', ''), int(self.payload.get('quality', 3)))
+                result = (f"تم تسجيل مراجعة البطاقة `{card['id']}`.\n"
+                          f"موعد المراجعة القادمة: {card.get('due_at','غير متاح')}\n"
+                          f"عدد مرات المراجعة: {card.get('reviews', 0)}\n"
+                          'التقييم من 0 إلى 5: 0 يعني لم أتذكر، و5 يعني تذكرت بسهولة.')
+            elif self.mode == 'plan':
+                plan = study_suite.create_study_plan(self.payload.get('subject', 'عام'), self.payload.get('topics', []),
+                                                     self.payload.get('exam_date', ''), int(self.payload.get('minutes', 60)))
+                sections = [(f"{item['date']} — {item['kind']}", f"{item['topic']}\nالمدة: {item['duration_minutes']} دقيقة")
+                            for item in plan.get('schedule', [])]
+                pdf = media_tools.create_pdf(BASE_DIR, 'خطة_مذاكرة_' + plan.get('subject', 'المادة'), sections)
+                result = (f"## خطة مذاكرة: {plan.get('subject')}\nمعرّف الخطة: `{plan['id']}`\nموعد الامتحان: {plan['exam_date']}\n"
+                          f"عدد بنود الخطة: {len(plan.get('schedule', []))}\n\n" +
+                          '\n'.join(f"{x['date']}: {x['topic']} ({x['duration_minutes']} دقيقة)" for x in plan.get('schedule', [])[:12]) +
+                          '\n\n📄 ' + self._link(pdf, 'فتح خطة المذاكرة PDF'))
+            elif self.mode == 'plan_today':
+                rows = study_suite.plan_agenda()
+                if not study_suite.list_plans():
+                    result = 'ما عندكش خطط مذاكرة لسه. اكتب: خطة مذاكرة: المادة | موضوع 1، موضوع 2 | YYYY-MM-DD | 60'
+                elif not rows:
+                    result = '🎉 مفيش مهام مستحقة النهاردة أو متأخرة في خططك.'
+                else:
+                    result = '## مهام المذاكرة المستحقة\n' + '\n'.join(
+                        f"{'⚠️ متأخر' if r['overdue'] else '📌 النهاردة'} — {r['subject']} — بند {r['number']}: {r['topic']} ({r['minutes']} دقيقة) — الخطة `{r['plan_id']}`"
+                        for r in rows[:25]) + '\n\nلما تخلّص بند اكتب: أنجزت <معرّف الخطة> <رقم البند>'
+            elif self.mode == 'plan_done':
+                plan_id, number = str(self.payload.get('plan_id', '')), int(self.payload.get('number', 0))
+                if not study_suite.mark_plan_item(plan_id, number - 1, True):
+                    raise MediaStudyError('لم أجد هذا البند؛ تحقق من معرّف الخطة ورقم البند (اكتب: خطة اليوم).')
+                data = study_suite.progress()
+                result = f"✅ تم تسجيل إنجاز البند {number}. المنجز: {data['plan_items_done']} من {data['plan_items_total']} بند في كل خططك."
+            elif self.mode == 'session':
+                item = study_suite.record_study_session(self.payload.get('subject', 'عام'), int(self.payload.get('minutes', 25)), self.payload.get('note', ''))
+                result = f"تم تسجيل جلسة مذاكرة: {item['subject']} — {item['minutes']} دقيقة.\nالتاريخ: {item['created_at']}"
+            elif self.mode == 'progress':
+                data = study_suite.progress()
+                lines = [f"المصادر المحفوظة: {data['sources']}", f"البطاقات: {data['flashcards']} (المستحق منها: {data['cards_due']})",
+                         f"الاختبارات: {data['quizzes']}، المحاولات: {data['quiz_attempts']}", f"وقت المذاكرة المسجل: {data['study_hours']} ساعة",
+                         f"خطط المذاكرة: {data['plans']}، المهام المكتملة: {data['plan_items_done']} من {data['plan_items_total']}",
+                         f"جلسات المذاكرة: {data['sessions']}",
+                         f"دفاتر الدراسة: {data.get('notebooks', 0)}، نقاط ضعف مسجلة: {data.get('learning_gaps', 0)}، جلسات تعلم موجّه: {data.get('guided_sessions', 0)}"]
+                weak = study_suite.weak_topics()
+                if weak: lines.append("أكثر موضوعات تحتاج مراجعة: " + "، ".join(x['topic'] for x in weak[:5]))
+                body = '\n'.join(lines)
+                pdf = media_tools.create_content_pdf('تقرير_التقدم_الدراسي', body, auto_images=0)
+                result = '## تقرير تقدمك الدراسي\n' + body + '\n\n📄 ' + self._link(pdf, 'فتح التقرير PDF')
+            elif self.mode == 'study_guide':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                guide = study_suite.generate_study_guide(source['id'], level=self.payload.get('level', 'متوسط'))
+                sections = [('نظرة عامة', guide.get('overview', ''))]
+                sections += [(str(x.get('heading', 'شرح')), str(x.get('body', ''))) for x in guide.get('sections', []) if isinstance(x, dict)]
+                if guide.get('key_terms'):
+                    sections.append(('مصطلحات مهمة', '\n'.join(f"{x.get('term','')}: {x.get('definition','')}" for x in guide['key_terms'] if isinstance(x, dict))))
+                if guide.get('formulas'): sections.append(('قوانين ومعادلات', '\n'.join(guide['formulas'])))
+                if guide.get('exam_tips'): sections.append(('نصائح الامتحان', '\n'.join(guide['exam_tips'])))
+                if guide.get('self_check'): sections.append(('اختبر فهمك', '\n'.join(guide['self_check'])))
+                pdf = media_tools.create_pdf(BASE_DIR, 'دليل_مذاكرة_' + source['name'], sections)
+                slides = media_tools.create_study_slides(source['name'], guide)
+                body = ['## دليل مذاكرة: ' + source['name'], guide.get('overview', '')]
+                body.extend('• ' + str(x.get('heading', '')) + ': ' + str(x.get('body', ''))[:300] for x in guide.get('sections', []) if isinstance(x, dict))
+                result = '\n\n'.join(body) + '\n\n📄 ' + self._link(pdf, 'فتح دليل المذاكرة PDF') + '\n📊 ' + self._link(slides, 'فتح عرض الشرائح PPTX')
+            elif self.mode == 'glossary':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                glossary = study_suite.generate_glossary(source['id'], limit=int(self.payload.get('limit', 30)))
+                terms = glossary.get('terms', [])
+                sections = [(str(x.get('term', 'مصطلح')), str(x.get('definition', ''))) for x in terms]
+                pdf = media_tools.create_pdf(BASE_DIR, 'قاموس_مصطلحات_' + source['name'], sections or [('ملاحظة', 'لم يتم العثور على مصطلحات واضحة.')])
+                preview = '\n'.join(f"• **{x.get('term', '')}:** {x.get('definition', '')}" for x in terms[:16])
+                result = f"## قاموس مصطلحات: {source['name']}\n{preview}\n\n📄 " + self._link(pdf, 'فتح قاموس المصطلحات PDF')
+            elif self.mode == 'formula_sheet':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                sheet = study_suite.generate_formula_sheet(source['id'])
+                sections = [('القوانين والمعادلات', '\n'.join(sheet.get('formulas', [])) or 'لم أعثر على قوانين صريحة قابلة للاستخراج.'),
+                            ('الرموز', '\n'.join(sheet.get('symbols', []))),
+                            ('شروط الاستخدام', '\n'.join(sheet.get('conditions', []))),
+                            ('تنبيه', sheet.get('note', ''))]
+                pdf = media_tools.create_pdf(BASE_DIR, 'ورقة_قوانين_' + source['name'], sections)
+                shown = ['## ورقة القوانين: ' + source['name'], sections[0][1]]
+                if sheet.get('symbols'): shown.append('**الرموز:**\n' + '\n'.join('• ' + x for x in sheet['symbols']))
+                if sheet.get('conditions'): shown.append('**شروط الاستخدام:**\n' + '\n'.join('• ' + x for x in sheet['conditions']))
+                result = '\n\n'.join(shown) + '\n\n📄 ' + self._link(pdf, 'فتح ورقة القوانين PDF')
+            elif self.mode == 'compare_concepts':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                answer = study_suite.compare_concepts(source['id'], self.payload.get('concept_a', ''), self.payload.get('concept_b', ''))
+                pdf = media_tools.create_content_pdf('مقارنة_مفاهيم_' + source['name'], answer)
+                result = answer + '\n\n📄 ' + self._link(pdf, 'فتح المقارنة PDF')
+            elif self.mode == 'mind_map':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                mind_map = study_suite.generate_mind_map(source['id'], max_nodes=int(self.payload.get('max_nodes', 12)))
+                svg = media_tools.create_mind_map_svg(source['name'], mind_map)
+                pdf_sections = [('الفكرة المركزية', mind_map.get('root', source['name']))]
+                pdf_sections += [(f"فرع {i+1}", str(x.get('label', ''))) for i, x in enumerate(mind_map.get('nodes', []))]
+                pdf = media_tools.create_pdf(BASE_DIR, 'خريطة_ذهنية_' + source['name'], pdf_sections)
+                listing = '\n'.join('• ' + str(x.get('label', '')) for x in mind_map.get('nodes', []))
+                result = f"## الخريطة الذهنية: {source['name']}\nالفكرة المركزية: {mind_map.get('root', '')}\n\n{listing}\n\n🧠 " + self._link(svg, 'عرض الخريطة الذهنية SVG') + '\n📄 ' + self._link(pdf, 'نسخة PDF للطباعة')
+            elif self.mode == 'slides':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                guide = study_suite.generate_study_guide(source['id'], level=self.payload.get('level', 'متوسط'))
+                slides = media_tools.create_study_slides(source['name'], guide)
+                result = '## تم إنشاء عرض المذاكرة\n' + self._link(slides, 'فتح عرض الشرائح القابل للتعديل PPTX')
+            elif self.mode == 'audio_overview':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                summary = study_suite.summarize(source['id'], style='مراجعة صوتية سهلة قبل الامتحان')
+                script = f"مرحبًا. هذه مراجعة صوتية لمادة {source['name']}.\n\n{summary}\n\nفي النهاية، حاول أن تشرح أهم فكرة من الدرس دون الرجوع إلى الملف."
+                audio = media_tools.create_audio_overview(source['name'], script, voice=self.payload.get('voice', DEFAULT_VOICE))
+                txt = media_tools.output_dir / f"audio_script_{datetime.now():%Y%m%d_%H%M%S}.txt"
+                txt.write_text(script, encoding='utf-8')
+                result = '## المراجعة الصوتية جاهزة: ' + source['name'] + '\n🔊 ' + self._link(audio, 'تشغيل الملخص الصوتي') + '\n📝 ' + self._link(txt, 'قراءة نص الملخص')
+            elif self.mode == 'podcast':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                summary = study_suite.summarize(source['id'], style='استخراج النقاط الأساسية لتحويلها إلى حوار بودكاست')
+                pack = build_podcast_script(source['name'], summary,
+                                            llm=lambda prompt: study_suite._call_llm(
+                                                PODCAST_SYSTEM_PROMPT, prompt, purpose='podcast', max_tokens=2400))
+                saved_podcast_voices = PARTIAL_FEATURES.state.get('podcast_voices') or None
+                audio_pack = synthesize_podcast(pack['turns'], media_tools.output_dir, title=source['name'],
+                                                voices=saved_podcast_voices)
+                txt = media_tools.output_dir / f"podcast_script_{datetime.now():%Y%m%d_%H%M%S}.txt"
+                txt.write_text(script_text(pack), encoding='utf-8')
+                if audio_pack.get('stitched'):
+                    audio_links = '🔊 ' + self._link(audio_pack['audio'], 'تشغيل البودكاست الكامل')
+                else:
+                    audio_links = '\n'.join('🔊 ' + self._link(seg, f'تشغيل المقطع {i + 1}')
+                                             for i, seg in enumerate(audio_pack.get('segments', [])[:12]))
+                result = (f"## البودكاست جاهز: {source['name']}\n" + describe_podcast(pack, audio_pack)
+                          + '\n' + audio_links + '\n📝 ' + self._link(txt, 'قراءة نص السكريبت'))
+            elif self.mode == 'audio_trim':
+                src_path = Path(str(self.payload.get('path') or ''))
+                done = trim_audio(src_path, media_tools.output_dir,
+                                  float(self.payload.get('start', 0)), float(self.payload.get('end', 0)))
+                result = describe_audio_result('trim', done) + '\n🔊 ' + self._link(done['output'], 'تشغيل الملف الناتج')
+            elif self.mode == 'audio_volume':
+                src_path = Path(str(self.payload.get('path') or ''))
+                done = change_volume(src_path, media_tools.output_dir, float(self.payload.get('factor', 1.5)))
+                result = describe_audio_result('volume', done) + '\n🔊 ' + self._link(done['output'], 'تشغيل الملف الناتج')
+            elif self.mode == 'audio_speed':
+                src_path = Path(str(self.payload.get('path') or ''))
+                done = change_speed(src_path, media_tools.output_dir, float(self.payload.get('factor', 1.25)))
+                result = describe_audio_result('speed', done) + '\n🔊 ' + self._link(done['output'], 'تشغيل الملف الناتج')
+            elif self.mode == 'audio_normalize':
+                src_path = Path(str(self.payload.get('path') or ''))
+                done = normalize_volume(src_path, media_tools.output_dir, float(self.payload.get('target', 0.15)))
+                result = describe_audio_result('normalize', done) + '\n🔊 ' + self._link(done['output'], 'تشغيل الملف الناتج')
+            elif self.mode == 'audio_merge':
+                paths_list = [str(x) for x in (self.payload.get('paths') or [])]
+                done = concat_wav(paths_list, media_tools.output_dir)
+                result = describe_audio_result('merge', done) + '\n🔊 ' + self._link(done['output'], 'تشغيل الملف المدموج')
+            elif self.mode == 'adaptive_lesson':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                lesson = study_suite.generate_adaptive_lesson(source['id'], level=self.payload.get('level', 'مبسط'))
+                pdf = media_tools.create_content_pdf('درس_علاجي_' + source['name'], lesson)
+                weak = study_suite.weak_topics(source['id'])
+                gap_text = '\n'.join(f"• {x['topic']} ({x['misses']} أخطاء)" for x in weak) or 'لا توجد أخطاء مسجلة بعد؛ تم اختيار المفاهيم الأساسية من المصدر.'
+                result = '## درس مخصص حسب مستواك\n' + lesson + '\n\n### نقاط تحتاج مراجعة\n' + gap_text + '\n\n📄 ' + self._link(pdf, 'فتح الدرس PDF')
+            elif self.mode == 'guided_start':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                session = study_suite.start_guided_learning(source['id'], self.payload.get('topic', ''))
+                result = f"## بدأ التعلم الموجّه\nالجلسة: `{session['id']}`\nالخطوة: {session['step']}\n\n" + session['messages'][-1]['content'] + '\n\nأجب مباشرة بكتابة: إجابة الدرس: ثم إجابتك.'
+            elif self.mode == 'guided_answer':
+                session = study_suite.continue_guided_learning(self.payload.get('answer', ''))
+                result = f"## التعلم الموجّه — الخطوة {session['step']}\n" + session['messages'][-1]['content'] + '\n\nاكتب: إجابة الدرس: ثم إجابتك للمتابعة.'
+            elif self.mode == 'notebook_create':
+                source_ids = []
+                if str(self.payload.get('text', '')).strip() or self.payload.get('path'):
+                    source = self._ensure_source(study_suite, media_tools, self.payload)
+                    source_ids.append(source['id'])
+                notebook = study_suite.create_notebook(self.payload.get('title', 'دفتر جديد'),
+                                                       self.payload.get('subject', 'عام'),
+                                                       self.payload.get('description', ''), source_ids)
+                result = f"## تم إنشاء دفتر الدراسة: {notebook['title']}\nالمعرّف: `{notebook['id']}`\nالمادة: {notebook['subject']}\nالمصادر المضافة: {len(source_ids)}\n\nأرفق ملفات أخرى واكتب: أضف المصدر إلى الدفتر {notebook['id']}"
+            elif self.mode == 'notebook_add':
+                source = self._ensure_source(study_suite, media_tools, self.payload)
+                notebook_id = str(self.payload.get('notebook_id', ''))
+                if not study_suite.add_source_to_notebook(notebook_id, source['id']):
+                    raise MediaStudyError('لم أستطع إضافة المصدر؛ تحقق من معرّف الدفتر.')
+                notebook = study_suite.get_notebook(notebook_id)
+                result = f"تمت إضافة {source['name']} إلى دفتر {notebook.get('title', '')}."
+            elif self.mode == 'notebook_list':
+                rows = study_suite.list_notebooks()
+                result = '## دفاتر الدراسة\n' + ('\n'.join(f"• {x['title']} — {x['subject']} — {x['source_count']} مصدر — ID: `{x['id']}`" for x in rows) if rows else 'لم تنشئ دفاتر بعد. اكتب: دفتر دراسة: اسم الدفتر')
+            elif self.mode == 'pdf':
+                title = str(self.payload.get('title') or 'مستند VEIO')
+                content = str(self.payload.get('content') or '')
+                paths = self.payload.get('images', [])
+                if self.payload.get('privacy_local_only'):
+                    media_tools.auto_images_enabled = False  # لا نرسل وصفًا للصور لخدمة سحابية
+                    auto_n = 0
+                else:
+                    auto_n = self.payload.get('auto_images')  # None = تلقائي
+                path = media_tools.create_content_pdf(title, content, paths, auto_images=auto_n)
+                result = '📄 تم إنشاء ملف PDF، ويمكنك فتحه من هنا:\n' + self._link(path, 'فتح ملف PDF')
+                _n_img = len(getattr(media_tools, 'last_image_errors', []) or [])
+                if _n_img:
+                    result += f'\n⚠️ تعذر توليد {_n_img} صورة: ' + media_tools.last_image_errors[0][:300]
+            else:
+                raise MediaStudyError('نوع مهمة الوسائط غير معروف.')
+            if not self.isInterruptionRequested():
+                self.result_ready.emit(result)
+        except Exception as exc:
+            if not self.isInterruptionRequested():
+                self.error_ready.emit(str(exc))
+
+
+whisper_model = None
+class FuncWorker(QThread):
+    """يشغّل دالة طويلة في الخلفية (تصدير ملفات، صور، رؤية الشاشة…) ويعيد نصًا للمحادثة."""
+    result_ready = Signal(str)
+    error_ready = Signal(str)
+    progress_ready = Signal(str)
+
+    def __init__(self, fn):
+        super().__init__()
+        self.fn = fn
+
+    def run(self):
+        try:
+            self.result_ready.emit(str(self.fn(self.progress_ready.emit)))
+        except (MediaStudyError, AgentError, ValueError) as exc:
+            self.error_ready.emit(str(exc))
+        except Exception as exc:
+            self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+
+
+class EvalWorker(QThread):
+    """يشغّل اختبار الذكاء على النموذج الحالي ويقارن بالمرة السابقة."""
+    result_ready = Signal(str)
+    error_ready = Signal(str)
+    progress_ready = Signal(str)
+
+    def run(self):
+        try:
+            if str(os.environ.get('LOKY_EVAL_BACKEND', '')).strip().lower() == 'deepeval':
+                # مسار تقييم بديل اختياري (DeepEval) — الافتراضي يفضل زي ما هو.
+                from loky_eval_deepeval import run_deepeval_eval
+                report = run_deepeval_eval(
+                    lambda messages, **kw: _luna_model_complete(messages, **kw),
+                    progress=self.progress_ready.emit)
+            else:
+                report = run_eval(lambda messages, **kw: _luna_model_complete(messages, **kw),
+                                  progress=self.progress_ready.emit)
+            history = save_eval_history(BASE_DIR / 'eval_history.json', report,
+                                        model=f'{MODEL_ROUTER.provider}/{MODEL_ROUTER.model}')
+            self.result_ready.emit(format_eval_report(report, history))
+        except Exception as exc:
+            self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+
+
+def _format_council_result(result: dict) -> str:
+    agents_map = _agent_route.__globals__['AGENTS']
+    answers = result.get('answers', {})
+    out = [f"مجلس المراجعة ({len(answers)} وكلاء: {', '.join(result.get('roles', []))})"]
+    for key, text in answers.items():
+        label = agents_map[key].label if key in agents_map else key
+        snippet = ' '.join(str(text).split())[:400]
+        out.append(f"• {label}: {snippet}")
+    errors = result.get('errors', {})
+    if errors:
+        out.append('مراحل لم تكتمل:')
+        out.extend(f"- {role}: {error}" for role, error in errors.items())
+    agreement = result.get('agreement')
+    if agreement is None:
+        out.append('تنبيه: المراجعة غير مكتملة؛ لا توجد نسبة اتفاق موثوقة.')
+    else:
+        out.append(f'مؤشر الاتفاق التقديري: {agreement}%')
+    conflicts = result.get('conflicts', [])
+    if conflicts:
+        out.append('تعارضات مكتشفة:')
+        out.extend(f"- {c}" for c in conflicts)
+    final = str(result.get('final', '')).strip()
+    if final:
+        out.append(f"الإجابة الموحّدة بعد المراجعة:\n{final}")
+    return '\n'.join(out).strip() or 'لم يصل رد من مجلس المراجعة.'
+
+
+class CouncilWorker(QThread):
+    """مجلس المراجعة متعدد الوكلاء: أكثر من وكيل متخصص يجيب، مراجع يكشف التعارض،
+    ثم إجابة موحّدة. استشاري فقط: لا ينفّذ أدوات ولا يلمس الملفات."""
+    result_ready = Signal(str)
+    error_ready = Signal(str)
+    progress_ready = Signal(str)
+
+    def __init__(self, task: str, context: str):
+        super().__init__()
+        self.task, self.context = task, context
+        self._cancelled = False
+
+    def cancel(self):
+        self._cancelled = True
+        self.requestInterruption()
+
+    def run(self):
+        try:
+            self.progress_ready.emit('شغّلت مجلس المراجعة: أكثر من وكيل متخصص بيراجعوا طلبك…')
+            result = AGENT_ORCHESTRATOR.council(self.task, self.context)
+            if self._cancelled:
+                return
+            self.result_ready.emit(_format_council_result(result))
+        except Exception as exc:
+            if not self._cancelled:
+                self.error_ready.emit(f'{type(exc).__name__}: {str(exc)[:300]}')
+
+
+class ToolAgentWorker(QThread):
+    """وكيل الأدوات: يخطط، ينفذ أدوات (حساب، بحث، ملفاتك…)، يراجع نفسه، ثم يجيب."""
+    result_ready = Signal(str)
+    error_ready = Signal(str)
+    progress_ready = Signal(str)
+    confirm_requested = Signal(str)
+    verification_ready = Signal(object)
+
+    def __init__(self, task: str, context: str, level: str, tools: list, max_steps: int = 16, max_seconds: int = 210):
+        super().__init__()
+        self.task, self.context, self.level, self.tools = task, context, level, tools
+        self.max_steps = max(1, min(int(max_steps), 40))
+        self.max_seconds = max(30, min(int(max_seconds), 600))
+        self._confirm_event = threading.Event()
+        self._confirm_answer = False
+        self._cancelled = False
+
+    def answer_confirm(self, ok: bool):
+        self._confirm_answer = bool(ok) and not self._cancelled
+        self._confirm_event.set()
+
+    def cancel(self):
+        """Request cooperative cancellation and release any pending approval wait."""
+        self._cancelled = True
+        self.requestInterruption()
+        self._confirm_answer = False
+        self._confirm_event.set()
+
+    def _confirm(self, text: str) -> bool:
+        if self._cancelled:
+            return False
+        self._confirm_event.clear()
+        self._confirm_answer = False
+        if self._cancelled:
+            return False
+        self.confirm_requested.emit(text)
+        self._confirm_event.wait(180)  # no response within 3 minutes = reject
+        return self._confirm_answer and not self._cancelled
+
+    def run(self):
+        try:
+            if self._cancelled:
+                return
+            agent = ToolAgent(
+                llm=lambda messages, **kw: _luna_model_complete(messages, **kw),
+                tools=self.tools, confirm=self._confirm, progress=self.progress_ready.emit,
+                should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
+                level=self.level, max_steps=self.max_steps, max_seconds=self.max_seconds,
+                grant_permission=_grant_agent_permission)
+            res = agent.run(self.task, self.context)
+            if self._cancelled or self.isInterruptionRequested():
+                return
+            self.verification_ready.emit(res.verified)
+            notes = []
+            if res.tools_used:
+                notes.append('🔧 الأدوات: ' + '، '.join(res.tools_used))
+            if res.verified is True:
+                notes.append('✅ الإجابة اتراجعت')
+            elif res.corrected:
+                notes.append('✏️ الإجابة اتصحّحت بعد المراجعة')
+            elif res.verified is False:
+                notes.append('⚠️ المراجعة لقت ملاحظات')
+            self.result_ready.emit(res.text + ('\n\n' + ' • '.join(notes) if notes else ''))
+        except Exception as exc:
+            if not self._cancelled and not self.isInterruptionRequested():
+                self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+
+
+class ComputerAgentWorker(QThread):
+    """وكيل التحكم بالجهاز: يرى الشاشة وينفذ خطوة خطوة، مع تأكيد فوري للخطوات الحساسة."""
+    result_ready = Signal(str)
+    error_ready = Signal(str)
+    progress_ready = Signal(str)
+    confirm_requested = Signal(str)
+    outcome_ready = Signal(object)
+
+    def __init__(self, task: str, api_key: str, monitor_index: int = 1):
+        super().__init__()
+        self.task = task
+        self.api_key = api_key
+        self.monitor_index = int(monitor_index)
+        self._confirm_event = threading.Event()
+        self._confirm_answer = False
+        self._cancelled = False
+
+    def answer_confirm(self, ok: bool):
+        self._confirm_answer = bool(ok) and not self._cancelled
+        self._confirm_event.set()
+
+    def cancel(self):
+        """Request cooperative cancellation and release any pending approval wait."""
+        self._cancelled = True
+        self.requestInterruption()
+        self._confirm_answer = False
+        self._confirm_event.set()
+
+    def _confirm(self, text: str) -> bool:
+        if self._cancelled:
+            return False
+        self._confirm_event.clear()
+        self._confirm_answer = False
+        if self._cancelled:
+            return False
+        self.confirm_requested.emit(text)
+        self._confirm_event.wait(180)  # no response within 3 minutes = reject
+        return self._confirm_answer and not self._cancelled
+
+    def run(self):
+        driver = None
+        try:
+            if self._cancelled:
+                return
+            driver = PyAutoGuiDriver(monitor_index=self.monitor_index)
+            self.progress_ready.emit("الشاشة المختارة: " + driver.monitor_label)
+            agent = ComputerAgent(
+                driver=driver,
+                vision=GeminiVision(self.api_key),
+                confirm=self._confirm,
+                progress=self.progress_ready.emit,
+                should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
+                launch_app=_cc_launch_app,
+                log_dir=BASE_DIR / 'agent_logs',
+            )
+            result = agent.run(self.task)
+            if self._cancelled or self.isInterruptionRequested():
+                return
+            self.outcome_ready.emit(agent.last_outcome)
+            self.result_ready.emit(result)
+        except AgentError as exc:
+            if not self._cancelled and not self.isInterruptionRequested():
+                self.error_ready.emit(str(exc))
+        except Exception as exc:
+            if not self._cancelled and not self.isInterruptionRequested():
+                self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+        finally:
+            if driver is not None:
+                driver.close()
+
+
+class ControlReplayWorker(QThread):
+    """إعادة تشغيل الخطوات الآمنة لجلسة تحكم مسجّلة — بدون رؤية ولا خطوات حساسة."""
+    result_ready = Signal(str)
+    error_ready = Signal(str)
+    progress_ready = Signal(str)
+
+    def __init__(self, actions: list):
+        super().__init__()
+        self.actions = actions
+
+    def run(self):
+        try:
+            replayer = ControlSessionReplayer(
+                driver=PyAutoGuiDriver(),
+                plan_actions=self.actions,
+                launch_app=_cc_launch_app,
+                progress=self.progress_ready.emit,
+                should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
+                log_dir=BASE_DIR / 'agent_logs',
+            )
+            self.result_ready.emit(replayer.run())
+        except Exception as exc:
+            self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+
+
+class ControlDiagnosisWorker(QThread):
+    """تشخيص سبب فشل آخر جلسة تحكم — من السجل ولقطة الشاشة (إن سمحت الخصوصية)."""
+    result_ready = Signal(str)
+    error_ready = Signal(str)
+
+    def __init__(self, session_path: str, api_key: str, include_screen: bool):
+        super().__init__()
+        self.session_path = session_path
+        self.api_key = api_key
+        self.include_screen = include_screen
+
+    def run(self):
+        try:
+            vision = GeminiVision(self.api_key)
+            screenshot = capture_control_screen if self.include_screen else None
+            self.result_ready.emit(diagnose_control_failure(self.session_path, vision, screenshot))
+        except AgentError as exc:
+            self.error_ready.emit(str(exc))
+        except Exception as exc:
+            self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+
+
+class VoiceWorker(QThread):
+    text_ready = Signal(str)
+    error_ready = Signal(str)
+
+    def cancel(self):
+        self.requestInterruption()
+        try: self._stop.set()
+        except AttributeError: pass
+        try: sd.stop()
+        except Exception: pass
+        try:
+            if getattr(self, '_realtime_recorder', None) is not None:
+                self._realtime_recorder.shutdown()
+        except Exception:
+            pass
+
+    def run(self):
+        try:
+            backend = str(os.getenv('LOKY_ASR_BACKEND', 'faster-whisper')).strip().lower()
+            if backend in {'realtimestt', 'realtime-stt'}:
+                from loky_speech import create_realtimestt_recorder, fix_transcript
+                self._realtime_recorder = create_realtimestt_recorder()
+                try:
+                    text = fix_transcript(self._realtime_recorder.text())
+                finally:
+                    self._realtime_recorder.shutdown()
+                    self._realtime_recorder = None
+                if text and not self.isInterruptionRequested():
+                    self.text_ready.emit(text)
+                elif not self.isInterruptionRequested():
+                    self.error_ready.emit('RealtimeSTT لم يلتقط كلامًا واضحًا. جرّب مرة أخرى.')
+                return
+            self._stop = threading.Event()
+            audio = record_utterance(self._stop, wait_start_s=8.0, max_s=25.0)
+            if self.isInterruptionRequested() or self._stop.is_set():
+                return
+            if audio is None or len(audio) < 4000:
+                self.error_ready.emit('مسمعتش كلام واضح. جرّب تاني وقرّب من الميكروفون شوية.')
+                return
+            text = whisper_transcribe(audio)
+            if text:
+                self.text_ready.emit(text)
+            else:
+                self.error_ready.emit('مفهمتش الكلام، ممكن تعيد؟')
+        except Exception as e:
+            self.error_ready.emit(str(e))
+
+
+class ContinuousVoiceWorker(QThread):
+    """Foreground continuous microphone listener; pauses while LOKY answers."""
+    text_ready = Signal(str)
+    error_ready = Signal(str)
+    status_ready = Signal(str)
+
+    def __init__(self):
+        super().__init__()
+        self._resume_event = threading.Event()
+        self._resume_event.set()
+        self._stop_event = threading.Event()
+        self._realtime_recorder = None
+
+    def pause(self):
+        self._resume_event.clear()
+
+    def resume(self):
+        if not self._stop_event.is_set():
+            self._resume_event.set()
+
+    def cancel(self):
+        self._stop_event.set()
+        self._resume_event.set()
+        self.requestInterruption()
+        try:
+            sd.stop()
+        except Exception:
+            pass
+        try:
+            if self._realtime_recorder is not None:
+                self._realtime_recorder.shutdown()
+        except Exception:
+            pass
+
+    def _run_realtimestt(self):
+        from loky_speech import create_realtimestt_recorder, fix_transcript
+        recorder = create_realtimestt_recorder()
+        self._realtime_recorder = recorder
+        try:
+            while not self._stop_event.is_set() and not self.isInterruptionRequested():
+                if not self._resume_event.wait(0.2):
+                    continue
+                text = fix_transcript(recorder.text())
+                if text and not self._stop_event.is_set() and self._resume_event.is_set():
+                    self.pause()
+                    self.text_ready.emit(text)
+        finally:
+            self._realtime_recorder = None
+            try:
+                recorder.shutdown()
+            except Exception:
+                pass
+
+    def run(self):
+        self.status_ready.emit('CONTINUOUS LISTENING  •  MICROPHONE ACTIVE')
+        try:
+            backend = str(os.getenv('LOKY_ASR_BACKEND', 'faster-whisper')).strip().lower()
+            if backend in {'realtimestt', 'realtime-stt'}:
+                self._run_realtimestt()
+                return
+            warm_up_asr()
+            while not self._stop_event.is_set() and not self.isInterruptionRequested():
+                if not self._resume_event.wait(0.2):
+                    continue
+                audio = record_utterance(self._stop_event, wait_start_s=1.0, max_s=25.0)
+                if self._stop_event.is_set() or self.isInterruptionRequested():
+                    break
+                if audio is None or len(audio) < 4000 or not self._resume_event.is_set():
+                    continue
+                text = whisper_transcribe(audio)
+                if text and not self._stop_event.is_set():
+                    self.pause()
+                    self.text_ready.emit(text)
+        except Exception as error:
+            if not self._stop_event.is_set():
+                self.error_ready.emit(str(error))
+
+
+class SpeechInterruptMonitor(QThread):
+    """Listen for sustained nearby speech while LOKY audio is playing.
+
+    Uses short 20 ms microphone frames and conservative energy/peak gates.
+    It never records or stores audio; it only emits a one-shot interruption event.
+    Headphones reduce false triggers from LOKY speaker playback.
+    """
+    speech_detected = Signal()
+    error_ready = Signal(str)
+
+    def __init__(self):
+        super().__init__()
+        self._stop_event = threading.Event()
+        self._triggered = threading.Event()
+        self._speech_frames = 0
+
+    def cancel(self):
+        self._stop_event.set()
+        self.requestInterruption()
+
+    def run(self):
+        try:
+            def on_audio(indata, frames, timing, status):
+                if self._stop_event.is_set() or self._triggered.is_set():
+                    return
+                samples = indata[:, 0]
+                if len(samples) == 0:
+                    return
+                rms = float((samples * samples).mean() ** 0.5)
+                peak = float(abs(samples).max())
+                # Several consecutive energetic frames are required to reject clicks.
+                if rms >= 0.022 and peak >= 0.045:
+                    self._speech_frames += 1
+                else:
+                    self._speech_frames = max(0, self._speech_frames - 2)
+                if self._speech_frames >= 7 and not self._triggered.is_set():
+                    self._triggered.set()
+                    self.speech_detected.emit()
+
+            with sd.InputStream(samplerate=16000, channels=1, dtype='float32',
+                                blocksize=320, callback=on_audio):
+                while not self._stop_event.wait(0.05):
+                    if self._triggered.is_set():
+                        break
+        except Exception as error:
+            if not self._stop_event.is_set():
+                self.error_ready.emit(f'{type(error).__name__}: {error}')
+
+
+class TTSWorker(QThread):
+    file_ready = Signal(str)
+    viseme_ready = Signal(list)
+    error_ready = Signal(str)
+
+    def __init__(self, text, voice, rate='-5%'):
+        super().__init__()
+        self.text, self.voice, self.rate = text, voice, rate
+        self._cancelled = threading.Event()
+        self.output_path = None
+        self.viseme_timeline = []
+        self.prosody_timeline = []
+
+    def cancel(self):
+        self._cancelled.set()
+        self.requestInterruption()
+
+    def _emit_optional_arabic_alignment(self, audio_path, transcript):
+        if not PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False):
+            return
+        if not re.search(r'[\\u0600-\\u06ff]', str(transcript or '')):
+            return
+        if self._cancelled.is_set() or self.isInterruptionRequested():
+            return
+        try:
+            from loky_speech import align_arabic_tts_file
+            timeline = align_arabic_tts_file(audio_path, transcript)
+            if timeline and not self._cancelled.is_set() and not self.isInterruptionRequested():
+                self.viseme_ready.emit(timeline)
+        except Exception as error:
+            LOK.audit('arabic_tts_alignment_fallback', {
+                'error': type(error).__name__,
+                'message': str(error)[:180],
+            })
+
+    def run(self):
+        path = None
+        try:
+            clean_text = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', ' ', str(self.text or '')).strip()
+            clean_text = re.sub(r'\s+', ' ', clean_text)[:3000]
+            if not clean_text:
+                raise RuntimeError('لا يوجد نص صالح لتحويله إلى صوت.')
+            speaker = speaker_id_from_name(self.voice)
+            if speaker is None:
+                raise RuntimeError('الصوت المختار غير موجود في مكتبة VoiceTuT المصرية. اختر صوتًا من القائمة.')
+            status = voicetut_checkpoint_status()
+            if not status["ready"]:
+                raise RuntimeError(status["reason"] + ' أجبني نصيًا الآن، وأضف checkpoint محليًا عند رغبتك في تشغيل الصوت.')
+            if self._cancelled.is_set() or self.isInterruptionRequested():
+                raise InterruptedError('تم إيقاف الرد الصوتي.')
+            fd, path = tempfile.mkstemp(suffix='.wav')
+            os.close(fd)
+            self.output_path = path
+            from loky_speech import synthesize_voicetut
+            pace = persona_speech_speed(PARTIAL_FEATURES.state, self.rate)
+            synthesize_voicetut(clean_text, path, speaker=speaker, rate=self.rate, speed=pace)
+            if self._cancelled.is_set() or self.isInterruptionRequested():
+                raise InterruptedError('تم إيقاف الرد الصوتي.')
+            if not os.path.isfile(path) or os.path.getsize(path) < 1024:
+                raise RuntimeError('ملف VoiceTuT الناتج غير صالح أو فارغ.')
+            self.file_ready.emit(path)
+            self._emit_optional_arabic_alignment(path, clean_text)
+        except InterruptedError:
+            if path and os.path.exists(path):
+                try: os.remove(path)
+                except OSError: pass
+        except Exception as error:
+            if path and os.path.exists(path):
+                try: os.remove(path)
+                except OSError: pass
+            if not self._cancelled.is_set():
+                self.error_ready.emit(str(error))
+
+
+class SingleSuggestionWorker(QThread):
+    result_ready = Signal(bool, str)
+
+    def __init__(self, project_dir, suggestion_id, status):
+        super().__init__()
+        self.project_dir = Path(project_dir)
+        self.suggestion_id = suggestion_id
+        self.status = status
+
+    def run(self):
+        try:
+            if LOK.emergency_stopped and self.status == "accepted":
+                self.result_ready.emit(False, "إيقاف الطوارئ مفعّل؛ لم يتم تطبيق التعديل.")
+                return
+            engine = SelfImprovementEngine(self.project_dir)
+            ok, message = engine.update_suggestion_status(self.suggestion_id, self.status)
+            self.result_ready.emit(bool(ok), str(message))
+        except Exception as error:
+            self.result_ready.emit(False, str(error))
+
+
+class AcceptAllWorker(QThread):
+    progress = Signal(str)
+    batch_completed = Signal(dict)
+
+    def __init__(self, project_dir):
+        super().__init__()
+        self.project_dir = Path(project_dir)
+
+    def run(self):
+        results = {"total": 0, "succeeded": 0, "failed": 0, "skipped": 0, "details": []}
+        try:
+            engine = SelfImprovementEngine(self.project_dir)
+            pending = [item for item in engine.get_suggestions("pending")
+                       if isinstance(item, dict) and item.get("id")]
+            results["total"] = len(pending)
+            if not pending:
+                self.batch_completed.emit(results)
+                return
+
+            for index, item in enumerate(pending, 1):
+                if LOK.emergency_stopped:
+                    results["skipped"] += len(pending) - index + 1
+                    results["details"].append({"title": "إيقاف الطوارئ", "ok": False, "message": "تم إيقاف بقية التعديلات."})
+                    break
+                title = str(item.get("title") or item.get("file") or item.get("id"))
+                self.progress.emit(f"جاري تطبيق الاقتراح {index} من {len(pending)}: {title}")
+                try:
+                    ok, message = engine.update_suggestion_status(item["id"], "accepted")
+                    if ok:
+                        results["succeeded"] += 1
+                    else:
+                        results["failed"] += 1
+                    results["details"].append({"title": title, "ok": bool(ok), "message": str(message)})
+                except Exception as error:
+                    results["failed"] += 1
+                    results["details"].append({"title": title, "ok": False, "message": str(error)})
+
+                # مهلة صغيرة لتقليل احتمال تجاوز حد عدد طلبات Groq في الدقيقة.
+                if index < len(pending):
+                    time.sleep(2.2)
+
+        except Exception as error:
+            results["failed"] += 1
+            results["details"].append({"title": "خطأ عام", "ok": False, "message": str(error)})
+        self.batch_completed.emit(results)
+
+

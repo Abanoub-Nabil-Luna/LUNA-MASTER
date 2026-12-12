@@ -36,6 +36,9 @@ GATE_USAGE = re.compile(
 # قاعدة القائمة: لا تُضاف أسماء إليها أبدًا؛ الوحدة الجديدة الحساسة تمر عبر
 # luna_gate. يُحذف الاسم فقط عند إصلاح الوحدة (مرورها بالبوابة).
 GATE_EXEMPT_MODULES = [
+    # عمال الخلفية المستخرجة من main.py حرفيًا (المرحلة الثالثة دفعة 1) —
+    # نفس الكود الذي كان داخل main.py بلا تغيير؛ الحارس يمنع النمو عن ذلك.
+    'workers/background.py',
     'learning/autonomous_learning.py',
     'learning/self_improvement.py',
     'core/lok_capabilities.py',

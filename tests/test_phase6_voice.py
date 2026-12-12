@@ -17,6 +17,7 @@ from lok_podcast_studio import (PodcastStudioError, build_podcast_script, descri
                                 parse_script, script_text, synthesize_podcast)
 
 MAIN_PY = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
+WORKERS_PY = (Path(__file__).resolve().parent.parent / "modules" / "workers" / "background.py").read_text(encoding="utf-8")
 
 
 SAMPLE = ("مرحبًا بكم في محاضرة علم النفس.\n\n"
@@ -167,10 +168,10 @@ def test_main_imports_podcast_studio():
 
 
 def test_main_podcast_mode_branch():
-    assert "elif self.mode == 'podcast':" in MAIN_PY
-    assert "study_suite.summarize(source['id']" in MAIN_PY
-    assert "synthesize_podcast(pack['turns'], media_tools.output_dir, title=source['name']" in MAIN_PY
-    assert "describe_podcast(pack, audio_pack)" in MAIN_PY
+    assert "elif self.mode == 'podcast':" in WORKERS_PY
+    assert "study_suite.summarize(source['id']" in WORKERS_PY
+    assert "synthesize_podcast(pack['turns'], media_tools.output_dir, title=source['name']" in WORKERS_PY
+    assert "describe_podcast(pack, audio_pack)" in WORKERS_PY
 
 
 def test_main_podcast_chat_command():
@@ -187,5 +188,5 @@ def test_main_voice_profile_commands():
 
 
 def test_main_podcast_llm_uses_podcast_purpose():
-    assert "purpose='podcast'" in MAIN_PY
+    assert "purpose='podcast'" in WORKERS_PY
     assert "PODCAST_SYSTEM_PROMPT" in MAIN_PY

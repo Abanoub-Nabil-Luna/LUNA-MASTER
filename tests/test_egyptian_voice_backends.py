@@ -162,5 +162,6 @@ def test_realtimestt_requires_an_existing_local_model(monkeypatch, tmp_path):
 
 def test_continuous_voice_warms_the_selected_recognizer():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
-    assert "warm_up_asr()" in main
+    WORKERS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
+    assert "warm_up_asr()" in WORKERS_SRC
     assert "get_whisper()" not in main

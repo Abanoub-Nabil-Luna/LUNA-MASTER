@@ -535,11 +535,12 @@ def test_windows_mcp_rejects_userinfo_and_fragment():
 
 def test_main_wires_integrations_safely():
     main = (ROOT / 'main.py').read_text(encoding='utf-8')
+    WORKERS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
     assert "INTEGRATIONS = IntegrationHub(custom_path=BASE_DIR / 'integrations.json')" in main
     assert 'if not privacy_local:' in main and 'INTEGRATIONS.tool_specs()' in main
     assert 'def open_integrations_center' in main and 'QObject' in main.split('from PySide6.QtCore import', 1)[1].split('\n', 1)[0]
     assert 'def _grant_agent_permission' in main
-    assert 'grant_permission=_grant_agent_permission' in main
+    assert 'grant_permission=_grant_agent_permission' in WORKERS_SRC
     assert "permission=spec.get('permission', '')" in main
     assert 'GITHUB_TOKEN' in (ROOT / '.env.example').read_text(encoding='utf-8')
 

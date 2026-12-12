@@ -176,13 +176,14 @@ def test_semantic_memory_context_block_and_search(tmp_path):
 
 def test_main_wires_memory_plus_council_and_autonomy():
     src = Path("main.py").read_text(encoding="utf-8")
+    workers_src = Path("modules/workers/background.py").read_text(encoding="utf-8")
     assert "from loky_foundation import LOKYFoundation, AutonomyPolicy" in src
     assert "MEMORY_PLUS = SemanticMemory(BASE_DIR)" in src
     assert "MEMORY_PLUS.observe(message, source='chat')" in src
     assert "MEMORY_PLUS.context_block(message, limit=3)" in src
     assert "AGENT_ORCHESTRATOR = _AgentOrchestrator(_thinking_llm, max_workers=_agent_parallel_workers)" in src
-    assert "class CouncilWorker(QThread):" in src
-    assert "AGENT_ORCHESTRATOR.council(self.task, self.context)" in src
+    assert "class CouncilWorker(QThread):" in workers_src
+    assert "AGENT_ORCHESTRATOR.council(self.task, self.context)" in workers_src
     assert "FOUNDATION.orchestrator.autonomy = AutonomyPolicy(" in src
     assert "_complexity == 'complex' and COUNCIL_HINT_RE.search(message) and _launch_council(full_message)" in src
 

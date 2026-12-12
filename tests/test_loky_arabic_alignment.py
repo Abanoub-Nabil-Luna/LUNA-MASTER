@@ -178,10 +178,11 @@ def test_alignment_rejects_long_audio_before_loading_models(tmp_path, monkeypatc
 
 def test_main_keeps_arabic_alignment_optional_and_preserves_word_boundary_fallback():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
+    WORKERS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
     assert "arabic_tts_alignment_enabled" in source
     assert "settings_arabic_align_toggle" in source
-    assert "align_arabic_tts_file(audio_path, transcript)" in source
-    assert "self._emit_optional_arabic_alignment(path, clean_text)" in source
+    assert "align_arabic_tts_file(audio_path, transcript)" in WORKERS_SRC
+    assert "self._emit_optional_arabic_alignment(path, clean_text)" in WORKERS_SRC
     assert "tts.viseme_ready.connect" in source
     assert "build_approximate_viseme_timeline(current_tts_text, duration_ms)" in source
     assert "LOKY_WHISPERX_ALIGN_MODEL_DIR" in source
