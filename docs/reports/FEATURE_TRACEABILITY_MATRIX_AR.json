@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T17:19:17.467956+00:00",
+  "generated_at_utc": "2026-12-12T17:28:08.127695+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -2693,7 +2693,7 @@
         "code_files": [
           "main.py",
           "modules/core/loky_group8.py",
-          "modules/core/loky_hidden_dependencies.py"
+          "modules/core/quality/loky_hidden_dependencies.py"
         ],
         "code_matched_needle": [
           "اكتشاف الاعتماديات الخفية",

@@ -44,7 +44,9 @@ PROVIDERS_MODULES = (
 )
 
 QUALITY_MODULES = (
-    'loky_knowledge_gap_detector', 'loky_regression_detector',
+    'loky_hidden_dependencies',
+    'loky_knowledge_gap_detector',
+    'loky_regression_detector',
 )
 
 MOVED_DOMAINS = {
