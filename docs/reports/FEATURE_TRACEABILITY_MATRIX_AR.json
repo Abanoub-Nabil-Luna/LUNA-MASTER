@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T15:43:48.249271+00:00",
+  "generated_at_utc": "2026-12-12T15:50:26.678125+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -2462,7 +2462,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_automation_planner.py",
+          "modules/core/agents/loky_automation_planner.py",
           "modules/core/loky_group10.py"
         ],
         "code_matched_needle": [
@@ -2610,14 +2610,14 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/agents/loky_parallel_solutions.py",
           "modules/core/loky_extra_hub.py",
-          "modules/core/loky_group8.py",
-          "modules/core/loky_parallel_solutions.py"
+          "modules/core/loky_group8.py"
         ],
         "code_matched_needle": [
           "الحلول المتوازية",
-          "الحلول المتوازية",
           "LOKY-071",
+          "الحلول المتوازية",
           "LOKY-071"
         ],
         "test_files": [
@@ -2652,7 +2652,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_confidence_meter.py",
+          "modules/core/agents/loky_confidence_meter.py",
           "modules/core/loky_group7.py"
         ],
         "code_matched_needle": [
@@ -2997,8 +2997,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_group8.py",
-          "modules/core/loky_temporal_perception.py"
+          "modules/core/agents/loky_temporal_perception.py",
+          "modules/core/loky_group8.py"
         ],
         "code_matched_needle": [
           "LOKY-081",
