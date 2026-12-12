@@ -36,7 +36,7 @@ RULES = (
     ('providers', r'model_router|web$|^lok_web$|deepeval|^loky_eval|provider|llm_|api_'),
     ('agents', r'agent|cognition|reasoning|compound|autonomy|control_session|council|planner|correction_|confidence|emotional|friend'),
     ('foundation', r'foundation|^lok_core$|registry|partial_features|assistant_profiles|automations|automation_planner|capabilities$|feature_catalog|error_log|focus_mode|session_event|config|tasks|events|contracts|secrets|db_migrations|logging'),
-    ('features', r'^loky_group\d+$|^lok_group\d+$|extra|extras|briefing|skill|document|finetuning|benchmark|evolution|experiment|hybrid|unified_architecture|proactive|durable|inbox|project_map|patch|summary|research|translate|weather|news|sports|fun|health|money|travel|food|prayer|islamic|news_|quran'),
+    ('features', r'^loky_group\d+$|^lok_group\d+$|extra|extras|briefing|skill|document|finetuning|benchmark|evolution|experiment|hybrid|unified_architecture|proactive|durable|inbox|task_board|project_map|patch|summary|research|translate|weather|news|sports|fun|health|money|travel|food|prayer|islamic|news_|quran'),
     ('ui_support', r'brand|avatar|confidence|hud|theme|paint|holograph|persona|social|renderer|layout|control_room'),
     ('integrations', r'extension|plugin|integrations|calendar|oauth|office|docling|duckdb|data_analysis|file_search|file_relations|link$'),
     ('quality', r'lab|regression|accuracy|evidence|checkpoint|gap_detector|forecast|hidden_dep|hypothesis'),
@@ -109,23 +109,27 @@ def build_doc() -> str:
         '**مولّدة آليًا** بواسطة `tools/core_domain_map.py` (المرحلة 3، دفعة 6 — بند 1.2). لا تعدّلها يدويًا؛ عدّل القواعد أو جدول التجاوزات في الأداة ثم أعد التوليد.',
         '',
         'أرقام «مستورد من خارج core» = عدد ملفات Python التي تستورد الوحدة من خارج `modules/core` (main/tests/modules/tools).',
-        '`⚠ غير مستورد` = لا يستوردها أحد حاليًا — مرشح مراجعة استخدام وليس حذفًا آليًا (قواعد الخطة).',
+        '`⚠ لا يوجد مستورد خارجي معروف` = لا يستوردها ملف من main/tests/modules/tools حاليًا — قد تكون مستوردة داخليًا أو ديناميكيًا؛ مرشح مراجعة استخدام وليس حذفًا آليًا (قواعد الخطة).',
         '',
     ]
+    memory_dir = CORE / 'memory'
+    memory_moved = (len(list(memory_dir.glob('*.py'))) - 1) if memory_dir.is_dir() else 0
     for domain in DOMAINS:
         mods = by_domain[domain]
         if not mods:
             continue
-        moved = ' ✅ منقول فعليًا' if domain == 'memory' else ''
+        moved = ''
+        if domain == 'memory':
+            moved = f' — منقول جزئيًا ({memory_moved}/{len(mods)})'
         lines.append(f'## {domain} ({len(mods)} وحدة){moved}')
         lines.append('')
         for m in mods:
-            flag = ' ⚠ غير مستورد' if counts[m] == 0 else ''
+            flag = ' ⚠ لا يوجد مستورد خارجي معروف' if counts[m] == 0 else ''
             lines.append(f'- `{m}` — مستورد من خارج core: {counts[m]}{flag}')
         lines.append('')
     lines.append('## الحالة')
     lines.append('')
-    lines.append('- `memory`: النقل الفعلي مكتمل إلى `modules/core/memory/` مع طبقة توافق في المسارات القديمة (دفعة 6).')
+    lines.append(f'- `memory`: نُقلت فعليًا {memory_moved} من {len(by_domain["memory"])} وحدة إلى `modules/core/memory/` مع طبقة توافق في المسارات القديمة (دفعة 6). الباقي مصنَّف هنا ولم يُنقل بعد — راجع استيراداته واختباراته قبل نقله.')
     lines.append('- بقية المجالات: مصنّفة وموثقة هنا؛ النقل الفعلي يجري دفعةً لكل مجال مع طبقة توافق وقياس كامل مقابل الأساس.')
     lines.append('')
     return '\n'.join(lines)
