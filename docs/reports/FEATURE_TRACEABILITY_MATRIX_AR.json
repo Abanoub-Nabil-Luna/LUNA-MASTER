@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T17:56:34.887764+00:00",
+  "generated_at_utc": "2026-12-12T17:56:51.493581+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -5168,8 +5168,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group7.py",
-          "modules/core/loky_release_manager.py"
+          "modules/core/foundation/loky_release_manager.py",
+          "modules/core/loky_group7.py"
         ],
         "code_matched_needle": [
           "مدير الإصدارات الاحترافي",
