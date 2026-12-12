@@ -338,3 +338,10 @@ class StateBanner(QFrame):
 
     def dismiss(self):
         self._timer.stop(); self.hide()
+
+
+class _WorkspaceParts:
+    def __init__(self, page, actions, body):
+        self.page = page
+        self.actions = actions
+        self.body = body

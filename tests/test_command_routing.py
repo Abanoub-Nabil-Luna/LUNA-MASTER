@@ -9,6 +9,8 @@ import loky_extras as ex
 from loky_media_study_tools import clean_reply_for_pdf, parse_image_request, parse_image_generation_request
 
 src = (ROOT / 'main.py').read_text(encoding='utf-8')
+# معالجات الأوامر مستخرجة إلى modules/services/commands.py (المرحلة الثالثة).
+src += '\n' + (ROOT / 'modules' / 'services' / 'commands.py').read_text(encoding='utf-8')
 tree = ast.parse(src)
 funcs = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
 need = ['handle_media_study_command', 'normalize_arabic_numbers']

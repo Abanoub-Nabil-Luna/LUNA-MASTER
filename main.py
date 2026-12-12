@@ -143,13 +143,6 @@ def _repolish(widget):
     style.polish(widget)
 
 
-class _WorkspaceParts:
-    def __init__(self, page, actions, body):
-        self.page = page
-        self.actions = actions
-        self.body = body
-
-
 def _plain_label(text, object_name='', wrap=False):
     label = QLabel(text)
     if object_name:
@@ -246,6 +239,17 @@ from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from modules.ui.widgets import (ControlHud, HeroOrbButton, MessageInput,
                                 QuickCard, StateBanner)
 from modules.ui.widgets import bind as _bind_ui_services
+from modules.ui.bridges import (_AgentJobCompletionBridge, _IntegrationTestBridge,
+                                _ReminderDeliveryBridge, _SourcesVisibilityFilter)
+from modules.ui.bridges import bind as _bind_ui_bridges
+from modules.services.commands import (normalize_arabic_numbers,
+                                       handle_reminder_command,
+                                       handle_daily_memory_command,
+                                       handle_provider_status_command,
+                                       handle_error_log_command,
+                                       handle_memory_command)
+from modules.services.commands import bind as _bind_cmd_services
+from modules.ui.widgets import _WorkspaceParts
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
 from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
 from luna_holographic_control_room import HolographicControlRoom
@@ -1965,14 +1969,6 @@ def _toggle_sources_panel():
     sources_panel.hide()
 
 
-class _SourcesVisibilityFilter(QObject):
-    """يعيد حساب ظهور هامش المصادر عند تغيّر حجم النافذة (عتبة 1280px)."""
-    def eventFilter(self, obj, event):
-        if event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
-            refresh_sources_panel()
-        return super().eventFilter(obj, event)
-
-
 sources_hide_button.clicked.connect(_toggle_sources_panel)
 window.installEventFilter(_SourcesVisibilityFilter(window))
 pages.addWidget(chat_page)
@@ -2852,11 +2848,6 @@ refresh_suggestions_button.clicked.connect(refresh_suggestions)
 accept_all_button.clicked.connect(start_accept_all)
 suggestion_filter.currentIndexChanged.connect(refresh_suggestions)
 brain_button.clicked.connect(lambda: open_settings_section('improve'))
-
-
-class _IntegrationTestBridge(QObject):
-    """ينقل نتيجة اختبار الاتصال من خيط الشبكة إلى الواجهة بأمان."""
-    finished = Signal(str, bool, str)
 
 
 _integration_bridge = _IntegrationTestBridge()
@@ -4283,18 +4274,6 @@ def _deliver_reminder_to_session(session_id, title, message):
         refresh_chat_list()
 
 
-class _ReminderDeliveryBridge(QObject):
-    """Marshal reminder chat updates to the GUI thread, including agent-triggered run-now."""
-
-    @Slot(str, str, str)
-    def deliver_targeted(self, session_id, title, message):
-        _deliver_reminder_to_session(session_id, title, message)
-
-    @Slot(str, str)
-    def deliver_generic(self, title, message):
-        add_chat_message(title, message, '#7ee787')
-
-
 _REMINDER_DELIVERY_BRIDGE = _ReminderDeliveryBridge(window)
 proactive.notification_targeted.connect(_REMINDER_DELIVERY_BRIDGE.deliver_targeted)
 try:
@@ -4312,216 +4291,6 @@ app.aboutToQuit.connect(proactive.shutdown)
 app.aboutToQuit.connect(INTEGRATIONS.close)
 app.aboutToQuit.connect(VOICE_SERVICES.stop_all)  # إيقاف خدمات الصوت التي بدأها VEIO فقط
 
-
-def normalize_arabic_numbers(text):
-    return text.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789'))
-
-
-def handle_reminder_command(message):
-    text = normalize_arabic_numbers(message.strip()); low = text.lower()
-    repeating_patterns = [
-        r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:RRULE:|FREQ=).+)$',
-        r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:cron:|cron\s+).+)$',
-        r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:كل\s+يوم|يوميا|يوميًا)\s+(?:الساعة|الساعه)\s*\d{1,2}(?::\d{2})?(?:\s*(?:صباحا|مساء|am|pm))?)$',
-        r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:كل\s+اسبوع|اسبوعيا|أسبوعيًا)\s+(?:يوم\s+)?(?:السبت|الاحد|الأحد|الاثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)\s+(?:الساعة|الساعه)\s*\d{1,2}(?::\d{2})?(?:\s*(?:صباحا|مساء|am|pm))?)$',
-        r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+((?:كل\s+يوم\s+عمل|ايام\s+العمل|أيام\s+العمل)\s+(?:الساعة|الساعه)\s*\d{1,2}(?::\d{2})?(?:\s*(?:صباحا|مساء|am|pm))?)$',
-        r'^(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(.+?)\s+(كل\s+\d+\s*(?:ثانيه|ثواني|ثانية|دقيقه|دقائق|دقيقة|ساعه|ساعات|ساعة))$',
-    ]
-    for pattern in repeating_patterns:
-        repeated = re.match(pattern, text, re.I)
-        if repeated:
-            content, schedule = repeated.group(1).strip(), repeated.group(2).strip()
-            if not content:
-                return 'اكتب محتوى التذكير.'
-            try:
-                proactive.add_recurring_reminder(
-                    content, schedule,
-                    target_session_id=str(active_session().get("id", "") or ""),
-                )
-            except (TypeError, ValueError) as exc:
-                return 'تعذر حفظ التذكير المتكرر: ' + str(exc)
-            return f"تمام، حفظت تذكيرًا متكررًا: {content} — {schedule}."
-    timer_match = re.match(r'^(?:مؤقت|اعمل مؤقت|ابدأ مؤقت)\s+(?:لمدة\s+)?(\d+)\s*(ثانية|ثواني|دقيقة|دقايق|دقائق|ساعة|ساعات)$', text)
-    if timer_match:
-        amount = int(timer_match.group(1)); unit = timer_match.group(2)
-        seconds = amount if unit in ('ثانية', 'ثواني') else amount * (3600 if unit in ('ساعة', 'ساعات') else 60)
-        if amount <= 0 or seconds > 7 * 24 * 3600: return 'حدد مدة من ثانية واحدة وحتى 7 أيام.'
-        due = datetime.now() + timedelta(seconds=seconds)
-        proactive.add_reminder(
-            'انتهى المؤقت.', due.isoformat(timespec='seconds'),
-            target_session_id=str(active_session().get("id", "") or ""),
-        )
-        return f'بدأت مؤقت لمدة {amount} {unit}.'
-    if low in ('اعرض التذكيرات','عرض التذكيرات','ايه التذكيرات','ما هي التذكيرات','ما التذكيرات','تذكيراتي'):
-        items = proactive.list_reminders()
-        if not items: return 'مفيش تذكيرات قادمة.'
-        return '\n'.join(
-            f"{index}. {item['message']} — {item['date_time']}"
-            + (f" — متكرر: {item.get('schedule_text', 'نعم')}" if item.get('repeat') else "")
-            + (" — متوقف مؤقتًا" if item.get('status') == 'paused' else "")
-            for index, item in enumerate(items, 1)
-        )
-    run_now = re.match(
-        r'^(?:نفذ|نفّذ|شغل|شغّل)\s+التذكير\s+(?:رقم\s*)?(\d+)(?:\s+(?:الآن|الان|دلوقتي))?$',
-        text,
-    )
-    if run_now:
-        items = proactive.list_reminders()
-        index = int(run_now.group(1)) - 1
-        if index < 0 or index >= len(items): return 'رقم التذكير غير موجود.'
-        return (
-            'نفّذت التذكير الآن.'
-            if proactive.run_reminder_now(items[index]['id'])
-            else 'التذكير متوقف مؤقتًا أو غير موجود.'
-        )
-    pause = re.match(r'^(?:وقف|أوقف|اوقف|جمّد|جمد)\s+التذكير\s+(?:رقم\s*)?(\d+)$', text)
-    if pause:
-        items = proactive.list_reminders()
-        index = int(pause.group(1)) - 1
-        if index < 0 or index >= len(items): return 'رقم التذكير غير موجود.'
-        return 'تم إيقاف التذكير مؤقتًا.' if proactive.pause_reminder(items[index]['id']) else 'التذكير متوقف بالفعل أو غير موجود.'
-    resume = re.match(r'^(?:استأنف|استكمل|كمل)\s+التذكير\s+(?:رقم\s*)?(\d+)$', text)
-    if resume:
-        items = proactive.list_reminders()
-        index = int(resume.group(1)) - 1
-        if index < 0 or index >= len(items): return 'رقم التذكير غير موجود.'
-        return 'تم استئناف التذكير.' if proactive.resume_reminder(items[index]['id']) else 'التذكير غير متوقف أو غير موجود.'
-    cancel = re.search(r'(?:الغ|إلغاء|احذف|امسح)\s+التذكير\s+(?:رقم\s*)?(\d+)', text)
-    if cancel:
-        items = proactive.list_reminders()
-        index = int(cancel.group(1)) - 1
-        if index < 0 or index >= len(items): return 'رقم التذكير غير موجود.'
-        return 'تم إلغاء التذكير.' if proactive.cancel_reminder(items[index]['id']) else 'تعذر إلغاء التذكير.'
-    match = re.search(r'(?:فكرني|ذكرني|اعمل\s+تذكير|اضف\s+تذكير)\s+(?:إن|أن)?\s*(.*?)\s+(?:الساعة|الساعه|على\s+الساعة|على\s+الساعه)\s*(\d{1,2})(?::(\d{2}))?', text, re.I)
-    if not match: return None
-    content = match.group(1).strip(); hour = int(match.group(2)); minute = int(match.group(3) or 0)
-    if not content: return 'اكتب محتوى التذكير.'
-    if not (0 <= hour <= 23 and 0 <= minute <= 59): return 'الوقت غير صحيح.'
-    tomorrow = any(w in content for w in ('بكرة','بكره','غدا','غداً'))
-    for w in ('بكرة','بكره','غدا','غداً'): content = content.replace(w, '')
-    now = datetime.now(); due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
-    if tomorrow: due += timedelta(days=1)
-    elif due <= now: return 'الوقت ده عدى النهارده. اكتب بكرة لو عايز التذكير في اليوم التالي.'
-    proactive.add_reminder(
-        content.strip(), due.isoformat(timespec='seconds'),
-        target_session_id=str(active_session().get("id", "") or ""),
-    )
-    return f"تمام، هفكّرك بـ {content.strip()} الساعة {hour:02d}:{minute:02d}."
-
-
-def handle_daily_memory_command(message):
-    """Explicit controls for daily adaptation; never stores raw chat messages."""
-    text = str(message or '').strip()
-    try:
-        match = re.match(r'^(?:احفظ|سجل) تفضيل(?:ك|ي)?(?: الدائم)?\s*[:：]?\s*(.+)$', text, re.I)
-        if match:
-            result = DAILY_MEMORY.add_preference(match.group(1), source='explicit_user')
-            refresh_system_prompt()
-            return result
-
-        match = re.match(r'^(?:سجل|احفظ) هدف اليوم\s*[:：]?\s*(.+)$', text, re.I)
-        if match:
-            result = DAILY_MEMORY.set_daily_item('goals', match.group(1))
-            refresh_system_prompt()
-            return result
-
-        match = re.match(r'^(?:سجل|احفظ) إنجاز اليوم\s*[:：]?\s*(.+)$', text, re.I)
-        if match:
-            result = DAILY_MEMORY.set_daily_item('achievements', match.group(1))
-            refresh_system_prompt()
-            return result
-
-        match = re.match(r'^(?:سجل|احفظ) ملاحظة اليوم\s*[:：]?\s*(.+)$', text, re.I)
-        if match:
-            result = DAILY_MEMORY.set_daily_item('notes', match.group(1))
-            refresh_system_prompt()
-            return result
-
-        match = re.match(r'^(?:احذف|امسح) تفضيل(?:ك|ي)?\s*[:：]?\s*(.+)$', text, re.I)
-        if match:
-            count = DAILY_MEMORY.delete_preference(match.group(1))
-            refresh_system_prompt()
-            return f'حذفت {count} تفضيل من ذاكرة LOKY اليومية.' if count else 'لم أجد تفضيلًا مطابقًا.'
-
-        if text in ('اعرض تفضيلاتي اليومية', 'اعرض تفضيلات لوكي', 'إيه تفضيلاتي المحفوظة؟'):
-            return DAILY_MEMORY.preferences_text()
-        if text in ('تقرير تطور لوكي', 'تقرير التطور اليومي', 'اعرض تطورك اليومي', 'تقرير ذاكرة لوكي'):
-            return DAILY_MEMORY.report(7)
-        if text in ('امسح ذاكرة اليوم', 'امسح متابعة اليوم'):
-            cleared = DAILY_MEMORY.clear_day()
-            refresh_system_prompt()
-            return 'مسحت أهداف وملاحظات وإحصاءات اليوم فقط، واحتفظت بالتفضيلات الدائمة.' if cleared else 'لا توجد بيانات مسجلة لليوم.'
-        if text in ('ذاكرة لوكي اليومية إيقاف', 'أوقف التعلم اليومي'):
-            DAILY_MEMORY.set_enabled(False)
-            refresh_system_prompt()
-            return 'أوقفت التكيّف اليومي. لن أسجل إحصاءات الرسائل أو أستخدم سياق التفضيلات اليومية حتى تعيد تشغيله.'
-        if text in ('ذاكرة لوكي اليومية تشغيل', 'شغّل التعلم اليومي'):
-            DAILY_MEMORY.set_enabled(True)
-            refresh_system_prompt()
-            return 'فعّلت التكيّف اليومي. سأحفظ التفضيلات التي تطلب حفظها صراحةً، وأرقام تفاعل مختصرة فقط.'
-
-        if text in ('الذاكرة المستمرة تشغيل', 'فعّل الذاكرة الدلالية التلقائية', 'شغّل ذاكرة LUNA المستمرة'):
-            PARTIAL_FEATURES.state['memory_auto_consent'] = True
-            PARTIAL_FEATURES._save()
-            return 'فعّلت الذاكرة الدلالية المستمرة. سأحفظ سياق المحادثات وأسترجعه تلقائيًا في الجلسات القادمة؛ يمكنك إيقافها من الإعدادات أو بقول: الذاكرة المستمرة إيقاف.'
-
-        if text in ('الذاكرة المستمرة إيقاف', 'أوقف الذاكرة الدلالية التلقائية', 'أوقف ذاكرة LUNA المستمرة'):
-            PARTIAL_FEATURES.state['memory_auto_consent'] = False
-            PARTIAL_FEATURES._save()
-            return 'أوقفت الحفظ والاسترجاع التلقائيين. لم أحذف الذكريات السابقة؛ تظل محفوظة كما هي ولا أستخدمها تلقائيًا حتى تعيد التفعيل.'
-    except DailyMemoryError as error:
-        return str(error)
-    except Exception as error:
-        LOK.audit('daily_memory_command_error', {'error': str(error)[:250]})
-        return 'حصل خطأ أثناء تحديث الذاكرة اليومية؛ لم أغيّر ملف الذاكرة يدويًا.'
-    return None
-
-
-def handle_provider_status_command(message):
-    text = str(message or '').strip()
-    if text not in ('حالة مزودي الذكاء', 'حالة مزودي النماذج', 'اعرض حالة النماذج'):
-        return None
-    rows = [f"المزود الأساسي: {MODEL_ROUTER.provider} — {MODEL_ROUTER.model}"]
-    rows.append('حالة المفتاح الأساسي: ' + ('موجود — الاتصال لم يُختبر' if MODEL_ROUTER.api_key() else 'غير مضبوط'))
-    rows.append('المزودون الاحتياطيون:')
-    if not MODEL_ROUTER.fallbacks:
-        rows.append('- لا يوجد')
-    for provider in MODEL_ROUTER.fallbacks:
-        if provider == 'ollama':
-            ready = True
-            model = MODEL_ROUTER._model_for(provider)
-        else:
-            env_name = MODEL_ROUTER.KEY_ENVS.get(provider, '')
-            ready = bool(os.getenv(env_name, '').strip())
-            model = MODEL_ROUTER._model_for(provider)
-        if provider == 'ollama':
-            state = 'خدمة محلية مُهيأة — لم يُختبر تشغيل الخادم'
-        else:
-            state = 'المفتاح موجود — الاتصال لم يُختبر' if ready else 'يحتاج إعداد مفتاح'
-        rows.append(f"- {provider} ({model}): {state}")
-    rows.append('')
-    rows.append(MEDIA_STUDY.image_status_text())
-    return '\n'.join(rows)
-
-
-def handle_error_log_command(message):
-    text = str(message or '').strip()
-    if text not in ('اعرض سجل الأخطاء', 'سجل الأخطاء', 'اعرض الأخطاء'):
-        return None
-    return read_error_log(BASE_DIR / 'logs')
-
-
-def handle_memory_command(message):
-    text = message.strip()
-    patterns = [r'^(?:يا لوك(?:ي)?[،, ]*)?(?:احفظ|سجل|خزن|افتكر)\s+(?:إن|أن|ان)?\s*(.+)$', r'^(?:يا لوك(?:ي)?[،, ]*)?عايزك تفتكر\s+(.+)$']
-    for pattern in patterns:
-        m = re.match(pattern, text, re.I)
-        if m: return save_memory(m.group(1))
-    m = re.match(r'^(?:يا لوك(?:ي)?[،, ]*)?(?:امسح|احذف)\s+(?:من ذاكرتك\s*)?(.+)$', text, re.I)
-    if m: return delete_memory(m.group(1))
-    if text in ('اعرض ذاكرتك','اعرض الذاكرة','ماذا تتذكر عني','إيه اللي فاكره عني','ايه اللي فاكره عني'):
-        return get_memory_text()
-    return None
 
 # ============================================================
 # معالجة الرسائل والملفات
@@ -5028,63 +4797,6 @@ except Exception:
 atexit.register(AGENT_TASK_LIFECYCLE.close)
 AGENT_JOBS = AgentJobRegistry(max_workers=4, max_concurrent_per_owner=4, max_jobs=120)
 atexit.register(AGENT_JOBS.close)
-
-
-class _AgentJobCompletionBridge(QObject):
-    """Deliver privacy-safe job completion notices on the Qt GUI thread."""
-
-    settled = Signal(object)
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.settled.connect(self._on_settled)
-
-    @Slot(object)
-    def _on_settled(self, event):
-        if not isinstance(event, dict) or event.get("event") != "job.settled":
-            return
-        owner = str(event.get("owner", "") or "")
-        job_id = str(event.get("job_id", "") or "")
-        status = str(event.get("status", "") or "")
-        kind = str(event.get("kind", "work") or "work")
-        if not owner or not job_id or status not in {"completed", "failed", "killed"}:
-            return
-        session = next(
-            (item for item in CHAT_DATA.get("sessions", [])
-             if isinstance(item, dict) and str(item.get("id", "")) == owner),
-            None,
-        )
-        if session is None:
-            return
-        labels = {
-            "completed": "اكتملت",
-            "failed": "انتهت بفشل",
-            "killed": "اتوقفت",
-        }
-        message = f"المهمة الخلفية {job_id} ({kind}) {labels[status]}. استخدم job_output لعرض النتيجة."
-        record = {"sender": "VEIO Jobs", "message": message}
-        messages = session.get("messages")
-        if not isinstance(messages, list):
-            messages = []
-            session["messages"] = messages
-        messages.append(record)
-        session["updated_at"] = datetime.now().isoformat()
-        try:
-            persist_chats()
-        except Exception as exc:
-            LOK.audit("background_job_notice_save_failed", {"error": type(exc).__name__})
-            return
-
-        # Only repaint the view when the owning conversation is already open.
-        if str(CHAT_DATA.get("active_id", "")) == owner:
-            chat.append(render_message_html("VEIO Jobs", message, len(messages) - 1))
-            QTimer.singleShot(0, scroll_chat_to_end)
-            refresh_chat_list()
-        elif "proactive" in globals() and not window.isActiveWindow():
-            try:
-                proactive.send_notification("VEIO — مهمة خلفية", message)
-            except Exception:
-                pass
 
 
 _AGENT_JOB_COMPLETION_BRIDGE = _AgentJobCompletionBridge(window)
@@ -10286,6 +9998,24 @@ LOK.audit('application_startup_complete', {
 })
 # التعلم المستقل يبدأ عند ضغط المستخدم على زر التشغيل فقط.
 # ربط عمال الخلفية المستخرجة (المرحلة الثالثة): بعد اكتمال كل تهيئة الإقلاع.
+_bind_cmd_services(BASE_DIR=BASE_DIR, DAILY_MEMORY=DAILY_MEMORY,
+                   DailyMemoryError=DailyMemoryError, LOK=LOK,
+                   MEDIA_STUDY=MEDIA_STUDY, MODEL_ROUTER=MODEL_ROUTER,
+                   PARTIAL_FEATURES=PARTIAL_FEATURES,
+                   active_session=active_session,
+                   delete_memory=delete_memory,
+                   get_memory_text=get_memory_text, proactive=proactive,
+                   read_error_log=read_error_log,
+                   refresh_system_prompt=refresh_system_prompt,
+                   save_memory=save_memory)
+_bind_ui_bridges(CHAT_DATA=CHAT_DATA, LOK=LOK, chat=chat, proactive=proactive,
+                 window=window, persist_chats=persist_chats,
+                 render_message_html=render_message_html,
+                 scroll_chat_to_end=scroll_chat_to_end,
+                 refresh_chat_list=refresh_chat_list,
+                 refresh_sources_panel=refresh_sources_panel,
+                 _deliver_reminder_to_session=_deliver_reminder_to_session,
+                 add_chat_message=add_chat_message)
 _bind_ui_services(data_root=Path(__file__).resolve().parent, window=window)
 _bind_worker_services(
     ACCURACY=ACCURACY,
