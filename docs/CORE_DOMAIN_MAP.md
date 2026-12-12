@@ -38,7 +38,7 @@
 - `loky_computer_agent` — مستورد من خارج core: 8
 - `loky_confidence_meter` — مستورد من خارج core: 1
 - `loky_control_sessions` — مستورد من خارج core: 5
-- `loky_emotional_intelligence` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
+- `loky_emotional_intelligence` — مستورد من خارج core: 2
 - `loky_friend` — مستورد من خارج core: 2
 - `loky_gradual_autonomy` — مستورد من خارج core: 1
 - `loky_legacy_agent_loop` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
@@ -52,13 +52,14 @@
 - `luna_subagents` — مستورد من خارج core: 2
 - `luna_windows_sandbox` — مستورد من خارج core: 3
 
-## voice (5 وحدة)
+## voice (6 وحدة)
 
 - `lok_wake_word` — مستورد من خارج core: 1
 - `loky_speech` — مستورد من خارج core: 11
 - `loky_turn_detection` — مستورد من خارج core: 1
 - `loky_voice_services` — مستورد من خارج core: 4
-- `luna_voice_profiles` — مستورد من خارج core: 5
+- `luna_emotion_prosody` — مستورد من خارج core: 1
+- `luna_voice_profiles` — مستورد من خارج core: 6
 
 ## vision (2 وحدة)
 
@@ -179,13 +180,13 @@
 - `luna_accuracy` — مستورد من خارج core: 3
 - `luna_forecasting` — مستورد من خارج core: 2
 
-## ui_support (16 وحدة)
+## ui_support (17 وحدة)
 
 - `lok_avatars` — مستورد من خارج core: 3
 - `lok_brand` — مستورد من خارج core: 1
-- `loky_persona` — مستورد من خارج core: 2
+- `loky_persona` — مستورد من خارج core: 3
 - `loky_social_engine` — مستورد من خارج core: 4
-- `luna_avatar_behavior` — مستورد من خارج core: 5
+- `luna_avatar_behavior` — مستورد من خارج core: 6
 - `luna_avatar_companion` — مستورد من خارج core: 2
 - `luna_avatar_director` — مستورد من خارج core: 1
 - `luna_avatar_gaze` — مستورد من خارج core: 1
@@ -196,6 +197,7 @@
 - `luna_avatar_presentation` — مستورد من خارج core: 2
 - `luna_control_room_layout` — مستورد من خارج core: 2
 - `luna_holographic_control_room` — مستورد من خارج core: 2
+- `luna_persona_profile` — مستورد من خارج core: 1
 - `luna_vrm_renderer` — مستورد من خارج core: 1
 
 ## الحالة

@@ -21,12 +21,14 @@ let scriptSource = await readFile(resolveAsset(scriptMatch[1]), "utf8");
 // Prevent a literal HTML closing tag from terminating the inline module early.
 scriptSource = scriptSource.replace(/<\/script/gi, "<\\/script");
 const scriptHash = createHash("sha256").update(scriptSource, "utf8").digest("base64");
-html = html.replace(scriptMatch[0], `<script type="module">${scriptSource}</script>`);
+// A function replacement: the minified bundle contains `$` sequences
+// (`$&`, `$'`) that a string replacement would expand and corrupt the page.
+html = html.replace(scriptMatch[0], () => `<script type="module">${scriptSource}</script>`);
 
 const cssMatches = [...html.matchAll(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)];
 for (const match of cssMatches) {
   const cssSource = await readFile(resolveAsset(match[1]), "utf8");
-  html = html.replace(match[0], `<style>${cssSource}</style>`);
+  html = html.replace(match[0], () => `<style>${cssSource}</style>`);
 }
 
 // No preloaded or dynamically imported chunks may escape the self-contained page.
@@ -37,7 +39,7 @@ const securedPolicy = policy[2].replace(
   /script-src\s+'self'/,
   `script-src 'self' 'sha256-${scriptHash}'`
 );
-html = html.replace(policy[0], policy[1] + securedPolicy + policy[3]);
+html = html.replace(policy[0], () => policy[1] + securedPolicy + policy[3]);
 
 if (/\bsrc=["']\.\/assets\//i.test(html) || /<link\b[^>]*\brel=["']modulepreload["']/i.test(html)) {
   throw new Error("Renderer HTML still references an external Vite asset.");
