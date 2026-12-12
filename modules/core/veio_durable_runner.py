@@ -7,9 +7,12 @@ dead-letter. يبني هذا المشغّل فوق مفردات `foundation.task
 والانتقالات عبر legal_orchestrator_transition) ولا يخترع قاموسًا موازيًا.
 
 المبادئ:
-- كل خطوة تُحفظ على القرص قبل تنفيذها وبعدها — فشل العملية لا يفقد التقدم.
-- مفتاح idempotency لكل خطوة: تنفيذ مرتين لنفس المفتاح مسؤولية الوظيفة نفسها،
-  والمشغّل يوثّق المحاولات ويمنع إعادة الخطوات المكتملة.
+- كل خطوة تُحفظ على القرص قبل تنفيذها وبعدها — حفظ ذري (ملف مؤقت + replace)،
+  وفشل التخزين يوقف الخطوة بخطأ ظاهر لا يُبتلع.
+- مفتاح idempotency لكل خطوة: يُوثّق ويُمرر للـexecutor، ويمنع إعادة الخطوات
+  المكتملة. الخطوة التي كانت `running` وقت الانهيار لا تُعاد تلقائيًا أبدًا:
+  بروتوكول مصالحة صريح — `run_task` يرفض حتى يصرّح الـexecutor بضمان
+  التكرار الآمن (`allow_rerun_running=True`).
 - retry/backoff للأخطاء المؤقتة فقط؛ نهائية (ValueError/KeyError/TypeError)
   تفشل فورًا. تجاوز الحد الأقصى = dead-letter.
 - pause/resume/cancel؛ الاستئناف من القرص بإعادة بناء الحالة.
@@ -18,6 +21,8 @@ dead-letter. يبني هذا المشغّل فوق مفردات `foundation.task
 from __future__ import annotations
 
 import json
+import os
+import re
 import threading
 import time
 import uuid
@@ -38,9 +43,20 @@ TEMPORARY_ERROR_TYPES = (RuntimeError, ConnectionError, TimeoutError, OSError)
 MAX_ATTEMPTS_CAP = 10
 MAX_STEPS_CAP = 200
 
+# معرّف المهمة الصالح: أحرف/أرقام/نقطة/شرطة سفلية/شرطة — بلا فواصل مسارات.
+TASK_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$')
+
 
 class DurableRunnerError(ValueError):
     pass
+
+
+def _valid_task_id(task_id: Any) -> str:
+    """يحصر شكل معرّف المهمة قبل أي وصول للقرص — يرفض ../ والقيم غير الصالحة."""
+    tid = str(task_id or '').strip()
+    if not TASK_ID_RE.match(tid) or '..' in tid:
+        raise DurableRunnerError(f'invalid task id: {task_id!r}')
+    return tid
 
 
 @dataclass
@@ -91,6 +107,7 @@ class DurableTask:
     dead_letter: bool = False
     cancel_requested: bool = False
     pause_requested: bool = False
+    reconciliation_required: list[str] = field(default_factory=list)
     log: list = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -99,7 +116,11 @@ class DurableTask:
             'current_step': self.current_step,
             'steps': [s.to_dict() for s in self.steps],
             'created_at': self.created_at, 'updated_at': self.updated_at,
-            'dead_letter': self.dead_letter, 'log': self.log[-50:],
+            'dead_letter': self.dead_letter,
+            'cancel_requested': self.cancel_requested,
+            'pause_requested': self.pause_requested,
+            'reconciliation_required': list(self.reconciliation_required)[:MAX_STEPS_CAP],
+            'log': self.log[-50:],
         }
 
 
@@ -122,15 +143,30 @@ class DurableRunner:
 
     # --- التخزين ---------------------------------------------------------------
     def _task_path(self, task_id: str) -> Path:
-        return self._store_dir / f'{str(task_id)[:80]}.json'
+        tid = _valid_task_id(task_id)
+        path = self._store_dir / f'{tid}.json'
+        if path.resolve().parent != self._store_dir.resolve():
+            raise DurableRunnerError(f'task path escapes store dir: {task_id!r}')
+        return path
 
     def _persist(self, task: DurableTask) -> None:
+        """حفظ ذري: ملف مؤقت في نفس المجلد ثم replace — فشل التخزين يُرفع
+        (مانع لاستمرار الخطوة) ويُوثّق في سجل المهمة، لا يُبتلع."""
         task.updated_at = time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime())
+        path = self._task_path(task.id)
+        tmp = path.with_name(f'.{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp')
         try:
-            self._task_path(task.id).write_text(
+            tmp.write_text(
                 json.dumps(task.to_dict(), ensure_ascii=False), encoding='utf-8')
-        except OSError:
+            os.replace(tmp, path)
+        except OSError as exc:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
             task.log.append('checkpoint write failed (disk)')
+            raise DurableRunnerError(
+                f'checkpoint failed for task {task.id!r}: {exc}') from exc
 
     # --- الإنشاء والاستئناف ------------------------------------------------------
     def create_task(self, goal: str, steps: list[dict]) -> DurableTask:
@@ -158,37 +194,58 @@ class DurableRunner:
         return task
 
     def resume_task(self, task_id: str) -> DurableTask:
-        """يستأنف مهمة محفوظة من القرص — الخطوات المكتملة لا تُعاد."""
-        path = self._task_path(task_id)
+        """يستأنف مهمة محفوظة من القرص — الخطوات المكتملة لا تُعاد.
+
+        الخطوات التي كانت `running` وقت الانهيار تُعلَّم «تحتاج مصالحة»:
+        لا يُعاد تنفيذها تلقائيًا — `run_task` يرفض حتى يصرّح الـexecutor
+        بضمان التكرار الآمن (`allow_rerun_running=True`)."""
+        tid = _valid_task_id(task_id)
+        path = self._task_path(tid)
         try:
             raw = json.loads(path.read_text(encoding='utf-8'))
         except (OSError, ValueError, TypeError) as exc:
-            raise DurableRunnerError(f'cannot resume {task_id!r}: {exc}') from exc
+            raise DurableRunnerError(f'cannot resume {tid!r}: {exc}') from exc
         task = DurableTask(
             goal=str(raw.get('goal', ''))[:500], id=str(raw.get('id', ''))[:80],
             state=str(raw.get('state', ORCH_PENDING)),
             current_step=max(0, int(raw.get('current_step', 0) or 0)),
             created_at=str(raw.get('created_at', ''))[:80],
             dead_letter=bool(raw.get('dead_letter', False)),
+            cancel_requested=bool(raw.get('cancel_requested', False)),
+            pause_requested=bool(raw.get('pause_requested', False)),
+            reconciliation_required=[
+                str(item)[:80] for item in raw.get('reconciliation_required', [])
+                if str(item).strip()][:MAX_STEPS_CAP],
             log=list(raw.get('log', []))[-50:])
         for step_raw in raw.get('steps', []):
             if isinstance(step_raw, dict):
                 task.steps.append(DurableStep.from_dict(step_raw))
         if not task.steps:
-            raise DurableRunnerError(f'resumed task {task_id!r} has no steps')
+            raise DurableRunnerError(f'resumed task {tid!r} has no steps')
+        stale_running = [s.id for s in task.steps if s.status == ORCH_RUNNING]
+        if stale_running:
+            task.reconciliation_required = sorted(
+                set(task.reconciliation_required) | set(stale_running))[:MAX_STEPS_CAP]
+            task.log.append(
+                'steps left running at crash need reconciliation: '
+                + ', '.join(task.reconciliation_required))
         with self._lock:
             self._tasks[task.id] = task
-        task.log.append(f'resumed from disk (completed steps preserved)')
+        task.log.append('resumed from disk (completed steps preserved)')
         self._persist(task)
         self._emit(task)
         return task
 
     # --- التنفيذ -----------------------------------------------------------------
-    def run_task(self, task_id: str, executor: Callable[[DurableStep], str]) -> DurableTask:
+    def run_task(self, task_id: str, executor: Callable[[DurableStep], str],
+                 *, allow_rerun_running: bool = False) -> DurableTask:
         """ينفذ الخطوات المتبقية بالترتيب — يتوقف عند pause/cancel ويحفظ كل حالة.
 
         executor: دالة تنفيذ خطوة واحدة ترجع نص النتيجة — تُحقن من الطبقة
         الأعلى (هي التي تطلب الموافقات للأفعال الحساسة عبر صندوق الموافقات).
+        allow_rerun_running: تصريح صريح من الـexecutor بأن أفعاله مضمونة
+        التكرار (idempotent عبر idempotency_key) — بدون هذا التصريح، الخطوات
+        التي كانت running وقت الانهيار تمنع التشغيل (بروتوكول مصالحة صريح).
         """
         with self._lock:
             task = self._tasks.get(str(task_id))
@@ -199,6 +256,13 @@ class DurableRunner:
         if task.dead_letter:
             task.log.append('refusing to run: task is in dead-letter queue')
             return task
+        if task.reconciliation_required:
+            if not allow_rerun_running:
+                raise DurableRunnerError(
+                    f'task {task.id!r} has steps that were running at crash and '
+                    f'need reconciliation: {", ".join(task.reconciliation_required)} — '
+                    f'pass allow_rerun_running=True only if the executor '
+                    f'guarantees idempotency for them')
         if not legal_orchestrator_transition(task.state, ORCH_RUNNING, scope='task') \
                 and task.state != ORCH_RUNNING:
             raise DurableRunnerError(f'cannot run task in state {task.state!r}')
@@ -225,6 +289,11 @@ class DurableRunner:
             if step.status == ORCH_COMPLETED:
                 task.current_step = index + 1
                 continue
+            if step.id in task.reconciliation_required:
+                task.log.append(
+                    f're-running step {step.id!r} left running at crash '
+                    '(executor-declared idempotency)')
+                task.reconciliation_required.remove(step.id)
             self._run_step(task, step, executor)
 
             if task.state == ORCH_CANCELLED:

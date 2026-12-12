@@ -63,7 +63,12 @@ def test_completed_steps_not_rerun_on_resume(tmp_path):
     fresh = _runner(tmp_path)
     resumed = fresh.resume_task(task.id)
     assert [s['status'] for s in resumed.to_dict()['steps']] == ['completed', 'running']
-    fresh.run_task(resumed.id, lambda s: (executed.append(s.name), 'done')[1])
+    # بروتوكول المصالحة: الخطوة التي كانت running وقت الانهيار تمنع التشغيل
+    # تلقائيًا — الإعادة تتطلب تصريحًا صريحًا بضمان التكرار الآمن.
+    with pytest.raises(DurableRunnerError, match='reconciliation'):
+        fresh.run_task(resumed.id, lambda s: (executed.append(s.name), 'done')[1])
+    fresh.run_task(resumed.id, lambda s: (executed.append(s.name), 'done')[1],
+                   allow_rerun_running=True)
     assert executed.count('أ') == 1
     assert resumed.state == 'completed'
 
@@ -233,3 +238,134 @@ def test_host_thread_safety_register_during_poll(tmp_path):
         host.poll_once()
     worker.join()
     assert host.poll_sources() == 30
+
+
+# --- تحصين التخزين والمصالحة (المرحلة 2) -----------------------------------------------
+
+def test_invalid_task_id_rejected_before_disk(tmp_path):
+    runner = _runner(tmp_path)
+    for bad in ('../outside', 'a/b', '..', '', '.hidden', 'x..y', 'space id'):
+        with pytest.raises(DurableRunnerError):
+            runner.resume_task(bad)
+    store = tmp_path / 'durable'
+    leaked = [p.name for p in store.parent.iterdir() if p.name != 'durable']
+    assert leaked == [], 'invalid ids must never touch the disk'
+
+
+def test_task_path_stays_inside_store(tmp_path):
+    runner = _runner(tmp_path)
+    task = runner.create_task('هدف', [{'name': 'أ'}])
+    runner.run_task(task.id, lambda s: 'ok')
+    path = runner._task_path(task.id)
+    assert path.parent.resolve() == (tmp_path / 'durable').resolve()
+    with pytest.raises(DurableRunnerError):
+        runner._task_path('../escape')
+
+
+def test_persist_failure_blocks_step_and_is_visible(tmp_path):
+    import os
+    runner = _runner(tmp_path)
+    task = runner.create_task('هدف', [{'name': 'أ'}, {'name': 'ب'}])
+    executed: list[str] = []
+    store = tmp_path / 'durable'
+    os.chmod(store, 0o500)
+    try:
+        with pytest.raises(DurableRunnerError, match='checkpoint'):
+            runner.run_task(task.id, lambda s: (executed.append(s.name), 'ok')[1])
+    finally:
+        os.chmod(store, 0o700)
+    assert executed == [], 'a failed checkpoint must block step execution'
+    assert any('checkpoint write failed' in line for line in task.log)
+
+
+def test_pause_and_cancel_survive_restart(tmp_path):
+    runner = _runner(tmp_path)
+    task = runner.create_task('تحكم', [{'name': 'أ'}, {'name': 'ب'}, {'name': 'ج'}])
+    executed: list[str] = []
+
+    def exec_pause_after_first(step):
+        executed.append(step.name)
+        if len(executed) == 1:
+            runner.pause(task.id)
+            raise SystemExit('انهيار بعد أول خطوة مع طلب إيقاف')
+        return 'ok'
+
+    with pytest.raises(SystemExit):
+        runner.run_task(task.id, exec_pause_after_first)
+    fresh = _runner(tmp_path)
+    resumed = fresh.resume_task(task.id)
+    assert resumed.pause_requested is True
+    # المصالحة تسبق أي تنفيذ: الخطوة running وقت الانهيار تمنع التشغيل حتى التصريح…
+    with pytest.raises(DurableRunnerError, match='reconciliation'):
+        fresh.run_task(resumed.id, lambda s: (executed.append(s.name), 'ok')[1])
+    # …وبعد التصريح يوقف الإيقاف المطلوب قبل إعادة تنفيذ الخطوة — المصالحة تبقى معلقة.
+    fresh.run_task(resumed.id, lambda s: (executed.append(s.name), 'ok')[1],
+                   allow_rerun_running=True)
+    assert resumed.state == 'pending'
+    assert executed == ['أ'], 'pause_requested must stop before re-running the crashed step'
+    assert resumed.reconciliation_required, 'pause must not silently consume reconciliation'
+    fresh.run_task(resumed.id, lambda s: (executed.append(s.name), 'ok')[1],
+                   allow_rerun_running=True)
+    assert executed == ['أ', 'أ', 'ب', 'ج']
+    assert resumed.state == 'completed'
+    assert not resumed.reconciliation_required
+
+    runner2 = _runner(tmp_path / 'c2')
+    task2 = runner2.create_task('إلغاء', [{'name': 'أ'}, {'name': 'ب'}])
+    executed2: list[str] = []
+
+    def exec_cancel_after_first(step):
+        executed2.append(step.name)
+        if len(executed2) == 1:
+            runner2.cancel(task2.id, 'قرار المالك')
+            raise SystemExit('انهيار بعد أول خطوة مع طلب إلغاء')
+        return 'ok'
+
+    with pytest.raises(SystemExit):
+        runner2.run_task(task2.id, exec_cancel_after_first)
+    fresh2 = _runner(tmp_path / 'c2')
+    resumed2 = fresh2.resume_task(task2.id)
+    assert resumed2.cancel_requested is True
+    with pytest.raises(DurableRunnerError, match='reconciliation'):
+        fresh2.run_task(resumed2.id, lambda s: (executed2.append(s.name), 'ok')[1])
+    fresh2.run_task(resumed2.id, lambda s: (executed2.append(s.name), 'ok')[1],
+                    allow_rerun_running=True)
+    assert executed2 == ['أ'], 'cancel_requested must survive restart and stop before next step'
+    assert resumed2.state == 'cancelled'
+    assert resumed2.reconciliation_required, 'cancel must not silently consume reconciliation'
+
+
+def test_crash_between_effect_and_save_requires_reconciliation(tmp_path):
+    runner = _runner(tmp_path)
+    task = runner.create_task(
+        'أثر خارجي', [{'name': 'دفع', 'idempotency_key': 'pay-1'}])
+    effects: list[str] = []
+
+    def effect_then_crash(step):
+        effects.append(step.idempotency_key)
+        raise SystemExit('انهيار بين تنفيذ الأثر وحفظ نتيجته')
+
+    with pytest.raises(SystemExit):
+        runner.run_task(task.id, effect_then_crash)
+    assert effects == ['pay-1']
+
+    fresh = _runner(tmp_path)
+    resumed = fresh.resume_task(task.id)
+    assert resumed.reconciliation_required, 'crash after effect must flag reconciliation'
+    with pytest.raises(DurableRunnerError, match='idempotency'):
+        fresh.run_task(resumed.id, lambda s: (effects.append('x'), 'ok')[1])
+    assert effects == ['pay-1'], 'no silent re-run of an external effect'
+    fresh.run_task(resumed.id, lambda s: (effects.append('x'), 'ok')[1],
+                   allow_rerun_running=True)
+    assert effects == ['pay-1', 'x']
+    assert resumed.state == 'completed'
+    assert any('executor-declared idempotency' in line for line in resumed.log)
+
+
+def test_atomic_persist_leaves_no_tmp_files(tmp_path):
+    runner = _runner(tmp_path)
+    task = runner.create_task('نظافة', [{'name': 'أ'}, {'name': 'ب'}])
+    runner.run_task(task.id, lambda s: 'ok')
+    leftovers = [p.name for p in (tmp_path / 'durable').iterdir()
+                 if p.name.endswith('.tmp')]
+    assert leftovers == []
