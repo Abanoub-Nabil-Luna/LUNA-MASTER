@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T17:14:54.262909+00:00",
+  "generated_at_utc": "2026-12-12T17:19:17.467956+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -4259,7 +4259,7 @@
         "code_files": [
           "main.py",
           "modules/core/loky_group9.py",
-          "modules/core/loky_knowledge_gap_detector.py"
+          "modules/core/quality/loky_knowledge_gap_detector.py"
         ],
         "code_matched_needle": [
           "كاشف الفجوات المعرفية",
@@ -5354,7 +5354,7 @@
         "code_files": [
           "main.py",
           "modules/core/loky_group6.py",
-          "modules/core/loky_regression_detector.py"
+          "modules/core/quality/loky_regression_detector.py"
         ],
         "code_matched_needle": [
           "كاشف التراجع في الذكاء",

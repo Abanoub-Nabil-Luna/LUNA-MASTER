@@ -1,54 +1,13 @@
-"""Catalog feature: LOKY-145 (كاشف التراجع في الذكاء).
+# -*- coding: utf-8 -*-
+"""طبقة توافق (المرحلة 3، دفعة 19 — مجال quality): التنفيذ الحقيقي في quality/loky_regression_detector.py.
 
-كشف تراجع جودة الإجابات بمقارنة تشغيلات التقييم المسجلة محليًا (نمط
-eval_history.json الحالي): لكل مقياس، آخر تشغيل يُقارن بأفضل تشغيل سابق،
-وأي هبوط فوق عتبة معلنة يُسجَّل تراجعًا — بلا شبكة ولا LLM، ومقارنة
-حتمية قابلة للاختبار.
+هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
+`loky_regression_detector` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
+الهوية والحالة و`__doc__` و`monkeypatch.setattr` تعمل كما لو كان الملف
+في مكانه الأصلي، بلا أي ازدواج.
 """
-from __future__ import annotations
+import importlib
+import sys
 
-FEATURE_ID = "LOKY-145"
-FEATURE_NAME = "كاشف التراجع في الذكاء"
-
-
-def detect_regressions(history, threshold: float = 0.05) -> dict:
-    """history: [{run_id, date, metrics:{name: score}}] — الأقدم أولًا."""
-    runs = [r for r in (history or []) if isinstance(r, dict) and r.get("metrics")]
-    if len(runs) < 2:
-        return {
-            "status": "error_insufficient_history",
-            "feature": FEATURE_ID,
-            "runs": len(runs),
-        }
-    ordered = sorted(runs, key=lambda r: str(r.get("date", "")))
-    latest = ordered[-1]
-    previous = ordered[:-1]
-    best_prev: dict = {}
-    for run in previous:
-        for name, score in run["metrics"].items():
-            if name not in best_prev or float(score) > float(best_prev[name]):
-                best_prev[name] = float(score)
-    regressions = []
-    improvements = []
-    for name, score in latest["metrics"].items():
-        score = float(score)
-        if name in best_prev:
-            drop = best_prev[name] - score
-            if drop > threshold:
-                regressions.append(
-                    {"metric": name, "previous_best": best_prev[name], "current": score, "drop": round(drop, 4)}
-                )
-            elif score > best_prev[name]:
-                improvements.append(
-                    {"metric": name, "previous_best": best_prev[name], "current": score, "gain": round(score - best_prev[name], 4)}
-                )
-    return {
-        "status": "ok",
-        "feature": FEATURE_ID,
-        "latest_run": latest.get("run_id"),
-        "regressions": regressions,
-        "improvements": improvements,
-    }
-
-
-__all__ = ["FEATURE_ID", "FEATURE_NAME", "detect_regressions"]
+_impl = importlib.import_module('quality.loky_regression_detector')
+sys.modules[__name__] = _impl
