@@ -66,7 +66,7 @@ GATE_EXEMPT_MODULES = [
 SECRET_PATTERN_EXEMPT_MODULES = [
     'main.py',  # fallback دفاعي لمعالج الانهيار المبكر (قبل توفر الاستيرادات)
     'core/providers/lok_web.py',
-    'core/loky_error_log.py',
+    'core/foundation/loky_error_log.py',
     'core/loky_finetuning.py',
     'core/loky_group6.py',
     'core/memory/loky_memory_factory.py',  # منقولة إلى مجال memory (دفعة 7)
