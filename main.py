@@ -143,13 +143,6 @@ def _repolish(widget):
     style.polish(widget)
 
 
-class _WorkspaceParts:
-    def __init__(self, page, actions, body):
-        self.page = page
-        self.actions = actions
-        self.body = body
-
-
 def _plain_label(text, object_name='', wrap=False):
     label = QLabel(text)
     if object_name:
@@ -246,6 +239,10 @@ from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from modules.ui.widgets import (ControlHud, HeroOrbButton, MessageInput,
                                 QuickCard, StateBanner)
 from modules.ui.widgets import bind as _bind_ui_services
+from modules.ui.bridges import (_AgentJobCompletionBridge, _IntegrationTestBridge,
+                                _ReminderDeliveryBridge, _SourcesVisibilityFilter)
+from modules.ui.bridges import bind as _bind_ui_bridges
+from modules.ui.widgets import _WorkspaceParts
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
 from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
 from luna_holographic_control_room import HolographicControlRoom
@@ -1965,14 +1962,6 @@ def _toggle_sources_panel():
     sources_panel.hide()
 
 
-class _SourcesVisibilityFilter(QObject):
-    """يعيد حساب ظهور هامش المصادر عند تغيّر حجم النافذة (عتبة 1280px)."""
-    def eventFilter(self, obj, event):
-        if event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
-            refresh_sources_panel()
-        return super().eventFilter(obj, event)
-
-
 sources_hide_button.clicked.connect(_toggle_sources_panel)
 window.installEventFilter(_SourcesVisibilityFilter(window))
 pages.addWidget(chat_page)
@@ -2852,11 +2841,6 @@ refresh_suggestions_button.clicked.connect(refresh_suggestions)
 accept_all_button.clicked.connect(start_accept_all)
 suggestion_filter.currentIndexChanged.connect(refresh_suggestions)
 brain_button.clicked.connect(lambda: open_settings_section('improve'))
-
-
-class _IntegrationTestBridge(QObject):
-    """ينقل نتيجة اختبار الاتصال من خيط الشبكة إلى الواجهة بأمان."""
-    finished = Signal(str, bool, str)
 
 
 _integration_bridge = _IntegrationTestBridge()
@@ -4283,18 +4267,6 @@ def _deliver_reminder_to_session(session_id, title, message):
         refresh_chat_list()
 
 
-class _ReminderDeliveryBridge(QObject):
-    """Marshal reminder chat updates to the GUI thread, including agent-triggered run-now."""
-
-    @Slot(str, str, str)
-    def deliver_targeted(self, session_id, title, message):
-        _deliver_reminder_to_session(session_id, title, message)
-
-    @Slot(str, str)
-    def deliver_generic(self, title, message):
-        add_chat_message(title, message, '#7ee787')
-
-
 _REMINDER_DELIVERY_BRIDGE = _ReminderDeliveryBridge(window)
 proactive.notification_targeted.connect(_REMINDER_DELIVERY_BRIDGE.deliver_targeted)
 try:
@@ -5028,63 +5000,6 @@ except Exception:
 atexit.register(AGENT_TASK_LIFECYCLE.close)
 AGENT_JOBS = AgentJobRegistry(max_workers=4, max_concurrent_per_owner=4, max_jobs=120)
 atexit.register(AGENT_JOBS.close)
-
-
-class _AgentJobCompletionBridge(QObject):
-    """Deliver privacy-safe job completion notices on the Qt GUI thread."""
-
-    settled = Signal(object)
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.settled.connect(self._on_settled)
-
-    @Slot(object)
-    def _on_settled(self, event):
-        if not isinstance(event, dict) or event.get("event") != "job.settled":
-            return
-        owner = str(event.get("owner", "") or "")
-        job_id = str(event.get("job_id", "") or "")
-        status = str(event.get("status", "") or "")
-        kind = str(event.get("kind", "work") or "work")
-        if not owner or not job_id or status not in {"completed", "failed", "killed"}:
-            return
-        session = next(
-            (item for item in CHAT_DATA.get("sessions", [])
-             if isinstance(item, dict) and str(item.get("id", "")) == owner),
-            None,
-        )
-        if session is None:
-            return
-        labels = {
-            "completed": "اكتملت",
-            "failed": "انتهت بفشل",
-            "killed": "اتوقفت",
-        }
-        message = f"المهمة الخلفية {job_id} ({kind}) {labels[status]}. استخدم job_output لعرض النتيجة."
-        record = {"sender": "VEIO Jobs", "message": message}
-        messages = session.get("messages")
-        if not isinstance(messages, list):
-            messages = []
-            session["messages"] = messages
-        messages.append(record)
-        session["updated_at"] = datetime.now().isoformat()
-        try:
-            persist_chats()
-        except Exception as exc:
-            LOK.audit("background_job_notice_save_failed", {"error": type(exc).__name__})
-            return
-
-        # Only repaint the view when the owning conversation is already open.
-        if str(CHAT_DATA.get("active_id", "")) == owner:
-            chat.append(render_message_html("VEIO Jobs", message, len(messages) - 1))
-            QTimer.singleShot(0, scroll_chat_to_end)
-            refresh_chat_list()
-        elif "proactive" in globals() and not window.isActiveWindow():
-            try:
-                proactive.send_notification("VEIO — مهمة خلفية", message)
-            except Exception:
-                pass
 
 
 _AGENT_JOB_COMPLETION_BRIDGE = _AgentJobCompletionBridge(window)
@@ -10286,6 +10201,14 @@ LOK.audit('application_startup_complete', {
 })
 # التعلم المستقل يبدأ عند ضغط المستخدم على زر التشغيل فقط.
 # ربط عمال الخلفية المستخرجة (المرحلة الثالثة): بعد اكتمال كل تهيئة الإقلاع.
+_bind_ui_bridges(CHAT_DATA=CHAT_DATA, LOK=LOK, chat=chat, proactive=proactive,
+                 window=window, persist_chats=persist_chats,
+                 render_message_html=render_message_html,
+                 scroll_chat_to_end=scroll_chat_to_end,
+                 refresh_chat_list=refresh_chat_list,
+                 refresh_sources_panel=refresh_sources_panel,
+                 _deliver_reminder_to_session=_deliver_reminder_to_session,
+                 add_chat_message=add_chat_message)
 _bind_ui_services(data_root=Path(__file__).resolve().parent, window=window)
 _bind_worker_services(
     ACCURACY=ACCURACY,

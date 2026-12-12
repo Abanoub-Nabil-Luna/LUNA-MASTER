@@ -66,19 +66,41 @@ def _ensure_minimal_qt():
     لفحص عقد الربط؛ السلوك المرئي اختبار Windows حقيقي (§10.3)."""
     import sys
     import types
+    try:
+        from PySide6.QtCore import (QAbstractAnimation, QEasingCurve,  # noqa: F401
+                                    QEvent, QObject, QPointF,
+                                    QPropertyAnimation, QRectF, Qt, QTimer,
+                                    Signal, Slot)
+        from PySide6.QtGui import (QColor, QPainter, QPainterPath, QPen,  # noqa: F401
+                                   QRadialGradient, QTextCursor)
+        from PySide6.QtWidgets import (QDialog, QFrame, QHBoxLayout,  # noqa: F401
+                                       QLabel, QPushButton, QTextEdit,
+                                       QToolButton, QVBoxLayout)
+        return
+    except Exception:
+        pass
     needed = {
-        'PySide6.QtCore': ('QAbstractAnimation', 'QEasingCurve', 'QPointF',
-                           'QPropertyAnimation', 'QRectF', 'Qt', 'QTimer',
-                           'Signal'),
+        'PySide6.QtCore': ('QAbstractAnimation', 'QEasingCurve', 'QEvent',
+                           'QObject', 'QPointF', 'QPropertyAnimation',
+                           'QRectF', 'Qt', 'QTimer', 'Signal', 'Slot'),
         'PySide6.QtGui': ('QColor', 'QPainter', 'QPainterPath', 'QPen',
                           'QRadialGradient', 'QTextCursor'),
         'PySide6.QtWidgets': ('QDialog', 'QFrame', 'QHBoxLayout', 'QLabel',
                               'QPushButton', 'QTextEdit', 'QToolButton',
                               'QVBoxLayout'),
     }
-    if all(hasattr(sys.modules.get(mod), attr) or mod not in sys.modules
-           for mod, attrs in needed.items() for attr in attrs):
-        return
+    def _qobject_ok(o):
+        try:
+            o(object())
+            return True
+        except Exception:
+            return False
+
+    def _callable_ok(o):
+        try:
+            return callable(o(object))
+        except Exception:
+            return False
 
     class _Signal:
         def __init__(self, *a, **k):
@@ -88,16 +110,30 @@ def _ensure_minimal_qt():
             self.name = name
 
     def _stub(name):
-        return type(name, (), {})
+        return type(name, (), {'__init__': lambda self, *a, **k: None})
 
     pyside = sys.modules.get('PySide6') or types.ModuleType('PySide6')
     for mod_name, attrs in needed.items():
         mod = sys.modules.get(mod_name) or types.ModuleType(mod_name)
         for attr in attrs:
-            if not hasattr(mod, attr):
-                setattr(mod, attr, _Signal() if attr == 'Signal'
-                        else (types.SimpleNamespace() if attr == 'Qt'
-                              else _stub(attr)))
+            have = getattr(mod, attr, None)
+            good = have is not None and (
+                _qobject_ok(have) if attr == 'QObject'
+                else _callable_ok(have) if attr in ('Signal', 'Slot')
+                else True)
+            if not good:
+                if attr == 'Signal':
+                    setattr(mod, attr, _Signal)
+                elif attr == 'Slot':
+                    def _slot(*a, **k):
+                        def deco(fn):
+                            return fn
+                        return deco
+                    setattr(mod, attr, _slot)
+                elif attr == 'Qt':
+                    setattr(mod, attr, types.SimpleNamespace())
+                else:
+                    setattr(mod, attr, _stub(attr))
         sys.modules[mod_name] = mod
         if '.' in mod_name:
             parent_name, _, leaf = mod_name.rpartition('.')
@@ -172,3 +208,70 @@ def test_package_reexports_match_module():
     init_src = (BASE / 'modules' / 'ui' / '__init__.py').read_text(encoding='utf-8')
     for name in (*WIDGET_CLASSES, 'bind', 'bound'):
         assert name in init_src, f'{name} missing from modules/ui/__init__.py'
+
+
+# ── دفعة 3: الجسور ────────────────────────────────────────────────────────────
+
+BRIDGES_SRC = (BASE / 'modules' / 'ui' / 'bridges.py').read_text(encoding='utf-8')
+BRIDGE_CLASSES = ('_SourcesVisibilityFilter', '_IntegrationTestBridge',
+                  '_ReminderDeliveryBridge', '_AgentJobCompletionBridge')
+BRIDGE_BOUND = ('CHAT_DATA', 'LOK', 'chat', 'proactive', 'window',
+                'persist_chats', 'render_message_html', 'scroll_chat_to_end',
+                'refresh_chat_list', 'refresh_sources_panel',
+                '_deliver_reminder_to_session', 'add_chat_message')
+
+
+def test_bridge_classes_live_in_bridges_module_not_main():
+    bridge_names = _class_names(BRIDGES_SRC)
+    main_names = _class_names(MAIN)
+    for name in BRIDGE_CLASSES:
+        assert name in bridge_names, f'{name} must live in modules/ui/bridges.py'
+        assert name not in main_names, f'{name} must not be redefined in main.py'
+
+
+def test_workspace_parts_moved_to_widgets():
+    assert 'class _WorkspaceParts:' in UI_SRC
+    assert 'class _WorkspaceParts:' not in MAIN
+    assert 'from modules.ui.widgets import _WorkspaceParts' in MAIN
+
+
+def test_bridges_bind_contract_declaration():
+    assert 'REQUIRED = (' in BRIDGES_SRC
+    for name in BRIDGE_BOUND:
+        assert f"'{name}'" in BRIDGES_SRC.split('REQUIRED = (')[1].split(')')[0] or \
+               f'"{name}"' in BRIDGES_SRC, f'{name} must be in bridges REQUIRED'
+    assert 'globals()[name] = value' in BRIDGES_SRC
+
+
+def test_main_imports_and_binds_bridges_before_widgets_bind():
+    assert 'from modules.ui.bridges import (_AgentJobCompletionBridge, _IntegrationTestBridge,' in MAIN
+    assert 'from modules.ui.bridges import bind as _bind_ui_bridges' in MAIN
+    bridges_pos = MAIN.find('_bind_ui_bridges(')
+    widgets_pos = MAIN.find('_bind_ui_services(data_root=')
+    workers_pos = MAIN.find('_bind_worker_services(')
+    assert -1 not in (bridges_pos, widgets_pos, workers_pos)
+    assert bridges_pos < widgets_pos < workers_pos
+    exec_pos = MAIN.rfind('sys.exit(app.exec())')
+    assert 0 < bridges_pos < exec_pos
+
+
+def test_no_reassignment_of_bridge_bound_names_after_bind():
+    tree = ast.parse(MAIN)
+    lines = MAIN.splitlines()
+    bind_line = next(i for i, l in enumerate(lines)
+                     if l.startswith('_bind_ui_bridges('))
+    violations = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id in BRIDGE_BOUND:
+                    if node.lineno - 1 > bind_line:
+                        violations.append(f'line {node.lineno}: {target.id}')
+    assert not violations, f'bridge-bound names reassigned after bind: {violations}'
+
+
+def test_bridge_instantiation_sites_remain_in_main():
+    assert 'window.installEventFilter(_SourcesVisibilityFilter(window))' in MAIN
+    assert '_integration_bridge = _IntegrationTestBridge()' in MAIN
+    assert '_REMINDER_DELIVERY_BRIDGE = _ReminderDeliveryBridge(window)' in MAIN
+    assert '_AGENT_JOB_COMPLETION_BRIDGE = _AgentJobCompletionBridge(window)' in MAIN

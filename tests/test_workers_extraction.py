@@ -50,11 +50,17 @@ def _ensure_complete_qt():
         def isInterruptionRequested(self):
             return self._interrupted
 
-    _qt_core = types.ModuleType('PySide6.QtCore')
-    _qt_core.QThread = QThread
-    _qt_core.Signal = _Signal
-    _qt_core.Qt = types.SimpleNamespace()
-    _qt_core.QTimer = type('QTimer', (), {})
+    _qt_core = sys.modules.get('PySide6.QtCore') or types.ModuleType('PySide6.QtCore')
+    for _name, _val in (
+        ('QThread', QThread), ('Signal', _Signal),
+        ('QEvent', type('QEvent', (), {})),
+        ('QObject', type('QObject', (), {'__init__': lambda self, *a, **k: None})),
+        ('Slot', lambda *a, **k: (lambda fn: fn)),
+        ('QTimer', type('QTimer', (), {})),
+        ('Qt', types.SimpleNamespace()),
+    ):
+        if not hasattr(_qt_core, _name):
+            setattr(_qt_core, _name, _val)
     _qt_widgets = types.ModuleType('PySide6.QtWidgets')
     _qt_widgets.QDialog = type('QDialog', (), {})
     _qt_widgets.QLabel = type('QLabel', (), {})

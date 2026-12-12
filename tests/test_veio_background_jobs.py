@@ -307,6 +307,7 @@ def test_main_registers_session_scoped_job_tools_and_background_pytest():
     from pathlib import Path
 
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    bridges_src = Path(__file__).resolve().parent.parent.joinpath("modules", "ui", "bridges.py").read_text(encoding="utf-8")
     compile(source, "main.py", "exec")
     assert "AGENT_JOBS = AgentJobRegistry(" in source
     assert "job_owner = str(active_session().get('id', '') or '')" in source
@@ -314,9 +315,9 @@ def test_main_registers_session_scoped_job_tools_and_background_pytest():
     assert "Tool('job_list'" in source
     assert "Tool('job_kill'" in source
     assert "AGENT_JOBS.subscribe(" in source
-    assert "class _AgentJobCompletionBridge(QObject)" in source
-    assert "def _on_settled(self, event)" in source
-    assert 'CHAT_DATA.get("sessions", [])' in source
+    assert "class _AgentJobCompletionBridge(QObject)" in bridges_src
+    assert "def _on_settled(self, event)" in bridges_src
+    assert 'CHAT_DATA.get("sessions", [])' in bridges_src
     start = source.index("    def run_project_tests(args):")
     end = source.index("\n    tools.extend([", start)
     body = source[start:end]

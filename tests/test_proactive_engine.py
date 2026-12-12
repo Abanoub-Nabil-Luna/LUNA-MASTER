@@ -176,6 +176,7 @@ def test_default_reminder_storage_is_project_root(qt_app, monkeypatch):
 
 def test_recurring_commands_and_listing_are_wired_in_main():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
+    bridges_src = Path(__file__).resolve().parent.parent.joinpath("modules", "ui", "bridges.py").read_text(encoding="utf-8")
     assert "proactive.add_recurring_reminder(content, schedule)" in source
     assert "متكرر:" in source
     assert "cron:" in source
@@ -667,9 +668,10 @@ def test_main_routes_all_chat_created_reminders_to_the_active_session():
 
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     compile(source, "main.py", "exec")
+    bridges_src = Path(__file__).resolve().parents[1].joinpath("modules", "ui", "bridges.py").read_text(encoding="utf-8")
     assert "proactive.notification_targeted.connect(_REMINDER_DELIVERY_BRIDGE.deliver_targeted)" in source
     assert "proactive.notification.connect(_REMINDER_DELIVERY_BRIDGE.deliver_generic)" in source
-    assert "class _ReminderDeliveryBridge(QObject)" in source
+    assert "class _ReminderDeliveryBridge(QObject)" in bridges_src
     assert "@Slot(str, str, str)" in source
     assert source.count('target_session_id=str(active_session().get("id", "") or "")') == 3
     assert 'session = next(' in source
