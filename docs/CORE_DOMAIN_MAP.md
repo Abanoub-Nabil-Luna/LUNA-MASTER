@@ -29,7 +29,7 @@
 - `agent_task_lifecycle` — مستورد من خارج core: 3
 - `computer_control` — مستورد من خارج core: 5
 - `loky_agent_loop` — مستورد من خارج core: 7
-- `loky_agents` — مستورد من خارج core: 6
+- `loky_agents` — مستورد من خارج core: 7
 - `loky_automation_planner` — مستورد من خارج core: 2
 - `loky_browser_agent` — مستورد من خارج core: 4
 - `loky_browser_use` — مستورد من خارج core: 1
@@ -72,7 +72,7 @@
 - `loky_chat_audit` — مستورد من خارج core: 2
 - `loky_forensics_lab` — مستورد من خارج core: 2
 - `loky_resource_budgets` — مستورد من خارج core: 1
-- `loky_safety_net` — مستورد من خارج core: 5
+- `loky_safety_net` — مستورد من خارج core: 6
 - `loky_source_rights` — مستورد من خارج core: 1
 - `loky_thermal_guard` — مستورد من خارج core: 1
 - `luna_gate` — مستورد من خارج core: 17
