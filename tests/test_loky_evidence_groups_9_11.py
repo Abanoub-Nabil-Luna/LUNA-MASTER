@@ -5,11 +5,25 @@
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+for _extra in ("modules/voice", "modules/integration", "modules/study"):
+    _p = str(REPO / _extra)
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from loky_group9 import GroupNineServices
 from loky_group10 import GroupTenServices
 from loky_group11 import GroupElevenServices
+import loky_translation as loky_translation_module
+import loky_overlapping_speech as overlapping_speech
+import loky_adaptive_scheduler as adaptive_scheduler
+from loky_forensics_lab import ForensicsLab
+from loky_project_portfolio import Project, ProjectPortfolio
 
 
 # ------------------------------------------------- المجموعة 9
@@ -198,6 +212,90 @@ def _loky_159(svc, tmp_path):
     assert summary and summary["notes"] == 1 and summary["latest"]["author"] == "نوب"
 
 
+def _loky_116(svc, tmp_path):
+    class FakeArgos:
+        @staticmethod
+        def translate(text, source, target):
+            return f"[{source}->{target}] {text}"
+
+    lines = loky_translation_module.translate_lines(
+        "Hello world\nGood morning", "en", "ar", translator=FakeArgos
+    )
+    assert lines["status"] == "ok" and lines["lines"] == ["[en->ar] Hello world", "[en->ar] Good morning"]
+    glossed = loky_translation_module.apply_glossary("the agent", {"agent": "الوكيل"})
+    assert glossed["text"] == "the الوكيل" and glossed["applied"][0]["term"] == "agent"
+
+
+def _loky_119(svc, tmp_path):
+    segments = [
+        {"speaker": "أ", "start": 0.0, "end": 3.0},
+        {"speaker": "ب", "start": 2.0, "end": 4.0},
+        {"speaker": "ب", "start": 5.0, "end": 6.0},
+    ]
+    overlaps = overlapping_speech.merge_overlap(segments)
+    assert overlaps == [{"start": 2.0, "end": 3.0, "duration": 1.0}]
+    summary = overlapping_speech.summarize(segments, overlaps)
+    assert summary and "1" in summary
+    assert overlapping_speech.merge_overlap([{"speaker": "أ", "start": 0.0, "end": 2.0}]) == []
+
+
+def _loky_122(svc, tmp_path):
+    plan = svc.plan_narration("درس اليوم", "افتتح الدرس بسؤال. ثم اشرح الفكرة الأساسية", wps=2.0)
+    assert len(plan["segments"]) == 2
+    assert plan["segments"][0]["start_s"] == 0.0
+    assert plan["segments"][1]["start_s"] == plan["segments"][0]["duration_s"]
+    try:
+        svc.plan_narration("درس", "   ")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("empty script accepted")
+
+
+def _loky_129(svc, tmp_path):
+    lab = ForensicsLab(now_fn=lambda: 1000.0)
+    lab.add_event(1000.0, "المحقق", "بدء التحقيق")
+    digest = lab.seal_evidence("ev-1", "محتوى الدليل")
+    assert lab.verify_integrity("ev-1", "محتوى الدليل")["intact"] is True
+    tampered = lab.verify_integrity("ev-1", "محتوى معدَّل")
+    assert tampered["intact"] is False
+    lab.transfer("ev-1", "المحقق", "المختبر", purpose="إرسال للتحليل")
+    assert lab.custody_chain("ev-1")[-1]["to"] == "المختبر"
+    assert lab.investigation_report()["events"] >= 1
+    assert digest
+
+
+def _loky_134(svc, tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 12, tzinfo=timezone.utc)
+    assert adaptive_scheduler.rating_from_answer(True) == 3
+    assert adaptive_scheduler.rating_from_answer(False) == 1
+    cards = [
+        {"id": "متأخرة", "due": (now - timedelta(days=1)).isoformat()},
+        {"id": "قادمة", "due": (now + timedelta(days=3)).isoformat()},
+        {"id": "قريبة", "due": (now + timedelta(hours=2)).isoformat()},
+    ]
+    ordered = [c["id"] for c in adaptive_scheduler.sort_queue(cards, now=now)]
+    assert ordered == ["متأخرة", "قريبة", "قادمة"]
+    assert adaptive_scheduler.due_status(cards[0], now=now) == "overdue"
+    assert adaptive_scheduler.due_status(cards[1], now=now) == "scheduled"
+
+
+def _loky_136(svc, tmp_path):
+    from loky_project_portfolio import ACTIVE
+
+    t0 = 1000.0
+    portfolio = ProjectPortfolio(weekly_capacity=10.0, now_fn=lambda: t0)
+    portfolio.add(Project(project_id="p1", title="تطبيق المذاكرة", goal="إطلاق v1", weekly_hours=6.0, priority=1, status=ACTIVE))
+    portfolio.add(Project(project_id="p2", title="موقع شخصي", goal="نشر", weekly_hours=2.0, priority=2, status=ACTIVE))
+    report = portfolio.capacity_report()
+    assert report["allocated"] == 8.0 and report["free"] == 2.0 and report["overloaded"] is False
+    assert portfolio.priority_order() == ["p1", "p2"]
+    stalled = portfolio.stalled_projects()
+    assert isinstance(stalled, list)
+
+
 GROUP10_EXERCISES = {
     "LOKY-068": _loky_068,
     "LOKY-069": _loky_069,
@@ -205,7 +303,13 @@ GROUP10_EXERCISES = {
     "LOKY-086": _loky_086,
     "LOKY-088": _loky_088,
     "LOKY-104": _loky_104,
+    "LOKY-116": _loky_116,
+    "LOKY-119": _loky_119,
     "LOKY-120": _loky_120,
+    "LOKY-122": _loky_122,
+    "LOKY-129": _loky_129,
+    "LOKY-134": _loky_134,
+    "LOKY-136": _loky_136,
     "LOKY-133": _loky_133,
     "LOKY-144": _loky_144,
     "LOKY-159": _loky_159,

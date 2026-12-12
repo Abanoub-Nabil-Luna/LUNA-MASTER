@@ -5,13 +5,22 @@
 """
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
 
+REPO = Path(__file__).resolve().parents[1]
+_VISION = str(REPO / "modules" / "vision")
+if _VISION not in sys.path:
+    sys.path.insert(0, _VISION)
+
 from loky_group6 import GroupSixServices
 from loky_group7 import GroupSevenServices
 from loky_group8 import GroupEightServices
+from loky_automation_planner import AutomationPlan, AutomationPlanner, AutomationStep
+import loky_control_sessions as control_sessions
+import luna_screen_ocr as screen_ocr
 
 
 # ------------------------------------------------- المجموعة 6
@@ -285,9 +294,53 @@ def _loky_140(svc, tmp_path):
     assert svc.list_releases()[0]["version"] == "2.0.0"
 
 
+def _loky_067(svc, tmp_path):
+    ran = []
+    planner = AutomationPlanner({"notify": lambda params: ran.append(params) or "أُرسلت"})
+    plan = AutomationPlan(
+        plan_id="plan-1",
+        name="تذكير يومي",
+        steps=[AutomationStep(step_id="s1", action="notify", params={"text": "مراجعة الكود"})],
+    )
+    assert planner.create_plan(plan).plan_id == "plan-1"
+    assert planner.dry_run("plan-1")[0]["action"] == "notify"
+    results = planner.execute("plan-1")
+    assert results[0]["ok"] is True and ran == [{"text": "مراجعة الكود"}]
+    bad = AutomationPlan(
+        plan_id="plan-2",
+        name="خطة غير مسموحة",
+        steps=[AutomationStep(step_id="s1", action="shell.exec", params={})],
+    )
+    try:
+        planner.create_plan(bad)
+    except ValueError as exc:
+        assert "غير مسموح" in str(exc) or "غير صالحة" in str(exc)
+    else:
+        raise AssertionError("plan with a forbidden action was accepted")
+    assert planner.list_plans() == ["plan-1"]
+
+
+def _loky_080(svc, tmp_path):
+    log = tmp_path / "agent_20261212_090000.jsonl"
+    entries = [
+        {"step": 1, "action": {"action": "click", "x": 10, "y": 20, "target": "زر", "risk": "low"}},
+        {"step": 1, "result": "clicked"},
+        {"finished": "تمت", "steps": 1, "ok": True},
+    ]
+    log.write_text("\n".join(__import__("json").dumps(e, ensure_ascii=False) for e in entries) + "\n", encoding="utf-8")
+    observation = control_sessions.observe_last_session(tmp_path)
+    assert observation and observation["name"] == log.name and observation["ok"] is True
+    assert observation["last_action"]["action"] == "click" and observation["last_result"] == "clicked"
+    summary = control_sessions.summarize_observation(observation)
+    assert summary and "اكتملت" in summary
+    assert control_sessions.observe_last_session(tmp_path / "فارغ") is None
+
+
 GROUP7_EXERCISES = {
     "LOKY-054": _loky_054,
     "LOKY-063": _loky_063,
+    "LOKY-067": _loky_067,
+    "LOKY-080": _loky_080,
     "LOKY-064": _loky_064,
     "LOKY-072": _loky_072,
     "LOKY-075": _loky_075,
@@ -494,9 +547,57 @@ def _loky_143(svc, tmp_path):
     assert svc.accessibility_report()["profiles"] == 1
 
 
+def _loky_087(svc, tmp_path):
+    def fake_engine(lines):
+        def engine(_image_path):
+            return [[0, text, 0.99] for text in lines]
+        return engine
+
+    loader_lines = ["Traceback (most recent call last):", "FileNotFoundError: ملف مفقود", "جملة عادية"]
+    report = screen_ocr.analyze_screenshot(lambda: fake_engine(loader_lines), str(tmp_path / "s.png"))
+    assert report["state"] == screen_ocr.STATE_OK
+    assert any(f["kind"] != "plain" for f in report["findings"]) and report["overall_severity"] in ("low", "medium", "high")
+    assert report["feature_id"] == "LOKY-087"
+
+    def raising_loader():
+        raise ImportError("rapidocr missing")
+
+    needs_setup = screen_ocr.analyze_screenshot(raising_loader, str(tmp_path / "s.png"))
+    assert needs_setup["state"] == screen_ocr.STATE_NEEDS_SETUP and needs_setup["setup_guide"]
+
+
+def _loky_142(svc, tmp_path):
+    from loky_data_control import DataCategory, DataControlCenter
+
+    deleted = []
+    center = DataControlCenter(
+        export_executor=lambda cats: "أُصدّر: " + ",".join(cats),
+        delete_executor=lambda cats: deleted.append(list(cats)) or "حُذف: " + ",".join(cats),
+    )
+    center.register_category(DataCategory(category_id="memory", name="الذاكرة", location="قاعدة الذاكرة المحلية", contains_personal=True))
+    center.register_category(DataCategory(category_id="cache", name="المؤقت", location="مجلد المؤقت"))
+    assert center.personal_categories() == ["memory"]
+    manifest = center.export_manifest(["memory", "cache"])
+    assert manifest["includes_personal"] is True and len(manifest["locations"]) == 2
+    plan = center.create_deletion_plan("plan-1", ["cache"])
+    center.confirm_deletion("plan-1", "نعم، احذف")
+    dry = center.dry_run_deletion("plan-1")
+    assert dry["would_delete"] == ["cache"] and dry["executed"] is False
+    result = center.execute_deletion("plan-1", "نعم، احذف")
+    assert "حُذف" in result and deleted == [["cache"]]
+    center.create_deletion_plan("plan-2", ["memory"])
+    try:
+        center.execute_deletion("plan-2", "رمز بدون تأكيد مسبق")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("deletion without prior confirmation was executed")
+
+
 GROUP8_EXERCISES = {
     "LOKY-053": _loky_053,
     "LOKY-055": _loky_055,
+    "LOKY-087": _loky_087,
     "LOKY-056": _loky_056,
     "LOKY-057": _loky_057,
     "LOKY-058": _loky_058,
@@ -517,6 +618,7 @@ GROUP8_EXERCISES = {
     "LOKY-127": _loky_127,
     "LOKY-135": _loky_135,
     "LOKY-139": _loky_139,
+    "LOKY-142": _loky_142,
     "LOKY-141": _loky_141,
     "LOKY-143": _loky_143,
 }

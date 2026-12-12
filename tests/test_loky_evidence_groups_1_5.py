@@ -5,9 +5,16 @@
 """
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+for _extra in ("modules/voice", "modules/integration"):
+    _p = str(REPO / _extra)
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from lok_capabilities import BackupManager
 from loky_group1 import GroupOneServices
@@ -15,6 +22,9 @@ from loky_group2 import GroupTwoServices
 from loky_group3 import GroupThreeServices
 from loky_group4 import GroupFourServices
 from loky_group5 import GroupFiveServices
+from luna_speaker_recognition import SpeakerIdentifier, SpeakerProfileStore
+import loky_translation as loky_translation_module
+from loky_archive_index import ArchiveIndex
 
 
 def make_group1(tmp_path):
@@ -25,6 +35,19 @@ def make_group1(tmp_path):
 
 
 # ------------------------------------------------- المجموعة 1
+
+def _loky_001(svc, tmp_path):
+    row = svc.add_model("ollama", "llama3-local", "https://127.0.0.1:11434", "OLLAMA_API_KEY")
+    assert svc.list_models()[0]["model"] == "llama3-local"
+    activated = svc.activate_model(row["id"])
+    assert activated["active"] is True
+    try:
+        svc.add_model("bad provider", "model", "ftp://nope", "")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("bad endpoint/provider accepted")
+    assert svc.remove_model(row["id"]) is True
 
 def _loky_002(svc, tmp_path):
     task = svc.create_compound_task("فحص الحالة", "system.status")
@@ -74,6 +97,7 @@ def _loky_008(svc, tmp_path):
 
 
 GROUP1_EXERCISES = {
+    "LOKY-001": _loky_001,
     "LOKY-002": _loky_002,
     "LOKY-003": _loky_003,
     "LOKY-004": _loky_004,
@@ -268,9 +292,41 @@ def _loky_035(svc, tmp_path):
     assert svc.extension_list()[0]["name"] == "إضافة فهرسة"
 
 
+def _loky_023(svc, tmp_path):
+    status = svc.voice_status(True, "هالة")
+    assert status["voice_reply_enabled"] is True and status["selected_voice"] == "هالة"
+    svc.set_enabled("continuous_voice_conversation", False)
+    try:
+        svc.voice_status(True, "هالة")
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("voice_status worked while the feature was disabled")
+    svc.set_enabled("continuous_voice_conversation", True)
+
+
+def _loky_029(svc, tmp_path):
+    store = SpeakerProfileStore(tmp_path / "speaker_profiles")
+    identifier = SpeakerIdentifier(embedder_loader=lambda: object(), store=store, min_samples=3)
+    refused = identifier.enroll("أبونوب", [[0.1] * 8] * 3, consent=False)
+    assert refused["state"] == "error_consent_required"
+    enrolled = identifier.enroll("أبونوب", [[0.1] * 8] * 3, consent=True)
+    assert enrolled["state"] == "enrolled" and enrolled["dimension"] == 8
+    identified = identifier.identify([0.1] * 8)
+    assert identified["state"] == "speaker_matched" and identified["match"] == "أبونوب"
+    verified = identifier.verify("أبونوب", [0.12] * 8)
+    assert verified["verified"] is True
+    unknown = identifier.verify("غريب", [0.1] * 8)
+    assert unknown["verified"] is False
+    assert identifier.remove("أبونوب")["state"] == "removed"
+    assert identifier.list_profiles() == {}
+
+
 GROUP3_EXERCISES = {
     "LOKY-021": _loky_021,
     "LOKY-022": _loky_022,
+    "LOKY-023": _loky_023,
+    "LOKY-029": _loky_029,
     "LOKY-024": _loky_024,
     "LOKY-025": _loky_025,
     "LOKY-026": _loky_026,
@@ -424,8 +480,48 @@ def _loky_051(svc, tmp_path):
     assert report["score"] < 100
 
 
+def _loky_047(svc, tmp_path):
+    a = tmp_path / "report.txt"
+    a.write_text("محتوى التقرير النهائي", encoding="utf-8")
+    b = tmp_path / "نسخة_التقرير.txt"
+    b.write_text("محتوى التقرير النهائي", encoding="utf-8")
+    index = ArchiveIndex()
+    first = index.index_file(a, tags=["تقارير"])
+    assert first["status"] == "ok" and first["sha256"]
+    index.index_file(b, tags=["نسخ"])
+    missing = index.index_file(tmp_path / "غير_موجود.txt")
+    assert missing["status"] == "error_file_not_found"
+    assert len(index.find_by_tag("تقارير")) == 1
+    duplicates = index.find_duplicates()
+    assert len(duplicates) == 1 and len(duplicates[0]) == 2
+    assert index.stats()["files"] == 2
+
+
+def _loky_052(svc, tmp_path):
+    class FakeArgos:
+        @staticmethod
+        def translate(text, source, target):
+            assert source == "en" and target == "ar"
+            return "ترجمة: " + text
+
+    result = loky_translation_module.translate_text("Hello world", "en", "ar", translator=FakeArgos)
+    assert result["status"] == "ok" and result["text"].startswith("ترجمة: ")
+    unavailable_loader = loky_translation_module._load_argos
+    loky_translation_module._load_argos = lambda: None
+    try:
+        unavailable = loky_translation_module.translate_text("Hello", "en", "ar")
+    finally:
+        loky_translation_module._load_argos = unavailable_loader
+    assert unavailable["status"] == "unavailable_needs_setup"
+    glossed = loky_translation_module.apply_glossary("the agent and the agent", {"agent": "الوكيل"})
+    assert glossed["text"] == "the الوكيل and the الوكيل"
+    assert glossed["applied"][0]["count"] == 2
+
+
 GROUP5_EXERCISES = {
     "LOKY-044": _loky_044,
+    "LOKY-047": _loky_047,
+    "LOKY-052": _loky_052,
     "LOKY-045": _loky_045,
     "LOKY-046": _loky_046,
     "LOKY-048": _loky_048,

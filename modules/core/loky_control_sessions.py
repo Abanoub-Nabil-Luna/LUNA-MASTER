@@ -1,4 +1,5 @@
-"""Review and safe replay of computer-control sessions.
+"""Review and safe replay of computer-control sessions (catalog: LOKY-080
+وضع المراقب الهادئ via observe_last_session/summarize_observation).
 
 Every visual computer-agent run writes a JSONL log under ``agent_logs/``.
 This module turns that log into something the user can inspect and, with an

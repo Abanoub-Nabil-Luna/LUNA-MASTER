@@ -184,7 +184,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -201,7 +201,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -218,7 +218,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -235,7 +235,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -252,7 +252,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -269,7 +269,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -286,7 +286,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -303,7 +303,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -319,7 +319,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -335,7 +335,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -351,7 +351,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -367,7 +367,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -383,7 +383,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -399,7 +399,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -415,7 +415,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -431,7 +431,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -447,7 +447,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -463,7 +463,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -479,7 +479,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -495,7 +495,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -512,7 +512,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -529,7 +529,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -546,7 +546,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -563,7 +563,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -580,7 +580,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -597,7 +597,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -614,7 +614,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -631,7 +631,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -648,7 +648,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -665,7 +665,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -682,7 +682,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -699,7 +699,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -716,7 +716,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -733,7 +733,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -750,7 +750,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -765,7 +765,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -780,7 +780,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -795,7 +795,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -810,7 +810,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -825,7 +825,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -840,7 +840,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -855,7 +855,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -870,7 +870,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -886,7 +886,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -902,7 +902,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -918,7 +918,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -934,7 +934,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -950,7 +950,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -966,7 +966,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -982,7 +982,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -998,7 +998,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1014,7 +1014,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1030,7 +1030,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1046,7 +1046,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1062,7 +1062,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1078,7 +1078,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1094,7 +1094,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1110,7 +1110,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1125,7 +1125,7 @@
         "security_governance"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1140,7 +1140,7 @@
         "security_governance"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1155,7 +1155,7 @@
         "security_governance"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1170,7 +1170,7 @@
         "security_governance"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1185,7 +1185,7 @@
         "security_governance"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1200,7 +1200,7 @@
         "security_governance"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1215,7 +1215,7 @@
         "security_governance"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1230,7 +1230,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1245,7 +1245,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1260,7 +1260,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1275,7 +1275,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1290,7 +1290,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1305,7 +1305,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1320,7 +1320,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1335,7 +1335,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1350,7 +1350,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1365,7 +1365,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1380,7 +1380,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1395,7 +1395,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1410,7 +1410,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1425,7 +1425,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1440,7 +1440,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1456,7 +1456,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1472,7 +1472,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1488,7 +1488,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1504,7 +1504,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1520,7 +1520,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1536,7 +1536,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1552,7 +1552,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1568,7 +1568,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1584,7 +1584,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1600,7 +1600,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1616,7 +1616,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1632,7 +1632,7 @@
         "unified_memory"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1648,7 +1648,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1664,7 +1664,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1680,7 +1680,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1696,7 +1696,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1712,7 +1712,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1728,7 +1728,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1744,7 +1744,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1760,7 +1760,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1776,7 +1776,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1792,7 +1792,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1808,7 +1808,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1824,7 +1824,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1840,7 +1840,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1856,7 +1856,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1872,7 +1872,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1888,7 +1888,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1904,7 +1904,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1920,7 +1920,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1936,7 +1936,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1952,7 +1952,7 @@
         "knowledge_truth"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1967,7 +1967,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1982,7 +1982,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -1997,7 +1997,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2012,7 +2012,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2027,7 +2027,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2042,7 +2042,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2057,7 +2057,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2072,7 +2072,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2087,7 +2087,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2102,7 +2102,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2117,7 +2117,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2132,7 +2132,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2147,7 +2147,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2162,7 +2162,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2177,7 +2177,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2192,7 +2192,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2207,7 +2207,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2222,7 +2222,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2237,7 +2237,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2252,7 +2252,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2267,7 +2267,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2282,7 +2282,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2297,7 +2297,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2312,7 +2312,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2327,7 +2327,7 @@
         "experience_layer"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2342,7 +2342,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2357,7 +2357,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2372,7 +2372,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2387,7 +2387,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2402,7 +2402,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2417,7 +2417,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2432,7 +2432,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2447,7 +2447,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2462,7 +2462,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2477,7 +2477,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2492,7 +2492,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2507,7 +2507,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2520,7 +2520,7 @@
         "cognitive_core"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2535,7 +2535,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2550,7 +2550,7 @@
         "runtime_resource"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2564,7 +2564,7 @@
         "security_governance"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2581,7 +2581,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2598,7 +2598,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2615,7 +2615,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2632,7 +2632,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2649,7 +2649,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2666,7 +2666,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     },
     {
@@ -2683,7 +2683,7 @@
         "extensibility_platform"
       ],
       "specification_state": "approved",
-      "implementation_state": "requires_feature_level_audit",
+      "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     }
   ],
