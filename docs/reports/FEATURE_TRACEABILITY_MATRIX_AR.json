@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T12:58:17.943478+00:00",
+  "generated_at_utc": "2026-12-12T13:15:43.144529+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -7446,10 +7446,12 @@
           "modules/host/veio_background_host.py",
           "modules/learning/proactive_engine.py",
           "modules/learning/self_improvement.py",
+          "modules/services/commands.py",
           "modules/ui/veio_extensions_center.py",
           "modules/ui/veio_windows_focus_settings.py"
         ],
         "code_matched_needle": [
+          "reminders",
           "reminders",
           "reminders",
           "reminders",
@@ -7589,13 +7591,15 @@
           "main.py",
           "modules/core/lok_capabilities.py",
           "modules/core/lok_partial_features.py",
-          "modules/core/loky_unified.py"
+          "modules/core/loky_unified.py",
+          "modules/ui/bridges.py"
         ],
         "code_matched_needle": [
           "background_jobs",
           "background_jobs",
           "background_jobs",
-          "background_jobs"
+          "background_jobs",
+          "مهام الخلفية"
         ],
         "test_files": [
           "tests/test_partial_features.py",
