@@ -123,3 +123,49 @@ def require_valid_manifest(manifest: ModuleManifest) -> ModuleManifest:
     if errors:
         raise ManifestError(f'{manifest.id or "<unnamed>"}: ' + '; '.join(errors))
     return manifest
+
+
+# ---------------------------------------------------------------------------
+# عقد الذاكرة الموحد (المرحلة الثانية من خطة التطوير — §7.1)
+#
+# العقد الفعلي مطبَّق سلفًا في modules/core: SemanticMemory (الافتراضي) هو
+# المصدر، وloky_memory_factory يوحّد الخلفيات (mem0/graphiti) عبر SemanticAdapter.
+# هذا Protocol يوثّق العقد نفسه في العقود الأساسية ويجعله قابلًا للفحص
+# (tests/test_memory_contract.py يفرض التوافق على كل مسارات البناء).
+# قاعدة الأمانة: ما لا يقدّمه محرك (دمج/نسيان/إحصاء) يُعلَن بقيم محايدة
+# صادقة (SemanticAdapter) — لا ادعاء بقدرة غير موجودة.
+# ---------------------------------------------------------------------------
+try:
+    from typing import Protocol, runtime_checkable
+except ImportError:  # pragma: no cover
+    Protocol = object
+    runtime_checkable = lambda cls: cls  # noqa: E731
+
+
+@runtime_checkable
+class MemoryStoreProtocol(Protocol):
+    """الحد الأدنى المتعاقد عليه لأي ذاكرة دلالية في VEIO."""
+
+    def add(self, texts, metas=None):  # noqa: ANN001, ANN202
+        """تخزين نصوص؛ يرفض الأسرار قبل أي تخزين."""
+        ...
+
+    def search(self, query, k=5, user_id=''):  # noqa: ANN001, ANN202
+        """استرجاع أقرب النتائج كقائمة قواميس."""
+        ...
+
+    def observe(self, text, source='', kind='semantic', **kw):  # noqa: ANN001, ANN202
+        """تسجيل ملاحظة واحدة من تدفق الحوار."""
+        ...
+
+    def context_block(self, query, limit=5):  # noqa: ANN001, ANN202
+        """كتلة سياق جاهزة للحقن في prompt (نص، قد تكون فارغة)."""
+        ...
+
+    def stats(self):  # noqa: ANN102, ANN202
+        """تشخيص حجم/حالة المخزن."""
+        ...
+
+    def close(self):  # noqa: ANN102, ANN202
+        """إغلاق آمن — يُستدعى مرتين بلا ضرر."""
+        ...

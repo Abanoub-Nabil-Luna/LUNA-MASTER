@@ -116,10 +116,16 @@ class GraphitiMemory:
 
     def add(self, texts: list[str], metas: list[dict] | None = None) -> int:
         """إضافة حلقات (episodes) نصية — يرجع عدد العناصر المضافة."""
+        from loky_memory_factory import MemoryBackendError
+        from modules.foundation.secrets import looks_like_secret
+
         texts = [str(t or '').strip() for t in (texts or [])]
         texts = [t for t in texts if t]
         if not texts:
             return 0
+        for t in texts:
+            if looks_like_secret(t):
+                raise MemoryBackendError('رفض تخزين نص يحتوي سرًا محتملًا (كلمة مرور/مفتاح/توكن).')
         client = self._graphiti()
         metas = list(metas or [])
         added = 0

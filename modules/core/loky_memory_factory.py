@@ -16,16 +16,12 @@ SemanticAdapter الذي يقدّم العقد كاملًا بأمانة: ما �
 from __future__ import annotations
 
 import os
-import re
+
+from modules.foundation.secrets import looks_like_secret
 
 
 class MemoryBackendError(RuntimeError):
     """اختيار صريح لذاكرة غير جاهزة (الحزمة غير مثبتة أو الإعداد ناقص)."""
-
-
-_SECRET_RE = re.compile(
-    r'(password|passwd|api[_ -]?key|secret|token|sk-[A-Za-z0-9]{8,}|gsk_[A-Za-z0-9]{8,}'
-    r'|كلمة\s*(?:المرور|السر)|مفتاح\s*api|رقم\s*(?:البطاقة|الحساب))', re.I)
 
 
 def selected_backend() -> str:
@@ -34,9 +30,9 @@ def selected_backend() -> str:
 
 
 def _reject_secrets(texts: list[str]) -> None:
-    """الأسرار مرفوضة قبل أي تخزين — نفس سياسة SemanticMemory."""
+    """الأسرار مرفوضة قبل أي تخزين — الكشف من المصدر المركزي (foundation.secrets)."""
     for t in texts or []:
-        if _SECRET_RE.search(str(t or '')):
+        if looks_like_secret(str(t or '')):
             raise MemoryBackendError('رفض تخزين نص يحتوي سرًا محتملًا (كلمة مرور/مفتاح/توكن).')
 
 
@@ -85,10 +81,12 @@ class SemanticAdapter:
             return int(self._engine.add([right]) or 0)
 
     # ---- قراءة
-    def search(self, query: str, k: int = 5, user_id: str = '') -> list[dict]:
+    def search(self, query: str, k: int = 5, user_id: str = '', *, limit: int | None = None) -> list[dict]:
         query = str(query or '').strip()
         if not query:
             return []
+        if limit is not None:
+            k = limit
         try:
             hits = self._engine.search(query, k=max(1, int(k)), user_id=user_id)
         except TypeError:

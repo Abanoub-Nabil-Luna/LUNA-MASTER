@@ -23,10 +23,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from modules.foundation.secrets import looks_like_secret
+
 KINDS = ('short', 'semantic', 'episodic', 'procedural', 'user', 'project')
 
 _TASHKEEL = re.compile(r'[\u064B-\u0652\u0640]')
-_SECRET = re.compile(r'(password|passwd|api[_ -]?key|secret|token|sk-[A-Za-z0-9]{8,}|gsk_[A-Za-z0-9]{8,}|كلمة\s*(?:المرور|السر)|مفتاح\s*api|رقم\s*(?:البطاقة|الحساب))', re.I)
 _STOP = {'في', 'من', 'على', 'الى', 'إلى', 'عن', 'ده', 'دي', 'ان', 'أن', 'إن', 'هو', 'هي', 'انا', 'أنا', 'مع', 'كان',
          'the', 'a', 'an', 'is', 'are', 'of', 'to', 'in', 'and', 'or', 'يا', 'ما', 'لا', 'هل', 'ايه', 'إيه'}
 
@@ -105,7 +106,7 @@ class SemanticMemory:
         text = re.sub(r'\s+', ' ', str(text or '')).strip()
         if not text:
             return {'action': 'rejected', 'reason': 'فاضي'}
-        if _SECRET.search(text):
+        if looks_like_secret(text):
             return {'action': 'rejected', 'reason': 'فيه بيانات حساسة (مفتاح/باسورد) ومبتتخزنش'}
         if len(text) > 600:
             text = text[:600]
@@ -156,9 +157,10 @@ class SemanticMemory:
 
     _OBSERVE_EXPLICIT = re.compile(r'^(?:احفظ|افتكر|فاتكر|فاتكري|خلّي بالك من|خلي بالك من|تذكّر|تذكر)\b')
 
-    def observe(self, text: str, source: str = 'chat') -> dict[str, Any] | None:
+    def observe(self, text: str, source: str = 'chat', kind: str | None = None, **_kw) -> dict[str, Any] | None:
         """يلتقط الحقائق الشخصية (اسم/شغل/مدينة/دراسة/عمر) وأوامر الحفظ الصريحة فقط؛
-        مش كل رسالة شات. الأسرار تترفض داخليًا في add."""
+        مش كل رسالة شات. الأسرار تترفض داخليًا في add.
+        kind kwarg مقبول لاتساق عقد المصنع (يُمرَّر إلى add إن جاء صريحًا)."""
         t = re.sub(r'\s+', ' ', str(text or '')).strip()
         if not (8 <= len(t) <= 400):
             return None
@@ -166,6 +168,8 @@ class SemanticMemory:
         explicit = bool(self._OBSERVE_EXPLICIT.match(t))
         if not slot and not explicit:
             return None
+        if kind:
+            return self.add(t, kind=kind, source=source)
         return self.add(t, kind='user' if slot else 'episodic', source=source)
 
     def learn_from_correction(self, wrong: str, right: str, project: str = 'personal') -> dict[str, Any]:
@@ -174,7 +178,12 @@ class SemanticMemory:
                         kind='procedural', project=project, source='correction')
 
     # ---- بحث
-    def search(self, query: str, limit: int = 5, kind: str | None = None, project: str | None = None) -> list[dict]:
+    def search(self, query: str, limit: int = 5, kind: str | None = None, project: str | None = None,
+               *, k: int | None = None, user_id: str = '') -> list[dict]:
+        # توافق عقد المصنع (loky_memory_factory): search(query, k=, user_id=) —
+        # k ترجّح على limit؛ user_id مقبول لاتساق العقد (الفلترة هنا بالـproject).
+        if k is not None:
+            limit = k
         q = tokens(query)
         if not q:
             return []
@@ -306,3 +315,8 @@ class SemanticMemory:
             out[it.get('kind', 'semantic')] = out.get(it.get('kind', 'semantic'), 0) + 1
         out['total'] = len(self.items)
         return out
+
+    def close(self) -> None:
+        """إغلاق صادق — مخزن JSON محلي بلا موارد خارجية؛ آمن للاستدعاء المتكرر."""
+        with self._lock:
+            self._save()

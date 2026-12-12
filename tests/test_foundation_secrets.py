@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'modules'))
 from foundation.secrets import (  # noqa: E402
     TOKEN_PATTERNS,
     detect,
+    looks_like_secret,
     scrub_text,
 )
 
@@ -74,3 +75,22 @@ def test_token_patterns_names_are_stable_contract():
     assert names == ['private_key', 'openai_or_compatible_key', 'groq_key',
                      'google_api_key', 'aws_access_key', 'github_token',
                      'slack_token', 'bearer_token']
+
+
+def test_looks_like_secret_rejects_memory_policy_samples():
+    """سياسة الذاكرة: ذكر الكلمة يكفي للرفض — عربي وإنجليزي وتوكينات عارية."""
+    for sample in ['my password is hunter2',
+                   'كلمة المرور هي 123456',
+                   'مفتاح api الخاص بي',
+                   'رقم البطاقة 1234',
+                   'token: gsk_abcdefghij',
+                   'sk-abcdefghij',
+                   'api_key=supersecretvalue']:
+        assert looks_like_secret(sample), sample
+
+
+def test_looks_like_secret_allows_normal_content():
+    for sample in ['اسمي أبنوب وأنا مطور من القاهرة',
+                   'عند اجتماع غدًا الساعة عشرة',
+                   'forgot my umbrella yesterday']:
+        assert not looks_like_secret(sample), sample

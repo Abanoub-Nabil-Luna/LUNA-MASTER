@@ -60,14 +60,14 @@ GATE_EXEMPT_MODULES = [
 # وحدات ما زال فيها أنماط أسرار خاصة (تنظيف/كشف) — تُهاجر تدريجيًا إلى
 # modules/foundation/secrets.py في دفعات المرحلة الثانية. القائمة تتقلص فقط:
 # يُحذف الاسم عند هجرة الوحدة، ولا يُضاف إليه اسم جديد أبدًا.
+# (hاجرت في دفعة 2: loky_memory_factory، loky_memory_plus — رفض الأسرار
+# في الذاكرة صار من looks_like_secret المركزية.)
 SECRET_PATTERN_EXEMPT_MODULES = [
     'main.py',  # fallback دفاعي لمعالج الانهيار المبكر (قبل توفر الاستيرادات)
     'core/lok_web.py',
     'core/loky_error_log.py',
     'core/loky_finetuning.py',
     'core/loky_group6.py',
-    'core/loky_memory_factory.py',
-    'core/loky_memory_plus.py',
     'core/loky_windows_native.py',
     'foundation/logging_setup.py',
     'integration/loky_mcp_client.py',

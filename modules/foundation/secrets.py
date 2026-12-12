@@ -65,6 +65,31 @@ _BARE_TOKEN_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
     if name not in ('private_key', 'bearer_token')
 )
 
+# كشف «شبه السر» لرفض التخزين (ذاكرة/حقن سياق): أوسع من التنظيف عمدًا —
+# ذكر الكلمة يكفي للرفض (سياسة الذاكرة: الأسرار لا تُخزَّن أصلًا)، بينما
+# التنظيف يعالج فقط ما فيه قيمة فعلية. عتبات التوكينات الأدق هنا (≥8).
+_SECRET_LIKE_KEYS = (
+    r'password|passwd|api[_ -]?key|secret|token'
+    r'|كلمة\s*(?:المرور|السر)'
+    r'|مفتاح\s*api'
+    r'|رقم\s*(?:البطاقة|الحساب)'
+)
+SECRET_LIKE_PATTERN = re.compile(
+    r'(?i)(' + _SECRET_LIKE_KEYS
+    + r'|sk-[A-Za-z0-9_-]{8,}'
+    r'|gsk_[A-Za-z0-9_-]{8,}'
+    r'|AKIA[0-9A-Z]{16}'
+    r'|gh[pousr]_[A-Za-z0-9_]{20,}'
+    r'|xox[baprs]-[A-Za-z0-9-]{10,}'
+    r'|AIza[0-9A-Za-z_-]{30,}'
+    r')'
+)
+
+
+def looks_like_secret(text: str) -> bool:
+    """هل النص يحتاج رفضًا قبل التخزين؟ (ذكر الكلمة يكفي — سياسة الذاكرة)."""
+    return bool(SECRET_LIKE_PATTERN.search(str(text or '')))
+
 
 def detect(text: str) -> tuple[str, ...]:
     """أسماء أنماط الأسرار الموجودة في النص — بلا قيم مطلقًا."""
