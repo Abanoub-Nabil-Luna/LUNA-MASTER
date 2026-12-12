@@ -50,14 +50,19 @@ QUALITY_MODULES = (
     'loky_regression_detector',
     'loky_task_checkpoints',
     'loky_task_evidence',
+    'luna_accuracy',
     'luna_forecasting',
+)
+
+FOUNDATION_MODULES = (
 )
 
 MOVED_DOMAINS = {
     'memory': (CORE / 'memory', MEMORY_MODULES, 'دفعة 6-7'),
     'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-15'),
     'providers': (CORE / 'providers', PROVIDERS_MODULES, 'دفعة 16-18'),
-    'quality': (CORE / 'quality', QUALITY_MODULES, 'دفعة 19'),
+    'quality': (CORE / 'quality', QUALITY_MODULES, 'دفعة 19-20'),
+    'foundation': (CORE / 'foundation', FOUNDATION_MODULES, 'دفعة 21'),
 }
 
 
@@ -150,6 +155,6 @@ def test_domain_map_doc_is_fresh():
 def test_no_new_top_level_directory_collisions():
     for p in CORE.iterdir():
         if p.is_dir() and p.name not in ('__pycache__', 'memory', 'agents',
-                                        'providers', 'quality'):
+                                        'providers', 'quality', 'foundation'):
             raise AssertionError(
                 f'untracked core subpackage {p.name}/ — add it to the domain map flow first')

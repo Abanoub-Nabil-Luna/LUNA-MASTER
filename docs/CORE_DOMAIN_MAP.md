@@ -81,7 +81,7 @@
 ## providers (9 وحدة)
 
 - `lok_model_router` — مستورد من خارج core: 6
-- `lok_web` — مستورد من خارج core: 9
+- `lok_web` — مستورد من خارج core: 10
 - `loky_deepeval` — مستورد من خارج core: 2
 - `loky_eval` — مستورد من خارج core: 5
 - `loky_eval_deepeval` — مستورد من خارج core: 2
@@ -173,7 +173,7 @@
 - `loky_hidden_dependencies` — مستورد من خارج core: 1
 - `loky_hypothesis_lab` — مستورد من خارج core: 1
 - `loky_knowledge_gap_detector` — مستورد من خارج core: 1
-- `loky_quality_lab` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
+- `loky_quality_lab` — مستورد من خارج core: 1
 - `loky_regression_detector` — مستورد من خارج core: 1
 - `loky_task_checkpoints` — مستورد من خارج core: 2
 - `loky_task_evidence` — مستورد من خارج core: 1
