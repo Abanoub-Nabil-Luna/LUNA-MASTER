@@ -182,6 +182,7 @@ def _normalise_rig(mesh: Any, armature: Any) -> dict[str, str]:
 
 
 def _ensure_arkit(mesh: Any) -> list[str]:
+    mesh.data.shape_keys.use_relative = True
     keys = mesh.data.shape_keys.key_blocks
     present = {key.name for key in keys}
     missing = [name for name in ARKIT_CHANNELS if name not in present]
