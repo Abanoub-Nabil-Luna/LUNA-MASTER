@@ -72,6 +72,6 @@ def test_auto_router_is_local_intent_classifier_only():
 
 
 def test_provider_router_module_documents_non_runtime_status():
-    doc = (ROOT / 'modules' / 'core' / 'loky_providers.py').read_text(encoding='utf-8')
+    doc = (ROOT / 'modules' / 'core' / 'providers' / 'loky_providers.py').read_text(encoding='utf-8')
     assert 'ليست مسار التشغيل الفعلي' in doc
     assert 'D-06/1' in doc

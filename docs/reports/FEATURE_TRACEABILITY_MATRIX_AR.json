@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T16:58:37.002313+00:00",
+  "generated_at_utc": "2026-12-12T17:02:59.109812+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -7444,10 +7444,10 @@
           "modules/core/loky_focus_mode.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_group4.py",
-          "modules/core/loky_mode_router.py",
           "modules/core/loky_notify.py",
           "modules/core/loky_unified.py",
           "modules/core/luna_capability_runtime.py",
+          "modules/core/providers/loky_mode_router.py",
           "modules/core/veio_proactive_v2.py",
           "modules/host/veio_background_host.py",
           "modules/learning/proactive_engine.py",

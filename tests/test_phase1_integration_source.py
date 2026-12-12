@@ -1,7 +1,7 @@
 from pathlib import Path
 
 SRC = (Path(__file__).resolve().parents[1] / 'main.py').read_text(encoding='utf-8')
-ROUTER = (Path(__file__).resolve().parents[1] / 'modules' / 'core' / 'lok_model_router.py').read_text(encoding='utf-8')
+ROUTER = (Path(__file__).resolve().parents[1] / 'modules' / 'core' / 'providers' / 'lok_model_router.py').read_text(encoding='utf-8')
 MEDIA = (Path(__file__).resolve().parents[1] / 'modules' / 'study' / 'loky_media_study_tools.py').read_text(encoding='utf-8')
 
 
