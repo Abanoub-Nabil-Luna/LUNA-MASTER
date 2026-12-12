@@ -1,6 +1,9 @@
+import json
 import sys
 from pathlib import Path
 from unittest.mock import patch
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lok_model_router import ModelRouter, ModelRouterError
@@ -454,3 +457,86 @@ def test_nvidia_api_key_is_redacted_from_provider_errors(monkeypatch):
     safe = router._safe_error(RuntimeError("authentication failed nvapi-sensitive-value"))
     assert "nvapi-sensitive-value" not in safe
     assert "[REDACTED]" in safe
+
+
+# --- المرحلة 3: أخطاء 403/500/timeout — تصنيف واضح وبديل مُهيأ فقط -------------------
+
+def test_403_is_auth_error_skips_provider_models_and_uses_configured_fallback(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-key")
+    monkeypatch.setenv("GROQ_API_KEY", "groq-key")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter("gemini", fallbacks=["groq"])
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls.append((provider, model))
+        if provider == "gemini":
+            raise ModelRouterError("HTTP 403: permission denied for this key")
+        return "groq ok"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    result = router.complete_with_info([{"role": "user", "content": "hi"}], purpose="research")
+    assert result["provider"] == "groq"
+    gemini_calls = [c for c in calls if c[0] == "gemini"]
+    assert gemini_calls == [( "gemini", router.model)], "403 must not retry other model ids of the same provider"
+
+
+def test_500_tries_next_configured_candidate_then_reports_cleanly(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-key")
+    monkeypatch.setenv("GROQ_API_KEY", "groq-key")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter("gemini", fallbacks=["groq"])
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls.append(provider)
+        if provider == "gemini":
+            raise ModelRouterError("HTTP 500: internal server error")
+        return "groq ok"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    result = router.complete_with_info([{"role": "user", "content": "hi"}], purpose="research")
+    assert result["provider"] == "groq"
+    assert calls[0] == "gemini"
+
+    def always_500(provider, model, endpoint, key, messages, temperature, max_tokens):
+        raise ModelRouterError("HTTP 500: internal server error")
+
+    monkeypatch.setattr(router, "_request", always_500)
+    with pytest.raises(ModelRouterError) as exc_info:
+        router.complete_with_info([{"role": "user", "content": "hi"}], purpose="research")
+    assert "gemini" in str(exc_info.value) and "groq" in str(exc_info.value)
+    assert "gemini-key" not in str(exc_info.value) and "groq-key" not in str(exc_info.value)
+
+
+def test_timeout_is_reported_and_never_leaks_the_key(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "super-secret-gemini-key")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter("gemini")
+
+    def slow_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        raise TimeoutError(f"request to {endpoint} timed out after 45s with key {key}")
+
+    monkeypatch.setattr(router, "_request", slow_request)
+    with pytest.raises(ModelRouterError) as exc_info:
+        router.complete_with_info([{"role": "user", "content": "hi"}], purpose="research")
+    message = str(exc_info.value)
+    assert "super-secret-gemini-key" not in message
+    assert "gemini" in message
+
+
+def test_status_and_complete_info_show_provider_model_without_secrets(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "super-secret-gemini-key")
+    router = ModelRouter.from_env()
+    status = router.status()
+    assert status["provider"] and status["model"]
+    assert "super-secret-gemini-key" not in json.dumps(status, ensure_ascii=False)
+    assert all("super-secret-gemini-key" not in str(v) for v in status.values())
+
+    def ok_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        return "تمام"
+
+    monkeypatch.setattr(router, "_request", ok_request)
+    info = router.complete_with_info([{"role": "user", "content": "hi"}], purpose="research")
+    assert info["provider"] == router.provider and info["model"] == router.model
+    assert "super-secret-gemini-key" not in json.dumps(info, ensure_ascii=False)
