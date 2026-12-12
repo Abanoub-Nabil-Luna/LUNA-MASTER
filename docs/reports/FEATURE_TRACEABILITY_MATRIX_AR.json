@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T16:25:29.358820+00:00",
+  "generated_at_utc": "2026-12-12T16:33:17.214363+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -6889,12 +6889,13 @@
       "evidence": {
         "code_files": [
           "main.py",
+          "modules/core/agents/computer_control.py",
+          "modules/core/agents/loky_pc_remote.py",
           "modules/core/computer_control.py",
           "modules/core/lok_capabilities.py",
           "modules/core/lok_core.py",
           "modules/core/lok_web.py",
           "modules/core/loky_hub.py",
-          "modules/core/loky_pc_remote.py",
           "modules/core/loky_system_registry.py",
           "modules/core/loky_unified.py",
           "modules/foundation/contracts.py",
@@ -6911,10 +6912,12 @@
           "computer_control",
           "computer_control",
           "computer_control",
+          "computer_control",
           "computer_control"
         ],
         "test_files": [
           "tests/test_central_gating_phase1.py",
+          "tests/test_core_domains.py",
           "tests/test_foundation_contracts.py",
           "tests/test_hardening_2026_11_04.py",
           "tests/test_installed_app_launcher.py",
@@ -6925,6 +6928,7 @@
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
