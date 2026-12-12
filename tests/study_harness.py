@@ -37,6 +37,8 @@ def load(base_dir, llm=None, privacy=None):
     src = (ROOT / 'main.py').read_text(encoding='utf-8')
     # عمال الخلفية مستخرجة إلى modules/workers/background.py (المرحلة الثالثة).
     src += '\n' + (ROOT / WORKERS_PATH).read_text(encoding='utf-8')
+    # معالجات الأوامر مستخرجة إلى modules/services/commands.py (المرحلة الثالثة).
+    src += '\n' + (ROOT / 'modules' / 'services' / 'commands.py').read_text(encoding='utf-8')
     tree = ast.parse(src)
     body = []
     for node in tree.body:

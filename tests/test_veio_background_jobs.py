@@ -308,6 +308,8 @@ def test_main_registers_session_scoped_job_tools_and_background_pytest():
 
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     bridges_src = Path(__file__).resolve().parent.parent.joinpath("modules", "ui", "bridges.py").read_text(encoding="utf-8")
+    # معالجات الأوامر النصية مستخرجة إلى modules/services/commands.py (المرحلة الثالثة).
+    commands_src = Path(__file__).resolve().parent.parent.joinpath("modules", "services", "commands.py").read_text(encoding="utf-8")
     compile(source, "main.py", "exec")
     assert "AGENT_JOBS = AgentJobRegistry(" in source
     assert "job_owner = str(active_session().get('id', '') or '')" in source
@@ -327,7 +329,7 @@ def test_main_registers_session_scoped_job_tools_and_background_pytest():
     assert "JobResult(" in body
     assert "process.stdout.read(4096)" in body
     assert "AgentJobRegistry" in source
-    assert "proactive.run_reminder_now(items[index]['id'])" in source
+    assert "proactive.run_reminder_now(items[index]['id'])" in commands_src
 
 
 
