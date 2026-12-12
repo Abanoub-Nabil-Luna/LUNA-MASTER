@@ -596,6 +596,7 @@ class ExtensionManager:
                     return category
         return "other"
 
+    @staticmethod
     def _parse_github_source(source_url: str, branch: str | None = None) -> tuple[str, str, str | None, str | None]:
         raw = str(source_url or "").strip()
         parsed = urlparse(raw)
@@ -1334,7 +1335,7 @@ class ExtensionManager:
             if client_id_env and oauth_auth_method in {"client_secret_post", "client_secret_basic"} and not client_secret_env:
                 raise ExtensionError("طريقة OAuth المختارة تتطلب متغير client secret.")
             if oauth_auth_method == "none" and client_secret_env:
-                raise ExtensionError("لا يمكن استخدام client secret مع طريقة OAuth none.")
+                raise ExtensionError("لا يمكن استخدام Client Secret مع طريقة OAuth none.")
             if len(oauth_scope) > 2000 or any(ord(ch) < 32 for ch in oauth_scope):
                 raise ExtensionError("نطاق OAuth أطول من الحد أو يحتوي محارف تحكم.")
         elif client_id_env or client_secret_env or oauth_scope:
@@ -1419,10 +1420,7 @@ class ExtensionManager:
         data["servers"] = servers
         self._write_integrations(data)
         self._reload_integration_hub()
-        return {
-            key: value for key, value in record.items()
-            if key not in {"key_prefix"}
-        }
+        return record
 
     def connect_mcp_oauth(self, name: str) -> dict[str, Any]:
         key = str(name or "").strip().lower()

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T16:47:19.575330+00:00",
+  "generated_at_utc": "2026-12-12T01:44:04.000699+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -31,7 +31,7 @@
         "extensibility_platform"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -41,9 +41,11 @@
           "مدير الموديلات والمزودين"
         ],
         "test_files": [
+          "tests/test_loky_evidence_groups_1_5.py",
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "LOKY-001",
           "LOKY-001"
         ],
         "capability_label": null
@@ -66,7 +68,7 @@
         "extensibility_platform"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -101,7 +103,7 @@
         "extensibility_platform"
       ],
       "owner": "extensibility_platform",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -136,7 +138,7 @@
         "extensibility_platform"
       ],
       "owner": "runtime_resource",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -171,7 +173,7 @@
         "extensibility_platform"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -210,7 +212,7 @@
         "extensibility_platform"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -245,7 +247,7 @@
         "extensibility_platform"
       ],
       "owner": "unified_memory",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -280,7 +282,7 @@
         "extensibility_platform"
       ],
       "owner": "extensibility_platform",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -314,7 +316,7 @@
         "runtime_resource"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -348,7 +350,7 @@
         "runtime_resource"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -384,7 +386,7 @@
         "runtime_resource"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -419,7 +421,7 @@
         "runtime_resource"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -453,7 +455,7 @@
         "runtime_resource"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -487,7 +489,7 @@
         "runtime_resource"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -521,7 +523,7 @@
         "runtime_resource"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -557,7 +559,7 @@
         "runtime_resource"
       ],
       "owner": "security_governance",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -594,7 +596,7 @@
         "runtime_resource"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -630,7 +632,7 @@
         "runtime_resource"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -666,7 +668,7 @@
         "runtime_resource"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -703,7 +705,7 @@
         "runtime_resource"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -740,7 +742,7 @@
         "extensibility_platform"
       ],
       "owner": "unified_memory",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -777,7 +779,7 @@
         "extensibility_platform"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -815,7 +817,7 @@
         "extensibility_platform"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -825,9 +827,11 @@
           "المحادثة الصوتية الطبيعية المستمرة"
         ],
         "test_files": [
-          "tests/test_asr_provider_flip.py"
+          "tests/test_asr_provider_flip.py",
+          "tests/test_loky_evidence_groups_1_5.py"
         ],
         "test_matched_needle": [
+          "LOKY-023",
           "LOKY-023"
         ],
         "capability_label": null
@@ -850,7 +854,7 @@
         "extensibility_platform"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -887,7 +891,7 @@
         "extensibility_platform"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -926,7 +930,7 @@
         "extensibility_platform"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -963,7 +967,7 @@
         "extensibility_platform"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1002,7 +1006,7 @@
         "extensibility_platform"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1040,7 +1044,7 @@
         "extensibility_platform"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1058,9 +1062,11 @@
           "تمييز المتحدثين"
         ],
         "test_files": [
+          "tests/test_loky_evidence_groups_1_5.py",
           "tests/test_luna_speaker_recognition.py"
         ],
         "test_matched_needle": [
+          "LOKY-029",
           "تمييز المتحدثين"
         ],
         "capability_label": null
@@ -1083,7 +1089,7 @@
         "extensibility_platform"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1121,7 +1127,7 @@
         "extensibility_platform"
       ],
       "owner": "runtime_resource",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1158,7 +1164,7 @@
         "extensibility_platform"
       ],
       "owner": "unified_memory",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1195,7 +1201,7 @@
         "extensibility_platform"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1233,7 +1239,7 @@
         "extensibility_platform"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1270,7 +1276,7 @@
         "extensibility_platform"
       ],
       "owner": "extensibility_platform",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1305,7 +1311,7 @@
         "runtime_resource"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1341,7 +1347,7 @@
         "runtime_resource"
       ],
       "owner": "unified_memory",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1376,7 +1382,7 @@
         "runtime_resource"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1411,7 +1417,7 @@
         "runtime_resource"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1444,7 +1450,7 @@
         "runtime_resource"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1481,7 +1487,7 @@
         "runtime_resource"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1514,7 +1520,7 @@
         "runtime_resource"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1549,7 +1555,7 @@
         "runtime_resource"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1583,7 +1589,7 @@
         "runtime_resource"
       ],
       "owner": "security_governance",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1622,7 +1628,7 @@
         "runtime_resource"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1658,7 +1664,7 @@
         "runtime_resource"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1694,7 +1700,7 @@
         "runtime_resource"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1710,9 +1716,11 @@
           "الأرشيف الذكي"
         ],
         "test_files": [
-          "tests/test_loky_archive_index.py"
+          "tests/test_loky_archive_index.py",
+          "tests/test_loky_evidence_groups_1_5.py"
         ],
         "test_matched_needle": [
+          "LOKY-047",
           "LOKY-047"
         ],
         "capability_label": null
@@ -1735,7 +1743,7 @@
         "runtime_resource"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1771,7 +1779,7 @@
         "runtime_resource"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1807,7 +1815,7 @@
         "runtime_resource"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1846,7 +1854,7 @@
         "runtime_resource"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1883,7 +1891,7 @@
         "runtime_resource"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1893,9 +1901,11 @@
           "LOKY-052"
         ],
         "test_files": [
+          "tests/test_loky_evidence_groups_1_5.py",
           "tests/test_loky_translation.py"
         ],
         "test_matched_needle": [
+          "LOKY-052",
           "LOKY-052"
         ],
         "capability_label": null
@@ -1918,7 +1928,7 @@
         "runtime_resource"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1957,7 +1967,7 @@
         "runtime_resource"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -1994,7 +2004,7 @@
         "runtime_resource"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2030,7 +2040,7 @@
         "runtime_resource"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2066,7 +2076,7 @@
         "runtime_resource"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2108,7 +2118,7 @@
         "runtime_resource"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2147,7 +2157,7 @@
         "security_governance"
       ],
       "owner": "runtime_resource",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2186,7 +2196,7 @@
         "security_governance"
       ],
       "owner": "runtime_resource",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2225,7 +2235,7 @@
         "security_governance"
       ],
       "owner": "unified_memory",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2263,7 +2273,7 @@
         "security_governance"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2298,7 +2308,7 @@
         "security_governance"
       ],
       "owner": "runtime_resource",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2337,7 +2347,7 @@
         "security_governance"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2372,7 +2382,7 @@
         "security_governance"
       ],
       "owner": "security_governance",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2407,7 +2417,7 @@
         "experience_layer"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2443,7 +2453,7 @@
         "experience_layer"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2457,9 +2467,11 @@
           "LOKY-067"
         ],
         "test_files": [
-          "tests/test_loky_automation_planner.py"
+          "tests/test_loky_automation_planner.py",
+          "tests/test_loky_evidence_groups_6_8.py"
         ],
         "test_matched_needle": [
+          "LOKY-067",
           "LOKY-067"
         ],
         "capability_label": null
@@ -2480,7 +2492,7 @@
         "experience_layer"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2513,7 +2525,7 @@
         "experience_layer"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2547,7 +2559,7 @@
         "experience_layer"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2589,7 +2601,7 @@
         "experience_layer"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2631,7 +2643,7 @@
         "experience_layer"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2671,7 +2683,7 @@
         "experience_layer"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2710,7 +2722,7 @@
         "experience_layer"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2745,7 +2757,7 @@
         "experience_layer"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2785,7 +2797,7 @@
         "experience_layer"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2827,7 +2839,7 @@
         "experience_layer"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2863,7 +2875,7 @@
         "experience_layer"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2898,7 +2910,7 @@
         "experience_layer"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2937,7 +2949,7 @@
         "experience_layer"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -2948,12 +2960,14 @@
         "code_matched_needle": [
           "وضع المراقب الهادئ",
           "وضع المراقب الهادئ",
-          "وضع المراقب الهادئ"
+          "LOKY-080"
         ],
         "test_files": [
+          "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_phase5_automations.py"
         ],
         "test_matched_needle": [
+          "LOKY-080",
           "وضع المراقب الهادئ"
         ],
         "capability_label": null
@@ -2975,7 +2989,7 @@
         "unified_memory"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3013,7 +3027,7 @@
         "unified_memory"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3053,7 +3067,7 @@
         "unified_memory"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3093,7 +3107,7 @@
         "unified_memory"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3134,7 +3148,7 @@
         "unified_memory"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3170,7 +3184,7 @@
         "unified_memory"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3207,7 +3221,7 @@
         "unified_memory"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3226,9 +3240,11 @@
         ],
         "test_files": [
           "tests/test_loky_evidence_capability_runtime.py",
+          "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_luna_screen_ocr.py"
         ],
         "test_matched_needle": [
+          "LOKY-087",
           "LOKY-087",
           "LOKY-087"
         ],
@@ -3251,7 +3267,7 @@
         "unified_memory"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3287,7 +3303,7 @@
         "unified_memory"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3327,7 +3343,7 @@
         "unified_memory"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3363,7 +3379,7 @@
         "unified_memory"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3399,7 +3415,7 @@
         "unified_memory"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3441,7 +3457,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3475,7 +3491,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3511,7 +3527,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3547,7 +3563,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3583,7 +3599,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3625,7 +3641,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3659,7 +3675,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3695,7 +3711,7 @@
         "knowledge_truth"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3731,7 +3747,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3765,7 +3781,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3801,7 +3817,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3837,7 +3853,7 @@
         "knowledge_truth"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3873,7 +3889,7 @@
         "knowledge_truth"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3909,7 +3925,7 @@
         "knowledge_truth"
       ],
       "owner": "unified_memory",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3946,7 +3962,7 @@
         "knowledge_truth"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -3982,7 +3998,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4019,7 +4035,7 @@
         "knowledge_truth"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4055,7 +4071,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4090,7 +4106,7 @@
         "knowledge_truth"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4130,7 +4146,7 @@
         "knowledge_truth"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4165,7 +4181,7 @@
         "experience_layer"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4200,7 +4216,7 @@
         "experience_layer"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4233,7 +4249,7 @@
         "experience_layer"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4272,7 +4288,7 @@
         "experience_layer"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4282,9 +4298,11 @@
           "LOKY-116"
         ],
         "test_files": [
+          "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_translation.py"
         ],
         "test_matched_needle": [
+          "LOKY-116",
           "LOKY-116"
         ],
         "capability_label": null
@@ -4305,7 +4323,7 @@
         "experience_layer"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4340,7 +4358,7 @@
         "experience_layer"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4375,7 +4393,7 @@
         "experience_layer"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4387,9 +4405,11 @@
           "LOKY-119"
         ],
         "test_files": [
-          "tests/test_loky119_overlapping_speech.py"
+          "tests/test_loky119_overlapping_speech.py",
+          "tests/test_loky_evidence_groups_9_11.py"
         ],
         "test_matched_needle": [
+          "LOKY-119",
           "LOKY-119"
         ],
         "capability_label": null
@@ -4410,7 +4430,7 @@
         "experience_layer"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4445,7 +4465,7 @@
         "experience_layer"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4486,7 +4506,7 @@
         "experience_layer"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4502,9 +4522,11 @@
           "LOKY-122"
         ],
         "test_files": [
+          "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_luna_cinematic_tts.py"
         ],
         "test_matched_needle": [
+          "LOKY-122",
           "LOKY-122"
         ],
         "capability_label": null
@@ -4526,7 +4548,7 @@
         "experience_layer"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4560,7 +4582,7 @@
         "experience_layer"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4596,7 +4618,7 @@
         "experience_layer"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4631,7 +4653,7 @@
         "experience_layer"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4666,7 +4688,7 @@
         "experience_layer"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4701,7 +4723,7 @@
         "experience_layer"
       ],
       "owner": "security_governance",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4736,7 +4758,7 @@
         "experience_layer"
       ],
       "owner": "security_governance",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4750,9 +4772,11 @@
           "LOKY-129"
         ],
         "test_files": [
+          "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_forensics_lab.py"
         ],
         "test_matched_needle": [
+          "LOKY-129",
           "LOKY-129"
         ],
         "capability_label": null
@@ -4773,7 +4797,7 @@
         "experience_layer"
       ],
       "owner": "security_governance",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4806,7 +4830,7 @@
         "experience_layer"
       ],
       "owner": "security_governance",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4842,7 +4866,7 @@
         "experience_layer"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4875,7 +4899,7 @@
         "experience_layer"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4910,7 +4934,7 @@
         "experience_layer"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4920,9 +4944,11 @@
           "LOKY-134"
         ],
         "test_files": [
-          "tests/test_loky_adaptive_scheduler.py"
+          "tests/test_loky_adaptive_scheduler.py",
+          "tests/test_loky_evidence_groups_9_11.py"
         ],
         "test_matched_needle": [
+          "LOKY-134",
           "LOKY-134"
         ],
         "capability_label": null
@@ -4944,7 +4970,7 @@
         "experience_layer"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4984,7 +5010,7 @@
         "experience_layer"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -4998,9 +5024,11 @@
           "LOKY-136"
         ],
         "test_files": [
+          "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_project_portfolio.py"
         ],
         "test_matched_needle": [
+          "LOKY-136",
           "LOKY-136"
         ],
         "capability_label": null
@@ -5022,7 +5050,7 @@
         "experience_layer"
       ],
       "owner": "extensibility_platform",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5055,7 +5083,7 @@
         "extensibility_platform"
       ],
       "owner": "runtime_resource",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5071,9 +5099,11 @@
           "LOKY-138"
         ],
         "test_files": [
-          "tests/test_loky_capability_benchmark.py"
+          "tests/test_loky_capability_benchmark.py",
+          "tests/test_loky_evidence_misc_modules.py"
         ],
         "test_matched_needle": [
+          "LOKY-138",
           "LOKY-138"
         ],
         "capability_label": null
@@ -5094,7 +5124,7 @@
         "extensibility_platform"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5129,7 +5159,7 @@
         "extensibility_platform"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5168,7 +5198,7 @@
         "extensibility_platform"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5204,7 +5234,7 @@
         "extensibility_platform"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5218,9 +5248,11 @@
           "LOKY-142"
         ],
         "test_files": [
-          "tests/test_loky_data_control.py"
+          "tests/test_loky_data_control.py",
+          "tests/test_loky_evidence_groups_6_8.py"
         ],
         "test_matched_needle": [
+          "LOKY-142",
           "LOKY-142"
         ],
         "capability_label": null
@@ -5242,7 +5274,7 @@
         "extensibility_platform"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5277,7 +5309,7 @@
         "extensibility_platform"
       ],
       "owner": "extensibility_platform",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5312,7 +5344,7 @@
         "extensibility_platform"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5351,7 +5383,7 @@
         "extensibility_platform"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5386,7 +5418,7 @@
         "extensibility_platform"
       ],
       "owner": "runtime_resource",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5421,7 +5453,7 @@
         "extensibility_platform"
       ],
       "owner": "security_governance",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5455,7 +5487,7 @@
         "extensibility_platform"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5488,7 +5520,7 @@
         "cognitive_core"
       ],
       "owner": "reliability_recovery",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5525,7 +5557,7 @@
         "runtime_resource"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5558,7 +5590,7 @@
         "runtime_resource"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5590,7 +5622,7 @@
         "security_governance"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5626,7 +5658,7 @@
         "extensibility_platform"
       ],
       "owner": "knowledge_truth",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5662,7 +5694,7 @@
         "extensibility_platform"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5697,7 +5729,7 @@
         "extensibility_platform"
       ],
       "owner": "cognitive_core",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5733,7 +5765,7 @@
         "extensibility_platform"
       ],
       "owner": "multimodal_perception",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5768,7 +5800,7 @@
         "extensibility_platform"
       ],
       "owner": "extensibility_platform",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5780,9 +5812,11 @@
           "LOKY-158"
         ],
         "test_files": [
+          "tests/test_loky_evidence_misc_modules.py",
           "tests/test_loky_mcp_client.py"
         ],
         "test_matched_needle": [
+          "LOKY-158",
           "LOKY-158"
         ],
         "capability_label": null
@@ -5806,7 +5840,7 @@
         "extensibility_platform"
       ],
       "owner": "experience_layer",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5843,7 +5877,7 @@
         "extensibility_platform"
       ],
       "owner": "agent_orchestrator",
-      "catalog_state": "requires_feature_level_audit",
+      "catalog_state": "implemented_needs_device_test",
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
@@ -5887,8 +5921,12 @@
           "adaptive_personas",
           "adaptive_personas"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "adaptive_personas"
+        ],
         "capability_label": "شخصيات وأساليب تفاعل قابلة للتبديل"
       },
       "verified_complete": false,
@@ -5918,8 +5956,12 @@
           "multi_perspective_reasoning",
           "multi_perspective_reasoning"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "multi_perspective_reasoning"
+        ],
         "capability_label": "مراجعة القرارات من زوايا متعددة"
       },
       "verified_complete": false,
@@ -5949,8 +5991,12 @@
           "mission_briefings",
           "mission_briefings"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "mission_briefings"
+        ],
         "capability_label": "ملخص حالة ومهام على هيئة إحاطة"
       },
       "verified_complete": false,
@@ -6018,8 +6064,12 @@
           "proactive_context",
           "proactive_context"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "proactive_context"
+        ],
         "capability_label": "اقتراح المساعدة حسب سياق العمل"
       },
       "verified_complete": false,
@@ -6098,8 +6148,12 @@
           "spatial_hologram",
           "spatial_hologram"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "spatial_hologram"
+        ],
         "capability_label": "عرض هولوجرام أو واقع معزز"
       },
       "verified_complete": false,
@@ -6205,8 +6259,12 @@
           "device_health_briefing",
           "device_health_briefing"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "device_health_briefing"
+        ],
         "capability_label": "إحاطة بصحة الجهاز وأدائه"
       },
       "verified_complete": false,
@@ -6237,8 +6295,12 @@
           "personal_learning_paths",
           "personal_learning_paths"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "personal_learning_paths"
+        ],
         "capability_label": "خطط تعلم تتكيف مع التقدم"
       },
       "verified_complete": false,
@@ -6268,8 +6330,12 @@
           "privacy_modes",
           "privacy_modes"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "privacy_modes"
+        ],
         "capability_label": "أوضاع خصوصية واضحة وتحكم سريع"
       },
       "verified_complete": false,
@@ -6376,8 +6442,12 @@
           "user_preferences",
           "user_preferences"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "user_preferences"
+        ],
         "capability_label": "ملف شخصية وتفضيلات المستخدم"
       },
       "verified_complete": false,
@@ -6405,8 +6475,12 @@
           "conversation_learning",
           "conversation_learning"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "conversation_learning"
+        ],
         "capability_label": "التعلم من المحادثات"
       },
       "verified_complete": false,
@@ -6438,8 +6512,12 @@
           "context_awareness",
           "context_awareness"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "context_awareness"
+        ],
         "capability_label": "السياق والنافذة النشطة"
       },
       "verified_complete": false,
@@ -6500,8 +6578,12 @@
           "answer_review",
           "answer_review"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "answer_review"
+        ],
         "capability_label": "مراجعة الإجابات واكتشاف الأخطاء"
       },
       "verified_complete": false,
@@ -6644,10 +6726,12 @@
         "test_files": [
           "tests/test_continuous_voice_source.py",
           "tests/test_egyptian_voice_backends.py",
+          "tests/test_loky_evidence_groups_1_5.py",
           "tests/test_voice_interruption_source.py",
           "tests/test_wake_word_source.py"
         ],
         "test_matched_needle": [
+          "continuous_voice",
           "continuous_voice",
           "continuous_voice",
           "continuous_voice",
@@ -6682,8 +6766,12 @@
           "voice_personas",
           "voice_personas"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "voice_personas"
+        ],
         "capability_label": "الأصوات والشخصيات وسرعة الكلام"
       },
       "verified_complete": false,
@@ -6724,9 +6812,11 @@
         "test_files": [
           "tests/test_adoption_integration_wiring.py",
           "tests/test_capability_runtime.py",
+          "tests/test_loky_evidence_groups_1_5.py",
           "tests/test_luna_speaker_recognition.py"
         ],
         "test_matched_needle": [
+          "speaker_recognition",
           "speaker_recognition",
           "speaker_recognition",
           "speaker_recognition"
@@ -6953,8 +7043,12 @@
           "إدارة النوافذ",
           "window_management"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "window_management"
+        ],
         "capability_label": "إدارة النوافذ"
       },
       "verified_complete": false,
@@ -7114,6 +7208,7 @@
           "tests/test_capabilities.py",
           "tests/test_capability_runtime.py",
           "tests/test_loky_evidence_capability_runtime.py",
+          "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_luna_docling.py",
           "tests/test_luna_screen_ocr.py",
           "tests/test_markitdown_integration.py",
@@ -7123,6 +7218,7 @@
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "ocr",
           "ocr",
           "ocr",
           "ocr",
@@ -7162,8 +7258,12 @@
           "project_analysis",
           "project_analysis"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "project_analysis"
+        ],
         "capability_label": "تحليل المشروعات والأكواد"
       },
       "verified_complete": false,
@@ -7298,8 +7398,12 @@
           "image_video_analysis",
           "image_video_analysis"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "image_video_analysis"
+        ],
         "capability_label": "تحليل الصور والفيديو"
       },
       "verified_complete": false,
@@ -7444,8 +7548,12 @@
           "proactive_suggestions",
           "proactive_suggestions"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "proactive_suggestions"
+        ],
         "capability_label": "المساعدة الاستباقية"
       },
       "verified_complete": false,
@@ -7723,8 +7831,12 @@
           "suspicious_process_detection",
           "suspicious_process_detection"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "suspicious_process_detection"
+        ],
         "capability_label": "مؤشرات العمليات المشبوهة"
       },
       "verified_complete": false,
@@ -7790,8 +7902,12 @@
           "vscode_integration",
           "vscode_integration"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "vscode_integration"
+        ],
         "capability_label": "مساعد VS Code"
       },
       "verified_complete": false,
@@ -7819,8 +7935,12 @@
           "code_diagnostics",
           "code_diagnostics"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "code_diagnostics"
+        ],
         "capability_label": "فحص أخطاء Python"
       },
       "verified_complete": false,
@@ -7864,9 +7984,11 @@
           "self_improvement"
         ],
         "test_files": [
+          "tests/test_architecture_guards.py",
           "tests/test_self_improvement_guards.py"
         ],
         "test_matched_needle": [
+          "self_improvement",
           "self_improvement"
         ],
         "capability_label": "اقتراحات التطوير الذاتي"
@@ -7895,8 +8017,12 @@
           "sandbox_tests",
           "sandbox_tests"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "sandbox_tests"
+        ],
         "capability_label": "اختبار التعديلات ونسخ احتياطي"
       },
       "verified_complete": false,
@@ -7923,8 +8049,12 @@
           "plugin_system",
           "plugin_system"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "plugin_system"
+        ],
         "capability_label": "نظام الإضافات والمهارات"
       },
       "verified_complete": false,
@@ -7952,8 +8082,12 @@
           "web_learning",
           "web_learning"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "web_learning"
+        ],
         "capability_label": "البحث والتعلم من الإنترنت"
       },
       "verified_complete": false,
@@ -8052,8 +8186,12 @@
           "offline_tasks",
           "offline_tasks"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "offline_tasks"
+        ],
         "capability_label": "المهام المحلية دون إنترنت"
       },
       "verified_complete": false,
@@ -8085,8 +8223,12 @@
           "media_control",
           "media_control"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "media_control"
+        ],
         "capability_label": "التحكم الأساسي بالوسائط"
       },
       "verified_complete": false,
@@ -8149,8 +8291,12 @@
           "translation_writing",
           "translation_writing"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "translation_writing"
+        ],
         "capability_label": "الترجمة والكتابة والتلخيص"
       },
       "verified_complete": false,
@@ -8331,8 +8477,12 @@
           "study_workspace",
           "study_workspace"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "study_workspace"
+        ],
         "capability_label": "مركز الدراسة: مصادر ومذكرات وبطاقات واختبارات وخطط"
       },
       "verified_complete": false,
@@ -8361,8 +8511,12 @@
           "lecture_transcription",
           "lecture_transcription"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "lecture_transcription"
+        ],
         "capability_label": "تفريغ الفيديوهات والمحاضرات إلى نص مع طوابع زمنية"
       },
       "verified_complete": false,
@@ -8392,8 +8546,12 @@
           "video_lecture_summary",
           "video_lecture_summary"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "video_lecture_summary"
+        ],
         "capability_label": "تلخيص الفيديوهات والمحاضرات وإنشاء مذكرة PDF"
       },
       "verified_complete": false,
@@ -8422,8 +8580,12 @@
           "source_based_exams",
           "source_based_exams"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "source_based_exams"
+        ],
         "capability_label": "إنشاء امتحانات من PDF والمستندات مع مفتاح إجابة"
       },
       "verified_complete": false,
@@ -8452,8 +8614,12 @@
           "quiz_auto_grading",
           "quiz_auto_grading"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "quiz_auto_grading"
+        ],
         "capability_label": "تصحيح اختبارات الاختيار من متعدد وإظهار التفسير"
       },
       "verified_complete": false,
@@ -8482,8 +8648,12 @@
           "pdf_authoring_images",
           "pdf_authoring_images"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "pdf_authoring_images"
+        ],
         "capability_label": "إنشاء مستندات PDF عربية وإدراج صور محلية"
       },
       "verified_complete": false,
@@ -8624,8 +8794,12 @@
           "model_finetuning",
           "model_finetuning"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "model_finetuning"
+        ],
         "capability_label": "تهيئة Fine-Tuning وLoRA وQLoRA للنماذج المفتوحة"
       },
       "verified_complete": false,

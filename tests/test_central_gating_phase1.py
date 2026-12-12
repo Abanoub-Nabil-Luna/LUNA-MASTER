@@ -184,6 +184,7 @@ class TestD03UserOriginGating:
     def test_launch_app_allowed_with_session_approval(self, monkeypatch):
         _configured_gate(approval='app_control')
         monkeypatch.setattr(computer_control, 'find_app', lambda name: 'C:/app.exe')
+        monkeypatch.setattr(computer_control.os, 'name', 'nt', raising=False)
         started = []
         monkeypatch.setattr(computer_control.os, 'startfile',
                             lambda t: started.append(t), raising=False)
@@ -199,8 +200,10 @@ class TestD03UserOriginGating:
         assert result is not None and 'رُفض بواسطة نظام الصلاحيات المركزية' in result[1]
         assert opened == []
 
-    def test_open_folder_denied_with_gate_and_no_approval(self, monkeypatch):
+    def test_open_folder_denied_with_gate_and_no_approval(self, monkeypatch, tmp_path):
         _configured_gate()
+        (tmp_path / 'Downloads').mkdir()
+        monkeypatch.setattr(computer_control.Path, 'home', lambda: tmp_path)
         started = []
         monkeypatch.setattr(computer_control.os, 'startfile',
                             lambda t: started.append(t), raising=False)
@@ -213,6 +216,7 @@ class TestD03UserOriginGating:
         (سلوك قائم لم يتغير في هذه الدورة) — موثّق ومُسجَّل تحذيرًا."""
         luna_gate.configure(None)
         monkeypatch.setattr(computer_control, 'find_app', lambda name: 'C:/app.exe')
+        monkeypatch.setattr(computer_control.os, 'name', 'nt', raising=False)
         started = []
         monkeypatch.setattr(computer_control.os, 'startfile',
                             lambda t: started.append(t), raising=False)

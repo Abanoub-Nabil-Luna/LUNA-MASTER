@@ -74,6 +74,7 @@ class _JobRecord:
     result_delivered: bool = False
     error_type: str = ""
     cancel_event: Event = field(default_factory=Event)
+    kill_requested: bool = False
     settled_event: Event = field(default_factory=Event)
     future: Future | None = None
 
@@ -285,7 +286,7 @@ class AgentJobRegistry:
                 return
             current.result = result
             current.error_type = error_type
-            if current.cancel_event.is_set():
+            if current.kill_requested:
                 self._settle_locked(current, "killed", "Cancellation requested; producer stopped.")
             elif error_type or requested_status == "failed":
                 self._settle_locked(current, "failed", detail)
@@ -495,6 +496,7 @@ class AgentJobRegistry:
             if record.status in TERMINAL_STATES:
                 return {"outcome": "already-finished", "job": self._view(record)}
             record.cancel_event.set()
+            record.kill_requested = True
             record.detail = reason
             record.updated_at = _now()
             future = record.future

@@ -497,8 +497,21 @@ class LocalKnowledgeBase:
         self.project_dir = Path(project_dir).expanduser().resolve()
         self.index_path = self.project_dir / "knowledge_index.sqlite3"
         self.legacy_index_path = self.project_dir / "knowledge_index.json"
-        self._fts_available = self._ensure_schema()
-        self._migrate_legacy_if_empty()
+        # A failed SQLite initialization (corrupt or locked database) must never
+        # prevent VEIO from starting: the index degrades to "unavailable" and
+        # both indexing and search report clearly. A pre-planted symbolic link
+        # is a deliberate security refusal and keeps raising OSError.
+        self._db_ready = False
+        try:
+            self._fts_available = self._ensure_schema()
+        except sqlite3.Error:
+            self._fts_available = False
+        else:
+            self._db_ready = True
+            try:
+                self._migrate_legacy_if_empty()
+            except sqlite3.Error:
+                pass
 
     def _connect(self) -> sqlite3.Connection:
         # SQLite may create adjacent WAL/SHM/journal files. Refuse pre-planted
@@ -651,6 +664,8 @@ class LocalKnowledgeBase:
             connection.close()
 
     def index_folder(self, folder: str | Path, max_files: int = 500) -> dict[str, int]:
+        if not self._db_ready:
+            raise OSError("فهرس المعرفة المحلي غير متاح؛ تعذر تهيئة قاعدة البيانات المحلية.")
         root = Path(folder).expanduser().resolve()
         if not root.is_dir():
             raise NotADirectoryError(str(root))
@@ -728,7 +743,7 @@ class LocalKnowledgeBase:
 
     def search(self, query: str, limit: int = 10) -> list[dict[str, str]]:
         terms = self._query_terms(query)
-        if not terms:
+        if not terms or not self._db_ready:
             return []
         try:
             result_limit = max(1, min(int(limit), 50))
@@ -760,10 +775,14 @@ class LocalKnowledgeBase:
                 documents = connection.execute(
                     "SELECT path, name, text FROM knowledge_documents"
                 ).fetchall()
+                boundary_patterns = [
+                    re.compile(r"(?<!\w)" + re.escape(term.casefold()) + r"(?!\w)", re.UNICODE)
+                    for term in terms
+                ]
                 scored = []
                 for item in documents:
                     haystack = (str(item["name"]) + " " + str(item["text"])).casefold()
-                    score = sum(haystack.count(term.casefold()) for term in terms)
+                    score = sum(len(pattern.findall(haystack)) for pattern in boundary_patterns)
                     if score:
                         scored.append((score, item))
                 scored.sort(key=lambda item: item[0], reverse=True)

@@ -659,7 +659,7 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
     assert "DISCORD_TOKEN" in by_kind["discord"]["description"]
     assert "read-only" in by_kind["telegram"]["description"]
     assert "OAuth 2.0" in by_kind["trello"]["description"]
-    assert "لا يقدم مصادقة HTTP مدمجة" in by_kind["whatsapp"]["description"]
+    assert "عدم وجود مصادقة مدمجة" in by_kind["whatsapp"]["description"]
     assert by_kind["todoist"]["url"] == "https://github.com/todoist/todoist-mcp"
     assert "Streamable HTTP" in by_kind["todoist"]["description"]
     assert by_kind["microsoft365"]["license"] == "MIT"

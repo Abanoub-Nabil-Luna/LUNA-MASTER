@@ -59,6 +59,7 @@ def load(base_dir, llm=None, privacy=None):
         'parse_office_request': parse_office_request, 'build_office_prompt': build_office_prompt,
         'BASE_DIR': Path(base_dir), 'os': os,
         'parse_image_request': parse_image_request, 'parse_image_generation_request': parse_image_generation_request,
+        'DEFAULT_VOICE': __import__('luna_voice_profiles').DEFAULT_VOICE,
         'STUDY_SUITE': StudySuite(base_dir, llm=llm),
         'MEDIA_STUDY': MediaStudyTools(base_dir, llm=llm),
         'MODEL_ROUTER': types.SimpleNamespace(provider='groq'),

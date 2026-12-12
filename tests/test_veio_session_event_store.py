@@ -32,7 +32,7 @@ def test_initial_snapshot_is_imported_as_events_and_replays(tmp_path):
     assert count == 4  # create, two message appends, active session
     assert store.snapshot() == state
     assert store.integrity_report()["ok"] is True
-    assert [event["event"] for event in store.events("session-1")] == [
+    assert [event["event"] for event in store.events()] == [
         "session_created", "message_appended", "message_appended",
         "active_session_changed",
     ]

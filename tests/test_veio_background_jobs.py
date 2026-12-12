@@ -69,20 +69,24 @@ def test_job_records_are_fenced_to_the_exact_chat_session_owner():
 def test_per_owner_concurrency_limit_does_not_block_another_session():
     registry = AgentJobRegistry(max_workers=2, max_concurrent_per_owner=1)
     gates = [threading.Event(), threading.Event()]
+    started = [threading.Event(), threading.Event()]
 
     def runner_for(index):
         def run(handle, cancel):
+            started[index].set()
             gates[index].wait(2)
             return str(index)
         return run
 
     first = registry.start("work", "First", "session-a", runner_for(0))
     try:
+        assert started[0].wait(2), "first job must be running before the limit check"
         with pytest.raises(AgentJobError) as exc:
             registry.start("work", "Second", "session-a", runner_for(1))
         assert exc.value.code == "JOB_LIMIT_REACHED"
         second = registry.start("work", "Other session", "session-b", runner_for(1))
-        assert registry.get("session-b", second)["status"] in {"queued", "running"}
+        assert started[1].wait(2), "second session job must be running before shutdown"
+        assert registry.get("session-b", second)["status"] == "running"
     finally:
         gates[0].set()
         gates[1].set()
@@ -96,7 +100,7 @@ def test_waiting_output_wakes_on_new_output_without_cancelling_job():
     release = threading.Event()
 
     def runner(handle, cancel):
-        release.wait(2)
+        release.wait(0.5)
         handle.append("finished output")
         return "done"
 

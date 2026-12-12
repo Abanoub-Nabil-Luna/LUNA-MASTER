@@ -246,6 +246,51 @@ def _loky_160(_tmp=None, _root=None):
     assert set(council["answers"]) == {"coder", "writer"}
     assert "conflicts" in council and "final" in council and "agreement" in council
 
+# ------------------------------------------------- LOKY-138 / LOKY-158
+
+def _loky_138(_tmp=None, _root=None):
+    from loky_capability_benchmark import BenchTask, CapabilityBenchmark, RunResult
+
+    lab = CapabilityBenchmark()
+    lab.register(BenchTask(
+        task_id="t1", prompt="اكتب دالة جمع", capability="coding",
+        grader=lambda out: 1.0 if "def" in str(out) else 0.0,
+    ))
+    lab.register(BenchTask(
+        task_id="t2", prompt="لخص النص", capability="writing",
+        grader=lambda out: 1.0 if str(out).strip() else 0.0,
+    ))
+    result = lab.run(lambda prompt, capability: "def add(): ..." if capability == "coding" else "ملخص")
+    assert result.scores["t1"] == 1.0 and result.total_average == 1.0
+    failed = lab.run(lambda prompt, capability: (_ for _ in ()).throw(RuntimeError("فشل محقون")))
+    assert failed.failed_tasks == ["t1", "t2"]
+    lab.save_baseline(result)
+    worse = RunResult()
+    worse.scores = {"t1": 0.5}
+    worse.by_capability = {"coding": 0.5}
+    worse.total_average = 0.5
+    comparison = lab.compare_to_baseline(worse)
+    assert comparison["verdict"] == "regressed" and comparison["regressions"]
+
+
+def _loky_158(tmp=None, _root=None):
+    module_path = REPO_ROOT / "modules" / "integration" / "loky_mcp_client.py"
+    spec = importlib.util.spec_from_file_location("loky_mcp_client_evidence", module_path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    validate_server_config = module.validate_server_config
+    McpBridge = module.McpBridge
+
+    ok = validate_server_config({"name": "local-tools", "transport": "stdio", "command": ["python", "server.py"]})
+    assert ok["status"] == "ok" and ok["config"]["command"] == ["python", "server.py"]
+    secret = validate_server_config({"name": "leaky", "transport": "stdio", "command": ["python"], "env": "TOKEN=abc123"})
+    assert secret["status"] == "rejected" and secret["reason"] == "secret_pattern_blocked"
+    remote = validate_server_config({"name": "remote", "transport": "streamable-http", "url": "https://evil.example"})
+    assert remote["status"] == "rejected" and remote["reason"] == "non_loopback_url_blocked"
+    bridge = McpBridge(session=None)
+    assert bridge.list_tools()["status"] == "unavailable_needs_setup"
+
 
 EXERCISES = {
     "LOKY-093": _loky_093,
@@ -253,7 +298,9 @@ EXERCISES = {
     "LOKY-110": _loky_110,
     "LOKY-114": _loky_114,
     "LOKY-123": _loky_123,
+    "LOKY-138": _loky_138,
     "LOKY-148": _loky_148,
+    "LOKY-158": _loky_158,
     "LOKY-151": _loky_151,
     "LOKY-153": _loky_153,
     "LOKY-154": _loky_154,

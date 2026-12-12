@@ -188,7 +188,7 @@ def test_talkinghead_uses_one_owner_for_natural_blink_gaze_and_breathing():
     assert "blockHead: screenFocusActive" in main
     assert 'motion?.body?.stop("head")' in main
     assert 'head: { choice: "screen_focus" }' in main
-    assert "headMotionBlocked ? null" in main
+    assert "headMotionBlocked," in main
     assert "applyBehaviorEyeFrame(head, frame, activeBehaviorEyeMorphs)" in main
 
 

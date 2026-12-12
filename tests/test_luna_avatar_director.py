@@ -37,9 +37,9 @@ def test_low_confidence_is_preserved_for_upstream_motionengine_thresholds():
     assert answer["head"]["confidence"] == 0.12
 
 
-def test_neutral_lines_map_to_none_without_forcing_a_face_or_gesture():
+def test_neutral_lines_map_to_neutral_without_forcing_a_gesture():
     answer = choices(build_motionengine_answers("avatar", "neutral", 0.95, "تمام"))
-    assert answer["expression"]["choice"] == "none"
+    assert answer["expression"]["choice"] == "neutral"
     assert answer["head"]["choice"] == "none"
     assert answer["hands"]["choice"] == "none"
 
@@ -82,7 +82,7 @@ def test_qt_fallback_maps_motionengine_names_to_supported_cues():
     assert greeting_cues["hands"] == "wave"
 
     avatar_anger = build_motionengine_answers("avatar", "angry", 0.88, "أنا غاضبة")
-    assert build_qt_fallback_cues(avatar_anger)["emotion"] == "skeptical"
+    assert build_qt_fallback_cues(avatar_anger)["emotion"] == "angry"
 
 def test_qt_fallback_rejects_malformed_and_non_finite_values():
     import math

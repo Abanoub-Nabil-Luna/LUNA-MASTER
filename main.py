@@ -272,7 +272,27 @@ CAPABILITIES = CapabilityRegistry(BASE_DIR)
 V5_CAPABILITY_CATALOG = LOKYV5CapabilityRegistry(BASE_DIR)
 BACKUPS = BackupManager(BASE_DIR)
 PLUGINS = PluginRegistry(BASE_DIR)
-KNOWLEDGE = LocalKnowledgeBase(BASE_DIR)
+
+
+class _UnavailableKnowledgeIndex:
+    """Inert stand-in when the local knowledge database cannot be initialized."""
+
+    @staticmethod
+    def index_folder(folder, max_files=500):
+        raise OSError('فهرس المعرفة المحلي غير متاح في هذه الجلسة.')
+
+    @staticmethod
+    def search(query, limit=10):
+        return []
+
+
+try:
+    KNOWLEDGE = LocalKnowledgeBase(BASE_DIR)
+except Exception:
+    try:
+        KNOWLEDGE = LocalKnowledgeBase(BASE_DIR / 'lok_data' / 'knowledge_fallback')
+    except Exception:
+        KNOWLEDGE = _UnavailableKnowledgeIndex()
 USAGE = UsageAnalytics(BASE_DIR)
 PARTIAL_FEATURES = PartialFeatureSuite(BASE_DIR)
 SOCIAL = SocialPersonalityEngine(BASE_DIR)
@@ -6471,9 +6491,14 @@ def _launch_computer_agent(task):
 
 tool_agent_worker = None
 council_worker = None
-AGENT_TASK_LIFECYCLE = AgentTaskLifecycle(
-    store_path=BASE_DIR / 'lok_data' / 'agent_task_lifecycle.sqlite3'
-)
+# SQLite journal failure must degrade to the in-memory task registry,
+# never prevent the application from starting.
+try:
+    AGENT_TASK_LIFECYCLE = AgentTaskLifecycle(
+        store_path=BASE_DIR / 'lok_data' / 'agent_task_lifecycle.sqlite3'
+    )
+except Exception:
+    AGENT_TASK_LIFECYCLE = AgentTaskLifecycle()
 atexit.register(AGENT_TASK_LIFECYCLE.close)
 AGENT_JOBS = AgentJobRegistry(max_workers=4, max_concurrent_per_owner=4, max_jobs=120)
 atexit.register(AGENT_JOBS.close)

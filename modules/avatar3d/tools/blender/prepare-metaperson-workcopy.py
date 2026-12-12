@@ -34,10 +34,10 @@ def _validate_paths(source: Path, output: Path, force: bool = False) -> tuple[Pa
     output = output.expanduser().resolve()
     if not source.is_file() or source.suffix.lower() != ".fbx":
         raise ValueError("Source must be an existing .fbx file.")
-    if output.suffix.lower() != ".blend":
-        raise ValueError("Working-copy output must use the .blend extension.")
     if source == output:
         raise ValueError("The working copy cannot overwrite the source FBX.")
+    if output.suffix.lower() != ".blend":
+        raise ValueError("Working-copy output must use the .blend extension.")
     manifest = output.with_suffix(output.suffix + ".json")
     if not force and (output.exists() or manifest.exists()):
         raise FileExistsError("Working copy or manifest already exists; choose another path or pass --force.")

@@ -315,7 +315,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-002",
@@ -332,7 +332,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-003",
@@ -349,7 +349,7 @@
       ],
       "owner": "extensibility_platform",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-004",
@@ -366,7 +366,7 @@
       ],
       "owner": "runtime_resource",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-005",
@@ -383,7 +383,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-006",
@@ -400,7 +400,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-007",
@@ -417,7 +417,7 @@
       ],
       "owner": "unified_memory",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-008",
@@ -434,7 +434,7 @@
       ],
       "owner": "extensibility_platform",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-009",
@@ -450,7 +450,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-010",
@@ -466,7 +466,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-011",
@@ -482,7 +482,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-012",
@@ -499,7 +499,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-013",
@@ -515,7 +515,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-014",
@@ -531,7 +531,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-015",
@@ -547,7 +547,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-016",
@@ -563,7 +563,7 @@
       ],
       "owner": "security_governance",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-017",
@@ -580,7 +580,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-018",
@@ -596,7 +596,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-019",
@@ -612,7 +612,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-020",
@@ -629,7 +629,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-021",
@@ -646,7 +646,7 @@
       ],
       "owner": "unified_memory",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-022",
@@ -663,7 +663,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-023",
@@ -681,7 +681,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-024",
@@ -698,7 +698,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-025",
@@ -715,7 +715,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-026",
@@ -732,7 +732,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-027",
@@ -749,7 +749,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-028",
@@ -766,7 +766,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-029",
@@ -784,7 +784,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-030",
@@ -801,7 +801,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-031",
@@ -819,7 +819,7 @@
       ],
       "owner": "runtime_resource",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-032",
@@ -836,7 +836,7 @@
       ],
       "owner": "unified_memory",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-033",
@@ -853,7 +853,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-034",
@@ -871,7 +871,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-035",
@@ -888,7 +888,7 @@
       ],
       "owner": "extensibility_platform",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-036",
@@ -903,7 +903,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-037",
@@ -919,7 +919,7 @@
       ],
       "owner": "unified_memory",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-038",
@@ -934,7 +934,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-039",
@@ -949,7 +949,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-040",
@@ -964,7 +964,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-041",
@@ -979,7 +979,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-042",
@@ -994,7 +994,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-043",
@@ -1009,7 +1009,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-044",
@@ -1025,7 +1025,7 @@
       ],
       "owner": "security_governance",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-045",
@@ -1042,7 +1042,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-046",
@@ -1058,7 +1058,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-047",
@@ -1074,7 +1074,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-048",
@@ -1091,7 +1091,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-049",
@@ -1107,7 +1107,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-050",
@@ -1123,7 +1123,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-051",
@@ -1140,7 +1140,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-052",
@@ -1157,7 +1157,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-053",
@@ -1174,7 +1174,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-054",
@@ -1191,7 +1191,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-055",
@@ -1208,7 +1208,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-056",
@@ -1224,7 +1224,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-057",
@@ -1240,7 +1240,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-058",
@@ -1256,7 +1256,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-059",
@@ -1271,7 +1271,7 @@
       ],
       "owner": "runtime_resource",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-060",
@@ -1286,7 +1286,7 @@
       ],
       "owner": "runtime_resource",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-061",
@@ -1301,7 +1301,7 @@
       ],
       "owner": "unified_memory",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-062",
@@ -1317,7 +1317,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-063",
@@ -1332,7 +1332,7 @@
       ],
       "owner": "runtime_resource",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-064",
@@ -1347,7 +1347,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-065",
@@ -1362,7 +1362,7 @@
       ],
       "owner": "security_governance",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-066",
@@ -1377,7 +1377,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-067",
@@ -1393,7 +1393,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-068",
@@ -1408,7 +1408,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-069",
@@ -1423,7 +1423,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-070",
@@ -1439,7 +1439,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-071",
@@ -1455,7 +1455,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-072",
@@ -1471,7 +1471,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-073",
@@ -1487,7 +1487,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-074",
@@ -1502,7 +1502,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-075",
@@ -1517,7 +1517,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-076",
@@ -1533,7 +1533,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-077",
@@ -1549,7 +1549,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-078",
@@ -1565,7 +1565,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-079",
@@ -1580,7 +1580,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-080",
@@ -1595,7 +1595,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-081",
@@ -1611,7 +1611,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-082",
@@ -1627,7 +1627,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-083",
@@ -1643,7 +1643,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-084",
@@ -1659,7 +1659,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-085",
@@ -1676,7 +1676,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-086",
@@ -1692,7 +1692,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-087",
@@ -1709,7 +1709,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-088",
@@ -1725,7 +1725,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-089",
@@ -1741,7 +1741,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-090",
@@ -1757,7 +1757,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-091",
@@ -1773,7 +1773,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-092",
@@ -1789,7 +1789,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-093",
@@ -1805,7 +1805,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-094",
@@ -1821,7 +1821,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-095",
@@ -1837,7 +1837,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-096",
@@ -1853,7 +1853,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-097",
@@ -1869,7 +1869,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-098",
@@ -1885,7 +1885,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-099",
@@ -1901,7 +1901,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-100",
@@ -1917,7 +1917,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-101",
@@ -1933,7 +1933,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-102",
@@ -1949,7 +1949,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-103",
@@ -1965,7 +1965,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-104",
@@ -1981,7 +1981,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-105",
@@ -1997,7 +1997,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-106",
@@ -2013,7 +2013,7 @@
       ],
       "owner": "unified_memory",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-107",
@@ -2030,7 +2030,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-108",
@@ -2046,7 +2046,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-109",
@@ -2063,7 +2063,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-110",
@@ -2079,7 +2079,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-111",
@@ -2096,7 +2096,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-112",
@@ -2112,7 +2112,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-113",
@@ -2127,7 +2127,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-114",
@@ -2142,7 +2142,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-115",
@@ -2157,7 +2157,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-116",
@@ -2172,7 +2172,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-117",
@@ -2187,7 +2187,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-118",
@@ -2202,7 +2202,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-119",
@@ -2217,7 +2217,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-120",
@@ -2232,7 +2232,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-121",
@@ -2247,7 +2247,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-122",
@@ -2262,7 +2262,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-123",
@@ -2278,7 +2278,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-124",
@@ -2294,7 +2294,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-125",
@@ -2310,7 +2310,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-126",
@@ -2325,7 +2325,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-127",
@@ -2340,7 +2340,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-128",
@@ -2355,7 +2355,7 @@
       ],
       "owner": "security_governance",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-129",
@@ -2370,7 +2370,7 @@
       ],
       "owner": "security_governance",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-130",
@@ -2385,7 +2385,7 @@
       ],
       "owner": "security_governance",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-131",
@@ -2400,7 +2400,7 @@
       ],
       "owner": "security_governance",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-132",
@@ -2416,7 +2416,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-133",
@@ -2431,7 +2431,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-134",
@@ -2446,7 +2446,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-135",
@@ -2462,7 +2462,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-136",
@@ -2478,7 +2478,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-137",
@@ -2494,7 +2494,7 @@
       ],
       "owner": "extensibility_platform",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-138",
@@ -2509,7 +2509,7 @@
       ],
       "owner": "runtime_resource",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-139",
@@ -2524,7 +2524,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-140",
@@ -2539,7 +2539,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-141",
@@ -2554,7 +2554,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-142",
@@ -2570,7 +2570,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-143",
@@ -2586,7 +2586,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-144",
@@ -2601,7 +2601,7 @@
       ],
       "owner": "extensibility_platform",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-145",
@@ -2616,7 +2616,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-146",
@@ -2631,7 +2631,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-147",
@@ -2646,7 +2646,7 @@
       ],
       "owner": "runtime_resource",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-148",
@@ -2661,7 +2661,7 @@
       ],
       "owner": "security_governance",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-149",
@@ -2677,7 +2677,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-150",
@@ -2690,7 +2690,7 @@
       ],
       "owner": "reliability_recovery",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-151",
@@ -2705,7 +2705,7 @@
       ],
       "owner": "action_tool_layer",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-152",
@@ -2720,7 +2720,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-153",
@@ -2734,7 +2734,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-154",
@@ -2752,7 +2752,7 @@
       ],
       "owner": "knowledge_truth",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-155",
@@ -2770,7 +2770,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-156",
@@ -2787,7 +2787,7 @@
       ],
       "owner": "cognitive_core",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-157",
@@ -2805,7 +2805,7 @@
       ],
       "owner": "multimodal_perception",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-158",
@@ -2822,7 +2822,7 @@
       ],
       "owner": "extensibility_platform",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-159",
@@ -2840,7 +2840,7 @@
       ],
       "owner": "experience_layer",
       "owner_added_by_merge": true,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "LOKY-160",
@@ -2857,7 +2857,7 @@
       ],
       "owner": "agent_orchestrator",
       "owner_added_by_merge": false,
-      "state": "requires_feature_level_audit"
+      "state": "implemented_needs_device_test"
     },
     {
       "id": "CAP-adaptive_personas",

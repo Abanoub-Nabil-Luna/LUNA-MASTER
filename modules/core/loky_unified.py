@@ -141,6 +141,8 @@ OWNER_OVERRIDES: dict[str, str] = {}
 STATE_LABELS = {
     'ready': 'جاهز', 'partial': 'جزئي', 'needs_setup': 'يحتاج إعدادًا',
     'requires_feature_level_audit': 'قيد التدقيق',
+    'implemented_needs_device_test': 'منفذة — يلزم اختبار الجهاز',
+    'specification_only': 'مواصفة بلا تنفيذ',
 }
 
 
@@ -277,7 +279,8 @@ class UnifiedArchitecture:
         counts: dict[str, int] = {}
         for item in items:
             counts[item['state']] = counts.get(item['state'], 0) + 1
-        order = ('ready', 'partial', 'needs_setup', 'requires_feature_level_audit')
+        order = ('ready', 'partial', 'needs_setup', 'implemented_needs_device_test',
+                 'specification_only', 'requires_feature_level_audit')
         return '، '.join(f"{STATE_LABELS.get(s, s)}: {counts[s]}" for s in order if s in counts)
 
     def report(self, system: str | None = None) -> str:
