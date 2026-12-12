@@ -157,11 +157,11 @@
 - `loky_extensions` — مستورد من خارج core: 2
 - `loky_file_relations` — مستورد من خارج core: 1
 - `loky_link` — مستورد من خارج core: 3
-- `loky_office_package` — مستورد من خارج core: 1
+- `loky_office_package` — مستورد من خارج core: 2
 - `loky_plugin_runtime` — مستورد من خارج core: 3
 - `loky_plugin_signatures` — مستورد من خارج core: 2
 - `luna_data_analysis` — مستورد من خارج core: 2
-- `luna_docling` — مستورد من خارج core: 1
+- `luna_docling` — مستورد من خارج core: 2
 - `luna_duckdb_analysis` — مستورد من خارج core: 1
 - `luna_file_search` — مستورد من خارج core: 2
 - `luna_google_calendar` — مستورد من خارج core: 1

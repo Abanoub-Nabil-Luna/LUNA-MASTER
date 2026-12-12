@@ -41,7 +41,7 @@ GATE_EXEMPT_MODULES = [
     'workers/background.py',
     'learning/autonomous_learning.py',
     'learning/self_improvement.py',
-    'core/lok_capabilities.py',
+    'core/foundation/lok_capabilities.py',
     'core/foundation/loky_foundation.py',
     'core/memory/loky_daily_memory.py',  # منقولة إلى مجال memory (دفعة 6)
     'core/loky_extensions.py',
