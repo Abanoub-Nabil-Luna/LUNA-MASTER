@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T18:13:39.533246+00:00",
+  "generated_at_utc": "2026-12-12T18:14:03.366845+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -7731,8 +7731,8 @@
         "code_files": [
           "main.py",
           "modules/core/foundation/lok_core.py",
+          "modules/core/foundation/loky_foundation.py",
           "modules/core/lok_capabilities.py",
-          "modules/core/loky_foundation.py",
           "modules/core/loky_unified.py",
           "modules/core/luna_holographic_control_room.py",
           "modules/integration/gates.py",

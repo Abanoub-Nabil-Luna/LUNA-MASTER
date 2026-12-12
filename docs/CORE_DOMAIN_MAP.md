@@ -15,7 +15,7 @@
 - `loky_decision_journal` — مستورد من خارج core: 1
 - `loky_dialog_memory` — مستورد من خارج core: 2
 - `loky_dialogue_context` — مستورد من خارج core: 1
-- `loky_embeddings` — مستورد من خارج core: 3
+- `loky_embeddings` — مستورد من خارج core: 4
 - `loky_experience_reasoning` — مستورد من خارج core: 1
 - `loky_memory_factory` — مستورد من خارج core: 2
 - `loky_memory_graphiti` — مستورد من خارج core: 4
