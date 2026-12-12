@@ -24,7 +24,7 @@
 - `loky_vector_memory` — مستورد من خارج core: 1
 - `luna_retention` — مستورد من خارج core: 2
 
-## agents (25 وحدة)
+## agents (25 وحدة) — منقول جزئيًا (24/25)
 
 - `agent_task_lifecycle` — مستورد من خارج core: 3
 - `computer_control` — مستورد من خارج core: 6
@@ -52,7 +52,7 @@
 - `luna_subagents` — مستورد من خارج core: 3
 - `luna_windows_sandbox` — مستورد من خارج core: 4
 
-## voice (6 وحدة)
+## voice (6 وحدة) — منقول بالكامل (6/6)
 
 - `lok_wake_word` — مستورد من خارج core: 1
 - `loky_speech` — مستورد من خارج core: 11
@@ -61,7 +61,7 @@
 - `luna_emotion_prosody` — مستورد من خارج core: 2
 - `luna_voice_profiles` — مستورد من خارج core: 7
 
-## vision (2 وحدة)
+## vision (2 وحدة) — منقول بالكامل (2/2)
 
 - `lok_visual_avatar` — مستورد من خارج core: 2
 - `luna_avatar_display` — مستورد من خارج core: 2
@@ -78,7 +78,7 @@
 - `luna_gate` — مستورد من خارج core: 25
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
-## providers (9 وحدة)
+## providers (9 وحدة) — منقول بالكامل (9/9)
 
 - `lok_model_router` — مستورد من خارج core: 6
 - `lok_web` — مستورد من خارج core: 11
@@ -90,7 +90,7 @@
 - `loky_providers` — مستورد من خارج core: 3
 - `loky_v5_auto_router` — مستورد من خارج core: 5
 
-## foundation (19 وحدة)
+## foundation (19 وحدة) — منقول بالكامل (19/19)
 
 - `lok_assistant_profiles` — مستورد من خارج core: 7
 - `lok_automations` — مستورد من خارج core: 2
@@ -168,7 +168,7 @@
 - `luna_integrations` — مستورد من خارج core: 7
 - `luna_oauth` — مستورد من خارج core: 3
 
-## quality (9 وحدة)
+## quality (9 وحدة) — منقول جزئيًا (8/9)
 
 - `loky_hidden_dependencies` — مستورد من خارج core: 2
 - `loky_hypothesis_lab` — مستورد من خارج core: 1
@@ -202,5 +202,5 @@
 
 ## الحالة
 
-- `memory`: نُقلت فعليًا 16 من 16 وحدة إلى `modules/core/memory/` مع طبقة توافق في المسارات القديمة (دفعة 6). الباقي مصنَّف هنا ولم يُنقل بعد — راجع استيراداته واختباراته قبل نقله.
-- بقية المجالات: مصنّفة وموثقة هنا؛ النقل الفعلي يجري دفعةً لكل مجال مع طبقة توافق وقياس كامل مقابل الأساس.
+- كل وحدة مصنَّفة نُقلت فعليًا إلى مجلد مجالها تحت `modules/core/` مع طبقة توافق في المسارات القديمة (توجيه وحدة عبر sys.modules — الهوية والحالة بلا ازدواج). الاستثناءان محجوزان بقرار المالك ولم يُنقلا: `loky_legacy_agent_loop` (agents) و`loky_quality_lab` (quality) — لا تُنقلان آليًا.
+- الحزمتان الفيزيائيتان `core_vision/` و`core_voice/` (وكذلك `core_foundation/`) مقصودتان: تجنّب حجب حزم modules/vision وmodules/voice وmodules/foundation الحقيقية عندما تكون modules/core على sys.path.
