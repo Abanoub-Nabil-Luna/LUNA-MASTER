@@ -45,6 +45,7 @@ PROVIDERS_MODULES = (
 
 QUALITY_MODULES = (
     'loky_hidden_dependencies',
+    'loky_hypothesis_lab',
     'loky_knowledge_gap_detector',
     'loky_regression_detector',
     'loky_task_checkpoints',
