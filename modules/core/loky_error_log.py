@@ -1,10 +1,18 @@
 """Small, local, secret-scrubbing error log for LOKY."""
 from __future__ import annotations
 
-import re
 import threading
 from datetime import datetime
 from pathlib import Path
+
+from modules.foundation.secrets import SECRET_ASSIGNMENT_PATTERN, TOKEN_PATTERNS, scrub_text
+
+# علامات محلية محفوظة للتوافق مع سجلات وتقارير سابقة؛ ما عداها يُنظَّف
+# بخط الأنابيب المركزي (أوسع: يغطي عتبات أقصر وأنماطًا إضافية).
+_TOKEN_MARKERS = {
+    'openai_or_compatible_key': '[HIDDEN_OPENAI_KEY]',
+    'google_api_key': '[HIDDEN_GOOGLE_KEY]',
+}
 
 
 class ErrorLog:
@@ -16,10 +24,12 @@ class ErrorLog:
     @staticmethod
     def _clean(value: object) -> str:
         text = str(value or "")
-        text = re.sub(r"(?i)(api[_ -]?key|access[_ -]?token|authorization|secret)\s*[:=]\s*[^\s,;]+",
-                      r"\1=[HIDDEN]", text)
-        text = re.sub(r"\bsk-[A-Za-z0-9_-]{12,}\b", "[HIDDEN_OPENAI_KEY]", text)
-        text = re.sub(r"\bAIza[0-9A-Za-z_-]{20,}\b", "[HIDDEN_GOOGLE_KEY]", text)
+        text = SECRET_ASSIGNMENT_PATTERN.sub(lambda m: f"{m.group(1)}=[HIDDEN]", text)
+        for name, pattern in TOKEN_PATTERNS:
+            marker = _TOKEN_MARKERS.get(name)
+            if marker:
+                text = pattern.sub(marker, text)
+        text = scrub_text(text, replacement="[HIDDEN]")
         return text[:1200].replace("\x00", "")
 
     def record(self, component: str, error: object, *, detail: str = "") -> Path:

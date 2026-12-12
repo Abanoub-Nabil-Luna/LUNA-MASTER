@@ -3,7 +3,7 @@
 
 تُدمج هنا أفضل ما في الأنظمة السابقة — خط أنابيب `sanitize_log_text` المُختبَر
 في `loky_safety_net` (ترتيب التنظيف المثبت) وأنماط التوكينات الأوسع من
-`outbound_guard` (gsk_/AIza/xox) وعتبات `sk-` الأدق (≥16):
+`outbound_guard` (gsk_/AIza/xox) بالعتبات الموحدة الأوسع المدموجة من كل الأنظمة السابقة (≥8-20):
 - `TOKEN_PATTERNS` — أنماط التوكينات المعروفة بالاسم (كشف بلا قيم).
 - `scrub_text()` — التنظيف الكامل لسجل نصي (قناع موحد لكل الفئات).
 - `detect()` — أسماء أنماط الأسرار الموجودة في نص (بلا قيم أبدًا).
@@ -22,20 +22,29 @@ DEFAULT_REPLACEMENT = '[redacted]'
 TOKEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ('private_key', re.compile(
         r'-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----', re.IGNORECASE)),
-    ('openai_or_compatible_key', re.compile(r'\bsk-[A-Za-z0-9_-]{16,}\b')),
-    ('groq_key', re.compile(r'\bgsk_[A-Za-z0-9_-]{16,}\b')),
-    ('google_api_key', re.compile(r'\bAIza[0-9A-Za-z_-]{30,}\b')),
-    ('aws_access_key', re.compile(r'\bAKIA[0-9A-Z]{16}\b')),
-    ('github_token', re.compile(r'\bgh[pousr]_[A-Za-z0-9_]{20,}\b')),
+    # العتبات الموحدة = الأوسع بين الأنظمة السابقة (safety_net 16 / logging_setup
+    # وgroup6 8-12): البادئات مميزة ولا يُعرف عنها إيجابيات كاذبة عمليًا.
+    ('openai_or_compatible_key', re.compile(r'\bsk-[A-Za-z0-9_-]{8,}\b')),
+    ('groq_key', re.compile(r'\bgsk_[A-Za-z0-9_-]{8,}\b')),
+    ('google_api_key', re.compile(r'\bAIza[0-9A-Za-z_-]{20,}\b')),
+    ('aws_access_key', re.compile(r'\bAKIA[0-9A-Z]{12,}\b')),
+    ('github_token', re.compile(
+        r'\b(?:gh[pousr]_[A-Za-z0-9_]{8,}|github_pat_[A-Za-z0-9_]{20,})\b')),
     ('slack_token', re.compile(r'\bxox[baprs]-[A-Za-z0-9-]{10,}\b')),
     ('bearer_token', re.compile(
         r'\bBearer\s+[A-Za-z0-9._~+/=-]{20,}', re.IGNORECASE)),
 )
 
+# نمط التوكينات المجمّع (بلا private_key — كتلة كاملة تُعالَج بنمطها البنيوي).
+# يُبنى من TOKEN_PATTERNS وحدها: أي توسعة مستقبلية تنتقل لكل المستهلكين تلقائيًا.
+ANY_TOKEN_PATTERN = re.compile('|'.join(
+    f'(?:{pattern.pattern})' for name, pattern in TOKEN_PATTERNS
+    if name != 'private_key'))
+
 # حقول التخصيص الحساسة (key=value / "key": "value" / ?key=value).
 _SENSITIVE_LOG_KEYS = (
     r'api[-_]?key|access[-_]?token|refresh[-_]?token|token|secret|password|'
-    r'passwd|authorization|cookie|session|client[-_]?secret|private[-_]?key'
+    r'passwd|authorization|bearer|cookie|session|client[-_]?secret|private[-_]?key'
 )
 SECRET_ASSIGNMENT_PATTERN = re.compile(
     rf'(?i)\b({_SENSITIVE_LOG_KEYS})\b(\s*[:=]\s*)'
@@ -81,7 +90,7 @@ SECRET_LIKE_PATTERN = re.compile(
     r'|AKIA[0-9A-Z]{16}'
     r'|gh[pousr]_[A-Za-z0-9_]{20,}'
     r'|xox[baprs]-[A-Za-z0-9-]{10,}'
-    r'|AIza[0-9A-Za-z_-]{30,}'
+    r'|AIza[0-9A-Za-z_-]{20,}'
     r')'
 )
 

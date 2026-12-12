@@ -101,8 +101,18 @@ class SemanticMemory:
         return datetime.now().isoformat(timespec='seconds')
 
     # ---- إضافة
-    def add(self, text: str, kind: str = 'semantic', project: str = 'personal', source: str = 'user') -> dict[str, Any]:
-        """يرجّع {'action': added|duplicate|merged|replaced|rejected, 'item':..., 'previous':...}"""
+    def add(self, text, kind: str = 'semantic', project: str = 'personal', source: str = 'user') -> dict[str, Any]:
+        """يقبل نصًا واحدًا (str) أو دفعة (list) — شكل الإدخال الموحد للعقد.
+
+        - str → {'action': added|duplicate|merged|replaced|rejected, 'item':..., 'previous':...}
+        - list → {'action': 'added' إن أُضيف واحد فأكثر وإلا 'rejected',
+                  'count': len, 'added': عدد المضاف فعليًا, 'items': [نتيجة كل عنصر]}
+        """
+        if isinstance(text, (list, tuple)):
+            results = [self.add(t, kind=kind, project=project, source=source) for t in text]
+            added = sum(1 for r in results if r.get('action') == 'added')
+            return {'action': 'added' if added else 'rejected',
+                    'count': len(results), 'added': added, 'items': results}
         text = re.sub(r'\s+', ' ', str(text or '')).strip()
         if not text:
             return {'action': 'rejected', 'reason': 'فاضي'}

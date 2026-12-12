@@ -42,6 +42,7 @@ from typing import Any, Callable
 
 import luna_gate  # البوابة المركزية — قرار الصلاحية عند نقطة التنفيذ (D-03)
 from modules.foundation.permissions import PermissionDenied
+from modules.foundation.secrets import looks_like_secret
 
 USER_AGENT = "Mozilla/5.0 (compatible; LOKY-Assistant/2.0; +local-desktop-assistant)"
 ALLOWED_PORTS = {80, 443, 8080, 8443}
@@ -816,9 +817,8 @@ _FRESH = re.compile(
     r"توقع|توقّع|المتوقع|متوقع|تنبؤ|تنبأ|forecast|predict|outlook|"
     r"who is the|what is the latest|how much is)", re.I)
 _SKIP_LOCAL = re.compile(r"^(?:افتح|شغل|اغلق|أغلق|احفظ|اكتب|ذكرني|فكرني|حلل|اقرأ|حوّل|حول|أنشئ|انشئ|اعرض|فعّل|عطّل)\s", re.I)
-_SENSITIVE = re.compile(
-    r"(gsk_[A-Za-z0-9]{10,}|sk-[A-Za-z0-9]{10,}|api[_ -]?key|password|passwd|كلمة (?:المرور|السر)|"
-    r"كلمه (?:المرور|السر)|\b\d{13,19}\b|[\w.+-]+@[\w-]+\.[\w.]+|\b(?:\d[ -]?){13,19}\b)", re.I)
+_NONTOKEN_SENSITIVE = re.compile(
+    r"\b\d{13,19}\b|[\w.+-]+@[\w-]+\.[\w.]+|\b(?:\d[ -]?){13,19}\b", re.I)
 _FACTUAL_LOOKUP = re.compile(
     r"(ما هو|ما هي|من هو|من هي|مين|هل|لماذا|ليه|كيف|ازاي|إزاي|ما الفرق|ما سبب|"
     r"what is|who is|why|how does|where is|when did)", re.I)
@@ -828,7 +828,7 @@ _PERSONAL_CONTEXT = re.compile(
 
 
 def looks_sensitive(text: str) -> bool:
-    return bool(_SENSITIVE.search(text or ""))
+    return looks_like_secret(text) or bool(_NONTOKEN_SENSITIVE.search(text or ""))
 
 
 def needs_web(message: str) -> bool:

@@ -8,10 +8,11 @@ import re
 from pathlib import Path
 from typing import Any
 
-_SECRET_PATTERNS = [
-    re.compile(r"(?:sk-[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,})"),
-    re.compile(r"(?i)(?:api[_ -]?key|password|كلمة المرور|مفتاح api)\s*[:=]\s*\S+"),
-]
+from modules.foundation.secrets import SECRET_ASSIGNMENT_PATTERN, TOKEN_PATTERNS
+
+# كشف الأسرار من المصدر المركزي: توكينات معروفة (بالعتبة الموحدة الأوسع)
+# + تخصيصات key=value (أوسع من القائمة المحلية السابقة).
+_SECRET_PATTERNS = tuple(p for _, p in TOKEN_PATTERNS) + (SECRET_ASSIGNMENT_PATTERN,)
 
 
 class FineTuningError(RuntimeError):

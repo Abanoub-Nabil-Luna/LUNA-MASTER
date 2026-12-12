@@ -49,7 +49,14 @@ class SemanticAdapter:
         self._label = str(label or 'engine')
 
     # ---- كتابة
-    def add(self, texts: list[str], metas: list[dict] | None = None) -> int:
+    def add(self, texts, metas: list[dict] | None = None) -> int:
+        """يقبل نصًا واحدًا (str) أو دفعة (list) — شكل الإدخال الموحد للعقد.
+
+        الإرجاع int (عدد المُخزَّن كما يقدّمه المحرك) — الشكل مختلف عن
+        SemanticMemory.add (dict) وهذا التضارب مثبت في حزمة التوافق.
+        """
+        if isinstance(texts, str):
+            texts = [texts]
         texts = [str(t or '').strip() for t in (texts or [])]
         texts = [t for t in texts if t]
         _reject_secrets(texts)

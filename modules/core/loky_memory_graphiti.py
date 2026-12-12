@@ -114,11 +114,13 @@ class GraphitiMemory:
 
     # --- الواجهة الموحدة ---
 
-    def add(self, texts: list[str], metas: list[dict] | None = None) -> int:
-        """إضافة حلقات (episodes) نصية — يرجع عدد العناصر المضافة."""
+    def add(self, texts, metas: list[dict] | None = None) -> int:
+        """إضافة حلقات (episodes) نصية — يقبل str أو list ويرجع عدد العناصر."""
         from loky_memory_factory import MemoryBackendError
         from modules.foundation.secrets import looks_like_secret
 
+        if isinstance(texts, str):
+            texts = [texts]
         texts = [str(t or '').strip() for t in (texts or [])]
         texts = [t for t in texts if t]
         if not texts:

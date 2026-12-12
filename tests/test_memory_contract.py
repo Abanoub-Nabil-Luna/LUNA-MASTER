@@ -44,6 +44,8 @@ class FakeEngine:
         self.closed = False
 
     def add(self, texts, metas=None):
+        if isinstance(texts, str):
+            texts = [texts]
         metas = metas or [{} for _ in texts]
         for text, meta in zip(texts, metas):
             self.rows.append((str(text), dict(meta)))
@@ -69,6 +71,8 @@ class FullEngine(FakeEngine):
         from loky_memory_factory import MemoryBackendError
         from modules.foundation.secrets import looks_like_secret
 
+        if isinstance(texts, str):
+            texts = [texts]
         clean = [str(t or '').strip() for t in (texts or [])]
         clean = [t for t in clean if t]
         for t in clean:
@@ -116,6 +120,20 @@ def _assert_contract(store, *, add_shape: str):
         assert int(stored or 0) == 1
     else:
         assert isinstance(stored, dict) and stored['action'] == 'added'
+
+    # ---- شكل الإدخال الموحد (المرحلة الثانية): str أو list في كل المسارات
+    single = store.add('نص مفرد بشكل الإدخال الموحد')
+    if add_shape == 'int':
+        assert int(single or 0) == 1
+    else:
+        assert isinstance(single, dict) and single['action'] == 'added'
+    batch = store.add(['نص الدفعة الأولى', 'نص الدفعة الثانية'])
+    if add_shape == 'int':
+        assert int(batch or 0) == 2
+    else:
+        assert isinstance(batch, dict) and batch['action'] == 'added'
+        assert batch['count'] == 2 and batch['added'] == 2
+        assert isinstance(batch['items'], list) and len(batch['items']) == 2
 
     # ---- الأسرار مرفوضة قبل أي تخزين (كل المسارات بلا استثناء)
     for secret in SECRET_SAMPLES:
@@ -201,11 +219,13 @@ def test_rejection_happens_before_storage(monkeypatch, tmp_path):
 
 
 def test_known_contract_divergences_are_pinned():
-    """تضاربات تواقيع موثقة بين العقد المرجعي والغلاف — مثبتة كي لا تنمو بصمت.
+    """تضاربات موثقة بين العقد المرجعي والغلاف — مثبتة كي لا تنمو بصمت.
 
-    توحيدها عمل متعمد لدفعة قادمة (لا نهاجر التواقيع بصمت هنا):
-    1. add: SemanticMemory.add(text: str) → dict؛ SemanticAdapter.add(texts: list) → int.
-    2. الفلترة: SemanticMemory بـkind/project؛ الغلاف يمرر metas كما هي.
+    1. add: شكل الإدخال وحّدته المرحلة الثانية (كلاهما يقبل str أو list) —
+       يغطيه test_add_accepts_str_and_list_on_both_sides أدناه.
+    2. ما يظل مثبتًا (توحيده عمل متعمد لدفعة قادمة):
+       - شكل الإرجاع: SemanticMemory.add → dict؛ SemanticAdapter.add → int.
+       - الفلترة: SemanticMemory بـkind/project؛ الغلاف يمرر metas كما هي.
     أي تضارب جديد يفشل حزمة التوافق (تبحث الحزمة عن التواقيع الحالية).
     """
     import inspect

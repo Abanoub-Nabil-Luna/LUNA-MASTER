@@ -73,3 +73,20 @@ def test_day_notes_do_not_carry_into_next_calendar_day(tmp_path, monkeypatch):
     saturday_context = memory.prompt_context()
     assert "ملاحظة خاصة بيوم الجمعة" not in saturday_context
     assert "تفضيلات ثابتة صرّح بها المستخدم" not in saturday_context
+
+
+def test_max_days_retention_is_enforced_on_write(tmp_path):
+    """المرحلة الثانية (§7.2): الحد المعلن (45 يومًا) يُفرض فعليًا عند الكتابة."""
+    from datetime import datetime, timedelta
+
+    mem = DailyAdaptiveMemory(tmp_path)
+    old_key = (datetime.now() - timedelta(days=60)).date().isoformat()
+    recent_key = (datetime.now() - timedelta(days=5)).date().isoformat()
+    with mem._lock:
+        data = mem._read()
+        data["days"][old_key] = {"messages": 3}
+        data["days"][recent_key] = {"messages": 2}
+        mem._write(data)
+    reloaded = mem._read()
+    assert old_key not in reloaded["days"]
+    assert recent_key in reloaded["days"]

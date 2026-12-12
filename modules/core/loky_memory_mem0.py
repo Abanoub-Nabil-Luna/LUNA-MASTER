@@ -88,10 +88,12 @@ class Mem0Memory:
                 raise Mem0MemoryError(f'تعذر تهيئة mem0 بالإعداد المحلي: {type(exc).__name__}') from exc
         return self._client
 
-    def add(self, texts: list[str], metas: list[dict] | None = None) -> int:
+    def add(self, texts, metas: list[dict] | None = None) -> int:
         from loky_memory_factory import MemoryBackendError
         from modules.foundation.secrets import looks_like_secret
 
+        if isinstance(texts, str):
+            texts = [texts]
         texts = [str(t or '').strip() for t in (texts or [])]
         texts = [t for t in texts if t]
         if not texts:

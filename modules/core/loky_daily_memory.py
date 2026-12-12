@@ -11,7 +11,7 @@ import os
 import re
 import tempfile
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -91,6 +91,9 @@ class DailyAdaptiveMemory:
             return _default()
 
     def _write(self, data: dict[str, Any]) -> None:
+        # فرض قاعدة الاحتفاظ المعلنة (max_days): الأيام الأقدم من الحد تُحذف
+        # عند كل كتابة — قبل المرحلة الثانية كان الحد معلنًا بلا تنفيذ.
+        self._prune_old_days(data)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         data["updated_at"] = _now().isoformat(timespec="seconds")
         fd, temp_name = tempfile.mkstemp(prefix="daily_memory_", suffix=".tmp", dir=str(self.path.parent))
@@ -109,6 +112,23 @@ class DailyAdaptiveMemory:
     @staticmethod
     def _day_key(now: datetime | None = None) -> str:
         return (now or _now()).date().isoformat()
+
+    def _prune_old_days(self, data: dict[str, Any]) -> int:
+        """حذف أيام أقدم من max_days — فشل-محافظ: يوم بمفتاح غير قابل للتحليل يُبقى."""
+        days = data.get("days")
+        if not isinstance(days, dict):
+            return 0
+        cutoff = (_now() - timedelta(days=self.max_days)).date().isoformat()
+        stale = []
+        for key in days:
+            try:
+                if str(key) < cutoff:
+                    stale.append(key)
+            except (TypeError, ValueError):
+                continue
+        for key in stale:
+            days.pop(key, None)
+        return len(stale)
 
     def _day(self, data: dict[str, Any], key: str | None = None) -> dict[str, Any]:
         key = key or self._day_key()

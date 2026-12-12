@@ -64,13 +64,6 @@ GATE_EXEMPT_MODULES = [
 # في الذاكرة صار من looks_like_secret المركزية.)
 SECRET_PATTERN_EXEMPT_MODULES = [
     'main.py',  # fallback دفاعي لمعالج الانهيار المبكر (قبل توفر الاستيرادات)
-    'core/lok_web.py',
-    'core/loky_error_log.py',
-    'core/loky_finetuning.py',
-    'core/loky_group6.py',
-    'core/loky_windows_native.py',
-    'foundation/logging_setup.py',
-    'integration/loky_mcp_client.py',
 ]
 
 # أشكال التوكينات المعروفة — وجودها في re.compile خارج foundation/secrets.py
@@ -100,7 +93,8 @@ PROVIDER_DIRECT_EXEMPT_MODULES = [
     'core/lok_partial_features.py',  # رؤية Qwen عبر Groq — قرار تصميمي موثق (يحتاج اختبار جهاز قبل أي نقل)
     'core/loky_computer_agent.py',   # GeminiVision لتحكم الكمبيوتر — قرار تصميمي موثق
     'core/loky_embeddings.py',       # تضمينات محلية/خاصة بالفهرسة
-    'core/loky_providers.py',        # راوتر النقل (speech/litellm) — دمجه في الموجّه دفعة قادمة
+    'core/loky_providers.py',        # مكون نقل مرجعي قابل للحقن — بلا استيراد من كود التشغيل
+                                     # (قاطع دائرةه دُمج في ModelRouter — المرحلة الثانية §8.2)
     'core/loky_speech.py',           # STT/TTS
     'study/loky_media_study_tools.py',  # تفريغ/وسائط الدراسة
     'learning/autonomous_learning.py',

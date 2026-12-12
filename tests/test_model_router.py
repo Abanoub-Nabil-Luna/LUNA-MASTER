@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lok_model_router import ModelRouter, ModelRouterError
 
@@ -454,3 +455,77 @@ def test_nvidia_api_key_is_redacted_from_provider_errors(monkeypatch):
     safe = router._safe_error(RuntimeError("authentication failed nvapi-sensitive-value"))
     assert "nvapi-sensitive-value" not in safe
     assert "[REDACTED]" in safe
+
+
+# ── قاطع الدائرة العابر للنداءات (مدموج من ProviderRouter — المرحلة الثانية §8.2) ──
+
+def _breaker_router(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "groq-secret")
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
+    monkeypatch.delenv("LOKY_PROVIDER_FALLBACKS", raising=False)
+    monkeypatch.setenv("LOKY_PROVIDER", "groq")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "off")
+    return ModelRouter.from_env()
+
+
+def test_breaker_trips_after_full_transient_failure_and_skips_down_provider(monkeypatch):
+    router = _breaker_router(monkeypatch)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls.append(provider)
+        if provider == "groq":
+            raise ModelRouterError("HTTP 503: high demand")
+        return "رد من Gemini"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+
+    with pytest.raises(ModelRouterError):
+        router.complete_with_info([{"role": "user", "content": "أول نداء"}])
+    assert router.breaker_status().get("groq", 0) > 0
+
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
+    result = router.complete_with_info([{"role": "user", "content": "ثاني نداء"}])
+    assert result["provider"] == "gemini"
+    assert calls.count("groq") == 2
+    assert calls[-1] == "gemini"
+
+
+def test_breaker_tries_everyone_when_all_providers_are_down(monkeypatch):
+    router = _breaker_router(monkeypatch)
+    monkeypatch.setattr(
+        router, "_request",
+        lambda *a, **k: (_ for _ in ()).throw(ModelRouterError("HTTP 503: high demand")))
+
+    with pytest.raises(ModelRouterError):
+        router.complete_with_info([{"role": "user", "content": "أول"}])
+    with pytest.raises(ModelRouterError):
+        router.complete_with_info([{"role": "user", "content": "ثاني"}])
+
+
+def test_breaker_never_trips_on_auth_errors_and_expires_after_cooldown(monkeypatch):
+    router = _breaker_router(monkeypatch)
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        raise ModelRouterError("HTTP 401: invalid api key")
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    with pytest.raises(ModelRouterError):
+        router.complete_with_info([{"role": "user", "content": "نداء"}])
+    assert router.breaker_status() == {}
+
+    monkeypatch.setenv("LOKY_PROVIDER_COOLDOWN_S", "0.05")
+    def flaky_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        if provider == "groq":
+            raise ModelRouterError("HTTP 503: high demand")
+        return "رد"
+
+    router2_calls = []
+    monkeypatch.setattr(router, "_request",
+                        lambda *a, **k: router2_calls.append(a[0]) or (_ for _ in ()).throw(ModelRouterError("HTTP 503: high demand")))
+    with pytest.raises(ModelRouterError):
+        router.complete_with_info([{"role": "user", "content": "نداء"}])
+    import time as _time
+    _time.sleep(0.06)
+    assert router.breaker_status() == {}

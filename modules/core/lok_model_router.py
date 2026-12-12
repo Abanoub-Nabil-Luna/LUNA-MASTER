@@ -66,6 +66,7 @@ class ModelRouter:
         self.last_used_provider = self.provider
         self.last_used_model = self.model
         self.last_fallback_used = False
+        self._down_until: dict[str, float] = {}   # قاطع الدائرة: مزود هابط حتى وقتٍ ما
         self._tls = threading.local()      # purpose/timeout لكل خيط (الكمبيوتر والموبايل بيستخدموا نفس الراوتر)
         self._thinking_variant: dict[str, Any] = {}   # أنهي إعداد thinking بيقبله كل موديل Gemini
         self.timings: list[dict[str, Any]] = []        # آخر الطلبات: مين رد وبعد قد إيه (للتشخيص)
@@ -197,7 +198,8 @@ class ModelRouter:
     def status(self) -> dict[str, Any]:
         return {"provider": self.provider, "model": self.model,
                 "endpoint": self.endpoint, "ready": self.is_ready(),
-                "key_env": self.api_key_env or None}
+                "key_env": self.api_key_env or None,
+                "cooldowns": self.breaker_status()}
 
     def complete(self, messages: list[dict[str, Any]], *, temperature: float = 0.7,
                  max_tokens: int = 2048, purpose: str = "chat",
@@ -246,6 +248,14 @@ class ModelRouter:
         # موديل Google قالت عليه «no longer available» ما نضيّعش وقت نجرّبه تاني في نفس الجلسة
         alive = [p for p in plan if (p[0], p[1]) not in self._dead_models]
         plan = alive or plan
+        # قاطع الدائرة العابر للنداءات (نقطة القوة المدموجة من ProviderRouter):
+        # مزود فشل فشلًا كاملًا مؤقتًا في نداء سابق يأخذ مدة راحة — ما لم يهبط
+        # كل المسارات، فنجرّب الجميع بدل ما نفشل فورًا.
+        now = time.monotonic()
+        providers_in_plan = dict.fromkeys(candidate[0] for candidate in plan)
+        cooling = [name for name in providers_in_plan if self._down_until.get(name, 0) > now]
+        if cooling and len(cooling) < len(providers_in_plan):
+            plan = [candidate for candidate in plan if self._down_until.get(candidate[0], 0) <= now]
         has_images = any(isinstance(m, dict) and m.get("images") for m in messages)
         if has_images and not allow_cloud:
             raise ModelRouterError(
@@ -264,8 +274,12 @@ class ModelRouter:
                 )
         budget = self._reply_budget()
         if purpose == "chat" and budget > 0 and plan:
-            return self._race(plan, messages, temperature, max_tokens, purpose, primary,
-                              errors, attempts, started, budget)
+            try:
+                return self._race(plan, messages, temperature, max_tokens, purpose, primary,
+                                  errors, attempts, started, budget)
+            except ModelRouterError:
+                self._trip_breakers(attempts)
+                raise
         auth_failed_providers: set[str] = set()
         for position, (provider, model, endpoint, key) in enumerate(plan):
             if provider in auth_failed_providers:
@@ -319,6 +333,7 @@ class ModelRouter:
                     auth_failed_providers.add(provider)
                 # Continue only through the explicitly configured provider/model order.
                 continue
+        self._trip_breakers(attempts)
         self._record_timing(purpose, attempts, time.monotonic() - started, ok=False)
         raise ModelRouterError(self._friendly_failure(errors, attempts))
 
@@ -441,6 +456,35 @@ class ModelRouter:
         raise ModelRouterError(self._friendly_failure(errors, attempts, hard))
     OVERLOAD_RETRY_DELAY = 1.5
     _dead_models: set = set()
+
+    def _breaker_cooldown(self) -> float:
+        """مدة راحة قاطع الدائرة (LOKY_PROVIDER_COOLDOWN_S، الافتراضي 60 ثانية)."""
+        try:
+            return max(0.0, float(os.getenv("LOKY_PROVIDER_COOLDOWN_S", "60")))
+        except ValueError:
+            return 60.0
+
+    def _trip_breakers(self, attempts: list[dict[str, Any]]) -> None:
+        """فتح قاطع الدائرة: مزود فشلت كل محاولاته في النداء فشلًا مؤقتًا (زحمة/بطء/انقطاع)
+        يأخذ مدة راحة قبل أي نداء جديد — كي لا يُزاحم مزود هابط في كل رسالة.
+        أخطاء المصادقة والمفاتيح الناقصة لا تُفتح لها راحة (تُصلَح بالإعداد وتُكتشف فورًا)."""
+        by_provider: dict[str, list[str]] = {}
+        for attempt in attempts or []:
+            by_provider.setdefault(str(attempt.get("provider") or ""), [])
+            by_provider[attempt.get("provider") or ""].append(str(attempt.get("error") or ""))
+        cooldown = self._breaker_cooldown()
+        now = time.monotonic()
+        for provider, errs in by_provider.items():
+            if not provider or not errs:
+                continue
+            if all(errs) and all(self._is_overload(e) or "Timeout" in e or "تعذر الاتصال" in e for e in errs):
+                self._down_until[provider] = now + cooldown
+
+    def breaker_status(self) -> dict[str, float]:
+        """المزودون في فترة راحة قاطع الدائرة والثواني المتبقية — للتشخيص بلا أسرار."""
+        now = time.monotonic()
+        return {provider: round(remaining - now, 1)
+                for provider, remaining in self._down_until.items() if remaining > now}
 
     @staticmethod
     def _is_transient_overload(text: str) -> bool:
