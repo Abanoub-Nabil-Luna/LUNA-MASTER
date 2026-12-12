@@ -8,18 +8,20 @@ import {
   LUNA_BREATHING_SUPPORT_BONES
 } from "./luna-glb-contract.js";
 
-function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = null, externalImage = false } = {}) {
+function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = null, externalImage = false, vertexCount = 1 } = {}) {
   const names = [...LUNA_ARKIT_CHANNELS, ...LUNA_VISEME_CHANNELS]
     .filter(name => name !== missingMorph);
   const accessors = [];
   const bufferViews = [];
   const binaryParts = [];
 
-  bufferViews.push({ buffer: 0, byteOffset: 0, byteLength: 12 });
+  const baseBytes = vertexCount * 12;
+  const morphBytes = vertexCount * 12;
+  bufferViews.push({ buffer: 0, byteOffset: 0, byteLength: baseBytes });
   accessors.push({
     bufferView: 0,
     componentType: 5126,
-    count: 1,
+    count: vertexCount,
     type: "VEC3",
     min: [-1, 0, 0],
     max: [1, 0, 0]
@@ -28,18 +30,18 @@ function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = 
     const accessorIndex = accessors.length;
     const viewIndex = bufferViews.length;
     const zero = name === zeroMorph || name === "viseme_sil";
-    const values = Buffer.alloc(12);
+    const values = Buffer.alloc(morphBytes);
     values.writeFloatLE(zero ? 0 : 0.01, 0);
     binaryParts.push(values);
     bufferViews.push({
       buffer: 0,
-      byteOffset: 12 + (viewIndex - 1) * 12,
-      byteLength: 12
+      byteOffset: baseBytes + (viewIndex - 1) * morphBytes,
+      byteLength: morphBytes
     });
     accessors.push({
       bufferView: viewIndex,
       componentType: 5126,
-      count: 1,
+      count: vertexCount,
       type: "VEC3",
       min: zero ? [0, 0, 0] : [0.01, 0, 0],
       max: zero ? [0, 0, 0] : [0.01, 0, 0]
@@ -55,7 +57,7 @@ function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = 
   }
   nodes.push({ name: "Face", mesh: 0, skin: 0 });
   const skinJoints = boneNames.map(name => nodes.findIndex(node => node.name === name));
-  const binary = Buffer.concat([Buffer.alloc(12), ...binaryParts]);
+  const binary = Buffer.concat([Buffer.alloc(baseBytes), ...binaryParts]);
   const document = {
     asset: { version: "2.0", generator: "LUNA final model contract test" },
     scene: 0,
@@ -220,9 +222,10 @@ describe("LUNA final GLB contract", () => {
 });
 
   it("sparsifies dense ARKit and viseme targets without changing the strict GLB contract", () => {
-    const input = toGlb(makeGlbDocument());
+    const input = toGlb(makeGlbDocument({ vertexCount: 100 }));
     const result = sparsifyMorphTargets(input);
 
+    expect(result.bytes.length).toBeLessThan(input.length);
     expect(result.report.targetCount).toBe(67);
     expect(result.report.convertedAccessorCount).toBe(66);
     expect(result.report.neutralTargetCount).toBe(1);
