@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -151,6 +150,7 @@ def _normalise_rig(mesh: Any, armature: Any) -> dict[str, str]:
 
     if mapping:
         bpy = __import__("bpy")
+        bpy.ops.object.select_all(action="DESELECT")
         bpy.context.view_layer.objects.active = armature
         armature.select_set(True)
         bpy.ops.object.mode_set(mode="EDIT")
@@ -287,7 +287,7 @@ def _resize_and_pack_textures(bpy: Any, max_edge: int) -> list[dict[str, Any]]:
     return reports
 
 
-def _validate_face_and_eye_controls(mesh: Any) -> dict[str, Any]:
+def _validate_face_and_eye_controls(mesh: Any, armature: Any) -> dict[str, Any]:
     key_blocks = mesh.data.shape_keys.key_blocks
     missing = [name for name in ARKIT_CHANNELS if key_blocks.get(name) is None]
     if missing:
@@ -301,7 +301,7 @@ def _validate_face_and_eye_controls(mesh: Any) -> dict[str, Any]:
         "eye_gaze_morph_fallback": EYE_GAZE_CHANNELS,
         "eye_bones_present": [
             name for name in ("LeftEye", "RightEye")
-            if name in {bone.name for obj in bpy.data.objects if obj.type == "ARMATURE" for bone in obj.data.bones}
+            if name in {bone.name for bone in armature.data.bones}
         ],
     }
 
@@ -328,7 +328,7 @@ def convert(args: argparse.Namespace) -> dict[str, Any]:
     arkit = _ensure_arkit(mesh)
     renamed_bones = _normalise_rig(mesh, armature)
     visemes = _create_visemes(mesh)
-    eye_report = _validate_face_and_eye_controls(mesh)
+    eye_report = _validate_face_and_eye_controls(mesh, armature)
     textures = _resize_and_pack_textures(bpy, int(args.max_texture_edge))
 
     # Keep the GLB focused: one body mesh, one armature, no source cameras/lights.
