@@ -202,14 +202,6 @@ def analyze_camera(
     stable_frames = int(str(env.get("LOKY_GESTURE_STABLE_FRAMES", "3")).strip() or 3)
 
     capture = capture_factory(index) if capture_factory else cv2.VideoCapture(index)
-    if not getattr(capture, "read", lambda: (False, None))[0] if capture_factory is None else False:
-        return {
-            "status": "error_camera_unavailable",
-            "feature": FEATURE_ID,
-            "error": "تعذر فتح الكاميرا " + str(index) + " — قد تكون مشغولة أو محجوبة بإعدادات الخصوصية.",
-            "gestures_fired": [],
-        }
-
     hands = mp.solutions.hands.Hands(static_image_mode=False, max_num_hands=2)
     stabilizer = GestureStabilizer(stable_frames)
     fired: list = []
@@ -219,6 +211,13 @@ def analyze_camera(
         while running:
             ok, frame = capture.read()
             if not ok:
+                if frames == 0:
+                    return {
+                        "status": "error_camera_unavailable",
+                        "feature": FEATURE_ID,
+                        "error": "تعذر فتح الكاميرا " + str(index) + " — قد تكون مشغولة أو محجوبة بإعدادات الخصوصية.",
+                        "gestures_fired": [],
+                    }
                 break
             frames += 1
             if cv2 is not None and hasattr(cv2, "cvtColor"):
