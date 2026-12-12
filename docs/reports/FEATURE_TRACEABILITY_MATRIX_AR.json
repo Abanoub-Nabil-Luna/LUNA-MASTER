@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-11T16:47:19.575330+00:00",
+  "generated_at_utc": "2026-12-12T01:17:14.589284+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -5887,8 +5887,12 @@
           "adaptive_personas",
           "adaptive_personas"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "adaptive_personas"
+        ],
         "capability_label": "شخصيات وأساليب تفاعل قابلة للتبديل"
       },
       "verified_complete": false,
@@ -5918,8 +5922,12 @@
           "multi_perspective_reasoning",
           "multi_perspective_reasoning"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "multi_perspective_reasoning"
+        ],
         "capability_label": "مراجعة القرارات من زوايا متعددة"
       },
       "verified_complete": false,
@@ -5949,8 +5957,12 @@
           "mission_briefings",
           "mission_briefings"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "mission_briefings"
+        ],
         "capability_label": "ملخص حالة ومهام على هيئة إحاطة"
       },
       "verified_complete": false,
@@ -6018,8 +6030,12 @@
           "proactive_context",
           "proactive_context"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "proactive_context"
+        ],
         "capability_label": "اقتراح المساعدة حسب سياق العمل"
       },
       "verified_complete": false,
@@ -6098,8 +6114,12 @@
           "spatial_hologram",
           "spatial_hologram"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "spatial_hologram"
+        ],
         "capability_label": "عرض هولوجرام أو واقع معزز"
       },
       "verified_complete": false,
@@ -6205,8 +6225,12 @@
           "device_health_briefing",
           "device_health_briefing"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "device_health_briefing"
+        ],
         "capability_label": "إحاطة بصحة الجهاز وأدائه"
       },
       "verified_complete": false,
@@ -6237,8 +6261,12 @@
           "personal_learning_paths",
           "personal_learning_paths"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "personal_learning_paths"
+        ],
         "capability_label": "خطط تعلم تتكيف مع التقدم"
       },
       "verified_complete": false,
@@ -6268,8 +6296,12 @@
           "privacy_modes",
           "privacy_modes"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "privacy_modes"
+        ],
         "capability_label": "أوضاع خصوصية واضحة وتحكم سريع"
       },
       "verified_complete": false,
@@ -6376,8 +6408,12 @@
           "user_preferences",
           "user_preferences"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "user_preferences"
+        ],
         "capability_label": "ملف شخصية وتفضيلات المستخدم"
       },
       "verified_complete": false,
@@ -6405,8 +6441,12 @@
           "conversation_learning",
           "conversation_learning"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "conversation_learning"
+        ],
         "capability_label": "التعلم من المحادثات"
       },
       "verified_complete": false,
@@ -6438,8 +6478,12 @@
           "context_awareness",
           "context_awareness"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "context_awareness"
+        ],
         "capability_label": "السياق والنافذة النشطة"
       },
       "verified_complete": false,
@@ -6500,8 +6544,12 @@
           "answer_review",
           "answer_review"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "answer_review"
+        ],
         "capability_label": "مراجعة الإجابات واكتشاف الأخطاء"
       },
       "verified_complete": false,
@@ -6682,8 +6730,12 @@
           "voice_personas",
           "voice_personas"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "voice_personas"
+        ],
         "capability_label": "الأصوات والشخصيات وسرعة الكلام"
       },
       "verified_complete": false,
@@ -6953,8 +7005,12 @@
           "إدارة النوافذ",
           "window_management"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "window_management"
+        ],
         "capability_label": "إدارة النوافذ"
       },
       "verified_complete": false,
@@ -7162,8 +7218,12 @@
           "project_analysis",
           "project_analysis"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "project_analysis"
+        ],
         "capability_label": "تحليل المشروعات والأكواد"
       },
       "verified_complete": false,
@@ -7298,8 +7358,12 @@
           "image_video_analysis",
           "image_video_analysis"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "image_video_analysis"
+        ],
         "capability_label": "تحليل الصور والفيديو"
       },
       "verified_complete": false,
@@ -7444,8 +7508,12 @@
           "proactive_suggestions",
           "proactive_suggestions"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "proactive_suggestions"
+        ],
         "capability_label": "المساعدة الاستباقية"
       },
       "verified_complete": false,
@@ -7723,8 +7791,12 @@
           "suspicious_process_detection",
           "suspicious_process_detection"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "suspicious_process_detection"
+        ],
         "capability_label": "مؤشرات العمليات المشبوهة"
       },
       "verified_complete": false,
@@ -7790,8 +7862,12 @@
           "vscode_integration",
           "vscode_integration"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "vscode_integration"
+        ],
         "capability_label": "مساعد VS Code"
       },
       "verified_complete": false,
@@ -7819,8 +7895,12 @@
           "code_diagnostics",
           "code_diagnostics"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "code_diagnostics"
+        ],
         "capability_label": "فحص أخطاء Python"
       },
       "verified_complete": false,
@@ -7864,9 +7944,11 @@
           "self_improvement"
         ],
         "test_files": [
+          "tests/test_architecture_guards.py",
           "tests/test_self_improvement_guards.py"
         ],
         "test_matched_needle": [
+          "self_improvement",
           "self_improvement"
         ],
         "capability_label": "اقتراحات التطوير الذاتي"
@@ -7895,8 +7977,12 @@
           "sandbox_tests",
           "sandbox_tests"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "sandbox_tests"
+        ],
         "capability_label": "اختبار التعديلات ونسخ احتياطي"
       },
       "verified_complete": false,
@@ -7923,8 +8009,12 @@
           "plugin_system",
           "plugin_system"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "plugin_system"
+        ],
         "capability_label": "نظام الإضافات والمهارات"
       },
       "verified_complete": false,
@@ -7952,8 +8042,12 @@
           "web_learning",
           "web_learning"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "web_learning"
+        ],
         "capability_label": "البحث والتعلم من الإنترنت"
       },
       "verified_complete": false,
@@ -8052,8 +8146,12 @@
           "offline_tasks",
           "offline_tasks"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "offline_tasks"
+        ],
         "capability_label": "المهام المحلية دون إنترنت"
       },
       "verified_complete": false,
@@ -8085,8 +8183,12 @@
           "media_control",
           "media_control"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "media_control"
+        ],
         "capability_label": "التحكم الأساسي بالوسائط"
       },
       "verified_complete": false,
@@ -8149,8 +8251,12 @@
           "translation_writing",
           "translation_writing"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "translation_writing"
+        ],
         "capability_label": "الترجمة والكتابة والتلخيص"
       },
       "verified_complete": false,
@@ -8331,8 +8437,12 @@
           "study_workspace",
           "study_workspace"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "study_workspace"
+        ],
         "capability_label": "مركز الدراسة: مصادر ومذكرات وبطاقات واختبارات وخطط"
       },
       "verified_complete": false,
@@ -8361,8 +8471,12 @@
           "lecture_transcription",
           "lecture_transcription"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "lecture_transcription"
+        ],
         "capability_label": "تفريغ الفيديوهات والمحاضرات إلى نص مع طوابع زمنية"
       },
       "verified_complete": false,
@@ -8392,8 +8506,12 @@
           "video_lecture_summary",
           "video_lecture_summary"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "video_lecture_summary"
+        ],
         "capability_label": "تلخيص الفيديوهات والمحاضرات وإنشاء مذكرة PDF"
       },
       "verified_complete": false,
@@ -8422,8 +8540,12 @@
           "source_based_exams",
           "source_based_exams"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "source_based_exams"
+        ],
         "capability_label": "إنشاء امتحانات من PDF والمستندات مع مفتاح إجابة"
       },
       "verified_complete": false,
@@ -8452,8 +8574,12 @@
           "quiz_auto_grading",
           "quiz_auto_grading"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "quiz_auto_grading"
+        ],
         "capability_label": "تصحيح اختبارات الاختيار من متعدد وإظهار التفسير"
       },
       "verified_complete": false,
@@ -8482,8 +8608,12 @@
           "pdf_authoring_images",
           "pdf_authoring_images"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "pdf_authoring_images"
+        ],
         "capability_label": "إنشاء مستندات PDF عربية وإدراج صور محلية"
       },
       "verified_complete": false,
@@ -8624,8 +8754,12 @@
           "model_finetuning",
           "model_finetuning"
         ],
-        "test_files": [],
-        "test_matched_needle": [],
+        "test_files": [
+          "tests/test_capability_evidence_33.py"
+        ],
+        "test_matched_needle": [
+          "model_finetuning"
+        ],
         "capability_label": "تهيئة Fine-Tuning وLoRA وQLoRA للنماذج المفتوحة"
       },
       "verified_complete": false,

@@ -470,7 +470,7 @@ def test_audio_overview_reports_clearly_when_no_voice_engine_exists(app):
     import importlib.util
     run("اعمل ملخص صوتي")
     if importlib.util.find_spec("edge_tts") is None and importlib.util.find_spec("pyttsx3") is None:
-        assert log["errors"] and "edge-tts" in log["errors"][0][1]
+        assert log["errors"] and "الملخص الصوتي" in log["errors"][0][1]
     else:
         assert log["results"] or log["errors"]
 
