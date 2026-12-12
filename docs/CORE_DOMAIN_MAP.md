@@ -35,7 +35,7 @@
 - `loky_browser_use` — مستورد من خارج core: 1
 - `loky_cognition` — مستورد من خارج core: 6
 - `loky_compound_commands` — مستورد من خارج core: 1
-- `loky_computer_agent` — مستورد من خارج core: 8
+- `loky_computer_agent` — مستورد من خارج core: 9
 - `loky_confidence_meter` — مستورد من خارج core: 1
 - `loky_control_sessions` — مستورد من خارج core: 5
 - `loky_emotional_intelligence` — مستورد من خارج core: 2
@@ -75,7 +75,7 @@
 - `loky_safety_net` — مستورد من خارج core: 6
 - `loky_source_rights` — مستورد من خارج core: 1
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 17
+- `luna_gate` — مستورد من خارج core: 18
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة)
@@ -178,7 +178,7 @@
 - `loky_task_checkpoints` — مستورد من خارج core: 1
 - `loky_task_evidence` — مستورد من خارج core: 1
 - `luna_accuracy` — مستورد من خارج core: 3
-- `luna_forecasting` — مستورد من خارج core: 2
+- `luna_forecasting` — مستورد من خارج core: 3
 
 ## ui_support (17 وحدة)
 
