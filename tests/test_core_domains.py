@@ -68,6 +68,7 @@ FOUNDATION_MODULES = (
     'loky_v5_capabilities',
     'luna_system_diagnostics',
     'veio_session_event_store',
+    'veio_tool_registry',
 )
 
 MOVED_DOMAINS = {
