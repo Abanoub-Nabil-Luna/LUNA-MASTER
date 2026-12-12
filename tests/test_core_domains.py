@@ -21,7 +21,9 @@ MEMORY_MODULES = (
     'loky_archive_index', 'loky_context', 'loky_correction_learning',
     'loky_daily_memory', 'loky_data_control', 'loky_decision_journal',
     'loky_dialog_memory', 'loky_dialogue_context', 'loky_embeddings',
-    'loky_experience_reasoning', 'loky_memory_plus',
+    'loky_experience_reasoning', 'loky_memory_factory', 'loky_memory_graphiti',
+    'loky_memory_mem0', 'loky_memory_plus', 'loky_vector_memory',
+    'luna_retention',
 )
 
 
