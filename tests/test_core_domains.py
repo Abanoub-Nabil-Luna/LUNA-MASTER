@@ -50,6 +50,7 @@ QUALITY_MODULES = (
     'loky_regression_detector',
     'loky_task_checkpoints',
     'loky_task_evidence',
+    'luna_forecasting',
 )
 
 MOVED_DOMAINS = {
