@@ -61,6 +61,7 @@ FOUNDATION_MODULES = (
     'loky_focus_mode',
     'loky_notification_center',
     'loky_release_manager',
+    'loky_system_registry',
     'loky_v5_capabilities',
 )
 
