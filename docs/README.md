@@ -17,6 +17,7 @@
 - [رؤية المنتج وPRD المعتمد](project/PRODUCT_VISION_AND_PRD.md)
 - [سجل قرارات المالك D-01…D-09](preparation/OWNER_DECISION_REGISTER.md)
 - [خطة تنفيذ Phase 4](plans/PHASE4_IMPLEMENTATION_PLAN_AR.md)
+- [خارطة المراحل الكبرى لمشروع LUNA — المواصفات ومعايير القبول](plans/LUNA_SEVEN_PHASE_ROADMAP_AR.md)
 
 ## الأبحاث والمصادر الخارجية
 - [فهرس أبحاث GitHub ومكتبة الاستيراد](research/README.md)
