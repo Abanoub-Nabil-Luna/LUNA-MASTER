@@ -96,6 +96,7 @@ jobs:
         run: >-
           python -m ruff check
           modules/core/luna_data_analysis.py
+          modules/core/luna_duckdb_analysis.py
           modules/core/loky_extensions.py
           modules/core/luna_integrations.py
           modules/core/luna_oauth.py
@@ -135,6 +136,7 @@ jobs:
           tests/test_luna_docling.py
           tests/test_luna_system_diagnostics.py
           tests/test_luna_data_analysis.py
+          tests/test_luna_duckdb_analysis.py
           tests/test_luna_windows_sandbox.py
           tests/test_luna_avatar_behavior.py
           tests/test_luna_avatar_director.py
@@ -321,6 +323,7 @@ jobs:
           $starter = Join-Path $PWD "dist/VEIO/Start_VEIO.bat"
           $envTemplate = Join-Path $PWD "dist/VEIO/.env.example"
           $version = Join-Path $PWD "dist/VEIO/VERSION"
+          $duckdbLicense = Join-Path $PWD "dist/VEIO/THIRD_PARTY_LICENSES/duckdb-MIT.txt"
           $skills = @(
             "dist/VEIO/skills/safe-project-audit/SKILL.md",
             "dist/VEIO/skills/evidence-first-research/SKILL.md",
@@ -330,7 +333,7 @@ jobs:
             "dist/VEIO/skills/xlsx/SKILL.md",
             "dist/VEIO/skills/markitdown/SKILL.md"
           )
-          foreach ($path in (@($exe, $catalog, $avatar3dPage, $avatarFACS, $starter, $envTemplate, $version) + $skills)) {
+          foreach ($path in (@($exe, $catalog, $avatar3dPage, $avatarFACS, $starter, $envTemplate, $version, $duckdbLicense) + $skills)) {
             if (-not (Test-Path $path -PathType Leaf)) {
               throw "Required packaged file is missing: $path"
             }

@@ -69,6 +69,7 @@ EXPECTED = {
     "data_science",
     "windows_sandbox",
     "wasm_plugin_runtime",
+    "duckdb_analytics",
     "outbound_credential_guard",
 }
 
@@ -526,3 +527,41 @@ def test_optional_audio_backends_recognize_local_checkpoint_paths(tmp_path):
     assert rows["qwencleo_asr"]["state"] in {"configured", "needs_setup"}
     assert rows["voicetut_tts"]["state"] in {"configured", "needs_setup"}
     assert rows["realtimestt"]["state"] == "adapted"
+
+
+def test_duckdb_dataset_tool_is_optional_local_aggregate_only_and_approval_gated(tmp_path):
+    duckdb = pytest.importorskip("duckdb")
+    source = tmp_path / "dataset.parquet"
+    connection = duckdb.connect()
+    try:
+        connection.execute("CREATE TABLE sample (region VARCHAR, amount INTEGER)")
+        connection.execute("INSERT INTO sample VALUES ('North', 10), ('South', 20)")
+        connection.table("sample").write_parquet(str(source))
+    finally:
+        connection.close()
+
+    runtime = CapabilityRuntime(project_root=tmp_path, env={})
+    tool = {
+        item["name"]: item for item in runtime.tool_specs()
+    }.get("analyze_local_dataset_duckdb")
+    assert tool is not None
+    assert tool["risk"] == "read"
+    assert tool["always_confirm"] is True
+    assert tool["permission"] == "privacy_read"
+    assert tool["local_only"] is True
+    assert set(tool["params"]) == {"path"}
+
+    result = json.loads(tool["fn"]({"path": str(source)}))
+    assert result["format"] == "parquet"
+    assert result["rows_analyzed"] == 2
+    assert "North" not in json.dumps(result)
+    assert "South" not in json.dumps(result)
+    amount = next(row for row in result["columns_profile"] if row["name"] == "amount")
+    assert amount["statistics"]["mean"] == 15.0
+
+
+def test_duckdb_dataset_tool_is_not_registered_without_analyzer(tmp_path):
+    runtime = CapabilityRuntime(project_root=tmp_path, env={})
+    runtime._duckdb_analyzer = None
+    names = {item["name"] for item in runtime.tool_specs()}
+    assert "analyze_local_dataset_duckdb" not in names

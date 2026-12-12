@@ -67,6 +67,14 @@ class CapabilityRuntime:
         except Exception:
             # Optional local data profiling must not block application startup.
             self._data_analyzer = None
+        self._duckdb_analyzer = None
+        if self._data_analyzer is not None and _module_available("duckdb"):
+            try:
+                from luna_duckdb_analysis import LunaDuckDBAnalyzer
+                self._duckdb_analyzer = LunaDuckDBAnalyzer(self._data_analyzer)
+            except Exception:
+                # Optional DuckDB must never block startup; the CSV fallback stays usable.
+                self._duckdb_analyzer = None
         try:
             from luna_windows_sandbox import LunaWindowsSandbox
             self._windows_sandbox = LunaWindowsSandbox(self.project_root)
@@ -106,6 +114,7 @@ class CapabilityRuntime:
         """Return actual integration states; 'adapted' means LUNA-native, not upstream."""
         root = self.project_root
         skills = self._skill_count()
+        duckdb_ready = self._duckdb_analyzer is not None
         browser_ready = _module_available("playwright")
         windows = os.name == "nt"
         uia_ready = windows and _module_available("pywinauto")
@@ -345,10 +354,17 @@ class CapabilityRuntime:
             },
             {
                 "key": "data_science",
-                "name": "Data Science — تحليل CSV محلي",
-                "state": "partial" if self._data_analyzer is not None else "needs_setup",
-                "detail": "ملف CSV يُقرأ محليًا بعد موافقة privacy_read؛ يعرض عدد الصفوف والأعمدة والقيم الناقصة والتكرار وإحصاءات رقمية دون إرسال صفوف المصدر أو قيم الفئات. التوقع الزمني عبر StatsForecast إضافة مستقلة.",
-                "runtime": "modules/core/luna_data_analysis.py + luna_capability_runtime.py",
+                "name": "Data Science — تحليل البيانات محليًا",
+                "state": "configured" if duckdb_ready else ("partial" if self._data_analyzer is not None else "needs_setup"),
+                "detail": "تحليل CSV الأساسي يعمل محليًا؛ عند تثبيت DuckDB يتاح تحليل CSV/Parquet/JSON/JSONL/NDJSON حتى 256 ميجابايت مع ملخصات إحصائية فقط. كل قراءة تتطلب موافقة privacy_read ولا تُعاد صفوف المصدر أو قيم الفئات.",
+                "runtime": "modules/core/luna_data_analysis.py + luna_duckdb_analysis.py",
+            },
+            {
+                "key": "duckdb_analytics",
+                "name": "DuckDB — التحليل الجدولي المحلي",
+                "state": "configured" if duckdb_ready else "needs_setup",
+                "detail": "محرك اختياري مقيّد بملف محلي واحد؛ يسمح له DuckDB بالمسار المحدد ومجلد spill المؤقت فقط، مع تعطيل الوصول الخارجي وقفل الإعدادات. لا يقبل SQL من النموذج ولا يعيد صفوف المصدر أو قيم الفئات.",
+                "runtime": "modules/core/luna_duckdb_analysis.py + requirements-optional.txt",
             },
             {
                 "key": "docling",
@@ -925,7 +941,7 @@ class CapabilityRuntime:
             result = analyzer.analyze_csv(file_path, max_rows=max_rows)
             return json.dumps(result, ensure_ascii=False, indent=2)[:12_000]
 
-        return [{
+        specs = [{
             "name": "analyze_local_csv",
             "description": (
                 "Profile an explicitly user-selected local CSV file within the project, Desktop, "
@@ -943,6 +959,33 @@ class CapabilityRuntime:
             "local_only": True,
             "fn": analyze_csv,
         }]
+
+        duckdb_analyzer = self._duckdb_analyzer
+        if duckdb_analyzer is not None:
+            def analyze_local_dataset(args: dict[str, Any]) -> str:
+                file_path = str(args.get("path", "")).strip()
+                result = duckdb_analyzer.profile_dataset(file_path)
+                return json.dumps(result, ensure_ascii=False, indent=2)[:12_000]
+
+            specs.append({
+                "name": "analyze_local_dataset_duckdb",
+                "description": (
+                    "Profile one explicitly selected local CSV, Parquet, JSON, JSONL or NDJSON file "
+                    "inside the project, Desktop, Downloads, Documents or Pictures folders. Requires "
+                    "explicit privacy_read approval. The file limit is 256 MB and the result contains "
+                    "only column metadata and aggregate statistics. No user SQL, source rows, category "
+                    "values, remote paths or network access are exposed."
+                ),
+                "params": {
+                    "path": "One explicit local CSV/Parquet/JSON dataset file path within an allowed user data folder"
+                },
+                "risk": "read",
+                "always_confirm": True,
+                "permission": "privacy_read",
+                "local_only": True,
+                "fn": analyze_local_dataset,
+            })
+        return specs
 
     def _forecast_tool_specs(self) -> list[dict[str, Any]]:
         def forecast(args: dict[str, Any]) -> str:
