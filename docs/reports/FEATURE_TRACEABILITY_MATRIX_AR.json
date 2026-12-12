@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T17:19:17.467956+00:00",
+  "generated_at_utc": "2026-12-12T17:29:14.309609+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -2693,7 +2693,7 @@
         "code_files": [
           "main.py",
           "modules/core/loky_group8.py",
-          "modules/core/loky_hidden_dependencies.py"
+          "modules/core/quality/loky_hidden_dependencies.py"
         ],
         "code_matched_needle": [
           "اكتشاف الاعتماديات الخفية",
@@ -2808,7 +2808,7 @@
           "main.py",
           "modules/core/loky_group13.py",
           "modules/core/loky_group7.py",
-          "modules/core/loky_task_evidence.py"
+          "modules/core/quality/loky_task_evidence.py"
         ],
         "code_matched_needle": [
           "إثبات إنجاز المهام بالأدلة",
@@ -4079,7 +4079,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/luna_forecasting.py"
+          "modules/core/quality/luna_forecasting.py"
         ],
         "code_matched_needle": [
           "LOKY-110"
@@ -4116,7 +4116,7 @@
         "code_files": [
           "main.py",
           "modules/core/loky_group9.py",
-          "modules/core/loky_hypothesis_lab.py"
+          "modules/core/quality/loky_hypothesis_lab.py"
         ],
         "code_matched_needle": [
           "مولّد الفرضيات واختبارها",
