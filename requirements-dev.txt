@@ -2,6 +2,8 @@
 -r requirements-optional.txt
 pytest>=8.0
 ruff>=0.8
+# قياس التغطية الفعلية (المرحلة الأولى من خطة التطوير) — خط الأساس يُقاس ثم يُرفع تدريجيًا.
+pytest-cov>=6.0
 # Property-based regression coverage for parsers, storage and untrusted inputs.
 hypothesis>=6.170.29,<7
 

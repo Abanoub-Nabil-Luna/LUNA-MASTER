@@ -240,7 +240,7 @@ from PySide6.QtCore import (Qt, QTimer, QThread, Signal, Slot, QUrl, QPointF, QR
                             QPropertyAnimation, QEasingCurve, QAbstractAnimation, QEvent)
 from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon,
                            QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence,
-                           QFontDatabase)
+                           QFontDatabase, QCursor)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
 from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
@@ -11212,7 +11212,6 @@ def open_settings_feature_group(group_index=0):
     if feature_tabs is not None:
         feature_tabs.setCurrentIndex(max(1, min(4, int(group_index) + 1)))
 
-settings_manage_runtime_button.clicked.connect(open_control_room)
 settings_manage_luna_button.clicked.connect(lambda: companion_controller.show_floating(hide_main=False))
 settings_audio_stop_button.clicked.connect(stop_audio)
 settings_audio_stop_all_button.clicked.connect(lambda: stop_continuous_voice(show_message=True))
@@ -11446,6 +11445,8 @@ def open_control_room():
     _control_room_dialog.raise_()
     _control_room_dialog.activateWindow()
     return _control_room_dialog
+
+settings_manage_runtime_button.clicked.connect(open_control_room)
 
 def settings_privacy_changed(_index):
     mode = settings_privacy_combo.currentData()

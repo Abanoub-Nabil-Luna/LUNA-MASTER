@@ -50,7 +50,6 @@ class WakeWordWorker(QThread):
             self.status_ready.emit("WAKE WORD ACTIVE  •  SAY LUNA")
             backend = str(os.environ.get("LOKY_WAKEWORD_BACKEND", "whisper-ar")).strip().lower()
             if backend in {"openwakeword", "open-wake-word"}:
-                import os
                 model_path = str(os.environ.get("LOKY_OPENWAKEWORD_MODEL_PATH", "")).strip().strip('"')
                 if not model_path or not os.path.isfile(model_path):
                     self.error_ready.emit(
