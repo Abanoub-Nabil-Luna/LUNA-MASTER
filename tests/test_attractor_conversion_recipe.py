@@ -55,6 +55,7 @@ def test_conversion_never_claims_provisional_visemes_are_calibrated():
         "LeftArm", "RightArm", "LeftHand", "RightHand",
     }
 
+
 def test_converter_is_pinned_to_the_reviewed_cc0_source_and_git_blob_hash(tmp_path: Path):
     assert CONVERTER.SOURCE_COMMIT == "c1f1fa8f01524d60197c4d65306349e266d339cb"
     assert CONVERTER.SOURCE_SIZE_BYTES == 21690956
