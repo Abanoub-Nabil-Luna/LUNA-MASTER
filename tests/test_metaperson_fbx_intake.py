@@ -42,9 +42,12 @@ def test_missing_and_duplicate_channels_are_reported():
     assert not result["has_all_viseme_names"]
 
 
-def test_mixamo_bone_prefixes_are_normalized():
+def test_mixamo_and_rig_bone_prefixes_are_normalized_without_corrupting_right_bones():
     assert INTAKE._bone("mixamorig:Hips") == "hips"
     assert INTAKE._bone("mixamorig:LeftForeArm") == "leftforearm"
+    assert INTAKE._bone("rig:Hips") == "hips"
+    assert INTAKE._bone("rig:RightArm") == "rightarm"
+    assert INTAKE._bone("RightArm") == "rightarm"
     assert INTAKE._bone("Head") == "head"
 
 
