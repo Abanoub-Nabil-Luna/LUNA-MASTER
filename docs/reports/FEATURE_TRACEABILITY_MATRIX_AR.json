@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T20:02:33.573300+00:00",
+  "generated_at_utc": "2026-12-12T20:32:58.440378+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -1317,8 +1317,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
-          "modules/core/features/loky_group4.py"
+          "modules/core/features/loky_group4.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "مركز القيادة الموحد",
@@ -1353,8 +1353,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
-          "modules/core/features/loky_group4.py"
+          "modules/core/features/loky_group4.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "الإدراك السياقي المترابط",
@@ -1388,8 +1388,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
-          "modules/core/features/loky_group4.py"
+          "modules/core/features/loky_group4.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "محرك الأتمتة القائم على الأحداث",
@@ -1458,11 +1458,13 @@
         "code_files": [
           "main.py",
           "modules/core/features/loky_group12.py",
-          "modules/core/features/loky_group4.py"
+          "modules/core/features/loky_group4.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "التشخيص السببي للأعطال",
           "LOKY-040",
+          "التشخيص السببي للأعطال",
           "التشخيص السببي للأعطال"
         ],
         "test_files": [
@@ -1526,8 +1528,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
-          "modules/core/features/loky_group4.py"
+          "modules/core/features/loky_group4.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "HUD عائمة على سطح المكتب",
@@ -1597,11 +1599,13 @@
         "code_files": [
           "main.py",
           "modules/core/features/loky_group12.py",
-          "modules/core/features/loky_group5.py"
+          "modules/core/features/loky_group5.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "التنبؤ بالمشكلات والمخاطر",
           "LOKY-044",
+          "التنبؤ بالمشكلات والمخاطر",
           "التنبؤ بالمشكلات والمخاطر"
         ],
         "test_files": [
@@ -1634,8 +1638,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
-          "modules/core/features/loky_group5.py"
+          "modules/core/features/loky_group5.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "الوعي بتغير النشاط",
@@ -1670,8 +1674,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
           "modules/core/features/loky_group5.py",
+          "modules/ui/feature_centers.py",
           "modules/vision/loky_gesture_control.py"
         ],
         "code_matched_needle": [
@@ -1713,13 +1717,15 @@
           "main.py",
           "modules/core/features/loky_group13.py",
           "modules/core/features/loky_group5.py",
-          "modules/core/memory/loky_archive_index.py"
+          "modules/core/memory/loky_archive_index.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "الأرشيف الذكي",
           "LOKY-047",
           "الأرشيف الذكي",
-          "LOKY-047"
+          "LOKY-047",
+          "الأرشيف الذكي"
         ],
         "test_files": [
           "tests/test_loky_archive_index.py",
@@ -1753,8 +1759,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
-          "modules/core/features/loky_group5.py"
+          "modules/core/features/loky_group5.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "مجلس الخبراء",
@@ -1789,8 +1795,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
-          "modules/core/features/loky_group5.py"
+          "modules/core/features/loky_group5.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "التوأم الرقمي للكمبيوتر",
@@ -1825,13 +1831,13 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
           "modules/core/features/loky_group12.py",
-          "modules/core/features/loky_group5.py"
+          "modules/core/features/loky_group5.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
-          "البحث الطبيعي عن الملفات",
           "LOKY-050",
+          "البحث الطبيعي عن الملفات",
           "البحث الطبيعي عن الملفات"
         ],
         "test_files": [
@@ -1864,8 +1870,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
-          "modules/core/features/loky_group5.py"
+          "modules/core/features/loky_group5.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "حارس جودة الكود",
@@ -6066,9 +6072,11 @@
           "main.py",
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/features/loky_unified.py"
+          "modules/core/features/loky_unified.py",
+          "modules/ui/page_actions.py"
         ],
         "code_matched_needle": [
+          "proactive_context",
           "proactive_context",
           "proactive_context",
           "proactive_context",
@@ -6515,10 +6523,10 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/features/loky_group4.py",
-          "modules/core/features/loky_unified.py"
+          "modules/core/features/loky_unified.py",
+          "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "context_awareness",
@@ -6654,9 +6662,11 @@
         "code_files": [
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/features/loky_unified.py"
+          "modules/core/features/loky_unified.py",
+          "modules/ui/settings_slots.py"
         ],
         "code_matched_needle": [
+          "voice_output",
           "voice_output",
           "voice_output",
           "voice_output"
@@ -6911,11 +6921,13 @@
           "modules/core/features/loky_unified.py",
           "modules/core/providers/lok_web.py",
           "modules/foundation/contracts.py",
-          "modules/learning/self_improvement.py"
+          "modules/learning/self_improvement.py",
+          "modules/ui/page_actions.py"
         ],
         "code_matched_needle": [
           "computer_control",
           "فتح البرامج والمواقع والمجلدات",
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
@@ -7020,9 +7032,11 @@
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_core.py",
           "modules/core/features/loky_unified.py",
-          "modules/services/agent_tools.py"
+          "modules/services/agent_tools.py",
+          "modules/ui/windows_status.py"
         ],
         "code_matched_needle": [
+          "screen_understanding",
           "screen_understanding",
           "screen_understanding",
           "screen_understanding",
@@ -7658,18 +7672,22 @@
           "main.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_partial_features.py",
-          "modules/core/features/loky_unified.py"
+          "modules/core/features/loky_unified.py",
+          "modules/ui/page_actions.py"
         ],
         "code_matched_needle": [
+          "download_monitor",
           "download_monitor",
           "download_monitor",
           "download_monitor",
           "download_monitor"
         ],
         "test_files": [
-          "tests/test_partial_features.py"
+          "tests/test_partial_features.py",
+          "tests/test_ui_extraction_d25.py"
         ],
         "test_matched_needle": [
+          "download_monitor",
           "download_monitor"
         ],
         "capability_label": "متابعة التنزيلات وفحص ملفات التثبيت محليًا"
@@ -7753,6 +7771,9 @@
           "modules/learning/self_improvement.py",
           "modules/services/agent_tools.py",
           "modules/ui/integrations_center.py",
+          "modules/ui/page_actions.py",
+          "modules/ui/settings_slots.py",
+          "modules/ui/windows_status.py",
           "modules/workers/background.py"
         ],
         "code_matched_needle": [
@@ -7764,6 +7785,9 @@
           "إيقاف الطوارئ",
           "emergency_stop",
           "إيقاف الطوارئ",
+          "emergency_stop",
+          "emergency_stop",
+          "emergency_stop",
           "emergency_stop",
           "emergency_stop",
           "emergency_stop"

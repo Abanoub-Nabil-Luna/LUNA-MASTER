@@ -59,7 +59,7 @@
 - `loky_turn_detection` — مستورد من خارج core: 2
 - `loky_voice_services` — مستورد من خارج core: 4
 - `luna_emotion_prosody` — مستورد من خارج core: 2
-- `luna_voice_profiles` — مستورد من خارج core: 7
+- `luna_voice_profiles` — مستورد من خارج core: 8
 
 ## vision (2 وحدة) — منقول بالكامل (2/2)
 
@@ -80,7 +80,7 @@
 
 ## providers (9 وحدة) — منقول بالكامل (9/9)
 
-- `lok_model_router` — مستورد من خارج core: 6
+- `lok_model_router` — مستورد من خارج core: 7
 - `lok_web` — مستورد من خارج core: 11
 - `loky_deepeval` — مستورد من خارج core: 2
 - `loky_eval` — مستورد من خارج core: 5
@@ -184,7 +184,7 @@
 
 - `lok_avatars` — مستورد من خارج core: 3
 - `lok_brand` — مستورد من خارج core: 2
-- `loky_persona` — مستورد من خارج core: 4
+- `loky_persona` — مستورد من خارج core: 5
 - `loky_social_engine` — مستورد من خارج core: 5
 - `luna_avatar_behavior` — مستورد من خارج core: 7
 - `luna_avatar_companion` — مستورد من خارج core: 2
@@ -193,7 +193,7 @@
 - `luna_avatar_host` — مستورد من خارج core: 1
 - `luna_avatar_identity` — مستورد من خارج core: 1
 - `luna_avatar_interaction_contract` — مستورد من خارج core: 3
-- `luna_avatar_performance` — مستورد من خارج core: 4
+- `luna_avatar_performance` — مستورد من خارج core: 5
 - `luna_avatar_presentation` — مستورد من خارج core: 5
 - `luna_control_room_layout` — مستورد من خارج core: 3
 - `luna_holographic_control_room` — مستورد من خارج core: 2

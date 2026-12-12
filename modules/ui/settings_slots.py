@@ -1,0 +1,319 @@
+# -*- coding: utf-8 -*-
+"""مواضع إعدادات الواجهة (Slots) — منتقاة حرفيًا من main.py (المرحلة 3، دفعة 25).
+
+عقد ربط صارم بنمط الدفعات السابقة: `bind(**services)` يقبل
+35 أسماء لا غير (فتبقى أجسام الدوال حرفية بلا أي تعديل) ويرفض
+الناقص والزائد. كل الأسماء المربوطة تُقرأ وقت تنفيذ الدوال لا وقت التثبيت،
+والربط في main قبل `app.exec()` — مكافئ لنطاق main السابق.
+"""
+from __future__ import annotations
+
+from PySide6.QtCore import (Qt, QTimer, QThread, Signal, Slot, QUrl, QPointF, QRectF, QObject,
+                            QPropertyAnimation, QEasingCurve, QAbstractAnimation, QEvent)
+from PySide6.QtWidgets import (
+    QApplication, QWidget, QDialog, QLabel, QVBoxLayout, QHBoxLayout, QTextEdit,
+    QLineEdit, QPushButton, QFrame, QComboBox, QScrollArea, QSlider,
+    QStackedWidget, QSizePolicy, QStyle, QFileDialog, QListWidget,
+    QListWidgetItem, QTextBrowser, QCheckBox, QSplitter, QMessageBox, QMenu, QTabWidget, QInputDialog,
+    QGridLayout, QToolButton, QGraphicsDropShadowEffect
+)
+from loky_persona import (
+    DEFAULT as PERSONA_DEFAULT, LABELS as PERSONA_LABELS, persona_values,
+    persona_guidance, handle_command as persona_command, persona_speech_speed,
+)
+from luna_avatar_performance import resolve_profile
+from luna_voice_profiles import (
+    VOICE_OPTIONS, DEFAULT_VOICE, DEFAULT_PODCAST_VOICES,
+    speaker_id_from_name, speaker_label, sanitize_voice_state, voicetut_checkpoint_status,
+)
+from pathlib import Path
+import sys, os, html, json, re, uuid, psutil, subprocess, asyncio, tempfile, threading, time
+
+REQUIRED = (
+    'CAPABILITIES',
+    'FONT_SCALE_STEPS',
+    'LOK',
+    'PARTIAL_FEATURES',
+    '_persona_sliders',
+    '_sync_voice_page_status',
+    '_theme_mode_actions',
+    'agent_monitor_combo',
+    'apply_font_scale',
+    'apply_luna_theme',
+    'ev_avatar',
+    'message_input',
+    'persona_save_timer',
+    'privacy_normal_action',
+    'privacy_private_action',
+    'refresh_system_prompt',
+    'select_chat_provider',
+    'send_message',
+    'settings_accent_combo',
+    'settings_audio_status',
+    'settings_avatar_performance_combo',
+    'settings_feedback',
+    'settings_persona_status',
+    'settings_privacy_combo',
+    'settings_provider_combo',
+    'settings_theme_combo',
+    'speak_text',
+    'stop_audio',
+    'sync_dashboard_privacy',
+    'sync_settings_provider_status',
+    'voice_pack_status_label',
+    'voice_reply_checkbox',
+    'voice_selector',
+    'wake_word_action',
+    'window',
+)
+_bound: dict = {}
+
+CAPABILITIES = None
+FONT_SCALE_STEPS = None
+LOK = None
+PARTIAL_FEATURES = None
+_persona_sliders = None
+_sync_voice_page_status = None
+_theme_mode_actions = None
+agent_monitor_combo = None
+apply_font_scale = None
+apply_luna_theme = None
+ev_avatar = None
+message_input = None
+persona_save_timer = None
+privacy_normal_action = None
+privacy_private_action = None
+refresh_system_prompt = None
+select_chat_provider = None
+send_message = None
+settings_accent_combo = None
+settings_audio_status = None
+settings_avatar_performance_combo = None
+settings_feedback = None
+settings_persona_status = None
+settings_privacy_combo = None
+settings_provider_combo = None
+settings_theme_combo = None
+speak_text = None
+stop_audio = None
+sync_dashboard_privacy = None
+sync_settings_provider_status = None
+voice_pack_status_label = None
+voice_reply_checkbox = None
+voice_selector = None
+wake_word_action = None
+window = None
+
+def bind(**services) -> None:
+    """يربط خدمات الوحدة بالأسماء الأصلية — يرفض الناقص والزائد (fail-closed)."""
+    missing = [name for name in REQUIRED if name not in services]
+    extra = [name for name in services if name not in REQUIRED]
+    if missing or extra:
+        raise TypeError(f'settings_slots bind: missing={missing} extra={extra}')
+    for name, value in services.items():
+        globals()[name] = value
+    _bound.update(services)
+
+
+def bound() -> dict:
+    """أسماء الخدمات المربوطة فعليًا (للحراسة والاختبارات)."""
+    return dict(_bound)
+
+
+def settings_accent_changed(_index):
+    accent = settings_accent_combo.currentData()
+    apply_luna_theme(accent=accent)
+
+
+def settings_arabic_align_changed(enabled):
+    PARTIAL_FEATURES.state['arabic_tts_alignment_enabled'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    settings_feedback.setText(
+        'تم تفعيل المحاذاة العربية الاختيارية؛ ستستخدم النموذج المحلي المخزّن فقط.'
+        if enabled else 'تم إيقاف المحاذاة العربية؛ سيظل WordBoundary مستخدمًا.'
+    )
+
+
+def settings_avatar_performance_changed(_index=None):
+    mode = str(settings_avatar_performance_combo.currentData() or 'auto').strip().lower()
+    if mode not in {'auto', 'low', 'balanced', 'high'}:
+        mode = 'auto'
+    PARTIAL_FEATURES.state['avatar_performance_mode'] = mode
+    PARTIAL_FEATURES._save()
+    try:
+        ram_gb = psutil.virtual_memory().total / (1024 ** 3)
+    except Exception:
+        ram_gb = None
+    profile = resolve_profile(None if mode == 'auto' else mode, total_ram_gb=ram_gb)
+    applied = ev_avatar.apply_performance_profile(profile)
+    mode_label = {'low': 'اقتصادي', 'balanced': 'متوازن', 'high': 'أعلى جودة'}.get(profile.name, 'متوازن')
+    settings_feedback.setText(
+        f"تم تطبيق وضع أداء الأفاتار: {mode_label} · حد التحديث {applied['renderer_fps_cap']} إطار/ث."
+        + (' (تلقائي)' if mode == 'auto' else '')
+    )
+
+
+def settings_font_changed(_index):
+    if 0 <= _index < len(FONT_SCALE_STEPS):
+        apply_font_scale(FONT_SCALE_STEPS[_index])
+
+
+def settings_memory_auto_changed(enabled):
+    PARTIAL_FEATURES.state['memory_auto_consent'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    settings_feedback.setText(
+        'تم تفعيل الحفظ والاسترجاع التلقائيين للذاكرة الدلالية.'
+        if enabled else 'تم إيقاف الحفظ والاسترجاع التلقائيين؛ لم تُحذف الذكريات القديمة.'
+    )
+
+
+def settings_privacy_changed(_index):
+    mode = settings_privacy_combo.currentData()
+    command = {'normal': 'عادي', 'balanced': 'متوازن', 'private': 'خاص'}.get(mode, 'عادي')
+    message_input.setPlainText('الخصوصية ' + command)
+    send_message()
+    QTimer.singleShot(250, lambda: settings_feedback.setText('وضع الخصوصية الحالي: ' + str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal'))))
+
+
+def settings_provider_changed(_index):
+    provider_name = settings_provider_combo.currentData()
+    select_chat_provider(provider_name)
+    sync_settings_provider_status()
+
+
+def settings_screen_local_changed(enabled):
+    PARTIAL_FEATURES.state['screen_local_view_enabled'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    settings_feedback.setText(
+        'تم حفظ إذن فهم الشاشة المحلي؛ تحكم الوكيل سيظل يحتاج المهارة المفعّلة.'
+        if enabled else 'تم إيقاف إذن فهم الشاشة المحلي.'
+    )
+
+
+def settings_theme_changed(_index):
+    mode = settings_theme_combo.currentData()
+    if _theme_mode_actions[mode].isChecked() is False:
+        _theme_mode_actions[mode].setChecked(True)
+    apply_luna_theme(mode=mode)
+
+
+def settings_virtual_props_changed(enabled):
+    PARTIAL_FEATURES.state['virtual_props_enabled'] = bool(enabled)
+    PARTIAL_FEATURES._save()
+    if not enabled:
+        try:
+            ev_avatar.clear_virtual_prop()
+        except Exception:
+            pass
+    settings_feedback.setText(
+        'تم تفعيل الأشياء الافتراضية، وأوامر الإمساك تحتاج تأكيدًا.'
+        if enabled else 'تم إيقاف الأشياء الافتراضية.'
+    )
+
+
+def settings_voice_choice_changed(_index=None):
+    PARTIAL_FEATURES.state['voice_name'] = str(voice_selector.currentData() or DEFAULT_VOICE)
+    PARTIAL_FEATURES._save()
+    settings_audio_status.setText('تم حفظ صوت LUNA للاستخدام في الردود القادمة.')
+
+
+def settings_voice_reply_changed(enabled):
+    voice_reply_checkbox.setChecked(bool(enabled))
+
+
+def settings_wake_changed(enabled):
+    if wake_word_action.isChecked() != bool(enabled):
+        wake_word_action.setChecked(bool(enabled))
+
+
+def _save_persona_calibration():
+    PARTIAL_FEATURES._save()
+    refresh_system_prompt()
+    settings_persona_status.setText('تم حفظ أسلوب شخصية LUNA وتطبيقه على المحادثات القادمة.')
+
+
+def reset_luna_personality():
+    for key, value in PERSONA_DEFAULT.items():
+        _persona_sliders[key].setValue(value)
+    PARTIAL_FEATURES.state['persona'] = dict(PERSONA_DEFAULT)
+    settings_persona_status.setText('تمت إعادة القيم الافتراضية؛ جارٍ حفظها...')
+    persona_save_timer.start()
+
+
+def voice_reply_toggled(enabled):
+    if enabled and PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+        voice_reply_checkbox.setChecked(False)
+        return
+    if not enabled:
+        stop_audio()
+
+
+def dashboard_privacy_toggled(enabled):
+    private = PARTIAL_FEATURES.state.get('privacy_mode') == 'private'
+    if bool(enabled) == private:
+        return
+    (privacy_private_action if enabled else privacy_normal_action).trigger()
+    QTimer.singleShot(250, sync_dashboard_privacy)
+
+
+def dashboard_wake_toggled(enabled):
+    if wake_word_action.isChecked() != bool(enabled):
+        wake_word_action.trigger()
+
+
+def _voice_page_wake_changed(enabled):
+    if wake_word_action.isChecked() != bool(enabled):
+        wake_word_action.setChecked(bool(enabled))
+    _sync_voice_page_status()
+
+
+def choose_voicetut_model_folder():
+    selected = QFileDialog.getExistingDirectory(
+        window, 'حدد مجلد checkpoint الخاص بـ VoiceTuT المصري',
+        str(PARTIAL_FEATURES.state.get('voicetut_model_path', '') or Path.home())
+    )
+    if not selected:
+        return
+    status = voicetut_checkpoint_status(selected)
+    if not status['ready']:
+        settings_audio_status.setText(status['reason'])
+        voice_pack_status_label.setText(status['reason'])
+        return
+    PARTIAL_FEATURES.state['voicetut_model_path'] = selected
+    PARTIAL_FEATURES._save()
+    os.environ['LOKY_VOICETUT_MODEL_PATH'] = selected
+    voice_pack_status_label.setText('حزمة VoiceTuT جاهزة محليًا: ' + selected)
+    settings_audio_status.setText('تم حفظ مجلد النموذج. لم يتم تنزيل أو رفع أي ملف.')
+    _sync_voice_page_status()
+
+
+def preview_luna_voice():
+    if LOK.emergency_stopped or not CAPABILITIES.enabled('voice_output'):
+        settings_audio_status.setText('الرد الصوتي غير متاح حاليًا؛ راجع المهارة وإيقاف الطوارئ.')
+        return
+    status = voicetut_checkpoint_status()
+    voice_pack_status_label.setText(status['reason'])
+    if not status['ready']:
+        settings_audio_status.setText('المعاينة غير متاحة؛ اختر مجلد نموذج VoiceTuT محليًا أولًا.')
+        return
+    settings_audio_status.setText('جارٍ تجهيز جملة معايرة قصيرة بالصوت المختار...')
+    speak_text('مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.', force=True)
+
+
+def save_agent_monitor(index):
+    value = agent_monitor_combo.itemData(index)
+    if value is None or int(value) < 0:
+        return
+    PARTIAL_FEATURES.state['computer_agent_monitor_index'] = int(value)
+    try:
+        PARTIAL_FEATURES._save()
+    except Exception:
+        pass
+
+
+def _save_avatar_companion_topmost(enabled):
+    PARTIAL_FEATURES.state['avatar_always_on_top'] = bool(enabled)
+    try:
+        PARTIAL_FEATURES._save()
+    except Exception:
+        pass

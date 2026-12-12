@@ -4,7 +4,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
+from main_source import main_source as _main_source
+MAIN = _main_source()
 DIAGNOSTICS = (ROOT / "tools" / "veio-avatar-windows-diagnostics.ps1").read_text(encoding="utf-8")
 RUNBOOK = (ROOT / "docs" / "plans" / "AVATAR_WINDOWS_CALIBRATION_RUNBOOK_AR.md").read_text(encoding="utf-8")
 

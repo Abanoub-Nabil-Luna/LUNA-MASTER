@@ -265,6 +265,8 @@ from modules.ui.feature_centers import (open_group_two_center,
                                           open_group_six_center,
                                           open_group_seven_center,
                                           open_group_eight_center,
+                                          open_group_four_center,
+                                          open_group_five_center,
                                           open_features_center)
 from modules.ui.feature_centers import bind as _bind_feature_centers_services
 from modules.ui.integrations_center import (open_integrations_center,
@@ -272,6 +274,63 @@ from modules.ui.integrations_center import (open_integrations_center,
 from modules.ui.integrations_center import bind as _bind_integrations_center_services
 from modules.ui.semantic_memory_page import (refresh_semantic_memory_page)
 from modules.ui.semantic_memory_page import bind as _bind_semantic_memory_page_services
+from modules.ui.settings_slots import (settings_accent_changed,
+                                          settings_arabic_align_changed,
+                                          settings_avatar_performance_changed,
+                                          settings_font_changed,
+                                          settings_memory_auto_changed,
+                                          settings_privacy_changed,
+                                          settings_provider_changed,
+                                          settings_screen_local_changed,
+                                          settings_theme_changed,
+                                          settings_virtual_props_changed,
+                                          settings_voice_choice_changed,
+                                          settings_voice_reply_changed,
+                                          settings_wake_changed,
+                                          _save_persona_calibration,
+                                          reset_luna_personality,
+                                          voice_reply_toggled,
+                                          dashboard_privacy_toggled,
+                                          dashboard_wake_toggled,
+                                          _voice_page_wake_changed,
+                                          choose_voicetut_model_folder,
+                                          preview_luna_voice,
+                                          save_agent_monitor,
+                                          _save_avatar_companion_topmost)
+from modules.ui.settings_slots import bind as _bind_settings_slots_services
+from modules.ui.improvement_actions import (finish_accept_all,
+                                          on_project_scan_completed,
+                                          start_project_scan,
+                                          create_project_sandbox)
+from modules.ui.improvement_actions import bind as _bind_improvement_actions_services
+from modules.ui.page_actions import (add_files_from_page,
+                                          add_memory_from_page,
+                                          attach_study_source,
+                                          submit_study_query,
+                                          _send_from_home,
+                                          _top_search_submitted,
+                                          handle_chat_link,
+                                          message_at,
+                                          flash_hint,
+                                          tick_typing,
+                                          run_action,
+                                          set_capability,
+                                          toggle_dashboard_context,
+                                          update_download_monitor,
+                                          cleanup_audio_files,
+                                          _toggle_window_maximized,
+                                          _provider_icon,
+                                          learning_finished)
+from modules.ui.page_actions import bind as _bind_page_actions_services
+from modules.ui.windows_status import (_list_windows_for_settings,
+                                          _windows_ui_status_for_settings)
+from modules.ui.windows_status import bind as _bind_windows_status_services
+from modules.services.llm_wrappers import (_thinking_llm,
+                                          web_llm,
+                                          study_llm,
+                                          _verifier_router_factory,
+                                          _mobile_system_prompt)
+from modules.services.llm_wrappers import bind as _bind_llm_wrappers_services
 from modules.ui.widgets import _WorkspaceParts
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
 from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
@@ -617,12 +676,6 @@ _ORIGIN_CHAT_REQUEST = {'sid': '', 'msg_id': ''}
 # الردود البسيطة تبقى نداء واحدًا فلا ترتفع كلفة أو زمن كل رسالة.
 THINKING_ENABLED = bool(PARTIAL_FEATURES.state.get('thinking_engine', True))
 
-def _thinking_llm(messages, task='reasoning'):
-    purpose = task if task in {'verification', 'prediction'} else 'chat'
-    temperature = 0.2 if task in {'reasoning', 'verification', 'prediction'} else 0.7
-    return _luna_model_complete(messages, temperature=temperature,
-                                 max_tokens=1536, purpose=purpose)
-
 
 THINKING = ThinkingEngine(_thinking_llm)
 PREDICTION = PredictionEngine(_thinking_llm)
@@ -679,26 +732,12 @@ except Exception as _provider_selection_error:
     LOK.audit('provider_selection_restore_error', {'error': str(_provider_selection_error)[:200]})
 
 
-def _verifier_router_factory(provider):
-    return ModelRouter(provider=provider, fallbacks=[])
-
-
 ACCURACY = LUNAAccuracyEngine(
     BASE_DIR,
     llm=_thinking_llm,
     active_provider=MODEL_ROUTER.provider,
     router_factory=_verifier_router_factory,
 )
-
-
-def web_llm(messages, max_tokens=1200):
-    """نداء نموذج البحث عبر المزود النشط؛ يعمل داخل خيوط الخلفية فقط."""
-    return _luna_model_complete(messages, temperature=0.2, max_tokens=max_tokens, purpose='research')
-
-
-def study_llm(messages, purpose='study', max_tokens=1800):
-    """نداء موحد لمهام الدراسة والتلخيص من خلال مزود VEIO الحالي."""
-    return _luna_model_complete(messages, temperature=0.25, max_tokens=max_tokens, purpose=purpose)
 
 
 STUDY_SUITE = StudySuite(BASE_DIR, llm=study_llm if _luna_model_is_ready('study_summary') else None)
@@ -1066,9 +1105,7 @@ search_field = QLineEdit(); search_field.setObjectName('searchField')
 search_field.setPlaceholderText('ابحث أو اسأل LUNA…  (Enter)')
 search_field.setFixedWidth(320); search_field.setClearButtonEnabled(True)
 search_field.setToolTip('يبحث في محادثاتك الحقيقية — Enter ينقل إلى خانة بحث المحادثة')
-def _top_search_submitted():
-    pages.setCurrentWidget(chat_page)
-    chat_search.setText(search_field.text()); chat_search.setFocus()
+
 search_field.returnPressed.connect(_top_search_submitted)
 header.addWidget(search_field)
 
@@ -1319,11 +1356,7 @@ hamburger_button.setMenu(hamburger_menu)
 header.addWidget(hamburger_button)
 
 # AYO Frost: real window controls (minimize / maximize-restore / close).
-def _toggle_window_maximized():
-    if window.isMaximized():
-        window.showNormal()
-    else:
-        window.showMaximized()
+
 _min_button = QPushButton('—'); _min_button.setObjectName('windowButton')
 _min_button.setToolTip('تصغير'); _min_button.setCursor(Qt.PointingHandCursor)
 _min_button.setFixedSize(30, 26)
@@ -1608,13 +1641,6 @@ composer_layout.addWidget(mic_button_home)
 composer_layout.addWidget(ask_send_button)
 dashboard_content_layout.addWidget(composer_bar)
 
-def _send_from_home():
-    text = ask_field.text().strip()
-    if not text:
-        return
-    pages.setCurrentWidget(chat_page)
-    message_input.setPlainText(text)
-    send_message()
 
 ask_field.returnPressed.connect(_send_from_home)
 ask_send_button.clicked.connect(_send_from_home)
@@ -1811,10 +1837,6 @@ provider_menu = QMenu(provider_selector)
 provider_selector.setMenu(provider_menu)
 input_row.addWidget(attach_button, 0, Qt.AlignBottom); input_row.addWidget(study_tools_button, 0, Qt.AlignBottom); input_row.addWidget(message_input, 1)
 input_row.addWidget(mic_button, 0, Qt.AlignBottom); input_row.addWidget(continuous_button, 0, Qt.AlignBottom); input_row.addWidget(provider_selector, 0, Qt.AlignBottom); input_row.addWidget(send_button, 0, Qt.AlignBottom)
-
-def _provider_icon(provider):
-    # Chat selector intentionally uses emoji only; no model names or provider logos.
-    return QIcon()
 
 
 def refresh_provider_selector():
@@ -2096,17 +2118,6 @@ def add_chat_message(sender, message, color='#eeeeee', save=True, ai=False):
     refresh_sources_panel()
 
 
-def flash_hint(text):
-    chat_hint.setText(text)
-    show_state_banner('success' if str(text).startswith('\u062a\u0645') else 'empty', str(text), timeout_ms=2600)
-    QTimer.singleShot(2200, lambda: chat_hint.setText(UI.DEFAULT_HINT))
-
-
-def message_at(index):
-    messages = active_session().get('messages', [])
-    return messages[index] if 0 <= index < len(messages) else None
-
-
 def regenerate_last_reply():
     """احذف آخر رد من النموذج وأعد إرسال سؤاله. متاح فقط للردود التي جاءت من النموذج لتجنّب تكرار أوامر محلية."""
     if worker is not None and worker.isRunning():
@@ -2121,54 +2132,12 @@ def regenerate_last_reply():
     message_input.setPlainText(user_text)
     send_message()
 
-
-def handle_chat_link(url):
-    scheme, host = url.scheme(), url.host()
-    if url.isLocalFile():
-        try:
-            local = Path(url.toLocalFile()).resolve()
-            local.relative_to(BASE_DIR.resolve())  # روابط الملفات التي ينشئها LOKY فقط
-            if local.is_file():
-                QDesktopServices.openUrl(QUrl.fromLocalFile(str(local)))
-                flash_hint('تم فتح الملف')
-            else:
-                flash_hint('الملف غير موجود')
-        except Exception:
-            flash_hint('رابط الملف غير صالح أو خارج مجلد المشروع')
-    elif scheme == 'copy' and host == 'code':
-        try:  # المسار المشفّر كما كُتب، ثم فك الترميز مرة واحدة فقط
-            encoded = url.path(QUrl.FullyEncoded)
-        except Exception:
-            encoded = url.path()
-        QApplication.clipboard().setText(unquote(encoded.lstrip('/')))
-        flash_hint('تم نسخ الكود')
-    elif scheme == 'act':
-        try:
-            index = int(url.path().lstrip('/'))
-        except ValueError:
-            return
-        item = message_at(index)
-        if item is None:
-            return
-        if host == 'copy':
-            QApplication.clipboard().setText(str(item.get('message', '')))
-            flash_hint('تم نسخ الرد')
-        elif host == 'speak':
-            speak_text(str(item.get('message', '')), force=True)
-        elif host == 'regen':
-            if index == len(active_session().get('messages', [])) - 1:
-                regenerate_last_reply()
-            else:
-                flash_hint('إعادة التوليد متاحة لآخر رد من LUNA فقط')
-
 chat.anchorClicked.connect(handle_chat_link)
 
 # مؤشر الانتظار: نقاط متحركة بجانب اسم LUNA
 typing_state = {'step': 0}
 typing_timer = QTimer(window); typing_timer.setInterval(450)
-def tick_typing():
-    typing_state['step'] += 1
-    typing_label.setText(UI.typing_text(typing_state['step']))
+
 typing_timer.timeout.connect(tick_typing)
 
 
@@ -2601,14 +2570,6 @@ def stop_audio():
         except OSError: pass
         current_audio_file = None
 
-
-def voice_reply_toggled(enabled):
-    if enabled and PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
-        voice_reply_checkbox.setChecked(False)
-        return
-    if not enabled:
-        stop_audio()
-
 voice_reply_checkbox.toggled.connect(voice_reply_toggled)
 
 
@@ -2681,28 +2642,6 @@ def decide_suggestion(sid, status):
         suggestions_container.setEnabled(True)
         set_improvement_buttons_enabled(True)
         on_improvement_error(str(error))
-
-
-def finish_accept_all(results):
-    suggestions_container.setEnabled(True)
-    set_improvement_buttons_enabled(True)
-    summary = (
-        "انتهت عملية قبول الكل.\n"
-        f"إجمالي الاقتراحات المعلّقة: {results.get('total', 0)}\n"
-        f"تم تطبيقها بنجاح: {results.get('succeeded', 0)}\n"
-        f"فشلت: {results.get('failed', 0)}"
-    )
-    update_improvement_status(
-        f"اكتملت العملية: نجاح {results.get('succeeded', 0)}، فشل {results.get('failed', 0)}."
-    )
-    add_chat_message('قبول كل الاقتراحات', summary, '#7ee787')
-    for detail in results.get('details', []):
-        if not detail.get('ok'):
-            add_chat_message(
-                'تعذر تطبيق اقتراح: ' + str(detail.get('title', 'غير معروف')),
-                str(detail.get('message', 'سبب غير محدد')), '#ff7777'
-            )
-    refresh_suggestions()
 
 def start_accept_all():
     global accept_all_worker
@@ -2780,42 +2719,9 @@ def cleanup_improvement_worker(engine):
     set_improvement_buttons_enabled(True)
 
 
-def on_project_scan_completed(report):
-    summary = report.get('summary', {})
-    msg = (f"انتهى فحص المشروع.\nإجمالي الملفات: {summary.get('total_files',0)}\n"
-           f"ملفات Python: {summary.get('python_files',0)}\nالسليمة: {summary.get('valid_python_files',0)}\n"
-           f"ذات أخطاء صياغة: {summary.get('invalid_python_files',0)}\nالمشكلات: {summary.get('total_issues',0)}\n"
-           f"الاقتراحات: {report.get('suggestions_count',0)}")
-    update_improvement_status('اكتمل الفحص.'); add_chat_message('التطوير الذاتي', msg, '#7ee787'); refresh_suggestions()
-
-
 def on_improvement_error(error):
     update_improvement_status('حدث خطأ في محرك التطوير الذاتي.')
     add_chat_message('خطأ التطوير الذاتي', str(error), '#ff7777')
-
-
-def start_project_scan():
-    if not scan_button.isEnabled(): return
-    set_improvement_buttons_enabled(False); update_improvement_status('جاري فحص ملفات المشروع...')
-    try:
-        engine = create_improvement_engine(); improvement_workers.append(engine)
-        engine.status_changed.connect(update_improvement_status)
-        engine.scan_completed.connect(on_project_scan_completed)
-        engine.error_occurred.connect(on_improvement_error)
-        engine.finished.connect(lambda e=engine: cleanup_improvement_worker(e))
-        engine.start()
-    except Exception as e:
-        set_improvement_buttons_enabled(True); on_improvement_error(str(e))
-
-
-def create_project_sandbox():
-    try:
-        update_improvement_status('جاري إنشاء نسخة اختبار منفصلة...')
-        destination = create_improvement_engine().create_sandbox()
-        add_chat_message('مختبر الاختبار', f'تم إنشاء نسخة اختبار منفصلة.\nالمسار: {destination}\nالملفات الأصلية لم يتم تعديلها.', '#7ee787')
-        update_improvement_status('تم إنشاء مختبر الاختبار.')
-    except Exception as e:
-        on_improvement_error(str(e))
 
 scan_button.clicked.connect(start_project_scan)
 sandbox_button.clicked.connect(create_project_sandbox)
@@ -3058,79 +2964,6 @@ def open_morning_briefing():
     dialog.exec()
 
 
-def open_group_four_center(embedded=False):
-    if not GROUP_FOUR.data.get('groups', {}).get('group4', True) and not embedded:
-        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الرابعة من مركز المهارات أولًا.'); return None
-    dialog=QWidget(window) if embedded else QDialog(window)
-    dialog.setWindowTitle('المجموعة الرابعة: إضافات JARVIS — 8 ميزات')
-    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
-    intro=QLabel('إضافات JARVIS المحلية. لكل ميزة مفتاح مستقل. الأتمتة لا تعمل في الخلفية ولا تنفذ إجراءات حساسة دون مراجعة صريحة.')
-    intro.setWordWrap(True); root.addWidget(intro)
-    master=QCheckBox('تشغيل كل ميزات المجموعة الرابعة'); master.setChecked(all(x['enabled'] for x in GROUP_FOUR.rows())); root.addWidget(master)
-    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
-    def page(number,title,key):
-        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
-        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_FOUR.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_FOUR.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
-        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
-    def run(out,fn):
-        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
-        except Exception as e: QMessageBox.warning(dialog,'تعذر تنفيذ الميزة',str(e))
-    lay,out=page(36,'مركز القيادة الموحد','unified_command_center'); b=QPushButton('عرض حالة LOKY والمجموعات'); b.clicked.connect(lambda:run(out,GROUP_FOUR.command_center_status)); lay.addWidget(b)
-    lay,out=page(37,'الإدراك السياقي المترابط','connected_context_awareness'); q=QLineEdit(); q.setPlaceholderText('موضوع أو سياق اختياري'); lay.addWidget(q); b=QPushButton('جمع مصادر السياق المحلية'); b.clicked.connect(lambda:run(out,lambda:GROUP_FOUR.context_snapshot(q.text()))); lay.addWidget(b)
-    lay,out=page(38,'محرك الأتمتة القائم على الأحداث','event_driven_automation'); name=QLineEdit(); name.setPlaceholderText('اسم القاعدة'); event=QLineEdit(); event.setPlaceholderText('الحدث'); action=QLineEdit(); action.setPlaceholderText('الإجراء المقترح'); lay.addWidget(name); lay.addWidget(event); lay.addWidget(action)
-    row=QHBoxLayout(); b=QPushButton('حفظ قاعدة (متوقفة افتراضيًا)'); b.clicked.connect(lambda:run(out,lambda:GROUP_FOUR.add_event_rule(name.text(),event.text(),action.text(),False))); row.addWidget(b); r=QPushButton('عرض القواعد'); r.clicked.connect(lambda:run(out,GROUP_FOUR.event_rules)); row.addWidget(r); lay.addLayout(row)
-    lay,out=page(39,'استمرارية المهام واستعادتها','task_continuity_recovery'); title=QLineEdit(); title.setPlaceholderText('عنوان المهمة'); state=QComboBox(); state.addItems(['قيد التخطيط','قيد التنفيذ','مكتملة','متوقفة']); notes=QLineEdit(); notes.setPlaceholderText('ملاحظات أو آخر نقطة وصلت إليها'); lay.addWidget(title); lay.addWidget(state); lay.addWidget(notes)
-    row=QHBoxLayout(); b=QPushButton('حفظ نقطة استعادة'); b.clicked.connect(lambda:run(out,lambda:GROUP_FOUR.save_task_checkpoint(title.text(),state.currentText(),notes.text()))); row.addWidget(b); r=QPushButton('عرض نقاط الاستعادة'); r.clicked.connect(lambda:run(out,GROUP_FOUR.task_recovery_snapshot)); row.addWidget(r); lay.addLayout(row)
-    lay,out=page(40,'التشخيص السببي للأعطال','causal_failure_diagnostics'); err=QTextEdit(); err.setPlaceholderText('الصق رسالة الخطأ أو اشرح العطل'); err.setMaximumHeight(120); lay.addWidget(err); b=QPushButton('تحليل الأسباب المحتملة'); b.clicked.connect(lambda:run(out,lambda:GROUP_FOUR.diagnose(err.toPlainText()))); lay.addWidget(b)
-    lay,out=page(41,'طبقة التحكم الموحدة بالتطبيقات','unified_app_control'); b=QPushButton('عرض التطبيقات والعمليات الحالية (قراءة فقط)'); b.clicked.connect(lambda:run(out,GROUP_FOUR.app_control_status)); lay.addWidget(b)
-    lay,out=page(42,'HUD عائمة على سطح المكتب','desktop_floating_hud'); b=QPushButton('فحص حالة ومتطلبات HUD'); b.clicked.connect(lambda:run(out,GROUP_FOUR.hud_status)); lay.addWidget(b)
-    lay,out=page(43,'إدارة أولويات وموارد المهام','realtime_task_priorities'); b=QPushButton('فحص موارد الجهاز والعمليات'); b.clicked.connect(lambda:run(out,GROUP_FOUR.resource_priorities)); lay.addWidget(b)
-    def toggle_all(value):
-        for _,_,key in GROUP_FOUR_FEATURES: GROUP_FOUR.set_enabled(key,value)
-        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
-    master.toggled.connect(toggle_all)
-    if not embedded:
-        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
-        dialog.exec()
-    return dialog
-
-
-def open_group_five_center(embedded=False):
-    if not GROUP_FIVE.data.get('groups', {}).get('group5', True) and not embedded:
-        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الخامسة من مركز المهارات أولًا.'); return None
-    dialog=QWidget(window) if embedded else QDialog(window)
-    dialog.setWindowTitle('المجموعة الخامسة: المرونة والقياس \u2014 8 ميزات')
-    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
-    intro=QLabel('خدمات مرونة وقياس محلية: التنبؤ بالمخاطر، الوعي بالنشاط، الإيماءات، الأرشيف الذكي، مجلس الخبراء، التوأم الرقمي، البحث الطبيعي، وحارس جودة الكود. كل شيء داخل مجلد المشروع وبدون تنفيذ تلقائي.')
-    intro.setWordWrap(True); root.addWidget(intro)
-    master=QCheckBox('تشغيل كل ميزات المجموعة الخامسة'); master.setChecked(all(x['enabled'] for x in GROUP_FIVE.rows())); root.addWidget(master)
-    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
-    def page(number,title,key):
-        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
-        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_FIVE.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_FIVE.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
-        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
-    def run(out,fn):
-        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
-        except Exception as e: QMessageBox.warning(dialog,'تعذر تنفيذ الميزة',str(e))
-    lay,out=page(44,'التنبؤ بالمشكلات والمخاطر','risk_problem_forecast'); err=QTextEdit(); err.setPlaceholderText('الصق آخر سجل أخطاء للتحليل'); err.setMaximumHeight(110); lay.addWidget(err)
-    b=QPushButton('حلّل المخاطر المحتملة'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.forecast_risks(err.toPlainText()))); lay.addWidget(b)
-    lay,out=page(45,'الوعي بتغير النشاط','activity_change_awareness'); b=QPushButton('شرح: هذه الميزة تعمل تلقائيًا من عينات النشاط'); b.clicked.connect(lambda:run(out,GROUP_FIVE.rows)); lay.addWidget(b)
-    lay,out=page(46,'التحكم بإيماءات اليد','hand_gesture_control'); b=QPushButton('عرض الإيماءات المسجلة'); b.clicked.connect(lambda:run(out,GROUP_FIVE.list_gestures)); lay.addWidget(b)
-    lay,out=page(47,'الأرشيف الذكي','smart_archive'); b=QPushButton('عرض اللقطات المحفوظة'); b.clicked.connect(lambda:run(out,GROUP_FIVE.list_snapshots)); lay.addWidget(b)
-    lay,out=page(48,'مجلس الخبراء','expert_council'); b=QPushButton('عرض أعضاء المجلس'); b.clicked.connect(lambda:run(out,GROUP_FIVE.list_experts)); lay.addWidget(b)
-    lay,out=page(49,'التوأم الرقمي للكمبيوتر','computer_digital_twin'); b=QPushButton('التقط لقطة توأم للمشروع'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.snapshot_twin())); lay.addWidget(b)
-    lay,out=page(50,'البحث الطبيعي عن الملفات','natural_file_search'); q=QLineEdit(); q.setPlaceholderText('ابحث بالعربي: مثال: محاضرة pdf'); lay.addWidget(q); b=QPushButton('ابحث في ملفات المشروع'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.natural_file_search(q.text()))); lay.addWidget(b)
-    lay,out=page(51,'حارس جودة الكود','code_quality_guard'); b=QPushButton('افحص جودة ملفات المشروع'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.code_quality_report([BASE_DIR/'main.py']))); lay.addWidget(b)
-    def toggle_all(value):
-        for _,_,key in GROUP_FIVE_FEATURES: GROUP_FIVE.set_enabled(key,value)
-        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
-    master.toggled.connect(toggle_all)
-    if not embedded:
-        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
-        dialog.exec()
-    return dialog
-
-
 def open_group_nine_center(embedded=False):
     if not GROUP_NINE.data.get('groups', {}).get('group9', True) and not embedded:
         QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة التاسعة من مركز المهارات أولًا.'); return None
@@ -3358,21 +3191,6 @@ def open_group_thirteen_center(embedded=False):
     return dialog
 
 
-def run_action(box, callback, dialog):
-    try: box.setPlainText(json.dumps(callback(),ensure_ascii=False,indent=2,default=str))
-    except Exception as error: QMessageBox.warning(dialog,'تعذر تنفيذ الميزة',str(error))
-
-def set_capability(key, enabled):
-    try:
-        CAPABILITIES.set_enabled(key, enabled)
-        # Keep the safety coordinator's live config synchronized for existing gates.
-        LOK.config.setdefault('features', {})[key] = bool(enabled)
-        if key == 'computer_control':
-            LOK.config.setdefault('features', {})['computer_control'] = bool(enabled)
-        LOK.audit('feature_toggle', {'feature': key, 'enabled': bool(enabled)})
-    except Exception as error:
-        QMessageBox.warning(window, 'تعذر حفظ الإعداد', str(error))
-
 features_button.clicked.connect(lambda: open_settings_section('features'))
 group_one_button.clicked.connect(lambda: open_settings_feature_group(0))
 back_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
@@ -3385,10 +3203,6 @@ learning_stopping = False
 
 def update_learning_status(message):
     subtitle.setText('التعلم المستقل: ' + str(message))
-
-
-def learning_finished(message):
-    add_chat_message('التعلم المستقل', str(message), '#7ee787')
 
 
 def learning_error(message):
@@ -6041,9 +5855,6 @@ def sync_home_wake_state(enabled):
                       'LUNA تستمع لكلمة التنشيط «LUNA»' if enabled
                       else 'توقف الاستماع النشط', timeout_ms=3000)
 
-def dashboard_wake_toggled(enabled):
-    if wake_word_action.isChecked() != bool(enabled):
-        wake_word_action.trigger()
 
 home_wake_button.toggled.connect(dashboard_wake_toggled)
 hero_orb_button.toggled.connect(dashboard_wake_toggled)
@@ -6065,12 +5876,6 @@ def sync_dashboard_privacy():
         'يمنع إرسال المحادثات والملفات إلى الخدمات السحابية عند تشغيله.'
     )
 
-def dashboard_privacy_toggled(enabled):
-    private = PARTIAL_FEATURES.state.get('privacy_mode') == 'private'
-    if bool(enabled) == private:
-        return
-    (privacy_private_action if enabled else privacy_normal_action).trigger()
-    QTimer.singleShot(250, sync_dashboard_privacy)
 
 sync_dashboard_privacy()
 incognito_toggle.toggled.connect(dashboard_privacy_toggled)
@@ -6080,9 +5885,6 @@ def sync_dashboard_context_badge(*_args):
     context_state_badge.setProperty('active', bool(enabled))
     context_state_badge.style().unpolish(context_state_badge); context_state_badge.style().polish(context_state_badge)
 
-def toggle_dashboard_context(enabled):
-    set_capability('proactive_context', enabled)
-    QTimer.singleShot(160, sync_dashboard_context_badge)
 
 context_toggle.toggled.connect(toggle_dashboard_context)
 sync_dashboard_context_badge()
@@ -6311,20 +6113,7 @@ timer = QTimer(); timer.timeout.connect(update_monitor); timer.start(3000); upda
 
 # Optional Downloads monitoring: enabled only from the Skills Center.
 # The timer performs static metadata/hash inspection and never opens or executes files.
-def update_download_monitor():
-    if LOK.emergency_stopped or not CAPABILITIES.enabled('download_monitor'):
-        return
-    try:
-        report = PARTIAL_FEATURES.monitor_downloads()
-        should_notify = report.startswith(('رصدت ', 'تنزيلات لم يكتمل نقلها بعد:'))
-        if should_notify and report != PARTIAL_FEATURES.state.get('download_monitor_last_notice'):
-            add_chat_message('مراقبة التنزيلات', report)
-            PARTIAL_FEATURES.state['download_monitor_last_notice'] = report
-            PARTIAL_FEATURES._save()
-        elif not should_notify:
-            PARTIAL_FEATURES.state.pop('download_monitor_last_notice', None)
-    except Exception as error:
-        LOK.audit('download_monitor_error', {'error': str(error)[:300]})
+
 
 download_monitor_timer = QTimer()
 download_monitor_timer.timeout.connect(update_download_monitor)
@@ -6362,16 +6151,6 @@ def shutdown_workers():
         try:
             if engine.isRunning():
                 engine.stop(); engine.wait(10000)
-        except Exception:
-            pass
-
-
-def cleanup_audio_files():
-    stop_audio()
-    for tts in list(tts_workers):
-        try:
-            tts.cancel()
-            if tts.isRunning(): tts.wait(5000)
         except Exception:
             pass
 
@@ -6420,14 +6199,6 @@ def _shutdown_integration_layer():
 app.aboutToQuit.connect(_shutdown_integration_layer)
 
 _MOBILE_PROMPT = {'at': 0.0, 'text': ''}
-
-
-def _mobile_system_prompt():
-    """برومبت النظام بيتبني من حاجات كتير (ذاكرة، ملف شخصي، نافذة نشطة…)؛ نخزّنه 30 ثانية عشان رد الموبايل ما يعيدش بناءه كل مرة."""
-    now = time.monotonic()
-    if not _MOBILE_PROMPT['text'] or now - _MOBILE_PROMPT['at'] > 30:
-        _MOBILE_PROMPT.update(at=now, text=build_system_prompt())
-    return _MOBILE_PROMPT['text']
 
 
 def _mobile_chat(text, history, mode='chat', images=None, profile=''):
@@ -6579,10 +6350,6 @@ def _sync_voice_page_status():
     if 'settings_audio_status' in globals():
         settings_audio_status.setText(status_text)
 
-def _voice_page_wake_changed(enabled):
-    if wake_word_action.isChecked() != bool(enabled):
-        wake_word_action.setChecked(bool(enabled))
-    _sync_voice_page_status()
 
 def _voice_page_continuous_changed(enabled):
     running = bool(continuous_voice_worker is not None and continuous_voice_worker.isRunning())
@@ -6628,11 +6395,6 @@ def refresh_memory_page(*_args):
         memory_list.addItem(item)
     memory_page_feedback.setText(f'عدد الذكريات المعروضة: {memory_list.count()} / الإجمالي: {len(MEMORY.get("facts", []))}')
 
-def add_memory_from_page():
-    fact, accepted = QInputDialog.getMultiLineText(window, 'إضافة إلى ذاكرة LUNA', 'المعلومة التي تريد حفظها:')
-    if not accepted or not fact.strip(): return
-    memory_page_feedback.setText(save_memory(fact.strip()))
-    refresh_memory_page()
 
 def delete_memory_from_page():
     item = memory_list.currentItem()
@@ -6824,17 +6586,6 @@ def refresh_agent_monitors():
     agent_monitor_combo.blockSignals(False)
 
 
-def save_agent_monitor(index):
-    value = agent_monitor_combo.itemData(index)
-    if value is None or int(value) < 0:
-        return
-    PARTIAL_FEATURES.state['computer_agent_monitor_index'] = int(value)
-    try:
-        PARTIAL_FEATURES._save()
-    except Exception:
-        pass
-
-
 agent_monitor_combo.currentIndexChanged.connect(save_agent_monitor)
 agent_monitor_refresh.clicked.connect(refresh_agent_monitors)
 refresh_agent_monitors()
@@ -6894,23 +6645,6 @@ study_actions.addWidget(study_ask_button); study_actions.addWidget(study_tools_p
 study_card_layout.addLayout(study_actions)
 study_feedback = QLabel(''); study_feedback.setObjectName('workspaceCardHint'); study_card_layout.addWidget(study_feedback)
 
-def submit_study_query():
-    prompt = study_query.toPlainText().strip()
-    if not prompt:
-        study_feedback.setText('اكتب السؤال أو المهمة الدراسية أولًا.'); return
-    message_input.setPlainText(prompt)
-    pages.setCurrentWidget(chat_page)
-    send_message()
-
-def attach_study_source():
-    paths, _ = QFileDialog.getOpenFileNames(window, 'اختيار مصدر دراسي', '', 'ملفات الدراسة (*);;PDF (*.pdf);;Word (*.docx);;صور (*.png *.jpg *.jpeg *.webp)')
-    if not paths: return
-    added = attach_paths(paths)
-    study_feedback.setText('تم إرفاق: ' + ('، '.join(added) if added else 'لا توجد ملفات جديدة'))
-    if added:
-        message_input.setPlainText('لخص المصادر المرفقة، واستخرج أهم النقاط والتعريفات والأسئلة المحتملة.')
-        pages.setCurrentWidget(chat_page)
-
 
 study_ask_button.clicked.connect(submit_study_query)
 study_tools_page_button.clicked.connect(open_study_tools_from_page)
@@ -6945,12 +6679,6 @@ def refresh_files_page():
         files_list.addItem(row)
     files_feedback.setText(f'عدد المرفقات الجاهزة: {len(attached_files)}')
 
-def add_files_from_page():
-    paths, _ = QFileDialog.getOpenFileNames(window, 'اختيار ملفات', '', 'كل الملفات (*);;مستندات (*.pdf *.docx *.xlsx *.xlsm *.pptx);;صور (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif);;ملفات نصية وبرمجية (*.txt *.md *.py *.js *.json *.html *.css *.csv *.log *.sql)')
-    if paths:
-        added = attach_paths(paths)
-        files_feedback.setText('تمت إضافة: ' + ('، '.join(added) if added else 'لا توجد ملفات جديدة'))
-        refresh_files_page()
 
 def remove_file_from_page():
     item = files_list.currentItem()
@@ -7002,19 +6730,6 @@ for _font_label in ('صغير', 'عادي', 'كبير', 'أكبر'):
 settings_font_combo.setCurrentIndex(FONT_SCALE_STEPS.index(_active_font_scale()))
 settings_font_row.addWidget(settings_font_combo, 1); settings_appearance_layout.addLayout(settings_font_row)
 
-def settings_font_changed(_index):
-    if 0 <= _index < len(FONT_SCALE_STEPS):
-        apply_font_scale(FONT_SCALE_STEPS[_index])
-
-def settings_theme_changed(_index):
-    mode = settings_theme_combo.currentData()
-    if _theme_mode_actions[mode].isChecked() is False:
-        _theme_mode_actions[mode].setChecked(True)
-    apply_luna_theme(mode=mode)
-
-def settings_accent_changed(_index):
-    accent = settings_accent_combo.currentData()
-    apply_luna_theme(accent=accent)
 
 settings_ai_card, settings_ai_layout = _workspace_card(settings_page_layout, 'مزود الذكاء الاصطناعي', 'يتم استخدام ModelRouter الحالي؛ لا تظهر مفاتيح API في الواجهة.')
 settings_provider_row = QHBoxLayout(); settings_provider_row.addWidget(QLabel('المزود'))
@@ -7028,10 +6743,6 @@ def sync_settings_provider_status():
         f'النموذج الحالي: {MODEL}  ·  ' + ('المفتاح مضبوط' if MODEL_ROUTER.is_ready('chat') else f'يحتاج {MODEL_ROUTER.api_key_env}')
     )
 
-def settings_provider_changed(_index):
-    provider_name = settings_provider_combo.currentData()
-    select_chat_provider(provider_name)
-    sync_settings_provider_status()
 
 settings_provider_combo.currentIndexChanged.connect(settings_provider_changed)
 sync_settings_provider_status()
@@ -7279,37 +6990,6 @@ settings_tabs.addTab(settings_management_tab, 'إدارة VEIO')
 settings_actions_layout.removeWidget(settings_screen_local_toggle)
 settings_actions_layout.removeWidget(settings_screen_local_note)
 
-def _windows_ui_status_for_settings():
-    try:
-        from loky_windows_native import is_available as _is_uia_available
-        ready, reason = _is_uia_available()
-    except Exception as error:
-        ready, reason = False, 'تعذر تحميل Windows UIA: ' + type(error).__name__
-    consent = bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False))
-    skill = bool(CAPABILITIES.enabled('screen_understanding'))
-    privacy_ok = PARTIAL_FEATURES.state.get('privacy_mode') != 'private'
-    allowed = bool(ready and consent and skill and privacy_ok and not LOK.emergency_stopped)
-    detail = (
-        ('UI Automation جاهز.' if ready else str(reason))
-        + f"\nالسماح المحلي: {'مفعّل' if consent else 'متوقف'}"
-        + f" · مهارة فهم الشاشة: {'مفعّلة' if skill else 'متوقفة'}"
-        + f" · الخصوصية: {'مسموح' if privacy_ok else 'وضع خاص'}"
-        + f" · إيقاف الطوارئ: {'مفعّل' if LOK.emergency_stopped else 'متوقف'}"
-    )
-    return allowed, detail
-
-def _list_windows_for_settings():
-    allowed, _detail = _windows_ui_status_for_settings()
-    if not allowed:
-        return 'الفحص غير متاح. تحقق من Windows وpywinauto والموافقة المحلية ومهارة فهم الشاشة.'
-    from loky_windows_native import list_windows as _list_windows
-    rows = _list_windows()
-    safe_rows = [
-        {'العنوان': str(row.get('title', ''))[:140],
-         'نوع النافذة': str(row.get('control_type', ''))[:40]}
-        for row in rows[:25]
-    ]
-    return json.dumps({'count': len(safe_rows), 'windows': safe_rows}, ensure_ascii=False, indent=2) if safe_rows else 'لا توجد نوافذ مرئية.'
 
 settings_windows_page = build_windows_settings_tab(
     window, settings_screen_local_toggle, settings_screen_local_note,
@@ -7358,10 +7038,6 @@ settings_audio_stop_all_button.clicked.connect(lambda: stop_continuous_voice(sho
 settings_continuous_toggle.toggled.connect(_voice_page_continuous_changed)
 settings_voice_selector.currentIndexChanged.connect(voice_selector.setCurrentIndex)
 
-def settings_voice_choice_changed(_index=None):
-    PARTIAL_FEATURES.state['voice_name'] = str(voice_selector.currentData() or DEFAULT_VOICE)
-    PARTIAL_FEATURES._save()
-    settings_audio_status.setText('تم حفظ صوت LUNA للاستخدام في الردود القادمة.')
 
 def settings_voice_speed_changed(_index=None):
     global VOICE_RATE
@@ -7387,46 +7063,11 @@ def settings_voice_volume_changed(value):
     PARTIAL_FEATURES.state['voice_volume'] = VOICE_VOLUME
     voice_volume_save_timer.start()
 
-def choose_voicetut_model_folder():
-    selected = QFileDialog.getExistingDirectory(
-        window, 'حدد مجلد checkpoint الخاص بـ VoiceTuT المصري',
-        str(PARTIAL_FEATURES.state.get('voicetut_model_path', '') or Path.home())
-    )
-    if not selected:
-        return
-    status = voicetut_checkpoint_status(selected)
-    if not status['ready']:
-        settings_audio_status.setText(status['reason'])
-        voice_pack_status_label.setText(status['reason'])
-        return
-    PARTIAL_FEATURES.state['voicetut_model_path'] = selected
-    PARTIAL_FEATURES._save()
-    os.environ['LOKY_VOICETUT_MODEL_PATH'] = selected
-    voice_pack_status_label.setText('حزمة VoiceTuT جاهزة محليًا: ' + selected)
-    settings_audio_status.setText('تم حفظ مجلد النموذج. لم يتم تنزيل أو رفع أي ملف.')
-    _sync_voice_page_status()
-
-
-def preview_luna_voice():
-    if LOK.emergency_stopped or not CAPABILITIES.enabled('voice_output'):
-        settings_audio_status.setText('الرد الصوتي غير متاح حاليًا؛ راجع المهارة وإيقاف الطوارئ.')
-        return
-    status = voicetut_checkpoint_status()
-    voice_pack_status_label.setText(status['reason'])
-    if not status['ready']:
-        settings_audio_status.setText('المعاينة غير متاحة؛ اختر مجلد نموذج VoiceTuT محليًا أولًا.')
-        return
-    settings_audio_status.setText('جارٍ تجهيز جملة معايرة قصيرة بالصوت المختار...')
-    speak_text('مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.', force=True)
 
 persona_save_timer = QTimer(window)
 persona_save_timer.setSingleShot(True)
 persona_save_timer.setInterval(350)
 
-def _save_persona_calibration():
-    PARTIAL_FEATURES._save()
-    refresh_system_prompt()
-    settings_persona_status.setText('تم حفظ أسلوب شخصية LUNA وتطبيقه على المحادثات القادمة.')
 
 persona_save_timer.timeout.connect(_save_persona_calibration)
 
@@ -7443,12 +7084,6 @@ for _persona_key, _persona_slider in _persona_sliders.items():
         lambda value, key=_persona_key: settings_persona_value_changed(key, value)
     )
 
-def reset_luna_personality():
-    for key, value in PERSONA_DEFAULT.items():
-        _persona_sliders[key].setValue(value)
-    PARTIAL_FEATURES.state['persona'] = dict(PERSONA_DEFAULT)
-    settings_persona_status.setText('تمت إعادة القيم الافتراضية؛ جارٍ حفظها...')
-    persona_save_timer.start()
 
 settings_persona_reset_button.clicked.connect(reset_luna_personality)
 settings_voice_preview_button.clicked.connect(preview_luna_voice)
@@ -7588,74 +7223,6 @@ def open_control_room():
 
 settings_manage_runtime_button.clicked.connect(open_control_room)
 
-def settings_privacy_changed(_index):
-    mode = settings_privacy_combo.currentData()
-    command = {'normal': 'عادي', 'balanced': 'متوازن', 'private': 'خاص'}.get(mode, 'عادي')
-    message_input.setPlainText('الخصوصية ' + command)
-    send_message()
-    QTimer.singleShot(250, lambda: settings_feedback.setText('وضع الخصوصية الحالي: ' + str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal'))))
-
-def settings_wake_changed(enabled):
-    if wake_word_action.isChecked() != bool(enabled):
-        wake_word_action.setChecked(bool(enabled))
-
-def settings_voice_reply_changed(enabled):
-    voice_reply_checkbox.setChecked(bool(enabled))
-
-def settings_arabic_align_changed(enabled):
-    PARTIAL_FEATURES.state['arabic_tts_alignment_enabled'] = bool(enabled)
-    PARTIAL_FEATURES._save()
-    settings_feedback.setText(
-        'تم تفعيل المحاذاة العربية الاختيارية؛ ستستخدم النموذج المحلي المخزّن فقط.'
-        if enabled else 'تم إيقاف المحاذاة العربية؛ سيظل WordBoundary مستخدمًا.'
-    )
-
-def settings_virtual_props_changed(enabled):
-    PARTIAL_FEATURES.state['virtual_props_enabled'] = bool(enabled)
-    PARTIAL_FEATURES._save()
-    if not enabled:
-        try:
-            ev_avatar.clear_virtual_prop()
-        except Exception:
-            pass
-    settings_feedback.setText(
-        'تم تفعيل الأشياء الافتراضية، وأوامر الإمساك تحتاج تأكيدًا.'
-        if enabled else 'تم إيقاف الأشياء الافتراضية.'
-    )
-
-def settings_avatar_performance_changed(_index=None):
-    mode = str(settings_avatar_performance_combo.currentData() or 'auto').strip().lower()
-    if mode not in {'auto', 'low', 'balanced', 'high'}:
-        mode = 'auto'
-    PARTIAL_FEATURES.state['avatar_performance_mode'] = mode
-    PARTIAL_FEATURES._save()
-    try:
-        ram_gb = psutil.virtual_memory().total / (1024 ** 3)
-    except Exception:
-        ram_gb = None
-    profile = resolve_profile(None if mode == 'auto' else mode, total_ram_gb=ram_gb)
-    applied = ev_avatar.apply_performance_profile(profile)
-    mode_label = {'low': 'اقتصادي', 'balanced': 'متوازن', 'high': 'أعلى جودة'}.get(profile.name, 'متوازن')
-    settings_feedback.setText(
-        f"تم تطبيق وضع أداء الأفاتار: {mode_label} · حد التحديث {applied['renderer_fps_cap']} إطار/ث."
-        + (' (تلقائي)' if mode == 'auto' else '')
-    )
-
-def settings_screen_local_changed(enabled):
-    PARTIAL_FEATURES.state['screen_local_view_enabled'] = bool(enabled)
-    PARTIAL_FEATURES._save()
-    settings_feedback.setText(
-        'تم حفظ إذن فهم الشاشة المحلي؛ تحكم الوكيل سيظل يحتاج المهارة المفعّلة.'
-        if enabled else 'تم إيقاف إذن فهم الشاشة المحلي.'
-    )
-
-def settings_memory_auto_changed(enabled):
-    PARTIAL_FEATURES.state['memory_auto_consent'] = bool(enabled)
-    PARTIAL_FEATURES._save()
-    settings_feedback.setText(
-        'تم تفعيل الحفظ والاسترجاع التلقائيين للذاكرة الدلالية.'
-        if enabled else 'تم إيقاف الحفظ والاسترجاع التلقائيين؛ لم تُحذف الذكريات القديمة.'
-    )
 
 settings_theme_combo.currentIndexChanged.connect(settings_theme_changed)
 settings_accent_combo.currentIndexChanged.connect(settings_accent_changed)
@@ -7837,14 +7404,6 @@ companion_controller = LunaAvatarCompanionController(
 )
 
 
-def _save_avatar_companion_topmost(enabled):
-    PARTIAL_FEATURES.state['avatar_always_on_top'] = bool(enabled)
-    try:
-        PARTIAL_FEATURES._save()
-    except Exception:
-        pass
-
-
 companion_controller.alwaysOnTopChanged.connect(_save_avatar_companion_topmost)
 desktop_companion_action.triggered.connect(
     lambda checked=False: companion_controller.show_floating(hide_main=False)
@@ -7955,6 +7514,88 @@ _bind_semantic_memory_page_services(MEMORY_PLUS=MEMORY_PLUS,
                    semantic_memory_list=semantic_memory_list,
                    semantic_memory_note=semantic_memory_note,
                    semantic_memory_search=semantic_memory_search)
+_bind_settings_slots_services(CAPABILITIES=CAPABILITIES,
+                   FONT_SCALE_STEPS=FONT_SCALE_STEPS,
+                   LOK=LOK,
+                   PARTIAL_FEATURES=PARTIAL_FEATURES,
+                   _persona_sliders=_persona_sliders,
+                   _sync_voice_page_status=_sync_voice_page_status,
+                   _theme_mode_actions=_theme_mode_actions,
+                   agent_monitor_combo=agent_monitor_combo,
+                   apply_font_scale=apply_font_scale,
+                   apply_luna_theme=apply_luna_theme,
+                   ev_avatar=ev_avatar,
+                   message_input=message_input,
+                   persona_save_timer=persona_save_timer,
+                   privacy_normal_action=privacy_normal_action,
+                   privacy_private_action=privacy_private_action,
+                   refresh_system_prompt=refresh_system_prompt,
+                   select_chat_provider=select_chat_provider,
+                   send_message=send_message,
+                   settings_accent_combo=settings_accent_combo,
+                   settings_audio_status=settings_audio_status,
+                   settings_avatar_performance_combo=settings_avatar_performance_combo,
+                   settings_feedback=settings_feedback,
+                   settings_persona_status=settings_persona_status,
+                   settings_privacy_combo=settings_privacy_combo,
+                   settings_provider_combo=settings_provider_combo,
+                   settings_theme_combo=settings_theme_combo,
+                   speak_text=speak_text,
+                   stop_audio=stop_audio,
+                   sync_dashboard_privacy=sync_dashboard_privacy,
+                   sync_settings_provider_status=sync_settings_provider_status,
+                   voice_pack_status_label=voice_pack_status_label,
+                   voice_reply_checkbox=voice_reply_checkbox,
+                   voice_selector=voice_selector,
+                   wake_word_action=wake_word_action,
+                   window=window)
+_bind_improvement_actions_services(add_chat_message=add_chat_message,
+                   cleanup_improvement_worker=cleanup_improvement_worker,
+                   create_improvement_engine=create_improvement_engine,
+                   improvement_workers=improvement_workers,
+                   on_improvement_error=on_improvement_error,
+                   refresh_suggestions=refresh_suggestions,
+                   scan_button=scan_button,
+                   set_improvement_buttons_enabled=set_improvement_buttons_enabled,
+                   suggestions_container=suggestions_container,
+                   update_improvement_status=update_improvement_status)
+_bind_page_actions_services(BASE_DIR=BASE_DIR,
+                   CAPABILITIES=CAPABILITIES,
+                   LOK=LOK,
+                   PARTIAL_FEATURES=PARTIAL_FEATURES,
+                   active_session=active_session,
+                   add_chat_message=add_chat_message,
+                   ask_field=ask_field,
+                   attach_paths=attach_paths,
+                   chat_hint=chat_hint,
+                   chat_page=chat_page,
+                   chat_search=chat_search,
+                   files_feedback=files_feedback,
+                   memory_page_feedback=memory_page_feedback,
+                   message_input=message_input,
+                   pages=pages,
+                   refresh_files_page=refresh_files_page,
+                   refresh_memory_page=refresh_memory_page,
+                   regenerate_last_reply=regenerate_last_reply,
+                   save_memory=save_memory,
+                   search_field=search_field,
+                   send_message=send_message,
+                   show_state_banner=show_state_banner,
+                   speak_text=speak_text,
+                   stop_audio=stop_audio,
+                   study_feedback=study_feedback,
+                   study_query=study_query,
+                   sync_dashboard_context_badge=sync_dashboard_context_badge,
+                   tts_workers=tts_workers,
+                   typing_label=typing_label,
+                   typing_state=typing_state,
+                   window=window)
+_bind_windows_status_services(CAPABILITIES=CAPABILITIES,
+                   LOK=LOK,
+                   PARTIAL_FEATURES=PARTIAL_FEATURES)
+_bind_llm_wrappers_services(_MOBILE_PROMPT=_MOBILE_PROMPT,
+                   _luna_model_complete=_luna_model_complete,
+                   build_system_prompt=build_system_prompt)
 _bind_ui_bridges(CHAT_DATA=CHAT_DATA, LOK=LOK, chat=chat, proactive=proactive,
                  window=window, persist_chats=persist_chats,
                  render_message_html=render_message_html,

@@ -82,7 +82,7 @@ def _ensure_minimal_qt():
     needed = {
         'PySide6.QtCore': ('QAbstractAnimation', 'QEasingCurve', 'QEvent',
                            'QObject', 'QPointF', 'QPropertyAnimation',
-                           'QRectF', 'Qt', 'QTimer', 'Signal', 'Slot'),
+                           'QRectF', 'Qt', 'QThread', 'QTimer', 'Signal', 'Slot'),
         'PySide6.QtGui': ('QColor', 'QPainter', 'QPainterPath', 'QPen',
                           'QRadialGradient', 'QTextCursor'),
         'PySide6.QtWidgets': ('QApplication', 'QCheckBox', 'QComboBox', 'QDialog',

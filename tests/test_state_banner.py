@@ -44,7 +44,8 @@ def test_window_qss_includes_banner_rules_for_every_theme():
 
 
 def test_main_wires_state_banner_and_feedback_paths():
-    source = (Path(__file__).resolve().parents[1] / 'main.py').read_text(encoding='utf-8')
+    from main_source import main_source as _main_source
+    source = _main_source()
     ui_src = (Path(__file__).resolve().parents[1] / 'modules' / 'ui' / 'widgets.py').read_text(encoding='utf-8')
     assert 'class StateBanner(QFrame)' in ui_src
     assert "state_banner = StateBanner()" in source

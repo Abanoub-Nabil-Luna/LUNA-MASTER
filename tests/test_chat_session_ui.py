@@ -3,10 +3,8 @@ import re
 from pathlib import Path
 
 MAIN = Path(__file__).resolve().parents[1] / 'main.py'
-SOURCE = MAIN.read_text(encoding='utf-8')
-# دفعة 24: وحدات الواجهة المستخرجة؛ مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
-for _extracted_ui in ('study_menu', 'feature_centers', 'integrations_center', 'semantic_memory_page'):
-    SOURCE = SOURCE + '\n' + (Path(__file__).resolve().parents[1] / 'modules' / 'ui' / (_extracted_ui + '.py')).read_text(encoding='utf-8')
+from main_source import main_source as _main_source
+SOURCE = _main_source()
 TREE = ast.parse(SOURCE)
 TITLE_NODE = next(
     node for node in TREE.body
@@ -39,10 +37,8 @@ def test_operational_group_is_reachable_from_skills_center():
 
 
 def test_group_two_is_integrated_with_legacy_group_switches():
-    from pathlib import Path
-    text = Path(__file__).resolve().parents[1].joinpath('main.py').read_text(encoding='utf-8')
-    for _extracted_ui in ('study_menu', 'feature_centers', 'integrations_center', 'semantic_memory_page'):
-        text = text + '\n' + Path(__file__).resolve().parents[1].joinpath('modules', 'ui', _extracted_ui + '.py').read_text(encoding='utf-8')
+    from main_source import main_source as _main_source
+    text = _main_source()
     assert 'open_group_two_center' in text
     assert 'تشغيل ميزات المجموعة الأولى (القديمة)' in text
     assert 'تشغيل ميزات المجموعة الثانية' in text

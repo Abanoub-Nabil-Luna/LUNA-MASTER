@@ -1,9 +1,7 @@
 from pathlib import Path
 
-SRC = (Path(__file__).resolve().parents[1] / 'main.py').read_text(encoding='utf-8')
-# دفعة 24: وحدات الواجهة المستخرجة؛ مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
-for _extracted_ui in ('study_menu', 'feature_centers', 'integrations_center', 'semantic_memory_page'):
-    SRC = SRC + '\n' + (Path(__file__).resolve().parents[1] / 'modules' / 'ui' / (_extracted_ui + '.py')).read_text(encoding='utf-8')
+from main_source import main_source as _main_source
+SRC = _main_source()
 ROUTER = (Path(__file__).resolve().parents[1] / 'modules' / 'core' / 'providers' / 'lok_model_router.py').read_text(encoding='utf-8')
 MEDIA = (Path(__file__).resolve().parents[1] / 'modules' / 'study' / 'loky_media_study_tools.py').read_text(encoding='utf-8')
 

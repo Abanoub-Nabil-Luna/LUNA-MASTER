@@ -9,10 +9,8 @@ sys.path.insert(0, str(ROOT / "modules" / "study"))
 
 from loky_study_suite import StudySuite, StudySuiteError
 
-MAIN_SRC = (ROOT / "main.py").read_text(encoding="utf-8")
-# دفعة 24: وحدات الواجهة المستخرجة؛ مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
-for _extracted_ui in ("study_menu", "feature_centers", "integrations_center", "semantic_memory_page"):
-    MAIN_SRC = MAIN_SRC + "\n" + (ROOT / "modules" / "ui" / (_extracted_ui + ".py")).read_text(encoding="utf-8")
+from main_source import main_source as _main_source
+MAIN_SRC = _main_source()
 
 PAGE7_TEXT = "[صفحة 7]\nالصخور الرسوبية تتكون من رواسب متراكمة على مدى ملايين السنين."
 

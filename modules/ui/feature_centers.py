@@ -666,3 +666,76 @@ def open_features_center(embedded=False):
         outer.addWidget(close_button)
         dialog.exec()
     return dialog
+
+
+def open_group_four_center(embedded=False):
+    if not GROUP_FOUR.data.get('groups', {}).get('group4', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الرابعة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الرابعة: إضافات JARVIS — 8 ميزات')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('إضافات JARVIS المحلية. لكل ميزة مفتاح مستقل. الأتمتة لا تعمل في الخلفية ولا تنفذ إجراءات حساسة دون مراجعة صريحة.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل ميزات المجموعة الرابعة'); master.setChecked(all(x['enabled'] for x in GROUP_FOUR.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_FOUR.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_FOUR.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذر تنفيذ الميزة',str(e))
+    lay,out=page(36,'مركز القيادة الموحد','unified_command_center'); b=QPushButton('عرض حالة LOKY والمجموعات'); b.clicked.connect(lambda:run(out,GROUP_FOUR.command_center_status)); lay.addWidget(b)
+    lay,out=page(37,'الإدراك السياقي المترابط','connected_context_awareness'); q=QLineEdit(); q.setPlaceholderText('موضوع أو سياق اختياري'); lay.addWidget(q); b=QPushButton('جمع مصادر السياق المحلية'); b.clicked.connect(lambda:run(out,lambda:GROUP_FOUR.context_snapshot(q.text()))); lay.addWidget(b)
+    lay,out=page(38,'محرك الأتمتة القائم على الأحداث','event_driven_automation'); name=QLineEdit(); name.setPlaceholderText('اسم القاعدة'); event=QLineEdit(); event.setPlaceholderText('الحدث'); action=QLineEdit(); action.setPlaceholderText('الإجراء المقترح'); lay.addWidget(name); lay.addWidget(event); lay.addWidget(action)
+    row=QHBoxLayout(); b=QPushButton('حفظ قاعدة (متوقفة افتراضيًا)'); b.clicked.connect(lambda:run(out,lambda:GROUP_FOUR.add_event_rule(name.text(),event.text(),action.text(),False))); row.addWidget(b); r=QPushButton('عرض القواعد'); r.clicked.connect(lambda:run(out,GROUP_FOUR.event_rules)); row.addWidget(r); lay.addLayout(row)
+    lay,out=page(39,'استمرارية المهام واستعادتها','task_continuity_recovery'); title=QLineEdit(); title.setPlaceholderText('عنوان المهمة'); state=QComboBox(); state.addItems(['قيد التخطيط','قيد التنفيذ','مكتملة','متوقفة']); notes=QLineEdit(); notes.setPlaceholderText('ملاحظات أو آخر نقطة وصلت إليها'); lay.addWidget(title); lay.addWidget(state); lay.addWidget(notes)
+    row=QHBoxLayout(); b=QPushButton('حفظ نقطة استعادة'); b.clicked.connect(lambda:run(out,lambda:GROUP_FOUR.save_task_checkpoint(title.text(),state.currentText(),notes.text()))); row.addWidget(b); r=QPushButton('عرض نقاط الاستعادة'); r.clicked.connect(lambda:run(out,GROUP_FOUR.task_recovery_snapshot)); row.addWidget(r); lay.addLayout(row)
+    lay,out=page(40,'التشخيص السببي للأعطال','causal_failure_diagnostics'); err=QTextEdit(); err.setPlaceholderText('الصق رسالة الخطأ أو اشرح العطل'); err.setMaximumHeight(120); lay.addWidget(err); b=QPushButton('تحليل الأسباب المحتملة'); b.clicked.connect(lambda:run(out,lambda:GROUP_FOUR.diagnose(err.toPlainText()))); lay.addWidget(b)
+    lay,out=page(41,'طبقة التحكم الموحدة بالتطبيقات','unified_app_control'); b=QPushButton('عرض التطبيقات والعمليات الحالية (قراءة فقط)'); b.clicked.connect(lambda:run(out,GROUP_FOUR.app_control_status)); lay.addWidget(b)
+    lay,out=page(42,'HUD عائمة على سطح المكتب','desktop_floating_hud'); b=QPushButton('فحص حالة ومتطلبات HUD'); b.clicked.connect(lambda:run(out,GROUP_FOUR.hud_status)); lay.addWidget(b)
+    lay,out=page(43,'إدارة أولويات وموارد المهام','realtime_task_priorities'); b=QPushButton('فحص موارد الجهاز والعمليات'); b.clicked.connect(lambda:run(out,GROUP_FOUR.resource_priorities)); lay.addWidget(b)
+    def toggle_all(value):
+        for _,_,key in GROUP_FOUR_FEATURES: GROUP_FOUR.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog
+
+
+def open_group_five_center(embedded=False):
+    if not GROUP_FIVE.data.get('groups', {}).get('group5', True) and not embedded:
+        QMessageBox.information(window, 'المجموعة متوقفة', 'فعّل المجموعة الخامسة من مركز المهارات أولًا.'); return None
+    dialog=QWidget(window) if embedded else QDialog(window)
+    dialog.setWindowTitle('المجموعة الخامسة: المرونة والقياس \u2014 8 ميزات')
+    dialog.resize(900,720); dialog.setLayoutDirection(Qt.RightToLeft); root=QVBoxLayout(dialog)
+    intro=QLabel('خدمات مرونة وقياس محلية: التنبؤ بالمخاطر، الوعي بالنشاط، الإيماءات، الأرشيف الذكي، مجلس الخبراء، التوأم الرقمي، البحث الطبيعي، وحارس جودة الكود. كل شيء داخل مجلد المشروع وبدون تنفيذ تلقائي.')
+    intro.setWordWrap(True); root.addWidget(intro)
+    master=QCheckBox('تشغيل كل ميزات المجموعة الخامسة'); master.setChecked(all(x['enabled'] for x in GROUP_FIVE.rows())); root.addWidget(master)
+    tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
+    def page(number,title,key):
+        w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
+        c=QCheckBox('تفعيل هذه الميزة'); c.setChecked(GROUP_FIVE.enabled(key)); c.toggled.connect(lambda value,k=key:GROUP_FIVE.set_enabled(k,value)); checks[key]=c; lay.addWidget(c)
+        out=QTextBrowser(); out.setMinimumHeight(170); lay.addWidget(out); return lay,out
+    def run(out,fn):
+        try: out.setPlainText(json.dumps(fn(),ensure_ascii=False,indent=2,default=str))
+        except Exception as e: QMessageBox.warning(dialog,'تعذر تنفيذ الميزة',str(e))
+    lay,out=page(44,'التنبؤ بالمشكلات والمخاطر','risk_problem_forecast'); err=QTextEdit(); err.setPlaceholderText('الصق آخر سجل أخطاء للتحليل'); err.setMaximumHeight(110); lay.addWidget(err)
+    b=QPushButton('حلّل المخاطر المحتملة'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.forecast_risks(err.toPlainText()))); lay.addWidget(b)
+    lay,out=page(45,'الوعي بتغير النشاط','activity_change_awareness'); b=QPushButton('شرح: هذه الميزة تعمل تلقائيًا من عينات النشاط'); b.clicked.connect(lambda:run(out,GROUP_FIVE.rows)); lay.addWidget(b)
+    lay,out=page(46,'التحكم بإيماءات اليد','hand_gesture_control'); b=QPushButton('عرض الإيماءات المسجلة'); b.clicked.connect(lambda:run(out,GROUP_FIVE.list_gestures)); lay.addWidget(b)
+    lay,out=page(47,'الأرشيف الذكي','smart_archive'); b=QPushButton('عرض اللقطات المحفوظة'); b.clicked.connect(lambda:run(out,GROUP_FIVE.list_snapshots)); lay.addWidget(b)
+    lay,out=page(48,'مجلس الخبراء','expert_council'); b=QPushButton('عرض أعضاء المجلس'); b.clicked.connect(lambda:run(out,GROUP_FIVE.list_experts)); lay.addWidget(b)
+    lay,out=page(49,'التوأم الرقمي للكمبيوتر','computer_digital_twin'); b=QPushButton('التقط لقطة توأم للمشروع'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.snapshot_twin())); lay.addWidget(b)
+    lay,out=page(50,'البحث الطبيعي عن الملفات','natural_file_search'); q=QLineEdit(); q.setPlaceholderText('ابحث بالعربي: مثال: محاضرة pdf'); lay.addWidget(q); b=QPushButton('ابحث في ملفات المشروع'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.natural_file_search(q.text()))); lay.addWidget(b)
+    lay,out=page(51,'حارس جودة الكود','code_quality_guard'); b=QPushButton('افحص جودة ملفات المشروع'); b.clicked.connect(lambda:run(out,lambda:GROUP_FIVE.code_quality_report([BASE_DIR/'main.py']))); lay.addWidget(b)
+    def toggle_all(value):
+        for _,_,key in GROUP_FIVE_FEATURES: GROUP_FIVE.set_enabled(key,value)
+        for c in checks.values(): c.blockSignals(True); c.setChecked(value); c.blockSignals(False)
+    master.toggled.connect(toggle_all)
+    if not embedded:
+        close=QPushButton('إغلاق'); close.clicked.connect(dialog.accept); root.addWidget(close)
+        dialog.exec()
+    return dialog

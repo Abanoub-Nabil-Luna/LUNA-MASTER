@@ -4,10 +4,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
-# دفعة 24: وحدات الواجهة المستخرجة؛ مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
-for _extracted_ui in ("study_menu", "feature_centers", "integrations_center", "semantic_memory_page"):
-    MAIN = MAIN + "\n" + (ROOT / "modules" / "ui" / (_extracted_ui + ".py")).read_text(encoding="utf-8")
+from main_source import main_source as _main_source
+MAIN = _main_source()
 EXTENSIONS = (ROOT / "modules" / "ui" / "veio_extensions_center.py").read_text(encoding="utf-8")
 
 
