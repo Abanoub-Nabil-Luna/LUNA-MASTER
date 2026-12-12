@@ -104,7 +104,7 @@ def _sha256(path: Path) -> str:
 
 def _git_blob_sha1(path: Path) -> str:
     digest = hashlib.sha1()
-    digest.update(("blob " + str(path.stat().st_size) + "\\0").encode("utf-8"))
+    digest.update(("blob " + str(path.stat().st_size) + "\0").encode("utf-8"))
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
