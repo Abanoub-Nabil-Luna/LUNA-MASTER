@@ -9,7 +9,8 @@ sys.path.insert(0, str(ROOT / "modules" / "study"))
 
 from loky_study_suite import StudySuite, StudySuiteError
 
-MAIN_SRC = (ROOT / "main.py").read_text(encoding="utf-8")
+from main_source import main_source as _main_source
+MAIN_SRC = _main_source()
 
 PAGE7_TEXT = "[صفحة 7]\nالصخور الرسوبية تتكون من رواسب متراكمة على مدى ملايين السنين."
 

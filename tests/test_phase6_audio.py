@@ -22,7 +22,8 @@ from lok_audio_studio import (AudioStudioError, change_speed, change_volume, con
                               describe_audio_result, normalize_volume, probe_audio, save_srt,
                               transcript_to_srt, trim_audio)
 
-MAIN_PY = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
+from main_source import main_source as _main_source
+MAIN_PY = _main_source()
 # عمال الخلفية مستخرجة (المرحلة الثالثة): أجسام Workers تعيش في background.py
 WORKERS_PY = (Path(__file__).resolve().parent.parent / "modules" / "workers" / "background.py").read_text(encoding="utf-8")
 

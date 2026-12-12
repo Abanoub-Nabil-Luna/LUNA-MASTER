@@ -369,7 +369,8 @@ def test_extensions_center_exposes_python_plugins_only_through_eryx_and_central_
     ui_path = ROOT / "modules" / "ui" / "veio_extensions_center.py"
     main_path = ROOT / "main.py"
     ui = ui_path.read_text(encoding="utf-8")
-    main = main_path.read_text(encoding="utf-8")
+    from main_source import main_source as _main_source
+    main = _main_source()
 
     assert 'tabs.addTab(plugins_page, "إضافات Python")' in ui
     assert "plugin_runtime.execute(" not in ui

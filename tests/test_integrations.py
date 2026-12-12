@@ -534,7 +534,8 @@ def test_windows_mcp_rejects_userinfo_and_fragment():
 
 
 def test_main_wires_integrations_safely():
-    main = (ROOT / 'main.py').read_text(encoding='utf-8')
+    from main_source import main_source as _main_source
+    main = _main_source()
     WORKERS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
     # أدوات الوكيل مستخرجة إلى modules/services/agent_tools.py (المرحلة الثالثة).
     AGENT_TOOLS_SRC = (Path(__file__).resolve().parents[1] / 'modules' / 'services' / 'agent_tools.py').read_text(encoding='utf-8')

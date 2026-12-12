@@ -111,7 +111,8 @@ def test_mindmap_svg_and_editable_powerpoint_are_generated(tmp_path):
 
 
 def test_main_exposes_study_tool_menu_and_core_study_commands():
-    main_source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
+    from main_source import main_source as _main_source
+    main_source = _main_source()
     workers_source = Path(__file__).resolve().parents[1].joinpath("modules", "workers", "background.py").read_text(encoding="utf-8")
     for token in ("study_tools_button", "show_study_tools_menu", "مركز الدراسة", "اعمل اختبار تشخيصي",
                   "ابدأ التعلم الموجه", "اعمل خريطة ذهنية", "اعمل ملخص صوتي", "دفتر دراسة",

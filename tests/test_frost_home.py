@@ -12,7 +12,8 @@ from luna_design.qss import window_qss
 from luna_design.themes import FROST, FROST_DARK, THEME_NAMES, build_theme
 
 BASE = Path(__file__).resolve().parent.parent
-MAIN = (BASE / 'main.py').read_text(encoding='utf-8')
+from main_source import main_source as _main_source
+MAIN = _main_source()
 MAIN_TREE = ast.parse(MAIN)
 MAIN_DEFS = {n.name for n in ast.walk(MAIN_TREE) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
 

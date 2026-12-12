@@ -139,6 +139,7 @@ class _Timer:
 def run_focus_timer(base_dir, minutes, scenario):
     """Execute the real show_study_focus_timer; *scenario(ctx)* plays the user's clicks."""
     src = (ROOT / 'main.py').read_text(encoding='utf-8')
+    src += '\n' + (ROOT / 'modules' / 'ui' / 'study_menu.py').read_text(encoding='utf-8')
     tree = ast.parse(src)
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'show_study_focus_timer')
     ctx = types.SimpleNamespace(buttons=[], timer=None, labels=[], messages=[], focus_calls=[])
@@ -175,7 +176,7 @@ def run_focus_timer(base_dir, minutes, scenario):
 
 def menu_items():
     """(label, prompt) pairs from the real show_study_tools_menu source."""
-    src = (ROOT / 'main.py').read_text(encoding='utf-8')
+    src = (ROOT / 'modules' / 'ui' / 'study_menu.py').read_text(encoding='utf-8')
     block = re.search(r"def show_study_tools_menu\(\):.*?menu\.exec", src, re.S).group(0)
     start = block.index("add_group('📖")
     return re.findall(r"\('([^']+)',\s*'([^']+)'\)", block[start:])

@@ -60,7 +60,8 @@ def test_float_remains_recoverable_without_a_system_tray():
 
 
 def test_main_integrates_close_behavior_tray_menu_and_shortcut():
-    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    from main_source import main_source as _main_source
+    main = _main_source()
     assert "from luna_avatar_companion import LunaAvatarCompanionController" in main
     assert "app.setQuitOnLastWindowClosed(False)" in main
     assert "desktop_companion_action = hamburger_menu.addAction" in main
@@ -73,7 +74,8 @@ def test_main_integrates_close_behavior_tray_menu_and_shortcut():
 
 
 def test_floating_window_does_not_disable_real_application_shutdown_hooks():
-    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    from main_source import main_source as _main_source
+    main = _main_source()
     source = (CORE / "ui_support" / "luna_avatar_companion.py").read_text(encoding="utf-8")
     assert "app.aboutToQuit.connect(VOICE_SERVICES.stop_all)" in main
     assert "app.aboutToQuit.connect(persist_chats)" in main
@@ -83,7 +85,8 @@ def test_floating_window_does_not_disable_real_application_shutdown_hooks():
 
 def test_windows_packaging_includes_the_background_companion_controller():
     spec = (ROOT / "VEIO.spec").read_text(encoding="utf-8")
-    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    from main_source import main_source as _main_source
+    main = _main_source()
     assert '"luna_avatar_companion"' in spec
     assert "from luna_avatar_companion import LunaAvatarCompanionController" in main
 
