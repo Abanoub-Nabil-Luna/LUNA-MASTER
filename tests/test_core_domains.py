@@ -27,17 +27,17 @@ MEMORY_MODULES = (
 )
 
 AGENTS_MODULES = (
-    'loky_agents', 'loky_automation_planner', 'loky_browser_use',
-    'loky_compound_commands', 'loky_confidence_meter',
+    'agent_task_lifecycle', 'loky_agents', 'loky_automation_planner',
+    'loky_browser_use', 'loky_compound_commands', 'loky_confidence_meter',
     'loky_emotional_intelligence', 'loky_friend', 'loky_gradual_autonomy',
     'loky_parallel_agents', 'loky_parallel_solutions',
     'loky_temporal_perception', 'loky_windows_native', 'loky_windows_uia',
-    'loky_work_sessions', 'luna_windows_sandbox',
+    'loky_work_sessions', 'luna_subagents', 'luna_windows_sandbox',
 )
 
 MOVED_DOMAINS = {
     'memory': (CORE / 'memory', MEMORY_MODULES, 'دفعة 6-7'),
-    'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-10'),
+    'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-11'),
 }
 
 
@@ -79,12 +79,25 @@ def test_domain_shims_reexport_impl_with_identity():
                     f'{domain}.{name}.{attr} identity differs between flat shim and impl'
 
 
+__FILE___ADAPTATIONS = {
+    # luna_subagents: PROJECT_ROOT was parents[2] from modules/core/; after the
+    # move to modules/core/agents/ it is parents[3]. The guard below requires
+    # the adapted depth to be present so the exception cannot silently rot.
+    'agents/luna_subagents',
+}
+
+
 def test_domain_impl_files_were_moved_verbatim():
     for domain, (_, modules, _) in MOVED_DOMAINS.items():
         for name in modules:
+            key = f'{domain}/{name}'
             impl = (CORE / domain / f'{name}.py').read_text(encoding='utf-8')
-            assert '__file__' not in impl, \
-                f'{domain}/{name} uses __file__ — path depth changed after move, needs documented adaptation'
+            if key in __FILE___ADAPTATIONS:
+                assert 'Path(__file__).resolve().parents[3]' in impl, \
+                    f'{key} is exempted only for the documented parents[3] adaptation'
+            else:
+                assert '__file__' not in impl, \
+                    f'{domain}/{name} uses __file__ — path depth changed after move, needs documented adaptation'
             assert 'طبقة توافق' not in impl, f'{domain}/{name} impl must not be a shim'
 
 
