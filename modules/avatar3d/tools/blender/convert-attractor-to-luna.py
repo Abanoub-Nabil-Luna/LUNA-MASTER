@@ -18,6 +18,9 @@ from pathlib import Path
 from typing import Any
 
 VERSION = "1.0.0"
+SOURCE_COMMIT = "c1f1fa8f01524d60197c4d65306349e266d339cb"
+SOURCE_GIT_BLOB_SHA1 = "611c60c0fca0fcc0b4dae0b7a12cc6fdce85602e"
+SOURCE_SIZE_BYTES = 21690956
 MAX_TEXTURE_EDGE = 1024
 ARKIT_CHANNELS = (
     "browDownLeft", "browDownRight", "browInnerUp", "browOuterUpLeft",
@@ -93,6 +96,15 @@ VISEME_RECIPES = {
 
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _git_blob_sha1(path: Path) -> str:
+    digest = hashlib.sha1()
+    digest.update(("blob " + str(path.stat().st_size) + "\\0").encode("utf-8"))
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
@@ -320,6 +332,18 @@ def convert(args: argparse.Namespace) -> dict[str, Any]:
     if not args.force and (output.exists() or report_path.exists()):
         raise FileExistsError("Output GLB or report already exists; use a new path or --force.")
 
+    if source.stat().st_size != SOURCE_SIZE_BYTES:
+        raise ValueError(
+            "Pinned Attractor FBX size mismatch: expected " + str(SOURCE_SIZE_BYTES) +
+            ", received " + str(source.stat().st_size) + "."
+        )
+    source_git_blob = _git_blob_sha1(source)
+    if source_git_blob != SOURCE_GIT_BLOB_SHA1:
+        raise ValueError(
+            "Pinned Attractor FBX Git blob mismatch: expected " + SOURCE_GIT_BLOB_SHA1 +
+            ", received " + source_git_blob + "."
+        )
+
     source_hash_before = _sha256(source)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(source), use_anim=False, use_custom_normals=True)
@@ -371,7 +395,11 @@ def convert(args: argparse.Namespace) -> dict[str, Any]:
         "tool": {"name": "VEIO Attractor-to-LUNA Candidate Converter", "version": VERSION},
         "source": {
             "file": source.name,
+            "upstream_commit": SOURCE_COMMIT,
+            "upstream_asset_path": "assets/rigs/attractor_mechanic_tpose.fbx",
+            "license": "CC0-1.0 (asset-level license register)",
             "size_bytes": source.stat().st_size,
+            "git_blob_sha1": source_git_blob,
             "sha256": source_hash_before,
             "source_is_modified": False,
         },
