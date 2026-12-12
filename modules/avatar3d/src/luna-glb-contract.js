@@ -129,12 +129,13 @@ function getBufferBytes(document, binary, index = 0) {
   return null;
 }
 
-function getAccessorLayout(document, binary, accessorIndex) {
+function getAccessorLayout(document, binary, accessorIndex, { allowSparseBase = false } = {}) {
   const accessors = Array.isArray(document.accessors) ? document.accessors : [];
   const bufferViews = Array.isArray(document.bufferViews) ? document.bufferViews : [];
   const buffers = Array.isArray(document.buffers) ? document.buffers : [];
   const accessor = accessors[accessorIndex];
-  if (!accessor || accessor.sparse || !Number.isInteger(accessor.count) || accessor.count <= 0) {
+  if (!accessor || (accessor.sparse && !allowSparseBase) ||
+      !Number.isInteger(accessor.count) || accessor.count <= 0) {
     return null;
   }
 
@@ -199,6 +200,13 @@ function getMorphAccessorLayout(document, binary, accessorIndex) {
     return dense ? { kind: "dense", ...dense } : null;
   }
 
+  const base = accessor.bufferView === undefined
+    ? null
+    : getAccessorLayout(document, binary, accessorIndex, { allowSparseBase: true });
+  if (accessor.bufferView !== undefined && (!base || base.count !== accessor.count)) {
+    return null;
+  }
+
   const sparse = accessor.sparse;
   if (!Number.isInteger(sparse.count) || sparse.count <= 0 || sparse.count > accessor.count) {
     return null;
@@ -248,18 +256,23 @@ function getMorphAccessorLayout(document, binary, accessorIndex) {
   }
 
   const indexData = new DataView(indexBuffer.buffer, indexBuffer.byteOffset, indexBuffer.byteLength);
+  const sparseIndices = [];
   let previousIndex = -1;
   for (let i = 0; i < sparse.count; i += 1) {
     const currentIndex = indexComponent.read(indexData, indexViewOffset + indexOffset + i * indexComponent.bytes);
     if (!Number.isInteger(currentIndex) || currentIndex <= previousIndex || currentIndex >= accessor.count) {
       return null;
     }
+    sparseIndices.push(currentIndex);
     previousIndex = currentIndex;
   }
 
   return {
     kind: "sparse",
-    count: sparse.count,
+    count: accessor.count,
+    sparseCount: sparse.count,
+    base,
+    sparseIndices,
     bytes: valueBuffer,
     start: valueViewOffset + valueOffset,
     component: COMPONENT_INFO[5126],
@@ -284,14 +297,27 @@ function accessorMaxAbs(document, binary, accessorIndex) {
   );
   let maxAbs = 0;
   if (layout.kind === "sparse") {
+    const baseView = layout.base
+      ? new DataView(layout.base.bytes.buffer, layout.base.bytes.byteOffset, layout.base.bytes.byteLength)
+      : null;
+    let sparseCursor = 0;
     for (let i = 0; i < layout.count; i += 1) {
-      const elementStart = layout.start + i * 12;
-      for (let c = 0; c < 3; c += 1) {
-        const value = layout.component.read(view, elementStart + c * 4);
+      const sparseIndex = layout.sparseIndices[sparseCursor];
+      const isSparse = sparseIndex === i;
+      if (!isSparse && !baseView) continue;
+      const elementStart = isSparse
+        ? layout.start + sparseCursor * 12
+        : layout.base.start + i * layout.base.stride;
+      const sourceView = isSparse ? view : baseView;
+      const component = isSparse ? layout.component : layout.base.component;
+      const componentBytes = component.bytes;
+      for (let componentIndex = 0; componentIndex < 3; componentIndex += 1) {
+        const value = component.read(sourceView, elementStart + componentIndex * componentBytes);
         if (!Number.isFinite(value)) return null;
         maxAbs = Math.max(maxAbs, Math.abs(value));
         if (maxAbs > MORPH_EPSILON) return maxAbs;
       }
+      if (isSparse) sparseCursor += 1;
     }
     return maxAbs;
   }
