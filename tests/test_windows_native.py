@@ -231,6 +231,9 @@ def test_element_bounds_resolves_a_bounded_focus_region(fake_uia):
 
 def test_agent_tools_require_local_screen_consent_and_memory_opt_in():
     main = (ROOT / 'main.py').read_text(encoding='utf-8')
+    # أدوات الوكيل مستخرجة إلى modules/services/agent_tools.py (المرحلة الثالثة)؛
+    # مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
+    main += '\n' + (ROOT / 'modules' / 'services' / 'agent_tools.py').read_text(encoding='utf-8')
     assert "screen_local_view_enabled" in main
     assert "CAPABILITIES.enabled('screen_understanding')" in main
     assert "Tool('screen_inspect_window'" in main

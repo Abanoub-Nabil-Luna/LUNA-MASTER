@@ -129,6 +129,9 @@ def test_project_map_limits_per_file_size(tmp_path):
 
 def test_main_registers_project_symbol_map_as_read_only_project_tool():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
+    # أدوات الوكيل مستخرجة إلى modules/services/agent_tools.py (المرحلة الثالثة)؛
+    # مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
+    source += '\n' + (ROOT / 'modules' / 'services' / 'agent_tools.py').read_text(encoding='utf-8')
     assert "def project_symbol_map_tool(args):" in source
     assert "build_project_symbol_map(" in source
     assert "Tool('project_symbol_map'" in source

@@ -5,6 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
+# أدوات الوكيل مستخرجة إلى modules/services/agent_tools.py (المرحلة الثالثة)؛
+# مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
+MAIN = MAIN + '\n' + (ROOT / 'modules' / 'services' / 'agent_tools.py').read_text(encoding='utf-8')
 WINDOWS = (ROOT / "modules" / "core" / "loky_windows_native.py").read_text(encoding="utf-8")
 FOCUS_UI = (ROOT / "modules" / "ui" / "veio_windows_focus_settings.py").read_text(encoding="utf-8")
 

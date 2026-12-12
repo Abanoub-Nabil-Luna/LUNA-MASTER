@@ -310,19 +310,20 @@ def test_main_registers_session_scoped_job_tools_and_background_pytest():
     bridges_src = Path(__file__).resolve().parent.parent.joinpath("modules", "ui", "bridges.py").read_text(encoding="utf-8")
     # معالجات الأوامر النصية مستخرجة إلى modules/services/commands.py (المرحلة الثالثة).
     commands_src = Path(__file__).resolve().parent.parent.joinpath("modules", "services", "commands.py").read_text(encoding="utf-8")
+    agent_tools_src = Path(__file__).resolve().parent.parent.joinpath("modules", "services", "agent_tools.py").read_text(encoding="utf-8")
     compile(source, "main.py", "exec")
     assert "AGENT_JOBS = AgentJobRegistry(" in source
-    assert "job_owner = str(active_session().get('id', '') or '')" in source
-    assert "Tool('job_output'" in source
-    assert "Tool('job_list'" in source
-    assert "Tool('job_kill'" in source
+    assert "Tool('job_output'" in agent_tools_src
+    assert "Tool('job_list'" in agent_tools_src
+    assert "Tool('job_kill'" in agent_tools_src
+    assert "job_owner = str(active_session().get('id', '') or '')" in agent_tools_src
     assert "AGENT_JOBS.subscribe(" in source
     assert "class _AgentJobCompletionBridge(QObject)" in bridges_src
     assert "def _on_settled(self, event)" in bridges_src
     assert 'CHAT_DATA.get("sessions", [])' in bridges_src
-    start = source.index("    def run_project_tests(args):")
-    end = source.index("\n    tools.extend([", start)
-    body = source[start:end]
+    start = agent_tools_src.index("    def run_project_tests(args):")
+    end = agent_tools_src.index("\n    tools.extend([", start)
+    body = agent_tools_src[start:end]
     assert "AGENT_JOBS.start(" in body
     assert "subprocess.Popen(" in body
     assert "subprocess.run(" not in body
@@ -405,6 +406,7 @@ def test_main_registers_session_owned_reminder_management_tools():
 
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     compile(source, "main.py", "exec")
+    agent_tools_src = Path(__file__).resolve().parent.parent.joinpath("modules", "services", "agent_tools.py").read_text(encoding="utf-8")
     for tool_name in (
         "list_reminders",
         "create_reminder",
@@ -414,8 +416,8 @@ def test_main_registers_session_owned_reminder_management_tools():
         "run_reminder_now",
         "cancel_reminder",
     ):
-        assert f"Tool('{tool_name}'" in source
-    assert "owner and owner != job_owner" in source
-    assert "target_session_id=job_owner" in source
-    assert "proactive.list_reminders(include_done=True)" in source
-    assert "always_confirm=True" in source
+        assert f"Tool('{tool_name}'" in agent_tools_src
+    assert "owner and owner != job_owner" in agent_tools_src
+    assert "target_session_id=job_owner" in agent_tools_src
+    assert "proactive.list_reminders(include_done=True)" in agent_tools_src
+    assert "always_confirm=True" in agent_tools_src
