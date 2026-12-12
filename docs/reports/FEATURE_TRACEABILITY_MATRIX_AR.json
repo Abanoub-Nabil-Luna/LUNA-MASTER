@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T18:11:07.915122+00:00",
+  "generated_at_utc": "2026-12-12T18:11:24.574501+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -7437,11 +7437,11 @@
           "lok_ui_kit.py",
           "main.py",
           "modules/core/agents/luna_windows_sandbox.py",
+          "modules/core/foundation/loky_focus_mode.py",
           "modules/core/lok_capabilities.py",
           "modules/core/lok_core.py",
           "modules/core/lok_partial_features.py",
           "modules/core/loky_extras.py",
-          "modules/core/loky_focus_mode.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_group4.py",
           "modules/core/loky_notify.py",

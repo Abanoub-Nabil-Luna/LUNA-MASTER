@@ -58,6 +58,7 @@ FOUNDATION_MODULES = (
     'lok_automations',
     'lok_feature_catalog',
     'loky_error_log',
+    'loky_focus_mode',
     'loky_notification_center',
     'loky_release_manager',
     'loky_v5_capabilities',
