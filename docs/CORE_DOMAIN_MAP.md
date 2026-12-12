@@ -75,7 +75,7 @@
 - `loky_safety_net` — مستورد من خارج core: 7
 - `loky_source_rights` — مستورد من خارج core: 1
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 21
+- `luna_gate` — مستورد من خارج core: 22
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة)

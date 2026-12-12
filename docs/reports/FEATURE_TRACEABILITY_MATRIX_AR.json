@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T17:02:59.109812+00:00",
+  "generated_at_utc": "2026-12-12T17:14:54.262909+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -6894,10 +6894,10 @@
           "modules/core/computer_control.py",
           "modules/core/lok_capabilities.py",
           "modules/core/lok_core.py",
-          "modules/core/lok_web.py",
           "modules/core/loky_hub.py",
           "modules/core/loky_system_registry.py",
           "modules/core/loky_unified.py",
+          "modules/core/providers/lok_web.py",
           "modules/foundation/contracts.py",
           "modules/learning/self_improvement.py"
         ],
