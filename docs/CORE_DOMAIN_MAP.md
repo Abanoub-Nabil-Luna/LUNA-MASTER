@@ -37,7 +37,7 @@
 - `loky_compound_commands` — مستورد من خارج core: 1
 - `loky_computer_agent` — مستورد من خارج core: 9
 - `loky_confidence_meter` — مستورد من خارج core: 1
-- `loky_control_sessions` — مستورد من خارج core: 5
+- `loky_control_sessions` — مستورد من خارج core: 6
 - `loky_emotional_intelligence` — مستورد من خارج core: 2
 - `loky_friend` — مستورد من خارج core: 2
 - `loky_gradual_autonomy` — مستورد من خارج core: 1
