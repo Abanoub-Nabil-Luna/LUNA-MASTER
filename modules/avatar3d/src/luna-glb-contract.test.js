@@ -252,3 +252,4 @@ describe("LUNA final GLB contract", () => {
       sparseBytes: 0
     });
   });
+});

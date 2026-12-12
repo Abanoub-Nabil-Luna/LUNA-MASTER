@@ -15,10 +15,15 @@
 | تعارضات الدمج (DeepSeek وسواها) | مُصلحة ومُختبرة | §2 من تقرير المرحلة الأولى (loky_extensions، سجل الوظائف الخلفية، بحث المعرفة، أداة MetaPerson) |
 | التراخيص ومصادر الشخصيات | محسومة وموثقة | [third_party/README.md](../../third_party/README.md) و`THIRD_PARTY_LICENSES/` — MIT/Apache/BSD فقط؛ ctc-forced-aligner مرفوض (All Rights Reserved) |
 | مزود الصوت وحسم التضارب | محسوم | الافتراضي: ASR = faster-whisper ثم Gemini في `auto`، وTTS = Edge TTS؛ VoiceTuT وQwenCleo وRealtimeSTT خيارات صريحة عبر `LOKY_TTS_BACKEND` / `LOKY_ASR_BACKEND` بلا fallback مخفي. أُزيل تضارب `.env.example` (مفاتيح `LOKY_QWENCLEO_DEVICE/DTYPE` و`LOKY_VOICETUT_DEVICE/DTYPE/STEPS` كانت مكررة سطورًا فعّالة فارغة خارج كتل مزوديها) |
-| GitHub Actions | **محجوب — قرار مالك** | كل التشغيلات تفشل في ~3 ثوانٍ برسالة «Billing & spending limit». الحل خارج المستودع: GitHub → Settings → Billing & plans → تحديث وسيلة الدفع أو رفع Spending limit، ثم إعادة تشغيل `windows-build.yml` كاملًا |
+| GitHub Actions | **محجوب — قرار مالك** | كل التشغيلات تفشل في ~3 ثوانٍ برسالة «Billing & spending limit». الحل خارج المستودع: GitHub → Settings → Billing & plans → تحديث وسيلة الدفع أو رفع Spending limit، ثم إعادة تشغيل `windows-build.yml` كاملًا. بديل بلا تكلفة: تعميم المستودع (Actions مجانية للمستودعات العامة) أو self-hosted runner على جهاز Windows المستهدف |
 
 **شرط الإغلاق:** خطة تنفيذ واضحة (هذه الوثيقة) · مصادر معتمدة (third_party) · بيئة تحقق قابلة للتشغيل.
-**المتبقي للإغلاق الفعلي:** حل فوترة GitHub ثم إثبات تشغيل CI كامل على Windows؛ `vosk>=1.9` في الاختياريات غير قابلة للتثبيت حاليًا (مراجعة رقم الإصدار أو مصدر الحزمة).
+**المتبقي للإغلاق الفعلي:** حل فوترة GitHub (أو بديلها) ثم إثبات تشغيل CI كامل على Windows.
+
+**تحديث 12 ديسمبر 2026 — نتائج تحقق إضافية على Linux:**
+- **`LUNA.glb` يمر التحقق الهيكلي بالكامل**: `prepare:model` ينزّل الأصل المثبت (Rocketbox MIT، commit `fc1398c2`) ويجهزه بنجاح؛ `inspectLunaGlb` يعيد `valid: true` بـ52 ARKit + 15 visemes، صفر قنوات ناقصة أو عديمة التشوه. اختبار العقد `tests/test_luna_avatar_rocketbox_asset.py` يمر (2/2) بعد أنه كان معلقًا على غياب الأصل. ما زال القبول البصري على Windows مطلوبًا.
+- **إصلاح ملف اختبار مقطوع**: `modules/avatar3d/src/luna-glb-contract.test.js` كان مرفوعًا منذ إضافته مقطوعًا (كتلة `describe` بلا إغلاق — 254 سطرًا، «Unexpected end of input»)، فكان ملف الفشل الوحيد في عقود JS. أُصلح بإغلاق الكتلة، والآن **21 ملفًا / 299 اختبار JS تمر بالكامل** (كان 284 + ملف فاشل).
+- **ملاحظة vosk قديمة**: تقرير التدقيق ذكر `vosk>=1.9` غير قابل للتثبيت؛ `requirements-optional.txt:165` الآن `vosk>=0.3.45` وهي قابلة للتثبيت — البند محسوم.
 
 ## المرحلة 2 — إنشاء شخصية LUNA النهائية
 
@@ -28,7 +33,7 @@
 |---|---|---|
 | مواصفة الشخصية النهائية | موجودة | [LUNA_FINAL_CHARACTER_PRODUCTION_SPEC_AR.md](LUNA_FINAL_CHARACTER_PRODUCTION_SPEC_AR.md) |
 | أداة MetaPerson وأداة النسخ | مدمجة ومُصلحة | فحص «لا تُكتب فوق FBX المصدر» قُلّب ترتيبه (§3 من تقرير المرحلة الأولى) |
-| ملف LUNA.glb المولَّد | مولَّد لكن **غير معتمد** | يفشل تحقق التحضير في بيئة Linux («Facial morph targets do not share a valid position layout») — يحتاج فحصًا على Windows؛ الاختبار مرهون بالنتيجة |
+| ملف LUNA.glb المولَّد | مولَّد ويمر التحقق الهيكلي | `inspectLunaGlb`: `valid: true` — 52 ARKit + 15 visemes كاملة، صفر مشاكل (تحقق 2026-12-12 على Linux)؛ القبول البصري على Windows معلق |
 
 **شرط الإغلاق:** شخصية بشرية نهائية معتمدة بصريًا (وليست صورة أو نموذجًا تجريبيًا)، بأصول مصدرية وتراخيص محفوظة.
 **المتبقي:** القبول البصري للملامح على الموديل النهائي، واجتياز تحقق الـmorphs على Windows.
@@ -41,7 +46,7 @@
 |---|---|---|
 | عارضات ثلاثية: TalkingHead + VRM + Qt fallback | مدمجة، منتقي واحد GLB/VRM | بنود 6–7 من [خارطة الأفاتار](LUNA_AVATAR_MASTER_ROADMAP_AR.md) |
 | 52 قناة ARKit ومعايرة FACS لكل موديل | مدمجة | `modules/avatar3d/src/face-calibration.js` + [تقرير المعايرة](../reports/LUNA_FACE_CALIBRATION_AR.md) |
-| الـ15 Oculus Visemes على الموديل النهائي | غير مُثبتة | مرهونة بملف LUNA النهائي واجتياز تحقق الـmorphs |
+| الـ15 Oculus Visemes على الموديل النهائي | مُثبتة هيكليًا، القبول البصري معلق | القنوات كلها موجودة وتتشوه في الملف المجهز؛ قبول الشكل المرئي يتطلب Windows |
 
 **شرط الإغلاق:** LUNA تعمل ثلاثية الأبعاد داخل VEIO دون النموذج التجريبي القديم.
 **المتبقي:** اعتماد الموديل النهائي، معايرة الـRig والوجه والـVisemes، ثم القبول البصري على Windows.
