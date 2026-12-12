@@ -169,3 +169,24 @@ Workflow `.github/workflows/avatar-attractor-preflight.yml` أصبح ينفذ ا
 - النتيجة: `failure` قبل أي خطوة تنفيذ؛ قائمة Steps فارغة، وسجل المهمة غير متاح (`BlobNotFound`)، ولم يتم إنشاء Artifact.
 
 أُعيدت محاولة سابقة كذلك ولم تتغير النتيجة. لذلك يبقى الاستنتاج الدقيق: **مسار التحويل والكود والاختبارات مضافة إلى main، لكن Blender لم ينفذ التحويل على FBX، ولم ينتج GLB فعلي أو تقرير validator.** لا تستبدل النموذج الافتراضي حتى يتوفر Runner أو بيئة Blender فعلية وتنجح جميع بوابات القبول.
+
+## 13. تشغيل محلي بديل على Windows
+
+لأن GitHub Actions ما زال يفشل قبل تخصيص Runner، أضيف سكربت PowerShell موحدًا:
+`tools/run-attractor-conversion.ps1`
+
+التشغيل من مجلد المستودع بعد توفر Blender 4.5+ وNode.js 22+:
+
+```powershell
+.\tools\run-attractor-conversion.ps1
+```
+
+أو تحديد ملف Blender صراحةً:
+
+```powershell
+.\tools\run-attractor-conversion.ps1 -BlenderPath "C:\Program Files\Blender Foundation\Blender 4.5\blender.exe"
+```
+
+يقوم السكربت بتنزيل FBX والخامة فقط إلى `build/attractor-local/source` إن لم تكونا موجودتين، ويطابق الحجم وGit blob قبل تشغيل Blender. ثم ينفذ الفحص، والمعاينة، والتحويل، وضغط morphs، ومدقق GLB النهائي. لا يثبت Blender تلقائيًا، ولا يستبدل `assets/LUNA.glb`. الناتج المرشح يكون في `build/attractor-local/LUNA-Attractor.glb`.
+
+هذا المسار بديل قابل للتشغيل عند توفر Blender محليًا؛ لم يتم تشغيله داخل هذه الجلسة بعد.
