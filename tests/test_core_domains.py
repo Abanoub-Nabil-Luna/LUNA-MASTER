@@ -38,13 +38,15 @@ AGENTS_MODULES = (
 )
 
 PROVIDERS_MODULES = (
-    'loky_deepeval', 'loky_eval', 'loky_eval_deepeval', 'loky_litellm_backend',
+    'lok_model_router', 'loky_deepeval', 'loky_eval', 'loky_eval_deepeval',
+    'loky_litellm_backend', 'loky_mode_router', 'loky_providers',
+    'loky_v5_auto_router',
 )
 
 MOVED_DOMAINS = {
     'memory': (CORE / 'memory', MEMORY_MODULES, 'دفعة 6-7'),
     'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-15'),
-    'providers': (CORE / 'providers', PROVIDERS_MODULES, 'دفعة 16'),
+    'providers': (CORE / 'providers', PROVIDERS_MODULES, 'دفعة 16-17'),
 }
 
 
