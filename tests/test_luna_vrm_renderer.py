@@ -285,7 +285,7 @@ def test_avatar_display_preserves_behavior_when_3d_renderer_is_active():
     qt_source = (root / "modules" / "core" / "lok_visual_avatar.py").read_text(encoding="utf-8")
     assert "self._fallback.set_external_rendering(True)" in display_source
     assert "self._fallback.behavior_frame" in display_source
-    assert "self._behavior.step(dt)" in qt_source
+    assert "self._behavior.step(behavior_dt)" in qt_source
 
 
 
@@ -350,9 +350,13 @@ def test_model_replacement_uses_revision_and_load_generation_tokens():
 
 def test_avatar_display_restores_user_cursor_follow_preference():
     root = Path(__file__).resolve().parents[1]
-    source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(encoding="utf-8")
-    assert "self._saved_follow_cursor = self._fallback.follow_cursor" in source
-    assert "self._fallback.set_follow_cursor(self._saved_follow_cursor)" in source
+    source = (root / "modules" / "core" / "luna_avatar_display.py").read_text(
+        encoding="utf-8"
+    ).replace("\r\n", "\n")
+    assert "self._fallback.follow_cursor" in source
+    assert "self._gaze_policy.clear(\"cursor\")" in source
+    assert "def set_follow_cursor(self, follow: bool) -> None" in source
+    assert "self._fallback.set_follow_cursor(follow)" in source
 
 
 

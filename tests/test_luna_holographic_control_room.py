@@ -67,8 +67,8 @@ def test_control_room_refresh_is_timer_driven_and_non_modal():
 
 
 def test_control_room_does_not_poll_while_constructed_or_hidden():
-    source = (CORE / "luna_holographic_control_room.py").read_text(encoding="utf-8")
-    constructor = source.split("    @staticmethod\\n    def _stylesheet", 1)[0]
+    source = (CORE / "luna_holographic_control_room.py").read_text(encoding="utf-8").replace("\r\n", "\n")
+    constructor = source.split("    @staticmethod\n    def _stylesheet", 1)[0]
     hide_event = source.split("    def hideEvent(self, event)", 1)[1].split(
         "    def closeEvent(self, event)", 1
     )[0]
