@@ -54,11 +54,29 @@ QUALITY_MODULES = (
     'luna_forecasting',
 )
 
+# NOTE: the physical package is core_foundation/ (not foundation/) on purpose:
+# modules/foundation/ is a real pre-existing package (secrets, permissions, ...)
+# and a same-named subpackage would shadow it once modules/core is on sys.path.
 FOUNDATION_MODULES = (
+    'lok_assistant_profiles',
     'lok_automations',
+    'lok_capabilities',
+    'lok_core',
+    'lok_feature_catalog',
+    'lok_partial_features',
     'loky_error_log',
+    'loky_focus_mode',
+    'loky_foundation',
     'loky_notification_center',
+    'loky_notify',
     'loky_release_manager',
+    'loky_system_registry',
+    'loky_v5_capabilities',
+    'luna_capability_runtime',
+    'luna_system_diagnostics',
+    'veio_background_jobs',
+    'veio_session_event_store',
+    'veio_tool_registry',
 )
 
 MOVED_DOMAINS = {
@@ -66,7 +84,7 @@ MOVED_DOMAINS = {
     'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-15'),
     'providers': (CORE / 'providers', PROVIDERS_MODULES, 'دفعة 16-18'),
     'quality': (CORE / 'quality', QUALITY_MODULES, 'دفعة 19-20'),
-    'foundation': (CORE / 'foundation', FOUNDATION_MODULES, 'دفعة 21'),
+    'core_foundation': (CORE / 'core_foundation', FOUNDATION_MODULES, 'دفعة 21-22'),
 }
 
 
@@ -116,6 +134,16 @@ def test_quality_domain_matches_physical_layout():
         assert shim.exists(), f'compat shim missing for {name}'
 
 
+def test_foundation_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'core_foundation').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(FOUNDATION_MODULES)
+    for name in FOUNDATION_MODULES:
+        assert classify(name) == 'foundation', f'{name} classified outside foundation'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
 def test_domain_shims_reexport_impl_with_identity():
     for domain, (_, modules, _) in MOVED_DOMAINS.items():
         for name in modules:
@@ -133,6 +161,9 @@ __FILE___ADAPTATIONS = {
     # move to modules/core/agents/ it is parents[3]. The guard below requires
     # the adapted depth to be present so the exception cannot silently rot.
     'agents/luna_subagents',
+    # luna_capability_runtime: PROJECT_ROOT was parents[2] from modules/core/;
+    # after the move to modules/core/core_foundation/ it is parents[3].
+    'core_foundation/luna_capability_runtime',
 }
 
 
@@ -159,6 +190,7 @@ def test_domain_map_doc_is_fresh():
 def test_no_new_top_level_directory_collisions():
     for p in CORE.iterdir():
         if p.is_dir() and p.name not in ('__pycache__', 'memory', 'agents',
-                                        'providers', 'quality', 'foundation'):
+                                        'providers', 'quality',
+                                        'core_foundation'):
             raise AssertionError(
                 f'untracked core subpackage {p.name}/ — add it to the domain map flow first')

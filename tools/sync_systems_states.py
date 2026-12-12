@@ -19,7 +19,7 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent.parent
 AUDIT = BASE / "data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json"
 CATALOG = BASE / "data/catalogs/LOKY_SYSTEMS_60_CATALOG_AR.json"
-REGISTRY = BASE / "modules/core/loky_system_registry.py"
+REGISTRY = BASE / "modules/core/core_foundation/loky_system_registry.py"
 
 ALLOWED_STATES = {
     "verified_complete",

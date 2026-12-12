@@ -15,7 +15,7 @@
 - `loky_decision_journal` — مستورد من خارج core: 1
 - `loky_dialog_memory` — مستورد من خارج core: 2
 - `loky_dialogue_context` — مستورد من خارج core: 1
-- `loky_embeddings` — مستورد من خارج core: 3
+- `loky_embeddings` — مستورد من خارج core: 4
 - `loky_experience_reasoning` — مستورد من خارج core: 1
 - `loky_memory_factory` — مستورد من خارج core: 2
 - `loky_memory_graphiti` — مستورد من خارج core: 4
@@ -29,7 +29,7 @@
 - `agent_task_lifecycle` — مستورد من خارج core: 3
 - `computer_control` — مستورد من خارج core: 6
 - `loky_agent_loop` — مستورد من خارج core: 8
-- `loky_agents` — مستورد من خارج core: 7
+- `loky_agents` — مستورد من خارج core: 8
 - `loky_automation_planner` — مستورد من خارج core: 2
 - `loky_browser_agent` — مستورد من خارج core: 4
 - `loky_browser_use` — مستورد من خارج core: 1
@@ -49,8 +49,8 @@
 - `loky_windows_native` — مستورد من خارج core: 4
 - `loky_windows_uia` — مستورد من خارج core: 1
 - `loky_work_sessions` — مستورد من خارج core: 1
-- `luna_subagents` — مستورد من خارج core: 2
-- `luna_windows_sandbox` — مستورد من خارج core: 3
+- `luna_subagents` — مستورد من خارج core: 3
+- `luna_windows_sandbox` — مستورد من خارج core: 4
 
 ## voice (6 وحدة)
 
@@ -75,7 +75,7 @@
 - `loky_safety_net` — مستورد من خارج core: 7
 - `loky_source_rights` — مستورد من خارج core: 1
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 22
+- `luna_gate` — مستورد من خارج core: 23
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة)
@@ -94,12 +94,12 @@
 
 - `lok_assistant_profiles` — مستورد من خارج core: 6
 - `lok_automations` — مستورد من خارج core: 2
-- `lok_capabilities` — مستورد من خارج core: 21
+- `lok_capabilities` — مستورد من خارج core: 22
 - `lok_core` — مستورد من خارج core: 3
 - `lok_feature_catalog` — مستورد من خارج core: 1
 - `lok_partial_features` — مستورد من خارج core: 10
 - `loky_error_log` — مستورد من خارج core: 1
-- `loky_focus_mode` — مستورد من خارج core: 2
+- `loky_focus_mode` — مستورد من خارج core: 3
 - `loky_foundation` — مستورد من خارج core: 9
 - `loky_notification_center` — مستورد من خارج core: 1
 - `loky_notify` — مستورد من خارج core: 4
@@ -107,7 +107,7 @@
 - `loky_system_registry` — مستورد من خارج core: 3
 - `loky_v5_capabilities` — مستورد من خارج core: 3
 - `luna_capability_runtime` — مستورد من خارج core: 2
-- `luna_system_diagnostics` — مستورد من خارج core: 1
+- `luna_system_diagnostics` — مستورد من خارج core: 2
 - `veio_background_jobs` — مستورد من خارج core: 2
 - `veio_session_event_store` — مستورد من خارج core: 2
 - `veio_tool_registry` — مستورد من خارج core: 2
@@ -157,12 +157,12 @@
 - `loky_extensions` — مستورد من خارج core: 2
 - `loky_file_relations` — مستورد من خارج core: 1
 - `loky_link` — مستورد من خارج core: 3
-- `loky_office_package` — مستورد من خارج core: 1
+- `loky_office_package` — مستورد من خارج core: 2
 - `loky_plugin_runtime` — مستورد من خارج core: 3
 - `loky_plugin_signatures` — مستورد من خارج core: 2
-- `luna_data_analysis` — مستورد من خارج core: 2
-- `luna_docling` — مستورد من خارج core: 1
-- `luna_duckdb_analysis` — مستورد من خارج core: 1
+- `luna_data_analysis` — مستورد من خارج core: 3
+- `luna_docling` — مستورد من خارج core: 2
+- `luna_duckdb_analysis` — مستورد من خارج core: 2
 - `luna_file_search` — مستورد من خارج core: 2
 - `luna_google_calendar` — مستورد من خارج core: 1
 - `luna_integrations` — مستورد من خارج core: 6
@@ -178,14 +178,14 @@
 - `loky_task_checkpoints` — مستورد من خارج core: 2
 - `loky_task_evidence` — مستورد من خارج core: 1
 - `luna_accuracy` — مستورد من خارج core: 3
-- `luna_forecasting` — مستورد من خارج core: 3
+- `luna_forecasting` — مستورد من خارج core: 4
 
 ## ui_support (17 وحدة)
 
 - `lok_avatars` — مستورد من خارج core: 3
 - `lok_brand` — مستورد من خارج core: 1
 - `loky_persona` — مستورد من خارج core: 3
-- `loky_social_engine` — مستورد من خارج core: 4
+- `loky_social_engine` — مستورد من خارج core: 5
 - `luna_avatar_behavior` — مستورد من خارج core: 6
 - `luna_avatar_companion` — مستورد من خارج core: 2
 - `luna_avatar_director` — مستورد من خارج core: 1
