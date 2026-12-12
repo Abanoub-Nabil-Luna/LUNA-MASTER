@@ -8894,17 +8894,63 @@ _bind_worker_services(
     whisper_transcribe=whisper_transcribe,
 )
 # Proactive Core background host — opt-in and disabled by default.
-# The host remains Qt-free; it starts only after all desktop services are initialized.
+# The host shares the app's central EventBus/PermissionManager when APP_FOUNDATION
+# is available; the five poll sources register in needs_setup until the owner binds
+# accounts (no network before setup and explicit approval). TaskBoard mirrors the
+# same bus into a Qt-safe bridge panel.
 _background_host = None
+_task_board = None
+_source_registry = None
+_taskboard_bridge = None
+_taskboard_panel = None
 if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
     try:
         from modules.host.veio_background_host import BackgroundHost
+        from modules.integration.veio_poll_sources import default_sources, register_into_host
+        from modules.core.veio_task_board import TaskBoard
+        _central_bus = APP_FOUNDATION.bus if APP_FOUNDATION is not None else None
+        _central_permissions = APP_FOUNDATION.permissions if APP_FOUNDATION is not None else None
         _background_host = BackgroundHost(
             store_dir=Path('lok_data') / 'background_host',
+            bus=_central_bus,
+            permissions=_central_permissions,
             logger=lambda name, data: LOK.audit(f'bg_host_{name}', data))
+        _source_registry = default_sources()
+        register_into_host(_source_registry, _background_host)
+        _task_board = TaskBoard(
+            _background_host.bus,
+            store_path=Path('lok_data') / 'background_host' / 'task_board.json')
+        from modules.ui.taskboard_bridge import (TaskBoardBridge, build_taskboard_panel,
+                                                 update_taskboard_panel)
+        _taskboard_bridge = TaskBoardBridge(
+            task_board=_task_board, source_registry=_source_registry,
+            background_host=_background_host, LOK=LOK)
+        _taskboard_bridge.start()
+        _taskboard_panel = build_taskboard_panel()
+        chat_layout.addWidget(_taskboard_panel)
+
+        def _shutdown_background_host():
+            try:
+                if _taskboard_bridge is not None:
+                    _taskboard_bridge.stop()
+                if _task_board is not None:
+                    _task_board.close()
+            finally:
+                if _background_host is not None:
+                    _background_host.stop(timeout=3.0)
+
+        def _on_taskboard_snapshot(snapshot):
+            update_taskboard_panel(_taskboard_panel, snapshot)
+
+        _taskboard_bridge.snapshotReady.connect(_on_taskboard_snapshot)
         _background_host.start()
-        app.aboutToQuit.connect(lambda: _background_host.stop(timeout=3.0))
-        LOK.audit('background_host_started', {'poll_sources': _background_host.poll_sources()})
+        _taskboard_panel.show()
+        app.aboutToQuit.connect(_shutdown_background_host)
+        LOK.audit('background_host_started', {
+            'poll_sources': _background_host.poll_sources(),
+            'shared_bus': _central_bus is not None,
+            'central_permissions': _central_permissions is not None,
+            'task_board': True})
     except Exception as _bg_exc:
         LOK.audit('background_host_start_failed', {'error': repr(_bg_exc)[:200]})
         _background_host = None

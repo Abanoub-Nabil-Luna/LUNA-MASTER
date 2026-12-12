@@ -38,12 +38,15 @@ class BackgroundHost:
     """خدمة خلفية خفيفة — بلا Qt، بلا شبكة افتراضيًا، قرارها موثق بالكامل."""
 
     def __init__(self, *, store_dir, poll_seconds: float = DEFAULT_POLL_SECONDS,
+                 bus: EventBus | None = None,
                  permissions: PermissionManager | None = None,
                  logger: Callable[[str, dict], None] | None = None):
         poll = float(poll_seconds)
         if not 1.0 <= poll <= MAX_POLL_SECONDS:
             raise BackgroundHostError('poll_seconds must be within [1, 3600]')
-        self._bus = EventBus()
+        # الناقل محقون عند التشغيل داخل التطبيق (ناقل APP_FOUNDATION المركزي
+        # الواحد) — ويُنشأ خاصًا فقط في وضع الخدمة المستقلة بلا تطبيق.
+        self._bus = bus if bus is not None else EventBus()
         self._permissions = permissions or PermissionManager()
         self.intake = EventIntake(self._bus, store_path=store_dir / 'intake_seen.json')
         self.judge = ProactiveJudge()
@@ -57,7 +60,19 @@ class BackgroundHost:
         self._logger = logger
         self.briefs_issued: list[str] = []
         self.decisions_log: list[dict] = []
+        self.last_poll_stats: dict = {}
         self._unsubscribe = self._bus.subscribe('proactive.decision', self._record_decision)
+
+    # --- الناقل والصلاحيات المشتركة ------------------------------------------------
+    @property
+    def bus(self) -> EventBus:
+        """الناقل الفعلي للمضيف — نفس ناقل التطبيق المركزي عند الحقن."""
+        return self._bus
+
+    @property
+    def permissions(self) -> PermissionManager:
+        """مدير الصلاحيات الفعلي — مدير التطبيق المركزي عند الحقن."""
+        return self._permissions
 
     # --- تسجيل المصادر -------------------------------------------------------------
     def register_poll_source(self, name: str, callback: Callable[[], list[dict]]) -> None:
@@ -119,6 +134,8 @@ class BackgroundHost:
                                    'decision': verdict['decision']},
                                   source='background_host')
         stats = {'accepted': accepted, 'duplicates': duplicates, 'decisions': decisions}
+        with self._lock:
+            self.last_poll_stats = stats
         self._log('poll_once', stats)
         return stats
 
@@ -176,12 +193,13 @@ class BackgroundHost:
                 break
 
     def _record_decision(self, event) -> None:
-        self.decisions_log.append({
-            'event_key': str(event.payload.get('event_key', ''))[:200],
-            'decision': str(event.payload.get('decision', ''))[:20],
-            'at': event.timestamp,
-        })
-        del self.decisions_log[:-300]
+        with self._lock:
+            self.decisions_log.append({
+                'event_key': str(event.payload.get('event_key', ''))[:200],
+                'decision': str(event.payload.get('decision', ''))[:20],
+                'at': event.timestamp,
+            })
+            del self.decisions_log[:-300]
 
     def _log(self, name: str, data: dict) -> None:
         if self._logger is not None:
