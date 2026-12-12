@@ -130,9 +130,10 @@ def test_summarize_observation_arabic_and_sensitive_mark(tmp_path):
 
 def test_main_wires_automations_observer_hud():
     source = Path(__file__).resolve().parent.parent.joinpath("main.py").read_text(encoding="utf-8")
+    ui_src = Path(__file__).resolve().parent.parent.joinpath("modules", "ui", "widgets.py").read_text(encoding="utf-8")
     assert "from lok_automations import" in source
-    assert "class ControlHud(QDialog)" in source
-    assert "Qt.FramelessWindowHint" in source and "Qt.WindowStaysOnTopHint" in source
+    assert "class ControlHud(QDialog)" in ui_src
+    assert "Qt.FramelessWindowHint" in ui_src and "Qt.WindowStaysOnTopHint" in ui_src
     for func in ("_launch_automation_save", "_launch_automation_run", "_launch_automation_delete", "_launch_observer_status"):
         assert f"def {func}(" in source
     assert "control_automation_worker = None" in source and "control_hud = None" in source

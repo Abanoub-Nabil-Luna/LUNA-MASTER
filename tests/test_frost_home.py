@@ -136,7 +136,10 @@ def test_hero_row_keeps_greeting_name_and_orb():
 
 
 def test_four_quick_cards_open_real_pages():
-    assert 'QuickCard' in MAIN_DEFS
+    ui_defs = {n.name for n in ast.walk(ast.parse(
+        (BASE / 'modules' / 'ui' / 'widgets.py').read_text(encoding='utf-8')))
+        if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+    assert 'QuickCard' in ui_defs
     assert "quick_cards_row.addWidget(_build_quick_card(" in MAIN
     # الاتفاقية الموحدة: كل البطاقات توصل لصفحة حقيقية (الدراسة والملفات عبر الشات).
     for page in ('chat_page', 'agent_page'):
