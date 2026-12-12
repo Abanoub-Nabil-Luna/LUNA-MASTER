@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T18:27:42.834343+00:00",
+  "generated_at_utc": "2026-12-12T18:29:26.618834+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -3077,7 +3077,7 @@
         "code_files": [
           "main.py",
           "modules/core/features/loky_group6.py",
-          "modules/core/loky_file_relations.py"
+          "modules/core/integrations/loky_file_relations.py"
         ],
         "code_matched_needle": [
           "ذاكرة العلاقات بين الملفات",
@@ -5808,7 +5808,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/luna_integrations.py",
+          "modules/core/integrations/luna_integrations.py",
           "modules/integration/loky_mcp_client.py"
         ],
         "code_matched_needle": [
@@ -7195,8 +7195,8 @@
           "modules/core/features/loky_group10.py",
           "modules/core/features/loky_group3.py",
           "modules/core/features/loky_unified.py",
-          "modules/core/luna_docling.py",
-          "modules/core/luna_file_search.py",
+          "modules/core/integrations/luna_docling.py",
+          "modules/core/integrations/luna_file_search.py",
           "modules/study/loky_media_study_tools.py",
           "modules/vision/luna_screen_ocr.py"
         ],
@@ -8001,7 +8001,7 @@
           "modules/core/features/loky_patch.py",
           "modules/core/features/loky_project_map.py",
           "modules/core/features/loky_unified.py",
-          "modules/core/luna_file_search.py",
+          "modules/core/integrations/luna_file_search.py",
           "modules/learning/self_improvement.py",
           "modules/services/agent_tools.py"
         ],

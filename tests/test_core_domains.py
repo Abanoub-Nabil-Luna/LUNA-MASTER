@@ -94,6 +94,14 @@ FOUNDATION_MODULES = (
     'veio_tool_registry',
 )
 
+INTEGRATIONS_MODULES = (
+    'loky_extensions', 'loky_file_relations', 'loky_link',
+    'loky_office_package', 'loky_plugin_runtime',
+    'loky_plugin_signatures', 'luna_data_analysis', 'luna_docling',
+    'luna_duckdb_analysis', 'luna_file_search', 'luna_google_calendar',
+    'luna_integrations', 'luna_oauth',
+)
+
 MOVED_DOMAINS = {
     'memory': (CORE / 'memory', MEMORY_MODULES, 'دفعة 6-7'),
     'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-15'),
@@ -101,6 +109,7 @@ MOVED_DOMAINS = {
     'quality': (CORE / 'quality', QUALITY_MODULES, 'دفعة 19-20'),
     'core_foundation': (CORE / 'core_foundation', FOUNDATION_MODULES, 'دفعة 21-22'),
     'features': (CORE / 'features', FEATURES_MODULES, 'دفعة 23'),
+    'integrations': (CORE / 'integrations', INTEGRATIONS_MODULES, 'دفعة 23'),
 }
 
 
@@ -170,6 +179,16 @@ def test_features_domain_matches_physical_layout():
         assert shim.exists(), f'compat shim missing for {name}'
 
 
+def test_integrations_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'integrations').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(INTEGRATIONS_MODULES)
+    for name in INTEGRATIONS_MODULES:
+        assert classify(name) == 'integrations', f'{name} classified outside integrations'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
 def test_domain_shims_reexport_impl_with_identity():
     for domain, (_, modules, _) in MOVED_DOMAINS.items():
         for name in modules:
@@ -190,6 +209,10 @@ __FILE___ADAPTATIONS = {
     # luna_capability_runtime: PROJECT_ROOT was parents[2] from modules/core/;
     # after the move to modules/core/core_foundation/ it is parents[3].
     'core_foundation/luna_capability_runtime',
+    # luna_integrations: CapabilityRuntime project_root was parents[2] from
+    # modules/core/; after the move to modules/core/integrations/ it is
+    # parents[3] (repo root).
+    'integrations/luna_integrations',
 }
 
 
