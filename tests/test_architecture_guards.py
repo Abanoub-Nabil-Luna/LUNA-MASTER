@@ -65,7 +65,7 @@ GATE_EXEMPT_MODULES = [
 # يُحذف الاسم عند هجرة الوحدة، ولا يُضاف إليه اسم جديد أبدًا.
 SECRET_PATTERN_EXEMPT_MODULES = [
     'main.py',  # fallback دفاعي لمعالج الانهيار المبكر (قبل توفر الاستيرادات)
-    'core/lok_web.py',
+    'core/providers/lok_web.py',
     'core/loky_error_log.py',
     'core/loky_finetuning.py',
     'core/loky_group6.py',
