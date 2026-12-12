@@ -67,10 +67,17 @@ def _key(name: str) -> str:
 
 
 def _bone(name: str) -> str:
-    value = _key(name)
-    for prefix in ("mixamorig", "armature", "rig"):
-        if value.startswith(prefix):
-            value = value[len(prefix):]
+    raw = str(name).strip()
+    for prefix in ("mixamorig:", "armature:", "rig:", "Armature|"):
+        if raw.lower().startswith(prefix.lower()):
+            raw = raw[len(prefix):]
+            break
+    value = _key(raw)
+    # Some FBX importers omit the colon in namespaced Mixamo/Armature bones.
+    if value.startswith("mixamorig"):
+        value = value[len("mixamorig"):]
+    elif value.startswith("armature"):
+        value = value[len("armature"):]
     return value
 
 
