@@ -87,7 +87,7 @@
 - `loky_litellm_backend` — مستورد من خارج core: 1
 - `loky_mode_router` — مستورد من خارج core: 3
 - `loky_providers` — مستورد من خارج core: 3
-- `loky_v5_auto_router` — مستورد من خارج core: 4
+- `loky_v5_auto_router` — مستورد من خارج core: 5
 
 ## foundation (19 وحدة)
 
