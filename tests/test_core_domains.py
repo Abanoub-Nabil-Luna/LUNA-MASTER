@@ -55,6 +55,7 @@ QUALITY_MODULES = (
 )
 
 FOUNDATION_MODULES = (
+    'loky_error_log',
 )
 
 MOVED_DOMAINS = {
