@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T18:30:35.754090+00:00",
+  "generated_at_utc": "2026-12-12T18:31:59.849890+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -5737,7 +5737,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_social_engine.py"
+          "modules/core/ui_support/loky_social_engine.py"
         ],
         "code_matched_needle": [
           "LOKY-156"
@@ -6099,7 +6099,7 @@
           "modules/core/features/loky_unified.py",
           "modules/core/lok_visual_avatar.py",
           "modules/core/luna_avatar_display.py",
-          "modules/core/luna_avatar_host.py"
+          "modules/core/ui_support/luna_avatar_host.py"
         ],
         "code_matched_needle": [
           "visual_avatar",
@@ -7734,7 +7734,7 @@
           "modules/core/core_foundation/lok_core.py",
           "modules/core/core_foundation/loky_foundation.py",
           "modules/core/features/loky_unified.py",
-          "modules/core/luna_holographic_control_room.py",
+          "modules/core/ui_support/luna_holographic_control_room.py",
           "modules/integration/gates.py",
           "modules/learning/self_improvement.py",
           "modules/services/agent_tools.py",
