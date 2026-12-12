@@ -28,7 +28,7 @@
 
 - `agent_task_lifecycle` — مستورد من خارج core: 3
 - `computer_control` — مستورد من خارج core: 6
-- `loky_agent_loop` — مستورد من خارج core: 7
+- `loky_agent_loop` — مستورد من خارج core: 8
 - `loky_agents` — مستورد من خارج core: 7
 - `loky_automation_planner` — مستورد من خارج core: 2
 - `loky_browser_agent` — مستورد من خارج core: 4
@@ -82,8 +82,8 @@
 
 - `lok_model_router` — مستورد من خارج core: 6
 - `lok_web` — مستورد من خارج core: 9
-- `loky_deepeval` — مستورد من خارج core: 1
-- `loky_eval` — مستورد من خارج core: 4
+- `loky_deepeval` — مستورد من خارج core: 2
+- `loky_eval` — مستورد من خارج core: 5
 - `loky_eval_deepeval` — مستورد من خارج core: 2
 - `loky_litellm_backend` — مستورد من خارج core: 1
 - `loky_mode_router` — مستورد من خارج core: 3
