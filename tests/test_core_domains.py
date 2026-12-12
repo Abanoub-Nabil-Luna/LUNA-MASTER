@@ -64,6 +64,7 @@ FOUNDATION_MODULES = (
     'loky_release_manager',
     'loky_system_registry',
     'loky_v5_capabilities',
+    'luna_system_diagnostics',
 )
 
 MOVED_DOMAINS = {
