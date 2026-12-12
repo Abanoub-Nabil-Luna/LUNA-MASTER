@@ -234,6 +234,13 @@ def _inspect_scene(source: Path, bpy: Any) -> dict[str, Any]:
             if name in armature_reports and armature_reports[name]["has_complete_talkinghead_humanoid"]
         ]
         assessment = shape["facial_assessment"]
+        eye_control_armatures = [
+            name for name in complete_linked
+            if armature_reports[name]["has_eye_bone_pair"]
+        ]
+        has_eye_control = (
+            assessment["has_eye_gaze_morph_fallback"] or bool(eye_control_armatures)
+        )
         mesh_candidates.append({
             "mesh": mesh.name,
             "vertex_count": len(getattr(mesh.data, "vertices", [])),
@@ -241,9 +248,14 @@ def _inspect_scene(source: Path, bpy: Any) -> dict[str, Any]:
             "linked_armatures": linked,
             "has_linked_complete_talkinghead_humanoid": bool(complete_linked),
             "complete_linked_armatures": complete_linked,
+            "eye_control": {
+                "has_eye_gaze_morph_fallback": assessment["has_eye_gaze_morph_fallback"],
+                "complete_armatures_with_eye_bones": eye_control_armatures,
+                "ready": has_eye_control,
+            },
             "facial_assessment": assessment,
             "candidate_for_final_glb_contract": (
-                assessment["facial_morphs_ready"] and bool(complete_linked)
+                assessment["facial_morphs_ready"] and bool(complete_linked) and has_eye_control
             ),
         })
 
