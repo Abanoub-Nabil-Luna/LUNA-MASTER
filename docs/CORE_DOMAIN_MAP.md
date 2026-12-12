@@ -27,7 +27,7 @@
 ## agents (25 وحدة)
 
 - `agent_task_lifecycle` — مستورد من خارج core: 3
-- `computer_control` — مستورد من خارج core: 5
+- `computer_control` — مستورد من خارج core: 6
 - `loky_agent_loop` — مستورد من خارج core: 7
 - `loky_agents` — مستورد من خارج core: 7
 - `loky_automation_planner` — مستورد من خارج core: 2
@@ -75,7 +75,7 @@
 - `loky_safety_net` — مستورد من خارج core: 6
 - `loky_source_rights` — مستورد من خارج core: 1
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 18
+- `luna_gate` — مستورد من خارج core: 20
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة)
