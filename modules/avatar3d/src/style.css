@@ -164,6 +164,18 @@ body { user-select: none; }
   white-space: nowrap;
 }
 
+/* لوحة قياس FPS (three.js Stats) — تظهر فقط مع ?perf=1 وضع القياس. */
+.perf-stats {
+  position: relative;
+  top: auto;
+  left: auto;
+}
+.perf-stats > div {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+}
+
 .task-state-indicator[data-state="working"],
 .task-state-indicator[data-state="planned"] {
   color: #9beaff;
