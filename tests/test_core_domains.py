@@ -116,6 +116,16 @@ def test_quality_domain_matches_physical_layout():
         assert shim.exists(), f'compat shim missing for {name}'
 
 
+def test_foundation_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'foundation').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(FOUNDATION_MODULES)
+    for name in FOUNDATION_MODULES:
+        assert classify(name) == 'foundation', f'{name} classified outside foundation'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
 def test_domain_shims_reexport_impl_with_identity():
     for domain, (_, modules, _) in MOVED_DOMAINS.items():
         for name in modules:
