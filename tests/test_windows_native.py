@@ -248,7 +248,7 @@ def test_agent_tools_require_local_screen_consent_and_memory_opt_in():
 
 
 def test_mutating_ui_actions_disclose_their_verification_level():
-    source = (ROOT / 'modules' / 'core' / 'loky_windows_native.py').read_text(encoding='utf-8')
+    source = (ROOT / 'modules' / 'core' / 'agents' / 'loky_windows_native.py').read_text(encoding='utf-8')
     assert "node.get_value()" in source
     assert "verification = 'verified'" in source
     assert "verification = 'mismatch'" in source

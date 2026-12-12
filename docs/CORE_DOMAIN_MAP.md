@@ -33,7 +33,7 @@
 - `loky_automation_planner` — مستورد من خارج core: 2
 - `loky_browser_agent` — مستورد من خارج core: 4
 - `loky_browser_use` — مستورد من خارج core: 1
-- `loky_cognition` — مستورد من خارج core: 5
+- `loky_cognition` — مستورد من خارج core: 6
 - `loky_compound_commands` — مستورد من خارج core: 1
 - `loky_computer_agent` — مستورد من خارج core: 8
 - `loky_confidence_meter` — مستورد من خارج core: 1
@@ -72,10 +72,10 @@
 - `loky_chat_audit` — مستورد من خارج core: 2
 - `loky_forensics_lab` — مستورد من خارج core: 2
 - `loky_resource_budgets` — مستورد من خارج core: 1
-- `loky_safety_net` — مستورد من خارج core: 4
+- `loky_safety_net` — مستورد من خارج core: 5
 - `loky_source_rights` — مستورد من خارج core: 1
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 16
+- `luna_gate` — مستورد من خارج core: 17
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة)

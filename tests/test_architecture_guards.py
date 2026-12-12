@@ -53,7 +53,7 @@ GATE_EXEMPT_MODULES = [
     'core/loky_voice_services.py',
     'core/luna_google_calendar.py',
     'core/luna_oauth.py',
-    'core/luna_windows_sandbox.py',
+    'core/agents/luna_windows_sandbox.py',
     'study/lok_audio_studio.py',
     'study/lok_podcast_studio.py',
     'study/loky_media_study_tools.py',
@@ -71,7 +71,7 @@ SECRET_PATTERN_EXEMPT_MODULES = [
     'core/loky_group6.py',
     'core/memory/loky_memory_factory.py',  # منقولة إلى مجال memory (دفعة 7)
     'core/memory/loky_memory_plus.py',  # منقولة إلى مجال memory (دفعة 6)
-    'core/loky_windows_native.py',
+    'core/agents/loky_windows_native.py',
     'foundation/logging_setup.py',
     'integration/loky_mcp_client.py',
 ]
