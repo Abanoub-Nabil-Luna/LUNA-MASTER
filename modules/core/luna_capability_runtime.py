@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""طبقة توافق (المرحلة 3، دفعة 22 — مجال foundation): التنفيذ الحقيقي في foundation/luna_capability_runtime.py.
+"""طبقة توافق (المرحلة 3، دفعة 22 — مجال foundation): التنفيذ الحقيقي في core_foundation/luna_capability_runtime.py.
 
 هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
 `luna_capability_runtime` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
@@ -9,5 +9,5 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('foundation.luna_capability_runtime')
+_impl = importlib.import_module('core_foundation.luna_capability_runtime')
 sys.modules[__name__] = _impl

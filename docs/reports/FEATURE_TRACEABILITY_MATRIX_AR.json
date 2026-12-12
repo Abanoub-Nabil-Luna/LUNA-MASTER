@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T18:14:55.937906+00:00",
+  "generated_at_utc": "2026-12-12T18:18:12.804256+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -1049,8 +1049,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/luna_capability_runtime.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
           "modules/core/loky_group3.py",
           "modules/voice/luna_speaker_recognition.py"
         ],
@@ -2317,7 +2317,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/loky_notification_center.py",
+          "modules/core/core_foundation/loky_notification_center.py",
           "modules/core/loky_group7.py"
         ],
         "code_matched_needle": [
@@ -2959,7 +2959,7 @@
         "code_files": [
           "main.py",
           "modules/core/agents/loky_control_sessions.py",
-          "modules/core/foundation/lok_partial_features.py"
+          "modules/core/core_foundation/lok_partial_features.py"
         ],
         "code_matched_needle": [
           "وضع المراقب الهادئ",
@@ -3230,7 +3230,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/luna_capability_runtime.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
           "modules/core/loky_group11.py",
           "modules/vision/__init__.py",
           "modules/vision/luna_screen_ocr.py"
@@ -4401,7 +4401,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/luna_capability_runtime.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
           "modules/voice/loky_overlapping_speech.py"
         ],
         "code_matched_needle": [
@@ -4515,7 +4515,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/luna_capability_runtime.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
           "modules/core/loky_group10.py",
           "modules/voice/luna_cinematic_tts.py"
         ],
@@ -5168,7 +5168,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/loky_release_manager.py",
+          "modules/core/core_foundation/loky_release_manager.py",
           "modules/core/loky_group7.py"
         ],
         "code_matched_needle": [
@@ -5916,8 +5916,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -5951,8 +5951,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -5986,8 +5986,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6021,8 +6021,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6058,8 +6058,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6094,8 +6094,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/lok_visual_avatar.py",
           "modules/core/loky_unified.py",
           "modules/core/luna_avatar_display.py",
@@ -6143,8 +6143,8 @@
       "status": "needs_setup",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6179,8 +6179,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6216,8 +6216,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_group2.py",
           "modules/core/loky_unified.py"
         ],
@@ -6254,8 +6254,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6290,8 +6290,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6325,8 +6325,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_assistant_profiles.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6359,7 +6359,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py",
           "modules/core/memory/luna_retention.py"
         ],
@@ -6399,7 +6399,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py",
           "modules/foundation/examples.py",
           "modules/integration/__init__.py"
@@ -6439,7 +6439,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6472,7 +6472,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6506,7 +6506,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_group4.py",
           "modules/core/loky_unified.py"
         ],
@@ -6542,7 +6542,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6575,7 +6575,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6608,7 +6608,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6643,7 +6643,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6678,8 +6678,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6715,8 +6715,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_unified.py"
         ],
@@ -6762,7 +6762,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -6797,9 +6797,9 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
-          "modules/core/foundation/luna_capability_runtime.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_unified.py",
           "modules/voice/luna_speaker_recognition.py"
@@ -6845,8 +6845,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/luna_capability_runtime.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
           "modules/core/loky_unified.py",
           "modules/voice/luna_background_voice.py"
         ],
@@ -6892,9 +6892,9 @@
           "modules/core/agents/computer_control.py",
           "modules/core/agents/loky_pc_remote.py",
           "modules/core/computer_control.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
-          "modules/core/foundation/loky_system_registry.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
+          "modules/core/core_foundation/loky_system_registry.py",
           "modules/core/loky_hub.py",
           "modules/core/loky_unified.py",
           "modules/core/providers/lok_web.py",
@@ -6960,8 +6960,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_partial_features.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_partial_features.py",
           "modules/core/loky_unified.py",
           "modules/integration/permissions_bridge.py"
         ],
@@ -7005,8 +7005,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
           "modules/core/loky_unified.py",
           "modules/services/agent_tools.py"
         ],
@@ -7044,8 +7044,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_partial_features.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_partial_features.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7080,8 +7080,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_partial_features.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_partial_features.py",
           "modules/core/loky_unified.py",
           "modules/integration/permissions_bridge.py"
         ],
@@ -7119,8 +7119,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
           "modules/core/loky_group1.py",
           "modules/core/loky_unified.py"
         ],
@@ -7156,7 +7156,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7189,9 +7189,9 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_partial_features.py",
-          "modules/core/foundation/luna_capability_runtime.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_partial_features.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
           "modules/core/loky_group10.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_unified.py",
@@ -7261,7 +7261,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7295,7 +7295,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7332,7 +7332,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7368,7 +7368,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7401,7 +7401,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7437,12 +7437,12 @@
           "lok_ui_kit.py",
           "main.py",
           "modules/core/agents/luna_windows_sandbox.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
-          "modules/core/foundation/lok_partial_features.py",
-          "modules/core/foundation/loky_focus_mode.py",
-          "modules/core/foundation/loky_notify.py",
-          "modules/core/foundation/luna_capability_runtime.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
+          "modules/core/core_foundation/lok_partial_features.py",
+          "modules/core/core_foundation/loky_focus_mode.py",
+          "modules/core/core_foundation/loky_notify.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
           "modules/core/loky_extras.py",
           "modules/core/loky_group3.py",
           "modules/core/loky_group4.py",
@@ -7530,7 +7530,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7563,7 +7563,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7597,8 +7597,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_partial_features.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_partial_features.py",
           "modules/core/loky_unified.py",
           "modules/core/veio_background_jobs.py",
           "modules/ui/bridges.py"
@@ -7642,8 +7642,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_partial_features.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_partial_features.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7677,9 +7677,9 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
-          "modules/core/foundation/lok_partial_features.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
+          "modules/core/core_foundation/lok_partial_features.py",
           "modules/core/loky_unified.py",
           "modules/core/memory/luna_retention.py",
           "modules/foundation/permissions.py",
@@ -7730,9 +7730,9 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
-          "modules/core/foundation/loky_foundation.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
+          "modules/core/core_foundation/loky_foundation.py",
           "modules/core/loky_unified.py",
           "modules/core/luna_holographic_control_room.py",
           "modules/integration/gates.py",
@@ -7804,8 +7804,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_partial_features.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_partial_features.py",
           "modules/core/loky_unified.py",
           "modules/integration/permissions_bridge.py"
         ],
@@ -7855,7 +7855,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7889,7 +7889,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7924,8 +7924,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7960,7 +7960,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -7996,8 +7996,8 @@
         "code_files": [
           "main.py",
           "modules/core/agents/luna_windows_sandbox.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
           "modules/core/loky_patch.py",
           "modules/core/loky_project_map.py",
           "modules/core/loky_unified.py",
@@ -8044,7 +8044,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8076,7 +8076,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8109,7 +8109,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8141,7 +8141,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8175,7 +8175,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_group7.py",
           "modules/core/loky_group8.py",
           "modules/core/loky_unified.py"
@@ -8213,7 +8213,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8247,8 +8247,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8283,8 +8283,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8318,7 +8318,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8352,8 +8352,8 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/luna_capability_runtime.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
           "modules/core/loky_unified.py",
           "modules/voice/luna_meeting_notes.py"
         ],
@@ -8393,8 +8393,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
-          "modules/core/foundation/lok_core.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8430,7 +8430,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8466,7 +8466,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_group1.py",
           "modules/core/loky_unified.py"
         ],
@@ -8504,7 +8504,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8538,7 +8538,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8573,7 +8573,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8607,7 +8607,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8641,7 +8641,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8675,7 +8675,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8710,7 +8710,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py",
           "modules/study/loky_media_study_tools.py"
         ],
@@ -8753,7 +8753,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8787,7 +8787,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8821,7 +8821,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8855,7 +8855,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [
@@ -8888,7 +8888,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/loky_unified.py"
         ],
         "code_matched_needle": [

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""طبقة توافق (المرحلة 3، دفعة 22 — مجال foundation): التنفيذ الحقيقي في foundation/lok_partial_features.py.
+"""طبقة توافق (المرحلة 3، دفعة 22 — مجال foundation): التنفيذ الحقيقي في core_foundation/lok_partial_features.py.
 
 هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
 `lok_partial_features` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
@@ -9,5 +9,5 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('foundation.lok_partial_features')
+_impl = importlib.import_module('core_foundation.lok_partial_features')
 sys.modules[__name__] = _impl

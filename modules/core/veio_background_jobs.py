@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""طبقة توافق (المرحلة 3، دفعة 22 — مجال foundation): التنفيذ الحقيقي في foundation/veio_background_jobs.py.
+"""طبقة توافق (المرحلة 3، دفعة 22 — مجال foundation): التنفيذ الحقيقي في core_foundation/veio_background_jobs.py.
 
 هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
 `veio_background_jobs` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
@@ -9,5 +9,5 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('foundation.veio_background_jobs')
+_impl = importlib.import_module('core_foundation.veio_background_jobs')
 sys.modules[__name__] = _impl

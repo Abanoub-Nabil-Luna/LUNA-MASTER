@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""طبقة توافق (المرحلة 3، دفعة 22 — مجال foundation): التنفيذ الحقيقي في foundation/veio_session_event_store.py.
+"""طبقة توافق (المرحلة 3، دفعة 22 — مجال foundation): التنفيذ الحقيقي في core_foundation/veio_session_event_store.py.
 
 هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
 `veio_session_event_store` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
@@ -9,5 +9,5 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('foundation.veio_session_event_store')
+_impl = importlib.import_module('core_foundation.veio_session_event_store')
 sys.modules[__name__] = _impl

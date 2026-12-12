@@ -54,6 +54,9 @@ QUALITY_MODULES = (
     'luna_forecasting',
 )
 
+# NOTE: the physical package is core_foundation/ (not foundation/) on purpose:
+# modules/foundation/ is a real pre-existing package (secrets, permissions, ...)
+# and a same-named subpackage would shadow it once modules/core is on sys.path.
 FOUNDATION_MODULES = (
     'lok_assistant_profiles',
     'lok_automations',
@@ -81,7 +84,7 @@ MOVED_DOMAINS = {
     'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-15'),
     'providers': (CORE / 'providers', PROVIDERS_MODULES, 'دفعة 16-18'),
     'quality': (CORE / 'quality', QUALITY_MODULES, 'دفعة 19-20'),
-    'foundation': (CORE / 'foundation', FOUNDATION_MODULES, 'دفعة 21'),
+    'core_foundation': (CORE / 'core_foundation', FOUNDATION_MODULES, 'دفعة 21-22'),
 }
 
 
@@ -132,7 +135,7 @@ def test_quality_domain_matches_physical_layout():
 
 
 def test_foundation_domain_matches_physical_layout():
-    physical = sorted(p.stem for p in (CORE / 'foundation').glob('*.py')
+    physical = sorted(p.stem for p in (CORE / 'core_foundation').glob('*.py')
                       if p.name != '__init__.py')
     assert physical == sorted(FOUNDATION_MODULES)
     for name in FOUNDATION_MODULES:
@@ -159,8 +162,8 @@ __FILE___ADAPTATIONS = {
     # the adapted depth to be present so the exception cannot silently rot.
     'agents/luna_subagents',
     # luna_capability_runtime: PROJECT_ROOT was parents[2] from modules/core/;
-    # after the move to modules/core/foundation/ it is parents[3].
-    'foundation/luna_capability_runtime',
+    # after the move to modules/core/core_foundation/ it is parents[3].
+    'core_foundation/luna_capability_runtime',
 }
 
 
@@ -187,6 +190,7 @@ def test_domain_map_doc_is_fresh():
 def test_no_new_top_level_directory_collisions():
     for p in CORE.iterdir():
         if p.is_dir() and p.name not in ('__pycache__', 'memory', 'agents',
-                                        'providers', 'quality', 'foundation'):
+                                        'providers', 'quality',
+                                        'core_foundation'):
             raise AssertionError(
                 f'untracked core subpackage {p.name}/ — add it to the domain map flow first')

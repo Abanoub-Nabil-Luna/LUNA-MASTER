@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""طبقة توافق (المرحلة 3، foundation batch 21): التنفيذ الحقيقي في foundation/loky_notification_center.py.
+"""طبقة توافق (المرحلة 3، foundation batch 21): التنفيذ الحقيقي في core_foundation/loky_notification_center.py.
 
 هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
 `loky_notification_center` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
@@ -9,5 +9,5 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('foundation.loky_notification_center')
+_impl = importlib.import_module('core_foundation.loky_notification_center')
 sys.modules[__name__] = _impl

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""طبقة توافق (المرحلة 3، foundation batch 21): التنفيذ الحقيقي في foundation/lok_automations.py.
+"""طبقة توافق (المرحلة 3، foundation batch 21): التنفيذ الحقيقي في core_foundation/lok_automations.py.
 
 هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
 `lok_automations` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
@@ -9,5 +9,5 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('foundation.lok_automations')
+_impl = importlib.import_module('core_foundation.lok_automations')
 sys.modules[__name__] = _impl
