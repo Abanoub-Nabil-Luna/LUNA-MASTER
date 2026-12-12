@@ -27,6 +27,6 @@ def test_core_split_keeps_faster_whisper_optional():
 
 def test_app_starts_without_faster_whisper_source_guard():
     main = (ROOT / 'main.py').read_text(encoding='utf-8')
-    wake = (ROOT / 'modules' / 'core' / 'lok_wake_word.py').read_text(encoding='utf-8')
+    wake = (ROOT / 'modules' / 'core' / "core_voice" / 'lok_wake_word.py').read_text(encoding='utf-8')
     assert 'except Exception:\n    WhisperModel = None' in main
     assert 'WhisperModel = None' in wake and 'غير مثبّتة' in wake

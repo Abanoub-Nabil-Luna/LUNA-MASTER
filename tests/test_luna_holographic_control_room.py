@@ -57,7 +57,7 @@ def test_control_room_cards_cover_live_veio_systems_without_duplicates():
 
 
 def test_control_room_refresh_is_timer_driven_and_non_modal():
-    source = (CORE / "luna_holographic_control_room.py").read_text(encoding="utf-8")
+    source = (CORE / "ui_support" / "luna_holographic_control_room.py").read_text(encoding="utf-8")
     assert "self.setModal(False)" in source
     assert "self._timer.setInterval" in source
     assert "self._timer.timeout.connect(self.refresh)" in source
@@ -67,7 +67,7 @@ def test_control_room_refresh_is_timer_driven_and_non_modal():
 
 
 def test_control_room_does_not_poll_while_constructed_or_hidden():
-    source = (CORE / "luna_holographic_control_room.py").read_text(encoding="utf-8").replace("\r\n", "\n")
+    source = (CORE / "ui_support" / "luna_holographic_control_room.py").read_text(encoding="utf-8").replace("\r\n", "\n")
     constructor = source.split("    @staticmethod\n    def _stylesheet", 1)[0]
     hide_event = source.split("    def hideEvent(self, event)", 1)[1].split(
         "    def closeEvent(self, event)", 1
@@ -81,7 +81,7 @@ def test_control_room_does_not_poll_while_constructed_or_hidden():
 
 
 def test_control_room_panels_are_managed_hidden_and_persisted():
-    source = (CORE / "luna_holographic_control_room.py").read_text(encoding="utf-8")
+    source = (CORE / "ui_support" / "luna_holographic_control_room.py").read_text(encoding="utf-8")
     assert "from luna_control_room_layout import ControlRoomLayoutManager" in source
     assert "def _build_cards" in source
     assert "def _set_panel_visible" in source

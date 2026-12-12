@@ -3,13 +3,13 @@ from pathlib import Path
 
 
 def test_avatar_module_has_all_runtime_states():
-    source = (Path(__file__).resolve().parents[1] / "modules" / "core" / "lok_visual_avatar.py").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "modules" / "core" / "core_vision" / "lok_visual_avatar.py").read_text(encoding="utf-8")
     for state in ("ready", "listening", "thinking", "speaking", "error", "offline"):
         assert f'"{state}"' in source
 
 
 def test_avatar_uses_no_external_assets_or_network():
-    source = (Path(__file__).resolve().parents[1] / "modules" / "core" / "lok_visual_avatar.py").read_text(encoding="utf-8").lower()
+    source = (Path(__file__).resolve().parents[1] / "modules" / "core" / "core_vision" / "lok_visual_avatar.py").read_text(encoding="utf-8").lower()
     assert "http://" not in source and "https://" not in source
     assert "load(" not in source
     assert "qtimer" in source and "qpainter" in source
@@ -21,6 +21,7 @@ def test_qt_fallback_uses_existing_speech_emphasis_gestures_without_double_drivi
         Path(__file__).resolve().parents[1]
         / "modules"
         / "core"
+        / "core_vision"
         / "lok_visual_avatar.py"
     ).read_text(encoding="utf-8")
     assert "def _drive_qt_speech_emphasis(" in source
@@ -34,12 +35,14 @@ def test_qt_fallback_uses_shared_asymmetric_breathing_and_state_aware_blinks():
         Path(__file__).resolve().parents[1]
         / "modules"
         / "core"
+        / "core_vision"
         / "lok_visual_avatar.py"
     ).read_text(encoding="utf-8")
     behavior = (
         Path(__file__).resolve().parents[1]
         / "modules"
         / "core"
+        / "ui_support"
         / "luna_avatar_behavior.py"
     ).read_text(encoding="utf-8")
     assert "from luna_avatar_behavior import AvatarFrame, LunaAvatarBehaviorEngine, respiration_envelope" in source

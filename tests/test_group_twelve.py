@@ -14,7 +14,7 @@ def make_service(tmp_path):
 
 
 def test_no_conflict_with_existing_luna_capabilities():
-    source = (REPO / 'modules' / 'core' / 'loky_group12.py').read_text(encoding='utf-8')
+    source = (REPO / 'modules' / 'core' / 'features' / 'loky_group12.py').read_text(encoding='utf-8')
     assert 'def plan_organize' not in source and 'def search_files' not in source
     assert 'shutil' not in source and '_EXT_SYNONYMS' not in source
     main_source = (REPO / 'main.py').read_text(encoding='utf-8')

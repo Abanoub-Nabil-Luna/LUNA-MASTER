@@ -105,7 +105,7 @@ def test_capability_runtime_is_wired_through_the_single_integration_hub():
     # أدوات الوكيل مستخرجة إلى modules/services/agent_tools.py (المرحلة الثالثة)؛
     # مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
     main += '\n' + (root / 'modules' / 'services' / 'agent_tools.py').read_text(encoding='utf-8') + '\n' + (root / 'modules' / 'services' / 'commands.py').read_text(encoding='utf-8')
-    integrations = (root / "modules" / "core" / "luna_integrations.py").read_text(encoding="utf-8")
+    integrations = (root / "modules" / "core" / "integrations" / "luna_integrations.py").read_text(encoding="utf-8")
     required_main = (
         "for spec in INTEGRATIONS.tool_specs():",
         "INTEGRATIONS.bind_semantic_memory(MEMORY_PLUS)",

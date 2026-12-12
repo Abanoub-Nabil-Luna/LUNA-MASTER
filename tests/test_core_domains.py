@@ -270,10 +270,11 @@ def test_domain_shims_reexport_impl_with_identity():
             try:
                 flat = __import__(name)
                 impl = __import__(f'{domain}.{name}', fromlist=['x'])
-            except ModuleNotFoundError as error:
-                missing = error.name or ''
-                if missing in ENV_UNAVAILABLE_DEPS:
-                    env_skipped.append(f'{domain}/{name}: {missing}')
+            except ImportError as error:
+                missing = getattr(error, 'name', '') or ''
+                if missing.split('.')[0] in ENV_UNAVAILABLE_DEPS or any(
+                        dep in str(error) for dep in ENV_UNAVAILABLE_DEPS):
+                    env_skipped.append(f'{domain}/{name}: {missing or "ImportError"}')
                     continue
                 raise
             public = [n for n in dir(impl) if not n.startswith('_')]
@@ -281,7 +282,9 @@ def test_domain_shims_reexport_impl_with_identity():
             for attr in public:
                 assert getattr(flat, attr) is getattr(impl, attr), \
                     f'{domain}.{name}.{attr} identity differs between flat shim and impl'
-    assert all(s.split(': ')[-1] in ENV_UNAVAILABLE_DEPS for s in env_skipped), env_skipped
+    assert all(
+        s.split(': ')[-1].split('.')[0] in ENV_UNAVAILABLE_DEPS for s in env_skipped
+    ), env_skipped
 
 
 __FILE___ADAPTATIONS = {
