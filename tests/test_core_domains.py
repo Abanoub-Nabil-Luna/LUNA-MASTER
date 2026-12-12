@@ -27,15 +27,17 @@ MEMORY_MODULES = (
 )
 
 AGENTS_MODULES = (
-    'loky_automation_planner', 'loky_browser_use', 'loky_compound_commands',
-    'loky_confidence_meter', 'loky_gradual_autonomy', 'loky_parallel_agents',
-    'loky_parallel_solutions', 'loky_temporal_perception',
-    'loky_windows_uia', 'loky_work_sessions',
+    'loky_agents', 'loky_automation_planner', 'loky_browser_use',
+    'loky_compound_commands', 'loky_confidence_meter',
+    'loky_emotional_intelligence', 'loky_friend', 'loky_gradual_autonomy',
+    'loky_parallel_agents', 'loky_parallel_solutions',
+    'loky_temporal_perception', 'loky_windows_native', 'loky_windows_uia',
+    'loky_work_sessions', 'luna_windows_sandbox',
 )
 
 MOVED_DOMAINS = {
     'memory': (CORE / 'memory', MEMORY_MODULES, 'دفعة 6-7'),
-    'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-9'),
+    'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8-10'),
 }
 
 
