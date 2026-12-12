@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 
 
@@ -8,7 +9,17 @@ MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
 # أدوات الوكيل مستخرجة إلى modules/services/agent_tools.py (المرحلة الثالثة)؛
 # مصدرها الحرفي يُلحق هنا حتى تبقى اختبارات العقد على نفس النص.
 MAIN = MAIN + '\n' + (ROOT / 'modules' / 'services' / 'agent_tools.py').read_text(encoding='utf-8')
-WINDOWS = (ROOT / "modules" / "core" / "loky_windows_native.py").read_text(encoding="utf-8")
+
+
+def _module_source(dotted: str) -> str:
+    """مصدر الوحدة الحقيقي — يتبع الملف أينما نُقل داخل مجالات core."""
+    spec = importlib.util.find_spec(dotted)
+    if spec and spec.origin:
+        return Path(spec.origin).read_text(encoding="utf-8")
+    raise AssertionError(f"module not found: {dotted}")
+
+
+WINDOWS = _module_source("agents.loky_windows_native")
 FOCUS_UI = (ROOT / "modules" / "ui" / "veio_windows_focus_settings.py").read_text(encoding="utf-8")
 
 
