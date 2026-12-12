@@ -94,3 +94,26 @@ def test_legacy_metaperson_mobile_51_and_visemes_15_profile_is_identified():
     assert result["facial_morphs_ready"] is False
     assert "tongueOut" in result["missing_arkit_channels"]
     assert "viseme_sil" in result["missing_viseme_channels"]
+
+def test_attractor_rig_prefix_is_normalized_for_talkinghead_core_bones():
+    assert INTAKE._bone("rig:Hips") == "hips"
+    assert INTAKE._bone("rig:LeftForeArm") == "leftforearm"
+    assert INTAKE._bone("rig:RightToeBase") == "righttoebase"
+
+
+def test_real_arkit_eye_look_morphs_can_supply_eye_gaze_without_eye_bones():
+    names = _complete_names()
+    result = INTAKE._assess_facial_mesh(names, names)
+
+    assert result["facial_morphs_ready"] is True
+    assert result["has_eye_gaze_morph_fallback"] is True
+    assert set(result["eye_gaze_morph_sources"]) == set(INTAKE.EYE_GAZE_CHANNELS)
+
+
+def test_eye_gaze_fallback_rejects_a_non_deforming_eye_channel():
+    names = _complete_names()
+    nonzero = [name for name in names if name != "eyeLookUpLeft"]
+    result = INTAKE._assess_facial_mesh(names, nonzero)
+
+    assert result["has_eye_gaze_morph_fallback"] is False
+    assert result["facial_morphs_ready"] is False
