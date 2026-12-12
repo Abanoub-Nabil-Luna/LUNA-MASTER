@@ -54,6 +54,21 @@ QUALITY_MODULES = (
     'luna_forecasting',
 )
 
+FEATURES_MODULES = (
+    'loky_group1', 'loky_group2', 'loky_group3', 'loky_group4',
+    'loky_group5', 'loky_group6', 'loky_group7', 'loky_group8',
+    'loky_group9', 'loky_group10', 'loky_group11', 'loky_group12',
+    'loky_group13', 'loky_extras', 'loky_extra_hub', 'loky_hub',
+    'loky_unified', 'loky_unified_architecture', 'loky_skills',
+    'loky_skill_security', 'loky_skills_assessment',
+    'loky_document_tools', 'loky_auto_documentation', 'loky_briefing',
+    'loky_capability_benchmark', 'loky_evolution_map',
+    'loky_experiment_branches', 'loky_finetuning', 'loky_hybrid_runtime',
+    'loky_patch', 'loky_project_map', 'loky_project_portfolio',
+    'loky_qwencleo', 'loky_user_experiment_log', 'veio_durable_runner',
+    'veio_proactive_v2', 'veio_task_board',
+)
+
 # NOTE: the physical package is core_foundation/ (not foundation/) on purpose:
 # modules/foundation/ is a real pre-existing package (secrets, permissions, ...)
 # and a same-named subpackage would shadow it once modules/core is on sys.path.
@@ -85,6 +100,7 @@ MOVED_DOMAINS = {
     'providers': (CORE / 'providers', PROVIDERS_MODULES, 'دفعة 16-18'),
     'quality': (CORE / 'quality', QUALITY_MODULES, 'دفعة 19-20'),
     'core_foundation': (CORE / 'core_foundation', FOUNDATION_MODULES, 'دفعة 21-22'),
+    'features': (CORE / 'features', FEATURES_MODULES, 'دفعة 23'),
 }
 
 
@@ -144,6 +160,16 @@ def test_foundation_domain_matches_physical_layout():
         assert shim.exists(), f'compat shim missing for {name}'
 
 
+def test_features_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'features').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(FEATURES_MODULES)
+    for name in FEATURES_MODULES:
+        assert classify(name) == 'features', f'{name} classified outside features'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
+
+
 def test_domain_shims_reexport_impl_with_identity():
     for domain, (_, modules, _) in MOVED_DOMAINS.items():
         for name in modules:
@@ -191,6 +217,9 @@ def test_no_new_top_level_directory_collisions():
     for p in CORE.iterdir():
         if p.is_dir() and p.name not in ('__pycache__', 'memory', 'agents',
                                         'providers', 'quality',
-                                        'core_foundation'):
+                                        'core_foundation', 'features',
+                                        'integrations', 'safety',
+                                        'ui_support', 'core_vision',
+                                        'core_voice'):
             raise AssertionError(
                 f'untracked core subpackage {p.name}/ — add it to the domain map flow first')
