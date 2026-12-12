@@ -99,7 +99,7 @@
 - `lok_feature_catalog` — مستورد من خارج core: 1
 - `lok_partial_features` — مستورد من خارج core: 10
 - `loky_error_log` — مستورد من خارج core: 1
-- `loky_focus_mode` — مستورد من خارج core: 2
+- `loky_focus_mode` — مستورد من خارج core: 3
 - `loky_foundation` — مستورد من خارج core: 9
 - `loky_notification_center` — مستورد من خارج core: 1
 - `loky_notify` — مستورد من خارج core: 4
@@ -185,7 +185,7 @@
 - `lok_avatars` — مستورد من خارج core: 3
 - `lok_brand` — مستورد من خارج core: 1
 - `loky_persona` — مستورد من خارج core: 3
-- `loky_social_engine` — مستورد من خارج core: 4
+- `loky_social_engine` — مستورد من خارج core: 5
 - `luna_avatar_behavior` — مستورد من خارج core: 6
 - `luna_avatar_companion` — مستورد من خارج core: 2
 - `luna_avatar_director` — مستورد من خارج core: 1
