@@ -1705,7 +1705,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_archive_index.py",
+          "modules/core/memory/loky_archive_index.py",
           "modules/core/loky_group13.py",
           "modules/core/loky_group5.py"
         ],
@@ -2239,7 +2239,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_correction_learning.py",
+          "modules/core/memory/loky_correction_learning.py",
           "modules/core/loky_group6.py"
         ],
         "code_matched_needle": [
@@ -2564,7 +2564,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_decision_journal.py",
+          "modules/core/memory/loky_decision_journal.py",
           "modules/core/loky_group6.py"
         ],
         "code_matched_needle": [
@@ -3604,7 +3604,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_experience_reasoning.py",
+          "modules/core/memory/loky_experience_reasoning.py",
           "modules/core/loky_group13.py",
           "modules/core/loky_group7.py"
         ],
@@ -4220,7 +4220,7 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/core/loky_memory_plus.py"
+          "modules/core/memory/loky_memory_plus.py"
         ],
         "code_matched_needle": [
           "LOKY-114"
@@ -4470,7 +4470,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_dialogue_context.py",
+          "modules/core/memory/loky_dialogue_context.py",
           "modules/core/loky_extra_hub.py",
           "modules/core/loky_group7.py"
         ],
@@ -4975,7 +4975,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_decision_journal.py",
+          "modules/core/memory/loky_decision_journal.py",
           "modules/core/loky_group8.py"
         ],
         "code_matched_needle": [
@@ -5239,7 +5239,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_data_control.py",
+          "modules/core/memory/loky_data_control.py",
           "modules/core/loky_group8.py"
         ],
         "code_matched_needle": [

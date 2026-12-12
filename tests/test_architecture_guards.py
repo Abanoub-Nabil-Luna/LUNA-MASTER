@@ -43,7 +43,7 @@ GATE_EXEMPT_MODULES = [
     'learning/self_improvement.py',
     'core/lok_capabilities.py',
     'core/loky_foundation.py',
-    'core/loky_daily_memory.py',
+    'core/memory/loky_daily_memory.py',  # منقولة إلى مجال memory (دفعة 6)
     'core/loky_extensions.py',
     'core/loky_group2.py',
     'core/loky_link.py',
@@ -70,7 +70,7 @@ SECRET_PATTERN_EXEMPT_MODULES = [
     'core/loky_finetuning.py',
     'core/loky_group6.py',
     'core/loky_memory_factory.py',
-    'core/loky_memory_plus.py',
+    'core/memory/loky_memory_plus.py',  # منقولة إلى مجال memory (دفعة 6)
     'core/loky_windows_native.py',
     'foundation/logging_setup.py',
     'integration/loky_mcp_client.py',
