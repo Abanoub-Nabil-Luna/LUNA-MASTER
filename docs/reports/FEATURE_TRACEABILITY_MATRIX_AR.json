@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T18:13:22.533290+00:00",
+  "generated_at_utc": "2026-12-12T18:13:39.533246+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -7600,6 +7600,7 @@
           "modules/core/lok_capabilities.py",
           "modules/core/lok_partial_features.py",
           "modules/core/loky_unified.py",
+          "modules/core/veio_background_jobs.py",
           "modules/ui/bridges.py"
         ],
         "code_matched_needle": [
@@ -7607,13 +7608,16 @@
           "background_jobs",
           "background_jobs",
           "background_jobs",
+          "background_jobs",
           "مهام الخلفية"
         ],
         "test_files": [
+          "tests/test_core_domains.py",
           "tests/test_partial_features.py",
           "tests/test_veio_background_jobs.py"
         ],
         "test_matched_needle": [
+          "background_jobs",
           "background_jobs",
           "background_jobs"
         ],

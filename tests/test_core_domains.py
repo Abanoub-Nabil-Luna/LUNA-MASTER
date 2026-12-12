@@ -67,6 +67,7 @@ FOUNDATION_MODULES = (
     'loky_system_registry',
     'loky_v5_capabilities',
     'luna_system_diagnostics',
+    'veio_background_jobs',
     'veio_session_event_store',
     'veio_tool_registry',
 )
