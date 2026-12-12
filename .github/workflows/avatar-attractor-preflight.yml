@@ -12,6 +12,7 @@ on:
       - "modules/avatar3d/src/luna-glb-contract.js"
       - "modules/avatar3d/src/luna-glb-contract.test.js"
       - "tests/test_attractor_conversion_recipe.py"
+      - "tools/run-attractor-conversion.ps1"
       - "modules/avatar3d/ATTRACTOR_MECHANIC_CONVERSION_PLAN_AR.md"
   workflow_dispatch:
 
