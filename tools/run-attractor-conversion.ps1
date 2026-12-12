@@ -106,8 +106,8 @@ try {
     New-Item -ItemType Directory -Force -Path $SourceDirectory | Out-Null
     New-Item -ItemType Directory -Force -Path $OutputRoot | Out-Null
 
-    $FbxPath = Get-VerifiedAsset $Assets[0]
-    $TexturePath = Get-VerifiedAsset $Assets[1]
+    $FbxPath = Get-VerifiedAsset -Asset ($Assets[0])
+    $TexturePath = Get-VerifiedAsset -Asset ($Assets[1])
     $Preflight = Join-Path $OutputRoot "attractor-preflight.json"
     $Preview = Join-Path $OutputRoot "attractor-preview.png"
     $RawGlb = Join-Path $OutputRoot "LUNA-Attractor-raw.glb"
