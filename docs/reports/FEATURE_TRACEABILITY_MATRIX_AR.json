@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T15:39:59.736563+00:00",
+  "generated_at_utc": "2026-12-12T15:43:48.249271+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -3036,7 +3036,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_compound_commands.py",
+          "modules/core/agents/loky_compound_commands.py",
           "modules/core/loky_group7.py"
         ],
         "code_matched_needle": [
@@ -3116,8 +3116,8 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_group6.py",
-          "modules/core/loky_work_sessions.py"
+          "modules/core/agents/loky_work_sessions.py",
+          "modules/core/loky_group6.py"
         ],
         "code_matched_needle": [
           "مدير جلسات العمل",
@@ -3424,7 +3424,7 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/loky_gradual_autonomy.py",
+          "modules/core/agents/loky_gradual_autonomy.py",
           "modules/core/loky_group13.py",
           "modules/core/loky_group8.py"
         ],

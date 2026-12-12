@@ -26,6 +26,16 @@ MEMORY_MODULES = (
     'luna_retention',
 )
 
+AGENTS_MODULES = (
+    'loky_browser_use', 'loky_compound_commands', 'loky_gradual_autonomy',
+    'loky_parallel_agents', 'loky_work_sessions',
+)
+
+MOVED_DOMAINS = {
+    'memory': (CORE / 'memory', MEMORY_MODULES, 'دفعة 6-7'),
+    'agents': (CORE / 'agents', AGENTS_MODULES, 'دفعة 8'),
+}
+
 
 def test_every_core_module_is_classified():
     names = sorted(p.stem for p in CORE.glob('*.py'))
@@ -43,23 +53,35 @@ def test_memory_domain_matches_physical_layout():
         assert shim.exists(), f'compat shim missing for {name}'
 
 
-def test_memory_shims_reexport_impl_with_identity():
-    for name in MEMORY_MODULES:
-        flat = __import__(name)
-        impl = __import__(f'memory.{name}', fromlist=['x'])
-        public = [n for n in dir(impl) if not n.startswith('_')]
-        assert public, f'{name} impl exposes nothing?'
-        for attr in public:
-            assert getattr(flat, attr) is getattr(impl, attr), \
-                f'{name}.{attr} identity differs between flat shim and impl'
+def test_agents_domain_matches_physical_layout():
+    physical = sorted(p.stem for p in (CORE / 'agents').glob('*.py')
+                      if p.name != '__init__.py')
+    assert physical == sorted(AGENTS_MODULES)
+    for name in AGENTS_MODULES:
+        assert classify(name) == 'agents', f'{name} classified outside agents'
+        shim = CORE / f'{name}.py'
+        assert shim.exists(), f'compat shim missing for {name}'
 
 
-def test_memory_impl_files_were_moved_verbatim():
-    for name in MEMORY_MODULES:
-        impl = (CORE / 'memory' / f'{name}.py').read_text(encoding='utf-8')
-        assert '__file__' not in impl, \
-            f'{name} uses __file__ — path depth changed after move, needs documented adaptation'
-        assert 'طبقة توافق' not in impl, f'{name} impl must not be a shim'
+def test_domain_shims_reexport_impl_with_identity():
+    for domain, (_, modules, _) in MOVED_DOMAINS.items():
+        for name in modules:
+            flat = __import__(name)
+            impl = __import__(f'{domain}.{name}', fromlist=['x'])
+            public = [n for n in dir(impl) if not n.startswith('_')]
+            assert public, f'{domain}.{name} impl exposes nothing?'
+            for attr in public:
+                assert getattr(flat, attr) is getattr(impl, attr), \
+                    f'{domain}.{name}.{attr} identity differs between flat shim and impl'
+
+
+def test_domain_impl_files_were_moved_verbatim():
+    for domain, (_, modules, _) in MOVED_DOMAINS.items():
+        for name in modules:
+            impl = (CORE / domain / f'{name}.py').read_text(encoding='utf-8')
+            assert '__file__' not in impl, \
+                f'{domain}/{name} uses __file__ — path depth changed after move, needs documented adaptation'
+            assert 'طبقة توافق' not in impl, f'{domain}/{name} impl must not be a shim'
 
 
 def test_domain_map_doc_is_fresh():
@@ -70,6 +92,6 @@ def test_domain_map_doc_is_fresh():
 
 def test_no_new_top_level_directory_collisions():
     for p in CORE.iterdir():
-        if p.is_dir() and p.name not in ('__pycache__', 'memory'):
+        if p.is_dir() and p.name not in ('__pycache__', 'memory', 'agents'):
             raise AssertionError(
                 f'untracked core subpackage {p.name}/ — add it to the domain map flow first')
