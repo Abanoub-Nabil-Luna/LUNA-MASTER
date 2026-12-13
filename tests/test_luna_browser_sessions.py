@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "modules" / "core" / "agents"))
+sys.path.insert(0, str(ROOT / "modules" / "core"))
 
-from luna_browser_sessions import BrowserSessionError, BrowserSessionRegistry  # noqa: E402
+from agents.luna_browser_sessions import BrowserSessionError, BrowserSessionRegistry  # noqa: E402
 
 
 class FakeAgent:
