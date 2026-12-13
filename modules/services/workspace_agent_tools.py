@@ -39,6 +39,22 @@ def _as_labels(value: Any, field: str) -> list[str] | None:
     return values
 
 
+def _as_bool(value: Any, field: str, *, default: bool = False) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        normalized = value.strip().casefold()
+        if normalized in {"1", "true", "yes", "on"}:
+            return True
+        if normalized in {"0", "false", "no", "off", ""}:
+            return False
+    raise ValueError(f"{field} must be a boolean")
+
+
 def _as_json(value: Any, limit: int = 12_000) -> str:
     encoded = json.dumps(value, ensure_ascii=False, indent=2, default=str)
     return encoded[:limit] + ("\n…(truncated)" if len(encoded) > limit else "")
@@ -76,7 +92,7 @@ def build_workspace_tools(
     def list_project_workspaces(args: dict) -> str:
         description = "List local VEIO project workspace metadata."
         _authorize(_READ_PERMISSION, "list_project_workspaces", description)
-        include_archived = args.get("include_archived") is True
+        include_archived = _as_bool(args.get("include_archived"), "include_archived")
         rows = project_store.list_projects(include_archived=include_archived)
         summaries = [{
             "id": row.get("id"),
@@ -174,24 +190,44 @@ def build_workspace_tools(
         source = Path(str(args.get("file_path", "") or "")).expanduser()
         if source.is_symlink() or not source.is_file():
             raise ValueError("Select an existing regular file; symlinks are not accepted.")
-        resolved = source.resolve(strict=True)
+        selected = Path(source.absolute())
+        if any(part.casefold() in {
+            ".git", ".hg", ".svn", ".venv", "venv", "node_modules",
+            "__pycache__", "lok_data", "study_data", "self_improvement_data",
+            ".loky_backups", "logs", "secrets", "credentials",
+        } for part in selected.parts):
+            raise PermissionError("Files inside protected application/state directories cannot be imported.")
+        if source.name.casefold().startswith(".env"):
+            raise PermissionError("Environment files are protected.")
+        if source.suffix.casefold() in {".pem", ".key", ".p12", ".pfx", ".ppk"}:
+            raise PermissionError("Private key and certificate files are blocked.")
         allowed_roots = []
         for root in file_roots() or []:
             try:
                 allowed_roots.append(Path(root).expanduser().resolve(strict=True))
             except (OSError, RuntimeError):
                 continue
-        if not any(resolved == root or root in resolved.parents for root in allowed_roots):
+        matched_root = next(
+            (root for root in allowed_roots if selected == root or root in selected.parents),
+            None,
+        )
+        if matched_root is None:
             raise PermissionError("The selected file is outside VEIO's approved user folders.")
+        current = selected
+        while current != matched_root:
+            if current.is_symlink():
+                raise PermissionError("Symbolic links are not accepted for project imports.")
+            current = current.parent
+        resolved = source.resolve(strict=True)
+        if resolved != matched_root and matched_root not in resolved.parents:
+            raise PermissionError("The selected file resolves outside its approved user folder.")
         if resolved.name.casefold() in _BLOCKED_ATTACHMENT_NAMES:
             raise PermissionError("This file is protected and cannot be imported as a project attachment.")
-        if resolved.suffix.casefold() in {".pem", ".key", ".p12", ".pfx"}:
-            raise PermissionError("Private key and certificate files are blocked.")
         project = project_store.add_attachment(
             _project_id(args),
             resolved,
             filename=(str(args.get("filename", "") or "").strip() or None),
-            replace=args.get("replace") is True,
+            replace=_as_bool(args.get("replace"), "replace"),
         )
         return _as_json({
             "attached": True,
@@ -214,7 +250,13 @@ def build_workspace_tools(
         )
         if record is None:
             raise ValueError("Attachment not found in this project.")
-        if Path(filename).name != filename or filename.casefold() in _BLOCKED_ATTACHMENT_NAMES:
+        if (
+            Path(filename).name != filename
+            or "/" in filename
+            or "\\" in filename
+            or any(ord(char) < 32 for char in filename)
+            or filename.casefold() in _BLOCKED_ATTACHMENT_NAMES
+        ):
             raise PermissionError("Protected or invalid attachment name.")
         if Path(filename).suffix.casefold() not in _TEXT_SUFFIXES:
             return "This attachment type is not a plain-text file. Attach it to the current chat for document parsing."
@@ -250,7 +292,7 @@ def build_workspace_tools(
         description = "List saved VEIO artifacts, optionally within a project."
         _authorize(_READ_PERMISSION, "list_workspace_artifacts", description)
         project_id = str(args.get("project_id", "") or "").strip() or None
-        rows = artifact_store.list_artifacts(project_id=project_id, include_archived=args.get("include_archived") is True)
+        rows = artifact_store.list_artifacts(project_id=project_id, include_archived=_as_bool(args.get("include_archived"), "include_archived"))
         return _as_json({
             "count": len(rows),
             "artifacts": [{
@@ -328,8 +370,8 @@ def build_workspace_tools(
     def archive_workspace_artifact(args: dict) -> str:
         description = "Archive or unarchive an artifact without deleting its version history."
         _authorize(_WRITE_PERMISSION, "archive_workspace_artifact", description)
-        archived = args.get("archived", True)
-        manifest = artifact_store.archive_artifact(_artifact_id(args), archived=archived is True)
+        archived = _as_bool(args.get("archived"), "archived", default=True)
+        manifest = artifact_store.archive_artifact(_artifact_id(args), archived=archived)
         return _as_json({"updated": True, "artifact": manifest})
 
     return [
