@@ -116,3 +116,13 @@ The outbound credential guard is a VEIO-native adaptation of the reviewed OpenEi
 ### DuckDB — local tabular analytics (optional)
 
 VEIO includes an optional, bounded DuckDB adapter for one local CSV/Parquet/JSON/JSONL/NDJSON file. It does not accept free-form SQL or return source rows/category values. File access is restricted to the validated source path and a private temporary spill directory; external access is disabled. Every analysis requires the existing privacy_read approval. The standard-library CSV analyzer remains available as the lightweight fallback. See [the 12 December adoption report](DUCKDB_ADOPTION_2026-12-12_AR.md).
+
+
+### Full-baseline verification batch (2026-12-13)
+
+The full 306-file test suite now runs including the previously excluded
+`proactive_engine` and `luna_avatar_companion` modules: 3562 passed,
+51 documented skips, 0 failures; Vitest 316/316 and the avatar3d build are
+green. No upstream replacement decision changed in this batch — see
+[the upstream audit](../reports/VEIO_LAPTOP_UPSTREAM_AUDIT_AR.md) and
+[the replacement matrix](../reports/VEIO_LAPTOP_REPLACEMENT_MATRIX_AR.md).

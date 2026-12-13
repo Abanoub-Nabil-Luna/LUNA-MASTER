@@ -175,6 +175,24 @@ class TestQtBridge:
 def qtcore_app():
     """QCoreApplication بأساس مُهيأ — بدون أي نوافذ (تُتخطى في البيئات بلا Qt)."""
     try:
+        from PySide6.QtWidgets import QApplication
+    except Exception:
+        QApplication = None
+    # فضّل QApplication: تثبيت QCoreApplication عالميًا يمنع أي اختبار نوافذ
+    # لاحق في نفس العملية من إنشاء QApplication حقيقية.
+    if QApplication is not None:
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        if QApplication.instance() is None:
+            try:
+                QApplication([])
+            except Exception:
+                pass
+        if QApplication.instance() is not None:
+            foundation, _ = _make_foundation()
+            yield foundation
+            foundation.shutdown()
+            return
+    try:
         from PySide6.QtCore import QCoreApplication
     except Exception:
         pytest.skip('PySide6 غير قابل للاستيراد في هذه البيئة (بلا libglib)')

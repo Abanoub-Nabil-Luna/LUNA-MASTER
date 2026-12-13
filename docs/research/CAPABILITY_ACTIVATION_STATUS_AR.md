@@ -68,6 +68,12 @@ mean the upstream framework itself is installed or running.
 
 Focused source and contract tests were added for the capability registry, skill discovery, memory/reminder permissions, voice sidecars, and their optional setup guards. This report does not claim a successful run on the target Windows machine; actual model loading, microphone capture, browser installation, OAuth, and LiveKit service access require local validation.
 
+2026-12-13 دفعة التحقق الكامل: المجموعة الكاملة (306 ملف اختبار) تُشغَّل الآن شاملة
+وحدتَي `proactive_engine` و`luna_avatar_companion` اللتين استُثنيتا سابقًا —
+3562 ناجحًا / 51 تخطيًا موثق السبب / 0 فاشل، مع Vitest 316/316 وبناء avatar3d
+ناجح. التفاصيل في
+`docs/reports/VEIO_LAPTOP_UPSTREAM_AUDIT_AR.md`.
+
 
 ## Direct activation through LUNA's existing runtime
 

@@ -71,3 +71,17 @@
 - `modules/core/core_foundation/`: `loky_foundation.py`، `loky_system_registry.py`
 - `tools/audit_feature_level.py`، `pyproject.toml`
 - `tests/`: `test_unified_architecture.py`، `test_system_registry.py`، `test_wake_word_source.py`، `test_voice_interruption_source.py`، `test_continuous_voice_source.py`، `test_agent_task_lifecycle.py`، `test_task_checkpoints.py`، `test_loky_computer_agent_multimonitor.py`
+
+---
+
+## ملحق 2026-12-13 — دفعة التحقق الكامل (بدون استثناء tray/companion)
+
+الدفعة اللاحقة أزالت الاستثناءين الواردين أعلاه وشغّلت المجموعة الكاملة شاملة
+`test_proactive_engine.py` (44/44) و`test_luna_avatar_companion.py` (14/14):
+**3562 passed / 51 skipped / 0 failed** + Vitest 316/316 + بناء avatar3d ناجح.
+الإصلاحات: حارس `isinstance(app, QApplication)` في `_ensure_tray`، تحديث
+اختبارات متأخرة عن إعادة الهيكلة (هوية VEIO، جسر `bridges.py`، أوامر
+`commands.py`، عقود `_now` الواعية)، إصلاح تلوث `QCoreApplication` العالمي في
+`test_integration_bootstrap.py`، وإعادة توليد `CORE_DOMAIN_MAP.md` التي كانت
+قديمة على `main` نفسه. التفاصيل والأرقام:
+`VEIO_LAPTOP_UPSTREAM_AUDIT_AR.md` و`VEIO_LAPTOP_REPLACEMENT_MATRIX_AR.md`.

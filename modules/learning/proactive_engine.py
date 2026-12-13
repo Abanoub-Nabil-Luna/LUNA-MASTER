@@ -834,7 +834,7 @@ class ProactiveEngine(QObject):
         if self._tray is not None:
             return self._tray
         app = QApplication.instance()
-        if app is None or not QSystemTrayIcon.isSystemTrayAvailable():
+        if not isinstance(app, QApplication) or not QSystemTrayIcon.isSystemTrayAvailable():
             return None
         tray = QSystemTrayIcon(self)
         tray.setToolTip("LOK - المساعد الشخصي")
