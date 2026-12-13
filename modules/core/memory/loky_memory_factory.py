@@ -93,7 +93,11 @@ class SemanticAdapter:
             hits = self._engine.search(query, k=max(1, int(k)), user_id=user_id)
         except TypeError:
             hits = self._engine.search(query, k=max(1, int(k)))
-        return [h for h in (hits or []) if isinstance(h, dict)][:max(1, int(k))]
+        out = [h for h in (hits or []) if isinstance(h, dict)][:max(1, int(k))]
+        for hit in out:
+            # صدق العقد: المحرك الخارجي ما يقدّمش درجة ثقة → None معلنة، بلا اختراع رقم.
+            hit.setdefault('confidence', None)
+        return out
 
     def context_block(self, query: str, limit: int = 5) -> str:
         hits = self.search(query, k=max(1, int(limit)))
