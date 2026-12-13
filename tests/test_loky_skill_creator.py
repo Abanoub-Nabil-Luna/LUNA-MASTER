@@ -171,3 +171,26 @@ def test_draft_creator_rejects_invalid_metadata_and_existing_name(tmp_path):
     make_draft(tmp_path)
     with pytest.raises(SkillAuthoringError, match="بالفعل"):
         make_draft(tmp_path)
+
+
+
+def test_binary_reference_assets_are_bounded_and_require_manual_review(tmp_path):
+    make_draft(tmp_path)
+    draft = tmp_path / ".drafts" / "invoice-review"
+    references = draft / "references"
+    references.mkdir()
+    sample = references / "sample.pdf"
+    sample.write_bytes(b"%PDF-1.7\n% VEIO fixture\n")
+
+    validation = validate_skill_draft(tmp_path, "invoice-review")
+    assert validation["publishable"] is True
+    assert validation["opaque_reference_count"] == 1
+    assert validation["requires_manual_review"] is True
+    assert validation["opaque_reference_files"] == ["references/sample.pdf"]
+
+    with pytest.raises(SkillAuthoringError, match="مراجعة بشرية"):
+        publish_skill_draft(tmp_path, "invoice-review", confirm=True)
+
+    package = package_skill_draft(tmp_path, "invoice-review", tmp_path / "packages")
+    with zipfile.ZipFile(package["package_path"]) as archive:
+        assert "invoice-review/references/sample.pdf" in archive.namelist()
