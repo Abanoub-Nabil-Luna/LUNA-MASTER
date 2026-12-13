@@ -202,7 +202,7 @@ class LunaFloatingAvatarWindow(QWidget):
             if mime_data is None or not mime_data.hasUrls():
                 return []
             cap = max(1, min(LunaFloatingAvatarWindow.MAX_DROP_FILES, int(limit)))
-            urls = list(mime_data.urls())
+            urls = list(mime_data.urls())[: cap * 4]
         except (AttributeError, TypeError, ValueError, RuntimeError):
             return []
 
@@ -221,7 +221,7 @@ class LunaFloatingAvatarWindow(QWidget):
                 if not path.is_file():
                     continue
                 normalized = str(path)
-            except (OSError, RuntimeError, ValueError):
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
                 continue
             key = normalized.casefold()
             if key in seen:
