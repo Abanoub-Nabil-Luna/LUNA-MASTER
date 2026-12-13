@@ -4848,6 +4848,21 @@ def handle_media_study_command(message):
             _launch_media_study('anki_import', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^صدّر\s+(?:ملف\s+)?مزامنة$', text, re.I):
+        _launch_media_study('sync_export', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:استورد|استوردى)\s+(?:ملف\s+)?مزامنة$', text, re.I):
+        sync_path = next((x['path'] for x in attachments_ref()
+                          if Path(str(x.get('path', ''))).suffix.lower() == '.json'
+                          or 'sync' in str(x.get('name', '')).lower()), '')
+        if sync_path:
+            _launch_media_study('sync_import', {'path': sync_path,
+                                                'privacy_local_only': privacy_local})
+        else:
+            _launch_media_study('sync_import', {'privacy_local_only': privacy_local})
+        return True
+
     if re.match(r'^حالة\s+البحث\s+الدلالي$', text, re.I):
         _launch_media_study('semantic_status', {'privacy_local_only': privacy_local})
         return True

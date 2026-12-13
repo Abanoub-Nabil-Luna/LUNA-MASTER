@@ -588,6 +588,35 @@ class MediaStudyWorker(QThread):
                     parts.append(f"تم تجاهل {stats['skipped']} سطر غير صالح.")
                 parts.append('البطاقات المستوردة مستحقة للمراجعة الآن — والجدولة FSRS المحلية.')
                 result = '\n'.join(parts)
+            elif self.mode == 'sync_export':
+                path = study_suite.export_sync_file(
+                    media_tools.output_dir / f"sync_{datetime.now():%Y%m%d_%H%M%S}.json",
+                    device=self.payload.get('device', ''))
+                counts = path['counts']
+                result = ('## ملف مزامنة\nتم تصدير: '
+                          + '، '.join(f"{name} ({count})" for name, count in counts.items() if count)
+                          + f"\n\n📦 " + self._link(path['path'], 'فتح ملف المزامنة')
+                          + '\n\nالملف فيه بيانات دراستك الشخصية — انقله لجهازك الآخر واستورده بـ: استورد ملف مزامنة. '
+                          'مفيش سحابة ولا إرسال تلقائي.')
+            elif self.mode == 'sync_import':
+                sync_path = self.payload.get('path') or ''
+                if not sync_path:
+                    raise MediaStudyError('أرفق ملف المزامنة (.json) أولًا ثم اكتب: استورد ملف مزامنة.')
+                report = study_suite.import_sync_file(sync_path)
+                parts = [f"## استيراد مزامنة (من: {report.get('device') or 'جهاز آخر'})"]
+                labels = {'flashcards': 'البطاقات', 'plans': 'الخطط', 'notes': 'الملاحظات', 'sessions': 'الجلسات'}
+                detail = {'added': 'جديد مُضاف', 'took_remote': 'أُخذ الأحدث من الجهاز الآخر',
+                          'kept_local': 'بقي المحلي (أحدث أو تعارض بلا مرجع)',
+                          'identical': 'متطابق', 'merged': 'اتدمج إنجازه', 'kept_local_plan': 'بقي المحلي'}
+                for name, info in report['entities'].items():
+                    total = sum(v for k, v in info['stats'].items() if isinstance(v, int))
+                    if not total:
+                        continue
+                    parts.append(f"**{labels[name]}**: " + '، '.join(
+                        f"{detail.get(k, k)} {v}" for k, v in info['stats'].items() if v))
+                if report.get('backups'):
+                    parts.append('عملت نسخة احتياطية قبل الدمج لكل ملف — الاستعادة من صفحة النسخ الاحتياطي.')
+                result = '\n'.join(parts)
             elif self.mode == 'pack_export':
                 subject = str(self.payload.get('subject', '')).strip()
                 if subject.lower() in {'عام', 'كل المواد', 'all'}:

@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 import loky_adaptive_scheduler as adaptive
+import study_sync
 import loky_study_local as local
 from loky_streak import StudyStreak
 from loky_tutor_engine import ANSWER_STATES, MASTERY_WEAK_THRESHOLD
@@ -2307,6 +2308,21 @@ class StudySuite:
             imported_cards += 1
         return {"sources": imported_sources, "flashcards": imported_cards,
                 "subject": str(pack.get("subject") or "")}
+
+    # ---------------------------------------------------------------- مزامنة الأجهزة (المرحلة 1)
+    SYNC_VERSION = study_sync.SYNC_VERSION
+
+    def export_sync_file(self, target: str | Path, device: str = "") -> dict[str, Any]:
+        """ملف مزامنة ببيانات دراستك بين أجهزتك — بيانات شخصية بحكم التصميم (ليست حزمة محتوى)."""
+        return study_sync.export_sync(self, target, device=device)
+
+    def preview_sync_file(self, source: str | Path) -> dict[str, Any]:
+        """خطة دمج بأعداد التغييرات دون لمس أي ملف."""
+        return study_sync.import_sync(self, source, apply=False)
+
+    def import_sync_file(self, source: str | Path) -> dict[str, Any]:
+        """دمج ملف مزامنة بعد نسخة احتياطية فورية لكل مخزن — قواعد الدمج معلنة في study_sync."""
+        return study_sync.import_sync(self, source, apply=True)
 
     # ---------------------------------------------------------------- حالة البحث الدلالي (اختياري بصدق)
     def semantic_status(self) -> dict[str, Any]:

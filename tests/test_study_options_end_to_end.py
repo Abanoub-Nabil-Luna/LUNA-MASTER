@@ -86,6 +86,7 @@ EXPECTED_MODE = {
     "اعمل امتحان سريع 5 سؤال": "exam", "اعمل بطاقات مراجعة 20": "flashcards", "راجع بطاقاتي": "review_due",
     "اعمل درس علاجي": "adaptive_lesson", "ابدأ التعلم الموجه": "guided_start", "اعرض دفاتر الدراسة": "notebook_list",
     "تقدمي الدراسي": "progress", "خطة اليوم": "plan_today", "خطة الأسبوع": "plan_week",
+    "صدّر ملف مزامنة": "sync_export",
     "__source_question__": "ask_sources", "__compare__": "compare_concepts",
     "__notebook_create__": "notebook_create", "__graph_link__": "graph_link",
     "نقاط ضعفي": "graph_order", "__plan__": "plan",
@@ -111,6 +112,8 @@ SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعم�
         "امتحان تجريبي 10 أسئلة في 20 دقيقة", "صدّر بطاقاتي Anki", "__pack_import__",
         # needs an attached Anki text file — covered by tests/test_anki_import.py
         "__anki_import__",
+        # needs an attached sync .json file — covered by tests/test_study_sync.py
+        "__sync_import__",
         # needs a prior quiz to build a sheet from —
         # covered by tests/test_teacher_exam_sheet.py
         "ورقة امتحان آخر اختبار"}
