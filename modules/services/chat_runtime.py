@@ -184,6 +184,29 @@ def chat_journal_report():
         return None
 
 
+def fork_active_session():
+    """افرع الجلسة النشطة: نسخة كاملة من رسائلها تصبح الجلسة النشطة.
+
+    الفرق يُزامَن في الإسقاط أولًا (persist_chats) ثم يُسجَّل حدث
+    session_forked في الدفتر — فشل الدفتر لا يمنع الفرض أبدًا.
+    """
+    import copy
+    source = active_session()
+    fork = copy.deepcopy(source)
+    fork['id'] = uuid.uuid4().hex
+    fork['title'] = f"{str(source.get('title') or 'محادثة جديدة').strip()[:140]} (فرع)"
+    fork['created_at'] = datetime.now().isoformat()
+    fork['updated_at'] = fork['created_at']
+    CHAT_DATA['sessions'].append(fork)
+    CHAT_DATA['active_id'] = fork['id']
+    persist_chats()
+    record_chat_event('session_forked', fork['id'],
+                      fork_id=fork['id'],
+                      up_to_message_index=max(0, len(fork.get('messages', [])) - 1),
+                      title=fork['title'])
+    return fork
+
+
 def refresh_system_prompt():
     if conversation:
         conversation[0]['content'] = build_system_prompt()

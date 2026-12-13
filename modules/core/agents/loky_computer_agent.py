@@ -402,9 +402,12 @@ class ComputerAgent:
                  should_stop: Callable[[], bool] = lambda: False,
                  launch_app: Callable[[str], tuple[bool, str]] | None = None,
                  log_dir: str | Path | None = None,
-                 max_steps: int | None = None, max_seconds: int | None = None) -> None:
+                 max_steps: int | None = None, max_seconds: int | None = None,
+                 sandbox_runner: Any = None) -> None:
         self.driver, self.vision, self.confirm = driver, vision, confirm
         self.progress, self.should_stop, self.launch_app = progress, should_stop, launch_app
+        # وضع الساندبوكس الإلزامي: كل shell يذهب للضيف المعزول ولا يُنفَّذ على المضيف إطلاقًا.
+        self.sandbox_runner = sandbox_runner
         self.max_steps = max_steps or int(os.getenv("LOKY_AGENT_MAX_STEPS", "30"))
         self.max_seconds = max_seconds or int(os.getenv("LOKY_AGENT_MAX_SECONDS", "600"))
         self.last_outcome: dict[str, Any] | None = None
@@ -579,6 +582,8 @@ class ComputerAgent:
                     luna_gate.require("shell", joined, origin="agent")
                 except PermissionDenied as gate_error:
                     return f"DENIED by central permissions: {gate_error}"
+                if self.sandbox_runner is not None and self.sandbox_runner.enabled:
+                    return self._run_in_sandbox(joined)
                 proc = subprocess.run(args, shell=False, capture_output=True, text=True,
                                       timeout=60, encoding="utf-8", errors="replace")
                 out = ((proc.stdout or "") + (proc.stderr or "")).strip()
@@ -592,11 +597,20 @@ class ComputerAgent:
                 luna_gate.require("shell", cmd, origin="agent")
             except PermissionDenied as gate_error:
                 return f"DENIED by central permissions: {gate_error}"
+            if self.sandbox_runner is not None and self.sandbox_runner.enabled:
+                return self._run_in_sandbox(cmd)
             proc = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=60,
                                   encoding="utf-8", errors="replace")
             out = ((proc.stdout or "") + (proc.stderr or "")).strip()
             return f"exit {proc.returncode}: {out[:400]}"
         return f"unknown action {name}"
+
+    def _run_in_sandbox(self, command: str) -> str:
+        """تنفيذ shell داخل الضيف المعزول فقط — فشل الساندبوكس رفض، ولا رجوع للمضيف."""
+        try:
+            return "sandbox: " + str(self.sandbox_runner.run(command))[:1200]
+        except Exception as exc:
+            return f"refused: sandbox execution unavailable ({type(exc).__name__})"
 
     # ---- main loop
     def run(self, task: str) -> str:

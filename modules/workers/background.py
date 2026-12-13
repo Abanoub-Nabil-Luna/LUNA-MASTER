@@ -923,11 +923,13 @@ class ComputerAgentWorker(QThread):
     confirm_requested = Signal(str)
     outcome_ready = Signal(object)
 
-    def __init__(self, task: str, api_key: str, monitor_index: int = 1):
+    def __init__(self, task: str, api_key: str, monitor_index: int = 1,
+                 sandbox_runner=None):
         super().__init__()
         self.task = task
         self.api_key = api_key
         self.monitor_index = int(monitor_index)
+        self.sandbox_runner = sandbox_runner
         self._confirm_event = threading.Event()
         self._confirm_answer = False
         self._cancelled = False
@@ -969,6 +971,7 @@ class ComputerAgentWorker(QThread):
                 should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
                 launch_app=_cc_launch_app,
                 log_dir=BASE_DIR / 'agent_logs',
+                sandbox_runner=self.sandbox_runner,
             )
             result = agent.run(self.task)
             if self._cancelled or self.isInterruptionRequested():
