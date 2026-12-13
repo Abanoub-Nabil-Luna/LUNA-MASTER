@@ -1,0 +1,5 @@
+blob_sha1	upstream_path	veio_path
+edc34be0a7e023f5f17f5ac95cc519d3b8160bc2	packages/sdk-ts/src/stagehand.ts	third_party/stagehand-reference/packages/sdk-ts/src/stagehand.ts
+183efdab8e5e80bbb04dfd36d43d123131a414f1	packages/shared/browser-api/src/batch.ts	third_party/stagehand-reference/packages/shared/browser-api/src/batch.ts
+acee0f5439f6fc31e5bf8ba6504afff80177eeb1	packages/extension/controllers/stagehandController.ts	third_party/stagehand-reference/packages/extension/controllers/stagehandController.ts
+683c709c95b54b899bb1a49207cd5bff296ba087	LICENSE	third_party/stagehand-reference/LICENSE
