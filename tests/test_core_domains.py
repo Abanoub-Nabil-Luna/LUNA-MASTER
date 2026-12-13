@@ -132,7 +132,7 @@ VISION_MODULES = (
 )
 
 VOICE_MODULES = (
-    'lok_wake_word', 'loky_speech', 'loky_turn_detection',
+    'lok_wake_word', 'loky_sherpa_vad', 'loky_speech', 'loky_turn_detection',
     'loky_voice_services', 'luna_emotion_prosody', 'luna_voice_profiles',
 )
 
