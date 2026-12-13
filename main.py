@@ -4901,6 +4901,34 @@ def handle_media_study_command(message):
                                            'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:مختبر\s+البرمجة|حالة\s+مختبر\s+البرمجة)$', text, re.I):
+        _launch_media_study('code_lab_status', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:تفعيل|فعّل|شغّل|شغل)\s+مختبر\s+البرمجة$', text, re.I):
+        _launch_media_study('code_lab_enable', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:أوقف|اقفل|تعطيل)\s+مختبر\s+البرمجة$', text, re.I):
+        _launch_media_study('code_lab_disable', {'privacy_local_only': privacy_local})
+        return True
+
+    exercise_match = re.match(r'^(?:تمرين|اتمرين)\s+(\d{1,2})$', text, re.I)
+    if exercise_match:
+        _launch_media_study('code_lab_exercise',
+                            {'exercise_id': f"ex{int(exercise_match.group(1))}",
+                             'privacy_local_only': privacy_local})
+        return True
+
+    lab_submit_match = re.match(r'^(?:حل|سورس)\s+التمرين\s+(\d{1,2})\s*[:：]\s*(.+)$',
+                                text, re.I | re.S)
+    if lab_submit_match:
+        _launch_media_study('code_lab_submit',
+                            {'exercise_id': f"ex{int(lab_submit_match.group(1))}",
+                             'text': lab_submit_match.group(2),
+                             'privacy_local_only': privacy_local})
+        return True
+
     tutor_answer_match = re.match(r'^(?:إجابة\s+المعلّم|اجابة\s+المعلم|إجابتي)\s*[:：]\s*(.+)$', text, re.I | re.S)
     if tutor_answer_match:
         _launch_media_study('tutor_answer', {'answer': tutor_answer_match.group(1).strip(),
