@@ -103,6 +103,7 @@ class StudySuite:
             "search_history": self.root / "search_history.json",
             "proactive": self.root / "proactive.json",
             "ai_actions": self.root / "ai_actions.json",
+            "routines": self.root / "routines.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -2920,6 +2921,66 @@ class StudySuite:
                 "exams": sorted(exams, key=lambda x: x["days_left"]),
                 "total_minutes": sum(day_minutes)}
 
+    # ------------------------------------------------------------ روتين الدراسة
+
+    def add_routine(self, title: str, days: Iterable[int], minutes: int = 30,
+                    subject: str = "", time_hint: str = "") -> dict[str, Any]:
+        """روتين دراسة أسبوعي متكرر: يظهر تلقائيًا في حصاد اليوم وقائمة الروتين في أيامه.
+
+        الأيام أرقام 0..6 بنفس ترتيب date.weekday() (الاثنين=0..الأحد=6) —
+        نفس ترتيب WEEKDAY_NAMES_AR. المدة 5..240 دقيقة حتى لا يتراكم يوم مستحيل.
+        """
+        clean_title = str(title or "").strip()[:120]
+        if not clean_title:
+            raise StudySuiteError("اكتب عنوان الروتين — مثال: أضف روتين مراجعة رياضيات كل سبت وأحد 45 دقيقة.")
+        clean_days = sorted({int(d) for d in (days or []) if isinstance(d, int) and 0 <= int(d) <= 6})
+        if not clean_days:
+            raise StudySuiteError("حدد أيام الروتين — مثال: كل سبت وأحد، أو كل يوم.")
+        try:
+            minutes = max(5, min(int(minutes), 240))
+        except (TypeError, ValueError):
+            minutes = 30
+        item = {"id": uuid.uuid4().hex[:12], "title": clean_title,
+                "subject": str(subject or "")[:100], "days": clean_days, "minutes": minutes,
+                "time_hint": str(time_hint or "")[:40], "active": True,
+                "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        self._save_rows("routines", self._rows("routines") + [item])
+        return item
+
+    def list_routines(self) -> list[dict[str, Any]]:
+        """الروتينات النشطة فقط — المحذوف يبقى في الملف بسجل لكنه لا يظهر."""
+        return [r for r in self._rows("routines") if r.get("active")]
+
+    def remove_routine(self, routine_id: str) -> bool:
+        """إيقاف روتين بالمعرف أو بالعنوان المطابق — لا حذف فيزيائي يحتاج نسخة احتياطية."""
+        wanted = str(routine_id or "").strip().strip("`")
+        if not wanted:
+            return False
+        rows = self._rows("routines")
+        hit = next((r for r in rows if r.get("active") and (r.get("id") == wanted
+                                                            or _norm(str(r.get("title", ""))) == _norm(wanted))), None)
+        if not hit:
+            return False
+        hit["active"] = False
+        hit["removed_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        self._save_rows("routines", rows)
+        return True
+
+    def today_routines(self, on: date | None = None) -> list[dict[str, Any]]:
+        """روتينات يوم محدد (الافتراضي اليوم) مرتبة بوقت البدء إن وُجد."""
+        on = on or datetime.now().astimezone().date()
+        rows = [r for r in self.list_routines() if on.weekday() in r.get("days", [])]
+        return sorted(rows, key=lambda r: (str(r.get("time_hint", "")), str(r.get("created_at", ""))))
+
+    def routine_lines(self, on: date | None = None) -> list[str]:
+        """أسطر جاهزة للعرض في حصاد اليوم وأوامر الروتين."""
+        lines = []
+        for r in self.today_routines(on):
+            when = f" ({r['time_hint']})" if r.get("time_hint") else ""
+            subject = f" — {r['subject']}" if r.get("subject") else ""
+            lines.append(f"• {r['title']}{subject}{when} — {r['minutes']} دقيقة")
+        return lines
+
     def record_study_session(self, subject: str, minutes: int, note: str = "") -> dict[str, Any]:
         minutes = max(1, min(int(minutes), 24 * 60))
         item = {"id": uuid.uuid4().hex[:12], "subject": str(subject or "عام")[:100],
@@ -3048,16 +3109,21 @@ class StudySuite:
                 "study_sessions": len(sessions), "cards_reviewed": cards_reviewed,
                 "quiz_attempts": attempts, "learning_gaps": gaps_today,
                 "due_cards": len([c for c in cards if _parse_dt(c.get("due_at")) <= now]),
+                "routines": self.today_routines(day),
                 "streak": self.streak.summary()}
 
     def daily_digest_text(self, day: date | None = None) -> str:
         d = self.daily_digest(day)
+        routine_lines = self.routine_lines(day)
         rows = [f"🌾 حصاد اليوم — {d['date']}",
                 f"- وقت المذاكرة: {d['study_minutes']} دقيقة عبر {d['study_sessions']} جلسة.",
                 f"- بطاقات تمت مراجعتها: {d['cards_reviewed']}.",
                 f"- محاولات اختبارات: {d['quiz_attempts']}.",
                 f"- نقاط ضعف مسجّلة اليوم: {d['learning_gaps']}.",
                 f"- بطاقات مستحقة الآن: {d['due_cards']}."]
+        if routine_lines:
+            rows.append("- روتينك النهاردة:")
+            rows += [f"  {line}" for line in routine_lines]
         streak = d["streak"]
         if streak.get("current"):
             rows.append(f"🔥 سلسلتك: {streak['current']} يوم"

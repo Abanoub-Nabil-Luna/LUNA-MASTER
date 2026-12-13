@@ -871,6 +871,45 @@ class MediaStudyWorker(QThread):
                         parts.append(f"🃏 عندك {week['due_cards']} بطاقة FSRS مستحقة — راجع بطاقاتي")
                     parts.append(f"\nإجمالي الأسبوع: {week['total_minutes']} دقيقة مذاكرة مخططة.")
                     result = '\n'.join(parts)
+            elif self.mode == 'routine_add':
+                days = [int(d) for d in (self.payload.get('days') or []) if str(d).lstrip('-').isdigit()]
+                item = study_suite.add_routine(str(self.payload.get('title', '')), days,
+                                               minutes=int(self.payload.get('minutes') or 30),
+                                               subject=str(self.payload.get('subject', '')),
+                                               time_hint=str(self.payload.get('time_hint', '')))
+                day_names = '، '.join(study_suite.WEEKDAY_NAMES_AR[d] for d in item['days'])
+                result = (f"## روتين دراسة جديد\n📌 {item['title']} — {day_names} — {item['minutes']} دقيقة"
+                          + (f" — المادة: {item['subject']}" if item['subject'] else '')
+                          + (f" — الساعة {item['time_hint']}" if item['time_hint'] else '')
+                          + f"\n\nهيظهر تلقائيًا في حصاد اليوم (`حصاد اليوم`) في أيامه، "
+                          f"ولإلغائه: احذف روتين {item['id']} أو بعنوانه.")
+            elif self.mode == 'routine_list':
+                routines = study_suite.list_routines()
+                today_lines = study_suite.routine_lines()
+                if not routines:
+                    result = ('## روتين الدراسة\nمفيش روتين مسجّل لسه. أضف واحد بـ: '
+                              'أضف روتين مراجعة رياضيات كل سبت وأحد 45 دقيقة\n\n'
+                              'الروتين بيظهر تلقائيًا في حصاد اليوم في أيامه — مش مهام متراكمة، '
+                              'وإلغاؤه بـ: احذف روتين <العنوان أو المعرف>.')
+                else:
+                    parts = [f"## روتين الدراسة ({len(routines)} روتين)"]
+                    if today_lines:
+                        parts.append('\n**النهاردة:**')
+                        parts += today_lines
+                    else:
+                        parts.append('\nالنهاردة مش من أيام روتينك.')
+                    parts.append('\n**كل الروتين:**')
+                    parts += [f"• {r['title']} — {'، '.join(study_suite.WEEKDAY_NAMES_AR[d] for d in r['days'])}"
+                              f" — {r['minutes']} دقيقة — `{r['id']}`" for r in routines]
+                    result = '\n'.join(parts)
+            elif self.mode == 'routine_remove':
+                removed = study_suite.remove_routine(str(self.payload.get('routine_id', '')))
+                if not removed:
+                    result = ('## حذف روتين\nمفيش روتين نشط بالعنوان أو المعرف ده — '
+                              'اعرض روتينك الأول بـ: روتين دراستي.')
+                else:
+                    result = ('## حذف روتين\nتم إيقاف الروتين — مش هيظهر في حصاد اليوم تاني. '
+                              'روتيناتك الحالية: روتين دراستي.')
             elif self.mode == 'plan_done':
                 plan_id, number = str(self.payload.get('plan_id', '')), int(self.payload.get('number', 0))
                 if not study_suite.mark_plan_item(plan_id, number - 1, True):

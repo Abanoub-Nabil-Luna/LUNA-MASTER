@@ -174,6 +174,18 @@ def show_study_tools_menu():
                     message_input.setPlainText('استورد ملف مزامنة')
                     send_message()
                 action.triggered.connect(ask_sync_import)
+            elif prompt == '__routine_add__':
+                def ask_routine_add(checked=False):
+                    title, ok = QInputDialog.getText(window, 'روتين دراسة', 'عنوان الروتين (مثال: مراجعة رياضيات):')
+                    if not ok or not title.strip(): return
+                    days_text, ok = QInputDialog.getText(window, 'أيام الروتين',
+                                                         'اكتب الأيام مفصولة بفاصلة (السبت، الأحد...) أو «كل يوم»:')
+                    if not ok or not days_text.strip(): return
+                    minutes, ok = QInputDialog.getInt(window, 'مدة الروتين', 'المدة بالدقائق:', 30, 5, 240, 5)
+                    if ok:
+                        message_input.setPlainText(f'أضف روتين {title.strip()} كل {days_text.strip()} {minutes} دقيقة')
+                        send_message()
+                action.triggered.connect(ask_routine_add)
             elif prompt == '__plan__':
                 def make_plan_from_menu(checked=False):
                     subject, ok = QInputDialog.getText(window, 'خطة مذاكرة', 'اسم المادة:')
@@ -226,6 +238,7 @@ def show_study_tools_menu():
         ('تصدير البطاقات Anki', 'صدّر بطاقاتي Anki'), ('تصدير حزمة المادة', '__pack_export__'),
         ('استيراد حزمة محتوى', '__pack_import__'), ('استيراد بطاقات Anki', '__anki_import__'),
         ('تصدير ملف مزامنة', 'صدّر ملف مزامنة'), ('استيراد ملف مزامنة', '__sync_import__'),
+        ('روتين دراستي', 'روتين دراستي'), ('أضف روتين دراسة', '__routine_add__'),
         ('تقرير التقدم الدراسي', 'تقدمي الدراسي'), ('حصاد اليوم الدراسي', 'حصاد اليوم'),
         ('مؤقت تركيز 25 دقيقة', '__focus_timer__'),
         ('إيقاف التوصيات الاستباقية', 'أوقف توصيات الدراسة'),
