@@ -687,6 +687,55 @@ class MediaStudyWorker(QThread):
                 result = ('## ورقة امتحان (وضع المعلم)\nتم تجهيز ورقة امتحان قابلة للطباعة '
                           'مع نموذج إجابة منفصل بعد فاصل صفحة — اطبع الصفحات قبل الفاصل '
                           'للطلاب، وبعده لنموذج التصحيح.\n\n📄 ' + self._link(path, 'فتح ورقة الامتحان'))
+            elif self.mode == 'code_lab_status':
+                status = study_suite.code_lab_status()
+                if not status['enabled']:
+                    result = ('## مختبر البرمجة 💻\nالحالة: **معطل** — كود الطالب لا يُنفَّذ '
+                              'إطلاقًا وهو معطل.\nللتفعيل: تفعيل مختبر البرمجة '
+                              '(هتلاقي حدود الأمان الحقيقية معلنة قبل التشغيل).')
+                else:
+                    lines = [f"## مختبر البرمجة 💻 — مفعّل ({status['submissions']} محاولة مسجلة)"]
+                    for i, exercise in enumerate(status['exercises'], 1):
+                        lines.append(f"{i}. **{exercise['title']}** — {exercise['prompt']}")
+                    lines.append('\nاعرض تمرينًا بـ: تمرين 1 — وسلّم حلًك بـ: حل التمرين 1: <الكود>')
+                    lines.append('\n**حدود الأمان:** ' + status['limits'])
+                    result = '\n'.join(lines)
+            elif self.mode == 'code_lab_enable':
+                status = study_suite.code_lab_status()
+                study_suite.code_lab_set_enabled(True)
+                result = ('## تفعيل مختبر البرمجة ✅\nتم التفعيل — **حدود الأمان الحقيقية:**\n- '
+                          + status['limits'] +
+                          '\n\n- التصحيح ميكانيكي بمطابقة المخرجات المطلوبة، ومحاولاتك تُسجل '
+                          'محليًا في جهازك فقط.\nاعرض التمارين بـ: مختبر البرمجة')
+            elif self.mode == 'code_lab_disable':
+                study_suite.code_lab_set_enabled(False)
+                result = ('## مختبر البرمجة\nتم الإيقاف — لن يُنفَّذ أي كود طالب من الآن. '
+                          'للتفعيل مجددًا: تفعيل مختبر البرمجة.')
+            elif self.mode == 'code_lab_exercise':
+                exercise = study_suite.code_lab_exercise(str(self.payload.get('exercise_id', '')))
+                result = (f"## تمرين: {exercise['title']} ({exercise['topic']})\n"
+                          f"{exercise['prompt']}\n\n**كود البداية:**\n```\n{exercise['starter']}```\n"
+                          + (f"\nتلميح: {exercise['hints'][0]}\n" if exercise.get('hints') else '')
+                          + f"\nسلّم حلًك بـ: حل التمرين {exercise['id'][2:]}: <الكود كاملًا في الرسالة>")
+            elif self.mode == 'code_lab_submit':
+                outcome = study_suite.code_lab_submit(
+                    str(self.payload.get('exercise_id', '')),
+                    str(self.payload.get('text') or self.payload.get('path') or ''))
+                exercise = outcome['exercise']
+                if outcome['timed_out']:
+                    result = (f"## نتيجة التمرين ⏱\nالكود تجاوز المهلة وتم قتله — راجع الحلقات "
+                              f"المفتوحة.\nالتمرين: {exercise['title']} — المدة: {outcome['duration_ms']} مللي ثانية")
+                elif outcome['passed']:
+                    result = (f"## نتيجة التمرين ✅\nإجابة صحيحة للتمرين: {exercise['title']} "
+                              f"({outcome['duration_ms']} مللي ثانية).\nالتصحيح: {outcome['grading']}")
+                else:
+                    detail = f"\n**مخرجات كودك:**\n```\n{outcome['stdout'][:600] or '(فارغة)'}\n```"
+                    if outcome['stderr']:
+                        detail += f"\n**خطأ التنفيذ:**\n```\n{outcome['stderr'][:600]}\n```"
+                    result = (f"## نتيجة التمرين ❌\nالمخرجات المطلوبة بالضبط: "
+                              f"```\n{outcome['expected_output']}\n```" + detail +
+                              f"\n\nالتصحيح ميكانيكي بمطابقة المخرجات — جرّب تاني، "
+                              f"وممكن تلميح بـ: تمرين {exercise['id'][2:]}")
             elif self.mode == 'review_due':
                 cards = study_suite.list_flashcards(due_only=True)
                 _total_due = len(cards)

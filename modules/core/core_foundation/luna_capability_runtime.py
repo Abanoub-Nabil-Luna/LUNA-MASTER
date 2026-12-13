@@ -93,6 +93,12 @@ class CapabilityRuntime:
         except Exception:
             # Windows Sandbox support is optional and must not block startup.
             self._windows_sandbox = None
+        try:
+            from luna_git_worktrees import LunaGitWorktreeManager
+            self._git_worktrees = LunaGitWorktreeManager(self.project_root)
+        except Exception:
+            # Isolated Git workspaces are optional and must never block startup.
+            self._git_worktrees = None
     def _voice_state(self, service: str, installed: bool, configured: bool) -> str:
         """Report process state separately from package/configuration readiness."""
         if not installed:
@@ -205,6 +211,7 @@ class CapabilityRuntime:
         )
 
         outbound_guard_adapted = (root / "modules" / "foundation" / "outbound_guard.py").is_file()
+        git_worktrees_ready = bool(self._git_worktrees and self._git_worktrees.available)
 
         rows = [
             {
@@ -241,6 +248,13 @@ class CapabilityRuntime:
                 "state": "adapted" if _project_module(root, "loky_agent_loop") and _project_module(root, "loky_patch") else "missing",
                 "detail": "وكيل الأدوات يقرأ ملفات المشروع ويكتب ملفًا ويطبق unified diff ويشغّل pytest بموافقات؛ لا يشغّل محرك Aider الأصلي.",
                 "runtime": "modules/core/loky_agent_loop.py + loky_patch.py",
+            },
+            {
+                "key": "git_worktrees",
+                "name": "Git Worktrees — مساحات عمل معزولة لوكلاء البرمجة",
+                "state": "configured" if git_worktrees_ready else "needs_setup",
+                "detail": "ينشئ فروعًا ومساحات Git مستقلة داخل مجلد مُدار بجوار المستودع؛ لا يشغّل الكود ولا يدمج الفروع، ويرفض إزالة مساحة بها تغييرات محلية. يتطلب Git CLI.",
+                "runtime": "modules/core/luna_git_worktrees.py + Git worktree",
             },
             {
                 "key": "browser_use",
@@ -847,6 +861,81 @@ class CapabilityRuntime:
             },
         ]
 
+    def _git_worktree_tool_specs(self) -> list[dict[str, Any]]:
+        manager = self._git_worktrees
+        if manager is None or not manager.available:
+            return []
+
+        def create_worktree(args):
+            result = manager.create(
+                repo_path=str(args.get("repo_path", "") or ""),
+                branch_name=str(args.get("branch_name", "") or ""),
+                base_ref=str(args.get("base_ref", "HEAD") or "HEAD"),
+                label=str(args.get("label", "agent") or "agent"),
+            )
+            return json.dumps(result, ensure_ascii=False, indent=2)
+
+        def list_worktrees(args):
+            rows = manager.list(repo_path=str(args.get("repo_path", "") or ""))
+            return json.dumps({"worktrees": rows, "count": len(rows)}, ensure_ascii=False, indent=2)
+
+        def remove_worktree(args):
+            result = manager.remove(
+                str(args.get("worktree_path", "") or ""),
+                repo_path=str(args.get("repo_path", "") or ""),
+            )
+            return json.dumps(result, ensure_ascii=False, indent=2)
+
+        return [
+            {
+                "name": "create_agent_worktree",
+                "description": (
+                    "Create an isolated Git worktree and a new veio-agent/* branch for a coding session. "
+                    "The repository must be inside VEIO's configured workspace. This prepares a workspace only: "
+                    "it does not run code, merge, push, or delete branches. Always ask the owner first."
+                ),
+                "params": {
+                    "repo_path": "optional repository directory relative to the configured VEIO workspace; defaults to its root",
+                    "branch_name": "optional branch suffix; VEIO applies the veio-agent/ prefix",
+                    "base_ref": "optional local Git branch/tag/commit; defaults to HEAD",
+                    "label": "short label used in an automatically generated branch name",
+                },
+                "risk": "write",
+                "always_confirm": True,
+                "permission": "fs_write",
+                "local_only": True,
+                "fn": create_worktree,
+            },
+            {
+                "name": "list_agent_worktrees",
+                "description": "List only VEIO-managed agent worktrees for a repository. Read-only; does not expose other Git worktrees.",
+                "params": {
+                    "repo_path": "optional repository directory relative to the configured VEIO workspace; defaults to its root"
+                },
+                "risk": "read",
+                "always_confirm": False,
+                "local_only": True,
+                "fn": list_worktrees,
+            },
+            {
+                "name": "remove_agent_worktree",
+                "description": (
+                    "Remove one exact VEIO-managed Git worktree by its returned absolute path. "
+                    "Requires confirmation. Git is not invoked with --force, dirty worktrees are preserved, "
+                    "and the local branch is never deleted."
+                ),
+                "params": {
+                    "worktree_path": "exact absolute worktree_path returned by create_agent_worktree or list_agent_worktrees",
+                    "repo_path": "optional repository directory relative to the configured VEIO workspace; defaults to its root",
+                },
+                "risk": "write",
+                "always_confirm": True,
+                "permission": "fs_write",
+                "local_only": True,
+                "fn": remove_worktree,
+            },
+        ]
+
     def _team_tool_specs(self) -> list[dict[str, Any]]:
         board = self._team_board
         if board is None:
@@ -1146,7 +1235,7 @@ class CapabilityRuntime:
             {
                 "name": "luna_capability_status",
                 "description": (
-                    "Report which of the 32 reviewed assistant, device, network, data, document, sandbox, security, voice, and optional source integrations are actually "
+                    "Report which of the 33 reviewed assistant, device, network, data, document, sandbox, security, voice, and optional source integrations are actually "
                     "wired in LUNA, which use LUNA-native adaptations, and which still need setup. "
                     "Never claim an upstream framework is installed merely because its source is present."
                 ),
@@ -1160,6 +1249,7 @@ class CapabilityRuntime:
         specs.extend(self._system_diagnostics_tool_specs())
         specs.extend(self._data_analysis_tool_specs())
         specs.extend(self._windows_sandbox_tool_specs())
+        specs.extend(self._git_worktree_tool_specs())
         specs.extend(self._reminder_tool_specs())
         specs.extend(self._specialist_tool_specs())
         specs.extend(self._subagent_tool_specs())

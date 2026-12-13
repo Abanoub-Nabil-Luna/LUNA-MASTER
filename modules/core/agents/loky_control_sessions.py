@@ -17,8 +17,10 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 import luna_gate  # الحد المركزي للصلاحيات — بدون بوابة/موافقة = رفض
+from lok_web import WebError, validate_public_http_url
 from loky_computer_agent import SENSITIVE, SECRET_TEXT
 from modules.foundation.permissions import PermissionDenied
 
@@ -253,12 +255,48 @@ def filter_safe_actions(actions: list[dict]) -> list[dict]:
     return [a for a in actions if isinstance(a, dict) and classify_action(a) == "safe"]
 
 
+def _display_replay_url(url: str) -> str:
+    """Return a display/log-safe URL; query values, fragments and credentials never escape."""
+    try:
+        parts = urlsplit(str(url or "").strip())
+        if parts.scheme.lower() not in {"http", "https"} or not parts.hostname:
+            return "[رابط محجوب]"
+        if parts.username or parts.password:
+            return "[رابط محجوب]"
+        host = parts.hostname
+        if parts.port:
+            host = f"{host}:{parts.port}"
+        return f"{parts.scheme.lower()}://{host}{parts.path or '/'}"[:500]
+    except (TypeError, ValueError):
+        return "[رابط غير صالح]"
+
+
+def _safe_replay_action_for_log(action: dict) -> dict:
+    """Keep only non-secret replay fields in the secondary replay log."""
+    name = str(action.get("action", ""))
+    safe = {"action": name}
+    if name in {"click", "double_click", "right_click", "move", "scroll"}:
+        for key in ("x", "y", "dy"):
+            value = action.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                safe[key] = value
+    elif name == "wait":
+        value = action.get("seconds")
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            safe["seconds"] = value
+    elif name == "open_app":
+        safe["name"] = str(action.get("name", ""))[:120]
+    elif name == "open_url":
+        safe["url"] = _display_replay_url(action.get("url", ""))
+    return safe
+
+
 def _shorten_url(url: str, limit: int = 64) -> str:
-    """Readable truncation for long URLs: keep the head (scheme+host) and tail."""
-    url = str(url)
-    if len(url) <= limit:
-        return url
-    return url[: limit - 13] + "\u2026" + url[-12:]
+    """Readable URL preview without query parameters or fragments."""
+    display = _display_replay_url(url)
+    if len(display) <= limit:
+        return display
+    return display[: limit - 13] + "\u2026" + display[-12:]
 
 
 def build_replay_preview(actions: list[dict], max_items: int = 6) -> str:
@@ -299,8 +337,11 @@ def build_replay_preview(actions: list[dict], max_items: int = 6) -> str:
 
 def describe_action(act: dict) -> str:
     name = str(act.get("action", "?"))
-    extra = {"type": "text", "key": "keys", "shell": "command", "open_app": "name", "open_url": "url"}.get(name)
-    detail = str(act.get(extra, ""))[:60] if extra else ""
+    if name == "open_url":
+        detail = _display_replay_url(act.get("url", ""))[:100]
+    else:
+        extra = {"type": "text", "key": "keys", "shell": "command", "open_app": "name"}.get(name)
+        detail = str(act.get(extra, ""))[:60] if extra else ""
     target = str(act.get("target", ""))[:60]
     return " ".join(part for part in (name, target, detail) if part)
 
@@ -418,14 +459,20 @@ class SessionReplayer:
             ok, msg = self.launch_app(str(act.get("name", "")))
             return ("opened: " if ok else "failed: ") + str(msg)[:120]
         if name == "open_url":
-            url = str(act.get("url", ""))
-            if not re.match(r"^https?://", url, re.I):
-                return "refused: only http/https"
-            # Same central-gate rule as the ComputerAgent open_url path:
-            # replayed browser navigation is authorized centrally right
-            # before execution.
+            url = str(act.get("url", "")).strip()
             try:
-                luna_gate.require("browser", url, origin=self.gate_origin)
+                validate_public_http_url(url)
+            except WebError as web_error:
+                return f"refused: unsafe or non-public URL ({web_error})"
+            # The central approval description omits query values and fragments,
+            # while the exact URL is still sent to the browser after approval.
+            # This prevents credentials/session tokens from entering approval logs.
+            try:
+                luna_gate.require(
+                    "browser",
+                    _display_replay_url(url),
+                    origin=self.gate_origin,
+                )
             except PermissionDenied as gate_error:
                 return f"DENIED by central permissions: {gate_error}"
             webbrowser.open(url)
@@ -436,14 +483,23 @@ class SessionReplayer:
         total = len(self.actions)
         if not total:
             return "مفيش خطوات آمنة لإعادة التشغيل في الجلسة دي."
-        executed = 0
+        attempted = 0
         denied = 0
         for index, act in enumerate(self.actions, start=1):
             if self.should_stop():
-                self._log({"stopped": True, "executed": executed, "denied": denied, "total": total})
-                return f"⏹️ توقفت إعادة التشغيل بعد {executed} من {total} خطوة (بناءً على طلبك)."
+                self._log({
+                    "replay_outcome": "STOPPED_BY_USER",
+                    "verification": "unverified",
+                    "attempted": attempted,
+                    "denied": denied,
+                    "total": total,
+                })
+                return (
+                    f"⏹️ توقفت محاولة إعادة التشغيل بعد {attempted} من {total} خطوة. "
+                    "لم يتم التحقق من النتيجة النهائية."
+                )
             self.progress(f"إعادة خطوة {index}/{total}: {describe_action(act)}")
-            self._log({"step": index, "action": act})
+            self._log({"step": index, "action": _safe_replay_action_for_log(act)})
             try:
                 result = self._execute(act)
             except Exception as exc:
@@ -451,10 +507,21 @@ class SessionReplayer:
             if result.startswith("DENIED by central permissions"):
                 denied += 1
             self._log({"step": index, "result": result})
-            executed += 1
+            attempted += 1
             if index < total and self.step_delay > 0:
                 time.sleep(self.step_delay)
-        summary = (f"✅ اتعادت تنفيذ {executed} خطوة آمنة."
-                   + (f"\n⛔ {denied} خطوة اترفضت من صلاحيات النظام المركزية." if denied else "")
-                   + (f"\nالسجل: {self.log_path.name}" if self.log_path else ""))
+        self._log({
+            "replay_outcome": "COMPLETED_UNVERIFIED",
+            "verification": "unverified",
+            "attempted": attempted,
+            "denied": denied,
+            "total": total,
+        })
+        summary = (
+            f"انتهت محاولة إعادة التشغيل: تمت محاولة {attempted} خطوة آمنة "
+            "(COMPLETED_UNVERIFIED)."
+            + (f"\n⛔ {denied} خطوة اترفضت من صلاحيات النظام المركزية." if denied else "")
+            + "\nلم يتم التحقق بشكل مستقل من تحقق الهدف النهائي؛ افحص التطبيق قبل اعتبار المهمة مكتملة."
+            + (f"\nالسجل: {self.log_path.name}" if self.log_path else "")
+        )
         return summary

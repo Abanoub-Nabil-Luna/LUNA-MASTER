@@ -171,3 +171,16 @@ These integrations are opt-in and do not claim model quality is verified until a
 - Fallback: the standard-library analyze_local_csv tool remains available without DuckDB; the optional engine is not imported at application startup unless installed.
 - Packaging: PyInstaller collects the package only when present and includes the MIT notice. The Windows workflow verifies the notice file.
 - Tests: tests/test_luna_duckdb_analysis.py covers supported formats, aggregate-only output, local path scope, size limits, wildcard rejection, column constraints, and quoted paths. The target-device performance benchmark remains outstanding.
+
+
+## 17. Cursor / Antigravity / Devin — isolated coding workspaces (native Git adaptation)
+
+- References: Cursor Background Agents, Google Antigravity worktrees, and Devin's isolated engineering sessions. These are proprietary products; no proprietary source code or private implementation was copied.
+- Decision: use Git's native worktree mechanism rather than import another IDE runtime or create a second repository/agent framework.
+- VEIO implementation: `modules/core/luna_git_worktrees.py::LunaGitWorktreeManager`.
+- Runtime tools: `create_agent_worktree`, `list_agent_worktrees`, and `remove_agent_worktree`, registered by `modules/core/core_foundation/luna_capability_runtime.py`.
+- Workspace boundaries: the source repository must be inside the configured VEIO workspace. Managed worktrees are created in a sibling `.{repository}-veio-worktrees/` directory so they do not nest inside the source worktree.
+- Branch policy: VEIO-generated branches use the `veio-agent/*` namespace; the base ref is resolved to a commit SHA before execution.
+- Safety: create/remove are marked `fs_write` + `always_confirm`; listing is read-only. No shell execution, code execution, push, merge, branch deletion, or force removal is included. Git refuses to remove a worktree with uncommitted changes.
+- Tests: `tests/test_luna_git_worktrees.py` and `tests/test_luna_git_worktree_runtime.py` cover lifecycle, path scoping, branch/ref validation, dirty-worktree preservation, and the permission contract.
+- Boundary: this is the isolated workspace foundation, not yet an autonomous multi-agent coding scheduler. A later phase must bind task ownership and tool-agent workspace roots to individual worktrees, then add review/merge gates and Windows end-to-end tests.

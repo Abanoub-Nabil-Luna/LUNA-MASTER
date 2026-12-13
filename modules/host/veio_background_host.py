@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import json
 import threading
 import time
 from typing import Callable
@@ -61,6 +62,7 @@ class BackgroundHost:
         self.briefs_issued: list[str] = []
         self.decisions_log: list[dict] = []
         self.last_poll_stats: dict = {}
+        self._recovery_done = False
         self._unsubscribe = self._bus.subscribe('proactive.decision', self._record_decision)
 
     # --- الناقل والصلاحيات المشتركة ------------------------------------------------
@@ -85,11 +87,75 @@ class BackgroundHost:
         with self._lock:
             self._poll_callbacks.append((str(name)[:80], callback))
 
+    def unregister_poll_source(self, name: str) -> bool:
+        """يوقف مراقبة مصدر بالاسم — حق المستخدم في إيقاف أي مراقبة."""
+        target = str(name or '').strip()[:80]
+        with self._lock:
+            before = len(self._poll_callbacks)
+            self._poll_callbacks = [
+                (registered, callback) for registered, callback in self._poll_callbacks
+                if registered != target]
+            return len(self._poll_callbacks) < before
+
     def poll_sources(self) -> int:
         with self._lock:
             return len(self._poll_callbacks)
 
     # --- دورة الحياة ---------------------------------------------------------------
+    def recover_interrupted_tasks(self) -> dict:
+        """استئناف ما تبقّى من المهام الدائمة بعد إعادة تشغيل الكمبيوتر.
+
+        يقرأ مخزن `durable/` من القرص ويستأنف كل مهمة غير مكتملة/ملغاة —
+        الخطوات المكتملة تبقى محفوظة، والخطوات التي كانت running تحتاج
+        مصالحة صريحة من المنفّذ (بروتوكول DurableRunner نفسه). الاسترداد
+        يعيد بناء الحالة فقط ولا ينفّذ خطوات (التنفيذ قرار طبقة الموافقات).
+        """
+        durable_dir = self.durable._store_dir
+        summary: dict = {'resumed': [], 'skipped': 0, 'unreadable': 0,
+                         'failed_to_resume': []}
+        if not durable_dir.is_dir():
+            return summary
+        for path in sorted(durable_dir.glob('*.json')):
+            try:
+                raw = json.loads(path.read_text(encoding='utf-8'))
+                task_id = str(raw.get('id', ''))
+                state = str(raw.get('state', ''))
+            except (OSError, ValueError, TypeError, AttributeError):
+                summary['unreadable'] += 1
+                continue
+            if state in {'completed', 'cancelled'}:
+                summary['skipped'] += 1
+                continue
+            if not task_id:
+                summary['unreadable'] += 1
+                continue
+            try:
+                task = self.durable.resume_task(task_id)
+            except Exception as exc:
+                summary['failed_to_resume'].append(
+                    {'task_id': task_id[:80], 'error': repr(exc)[:200]})
+                continue
+            summary['resumed'].append({
+                'task_id': task.id,
+                'state': task.state,
+                'reconciliation_required': list(task.reconciliation_required)[:10],
+                'dead_letter': bool(task.dead_letter),
+            })
+        try:
+            self._bus.publish('durable.recovered', {
+                'resumed': len(summary['resumed']),
+                'skipped': summary['skipped'],
+                'unreadable': summary['unreadable'],
+            }, source='background_host')
+        except Exception:
+            pass
+        self._log('durable_recovery', {
+            'resumed': len(summary['resumed']),
+            'skipped': summary['skipped'],
+            'unreadable': summary['unreadable'],
+            'failed_to_resume': len(summary['failed_to_resume'])})
+        return summary
+
     def poll_once(self) -> dict:
         """دورة واحدة: استقبال أحداث المصادر ثم تقييمها — يرجع إحصاءات موثقة."""
         accepted = 0
@@ -153,6 +219,7 @@ class BackgroundHost:
             due_reminders=due_reminders,
             pending_digest=self.judge.pending_digest[:12],
             open_approvals=self.approvals.list(status='pending'),
+            attention=self._attention_tasks(),
             brief_id=brief_id or f"brief-{time.strftime('%Y%m%d-%H%M', time.gmtime())}")
         self.briefs_issued.append(brief['brief_id'])
         del self.briefs_issued[:-50]
@@ -181,6 +248,12 @@ class BackgroundHost:
 
     def run_forever(self) -> None:
         """نقطة تشغيل الخدمة الدائمة (Windows service / وحدة تحكم)."""
+        if not self._recovery_done:
+            self._recovery_done = True
+            try:
+                self.recover_interrupted_tasks()
+            except Exception as exc:
+                self._log('durable_recovery_error', {'error': repr(exc)[:200]})
         while not self._stop.is_set():
             started = time.monotonic()
             try:
@@ -191,6 +264,17 @@ class BackgroundHost:
             wait = max(0.5, self.poll_seconds - elapsed)
             if self._stop.wait(wait):
                 break
+
+    def _attention_tasks(self) -> list[dict]:
+        """مهام دائمة فشلت نهائيًا أو في dead-letter — أسطر Brief الحقيقية."""
+        rows = []
+        for task in self.durable.list_tasks():
+            if task.get('state') == 'failed' or task.get('dead_letter'):
+                rows.append({
+                    'id': str(task.get('id', ''))[:80],
+                    'kind': 'dead_letter' if task.get('dead_letter') else 'failed',
+                })
+        return rows[:12]
 
     def _record_decision(self, event) -> None:
         with self._lock:

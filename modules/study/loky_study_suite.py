@@ -2032,6 +2032,29 @@ class StudySuite:
     # ---------------------------------------------------------------- وضع المعلم: ورقة امتحان
     _EXAM_OPTION_LABELS = "أبجد"
 
+    # ---------------------------------------------------------------- مختبر البرمجة (قسم 10.4)
+    def code_lab(self) -> "CodeLab":
+        import study_code_lab
+        if not hasattr(self, "_code_lab"):
+            self._code_lab = study_code_lab.CodeLab(self.root.parent)
+        return self._code_lab
+
+    def code_lab_status(self) -> dict[str, Any]:
+        return self.code_lab().status()
+
+    def code_lab_set_enabled(self, enabled: bool) -> dict[str, Any]:
+        return self.code_lab().set_enabled(enabled)
+
+    def code_lab_exercise(self, exercise_id: str = "") -> dict[str, Any]:
+        lab = self.code_lab()
+        return lab.get_exercise(exercise_id) if exercise_id else lab.list_exercises()
+
+    def code_lab_submit(self, exercise_id: str, code: str, *,
+                        timeout_seconds: int | None = None) -> dict[str, Any]:
+        kwargs = {} if timeout_seconds is None else {"timeout_seconds": int(timeout_seconds)}
+        return self.code_lab().run_submission(exercise_id, code, **kwargs)
+
+
     def _exam_correct_answer(self, question: dict[str, Any]) -> str:
         qtype = str(question.get("type", ""))
         if qtype == "mcq":
