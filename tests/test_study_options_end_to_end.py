@@ -85,7 +85,7 @@ EXPECTED_MODE = {
     "اعمل عرض شرائح": "slides", "اعمل اختبار تشخيصي": "exam", "اعمل امتحان متنوع 15 سؤال": "exam",
     "اعمل امتحان سريع 5 سؤال": "exam", "اعمل بطاقات مراجعة 20": "flashcards", "راجع بطاقاتي": "review_due",
     "اعمل درس علاجي": "adaptive_lesson", "ابدأ التعلم الموجه": "guided_start", "اعرض دفاتر الدراسة": "notebook_list",
-    "تقدمي الدراسي": "progress", "خطة اليوم": "plan_today",
+    "تقدمي الدراسي": "progress", "خطة اليوم": "plan_today", "خطة الأسبوع": "plan_week",
     "__source_question__": "ask_sources", "__compare__": "compare_concepts",
     "__notebook_create__": "notebook_create", "__graph_link__": "graph_link",
     "نقاط ضعفي": "graph_order", "__plan__": "plan",
@@ -135,7 +135,7 @@ def test_every_menu_item_is_routed_to_a_real_mode(app):
 @pytest.mark.parametrize("command", [c for c in EXPECTED_MODE if not c.startswith("__") and c not in ("راجع بطاقاتي",)])
 def test_menu_command_produces_real_output_and_valid_files(app, command):
     ns, log, run, tmp = app
-    if command in ("اعمل درس علاجي", "خطة اليوم"):
+    if command in ("اعمل درس علاجي", "خطة اليوم", "خطة الأسبوع"):
         pass
     run(command)
     text = result_text(log)
