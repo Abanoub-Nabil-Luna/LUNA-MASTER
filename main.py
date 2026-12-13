@@ -4367,6 +4367,7 @@ def handle_media_study_command(message):
             "• `اعمل بطاقات مراجعة 20` ثم `راجع بطاقاتي` — بطاقات وتكرار متباعد.\n"
             "• `ابدأ التعلم الموجه` ثم `إجابة الدرس: ...` — درس تفاعلي خطوة بخطوة.\n"
             "• `اعمل درس علاجي` — يركز على الأخطاء والموضوعات الضعيفة.\n"
+            "• `حل المسألة: نص المسألة` — حل رياضي خطوة بخطوة مع تحقق حسابي وتلميح آمن.\n"
             "• `تقييم المستوى` ثم `إجابات التقييم: أ1؛ أ2; ...` — تحديد مستواك من بطاقاتك.\n"
             "• `تحدي اليوم` ثم `إجابات التحدي` — 5 بطاقات يوميًا.\n\n"
             "### التخطيط والمتابعة\n"
@@ -4476,8 +4477,8 @@ def handle_media_study_command(message):
         for item in document_items:
             content = str(item.get('content') or '').strip()
             path = str(item.get('path') or '')
-            if path.lower().endswith('.pdf'):
-                try: content = MEDIA_STUDY.read_pdf(path)
+            if path and not content:
+                try: content = MEDIA_STUDY.read_study_document(path)
                 except Exception: pass
             if content and not content.startswith('تعذر قراءة') and not content.startswith('لم أتمكن'):
                 combined.append(f"[المصدر: {item.get('name','ملف')}]\n{content}")
@@ -4676,6 +4677,12 @@ def handle_media_study_command(message):
     guided_answer = re.match(r'^(?:إجابة الدرس|اجابة الدرس|إجابتي|اجابتي)\s*[:：]\s*(.+)$', text, re.I | re.S)
     if guided_answer:
         _launch_media_study('guided_answer', {'answer': guided_answer.group(1).strip()})
+        return True
+
+    tutor_match = (re.match(r'^(?:حل|حلّ)\s+(?:المسألة|المسألة دي|السؤال ده|السؤال)\s*[:：]?\s*(.+)$', text, re.I | re.S)
+                   or re.match(r'^(?:حل|حلّ)\s+خطوة\s+بخطوة\s*[:：]?\s*(.+)$', text, re.I | re.S))
+    if tutor_match:
+        _launch_media_study('tutor_solve', {'question': tutor_match.group(1).strip()})
         return True
 
     if re.match(r'^(?:اعمل|أنشئ|انشئ|جهز)?\s*(?:درس علاجي|درس تكيفي|راجع نقاط ضعفي|علمني من أخطائي)$', text, re.I):

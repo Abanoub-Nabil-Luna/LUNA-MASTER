@@ -412,10 +412,10 @@ class MediaStudyWorker(QThread):
                 source_name = self.payload.get('name') or 'مادة دراسية'
                 source_text = str(self.payload.get('text', '')).strip()
                 source_path = str(self.payload.get('path', '') or '')
-                if not source_text and source_path.lower().endswith('.pdf'):
-                    source_text = media_tools.read_pdf(source_path)
                 if not source_text and source_path and Path(source_path).suffix.lower() in {'.mp3','.wav','.m4a','.mp4','.mkv','.mov','.webm'}:
                     source_text, _lang = media_tools.transcribe_video(source_path)
+                elif not source_text and source_path:
+                    source_text = media_tools.read_study_document(source_path)
                 if len(source_text) < 40:
                     # Reuse the last source explicitly saved in the study library, if present.
                     sources = study_suite.list_sources()
@@ -551,6 +551,10 @@ class MediaStudyWorker(QThread):
                          f"دفاتر الدراسة: {data.get('notebooks', 0)}، نقاط ضعف مسجلة: {data.get('learning_gaps', 0)}، جلسات تعلم موجّه: {data.get('guided_sessions', 0)}"]
                 weak = study_suite.weak_topics()
                 if weak: lines.append("أكثر موضوعات تحتاج مراجعة: " + "، ".join(x['topic'] for x in weak[:5]))
+                for readiness in study_suite.exam_readiness():
+                    score = (f"{readiness['readiness']}%" if readiness.get('readiness') is not None
+                             else 'لا تقييم بعد (اعمل امتحان تشخيصي)')
+                    lines.append(f"جاهزية امتحان {readiness['subject']} (بعد {readiness['days_left']} يوم): {score} — {readiness['band']} — {readiness['advice']}")
                 body = '\n'.join(lines)
                 pdf = media_tools.create_content_pdf('تقرير_التقدم_الدراسي', body, auto_images=0)
                 result = '## تقرير تقدمك الدراسي\n' + body + '\n\n📄 ' + self._link(pdf, 'فتح التقرير PDF')
@@ -669,6 +673,36 @@ class MediaStudyWorker(QThread):
             elif self.mode == 'guided_answer':
                 session = study_suite.continue_guided_learning(self.payload.get('answer', ''))
                 result = f"## التعلم الموجّه — الخطوة {session['step']}\n" + session['messages'][-1]['content'] + '\n\nاكتب: إجابة الدرس: ثم إجابتك للمتابعة.'
+            elif self.mode == 'tutor_solve':
+                from loky_tutor_engine import TutorEngine
+                engine = TutorEngine(study_suite, getattr(study_suite, 'llm', None))
+                pack = engine.solve_stepwise(self.payload.get('question', ''))
+                if pack.get('status') not in ('ok', 'ok_with_failed_steps'):
+                    if pack.get('status') == 'unavailable_needs_model':
+                        raise MediaStudyError('حل المسائل خطوة بخطوة يحتاج نموذجًا نصيًا جاهزًا. تحقق من مزود LOKY ومفتاحه وحاول تاني.')
+                    raise MediaStudyError('لم أستطع فهم مخرجات النموذج لهذه المسألة. جرّب صياغتها أو إعادة المحاولة.')
+                lines = ['## حل خطوة بخطوة — مع تحقق حسابي']
+                if pack.get('givens'):
+                    lines.append('**المعطيات:** ' + '؛ '.join(pack['givens']))
+                if pack.get('required'):
+                    lines.append('**المطلوب:** ' + str(pack['required']))
+                for step in pack.get('steps', []):
+                    mark = '✅' if step.get('verified') is True else ('⚠️' if step.get('verified') is False else '•')
+                    row = f"{mark} **الخطوة {step['n']}:** {step['explanation']}"
+                    if step.get('expression'):
+                        row += f"\n   الحساب: `{step['expression']}` = {step.get('result')}"
+                    if step.get('verified') is False:
+                        row += '\n   (نتيجة هذه الخطوة لا تطابق الحساب الفعلي — راجعها)'
+                    lines.append(row)
+                if pack.get('failed_steps'):
+                    lines.append('⚠️ **خطوات لم تُتحقق:** ' + '، '.join(str(x) for x in pack['failed_steps']) + ' — راجعها قبل الاعتماد على الحل.')
+                if pack.get('hint'):
+                    lines.append('💡 **تلميح لو عايز تحاول بنفسك الأول:** ' + str(pack['hint']))
+                    if pack.get('hint_replaced'):
+                        lines.append('*(التلميح الأصلي كان سيكشف الإجابة فاستُبدل بتلميح آمن.)*')
+                lines.append('**الإجابة النهائية:** ' + str(pack.get('answer', '')))
+                lines.append(f"محرك التحقق: `{pack.get('verification_engine', 'local')}` — كل خطوة رقمية اتتأكد من ناتجها.")
+                result = '\n\n'.join(lines)
             elif self.mode == 'notebook_create':
                 source_ids = []
                 if str(self.payload.get('text', '')).strip() or self.payload.get('path'):
