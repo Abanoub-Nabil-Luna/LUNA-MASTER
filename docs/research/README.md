@@ -31,6 +31,10 @@
 | [Inspect AI](https://github.com/UKGovernmentBEIS/inspect_ai) — MIT | `third_party/inspect-ai/` | 55 ملفًا upstream مثبتة مع README وUPSTREAM وUPSTREAM_BLOB_MANIFEST على commit `f43761f5f239acf4585df32d8e22d42fc881d5a3`: scorer/metric contracts، model-grading، cascade/choice/pattern scorers، categorical/aggregate metrics، approval lifecycle، docs/tests | مرجع فقط؛ لا framework runtime أو اعتماديات جديدة |
 | [A2A Python SDK](https://github.com/a2aproject/a2a-python) — Apache-2.0 | `third_party/a2a-python/` | 30 ملفًا upstream مثبتة مع README وUPSTREAM وUPSTREAM_BLOB_MANIFEST على commit `3cf42e41727d944c91c636a1139ee696f2b3172b`: Agent Card resolver، JSON-RPC، JWS/JCS canonicalization vectors/signing example، version validation، interoperability/security tests | مرجع فقط؛ لا يُفعّل verifier أو REST/gRPC SDK |
 
+## تدقيق أفضل المصادر والقدرات — 13 ديسمبر 2026
+
+أُضيف [تدقيق أفضل المشاريع المفتوحة المصدر لتطوير VEIO / LUNA](VEIO_BEST_OF_GITHUB_AUDIT_2026-12-13_AR.md)، ويغطي Windows UIA وAndroid/iOS وGateway والاقتران الآمن والصوت والبحث العميق والذاكرة والملفات. أُضيفت معه مقتطفات مرجعية مثبتة المصدر والترخيص للمشاريع التالية: [Microsoft UFO²](imported/microsoft-ufo/README.md)، [GPT Researcher](imported/gpt-researcher/README.md)، [OpenClaw Pairing](imported/openclaw/README.md)، و[LobsterAI Mobile Clients](imported/lobsterai-mobile/README.md). جميعها مراجع قراءة فقط؛ لا تُحمّل إلى Runtime ولا تتجاوز بوابة VEIO.
+
 ## مقتطفات المصدر في `docs/research/imported/`
 
 جميع المجلدات التالية مراجع غير مفعّلة تلقائيًا. تم الاحتفاظ بالملفات المختارة بدل نسخ إطار العمل كاملًا إلى مسار التشغيل:
