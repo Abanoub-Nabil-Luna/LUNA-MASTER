@@ -42,3 +42,14 @@ Then:
 ruff check modules/core/agents/veio_windows_tree.py modules/core/safety/veio_command_risk.py modules/core/agents/loky_computer_agent.py tests/test_veio_windows_tree.py tests/test_veio_command_risk.py
 
 The GitHub connector can write source files but cannot execute this repository's local Python test suite. Recent repository PRs report GitHub Actions unavailable due to account billing, so no green CI result is claimed.
+
+
+## Batch 2 — Windows Office COM bridge
+
+- Added \`modules/core/integrations/loky_office_com.py\`, a VEIO-native, optional pywin32 adapter based on Microsoft UFO's app-specific COM receiver patterns.
+- It connects only to an already-running Office process using \`GetActiveObject\`; it never starts Office, opens a file, runs a macro, or automatically saves an edit.
+- It lists open documents, reads bounded Word/Excel/PowerPoint previews with credential-pattern redaction, appends Word text, sets one Excel cell, adds one PowerPoint title/content slide, and explicitly saves an existing open document.
+- Read operations require central \`privacy_read\`; mutations and explicit save require central \`app_control\` plus the tool's confirmation.
+- Registered six local Office tools in \`modules/services/agent_tools.py\`; they appear only on Windows with pywin32 installed and local screen-understanding permissions enabled.
+- Declared pywin32 as a Windows-only optional dependency in \`requirements-optional.txt\`.
+- Added fake-COM tests for authorization, read bounds, credential redaction, cell bounds, PowerPoint slide insertion, separate save, ambiguous documents, and guarded tool registration. Tests are not claimed as run.
