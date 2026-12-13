@@ -454,7 +454,7 @@ class LinkManager:
                      f"الكود صالح {info['ttl'] // 60} دقيقتين ولمرة واحدة.")
             if info["scheme"] == "http":
                 reply += "\nتحذير: الاتصال غير مشفّر ومسموح فقط على شبكة خاصة موثوقة؛ لا تستخدمه عبر الإنترنت أو Tailscale."
-            reply += "\nللاتصال من خارج الشبكة، استخدم اسم مضيف عام وشهادة TLS موثوقة تطابقه."
+            reply += "\nللوصول عن بُعد استخدم Tailscale/MagicDNS مع شهادة TLS تطابق اسم الجهاز. لا تفتح منفذ VEIO مباشرة على الإنترنت."
             png = self.qr_png(info["payload"], self.dir / "link_qr.png")
             if png:
                 reply += "\nأو امسح الـ QR:\n[[LOKY_IMAGE|" + Path(png).resolve().as_uri() + "]]"
