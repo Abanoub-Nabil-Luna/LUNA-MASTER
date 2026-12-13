@@ -106,6 +106,11 @@ def qt_application():
     app = QApplication.instance()
     if app is None:
         app = QApplication([])
+    if not isinstance(app, QApplication):
+        pytest.skip(
+            "QCoreApplication مثبتة من اختبار آخر في نفس العملية — "
+            "اختبارات النوافذ تحتاج QApplication حقيقية"
+        )
     previous_quit_policy = app.quitOnLastWindowClosed()
     app.setQuitOnLastWindowClosed(False)
     yield app

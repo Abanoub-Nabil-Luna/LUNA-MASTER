@@ -58,7 +58,7 @@ def test_legacy_one_shot_reminder_still_fires_once(engine, monkeypatch):
     instance.check_reminders()
     instance.check_reminders()
 
-    assert notifications == [("تذكير من LOK", "اجتماع")]
+    assert notifications == [("تذكير من VEIO", "اجتماع")]
     assert instance.list_reminders() == []
     assert instance.list_reminders(include_done=True)[0]["done"] is True
 
@@ -84,7 +84,7 @@ def test_interval_reminder_moves_forward_and_persists_run_count(engine, monkeypa
     assert instance._normalize_datetime(row["date_time"]) == fired_at + timedelta(minutes=30)
     assert row["last_fired_at"] == fired_at.isoformat()
     assert row["history"] == [fired_at.isoformat()]
-    assert notifications == [("تذكير من LOK", "اشرب ماء")]
+    assert notifications == [("تذكير من VEIO", "اشرب ماء")]
 
 
 def test_daily_schedule_uses_local_wall_clock_and_skips_missed_days():
@@ -226,7 +226,7 @@ def test_paused_reminder_is_persisted_and_does_not_fire_until_resumed(
         assert second.list_reminders()[0]["status"] == "paused"
         assert second.resume_reminder(reminder_id) is True
         second.check_reminders()
-        assert notifications == [("تذكير من LOK", "اجتماع")]
+        assert notifications == [("تذكير من VEIO", "اجتماع")]
         completed = second.list_reminders(include_done=True)[0]
         assert completed["done"] is True
         assert completed["status"] == "done"
@@ -456,7 +456,7 @@ def test_run_now_completes_one_shot_reminder_exactly_once(
         reminders_path=tmp_path / "reminders.json",
         check_interval_ms=60_000_000,
     )
-    now = datetime(2026, 12, 11, 9, 0, 0)
+    now = datetime(2026, 12, 11, 9, 0, 0).astimezone()
     monkeypatch.setattr(engine, "_now", lambda: now)
     notices = []
     engine.reminder_due.connect(notices.append)
@@ -485,7 +485,7 @@ def test_run_now_on_recurring_reminder_preserves_next_due_time(
         reminders_path=tmp_path / "reminders.json",
         check_interval_ms=60_000_000,
     )
-    now = datetime(2026, 12, 11, 9, 0, 0)
+    now = datetime(2026, 12, 11, 9, 0, 0).astimezone()
     monkeypatch.setattr(engine, "_now", lambda: now)
     notices = []
     engine.reminder_due.connect(notices.append)
@@ -668,14 +668,18 @@ def test_legacy_reminder_without_target_keeps_generic_notification_channel(
 def test_main_routes_all_chat_created_reminders_to_the_active_session():
     from pathlib import Path
 
-    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "main.py").read_text(encoding="utf-8")
     compile(source, "main.py", "exec")
-    bridges_src = Path(__file__).resolve().parents[1].joinpath("modules", "ui", "bridges.py").read_text(encoding="utf-8")
+    bridges_src = root.joinpath("modules", "ui", "bridges.py").read_text(encoding="utf-8")
+    commands_src = root.joinpath("modules", "services", "commands.py").read_text(
+        encoding="utf-8"
+    )
     assert "proactive.notification_targeted.connect(_REMINDER_DELIVERY_BRIDGE.deliver_targeted)" in source
     assert "proactive.notification.connect(_REMINDER_DELIVERY_BRIDGE.deliver_generic)" in source
     assert "class _ReminderDeliveryBridge(QObject)" in bridges_src
-    assert "@Slot(str, str, str)" in source
-    assert source.count('target_session_id=str(active_session().get("id", "") or "")') == 3
+    assert "@Slot(str, str, str)" in bridges_src
+    assert commands_src.count('target_session_id=str(active_session().get("id", "") or "")') == 3
     assert 'session = next(' in source
     assert 'if str(chat_data().get("active_id", "")) == owner:' in source
 
@@ -749,11 +753,15 @@ def test_reminder_list_sorts_by_real_utc_instant_across_timezones(
 def test_main_accepts_rfc5545_rrule_in_arabic_reminder_commands():
     from pathlib import Path
 
-    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "main.py").read_text(encoding="utf-8")
     compile(source, "main.py", "exec")
-    assert "((?:RRULE:|FREQ=).+)$" in source
-    assert "proactive.add_recurring_reminder(" in source
-    assert 'target_session_id=str(active_session().get("id", "") or "")' in source
+    commands_src = root.joinpath("modules", "services", "commands.py").read_text(
+        encoding="utf-8"
+    )
+    assert "((?:RRULE:|FREQ=).+)$" in commands_src
+    assert "proactive.add_recurring_reminder(" in commands_src
+    assert 'target_session_id=str(active_session().get("id", "") or "")' in commands_src
 
 
 

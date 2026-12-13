@@ -46,7 +46,7 @@
 - `loky_parallel_solutions` — مستورد من خارج core: 2
 - `loky_pc_remote` — مستورد من خارج core: 8
 - `loky_temporal_perception` — مستورد من خارج core: 2
-- `loky_windows_native` — مستورد من خارج core: 4
+- `loky_windows_native` — مستورد من خارج core: 5
 - `loky_windows_uia` — مستورد من خارج core: 2
 - `loky_work_sessions` — مستورد من خارج core: 1
 - `luna_agent_teams` — مستورد من خارج core: 3
@@ -77,7 +77,7 @@
 - `loky_safety_net` — مستورد من خارج core: 9
 - `loky_source_rights` — مستورد من خارج core: 2
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 26
+- `luna_gate` — مستورد من خارج core: 27
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة) — منقول بالكامل (9/9)
