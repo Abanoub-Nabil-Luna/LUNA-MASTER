@@ -522,9 +522,6 @@ class LunaAvatarHost(QWidget):
     def react(self, name: str, intensity: float = 1.0) -> bool:
         return self._controller.react(name, intensity)
 
-    def set_attention_target(self, x, y=0.0) -> None:
-        self._controller.set_attention_target(x, y)
-
     def set_viseme(self, name: str | None, weight: float = 0.0) -> None:
         self._controller.set_viseme(name, weight)
 

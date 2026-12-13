@@ -48,7 +48,7 @@ class GroupFourServices:
         self._require('unified_command_center')
         return {'project':self.root.name,'groups':self.data.get('groups',{}),'group4_features':self.rows(),'timestamp':datetime.now(timezone.utc).isoformat(),'note':'لوحة حالة محلية؛ لا تنفذ أوامر تلقائيًا.'}
     def context_snapshot(self, topic=''):
-        self._require('connected_context_awareness'); q=str(topic).strip().casefold(); files=[]
+        self._require('connected_context_awareness'); files=[]
         for name in ('lok_config.json','memory.json','chat_history.json','knowledge.json','reminders.json','group_features.json'):
             p=self.root/name
             if p.is_file():

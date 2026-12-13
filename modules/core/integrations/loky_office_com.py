@@ -60,7 +60,7 @@ def _collection_item(collection: Any, index: int) -> Any:
 def _collection_items(collection: Any, limit: int) -> list[Any]:
     try:
         count = max(0, int(collection.Count))
-    except Exception as exc:
+    except Exception:
         raise OfficeAutomationError("تعذر قراءة قائمة مستندات Office.") from None
     result = []
     for index in range(1, min(count, limit) + 1):

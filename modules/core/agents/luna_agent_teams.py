@@ -493,9 +493,8 @@ class AgentTeamBoard:
                 # إيقاف صريح من المستخدم أثناء التشغيل لا تُعاد كتابته هنا.
                 return self.team(team_id)
             live = self._live_tasks_locked(team)
-            states = [item["state"] for item in live]
             failed_ids = {item["id"] for item in live if item["state"] in {"failed", "missing"}}
-            skipped = self._skip_dependents_locked(team, failed_ids)
+            self._skip_dependents_locked(team, failed_ids)
             live = self._live_tasks_locked(team)
             states = [item["state"] for item in live]
             if all(state == "completed" for state in states):

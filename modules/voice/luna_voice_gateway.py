@@ -133,7 +133,7 @@ async def health():
 @app.get("/v1/models")
 async def models(request: Request):
     _authorized(request)
-    router = _get_router()
+    _get_router()
     return {"object": "list", "data": [{"id": "luna-router", "object": "model", "owned_by": "luna"}]}
 
 

@@ -2156,7 +2156,6 @@ class StudySuite:
                 if 0 <= idx < len(labels) else str(question.get("answer", ""))
         if qtype == "multi_select":
             labels = self._EXAM_OPTION_LABELS
-            options = question.get("options", [])
             picked = [labels[i] for i in question.get("correct_indices", []) if isinstance(i, int) and 0 <= i < len(labels)]
             return " + ".join(picked) if picked else str(question.get("answer", ""))
         if qtype == "true_false":
@@ -2654,7 +2653,6 @@ class StudySuite:
         if not clean_topics:
             raise ValueError("أدخل موضوعًا واحدًا على الأقل.")
         minutes = max(15, min(int(minutes_per_day), 600))
-        active_days = max(1, days)
         schedule = []
         # Distribute new topics first and reserve the final ~20% for review.
         for index, topic in enumerate(clean_topics):

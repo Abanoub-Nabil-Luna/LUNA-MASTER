@@ -1213,7 +1213,7 @@ class PartialFeatureSuite:
 ملاحظة: بعض الوظائف تتطلب GROQ_API_KEY أو Tesseract OCR أو FFmpeg أو تفعيل صلاحية محددة. التحليل السحابي لا يعمل في وضع الخصوصية الخاص."""
 
     def handle(self, message: str, tasks: list[dict] | None = None, api_key: str | None = None) -> str | None:
-        s=message.strip(); low=s.lower()
+        s=message.strip()
         # Natural Arabic variants for local, read-only device status requests.
         normalized = re.sub(r'[؟?!،,.؛:ـ\s]+', ' ', s).strip().casefold()
         health_phrases = {
