@@ -344,11 +344,7 @@ class MediaStudyWorker(QThread):
         body = str(payload.get('text') or '').strip()
         source_path = str(payload.get('path') or '')
         if not body and source_path:
-            suffix = Path(source_path).suffix.lower()
-            if suffix == '.pdf':
-                body = media_tools.read_pdf(source_path)
-            elif suffix in {'.txt', '.md', '.csv', '.log'}:
-                body = Path(source_path).read_text(encoding='utf-8', errors='replace')[:120000]
+            body = media_tools.read_study_document(source_path)
         if len(body) >= 20:
             # Reuse an unchanged import to avoid filling the study library with duplicates.
             for metadata in reversed(study_suite.list_sources()):

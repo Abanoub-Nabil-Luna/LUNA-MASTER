@@ -12,8 +12,8 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "implemented_needs_device_test": 234,
-    "needs_setup": 3
+    "implemented_needs_device_test": 235,
+    "needs_setup": 4
   },
   "total": 237,
   "items": [
@@ -5688,6 +5688,39 @@
         ],
         "test_matched_needle": [
           "LOKY-154"
+        ],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-161",
+      "source": "catalog",
+      "name": "المعلّم الذكي وحل المسائل خطوة بخطوة",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "systems": [
+        "cognitive_core",
+        "knowledge_truth",
+        "agent_orchestrator",
+        "security_governance"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "implemented_needs_device_test",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/study/loky_tutor_engine.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-161"
+        ],
+        "test_files": [
+          "tests/test_tutor_engine.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-161"
         ],
         "capability_label": null
       },
