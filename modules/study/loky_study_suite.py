@@ -23,6 +23,7 @@ from typing import Any, Callable, Iterable
 import loky_adaptive_scheduler as adaptive
 import loky_study_local as local
 from loky_streak import StudyStreak
+from loky_tutor_engine import ANSWER_STATES, MASTERY_WEAK_THRESHOLD
 
 
 class StudySuiteError(RuntimeError):
@@ -81,6 +82,7 @@ class StudySuite:
             "guided_sessions": self.root / "guided_sessions.json",
             "placements": self.root / "placements.json",
             "reports": self.root / "reports.json",
+            "learner_profile": self.root / "learner_profile.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -564,6 +566,94 @@ class StudySuite:
         counts = Counter(str(x.get("topic") or "مفاهيم تحتاج مراجعة") for x in gaps)
         return [{"topic": topic, "misses": count} for topic, count in counts.most_common(max(1, min(limit, 20)))]
 
+    def _profile_rows(self) -> list[dict[str, Any]]:
+        return self._rows("learner_profile")
+
+    def record_answer(self, topic: str, question: str, answer_state: str, correct: bool,
+                      *, error_type: str = "", hint_used: str = "") -> dict[str, Any]:
+        """تسجيل إجابة بحالتها: الإتقان يُحتسب من الإجابات المستقلة فقط.
+
+        answer_state: independent (بلا مساعدة) / hinted (بتلميح) / revealed (بعد كشف الحل).
+        """
+        if answer_state not in ANSWER_STATES:
+            raise ValueError("حالة الإجابة يجب أن تكون independent أو hinted أو revealed.")
+        topic = str(topic or "عام").strip()[:120]
+        question = str(question or "").strip()[:700]
+        rows = self._profile_rows()
+        entry = next((x for x in rows if _norm(x.get("topic", "")) == _norm(topic)), None)
+        if not entry:
+            entry = {"topic": topic, "attempts": 0, "independent_attempts": 0,
+                     "independent_correct": 0, "hinted_attempts": 0, "hinted_correct": 0,
+                     "revealed_seen": 0, "errors": [], "updated_at": ""}
+            rows.append(entry)
+        entry["attempts"] = int(entry.get("attempts", 0)) + 1
+        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        if answer_state == "independent":
+            entry["independent_attempts"] = int(entry.get("independent_attempts", 0)) + 1
+            if correct:
+                entry["independent_correct"] = int(entry.get("independent_correct", 0)) + 1
+        elif answer_state == "hinted":
+            entry["hinted_attempts"] = int(entry.get("hinted_attempts", 0)) + 1
+            if correct:
+                entry["hinted_correct"] = int(entry.get("hinted_correct", 0)) + 1
+        else:
+            entry["revealed_seen"] = int(entry.get("revealed_seen", 0)) + 1
+        if not correct or answer_state != "independent":
+            entry.setdefault("errors", [])
+            entry["errors"].append({"question": question, "state": answer_state,
+                                    "error_type": str(error_type or "")[:80],
+                                    "at": now})
+            entry["errors"] = entry["errors"][-100:]
+        entry["updated_at"] = now
+        self._save_rows("learner_profile", rows[-500:])
+        return entry
+
+    @staticmethod
+    def _topic_mastery(entry: dict[str, Any]) -> int:
+        attempts = int(entry.get("independent_attempts", 0))
+        if attempts <= 0:
+            return 0
+        return round(100 * int(entry.get("independent_correct", 0)) / attempts)
+
+    def learner_profile(self) -> dict[str, Any]:
+        """صورة الطالب: إتقان لكل موضوع من الإجابات المستقلة، وأخطاء متكررة."""
+        rows = self._profile_rows()
+        topics = []
+        for entry in rows:
+            mastery = self._topic_mastery(entry)
+            error_counts = Counter(str(x.get("error_type") or "غير مصنفة") for x in entry.get("errors", []))
+            topics.append({
+                "topic": entry.get("topic", ""),
+                "attempts": int(entry.get("attempts", 0)),
+                "mastery": mastery,
+                "weak": mastery < MASTERY_WEAK_THRESHOLD,
+                "hinted": int(entry.get("hinted_attempts", 0)),
+                "revealed": int(entry.get("revealed_seen", 0)),
+                "recurring_errors": [{"type": kind, "count": count}
+                                     for kind, count in error_counts.most_common(5)],
+            })
+        topics.sort(key=lambda x: (x["mastery"], -x["attempts"]))
+        return {"topics": topics,
+                "weak_topics": [t["topic"] for t in topics if t["weak"]],
+                "updated_at": max((str(x.get("updated_at", "")) for x in rows), default="")}
+
+    def record_error_flashcard(self, topic: str, question: str, answer: str) -> dict[str, Any]:
+        """تحويل خطأ الطالب إلى بطاقة مراجعة مستحقة الآن."""
+        rows = self._rows("flashcards")
+        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        card = {"id": uuid.uuid4().hex[:12], "source_id": "", "source_name": f"خطأ: {str(topic)[:80]}",
+                "question": str(question or "").strip()[:700], "answer": str(answer or "").strip()[:1400],
+                "difficulty": "hard", "interval_days": 0,
+                "due_at": now, "last_reviewed_at": None, "reviews": 0, "created_at": now}
+        card["fsrs"] = self._fsrs_state_from_legacy(card)
+        card["sched_version"] = adaptive.SCHED_VERSION
+        card["scheduler"] = "fsrs"
+        rows.append(card)
+        if len(rows) > self.MAX_CARDS:
+            rows = rows[-self.MAX_CARDS:]
+        self._save_rows("flashcards", rows)
+        return card
+
     def generate_adaptive_lesson(self, source_id: str, level: str = "مبسط") -> str:
         source = self.get_source(source_id)
         if not source:
@@ -991,6 +1081,106 @@ class StudySuite:
             cursor += timedelta(days=1 if days < 14 else 2)
         plan = {"id": uuid.uuid4().hex[:12], "subject": str(subject)[:100], "exam_date": exam.isoformat(),
                 "minutes_per_day": minutes, "topics": clean_topics, "schedule": schedule,
+                "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        self._save_rows("plans", self._rows("plans") + [plan])
+        return plan
+
+    def _due_flashcards_count(self) -> int:
+        now = datetime.now().astimezone()
+        return len([x for x in self._rows("flashcards") if _parse_dt(x.get("due_at")) <= now])
+
+    def create_adaptive_plan(self, subject: str, topics: Iterable[str], exam_date: str,
+                             minutes_per_day: int = 60, *, weights: dict | None = None,
+                             dependencies: dict | None = None) -> dict[str, Any]:
+        """خطة تكيفية: أولوية = وزن الموضوع في الامتحان × ضعف الإتقان × الأخطاء المتكررة،
+        مع احترام تبعيات الموضوعات (المتطلب قبل المعتمد عليه) وميزانية الوقت اليومية،
+        وحجز الآخر للمراجعة، وبدء كل يوم بمراجعة البطاقات المستحقة إن وُجدت."""
+        try:
+            exam = date.fromisoformat(str(exam_date))
+        except ValueError as exc:
+            raise ValueError("اكتب تاريخ الامتحان بصيغة YYYY-MM-DD.") from exc
+        today = date.today()
+        days = (exam - today).days
+        if days < 0 or days > 365:
+            raise ValueError("تاريخ الامتحان يجب أن يكون من اليوم وحتى سنة قادمة.")
+        clean_topics = [str(x).strip()[:140] for x in topics if str(x).strip()][:100]
+        if not clean_topics:
+            raise ValueError("أدخل موضوعًا واحدًا على الأقل.")
+        minutes = max(15, min(int(minutes_per_day), 600))
+        weights_map = {}
+        for key, value in (weights or {}).items():
+            try:
+                weights_map[_norm(str(key))] = max(0.25, min(5.0, float(value)))
+            except (TypeError, ValueError):
+                continue
+        deps_map: dict[str, list[str]] = {}
+        known = {_norm(t) for t in clean_topics}
+        for key, value in (dependencies or {}).items():
+            key_n = _norm(str(key))
+            if key_n in known:
+                deps_map[key_n] = [_norm(str(d)) for d in (value or [])
+                                   if _norm(str(d)) in known and _norm(str(d)) != key_n][:10]
+        profile = self.learner_profile()
+        mastery_by = {_norm(t["topic"]): int(t["mastery"]) for t in profile["topics"]}
+        errors_by = {_norm(t["topic"]): sum(int(e["count"]) for e in t["recurring_errors"])
+                     for t in profile["topics"]}
+
+        def priority(topic: str) -> float:
+            key = _norm(topic)
+            weight = weights_map.get(key, 1.0)
+            mastery = mastery_by.get(key, 0)
+            errors = min(errors_by.get(key, 0), 5)
+            return weight * (2.0 - mastery / 100.0) * (1.0 + 0.1 * errors)
+
+        remaining = {_norm(t): t for t in clean_topics}
+        ordered: list[str] = []
+        while remaining:
+            ready = [k for k in remaining if all(d not in remaining for d in deps_map.get(k, []))]
+            if not ready:
+                ready = [sorted(remaining)[0]]
+            level = sorted(ready, key=lambda k: (-priority(remaining[k]), k))
+            ordered.extend(remaining[k] for k in level)
+            for k in level:
+                remaining.pop(k)
+
+        review_days = max(1, int(days * 0.2)) if days >= 5 else 0
+        teach_days = max(1, days - review_days)
+        due_cards = self._due_flashcards_count()
+        due_block = min(15, minutes) if due_cards else 0
+        schedule: list[dict[str, Any]] = []
+        placed_days: dict[str, str] = {}
+
+        if len(ordered) <= teach_days:
+            slots = [(topic, ) for topic in ordered]
+        else:
+            merged = ordered[teach_days - 1:]
+            slots = [(topic, ) for topic in ordered[:teach_days - 1]] + [(tuple(merged), )]
+        for position, slot in enumerate(slots):
+            names = list(slot[0]) if isinstance(slot[0], tuple) else [slot[0]]
+            day = today + timedelta(days=position)
+            label = " + ".join(names)
+            schedule.append({
+                "date": day.isoformat(), "topic": label,
+                "duration_minutes": minutes - due_block if (due_block and position == 0) else minutes,
+                "kind": "تعلم وفهم", "priority": round(max(priority(x) for x in names), 2),
+                "reason": f"وزن {weights_map.get(_norm(names[0]), 1.0):g}، إتقان {mastery_by.get(_norm(names[0]), 0)}%، أخطاء {min(errors_by.get(_norm(names[0]), 0), 5)}"
+                          + ("؛ موضوعات متراكمة في وقت ضيق" if len(names) > 1 else ""),
+                "done": False})
+            for name in names:
+                placed_days[_norm(name)] = day.isoformat()
+        if due_block:
+            schedule.append({"date": today.isoformat(), "topic": f"مراجعة البطاقات المستحقة ({due_cards})",
+                             "duration_minutes": due_block, "kind": "مراجعة بطاقات", "priority": 99.0,
+                             "reason": "بطاقات FSRS مستحقة الآن", "done": False})
+        if review_days:
+            cursor = today + timedelta(days=max(0, days - review_days))
+            while cursor <= exam:
+                schedule.append({"date": cursor.isoformat(), "topic": "مراجعة شاملة + حل أسئلة",
+                                 "duration_minutes": minutes, "kind": "مراجعة", "done": False})
+                cursor += timedelta(days=1 if days < 14 else 2)
+        plan = {"id": uuid.uuid4().hex[:12], "subject": str(subject)[:100], "exam_date": exam.isoformat(),
+                "minutes_per_day": minutes, "topics": clean_topics, "schedule": schedule,
+                "due_cards": due_cards, "kind": "adaptive",
                 "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
         self._save_rows("plans", self._rows("plans") + [plan])
         return plan
