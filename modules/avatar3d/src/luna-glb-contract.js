@@ -427,11 +427,16 @@ function inspectFacialMorphs(document, binary) {
       });
       const nonDeforming = [];
       const unchecked = [];
+      // A model without tongue geometry cannot deform tongueOut; a zero-delta
+      // channel on such a model is authored truth, not a placeholder. Any
+      // other zero-delta required channel stays a contract violation.
+      const hasTongueGeometry = meshes.some(mesh => /tongue/i.test(String(mesh?.name ?? "")));
 
       for (let i = 0; i < names.length; i += 1) {
         const name = names[i];
         const hasDelta = morphHasGeometryDelta(document, binary, targets[i]);
-        if (name !== "viseme_sil" && hasDelta !== true) {
+        const neutralByAuthoring = name === "tongueOut" && hasDelta === false && !hasTongueGeometry;
+        if (name !== "viseme_sil" && hasDelta !== true && !neutralByAuthoring) {
           (hasDelta === false ? nonDeforming : unchecked).push(name);
         }
       }
@@ -449,7 +454,8 @@ function inspectFacialMorphs(document, binary) {
         missingArkit,
         missingVisemes,
         nonDeforming,
-        unchecked
+        unchecked,
+        tongueOutWithoutTongueGeometry: names.includes("tongueOut") && !hasTongueGeometry
       });
     }
   }
@@ -588,6 +594,12 @@ export function inspectLunaGlb(input) {
     }
     if (face.unchecked.length) {
       report.issues.push("Morph geometry could not be inspected: " + face.unchecked.join(", "));
+    }
+    if (face.tongueOutWithoutTongueGeometry) {
+      report.warnings.push(
+        "tongueOut carries no deformation data because the model contains no tongue geometry; " +
+        "it is accepted as authored truth and must not be driven at runtime."
+      );
     }
   }
 

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "comment_ar": "سجل مظاهر LUNA: كل خيار يحمل مصدرًا وترخيصًا إلزاميين. الخيارات التي هي أجزاء مدمجة في الموديل موثقة كذلك ولا تُعرض كاستبدال مستقل.",
+  "slots": {
+    "model": [
+      {
+        "id": "rocketbox-baseline",
+        "label_ar": "الشخصية الأساسية (Rocketbox)",
+        "source": "Microsoft Rocketbox Female_Adult_07 via 927tanmay/react-ai-voice-avatar @ fc1398c2f8ba600c3676a5277684ed4f3e2731d7 — see modules/avatar3d/assets/LUNA_MODEL_PROVENANCE.md",
+        "license": "MIT (Microsoft Rocketbox) — see modules/avatar3d/assets/MICROSOFT_ROCKETBOX_LICENSE.md",
+        "asset_path": "modules/avatar3d/assets/LUNA.glb"
+      },
+      {
+        "id": "aria-photorealistic",
+        "label_ar": "مرشح Aria الواقعي (محلي فقط — غير موزّع)",
+        "source": "tmanas06/ai-companion @ c265b645c9d37816a58ed55b14c3b20f42d57550 — see modules/avatar3d/assets/ARIA_PHOTOREALISTIC_CANDIDATE.md",
+        "license": "UNRESOLVED — upstream repository declares no license; local-only candidate, never committed or distributed"
+      }
+    ],
+    "hair": [
+      {
+        "id": "model-integrated",
+        "label_ar": "شعر مدمج في الموديل (جزء ثابت حتى فصل الأصول فعليًا)",
+        "source": "part of the active model mesh; not separable today",
+        "license": "follows the active model's license"
+      }
+    ],
+    "outfit": [
+      {
+        "id": "model-integrated",
+        "label_ar": "زي مدمج في الموديل (جزء ثابت حتى فصل الأصول فعليًا)",
+        "source": "part of the active model mesh; not separable today",
+        "license": "follows the active model's license"
+      }
+    ],
+    "accessory": [
+      {
+        "id": "none",
+        "label_ar": "بدون إكسسوارات",
+        "source": "no accessory asset is shipped",
+        "license": "not applicable"
+      }
+    ]
+  }
+}

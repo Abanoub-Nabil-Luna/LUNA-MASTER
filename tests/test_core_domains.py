@@ -305,6 +305,10 @@ __FILE___ADAPTATIONS = {
     # verified against the facs catalog on disk).
     'ui_support/luna_avatar_behavior': 'Path(__file__).resolve().parents[2]',
     'ui_support/luna_avatar_host': 'Path(__file__).resolve().parents[2]',
+    # luna_avatar_identity: the bundled identity manifest lives next to the
+    # module; the lookup is relative to the module directory itself (no depth
+    # change on the move), and the guard below requires it to stay present.
+    'ui_support/luna_avatar_identity': 'Path(__file__).resolve().parent',
 }
 
 # اعتماديات لا تتوفر في كل بيئة اختبار: مكتبات ثقيلة اختيارية (PySide6،

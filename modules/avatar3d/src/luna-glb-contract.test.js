@@ -8,7 +8,7 @@ import {
   LUNA_BREATHING_SUPPORT_BONES
 } from "./luna-glb-contract.js";
 
-function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = null, externalImage = false, vertexCount = 1 } = {}) {
+function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = null, externalImage = false, vertexCount = 1, extraTongueMesh = false } = {}) {
   const names = [...LUNA_ARKIT_CHANNELS, ...LUNA_VISEME_CHANNELS]
     .filter(name => name !== missingMorph);
   const accessors = [];
@@ -77,6 +77,7 @@ function makeGlbDocument({ missingMorph = null, zeroMorph = null, missingBone = 
     accessors
   };
   if (externalImage) document.images = [{ uri: "face.png" }];
+  if (extraTongueMesh) document.meshes.push({ name: "Human.tongue", primitives: [{ attributes: { POSITION: 0 } }] });
   return { document, binary };
 }
 
@@ -120,6 +121,22 @@ describe("LUNA final GLB contract", () => {
     expect(report.valid).toBe(false);
     expect(report.facial.bestFacePrimitive.nonDeforming).toContain("jawOpen");
     expect(report.issues.some(issue => issue.includes("Neutral/no-op morph targets"))).toBe(true);
+  });
+
+
+  it("accepts a zero-delta tongueOut only when the model has no tongue geometry, and flags it as a warning", () => {
+    const report = inspectLunaGlb(toGlb(makeGlbDocument({ zeroMorph: "tongueOut" })));
+    expect(report.valid).toBe(true);
+    expect(report.facial.bestFacePrimitive.nonDeforming).toEqual([]);
+    expect(report.facial.bestFacePrimitive.tongueOutWithoutTongueGeometry).toBe(true);
+    expect(report.warnings.some(warning => warning.includes("tongueOut"))).toBe(true);
+  });
+
+  it("still rejects a zero-delta tongueOut when the model actually ships tongue geometry", () => {
+    const { document, binary } = makeGlbDocument({ zeroMorph: "tongueOut", extraTongueMesh: true });
+    const report = inspectLunaGlb(toGlb({ document, binary }));
+    expect(report.valid).toBe(false);
+    expect(report.facial.bestFacePrimitive.nonDeforming).toContain("tongueOut");
   });
 
   it("reports missing facial targets instead of treating the model as compatible", () => {

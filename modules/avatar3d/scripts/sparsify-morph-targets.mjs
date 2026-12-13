@@ -18,7 +18,7 @@ const BIN_CHUNK = 0x004e4942;
 const MAX_MODEL_BYTES = 10 * 1024 * 1024;
 const DEFAULT_EPSILON = 1e-9;
 
-function parseGlb(input) {
+export function parseGlb(input) {
   const bytes = Buffer.isBuffer(input) ? input : Buffer.from(input);
   if (bytes.length < 20 || bytes.readUInt32LE(0) !== GLB_MAGIC ||
       bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) {
@@ -58,7 +58,7 @@ function parseGlb(input) {
   };
 }
 
-function makeGlb(document, binary, extraChunks = []) {
+export function makeGlb(document, binary, extraChunks = []) {
   document.buffers[0].byteLength = binary.length;
   const json = Buffer.from(JSON.stringify(document), "utf8");
   const jsonLength = Math.ceil(json.length / 4) * 4;
@@ -128,7 +128,7 @@ function readDenseMorph(document, binary, accessorIndex, epsilon) {
   return { accessor, indices, values, originalBytes };
 }
 
-function appendAligned(parts, cursor, bytes, alignment = 4) {
+export function appendAligned(parts, cursor, bytes, alignment = 4) {
   const padding = (alignment - (cursor % alignment)) % alignment;
   if (padding) parts.push(Buffer.alloc(padding));
   const offset = cursor + padding;
