@@ -6,6 +6,8 @@ frameless, always-on-top desktop window. The system tray owns restore/exit.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSettings, QTimer, Qt, Signal
 from PySide6.QtGui import QCursor, QGuiApplication, QIcon
 from PySide6.QtWidgets import (
@@ -59,6 +61,10 @@ class LunaFloatingAvatarWindow(QWidget):
 
     contextMenuRequested = Signal()
     closeRequested = Signal()
+    filesDropped = Signal(list)
+
+    MAX_DROP_FILES = 10
+    _DEFAULT_DROP_HINT = "اسحب الملفات إلى LUNA لإرفاقها — الإرسال بعد ضغطك على إرسال"
 
     def __init__(self, always_on_top: bool = True, settings: QSettings | None = None):
         super().__init__(None)
@@ -74,7 +80,11 @@ class LunaFloatingAvatarWindow(QWidget):
         self.setAccessibleDescription("Moveable, always-on-top LUNA avatar")
         self._always_on_top = bool(always_on_top)
         self._avatar: QWidget | None = None
+        self._avatar_accepts_drops_before = False
+        self._drop_targets: list[QWidget] = []
+        self._drop_hint_text = self._DEFAULT_DROP_HINT
         self._position_initialized = False
+        self.setAcceptDrops(True)
 
         flags = Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
         if self._always_on_top:
@@ -88,6 +98,7 @@ class LunaFloatingAvatarWindow(QWidget):
 
         self._surface = QFrame(self)
         self._surface.setObjectName("lunaFloatingSurface")
+        self._register_drop_target(self._surface)
         self._surface.setStyleSheet(
             """
             QFrame#lunaFloatingSurface {
@@ -136,6 +147,8 @@ class LunaFloatingAvatarWindow(QWidget):
         self._title.setObjectName("lunaFloatingTitle")
         drag_layout.addWidget(self._title)
         header.addWidget(self._drag_handle, 1)
+        self._register_drop_target(self._drag_handle)
+        self._register_drop_target(self._title)
 
         self._open_button = QPushButton("↗")
         self._open_button.setObjectName("lunaFloatingControl")
@@ -165,8 +178,136 @@ class LunaFloatingAvatarWindow(QWidget):
         self._avatar_layout.setSpacing(0)
         self._layout.addLayout(self._avatar_layout)
 
+        self._drop_hint = QLabel(self._DEFAULT_DROP_HINT)
+        self._drop_hint.setObjectName("lunaFloatingDropHint")
+        self._drop_hint.setWordWrap(True)
+        self._drop_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._drop_hint.setStyleSheet(
+            "QLabel#lunaFloatingDropHint {"
+            " color: rgba(175, 224, 238, 190);"
+            " font: 8pt \"Segoe UI\";"
+            " background: transparent; border: 0; padding: 2px 4px;"
+            "}"
+        )
+        self._layout.addWidget(self._drop_hint)
+        self._register_drop_target(self._drop_hint)
+
         self.setMinimumSize(150, 190)
         self.adjustSize()
+
+    @staticmethod
+    def local_file_paths(mime_data, *, limit: int = MAX_DROP_FILES) -> list[str]:
+        """Extract existing local files only; never read content or accept remote URLs."""
+        try:
+            if mime_data is None or not mime_data.hasUrls():
+                return []
+            cap = max(1, min(LunaFloatingAvatarWindow.MAX_DROP_FILES, int(limit)))
+            urls = list(mime_data.urls())[: cap * 4]
+        except (AttributeError, TypeError, ValueError, RuntimeError):
+            return []
+
+        paths: list[str] = []
+        seen: set[str] = set()
+        for url in urls:
+            if len(paths) >= cap:
+                break
+            try:
+                if not url.isLocalFile():
+                    continue
+                raw_path = str(url.toLocalFile() or "").strip()
+                if not raw_path:
+                    continue
+                path = Path(raw_path).expanduser().resolve(strict=True)
+                if not path.is_file():
+                    continue
+                normalized = str(path)
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                continue
+            key = normalized.casefold()
+            if key in seen:
+                continue
+            seen.add(key)
+            paths.append(normalized)
+        return paths
+
+    def _register_drop_target(self, widget: QWidget) -> None:
+        widget.setAcceptDrops(True)
+        widget.installEventFilter(self)
+        self._drop_targets.append(widget)
+
+    def _set_drop_hint(self, text: str, *, active: bool = False) -> None:
+        self._drop_hint_text = str(text)
+        self._drop_hint.setText(self._drop_hint_text)
+        if active:
+            self._drop_hint.setStyleSheet(
+                "QLabel#lunaFloatingDropHint {"
+                " color: #E7FCFF; font: 600 8pt \"Segoe UI\";"
+                " background: rgba(57, 166, 194, 70);"
+                " border: 1px dashed rgba(129, 229, 248, 180);"
+                " border-radius: 7px; padding: 4px;"
+                "}"
+            )
+        else:
+            self._drop_hint.setStyleSheet(
+                "QLabel#lunaFloatingDropHint {"
+                " color: rgba(175, 224, 238, 190);"
+                " font: 8pt \"Segoe UI\";"
+                " background: transparent; border: 0; padding: 2px 4px;"
+                "}"
+            )
+
+    def _restore_drop_hint(self) -> None:
+        self._set_drop_hint(self._DEFAULT_DROP_HINT)
+
+    def _handle_drop_event(self, event) -> bool:
+        event_type = event.type()
+        if event_type in (QEvent.Type.DragEnter, QEvent.Type.DragMove):
+            paths = self.local_file_paths(event.mimeData())
+            if paths:
+                self._set_drop_hint("أفلت الملفات هنا لإضافتها إلى مرفقات المحادثة", active=True)
+                event.acceptProposedAction()
+            else:
+                event.ignore()
+            return True
+        if event_type == QEvent.Type.DragLeave:
+            event.accept()
+            self._restore_drop_hint()
+            return True
+        if event_type == QEvent.Type.Drop:
+            paths = self.local_file_paths(event.mimeData())
+            if not paths:
+                event.ignore()
+                self._restore_drop_hint()
+                return True
+            event.acceptProposedAction()
+            self._set_drop_hint(
+                f"تم تسليم {len(paths)} ملف إلى المرفقات — اضغط إرسال عندما تكون جاهزًا"
+            )
+            self.filesDropped.emit(paths)
+            QTimer.singleShot(2600, self._restore_drop_hint)
+            return True
+        return False
+
+    def eventFilter(self, watched, event):  # noqa: N802 - Qt override
+        if watched in self._drop_targets and self._handle_drop_event(event):
+            return True
+        return super().eventFilter(watched, event)
+
+    def dragEnterEvent(self, event):  # noqa: N802 - Qt override
+        if not self._handle_drop_event(event):
+            event.ignore()
+
+    def dragMoveEvent(self, event):  # noqa: N802 - Qt override
+        if not self._handle_drop_event(event):
+            event.ignore()
+
+    def dragLeaveEvent(self, event):  # noqa: N802 - Qt override
+        if not self._handle_drop_event(event):
+            event.ignore()
+
+    def dropEvent(self, event):  # noqa: N802 - Qt override
+        if not self._handle_drop_event(event):
+            event.ignore()
 
     @property
     def avatar(self) -> QWidget | None:
@@ -291,8 +432,17 @@ class LunaFloatingAvatarWindow(QWidget):
             return
         if self._avatar is not None:
             self._avatar_layout.removeWidget(self._avatar)
+            self._avatar.removeEventFilter(self)
+            self._avatar.setAcceptDrops(self._avatar_accepts_drops_before)
+            if self._avatar in self._drop_targets:
+                self._drop_targets.remove(self._avatar)
             self._avatar.setParent(None)
         self._avatar = avatar
+        self._avatar_accepts_drops_before = avatar.acceptDrops()
+        avatar.setAcceptDrops(True)
+        avatar.installEventFilter(self)
+        if avatar not in self._drop_targets:
+            self._drop_targets.append(avatar)
         self._avatar_layout.addWidget(avatar, 0, Qt.AlignmentFlag.AlignHCenter)
         avatar.show()
         self.adjustSize()
@@ -301,6 +451,10 @@ class LunaFloatingAvatarWindow(QWidget):
         avatar = self._avatar
         if avatar is not None:
             self._avatar_layout.removeWidget(avatar)
+            avatar.removeEventFilter(self)
+            avatar.setAcceptDrops(self._avatar_accepts_drops_before)
+            if avatar in self._drop_targets:
+                self._drop_targets.remove(avatar)
             avatar.setParent(None)
             self._avatar = None
         self.adjustSize()
@@ -352,6 +506,7 @@ class LunaAvatarCompanionController(QObject):
     alwaysOnTopChanged = Signal(bool)
     companionVisibilityChanged = Signal(bool)
     trayAvailabilityChanged = Signal(bool)
+    filesDropped = Signal(list)
 
     def __init__(
         self,
@@ -380,6 +535,7 @@ class LunaAvatarCompanionController(QObject):
 
         self._floating = LunaFloatingAvatarWindow(always_on_top=always_on_top)
         self._floating.set_actions(self.show_main_window, self.hide_companion, self.exit_application)
+        self._floating.filesDropped.connect(self.filesDropped.emit)
         self._floating.contextMenuRequested.connect(self._show_companion_menu)
         self._floating.closeRequested.connect(self._on_floating_close)
 
