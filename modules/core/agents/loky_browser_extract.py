@@ -49,12 +49,22 @@ class BrowserExtractionError(ValueError):
     """A selector, field schema, or page extraction failed safely."""
 
 
-def _redact_text(value: Any, *, limit: int = MAX_FIELD_CHARS) -> str:
-    text = re.sub(r"\s+", " ", str(value or "")).strip()
+def _redact_text(
+    value: Any,
+    *,
+    limit: int = MAX_FIELD_CHARS,
+    preserve_lines: bool = False,
+) -> str:
+    text = str(value or "")
+    if preserve_lines:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+        text = re.sub(r"[ \t]+", " ", text)
+        text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    else:
+        text = re.sub(r"\s+", " ", text).strip()
     text = _SECRET_VALUE.sub("[قيمة سرية محجوبة]", text)
     text = _SECRET_ASSIGNMENT.sub(r"\1\2[قيمة سرية محجوبة]", text)
     return text[:limit]
-
 
 def _safe_page_url(raw: Any) -> str:
     try:
@@ -315,7 +325,7 @@ def extract_article_page(page: Any, *, max_chars: int = 10_000) -> str:
     if not isinstance(result, dict):
         raise BrowserExtractionError("أعاد المتصفح بنية استخراج غير صالحة.")
     title = _redact_text(result.get("title", ""), limit=220)
-    content = _redact_text(result.get("content", ""), limit=limit)
+    content = _redact_text(result.get("content", ""), limit=limit, preserve_lines=True)
     headings = [
         {
             "level": max(1, min(4, int(item.get("level", 3) or 3))),
