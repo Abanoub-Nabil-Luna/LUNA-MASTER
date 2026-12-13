@@ -28,17 +28,20 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-REQUIRED = ('AGENT_JOBS', 'AgentJobError', 'BASE_DIR', 'CAPABILITIES',
+from modules.services.workspace_agent_tools import build_workspace_tools
+
+REQUIRED = ('AGENT_JOBS', 'ARTIFACTS', 'AgentJobError', 'BASE_DIR', 'CAPABILITIES',
             'CourseProgressStore', 'INTEGRATIONS', 'JobResult', 'LOK',
-            'MEDIA_STUDY', 'PARTIAL_FEATURES', 'SKILL_REGISTRY',
-            'STUDY_SUITE', 'Tool', 'VOICE_SERVICES', 'WEB', '_luna_gate',
-            '_search_user_files', 'active_session',
+            'MEDIA_STUDY', 'PARTIAL_FEATURES', 'PROJECT_WORKSPACES',
+            'SKILL_REGISTRY', 'STUDY_SUITE', 'Tool', 'VOICE_SERVICES', 'WEB',
+            '_luna_gate', '_search_user_files', 'active_session',
             'central_permission_description', 'ev_avatar',
             'math_tool_spec', 'proactive', 'save_memory')
 _bound: dict = {}
 
 # أسماء الموديل المربوطة (تُقرأ داخل أجسام الدوال وقت التنفيذ فقط)
 AGENT_JOBS = None
+ARTIFACTS = None
 AgentJobError = None
 BASE_DIR = None
 CAPABILITIES = None
@@ -48,6 +51,7 @@ JobResult = None
 LOK = None
 MEDIA_STUDY = None
 PARTIAL_FEATURES = None
+PROJECT_WORKSPACES = None
 SKILL_REGISTRY = None
 STUDY_SUITE = None
 Tool = None
@@ -201,6 +205,13 @@ def _build_agent_tools(privacy_local):
     """أدوات الوكيل. في وضع الخصوصية لا توجد أدوات تتصل بالإنترنت."""
     tools = [math_tool_spec(),
              Tool('now', 'Current local date and time.', {}, lambda a: datetime.now().strftime('%A %Y-%m-%d %H:%M'))]
+    # Project/Artifact workspaces are persisted locally and exposed only through
+    # operation-bound FS/Privacy approvals. Missing stores disable these tools.
+    tools.extend(build_workspace_tools(
+        Tool, PROJECT_WORKSPACES, ARTIFACTS, _luna_gate,
+        central_permission_description, active_session, _agent_link,
+        _luna_file_search_roots,
+    ))
     # Background jobs are fenced to the exact chat session, not merely to a visible ID.
     job_owner = str(active_session().get('id', '') or '')
 
