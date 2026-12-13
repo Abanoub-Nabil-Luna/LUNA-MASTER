@@ -1,11 +1,11 @@
-"""ربط موبايل LOKY بالكمبيوتر على نفس الواي فاي (المرحلة 1: شات + ذاكرة مشتركة).
+"""VEIO mobile companion API (chat, shared memory and guarded PC controls).
 
-* الخادم بيشتغل بس لما المستخدم يفعّله («فعّل ربط الموبايل») وبيقبل اتصالات من الشبكة المحلية فقط.
-* الربط بكود لمرة واحدة (صالح دقيقتين، متقفّل بعد 5 محاولات غلط) أو QR بنفس الكود؛ بعده الموبايل بياخد
-  توكن عشوائي، والكمبيوتر بيخزّن بصمته (SHA-256) فقط.
-* الاتصال HTTP عادي داخل الشبكة المحلية (من غير TLS): استخدمه على واي فاي موثوق فقط، وتقدر تفصل أي جهاز.
-* منطق صرف بدون Qt؛ main.py بيمرّر دوال الشات والذاكرة (handlers).
+The server binds to loopback by default. A phone-accessible listener requires
+TLS, or an explicit development-only opt-in for private RFC1918 LAN traffic.
+Pairing codes are single-use and short-lived; device credentials are stored as
+SHA-256 hashes. All PC actions remain behind VEIO's existing approval gate.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -229,9 +229,6 @@ class LinkManager:
 
     # ---------- الربط ----------
     def new_pairing(self) -> dict:
-        code = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(8))
-        with self._lock:
-            self._pair = {"code": code, "expires": time.time() + PAIR_TTL}
         if self.host in ("127.0.0.1", "::1", "localhost") and not self._host_explicit:
             raise RuntimeError(
                 "ربط الهاتف الخارجي متوقف بأمان. اضبط VEIO_LINK_TLS_CERTFILE و"
@@ -421,9 +418,15 @@ class LinkManager:
         if re.match(r"^(?:فعل|شغل)\s+(?:ال)?ربط\s+(?:ال)?موبايل$", t):
             try:
                 port = self.start()
-            except OSError as error:
-                return f"ما قدرتش أشغّل الربط على البورت {self.port}: {error}", False
-            return (f"شغّلت ربط الموبايل على {local_ip()}:{port} (الشبكة المحلية فقط). "
+            except (OSError, RuntimeError) as error:
+                return f"ما قدرتش أشغّل ربط الموبايل: {error}", False
+            if self.host in ("127.0.0.1", "::1", "localhost") and not self._host_explicit:
+                return ("شغّلت خدمة الربط محليًا فقط؛ الوصول من الهاتف مقفول افتراضيًا. "
+                        "جهّز شهادة TLS واضبط VEIO_LINK_HOST وVEIO_LINK_PUBLIC_HOST قبل الاقتران."), True
+            scheme = self.scheme
+            address = self.public_host or (local_ip() if self.host in ("0.0.0.0", "::") else self.host)
+            suffix = " (HTTP غير مشفّر للتطوير على شبكة خاصة فقط)" if scheme == "http" else ""
+            return (f"شغّلت ربط VEIO على {scheme}://{address}:{port}{suffix}. "
                     "لربط موبايل جديد اكتب: «اربط الموبايل»."), True
         if re.match(r"^(?:وقف|اقفل|عطل)\s+(?:ال)?ربط\s+(?:ال)?موبايل$", t):
             self.stop()
@@ -518,7 +521,7 @@ class _Handler(BaseHTTPRequestHandler):
         route = url.path.rstrip("/")
         try:
             if method == "GET" and route == "/v1/ping":
-                return self._send(200, {"app": "loky", "v": 1, "name": "LOKY"})
+                return self._send(200, {"app": "veio", "legacy_app": "loky", "v": 1, "name": "VEIO"})
             if method == "POST" and route == "/v1/pair":
                 body = self._body()
                 token, info = self.mgr._pair_with(body.get("code", ""), body.get("device_name", ""))
