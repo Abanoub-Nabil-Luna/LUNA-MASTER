@@ -258,6 +258,8 @@ from modules.services.agent_tools import (_agent_link,
                                           _luna_course_progress_store,
                                           _format_course_progress,
                                           _get_luna_browser_agent,
+                                          _close_luna_browser_agent,
+                                          _close_all_luna_browser_agents,
                                           _luna_file_search_roots,
                                           _build_agent_tools)
 from modules.services.agent_tools import bind as _bind_agent_tools_services
@@ -2150,6 +2152,7 @@ def delete_chat_session(item):
     if answer != QMessageBox.Yes:
         return
     chat_data()['sessions'] = [s for s in chat_data()['sessions'] if s.get('id') != session.get('id')]
+    _close_luna_browser_agent(str(session.get('id', '') or ''))
     ATTACH_MEMORY.drop_session(session.get('id', ''))
     if not chat_data()['sessions']:
         replacement = new_session_data()
@@ -6895,6 +6898,7 @@ desktop_companion_action.triggered.connect(
     lambda checked=False: companion_controller.show_floating(hide_main=False)
 )
 app.aboutToQuit.connect(companion_controller.shutdown)
+app.aboutToQuit.connect(_close_all_luna_browser_agents)
 
 # افتح VEIO مكبّرة حتى تشغل مساحة العمل أكبر مساحة ممكنة وتظهر الرسائل بوضوح.
 window.showMaximized()
