@@ -8,7 +8,6 @@ Set LiveKit credentials and gateway configuration in the local .env file.
 from __future__ import annotations
 
 import os
-import sys
 from pathlib import Path
 
 from dotenv import load_dotenv

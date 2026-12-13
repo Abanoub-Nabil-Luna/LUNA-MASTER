@@ -4,7 +4,6 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any
 
 
 def _clean_lines(content: str) -> list[str]:
@@ -62,7 +61,7 @@ def export_docx(project_dir: str | Path, title: str, content: str) -> Path:
     try:
         from docx import Document
         from docx.enum.text import WD_ALIGN_PARAGRAPH
-        from docx.shared import Inches, Pt
+        from docx.shared import Pt
     except ImportError as exc:
         raise RuntimeError("تصدير Word يحتاج python-docx.") from exc
     root = Path(project_dir).resolve() / "generated_media"

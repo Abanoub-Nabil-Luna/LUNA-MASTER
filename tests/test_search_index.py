@@ -11,12 +11,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "modules" / "study"))
 
-from loky_search_index import SearchIndex, normalize_arabic, query_expression  # noqa: E402
+from loky_search_index import SearchIndex, normalize_arabic  # noqa: E402
 from loky_study_suite import StudySuite  # noqa: E402
 
 PHYSICS = ("[صفحة 3]\nقانون نيوتن الثاني لل حركة: القوة تساوي الكتلة في التسارع. " * 3

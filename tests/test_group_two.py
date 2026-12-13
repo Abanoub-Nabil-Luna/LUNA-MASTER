@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 import pytest
-from loky_group2 import GroupTwoServices, FEATURES
+from loky_group2 import GroupTwoServices
 
 
 def make(tmp_path):

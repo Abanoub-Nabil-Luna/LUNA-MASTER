@@ -7,7 +7,6 @@ chat_history.json مفقودًا أو تالفًا، وأن persist_chats() بع
 """
 from __future__ import annotations
 
-import importlib
 import json
 import sys
 from pathlib import Path

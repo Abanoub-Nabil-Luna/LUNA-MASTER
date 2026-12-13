@@ -3,14 +3,13 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "modules" / "core"
 if str(CORE) not in sys.path:
     sys.path.insert(0, str(CORE))
 
-from loky_computer_agent import AgentError, list_computer_monitors
+from loky_computer_agent import list_computer_monitors
 
 
 class FakeMSS:

@@ -8,7 +8,6 @@ import sys
 import pytest
 
 import lok_web
-import loky_speech
 from loky_speech import synthesize_kokoro, _transcribe_whisperx
 
 

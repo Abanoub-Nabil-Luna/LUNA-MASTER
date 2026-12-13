@@ -128,7 +128,6 @@ def test_tutor_section_reports_active_session(tmp_path):
     suite, source, cards = _suite_with_content(tmp_path)
     snap = StudyCenter(suite).snapshot()
     assert snap["tutor"]["active"] is False
-    import json
     suite._save_rows("tutor_sessions", [{
         "id": "t1", "status": "active", "question": "مسألة قوة",
         "steps": [{"n": 1, "explanation": "احسب", "expression": "3*4", "result": 12}],

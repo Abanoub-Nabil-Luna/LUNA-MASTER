@@ -146,7 +146,6 @@ def test_invalid_chat_snapshots_are_rejected_without_journal_mutation(tmp_path):
 
 
 def test_main_keeps_atomic_json_compatibility_snapshot_before_event_sync():
-    from pathlib import Path
 
     from main_source import main_source as _combined_source
     source = _combined_source()

@@ -8,22 +8,15 @@
 """
 from __future__ import annotations
 
-from PySide6.QtCore import (Qt, QTimer, QThread, Signal, Slot, QUrl, QPointF, QRectF, QObject,
-                            QPropertyAnimation, QEasingCurve, QAbstractAnimation, QEvent)
-from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon,
-                           QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence,
-                           QFontDatabase, QCursor)
+from PySide6.QtCore import (QTimer, QUrl)
+from PySide6.QtGui import (QDesktopServices, QIcon)
 from PySide6.QtWidgets import (
-    QApplication, QWidget, QDialog, QLabel, QVBoxLayout, QHBoxLayout, QTextEdit,
-    QLineEdit, QPushButton, QFrame, QComboBox, QScrollArea, QSlider,
-    QStackedWidget, QSizePolicy, QStyle, QFileDialog, QListWidget,
-    QListWidgetItem, QTextBrowser, QCheckBox, QSplitter, QMessageBox, QMenu, QTabWidget, QInputDialog,
-    QGridLayout, QToolButton, QGraphicsDropShadowEffect
+    QApplication, QFileDialog, QMessageBox, QInputDialog
 )
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import unquote
 import lok_ui_kit as UI
-import sys, os, html, json, re, uuid, psutil, subprocess, asyncio, tempfile, threading, time
+import json
 
 REQUIRED = (
     'BASE_DIR',

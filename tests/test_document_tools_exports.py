@@ -1,4 +1,3 @@
-from pathlib import Path
 
 from loky_document_tools import export_docx, export_pptx, export_xlsx, make_markdown_table, parse_markdown_table
 

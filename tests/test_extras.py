@@ -3,7 +3,6 @@ and GeminiVision json_mode."""
 import base64
 import io
 import json
-import tempfile
 import threading
 import time
 from datetime import date, datetime, timedelta
@@ -12,7 +11,7 @@ from pathlib import Path
 from PIL import Image
 
 import loky_extras as ex
-from loky_media_study_tools import MediaStudyError, MediaStudyTools
+from loky_media_study_tools import MediaStudyTools
 from loky_streak import StudyStreak
 
 MD_AR = """# ملخص الصخور

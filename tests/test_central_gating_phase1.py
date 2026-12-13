@@ -23,7 +23,6 @@ import os
 import pytest
 
 import luna_gate
-import loky_computer_agent
 import computer_control
 from loky_computer_agent import ComputerAgent
 from lok_partial_features import PartialFeatureSuite

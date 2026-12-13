@@ -21,7 +21,7 @@ import os
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable
 
 Transport = Callable[[str, dict, dict, float], dict]

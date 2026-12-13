@@ -9,23 +9,21 @@
 - registry: تهيئة متزامنة بلا تكرار + أخطاء إيقاف مراقبة.
 - logging: Bearer tokens + عدّاد فشل الكتابة.
 """
-import io
-import json
 import threading
 
 import pytest
 
 from modules.foundation.contracts import (
-    CONTRACT_ONLY, IMPLEMENTED, ManifestError, ModuleManifest, is_valid_version,
+    ManifestError, ModuleManifest, is_valid_version,
     validate_manifest,
 )
-from modules.foundation.events import Event, EventError, EventBus
+from modules.foundation.events import EventError, EventBus
 from modules.foundation.permissions import (
     ApprovalManager, NETWORK, PermissionDenied, PermissionManager, SHELL,
 )
-from modules.foundation.registry import FAILED, HEALTHY, RegistryError, ServiceRegistry
+from modules.foundation.registry import HEALTHY, ServiceRegistry
 from modules.foundation.tasks import (
-    CANCELLED, COMPLETED, FAILED as T_FAILED, IllegalTransition, RUNNING, Task, TaskRunner,
+    CANCELLED, COMPLETED, FAILED as T_FAILED, IllegalTransition, Task, TaskRunner,
 )
 
 

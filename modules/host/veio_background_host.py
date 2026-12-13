@@ -295,8 +295,6 @@ class BackgroundHost:
 
 def main() -> int:
     """تشغيل مباشر: `python -m modules.host.veio_background_host` — خدمة بلا واجهة."""
-    import signal
-    import sys
     from pathlib import Path
 
     store_dir = Path('lok_data') / 'background_host'

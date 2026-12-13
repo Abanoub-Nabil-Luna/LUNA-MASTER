@@ -6,7 +6,6 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 STUDY = REPO / "modules" / "study"

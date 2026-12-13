@@ -31,6 +31,9 @@ select = ["E9", "F63", "F7", "F82", "F821", "F823"]
 "modules/services/voice_runtime.py" = ["F821"]
 "modules/services/chat_runtime.py" = ["F821"]
 "modules/ui/feature_centers.py" = ["F821"]
+# إضافة Blender متتبعة بعقد بصمة محتوى ضد المصدر الأعلى
+# (tests/test_avatar3d_vroid_tools.py) — لا تُلمس استيراداتها تلقائيًا.
+"modules/avatar3d/tools/blender/talkinghead-addon.py" = ["F401"]
 
 [tool.coverage.run]
 source = ["modules"]

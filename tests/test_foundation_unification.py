@@ -9,7 +9,6 @@
    النقية modules.foundation.tasks — المكتبة لم تعد غير مربوطة بالتشغيل.
 """
 import sys
-import uuid
 from pathlib import Path
 
 import pytest
@@ -21,7 +20,7 @@ from modules.foundation.tasks import (
     ORCHESTRATOR_STEP_TRANSITIONS, legal_orchestrator_transition,
 )
 from modules.core.loky_foundation import (
-    AutonomyPolicy, EventBus, SecurityPolicy, TaskOrchestrator,
+    EventBus, SecurityPolicy, TaskOrchestrator,
 )
 
 

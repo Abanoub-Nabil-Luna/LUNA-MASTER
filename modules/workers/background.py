@@ -22,8 +22,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, QThread, Signal
-from PySide6.QtWidgets import QDialog, QLabel, QVBoxLayout
+from PySide6.QtCore import QThread, Signal
 
 REQUIRED = (
     'ACCURACY',

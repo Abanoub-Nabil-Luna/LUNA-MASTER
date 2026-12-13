@@ -1,14 +1,14 @@
 """Headless harness: runs the REAL study code paths of main.py (command router, worker modes,
 study menu, focus timer) without PySide6, by extracting those definitions with ast and
 executing them against a synchronous fake QThread."""
-import ast, os, re, sys, types, tempfile, shutil
+import ast, os, re, sys, types
 from pathlib import Path
 from datetime import datetime
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKERS_PATH = ROOT / 'modules' / 'workers' / 'background.py'
 sys.path.insert(0, str(ROOT))
-from loky_study_suite import StudySuite, StudySuiteError
+from loky_study_suite import StudySuite
 from loky_media_study_tools import (MediaStudyTools, MediaStudyError, parse_mcq_answers, clean_reply_for_pdf,
                                     parse_image_request, parse_image_generation_request)
 from loky_extras import export_office, parse_export_request, parse_office_request, build_office_prompt

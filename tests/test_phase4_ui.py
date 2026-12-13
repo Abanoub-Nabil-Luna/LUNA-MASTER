@@ -1,6 +1,5 @@
 # Phase 4: UI — font-scale engine (single source of truth in luna_design)
 # and keyboard shortcuts wiring in main.py.
-import re
 import sys
 from pathlib import Path
 

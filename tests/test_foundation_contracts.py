@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from modules.foundation.contracts import (
-    CONTRACT_ONLY, IMPLEMENTED, SAMPLE, IMPLEMENTATION_STATUSES, INTERFACE_ROLES,
+    CONTRACT_ONLY, IMPLEMENTED, SAMPLE, INTERFACE_ROLES,
     ModuleManifest, ManifestError, require_valid_manifest, validate_manifest,
 )
 from modules.foundation.registry import (

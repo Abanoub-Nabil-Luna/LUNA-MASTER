@@ -10,7 +10,7 @@ from modules.integration.veio_connectors import VeioIntegrationHub
 from modules.integration.veio_poll_sources import (
     MAX_RESULTS_PER_POLL, GmailPollSource, GoogleDrivePollSource,
     GraphMailPollSource, NotionPollSource, PollSourceError, SlackPollSource,
-    SourceRegistry, TargetCatalogProvider, default_sources,
+    TargetCatalogProvider, default_sources,
     register_into_host, seed_target_catalog)
 
 

@@ -1,7 +1,6 @@
 """Tests for: inline PDF images, image cache, image status, error log, daily backup."""
 import json
 import sys
-from pathlib import Path
 
 from PIL import Image
 from pypdf import PdfReader
