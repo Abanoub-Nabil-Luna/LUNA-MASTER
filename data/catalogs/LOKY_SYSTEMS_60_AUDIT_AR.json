@@ -188,7 +188,7 @@
       "id": "security_governance",
       "number": 6,
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false,
       "evidence": {
         "code_files": [
@@ -198,7 +198,9 @@
           "modules/core/loky_agent_loop.py",
           "modules/core/loky_skills.py",
           "modules/foundation/outbound_guard.py",
-          ".github/workflows/windows-build.yml"
+          ".github/workflows/windows-build.yml",
+          "modules/core/integrations/veio_link_transport.py",
+          "modules/core/integrations/loky_link.py"
         ],
         "test_files": [
           "tests/test_safety_and_pdf_layout.py",
@@ -206,12 +208,15 @@
           "tests/test_hardening_2026_11_04.py",
           "tests/test_outbound_guard.py",
           "tests/test_tool_agent_permission_gate.py",
-          "tests/test_agent_skills.py"
+          "tests/test_agent_skills.py",
+          "tests/test_veio_link_transport.py"
         ]
       },
-      "next_step_ar": "تخزين أسرار Windows عبر Credential Manager/DPAPI، وإكمال سياسة ثقة الحزم والإضافات؛ تحويل تنبيهات فحص الاعتماديات إلى بوابة إصدار بعد معالجة baseline.",
-      "notes_ar": "بوابة موافقات مركزية وتدقيق وحجب أسرار وفحوص OOXML؛ يوقف outbound guard credential patterns قبل موافقة network/browser، وتُعاد مصادقة الثقة عند قراءة موارد المهارات، وتُرفع تقارير Bandit/pip-audit في CI. الحارس heuristic وليس DLP شاملًا، ومخزن أسرار Windows/DPAPI لم يكتمل.",
+      "next_step_ar": "اختبار TLS والاقتران على Windows وهاتف فعلي، ثم إضافة Device Scopes وNonce/Sequence لمنع إعادة الطلبات، واستكمال Credential Manager/DPAPI وسياسة ثقة الحزم.",
+      "notes_ar": "توجد موافقات مركزية وتدقيق وحجب أسرار وحارس اتصال. أضيفت طبقة نقل لقناة الهاتف: loopback افتراضي، TLS 1.2+ عند فتحها للشبكة، وHTTP تطويري opt-in للشبكات الخاصة فقط مع منع عناوين Tailscale والعناوين العامة. لا توجد بعد صلاحيات دقيقة مستقلة لكل جهاز أو عميل Android/iOS أصلي، ولا يزال تخزين أسرار Windows/DPAPI وسياسة توقيع الحزم ناقصين.",
       "missing_components_ar": [
+        "نطاقات صلاحيات لكل جهاز (chat/history/memory/files/screen/pc-control) مرتبطة بالبوابة المركزية.",
+        "Nonce/sequence/timestamp لمنع replay وإدارة جلسات وربط/إلغاء الأجهزة على عميل VEIO الأصلي.",
         "تخزين الأسرار عبر Windows Credential Manager/DPAPI (يحتاج جهاز Windows).",
         "سياسة ثقة حزم/إضافات كاملة (تواقيع + أصل الحزمة)."
       ],
@@ -232,22 +237,26 @@
       "id": "internet_research",
       "number": 7,
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/core/lok_web.py"
+          "modules/core/lok_web.py",
+          "modules/core/loky_deep_research.py",
+          "modules/core/providers/lok_web.py"
         ],
         "test_files": [
           "tests/test_web_intelligence.py",
-          "tests/test_web_budget.py"
+          "tests/test_web_budget.py",
+          "tests/test_luna_deep_research.py"
         ]
       },
-      "next_step_ar": "اختبار شبكة حقيقي على الجهاز، وفصل بوضوح بين المصدر المفتوح فعليًا واستنتاج النموذج، وفهرس مصادر محفوظ.",
-      "notes_ar": "محرك بحث وقراءة صفحات بميزانية طلبات واختبارات؛ التحقق من صحة المعلومات وتاريخ النشر غير منفذين.",
+      "next_step_ar": "تشغيل اختبارات البحث العميق على CI ذي سجلات قابلة للقراءة، واختبار شبكة حقيقي، ثم إضافة استخراج تاريخ النشر وفهرسة الأدلة والتحقق من كل إحالة.",
+      "notes_ar": "محرك بحث متعدد المصادر وقراءة صفحات بميزانية وSSRF guard؛ أضيف محرك Deep Research موصول إلى WebIntelligence يخطط حتى 6 استعلامات، ويبحث بالتوازي بحدود، ويزيل التكرار ويفضل تنوع النطاقات، ويراجع فجوات الأدلة ويحاول استكمالها مرة واحدة. تاريخ النشر واختبار المعلومات من مصدر أولي وفهرسة المراجع لا تزال ناقصة. لم تُشغّل الاختبارات في CI لأن وظائف GitHub الحالية تفشل دون خطوات أو سجلات ظاهرة.",
       "missing_components_ar": [
-        "اختبار شبكة حقيقي على الجهاز (البيئة الحالية بلا شبكة).",
-        "فصل صريح بين المصدر المفتوح فعليًا واستنتاج النموذج، وفهرسة النتائج."
+        "اختبار شبكة حقيقي على الجهاز وCI يمكن قراءة سجلاته.",
+        "استخراج تاريخ النشر وتخزينه وفصله صراحة عن تاريخ الحدث.",
+        "فهرس مصادر دائم وتقييم إحالات/ادعاءات ومقارنة أولية بين المصادر."
       ],
       "veio_service_links": [
         {

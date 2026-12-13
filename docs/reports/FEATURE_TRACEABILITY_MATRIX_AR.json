@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-13T21:14:52.996901+00:00",
+  "generated_at_utc": "2026-12-13T21:50:20.305Z",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,10 +12,10 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "implemented_needs_device_test": 236,
+    "implemented_needs_device_test": 238,
     "needs_setup": 2
   },
-  "total": 238,
+  "total": 240,
   "items": [
     {
       "id": "LOKY-001",
@@ -9009,6 +9009,86 @@
       "verified_complete": false,
       "gaps": [],
       "notes_ar": ""
+    },
+    {
+      "id": "CAP-deep_research_workflow",
+      "source": "capability",
+      "name": "بحث عميق متعدد المراحل مع مراجعة فجوات الأدلة",
+      "group": "البحث والمعرفة",
+      "systems": [
+        "internet_research",
+        "cognitive_core",
+        "security_governance"
+      ],
+      "owner": "internet_research",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_deep_research.py",
+          "modules/core/providers/lok_web.py"
+        ],
+        "code_matched_needle": [
+          "DeepResearchEngine",
+          "WebIntelligence.research"
+        ],
+        "test_files": [
+          "tests/test_luna_deep_research.py"
+        ],
+        "test_matched_needle": [
+          "test_deep_research_retries_evidence_gaps_and_marks_references",
+          "test_web_intelligence_deep_mode_is_wired_to_the_new_engine"
+        ],
+        "capability_label": "بحث عميق متعدد المراحل مع مراجعة فجوات الأدلة"
+      },
+      "verified_complete": false,
+      "gaps": [
+        "تشغيل اختبارات الميزة فعليًا في بيئة CI ذات سجلات قابلة للقراءة.",
+        "استخراج تاريخ النشر من بيانات المصدر وفصل تاريخ الحدث عنه على مستوى parser.",
+        "فهرس محفوظ للأدلة والمراجع وتقييم آلي لصحة كل إحالة."
+      ],
+      "notes_ar": "محرك VEIO-native موصول بأمر WebIntelligence.research(deep=True)، مع تخطيط حتى 6 استعلامات وبحث متوازٍ محدود وإزالة تكرار URL وتنويع النطاقات ومراجعة فجوات ومحاولة استكمال واحدة. لا يستخدم GPT Researcher Runtime مستقلاً، ولا يُعد متحققًا قبل تشغيل الاختبارات وفحص نتائج البحث الحية."
+    },
+    {
+      "id": "CAP-mobile_link_tls_transport",
+      "source": "capability",
+      "name": "حماية قناة ربط الهاتف بـTLS وعزل HTTP التطويري",
+      "group": "الأمن والاتصال بين الأجهزة",
+      "systems": [
+        "security_governance",
+        "communication_manager",
+        "computer_control"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/integrations/veio_link_transport.py",
+          "modules/core/integrations/loky_link.py"
+        ],
+        "code_matched_needle": [
+          "resolve_link_transport",
+          "build_server_tls_context",
+          "client_allowed_for_transport"
+        ],
+        "test_files": [
+          "tests/test_veio_link_transport.py"
+        ],
+        "test_matched_needle": [
+          "test_default_transport_is_loopback_only",
+          "test_non_loopback_http_is_rejected_by_default",
+          "test_plaintext_lan_requires_explicit_opt_in"
+        ],
+        "capability_label": "حماية قناة ربط الهاتف بـTLS وعزل HTTP التطويري"
+      },
+      "verified_complete": false,
+      "gaps": [
+        "تشغيل اختبارات النقل على Windows فعليًا والتحقق من عميل هاتف.",
+        "إضافة نطاقات صلاحيات مستقلة لكل جهاز وربطها بالموافقات.",
+        "تطبيق Android/iOS أصلي متوافق مع بروتوكول VEIO؛ الملفات المرجعية الحالية ليست تطبيقًا جاهزًا."
+      ],
+      "notes_ar": "الخادم loopback افتراضيًا؛ الاستماع عبر الشبكة يتطلب TLS أو opt-in صريحًا لشبكة RFC1918 خاصة فقط. الوصول البعيد مصمم عبر Tailscale/MagicDNS مع TLS، ولا يُسمح بتعريض المنفذ للإنترنت العام. Device scopes والتطبيقان الأصليان لم يكتملوا."
     }
   ]
 }
