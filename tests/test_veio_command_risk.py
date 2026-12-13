@@ -31,13 +31,13 @@ def test_normal_file_delete_is_destructive_not_silently_safe():
 
 
 def test_embedded_python_file_deletion_is_detected():
-    result = classify_command('python -c "import shutil; shutil.rmtree(\\'C:/Users/Public/tmp\\')"')
+    result = classify_command("python -c \"import shutil; shutil.rmtree('C:/Users/Public/tmp')\"")
     assert result["level"] == "destructive"
     assert result["findings"][0]["rule"] == "embedded-destructive-code"
 
 
 def test_embedded_python_file_write_is_caution():
-    result = classify_command('python -c "open(\\'notes.txt\\', \\'w\\').write(\\'x\\')"')
+    result = classify_command("python -c \"open('notes.txt', 'w').write('x')\"")
     assert result["level"] == "caution"
 
 
