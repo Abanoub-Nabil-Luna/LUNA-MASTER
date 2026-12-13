@@ -551,6 +551,10 @@ class MediaStudyWorker(QThread):
                          f"دفاتر الدراسة: {data.get('notebooks', 0)}، نقاط ضعف مسجلة: {data.get('learning_gaps', 0)}، جلسات تعلم موجّه: {data.get('guided_sessions', 0)}"]
                 weak = study_suite.weak_topics()
                 if weak: lines.append("أكثر موضوعات تحتاج مراجعة: " + "، ".join(x['topic'] for x in weak[:5]))
+                for readiness in study_suite.exam_readiness():
+                    score = (f"{readiness['readiness']}%" if readiness.get('readiness') is not None
+                             else 'لا تقييم بعد (اعمل امتحان تشخيصي)')
+                    lines.append(f"جاهزية امتحان {readiness['subject']} (بعد {readiness['days_left']} يوم): {score} — {readiness['band']} — {readiness['advice']}")
                 body = '\n'.join(lines)
                 pdf = media_tools.create_content_pdf('تقرير_التقدم_الدراسي', body, auto_images=0)
                 result = '## تقرير تقدمك الدراسي\n' + body + '\n\n📄 ' + self._link(pdf, 'فتح التقرير PDF')

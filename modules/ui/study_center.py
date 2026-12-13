@@ -86,8 +86,12 @@ def _cards_exams_lines(snapshot: dict) -> list[str]:
     today = snapshot["today"]
     lines = [f"بطاقات مستحقة: {today.get('due_cards', 0)} — راجعها من زر المراجعة."]
     for exam in snapshot["exams"]:
-        lines.append(f"امتحان {exam['subject']}: بعد {exam['days_left']} يوم "
+        readiness = exam.get("readiness")
+        score = f"— الجاهزية: {readiness}% ({exam.get('band', '')})" if readiness is not None else "— الجاهزية: لا تقييم بعد (اعمل امتحان تشخيصي)"
+        lines.append(f"امتحان {exam['subject']}: بعد {exam['days_left']} يوم {score} "
                      f"— مهام مستحقة: {exam['due_tasks']} — {exam['first_task']}")
+        if exam.get("advice"):
+            lines.append(f"نصيحة: {exam['advice']}")
     return lines
 
 

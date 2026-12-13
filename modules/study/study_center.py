@@ -135,6 +135,12 @@ class StudyCenter:
         }
 
     def _exams(self, today: date) -> list[dict[str, Any]]:
+        readiness_by_subject = {}
+        try:
+            for row in self.suite.exam_readiness():
+                readiness_by_subject[(str(row.get("subject", "")), str(row.get("exam_date", "")))] = row
+        except Exception:
+            readiness_by_subject = {}
         rows = []
         for plan in self.suite.list_plans():
             try:
@@ -146,9 +152,13 @@ class StudyCenter:
                 continue
             agenda = self.suite.plan_agenda(today)
             agenda = [a for a in agenda if a.get("plan_id") == plan.get("id")]
+            readiness = readiness_by_subject.get((str(plan.get("subject", "")), str(plan.get("exam_date", ""))), {})
             rows.append({"subject": plan.get("subject", ""), "exam_date": plan.get("exam_date"),
                          "days_left": days_left, "due_tasks": len(agenda),
-                         "first_task": agenda[0].get("topic", "") if agenda else ""})
+                         "first_task": agenda[0].get("topic", "") if agenda else "",
+                         "readiness": readiness.get("readiness"),
+                         "band": readiness.get("band", ""),
+                         "advice": readiness.get("advice", "")})
         rows.sort(key=lambda x: x["days_left"])
         return rows
 

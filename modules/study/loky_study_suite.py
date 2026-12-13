@@ -1237,6 +1237,77 @@ class StudySuite:
                 "learning_gaps": len(self._rows("learning_gaps")),
                 "guided_sessions": len(self._rows("guided_sessions"))}
 
+    def exam_readiness(self, subject: str = "") -> list[dict[str, Any]]:
+        """جاهزية كل امتحان قادم من بيانات فعلية فقط — بلا تقدير ذاتي.
+
+        المكوّنات: متوسط نتائج آخر محاولات الاختبارات الحقيقية للمادة، إتقان
+        موضوعات الخطة من ملف التعلّم (الإجابات المستقلة فقط)، نسبة بطاقات
+        المادة غير المستحقة (محفوظة في الذاكرة)، ونسبة إنجاز بنود الخطة.
+        المكوّن الغائب يُستبعد ويُعاد توزيع وزنه — ولا رقم بلا دليل.
+        """
+        now = datetime.now().astimezone()
+        today = now.date()
+        subject_by_source = {str(s.get("id", "")): str(s.get("subject") or "")
+                             for s in self.list_sources()}
+        wanted = _norm(subject)
+        profile = self.learner_profile()
+        rows = []
+        for plan in sorted(self._rows("plans"), key=lambda x: str(x.get("exam_date", ""))):
+            if wanted and _norm(plan.get("subject", "")) != wanted:
+                continue
+            try:
+                exam = date.fromisoformat(str(plan.get("exam_date")))
+            except ValueError:
+                continue
+            days_left = (exam - today).days
+            if days_left < 0:
+                continue
+            subject_norm = _norm(plan.get("subject", ""))
+            subject_sources = {sid for sid, subj in subject_by_source.items() if _norm(subj) == subject_norm}
+            schedule = plan.get("schedule", [])
+            plan_pct = round(100 * sum(1 for item in schedule if item.get("done")) / len(schedule), 1) if schedule else None
+            percents = []
+            for quiz in self._rows("quizzes"):
+                if str(quiz.get("source_id", "")) not in subject_sources:
+                    continue
+                for attempt in quiz.get("attempts", [])[-3:]:
+                    if isinstance(attempt.get("percent"), (int, float)):
+                        percents.append(float(attempt["percent"]))
+            quiz_pct = round(sum(percents) / len(percents), 1) if percents else None
+            cards = [c for c in self._rows("flashcards") if str(c.get("source_id", "")) in subject_sources]
+            cards_pct = (round(100 * sum(1 for c in cards if _parse_dt(c.get("due_at")) > now) / len(cards), 1)
+                         if cards else None)
+            plan_topics = {_norm(t) for t in plan.get("topics", []) if _norm(t)}
+            topic_entries = [t for t in profile.get("topics", [])
+                             if any(part and (part in _norm(t["topic"]) or _norm(t["topic"]) in part)
+                                    for part in plan_topics)]
+            mastery_pct = (round(sum(t["mastery"] for t in topic_entries) / len(topic_entries), 1)
+                           if topic_entries else None)
+            components = {"quiz": quiz_pct, "mastery": mastery_pct,
+                          "cards": cards_pct, "plan": plan_pct}
+            weights = {"quiz": 40.0, "mastery": 30.0, "cards": 20.0, "plan": 10.0}
+            available = {k: v for k, v in components.items() if v is not None}
+            readiness = None
+            if available:
+                total_weight = sum(weights[k] for k in available)
+                readiness = round(sum(v * weights[k] for k, v in available.items()) / total_weight)
+            if readiness is None:
+                band, advice = "لا تقييم بعد", "اعمل امتحان تشخيصي من المادة وبطاقات مراجعة — مفيش بيانات كفاية لتقدير الجاهزية."
+            elif readiness >= 80:
+                band, advice = "جاهز", "استمر في المراجعة المتباعدة حتى الامتحان."
+            elif readiness >= 60:
+                band, advice = "قريب من الجاهزية", "ركّز على الموضوعات الضعيفة والبطاقات المستحقة قبل الامتحان."
+            else:
+                band, advice = "يحتاج عمل", "ابدأ بمهام الخطة المتأخرة وامتحان تشخيصي يكشف الفجوات."
+            due_subject = sum(1 for c in cards if _parse_dt(c.get("due_at")) <= now)
+            rows.append({"subject": plan.get("subject", ""), "exam_date": plan.get("exam_date", ""),
+                         "days_left": days_left, "readiness": readiness, "band": band,
+                         "advice": advice, "components": components,
+                         "cards_due": due_subject,
+                         "weak_topics": [t["topic"] for t in topic_entries if t.get("weak")]})
+        return rows
+
+
     def daily_digest(self, day: date | None = None) -> dict[str, Any]:
         """Evidence-based study activity for one day: sessions, reviews, quiz attempts, gaps."""
         day = day or datetime.now().astimezone().date()
