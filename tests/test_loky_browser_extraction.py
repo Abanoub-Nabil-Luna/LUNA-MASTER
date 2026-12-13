@@ -123,3 +123,16 @@ def test_extraction_scripts_do_not_read_form_control_values():
     assert "el.value" not in _STRUCTURED_EXTRACT_SCRIPT
     assert "input','textarea','select','option" in _STRUCTURED_EXTRACT_SCRIPT
     assert "location.search" not in _STRUCTURED_EXTRACT_SCRIPT
+
+
+def test_article_extraction_preserves_paragraph_and_heading_boundaries():
+    page = FakePage({
+        "title": "Article",
+        "headings": [],
+        "links": [],
+        "content": "# Heading\n\nFirst paragraph.\n\nSecond paragraph.",
+        "blocks_extracted": 3,
+        "truncated": False,
+    })
+    result = json.loads(extract_article_page(page))
+    assert result["content"] == "# Heading\n\nFirst paragraph.\n\nSecond paragraph."
