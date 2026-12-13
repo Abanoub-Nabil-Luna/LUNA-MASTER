@@ -54,12 +54,17 @@ def get_sherpa_vad(
         float(os.getenv("LOKY_SHERPA_VAD_MIN_SILENCE_S", "0.9"))
         if min_silence_s is None else float(min_silence_s)
     )
-    silence_s = max(0.2, min(2.5, requested_silence))
-    threshold = max(
-        0.05,
-        min(0.99, float(os.getenv("LOKY_SHERPA_VAD_THRESHOLD", "0.5"))),
-    )
-    maximum = max(1.0, min(25.0, float(max_speech_s)))
+    try:
+        silence_s = max(0.2, min(2.5, requested_silence))
+        threshold = max(
+            0.05,
+            min(0.99, float(os.getenv("LOKY_SHERPA_VAD_THRESHOLD", "0.5"))),
+        )
+        maximum = max(1.0, min(25.0, float(max_speech_s)))
+    except (TypeError, ValueError):
+        raise SherpaVADSetupError(
+            "قيم Sherpa VAD الخاصة بالصمت والعتبة والمدة يجب أن تكون أرقامًا صالحة."
+        ) from None
     key = (str(model), silence_s, threshold, maximum)
     with _VAD_LOCK:
         if _VAD_INSTANCE is not None and _VAD_KEY == key:
@@ -188,6 +193,9 @@ def capture_utterance(
                     frame = np.pad(frame, (0, READ_SAMPLES - frame.size))
                 stream.accept_waveform(SAMPLE_RATE, frame)
 
+                completed = _drain_one_segment(vad, stream, np)
+                if completed is not None:
+                    return completed
                 try:
                     if vad.is_speech_detected(stream) and started_at is None:
                         started_at = now()
@@ -196,10 +204,6 @@ def capture_utterance(
                     # query. A finalized segment below still works; the wait
                     # timeout remains conservative.
                     pass
-
-                completed = _drain_one_segment(vad, stream, np)
-                if completed is not None:
-                    return completed
         return None
     except SherpaVADSetupError:
         raise
