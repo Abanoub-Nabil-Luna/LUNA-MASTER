@@ -29,12 +29,15 @@ DEFAULT_PORT = 8765
 PAIR_TTL = 120
 
 # Device permissions are granted by the desktop owner, never requested by the
-# phone client itself. PC control is deliberately excluded from pair defaults.
+# phone client itself. PC control is deliberately excluded from pair defaults,
+# and so is study sync: it moves personal study data between the owner's own
+# devices only after an explicit per-device grant.
 DEFAULT_DEVICE_SCOPES = frozenset({"chat", "history", "memory:read", "memory:write"})
-VALID_DEVICE_SCOPES = DEFAULT_DEVICE_SCOPES | {"pc:control"}
+VALID_DEVICE_SCOPES = DEFAULT_DEVICE_SCOPES | {"pc:control", "study:sync"}
 MAX_BODY = 64 * 1024
 MAX_BODY_PC = 12 * 1024 * 1024          # رفع ملف للكمبيوتر (حد الملف 8 ميجا بعد base64)
 MAX_BODY_IMAGES = 12 * 1024 * 1024      # شات بصور (الموبايل بيصغّرها قبل الإرسال)
+MAX_BODY_SYNC = 24 * 1024 * 1024        # حمولة مزامنة الدراسة (بطاقات/خطط/ملاحظات/جلسات)
 MAX_IMAGES = 4
 MAX_IMAGE_B64 = 4 * 1024 * 1024
 MAX_PDF_B64 = 9 * 1024 * 1024          # ملف PDF (الموبايل بيحدّه بـ 7 ميجا قبل base64)
@@ -641,6 +644,19 @@ class _Handler(BaseHTTPRequestHandler):
                                         "macs": mac_addresses() if self.mgr.pc_control and allowed else []})
             if method == "POST" and route == "/v1/pc":
                 return self._send(200, self.mgr.pc_action(self._body(MAX_BODY_PC), device=device))
+            if method == "GET" and route == "/v1/study/sync":
+                self.mgr._require_device_scope(device, "study:sync")
+                handler = self.mgr.h.get("study_sync_export")
+                if not callable(handler):
+                    return self._send(503, {"error": "ميزة مزامنة الدراسة غير متاحة هنا."})
+                return self._send(200, {"payload": handler()})
+            if method == "POST" and route == "/v1/study/sync":
+                self.mgr._require_device_scope(device, "study:sync")
+                handler = self.mgr.h.get("study_sync_import")
+                if not callable(handler):
+                    return self._send(503, {"error": "ميزة مزامنة الدراسة غير متاحة هنا."})
+                body = self._body(MAX_BODY_SYNC)
+                return self._send(200, {"report": handler(body.get("payload", {}))})
             if method == "POST" and route == "/v1/unpair":
                 self.mgr.revoke(device["id"])
                 return self._send(200, {"ok": True})
@@ -653,6 +669,9 @@ class _Handler(BaseHTTPRequestHandler):
             return self._send(503 if str(error) == "busy" else 500,
                               {"error": "LUNA مشغولة، حاول كمان لحظة." if str(error) == "busy" else str(error)[:300]})
         except Exception as error:  # ما نسيبش الخادم يقع بسبب طلب واحد
+            from study_sync import SyncError
+            if isinstance(error, SyncError):
+                return self._send(400, {"error": str(error)})
             return self._send(500, {"error": f"خطأ في LUNA: {type(error).__name__}"})
 
     def do_GET(self):

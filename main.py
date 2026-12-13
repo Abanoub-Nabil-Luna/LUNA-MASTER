@@ -208,6 +208,7 @@ from loky_speech import (record_utterance, transcribe as whisper_transcribe, war
 from lok_web import WebIntelligence  # بحث متعدد المصادر + قراءة صفحات + متصفحات + طقس وعملات
 from lok_model_router import ModelRouter, ModelRouterError  # توجيه اختياري بين مزودي النماذج
 from loky_study_suite import StudySuite, StudySuiteError
+import study_sync
 from luna_course_progress import CourseProgressStore
 from luna_file_search import search_user_files as _search_user_files
 from loky_media_study_tools import (MediaStudyTools, MediaStudyError, parse_mcq_answers, clean_reply_for_pdf,
@@ -6075,9 +6076,24 @@ def _mobile_chat(text, history, mode='chat', images=None, profile=''):
     return completion['text'] or 'لم يصل رد.'
 
 
+def _link_study_sync_export():
+    """حمولة مزامنة الدراسة لجهاز مربوط بصلاحية study:sync — بيانات الشخص لنفسه فقط."""
+    return study_sync.build_sync_payload(STUDY_SUITE)
+
+
+def _link_study_sync_import(payload):
+    """دمج حمولة مزامنة قادمة من جهاز مربوط — رفض SyncError يصل كخطأ 400 واضح."""
+    try:
+        return study_sync.import_sync_payload(STUDY_SUITE, payload)
+    except study_sync.SyncError as exc:
+        raise ValueError(str(exc)) from exc
+
+
 LINK = LinkManager(BASE_DIR, {'chat': _mobile_chat, 'facts': lambda: list(MEMORY['facts']),
                               'add_fact': lambda f: (_MOBILE_PROMPT.update(text=''), save_memory(f))[1],
-                              'delete_fact': lambda k: (_MOBILE_PROMPT.update(text=''), delete_memory(k))[1]})
+                              'delete_fact': lambda k: (_MOBILE_PROMPT.update(text=''), delete_memory(k))[1],
+                              'study_sync_export': _link_study_sync_export,
+                              'study_sync_import': _link_study_sync_import})
 
 
 def social_tick(first_open=False):
