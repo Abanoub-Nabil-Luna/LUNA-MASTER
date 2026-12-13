@@ -6,9 +6,12 @@
 
 > **دليل المعايرة الجديد:** `docs/plans/AVATAR_WINDOWS_CALIBRATION_RUNBOOK_AR.md` — تشخيص Windows، معاينة الصوت، منزلقات الشخصية، وخطوات القياس المرئي.
 
+> **تحقق بدون جهاز (13 ديسمبر 2026):** بُني باندل العارض محليًا بنجاح (Node 22.23.5، esbuild 0.25.5، three 0.186.0، three-vrm 3.6.1) بحجم 816.6KB، ونجحت 255 اختبار أفاتار على Linux بمنصة Qt offscreen مع تجاوز واحد متوقع لأصل `LUNA.glb` المولّد وقت البناء. التفاصيل: `docs/reports/LUNA_AVATAR_PHASE_A_OFFLINE_VERIFICATION_2026-12-13_AR.md`. هذا لا يغني عن هذه الجلسة: القبول البصري على Windows يظل شرط الإغلاق.
+
 ## 0) تجهيز الجلسة (10 دقائق)
 
 - [ ] تشغيل آخر حزمة `LUNA-Windows-x64.zip` من artifact آخر بناء ناجح في CI، أو التشغيل من المصدر: `pip install -r requirements.txt -r requirements-optional.txt` ثم `python main.py`.
+- [ ] لو التشغيل من المصدر: تشغيل `tools\build_luna_vrm_viewer.bat` مرة واحدة (يتطلب Node.js 22+) والتأكد من وجود `assets\luna_avatar\viewer.bundle.js` — حزمة CI تشمله جاهزًا، والعارض يرفض الإقلاع بدونه برسالة واضحة.
 - [ ] تسجيل نسخة الـVERSION ورقم commit المعروض في الحزمة.
 - [ ] إغلاق التطبيقات الثقيلة الأخرى وفتح Task Manager → Performance للمراقبة.
 
