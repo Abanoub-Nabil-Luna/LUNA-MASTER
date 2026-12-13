@@ -21,7 +21,7 @@ from PySide6.QtCore import QEvent, QObject, QTimer, Signal, Slot
 REQUIRED = ('CHAT_DATA', 'LOK', 'chat', 'proactive', 'window',
             'persist_chats', 'render_message_html', 'scroll_chat_to_end',
             'refresh_chat_list', 'refresh_sources_panel',
-            '_deliver_reminder_to_session', 'add_chat_message')
+            '_deliver_reminder_to_session', 'add_chat_message', 'AGENT_JOBS')
 _bound: dict = {}
 
 # أسماء الموديل المربوطة (تُقرأ داخل أجسام الجسور وقت التنفيذ فقط)
@@ -37,6 +37,7 @@ refresh_chat_list = None
 refresh_sources_panel = None
 _deliver_reminder_to_session = None
 add_chat_message = None
+AGENT_JOBS = None
 
 
 def bind(**services) -> None:
@@ -113,6 +114,17 @@ class _AgentJobCompletionBridge(QObject):
             "killed": "اتوقفت",
         }
         message = f"المهمة الخلفية {job_id} ({kind}) {labels[status]}. استخدم job_output لعرض النتيجة."
+        # استيقاظ الوكيل (خطة الإغلاق، مرحلة 3): عندما يطلب المنتج الاستيقاظ عند
+        # الاكتمال، تُلحق النتيجة نفسها (مقيدة) بمحادثة المالك ليراها النموذج في
+        # دوره التالي دون أي تنفيذ تلقائي للمهام. لا يُسلَّم شيء في إشعار عام.
+        if event.get("wake") and status == "completed":
+            try:
+                data = AGENT_JOBS.read_output(owner, job_id)
+                result_text = str(data.get("result", "")).strip()
+                if result_text:
+                    message += "\nالنتيجة:\n" + result_text[:1200]
+            except Exception as exc:
+                LOK.audit("job_wake_result_read_failed", {"error": type(exc).__name__})
         record = {"sender": "VEIO Jobs", "message": message}
         messages = session.get("messages")
         if not isinstance(messages, list):

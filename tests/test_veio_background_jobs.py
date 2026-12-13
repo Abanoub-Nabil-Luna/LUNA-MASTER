@@ -325,10 +325,13 @@ def test_main_registers_session_scoped_job_tools_and_background_pytest():
     end = agent_tools_src.index("\n    tools.extend([", start)
     body = agent_tools_src[start:end]
     assert "AGENT_JOBS.start(" in body
-    assert "subprocess.Popen(" in body
-    assert "subprocess.run(" not in body
-    assert "JobResult(" in body
-    assert "process.stdout.read(4096)" in body
+    assert "_make_pytest_job_runner(" in body
+    runner_start = agent_tools_src.index("    def _make_pytest_job_runner(target):")
+    runner_body = agent_tools_src[runner_start:start]
+    assert "subprocess.Popen(" in runner_body
+    assert "subprocess.run(" not in runner_body
+    assert "JobResult(" in runner_body
+    assert "process.stdout.read(4096)" in runner_body
     assert "AgentJobRegistry" in source
     assert "proactive.run_reminder_now(items[index]['id'])" in commands_src
 

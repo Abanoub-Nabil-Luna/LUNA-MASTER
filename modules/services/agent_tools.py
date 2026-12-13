@@ -260,6 +260,33 @@ def _build_agent_tools(privacy_local):
         job = outcome['job']
         return f"{outcome['outcome']}: {job['id']} [{job['status']}] — {job['label']}"
 
+    def job_resume(args):
+        """استعادة صريحة لمهمة متقطعة أعلن منتجها أنها قابلة للاستعادة — لا استئناف تلقائي أبدًا."""
+        job_id = str(args.get('job_id', '') or '').strip()
+        rows = AGENT_JOBS.list_interrupted(job_owner, limit=50)
+        row = next((item for item in rows if item['id'] == job_id), None)
+        if row is None:
+            return f'لا توجد مهمة متقطعة بهذا المعرف في جلسة المحادثة الحالية: {job_id}'
+        if not row.get('resumable'):
+            return (
+                f"المهمة {job_id} ليست مسجلة كقابلة للاستعادة؛ لا يمكن التحقق من أمان "
+                'تكرار آثارها الجانبية، فلن تُعاد إقلاعها.'
+            )
+        if row.get('kind') != 'pytest':
+            return f"لا يوجد منتج معروف لإعادة إقلاع المهام من النوع {row.get('kind')}."
+        target = str((row.get('params') or {}).get('target', '') or '')
+        runner = _make_pytest_job_runner(target)
+        if runner is None:
+            return f'تعذر بناء عدّاء الاختبار من الهدف المحفوظ ({target or "غير محفوظ"}).'
+        try:
+            outcome = AGENT_JOBS.resume(job_owner, job_id, runner)
+        except AgentJobError as exc:
+            return f'تعذرت الاستعادة: {exc}'
+        return (
+            f"استؤنفت المهمة {outcome['resume']} (المرة {outcome['resume_count']}). "
+            'نقطة التقدم المحفوظة انتقلت للعدّاء؛ استخدم job_output للمتابعة.'
+        )
+
     tools.extend([
         Tool('job_output', 'Read output and status for a background job owned by this chat session. Set wait=true to wait briefly for output or completion; a timeout never cancels the job.',
              {'job_id': 'job ID returned by a background task', 'wait': 'optional true/false', 'timeout_ms': 'optional wait from 0 to 60000'},
@@ -269,6 +296,8 @@ def _build_agent_tools(privacy_local):
         Tool('job_kill', 'Request cooperative cancellation of a background job belonging to this chat session. The job is marked killed only after the producer stops.',
              {'job_id': 'job ID to cancel', 'reason': 'optional short cancellation reason'},
              job_kill, risk='write', always_confirm=True),
+        Tool('job_resume', 'Explicitly re-run one interrupted background job that was registered as resumable (pytest runs only). Nothing is resumed automatically; this tool is the explicit owner-approved resume.',
+             {'job_id': 'interrupted job ID from job_list'}, job_resume, risk='write', always_confirm=True),
     ])
 
     def _owned_reminder(reminder_id):
@@ -750,22 +779,31 @@ def _build_agent_tools(privacy_local):
 
     _AGENT_RUN_PROJECT_TESTS_DESCRIPTION = 'Start pytest for one project test file or test folder as a background job. Project test code executes and requires approval before the process starts.'
 
-    def run_project_tests(args):
-        target = str(args.get('target', 'tests')).strip() or 'tests'
+    def _make_pytest_job_runner(target):
+        """ابنِ عدّاء pytest من مسار هدف متحقق منه — نفس المصنع للبدء والاستعادة،
+        فلا تُعاد إقلاع مهمة متقطعة إلا بنفس قواعد الأمان والتحقق."""
         test_path = _safe_project_path(target)
-        if not test_path.exists(): return 'مسار الاختبار غير موجود.'
-        if test_path.is_file() and test_path.suffix != '.py': return 'يمكن تشغيل اختبارات Python فقط.'
+        if test_path is None or not test_path.exists(): return None
+        if test_path.is_file() and test_path.suffix != '.py': return None
         if not (test_path.is_file() or test_path.is_dir()):
-            return 'مسار الاختبار ليس ملف Python أو مجلدًا.'
-        _require_agent_tool_permission("shell", "run_project_tests", _AGENT_RUN_PROJECT_TESTS_DESCRIPTION)
+            return None
         cmd = [sys.executable, '-m', 'pytest', '-q', str(test_path)]
 
         def _pytest_job(handle, cancel_event):
+            try:
+                handle.checkpoint({'kind': 'pytest', 'target': str(target), 'stage': 'started'})
+            except AgentJobError:
+                pass
             import time as _time
             process = subprocess.Popen(
                 cmd, cwd=str(_project_root), stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT, bufsize=0, shell=False,
             )
+            try:
+                handle.checkpoint({'kind': 'pytest', 'target': str(target), 'stage': 'running',
+                                   'pid': int(process.pid)})
+            except AgentJobError:
+                pass
             started_at = _time.monotonic()
             timed_out = False
             reader_error = []
@@ -827,10 +865,21 @@ def _build_agent_tools(privacy_local):
                 status='failed', detail=f'pytest exited with non-zero code {return_code}.',
             )
 
+        return _pytest_job
+
+    def run_project_tests(args):
+        target = str(args.get('target', 'tests')).strip() or 'tests'
+        _require_agent_tool_permission('shell', 'run_project_tests', _AGENT_RUN_PROJECT_TESTS_DESCRIPTION)
+        _pytest_job = _make_pytest_job_runner(target)
+        if _pytest_job is None:
+            return 'مسار الاختبار غير موجود أو ليس ملف Python أو مجلدًا.'
+        test_path = _safe_project_path(target)
         try:
             job_id = AGENT_JOBS.start(
                 'pytest', 'pytest ' + str(test_path.relative_to(_project_root)),
                 job_owner, _pytest_job,
+                resumable=True, idempotency_key='pytest:' + str(test_path.relative_to(_project_root)),
+                params={'target': str(test_path.relative_to(_project_root))},
             )
         except AgentJobError as exc:
             return f'تعذر بدء الاختبارات في الخلفية: {exc}'
@@ -839,6 +888,7 @@ def _build_agent_tools(privacy_local):
             'استخدم job_output لقراءة المخرجات أو الانتظار، وjob_list لمتابعة المهام. '
             'لن أعتبر الاختبارات ناجحة قبل ظهور الحالة completed ورمز خروج 0.'
         )
+
 
     tools.extend([
         Tool('list_project_files', 'List files inside the LOKY project folder only.', {'folder': 'relative folder, default .'}, list_project_files),

@@ -3533,8 +3533,24 @@ try:
 except Exception:
     AGENT_TASK_LIFECYCLE = AgentTaskLifecycle()
 atexit.register(AGENT_TASK_LIFECYCLE.close)
-AGENT_JOBS = AgentJobRegistry(max_workers=4, max_concurrent_per_owner=4, max_jobs=120)
+_AGENT_JOB_STORE = None
+try:
+    from veio_background_jobs import JobStore as _AgentJobStore
+    _AGENT_JOB_STORE = _AgentJobStore(BASE_DIR / 'lok_data' / 'agent_jobs.sqlite3')
+except Exception:
+    _AGENT_JOB_STORE = None
+AGENT_JOBS = AgentJobRegistry(max_workers=4, max_concurrent_per_owner=4, max_jobs=120,
+                              store=_AGENT_JOB_STORE)
 atexit.register(AGENT_JOBS.close)
+atexit.register(getattr(_AGENT_JOB_STORE, 'close', lambda: None))
+try:
+    # بعد إعادة التشغيل: أي حالة نشطة محفوظة تُعلَّم interrupted — لا إعادة تنفيذ تلقائية،
+    # والاستعادة تتم فقط عبر job_resume بموافقة صريحة لمهام أعلن منتجها قابلية الاستعادة.
+    _JOB_RECOVERY = AGENT_JOBS.recover()
+    if _JOB_RECOVERY.get('interrupted'):
+        LOK.audit('agent_jobs_recovered', _JOB_RECOVERY)
+except Exception:
+    pass
 
 
 _AGENT_JOB_COMPLETION_BRIDGE = _AgentJobCompletionBridge(window)
@@ -7039,6 +7055,7 @@ _bind_llm_wrappers_services(_MOBILE_PROMPT=_MOBILE_PROMPT,
                    build_system_prompt=build_system_prompt)
 _bind_ui_bridges(CHAT_DATA=chat_data(), LOK=LOK, chat=chat, proactive=proactive,
                  window=window, persist_chats=persist_chats,
+                 AGENT_JOBS=AGENT_JOBS,
                  render_message_html=render_message_html,
                  scroll_chat_to_end=scroll_chat_to_end,
                  refresh_chat_list=refresh_chat_list,

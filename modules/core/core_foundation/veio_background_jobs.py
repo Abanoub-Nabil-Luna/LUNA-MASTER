@@ -4,6 +4,15 @@ The registry owns identity, lifecycle, output retention and cancellation request
 Producers own the actual work and must cooperate with the cancellation Event.
 No producer receives implicit permissions: sensitive work must pass VEIO's
 existing central approval gate before the job is registered.
+
+Persistence (closeout plan, phase 3): an optional SQLite JobStore records job
+state so a restart can tell the owner what was interrupted. Recovery is
+explicit and safe by default: nothing is re-executed automatically — only
+producers that declared themselves ``resumable`` with an ``idempotency_key``
+can be resumed, and only by an explicit owner-scoped ``resume()`` call that
+re-admits the work through the same gates. The store mirrors the hash-chained
+store pattern of AgentTaskLifecycle and is best-effort: a store failure
+disables persistence without ever breaking a running job.
 """
 from __future__ import annotations
 
@@ -11,17 +20,25 @@ from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from threading import Condition, Event, RLock
 from typing import Any, Callable
+import json
 import re
+import sqlite3
 import uuid
 
 
 ACTIVE_STATES = {"queued", "running", "stopping"}
 TERMINAL_STATES = {"completed", "killed", "failed"}
+INTERRUPTED_STATE = "interrupted"
+PERSISTED_ACTIVE_STATES = ACTIVE_STATES  # states a restart must not trust
 _JOB_KIND = re.compile(r"^[a-z][a-z0-9_-]{0,23}$")
 _JOB_ID = re.compile(r"^[a-z][a-z0-9_-]{0,23}-[0-9a-f]{16}$")
 _STREAMS = {"stdout", "stderr", "log"}
+_MAX_CHECKPOINT_BYTES = 4 * 1024
+_MAX_PARAMS_BYTES = 4 * 1024
+_MAX_IDEMPOTENCY_CHARS = 128
 
 
 class AgentJobError(RuntimeError):
@@ -77,6 +94,191 @@ class _JobRecord:
     kill_requested: bool = False
     settled_event: Event = field(default_factory=Event)
     future: Future | None = None
+    resumable: bool = False
+    idempotency_key: str = ""
+    wake_on_complete: bool = False
+    checkpoint: dict[str, Any] = field(default_factory=dict)
+    params: dict[str, Any] = field(default_factory=dict)
+    resume_count: int = 0
+
+
+class JobStore:
+    """Best-effort SQLite persistence for background job records.
+
+    Mirrors the append-event pattern of AgentTaskLifecycle: state changes are
+    recorded with timestamps and the store is opened fail-closed. The registry
+    treats every store failure as "persistence disabled" — a job must never
+    fail because its history could not be written.
+    """
+
+    def __init__(self, path: str | Path):
+        self.path = Path(path).expanduser()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = RLock()
+        self._db: sqlite3.Connection | None = None
+        try:
+            db = sqlite3.connect(str(self.path), timeout=10, check_same_thread=False)
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("PRAGMA synchronous=FULL")
+            db.execute("PRAGMA busy_timeout=10000")
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS agent_jobs (
+                    job_id TEXT PRIMARY KEY,
+                    kind TEXT NOT NULL,
+                    label TEXT NOT NULL,
+                    owner TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    progress TEXT DEFAULT '',
+                    detail TEXT DEFAULT '',
+                    error_type TEXT DEFAULT '',
+                    result TEXT DEFAULT '',
+                    resumable INTEGER DEFAULT 0,
+                    idempotency_key TEXT DEFAULT '',
+                    wake_on_complete INTEGER DEFAULT 0,
+                    checkpoint_json TEXT DEFAULT '',
+                    params_json TEXT DEFAULT '',
+                    resume_count INTEGER DEFAULT 0,
+                    created_at TEXT,
+                    started_at TEXT,
+                    finished_at TEXT,
+                    updated_at TEXT
+                )
+            """)
+            db.execute("CREATE INDEX IF NOT EXISTS idx_agent_jobs_owner ON agent_jobs(owner, updated_at)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_agent_jobs_status ON agent_jobs(status)")
+            db.commit()
+            self._db = db
+        except sqlite3.Error:
+            if self._db is not None:
+                try:
+                    self._db.close()
+                except sqlite3.Error:
+                    pass
+            self._db = None
+
+    @property
+    def available(self) -> bool:
+        with self._lock:
+            return self._db is not None
+
+    def upsert(self, fields: dict[str, Any]) -> bool:
+        with self._lock:
+            if self._db is None:
+                return False
+            try:
+                self._db.execute(
+                    """
+                    INSERT INTO agent_jobs(
+                        job_id, kind, label, owner, status, progress, detail, error_type,
+                        result, resumable, idempotency_key, wake_on_complete,
+                        checkpoint_json, params_json, resume_count,
+                        created_at, started_at, finished_at, updated_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    ON CONFLICT(job_id) DO UPDATE SET
+                        status=excluded.status, progress=excluded.progress,
+                        detail=excluded.detail, error_type=excluded.error_type,
+                        result=excluded.result, checkpoint_json=excluded.checkpoint_json,
+                        params_json=excluded.params_json, resume_count=excluded.resume_count,
+                        started_at=excluded.started_at, finished_at=excluded.finished_at,
+                        updated_at=excluded.updated_at
+                    """,
+                    (
+                        str(fields["job_id"]), str(fields["kind"]), str(fields["label"]),
+                        str(fields["owner"]), str(fields["status"]),
+                        str(fields.get("progress", "")), str(fields.get("detail", "")),
+                        str(fields.get("error_type", "")), str(fields.get("result", "")),
+                        1 if fields.get("resumable") else 0,
+                        str(fields.get("idempotency_key", "")),
+                        1 if fields.get("wake_on_complete") else 0,
+                        json.dumps(fields.get("checkpoint") or {}, ensure_ascii=False, sort_keys=True),
+                        json.dumps(fields.get("params") or {}, ensure_ascii=False, sort_keys=True),
+                        int(fields.get("resume_count", 0)),
+                        str(fields.get("created_at", "")), str(fields.get("started_at", "")),
+                        str(fields.get("finished_at", "")), str(fields.get("updated_at", "")),
+                    ),
+                )
+                self._db.commit()
+                return True
+            except (sqlite3.Error, KeyError, TypeError, ValueError):
+                try:
+                    self._db.rollback()
+                except sqlite3.Error:
+                    pass
+                return False
+
+    def get(self, job_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            if self._db is None:
+                return None
+            try:
+                row = self._db.execute(
+                    "SELECT job_id,kind,label,owner,status,progress,detail,error_type,result,"
+                    "resumable,idempotency_key,wake_on_complete,checkpoint_json,params_json,"
+                    "resume_count,created_at,started_at,finished_at,updated_at "
+                    "FROM agent_jobs WHERE job_id=?",
+                    (str(job_id),),
+                ).fetchone()
+            except sqlite3.Error:
+                return None
+        return self._row(row)
+
+    def load_status(self, status: str, owner: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+        with self._lock:
+            if self._db is None:
+                return []
+            limit = max(1, min(int(limit), 200))
+            try:
+                if owner is None:
+                    rows = self._db.execute(
+                        "SELECT job_id,kind,label,owner,status,progress,detail,error_type,result,"
+                        "resumable,idempotency_key,wake_on_complete,checkpoint_json,params_json,"
+                        "resume_count,created_at,started_at,finished_at,updated_at "
+                        "FROM agent_jobs WHERE status=? ORDER BY updated_at DESC LIMIT ?",
+                        (str(status), limit),
+                    ).fetchall()
+                else:
+                    rows = self._db.execute(
+                        "SELECT job_id,kind,label,owner,status,progress,detail,error_type,result,"
+                        "resumable,idempotency_key,wake_on_complete,checkpoint_json,params_json,"
+                        "resume_count,created_at,started_at,finished_at,updated_at "
+                        "FROM agent_jobs WHERE status=? AND owner=? ORDER BY updated_at DESC LIMIT ?",
+                        (str(status), str(owner), limit),
+                    ).fetchall()
+            except sqlite3.Error:
+                return []
+        return [item for item in (self._row(row) for row in rows) if item is not None]
+
+    def _row(self, row: tuple | None) -> dict[str, Any] | None:
+        if row is None:
+            return None
+        try:
+            checkpoint = json.loads(row[12] or "{}")
+            params = json.loads(row[13] or "{}")
+        except (TypeError, ValueError):
+            checkpoint, params = {}, {}
+        if not isinstance(checkpoint, dict):
+            checkpoint = {}
+        if not isinstance(params, dict):
+            params = {}
+        return {
+            "job_id": str(row[0]), "kind": str(row[1]), "label": str(row[2]),
+            "owner": str(row[3]), "status": str(row[4]), "progress": str(row[5]),
+            "detail": str(row[6]), "error_type": str(row[7]), "result": str(row[8]),
+            "resumable": bool(row[9]), "idempotency_key": str(row[10]),
+            "wake_on_complete": bool(row[11]), "checkpoint": checkpoint,
+            "params": params, "resume_count": int(row[14] or 0),
+            "created_at": str(row[15]), "started_at": str(row[16]),
+            "finished_at": str(row[17]), "updated_at": str(row[18]),
+        }
+
+    def close(self) -> None:
+        with self._lock:
+            if self._db is not None:
+                try:
+                    self._db.close()
+                except sqlite3.Error:
+                    pass
+                self._db = None
 
 
 class JobHandle:
@@ -91,6 +293,20 @@ class JobHandle:
 
     def update_progress(self, value: Any) -> None:
         self._registry._progress(self.id, str(value))
+
+    def checkpoint(self, data: dict[str, Any]) -> None:
+        """Declare resumable progress; replaces the previous checkpoint atomically."""
+        self._registry._checkpoint(self.id, data)
+
+    @property
+    def previous_checkpoint(self) -> dict[str, Any]:
+        """Checkpoint carried from the interrupted run this job was resumed from."""
+        return self._registry._checkpoint_value(self.id)
+
+    @property
+    def idempotency_key(self) -> str:
+        """Stable key the producer can use to dedupe side effects after a resume."""
+        return self._registry._idempotency_value(self.id)
 
     @property
     def cancelled(self) -> bool:
@@ -112,6 +328,7 @@ class AgentJobRegistry:
         max_jobs: int = 100,
         retain_bytes: int = 256 * 1024,
         max_result_chars: int = 12_000,
+        store: JobStore | None = None,
     ):
         self.max_workers = max(1, min(int(max_workers), 16))
         self.max_concurrent_per_owner = max(1, min(int(max_concurrent_per_owner), 32))
@@ -128,6 +345,8 @@ class AgentJobRegistry:
         self._order: deque[str] = deque()
         self._listeners: list[Callable[[dict[str, Any]], None]] = []
         self._closed = False
+        self._draining = False
+        self._store: JobStore | None = store if isinstance(store, JobStore) else None
 
     def subscribe(self, callback: Callable[[dict[str, Any]], None]) -> Callable[[], None]:
         """Subscribe to owner-scoped lifecycle notices; payloads never contain job output."""
@@ -151,13 +370,16 @@ class AgentJobRegistry:
     @staticmethod
     def _settled_notice(record: _JobRecord) -> dict[str, Any]:
         # Do not include labels, output, result, errors or cancellation reasons.
-        return {
+        notice: dict[str, Any] = {
             "event": "job.settled",
             "job_id": record.job_id,
             "owner": record.owner,
             "kind": record.kind,
             "status": record.status,
         }
+        if record.wake_on_complete and record.status == "completed":
+            notice["wake"] = True
+        return notice
 
     def _emit_notice(self, payload: dict[str, Any]) -> None:
         with self._lock:
@@ -168,6 +390,34 @@ class AgentJobRegistry:
             except Exception:
                 # UI observers must never change a producer's completion outcome.
                 continue
+
+    def _persist(self, record: _JobRecord, *, status: str | None = None,
+                 detail: str | None = None) -> None:
+        """Best-effort store write; a failed write disables persistence, never the job."""
+        store = self._store
+        if store is None:
+            return
+        fields = {
+            "job_id": record.job_id, "kind": record.kind, "label": record.label,
+            "owner": record.owner, "status": status or record.status,
+            "progress": record.progress, "detail": detail if detail is not None else record.detail,
+            "error_type": record.error_type, "result": record.result,
+            "resumable": record.resumable, "idempotency_key": record.idempotency_key,
+            "wake_on_complete": record.wake_on_complete, "checkpoint": record.checkpoint,
+            "params": record.params, "resume_count": record.resume_count,
+            "created_at": record.created_at, "started_at": record.started_at,
+            "finished_at": record.finished_at, "updated_at": _now(),
+        }
+        try:
+            ok = store.upsert(fields)
+        except Exception:
+            ok = False
+        if not ok:
+            try:
+                store.close()
+            except Exception:
+                pass
+            self._store = None
 
     @staticmethod
     def _validate_owner(owner: Any) -> str:
@@ -197,6 +447,11 @@ class AgentJobRegistry:
         label: str,
         owner: str,
         runner: Callable[[JobHandle, Event], Any],
+        *,
+        resumable: bool = False,
+        idempotency_key: str = "",
+        wake_on_complete: bool = False,
+        params: dict[str, Any] | None = None,
     ) -> str:
         """Register and start one producer after owner, capacity and service preflight."""
         kind = str(kind or "").strip().lower()
@@ -208,6 +463,25 @@ class AgentJobRegistry:
             raise AgentJobError("Job label must contain 1-180 characters.", "JOB_LABEL_INVALID")
         if not callable(runner):
             raise AgentJobError("Job runner must be callable.", "JOB_RUNNER_INVALID")
+        resumable = bool(resumable)
+        idempotency_key = " ".join(str(idempotency_key or "").split())[:_MAX_IDEMPOTENCY_CHARS]
+        if resumable and not idempotency_key:
+            # A resumable job without an idempotency key could repeat side effects
+            # after recovery; the contract refuses it instead of trusting the producer.
+            raise AgentJobError(
+                "A resumable job requires an idempotency key.",
+                "JOB_IDEMPOTENCY_REQUIRED",
+            )
+        if params is None:
+            params = {}
+        if not isinstance(params, dict):
+            raise AgentJobError("Job params must be an object.", "JOB_PARAMS_INVALID")
+        try:
+            encoded_params = json.dumps(params, ensure_ascii=False, sort_keys=True, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise AgentJobError("Job params must contain finite JSON data.", "JOB_PARAMS_INVALID") from exc
+        if len(encoded_params.encode("utf-8")) > _MAX_PARAMS_BYTES:
+            raise AgentJobError("Job params exceed the 4 KiB limit.", "JOB_PARAMS_INVALID")
 
         with self._condition:
             if self._closed:
@@ -227,9 +501,14 @@ class AgentJobRegistry:
                                     "JOB_HISTORY_FULL")
 
             job_id = f"{kind}-{uuid.uuid4().hex[:16]}"
-            record = _JobRecord(job_id=job_id, kind=kind, label=label, owner=owner)
+            record = _JobRecord(
+                job_id=job_id, kind=kind, label=label, owner=owner,
+                resumable=resumable, idempotency_key=idempotency_key,
+                wake_on_complete=bool(wake_on_complete), params=params,
+            )
             self._jobs[job_id] = record
             self._order.append(job_id)
+            self._persist(record, detail="Job registered.")
             try:
                 record.future = self._executor.submit(self._run, job_id, runner)
             except Exception:
@@ -256,6 +535,7 @@ class AgentJobRegistry:
                 record.status = "running"
                 record.started_at = _now()
                 record.updated_at = record.started_at
+                self._persist(record)
                 self._condition.notify_all()
         if pre_start_notice is not None:
             self._emit_notice(pre_start_notice)
@@ -284,6 +564,13 @@ class AgentJobRegistry:
             current = self._jobs.get(job_id)
             if current is None or current.settled_event.is_set():
                 return
+            if self._closed:
+                if not self._draining:
+                    # Immediate shutdown already wrote the durable interrupted truth;
+                    # a late producer must not overwrite it with a post-close outcome.
+                    current.settled_event.set()
+                    self._condition.notify_all()
+                    return
             current.result = result
             current.error_type = error_type
             if current.kill_requested:
@@ -308,7 +595,38 @@ class AgentJobRegistry:
         record.finished_at = _now()
         record.updated_at = record.finished_at
         record.settled_event.set()
+        self._persist(record)
         self._condition.notify_all()
+
+    def _checkpoint(self, job_id: str, data: dict[str, Any]) -> None:
+        """Producer-declared resumable progress; replaces the previous checkpoint."""
+        if not isinstance(data, dict):
+            raise AgentJobError("A checkpoint must be an object.", "JOB_CHECKPOINT_INVALID")
+        try:
+            encoded = json.dumps(data, ensure_ascii=False, sort_keys=True, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise AgentJobError("A checkpoint must contain finite JSON data.",
+                                "JOB_CHECKPOINT_INVALID") from exc
+        if len(encoded.encode("utf-8")) > _MAX_CHECKPOINT_BYTES:
+            raise AgentJobError("A checkpoint exceeds the 4 KiB limit.", "JOB_CHECKPOINT_INVALID")
+        with self._condition:
+            record = self._jobs.get(job_id)
+            if record is None or record.status in TERMINAL_STATES:
+                return
+            record.checkpoint = json.loads(encoded)
+            record.updated_at = _now()
+            self._persist(record)
+            self._condition.notify_all()
+
+    def _checkpoint_value(self, job_id: str) -> dict[str, Any]:
+        with self._lock:
+            record = self._jobs.get(job_id)
+            return dict(record.checkpoint) if record is not None else {}
+
+    def _idempotency_value(self, job_id: str) -> str:
+        with self._lock:
+            record = self._jobs.get(job_id)
+            return record.idempotency_key if record is not None else ""
 
     def _append(self, job_id: str, text: str, stream: str) -> None:
         if stream not in _STREAMS:
@@ -367,7 +685,133 @@ class AgentJobRegistry:
                 for job_id in reversed(self._order)
                 if job_id in self._jobs and self._jobs[job_id].owner == owner
             ]
-            return rows[:limit]
+        # Interrupted jobs survive only in the store after a restart; merge them
+        # so the owner's agent can discover and resume them via job_list.
+        store = self._store
+        if store is not None:
+            seen = {row["id"] for row in rows}
+            for row in store.load_status(INTERRUPTED_STATE, owner=owner, limit=limit):
+                if row["job_id"] in seen:
+                    continue
+                rows.append({
+                    "id": row["job_id"], "kind": row["kind"], "label": row["label"],
+                    "status": row["status"], "progress": "", "detail": row["detail"],
+                    "created_at": row["created_at"], "started_at": row["started_at"],
+                    "finished_at": row["finished_at"], "output_offset": 0,
+                    "retained_bytes": 0, "error_type": row["error_type"],
+                    "resumable": row["resumable"], "wake_on_complete": row["wake_on_complete"],
+                    "checkpoint": row["checkpoint"], "resume_count": row["resume_count"],
+                })
+        return rows[:limit]
+
+    def list_interrupted(self, owner: str, limit: int = 30) -> list[dict[str, Any]]:
+        """Store-backed interrupted jobs for this owner, with resume metadata."""
+        owner = self._validate_owner(owner)
+        limit = max(1, min(int(limit), 100))
+        store = self._store
+        if store is None:
+            return []
+        rows = []
+        for row in store.load_status(INTERRUPTED_STATE, owner=owner, limit=limit):
+            rows.append({
+                "id": row["job_id"], "kind": row["kind"], "label": row["label"],
+                "status": row["status"], "detail": row["detail"],
+                "error_type": row["error_type"], "resumable": row["resumable"],
+                "idempotency_key": row["idempotency_key"],
+                "wake_on_complete": row["wake_on_complete"],
+                "checkpoint": row["checkpoint"], "params": row["params"],
+                "resume_count": row["resume_count"],
+                "created_at": row["created_at"], "finished_at": row["finished_at"],
+            })
+        return rows[:limit]
+
+    def resume(
+        self,
+        owner: str,
+        job_id: str,
+        runner: Callable[[JobHandle, Event], Any],
+    ) -> dict[str, Any]:
+        """Explicitly re-run one interrupted, resumable job under the same owner.
+
+        Nothing is resumed automatically: the caller re-admits the work through
+        this method (and through whatever approval flow led to it). The previous
+        checkpoint and idempotency key travel with the job so the producer can
+        avoid repeating side effects; the registry itself guarantees nothing
+        beyond keeping those values intact.
+        """
+        owner = self._validate_owner(owner)
+        job_id = self._validate_id(job_id)
+        if not callable(runner):
+            raise AgentJobError("Job runner must be callable.", "JOB_RUNNER_INVALID")
+        store = self._store
+        if store is None:
+            raise AgentJobError("Job persistence is unavailable; nothing can be resumed.",
+                                "JOB_STORE_UNAVAILABLE")
+        row = store.get(job_id)
+        if row is None or row["owner"] != owner:
+            raise AgentJobError("The job does not exist or has expired.", "JOB_NOT_FOUND")
+        if row["status"] != INTERRUPTED_STATE:
+            raise AgentJobError("Only interrupted jobs can be resumed.", "JOB_NOT_INTERRUPTED")
+        if not row["resumable"]:
+            # Never re-run a producer that did not declare itself safe to repeat.
+            raise AgentJobError(
+                "This job was not registered as resumable; its side effects cannot be "
+                "verified as safe to repeat.",
+                "JOB_NOT_RESUMABLE",
+            )
+        with self._condition:
+            if self._closed:
+                raise AgentJobError("Background job service is shutting down.", "JOB_SERVICE_CLOSED")
+            existing = self._jobs.get(job_id)
+            if existing is not None and existing.status in ACTIVE_STATES:
+                raise AgentJobError("This job is already active.", "JOB_ALREADY_ACTIVE")
+            self._prune_locked()
+            record = _JobRecord(
+                job_id=job_id, kind=row["kind"], label=row["label"], owner=owner,
+                resumable=True, idempotency_key=row["idempotency_key"],
+                wake_on_complete=row["wake_on_complete"],
+                checkpoint=dict(row["checkpoint"]), params=dict(row["params"]),
+                resume_count=int(row["resume_count"]) + 1,
+            )
+            self._jobs[job_id] = record
+            if job_id not in self._order:
+                self._order.append(job_id)
+            self._persist(record, detail="Resumed after VEIO restart.")
+            try:
+                record.future = self._executor.submit(self._run, job_id, runner)
+            except Exception:
+                self._jobs.pop(job_id, None)
+                try:
+                    self._order.remove(job_id)
+                except ValueError:
+                    pass
+                raise AgentJobError("The background worker could not be started.",
+                                    "JOB_START_FAILED") from None
+            self._condition.notify_all()
+            return {"resumed": job_id, "resume_count": record.resume_count,
+                    "checkpoint": dict(record.checkpoint)}
+
+    def recover(self) -> dict[str, Any]:
+        """After a restart: distrust persisted active states, mark them interrupted.
+
+        No work is re-executed here by design — producers that may have performed
+        side effects must never be silently restarted. Returns the counts the
+        application can surface to the owner.
+        """
+        store = self._store
+        if store is None:
+            return {"store": False, "interrupted": 0, "resumable": 0}
+        interrupted = 0
+        resumable = 0
+        for row in store.load_status("queued") + store.load_status("running") + store.load_status("stopping"):
+            fields = dict(row)
+            fields["status"] = INTERRUPTED_STATE
+            fields["detail"] = "توقفت عند إغلاق VEIO السابق؛ نقاط التقدم محفوظة."
+            if store.upsert(fields):
+                interrupted += 1
+                if row.get("resumable"):
+                    resumable += 1
+        return {"store": True, "interrupted": interrupted, "resumable": resumable}
 
     @staticmethod
     def _view(record: _JobRecord) -> dict[str, Any]:
@@ -384,6 +828,10 @@ class AgentJobRegistry:
             "output_offset": record.next_offset,
             "retained_bytes": record.retained_bytes,
             "error_type": record.error_type,
+            "resumable": record.resumable,
+            "wake_on_complete": record.wake_on_complete,
+            "checkpoint": dict(record.checkpoint),
+            "resume_count": record.resume_count,
         }
 
     def read_output(
@@ -506,6 +954,7 @@ class AgentJobRegistry:
                 outcome = "cancelled-before-start"
             else:
                 record.status = "stopping"
+                self._persist(record)
                 outcome = "cancellation-requested"
             self._condition.notify_all()
             result = {"outcome": outcome, "job": self._view(record)}
@@ -547,6 +996,7 @@ class AgentJobRegistry:
                 "jobs": len(self._jobs),
                 "active": sum(1 for item in self._jobs.values() if item.status in ACTIVE_STATES),
                 "closed": self._closed,
+                "persistence": self._store is not None and self._store.available,
                 "limits": {
                     "workers": self.max_workers,
                     "per_owner": self.max_concurrent_per_owner,
@@ -556,10 +1006,12 @@ class AgentJobRegistry:
 
     def close(self, wait: bool = False) -> None:
         settled_notices = []
+        interrupted_rows = []
         with self._condition:
             if self._closed:
                 return
             self._closed = True
+            self._draining = bool(wait)
             active = [item for item in self._jobs.values() if item.status in ACTIVE_STATES]
             for record in active:
                 record.cancel_event.set()
@@ -571,10 +1023,36 @@ class AgentJobRegistry:
                     settled_notices.append(self._settled_notice(record))
                 else:
                     record.status = "stopping"
+                    # The process is going away: the durable truth for this job is
+                    # "interrupted", not "stopping", so the next startup can surface
+                    # it (and resume it when the producer declared that safe).
+                    interrupted_rows.append(record)
+            self._persist_interrupted_locked(interrupted_rows)
             self._condition.notify_all()
         for notice in settled_notices:
             self._emit_notice(notice)
         self._executor.shutdown(wait=bool(wait), cancel_futures=True)
 
+    def _persist_interrupted_locked(self, records: list[_JobRecord]) -> None:
+        store = self._store
+        if store is None:
+            return
+        for record in records:
+            try:
+                store.upsert({
+                    "job_id": record.job_id, "kind": record.kind, "label": record.label,
+                    "owner": record.owner, "status": INTERRUPTED_STATE,
+                    "progress": record.progress, "detail": record.detail,
+                    "error_type": record.error_type, "result": record.result,
+                    "resumable": record.resumable, "idempotency_key": record.idempotency_key,
+                    "wake_on_complete": record.wake_on_complete, "checkpoint": record.checkpoint,
+                    "params": record.params, "resume_count": record.resume_count,
+                    "created_at": record.created_at, "started_at": record.started_at,
+                    "finished_at": "", "updated_at": _now(),
+                })
+            except Exception:
+                return
 
-__all__ = ["AgentJobRegistry", "AgentJobError", "JobHandle", "JobResult", "ACTIVE_STATES", "TERMINAL_STATES"]
+
+__all__ = ["AgentJobRegistry", "AgentJobError", "JobHandle", "JobResult", "JobStore",
+           "ACTIVE_STATES", "TERMINAL_STATES", "INTERRUPTED_STATE"]

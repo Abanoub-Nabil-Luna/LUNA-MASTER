@@ -13,7 +13,7 @@
 | Agent Loop | `modules/core/loky_agent_loop.py` | مُختبر على Linux | ربط بنُتائج تشغيل حية على Windows |
 | Agent Task Lifecycle | `modules/core/agent_task_lifecycle.py` + `tests/test_agent_task_lifecycle_persistence.py` | مُختبر على Linux | ربط بنُتائج تشغيل حية على Windows |
 | Session Event Store | `modules/core/core_foundation/veio_session_event_store.py` (أحداث الجلسة في الإسقاط + أحداث حية journal-only: turn_started/completed/failed/cancelled وtool_call_started/completed/failed وsession_forked عبر `record()`؛ الربط الحي: `main.py` في send_message/on_ai_reply/on_ai_error وأحداث أدوات ToolAgent عبر `modules/workers/background.py`) | جزئي — تقدم 2026-12-13 | أحداث turn/tool/fork تُسجل الآن حيًا (`tests/test_session_event_store_journal.py`)؛ المتبقي: fork كمسار مستخدم في الواجهة، وتحويل `chat_history.json` إلى مشتق من الأحداث |
-| Background Jobs | `modules/core/core_foundation/veio_background_jobs.py` (580 سطرًا؛ in-process فقط، لا persistence ولا restore ولا checkpoints) | جزئي | بناء التخزين والاستعادة الآمنة — المرحلة 3 |
+| Background Jobs | `modules/core/core_foundation/veio_background_jobs.py` (JobStore على sqlite في `lok_data/agent_jobs.sqlite3`: تخزين حالة + checkpoints بحد 4KiB + `resume()` صريح يتطلب `idempotency_key` + `recover()` يعلّم الصفوف الموروثة `interrupted` بلا إعادة تنفيذ + `wake_on_complete` يلحق نتيجة المهمة برسالة المالك؛ `run_project_tests` قابل للاستئناف عبر `_make_pytest_job_runner` وأداة `job_resume`) | مُختبر على Linux (28 اختبارًا: `tests/test_veio_background_jobs_persistence.py` + `tests/test_veio_background_jobs.py`) | قتل العملية أثناء مهمة فعلية وإعادة تشغيل واستئناف على Windows — شرط خروج المرحلة 3 |
 | الجدولة والتذكيرات | `modules/learning/proactive_engine.py` (reminders.json: one-shot/interval/daily/weekdays/Cron/RRULE/IANA/DST/run-now؛ 38 اختبارًا) | مُختبر على Linux | واجهة إدارة شاملة + سياسة catch-up قابلة للاختيار |
 | Plugin Runtime والتوقيع | `modules/core/loky_plugin_runtime.py` + `modules/core/loky_plugin_signatures.py` (WASM/Eryx + Sigstore) | مُختبر على Linux | Dependency resolver وprofiles وتراجع ذري — المرحلة 6/خارج نطاق المراحل الست الحالية |
 | مركز الإضافات | `modules/ui/veio_extensions_center.py` | مُختبر على Linux | قبول تفاعلي على Windows |
@@ -67,6 +67,9 @@
 **قيد ثابت من وثيقة DeepSeek:** لا تُستعاد عمليات قد تكون نفذت آثارًا جانبية؛ تُستعاد المهام القابلة للاستئناف الآمن فقط.
 
 **شرط الخروج:** قتل العملية أثناء مهمة، إعادة التشغيل، واستئناف المهمة بلا تكرار لأثر جانبي — مُثبت باختبار على Windows.
+
+**سجل التنفيذ:**
+- **2026-12-13 — طبقة الثبات (تمت على Linux):** `JobStore` (sqlite) داخل `veio_background_jobs.py` بنمط `AgentTaskLifecycle`؛ حقول `resumable`/`idempotency_key`/`wake_on_complete`/`checkpoint`/`params`/`resume_count` على `_JobRecord` مع persist في كل انتقال حالة. **لا auto-resume إطلاقًا:** `recover()` يعلّم الصفوف النشطة الموروثة `interrupted` فقط، والاستعادة عبر `resume(owner, job_id, runner)` الصريح للمهام `resumable=True` التي وجب عليها `idempotency_key` (`start` يفشل بـ`JOB_IDEMPOTENCY_REQUIRED` بدونه). الإغلاق الفوري (`wait=False`) يسجل `interrupted` في المخزن؛ الإغلاق المصرّف (`wait=True`) يسمح للعدّائين بsettle بحالتهم الحقيقية ويحدّث المخزن. جسر الإشعارات في `bridges.py` يقرأ النتيجة عبر `AGENT_JOBS` (مضاف لـREQUIRED) ويلحق أول 1200 حرف منها برسالة جلسة المالك عند `wake_on_complete`. أول منتج قابل للاستئناف: `run_project_tests` (pytest فقط، عبر `job_resume`). الاختبارات: `tests/test_veio_background_jobs_persistence.py` (10) + `tests/test_veio_background_jobs.py` (18).
 
 ## المرحلة 4 — فرق الوكلاء (Agent Teams)
 
