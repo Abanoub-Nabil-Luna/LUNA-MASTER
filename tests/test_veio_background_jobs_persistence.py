@@ -10,7 +10,6 @@ idempotency — لا إعادة تنفيذ تلقائية أبدًا — وأن 
 from __future__ import annotations
 
 import sqlite3  # noqa: F401  (used by the exploding-store test)
-import threading
 import time
 
 import pytest

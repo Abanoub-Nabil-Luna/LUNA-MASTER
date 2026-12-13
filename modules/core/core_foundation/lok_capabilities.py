@@ -15,10 +15,9 @@ import sqlite3
 import subprocess
 import tempfile
 import zipfile
-from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path, PurePosixPath
-from typing import Any, Iterable
+from typing import Any
 from loky_office_package import OfficePackageInspectionError, inspect_office_package
 
 
@@ -343,7 +342,6 @@ class DocumentReader:
     def _ocr_pdf(path: Path) -> str:
         import pypdfium2 as pdfium
         import pytesseract
-        from PIL import Image
         DocumentReader._configure_tesseract(pytesseract)
         pdf = pdfium.PdfDocument(str(path))
         chunks = []
@@ -1037,8 +1035,7 @@ class FormatConverter:
                 workbook.close()
             elif target_format == "pdf" and suffix in cls.NATIVE_TEXT_SUFFIXES:
                 from loky_media_study_tools import _font_pairs, _parse_blocks, _shape_arabic
-                from reportlab.lib import colors
-                from reportlab.lib.enums import TA_CENTER, TA_RIGHT
+                from reportlab.lib.enums import TA_RIGHT
                 from reportlab.lib.pagesizes import A4
                 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
                 from reportlab.lib.units import mm

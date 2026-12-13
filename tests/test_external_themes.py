@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from luna_design.external import EXTERNAL_THEMES, apply_external, is_external_theme
+from luna_design.external import apply_external, is_external_theme
 
 
 def test_known_external_names():

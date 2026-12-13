@@ -15,7 +15,6 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any
 
 DECISIONS = ('ignore', 'digest', 'notify', 'suggest', 'task')
 

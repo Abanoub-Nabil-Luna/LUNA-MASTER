@@ -17,7 +17,6 @@ fetched page is handed to the LLM as untrusted data, never as instructions.
 from __future__ import annotations
 
 import concurrent.futures
-import gzip
 import io
 import ipaddress
 import json

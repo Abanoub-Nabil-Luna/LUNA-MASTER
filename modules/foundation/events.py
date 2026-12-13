@@ -14,7 +14,7 @@ import copy
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Callable
+from typing import Callable
 
 # --- مخططات الأحداث القياسية (اسم → الحقول الإلزامية) ------------------------
 EVENT_SCHEMAS: dict = {

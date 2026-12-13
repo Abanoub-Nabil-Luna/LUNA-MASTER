@@ -16,7 +16,7 @@ import os
 import threading
 import urllib.request
 from urllib.parse import urlparse
-from typing import Any, Callable, Iterable
+from typing import Any, Callable
 
 RRF_K = 60
 MAX_EMBED_ITEMS = 200

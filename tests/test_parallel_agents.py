@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """اختبارات التشغيل المتوازي: قراءة فقط، ترتيب النتائج، ومرفض الكتابة."""
 import sys
-import types
 from pathlib import Path
 
 import pytest

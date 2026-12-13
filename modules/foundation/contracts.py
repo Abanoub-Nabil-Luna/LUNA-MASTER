@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, asdict
-from typing import Any
 
 # إصدار دلالي صارم: MAJOR.MINOR.PATCH (+ -معاينة/رقم بناء اختياريًا).
 _SEMVER_RE = re.compile(

@@ -20,7 +20,6 @@ import json
 import os
 import shlex
 import subprocess
-import time
 
 KNOWN_SERVICES = ('gateway', 'livekit', 'pipecat')
 

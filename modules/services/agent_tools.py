@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import subprocess
 import sys
 import threading
@@ -702,7 +701,7 @@ def _build_agent_tools(privacy_local):
             folder_path = _safe_project_path(raw_folder)
             if not folder_path.is_dir():
                 return 'المسار المحدد ليس مجلدًا.'
-            from loky_project_map import ProjectMapError, build_project_symbol_map
+            from loky_project_map import build_project_symbol_map
             result = build_project_symbol_map(
                 _project_root,
                 raw_folder,
@@ -1134,7 +1133,6 @@ def _build_agent_tools(privacy_local):
     if not privacy_local and _screen_local_allowed() and os.name == 'nt':
         try:
             from modules.core.integrations.loky_office_com import (
-                OfficeAutomationError as _OfficeAutomationError,
                 WindowsOfficeBridge as _WindowsOfficeBridge,
             )
             _office_ready, _office_reason = _WindowsOfficeBridge.is_available()

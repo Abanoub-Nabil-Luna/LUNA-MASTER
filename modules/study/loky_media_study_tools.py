@@ -9,7 +9,6 @@ only called when the user explicitly invokes the matching command.
 from __future__ import annotations
 
 import base64
-import asyncio
 import html
 import json
 import os
@@ -176,7 +175,7 @@ def create_pdf(project_dir: str | Path, title: str, sections: Iterable[tuple[str
         from reportlab.pdfbase import pdfmetrics
         from reportlab.pdfbase.ttfonts import TTFont
         from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Image as RLImage,
-                                        PageBreak, KeepTogether, HRFlowable)
+                                        KeepTogether, HRFlowable)
     except ImportError as exc:
         raise MediaStudyError("إنشاء PDF يحتاج reportlab. ثبّت requirements.txt أولًا.") from exc
 

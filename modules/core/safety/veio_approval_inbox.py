@@ -19,7 +19,6 @@ import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Any
 
 from modules.foundation.events import EventBus
 from modules.foundation.permissions import PermissionDenied, PermissionManager

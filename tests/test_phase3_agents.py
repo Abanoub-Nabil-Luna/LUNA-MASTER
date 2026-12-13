@@ -1,6 +1,5 @@
 # Phase 3: TaskOrchestrator extensions (cancel/priority/recovery/progress/autonomy),
 # MemoryPlus (SemanticMemory.observe) and agent council wiring guards.
-import json
 from pathlib import Path
 
 from loky_foundation import (

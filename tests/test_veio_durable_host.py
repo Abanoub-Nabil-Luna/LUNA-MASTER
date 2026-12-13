@@ -9,7 +9,6 @@ import time
 import pytest
 
 from modules.foundation.events import EventBus
-from modules.foundation.permissions import PermissionManager
 from modules.core.veio_durable_runner import (DurableRunner,
                                               DurableRunnerError)
 from modules.host.veio_background_host import (BackgroundHost,

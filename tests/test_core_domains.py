@@ -5,7 +5,6 @@
 مع الخريطة، سلامة طبقة التوافق (الاستيراد المسطّح = وحدة التنفيذ نفسها
 بلا ازدواج حالة)، وعدم رجوع وحدات التنفيذ إلى مسارات قديمة.
 """
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -15,7 +14,7 @@ CORE = ROOT / 'modules' / 'core'
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(CORE))
 
-from tools.core_domain_map import classify, external_import_counts  # noqa: E402
+from tools.core_domain_map import classify  # noqa: E402
 
 MEMORY_MODULES = (
     'loky_archive_index', 'loky_context', 'loky_correction_learning',

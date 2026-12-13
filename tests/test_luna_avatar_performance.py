@@ -14,7 +14,6 @@ from luna_avatar_performance import (  # noqa: E402
     EFFECTS_LEVELS,
     IDLE_MOTION_LEVELS,
     PROFILE_NAMES,
-    AvatarPerformanceProfile,
     build_profile,
     resolve_profile,
     suggest_profile,

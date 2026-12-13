@@ -6,7 +6,6 @@ without actually making a consented test request.
 """
 from __future__ import annotations
 import importlib.util
-import json
 import os
 import py_compile
 from pathlib import Path

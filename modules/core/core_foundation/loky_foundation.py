@@ -14,7 +14,8 @@ import tempfile
 import threading
 import time
 import uuid
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
+from dataclasses import asdict as asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -28,8 +29,8 @@ from modules.foundation.tasks import (
     ORCH_RUNNING,
     ORCH_WAITING_APPROVAL,
     ORCHESTRATOR_STATES,
-    ORCHESTRATOR_STEP_TRANSITIONS,
-    ORCHESTRATOR_TASK_TRANSITIONS,
+    ORCHESTRATOR_STEP_TRANSITIONS as ORCHESTRATOR_STEP_TRANSITIONS,
+    ORCHESTRATOR_TASK_TRANSITIONS as ORCHESTRATOR_TASK_TRANSITIONS,
     ORCHESTRATOR_TERMINAL_STATES,
     legal_orchestrator_transition,
 )

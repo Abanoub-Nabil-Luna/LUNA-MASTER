@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 FEATURE_ID = "LOKY-046"
 FEATURE_NAME = "التحكم بإيماءات اليد"

@@ -12,7 +12,6 @@ import pytest
 from luna_retention import (
     DEFAULT_LOG_DAYS,
     enforce_log_retention,
-    purge_closed_session_recordings,
     startup_sweep,
     trim_jsonl,
 )

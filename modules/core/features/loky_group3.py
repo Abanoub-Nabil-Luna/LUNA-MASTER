@@ -2,10 +2,9 @@
 Sensitive actions are previewed first; no arbitrary code or extensions are executed.
 """
 from __future__ import annotations
-import hashlib, json, os, re, shutil, subprocess, sys, webbrowser
-from datetime import datetime, timedelta, timezone
+import hashlib, json, os, re, shutil, webbrowser
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 FEATURES = [
  (21, 'ذاكرة الأحداث الزمنية', 'temporal_event_memory'),

@@ -2,7 +2,6 @@
 """اختبارات مركز التكاملات الموحد + صندوق الموافقات (بوابة الصلاحيات إلزامية)."""
 from __future__ import annotations
 
-import threading
 import time
 
 import pytest
@@ -12,15 +11,13 @@ from modules.foundation.permissions import (PermissionDenied,
                                             PermissionManager)
 from modules.core.veio_approval_inbox import (ApprovalInbox,
                                               ApprovalInboxError)
-from modules.integration.veio_connectors import (ActionRegistry,
-                                                 AppCatalog, ConnectorAction,
+from modules.integration.veio_connectors import (ConnectorAction,
                                                  ConnectorError,
                                                  ConnectorProvider,
                                                  ConnectorTrigger,
                                                  ConnectionManager,
                                                  McpConnectorProvider,
-                                                 RateLimiter, TriggerRegistry,
-                                                 VeioIntegrationHub,
+                                                 RateLimiter, VeioIntegrationHub,
                                                  retry_with_backoff)
 
 

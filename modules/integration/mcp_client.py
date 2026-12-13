@@ -17,7 +17,6 @@ import subprocess
 import threading
 
 import luna_gate
-from modules.foundation.permissions import PermissionDenied
 
 PROTOCOL_VERSION = '2024-11-05'
 CLIENT_INFO = {'name': 'veio-mcp-client', 'version': '0.1.0'}

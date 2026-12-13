@@ -7,7 +7,6 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from PIL import Image
 
-import loky_media_study_tools as m
 from loky_media_study_tools import MediaStudyError, MediaStudyTools
 
 

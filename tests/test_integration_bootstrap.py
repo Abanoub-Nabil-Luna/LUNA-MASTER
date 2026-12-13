@@ -16,7 +16,6 @@ import ast
 import os
 import sys
 import tempfile
-import threading
 from pathlib import Path
 
 import pytest
@@ -24,7 +23,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'modules' / 'core'))
 
-from modules.foundation.events import EVENT_SCHEMAS, EventBus
+from modules.foundation.events import EVENT_SCHEMAS
 from modules.foundation.permissions import (
     APPROVAL_REQUIRED, PermissionDenied, PermissionManager,
 )

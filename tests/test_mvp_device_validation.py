@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -18,7 +18,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from loky_memory_plus import SemanticMemory                      # CAP-long_term_memory
-from loky_context import ContextManager, estimate_tokens, total_tokens  # CAP-short_term_memory
+from loky_context import ContextManager, total_tokens  # CAP-short_term_memory
 from loky_notify import due_events, render                        # CAP-reminders (محرك الإشعارات)
 from loky_safety_net import daily_backup                          # CAP-backup_restore
 from loky_agents import route, Orchestrator                       # CAP-task/multi_step_planning

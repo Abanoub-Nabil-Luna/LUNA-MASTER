@@ -1,6 +1,4 @@
 """Tests for safe installed-app discovery and launch command routing."""
-from pathlib import Path
-from unittest.mock import patch
 
 import computer_control as cc
 

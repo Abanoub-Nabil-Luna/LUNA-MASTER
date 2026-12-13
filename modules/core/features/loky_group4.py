@@ -2,10 +2,9 @@
 All automation is explicit, inspectable and confirmation-gated; no hidden background execution.
 """
 from __future__ import annotations
-import json, os, uuid, hashlib
+import json, os, uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 FEATURES = [
  (36, 'مركز القيادة الموحد', 'unified_command_center'),

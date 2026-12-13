@@ -8,26 +8,19 @@
 """
 from __future__ import annotations
 
-from PySide6.QtCore import (Qt, QTimer, QThread, Signal, Slot, QUrl, QPointF, QRectF, QObject,
-                            QPropertyAnimation, QEasingCurve, QAbstractAnimation, QEvent)
+from PySide6.QtCore import (QTimer)
 from PySide6.QtWidgets import (
-    QApplication, QWidget, QDialog, QLabel, QVBoxLayout, QHBoxLayout, QTextEdit,
-    QLineEdit, QPushButton, QFrame, QComboBox, QScrollArea, QSlider,
-    QStackedWidget, QSizePolicy, QStyle, QFileDialog, QListWidget,
-    QListWidgetItem, QTextBrowser, QCheckBox, QSplitter, QMessageBox, QMenu, QTabWidget, QInputDialog,
-    QGridLayout, QToolButton, QGraphicsDropShadowEffect
+    QFileDialog
 )
 from loky_persona import (
-    DEFAULT as PERSONA_DEFAULT, LABELS as PERSONA_LABELS, persona_values,
-    persona_guidance, handle_command as persona_command, persona_speech_speed,
+    DEFAULT as PERSONA_DEFAULT,
 )
 from luna_avatar_performance import resolve_profile
 from luna_voice_profiles import (
-    VOICE_OPTIONS, DEFAULT_VOICE, DEFAULT_PODCAST_VOICES,
-    speaker_id_from_name, speaker_label, sanitize_voice_state, voicetut_checkpoint_status,
+    DEFAULT_VOICE, voicetut_checkpoint_status,
 )
 from pathlib import Path
-import sys, os, html, json, re, uuid, psutil, subprocess, asyncio, tempfile, threading, time
+import os, psutil
 
 REQUIRED = (
     'CAPABILITIES',

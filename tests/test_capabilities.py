@@ -4,7 +4,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from lok_assistant_profiles import AssistantProfileManager, PROFILES
+from lok_assistant_profiles import AssistantProfileManager
 from lok_capabilities import (
     BackupManager, CapabilityRegistry, DocumentReader, LocalKnowledgeBase,
     PluginRegistry, VSCodeTools, FileSafetyInspector, UsageAnalytics, safe_calculate,

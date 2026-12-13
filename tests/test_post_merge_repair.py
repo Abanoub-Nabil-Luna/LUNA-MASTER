@@ -41,7 +41,7 @@ import luna_gate
 import loky_computer_agent
 import loky_control_sessions
 from modules.integration.permissions_bridge import (
-    LEGACY_GATE_TO_CENTRAL, central_permissions_for_gate,
+    central_permissions_for_gate,
     make_central_sync_callback, sync_legacy_gate,
 )
 

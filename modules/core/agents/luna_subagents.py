@@ -17,7 +17,7 @@ import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from loky_safety_net import sanitize_log_text
 

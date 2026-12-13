@@ -6,11 +6,9 @@ import threading
 
 import pytest
 
-from modules.foundation.events import EVENT_SCHEMAS, Event, EventBus, EventError
+from modules.foundation.events import EVENT_SCHEMAS, EventBus, EventError
 from modules.foundation.tasks import (
-    CANCELLED, COMPLETED, CREATED, FAILED, IllegalTransition, PLANNING, READY,
-    RUNNING, TASK_STATES, TASK_TRANSITIONS, TERMINAL_STATES, VERIFYING,
-    WAITING_FOR_APPROVAL, Task, TaskRunner,
+    CANCELLED, COMPLETED, CREATED, FAILED, IllegalTransition, RUNNING, TASK_STATES, TASK_TRANSITIONS, TERMINAL_STATES, WAITING_FOR_APPROVAL, Task, TaskRunner,
 )
 
 
