@@ -42,14 +42,19 @@ def _model_path() -> Path:
     return path
 
 
-def get_sherpa_vad(*, max_speech_s: float = 25.0) -> Any:
+def get_sherpa_vad(
+    *,
+    max_speech_s: float = 25.0,
+    min_silence_s: float | None = None,
+) -> Any:
     """Load/cache the VAD detector from an existing local model, never from a URL."""
     global _VAD_INSTANCE, _VAD_KEY
     model = _model_path()
-    silence_s = max(
-        0.2,
-        min(2.5, float(os.getenv("LOKY_SHERPA_VAD_MIN_SILENCE_S", "0.9"))),
+    requested_silence = (
+        float(os.getenv("LOKY_SHERPA_VAD_MIN_SILENCE_S", "0.9"))
+        if min_silence_s is None else float(min_silence_s)
     )
+    silence_s = max(0.2, min(2.5, requested_silence))
     threshold = max(
         0.05,
         min(0.99, float(os.getenv("LOKY_SHERPA_VAD_THRESHOLD", "0.5"))),
@@ -134,7 +139,12 @@ def capture_utterance(
     wait_limit = max(0.1, min(60.0, float(wait_start_s)))
     speech_limit = max(1.0, min(25.0, float(max_s)))
     silence_ms = max(200, min(2_500, int(end_silence_ms)))
-    vad = detector if detector is not None else get_sherpa_vad(max_speech_s=speech_limit)
+    if stop.is_set():
+        return None
+    vad = detector if detector is not None else get_sherpa_vad(
+        max_speech_s=speech_limit,
+        min_silence_s=silence_ms / 1000.0,
+    )
     if stream_factory is None:
         try:
             import sounddevice as sd
@@ -147,14 +157,6 @@ def capture_utterance(
     stream = vad.create_stream()
     started_at = None
     segment_max_s = speech_limit
-    # The model's silence threshold is configured when cached; a changed
-    # end_silence_ms requires a new detector so the capture behavior is explicit.
-    if detector is None and abs(silence_ms / 1000.0 - float(
-        os.getenv("LOKY_SHERPA_VAD_MIN_SILENCE_S", "0.9")
-    )) > 0.001:
-        os.environ["LOKY_SHERPA_VAD_MIN_SILENCE_S"] = str(silence_ms / 1000.0)
-        vad = get_sherpa_vad(max_speech_s=segment_max_s)
-        stream = vad.create_stream()
 
     started_clock = now()
     try:
