@@ -176,18 +176,24 @@ class ProactiveJudge:
 def build_daily_brief(*, due_reminders: list | None = None,
                       pending_digest: list | None = None,
                       open_approvals: list | None = None,
+                      attention: list | None = None,
                       brief_id: str = 'brief',
                       now: datetime | None = None) -> dict:
     """Brief بداية اليوم — يجمع المصدات المحقونة فقط، بلا موديل وبلا اختراع بيانات.
 
     يبني فوق loky_briefing.build_briefing (نفس مبدأ الصدق: الغائب «غير متاح»).
+    `attention`: مهام دائمة متعثرة (فشل نهائي أو dead-letter) — أسطر حقيقية فقط.
     """
     from modules.core.loky_briefing import build_briefing as _core_briefing
 
     reminders = format_digest_lines(due_reminders, 'تذكيرات مستحقة')
     digest = format_digest_lines(pending_digest, 'أحداث مجمّعة')
     approvals = format_digest_lines(open_approvals, 'موافقات بانتظارك')
-    core = _core_briefing(tasks=reminders, events=approvals, notes=digest, now=now)
+    attention_lines = format_digest_lines(attention, 'مهمة متعثرة')
+    notes = digest
+    if attention_lines:
+        notes = list(digest or []) + list(attention_lines)
+    core = _core_briefing(tasks=reminders, events=approvals, notes=notes, now=now)
     core['brief_id'] = str(brief_id)[:80]
     return core
 
