@@ -1,0 +1,13 @@
+# -*- coding: utf-8 -*-
+"""طبقة توافق (المرحلة 4، دفعة 23 — مجال agents): التنفيذ الحقيقي في agents/luna_agent_teams.py.
+
+هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
+`luna_agent_teams` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
+الهوية والحالة و`__doc__` و`monkeypatch.setattr` تعمل كما لو كان الملف
+في مكانه الأصلي، بلا أي ازدواج.
+"""
+import importlib
+import sys
+
+_impl = importlib.import_module('agents.luna_agent_teams')
+sys.modules[__name__] = _impl
