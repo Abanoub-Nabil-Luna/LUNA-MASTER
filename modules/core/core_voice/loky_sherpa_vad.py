@@ -50,11 +50,11 @@ def get_sherpa_vad(
     """Load/cache the VAD detector from an existing local model, never from a URL."""
     global _VAD_INSTANCE, _VAD_KEY
     model = _model_path()
-    requested_silence = (
-        float(os.getenv("LOKY_SHERPA_VAD_MIN_SILENCE_S", "0.9"))
-        if min_silence_s is None else float(min_silence_s)
-    )
     try:
+        requested_silence = (
+            float(os.getenv("LOKY_SHERPA_VAD_MIN_SILENCE_S", "0.9"))
+            if min_silence_s is None else float(min_silence_s)
+        )
         silence_s = max(0.2, min(2.5, requested_silence))
         threshold = max(
             0.05,
