@@ -1120,6 +1120,135 @@ def _build_agent_tools(privacy_local):
                 Tool('screen_send_keys', 'Send one bounded keyboard shortcut or key sequence to one uniquely matched window (pywinauto type_keys syntax, maximum 80 characters, e.g. ^s, {ENTER}, {TAB}). Alt+F4 and closing windows are refused by design. The window is focused first; dispatch alone does not verify the resulting application state, so re-inspect the window before claiming success. Requires agent confirmation and the central app_control gate.', {'window_title': 'unique window title', 'keys': 'bounded key sequence, maximum 80 characters'}, screen_send_keys, risk='write', always_confirm=True),
             ])
 
+    # أتمتة Office المحلية (UFO COM patterns → VEIO-native adapter).
+    # لا تبدأ Word/Excel/PowerPoint ولا تفتح ملفات؛ تتصل بجلسة موجودة فقط.
+    if not privacy_local and _screen_local_allowed() and os.name == 'nt':
+        try:
+            from modules.core.integrations.loky_office_com import (
+                OfficeAutomationError as _OfficeAutomationError,
+                WindowsOfficeBridge as _WindowsOfficeBridge,
+            )
+            _office_ready, _office_reason = _WindowsOfficeBridge.is_available()
+        except Exception as _office_import_error:
+            _office_ready = False
+            _office_reason = f'تعذر تحميل Office COM: {type(_office_import_error).__name__}'
+
+        if _office_ready:
+            def _office_authorize(permission, tool_name, description):
+                _require_agent_tool_permission(permission, tool_name, description)
+
+            _office_bridge = _WindowsOfficeBridge(authorize=_office_authorize)
+
+            def _require_office_local():
+                if not _screen_local_allowed():
+                    raise RuntimeError('أتمتة Office المحلية متوقفة أو غير مصرّح بها الآن.')
+
+            def office_list_open_documents(args):
+                _require_office_local()
+                app = str(args.get('app', '')).strip()
+                return json.dumps(
+                    _office_bridge.list_open_documents(app),
+                    ensure_ascii=False,
+                )
+
+            def office_read_open_document(args):
+                _require_office_local()
+                app = str(args.get('app', '')).strip()
+                document_name = str(args.get('document_name', '')).strip()
+                try:
+                    max_chars = max(100, min(5000, int(args.get('max_chars', 2000))))
+                except (TypeError, ValueError):
+                    max_chars = 2000
+                result = _office_bridge.read_open_document(
+                    app, document_name, max_chars=max_chars
+                )
+                return json.dumps(result, ensure_ascii=False)
+
+            def office_append_word_text(args):
+                _require_office_local()
+                return _office_bridge.append_word_text(
+                    str(args.get('document_name', '')),
+                    str(args.get('text', '')),
+                )
+
+            def office_set_excel_cell(args):
+                _require_office_local()
+                return _office_bridge.set_excel_cell(
+                    str(args.get('workbook_name', '')),
+                    str(args.get('sheet_name', '')),
+                    str(args.get('address', '')),
+                    str(args.get('value', '')),
+                )
+
+            def office_add_powerpoint_slide(args):
+                _require_office_local()
+                return _office_bridge.add_powerpoint_slide(
+                    str(args.get('presentation_name', '')),
+                    str(args.get('title', '')),
+                    str(args.get('body', '')),
+                )
+
+            def office_save_open_document(args):
+                _require_office_local()
+                return _office_bridge.save_open_document(
+                    str(args.get('app', '')),
+                    str(args.get('document_name', '')),
+                )
+
+            tools.extend([
+                Tool(
+                    'office_list_open_documents',
+                    'List only names of currently open Word, Excel or PowerPoint documents. Connects to an existing Office process; never launches Office or opens a file. Requires local privacy permission.',
+                    {'app': 'word, excel, or powerpoint'},
+                    office_list_open_documents, risk='read',
+                    always_confirm=True, permission='privacy_read',
+                ),
+                Tool(
+                    'office_read_open_document',
+                    'Read a bounded preview from one already-open Word, Excel or PowerPoint document (maximum 5000 characters/cells/slides as bounded by the adapter). Credential-like values are redacted. Content may be sent to the selected AI provider for this task. Requires local privacy permission.',
+                    {'app': 'word, excel, or powerpoint',
+                     'document_name': 'exact name returned by office_list_open_documents',
+                     'max_chars': '100-5000, default 2000'},
+                    office_read_open_document, risk='read',
+                    always_confirm=True, permission='privacy_read',
+                ),
+                Tool(
+                    'office_append_word_text',
+                    'Append up to 2000 characters to one already-open Word document. This changes the in-memory document only; saving is a separate explicitly confirmed tool call. Requires app_control.',
+                    {'document_name': 'exact open Word document name',
+                     'text': 'text to append, maximum 2000 characters'},
+                    office_append_word_text, risk='write',
+                    always_confirm=True, permission='app_control',
+                ),
+                Tool(
+                    'office_set_excel_cell',
+                    'Set one A1-style cell in one already-open Excel workbook (maximum 2000 characters). This changes memory only; saving is separate. Requires app_control.',
+                    {'workbook_name': 'exact open workbook name',
+                     'sheet_name': 'exact worksheet name',
+                     'address': 'A1-style address, e.g. B3',
+                     'value': 'cell value as text, maximum 2000 characters'},
+                    office_set_excel_cell, risk='write',
+                    always_confirm=True, permission='app_control',
+                ),
+                Tool(
+                    'office_add_powerpoint_slide',
+                    'Add one title-and-content slide to an already-open PowerPoint presentation. This changes memory only; saving is separate. Requires app_control.',
+                    {'presentation_name': 'exact open presentation name',
+                     'title': 'slide title, maximum 180 characters',
+                     'body': 'slide body, maximum 2000 characters'},
+                    office_add_powerpoint_slide, risk='write',
+                    always_confirm=True, permission='app_control',
+                ),
+                Tool(
+                    'office_save_open_document',
+                    'Save one already-open Word, Excel or PowerPoint document to its existing path only. Does not perform Save As. Requires a separate explicit confirmation and app_control.',
+                    {'app': 'word, excel, or powerpoint',
+                     'document_name': 'exact name returned by office_list_open_documents'},
+                    office_save_open_document, risk='write',
+                    always_confirm=True, permission='app_control',
+                ),
+            ])
+
     # وكلاء متوازيون (اختياري، LOKY_PARALLEL_AGENTS=1): أداة قراءة فقط تشغّل
     # نداءات فرعية بالتوازي عبر loky_parallel_agents — أدوات الكتابة مرفوضة هناك.
     if os.getenv('LOKY_PARALLEL_AGENTS', '').strip().lower() in {'1', 'true', 'yes'}:
@@ -1160,15 +1289,10 @@ def _build_agent_tools(privacy_local):
         except Exception:  # noqa: BLE001
             from loky_browser_use import run_browser_task  # type: ignore
 
-        # وصف واحد للمنح عند القبول وللبوابة عند التنفيذ: الموافقات المربوطة بالوصف
-        # تطابق حرفيًا فقط، فلا يجوز أن يختلف نص بوابة التنفيذ عن نص الأداة الممنوح.
-        _BROWSER_TASK_DESCRIPTION = (
-            'Run a browser automation task via the browser-use engine (optional install).'
-        )
-
         def browser_task(args):
             _require_agent_tool_permission(
-                'app_control', 'browser_task', _BROWSER_TASK_DESCRIPTION)
+                'app_control', 'browser_task',
+                'تنفيذ مهمة متصفح آلية عبر browser-use — قد يفتح مواقع وينفذ إجراءات نيابة عنك.')
             out = run_browser_task(str(args.get('task', '')),
                                    max_steps=args.get('max_steps', 12))
             if out.get('ok'):
@@ -1176,7 +1300,7 @@ def _build_agent_tools(privacy_local):
             return 'FAILED: ' + str(out.get('error', ''))
 
         tools.append(Tool('browser_task',
-                          _BROWSER_TASK_DESCRIPTION,
+                          'Run a browser automation task via the browser-use engine (optional install).',
                           {'task': 'plain description of what to do in the browser',
                            'max_steps': 'safety cap on agent steps (1-30)'},
                           browser_task, risk='costly', always_confirm=True,
@@ -1184,17 +1308,10 @@ def _build_agent_tools(privacy_local):
 
     # أدوات خدمات الصوت المحلية (gateway/livekit/pipecat) خلف الصلاحية المركزية
     # app_control: تشغيل/إيقاف عمليات على جهازك — تأكيد حي دائمًا، ولا تثبيت حزم.
-    # وصف واحد للمنح عند القبول وللبوابة عند التنفيذ (تطابق حرفي للموافقات المربوطة).
-    _VOICE_SERVICE_START_DESCRIPTION = (
-        'Start a local voice service process (gateway/livekit/pipecat). Reports honest status.'
-    )
-    _VOICE_SERVICE_STOP_DESCRIPTION = (
-        'Stop a local voice service VEIO started (gateway/livekit/pipecat, or all).'
-    )
-
     def start_luna_voice_service(args):
         _require_agent_tool_permission(
-            'app_control', 'start_luna_voice_service', _VOICE_SERVICE_START_DESCRIPTION)
+            'app_control', 'start_luna_voice_service',
+            'تشغيل خدمة صوت محلية (gateway/livekit/pipecat) كعملية على جهازك.')
         out = VOICE_SERVICES.start(str(args.get('service', '')))
         if out.get('state') in ('running', 'already_running'):
             return f"الخدمة '{out.get('service')}' حالتها {out['state']} (PID: {out.get('pid')})."
@@ -1202,17 +1319,18 @@ def _build_agent_tools(privacy_local):
 
     def stop_luna_voice_service(args):
         _require_agent_tool_permission(
-            'app_control', 'stop_luna_voice_service', _VOICE_SERVICE_STOP_DESCRIPTION)
+            'app_control', 'stop_luna_voice_service',
+            'إيقاف خدمة صوت محلية بدأها VEIO (gateway/livekit/pipecat أو الكل).')
         out = VOICE_SERVICES.stop(str(args.get('service', '')))
         return f"الخدمة '{out.get('service')}' حالتها {out.get('state')}."
 
     tools.append(Tool('start_luna_voice_service',
-                      _VOICE_SERVICE_START_DESCRIPTION,
+                      'Start a local voice service process (gateway/livekit/pipecat). Reports honest status.',
                       {'service': 'one of: gateway, livekit, pipecat'},
                       start_luna_voice_service, risk='write', always_confirm=True,
                       permission='app_control'))
     tools.append(Tool('stop_luna_voice_service',
-                      _VOICE_SERVICE_STOP_DESCRIPTION,
+                      'Stop a local voice service VEIO started (gateway/livekit/pipecat, or all).',
                       {'service': 'one of: gateway, livekit, pipecat, all'},
                       stop_luna_voice_service, risk='write', always_confirm=True,
                       permission='app_control'))
