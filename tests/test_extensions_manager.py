@@ -98,6 +98,37 @@ def test_github_source_requires_trusted_https_github_origin():
     ) == ("acme", "skills", "main", "skills/demo-skill")
 
 
+def test_skill_provenance_records_exact_commit_sha(tmp_path):
+    class _RoutingSession:
+        def __init__(self, commit_sha, archive_bytes):
+            self.commit_sha = commit_sha
+            self.archive_bytes = archive_bytes
+            self.calls = []
+
+        def get(self, url, **kwargs):
+            self.calls.append((url, kwargs))
+            if url.startswith("https://api.github.com/"):
+                return _JsonResponse({"sha": self.commit_sha}, url)
+            return _FakeResponse(self.archive_bytes, url)
+
+    commit_sha = "b" * 40
+    session = _RoutingSession(commit_sha, _skill_zip())
+    manager, _, _, _ = _manager(tmp_path)
+    manager.http_session = session
+
+    preview = manager.preview_skill_from_github(
+        "https://github.com/acme/skills/tree/main/skills/demo-skill"
+    )
+    assert preview.commit_sha == commit_sha
+    assert "api.github.com" in session.calls[0][0]
+    assert session.calls[1][0].endswith(f"/zip/{commit_sha}")
+
+    manager.install_skill_preview(preview)
+    installed = tmp_path / "user-skills" / "demo-skill"
+    metadata = json.loads((installed / ".veio-extension.json").read_text(encoding="utf-8"))
+    assert metadata["commit_sha"] == commit_sha
+
+
 def test_preview_and_install_skill_without_executing_scripts(tmp_path):
     manager, registry, _, session = _manager(tmp_path)
     preview = manager.preview_skill_from_github(
@@ -106,7 +137,10 @@ def test_preview_and_install_skill_without_executing_scripts(tmp_path):
     assert preview.name == "demo-skill"
     assert preview.audit["status"] == "completed"
     assert any(path == "scripts/example.py" for path, _ in preview.files)
-    assert len(session.calls) == 1
+    assert preview.commit_sha is None
+    assert len(session.calls) == 2
+    assert "api.github.com" in session.calls[0][0]
+    assert "codeload.github.com" in session.calls[1][0]
 
     result = manager.install_skill_preview(preview)
     installed = tmp_path / "user-skills" / "demo-skill"
