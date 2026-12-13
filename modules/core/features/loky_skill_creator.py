@@ -14,9 +14,8 @@ import re
 import shutil
 import tempfile
 import zipfile
-from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any, Iterable
+from typing import Any
 
 from loky_skills import SkillRegistry, SkillRegistryError
 from loky_skill_security import scan_skill_directory, format_skill_audit
@@ -43,7 +42,6 @@ _ALLOWED_SUFFIXES = {
 _SENSITIVE_NAMES = {".env", ".npmrc", ".netrc", ".pypirc", "credentials.json"}
 _SKIP_DIRS = {".git", ".svn", ".hg", "__pycache__", "node_modules", ".venv", "venv"}
 _NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-_FRONTMATTER_NAME_RE = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 
 
 class SkillAuthoringError(ValueError):
@@ -439,6 +437,8 @@ def package_skill_draft(
     target = output / f"{key}.skill"
     if target.is_symlink():
         raise SkillAuthoringError("ملف الحزمة رابط رمزي؛ تم رفض الكتابة.")
+    if target.exists():
+        raise SkillAuthoringError("ملف الحزمة موجود بالفعل؛ لن يتم استبداله دون حذفه يدويًا.")
     files, total_bytes = _collect_draft_files(draft)
     selected = [(path, rel) for path, rel in files if not rel.startswith("evals/")]
     archive_bytes = 0
