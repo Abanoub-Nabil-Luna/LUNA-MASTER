@@ -117,7 +117,7 @@ class UtteranceSegmenter:
 
 
 def record_utterance(stop_event: threading.Event | None = None, wait_start_s: float = 8.0,
-                     max_s: float = 25.0, end_silence_ms: int = 900, device=None):
+                     max_s: float = 25.0, end_silence_ms: int | None = None, device=None):
     """يسجل جملة واحدة. الطاقة التكيفية افتراضية؛ Sherpa Silero اختياري وموديله محلي فقط."""
     vad_backend = os.getenv('LOKY_VAD_BACKEND', 'energy').strip().lower()
     if vad_backend in {'sherpa', 'sherpa-silero', 'silero'}:
@@ -137,7 +137,8 @@ def record_utterance(stop_event: threading.Event | None = None, wait_start_s: fl
     import sounddevice as sd
     stop_event = stop_event or threading.Event()
     q: queue.Queue = queue.Queue(maxsize=600)
-    seg = UtteranceSegmenter(end_silence_ms=end_silence_ms, max_ms=int(max_s * 1000))
+    effective_end_silence_ms = 900 if end_silence_ms is None else int(end_silence_ms)
+    seg = UtteranceSegmenter(end_silence_ms=effective_end_silence_ms, max_ms=int(max_s * 1000))
 
     def on_audio(indata, frames, timing, status):
         try:
