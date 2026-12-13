@@ -4,9 +4,9 @@
 بناء مجموعة أدوات ToolAgent الكاملة من بيئة main:
 - _agent_link: روابط ملفات المحلية داخل ردود الوكيل.
 - _luna_file_search_roots: جذور البحث في ملفات المستخدم.
-- _luna_course_progress_store / _get_luna_browser_agent: خدمات كسولية
-  (تهيئة عند أول استخدام فقط) لحالة التقدم ومتصفح LUNA — الحالتان
-  المخفيّتان (_LUNA_BROWSER_AGENT / _LUNA_COURSE_PROGRESS) انتقلتا مع
+- _luna_course_progress_store / _get_luna_browser_agent: خدمة كسولية لكل جلسة
+  (تهيئة عند أول استخدام فقط) لحالة التقدم ومتصفحات LUNA — الحالتان
+  المخفيّتان (_LUNA_BROWSER_SESSIONS / _LUNA_COURSE_PROGRESS) انتقلتا مع
   الوحدة لأنهما تُستخدمان داخل هذه الكتلة فقط، فلا انقسام حالة.
 - _format_course_progress: تنسيق تقدم المقررات.
 - _build_agent_tools: تجميع كل أدوات الوكيل (قراءة/كتابة/بحث/وسائط/وظائف).
