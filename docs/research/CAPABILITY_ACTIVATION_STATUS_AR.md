@@ -284,3 +284,15 @@ The feature is an explicit, bounded VEIO adaptation; it does not mean the full H
   claiming success.
 - The IntegrationHub `windows_ui_*` tools remain deliberately read-only; the capability
   registry rows for `pywinauto` and `windows_mcp` now reflect this wired control path.
+
+
+## Git Worktrees — مساحات برمجة معزولة للوكلاء
+
+- التنفيذ المملوك لـVEIO: `modules/core/luna_git_worktrees.py::LunaGitWorktreeManager`، ويستخدم Git CLI الأصلي دون استيراد محرك Cursor أو Antigravity أو Devin المغلق المصدر.
+- الأدوات المربوطة في `CapabilityRuntime`: `create_agent_worktree` و`list_agent_worktrees` و`remove_agent_worktree`.
+- يجب أن يكون المستودع المطلوب داخل مساحة العمل التي تم تمريرها إلى VEIO. تنشأ المساحات في مجلد شقيق مُدار بجوار جذر المستودع لتجنب تداخل Worktree داخل Worktree.
+- أسماء الفروع محصورة في `veio-agent/*`، ويُحوّل مرجع الأساس إلى commit SHA قبل إنشاء المساحة.
+- الإنشاء والإزالة يتطلبان موافقة حية وتصريح `fs_write`. القائمة قراءة فقط.
+- الإزالة لا تستخدم `--force`؛ أي مساحة بها تغييرات غير محفوظة تظل موجودة. ولا يحذف VEIO الفرع أو يدمجه أو يدفعه إلى GitHub.
+- إنشاء مساحة العمل لا يشغّل كوداً ولا يمنح الوكيل صلاحية shell. ربط كل مهمة فرعية بمساحة مستقلة، وتوجيه أدوات تعديل الملفات إلى جذر مساحة المهمة، والدمج بعد مراجعة واختبارات، ما زالت خطوات لاحقة.
+- الاختبارات: `tests/test_luna_git_worktrees.py` و`tests/test_luna_git_worktree_runtime.py`. يلزم تشغيلها في CI ثم إجراء اختبار على Windows قبل إعلان الجاهزية على جهاز المستخدم.
