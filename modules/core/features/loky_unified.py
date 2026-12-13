@@ -3,7 +3,7 @@
 LOKY unified architecture: 238 tracked items inside the 11 core systems.
 
 The project tracks two inventories:
-  * 160 approved catalogue features  (LOKY_ARCHITECTURE_MANIFEST_AR.json)
+  * 161 approved catalogue features  (LOKY_ARCHITECTURE_MANIFEST_AR.json)
   * 78 capabilities/skills           (lok_capabilities.FEATURES)
 The original 226 baseline requirements remain traceable; twelve capability-level
 extensions are tracked on top of that baseline. This module places every item
@@ -253,8 +253,8 @@ class UnifiedArchitecture:
         if tuple(sorted(self.systems)) != tuple(sorted(SYSTEM_IDS)):
             problems.append('الأنظمة الأساسية في الـ manifest لا تطابق الأنظمة الـ11 المعتمدة.')
         counts = self.counts()
-        if counts['catalog'] != 160:
-            problems.append(f"عدد ميزات الكتالوج {counts['catalog']} بدل 160.")
+        if counts['catalog'] != 161:
+            problems.append(f"عدد ميزات الكتالوج {counts['catalog']} بدل 161.")
         ids = [i['id'] for i in self.items]
         if len(ids) != len(set(ids)):
             problems.append('يوجد معرّف مكرر بين العناصر.')

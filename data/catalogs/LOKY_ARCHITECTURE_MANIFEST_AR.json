@@ -4,7 +4,7 @@
   "release": "integrated-foundation-2026-11-03",
   "created_at": "2026-11-03T19:54:41.067482+00:00",
   "counts": {
-    "approved_features": 160,
+    "approved_features": 161,
     "core_systems": 11,
     "groups": 15
   },
@@ -166,7 +166,7 @@
       "name": "المجموعة الخامسة عشرة: الإضافات الجديدة",
       "count": 7,
       "first_feature": 154,
-      "last_feature": 160
+      "last_feature": 161
     }
   ],
   "features": [

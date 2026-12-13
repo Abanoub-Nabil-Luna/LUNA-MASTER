@@ -34,7 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def _loky_093(_tmp=None, _root=None):
     arch = UnifiedArchitecture.from_project(REPO_ROOT, FEATURES)
     counts = arch.counts()
-    assert counts["catalog"] == 160
+    assert counts["catalog"] == 161
     assert counts["capabilities"] == len(FEATURES)
     assert counts["systems"] == 11
     tree = arch.by_owner()

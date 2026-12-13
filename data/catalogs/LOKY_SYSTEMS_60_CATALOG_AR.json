@@ -87,8 +87,8 @@
       "name_ar": "الدراسة",
       "category": "أساسي",
       "description": "تحليل المواد التعليمية والتلخيص والاختبارات والتعلم.",
-      "implementation_state": "partial",
-      "runtime_connected": false,
+      "implementation_state": "implemented_needs_device_test",
+      "runtime_connected": true,
       "verified": false
     },
     {
