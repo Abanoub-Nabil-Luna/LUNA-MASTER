@@ -22,6 +22,7 @@ def rec(name, ret=None):
         calls.append(name); return ret
     return f
 
+_route_attachments = []
 ns = {n: MagicMock() for n in {x.id for f in map(funcs.get, ['handle_media_study_command']) for x in ast.walk(f)
                                  if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Load)}}
 for n in dir(builtins): ns.pop(n, None)
@@ -29,7 +30,7 @@ ns.update(re=re, os=__import__('os'), Path=__import__('pathlib').Path, datetime=
           parse_export_request=ex.parse_export_request, parse_office_request=ex.parse_office_request,
           clean_reply_for_pdf=clean_reply_for_pdf, parse_image_request=parse_image_request,
           parse_image_generation_request=parse_image_generation_request, _PENDING_IMAGE={'waiting': False, 'count': 1}, OFFICE_LABELS={'docx': 'Word', 'pptx': 'PowerPoint', 'xlsx': 'Excel'},
-          PARTIAL_FEATURES=MagicMock(state={}), attached_files=[],
+          PARTIAL_FEATURES=MagicMock(state={}), attachments_ref=lambda: _route_attachments,
           NEW_FEATURES_HELP='help', AGENT_LEVEL_NAMES={'قراءة': 'read', 'سؤال': 'ask', 'تلقائي': 'auto'},
           AGENT_LEVEL_HELP={'read': 'r', 'ask': 'a', 'auto': 'u'})
 for name in ['add_chat_message', 'finish_attached_files', '_run_func', '_launch_media_study', '_launch_screen_explain',
@@ -57,7 +58,7 @@ exec(code, ns)
 handle = ns['handle_media_study_command']
 
 def route(text, attach=None, private=False):
-    calls.clear(); ns['attached_files'][:] = attach or []
+    calls.clear(); ns['attachments_ref']()[:] = attach or []
     ns['PARTIAL_FEATURES'].state = {'privacy_mode': 'private' if private else 'normal'}
     try:
         consumed = handle(text)

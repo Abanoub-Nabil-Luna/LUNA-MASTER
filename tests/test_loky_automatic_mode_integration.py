@@ -19,7 +19,7 @@ def test_mode_router_is_used_for_every_chat_request_and_focus_commands():
 
 
 def test_agent_delegation_uses_mode_decision_without_bypassing_existing_router():
-    assert "should_route_to_agent(message, has_attachments=bool(attached_files)) or mode_decision.requires_agent" in MAIN
+    assert "should_route_to_agent(message, has_attachments=bool(attachments_ref())) or mode_decision.requires_agent" in MAIN
     assert "_launch_tool_agent(full_message, mode_decision=mode_decision)" in MAIN
     assert "[LUNA AUTO MODE:" in MAIN
     assert "لا يمنح أي صلاحية إضافية" in MAIN

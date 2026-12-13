@@ -56,6 +56,8 @@ def load(base_dir, llm=None, privacy=None):
         match_voice_start_command = lambda text: None
         match_voice_stop_command = lambda text: None
     log = {'chat': [], 'launched': [], 'results': [], 'errors': []}
+    attachments = []
+    conversation = []
     ns = {
         're': re, 'Path': Path, 'datetime': datetime, 'QThread': QThread, 'Signal': Signal,
         'StudySuite': StudySuite, 'MediaStudyTools': MediaStudyTools, 'MediaStudyError': MediaStudyError,
@@ -69,8 +71,10 @@ def load(base_dir, llm=None, privacy=None):
         'MEDIA_STUDY': MediaStudyTools(base_dir, llm=llm),
         'MODEL_ROUTER': types.SimpleNamespace(provider='groq'),
         'PARTIAL_FEATURES': types.SimpleNamespace(state={'privacy_mode': privacy or 'normal'}),
-        'attached_files': [], 'conversation': [], 'media_study_worker': None,
+        'media_study_worker': None,
         'add_chat_message': lambda who, text, color=None: log['chat'].append((who, text)),
+        'attachments_ref': lambda: attachments,
+        'conversation_ref': lambda: conversation,
         'finish_attached_files': lambda: None, 'set_busy': lambda b: None,
         'notify_if_background': lambda *a, **k: None,
         'match_voice_start_command': match_voice_start_command,
