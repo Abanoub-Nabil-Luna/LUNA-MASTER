@@ -700,6 +700,23 @@ class MediaStudyWorker(QThread):
             elif self.mode == 'guided_answer':
                 session = study_suite.continue_guided_learning(self.payload.get('answer', ''))
                 result = f"## التعلم الموجّه — الخطوة {session['step']}\n" + session['messages'][-1]['content'] + '\n\nاكتب: إجابة الدرس: ثم إجابتك للمتابعة.'
+            elif self.mode == 'tutor_start':
+                pack = study_suite.start_tutor_session(self.payload.get('question', ''))
+                status = pack.get('status')
+                if status == 'unavailable_needs_model':
+                    raise MediaStudyError('جلسة المعلّم تحتاج نموذجًا نصيًا جاهزًا. تحقق من مزود LOKY ومفتاحه وحاول تاني.')
+                if status == 'unparseable_model_output':
+                    raise MediaStudyError('لم أستطع فهم مخرجات النموذج لهذه المسألة. جرّب صياغتها أو إعادة المحاولة.')
+                result = pack['messages'][-1]['content']
+            elif self.mode == 'tutor_answer':
+                session = study_suite.tutor_answer(self.payload.get('answer', ''))
+                result = session['messages'][-1]['content']
+            elif self.mode == 'tutor_hint':
+                session = study_suite.tutor_hint()
+                result = session['messages'][-1]['content']
+            elif self.mode == 'tutor_reveal':
+                session = study_suite.tutor_reveal()
+                result = session['messages'][-1]['content']
             elif self.mode == 'tutor_solve':
                 from loky_tutor_engine import TutorEngine
                 engine = TutorEngine(study_suite, getattr(study_suite, 'llm', None))

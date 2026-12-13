@@ -4737,6 +4737,26 @@ def handle_media_study_command(message):
         _launch_media_study('tutor_solve', {'question': tutor_match.group(1).strip()})
         return True
 
+    tutor_start_match = re.match(r'^(?:درّسني|درسني|علمني)\s*[:：]\s*(.+)$', text, re.I | re.S)
+    if tutor_start_match:
+        _launch_media_study('tutor_start', {'question': tutor_start_match.group(1).strip(),
+                                            'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:تلميح\s+(?:المعلّم|المعلم)|هات\s+تلميح|اديني\s+تلميح)$', text, re.I):
+        _launch_media_study('tutor_hint', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:اكشف|كشف)\s+(?:الخطوة|الحل)$', text, re.I):
+        _launch_media_study('tutor_reveal', {'privacy_local_only': privacy_local})
+        return True
+
+    tutor_answer_match = re.match(r'^(?:إجابة\s+المعلّم|اجابة\s+المعلم|إجابتي)\s*[:：]\s*(.+)$', text, re.I | re.S)
+    if tutor_answer_match:
+        _launch_media_study('tutor_answer', {'answer': tutor_answer_match.group(1).strip(),
+                                             'privacy_local_only': privacy_local})
+        return True
+
     if re.match(r'^(?:اعمل|أنشئ|انشئ|جهز)?\s*(?:درس علاجي|درس تكيفي|راجع نقاط ضعفي|علمني من أخطائي)$', text, re.I):
         _launch_media_study('adaptive_lesson', study_payload)
         return True

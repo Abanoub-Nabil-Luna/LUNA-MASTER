@@ -95,6 +95,7 @@ class StudySuite:
             "reports": self.root / "reports.json",
             "learner_profile": self.root / "learner_profile.json",
             "curriculum": self.root / "curriculum.json",
+            "tutor_sessions": self.root / "tutor_sessions.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -834,6 +835,7 @@ class StudySuite:
                 "mastery": mastery,
                 "weak": mastery < MASTERY_WEAK_THRESHOLD,
                 "hinted": int(entry.get("hinted_attempts", 0)),
+                "hinted_correct": int(entry.get("hinted_correct", 0)),
                 "revealed": int(entry.get("revealed_seen", 0)),
                 "raw_attempts": len(entry.get("raw_attempts", [])),
                 "recurring_errors": [{"type": kind, "count": count}
@@ -1005,6 +1007,192 @@ class StudySuite:
         session["updated_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
         self._save_rows("guided_sessions", rows)
         return session
+
+    # ------------------------------------------------------------- LOKY-161: جلسة المعلّم
+    def _active_tutor_session(self, session_id: str | None, rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+        if session_id:
+            return next((x for x in reversed(rows) if x.get("id") == session_id), None)
+        return next((x for x in reversed(rows) if x.get("status") == "active"), None)
+
+    def start_tutor_session(self, question: str, *, source_id: str = "") -> dict[str, Any]:
+        """جلسة معلّم تفاعلية: خطوة واحدة في كل مرة، والطالب يجرب قبل أي كشف.
+
+        بلا نموذج أو بمخرجات فاسدة تُعاد حالة صادقة (unavailable_needs_model /
+        unparseable_model_output) — والوظائف المحلية (التحقق الحسابي والتلميح
+        الآمن) تعمل دائمًا على أي جلسة محفوظة."""
+        from loky_tutor_engine import TutorEngine, _SAFE_HINT, hint_leaks_answer
+        question = str(question or "").strip()
+        if not question:
+            raise ValueError("اكتب المسألة أولًا.")
+        engine = TutorEngine(self, self.llm)
+        pack = engine.solve_stepwise(question)
+        if pack.get("status") not in ("ok", "ok_with_failed_steps"):
+            return pack
+        source = self.get_source(source_id) if source_id else None
+        steps = [{"n": s["n"], "explanation": s.get("explanation", ""),
+                  "expression": s.get("expression", ""), "result": s.get("result"),
+                  "computed": s.get("computed", s.get("result"))}
+                 for s in pack.get("steps", [])]
+        hint = str(pack.get("hint", "") or _SAFE_HINT)
+        leaked, _ = hint_leaks_answer(hint, str(pack.get("answer", "")))
+        if leaked:
+            hint = _SAFE_HINT
+        first = steps[0] if steps else None
+        lines = ["## جلسة المعلّم — نحل مع بعض خطوة بخطوة"]
+        if pack.get("givens"):
+            lines.append("**المعطيات:** " + "؛ ".join(pack["givens"]))
+        if pack.get("required"):
+            lines.append("**المطلوب:** " + str(pack["required"]))
+        if first:
+            lines.append(f"\n**الخطوة 1 من {len(steps)}:** {first['explanation']}")
+            lines.append("\nجرّب تحسب ناتج الخطوة بنفسك واكتب: `إجابة المعلّم: <ناتجك>` — أو اطلب `تلميح المعلّم`.")
+        session = {"id": uuid.uuid4().hex[:12], "status": "active",
+                   "question": question[:700], "source_id": str(source_id or "")[:32],
+                   "subject": str(source.get("subject") or "")[:100] if source else "",
+                   "feature": pack.get("feature"), "verification_engine": pack.get("verification_engine"),
+                   "steps": steps, "answer": str(pack.get("answer", ""))[:400],
+                   "ladder_hint": hint[:300], "index": 0, "hints_used": 0,
+                   "wrong_attempts": 0, "revealed_steps": [],
+                   "messages": [{"role": "assistant", "content": "\n".join(lines)}],
+                   "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                   "updated_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        rows = self._rows("tutor_sessions")
+        for row in rows:
+            if row.get("status") == "active":
+                row["status"] = "paused"
+        rows.append(session)
+        self._save_rows("tutor_sessions", rows[-40:])
+        return session
+
+    def _tutor_expected(self, step: dict[str, Any]) -> float | None:
+        for key in ("computed", "result"):
+            try:
+                if step.get(key) is not None:
+                    return float(step[key])
+            except (TypeError, ValueError):
+                continue
+        return None
+
+    def _tutor_reply(self, session: dict[str, Any], text: str,
+                     rows: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+        session["messages"].append({"role": "assistant", "content": text})
+        session["updated_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        if rows is not None:
+            self._save_rows("tutor_sessions", rows)
+        return session
+
+    def tutor_answer(self, value: str, session_id: str | None = None) -> dict[str, Any]:
+        """محاولة الطالب في الخطوة الحالية: صح = خطوة التالية، خطأ = تلميح متدرج.
+
+        الإجابة بلا تلميح في هذه الخطوة تُسجَّل independent، وبعد تلميح hinted،
+        وبعد كشف الخطوة revealed — والإتقان من المستقلة فقط.
+        """
+        from loky_tutor_engine import normalize_answer_text
+        rows = self._rows("tutor_sessions")
+        session = self._active_tutor_session(session_id, rows)
+        if not session:
+            raise StudySuiteError("لا توجد جلسة معلّم نشطة. اكتب: درّسني: نص المسألة.")
+        value = str(value or "").strip()
+        if not value:
+            raise ValueError("اكتب ناتجك بعد «إجابة المعلّم:».")
+        steps = session.get("steps", [])
+        index = int(session.get("index", 0))
+        if index >= len(steps):
+            return self._tutor_reply(session, "الجلسة خلصت خلاص. اكتب مسألة جديدة بـ«درّسني:».", rows)
+        step = steps[index]
+        expected = self._tutor_expected(step)
+        got_number = None
+        for candidate in re.findall(r"-?\d+(?:\.\d+)?", value.replace("٫", ".").replace("٬", "")):
+            got_number = float(candidate)
+            break
+        numeric_ok = (expected is not None and got_number is not None
+                      and abs(got_number - expected) <= max(1e-9, abs(expected) * 1e-6))
+        text_ok = (normalize_answer_text(value) == normalize_answer_text(str(step.get("result", ""))))
+        state = "hinted" if int(session.get("hints_used", 0)) > 0 else "independent"
+        subject = str(session.get("subject") or "")
+        source_id = str(session.get("source_id") or "")
+        label = f"خطوة {step['n']} في: {str(session.get('question', ''))[:80]}"
+        if numeric_ok or text_ok:
+            self.record_answer(label, f"{step.get('explanation', '')} ({step.get('expression', '')})",
+                               state, True, subject=subject, source_id=source_id,
+                               question_type="tutor_step", hint_used=session.get("ladder_hint", ""))
+            index += 1
+            session["index"] = index
+            session["hints_used"] = 0
+            session["wrong_attempts"] = 0
+            parts = [f"✅ صح — {step.get('expression', '')} = {step.get('result')}" +
+                     ("" if step.get("verified") is not False else " (مع تحقق محلي: راجع النتيجة بنفسك أيضًا)")]
+            if index < len(steps):
+                nxt = steps[index]
+                parts.append(f"\n**الخطوة {index + 1} من {len(steps)}:** {nxt['explanation']}")
+                parts.append("\nاحسبها بنفسك واكتب: `إجابة المعلّم: <ناتجك>`.")
+            else:
+                session["status"] = "completed"
+                parts.append(f"\n🎉 خلصنا المسألة. الإجابة النهائية: {session.get('answer', '')}")
+                parts.append("عايز تثبّت الفكرة؟ اكتب: «اعمل اختبار من الملف» بعد إرفاق المادة.")
+            return self._tutor_reply(session, "\n".join(parts), rows)
+        session["wrong_attempts"] = int(session.get("wrong_attempts", 0)) + 1
+        self.record_answer(label, f"{step.get('explanation', '')} ({step.get('expression', '')})",
+                           state, False, subject=subject, source_id=source_id,
+                           question_type="tutor_step",
+                           hint_used=session.get("ladder_hint", "") if state == "hinted" else "")
+        self.record_error_flashcard(label, str(step.get("explanation", ""))[:300],
+                                    f"{step.get('expression', '')} = {step.get('result')}",
+                                    source_id=source_id, subject=subject, error_type="tutor_step")
+        attempts = int(session["wrong_attempts"])
+        if attempts == 1:
+            reply = ("❌ مش دي. ركّز في المعطيات واحدة واحدة، وحاول تعرف المطلوب "
+                     "في الخطوة دي بالظبط قبل الحساب.")
+        elif attempts == 2:
+            reply = "💡 تلميح أقوى: " + str(session.get("ladder_hint", "راجع العملية الحسابية المطلوبة."))
+        else:
+            reply = ("لسه مش مضبوطة. لو حاسس إنك عايز تشوف الحل اكتب: `كشف الخطوة` — "
+                     "بس اعرف إن الإتقان بيُحتسب من إجاباتك المستقلة بس.")
+        return self._tutor_reply(session, reply, rows)
+
+    def tutor_hint(self, session_id: str | None = None) -> dict[str, Any]:
+        """سُلّم تلميحات: التلميح لا يحتوي الإجابة أبدًا (محمي بفحص التسريب)."""
+        rows = self._rows("tutor_sessions")
+        session = self._active_tutor_session(session_id, rows)
+        if not session:
+            raise StudySuiteError("لا توجد جلسة معلّم نشطة. اكتب: درّسني: نص المسألة.")
+        steps = session.get("steps", [])
+        index = int(session.get("index", 0))
+        if index >= len(steps):
+            return self._tutor_reply(session, "الجلسة خلصت خلاص. اكتب مسألة جديدة بـ«درّسني:».", rows)
+        session["hints_used"] = int(session.get("hints_used", 0)) + 1
+        return self._tutor_reply(session, "💡 " + str(session.get("ladder_hint", "فكّك المسألة لعمليات صغيرة.")), rows)
+
+    def tutor_reveal(self, session_id: str | None = None) -> dict[str, Any]:
+        """كشف صريح بطلب الطالب: لا يُحتسب إتقانًا — state revealed."""
+        rows = self._rows("tutor_sessions")
+        session = self._active_tutor_session(session_id, rows)
+        if not session:
+            raise StudySuiteError("لا توجد جلسة معلّم نشطة. اكتب: درّسني: نص المسألة.")
+        steps = session.get("steps", [])
+        index = int(session.get("index", 0))
+        if index >= len(steps):
+            return self._tutor_reply(session, "الجلسة خلصت خلاص. اكتب مسألة جديدة بـ«درّسني:».", rows)
+        step = steps[index]
+        session.setdefault("revealed_steps", []).append(step["n"])
+        session["index"] = index + 1
+        session["hints_used"] = 0
+        session["wrong_attempts"] = 0
+        subject = str(session.get("subject") or "")
+        label = f"خطوة {step['n']} في: {str(session.get('question', ''))[:80]}"
+        self.record_answer(label, f"{step.get('explanation', '')} ({step.get('expression', '')})",
+                           "revealed", False, subject=subject,
+                           source_id=str(session.get("source_id") or ""),
+                           question_type="tutor_step")
+        parts = [f"👁 **الخطوة {step['n']} كُشفت:** {step.get('explanation', '')}\n"
+                 f"{step.get('expression', '')} = {step.get('result')}"]
+        if index + 1 < len(steps):
+            nxt = steps[index + 1]
+            parts.append(f"\n**الخطوة {index + 2} من {len(steps)}:** {nxt['explanation']}")
+        else:
+            session["status"] = "completed"
+            parts.append(f"\nالإجابة النهائية: {session.get('answer', '')} — جرّب مسألة مشابهة لوحدك للتثبيت.")
+        return self._tutor_reply(session, "\n".join(parts), rows)
     def make_cornell_notes(self, source_id: str) -> dict[str, str]:
         source = self.get_source(source_id)
         if not source:
