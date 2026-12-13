@@ -98,6 +98,7 @@ class StudySuite:
             "curriculum": self.root / "curriculum.json",
             "tutor_sessions": self.root / "tutor_sessions.json",
             "knowledge_graph": self.root / "knowledge_graph.json",
+            "search_history": self.root / "search_history.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -491,8 +492,33 @@ class StudySuite:
             self.search_index_error = f"{type(exc).__name__}: {str(exc)[:120]}"
             return False
 
+    def _record_search(self, query: str, hits: int, notebook_id: str | None) -> None:
+        """سجل بحث محلي (على الجهاز فقط): آخر 200 استعلام مع عدد النتائج ونطاق الدفتر."""
+        try:
+            rows = self._rows("search_history")
+            rows.append({"query": str(query or "")[:300],
+                         "hits": int(hits),
+                         "notebook_id": str(notebook_id or ""),
+                         "recorded_at": datetime.now().astimezone().isoformat(timespec="seconds")})
+            self._save_rows("search_history", rows[-200:])
+        except Exception:  # noqa: BLE001 - فشل السجل لا يكسر البحث
+            pass
+
+    def search_history(self) -> list[dict[str, Any]]:
+        return list(reversed(self._rows("search_history")))
+
+    def clear_search_history(self) -> dict[str, Any]:
+        self._save_rows("search_history", [])
+        return {"ok": True}
+
     def search_sources(self, query: str, limit: int = 6, notebook_id: str | None = None) -> list[dict[str, Any]]:
-        query_tokens = _tokens(query)
+        hits = self._search_sources_core(query, limit, notebook_id)
+        self._record_search(query, len(hits), notebook_id)
+        return hits
+
+    def _search_sources_core(self, query: str, limit: int = 6, notebook_id: str | None = None) -> list[dict[str, Any]]:
+        # كلمات الوقف القصيرة (في/من/عن) تُطابق كل مقطع وتشوش النتائج — نفس قاعدة الفهرس.
+        query_tokens = [t for t in _tokens(query) if len(t) >= 3]
         if not query_tokens:
             return []
         sources = self._rows("sources")

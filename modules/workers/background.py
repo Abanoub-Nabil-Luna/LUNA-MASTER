@@ -492,6 +492,21 @@ class MediaStudyWorker(QThread):
                     self._ensure_source(study_suite, media_tools, self.payload)
                 answer = study_suite.ask_sources(self.payload.get('question', ''), notebook_id=self.payload.get('notebook_id'))
                 result = '## إجابة من ملفاتك\n' + answer
+            elif self.mode == 'search_history':
+                rows = study_suite.search_history()
+                if not rows:
+                    result = ('## سجل بحثك\nالسجل فاضي لسه — كل بحث تعمله (اسأل من الملف أو ابحث) '
+                              'يتسجل هنا على جهازك فقط، مع عدد النتائج والتاريخ.')
+                else:
+                    lines = []
+                    for i, row in enumerate(rows[:20], 1):
+                        scope = ' (داخل دفتر)' if row.get('notebook_id') else ''
+                        lines.append(f"{i}. «{row.get('query', '')}» — {row.get('hits', 0)} نتيجة{scope} — {str(row.get('recorded_at', ''))[:16]}")
+                    result = ('## سجل بحثك (محلي على جهازك)\n' + '\n'.join(lines) +
+                              '\n\nلمسح السجل اكتب: امسح سجل البحث')
+            elif self.mode == 'clear_search_history':
+                study_suite.clear_search_history()
+                result = '## سجل البحث\nتم مسح سجل البحث بالكامل من جهازك.'
             elif self.mode == 'review_due':
                 cards = study_suite.list_flashcards(due_only=True)
                 _total_due = len(cards)

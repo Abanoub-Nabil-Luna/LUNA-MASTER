@@ -86,6 +86,7 @@ EXPECTED_MODE = {
     "__source_question__": "ask_sources", "__compare__": "compare_concepts",
     "__notebook_create__": "notebook_create", "__graph_link__": "graph_link",
     "نقاط ضعفي": "graph_order", "__plan__": "plan",
+    "سجل بحثي": "search_history",
 }
 SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعمل ملخص صوتي",
         "تقييم المستوى", "تحدي اليوم", "إجابات التحدي", "حصاد اليوم",

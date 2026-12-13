@@ -110,3 +110,60 @@ def test_notebook_scoped_search_never_leaks_outside_sources(tmp_path):
         "بحث الدفتر لا يخرج عن مصادره"
     suite.remove_source(biology["id"])
     assert suite.search_sources("الميتوكوندريا") == [], "حذف المصدر يزيله من نتائج البحث"
+
+
+def test_rrf_fusion_ranks_multi_signal_chunks_first_and_keeps_fuzzy_only_in(tmp_path):
+    index = SearchIndex(tmp_path / "idx.db")
+    chunks = [{"chunk": 1, "page": 1, "text": "قانون نيوتن الثاني: القوة تساوي الكتلة في التسارع"},
+              {"chunk": 2, "page": 2, "text": "الزخم ينحفظ في الأنظمة المعزولة"},
+              {"chunk": 3, "page": 3, "text": "الاحتكاك قوة تعاكس الحركة بين السطوحين"}]
+    index.index_source("s1", chunks, "h1")
+    hits = index.search("القوة والتسارع في قانون نيوتن", limit=3)
+    assert hits, "الدمج الهجين يعيد نتائج"
+    assert hits[0]["chunk"] == 1, "المقطع المطابق في إشارتين (بادئة + عبارة) يتصدر"
+    assert len(hits[0].get("signals", [])) >= 1
+    fuzzy = index.search("التسارعاات في القوة")  # خطأ داخلي: الطبقة الضبابية تنقذ
+    assert any(h["chunk"] == 1 for h in fuzzy), "الخطأ الداخلي تلتقطه إشارة trigram عبر الدمج"
+    assert all(h["chunk"] != 2 or h in hits for h in fuzzy)
+
+
+def test_fuzzy_signal_does_not_leak_unrelated_subjects(tmp_path):
+    index = SearchIndex(tmp_path / "idx.db")
+    index.index_source("phys", [{"chunk": 1, "page": 1,
+                                 "text": "قانون نيوتن الثاني القوة تساوي الكتلة في التسارع"}], "h1")
+    index.index_source("bio", [{"chunk": 1, "page": 2,
+                                "text": "الميتوكوندريا هي مصنع الطاقة في الخلية وتنتج ATP"}], "h2")
+    hits = index.search("قانون نيوتن الثاني والتسارع", limit=6)
+    assert hits and all(h["source_id"] == "phys" for h in hits), \
+        "شرائح trigram القصيرة لا تُدخل مادة لا علاقة لها"
+
+
+def test_search_history_recorded_locally_and_reachable_from_app(tmp_path):
+    import study_harness as h
+    ns, log = h.load(tmp_path, llm=None)
+    ns['attachments_ref']()[:] = []
+    suite = ns["STUDY_SUITE"]
+    suite.import_source("فيزياء", PHYSICS, subject="فيزياء")
+
+    def run(command):
+        for key in ("launched", "results", "errors", "chat"):
+            log[key].clear()
+        return ns["handle_media_study_command"](command)
+
+    assert run("سجل بحثي")
+    assert log["launched"][-1][0] == "search_history"
+    assert not log["errors"]
+    assert "فاضي" in str(log["results"][-1][1]), "بلا بحث سابق السجل يعلن فراغه بصدق"
+
+    suite.search_sources("التسارع")
+    suite.search_sources("قانون هوك", notebook_id=None)
+    assert run("سجل بحثي")
+    text = str(log["results"][-1][1])
+    assert "«التسارع»" in text and "«قانون هوك»" in text
+    assert "محلي على جهازك" in text, "السجل معلن أنه محلي فقط"
+
+    assert run("امسح سجل البحث")
+    assert log["launched"][-1][0] == "clear_search_history"
+    assert run("سجل بحثي")
+    assert "فاضي" in str(log["results"][-1][1]), "المسح فعلي لا شكلي"
+    assert suite.search_history() == []

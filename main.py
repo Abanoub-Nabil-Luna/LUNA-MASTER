@@ -4778,6 +4778,14 @@ def handle_media_study_command(message):
         _launch_media_study('error_drills', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^امسح\s+سجل\s+البحث$', text, re.I):
+        _launch_media_study('clear_search_history', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:سجل\s+بحثي|سجل\s+البحث|سجل\s+بحثى)$', text, re.I):
+        _launch_media_study('search_history', {'privacy_local_only': privacy_local})
+        return True
+
     tutor_answer_match = re.match(r'^(?:إجابة\s+المعلّم|اجابة\s+المعلم|إجابتي)\s*[:：]\s*(.+)$', text, re.I | re.S)
     if tutor_answer_match:
         _launch_media_study('tutor_answer', {'answer': tutor_answer_match.group(1).strip(),

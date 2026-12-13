@@ -163,53 +163,112 @@ class SearchIndex:
 
     @staticmethod
     def _fuzzy_expression(query: str) -> str:
-        """مقاطع 5 أحرف من كل كلمة — trigram يطابقها داخل الكلمات المركبة
-        (مثل «والاستطالة») وعند الأخطاء الداخلية."""
+        """أجزاء كلمات للطبقة trigram: الكلمة القصيرة (أقل من 8 أحرف) تُستخدم
+        كما هي — الـtrigram يطابق الأجزاء داخليًا أصلًا، وتقطيعها لشرائح قصيرة
+        («وتن» من «نيوتن») يشوش النتائج بكلمات لا علاقة لها. الكلمات الطويلة
+        (المركبة مثل «والاستطالة») فقط تُقسم لشرائح 5 أحرف تغطي بدايتها ووسطها
+        ونهايتها للأخطاء الداخلية."""
         parts = []
         for token in _tokens(query)[:8]:
-            if len(token) < 5:
+            if len(token) < 4:
+                continue
+            if len(token) < 8:
+                parts.append(f'"{token}"')
                 continue
             slices = {token[0:5], token[2:7], token[-5:]}
-            parts.extend(f'"{s}"' for s in slices if len(s) >= 3)
+            parts.extend(f'"{s}"' for s in slices if len(s) >= 4)
         return " OR ".join(dict.fromkeys(parts))
 
     def search(self, query: str, limit: int = 6,
                source_ids: set[str] | None = None) -> list[dict[str, Any]]:
-        """بحث نصي مرتب بـBM25؛ source_ids يقصّر النتائج على نطاق دفتر محدد.
+        """بحث هجين محلي بدمج RRF لثلاث إشارات مرتبة:
+        1) مطابقة الكلمات/البادئات (BM25) — الإشارة الأساسية.
+        2) الطبقة الضبابية trigram (أجزاء الكلمات والأخطاء الداخلية).
+        3) العبارة الحرفية الكاملة (اقتباس دقيق من سؤال المستخدم).
 
-        المسار الأساسي مطابقة كلمات/بادئات، وإن لم تجد شيئًا جرب الطبقة
-        الضبابية trigram (أجزاء الكلمات) قبل الاستسلام."""
+        الدمج Reciprocal Rank Fusion (k=60) على الترتيب لا على الدرجات الخام،
+        فمقطع يظهر في إشارتين يتقدم على مقطع في واحدة مهما اختلفت مقاييس
+        الدرجات. بلا نتائج من كل الإشارات يعيد قائمة فارغة بصدق."""
         expression = query_expression(query)
         if not expression:
             return []
         scope = source_ids if (source_ids is not None and source_ids) else None
         if source_ids is not None and not source_ids:
             return []
+        phrase = normalize_arabic(query).strip()
+        phrase = phrase if len(phrase) >= 8 else ""
+        signals: list[list[dict[str, Any]]] = []
         for table, expr in (("chunks_fts", expression),
                             ("chunks_tri", self._fuzzy_expression(query) if self.trigram_available else "")):
             if not expr:
                 continue
-            sql = (f"SELECT source_id, chunk_no, page, text, bm25({table}) AS rank "
-                   f"FROM {table} WHERE {table} MATCH ?")
-            params: list[Any] = [expr]
-            if scope is not None:
-                placeholders = ",".join("?" for _ in scope)
-                sql += f" AND source_id IN ({placeholders})"
-                params.extend(scope)
-            sql += " ORDER BY rank LIMIT ?"
-            params.append(max(1, min(int(limit), 12)))
-            try:
-                with self._lock:
-                    rows = self._conn.execute(sql, params).fetchall()
-            except sqlite3.Error as exc:
-                self.last_error = f"sqlite: {exc}"
-                continue
+            rows = self._match(table, expr, scope, max(1, min(int(limit), 12)))
             if rows:
-                return [{"source_id": row["source_id"], "chunk": row["chunk_no"],
-                         "page": row["page"], "text": row["text"],
-                         "score": round(-float(row["rank"]), 4), "fuzzy": table == "chunks_tri"}
-                        for row in rows]
-        return []
+                signals.append(rows)
+        if phrase and self.trigram_available is not None:
+            rows = self._phrase_hits(phrase, scope, max(1, min(int(limit), 12)))
+            if rows:
+                signals.append(rows)
+        if not signals:
+            return []
+        k = 60.0
+        fused: dict[tuple[str, int], dict[str, Any]] = {}
+        for rows in signals:
+            for rank, row in enumerate(rows):
+                key = (row["source_id"], row["chunk"])
+                entry = fused.setdefault(key, {**row, "score": 0.0, "signals": []})
+                entry["score"] = round(entry["score"] + 1.0 / (k + rank + 1), 6)
+                if row.get("fuzzy") and "fuzzy" not in entry["signals"]:
+                    entry["signals"].append("fuzzy")
+                if row.get("phrase") and "phrase" not in entry["signals"]:
+                    entry["signals"].append("phrase")
+        merged = sorted(fused.values(), key=lambda x: -x["score"])
+        return merged[:max(1, min(int(limit), 12))]
+
+    def _match(self, table: str, expression: str, scope: set[str] | None,
+               limit: int) -> list[dict[str, Any]]:
+        sql = (f"SELECT source_id, chunk_no, page, text, bm25({table}) AS rank "
+               f"FROM {table} WHERE {table} MATCH ?")
+        params: list[Any] = [expression]
+        if scope is not None:
+            placeholders = ",".join("?" for _ in scope)
+            sql += f" AND source_id IN ({placeholders})"
+            params.extend(scope)
+        sql += " ORDER BY rank LIMIT ?"
+        params.append(limit)
+        try:
+            with self._lock:
+                rows = self._conn.execute(sql, params).fetchall()
+        except sqlite3.Error as exc:
+            self.last_error = f"sqlite: {exc}"
+            return []
+        return [{"source_id": row["source_id"], "chunk": row["chunk_no"],
+                 "page": row["page"], "text": row["text"],
+                 "score": round(-float(row["rank"]), 4), "fuzzy": table == "chunks_tri"}
+                for row in rows]
+
+    def _phrase_hits(self, phrase: str, scope: set[str] | None,
+                     limit: int) -> list[dict[str, Any]]:
+        """اقتباس حرفي من النص المطبّع — إشارة دقة لا استدلال: وجود العبارة
+        كما هي في المقطع يستحق ترتيبًا في الدمج."""
+        sql = "SELECT source_id, chunk_no, page, text FROM chunks WHERE text LIKE ?"
+        params: list[Any] = [f"%{phrase}%"]
+        if scope is not None:
+            placeholders = ",".join("?" for _ in scope)
+            sql += f" AND source_id IN ({placeholders})"
+            params.extend(scope)
+        sql += " LIMIT ?"
+        params.append(limit)
+        try:
+            with self._lock:
+                rows = self._conn.execute(sql, params).fetchall()
+        except sqlite3.Error as exc:
+            self.last_error = f"sqlite: {exc}"
+            return []
+        return [{"source_id": row["source_id"], "chunk": row["chunk_no"],
+                 "page": row["page"], "text": row["text"], "score": 1.0,
+                 "fuzzy": False, "phrase": True}
+                for row in rows]
 
     def rebuild_all(self, sources: Iterable[dict[str, Any]]) -> None:
         """إعادة بناء كامل (بعد تلف أو تغيّر المخطط) — النص الأصلي محفوظ في sources.json."""
