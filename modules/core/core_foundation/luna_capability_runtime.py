@@ -410,8 +410,8 @@ class CapabilityRuntime:
                 "key": "pywinauto",
                 "name": "pywinauto — التحكم في Windows",
                 "state": "ready" if uia_ready and _project_module(root, "loky_windows_uia") else ("needs_setup" if windows else "unsupported"),
-                "detail": "فحص Windows UIA متاح للقراءة فقط عند تثبيت pywinauto على Windows؛ لا يقرأ محتوى حقول النص ولا ينقر أو يكتب.",
-                "runtime": "modules/core/loky_windows_uia.py",
+                "detail": "فحص وتحكم Windows عبر UIA: قراءة بنية النوافذ، ونقر/كتابة/تركيز/حالة نوافذ/اختصارات محدودة عبر أدوات screen_* مع بوابة app_control المركزية وموافقة صريحة؛ حقول كلمات المرور محجوبة دائمًا.",
+                "runtime": "modules/core/agents/loky_windows_native.py + modules/core/agents/loky_windows_uia.py + modules/services/agent_tools.py",
             },
             {
                 "key": "qwen_computer_use",
@@ -445,7 +445,7 @@ class CapabilityRuntime:
                 "key": "windows_mcp",
                 "name": "Windows-MCP — واجهات Windows",
                 "state": "partial" if _project_module(root, "loky_windows_uia") and _project_module(root, "loky_computer_agent") else "missing",
-                "detail": "المتاح هو UIA للقراءة فقط ووكيل كمبيوتر مستقل محمي بالموافقات؛ خادم Windows-MCP وأدواته الأصلية غير موصولة.",
+                "detail": "المتاح: تحكم Windows UIA أصلي محمي بالموافقات (نقر/كتابة/تركيز/حالة نوافذ/اختصارات محدودة عبر أدوات screen_*) ووكيل كمبيوتر بالرؤية؛ خادم Windows-MCP وأدواته الأصلية غير موصولة.",
                 "runtime": "loky_windows_uia.py + loky_computer_agent.py",
             },
             {
