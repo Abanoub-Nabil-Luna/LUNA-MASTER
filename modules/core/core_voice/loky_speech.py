@@ -118,7 +118,22 @@ class UtteranceSegmenter:
 
 def record_utterance(stop_event: threading.Event | None = None, wait_start_s: float = 8.0,
                      max_s: float = 25.0, end_silence_ms: int = 900, device=None):
-    """يسجل جملة واحدة: يستنى لحد ما تبدأ كلام (wait_start_s) ويقفل لما تسكت. None = مفيش كلام."""
+    """يسجل جملة واحدة. الطاقة التكيفية افتراضية؛ Sherpa Silero اختياري وموديله محلي فقط."""
+    vad_backend = os.getenv('LOKY_VAD_BACKEND', 'energy').strip().lower()
+    if vad_backend in {'sherpa', 'sherpa-silero', 'silero'}:
+        from modules.core.core_voice.loky_sherpa_vad import capture_utterance
+        return capture_utterance(
+            stop_event,
+            wait_start_s=wait_start_s,
+            max_s=max_s,
+            end_silence_ms=end_silence_ms,
+            device=device,
+        )
+    if vad_backend not in {'', 'energy', 'adaptive-energy'}:
+        raise RuntimeError(
+            f'قيمة LOKY_VAD_BACKEND غير مدعومة: {vad_backend}. '
+            'القيم المدعومة: energy أو sherpa-silero.'
+        )
     import sounddevice as sd
     stop_event = stop_event or threading.Event()
     q: queue.Queue = queue.Queue(maxsize=600)
@@ -474,8 +489,22 @@ def create_realtimestt_recorder():
     )
 
 
+def warm_up_vad() -> str:
+    """Validate the explicitly selected VAD backend; energy detection stays the default."""
+    backend = os.getenv('LOKY_VAD_BACKEND', 'energy').strip().lower()
+    if backend in {'', 'energy', 'adaptive-energy'}:
+        return 'energy'
+    if backend in {'sherpa', 'sherpa-silero', 'silero'}:
+        from modules.core.core_voice.loky_sherpa_vad import warm_up_sherpa_vad
+        return warm_up_sherpa_vad(max_speech_s=25.0)
+    raise RuntimeError(
+        f'قيمة LOKY_VAD_BACKEND غير مدعومة: {backend}. '
+        'القيم المدعومة: energy أو sherpa-silero.'
+    )
+
+
 def warm_up_asr() -> str:
-    """Validate and warm the ASR backend chosen by the owner before continuous listening."""
+    """Validate and warm the ASR and explicitly selected VAD before continuous listening."""
     backend_env = os.getenv('LOKY_ASR_BACKEND')
     backend = (backend_env or 'faster-whisper').strip().lower()
     provider = os.getenv('LOKY_ASR_PROVIDER', 'auto').strip().lower()
@@ -483,6 +512,9 @@ def warm_up_asr() -> str:
     if not qwen_selected and backend_env is None and provider in {'', 'auto'}:
         # نقطة فحص محلية مهيأة دون تثبيت محرك آخر = اختيار المالك الصريح لـ QwenCleo.
         qwen_selected = bool(os.getenv('LOKY_QWENCLEO_MODEL_PATH', '').strip().strip('"'))
+    vad_backend = os.getenv('LOKY_VAD_BACKEND', 'energy').strip().lower()
+    if backend not in {'realtimestt', 'realtime-stt'}:
+        warm_up_vad()
     if qwen_selected:
         adapter = _get_qwencleo_asr()
         loader = getattr(adapter, '_load_engine', None)
