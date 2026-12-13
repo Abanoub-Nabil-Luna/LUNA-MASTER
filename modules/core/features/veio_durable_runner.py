@@ -303,6 +303,7 @@ class DurableRunner:
                 task.log.append(f'step {step.id!r} failed permanently: {step.error[:120]}')
                 self._persist(task)
                 self._emit(task)
+                self._emit_failure(task, step)
                 return task
 
         task.state = ORCH_COMPLETED
@@ -400,3 +401,15 @@ class DurableRunner:
                               source='durable_runner')
         except Exception:
             pass  # تعطّل الناقل لا يفسد حالة المهمة المحفوظة
+
+    def _emit_failure(self, task: DurableTask, step: DurableStep) -> None:
+        """إشعار فشل صريح للمستويات الأعلى (Brief/واجهة) — بلا ابتلاع صامت للفشل."""
+        try:
+            self._bus.publish(
+                'durable.task_failed',
+                {'task_id': task.id, 'step_id': step.id,
+                 'goal': task.goal[:200], 'error': step.error[:300],
+                 'dead_letter': bool(task.dead_letter)},
+                source='durable_runner')
+        except Exception:
+            pass
