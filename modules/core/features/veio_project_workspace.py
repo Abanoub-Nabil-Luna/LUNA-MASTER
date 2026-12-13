@@ -20,7 +20,7 @@ import tempfile
 import threading
 import time
 import uuid
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
@@ -37,7 +37,6 @@ MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024
 MAX_METADATA_BYTES = 512 * 1024
 PROJECT_STATES = {"active", "paused", "archived"}
 PROJECT_ID_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$")
-SAFE_FILENAME_RE = re.compile(r"^[^\\x00-\\x1f<>:\"|?*\\\\/]{1,180}$")
 
 
 class ProjectWorkspaceError(ValueError):
@@ -66,7 +65,12 @@ def _safe_project_id(value: Any) -> str:
 
 def _safe_filename(value: Any) -> str:
     filename = str(value or "").strip()
-    if filename in {"", ".", ".."} or not SAFE_FILENAME_RE.fullmatch(filename):
+    invalid = set('<>:"|?*\\\\/')
+    if (
+        filename in {"", ".", ".."}
+        or len(filename) > 180
+        or any(ord(char) < 32 or char in invalid for char in filename)
+    ):
         raise ProjectWorkspaceError("invalid attachment filename")
     return filename
 
