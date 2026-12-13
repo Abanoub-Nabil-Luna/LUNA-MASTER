@@ -4799,6 +4799,12 @@ def handle_media_study_command(message):
         _launch_media_study('plan_today', {'privacy_local_only': privacy_local})
         return True
 
+    plan_refresh_match = re.match(r'^(?:حدّث|حدث|جدد)\s+(?:خطتي|الخطة(?:\s+([a-f0-9]{12}))?)$', text, re.I)
+    if plan_refresh_match:
+        _launch_media_study('plan_refresh', {'plan_id': plan_refresh_match.group(1) or '',
+                                             'privacy_local_only': privacy_local})
+        return True
+
     plan_done_match = re.match(r'^(?:أنجزت|انجزت|خلصت)\s+(?:بند\s+)?(?:الخطة\s+)?([a-f0-9]{12})\s+(?:بند\s+)?(\d{1,3})$', text, re.I)
     if plan_done_match:
         _launch_media_study('plan_done', {'plan_id': plan_done_match.group(1), 'number': int(plan_done_match.group(2)),

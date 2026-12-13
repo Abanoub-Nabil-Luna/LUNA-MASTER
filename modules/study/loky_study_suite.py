@@ -1408,8 +1408,51 @@ class StudySuite:
         plan = {"id": uuid.uuid4().hex[:12], "subject": str(subject)[:100], "exam_date": exam.isoformat(),
                 "minutes_per_day": minutes, "topics": clean_topics, "schedule": schedule,
                 "due_cards": due_cards, "kind": "adaptive",
+                "weights": weights or {}, "dependencies": dependencies or {},
                 "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
         self._save_rows("plans", self._rows("plans") + [plan])
+        return plan
+
+    def refresh_plan(self, plan_id: str) -> dict[str, Any]:
+        """إعادة ترتيب خطة تكيفية على ضوء أحدث إتقان وأخطاء وبطاقات مستحقة.
+
+        تحديث صريح بأمر المستخدم (لا إعادة جدولة تلقائية): بنود المُنجز تبقى
+        محفوظة كما هي، والجدول الجديد يغطي الموضوعات المتبقية فقط، ويُحفظ
+        دفعة واحدة ذريًا فلا خطة نصف مكتملة عند فشل.
+        """
+        plans = self._rows("plans")
+        plan = next((x for x in plans if x.get("id") == str(plan_id)), None)
+        if not plan:
+            raise StudySuiteError("الخطة غير موجودة.")
+        if plan.get("kind") != "adaptive":
+            raise StudySuiteError("إعادة الترتيب التكيفي للخطط التكيفية فقط.")
+        try:
+            exam = date.fromisoformat(str(plan.get("exam_date")))
+        except ValueError as exc:
+            raise StudySuiteError("تاريخ امتحان الخطة غير صالح.") from exc
+        days = (exam - date.today()).days
+        if days < 0:
+            raise StudySuiteError("امتحان هذه الخطة فات — أنشئ خطة جديدة.")
+        done_items = [item for item in plan.get("schedule", []) if item.get("done")]
+        finished = set()
+        for item in done_items:
+            for part in str(item.get("topic", "")).split(" + "):
+                finished.add(_norm(part))
+        remaining = [t for t in plan.get("topics", []) if _norm(t) not in finished]
+        if not remaining:
+            return plan
+        rebuilt = self.create_adaptive_plan(
+            plan.get("subject", "عام"), remaining, plan["exam_date"],
+            int(plan.get("minutes_per_day", 60)),
+            weights=plan.get("weights") or None,
+            dependencies=plan.get("dependencies") or None)
+        # الجدول المُعاد بُني بصف خطة مؤقت — نستخدم جدوله ونحذف الصف المكرر.
+        plans = [p for p in self._rows("plans") if p.get("id") != rebuilt["id"]]
+        plan = next(p for p in plans if p.get("id") == str(plan_id))
+        plan["schedule"] = done_items + rebuilt["schedule"]
+        plan["refreshed_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        plan["refresh_count"] = int(plan.get("refresh_count", 0)) + 1
+        self._save_rows("plans", plans)
         return plan
 
     def list_plans(self) -> list[dict[str, Any]]:

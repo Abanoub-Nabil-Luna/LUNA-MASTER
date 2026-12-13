@@ -535,6 +535,21 @@ class MediaStudyWorker(QThread):
                                     + (f" — {x['reason']}" if x.get('reason') else '')
                                     for x in plan.get('schedule', [])[:12]) +
                           '\n\n📄 ' + self._link(pdf, 'فتح خطة المذاكرة PDF'))
+            elif self.mode == 'plan_refresh':
+                plan_id = str(self.payload.get('plan_id', '')).strip()
+                if not plan_id:
+                    adaptive_plans = [p for p in study_suite.list_plans() if p.get('kind') == 'adaptive']
+                    if not adaptive_plans:
+                        raise MediaStudyError('لا توجد خطة تكيفية لتحديثها. اكتب: خطة مذاكرة: المادة | المواضيع | التاريخ.')
+                    plan_id = adaptive_plans[-1]['id']
+                plan = study_suite.refresh_plan(plan_id)
+                pending = [i for i in plan.get('schedule', []) if not i.get('done')]
+                result = (f"## تحديث خطة تكيفية: {plan.get('subject')}\n"
+                          f"أُعيد ترتيب الموضوعات المتبقية على ضوء أحدث إتقان وأخطاء وبطاقات مستحقة.\n"
+                          f"البنود المنجزة بقيت محفوظة ({sum(1 for i in plan.get('schedule', []) if i.get('done'))} بند).\n\n" +
+                          '\n'.join(f"{x['date']}: {x['topic']} ({x['duration_minutes']} دقيقة)"
+                                    + (f" — {x['reason']}" if x.get('reason') else '')
+                                    for x in pending[:12]))
             elif self.mode == 'plan_today':
                 rows = study_suite.plan_agenda()
                 if not study_suite.list_plans():
