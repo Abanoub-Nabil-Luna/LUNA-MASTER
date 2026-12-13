@@ -162,3 +162,39 @@ def test_missing_sherpa_package_is_reported_not_silently_fallback(tmp_path, monk
             sherpa_vad.get_sherpa_vad()
     finally:
         sherpa_vad.reset_cached_vad_for_tests()
+
+
+
+def test_loky_speech_uses_sherpa_only_when_explicitly_selected(monkeypatch):
+    from modules.core.core_voice import loky_speech
+
+    calls = []
+    fake_adapter = SimpleNamespace(
+        capture_utterance=lambda *args, **kwargs: calls.append((args, kwargs)) or "captured"
+    )
+    monkeypatch.setitem(sys.modules, "modules.core.core_voice.loky_sherpa_vad", fake_adapter)
+    monkeypatch.setenv("LOKY_VAD_BACKEND", "sherpa-silero")
+    assert loky_speech.record_utterance(
+        wait_start_s=4, max_s=12, end_silence_ms=600, device=2
+    ) == "captured"
+    assert calls == [((), {
+        "wait_start_s": 4,
+        "max_s": 12,
+        "end_silence_ms": 600,
+        "device": 2,
+    })]
+
+
+def test_loky_speech_rejects_unknown_vad_backend(monkeypatch):
+    from modules.core.core_voice import loky_speech
+
+    monkeypatch.setenv("LOKY_VAD_BACKEND", "download-whatever")
+    with pytest.raises(RuntimeError, match="غير مدعومة"):
+        loky_speech.record_utterance()
+
+
+def test_warm_up_vad_keeps_energy_backend_as_default(monkeypatch):
+    from modules.core.core_voice import loky_speech
+
+    monkeypatch.delenv("LOKY_VAD_BACKEND", raising=False)
+    assert loky_speech.warm_up_vad() == "energy"
