@@ -11,13 +11,18 @@ import os
 import re
 import tempfile
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 
 class DailyMemoryError(ValueError):
     """Raised when a requested memory item is unsafe or invalid."""
+
+
+# Memory kinds the persona profile (luna_persona_profile) can grant. Only kinds
+# this store actually writes today are enforced; the rest stay declarative.
+POLICY_MEMORY_KINDS = ("preferences", "task_context", "corrections", "conversation_summary")
 
 
 _SECRET_PATTERNS = [
@@ -69,6 +74,54 @@ class DailyAdaptiveMemory:
         self.max_days = max(7, min(int(max_days), 180))
         self.max_preferences = max(10, min(int(max_preferences), 200))
         self._lock = threading.RLock()
+        # Persona-profile policy (luna_persona_profile). None grants = legacy
+        # behaviour (everything allowed); a set policy is an explicit allowlist:
+        # kinds outside it are never written, and retention only ever expires
+        # items created after the policy became active — pre-existing data is
+        # never deleted by this wiring.
+        self._policy_grants: frozenset[str] | None = None
+        self._policy_retention: dict[str, str] = {}
+        self._policy_active_since: str | None = None
+
+    def set_policy(self, grants, retention: dict[str, str] | None = None) -> dict[str, Any]:
+        allowed = frozenset(g for g in (grants or ()) if g in POLICY_MEMORY_KINDS)
+        rules: dict[str, str] = {}
+        for kind, rule in dict(retention or {}).items():
+            if kind not in POLICY_MEMORY_KINDS:
+                continue
+            if rule == "until_deleted" or (rule.startswith("days:") and rule[5:].isdigit() and int(rule[5:]) >= 1):
+                rules[kind] = rule
+        with self._lock:
+            self._policy_grants = allowed
+            self._policy_retention = rules
+            if self._policy_active_since is None:
+                self._policy_active_since = _now().isoformat(timespec="seconds")
+            return self.policy_snapshot()
+
+    def policy_snapshot(self) -> dict[str, Any]:
+        return {
+            "grants": sorted(self._policy_grants) if self._policy_grants is not None else None,
+            "retention": dict(self._policy_retention),
+            "active_since": self._policy_active_since,
+        }
+
+    def _kind_allowed(self, kind: str) -> bool:
+        return self._policy_grants is None or kind in self._policy_grants
+
+    def _prune_expired_preferences(self, data: dict[str, Any]) -> None:
+        rule = self._policy_retention.get("preferences")
+        if not rule or not rule.startswith("days:"):
+            return
+        days = int(rule[5:])
+        cutoff = (_now() - timedelta(days=days)).isoformat(timespec="seconds")
+        active_since = self._policy_active_since or ""
+        kept = []
+        for row in data.get("preferences", []):
+            updated = str(row.get("updated_at", ""))
+            if updated >= active_since and updated < cutoff:
+                continue
+            kept.append(row)
+        data["preferences"] = kept
 
     def _read(self) -> dict[str, Any]:
         try:
@@ -141,6 +194,9 @@ class DailyAdaptiveMemory:
             day = self._day(data)
             day["messages"] = int(day.get("messages", 0)) + 1
             # Corrections are counted, not retained verbatim.
+            if not self._kind_allowed("corrections"):
+                self._write(data)
+                return
             message = str(text)
             if re.search(r"(?:مش كده|مش ده قصدي|لا،? قصدي|أنا قلتلك|انا قلتلك|كنت أقصد|كنت اقصد)", message, re.I):
                 day["corrections"] = int(day.get("corrections", 0)) + 1
@@ -162,9 +218,12 @@ class DailyAdaptiveMemory:
             self._write(data)
 
     def add_preference(self, preference: str, *, source: str = "explicit_user") -> str:
+        if not self._kind_allowed("preferences"):
+            return "حفظ التفضيلات غير مصرّح به في ملف شخصية LUNA الحالي؛ لم يُحفظ شيء."
         value = _safe_text(preference)
         with self._lock:
             data = self._read()
+            self._prune_expired_preferences(data)
             rows = data.setdefault("preferences", [])
             existing = next((x for x in rows if str(x.get("text", "")).casefold() == value.casefold()), None)
             if existing:

@@ -520,6 +520,15 @@ MEMORY_PATH = BASE_DIR / 'memory.json'
 CHAT_HISTORY_PATH = BASE_DIR / 'chat_history.json'
 PROVIDER_SELECTION_PATH = BASE_DIR / 'provider_selection.json'  # اختيار الموديل الظاهر في الشات
 DAILY_MEMORY = DailyAdaptiveMemory(BASE_DIR)
+# ملف شخصية LUNA هو مصدر صلاحيات الذاكرة: الأنواع غير المصرّح بها لا تُحفظ أبدًا.
+# غياب الملف أو فساده يعني السلوك الافتراضي الحالي — بلا حذف ولا تغيير لبيانات قديمة.
+try:
+    from luna_persona_profile import load as _load_luna_persona_profile
+    _luna_persona = _load_luna_persona_profile(BASE_DIR / 'lok_data' / 'luna_persona_profile.json')
+    DAILY_MEMORY.set_policy(_luna_persona.memory_grants, _luna_persona.retention)
+    del _load_luna_persona_profile, _luna_persona
+except (OSError, ValueError, ImportError):
+    pass
 load_dotenv(BASE_DIR / '.env')
 from luna_integrations import IntegrationHub, IntegrationError  # GitHub + خوادم MCP (Context7, Graphify, ...)
 INTEGRATIONS = IntegrationHub(custom_path=BASE_DIR / 'integrations.json')  # لا اتصال شبكي قبل الاستخدام

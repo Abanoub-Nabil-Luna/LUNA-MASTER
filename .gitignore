@@ -52,3 +52,8 @@ assets/luna_avatar/viewer.bundle.js
 
 # Pinned MIT Rocketbox model cache; downloaded at build time and embedded in the offline renderer.
 modules/avatar3d/assets/LUNA.glb
+
+# Aria candidate: upstream repository declares no license, so the prepared
+# candidate and its report stay local-only until redistribution rights resolve.
+modules/avatar3d/assets/LUNA_ARIA_CANDIDATE.glb
+modules/avatar3d/assets/LUNA_ARIA_CANDIDATE_REPORT.json

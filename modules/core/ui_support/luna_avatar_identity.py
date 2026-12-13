@@ -217,9 +217,27 @@ class AvatarIdentityManager:
 
 __all__ = [
     "AvatarIdentityManager",
+    "DEFAULT_MANIFEST_PATH",
     "IDENTITY_SLOTS",
     "IdentityVariant",
     "MANIFEST_VERSION",
     "SLOT_LABELS_AR",
+    "load_identity_manager",
     "validate_manifest",
 ]
+
+DEFAULT_MANIFEST_PATH = Path(__file__).resolve().parent / "luna_avatar_identity_manifest.json"
+
+
+def load_identity_manager(manifest_path: str | Path | None = None, *, persist_path: str | Path | None = None) -> AvatarIdentityManager:
+    """Build a ready manager from the bundled manifest (fail-closed).
+
+    A missing or invalid manifest raises instead of silently degrading, so the
+    caller decides the fallback — the avatar never runs a half-known look.
+    """
+    target = Path(manifest_path) if manifest_path else DEFAULT_MANIFEST_PATH
+    raw = json.loads(target.read_text(encoding="utf-8"))
+    errors = validate_manifest(raw)
+    if errors:
+        raise ValueError("Invalid identity manifest (" + str(target) + "): " + "; ".join(errors))
+    return AvatarIdentityManager(raw, persist_path=persist_path)

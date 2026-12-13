@@ -171,3 +171,34 @@ def test_load_ignores_foreign_or_corrupt_files(tmp_path):
     path.write_text(json.dumps({"version": 99, "active": {"model": "luna-final"}}), encoding="utf-8")
     manager = AvatarIdentityManager(sample_manifest(), persist_path=path)
     assert manager.load() is False
+
+
+def test_bundled_manifest_loads_through_factory():
+    from luna_avatar_identity import load_identity_manager
+
+    manager = load_identity_manager()
+    look = manager.active_look()
+    assert look["model"] == "rocketbox-baseline"
+    aria = manager.variant("model", "aria-photorealistic")
+    assert "UNRESOLVED" in aria.license
+
+
+def test_factory_is_fail_closed_on_invalid_manifest(tmp_path):
+    from luna_avatar_identity import load_identity_manager
+
+    bad = tmp_path / "bad_manifest.json"
+    bad.write_text(json.dumps({"version": 1, "slots": {}}), encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_identity_manager(bad)
+
+
+def test_persona_profile_accepts_factory_look(tmp_path):
+    from luna_persona_profile import from_components, save
+    from luna_avatar_identity import load_identity_manager
+
+    manager = load_identity_manager()
+    profile = from_components(active_look=manager.active_look())
+    path = tmp_path / "persona.json"
+    assert save(profile, path) is True
+    reloaded_look = manager.active_look()
+    assert profile.identity_look == reloaded_look
