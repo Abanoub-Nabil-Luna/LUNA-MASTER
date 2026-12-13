@@ -749,6 +749,14 @@ class StudySuite:
                                       "question": current["question"][:300],
                                       "created_at": datetime.now().astimezone().isoformat(timespec="seconds")})
                     self._save_rows("learning_gaps", rows_gaps[-2000:])
+                # تسجيل حالة الإجابة في ملف التعلّم: القوية مستقلة، والجزئية/الخاطئة
+                # جاءت ثم عُرضت الصيغة الصحيحة (كشف) — لا تُحتسب إتقانًا.
+                _topic = str(current.get("term") or current["question"][:100])
+                if ratio >= 0.5:
+                    self.record_answer(_topic, current["question"], "independent", True)
+                else:
+                    self.record_answer(_topic, current["question"], "revealed", False)
+                    self.record_error_flashcard(_topic, current["question"], current["expected"])
                 parts = [verdict, "**الصيغة الموجودة في المادة:** " + current["expected"]]
                 index += 1
                 session["index"] = index
@@ -1039,7 +1047,12 @@ class StudySuite:
                 correct += int(bool(ok))
                 details.append({"question": question["question"], "correct": bool(ok),
                                 "correct_answer": correct_answer, "explanation": question.get("explanation", "")})
+                # إجابات الاختبار مستقلة بتعريفها (بلا تلميح) — تُغذّي ملف التعلّم مباشرة،
+                # والخطأ يتحول إلى بطاقة مراجعة مستحقة الآن وخط في دفتر الفجوات.
+                _topic = str(question.get("topic") or question["question"][:100])
+                self.record_answer(_topic, question["question"], "independent", bool(ok))
                 if not ok:
+                    self.record_error_flashcard(_topic, question["question"], str(correct_answer)[:1400])
                     gap_rows.append({"id": uuid.uuid4().hex[:12], "source_id": quiz.get("source_id", ""),
                                      "quiz_id": quiz_id, "topic": question.get("topic") or question["question"][:100],
                                      "question": question["question"][:300],
