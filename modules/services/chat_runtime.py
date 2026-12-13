@@ -214,6 +214,32 @@ def _replace_mirrored_user_turn(full_content):
     conversation.append({'role': 'user', 'content': full_content})
 
 
+_SOURCES_MARKER = '🌐 مصادر من الإنترنت:'
+_SOURCES_URL_RE = re.compile(r'''https?://[^\s<>"']+''')
+
+
+def extract_message_sources(text):
+    """روابط حقيقية فقط — ما سجّله LUNA تحت عنوان مصادر الإنترنت في ردّه."""
+    block = str(text).partition(_SOURCES_MARKER)[2]
+    urls, seen = [], set()
+    for match in _SOURCES_URL_RE.findall(block):
+        url = match.rstrip('.,;:،')
+        if url not in seen:
+            seen.add(url); urls.append(url)
+    return urls[:6]
+
+
+def collect_session_sources():
+    urls, seen = [], set()
+    for item in active_session().get('messages', []):
+        if item.get('sender') in UI.USER_SENDERS:
+            continue
+        for url in extract_message_sources(item.get('message', '')):
+            if url not in seen:
+                seen.add(url); urls.append(url)
+    return urls[:8]
+
+
 def rebuild_conversation():
     global conversation
     conversation = [{'role': 'system', 'content': build_system_prompt()}]

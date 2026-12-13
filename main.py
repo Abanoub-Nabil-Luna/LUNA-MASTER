@@ -349,7 +349,10 @@ from modules.services.chat_runtime import (bind as _bind_chat_runtime_services,
                                           _replace_mirrored_user_turn,
                                           attachments_ref,
                                           reset_attachments,
-                                          rebuild_conversation)
+                                          rebuild_conversation,
+                                          collect_session_sources,
+                                          extract_message_sources)
+from modules.services.json_store import JSON_SAVE_LOCK, load_json, save_json
 from modules.services.voice_runtime import (bind as _bind_voice_runtime_services,
                                           cancel_voice_worker,
                                           continuous_voice_active,
@@ -791,62 +794,8 @@ TEXT_EXTENSIONS = {
 }
 
 
-def load_json(path, default):
-    """قراءة JSON؛ لو الملف تالف نحفظ نسخة منه قبل الرجوع للقيمة الافتراضية
-    حتى لا يُكتب فوقه ملف فارغ ونفقد الذاكرة أو سجل المحادثات."""
-    try:
-        with open(path, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    except FileNotFoundError:
-        return default
-    except Exception:
-        try:
-            source = Path(path)
-            if source.exists():
-                stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
-                source.replace(source.with_name(f'{source.name}.corrupt-{stamp}'))
-        except OSError:
-            pass
-        return default
-
-
-JSON_SAVE_LOCK = threading.RLock()
-
-def save_json(path, data):
-    """حفظ JSON ذريًا بملف مؤقت فريد لتجنب تعارض عمليات الحفظ."""
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temp_path = None
-    with JSON_SAVE_LOCK:
-        try:
-            fd, temp_name = tempfile.mkstemp(
-                prefix=f'.{target.stem}_', suffix=target.suffix + '.tmp',
-                dir=str(target.parent)
-            )
-            temp_path = Path(temp_name)
-            with os.fdopen(fd, 'w', encoding='utf-8', newline='') as file:
-                json.dump(data, file, ensure_ascii=False, indent=2)
-                file.flush()
-                os.fsync(file.fileno())
-            last_error = None
-            for attempt in range(4):
-                try:
-                    os.replace(str(temp_path), str(target))
-                    temp_path = None
-                    return
-                except PermissionError as error:
-                    last_error = error
-                    if attempt < 3:
-                        time.sleep(0.15 * (attempt + 1))
-            if last_error is not None:
-                raise last_error
-        finally:
-            if temp_path is not None:
-                try:
-                    temp_path.unlink(missing_ok=True)
-                except OSError:
-                    pass
-
+# التخزين الذري لملفات JSON (load_json/save_json/JSON_SAVE_LOCK) ملك
+# modules/services/json_store.py منذ دفعة D3 — تُستورد من هناك.
 
 USER_PROFILE = load_json(PROFILE_PATH, {})
 MEMORY = load_json(MEMORY_PATH, {'facts': []})
@@ -1893,30 +1842,8 @@ sources_layout.addWidget(sources_note)
 chat_layout.addWidget(sources_panel)
 sources_panel.hide()
 sources_panel_user_hidden = False
-_SOURCES_MARKER = '🌐 مصادر من الإنترنت:'
-_SOURCES_URL_RE = re.compile(r'''https?://[^\s<>"']+''')
-
-
-def extract_message_sources(text):
-    """روابط حقيقية فقط — ما سجّله LUNA تحت عنوان مصادر الإنترنت في ردّه."""
-    block = str(text).partition(_SOURCES_MARKER)[2]
-    urls, seen = [], set()
-    for match in _SOURCES_URL_RE.findall(block):
-        url = match.rstrip('.,;:،')
-        if url not in seen:
-            seen.add(url); urls.append(url)
-    return urls[:6]
-
-
-def collect_session_sources():
-    urls, seen = [], set()
-    for item in active_session().get('messages', []):
-        if item.get('sender') in UI.USER_SENDERS:
-            continue
-        for url in extract_message_sources(item.get('message', '')):
-            if url not in seen:
-                seen.add(url); urls.append(url)
-    return urls[:8]
+# مصادر الإنترنت (الثوابت والدوال) ملك modules/services/chat_runtime.py
+# منذ دفعة D3 — تُستورد من هناك.
 
 
 def refresh_sources_panel(reset_hidden=False):

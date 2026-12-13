@@ -18,7 +18,8 @@ MOVED = (
     'new_session_data', 'active_session', 'persist_chats',
     'refresh_system_prompt', 'make_conversation_title',
     '_mirror_to_conversation', '_replace_mirrored_user_turn',
-    'rebuild_conversation',
+    'rebuild_conversation', 'extract_message_sources',
+    'collect_session_sources',
 )
 
 OWNED_STATE = ('CHAT_DATA', 'CHAT_EVENT_STORE', 'conversation', 'attached_files')
