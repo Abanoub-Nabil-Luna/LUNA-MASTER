@@ -18,7 +18,7 @@ class WakeWordSourceTests(unittest.TestCase):
         # العقود على النص المركب main.py + الوحدة كما في tests/main_source.py.
         cls.main = ((cls.root / 'main.py').read_text(encoding='utf-8')
                     + '\n' + (cls.root / 'modules' / 'services' / 'voice_runtime.py').read_text(encoding='utf-8'))
-        cls.registry = (cls.root / 'modules' / 'core' / 'lok_capabilities.py').read_text(encoding='utf-8')
+        cls.registry = (cls.root / 'modules' / 'core' / 'core_foundation' / 'lok_capabilities.py').read_text(encoding='utf-8')
         cls.status = json.loads((cls.root / 'data' / 'catalogs' / 'CAPABILITY_STATUS_AR.json').read_text(encoding='utf-8'))
 
     def test_local_worker_uses_compact_cpu_model_and_arabic(self):

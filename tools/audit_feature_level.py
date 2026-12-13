@@ -1,4 +1,4 @@
-"""تدقيق مستوى الميزة لميزات كتالوگ LOKY الـ160 — أدلة وظيفية لا أسماء.
+"""تدقيق مستوى الميزة لميزات كتالوگ LOKY الحالي — أدلة وظيفية لا أسماء.
 
 لكل ميزة LOKY-XXX تقيس الأداة سبعة أبعاد من الكود والاختبارات فعليًا:
 1. التنفيذ: وحدة التنفيذ الفعلية (وحدة مخصصة تحمل المعرّف أو توصيل مجموعة).
@@ -206,7 +206,7 @@ def regenerate_unified_map() -> None:
 def main(apply: bool = True) -> dict:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     features = manifest["features"]
-    assert len(features) == 160
+    assert len(features) >= 1
 
     rows = [audit_feature(f) for f in features]
     counts = Counter(r["state"] for r in rows)
@@ -228,7 +228,7 @@ def main(apply: bool = True) -> dict:
         "schema_version": 1,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "method_ar": (
-            "لكل ميزة من الـ160: وحدة تنفيذ فعلية (بمعرّفها أو توصيل مجموعتها)، "
+            "لكل ميزة من الكتالوج: وحدة تنفيذ فعلية (بمعرّفها أو توصيل مجموعتها)، "
             "عدد تعريفاتها، تمرين وظيفي في ملفات الأدلة يشغّلها ويؤكد نجاحها وفشلها، "
             "روابط استيراد تشغيلية، إشارات صلاحيات، ووحدات مشتركة. الحالة محافظة: "
             "implemented_needs_device_test تعني تنفيذًا مع تمرينًا وظيفيًا والتحقق "

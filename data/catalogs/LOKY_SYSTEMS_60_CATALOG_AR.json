@@ -88,7 +88,7 @@
       "category": "أساسي",
       "description": "تحليل المواد التعليمية والتلخيص والاختبارات والتعلم.",
       "implementation_state": "implemented_needs_device_test",
-      "runtime_connected": true,
+      "runtime_connected": false,
       "verified": false
     },
     {

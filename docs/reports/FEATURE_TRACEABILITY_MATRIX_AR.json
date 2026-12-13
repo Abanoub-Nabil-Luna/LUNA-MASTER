@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T22:19:40.369970+00:00",
+  "generated_at_utc": "2026-12-13T14:52:39.037632+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -13,9 +13,9 @@
   },
   "counts": {
     "implemented_needs_device_test": 235,
-    "needs_setup": 4
+    "needs_setup": 3
   },
-  "total": 237,
+  "total": 238,
   "items": [
     {
       "id": "LOKY-001",
@@ -5642,9 +5642,11 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/study/loky_media_study_tools.py"
+          "modules/study/loky_media_study_tools.py",
+          "modules/study/loky_study_ingest.py"
         ],
         "code_matched_needle": [
+          "LOKY-153",
           "LOKY-153"
         ],
         "test_files": [
@@ -5678,9 +5680,11 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
-          "modules/study/loky_study_suite.py"
+          "modules/study/loky_study_suite.py",
+          "modules/study/study_center.py"
         ],
         "code_matched_needle": [
+          "LOKY-154",
           "LOKY-154"
         ],
         "test_files": [
@@ -5688,39 +5692,6 @@
         ],
         "test_matched_needle": [
           "LOKY-154"
-        ],
-        "capability_label": null
-      },
-      "verified_complete": false,
-      "gaps": [],
-      "notes_ar": ""
-    },
-    {
-      "id": "LOKY-161",
-      "source": "catalog",
-      "name": "المعلّم الذكي وحل المسائل خطوة بخطوة",
-      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
-      "systems": [
-        "cognitive_core",
-        "knowledge_truth",
-        "agent_orchestrator",
-        "security_governance"
-      ],
-      "owner": "cognitive_core",
-      "catalog_state": "implemented_needs_device_test",
-      "status": "implemented_needs_device_test",
-      "evidence": {
-        "code_files": [
-          "modules/study/loky_tutor_engine.py"
-        ],
-        "code_matched_needle": [
-          "LOKY-161"
-        ],
-        "test_files": [
-          "tests/test_tutor_engine.py"
-        ],
-        "test_matched_needle": [
-          "LOKY-161"
         ],
         "capability_label": null
       },
@@ -5940,6 +5911,43 @@
         ],
         "test_matched_needle": [
           "LOKY-160"
+        ],
+        "capability_label": null
+      },
+      "verified_complete": false,
+      "gaps": [],
+      "notes_ar": ""
+    },
+    {
+      "id": "LOKY-161",
+      "source": "catalog",
+      "name": "المعلّم الذكي وحل المسائل خطوة بخطوة",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "systems": [
+        "cognitive_core",
+        "knowledge_truth",
+        "agent_orchestrator",
+        "security_governance"
+      ],
+      "owner": "cognitive_core",
+      "catalog_state": "implemented_needs_device_test",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/agents/luna_agent_teams.py",
+          "modules/study/loky_study_suite.py",
+          "modules/study/loky_tutor_engine.py"
+        ],
+        "code_matched_needle": [
+          "LOKY-161",
+          "LOKY-161",
+          "LOKY-161"
+        ],
+        "test_files": [
+          "tests/test_tutor_engine.py"
+        ],
+        "test_matched_needle": [
+          "LOKY-161"
         ],
         "capability_label": null
       },
@@ -7264,7 +7272,7 @@
           "modules/core/features/loky_unified.py",
           "modules/core/integrations/luna_docling.py",
           "modules/core/integrations/luna_file_search.py",
-          "modules/study/loky_media_study_tools.py",
+          "modules/study/loky_study_ingest.py",
           "modules/vision/luna_screen_ocr.py"
         ],
         "code_matched_needle": [
@@ -7517,6 +7525,7 @@
           "modules/core/features/veio_proactive_v2.py",
           "modules/core/providers/loky_mode_router.py",
           "modules/host/veio_background_host.py",
+          "modules/learning/predictive_core.py",
           "modules/learning/proactive_engine.py",
           "modules/learning/self_improvement.py",
           "modules/services/agent_tools.py",
@@ -7526,6 +7535,7 @@
           "modules/ui/veio_windows_focus_settings.py"
         ],
         "code_matched_needle": [
+          "reminders",
           "reminders",
           "reminders",
           "reminders",
@@ -7559,6 +7569,7 @@
           "tests/test_loky_focus_mode.py",
           "tests/test_loky_mode_router.py",
           "tests/test_mvp_device_validation.py",
+          "tests/test_predictive_core.py",
           "tests/test_proactive_engine.py",
           "tests/test_veio_background_jobs.py",
           "tests/test_veio_durable_host.py",
@@ -7566,6 +7577,7 @@
           "tests/test_windows_focus_settings.py"
         ],
         "test_matched_needle": [
+          "reminders",
           "reminders",
           "reminders",
           "reminders",
@@ -7683,9 +7695,11 @@
         "test_files": [
           "tests/test_core_domains.py",
           "tests/test_partial_features.py",
-          "tests/test_veio_background_jobs.py"
+          "tests/test_veio_background_jobs.py",
+          "tests/test_veio_background_jobs_persistence.py"
         ],
         "test_matched_needle": [
+          "background_jobs",
           "background_jobs",
           "background_jobs",
           "background_jobs"

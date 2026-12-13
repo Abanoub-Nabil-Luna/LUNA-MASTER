@@ -798,8 +798,9 @@ class LOKYFoundation:
         except (OSError,ValueError,TypeError):
             manifest={}
         self.manifest=manifest
-        self.manifest_valid=(manifest.get("counts",{}).get("approved_features")==160
-                             and len(manifest.get("features",[]))==160
+        _features=manifest.get("features",[])
+        self.manifest_valid=(manifest.get("counts",{}).get("approved_features")==len(_features)
+                             and len(_features)>0
                              and len(manifest.get("core_systems",[]))==11)
 
     def system_guidance(self, privacy_mode: str = "normal") -> str:
@@ -817,7 +818,7 @@ class LOKYFoundation:
         profile=resource.get("profile",{})
         rows=[
             "حالة الأنظمة الأساسية في LOKY",
-            f"الكتالوج: {'سليم' if self.manifest_valid else 'يحتاج مراجعة'} — {len(self.manifest.get('features',[]))}/160 ميزة مواصفة، و{len(self.manifest.get('core_systems',[]))}/11 نظامًا أساسيًا.",
+            f"الكتالوج: {'سليم' if self.manifest_valid else 'يحتاج مراجعة'} — {len(self.manifest.get('features',[]))} ميزة مواصفة، و{len(self.manifest.get('core_systems',[]))}/11 نظامًا أساسيًا.",
             "",
         ]
         for core in CORE_SYSTEMS:
@@ -841,7 +842,7 @@ class LOKYFoundation:
             features = [item for item in features if item.get("group") == selected_name]
             header = f"كتالوج {selected_name}"
         else:
-            header = "كتالوج مواصفات LOKY — 160 ميزة"
+            header = f"كتالوج مواصفات LOKY — {len(features)} ميزة"
         lines = [header, "ملاحظة: هذه مواصفات معتمدة، وليست ادعاءً بأن كل ميزة منفذة أو مختبرة."]
         for item in features:
             lines.append(f"{item.get('number')}. {item.get('name')} — {item.get('group')}")

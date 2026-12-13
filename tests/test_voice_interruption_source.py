@@ -12,7 +12,7 @@ class VoiceInterruptionSourceTests(unittest.TestCase):
         cls.main = ((cls.root / 'main.py').read_text(encoding='utf-8')
                     + '\n' + (cls.root / 'modules' / 'services' / 'voice_runtime.py').read_text(encoding='utf-8'))
         cls.workers = (cls.root / 'modules' / 'workers' / 'background.py').read_text(encoding='utf-8')
-        cls.registry = (cls.root / 'modules' / 'core' / 'lok_capabilities.py').read_text(encoding='utf-8')
+        cls.registry = (cls.root / 'modules' / 'core' / 'core_foundation' / 'lok_capabilities.py').read_text(encoding='utf-8')
         cls.status = json.loads((cls.root / 'data' / 'catalogs' / 'CAPABILITY_STATUS_AR.json').read_text(encoding='utf-8'))
 
     def test_monitor_uses_short_frames_and_sustained_speech_gate(self):

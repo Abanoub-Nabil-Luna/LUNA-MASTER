@@ -266,7 +266,7 @@
       "id": "study_center",
       "number": 8,
       "implementation_state": "implemented_needs_device_test",
-      "runtime_connected": true,
+      "runtime_connected": false,
       "verified": false,
       "evidence": {
         "code_files": [

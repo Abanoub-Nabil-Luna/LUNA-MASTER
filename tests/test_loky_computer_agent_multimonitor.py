@@ -41,7 +41,7 @@ def test_main_wires_monitor_selection_and_per_task_image_consent():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     assert "agent_monitor_combo = QComboBox()" in main
     assert "refresh_agent_monitors()" in main
-    assert "ComputerAgentWorker(task, api_key, monitor_index=selected_index)" in main
+    assert "ComputerAgentWorker(task, api_key, monitor_index=selected_index," in main
     assert "_confirm_dialog(consent)" in main
     assert "computer_agent_monitor_index" in main
 
