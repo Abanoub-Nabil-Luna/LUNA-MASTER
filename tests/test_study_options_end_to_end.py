@@ -92,6 +92,7 @@ EXPECTED_MODE = {
     "سجل بحثي": "search_history", "خريطة المعرفة": "knowledge_map",
     "توصيات دراستي": "proactive_recommendations",
     "أوقف توصيات الدراسة": "proactive_off", "شغّل توصيات الدراسة": "proactive_on",
+    "مراجعة اقتراحات الذكاء الاصطناعي": "ai_actions_review",
     "__search_notes__": "search_notes", "__search_tutor__": "search_tutor",
     "__pack_export__": "pack_export",
 }

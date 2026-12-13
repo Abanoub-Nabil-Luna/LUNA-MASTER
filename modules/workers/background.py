@@ -629,6 +629,43 @@ class MediaStudyWorker(QThread):
                 study_suite.set_proactive_enabled(True)
                 result = ('## التوصيات الاستباقية\nتم التشغيل — اعرضها بـ: توصيات دراستي. '
                           'التوصيات من بياناتك المحلية فقط وقابلة للتجاهل.')
+            elif self.mode == 'ai_actions_review':
+                pending = study_suite.pending_actions()
+                if not pending:
+                    result = ('## مراجعة اقتراحات الذكاء الاصطناعي\nمفيش اقتراحات معلقة — '
+                              'محتواك زي ما هو. اقتراح جديد يظهر هنا قبل ما يتطبق.')
+                else:
+                    blocks = [f"## مراجعة اقتراحات الذكاء الاصطناعي ({len(pending)} معلق)"]
+                    for action in pending:
+                        blocks.append(
+                            f"\n### اقتراح `{action['id']}` — {action['kind']} / {action['field']}"
+                            f"\n**قبل:** {str(action.get('before', ''))[:400] or '(فارغ)'}"
+                            f"\n**بعد:** {str(action.get('after', ''))[:400]}"
+                            f"\nالسبب: {str(action.get('rationale', ''))[:200] or 'غير مذكور'}"
+                            f"\nاقبل بـ: اقبل التغيير {action['id']} — ارفض بـ: ارفض التغيير {action['id']}")
+                    result = '\n'.join(blocks) + ('\n\n**ولا اقتراح اتطبق من غير موافقتك** — '
+                                                  'المحتوى بيفضل زي ما هو لحد ما تقبل.')
+            elif self.mode == 'ai_action_accept':
+                action = study_suite.accept_action(str(self.payload.get('action_id', '')))
+                result = (f"## قبول التغيير ✅\nتم تطبيق الاقتراح `{action['id']}` على "
+                          f"{action['kind']} / {action['field']}.\n"
+                          f"للتراجع: تراجع عن التغيير {action['id']}")
+            elif self.mode == 'ai_action_reject':
+                action = study_suite.reject_action(str(self.payload.get('action_id', '')))
+                result = (f"## رفض التغيير ⛔\nتم رفض الاقتراح `{action['id']}` — "
+                          "محتواك لم يتغير إطلاقًا.")
+            elif self.mode == 'ai_action_undo':
+                action = study_suite.undo_action(str(self.payload.get('action_id', '')))
+                result = (f"## تراجع عن التغيير ↩️\nتمت استعادة المحتوى السابق للاقتراح "
+                          f"`{action['id']}` — المحتوى رجع زي ما كان قبل القبول.")
+            elif self.mode == 'ai_propose_note':
+                action = study_suite.propose_note_improvement(str(self.payload.get('note_id', '')))
+                result = (f"## اقتراح تحسين ملاحظة 📝\nالنموذج اقترح تحسينًا للملخص — "
+                          f"معرّف الاقتراح: `{action['id']}`.\n"
+                          f"**قبل:** {str(action.get('before', ''))[:300] or '(فارغ)'}\n"
+                          f"**بعد:** {str(action.get('after', ''))[:300]}\n\n"
+                          f"راجعه بـ: مراجعة اقتراحات الذكاء الاصطناعي — ولن يتطبق إلا بـ: "
+                          f"اقبل التغيير {action['id']}")
             elif self.mode == 'review_due':
                 cards = study_suite.list_flashcards(due_only=True)
                 _total_due = len(cards)
