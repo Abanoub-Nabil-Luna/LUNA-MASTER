@@ -1289,10 +1289,15 @@ def _build_agent_tools(privacy_local):
         except Exception:  # noqa: BLE001
             from loky_browser_use import run_browser_task  # type: ignore
 
+        # وصف واحد للمنح عند القبول وللبوابة عند التنفيذ: الموافقات المربوطة بالوصف
+        # تطابق حرفيًا فقط، فلا يجوز أن يختلف نص بوابة التنفيذ عن نص الأداة الممنوح.
+        _BROWSER_TASK_DESCRIPTION = (
+            'Run a browser automation task via the browser-use engine (optional install).'
+        )
+
         def browser_task(args):
             _require_agent_tool_permission(
-                'app_control', 'browser_task',
-                'تنفيذ مهمة متصفح آلية عبر browser-use — قد يفتح مواقع وينفذ إجراءات نيابة عنك.')
+                'app_control', 'browser_task', _BROWSER_TASK_DESCRIPTION)
             out = run_browser_task(str(args.get('task', '')),
                                    max_steps=args.get('max_steps', 12))
             if out.get('ok'):
@@ -1300,7 +1305,7 @@ def _build_agent_tools(privacy_local):
             return 'FAILED: ' + str(out.get('error', ''))
 
         tools.append(Tool('browser_task',
-                          'Run a browser automation task via the browser-use engine (optional install).',
+                          _BROWSER_TASK_DESCRIPTION,
                           {'task': 'plain description of what to do in the browser',
                            'max_steps': 'safety cap on agent steps (1-30)'},
                           browser_task, risk='costly', always_confirm=True,
@@ -1308,10 +1313,17 @@ def _build_agent_tools(privacy_local):
 
     # أدوات خدمات الصوت المحلية (gateway/livekit/pipecat) خلف الصلاحية المركزية
     # app_control: تشغيل/إيقاف عمليات على جهازك — تأكيد حي دائمًا، ولا تثبيت حزم.
+    # وصف واحد للمنح عند القبول وللبوابة عند التنفيذ (تطابق حرفي للموافقات المربوطة).
+    _VOICE_SERVICE_START_DESCRIPTION = (
+        'Start a local voice service process (gateway/livekit/pipecat). Reports honest status.'
+    )
+    _VOICE_SERVICE_STOP_DESCRIPTION = (
+        'Stop a local voice service VEIO started (gateway/livekit/pipecat, or all).'
+    )
+
     def start_luna_voice_service(args):
         _require_agent_tool_permission(
-            'app_control', 'start_luna_voice_service',
-            'تشغيل خدمة صوت محلية (gateway/livekit/pipecat) كعملية على جهازك.')
+            'app_control', 'start_luna_voice_service', _VOICE_SERVICE_START_DESCRIPTION)
         out = VOICE_SERVICES.start(str(args.get('service', '')))
         if out.get('state') in ('running', 'already_running'):
             return f"الخدمة '{out.get('service')}' حالتها {out['state']} (PID: {out.get('pid')})."
@@ -1319,18 +1331,17 @@ def _build_agent_tools(privacy_local):
 
     def stop_luna_voice_service(args):
         _require_agent_tool_permission(
-            'app_control', 'stop_luna_voice_service',
-            'إيقاف خدمة صوت محلية بدأها VEIO (gateway/livekit/pipecat أو الكل).')
+            'app_control', 'stop_luna_voice_service', _VOICE_SERVICE_STOP_DESCRIPTION)
         out = VOICE_SERVICES.stop(str(args.get('service', '')))
         return f"الخدمة '{out.get('service')}' حالتها {out.get('state')}."
 
     tools.append(Tool('start_luna_voice_service',
-                      'Start a local voice service process (gateway/livekit/pipecat). Reports honest status.',
+                      _VOICE_SERVICE_START_DESCRIPTION,
                       {'service': 'one of: gateway, livekit, pipecat'},
                       start_luna_voice_service, risk='write', always_confirm=True,
                       permission='app_control'))
     tools.append(Tool('stop_luna_voice_service',
-                      'Stop a local voice service VEIO started (gateway/livekit/pipecat, or all).',
+                      _VOICE_SERVICE_STOP_DESCRIPTION,
                       {'service': 'one of: gateway, livekit, pipecat, all'},
                       stop_luna_voice_service, risk='write', always_confirm=True,
                       permission='app_control'))
