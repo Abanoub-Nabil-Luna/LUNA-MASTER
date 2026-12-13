@@ -275,20 +275,25 @@
           "modules/study/loky_streak.py",
           "modules/study/loky_media_study_tools.py",
           "modules/study/loky_adaptive_scheduler.py",
-          "modules/workers/background.py"
+          "modules/workers/background.py",
+          "modules/study/loky_tutor_engine.py",
+          "main.py"
         ],
         "test_files": [
           "tests/test_phase7_study.py",
           "tests/test_study_options_end_to_end.py",
           "tests/test_study_center_plus.py",
           "tests/test_loky_adaptive_scheduler.py",
-          "tests/test_fsrs_unified_review.py"
+          "tests/test_fsrs_unified_review.py",
+          "tests/test_study_ingest_pipeline.py",
+          "tests/test_tutor_engine.py",
+          "tests/test_adaptive_plans.py"
         ]
       },
-      "next_step_ar": "استكمال بنود المواصفة المتبقية: قراءة Word/PPT في مسار إدخال المصدر، حل مسائل خطوة بخطوة مع تحقق حسابي، خطط مذاكرة تكيفية، وملفات تعريف طلاب.",
-      "notes_ar": "أوسع نظام منفذ: بطاقات ومراجعة متباعدة وامتحانات ومفاتيح إجابة وCornell واستشهاد صفحات وتقييم مستوى وسلسلة أيام؛ اختبر محليًا وE2E من مسارات الواجهة. محرك مراجعة البطاقات موحّد على FSRS (fsrs>=6.3.4,<7) عبر loky_adaptive_scheduler.FsrsAdapter: مراجعة كل بطاقة من الواجهة والعامل الخلفي تمر عبره، وترحيل flashcards.json يبني نسخة احتياطية ويحفظ تواريخ الاستحقاق، واختبارات بالحزمة الحقيقية في tests/test_fsrs_unified_review.py.",
+      "next_step_ar": "البنود المتبقية: تحويل قائمة أدوات الدراسة إلى مركز دراسة بصري متكامل، واختبار الجهاز الفعلي على Windows لكل مسارات الدراسة.",
+      "notes_ar": "أوسع نظام منفذ: بطاقات ومراجعة متباعدة FSRS موحدة وامتحانات ومفاتيح إجابة وCornell واستشهاد صفحات وتقييم مستوى وسلسلة أيام؛ إدخال موحد لـPDF وWord وPowerPoint وExcel والصور بعلامات صفحات/شرائح/أوراق؛ معلّم ذكي يحل خطوة بخطوة مع تحقق حسابي وحماية تلميحات وملف تعلّم يحتسب الإتقان من الإجابات المستقلة فقط؛ خطط تكيفية بأوزان وفجوات وتبعيات وميزانية وقت. اختبر محليًا وE2E من مسارات الواجهة.",
       "missing_components_ar": [
-        "قراءة Word/PPT، حل مسائل خطوة بخطوة مع تحقق حسابي، خطط مذاكرة موسعة."
+        "واجهة مركز دراسة بصرية (Today/مقررات/بطاقات/امتحانات/خريطة إتقان) بدل قائمة الأدوات، واختبار جهاز فعلي."
       ],
       "veio_service_links": [
         {
