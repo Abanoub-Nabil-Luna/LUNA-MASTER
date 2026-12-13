@@ -823,6 +823,33 @@ class MediaStudyWorker(QThread):
                         lines.append(f"{i}. {item['topic']} — إتقان {item['mastery']}% "
                                      f"(المتطلبات: {prereq})")
                     result = '\n'.join(lines)
+            elif self.mode == 'adaptive_quiz':
+                quiz = study_suite.create_adaptive_quiz(int(self.payload.get('count', 10) or 10))
+                lines = [f"## اختبار تكيفي — {len(quiz['questions'])} سؤال",
+                         quiz.get('plan_note', ''), '']
+                for i, q in enumerate(quiz['questions'], 1):
+                    if q.get('type') == 'mcq':
+                        opts = '\n'.join(f"   {chr(1571 + j)}) {o}" for j, o in enumerate(q.get('options', [])))
+                        lines.append(f"{i}. {q['question']}\n{opts}")
+                    elif q.get('type') == 'true_false':
+                        lines.append(f"{i}. (صح/خطأ) {q['question']}")
+                    else:
+                        lines.append(f"{i}. {q['question']}")
+                lines.append('\nاكتب: إجابات الاختبار: أ، ب... بالترتيب.')
+                result = '\n'.join(lines)
+            elif self.mode == 'error_drills':
+                drills = study_suite.error_drills()
+                if not drills:
+                    result = '## تدريب على أخطائي\nمفيش نمط خطأ متكرر مسجل (تكرارين أو أكتر) — كمّل مذاكرة عادي.'
+                else:
+                    lines = [f"## تدريب علاجي — {len(drills)} تمرين على أنماط أخطائك"]
+                    for i, drill in enumerate(drills, 1):
+                        lines.append(f"{i}. [{drill['error_type']}] {drill['question']}")
+                    lines.append('\nجاوب كل تمرين، والبطاقات المرتبطة مستحقة في مراجعتك القادمة.')
+                    result = '\n'.join(lines)
+            elif self.mode == 'teachback':
+                session = study_suite.tutor_teachback(str(self.payload.get('explanation', '')))
+                result = session['messages'][-1]['content']
             elif self.mode == 'pdf':
                 title = str(self.payload.get('title') or 'مستند VEIO')
                 content = str(self.payload.get('content') or '')

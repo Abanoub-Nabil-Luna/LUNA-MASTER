@@ -119,6 +119,14 @@ def show_study_tools_menu():
                         message_input.setPlainText(f'اربط: {first.strip()} قبل {second.strip()}')
                         send_message()
                 action.triggered.connect(ask_graph_link)
+            elif prompt == '__teachback__':
+                def ask_teachback(checked=False):
+                    explanation, ok = QInputDialog.getMultiLineText(window, 'شرح عكسي',
+                                                                    'اشرح الحل اللي حللناه بكلماتك:')
+                    if ok and explanation.strip():
+                        message_input.setPlainText('أشرح: ' + explanation.strip())
+                        send_message()
+                action.triggered.connect(ask_teachback)
             elif prompt == '__plan__':
                 def make_plan_from_menu(checked=False):
                     subject, ok = QInputDialog.getText(window, 'خطة مذاكرة', 'اسم المادة:')
@@ -147,9 +155,12 @@ def show_study_tools_menu():
         ('عرض شرائح للمذاكرة', 'اعمل عرض شرائح'), ('ملخص صوتي', 'اعمل ملخص صوتي'),
         ('تلخيص فيديو/محاضرة', 'لخص الفيديو')])
     add_group('📝 الاختبارات والتدريب', [
-        ('اختبار تشخيصي', 'اعمل اختبار تشخيصي'), ('امتحان متنوع 15 سؤال', 'اعمل امتحان متنوع 15 سؤال'),
+        ('اختبار تشخيصي', 'اعمل اختبار تشخيصي'), ('اختبار تكيفي 10 أسئلة', 'اختبار تكيفي 10 أسئلة'),
+        ('امتحان متنوع 15 سؤال', 'اعمل امتحان متنوع 15 سؤال'),
         ('امتحان سريع 5 أسئلة', 'اعمل امتحان سريع 5 سؤال'), ('إنشاء 20 بطاقة مراجعة', 'اعمل بطاقات مراجعة 20'),
         ('مراجعة البطاقات المستحقة', 'راجع بطاقاتي'), ('درس علاجي حسب أخطائي', 'اعمل درس علاجي'),
+        ('تدريب على أخطائي', 'دربني على أخطائي'),
+        ('شرح عكسي للحل (بعد جلسة المعلّم)', '__teachback__'),
         ('تعلم موجّه سؤالًا بسؤال', 'ابدأ التعلم الموجه'), ('تقييم المستوى', 'تقييم المستوى'),
         ('تحدي اليوم', 'تحدي اليوم'), ('إجابات التحدي', 'إجابات التحدي')])
     add_group('🎓 المعلّم الذكي', [

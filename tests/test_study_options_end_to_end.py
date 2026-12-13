@@ -90,7 +90,10 @@ EXPECTED_MODE = {
 SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعمل ملخص صوتي",
         "تقييم المستوى", "تحدي اليوم", "إجابات التحدي", "حصاد اليوم",
         "__tutor_start__", "تلميح المعلّم", "كشف الخطوة",
-        "حدّث خطتي"}  # covered by their own tests below
+        "حدّث خطتي",
+        # need learner evidence or a completed tutor session first —
+        # covered by their own tests in test_assessment_engine.py
+        "__teachback__", "اختبار تكيفي 10 أسئلة", "دربني على أخطائي"}
 
 
 def test_every_menu_item_is_routed_to_a_real_mode(app):

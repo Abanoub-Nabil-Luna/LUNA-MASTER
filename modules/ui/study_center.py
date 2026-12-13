@@ -101,6 +101,10 @@ def _errors_lines(notebook: dict) -> list[str]:
     for entry in notebook.get("topics_with_errors", []):
         kinds = "، ".join(f"{e['type']} ({e['count']})" for e in entry["recurring_errors"])
         lines.append(f"{entry['topic']} — إتقان {entry['mastery']}% — أخطاء متكررة: {kinds}")
+        risk = entry.get("misconception_risk")
+        if risk:
+            lines.append(f"    ⚠ احتمال مفهوم خاطئ متكرر: «{risk['type']}» تكرر {risk['count']} مرات "
+                         "وسلسلة تثبيتك صفر — جرّب درس علاجي للموضوع ده.")
     for card in notebook.get("error_cards_due", []):
         lines.append(f"بطاقة خطأ مستحقة: {card.get('question', '')}")
     if not lines:
@@ -286,11 +290,12 @@ def show_study_center():
         ("المقررات", _courses_lines(snapshot["courses"]),
          [("تقرير التقدم", "تقدمي الدراسي")]),
         ("البطاقات والامتحانات", _cards_exams_lines(snapshot),
-         [("امتحان تشخيصي", "اعمل اختبار تشخيصي"), ("امتحان سريع 5 أسئلة", "اعمل امتحان سريع 5 سؤال")]),
+         [("اختبار تكيفي حسب مستواي", "اختبار تكيفي 10 أسئلة"),
+          ("امتحان تشخيصي", "اعمل اختبار تشخيصي"), ("امتحان سريع 5 أسئلة", "اعمل امتحان سريع 5 سؤال")]),
         ("الخطط التكيفية", _plans_lines(snapshot["plans"]),
          [("مهام خطة اليوم", "خطة اليوم"), ("تحديث الخطة حسب تقدمي", "حدّث خطتي")]),
         ("دفتر الأخطاء", _errors_lines(snapshot["error_notebook"]),
-         [("درس علاجي من أخطائي", "اعمل درس علاجي")]),
+         [("تدريب على أخطائي", "دربني على أخطائي"), ("درس علاجي من أخطائي", "اعمل درس علاجي")]),
         ("خريطة الإتقان", _mastery_lines(snapshot["mastery_map"]),
          [("درس علاجي للأضعف", "اعمل درس علاجي"), ("تقييم مستوايا", "تقييم المستوايا")]),
         ("ملف المتعلم", _profile_lines(snapshot["learner_profile"]),

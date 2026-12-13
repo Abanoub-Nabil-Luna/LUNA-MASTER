@@ -4762,6 +4762,22 @@ def handle_media_study_command(message):
         _launch_media_study('tutor_reveal', {'privacy_local_only': privacy_local})
         return True
 
+    teachback_match = re.match(r'^(?:أشرح|اشرح)\s*[:：]\s*(.+)$', text, re.I | re.S)
+    if teachback_match:
+        _launch_media_study('teachback', {'explanation': teachback_match.group(1).strip(),
+                                          'privacy_local_only': privacy_local})
+        return True
+
+    adaptive_quiz_match = re.match(r'^(?:اعمل|أنشئ|انشئ)?\s*اختبار\s+تكيفي(?:\s+(\d{1,2})\s*(?:سؤال|أسئلة))?\s*$', text, re.I)
+    if adaptive_quiz_match:
+        _launch_media_study('adaptive_quiz', {'count': int(adaptive_quiz_match.group(1) or 10),
+                                              'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:دربني|دربنى|تدريب)\s+(?:على\s+)?أخطائي$', text, re.I):
+        _launch_media_study('error_drills', {'privacy_local_only': privacy_local})
+        return True
+
     tutor_answer_match = re.match(r'^(?:إجابة\s+المعلّم|اجابة\s+المعلم|إجابتي)\s*[:：]\s*(.+)$', text, re.I | re.S)
     if tutor_answer_match:
         _launch_media_study('tutor_answer', {'answer': tutor_answer_match.group(1).strip(),

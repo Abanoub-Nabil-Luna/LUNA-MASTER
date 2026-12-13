@@ -135,7 +135,8 @@ class StudyCenter:
             if not recurring:
                 continue
             entries.append({"topic": topic.get("topic", ""), "mastery": int(topic.get("mastery", 0)),
-                            "recurring_errors": recurring[:5]})
+                            "recurring_errors": recurring[:5],
+                            "misconception_risk": topic.get("misconception_risk")})
         error_cards_due = [c for c in due_cards
                            if str(c.get("source_name", "")).startswith(_ERROR_CARD_PREFIX)]
         return {
@@ -162,6 +163,7 @@ class StudyCenter:
                 "mastered": bool(topic.get("mastered")),
                 "confidence": topic.get("confidence", ""),
                 "relearning": dict(topic.get("relearning", {})),
+                "misconception_risk": dict(topic["misconception_risk"]) if topic.get("misconception_risk") else None,
                 "weak": bool(topic.get("weak")),
             })
         return {"topics": rows, "weak_topics": list(profile.get("weak_topics", [])),

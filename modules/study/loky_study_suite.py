@@ -868,6 +868,62 @@ class StudySuite:
                                      graph.prerequisites_of(item.get("subject", ""), item.get("topic", ""))]
         return graph.study_order(weak)
 
+    def adaptive_quiz_plan(self, count: int = 10) -> dict[str, Any]:
+        """خطة اختبار تكيفي: توزيع الأسئلة على الموضوعات حسب الضعف وقدرة الطالب."""
+        from study_assessment_engine import adaptive_topic_mix
+        assignments = adaptive_topic_mix(self.learner_profile()["topics"], count)
+        if not assignments:
+            return {"assignments": [],
+                    "note": "مفيش بيانات كافية عن مستواك بعد — اعمل اختبار تشخيصي الأول أو راجع بطاقاتك."}
+        return {"assignments": assignments,
+                "note": "التوزيع من أداءك الفعلي: 60% لنقاط الضعف (الأضعف أولًا) والباقي لأدنى إتقان."}
+
+    def create_adaptive_quiz(self, count: int = 10) -> dict[str, Any]:
+        """اختبار تكيفي فعلي: مولّد من مصادر موضوعات ضعفك بمستوى قريب من قدرتك."""
+        plan = self.adaptive_quiz_plan(count)
+        assignments = plan["assignments"]
+        if not assignments:
+            raise StudySuiteError(plan["note"])
+        questions: list[dict[str, Any]] = []
+        sources_used: list[str] = []
+        per_topic = {}
+        for item in assignments:
+            per_topic.setdefault((item["subject"], item["topic"]), []).append(item)
+        for (subject, topic), items in list(per_topic.items())[:6]:
+            source = next((s for s in self.list_sources()
+                           if str(s.get("subject") or "عام") == subject), None)
+            if not source:
+                continue
+            sources_used.append(source["id"])
+            target = items[0]["target_difficulty"]
+            difficulty = items[0]["difficulty_name"]
+            part = self.generate_quiz(source["id"], count=len(items), difficulty=difficulty,
+                                      quiz_kind="adaptive")
+            for question in part.get("questions", []):
+                question.setdefault("topic", topic)
+                question["target_difficulty"] = target
+                questions.append(question)
+        if not questions:
+            raise StudySuiteError(
+                "مفيش مصادر محفوظة لموضوعات ضعفك. استورد مادة الموضوع واعملها اختبار تكيفي تاني.")
+        quiz = {"id": uuid.uuid4().hex[:12], "source_id": sources_used[0],
+                "source_name": "اختبار تكيفي متعدد المصادر",
+                "subject": next((a["subject"] for a in assignments if a.get("subject")), "عام"),
+                "difficulty": "تكيفي", "kind": "adaptive",
+                "question_types": list(dict.fromkeys(q.get("type", "mcq") for q in questions)),
+                "requested_question_types": ["mcq"], "questions": questions[:max(3, int(count))],
+                "plan_note": plan["note"],
+                "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "attempts": []}
+        self._save_rows("quizzes", self._rows("quizzes") + [quiz])
+        return quiz
+
+    def error_drills(self) -> list[dict[str, Any]]:
+        """تمارين علاجية لأنماط الخطأ المتكرر من بطاقات الأخطاء الفعلية."""
+        from study_assessment_engine import build_error_drills
+        cards = [c for c in self.list_flashcards() if str(c.get("kind", "")) == "error"]
+        return build_error_drills(self.learner_profile()["topics"], cards)
+
     def learner_profile(self) -> dict[str, Any]:
         """صورة الطالب: إتقان لكل موضوع من الإجابات المستقلة، وأخطاء متكررة.
 
@@ -881,6 +937,9 @@ class StudySuite:
             mastery = self._topic_mastery(entry)
             error_counts = Counter(str(x.get("error_type") or "غير مصنفة") for x in entry.get("errors", []))
             verdict = mastery_verdict(entry)
+            misconception = next(({"type": kind, "count": count}
+                                  for kind, count in error_counts.most_common(3)
+                                  if count >= 3 and verdict["evidence"]["streak"] == 0), None)
             topics.append({
                 "topic": entry.get("topic", ""),
                 "subject": str(entry.get("subject", "") or ""),
@@ -897,6 +956,7 @@ class StudySuite:
                 "confidence": verdict["confidence"],
                 "relearning": dict(verdict["evidence"]),
                 "mastery_reasons": list(verdict["reasons"]),
+                "misconception_risk": misconception,
                 "recurring_errors": [{"type": kind, "count": count}
                                      for kind, count in error_counts.most_common(5)],
             })
@@ -924,7 +984,7 @@ class StudySuite:
         now = datetime.now().astimezone().isoformat(timespec="seconds")
         card = {"id": uuid.uuid4().hex[:12], "source_id": src,
                 "source_name": f"خطأ: {str(topic)[:80]}", "subject": str(subject or "")[:100],
-                "kind": "error", "error_type": str(error_type or "")[:80],
+                "kind": "error", "topic": str(topic)[:120], "error_type": str(error_type or "")[:80],
                 "question": question_clean, "answer": str(answer or "").strip()[:1400],
                 "difficulty": "hard", "interval_days": 0,
                 "due_at": now, "last_reviewed_at": None, "reviews": 0, "created_at": now}
@@ -1257,6 +1317,54 @@ class StudySuite:
             session["status"] = "completed"
             parts.append(f"\nالإجابة النهائية: {session.get('answer', '')} — جرّب مسألة مشابهة لوحدك للتثبيت.")
         return self._tutor_reply(session, "\n".join(parts), rows)
+
+    def tutor_teachback(self, explanation: str, session_id: str | None = None) -> dict[str, Any]:
+        """شرح عكسي: الطالب يشرح الحل بنفسه بعد انتهاء الجلسة — فحص محلي صادق.
+
+        الفحص ميكانيكي (ذكر الناتج + مصطلحات من الخطوات) ويُعلن أنه ميكانيكي،
+        والنتيجة تُسجل في ملف المتعلم كمحاولة مستقلة من نوع teachback.
+        """
+        rows = self._rows("tutor_sessions")
+        session = self._active_tutor_session(session_id, rows) if session_id \
+            else (rows[-1] if rows else None)
+        if not session:
+            raise StudySuiteError("لا توجد جلسة معلّم. اكتب: درّسني: نص المسألة.")
+        if session.get("status") != "completed":
+            raise StudySuiteError("خلّص حل المسألة الأول، وبعدين اشرحها ليا: اكتب: أشرح: شرحك.")
+        text = str(explanation or "").strip()
+        if len(text) < 10:
+            raise ValueError("اكتب شرحك للحل بعد «أشرح:» — جملة واحدة على الأقل.")
+        import re as _re
+        key_numbers = {float(n.replace("٫", ".")) for n in
+                       _re.findall(r"-?\d+(?:\.\d+)?", str(session.get("answer", "")))}
+        step_words = set()
+        for step in session.get("steps", []):
+            step_words.update(w.casefold() for w in _re.findall(r"[\w\u0600-\u06FF]{4,}",
+                                                                str(step.get("explanation", ""))))
+        said_words = {w.casefold() for w in _re.findall(r"[\w\u0600-\u06FF]{4,}", text)}
+        covered = step_words & said_words
+        said_numbers = {float(n.replace("٫", ".")) for n in _re.findall(r"-?\d+(?:\.\d+)?", text)}
+        answer_ok = bool(key_numbers & said_numbers)
+        terms_ok = len(covered) >= 2
+        passed = answer_ok and terms_ok
+        subject = str(session.get("subject") or "")
+        label = f"شرح عكسي: {str(session.get('question', ''))[:70]}"
+        self.record_answer(label, str(session.get("question", ""))[:300], "independent", passed,
+                           subject=subject, source_id=str(session.get("source_id") or ""),
+                           question_type="teachback")
+        if not passed:
+            self.record_error_flashcard(label, str(session.get("question", ""))[:200],
+                                        str(session.get("answer", ""))[:300],
+                                        source_id=str(session.get("source_id") or ""),
+                                        subject=subject, error_type="teachback")
+        parts = ["✅ شرحك غطى الحل — الناتج والخطوات الأساسية ذُكرت."
+                 if passed else
+                 "❌ شرحك ناقص. "
+                 + ("" if answer_ok else "مذكرتش الناتج النهائي بأرقامه. ")
+                 + ("" if terms_ok else "استخدم مصطلحات الخطوات نفسها (العملية الحسابية والمعطيات).")]
+        parts.append("ملحوظة صادقة: الفحص ميكانيكي (أرقام + مصطلحات) — مش بيتأكد إنك فهمت السبب العميق.")
+        session["teachback"] = {"passed": passed, "covered_terms": sorted(covered)[:6]}
+        return self._tutor_reply(session, "\n".join(parts), rows)
     def make_cornell_notes(self, source_id: str) -> dict[str, str]:
         source = self.get_source(source_id)
         if not source:
@@ -1445,6 +1553,9 @@ class StudySuite:
             topped = [q for q in local.make_quiz_questions(source["text"], count - len(questions), requested_types, seed=source_id)
                       if _norm(q["question"]) not in have]
             questions.extend(topped)
+        # فحص جودة كل سؤال قبل العرض: الفاسد (خيارات مكررة/إجابة مسربة/ناقصة) يُستبعد بسبب معلن.
+        from study_assessment_engine import filter_valid_questions
+        questions, rejected = filter_valid_questions(questions)
         if not questions:
             raise StudySuiteError("المادة قصيرة أو لا تحتوي على مفاهيم كافية لإنشاء أسئلة منها. أضف نصًا أطول.")
         quiz = {"id": uuid.uuid4().hex[:12], "source_id": source_id, "source_name": source["name"],
@@ -1452,6 +1563,7 @@ class StudySuite:
                 "difficulty": str(difficulty)[:30], "kind": str(quiz_kind)[:30],
                 "question_types": list(dict.fromkeys(q.get("type", "short_answer") for q in questions)),
                 "requested_question_types": requested_types, "questions": questions,
+                "rejected_questions": rejected[:10],
                 "created_at": datetime.now().astimezone().isoformat(timespec="seconds"), "attempts": []}
         self._save_rows("quizzes", self._rows("quizzes") + [quiz])
         return quiz
