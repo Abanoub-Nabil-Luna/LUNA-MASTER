@@ -4836,6 +4836,17 @@ def handle_media_study_command(message):
         _launch_media_study('pack_import', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:استورد|استوردى)\s+بطاقات\s+(?:من\s+)?Anki$', text, re.I):
+        anki_path = next((x['path'] for x in attachments_ref()
+                          if Path(str(x.get('path', ''))).suffix.lower() in ('.tsv', '.txt')
+                          or 'anki' in str(x.get('name', '')).lower()), '')
+        if anki_path:
+            _launch_media_study('anki_import', {'path': anki_path,
+                                                'privacy_local_only': privacy_local})
+        else:
+            _launch_media_study('anki_import', {'privacy_local_only': privacy_local})
+        return True
+
     if re.match(r'^حالة\s+البحث\s+الدلالي$', text, re.I):
         _launch_media_study('semantic_status', {'privacy_local_only': privacy_local})
         return True
