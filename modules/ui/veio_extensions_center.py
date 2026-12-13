@@ -1346,7 +1346,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 answer = QMessageBox.warning(
                     editor,
                     "مراجعة أمان إضافية",
-                    "نتيجة الفحص تشير إلى مخاطر مرتفعة أو غير مكتملة. لا تنشر إلا بعد مراجعة كل الملفات ومصادرها. هل تؤكد أنك راجعتها يدويًا؟",
+                    "الفحص يتطلب مراجعة بشرية إضافية، وقد يتضمن ملفات مرجعية ثنائية لا يفحصها محلل النص. راجع كل الملفات ومصادرها قبل النشر. هل تؤكد أنك راجعتها يدويًا؟",
                     QMessageBox.Yes | QMessageBox.No,
                     QMessageBox.No,
                 )
