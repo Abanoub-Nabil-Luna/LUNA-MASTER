@@ -1,7 +1,12 @@
 """Fail-closed tests for the VEIO companion-link transport."""
 import ssl
+import sys
+from pathlib import Path
 
 import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "modules" / "core" / "integrations"))
 
 from veio_link_transport import (
     LinkTransportError,
@@ -77,5 +82,5 @@ def test_tls_context_uses_tls_12_minimum_and_hides_load_error(monkeypatch, tmp_p
 
 
 def test_public_address_never_allowed_for_plaintext_even_with_opt_in():
-    with pytest.raises(LinkTransportError, match="عنوانًا عامًا"):
+    with pytest.raises(LinkTransportError, match="عنوان عام"):
         resolve_link_transport(host="8.8.8.8", allow_insecure_lan=True)

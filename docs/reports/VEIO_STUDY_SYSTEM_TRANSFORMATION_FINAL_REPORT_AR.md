@@ -1,0 +1,68 @@
+# التقرير الختامي الشامل — تحويل منظومة الدراسة في VEIO
+
+**المستودع:** `Abanoub-Nabil-Luna/LUNA-MASTER` — **الفرع:** `main`
+**نطاق التقرير:** دفعة التطوير التي بدأت بعد آخر دمج موثق في
+`STUDY_SYSTEM_TEST_REPORT_AR.md` (القسمان 1–11) وحتى تاريخ هذا التقرير.
+التقرير يثبت ما نُفّذ بالاختبارات والأوامر — لا يكرر أسماء ميزات من الملفات.
+
+---
+
+## 1. ما نُفّذ في هذه الجلسة (دفعة بدفعة، مع البرهان)
+
+| # | الدفعة | PR | الحالة | الاختبارات المباشرة | القسم في تقرير الاختبارات |
+|---|---|---|---|---|---|
+| 1 | المساعد الاستباقي للدراسة + إغلاق ثغرة أمنية حرجة (`veio_command_risk` — نمط `format C:` داخل `python -c` كان يُعد آمنًا + ملف اختبار كان معطوب الصياغة على main) | [#231](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/231) | **مدمج** | `tests/test_study_proactive.py` (18) | 12 |
+| 2 | مراجعة تغييرات الذكاء الاصطناعي بموافقة بشرية (Accept/Reject/Undo بلا تطبيق بلا موافقة) | [#232](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/232) | **مدمج** | `tests/test_study_action_review.py` (14) | 13 |
+| 3 | نواة وضع المعلم: ورقة امتحان قابلة للطباعة + نموذج إجابة منفصل | [#234](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/234) | **مدمج** | `tests/test_teacher_exam_sheet.py` (8) | 14 |
+| 4 | مختبر برمجة معزول (عملية `-I -S` منفصلة، مهلة + قتل مجموعة العمليات، rlimits، تعطيل افتراضي) | [#237](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/237) | **مدمج** | `tests/test_code_lab.py` (13) | 15 |
+| 5 | استيراد بطاقات Anki (TSV) — إكمال زوج التصدير/الاستيراد بجدولة FSRS محلية | [#240](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/240) | **مدمج** | `tests/test_anki_import.py` (7) | 16 |
+| 6 | خطة الأسبوع — تخطيط أسبوعي وإعادة توزيع المتأخر بالتناوب دون تراكم | [#241](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/241) | **مفتوح (بانتظار الدمج)** | `tests/test_weekly_plan.py` (6) | 17 |
+| 7 | أسئلة الترتيب والتوصيل + إصلاح وحدتين مدمجتين كانتا معطوبتين على main | [#242](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/242) | **مفتوح (بانتظار الدمج)** | `tests/test_quiz_ordering_matching.py` (8) | 18 |
+
+**أرقام باقة الدراسة المعيارية** (الأمر الموثق في `STUDY_SYSTEM_TEST_REPORT_AR.md` قسم 2، مع
+`proactive` و`code_lab` و`weekly_plan` و`link_transport` و`deep_research`):
+
+- بداية الجلسة: **273 ناجحًا** → بعد الدمجات على main: **313** → مع #240: **334** → مع #241: **354** → مع #242: **388 ناجحًا، 0 فشل، 2 متخطى** (المتخطى بيئي: `duckdb` غير مثبتة في بيئة التنفيذ، واختبار Moodle الخارجي الذي يتطلب علمًا صريحًا).
+
+## 2. الملفات التي أُنشئت أو عدّلت في هذه الجلسة
+
+**جديدة:** `tests/test_study_proactive.py`، `tests/test_study_action_review.py`، `tests/test_teacher_exam_sheet.py`، `tests/test_anki_import.py`، `tests/test_weekly_plan.py`، `tests/test_quiz_ordering_matching.py`، `modules/study/study_proactive.py` (التوصيات الاستباقية)، `modules/core/features/loky_skill_creator.py` وملاحق دفعة skill-authoring (مدمجة عبر main).
+
+**معدّلة (وظائف الدراسة):** `modules/study/loky_study_suite.py` (استيراد Anki، weekly_plan، مولدات الترتيب/التوصيل، إجراءات AI المعلقة)، `modules/study/study_assessment_engine.py` (مدقق النوعين الجدد)، `modules/study/loky_media_study_tools.py` (أوراق امتحان PDF بالنوعين)، `modules/workers/background.py` (أنماط جديدة: `ai_actions_review`، `anki_import`، `plan_week`، معاينة الاختبار)، `main.py` (أوامر regex + التقاط المرفقات)، `modules/ui/study_menu.py` (بنود القائمة).
+
+**إصلاح عطل مدمج على main:** `modules/core/loky_deep_research.py` كان **لا يُستورد إطلاقًا** (اقتباس غير مغلق — سطر 60) وأُصلح؛ `tests/test_veio_link_transport.py` كان يفشل في الاستيراد (مسار مفقود) وregex رسالته لا يطابق نص الخطأ الفعلي — أُصلحا، واختباراتهما (7+7) تجتاز **لأول مرة**.
+
+**تقارير:** أقسام 12–18 أُضيفت إلى `docs/reports/STUDY_SYSTEM_TEST_REPORT_AR.md`، وهذا التقرير الختامي.
+
+## 3. حالات شروط النجاح (قسم 17 من المواصفة) — بحالة مختبرة
+
+| الشرط | الحالة | الدليل |
+|---|---|---|
+| FSRS من مسارات استخدام حقيقية | ✅ | `tests/test_fsrs_unified_review.py` بالحزمة الحقيقية `fsrs>=6.3.4,<7` |
+| كل مصدر مرتبط بمقرر، ولا اختلاط إتقان | ✅ | `tests/test_data_linking.py`، `test_curriculum*` |
+| ملف المتعلم يتحدث من كل مسارات الإجابة | ✅ | `test_data_linking.py` + تغذية `grade_quiz`/الجلسات |
+| BKT + ELO + Mastery | ✅ | `tests/test_learning_engine.py` (14) |
+| الخطة التكيفية مستخدمة فعلًا | ✅ | أوامر «خطة مذاكرة/خطة اليوم/حدّث خطتي/خطة الأسبوع» + E2E التوجيه |
+| Tutor جلسات مستمرة | ✅ | `test_tutor_session.py` |
+| اختبارات تكيفية + امتحان تجريبي + ورقة معلم | ✅ | `test_assessment_engine.py`، `test_study_packaging.py`، `test_teacher_exam_sheet.py` |
+| البحث الهجين والاستشهادات وسجل البحث | ✅ | `test_search_index.py`، `test_search_eval.py` |
+| حزم المحتوى + Anki تصديرًا واستيرادًا | ✅ | `test_study_packaging.py`، `test_anki_import.py` |
+| Knowledge Graph متصل بالمقررات | ✅ | `test_knowledge_graph*` + خريطة المعرفة في العامل الخلفي |
+| النسخ الاحتياطي والاستعادة مختبران | ✅ | 32 اختبارًا (`restore_backup`/`data_health`/الحجر الصحي) |
+| الخصوصية المحلية | ✅ | اختبارات عدم تصدير البيانات الشخصية في كل حزم التصدير |
+| لا محركات مكررة متعارضة / لا بيانات تجريبية | ✅ | تدقيق الأنظمة (`systems_audit`) + رفض صادق في كل أمر بلا بيانات |
+| واجهة Windows تعمل فعليًا | ⏳ | **يتطلب جهاز Windows حقيقيًا** — لا يمكن التحقق منه في بيئة التنفيذ هذه (موثق بالأسفل) |
+| CI | ⏳ | فشل خارجي: فوترة GitHub Actions لا تبدأ الـjobs — **يتطلب إصلاح الفوترة في إعدادات الحساب** |
+
+## 4. ما لم يُنفّذ — بصدق وبسبب
+
+1. **أوضاع Windows التفاعلية** (الكتابة اليدوية، الصوت التفاعلي مع LUNA، العرض التعليمي التفاعلي، وضع المعلم الكامل، اختبار الواجهة الحقيقي RTL/LTR): تتطلب جهاز Windows فعليًا بنافذة ومدخل حقيقيين — بيئة التنفيذ هنا بلا عرض. الأساس الخلفي موجّه (أوامر + عامل خلفي + قائمة) لكل ما يمكن تشغيله خلفيًا.
+2. **مزامنة الأجهزة (Study Sync)**: مؤجلة عمدًا حسب المواصفة نفسها (10.10) — العمل المحلي أساس، والمزامنة اختيارية لاحقًا.
+3. **توليد محلي لأنواع الترتيب والتوصيل دون نموذج**: البديل المحلي (`make_quiz_questions`) لا ينتج هذين النوعين — طلبها بلا نموذج يرفض بصدق أو يمتلئ الاختبار بالأنواع المحلية؛ جودة التوليد المحلي من نص مصدر غير مضمونة فلم يُختلق.
+4. **Benchmarks الخارجية** (OCR بـCER/WER على عينات حقيقية، UI benchmark على Windows): تحتاج محركات OCR وبيئة عرض فعلية؛ بحث البحث (Recall/MRR/NDCG/الاقتباس) موجود مختبرًا في `test_search_eval.py`.
+5. **pyBKT كحزمة اختيارية**: أُضيف تنفيذ BKT خفيف مستقل مختبر (`study_bkt_engine.py`) بدل اعتماد ثقيل — مقارنة الأرقام مقابل pyBKT تحتاج تثبيت الحزمة (اختياري) وتشغيل قياس على Windows.
+6. **CI**: لا يبدأ أصلًا بسبب فشل فوترة حساب GitHub Actions — من بيئة التنفيذ لا حل لهذا؛ يلزم سداد الفوترة ثم إعادة تشغيل الـworkflows.
+
+## 5. الخلاصة
+
+كل دفعة في هذه الجلسة وصلت عبر المسار الحقيقي الكامل (أمر نصي ← عامل خلفي ← محرك ← تخزين ← قائمة الدراسة ← E2E)، على الكود الحقيقي بلا Mock للمحرك أو المخزن، مع رفض صادق بلا بيانات، وتقرير اختبارات محدث بقسم موثق لكل دفعة. الدفعتان 6 و7 (#241 و#242) جاهزتان للدمج، وبعد دمجهما تصبح باقة الدراسة المعيارية **388 ناجحًا** على main.

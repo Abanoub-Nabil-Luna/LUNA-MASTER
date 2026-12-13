@@ -1342,12 +1342,21 @@ class MediaStudyTools:
         for i, q in enumerate(questions, 1):
             qtype = q.get("type", "mcq")
             labels = {"mcq": "اختيار من متعدد", "multi_select": "اختر كل الإجابات الصحيحة",
-                      "short_answer": "إجابة قصيرة", "fill_blank": "أكمل العبارة", "true_false": "صح أم خطأ"}
+                      "short_answer": "إجابة قصيرة", "fill_blank": "أكمل العبارة", "true_false": "صح أم خطأ",
+                      "ordering": "ترتيب البنود", "matching": "توصيل"}
             rows = [f"{i}. {q.get('question', '')}", f"النوع: {labels.get(qtype, qtype)}"]
             for idx, option in enumerate(q.get("options", [])):
                 rows.append(f"{'أبجدوهـ'[idx] if idx < 6 else idx + 1}) {option}")
             if qtype == "true_false":
                 rows.append("أ) صح     ب) خطأ")
+            elif qtype == "ordering":
+                items, order = q.get("items", []), q.get("display_order", [])
+                rows += [f"{k}) {items[d]}" for k, d in enumerate(order, 1) if d < len(items)]
+            elif qtype == "matching":
+                rows += [f"{k}) {left}" for k, left in enumerate(q.get("lefts", []), 1)]
+                rights = q.get("rights", [])
+                if rights:
+                    rows.append("العمود الثاني: " + " | ".join(f"{k}) {r}" for k, r in enumerate(rights, 1)))
             elif not q.get("options"):
                 rows.append("الإجابة: __________________________________________________")
             exam_sections.append((f"السؤال {i}", "\n".join(rows)))

@@ -1519,13 +1519,71 @@ class StudySuite:
                 writer.writerow({key: row.get(key, "") for key in writer.fieldnames})
         return path
 
+    # ---------------------------------------------------------------- أنواع أسئلة الترتيب والتوصيل
+    @staticmethod
+    def _seeded_display_order(text: str, size: int) -> list[int]:
+        """ترتيب عرض عشوائي حتمي (مبذور بنص السؤال) — نفس السؤال يعرض نفس الترتيب دائمًا."""
+        order = list(range(size))
+        random.Random(_norm(text) or "veio").shuffle(order)
+        return order
+
+    def _ordering_question(self, common: dict[str, Any], item: dict[str, Any]) -> dict[str, Any] | None:
+        """بناء سؤال ترتيب من ناتج النموذج: البنود بترتيبها الصحيح وترتيب عرض مبذور."""
+        items = [str(x).strip()[:200] for x in (item.get("items") or []) if str(x).strip()]
+        if len(items) < 3 or len(set(items)) != len(items):
+            return None
+        items = items[:6]
+        return {"items": items, "display_order": self._seeded_display_order(common["question"], len(items)),
+                "answer": " ثم ".join(items)}
+
+    def _matching_question(self, common: dict[str, Any], item: dict[str, Any]) -> dict[str, Any] | None:
+        """بناء سؤال توصيل من أزواج النموذج: عمودان وخريطة إجابات حتمية."""
+        rows = [p for p in (item.get("pairs") or []) if isinstance(p, dict)]
+        lefts = [str(p.get("left", "")).strip()[:200] for p in rows]
+        rights = [str(p.get("right", "")).strip()[:200] for p in rows]
+        if len(lefts) < 3 or not all(lefts) or not all(rights) \
+                or len(set(lefts)) != len(lefts) or len(set(rights)) != len(rights):
+            return None
+        lefts, rights = lefts[:6], rights[:6]
+        rorder = self._seeded_display_order(common["question"] + "|rights", len(rights))
+        rights_display = [rights[i] for i in rorder]
+        correct_right_indices = [rorder.index(i) for i in range(len(rights))]
+        return {"lefts": lefts, "rights": rights_display, "correct_right_indices": correct_right_indices,
+                "answer": "؛ ".join(f"{l} → {rights_display[d]}"
+                                    for l, d in zip(lefts, correct_right_indices))}
+
+    @staticmethod
+    def _answer_indices(value: Any) -> list[int]:
+        """تطبيع إجابة أرقام/أحرف إلى قائمة فهارس 0-based (نفس خريطة تحليل الأوامر)."""
+        letters = {"أ": 0, "ا": 0, "a": 0, "ب": 1, "b": 1, "ج": 2, "c": 2, "د": 3, "d": 3,
+                   "هـ": 4, "ه": 4, "e": 4, "و": 5, "f": 5,
+                   "1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "6": 5}
+        if isinstance(value, (list, tuple, set)):
+            parts = list(value)
+        else:
+            parts = [x for x in re.split(r"[+،,;؛\s]+", str(value or "").strip()) if x.strip()]
+        out: list[int] = []
+        for part in parts:
+            if isinstance(part, bool):
+                continue
+            if isinstance(part, int):
+                out.append(part)
+                continue
+            key = str(part).strip().casefold()
+            if key in letters:
+                out.append(letters[key])
+            elif key.isdigit():
+                out.append(int(key) - 1)
+        return out
+
     def generate_quiz(self, source_id: str, count: int = 10, difficulty: str = "متوسط",
                       question_types: Iterable[str] | None = None, quiz_kind: str = "practice") -> dict[str, Any]:
         source = self.get_source(source_id)
         if not source:
             raise StudySuiteError("المصدر غير موجود.")
         count = max(3, min(int(count), 30))
-        allowed_types = {"mcq", "multi_select", "short_answer", "fill_blank", "true_false"}
+        allowed_types = {"mcq", "multi_select", "short_answer", "fill_blank", "true_false",
+                         "ordering", "matching"}
         requested_types = [str(x).strip().lower() for x in (question_types or ["mcq"])
                            if str(x).strip().lower() in allowed_types]
         requested_types = list(dict.fromkeys(requested_types)) or ["mcq"]
@@ -1536,6 +1594,8 @@ class StudySuite:
                       "لـmulti_select: options وcorrect_indices قائمة أرقام. "
                       "لـshort_answer: answer نموذجية. لـfill_blank: answer كلمة أو عبارة مفقودة. "
                       "لـtrue_false: correct_boolean قيمة true أو false. "
+                      "لـordering: items قائمة 3 إلى 6 عناصر بترتيبها الصحيح، والسؤال يطلب ترتيبها. "
+                      "لـmatching: pairs قائمة 3 إلى 6 أزواج {left, right} غير متكررة، والسؤال يطلب التوصيل. "
                       "الأنواع المسموحة فقط: " + ", ".join(requested_types) + ". لا تضف معلومات خارج المصدر.")
             raw = self._try_llm(schema,
                 f"أنشئ {count} سؤالًا موزعًا على الأنواع {requested_types} بمستوى {difficulty} من هذا النص:\n{source['text'][:18000]}",
@@ -1571,6 +1631,14 @@ class StudySuite:
                             val = item.get("correct_boolean")
                             if isinstance(val, bool): common["correct_boolean"] = val
                             else: continue
+                        elif qtype == "ordering":
+                            seq = self._ordering_question(common, item)
+                            if seq is None: continue
+                            common.update(seq)
+                        elif qtype == "matching":
+                            pairs = self._matching_question(common, item)
+                            if pairs is None: continue
+                            common.update(pairs)
                         elif qtype in {"short_answer", "fill_blank"}:
                             if not common["answer"]: continue
                         questions.append(common)
@@ -1643,6 +1711,27 @@ class StudySuite:
                             if mapped is not None: submitted_indices.append(mapped)
                     ok = sorted(set(submitted_indices)) == correct_indices
                     correct_answer = "، ".join(str(question.get("options", [])[j]) for j in correct_indices)
+            elif qtype == "ordering":
+                items = list(question.get("items", []))
+                display = list(question.get("display_order", []))
+                if items and len(display) == len(items):
+                    auto_graded += 1
+                    seq = self._answer_indices(submitted)
+                    # الترتيب المرسل أرقام عرض (1-based) بتسلسل اعتقاد الطالب؛
+                    # يتحول إلى فهارس البنود ويقارن بالترتيب الصحيح 0..n-1.
+                    ok = (len(seq) == len(items) and sorted(seq) == list(range(len(items)))
+                          and [display[s] for s in seq] == list(range(len(items))))
+                    correct_answer = " ثم ".join(items)
+            elif qtype == "matching":
+                lefts = list(question.get("lefts", []))
+                rights = list(question.get("rights", []))
+                correct_indices = list(question.get("correct_right_indices", []))
+                if lefts and len(correct_indices) == len(lefts):
+                    auto_graded += 1
+                    mapping = self._answer_indices(submitted)
+                    ok = (len(mapping) == len(lefts) and mapping == correct_indices)
+                    correct_answer = "؛ ".join(
+                        f"{l} → {rights[d]}" for l, d in zip(lefts, correct_indices) if d < len(rights))
             elif qtype == "true_false":
                 expected = question.get("correct_boolean")
                 if isinstance(expected, bool):
@@ -2069,6 +2158,14 @@ class StudySuite:
             return " + ".join(picked) if picked else str(question.get("answer", ""))
         if qtype == "true_false":
             return "صح" if question.get("correct_boolean") else "خطأ"
+        if qtype == "ordering":
+            return " ثم ".join(str(x) for x in question.get("items", []))
+        if qtype == "matching":
+            lefts = list(question.get("lefts", []))
+            rights = list(question.get("rights", []))
+            return "؛ ".join(f"{l} → {rights[d]}"
+                             for l, d in zip(lefts, question.get("correct_right_indices", []))
+                             if d < len(rights))
         return str(question.get("answer", ""))
 
     def _exam_instruction(self, qtype: str) -> str:
@@ -2076,7 +2173,9 @@ class StudySuite:
                 "multi_select": "اختر كل الإجابات الصحيحة:",
                 "true_false": "اكتب صح أو خطأ:",
                 "fill_blank": "أكمل الفراغ:",
-                "short_answer": "أجب بإيجاز:"}.get(qtype, "أجب:")
+                "short_answer": "أجب بإيجاز:",
+                "ordering": "رتّب البنود التالية بالترتيب الصحيح:",
+                "matching": "وصّل كل عنصر من العمود الأول بما يناسبه من العمود الثاني:"}.get(qtype, "أجب:")
 
     def export_exam_sheet(self, target: str | Path, quiz_id: str = "",
                           minutes: int = 0) -> Path:
@@ -2109,6 +2208,17 @@ class StudySuite:
             lines.append(f"   {question.get('question', '')}")
             for label, option in zip(self._EXAM_OPTION_LABELS, question.get("options", [])):
                 lines.append(f"   {label}) {option}")
+            if qtype == "ordering":
+                items, display = question.get("items", []), question.get("display_order", [])
+                for pos, item_index in enumerate(display, 1):
+                    if 0 <= item_index < len(items):
+                        lines.append(f"   {pos}) {items[item_index]}")
+            if qtype == "matching":
+                for pos, left in enumerate(question.get("lefts", []), 1):
+                    lines.append(f"   {pos}) {left}")
+                rights = question.get("rights", [])
+                if rights:
+                    lines.append("   العمود الثاني: " + " | ".join(f"{k}) {r}" for k, r in enumerate(rights, 1)))
             lines.append("")
         lines.append("بالتوفيق!")
         lines.append("\f")
