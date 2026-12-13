@@ -21,6 +21,15 @@ class FakeVadConfig:
         )
 
 
+class FakeStream:
+    def __init__(self, detector):
+        self.detector = detector
+
+    def accept_waveform(self, sample_rate, samples):
+        assert sample_rate == 16000
+        self.detector.ready = True
+
+
 class FakeVadDetector:
     def __init__(self, config, buffer_size_in_seconds):
         self.config = config
@@ -30,13 +39,10 @@ class FakeVadDetector:
         self.accepted = []
 
     def create_stream(self):
-        return object()
+        return FakeStream(self)
 
     def is_speech_detected(self, stream):
         return True
-
-    def accept(self, stream, samples):
-        self.accepted.append(samples)
 
     def is_ready(self, stream):
         return self.ready
@@ -119,8 +125,6 @@ def test_capture_utterance_returns_completed_float32_segment(tmp_path, monkeypat
     def accept_waveform(rate, frame):
         fake_detector.ready = True
 
-    fake_detector_stream = object()
-    fake_detector_stream.accept_waveform = accept_waveform
     result = sherpa_vad.capture_utterance(
         threading.Event(),
         wait_start_s=3,
@@ -132,7 +136,7 @@ def test_capture_utterance_returns_completed_float32_segment(tmp_path, monkeypat
     assert result.shape == (8000,)
 
 
-def test_capture_respects_stop_event_without_opening_microphone(monkeypatch):
+def test_capture_respects_stop_event_without_opening_microphone():
     stop = threading.Event()
     stop.set()
 
