@@ -45,7 +45,7 @@ def test_registry_creates_one_agent_per_owner_and_separate_profiles(tmp_path):
 
 def test_registry_rejects_path_traversal_and_control_characters(tmp_path):
     registry = BrowserSessionRegistry(tmp_path / "profiles", FakeAgent)
-    for owner in ("../outside", "a/b", "a\\b", "", "two words", "x\\n"):
+    for owner in ("../outside", "a/b", "a\\b", "", "two words", "x\n"):
         with pytest.raises(BrowserSessionError):
             registry.get(owner)
 
