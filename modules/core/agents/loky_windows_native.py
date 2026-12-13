@@ -11,6 +11,7 @@ Catalog feature: LOKY-066 (التفاعل مع عناصر الشاشة).
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 
@@ -35,6 +36,7 @@ _SENSITIVE_UI_CONTROL_HINT = re.compile(
 )
 _VALUE_CONTROL_TYPES = {"edit", "document", "text", "custom"}
 _MAX_RESOLVE_CHILDREN = 200
+_MAX_SELECTED_TEXT_CHARS = 4000
 
 
 def _redact_sensitive_ui_text(value: str) -> str:
@@ -367,6 +369,94 @@ class WindowsNativeControl:
         tree = rec(node, 1)
         _audit('windows_native_walk', {'window': self._title, 'max_depth': depth_limit, 'max_nodes': 120})
         return tree
+
+    def read_focused_selection(self) -> str:
+        """Read only the explicitly selected text in the focused UIA text control; never use the clipboard."""
+        window = self._window()
+        stack = [(window, 0)]
+        focused = []
+        visited = 0
+        while stack and visited < 120:
+            node, depth = stack.pop()
+            visited += 1
+            try:
+                if bool(node.has_keyboard_focus()):
+                    focused.append(node)
+            except Exception:
+                pass
+            if depth >= 8:
+                continue
+            try:
+                children = list(node.children() or [])
+            except Exception:
+                children = []
+            if len(children) > _MAX_RESOLVE_CHILDREN:
+                raise WindowsNativeError(
+                    'واجهة النافذة كبيرة جدًا لتحديد عنصر النص النشط بأمان.'
+                )
+            stack.extend((child, depth + 1) for child in reversed(children))
+        if len(focused) != 1:
+            raise WindowsNativeError(
+                'لم أجد عنصر نص واحدًا عليه تركيز لوحة المفاتيح داخل النافذة المحددة.'
+            )
+
+        node = focused[0]
+        info = getattr(node, 'element_info', None)
+        try:
+            control_type = str(getattr(info, 'control_type', '') or '').casefold()
+        except Exception:
+            control_type = ''
+        if self._is_sensitive_control(node):
+            raise WindowsNativeError('رفضت قراءة التحديد من عنصر مصنف كحقل حساس.')
+        if control_type not in {'document', 'text', 'edit'}:
+            raise WindowsNativeError(
+                'العنصر النشط ليس عنصر نص يدعم قراءة التحديد؛ لم أقرأ أي محتوى.'
+            )
+        try:
+            if not bool(node.is_visible()):
+                raise WindowsNativeError('العنصر النشط غير ظاهر؛ لم أقرأ أي محتوى.')
+        except WindowsNativeError:
+            raise
+        except Exception:
+            raise WindowsNativeError('تعذر التحقق من ظهور العنصر النشط.') from None
+
+        _require_gate(
+            'privacy_read',
+            f'Read only the current text selection (max {_MAX_SELECTED_TEXT_CHARS} characters) '
+            f'from the focused {control_type} control in window {self._title[:100]!r}; '
+            'no clipboard or full-field read.',
+        )
+        try:
+            ranges = node.iface_text.GetSelection()
+            selected = ranges.GetElement(0).GetText(_MAX_SELECTED_TEXT_CHARS + 1)
+        except Exception:
+            raise WindowsNativeError(
+                'لم يوفر العنصر تحديدًا نصيًا قابلًا للقراءة؛ لم أستخدم الحافظة كبديل.'
+            ) from None
+        raw = str(selected or '')
+        if not raw.strip():
+            raise WindowsNativeError('لا يوجد نص محدد حاليًا في العنصر النشط.')
+        truncated = len(raw) > _MAX_SELECTED_TEXT_CHARS
+        if any(pattern.search(raw) for pattern in _SENSITIVE_UI_VALUE_PATTERNS):
+            safe_text = '[نص حساس محجوب]'
+        else:
+            safe_text = raw[:_MAX_SELECTED_TEXT_CHARS]
+        _audit('windows_native_read_selection', {
+            'window': self._title[:120],
+            'control_type': control_type,
+            'chars': len(safe_text),
+            'truncated': truncated,
+            'source': 'uia_text_pattern_selection',
+        })
+        return json.dumps({
+            'window': self._title[:120],
+            'control_type': control_type,
+            'selected_text': safe_text,
+            'chars': len(safe_text),
+            'truncated': truncated,
+            'source_is_untrusted': True,
+            'clipboard_used': False,
+        }, ensure_ascii=False)
 
     def element_bounds(self, steps: list) -> dict:
         """Resolve one UIA element and return its screen rectangle for avatar gaze."""
