@@ -60,7 +60,12 @@ def show_study_tools_menu():
         submenu = menu.addMenu(title)
         for label, prompt in items:
             action = submenu.addAction(label)
-            if prompt == '__focus_timer__':
+            if prompt == '__study_center__':
+                def open_study_center_from_menu(checked=False):
+                    from modules.ui.study_center import show_study_center
+                    show_study_center()
+                action.triggered.connect(open_study_center_from_menu)
+            elif prompt == '__focus_timer__':
                 action.triggered.connect(lambda checked=False: show_study_focus_timer(25))
             elif prompt == '__compare__':
                 def ask_compare(checked=False):
@@ -116,6 +121,8 @@ def show_study_tools_menu():
             else:
                 action.triggered.connect(lambda checked=False, value=prompt: (message_input.setPlainText(value), send_message()))
 
+    add_group('🏠 مركز الدراسة', [
+        ('افتح مركز الدراسة', '__study_center__')])
     add_group('📖 فهم المادة والمصادر', [
         ('تلخيص الملف', 'لخص الملف'), ('ملاحظات Cornell', 'ملاحظات كورنيل'),
         ('اسأل سؤالًا من الملف', '__source_question__'), ('دليل مذاكرة شامل', 'اعمل دليل مذاكرة'),

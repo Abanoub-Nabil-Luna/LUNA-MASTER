@@ -1380,5 +1380,5 @@ def _parse_dt(value: Any) -> datetime:
     try:
         parsed = datetime.fromisoformat(str(value))
         return parsed.astimezone() if parsed.tzinfo else parsed.astimezone()
-    except (ValueError, TypeError):
-        return datetime.min.astimezone()
+    except (ValueError, TypeError, OverflowError):
+        return datetime(2000, 1, 1, tzinfo=timezone.utc)

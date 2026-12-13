@@ -268,6 +268,7 @@ from modules.ui.study_menu import (show_study_tools_menu,
                                           show_study_focus_timer,
                                           open_study_tools_from_page)
 from modules.ui.study_menu import bind as _bind_study_menu_services
+from modules.ui.study_center import bind as _bind_study_center_services
 from modules.ui.feature_centers import (open_group_two_center,
                                           open_group_three_center,
                                           open_group_six_center,
@@ -6896,6 +6897,11 @@ _bind_study_menu_services(STUDY_SUITE=STUDY_SUITE,
                    stop_focus_session=stop_focus_session,
                    study_tools_button=study_tools_button,
                    study_tools_page_button=study_tools_page_button,
+                   window=window)
+_bind_study_center_services(STUDY_SUITE=STUDY_SUITE,
+                   message_input=message_input,
+                   send_message=send_message,
+                   study_center_button=study_tools_button,
                    window=window)
 _bind_feature_centers_services(BASE_DIR=BASE_DIR,
                    CAPABILITIES=CAPABILITIES,
