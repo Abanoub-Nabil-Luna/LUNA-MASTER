@@ -63,3 +63,31 @@ pypdf, python-docx, openpyxl, python-pptx, Pillow, sympy, pyautogui, qrcode[pil]
 `pip-audit` في workflow البناء يفحص الملفين معًا؛ أي تعديل على الصيغ (مثل إزالة
 الفواصل المنقوطة العارية في pywinauto) يجب أن يُختبر محليًا بـ
 `python -m pip install --dry-run -r requirements-optional.txt` قبل الدفع.
+
+## 5. سجل التنفيذ (تنظيف التكرارات — بدون تغيير قدرات)
+
+تم تنفيذ القسم المقترح أعلاه في دفعة مستقلة (حذف أسطر فقط + تعليقات توضيحية):
+
+- **2أ — حذف 10 حزم مكررة مع Core من Optional**: pypdf, python-docx, openpyxl,
+  python-pptx, Pillow, pyautogui, sympy, qrcode[pil], mcp, faster-whisper.
+- **2ب — حذف 7 أسطر مكررة داخل Optional**: whisperx>=3.1 (بقيت >=3.3)،
+  pyannote-audio (الثانية)، openwakeword>=0.5 (بقيت >=0.6,<1)،
+  argostranslate>=1.9 (الثانية)، fsrs>=4.0 (الثانية)،
+  pywinauto>=0.6.8 (الصيغة المعطوبة بالفاصلة المنقوطة العارية — بقيت
+  `>=0.6.9; platform_system == "Windows"`)، وruff (موجودة في requirements-dev.txt).
+- **vosk: لم تُحذف** — تصنيف «حزمة ميتة» في القسم 2ج كان خاطئًا: الوحدة
+  `modules/voice/luna_background_voice.py` تعتمدها كمحمّل كسول محقون (بديل كاشف)،
+  ومصفوفة القدرات تفحصها بـ`has_module('vosk')` في lok_partial_features، ودليل
+  الإعداد داخل الكود يرشد لتثبيتها. حذفها كان سيكسر مسار قدرة معلنًا.
+- tzdata بقيت كما هي (تبعية zoneinfo على Windows).
+- النتيجة المقاسة: 191 → 166 سطرًا؛ 58 → 46 حزمة؛ صفر تكرار داخلي؛ صفر تداخل
+  مع Core؛ كل سطر يُقبل بـ`packaging.requirements.Requirement` بلا أخطاء.
+- قيد CI المذكور في القسم 4 (`pip-audit`/`pip install --dry-run`) يبقى للمالك —
+  هذا الـsandbox بلا شبكة تثبيت للحزم الثقيلة؛ الفحص المحلي تم صياغيًا فقط.
+
+## 6. المتبقي لقرار المالك
+
+- حذف أي حزمة من Optional نهائيًا (غير التكرارات أعلاه) — لا يزال معلقًا على
+  موافقتك، ولا حاجة له الآن لأن كل الحزم المتبقية لها مستورد فعلي أو مسار قدرة.
+- فصل ملفات المجال (voice/vision/browser...) إلى ملفات requirements مستقلة —
+  تحسين تنظيمي اختياري، لا أثر له على التثبيت الحالي.
