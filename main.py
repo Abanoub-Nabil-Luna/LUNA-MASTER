@@ -7061,6 +7061,8 @@ companion_controller = LunaAvatarCompanionController(
 
 
 companion_controller.alwaysOnTopChanged.connect(_save_avatar_companion_topmost)
+# إسقاط ملف على LUNA يضيفه إلى مرفقات المحادثة نفسها؛ لا يتم الإرسال تلقائيًا.
+companion_controller.filesDropped.connect(attach_paths)
 desktop_companion_action.triggered.connect(
     lambda checked=False: companion_controller.show_floating(hide_main=False)
 )
