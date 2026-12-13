@@ -18,7 +18,7 @@
 | 5 | استيراد بطاقات Anki (TSV) — إكمال زوج التصدير/الاستيراد بجدولة FSRS محلية | [#240](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/240) | **مدمج** | `tests/test_anki_import.py` (7) | 16 |
 | 6 | خطة الأسبوع — تخطيط أسبوعي وإعادة توزيع المتأخر بالتناوب دون تراكم | [#241](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/241) | **مفتوح (بانتظار الدمج)** | `tests/test_weekly_plan.py` (6) | 17 |
 | 7 | أسئلة الترتيب والتوصيل + إصلاح وحدتين مدمجتين كانتا معطوبتين على main | [#242](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/242) | **مدمج** | `tests/test_quiz_ordering_matching.py` (8) | 18 |
-| 8 | مزامنة الدراسة — المرحلة 1: محرك دمج مختبر + ملف مزامنة بين الأجهزة (بلا سحابة) | [#243](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/243) | **مفتوح (بانتظار الدمج)** | `tests/test_study_sync.py` (8) | 19 |
+| 8 | مزامنة الدراسة — المرحلة 1: محرك دمج مختبر + ملف مزامنة بين الأجهزة (بلا سحابة) | [#244](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/244) | **مفتوح (بانتظار الدمج)** | `tests/test_study_sync.py` (8) | 19 |
 
 **أرقام باقة الدراسة المعيارية** (الأمر الموثق في `STUDY_SYSTEM_TEST_REPORT_AR.md` قسم 2، مع
 `proactive` و`code_lab` و`weekly_plan` و`link_transport` و`deep_research`):
