@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import html
+import math
 import random
 import json
 import re
@@ -2359,6 +2361,82 @@ class StudySuite:
     PROACTIVE_ERROR_REPEATS = 2
     PROACTIVE_EXAM_WINDOW_DAYS = 7
     PROACTIVE_DISMISS_MAX = 200
+
+    def export_knowledge_map_html(self, target: str | Path) -> dict[str, Any]:
+        """تصدير خريطة المعرفة ملف HTML مستقل يعمل بلا إنترنت — SVG مضمّن بلا أي طلب خارجي.
+
+        التلوين من الإتقان الفعلي لملف المتعلم (أخضر ≥80، برتقالي 50–79، أحمر <50،
+        رمادي بلا أدلة)، والترتيب دائري ثابت حسب المادة — لا عشوائية ولا شبكة خارجية.
+        """
+        graph = self.knowledge_graph()
+        rows = graph.to_rows()
+        if not rows:
+            raise StudySuiteError("خريطة المعرفة فاضية لسه — اربط موضوعات بـ: اربط: الجبر قبل التفاضل، "
+                                  "واسأل: نقاط ضعفي بعد ما تسجّل إجابات.")
+        mastery = {(t.get("subject", ""), t.get("topic", "")): int(t.get("mastery", 0))
+                   for t in self.learner_profile().get("topics", [])}
+
+        def color(subject: str, topic: str) -> str:
+            value = mastery.get((subject, topic))
+            if value is None:
+                return "#8a8f98"
+            return "#2e7d32" if value >= 80 else ("#ef6c00" if value >= 50 else "#c62828")
+
+        nodes = []
+        for index, row in enumerate(rows):
+            subject = str(row.get("subject", ""))
+            topic = str(row.get("topic", ""))
+            angle = 2 * 3.14159265 * index / max(1, len(rows)) - 3.14159265 / 2
+            nodes.append({"id": str(row.get("id", "")), "subject": subject, "topic": topic,
+                          "x": round(420 + 340 * math.cos(angle), 1),
+                          "y": round(330 + 300 * math.sin(angle), 1),
+                          "color": color(subject, topic),
+                          "mastery": mastery.get((subject, topic))})
+        by_id = {n["id"]: n for n in nodes}
+        edges = []
+        for row in rows:
+            src = by_id.get(str(row.get("id", "")))
+            for edge in row.get("edges", []):
+                dst = by_id.get(str(edge.get("target", "")))
+                if src and dst:
+                    edges.append({"x1": src["x"], "y1": src["y"], "x2": dst["x"], "y2": dst["y"],
+                                  "relation": str(edge.get("relation", ""))})
+
+        def esc(value: str) -> str:
+            return html.escape(str(value), quote=True)
+
+        svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 660" role="img">']
+        svg.append('<defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
+                   'markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker></defs>')
+        for e in edges:
+            svg.append(f'<line x1="{e["x1"]}" y1="{e["y1"]}" x2="{e["x2"]}" y2="{e["y2"]}" '
+                       f'stroke="#666" stroke-width="1.2" marker-end="url(#arw)"/>'
+                       f'<text x="{(e["x1"] + e["x2"]) / 2:.0f}" y="{(e["y1"] + e["y2"]) / 2:.0f}" '
+                       f'font-size="10" fill="#555" text-anchor="middle">{esc(e["relation"])}</text>')
+        for n in nodes:
+            label = f"{n['subject']}: {n['topic']}"
+            mastery_txt = f" — إتقان {n['mastery']}%" if n["mastery"] is not None else " — بلا أدلة كفاية"
+            svg.append(f'<circle cx="{n["x"]}" cy="{n["y"]}" r="9" fill="{n["color"]}">'
+                       f'<title>{esc(label + mastery_txt)}</title></circle>'
+                       f'<text x="{n["x"]}" y="{n["y"] - 14}" font-size="11" text-anchor="middle" fill="#222">{esc(label)}</text>')
+        svg.append('</svg>')
+        body = ('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">'
+                '<title>خريطة المعرفة — VEIO</title><style>body{font-family:Tahoma,Arial,sans-serif;'
+                'background:#fafafa;margin:24px}h1{font-size:20px}.legend span{margin-inline-end:18px;font-size:13px}'
+                '.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle;margin-inline-end:5px}'
+                'svg{background:#fff;border:1px solid #ddd;border-radius:8px;max-width:100%;height:auto}</style></head><body>'
+                f'<h1>خريطة المعرفة — {len(nodes)} عقدة و{len(edges)} علاقة</h1>'
+                '<p class="legend"><span><span class="dot" style="background:#2e7d32"></span>إتقان 80%+</span>'
+                '<span><span class="dot" style="background:#ef6c00"></span>إتقان 50–79%</span>'
+                '<span><span class="dot" style="background:#c62828"></span>إتقان أقل من 50%</span>'
+                '<span><span class="dot" style="background:#8a8f98"></span>بلا أدلة كفاية</span></p>'
+                + "".join(svg) +
+                '<p>الخريطة من بياناتك المحلية فقط والملف يعمل بلا إنترنت. حدّثها بإعادة التصدير بعد تسجيل إجابات جديدة.</p>'
+                '</body></html>')
+        path = Path(target)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+        return {"path": str(path), "nodes": len(nodes), "relations": len(edges)}
 
     def _proactive_state(self) -> dict[str, Any]:
         rows = self._rows("proactive")

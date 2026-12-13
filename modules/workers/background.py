@@ -655,6 +655,15 @@ class MediaStudyWorker(QThread):
                         lines += [f"{i}. {w['subject']}: {w['topic']} (إتقان {w['mastery']}%)"
                                   for i, w in enumerate(km['weak_order'], 1)]
                     result = '## خريطة المعرفة\n' + '\n'.join(lines)
+            elif self.mode == 'knowledge_map_html':
+                path = study_suite.export_knowledge_map_html(
+                    media_tools.output_dir / f"knowledge_map_{datetime.now():%Y%m%d_%H%M%S}.html")
+                result = ('## خريطة المعرفة — تصدير تفاعلي\n'
+                          f"العقد: {path['nodes']} — العلاقات: {path['relations']}\n\n"
+                          '🎨 ' + self._link(path['path'], 'فتح خريطة المعرفة') +
+                          '\n\nالألوان من إتقانك الفعلي: أخضر متقن، برتقالي متوسط، أحمر ضعيف، '
+                          'رمادي بلا أدلة كفاية. الملف يعمل بلا إنترنت وبياناتك لا تخرج من جهازك. '
+                          'حدّثه بإعادة التصدير بعد تسجيل إجابات جديدة.')
             elif self.mode == 'proactive_recommendations':
                 data = study_suite.proactive_recommendations()
                 if not data.get('enabled'):

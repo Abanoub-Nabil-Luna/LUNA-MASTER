@@ -118,6 +118,8 @@ SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعم�
         "__sync_import__",
         # opens a routine-input dialog — covered by tests/test_study_routines.py
         "__routine_add__",
+        # needs graph links first — routing + real output covered by tests/test_knowledge_map_html.py
+        "صدّر خريطة المعرفة",
         # needs a prior quiz to build a sheet from —
         # covered by tests/test_teacher_exam_sheet.py
         "ورقة امتحان آخر اختبار"}

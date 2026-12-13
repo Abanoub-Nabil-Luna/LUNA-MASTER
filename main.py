@@ -4920,6 +4920,10 @@ def handle_media_study_command(message):
         _launch_media_study('knowledge_map', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:صدّر|تصدير)\s+خريطة\s+(?:المعرفة|معرفتي)(?:\s+تفاعليا?|\s+ملف)?$', text, re.I):
+        _launch_media_study('knowledge_map_html', {'privacy_local_only': privacy_local})
+        return True
+
     if re.match(r'^(?:توصيات|اقتراحات)\s+(?:دراستي|الدراسة)$', text, re.I):
         _launch_media_study('proactive_recommendations', {'privacy_local_only': privacy_local})
         return True
