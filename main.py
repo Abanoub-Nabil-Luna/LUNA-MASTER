@@ -248,6 +248,7 @@ from modules.ui.bridges import (_AgentJobCompletionBridge, _IntegrationTestBridg
                                 _ReminderDeliveryBridge, _SourcesVisibilityFilter)
 from modules.ui.bridges import bind as _bind_ui_bridges
 from modules.services.commands import (normalize_arabic_numbers,
+                                          _parse_study_answers,
                                        handle_reminder_command,
                                        handle_daily_memory_command,
                                        handle_provider_status_command,
@@ -349,7 +350,10 @@ from modules.services.chat_runtime import (bind as _bind_chat_runtime_services,
                                           _replace_mirrored_user_turn,
                                           attachments_ref,
                                           reset_attachments,
-                                          rebuild_conversation)
+                                          rebuild_conversation,
+                                          collect_session_sources,
+                                          extract_message_sources)
+from modules.services.json_store import JSON_SAVE_LOCK, load_json, save_json
 from modules.services.voice_runtime import (bind as _bind_voice_runtime_services,
                                           cancel_voice_worker,
                                           continuous_voice_active,
@@ -791,62 +795,8 @@ TEXT_EXTENSIONS = {
 }
 
 
-def load_json(path, default):
-    """قراءة JSON؛ لو الملف تالف نحفظ نسخة منه قبل الرجوع للقيمة الافتراضية
-    حتى لا يُكتب فوقه ملف فارغ ونفقد الذاكرة أو سجل المحادثات."""
-    try:
-        with open(path, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    except FileNotFoundError:
-        return default
-    except Exception:
-        try:
-            source = Path(path)
-            if source.exists():
-                stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
-                source.replace(source.with_name(f'{source.name}.corrupt-{stamp}'))
-        except OSError:
-            pass
-        return default
-
-
-JSON_SAVE_LOCK = threading.RLock()
-
-def save_json(path, data):
-    """حفظ JSON ذريًا بملف مؤقت فريد لتجنب تعارض عمليات الحفظ."""
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temp_path = None
-    with JSON_SAVE_LOCK:
-        try:
-            fd, temp_name = tempfile.mkstemp(
-                prefix=f'.{target.stem}_', suffix=target.suffix + '.tmp',
-                dir=str(target.parent)
-            )
-            temp_path = Path(temp_name)
-            with os.fdopen(fd, 'w', encoding='utf-8', newline='') as file:
-                json.dump(data, file, ensure_ascii=False, indent=2)
-                file.flush()
-                os.fsync(file.fileno())
-            last_error = None
-            for attempt in range(4):
-                try:
-                    os.replace(str(temp_path), str(target))
-                    temp_path = None
-                    return
-                except PermissionError as error:
-                    last_error = error
-                    if attempt < 3:
-                        time.sleep(0.15 * (attempt + 1))
-            if last_error is not None:
-                raise last_error
-        finally:
-            if temp_path is not None:
-                try:
-                    temp_path.unlink(missing_ok=True)
-                except OSError:
-                    pass
-
+# التخزين الذري لملفات JSON (load_json/save_json/JSON_SAVE_LOCK) ملك
+# modules/services/json_store.py منذ دفعة D3 — تُستورد من هناك.
 
 USER_PROFILE = load_json(PROFILE_PATH, {})
 MEMORY = load_json(MEMORY_PATH, {'facts': []})
@@ -1893,30 +1843,8 @@ sources_layout.addWidget(sources_note)
 chat_layout.addWidget(sources_panel)
 sources_panel.hide()
 sources_panel_user_hidden = False
-_SOURCES_MARKER = '🌐 مصادر من الإنترنت:'
-_SOURCES_URL_RE = re.compile(r'''https?://[^\s<>"']+''')
-
-
-def extract_message_sources(text):
-    """روابط حقيقية فقط — ما سجّله LUNA تحت عنوان مصادر الإنترنت في ردّه."""
-    block = str(text).partition(_SOURCES_MARKER)[2]
-    urls, seen = [], set()
-    for match in _SOURCES_URL_RE.findall(block):
-        url = match.rstrip('.,;:،')
-        if url not in seen:
-            seen.add(url); urls.append(url)
-    return urls[:6]
-
-
-def collect_session_sources():
-    urls, seen = [], set()
-    for item in active_session().get('messages', []):
-        if item.get('sender') in UI.USER_SENDERS:
-            continue
-        for url in extract_message_sources(item.get('message', '')):
-            if url not in seen:
-                seen.add(url); urls.append(url)
-    return urls[:8]
+# مصادر الإنترنت (الثوابت والدوال) ملك modules/services/chat_runtime.py
+# منذ دفعة D3 — تُستورد من هناك.
 
 
 def refresh_sources_panel(reset_hidden=False):
@@ -4071,38 +3999,8 @@ def _launch_media_study(mode, payload):
     return True
 
 
-def _parse_study_answers(raw):
-    """Parse quiz answers: "أ،ب،ج،د" or numbered/mixed "1=ب; 2=أ+ج; 3=صح; 4=مصطلح".
-
-    Numbered items keep their question number, so "3=صح" alone answers question 3 and
-    skipped questions stay None instead of shifting every later answer.
-    """
-    raw = str(raw or '').strip()
-    if not raw:
-        return []
-    letters = {'أ': 0, 'ا': 0, 'a': 0, 'ب': 1, 'b': 1, 'ج': 2, 'c': 2, 'د': 3, 'd': 3,
-               'هـ': 4, 'ه': 4, 'e': 4, 'و': 5, 'f': 5,
-               '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5}   # option numbers, e.g. "1=2" = Q1 → option 2
-
-    def convert(item):
-        item = item.strip()
-        if '+' in item:
-            return [letters.get(x.strip().casefold(), x.strip()) for x in item.split('+') if x.strip()]
-        key = item.casefold()
-        return letters[key] if key in letters else item
-
-    numbered = list(re.finditer(r'(?:^|[\s;؛,،\n])(\d{1,2})\s*[=:.)\-]\s*(.*?)(?=(?:[\s;؛,،\n]+\d{1,2}\s*[=:.)\-])|$)', raw, re.S))
-    if numbered:
-        slots = {}
-        for match in numbered:
-            value = match.group(2).strip(' ;؛,،\n\t')
-            if value:
-                slots[int(match.group(1))] = convert(value)
-        if slots:
-            return [slots.get(i) for i in range(1, max(slots) + 1)]
-    if not re.search(r'[;؛\n]', raw):
-        return parse_mcq_answers(raw)
-    return [convert(part) for part in re.split(r'[;؛\n]+', raw) if part.strip()]
+# تحليل إجابات التصحيح (_parse_study_answers) ملك modules/services/commands.py
+# منذ دفعة D3 (جزء ب) — تُستورد من هناك.
 
 
 _PENDING_IMAGE = {'waiting': False, 'count': 1}

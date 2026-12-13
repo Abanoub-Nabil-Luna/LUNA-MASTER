@@ -177,7 +177,7 @@ def test_quiz_fallback_reports_actual_types_not_requested_types(tmp_path):
 def test_mixed_answer_parser_accepts_numbered_and_arabic_choices():
     import ast
     import re as regex
-    source_path = Path(__file__).resolve().parents[1] / "main.py"
+    source_path = Path(__file__).resolve().parents[1] / "modules" / "services" / "commands.py"
     tree = ast.parse(source_path.read_text(encoding="utf-8"))
     function_node = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
                          and node.name == "_parse_study_answers")

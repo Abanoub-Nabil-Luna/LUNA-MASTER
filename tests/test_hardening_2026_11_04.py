@@ -67,10 +67,10 @@ def test_audit_log_rotates(tmp_path, monkeypatch):
 
 def test_corrupt_json_is_preserved_not_overwritten(tmp_path):
     """main.load_json is exercised through its source (main.py needs a GUI to import)."""
-    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "modules" / "services" / "json_store.py").read_text(encoding="utf-8")
     assert ".corrupt-" in source and "except FileNotFoundError" in source
     start = source.index("def load_json")
-    end = source.index("JSON_SAVE_LOCK")
+    end = source.index("JSON_SAVE_LOCK", start)
     ns = {"json": json, "Path": Path, "datetime": __import__("datetime").datetime}
     exec(source[start:end], ns)
     bad = tmp_path / "memory.json"

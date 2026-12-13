@@ -8,6 +8,7 @@
 - handle_provider_status_command: حالة مزودي النماذج والمفاتيح.
 - handle_error_log_command: عرض سجل الأخطاء.
 - handle_memory_command: حفظ/حذف/عرض ذاكرة LUNA.
+- _parse_study_answers: تحليل إجابات التصحيح (دفعة D3 جزء ب).
 
 عقد ربط صارم بنمط العمال والعناصر والجسور: `bind(**services)` يقبل 14 اسمًا
 بالأسماء الأصلية نفسها (فتبقى أجسام الدوال حرفية) ويرفض الناقص والزائد.
@@ -24,6 +25,8 @@ from __future__ import annotations
 import os
 import re
 from datetime import datetime, timedelta
+
+from loky_media_study_tools import parse_mcq_answers
 
 REQUIRED = ('BASE_DIR', 'DAILY_MEMORY', 'DailyMemoryError', 'LOK',
             'MEDIA_STUDY', 'MODEL_ROUTER', 'PARTIAL_FEATURES',
@@ -274,3 +277,37 @@ def handle_memory_command(message):
     if text in ('اعرض ذاكرتك','اعرض الذاكرة','ماذا تتذكر عني','إيه اللي فاكره عني','ايه اللي فاكره عني'):
         return get_memory_text()
     return None
+
+
+def _parse_study_answers(raw):
+    """Parse quiz answers: "أ،ب،ج،د" or numbered/mixed "1=ب; 2=أ+ج; 3=صح; 4=مصطلح".
+
+    Numbered items keep their question number, so "3=صح" alone answers question 3 and
+    skipped questions stay None instead of shifting every later answer.
+    """
+    raw = str(raw or '').strip()
+    if not raw:
+        return []
+    letters = {'أ': 0, 'ا': 0, 'a': 0, 'ب': 1, 'b': 1, 'ج': 2, 'c': 2, 'د': 3, 'd': 3,
+               'هـ': 4, 'ه': 4, 'e': 4, 'و': 5, 'f': 5,
+               '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5}   # option numbers, e.g. "1=2" = Q1 → option 2
+
+    def convert(item):
+        item = item.strip()
+        if '+' in item:
+            return [letters.get(x.strip().casefold(), x.strip()) for x in item.split('+') if x.strip()]
+        key = item.casefold()
+        return letters[key] if key in letters else item
+
+    numbered = list(re.finditer(r'(?:^|[\s;؛,،\n])(\d{1,2})\s*[=:.)\-]\s*(.*?)(?=(?:[\s;؛,،\n]+\d{1,2}\s*[=:.)\-])|$)', raw, re.S))
+    if numbered:
+        slots = {}
+        for match in numbered:
+            value = match.group(2).strip(' ;؛,،\n\t')
+            if value:
+                slots[int(match.group(1))] = convert(value)
+        if slots:
+            return [slots.get(i) for i in range(1, max(slots) + 1)]
+    if not re.search(r'[;؛\n]', raw):
+        return parse_mcq_answers(raw)
+    return [convert(part) for part in re.split(r'[;؛\n]+', raw) if part.strip()]

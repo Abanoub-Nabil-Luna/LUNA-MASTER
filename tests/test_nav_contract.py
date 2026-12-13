@@ -51,8 +51,9 @@ def test_sources_margin_is_288px_and_only_on_wide_windows():
 
 
 def test_sources_are_real_urls_only():
-    assert "_SOURCES_MARKER = '🌐 مصادر من الإنترنت:'" in MAIN
-    assert "_SOURCES_URL_RE = re.compile(" in MAIN
+    sources_src = (Path(__file__).resolve().parents[1] / "modules" / "services" / "chat_runtime.py").read_text(encoding="utf-8")
+    assert "_SOURCES_MARKER = '🌐 مصادر من الإنترنت:'" in sources_src
+    assert "_SOURCES_URL_RE = re.compile(" in sources_src
 
 
 def test_sources_panel_refreshes_on_new_messages_and_sessions():
