@@ -21,6 +21,8 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
+
+from modules.core.safety.veio_command_risk import classify_command
 from datetime import datetime
 
 import luna_gate  # الحد المركزي للصلاحيات — فشل مفتوح: بلا بوابة/موافقة = رفض
@@ -576,7 +578,8 @@ class ComputerAgent:
                                    for a in args)):
                     return "refused: bad shell args"
                 joined = " ".join(args)
-                if BLOCKED_SHELL.search(joined):
+                risk = classify_command(joined)
+                if risk["blocked"] or BLOCKED_SHELL.search(joined):
                     return "BLOCKED: this command can destroy the system and is never allowed"
                 try:
                     luna_gate.require("shell", joined, origin="agent")
@@ -589,7 +592,8 @@ class ComputerAgent:
                 out = ((proc.stdout or "") + (proc.stderr or "")).strip()
                 return f"exit {proc.returncode}: {out[:400]}"
             cmd = str(act.get("command", "")).strip()
-            if not cmd or BLOCKED_SHELL.search(cmd):
+            risk = classify_command(cmd)
+            if not cmd or risk["blocked"] or BLOCKED_SHELL.search(cmd):
                 return "BLOCKED: this command can destroy the system and is never allowed"
             # الحد المركزي: موافقة مركزية حية إلزامية قبل أي تنفيذ shell —
             # أصل الفعل وكيل (أوامر مولّدة بالذكاء الاصطناعي)، والتسمية الذكية للخطر لا تُخول شيئًا.
