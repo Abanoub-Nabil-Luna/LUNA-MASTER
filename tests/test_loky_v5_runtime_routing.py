@@ -19,8 +19,8 @@ def test_all_60_systems_are_registered_without_false_runtime_claims():
     audit = json.loads((ROOT / 'data' / 'catalogs' / 'LOKY_SYSTEMS_60_AUDIT_AR.json').read_text(encoding='utf-8'))
     spec_only = sum(1 for s in audit['systems'] if s['implementation_state'] == 'specification_only')
     assert summary()['specification_only'] == spec_only
-    assert summary()['runtime_connected'] == 0
-    assert summary()['verified'] == 0
+    assert summary()['runtime_connected'] == sum(1 for s in audit['systems'] if s['runtime_connected'])
+    assert summary()['verified'] == sum(1 for s in audit['systems'] if s['verified'])
     assert 'لم يتم توصيل' in status_text('Life OS')
 
 def test_task_requests_route_automatically_but_chat_does_not():

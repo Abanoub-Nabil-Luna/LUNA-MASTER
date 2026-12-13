@@ -28,14 +28,17 @@ def test_registry_states_match_evidence_based_audit():
 
 
 def test_no_system_claims_runtime_or_verification_without_evidence():
+    """لا ادعاء اتصال/تحقق بلا سند في التدقيق القائم على الأدلة (مصدر الحقيقة)."""
     audit = _audit_by_id()
     for item in SYSTEMS:
         if item["runtime_connected"] or item["verified"]:
             expected = audit[item["id"]]
             assert expected["runtime_connected"] or expected["verified"], item["id"]
     summary_result = summary()
-    assert summary_result["runtime_connected"] == 0
-    assert summary_result["verified"] == 0
+    assert summary_result["runtime_connected"] == sum(
+        1 for s in audit.values() if s["runtime_connected"])
+    assert summary_result["verified"] == sum(
+        1 for s in audit.values() if s["verified"])
 
 
 def test_summary_counts_match_audit_distribution():

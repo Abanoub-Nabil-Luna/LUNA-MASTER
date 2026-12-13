@@ -300,13 +300,16 @@ class LinkManager:
         with self._lock:
             self._pair = {"code": code, "expires": time.time() + PAIR_TTL}
         advertised_host = self.public_host or (local_ip() if self.host in ("0.0.0.0", "::") else self.host)
+        remote = tailscale_ip()
         payload = {
             "app": "veio", "legacy_app": "loky", "v": 1, "scheme": self.scheme,
             "host": advertised_host, "port": self.port, "code": code,
         }
+        if remote:
+            payload["remote"] = remote
         return {
             "code": f"{code[:4]}-{code[4:]}", "ttl": PAIR_TTL, "host": advertised_host,
-            "port": self.port, "scheme": self.scheme, "remote": None,
+            "port": self.port, "scheme": self.scheme, "remote": remote,
             "payload": json.dumps(payload, ensure_ascii=False),
         }
 

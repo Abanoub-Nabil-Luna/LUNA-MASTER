@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-13T21:14:48.690032+00:00",
+  "generated_at_utc": "2026-12-13T22:22:49.160691+00:00",
   "method_ar": "لكل ميزة من الكتالوج: وحدة تنفيذ فعلية (بمعرّفها أو توصيل مجموعتها)، عدد تعريفاتها، تمرين وظيفي في ملفات الأدلة يشغّلها ويؤكد نجاحها وفشلها، روابط استيراد تشغيلية، إشارات صلاحيات، ووحدات مشتركة. الحالة محافظة: implemented_needs_device_test تعني تنفيذًا مع تمرينًا وظيفيًا والتحقق النهائي على جهاز حقيقي يبقى شرط verified_complete.",
   "counts": {
     "implemented_needs_device_test": 161
@@ -2589,7 +2589,7 @@
           "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 85,
+        "definitions_in_module": 88,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_setup_group.py",
           "negative_path": true
@@ -2604,6 +2604,7 @@
           "tests/test_loky_evidence_setup_group.py",
           "tests/test_windows_focus_settings.py",
           "tests/test_windows_native.py",
+          "tests/test_windows_native_selection.py",
           "tests/test_windows_uia_control_batch.py"
         ],
         "runtime_bindings": [
@@ -3389,7 +3390,7 @@
           "modules/core/agents/loky_control_sessions.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 23,
+        "definitions_in_module": 25,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_groups_6_8.py",
           "negative_path": false
@@ -3397,6 +3398,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_core_domains.py",
+          "tests/test_loky_control_sessions_replay_safety.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_phase5_automations.py",
           "tests/test_phase5_control.py",
@@ -3410,7 +3412,8 @@
         "permission_signals": [
           "luna_gate",
           "PermissionDenied",
-          "SAFE_"
+          "SAFE_",
+          "approval"
         ],
         "shared_module_ids": []
       },
@@ -3782,16 +3785,19 @@
           "tests/test_loky_adaptive_scheduler.py",
           "tests/test_loky_browser_extraction.py",
           "tests/test_loky_computer_agent_multimonitor.py",
+          "tests/test_loky_control_sessions_replay_safety.py",
           "tests/test_loky_evidence_capability_runtime.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py",
           "tests/test_loky_office_com.py",
           "tests/test_loky_project_map.py",
+          "tests/test_loky_sherpa_vad.py",
           "tests/test_loky_work_sessions.py",
           "tests/test_luna_agent_teams.py",
           "tests/test_luna_avatar_companion.py",
           "tests/test_luna_browser_sessions.py",
+          "tests/test_luna_deep_research.py",
           "tests/test_luna_docling.py",
           "tests/test_luna_emotion_prosody.py",
           "tests/test_luna_meeting_notes.py",
@@ -3831,6 +3837,7 @@
           "tests/test_voice_sidecars.py",
           "tests/test_web_intelligence.py",
           "tests/test_windows_native.py",
+          "tests/test_windows_native_selection.py",
           "tests/test_windows_sandbox_penetration.py",
           "tests/test_windows_uia.py",
           "tests/test_windows_uia_control_batch.py",
@@ -3921,9 +3928,11 @@
           "modules/core/integrations/luna_google_calendar.py",
           "modules/core/integrations/luna_integrations.py",
           "modules/core/integrations/luna_oauth.py",
+          "modules/core/loky_deep_research.py",
           "modules/core/loky_group11.py",
           "modules/core/loky_legacy_agent_loop.py",
           "modules/core/loky_quality_lab.py",
+          "modules/core/luna_git_worktrees.py",
           "modules/core/memory/loky_archive_index.py",
           "modules/core/memory/loky_context.py",
           "modules/core/memory/loky_correction_learning.py",
@@ -3991,6 +4000,7 @@
           "modules/study/loky_tutor_engine.py",
           "modules/study/luna_course_progress.py",
           "modules/study/study_center.py",
+          "modules/study/study_code_lab.py",
           "modules/study/study_knowledge_graph.py",
           "modules/ui/bridges.py",
           "modules/ui/command_palette.py",
@@ -5319,7 +5329,7 @@
           "modules/core/memory/loky_memory_plus.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 22,
+        "definitions_in_module": 24,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": true
@@ -5332,6 +5342,7 @@
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_loky_memory_management.py",
           "tests/test_memory_backends.py",
+          "tests/test_memory_confidence.py",
           "tests/test_mvp_device_validation.py",
           "tests/test_phase1_core.py",
           "tests/test_phase3_agents.py"
@@ -7300,7 +7311,7 @@
           "modules/study/study_center.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 154,
+        "definitions_in_module": 169,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": false
@@ -7310,9 +7321,11 @@
           "tests/study_harness.py",
           "tests/test_adaptive_plans.py",
           "tests/test_adoption_integration_wiring.py",
+          "tests/test_anki_import.py",
           "tests/test_answer_states_wiring.py",
           "tests/test_assessment_engine.py",
           "tests/test_capability_evidence_33.py",
+          "tests/test_code_lab.py",
           "tests/test_curriculum.py",
           "tests/test_data_linking.py",
           "tests/test_exam_readiness.py",
@@ -7322,6 +7335,7 @@
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_media_study_tools.py",
           "tests/test_phase7_study.py",
+          "tests/test_quiz_ordering_matching.py",
           "tests/test_safety_and_pdf_layout.py",
           "tests/test_search_eval.py",
           "tests/test_search_index.py",
@@ -7334,8 +7348,10 @@
           "tests/test_study_options_end_to_end.py",
           "tests/test_study_packaging.py",
           "tests/test_study_proactive.py",
+          "tests/test_teacher_exam_sheet.py",
           "tests/test_tutor_engine.py",
-          "tests/test_tutor_session.py"
+          "tests/test_tutor_session.py",
+          "tests/test_weekly_plan.py"
         ],
         "runtime_bindings": [
           "main.py",
@@ -7597,7 +7613,7 @@
           "modules/study/loky_tutor_engine.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 190,
+        "definitions_in_module": 205,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": true
@@ -7607,9 +7623,11 @@
           "tests/study_harness.py",
           "tests/test_adaptive_plans.py",
           "tests/test_adoption_integration_wiring.py",
+          "tests/test_anki_import.py",
           "tests/test_answer_states_wiring.py",
           "tests/test_assessment_engine.py",
           "tests/test_capability_evidence_33.py",
+          "tests/test_code_lab.py",
           "tests/test_core_domains.py",
           "tests/test_curriculum.py",
           "tests/test_data_linking.py",
@@ -7621,6 +7639,7 @@
           "tests/test_luna_agent_teams.py",
           "tests/test_media_study_tools.py",
           "tests/test_phase7_study.py",
+          "tests/test_quiz_ordering_matching.py",
           "tests/test_safety_and_pdf_layout.py",
           "tests/test_search_eval.py",
           "tests/test_search_index.py",
@@ -7633,8 +7652,10 @@
           "tests/test_study_options_end_to_end.py",
           "tests/test_study_packaging.py",
           "tests/test_study_proactive.py",
+          "tests/test_teacher_exam_sheet.py",
           "tests/test_tutor_engine.py",
-          "tests/test_tutor_session.py"
+          "tests/test_tutor_session.py",
+          "tests/test_weekly_plan.py"
         ],
         "runtime_bindings": [
           "main.py",
