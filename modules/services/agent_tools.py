@@ -1100,6 +1100,14 @@ def _build_agent_tools(privacy_local):
                     return 'ERROR: حدد window_title وإجراء minimize أو maximize أو restore.'
                 return _WindowsNativeControl(title).set_window_state(action)
 
+            def screen_send_keys(args):
+                _require_screen_local()
+                title = str(args.get('window_title', '')).strip()[:180]
+                keys = str(args.get('keys', '')).strip()
+                if not title or not keys:
+                    return 'ERROR: يلزم window_title وkeys صالحان (بصيغة pywinauto مثل ^s أو {ENTER}، حتى 80 حرفًا).'
+                return _WindowsNativeControl(title).send_keys(keys)
+
             tools.extend([
                 Tool('screen_list_windows', 'List visible Windows application windows via local UI Automation. No screenshot is captured.', {}, screen_list_windows, risk='read'),
                 Tool('screen_inspect_window', 'Read a bounded UI Automation tree for one selected window. Password fields are redacted; extracted UI text may be sent to the currently selected AI provider for this task; maximum depth is 3.', {'window_title': 'exact or partial title from screen_list_windows', 'max_depth': '1-3'}, screen_inspect_window, risk='read'),
@@ -1109,6 +1117,7 @@ def _build_agent_tools(privacy_local):
                 Tool('screen_activate_window', 'Bring one uniquely matched Windows window to the foreground. Ambiguous titles are refused. Requires agent confirmation and app_control.', {'window_title': 'unique window title'}, screen_activate_window, risk='write', always_confirm=True),
                 Tool('screen_focus_control', 'Set actual keyboard focus to one selected UI Automation element; this is not avatar gaze. Requires agent confirmation and app_control.', {'window_title': 'unique window title', 'steps': 'ordered element path'}, screen_focus_control, risk='write', always_confirm=True),
                 Tool('screen_window_action', 'Minimize, maximize, or restore one uniquely matched window; closing is not supported. Requires agent confirmation and app_control.', {'window_title': 'unique window title', 'action': 'minimize, maximize, or restore'}, screen_window_action, risk='write', always_confirm=True),
+                Tool('screen_send_keys', 'Send one bounded keyboard shortcut or key sequence to one uniquely matched window (pywinauto type_keys syntax, maximum 80 characters, e.g. ^s, {ENTER}, {TAB}). Alt+F4 and closing windows are refused by design. The window is focused first; dispatch alone does not verify the resulting application state, so re-inspect the window before claiming success. Requires agent confirmation and the central app_control gate.', {'window_title': 'unique window title', 'keys': 'bounded key sequence, maximum 80 characters'}, screen_send_keys, risk='write', always_confirm=True),
             ])
 
     # وكلاء متوازيون (اختياري، LOKY_PARALLEL_AGENTS=1): أداة قراءة فقط تشغّل

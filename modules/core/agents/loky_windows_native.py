@@ -414,3 +414,28 @@ class WindowsNativeControl:
             'path': trail, 'chars': len(value), 'verification': verification,
         })
         return f'set_text: {trail}; verification={verification}'
+
+    def send_keys(self, keys: str) -> str:
+        """إرسال ضغطات مفاتيح محدودة إلى النافذة نفسها (اختصارات مثل ^s أو {ENTER}) — عبر البوابة المركزية.
+
+        إغلاق النوافذ مرفوض عمدًا (Alt+F4 محجوب)، الحد 80 حرفًا، والتحقق من حالة
+        التطبيق بعد الإرسال متروك لإعادة فحص النافذة (verification=not_checked).
+        """
+        value = str(keys or '').strip()
+        if not value:
+            raise WindowsNativeError('اكتب ضغطات المفاتيح المطلوبة.')
+        if len(value) > 80:
+            raise WindowsNativeError('ضغطات المفاتيح أطول من الحد المسموح (80 حرفًا).')
+        if re.search(r'%\s*\{\s*F4\s*\}', value, re.IGNORECASE):
+            raise WindowsNativeError('رفضت Alt+F4: إغلاق النوافذ غير مدعوم عمدًا في طبقة التحكم.')
+        win = self._window()
+        _require_gate('app_control', f'UIA send_keys: {self._title}')
+        try:
+            win.set_focus()
+            win.type_keys(value)
+        except Exception as exc:
+            raise WindowsNativeError(f'تعذر إرسال ضغطات المفاتيح: {type(exc).__name__}') from exc
+        _audit('windows_native_send_keys', {
+            'window': self._title, 'chars': len(value), 'verification': 'not_checked',
+        })
+        return f'send_keys: {self._title}; chars={len(value)}; verification=not_checked; re-inspect the window to confirm the result'

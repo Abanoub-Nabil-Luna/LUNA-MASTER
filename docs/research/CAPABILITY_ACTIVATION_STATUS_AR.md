@@ -41,10 +41,10 @@ mean the upstream framework itself is installed or running.
 | openWakeWord | `lok_wake_word.py` | Optional openWakeWord inference when the user supplies a compatible local model; default Arabic wake path remains Faster-Whisper |
 | Pipecat | `modules/voice/pipecat_agent.py` + LUNA loopback gateway | Optional Small WebRTC pipeline using Whisper, LUNA ModelRouter, and Piper; Python 3.11+ and model setup required |
 | Pydantic AI | LUNA `Tool` contracts and permission gate | Adapted; Pydantic AI package is not imported |
-| pywinauto | `loky_windows_uia.py` | Windows-only; optional dependency and read-only UIA inspection |
+| pywinauto | `loky_windows_uia.py` (read-only hub inspection) + `loky_windows_native.py` via `screen_*` agent tools | Windows-only; optional dependency; read-only inspection plus permission-gated element control (invoke, set_text with read-back, focus, window state, bounded send_keys) |
 | Qwen Open Computer Use | `loky_computer_agent.py` | Adapted; LUNA vision/computer driver, not Qwen CUA runtime |
 | RealtimeSTT | `loky_speech.py` + VoiceWorker/ContinuousVoiceWorker | Selectable microphone-capture backend with realtime transcription callbacks; optional install, not the default capture path |
-| Windows-MCP | UIA inspector + computer agent | Partial; no Windows-MCP server, and UIA inspector remains read-only |
+| Windows-MCP | UIA inspector + `loky_windows_native.py` control tools + computer agent | Partial; no Windows-MCP server; the LUNA-native UIA path performs gated element control, while the hub inspector stays read-only |
 
 ## What "enabled" requires on the target PC
 
@@ -261,3 +261,20 @@ The feature is an explicit, bounded VEIO adaptation; it does not mean the full H
 - The detector is heuristic and fail-closed on its traversal limits. It is not a general DLP engine and does not replace least-privilege OAuth, secret storage, or the owner's cloud privacy policy.
 - Skill resource reads refresh the registry before each access, so deleting a skill manifest or revoking project trust removes access to its references immediately.
 - Evidence: `tests/test_outbound_guard.py`, `tests/test_tool_agent_permission_gate.py`, and `tests/test_agent_skills.py`.
+
+## Real Windows UIA element control through LUNA's agent tools
+
+- `modules/services/agent_tools.py` wires `screen_list_windows`, `screen_inspect_window`,
+  `screen_click`, `screen_type`, `screen_focus_control`, `screen_activate_window`,
+  `screen_window_action`, and the new `screen_send_keys` to the LUNA-owned
+  `loky_windows_native.py` pywinauto adapter. Mutating actions require explicit agent
+  confirmation plus the central `app_control` gate at effect time (fail-closed), and
+  respect emergency stop, private mode, `screen_local_view_enabled` and
+  `screen_understanding`.
+- Password fields are never written or read back, secret-like UI values are redacted,
+  `set_text` reads back the control value to report verified/mismatch/unavailable, and
+  `send_keys` (bounded to 80 characters, Alt+F4 refused) reports
+  `verification=not_checked` and asks the agent to re-inspect the window before
+  claiming success.
+- The IntegrationHub `windows_ui_*` tools remain deliberately read-only; the capability
+  registry rows for `pywinauto` and `windows_mcp` now reflect this wired control path.

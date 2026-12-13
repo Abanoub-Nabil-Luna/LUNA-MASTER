@@ -1133,7 +1133,7 @@ class IntegrationHub:
 
         if _windows_uia_available():
             uia_state = 'ready'
-            uia_detail = 'فحص عناصر Windows UIA للقراءة فقط متاح. لا ينقر أو يكتب ولا يقرأ قيم الحقول.'
+            uia_detail = 'فحص عناصر Windows UIA للقراءة فقط متاح. لا ينقر أو يكتب ولا يقرأ قيم الحقول. التحكم الفعلي بالعناصر (نقر/كتابة/تركيز/حالة نوافذ/اختصارات محدودة) يمر عبر أدوات screen_* في وكيل المحادثة بموافقة صريحة وبوابة app_control المركزية.'
         elif os.name == 'nt':
             uia_state = 'needs_setup'
             uia_detail = 'ثبّت pywinauto من requirements-optional.txt لتفعيل فحص Windows UIA للقراءة فقط.'
