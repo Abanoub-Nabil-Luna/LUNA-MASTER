@@ -664,6 +664,29 @@ class MediaStudyWorker(QThread):
                           '\n\nالألوان من إتقانك الفعلي: أخضر متقن، برتقالي متوسط، أحمر ضعيف، '
                           'رمادي بلا أدلة كفاية. الملف يعمل بلا إنترنت وبياناتك لا تخرج من جهازك. '
                           'حدّثه بإعادة التصدير بعد تسجيل إجابات جديدة.')
+            elif self.mode == 'bench_mastery':
+                import study_benchmarks
+                out = study_benchmarks.bkt_benchmark()
+                means = out['group_means']
+                result = ('## قياس محرك الإتقان (BKT)\n'
+                          f"متوسط التقدير — قوي: {means['قوي']} (حقيقي 0.90)، متوسط: {means['متوسط']} (حقيقي 0.60)، "
+                          f"ضعيف: {means['ضعيف']} (حقيقي 0.25)\n"
+                          f"- فجوة القوي/الضعيف: {out['strong_weak_gap']}\n"
+                          f"- المعايرة (متوسط |التقدير − الحقيقة|): {out['calibration_mae']}\n"
+                          f"- سجل أقصر من {out['min_evidence']} إجابات: يُرفض بصدق بلا تقدير ✅\n\n"
+                          'القياس على محرك BKT الحقيقي بطلاب محاكاة بإتقان معروف وبذرة ثابتة '
+                          f"({out['seed']}) — النتيجة قابلة للتكرار.")
+            elif self.mode == 'bench_search':
+                import study_benchmarks
+                out = study_benchmarks.search_benchmark(
+                    media_tools.output_dir / 'bench_search.db')
+                result = ('## قياس جودة البحث\n'
+                          f"- Recall@5: {out['recall_at_5']}\n- MRR: {out['mrr']}\n"
+                          f"- زمن الاستجابة: {out['latency_ms_avg']} مللي ثانية متوسط "
+                          f"(أقصى {out['latency_ms_max']})\n\n"
+                          f"المدقق: {out['docs']} مستندًا بعلاقة سؤال-مستند معلومة، على الفهرس الهجين "
+                          'الحقيقي (FTS5 + الضبابي + العبارة الحرفية) وبذرة ثابتة — قياس قابل للتكرار '
+                          'على جهازك، والملف المؤقت يُكتب في مجد الإخراج فقط.')
             elif self.mode == 'proactive_recommendations':
                 data = study_suite.proactive_recommendations()
                 if not data.get('enabled'):

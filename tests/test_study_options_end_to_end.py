@@ -89,6 +89,7 @@ EXPECTED_MODE = {
     "صدّر ملف مزامنة": "sync_export",
     "روتين دراستي": "routine_list", "أضف روتين مراجعة كل يوم 30 دقيقة": "routine_add",
     "احذف روتين مراجعة": "routine_remove",
+    "قِس محرك الإتقان": "bench_mastery", "قِس جودة البحث": "bench_search",
     "__source_question__": "ask_sources", "__compare__": "compare_concepts",
     "__notebook_create__": "notebook_create", "__graph_link__": "graph_link",
     "نقاط ضعفي": "graph_order", "__plan__": "plan",
