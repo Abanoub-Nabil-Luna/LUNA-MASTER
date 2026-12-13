@@ -12,7 +12,7 @@
 | Tool Registry | `modules/core/core_foundation/veio_tool_registry.py` | مُختبر على Linux | ربط بنُتائج تشغيل حية على Windows |
 | Agent Loop | `modules/core/loky_agent_loop.py` | مُختبر على Linux | ربط بنُتائج تشغيل حية على Windows |
 | Agent Task Lifecycle | `modules/core/agent_task_lifecycle.py` + `tests/test_agent_task_lifecycle_persistence.py` | مُختبر على Linux | ربط بنُتائج تشغيل حية على Windows |
-| Session Event Store | `modules/core/core_foundation/veio_session_event_store.py` (355 سطرًا؛ أحداث على مستوى الجلسة: created/deleted/message_appended/messages_replaced/metadata/order/active_id، مع `_restore` و`integrity_report`) | جزئي | أحداث turn/tool/إلغاء/fork وcompaction — المرحلة 2؛ ثم ربط بنُتائج على Windows |
+| Session Event Store | `modules/core/core_foundation/veio_session_event_store.py` (أحداث الجلسة في الإسقاط + أحداث حية journal-only: turn_started/completed/failed/cancelled وtool_call_started/completed/failed وsession_forked عبر `record()`؛ الربط الحي: `main.py` في send_message/on_ai_reply/on_ai_error وأحداث أدوات ToolAgent عبر `modules/workers/background.py`) | جزئي — تقدم 2026-12-13 | أحداث turn/tool/fork تُسجل الآن حيًا (`tests/test_session_event_store_journal.py`)؛ المتبقي: fork كمسار مستخدم في الواجهة، وتحويل `chat_history.json` إلى مشتق من الأحداث |
 | Background Jobs | `modules/core/core_foundation/veio_background_jobs.py` (580 سطرًا؛ in-process فقط، لا persistence ولا restore ولا checkpoints) | جزئي | بناء التخزين والاستعادة الآمنة — المرحلة 3 |
 | الجدولة والتذكيرات | `modules/learning/proactive_engine.py` (reminders.json: one-shot/interval/daily/weekdays/Cron/RRULE/IANA/DST/run-now؛ 38 اختبارًا) | مُختبر على Linux | واجهة إدارة شاملة + سياسة catch-up قابلة للاختيار |
 | Plugin Runtime والتوقيع | `modules/core/loky_plugin_runtime.py` + `modules/core/loky_plugin_signatures.py` (WASM/Eryx + Sigstore) | مُختبر على Linux | Dependency resolver وprofiles وتراجع ذري — المرحلة 6/خارج نطاق المراحل الست الحالية |
@@ -56,6 +56,9 @@
 **لماذا قبل كل ما بعدها:** بناء Agent Teams أو Persistent Jobs فوق `main.py` الحالي معناه إعادة بنائها بعد التفكيك.
 
 **شرط الخروج:** حذف `chat_history.json` وإعادة تشغيل التطبيق يعيد بناء حالة المحادثات كاملة من الأحداث، واختبار يعيد إنتاج ذلك فعليًا.
+
+**سجل التنفيذ:**
+- **2026-12-13 — الأحداث الحية في الدفتر (تمت):** `record()` في `veio_session_event_store.py` مع أنواع turn_started/turn_completed/turn_failed/turn_cancelled وtool_call_started/completed/failed وsession_forked (أحداث journal-only لا تمس الإسقاط المتوافق مع JSON). الربط الحي: حدود turn في `send_message`/`on_ai_reply`/`on_ai_error`، وأحداث أدوات ToolAgent عبر `tool_event_listener` في `ToolAgentWorker`. `chat_history.json` ما زال المصدر — الخطوة التالية هي fork في الواجهة ثم قلب الاتجاه (الأحداث مصدرًا وJSON مشتقًا). الاختبارات: `tests/test_session_event_store_journal.py` (7).
 
 ## المرحلة 3 — المهام الدائمة (Persistent Background Jobs)
 

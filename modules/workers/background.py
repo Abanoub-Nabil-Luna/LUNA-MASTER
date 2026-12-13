@@ -822,7 +822,8 @@ class ToolAgentWorker(QThread):
     confirm_requested = Signal(str)
     verification_ready = Signal(object)
 
-    def __init__(self, task: str, context: str, level: str, tools: list, max_steps: int = 16, max_seconds: int = 210):
+    def __init__(self, task: str, context: str, level: str, tools: list, max_steps: int = 16, max_seconds: int = 210,
+                 tool_event_listener=None):
         super().__init__()
         self.task, self.context, self.level, self.tools = task, context, level, tools
         self.max_steps = max(1, min(int(max_steps), 40))
@@ -830,6 +831,7 @@ class ToolAgentWorker(QThread):
         self._confirm_event = threading.Event()
         self._confirm_answer = False
         self._cancelled = False
+        self._tool_event_listener = tool_event_listener if callable(tool_event_listener) else None
 
     def answer_confirm(self, ok: bool):
         self._confirm_answer = bool(ok) and not self._cancelled
@@ -862,7 +864,8 @@ class ToolAgentWorker(QThread):
                 tools=self.tools, confirm=self._confirm, progress=self.progress_ready.emit,
                 should_stop=lambda: bool(LOK.emergency_stopped or self.isInterruptionRequested()),
                 level=self.level, max_steps=self.max_steps, max_seconds=self.max_seconds,
-                grant_permission=_grant_agent_permission)
+                grant_permission=_grant_agent_permission,
+                tool_event_listener=self._tool_event_listener)
             res = agent.run(self.task, self.context)
             if self._cancelled or self.isInterruptionRequested():
                 return
