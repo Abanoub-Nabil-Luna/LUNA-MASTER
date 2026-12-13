@@ -27,6 +27,7 @@
 - No model API calls, agent execution, shell commands, script execution, evaluation-runner execution, or automatic installation.
 - Skill content is untrusted guidance and receives no permissions.
 - Paths must remain inside the draft; symlinks, hidden files, sensitive files and unsupported file types are rejected.
+- Text/code files are limited to 128KB so the existing text scanner can inspect them completely. Bounded PDF/Office/image/audio/video reference assets are supported up to 2MB per file and 3MB total; because the scanner does not inspect binary contents, any such asset forces explicit human review before publication.
 - File count, per-file size, total source size, manifest, description, instruction, and archive size are bounded.
 - The existing ExtensionManager remains the single skill/plugin manager. This batch does not add another registry or runtime.
 - The upstream skill-creator templates/scripts are not copied verbatim; only the Apache-2.0 workflow concepts were adapted.
