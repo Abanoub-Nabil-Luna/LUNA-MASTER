@@ -1235,7 +1235,7 @@ class CapabilityRuntime:
             {
                 "name": "luna_capability_status",
                 "description": (
-                    "Report which of the 32 reviewed assistant, device, network, data, document, sandbox, security, voice, and optional source integrations are actually "
+                    "Report which of the 33 reviewed assistant, device, network, data, document, sandbox, security, voice, and optional source integrations are actually "
                     "wired in LUNA, which use LUNA-native adaptations, and which still need setup. "
                     "Never claim an upstream framework is installed merely because its source is present."
                 ),
