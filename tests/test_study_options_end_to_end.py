@@ -106,6 +106,8 @@ SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعم�
         # need prior quizzes/cards or an attached pack file —
         # covered by tests/test_study_packaging.py
         "امتحان تجريبي 10 أسئلة في 20 دقيقة", "صدّر بطاقاتي Anki", "__pack_import__",
+        # needs an attached Anki text file — covered by tests/test_anki_import.py
+        "__anki_import__",
         # needs a prior quiz to build a sheet from —
         # covered by tests/test_teacher_exam_sheet.py
         "ورقة امتحان آخر اختبار"}

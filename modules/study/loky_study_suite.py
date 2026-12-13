@@ -1920,6 +1920,115 @@ class StudySuite:
                 stream.write(f"{front}\t{back}\t{tags}\n")
         return path
 
+    # ---------------------------------------------------------------- استيراد Anki
+    _ANKI_SEPARATORS = {"tab": "\t", "comma": ",", "semicolon": ";", "pipe": "|"}
+
+    @staticmethod
+    def _anki_clean_cell(value: str, _strip_html: bool) -> str:
+        """تحويل خلية Anki إلى نص VEIO العادي: <br> سطر حقيقي والوسوم تُنقّح.
+
+        مكتبة البطاقات محلية نصية بحكم التصميم، فالتنقيح دائمًا بغض النظر عن
+        #html — المعادلات النصية والفواصل تُحفظ، والوسوم فقط تُزال.
+        """
+        text = re.sub(r"<br\s*/?>", "\n", str(value or ""), flags=re.I)
+        text = re.sub(r"<[^>]+>", "", text)
+        for entity, char in (("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
+                             ("&quot;", '"'), ("&nbsp;", " ")):
+            text = text.replace(entity, char)
+        return text.strip()
+
+    def import_anki_tsv(self, source_path: str | Path | None = None, *,
+                        subject: str = "", text: str = "") -> dict[str, Any]:
+        """استيراد بطاقات من ملف Anki نصي (TSV) — مكمل للتصدير، والجدولة تبقى FSRS.
+
+        يقرأ ترويسة Anki الرسمية (#separator و#html و#tags column)، ويتخطى
+        التعليقات والأسطر الفارغة، ويرفض ملفًا بلا بطاقات بصدق. البطاقات
+        المستوردة مستحقة للمراجعة الآن بنفس حقول بطاقات FSRS المحلية، والمكرر
+        (نفس وجه البطاقة الموجود) لا يُستورد مرتين.
+        """
+        if str(text or "").strip():
+            raw_lines = str(text).splitlines()
+            origin = "نص ملصوق"
+        else:
+            path = Path(str(source_path or "")).expanduser().resolve()
+            if not path.is_file():
+                raise StudySuiteError("ملف Anki غير موجود — أرفق ملف .tsv أو .txt أولًا.")
+            try:
+                raw_lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            except OSError as exc:
+                raise StudySuiteError(f"تعذر قراءة ملف Anki: {type(exc).__name__}") from exc
+            origin = path.name
+        separator = "\t"
+        strip_html = False
+        tags_column = 0
+        data_lines: list[str] = []
+        for line in raw_lines:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            if stripped.startswith("#"):
+                header = stripped.lstrip("#").strip().lower()
+                if header.startswith("separator:"):
+                    value = header.split(":", 1)[1].strip()
+                    separator = self._ANKI_SEPARATORS.get(value, value if value else "\t")
+                elif header.startswith("html:"):
+                    strip_html = header.split(":", 1)[1].strip() == "true"
+                elif header.startswith("tags column:"):
+                    try:
+                        tags_column = max(0, int(header.split(":", 1)[1].strip()))
+                    except ValueError:
+                        tags_column = 0
+                continue
+            data_lines.append(line)
+        rows = self._rows("flashcards")
+        existing = {_norm(str(c.get("question", ""))) for c in rows}
+        subject = str(subject or "").strip()[:100]
+        seen: set[str] = set()
+        imported = duplicates = skipped = 0
+        subjects_used: set[str] = set()
+        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        for line in data_lines:
+            cells = line.split(separator)
+            if len(cells) < 2:
+                skipped += 1
+                continue
+            front = self._anki_clean_cell(cells[0], strip_html)[:700]
+            back = self._anki_clean_cell(cells[1], strip_html)[:1400]
+            if not front or not back:
+                skipped += 1
+                continue
+            tags = [self._anki_clean_cell(cells[tags_column - 1], True)
+                    for _ in [0]] if 0 < tags_column <= len(cells) else []
+            tag_list = [t.replace("_", " ").strip() for t in (tags[0].split() if tags else []) if t.strip()]
+            card_subject = subject or (tag_list[0][:100] if tag_list else "عام")
+            q_norm = _norm(front)
+            if q_norm in existing or q_norm in seen:
+                duplicates += 1
+                continue
+            seen.add(q_norm)
+            card = {"id": uuid.uuid4().hex[:12], "source_id": "",
+                    "source_name": f"استيراد Anki: {origin[:80]}", "subject": card_subject,
+                    "kind": "anki", "topic": "استيراد Anki", "error_type": "anki_import",
+                    "question": front, "answer": back,
+                    "difficulty": "normal", "interval_days": 0,
+                    "due_at": now, "last_reviewed_at": None, "reviews": 0, "created_at": now}
+            card["fsrs"] = self._fsrs_state_from_legacy(card)
+            card["sched_version"] = adaptive.SCHED_VERSION
+            card["scheduler"] = "fsrs"
+            rows.append(card)
+            existing.add(q_norm)
+            subjects_used.add(card_subject)
+            imported += 1
+        if not imported and not data_lines:
+            raise StudySuiteError(
+                "الملف مفيهوش بطاقات Anki صالحة — محتاج عمودين على الأقل (الوجه ثم الظهر) مفصولين بـ Tab.")
+        if len(rows) > self.MAX_CARDS:
+            rows = rows[-self.MAX_CARDS:]
+        self._save_rows("flashcards", rows)
+        return {"imported": imported, "duplicates": duplicates, "skipped": skipped,
+                "subject": subject or ("مختلط" if len(subjects_used) > 1
+                                       else (next(iter(subjects_used)) if subjects_used else "عام"))}
+
     # ---------------------------------------------------------------- وضع المعلم: ورقة امتحان
     _EXAM_OPTION_LABELS = "أبجد"
 

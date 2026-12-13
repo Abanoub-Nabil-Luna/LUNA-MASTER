@@ -158,6 +158,14 @@ def show_study_tools_menu():
                     message_input.setPlainText('استورد حزمة محتوى')
                     send_message()
                 action.triggered.connect(ask_pack_import)
+            elif prompt == '__anki_import__':
+                def ask_anki_import(checked=False):
+                    QMessageBox.information(window, 'استيراد بطاقات Anki',
+                                            'أرفق ملف Anki النصي (.tsv أو .txt) أولًا ثم اضغط موافق — '
+                                            'البطاقات تُستورد مستحقة للمراجعة والجدولة تبقى FSRS.')
+                    message_input.setPlainText('استورد بطاقات Anki')
+                    send_message()
+                action.triggered.connect(ask_anki_import)
             elif prompt == '__plan__':
                 def make_plan_from_menu(checked=False):
                     subject, ok = QInputDialog.getText(window, 'خطة مذاكرة', 'اسم المادة:')
@@ -208,7 +216,7 @@ def show_study_tools_menu():
         ('ترتيب نقاط الضعف حسب المتطلبات', 'نقاط ضعفي'), ('ربط متطلب سابق', '__graph_link__'),
         ('خريطة المعرفة', 'خريطة المعرفة'),
         ('تصدير البطاقات Anki', 'صدّر بطاقاتي Anki'), ('تصدير حزمة المادة', '__pack_export__'),
-        ('استيراد حزمة محتوى', '__pack_import__'),
+        ('استيراد حزمة محتوى', '__pack_import__'), ('استيراد بطاقات Anki', '__anki_import__'),
         ('تقرير التقدم الدراسي', 'تقدمي الدراسي'), ('حصاد اليوم الدراسي', 'حصاد اليوم'),
         ('مؤقت تركيز 25 دقيقة', '__focus_timer__'),
         ('إيقاف التوصيات الاستباقية', 'أوقف توصيات الدراسة'),

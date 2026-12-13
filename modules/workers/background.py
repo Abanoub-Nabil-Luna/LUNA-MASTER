@@ -561,6 +561,20 @@ class MediaStudyWorker(QThread):
                 result = ('## تصدير Anki\nتم حفظ البطاقات بصيغة Anki النصية (TSV) — '
                           'استوردها من Anki: File → Import.\n\n📊 ' + self._link(path, 'فتح ملف Anki') +
                           '\n\nجدولة المراجعة في VEIO تفضل FSRS المحلي — التصدير للتوافق مش للهجرة.')
+            elif self.mode == 'anki_import':
+                anki_input = self.payload.get('path') or ''
+                anki_text = ''
+                if not anki_input and str(self.payload.get('text') or '').lstrip().startswith('#'):
+                    anki_text = str(self.payload['text'])
+                stats = (study_suite.import_anki_tsv(text=anki_text) if anki_text
+                         else study_suite.import_anki_tsv(anki_input))
+                parts = [f"## استيراد بطاقات Anki\nتم استيراد {stats['imported']} بطاقة (مادة: {stats['subject']})."]
+                if stats['duplicates']:
+                    parts.append(f"تم تجاهل {stats['duplicates']} بطاقة مكررة عندي بالفعل.")
+                if stats['skipped']:
+                    parts.append(f"تم تجاهل {stats['skipped']} سطر غير صالح.")
+                parts.append('البطاقات المستوردة مستحقة للمراجعة الآن — والجدولة FSRS المحلية.')
+                result = '\n'.join(parts)
             elif self.mode == 'pack_export':
                 subject = str(self.payload.get('subject', '')).strip()
                 if subject.lower() in {'عام', 'كل المواد', 'all'}:
