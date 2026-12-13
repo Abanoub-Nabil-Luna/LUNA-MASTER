@@ -42,3 +42,14 @@ Then:
 ruff check modules/core/agents/veio_windows_tree.py modules/core/safety/veio_command_risk.py modules/core/agents/loky_computer_agent.py tests/test_veio_windows_tree.py tests/test_veio_command_risk.py
 
 The GitHub connector can write source files but cannot execute this repository's local Python test suite. Recent repository PRs report GitHub Actions unavailable due to account billing, so no green CI result is claimed.
+
+
+## Batch 3 — Drop files onto the existing floating LUNA companion
+
+- Extended the existing \`LunaFloatingAvatarWindow\` with a file-drop target and visible drop hint; did not replace the current tray, avatar host, window movement, screen clamping, or geometry persistence.
+- The drop adapter accepts existing local files only, ignores remote URLs/directories/nonexistent paths, deduplicates paths, and caps each drop at 10 files. It does not read file content.
+- The existing companion controller exposes a \`filesDropped\` signal and forwards the same file paths.
+- \`main.py\` connects the signal to its existing \`attach_paths()\` workflow. Dropped files enter the current chat's normal attachment bar and are not sent until the user presses Send.
+- Existing file classification and document/image extraction remain the single source of truth; no second file-ingestion implementation was added.
+- Added tests for local-only path extraction, duplicates, missing files, directories, the 10-file cap, and the main-to-controller attachment wiring.
+- Tests have not been run in this GitHub-only environment; run the focused suite on Windows and the full Linux/offscreen suite before merging.
