@@ -319,6 +319,37 @@ def _validate_face_and_eye_controls(mesh: Any, armature: Any) -> dict[str, Any]:
     }
 
 
+def _ensure_upright(bpy_module: Any) -> None:
+    """Rotate a lying-down FBX import into Blender's Z-up world.
+
+    Blender 5.0's rewritten FBX importer no longer rotates Y-up skeletons into
+    the Z-up scene (Blender 4.5 did). Detect the pose from the rig: when the
+    head sits along +Y instead of +Z, rotate every root object +90° around X.
+    The structural validator cannot catch this, so this check is mandatory
+    before export.
+    """
+    armature = next((o for o in bpy_module.context.scene.objects if o.type == "ARMATURE"), None)
+    if armature is None:
+        return
+    head = next((b for b in armature.pose.bones if "head" in b.name.lower()), None)
+    foot = next((b for b in armature.pose.bones if "foot" in b.name.lower()), None)
+    if head is None or foot is None:
+        return
+    head_world = armature.matrix_world @ head.head
+    foot_world = armature.matrix_world @ foot.head
+    if head_world.z > foot_world.z:
+        return
+    from math import pi
+
+    from mathutils import Matrix
+
+    rotation = Matrix.Rotation(pi / 2.0, 4, "X")
+    for obj in bpy_module.context.scene.objects:
+        if obj.parent is None and obj.type in {"ARMATURE", "MESH"}:
+            obj.matrix_world = rotation @ obj.matrix_world
+    bpy_module.context.view_layer.update()
+
+
 def convert(args: argparse.Namespace) -> dict[str, Any]:
     import bpy
 
@@ -348,6 +379,7 @@ def convert(args: argparse.Namespace) -> dict[str, Any]:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(source), use_anim=False, use_custom_normals=True)
     bpy.context.view_layer.update()
+    _ensure_upright(bpy)
 
     mesh, armature = _find_model(bpy)
     arkit = _ensure_arkit(mesh)

@@ -25,9 +25,47 @@ def main() -> int:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(source), use_anim=False)
     bpy.context.view_layer.update()
+
+    # Blender 5.0's rewritten FBX importer no longer rotates Y-up skeletons
+    # into the Z-up scene (Blender 4.5 did); without this correction the
+    # preview renders a character lying on its back.
+    armature = next((o for o in bpy.context.scene.objects if o.type == "ARMATURE"), None)
+    if armature is not None:
+        head = next((b for b in armature.pose.bones if "head" in b.name.lower()), None)
+        foot = next((b for b in armature.pose.bones if "foot" in b.name.lower()), None)
+        if head is not None and foot is not None:
+            head_world = armature.matrix_world @ head.head
+            foot_world = armature.matrix_world @ foot.head
+            if head_world.z <= foot_world.z:
+                from math import pi
+
+                from mathutils import Matrix
+
+                rotation = Matrix.Rotation(pi / 2.0, 4, "X")
+                for obj in bpy.context.scene.objects:
+                    if obj.parent is None and obj.type in {"ARMATURE", "MESH"}:
+                        obj.matrix_world = rotation @ obj.matrix_world
+                bpy.context.view_layer.update()
+
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
     if not meshes:
         raise RuntimeError("FBX import produced no mesh objects.")
+
+    # Blender 5.0 also keeps the FBX's raw centimeter units; the camera and
+    # light constants below assume a meter-scale character, so normalize the
+    # import to a 1.7-unit (meter-scale) diagonal before framing it.
+    raw_corners = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+    raw_min = Vector(tuple(min(point[i] for point in raw_corners) for i in range(3)))
+    raw_max = Vector(tuple(max(point[i] for point in raw_corners) for i in range(3)))
+    raw_diagonal = max((raw_max - raw_min).length, 0.1)
+    if abs(raw_diagonal - 1.7) > 0.05:
+        scale = 1.7 / raw_diagonal
+        from mathutils import Matrix
+
+        for obj in bpy.context.scene.objects:
+            if obj.parent is None:
+                obj.matrix_world = Matrix.Scale(scale, 4) @ obj.matrix_world
+        bpy.context.view_layer.update()
 
     corners = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
     minimum = Vector(tuple(min(point[i] for point in corners) for i in range(3)))

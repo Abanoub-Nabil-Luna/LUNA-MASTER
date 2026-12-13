@@ -21,7 +21,7 @@
 | الخطوة | الأداة | النتيجة |
 |---|---|---|
 | 1. فحص FBX للقراءة فقط | `inspect-metaperson-fbx.py` | شبكة واحدة + هيكل واحد؛ **52/52 ARKit** على أفضل شبكة وجه؛ 0/15 visemes (تُبنى من وصفات ARKit في التحويل) |
-| 2. معاينة مرندرة | `render-fbx-preview.py` | **نُفذت في 13 ديسمبر 2026 على بيئة هيدليس Linux بـbpy 5.0.1** — بعد تكييف السكربت لأسماء المحركات (EEVEE_NEXT في 4.5 → EEVEE في 5.0) مع fallback تلقائي إلى Cycles/CPU عند غياب سياق EGL/GPU. الناتج: `docs/reports/assets/LUNA_ATTRACTOR_PREVIEW_2026-12-13.png` (971KB، 900×1100). القبول البصري الرسمي على Windows يظل قائمًا عبر `LUNA_CHARACTER_DECISION_SESSION_AR.md` |
+| 2. معاينة مرندرة | `render-fbx-preview.py` | **نُفذت في 13 ديسمبر 2026 على بيئة هيدليس Linux بـbpy 5.0.1** بعد إصلاحين في السكربت (البند 14 أدناه). الناتج: `docs/reports/assets/LUNA_ATTRACTOR_PREVIEW_2026-12-13.png` (900×1100، 1.1MB، الشخصية واقفة ومعرونة). القبول البصري الرسمي على Windows يظل قائمًا عبر `LUNA_CHARACTER_DECISION_SESSION_AR.md` |
 | 3. تحويل إلى GLB خام | `convert-attractor-to-luna.py` | نجح؛ 13.21 MiB خام؛ لم يُعدَّل ملف المصدر (SHA-256 قبل/بعد مطابق) |
 | 4. تحسين sparse للـmorphs | `sparsify-morph-targets.mjs` | Blender 4.5 يصدّر الـmorphs sparse أصلًا — أُضيف pass-through يوثق `alreadySparseCount: 67` دون تحويل |
 | 5. تكميم خامات الجلد | `quantize-luna-skin-attributes.mjs` (جديد) | `WEIGHTS_0` من Float32 VEC4 إلى UNSIGNED_BYTE normalized، و`TEXCOORD_0` من Float32 VEC2 إلى UNSIGNED_SHORT normalized؛ توفير 2,821,664 بايت |
@@ -60,3 +60,16 @@
 - **معايرة الـvisemes**: قنوات visemes الـ15 مبنية على وصفات ARKit الابتدائية المعلنة provisional في سكريبت التحويل؛ تحتاج معايرة صوتية عربية فونيمية (المرحلة 5).
 - **أداء Windows**: قياس RAM/FPS مع الرسوميات المدمجة قبل أي استبدال للموديل الافتراضي.
 - الموديل الافتراضي `assets/LUNA.glb` لم يُستبدل — المرشح ملف منفصل (`LUNA-Attractor.glb`) يُنتج بـ`tools/run-attractor-conversion.ps1` على جهاز المالك.
+
+## 14. إعادة تنفيذ مستقلة على Blender 5.0.1 (13 ديسمبر 2026) — عيبان مكتشفان ومصلحان
+
+أُعيد تنفيذ خط الأنابيب كاملًا (فحص → معاينة → تحويل → تكميم → مدقق صارم) على **bpy 5.0.1** بدل 4.5.17، مع تحقق ببصمات Git blob للمصدرين. النتيجة: `valid: true`، 52/52 ARKit، 15/15 visemes، GLB نهائي 9.90 MiB — مطابق لتقرير 12 ديسمبر. لكن إعادة التنفيذ كشفت عيبين لم يكشفهما الفحص الهيكلي:
+
+1. **اتجاه الشخصية (حرج):** مستورد FBX الجديد في Blender 5.0 لم يعد يدير هياكل Y-up إلى عالم Z-up (Blender 4.5 كان يفعل)، فيخرج المرشح **مستلقيًا على ظهره** — الرأس عند +Y والقدمان عند الصفر — والمدقق الهيكلي لا يفحص الاتجاه فمرّ بصمت. الإصلاح: `_ensure_upright` في سكربت التحويل يكتشف الوضعية من مواضع عظام Head/Foot ويدير الجذور +90°X عند الحاجة، مع حماية مطابقة في سكربت المعاينة. بعد الإصلاح: Head Z=171 > Hips Z=116 > Foot Z=17.
+2. **رندر أسود في سكربت المعاينة:** الأصول الخام بمقياس سنتيمتري (100×) تجعل الكاميرا الافتراضية (`clip_end` = 100 وحدة) تقصّ الموديل الواقع على ~206 وحدات، والإضاءة الثابتة (1150W) لا تكفي للمقياس — فتخرج المعاينة سوداء حتى على Windows بكرت رسوميات. الإصلاح: تطبيع الاستيراد إلى قطر 1.7 وحدة (مقياس متري) قبل تأطير الكاميرا والإضاءة.
+
+**دليل تشوه قنوات ARKit المرندرة** (على GLB المرشح النهائي، Cycles/CPU):
+- ابتسامة (`mouthSmileLeft/Right=1.0, jawOpen=0.35, browInnerUp=0.4`): **985 بكسل** يتغيرون عن الوضع المحايد — `docs/reports/assets/LUNA_ATTRACTOR_EXPRESSION_SMILE.png`
+- رمشة (`eyeBlinkLeft/Right=1.0, mouthFunnel=0.5`): **208 بكسل** — `LUNA_ATTRACTOR_EXPRESSION_BLINK.png` مقابل `LUNA_ATTRACTOR_EXPRESSION_NEUTRAL.png`
+
+يبقى القرار البصري للهوية واعتماد الشكل لجلسة `docs/plans/LUNA_CHARACTER_DECISION_SESSION_AR.md` على جهاز المالك.
