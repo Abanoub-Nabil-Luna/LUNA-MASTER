@@ -123,7 +123,7 @@ def _split_commands(command: str) -> list[tuple[str, int]]:
 
 def _tokens(segment: str) -> list[str]:
     try:
-        return shlex.split(segment, posix=True)
+        return shlex.split(segment, posix=False)
     except ValueError:
         return segment.replace('"', " ").replace("'", " ").split()
 
