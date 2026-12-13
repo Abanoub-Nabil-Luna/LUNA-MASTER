@@ -62,8 +62,8 @@ math_tool_spec = None
 proactive = None
 save_memory = None
 
-# حالة الكسل الخاصة بهذه الوحدة (كانت في main، تُستخدم هنا فقط)
-_LUNA_BROWSER_AGENT = None
+# Lazy per-session browser registry; progress storage remains shared course metadata.
+_LUNA_BROWSER_SESSIONS = None
 _LUNA_COURSE_PROGRESS = None
 
 
@@ -89,9 +89,7 @@ def _agent_link(path, label):
 
 
 
-# LUNA-owned browser and course progress services initialize only when explicitly used.
-_LUNA_BROWSER_AGENT = None
-_LUNA_COURSE_PROGRESS = None
+# Browser agents are created by the session registry only on first use.
 
 
 def _luna_file_search_roots():
@@ -107,25 +105,60 @@ def _luna_course_progress_store():
     return _LUNA_COURSE_PROGRESS
 
 
-def _get_luna_browser_agent():
-    global _LUNA_BROWSER_AGENT
-    if _LUNA_BROWSER_AGENT is None:
-        from loky_browser_agent import LUNABrowserAgent
+def _luna_browser_session_registry():
+    global _LUNA_BROWSER_SESSIONS
+    if _LUNA_BROWSER_SESSIONS is None:
+        from luna_browser_sessions import BrowserSessionRegistry
 
-        def authorize_browser_tool(tool_name, description):
-            _luna_gate.require('browser', central_permission_description(tool_name, description), origin='agent')
+        def create_browser_agent(profile_dir):
+            from loky_browser_agent import LUNABrowserAgent
 
-        def save_browser_checkpoint(course_name, page_url, page_title, entries):
-            store = _luna_course_progress_store()
-            store.merge_page(course_name, page_url, page_title, entries)
-            store.mark(course_name, status='in_progress', last_url=page_url)
+            def authorize_browser_tool(tool_name, description):
+                _luna_gate.require(
+                    'browser',
+                    central_permission_description(tool_name, description),
+                    origin='agent',
+                )
 
-        # Dedicated VEIO browser profile; never attaches to ordinary Chrome or imports its secrets.
-        _LUNA_BROWSER_AGENT = LUNABrowserAgent(
-            authorize=authorize_browser_tool,
-            checkpoint_callback=save_browser_checkpoint,
+            def save_browser_checkpoint(course_name, page_url, page_title, entries):
+                store = _luna_course_progress_store()
+                store.merge_page(course_name, page_url, page_title, entries)
+                store.mark(course_name, status='in_progress', last_url=page_url)
+
+            return LUNABrowserAgent(
+                authorize=authorize_browser_tool,
+                profile_dir=profile_dir,
+                checkpoint_callback=save_browser_checkpoint,
+            )
+
+        _LUNA_BROWSER_SESSIONS = BrowserSessionRegistry(
+            BASE_DIR / 'data' / 'state' / 'browser_profiles',
+            create_browser_agent,
         )
-    return _LUNA_BROWSER_AGENT
+    return _LUNA_BROWSER_SESSIONS
+
+
+def _get_luna_browser_agent(owner_session_id=None):
+    owner = owner_session_id
+    if not owner:
+        owner = active_session().get('id', '')
+    return _luna_browser_session_registry().get(owner)
+
+
+def _close_luna_browser_agent(owner_session_id):
+    if _LUNA_BROWSER_SESSIONS is None or not owner_session_id:
+        return False
+    try:
+        return _LUNA_BROWSER_SESSIONS.close_owner(owner_session_id)
+    except Exception:
+        # Cleanup is best-effort; a browser shutdown failure must not break chat deletion.
+        return False
+
+
+def _close_all_luna_browser_agents():
+    if _LUNA_BROWSER_SESSIONS is None:
+        return 0
+    return _LUNA_BROWSER_SESSIONS.close_all()
 
 
 def _format_course_progress(summary):
@@ -392,7 +425,7 @@ def _build_agent_tools(privacy_local):
                           {'url': 'full URL'}, read_page))
 
     if not privacy_local:
-        browser = _get_luna_browser_agent()
+        browser = _get_luna_browser_agent(job_owner)
         progress_store = _luna_course_progress_store()
         for browser_spec in browser.tool_specs():
             tool_name = browser_spec.get('name')
