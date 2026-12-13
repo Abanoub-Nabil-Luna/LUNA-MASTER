@@ -13,6 +13,9 @@ import threading
 from pathlib import Path
 from typing import Any, Callable
 
+import luna_gate
+from modules.foundation.permissions import PermissionDenied
+
 
 _OWNER_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
@@ -145,8 +148,13 @@ class BrowserSessionRegistry:
             resolved = candidate.resolve(strict=True)
             if resolved.parent != root or resolved == root:
                 return
+            luna_gate.require(
+                "fs_write",
+                f"حذف ملف تعريف المتصفح الخاص بجلسة: {resolved.name}",
+                origin="user",
+            )
             shutil.rmtree(resolved)
-        except (OSError, RuntimeError, BrowserSessionError):
+        except (OSError, RuntimeError, BrowserSessionError, PermissionDenied):
             # A stale profile is safer than deleting outside the managed root.
             return
 

@@ -95,7 +95,7 @@ class PersonalityEngine:
                 os.replace(tmp_name, self.path)
             except BaseException:
                 try:
-                    os.unlink(tmp_name)
+                    Path(tmp_name).unlink(missing_ok=True)
                 except OSError:
                     pass
                 raise
