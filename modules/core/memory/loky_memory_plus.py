@@ -39,6 +39,29 @@ _SLOTS: list[tuple[str, re.Pattern]] = [
     ('age', re.compile(r'(?:عندي|عمري)\s+(\d{1,3})\s*(?:سنة|سنه|عام)', re.I)),
 ]
 
+# درجات الثقة — معادلة موثقة ومحددة، مش رقم مخترع:
+# الأساس من المصدر (تصحيح صريح من المستخدم أقوى من قول مستخدم، وقول مستخدم
+# أقوى من التقاط تلقائي من شات)، والتكرار المؤكد بيثبّت (+0.05 بحد أقصى)،
+# والتصحيح اللاحق بيضعف المعلومة الغلط (−0.3 بحد أدنى).
+_CONFIDENCE_BASE = {'user': 0.7, 'correction': 0.9}
+_CONFIDENCE_DEFAULT = 0.5
+_CONFIDENCE_MIN = 0.1
+_CONFIDENCE_MAX = 0.95
+_CONFIDENCE_REINFORCE = 0.05
+_CONFIDENCE_CORRECTION_PENALTY = 0.3
+
+
+def _confidence_base(source: str) -> float:
+    return _CONFIDENCE_BASE.get(str(source or '').strip().lower(), _CONFIDENCE_DEFAULT)
+
+
+def _confidence_of(item: dict) -> float:
+    try:
+        value = float(item.get('confidence', _confidence_base(item.get('source', ''))))
+    except (TypeError, ValueError):
+        value = _CONFIDENCE_DEFAULT
+    return max(_CONFIDENCE_MIN, min(_CONFIDENCE_MAX, value))
+
 
 def normalize(text: str) -> str:
     t = _TASHKEEL.sub('', str(text or '').lower())
@@ -118,12 +141,14 @@ class SemanticMemory:
                     if it.get('slot') and it['slot'][0] == slot[0] and it.get('project') == project:
                         if normalize(it['slot'][1]) == normalize(slot[1]):
                             it['hits'] = it.get('hits', 0) + 1
+                            it['confidence'] = min(_CONFIDENCE_MAX, _confidence_of(it) + _CONFIDENCE_REINFORCE)
                             it['updated'] = self._now()
                             self._save()
                             return {'action': 'duplicate', 'item': it}
                         prev = it['text']
                         it.setdefault('history', []).append({'text': prev, 'until': self._now()})
                         it.update(text=text, slot=list(slot), updated=self._now(), kind=kind)
+                        it['confidence'] = _confidence_base(source)
                         self._save()
                         return {'action': 'replaced', 'item': it, 'previous': prev}
             tri = _trigrams(text)
@@ -135,11 +160,13 @@ class SemanticMemory:
                     if len(text) > len(it['text']):
                         it['text'] = text
                     it['hits'] = it.get('hits', 0) + 1
+                    it['confidence'] = min(_CONFIDENCE_MAX, _confidence_of(it) + _CONFIDENCE_REINFORCE)
                     it['updated'] = self._now()
                     self._save()
                     return {'action': 'merged' if sim < 0.999 else 'duplicate', 'item': it}
             item = {'id': uuid.uuid4().hex[:12], 'text': text, 'kind': kind, 'project': project, 'source': source,
-                    'created': self._now(), 'updated': self._now(), 'hits': 0}
+                    'created': self._now(), 'updated': self._now(), 'hits': 0,
+                    'confidence': _confidence_base(source)}
             if slot:
                 item['slot'] = list(slot)
             self.items.append(item)
@@ -169,9 +196,38 @@ class SemanticMemory:
         return self.add(t, kind='user' if slot else 'episodic', source=source)
 
     def learn_from_correction(self, wrong: str, right: str, project: str = 'personal') -> dict[str, Any]:
-        """تصحيح من المستخدم → ذاكرة إجرائية: «لو اتسألت عن X متقولش Y، الصح Z»."""
-        return self.add(f'تصحيح من المستخدم: بدل "{wrong.strip()[:150]}" الصح "{right.strip()[:250]}"',
-                        kind='procedural', project=project, source='correction')
+        """تصحيح من المستخدم → ذاكرة إجرائية: «لو اتسألت عن X متقولش Y، الصح Z».
+
+        المعلومة الغلط المطابقة نصيًا (وغير المستبدلة آليًا بحل تعارض الخانات)
+        بتضعف ثقتها (−0.3) وتربط بالتصحيح (`corrected_by`) — علاقة صادقة
+        بين نسختي المعلومة. لو التصحيح نفسه استبدل قيمة خانة، فالاستبدال
+        والسجل التاريخي وقيمة الثقة الجديدة حصلوا في مسار الاستبدال نفسه.
+        """
+        wrong_norm = normalize(wrong)
+        target_ids = set()
+        if wrong_norm:
+            with self._lock:
+                target_ids = {
+                    it['id'] for it in self.items
+                    if it.get('project', project) == project
+                    and normalize(it.get('text', '')) == wrong_norm}
+        res = self.add(f'تصحيح من المستخدم: بدل "{wrong.strip()[:150]}" الصح "{right.strip()[:250]}"',
+                       kind='procedural', project=project, source='correction')
+        new_id = str(res.get('item', {}).get('id', ''))
+        if target_ids and new_id:
+            changed = False
+            with self._lock:
+                for it in self.items:
+                    if it.get('id') not in target_ids:
+                        continue
+                    if normalize(it.get('text', '')) != wrong_norm:
+                        continue  # استُبدلت بالتصحيح نفسه — الاستبدال يكفي
+                    it['confidence'] = max(_CONFIDENCE_MIN, _confidence_of(it) - _CONFIDENCE_CORRECTION_PENALTY)
+                    it.setdefault('history', []).append({'corrected_by': new_id, 'at': self._now()})
+                    changed = True
+            if changed:
+                self._save()
+        return res
 
     # ---- بحث
     def search(self, query: str, limit: int = 5, kind: str | None = None, project: str | None = None) -> list[dict]:
@@ -209,6 +265,7 @@ class SemanticMemory:
         with self._lock:
             for it in out:
                 it['hits'] = it.get('hits', 0) + 1
+                it.setdefault('confidence', _confidence_base(it.get('source', '')))
             if out:
                 self._save()
         return out
@@ -268,7 +325,10 @@ class SemanticMemory:
             ),
             reverse=True,
         )
-        return [item for _index, item in rows[:cap]]
+        out = [item for _index, item in rows[:cap]]
+        for item in out:
+            item.setdefault('confidence', _confidence_base(item.get('source', '')))
+        return out
 
     def delete_item(self, item_id: str) -> bool:
         """Delete exactly one local semantic-memory record by its stable ID."""
@@ -305,4 +365,8 @@ class SemanticMemory:
         for it in self.items:
             out[it.get('kind', 'semantic')] = out.get(it.get('kind', 'semantic'), 0) + 1
         out['total'] = len(self.items)
+        if self.items:
+            avg = sum(_confidence_of(it) for it in self.items) / len(self.items)
+            out['confidence_avg_pct'] = round(avg * 100)
+            out['low_confidence'] = sum(1 for it in self.items if _confidence_of(it) < 0.4)
         return out
