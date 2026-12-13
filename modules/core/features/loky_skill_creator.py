@@ -29,15 +29,20 @@ MAX_EXPECTED = 2_000
 MAX_EXPECTATIONS = 20
 MAX_EXPECTATION_CHARS = 500
 MAX_FILES = 120
-MAX_FILE_BYTES = 128 * 1024
+MAX_TEXT_FILE_BYTES = 128 * 1024
+MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_TOTAL_BYTES = 3 * 1024 * 1024
 MAX_ARCHIVE_BYTES = 12 * 1024 * 1024
 MAX_EVAL_FILE_BYTES = 128 * 1024
 
-_ALLOWED_SUFFIXES = {
+_TEXT_SCAN_SUFFIXES = {
     ".md", ".markdown", ".txt", ".sh", ".bash", ".zsh", ".ps1", ".bat", ".cmd",
     ".py", ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".json", ".yaml",
-    ".yml", ".toml", ".ini", ".cfg", ".html", ".htm", ".svg", ".xml", ".csv",
+    ".yml", ".toml", ".ini", ".cfg", ".html", ".htm", ".svg", ".xml",
+}
+_ALLOWED_SUFFIXES = _TEXT_SCAN_SUFFIXES | {
+    ".csv", ".pdf", ".docx", ".xlsx", ".pptx",
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".wav", ".mp3", ".mp4",
 }
 _SENSITIVE_NAMES = {".env", ".npmrc", ".netrc", ".pypirc", "credentials.json"}
 _SKIP_DIRS = {".git", ".svn", ".hg", "__pycache__", "node_modules", ".venv", "venv"}
@@ -303,7 +308,11 @@ def _collect_draft_files(draft: Path) -> tuple[list[tuple[Path, str]], int]:
             raise SkillAuthoringError(f"نوع ملف غير مسموح في المهارة: {rel.as_posix()}")
         size = path.stat().st_size
         if size > MAX_FILE_BYTES:
-            raise SkillAuthoringError(f"ملف المهارة تجاوز 128KB: {rel.as_posix()}")
+            raise SkillAuthoringError(f"ملف المهارة تجاوز 2MB: {rel.as_posix()}")
+        if path.suffix.lower() in _TEXT_SCAN_SUFFIXES and size > MAX_TEXT_FILE_BYTES:
+            raise SkillAuthoringError(
+                f"ملف نصي/برمجي غير قابل للفحص بالكامل؛ الحد 128KB: {rel.as_posix()}"
+            )
         total_bytes += size
         visited += 1
         if visited > MAX_FILES or total_bytes > MAX_TOTAL_BYTES:
@@ -346,7 +355,15 @@ def validate_skill_draft(skills_root: str | Path, name: str) -> dict[str, Any]:
     risk = str(audit.get("risk_level", "unknown"))
     audit_complete = audit.get("status") == "completed" and not audit.get("truncated", False)
     blocked = not audit_complete or risk == "critical"
-    manual_review = risk in {"high", "critical"} or not audit_complete
+    binary_resources = [
+        relative for _path, relative in files
+        if Path(relative).suffix.lower() not in _TEXT_SCAN_SUFFIXES
+    ]
+    manual_review = (
+        risk in {"high", "critical"}
+        or not audit_complete
+        or bool(binary_resources)
+    )
     return {
         "name": record.name,
         "description": record.description,
@@ -357,6 +374,8 @@ def validate_skill_draft(skills_root: str | Path, name: str) -> dict[str, Any]:
         "total_bytes": total_bytes,
         "eval_count": eval_count,
         "evaluation_ready": eval_count >= 2,
+        "opaque_reference_files": binary_resources,
+        "opaque_reference_count": len(binary_resources),
         "security": {
             "status": audit.get("status"),
             "risk_level": risk,
