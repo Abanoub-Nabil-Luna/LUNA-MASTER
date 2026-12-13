@@ -4563,6 +4563,13 @@ def handle_media_study_command(message):
         _launch_media_study('notebook_add', {**study_payload, 'notebook_id': notebook_add_match.group(1)})
         return True
 
+    classify_match = re.match(r'^(?:صنّف|صنف)\s+(?:المصدر|الملف)\s+([a-f0-9]{12})\s*[:：]\s*(.+)$', text, re.I)
+    if classify_match:
+        _launch_media_study('classify_source', {'source_id': classify_match.group(1),
+                                                'subject': classify_match.group(2).strip(),
+                                                'privacy_local_only': privacy_local})
+        return True
+
     notebook_question = re.match(r'^(?:اسأل|اسال|اشرح)\s+الدفتر\s+([a-f0-9]{12})\s*[:：]\s*(.+)$', text, re.I | re.S)
     if notebook_question:
         _launch_media_study('ask_sources', {'notebook_id': notebook_question.group(1),

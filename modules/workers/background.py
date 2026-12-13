@@ -358,7 +358,9 @@ class MediaStudyWorker(QThread):
                         study_suite.add_source_to_notebook(str(payload['notebook_id']), existing.get('id', ''))
                     return {k: v for k, v in existing.items() if k != 'text'}
             kind = Path(source_path).suffix.lower().lstrip('.') or 'document'
-            item = study_suite.import_source(name, body, path=source_path, source_type=kind)
+            item = study_suite.import_source(name, body, path=source_path, source_type=kind,
+                                             subject=str(payload.get('subject') or ''),
+                                             notebook_id=str(payload.get('notebook_id') or ''))
             if payload.get('notebook_id'):
                 study_suite.add_source_to_notebook(str(payload['notebook_id']), item.get('id', ''))
             return item
@@ -514,14 +516,24 @@ class MediaStudyWorker(QThread):
                           f"عدد مرات المراجعة: {card.get('reviews', 0)}\n"
                           'التقييم من 0 إلى 5: 0 يعني لم أتذكر، و5 يعني تذكرت بسهولة.')
             elif self.mode == 'plan':
-                plan = study_suite.create_study_plan(self.payload.get('subject', 'عام'), self.payload.get('topics', []),
-                                                     self.payload.get('exam_date', ''), int(self.payload.get('minutes', 60)))
-                sections = [(f"{item['date']} — {item['kind']}", f"{item['topic']}\nالمدة: {item['duration_minutes']} دقيقة")
+                # المسار الافتراضي لإنشاء خطة جديدة هو المخطط التكيفي: يرتب الموضوعات
+                # بإتقان الطالب وأخطائه وأوزانها وتبعياتها، ويحجز وقتًا للبطاقات المستحقة.
+                plan = study_suite.create_adaptive_plan(self.payload.get('subject', 'عام'),
+                                                        self.payload.get('topics', []),
+                                                        self.payload.get('exam_date', ''),
+                                                        int(self.payload.get('minutes', 60)),
+                                                        weights=self.payload.get('weights'),
+                                                        dependencies=self.payload.get('dependencies'))
+                sections = [(f"{item['date']} — {item.get('kind', '')}" + (f" (أولوية {item['priority']})" if item.get('priority') else ''),
+                             f"{item['topic']}\nالمدة: {item['duration_minutes']} دقيقة" + (f"\nالسبب: {item['reason']}" if item.get('reason') else ''))
                             for item in plan.get('schedule', [])]
                 pdf = media_tools.create_pdf(BASE_DIR, 'خطة_مذاكرة_' + plan.get('subject', 'المادة'), sections)
-                result = (f"## خطة مذاكرة: {plan.get('subject')}\nمعرّف الخطة: `{plan['id']}`\nموعد الامتحان: {plan['exam_date']}\n"
-                          f"عدد بنود الخطة: {len(plan.get('schedule', []))}\n\n" +
-                          '\n'.join(f"{x['date']}: {x['topic']} ({x['duration_minutes']} دقيقة)" for x in plan.get('schedule', [])[:12]) +
+                result = (f"## خطة مذاكرة تكيفية: {plan.get('subject')}\nمعرّف الخطة: `{plan['id']}`\nموعد الامتحان: {plan['exam_date']}\n"
+                          f"عدد بنود الخطة: {len(plan.get('schedule', []))}\n"
+                          + (f"بطاقات مستحقة أُدرجت للمراجعة: {plan.get('due_cards', 0)}\n" if plan.get('due_cards') else '') +
+                          '\n'.join(f"{x['date']}: {x['topic']} ({x['duration_minutes']} دقيقة)"
+                                    + (f" — {x['reason']}" if x.get('reason') else '')
+                                    for x in plan.get('schedule', [])[:12]) +
                           '\n\n📄 ' + self._link(pdf, 'فتح خطة المذاكرة PDF'))
             elif self.mode == 'plan_today':
                 rows = study_suite.plan_agenda()
@@ -722,6 +734,15 @@ class MediaStudyWorker(QThread):
             elif self.mode == 'notebook_list':
                 rows = study_suite.list_notebooks()
                 result = '## دفاتر الدراسة\n' + ('\n'.join(f"• {x['title']} — {x['subject']} — {x['source_count']} مصدر — ID: `{x['id']}`" for x in rows) if rows else 'لم تنشئ دفاتر بعد. اكتب: دفتر دراسة: اسم الدفتر')
+            elif self.mode == 'classify_source':
+                # تصحيح تصنيف مصدر قديم أو غير مصنف — المادة تُحدَّد صراحةً من المستخدم.
+                updated = study_suite.update_source_subject(str(self.payload.get('source_id', '')),
+                                                            str(self.payload.get('subject') or 'عام'),
+                                                            str(self.payload.get('notebook_id') or ''))
+                if not updated:
+                    raise MediaStudyError('لم أجد هذا المصدر؛ اكتب: قائمة مصادري لعرض المعرّفات.')
+                result = (f"تم تصنيف «{updated['name']}» في مادة: {updated['subject']}. "
+                          f"الاختبارات والبطاقات المنشأة منه تبقى مرتبطة به عبر معرّفه.")
             elif self.mode == 'pdf':
                 title = str(self.payload.get('title') or 'مستند VEIO')
                 content = str(self.payload.get('content') or '')

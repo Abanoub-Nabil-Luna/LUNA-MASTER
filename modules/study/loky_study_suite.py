@@ -14,6 +14,7 @@ import csv
 import hashlib
 import json
 import re
+import time
 import uuid
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
@@ -24,6 +25,15 @@ import loky_adaptive_scheduler as adaptive
 import loky_study_local as local
 from loky_streak import StudyStreak
 from loky_tutor_engine import ANSWER_STATES, MASTERY_WEAK_THRESHOLD
+
+try:
+    from modules.services.json_store import load_json, save_json
+except ImportError:  # مستورد مباشرة من داخل modules/study
+    import sys as _sys
+    _repo_root = Path(__file__).resolve().parents[2]
+    if str(_repo_root) not in _sys.path:
+        _sys.path.insert(0, str(_repo_root))
+    from modules.services.json_store import load_json, save_json
 
 
 class StudySuiteError(RuntimeError):
@@ -67,6 +77,7 @@ class StudySuite:
     def __init__(self, project_dir: str | Path, llm: Callable[..., str] | None = None):
         self.root = Path(project_dir).resolve() / "study_data"
         self.root.mkdir(parents=True, exist_ok=True)
+        self._backup_at: dict[str, float] = {}
         self.streak = StudyStreak(self.root / "streak.json")
         self.llm = llm
         self.last_llm_error = ""
@@ -88,6 +99,78 @@ class StudySuite:
             if not path.exists():
                 self._write(path, [])
         self._migrate_flashcards_to_fsrs()
+        self._migrate_learner_profile_subject()
+
+    BACKUP_INTERVAL_SECONDS = 6 * 3600
+    BACKUPS_PER_FILE = 5
+
+    def _migrate_learner_profile_subject(self) -> int:
+        """ترحيل سجلات ملف التعلّم القديمة: تصبح غير مصنفة (subject="") بدل
+        إسنادها عشوائيًا إلى مادة — فلا تختلط بإتقان موضوع في مقرر آخر."""
+        rows = self._rows("learner_profile")
+        changed = [x for x in rows if isinstance(x, dict) and "subject" not in x]
+        if not changed:
+            return 0
+        for entry in changed:
+            entry["subject"] = ""
+        self._save_rows("learner_profile", rows)
+        return len(changed)
+
+    def _backup_file(self, name: str) -> None:
+        """نسخة احتياطية دورية قبل الحفظ — آخر نسخة سليمة قابلة للاستعادة."""
+        path = self.paths.get(name)
+        if path is None or not path.exists():
+            return
+        now = time.time()
+        if now - self._backup_at.get(name, 0.0) < self.BACKUP_INTERVAL_SECONDS:
+            return
+        try:
+            backup_dir = self.root / "backups"
+            backup_dir.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            dest = backup_dir / f"{name}.{stamp}.json"
+            counter = 1
+            while dest.exists() and counter < 100:  # نفس الثانية: اسم فريد بدل الكتابة فوق نسخة
+                dest = backup_dir / f"{name}.{stamp}_{counter}.json"
+                counter += 1
+            dest.write_bytes(path.read_bytes())
+            self._backup_at[name] = now
+            versions = sorted(backup_dir.glob(f"{name}.*.json"))
+            for old in versions[:-self.BACKUPS_PER_FILE]:
+                old.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    def data_health(self) -> dict[str, Any]:
+        """حالة ملفات الدراسة: ملفات تالفة في الحجر الصحي، ونسخ احتياطية متاحة."""
+        corrupt = sorted(p.name for p in self.root.glob("*.corrupt-*"))
+        backup_dir = self.root / "backups"
+        backups = {name: sorted(p.name for p in backup_dir.glob(f"{name}.*.json"))
+                   for name in self.paths}
+        backups = {k: v for k, v in backups.items() if v}
+        return {"corrupt_files": corrupt, "backups": backups}
+
+    def restore_backup(self, name: str, backup_filename: str = "") -> bool:
+        """استعادة ملف دراسة من نسخة احتياطية — الأصل التالف يُنقل للحجر أولًا."""
+        path = self.paths.get(name)
+        backup_dir = self.root / "backups"
+        if path is None or not backup_dir.exists():
+            return False
+        if backup_filename:
+            source = backup_dir / Path(backup_filename).name
+        else:
+            candidates = sorted(backup_dir.glob(f"{name}.*.json"))
+            source = candidates[-1] if candidates else None
+        if not source or not source.exists():
+            return False
+        try:
+            if path.exists():
+                stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                path.replace(path.with_name(f"{path.name}.corrupt-{stamp}"))
+            path.write_bytes(source.read_bytes())
+            return True
+        except OSError:
+            return False
 
     def _migrate_flashcards_to_fsrs(self) -> int:
         """ترحيل بطاقات SM-2 القديمة إلى حالة FSRS مع نسخة احتياطية، دون فقد تواريخ الاستحقاق."""
@@ -140,24 +223,37 @@ class StudySuite:
                 "last_review": last.astimezone(timezone.utc).isoformat() if last else None}
 
     @staticmethod
-    def _read(path: Path) -> list[dict[str, Any]]:
+    def _quarantine(path: Path) -> None:
+        """نقل محتوى غير متوقع إلى حجر صحي بدل الكتابة فوقه عند الحفظ التالي."""
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            return data if isinstance(data, list) else []
-        except (OSError, ValueError, TypeError):
-            return []
+            if path.exists():
+                stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+                path.replace(path.with_name(f"{path.name}.corrupt-{stamp}"))
+        except OSError:
+            pass
+
+    @classmethod
+    def _read(cls, path: Path) -> list[dict[str, Any]]:
+        # load_json (json_store المشترك) يحفظ نسخة من الملف التالف في الحجر الصحي
+        # قبل الرجوع للقيمة الافتراضية — فلا تُفقد بيانات المستخدم أبدًا.
+        data = load_json(path, [])
+        if isinstance(data, list):
+            return [x for x in data if isinstance(x, dict)]
+        if data:
+            cls._quarantine(path)
+        return []
 
     @staticmethod
     def _write(path: Path, value: Any) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temp = path.with_suffix(path.suffix + ".tmp")
-        temp.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
-        temp.replace(path)
+        # save_json (json_store المشترك): حفظ ذري بملف مؤقت فريد + قفل مشترك
+        # + إعادة محاولة على PermissionError (ويندوز يقفل الملفات أحيانًا).
+        save_json(path, value)
 
     def _rows(self, name: str) -> list[dict[str, Any]]:
         return self._read(self.paths[name])
 
     def _save_rows(self, name: str, rows: list[dict[str, Any]]) -> None:
+        self._backup_file(name)
         self._write(self.paths[name], rows)
 
     def _call_llm(self, system: str, user: str, purpose: str = "study", max_tokens: int = 1800) -> str:
@@ -200,19 +296,42 @@ class StudySuite:
         if len(body) < 20:
             raise StudySuiteError("المحتوى قصير جدًا أو لم أستطع استخراج نص منه.")
         body = body[:self.MAX_SOURCE_CHARS]
+        notebook_id = str(notebook_id or "")[:32]
+        # الاستيراد إلى دفتر معروف يرث مادة الدفتر — لا تخمين من اسم الملف.
+        if not str(subject or "").strip() and notebook_id:
+            notebook = self.get_notebook(notebook_id)
+            if notebook:
+                subject = str(notebook.get("subject") or "")
         rows = self._rows("sources")
         if len(rows) >= self.MAX_SOURCES:
             raise StudySuiteError(f"وصلت مكتبة الدراسة إلى حد {self.MAX_SOURCES} مصدرًا.")
         item = {
             "id": uuid.uuid4().hex[:12], "name": name, "path": str(path or "")[:1000],
             "subject": str(subject or "عام")[:100], "type": str(source_type or "document")[:40],
-            "notebook_id": str(notebook_id or "")[:32],
+            "notebook_id": notebook_id,
             "tags": [str(t)[:40] for t in list(tags)[:20]], "text": body,
             "characters": len(body), "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         }
         rows.append(item)
         self._save_rows("sources", rows)
         return {k: v for k, v in item.items() if k != "text"}
+
+    def update_source_subject(self, source_id: str, subject: str, notebook_id: str = "") -> dict[str, Any] | None:
+        """تصحيح تصنيف مصدر قديم أو غير مصنف من الواجهة — المادة تُحدَّث صراحةً.
+
+        يبقى الربط بالاختبارات والبطاقات المنشأة من المصدر عبر source_id كما هو،
+        وتُحدَّث مادة المصدر التي تُقرأ منها لاحقًا."""
+        rows = self._rows("sources")
+        source = next((x for x in rows if x.get("id") == str(source_id)), None)
+        if not source:
+            return None
+        source["subject"] = str(subject or "عام").strip()[:100] or "عام"
+        new_notebook = str(notebook_id or "").strip()[:32]
+        if new_notebook and new_notebook != str(source.get("notebook_id") or ""):
+            if self.add_source_to_notebook(new_notebook, source["id"]):
+                source["notebook_id"] = new_notebook
+        self._save_rows("sources", rows)
+        return {k: v for k, v in source.items() if k != "text"}
 
     def list_sources(self) -> list[dict[str, Any]]:
         return [{k: v for k, v in row.items() if k != "text"} for row in self._rows("sources")]
@@ -570,24 +689,40 @@ class StudySuite:
         return self._rows("learner_profile")
 
     def record_answer(self, topic: str, question: str, answer_state: str, correct: bool,
-                      *, error_type: str = "", hint_used: str = "") -> dict[str, Any]:
+                      *, error_type: str = "", hint_used: str = "", subject: str = "",
+                      source_id: str = "", question_type: str = "") -> dict[str, Any]:
         """تسجيل إجابة بحالتها: الإتقان يُحتسب من الإجابات المستقلة فقط.
 
+        هوية السجل = (المادة، الموضوع) — فموضوعان متشابهان في اسمهما في مقررين
+        مختلفين لا يُدمج إتقانهما. السجلات القديمة بلا مادة تبقى «غير مصنفة»
+        ولا تُدمج أبدًا في سجلات المقررات الجديدة.
         answer_state: independent (بلا مساعدة) / hinted (بتلميح) / revealed (بعد كشف الحل).
         """
         if answer_state not in ANSWER_STATES:
             raise ValueError("حالة الإجابة يجب أن تكون independent أو hinted أو revealed.")
         topic = str(topic or "عام").strip()[:120]
+        subject = str(subject or "").strip()[:100]
         question = str(question or "").strip()[:700]
         rows = self._profile_rows()
-        entry = next((x for x in rows if _norm(x.get("topic", "")) == _norm(topic)), None)
+        entry = next((x for x in rows if _norm(x.get("topic", "")) == _norm(topic)
+                      and _norm(str(x.get("subject", ""))) == _norm(subject)), None)
         if not entry:
-            entry = {"topic": topic, "attempts": 0, "independent_attempts": 0,
+            entry = {"topic": topic, "subject": subject, "attempts": 0, "independent_attempts": 0,
                      "independent_correct": 0, "hinted_attempts": 0, "hinted_correct": 0,
-                     "revealed_seen": 0, "errors": [], "updated_at": ""}
+                     "revealed_seen": 0, "errors": [], "raw_attempts": [], "updated_at": ""}
             rows.append(entry)
-        entry["attempts"] = int(entry.get("attempts", 0)) + 1
+        else:
+            entry.setdefault("subject", subject)
+            entry.setdefault("raw_attempts", [])
         now = datetime.now().astimezone().isoformat(timespec="seconds")
+        # سجل المحاولات الخام: يبقى كاملًا لإعادة حساب الإتقان مستقبلًا دون فقد تاريخ.
+        entry["raw_attempts"].append({"state": answer_state, "correct": bool(correct),
+                                      "question": question[:300],
+                                      "question_type": str(question_type or "")[:30],
+                                      "hint_used": str(hint_used or "")[:200],
+                                      "source_id": str(source_id or "")[:32], "at": now})
+        entry["raw_attempts"] = entry["raw_attempts"][-200:]
+        entry["attempts"] = int(entry.get("attempts", 0)) + 1
         if answer_state == "independent":
             entry["independent_attempts"] = int(entry.get("independent_attempts", 0)) + 1
             if correct:
@@ -601,6 +736,8 @@ class StudySuite:
         if not correct or answer_state != "independent":
             entry.setdefault("errors", [])
             entry["errors"].append({"question": question, "state": answer_state,
+                                    "correct": bool(correct),
+                                    "hint_used": str(hint_used or "")[:200],
                                     "error_type": str(error_type or "")[:80],
                                     "at": now})
             entry["errors"] = entry["errors"][-100:]
@@ -624,11 +761,13 @@ class StudySuite:
             error_counts = Counter(str(x.get("error_type") or "غير مصنفة") for x in entry.get("errors", []))
             topics.append({
                 "topic": entry.get("topic", ""),
+                "subject": str(entry.get("subject", "") or ""),
                 "attempts": int(entry.get("attempts", 0)),
                 "mastery": mastery,
                 "weak": mastery < MASTERY_WEAK_THRESHOLD,
                 "hinted": int(entry.get("hinted_attempts", 0)),
                 "revealed": int(entry.get("revealed_seen", 0)),
+                "raw_attempts": len(entry.get("raw_attempts", [])),
                 "recurring_errors": [{"type": kind, "count": count}
                                      for kind, count in error_counts.most_common(5)],
             })
@@ -637,12 +776,27 @@ class StudySuite:
                 "weak_topics": [t["topic"] for t in topics if t["weak"]],
                 "updated_at": max((str(x.get("updated_at", "")) for x in rows), default="")}
 
-    def record_error_flashcard(self, topic: str, question: str, answer: str) -> dict[str, Any]:
-        """تحويل خطأ الطالب إلى بطاقة مراجعة مستحقة الآن."""
+    def record_error_flashcard(self, topic: str, question: str, answer: str, *,
+                               source_id: str = "", subject: str = "",
+                               error_type: str = "") -> dict[str, Any]:
+        """تحويل خطأ الطالب إلى بطاقة مراجعة مستحقة الآن، مرتبطة بمصدره ومادته.
+
+        لا بطاقات مكررة لنفس الخطأ: نفس (المصدر، السؤال) يعيد البطاقة القائمة.
+        """
         rows = self._rows("flashcards")
+        question_clean = str(question or "").strip()[:700]
+        q_norm = _norm(question_clean)
+        src = str(source_id or "")[:32]
+        existing = next((c for c in rows if str(c.get("kind", "")) == "error"
+                         and str(c.get("source_id", "")) == src
+                         and _norm(str(c.get("question", ""))) == q_norm), None)
+        if existing:
+            return existing
         now = datetime.now().astimezone().isoformat(timespec="seconds")
-        card = {"id": uuid.uuid4().hex[:12], "source_id": "", "source_name": f"خطأ: {str(topic)[:80]}",
-                "question": str(question or "").strip()[:700], "answer": str(answer or "").strip()[:1400],
+        card = {"id": uuid.uuid4().hex[:12], "source_id": src,
+                "source_name": f"خطأ: {str(topic)[:80]}", "subject": str(subject or "")[:100],
+                "kind": "error", "error_type": str(error_type or "")[:80],
+                "question": question_clean, "answer": str(answer or "").strip()[:1400],
                 "difficulty": "hard", "interval_days": 0,
                 "due_at": now, "last_reviewed_at": None, "reviews": 0, "created_at": now}
         card["fsrs"] = self._fsrs_state_from_legacy(card)
@@ -751,12 +905,18 @@ class StudySuite:
                     self._save_rows("learning_gaps", rows_gaps[-2000:])
                 # تسجيل حالة الإجابة في ملف التعلّم: القوية مستقلة، والجزئية/الخاطئة
                 # جاءت ثم عُرضت الصيغة الصحيحة (كشف) — لا تُحتسب إتقانًا.
+                # المادة والمعرّف من مصدر الجلسة فلا تختلط إتقان مقررين.
                 _topic = str(current.get("term") or current["question"][:100])
+                _session_subject = str(source.get("subject") or "")
+                _session_source = str(session.get("source_id", ""))
                 if ratio >= 0.5:
-                    self.record_answer(_topic, current["question"], "independent", True)
+                    self.record_answer(_topic, current["question"], "independent", True,
+                                       subject=_session_subject, source_id=_session_source)
                 else:
-                    self.record_answer(_topic, current["question"], "revealed", False)
-                    self.record_error_flashcard(_topic, current["question"], current["expected"])
+                    self.record_answer(_topic, current["question"], "revealed", False,
+                                       subject=_session_subject, source_id=_session_source)
+                    self.record_error_flashcard(_topic, current["question"], current["expected"],
+                                                source_id=_session_source, subject=_session_subject)
                 parts = [verdict, "**الصيغة الموجودة في المادة:** " + current["expected"]]
                 index += 1
                 session["index"] = index
@@ -823,6 +983,7 @@ class StudySuite:
                 continue
             known.add(key)
             card = {"id": uuid.uuid4().hex[:12], "source_id": source_id, "source_name": source["name"],
+                    "subject": str(source.get("subject") or "عام")[:100],
                     **item, "interval_days": 0,
                     "due_at": now, "last_reviewed_at": None, "reviews": 0, "created_at": now}
             card["fsrs"] = self._fsrs_state_from_legacy(card)
@@ -967,6 +1128,7 @@ class StudySuite:
         if not questions:
             raise StudySuiteError("المادة قصيرة أو لا تحتوي على مفاهيم كافية لإنشاء أسئلة منها. أضف نصًا أطول.")
         quiz = {"id": uuid.uuid4().hex[:12], "source_id": source_id, "source_name": source["name"],
+                "subject": str(source.get("subject") or "عام")[:100],
                 "difficulty": str(difficulty)[:30], "kind": str(quiz_kind)[:30],
                 "question_types": list(dict.fromkeys(q.get("type", "short_answer") for q in questions)),
                 "requested_question_types": requested_types, "questions": questions,
@@ -987,6 +1149,8 @@ class StudySuite:
         correct = 0
         auto_graded = 0
         gap_rows = self._rows("learning_gaps")
+        quiz_subject = str(quiz.get("subject") or "")[:100]
+        quiz_source = str(quiz.get("source_id") or "")
         for i, question in enumerate(quiz.get("questions", [])):
             submitted = answers[i] if i < len(answers) else None
             qtype = question.get("type", "mcq")
@@ -1049,12 +1213,18 @@ class StudySuite:
                                 "correct_answer": correct_answer, "explanation": question.get("explanation", "")})
                 # إجابات الاختبار مستقلة بتعريفها (بلا تلميح) — تُغذّي ملف التعلّم مباشرة،
                 # والخطأ يتحول إلى بطاقة مراجعة مستحقة الآن وخط في دفتر الفجوات.
+                # المادة والمعرّف يأتيان من الاختبار نفسه فلا تختلط نتائج مادتين.
                 _topic = str(question.get("topic") or question["question"][:100])
-                self.record_answer(_topic, question["question"], "independent", bool(ok))
+                self.record_answer(_topic, question["question"], "independent", bool(ok),
+                                   subject=quiz_subject, source_id=quiz_source,
+                                   question_type=qtype)
                 if not ok:
-                    self.record_error_flashcard(_topic, question["question"], str(correct_answer)[:1400])
+                    self.record_error_flashcard(_topic, question["question"], str(correct_answer)[:1400],
+                                                source_id=quiz_source, subject=quiz_subject,
+                                                error_type=str(qtype))
                     gap_rows.append({"id": uuid.uuid4().hex[:12], "source_id": quiz.get("source_id", ""),
-                                     "quiz_id": quiz_id, "topic": question.get("topic") or question["question"][:100],
+                                     "quiz_id": quiz_id, "subject": quiz_subject,
+                                     "topic": question.get("topic") or question["question"][:100],
                                      "question": question["question"][:300],
                                      "created_at": datetime.now().astimezone().isoformat(timespec="seconds")})
         result = {"score": correct, "auto_graded": auto_graded, "total": len(quiz.get("questions", [])),
@@ -1260,8 +1430,16 @@ class StudySuite:
         """
         now = datetime.now().astimezone()
         today = now.date()
-        subject_by_source = {str(s.get("id", "")): str(s.get("subject") or "")
-                             for s in self.list_sources()}
+        source_subject_by_id = {str(s.get("id", "")): str(s.get("subject") or "")
+                                for s in self.list_sources()}
+
+        def _row_subject(row: dict[str, Any]) -> str:
+            """مادة اختبار أو بطاقة: حقل subject الصريح أولًا، ثم مصدره."""
+            own = str(row.get("subject") or "").strip()
+            if own:
+                return own
+            return source_subject_by_id.get(str(row.get("source_id", "")), "")
+
         wanted = _norm(subject)
         profile = self.learner_profile()
         rows = []
@@ -1276,24 +1454,26 @@ class StudySuite:
             if days_left < 0:
                 continue
             subject_norm = _norm(plan.get("subject", ""))
-            subject_sources = {sid for sid, subj in subject_by_source.items() if _norm(subj) == subject_norm}
             schedule = plan.get("schedule", [])
             plan_pct = round(100 * sum(1 for item in schedule if item.get("done")) / len(schedule), 1) if schedule else None
             percents = []
             for quiz in self._rows("quizzes"):
-                if str(quiz.get("source_id", "")) not in subject_sources:
+                if _norm(_row_subject(quiz)) != subject_norm:
                     continue
                 for attempt in quiz.get("attempts", [])[-3:]:
                     if isinstance(attempt.get("percent"), (int, float)):
                         percents.append(float(attempt["percent"]))
             quiz_pct = round(sum(percents) / len(percents), 1) if percents else None
-            cards = [c for c in self._rows("flashcards") if str(c.get("source_id", "")) in subject_sources]
+            cards = [c for c in self._rows("flashcards") if _norm(_row_subject(c)) == subject_norm]
             cards_pct = (round(100 * sum(1 for c in cards if _parse_dt(c.get("due_at")) > now) / len(cards), 1)
                          if cards else None)
             plan_topics = {_norm(t) for t in plan.get("topics", []) if _norm(t)}
+            # إتقان الخطة: إجابات مادته هي فقط، مع السجلات القديمة غير المصنفة —
+            # لا يُدمج إتقان موضوع متشابه الاسم من مقرر آخر.
             topic_entries = [t for t in profile.get("topics", [])
-                             if any(part and (part in _norm(t["topic"]) or _norm(t["topic"]) in part)
-                                    for part in plan_topics)]
+                             if _norm(str(t.get("subject", "") or "")) in ("", subject_norm)
+                             and any(part and (part in _norm(t["topic"]) or _norm(t["topic"]) in part)
+                                     for part in plan_topics)]
             mastery_pct = (round(sum(t["mastery"] for t in topic_entries) / len(topic_entries), 1)
                            if topic_entries else None)
             components = {"quiz": quiz_pct, "mastery": mastery_pct,
@@ -1316,6 +1496,8 @@ class StudySuite:
             rows.append({"subject": plan.get("subject", ""), "exam_date": plan.get("exam_date", ""),
                          "days_left": days_left, "readiness": readiness, "band": band,
                          "advice": advice, "components": components,
+                         "component_weights": {k: weights[k] for k in available},
+                         "strengths": [t["topic"] for t in topic_entries if not t.get("weak")][:6],
                          "cards_due": due_subject,
                          "weak_topics": [t["topic"] for t in topic_entries if t.get("weak")]})
         return rows
