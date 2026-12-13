@@ -57,6 +57,7 @@ OVERRIDES = {
     'loky_source_rights': 'safety',
     'loky_resource_budgets': 'safety',
     'loky_turn_detection': 'voice',    # كشف دور الحديث في الصوت
+    'loky_sherpa_vad': 'voice',        # VAD اختياري (Sherpa Silero) في مسار الصوت
     'luna_system_diagnostics': 'foundation',
     'luna_retention': 'memory',        # سياسة احتفاظ بيانات الذاكرة
     'loky_safety_net': 'safety',

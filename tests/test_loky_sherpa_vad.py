@@ -175,7 +175,19 @@ def test_loky_speech_uses_sherpa_only_when_explicitly_selected(monkeypatch):
     assert loky_speech.record_utterance(
         wait_start_s=4, max_s=12, end_silence_ms=600, device=2
     ) == "captured"
-    assert calls == [((), {
+    assert calls == [((None,), {
+        "wait_start_s": 4,
+        "max_s": 12,
+        "end_silence_ms": 600,
+        "device": 2,
+    })]
+
+    stop_event = threading.Event()
+    calls.clear()
+    assert loky_speech.record_utterance(
+        stop_event, wait_start_s=4, max_s=12, end_silence_ms=600, device=2
+    ) == "captured"
+    assert calls == [((stop_event,), {
         "wait_start_s": 4,
         "max_s": 12,
         "end_silence_ms": 600,

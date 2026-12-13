@@ -56,10 +56,11 @@
 - `luna_windows_sandbox` — مستورد من خارج core: 6
 - `veio_windows_tree` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
-## voice (6 وحدة) — منقول بالكامل (6/6)
+## voice (7 وحدة) — منقول بالكامل (7/7)
 
 - `lok_wake_word` — مستورد من خارج core: 1
-- `loky_speech` — مستورد من خارج core: 12
+- `loky_sherpa_vad` — مستورد من خارج core: 1
+- `loky_speech` — مستورد من خارج core: 13
 - `loky_turn_detection` — مستورد من خارج core: 2
 - `loky_voice_services` — مستورد من خارج core: 4
 - `luna_emotion_prosody` — مستورد من خارج core: 2
