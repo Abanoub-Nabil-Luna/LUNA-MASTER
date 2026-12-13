@@ -105,6 +105,21 @@ def _luna_course_progress_store():
     return _LUNA_COURSE_PROGRESS
 
 
+def _luna_browser_profiles_root(platform=None, environ=None, home=None):
+    """Return a writable per-user data directory, independent of install location."""
+    platform = os.name if platform is None else str(platform)
+    environ = os.environ if environ is None else environ
+    home = Path.home() if home is None else Path(home).expanduser()
+
+    if platform == 'nt':
+        base = Path(environ.get('LOCALAPPDATA') or (home / 'AppData' / 'Local'))
+    elif environ.get('XDG_DATA_HOME'):
+        base = Path(environ['XDG_DATA_HOME']).expanduser()
+    else:
+        base = home / '.local' / 'share'
+    return base / 'VEIO' / 'browser_profiles'
+
+
 def _luna_browser_session_registry():
     global _LUNA_BROWSER_SESSIONS
     if _LUNA_BROWSER_SESSIONS is None:
@@ -132,7 +147,7 @@ def _luna_browser_session_registry():
             )
 
         _LUNA_BROWSER_SESSIONS = BrowserSessionRegistry(
-            BASE_DIR / 'data' / 'state' / 'browser_profiles',
+            _luna_browser_profiles_root(),
             create_browser_agent,
         )
     return _LUNA_BROWSER_SESSIONS
