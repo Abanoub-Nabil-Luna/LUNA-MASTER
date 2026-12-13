@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import sys
+from concurrent.futures import ThreadPoolExecutor
 import threading
 from pathlib import Path
 
@@ -108,3 +109,19 @@ def test_symlinked_profile_root_is_rejected(tmp_path):
 
     with pytest.raises(BrowserSessionError):
         registry.get("chat-one")
+
+
+def test_concurrent_get_returns_one_agent_for_the_same_session(tmp_path):
+    created = []
+
+    def factory(profile):
+        agent = FakeAgent(profile)
+        created.append(agent)
+        return agent
+
+    registry = BrowserSessionRegistry(tmp_path / "profiles", factory)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        agents = list(pool.map(lambda _index: registry.get("same-session"), range(24)))
+
+    assert len(created) == 1
+    assert all(agent is created[0] for agent in agents)
