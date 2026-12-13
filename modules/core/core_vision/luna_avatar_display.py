@@ -184,6 +184,7 @@ class LunaAvatarDisplay(QWidget):
         )
         self._sync_timer.setInterval(frame_interval_ms)
         self._talkinghead.set_performance_budget(frame_interval_ms)
+        self._talkinghead.set_frame_budget_fps(fps)
         self._performance_profile = profile
         return {
             "name": profile.name,

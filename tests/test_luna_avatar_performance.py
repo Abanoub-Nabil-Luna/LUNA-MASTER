@@ -85,3 +85,38 @@ def test_overrides_contract_is_flat_and_consumable():
         "viseme_smoothing_ms",
         "source",
     }
+
+
+def test_frame_budget_module_caps_real_render_loop():
+    src = ROOT / "modules" / "avatar3d" / "src" / "frame-budget.js"
+    assert src.exists(), "frame-budget.js must exist next to the TalkingHead page source"
+    text = src.read_text(encoding="utf-8")
+    assert "export function createFrameBudget" in text
+    assert "const MIN_FPS = 10;" in text
+    assert "const MAX_FPS = 60;" in text
+    assert "head.animFrameDur = 1000 / fps;" in text
+    assert 'typeof head.start === "function"' in text
+    assert 'typeof head.stop === "function"' in text
+
+
+def test_talkinghead_page_owns_the_render_loop_budget():
+    main = (ROOT / "modules" / "avatar3d" / "src" / "main.js").read_text(encoding="utf-8")
+    assert 'createFrameBudget' in main
+    assert 'from "./frame-budget.js"' in main
+    assert "frameBudget.attach(head);" in main
+    assert "frameBudget.apply();" in main
+    assert "frameBudget.detach();" in main
+    assert 'document.addEventListener("visibilitychange"' in main
+    assert "frameBudget.setHidden(document.hidden);" in main
+    assert "setFrameBudget" in main
+
+
+def test_display_and_host_forward_the_budget_to_the_3d_page():
+    display = (CORE / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    host = (CORE / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    assert "self._talkinghead.set_frame_budget_fps(fps)" in display
+    assert "def set_frame_budget_fps(" in host
+    assert "def set_frame_budget_paused(" in host
+    assert "window.VEIOAvatar.setFrameBudget(" in host
+    assert "self.set_frame_budget_paused(True)" in host
+    assert "self.set_frame_budget_paused(False)" in host

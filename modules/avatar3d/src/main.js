@@ -3,6 +3,7 @@ import { AilisPersonaAdapter } from "./ailis-persona-adapter.js";
 import { MotionEngine } from "../vendor/motion-engine/src/index.js";
 import { applyBehaviorEyeFrame as applyRawBehaviorEyeFrame } from "./behavior-bridge.js";
 import { HumanMotionBridge, applyBehaviorGestureFrame } from "./human-motion-bridge.js";
+import { createFrameBudget } from "./frame-budget.js";
 import {
   configureLunaNaturalMotionOwnership,
   clearLunaScreenFocus,
@@ -77,6 +78,14 @@ let virtualProps = null;
 let sideNotifications = null;
 let notificationTicker = null;
 let webglAvailable = false;
+// ميزانية الرسم: يملكها ملف الأداء (low/balanced/high) عبر set_performance_budget.
+const frameBudget = createFrameBudget({ vendorDefaultFps: 24 });
+
+function setFrameBudget({ fpsCap, paused } = {}) {
+  if (fpsCap !== undefined) frameBudget.setFpsCap(fpsCap);
+  if (paused !== undefined) frameBudget.setManualPaused(Boolean(paused));
+  return frameBudget.state();
+}
 let modelReady = false;
 let modelLoading = false;
 let modelLoadError = "";
@@ -515,6 +524,7 @@ function initializeTalkingHead() {
     if (!naturalMotion.ok) {
       throw new Error("Unable to establish a single LUNA natural-motion controller.");
     }
+    frameBudget.attach(head);
     webglAvailable = true;
     setModelStatus("TALKINGHEAD v1.7.0 · PREPARING LUNA");
   } catch (error) {
@@ -595,6 +605,8 @@ async function loadModelUrl(nextUrl, fileName, ownsObjectUrl = false) {
     motion.face.play("neutral");
     lastPersonaExpression = "neutral";
     head.setView(currentView);
+    // إعادة تأكيد ميزانية الرسم بعد أن يعيد الـvendor تشغيل الحلقة مع الموديل الجديد.
+    frameBudget.apply();
     modelReady = true;
     modelLoading = false;
     if (motionPreviewPanel && !motionPreviewPanel.hidden) renderMotionPreviewOptions();
@@ -1273,11 +1285,13 @@ window.VEIOAvatar = {
     if (virtualProps) virtualProps.dispose();
     if (motion) motion.dispose();
     if (head) head.dispose();
+    frameBudget.detach();
     motion = null;
     head = null;
     if (loadedFileUrl) URL.revokeObjectURL(loadedFileUrl);
     loadedFileUrl = null;
-  }
+  },
+  setFrameBudget
 };
 
 initializeTalkingHead();
@@ -1288,4 +1302,8 @@ if (webglAvailable) {
 
 window.addEventListener("beforeunload", () => {
   window.VEIOAvatar.dispose();
+});
+
+document.addEventListener("visibilitychange", () => {
+  frameBudget.setHidden(document.hidden);
 });
