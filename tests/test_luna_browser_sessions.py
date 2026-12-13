@@ -100,7 +100,10 @@ def test_symlinked_profile_root_is_rejected(tmp_path):
     real_root = tmp_path / "real"
     real_root.mkdir()
     alias = tmp_path / "alias"
-    alias.symlink_to(real_root, target_is_directory=True)
+    try:
+        alias.symlink_to(real_root, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are unavailable on this Windows runner.")
     registry = BrowserSessionRegistry(alias, FakeAgent)
 
     with pytest.raises(BrowserSessionError):
