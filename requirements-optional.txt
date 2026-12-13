@@ -22,6 +22,9 @@ PySide6-WebEngine>=6.10,<7.0
 # Optional Windows UI Automation inspector (read-only; UIA backend).
 pywinauto>=0.6.9; platform_system == "Windows"
 
+# Optional Windows Office COM bridge; loaded only when Office automation is requested.
+pywin32>=306; platform_system == "Windows"
+
 # Optional desktop/media automation
 # (pyautogui lives in requirements.txt — Core.)
 opencv-python>=4.9
