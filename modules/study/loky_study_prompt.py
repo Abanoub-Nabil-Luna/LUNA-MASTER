@@ -39,9 +39,12 @@ STUDY_PROMPT_AR = """أنت LUNA في وضع المذاكرة: مدرّس خصو
 """
 
 
-def build_study_system(base: str = "", profile: str = "", facts: list[str] | None = None) -> str:
-    """برومبت النظام لوضع المذاكرة: النص الأساسي + ملف الطالب + ذاكرته."""
+def build_study_system(base: str = "", profile: str = "", facts: list[str] | None = None,
+                       curriculum: str = "") -> str:
+    """برومبت النظام لوضع المذاكرة: النص الأساسي + ملف الطالب + ذاكرته + منهجه."""
     parts = [STUDY_PROMPT_AR]
+    if str(curriculum or "").strip():
+        parts.append("منهج الطالب المحفوظ (من ملف تعريف الشعبة):\n" + str(curriculum).strip()[:1400])
     if str(base or "").strip():
         parts.append("سياق عام عن المستخدم:\n" + str(base).strip()[:3000])
     if str(profile or "").strip():

@@ -94,6 +94,7 @@ class StudySuite:
             "placements": self.root / "placements.json",
             "reports": self.root / "reports.json",
             "learner_profile": self.root / "learner_profile.json",
+            "curriculum": self.root / "curriculum.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -1235,6 +1236,46 @@ class StudySuite:
         self._save_rows("learning_gaps", gap_rows[-2000:])
         return result
 
+    # ---------------------------------------------------------------- المنهج (الثانوية العامة)
+    def set_curriculum(self, track: str) -> dict[str, Any]:
+        """تحديد شعبة الطالب (علمي علوم / علمي رياضة / أدبي) وتخزين منهجها."""
+        import loky_curriculum as curriculum
+        resolved = curriculum.resolve_track(track)
+        if not resolved:
+            raise StudySuiteError(
+                "الشعبة غير معروفة. المسارات المتاحة: " + "، ".join(curriculum.list_tracks()) + ".")
+        row = {"track": resolved, "subjects": {name: len(topics) for name, topics
+                                               in curriculum.track_subjects(resolved).items()},
+               "updated_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        self._save_rows("curriculum", [row])
+        return row
+
+    def curriculum(self) -> dict[str, Any] | None:
+        rows = self._rows("curriculum")
+        return rows[-1] if rows else None
+
+    def curriculum_topics(self, subject: str) -> list[str]:
+        """وحدات مادة من منهج شعبة الطالب المحفوظة (فارغة إن لم يُحدد منهج)."""
+        import loky_curriculum as curriculum
+        current = self.curriculum()
+        if not current:
+            return []
+        return curriculum.topic_index(str(current.get("track", "")), subject)
+
+    def curriculum_prompt_line(self) -> str:
+        """سطر شعبة الطالب ومواده يُدرج في برومت المعلّم (فارغ بلا منهج محفوظ)."""
+        import loky_curriculum as curriculum
+        current = self.curriculum()
+        if not current:
+            return ""
+        track = str(current.get("track", ""))
+        subjects = curriculum.track_subjects(track)
+        if not subjects:
+            return ""
+        return (f"شعبة الطالب المحفوظة: {track} — التزم بمواده ووحداته: "
+                + "؛ ".join(f"{name} ({'، '.join(topics[:4])}…)" for name, topics in subjects.items())
+                )[:1400]
+
     def create_study_plan(self, subject: str, topics: Iterable[str], exam_date: str,
                           minutes_per_day: int = 60) -> dict[str, Any]:
         try:
@@ -1246,6 +1287,9 @@ class StudySuite:
         if days < 0 or days > 365:
             raise ValueError("تاريخ الامتحان يجب أن يكون من اليوم وحتى سنة قادمة.")
         clean_topics = [str(x).strip()[:140] for x in topics if str(x).strip()][:100]
+        if not clean_topics:
+            # بلا مواضيع مكتوبة: املأ من وحدات مادة الطالب في منهج شعبته المحفوظة.
+            clean_topics = self.curriculum_topics(subject)[:100]
         if not clean_topics:
             raise ValueError("أدخل موضوعًا واحدًا على الأقل.")
         minutes = max(15, min(int(minutes_per_day), 600))
