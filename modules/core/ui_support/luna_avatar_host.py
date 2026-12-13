@@ -244,12 +244,14 @@ class LunaAvatarHost(QWidget):
                 self._stack.setCurrentWidget(self._view)
                 if not self._bridge_timer.isActive():
                     self._bridge_timer.start()
+                self.set_frame_budget_paused(False)
                 self.renderer_mode = "3d"
             elif self._view is not None:
                 self._stack.setCurrentWidget(self._controller)
                 self.renderer_mode = "3d-loading"
         else:
             self._bridge_timer.stop()
+            self.set_frame_budget_paused(True)
             self._stack.setCurrentWidget(self._controller)
         self.rendererModeChanged.emit(self.renderer_mode)
 
@@ -437,6 +439,22 @@ class LunaAvatarHost(QWidget):
         timer = getattr(self, "_bridge_timer", None)
         if timer is not None:
             timer.setInterval(max(16, min(100, int(frame_interval_ms))))
+
+    def set_frame_budget_fps(self, fps_cap: int) -> bool:
+        """Cap the real TalkingHead RAF loop on the 3D page (10-60 fps)."""
+        fps = max(10, min(60, int(fps_cap)))
+        return self._dispatch_avatar_script(
+            "window.VEIOAvatar && window.VEIOAvatar.setFrameBudget("
+            + "{'fpsCap': " + str(fps) + "});"
+        )
+
+    def set_frame_budget_paused(self, paused: bool) -> bool:
+        """Pause or resume the 3D RAF loop when the avatar page is inactive."""
+        flag = "true" if paused else "false"
+        return self._dispatch_avatar_script(
+            "window.VEIOAvatar && window.VEIOAvatar.setFrameBudget("
+            + "{'paused': " + flag + "});"
+        )
 
     def set_attention_target(self, x: float, y: float, duration_ms: int = 850) -> bool:
         """Apply a normalized semantic gaze target to the active TalkingHead page."""
