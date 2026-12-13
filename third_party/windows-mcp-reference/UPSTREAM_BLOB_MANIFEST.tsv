@@ -1,0 +1,13 @@
+blob_sha1	upstream_path	veio_path
+6ce9c42fdbf03830ca5dd757cea8c8eb43ecafb6	src/windows_mcp/desktop/service.py	third_party/windows-mcp-reference/src/windows_mcp/desktop/service.py
+4876890538f4e6702afe43704c33a4032f92e699	src/windows_mcp/desktop/views.py	third_party/windows-mcp-reference/src/windows_mcp/desktop/views.py
+169be55bd7772f983b7431f123e066288d7fe69c	src/windows_mcp/tree/service.py	third_party/windows-mcp-reference/src/windows_mcp/tree/service.py
+70be2434586b3cc6de1aca58f404159897d53bee	src/windows_mcp/tree/views.py	third_party/windows-mcp-reference/src/windows_mcp/tree/views.py
+3a8ca6cdd547186a4ffd69f9921759e03706832d	src/windows_mcp/tree/config.py	third_party/windows-mcp-reference/src/windows_mcp/tree/config.py
+5847b22190f276ef70866f82e2c95daf1481b335	src/windows_mcp/tree/budget.py	third_party/windows-mcp-reference/src/windows_mcp/tree/budget.py
+c444004f429074dfe1177006e81c756b5aeb6da9	src/windows_mcp/uia/core.py	third_party/windows-mcp-reference/src/windows_mcp/uia/core.py
+a0bc4fe43a8e56ba3a34a6045c55d9830ff86871	src/windows_mcp/uia/controls.py	third_party/windows-mcp-reference/src/windows_mcp/uia/controls.py
+93ca03dd4735f7ced50adb70b326b9b3738a8c17	src/windows_mcp/uia/patterns.py	third_party/windows-mcp-reference/src/windows_mcp/uia/patterns.py
+fc33055b735dfd6f9f13c9ab50ecaa20ca73b760	src/windows_mcp/uia/enums.py	third_party/windows-mcp-reference/src/windows_mcp/uia/enums.py
+a3077dae7e3dcd61e31a775f24678f338bda7a6e	LICENSE.md	third_party/windows-mcp-reference/LICENSE.md
+70efc18fa852e98734adc5ed74961fd3069a75dc	pyproject.toml	third_party/windows-mcp-reference/UPSTREAM_PYPROJECT.toml

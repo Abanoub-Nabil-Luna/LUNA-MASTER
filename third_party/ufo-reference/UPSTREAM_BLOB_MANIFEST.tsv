@@ -1,0 +1,13 @@
+blob_sha1	upstream_path	veio_path
+83d86bbc04f0c7f38731aaa9e0d5e5f1de5ea04c	ufo/automator/puppeteer.py	third_party/ufo-reference/ufo/automator/puppeteer.py
+b838beb034939edae9078e3a0595c475d80d479c	ufo/automator/action_execution.py	third_party/ufo-reference/ufo/automator/action_execution.py
+817f1a1faef2d795d6dc46b9a3ef48a62c9d9c4f	ufo/automator/ui_control/screenshot.py	third_party/ufo-reference/ufo/automator/ui_control/screenshot.py
+87c0fd14a9f8722223fab4eb7d296dd1463759cd	ufo/automator/ui_control/grounding/basic.py	third_party/ufo-reference/ufo/automator/ui_control/grounding/basic.py
+9a24c0f0e970ef1e7a998f5360a2640dde2a9c6b	ufo/automator/ui_control/grounding/omniparser.py	third_party/ufo-reference/ufo/automator/ui_control/grounding/omniparser.py
+104f75ca8c20f5bafd64862dbbd180d3cb1b50c0	ufo/agents/processors/strategies/app_agent_processing_strategy.py	third_party/ufo-reference/ufo/agents/processors/strategies/app_agent_processing_strategy.py
+83343895fd6daf7fdbc2a94222a3c865920224e0	ufo/automator/app_apis/word/wordclient.py	third_party/ufo-reference/ufo/automator/app_apis/word/wordclient.py
+5d6d7936d83b677b93124fd0c21ffb077cf35ed8	ufo/automator/app_apis/excel/excelclient.py	third_party/ufo-reference/ufo/automator/app_apis/excel/excelclient.py
+eaee79a5e5a618407a3c73e17e37e7e8b38fb744	ufo/automator/app_apis/powerpoint/powerpointclient.py	third_party/ufo-reference/ufo/automator/app_apis/powerpoint/powerpointclient.py
+7477a0e9e9045f95e46b399d764be1e55fb5c4f8	ufo/automator/app_apis/factory.py	third_party/ufo-reference/ufo/automator/app_apis/factory.py
+2e3e4af89959e064baafd2549dd70130bbf97c58	ufo/automator/path_validator.py	third_party/ufo-reference/ufo/automator/path_validator.py
+63447fd8bbbf720abce8bb9794177779c8fb5bb1	LICENSE	third_party/ufo-reference/LICENSE
