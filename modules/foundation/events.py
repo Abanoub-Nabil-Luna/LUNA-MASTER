@@ -50,6 +50,8 @@ EVENT_SCHEMAS: dict = {
     'approval.requested': {'request_id', 'action'},
     'approval.resolved': {'request_id', 'decision'},
     'durable.task_updated': {'task_id', 'state'},
+    'durable.task_failed': {'task_id', 'step_id', 'goal', 'error', 'dead_letter'},
+    'durable.recovered': {'resumed', 'skipped', 'unreadable'},
 }
 
 # قواعد أنواع الحقول — القيم خارج النوع تُرفض (fail-closed على التحقق).
