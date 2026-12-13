@@ -96,6 +96,8 @@ def test_detector_is_configured_from_local_silero_model(tmp_path, monkeypatch):
     model.write_bytes(b"fake-model")
     detector = FakeVadDetector
     monkeypatch.setenv("LOKY_SHERPA_VAD_MODEL_PATH", str(model))
+    monkeypatch.setenv("LOKY_SHERPA_VAD_MIN_SILENCE_S", "0.9")
+    monkeypatch.setenv("LOKY_SHERPA_VAD_THRESHOLD", "0.5")
     sherpa_vad.reset_cached_vad_for_tests()
     monkeypatch.setitem(sys.modules, "sherpa_onnx", SimpleNamespace(
         VadModelConfig=FakeVadConfig,
