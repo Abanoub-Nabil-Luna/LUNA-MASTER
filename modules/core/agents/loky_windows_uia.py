@@ -212,7 +212,6 @@ class LUNAWindowsUIInspector:
             "controls_count": len(controls),
             "controls_truncated": bool(snapshot.get("truncated")),
             "controls": controls[:MAX_CONTROLS],
-            "tree": snapshot.get("tree"),
             "notice": (
                 "بيانات بنية الواجهة فقط؛ لم تُقرأ قيم حقول النص أو المستندات "
                 "ولم يتم النقر أو الكتابة أو تنفيذ أي إجراء."
