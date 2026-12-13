@@ -132,13 +132,13 @@ def build_workspace_tools(
             "created": True,
             "project": project,
             "current_chat_linked": linked,
-            "note": "Project instructions are user-level context only and never grant permissions.",
+            "note": "Project instructions are user-level context only and never grant permissions. The memory namespace is reserved metadata; automatic project-only memory retrieval is not enabled yet.",
         })
 
     def get_project_workspace(args: dict) -> str:
         description = "Read one project's metadata, instructions, links and attachment names."
         _authorize(_READ_PERMISSION, "get_project_workspace", description)
-        project = project_store.get_project(_project_id(args), mark_opened=True)
+        project = project_store.get_project(_project_id(args))
         return _as_json({
             "project": project,
             "attachment_note": "Attachment metadata only; no file content was read or sent to a model.",
@@ -380,7 +380,7 @@ def build_workspace_tools(
              {"include_archived": "optional true/false"}, list_project_workspaces,
              risk="read", always_confirm=True, permission=_READ_PERMISSION),
         Tool("create_project_workspace",
-             "Create an isolated VEIO project with its own instructions, tags, skills, links, files and memory namespace. The current chat is linked automatically when possible.",
+             "Create an isolated VEIO project with its own instructions, tags, skills, links, files and a reserved memory namespace. The current chat is linked automatically when possible.",
              {"name": "required project name", "description": "optional short purpose", "instructions": "optional project-level guidance", "project_id": "optional stable id", "tags": "optional list or comma-separated labels", "skill_ids": "optional list or comma-separated Skill IDs"},
              create_project_workspace, risk="write", always_confirm=True, permission=_WRITE_PERMISSION),
         Tool("get_project_workspace",
