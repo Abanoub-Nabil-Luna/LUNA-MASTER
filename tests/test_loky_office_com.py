@@ -63,7 +63,7 @@ class FakeExcelSheet:
     def Range(self, *args):
         if len(args) == 1:
             address = args[0]
-            return type("Writable", (), {}) if False else self._range(address)
+            return self._range(address)
         start, end = args
         values = ((self.cells.get((1, 1), "A"), self.cells.get((1, 2), "B")),
                   (self.cells.get((2, 1), 1), self.cells.get((2, 2), 2)))
@@ -163,3 +163,78 @@ def test_ambiguous_open_document_name_is_rejected():
     })
     with pytest.raises(OfficeAutomationError, match="غير فريد"):
         bridge.read_open_document("word", "Plan.docx")
+
+
+def test_powerpoint_add_slide_requires_permission_and_changes_memory_only():
+    class FakeTextRange:
+        def __init__(self):
+            self.Text = ""
+
+    class FakeTextFrame:
+        def __init__(self):
+            self.TextRange = FakeTextRange()
+
+    class FakeShape:
+        def __init__(self):
+            self.TextFrame = FakeTextFrame()
+
+    class FakeShapes:
+        def __init__(self):
+            self.Title = FakeShape()
+            self._body = FakeShape()
+
+        def Placeholders(self, index):
+            assert index == 2
+            return self._body
+
+    class FakeSlide:
+        def __init__(self):
+            self.Shapes = FakeShapes()
+
+    class FakeSlides(FakeCollection):
+        def Add(self, index, layout):
+            assert index == self.Count + 1 and layout == 2
+            slide = FakeSlide()
+            self._items.append(slide)
+            self.Count = len(self._items)
+            return slide
+
+    presentation = type("Presentation", (), {"Name": "Deck.pptx", "Slides": FakeSlides([])})()
+    bridge, seen = make_bridge({
+        "PowerPoint.Application": type("PowerPoint", (), {
+            "Presentations": FakeCollection([presentation])
+        })()
+    })
+    message = bridge.add_powerpoint_slide("Deck.pptx", "Title", "Body")
+    assert presentation.Slides.Count == 1
+    assert presentation.Slides._items[0].Shapes.Title.TextFrame.TextRange.Text == "Title"
+    assert "لم يتم حفظه" in message
+    assert seen[0][0] == "app_control"
+
+
+def test_explicit_save_is_a_separate_app_control_operation():
+    document = FakeWordDocument("Plan.docx", "Existing")
+    bridge, seen = make_bridge({
+        "Word.Application": type("Word", (), {"Documents": FakeCollection([document])})()
+    })
+    assert bridge.save_open_document("word", "Plan.docx") == "تم حفظ المستند المفتوح إلى مساره الحالي."
+    assert document.Saved is True
+    assert seen[0][0] == "app_control"
+
+
+def test_agent_tools_expose_office_features_only_behind_local_permissions():
+    from pathlib import Path
+    source = (Path(__file__).resolve().parents[1] / "modules" / "services" / "agent_tools.py").read_text(encoding="utf-8")
+    assert "if not privacy_local and _screen_local_allowed() and os.name == 'nt':" in source
+    for tool in (
+        "office_list_open_documents",
+        "office_read_open_document",
+        "office_append_word_text",
+        "office_set_excel_cell",
+        "office_add_powerpoint_slide",
+        "office_save_open_document",
+    ):
+        assert f"Tool(\\n                    '{tool}'" in source or f"Tool('{tool}'" in source
+    assert "permission='privacy_read'" in source
+    assert "permission='app_control'" in source
+    assert "_office_bridge.save_open_document" in source
