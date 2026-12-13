@@ -362,6 +362,7 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
     archive_browse.clicked.connect(browse_archive)
     bundle_browse.clicked.connect(browse_bundle)
     preview_button.clicked.connect(start_preview)
+    create_skill_button.clicked.connect(open_local_skill_creator)
     install_button.clicked.connect(start_install)
 
     def mark_closed(_result):
@@ -701,7 +702,11 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     source_row = QHBoxLayout()
     preview_button = QPushButton("فحص المصدر ومعاينته")
     preview_button.setCursor(Qt.PointingHandCursor)
+    create_skill_button = QPushButton("إنشاء مهارة محلية")
+    create_skill_button.setCursor(Qt.PointingHandCursor)
+    create_skill_button.setToolTip("أنشئ مسودة SKILL.md، أضف حالات تقييم، وافحصها قبل النشر.")
     source_row.addWidget(preview_button)
+    source_row.addWidget(create_skill_button)
     source_row.addStretch()
     source_layout.addLayout(source_row)
     skills_layout.addWidget(source_group)
@@ -1093,6 +1098,301 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 widget.setToolTip(str(item["source"]))
             skills_list.addItem(widget)
         refresh_skill_actions()
+
+    def open_local_skill_creator():
+        """Open the VEIO-native skill authoring workbench; no script is executed."""
+        editor = QDialog(dialog)
+        editor.setObjectName("veioSkillCreatorDialog")
+        editor.setWindowTitle("إنشاء مهارة جديدة — VEIO")
+        editor.setLayoutDirection(Qt.RightToLeft)
+        editor.resize(760, 780)
+        editor.setMinimumSize(620, 620)
+        editor.setStyleSheet("""
+            QDialog#veioSkillCreatorDialog {
+                background: #0d1824; color: #e8f3fb;
+            }
+            QLabel { color: #c4d4e0; }
+            QLineEdit, QTextEdit {
+                color: #edf6fb; background: #101f2e;
+                border: 1px solid #30495d; border-radius: 9px;
+                padding: 7px;
+            }
+            QLineEdit:focus, QTextEdit:focus { border-color: #53b9c6; }
+            QPushButton {
+                color: #edfaff; background: #1a3b50;
+                border: 1px solid #35677a; border-radius: 9px;
+                padding: 8px 13px; min-height: 22px;
+            }
+            QPushButton:disabled { color: #708391; background: #172431; }
+        """)
+        layout = QVBoxLayout(editor)
+        intro = QLabel(
+            "اكتب تعليمات المهارة، ثم أنشئ مسودة غير مفعّلة. "
+            "أضف حالات تقييم واختبرها وراجع تقرير الأمان قبل النشر."
+        )
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+
+        form = QFormLayout()
+        name_input = QLineEdit()
+        name_input.setPlaceholderText("مثال: invoice-review")
+        description_input = QLineEdit()
+        description_input.setMaxLength(1024)
+        description_input.setPlaceholderText("متى ينبغي للونا استخدام هذه المهارة؟")
+        license_input = QLineEdit("Internal")
+        compatibility_input = QLineEdit()
+        compatibility_input.setPlaceholderText("اختياري: Windows 10/11 أو برامج محددة")
+        instructions_input = QTextEdit()
+        instructions_input.setMinimumHeight(180)
+        instructions_input.setPlaceholderText(
+            "اكتب خطوات العمل، المدخلات المطلوبة، وطريقة التحقق من النتيجة..."
+        )
+        form.addRow("اسم المهارة (kebab-case):", name_input)
+        form.addRow("الوصف:", description_input)
+        form.addRow("الترخيص:", license_input)
+        form.addRow("التوافق:", compatibility_input)
+        form.addRow("تعليمات المهارة:", instructions_input)
+        layout.addLayout(form)
+
+        evals_label = QLabel(
+            "حالات التقييم الاختيارية (JSON). اتركها فارغة لإنشاء المسودة أولًا."
+        )
+        layout.addWidget(evals_label)
+        evals_input = QTextEdit()
+        evals_input.setMinimumHeight(115)
+        evals_input.setPlaceholderText(
+            '{\n'
+            '  "skill_name": "invoice-review",\n'
+            '  "evals": [\n'
+            '    {"id": 1, "prompt": "راجع الفاتورة", '
+            '"expected_output": "ملخص موثق", "files": [], '
+            '"expectations": ["تحقق من الإجمالي"]}\n'
+            '  ]\n'
+            '}'
+        )
+        layout.addWidget(evals_input)
+
+        report = QTextEdit()
+        report.setReadOnly(True)
+        report.setMinimumHeight(125)
+        report.setPlaceholderText("سيظهر هنا تقرير التحقق الأمني وحالات التقييم.")
+        layout.addWidget(report, 1)
+        status = QLabel("لا توجد مسودة بعد.")
+        status.setWordWrap(True)
+        layout.addWidget(status)
+
+        actions = QHBoxLayout()
+        create_button = QPushButton("إنشاء مسودة")
+        save_evals_button = QPushButton("حفظ حالات التقييم")
+        validate_button = QPushButton("فحص المسودة")
+        publish_button = QPushButton("نشر للونا بعد التأكيد")
+        package_button = QPushButton("تصدير .skill")
+        close_button = QPushButton("إغلاق")
+        for control in (save_evals_button, validate_button, publish_button, package_button):
+            control.setEnabled(False)
+        actions.addWidget(create_button)
+        actions.addWidget(save_evals_button)
+        actions.addWidget(validate_button)
+        actions.addWidget(publish_button)
+        actions.addWidget(package_button)
+        actions.addWidget(close_button)
+        layout.addLayout(actions)
+
+        state = {"draft": False, "validation": None, "closed": False}
+
+        def run_operation(operation: str, args: tuple, on_success):
+            worker = _ExtensionOperationWorker(
+                manager, operation, args, parent=dialog
+            )
+            _ACTIVE_EXTENSION_WORKERS.add(worker)
+
+            def succeeded(result):
+                if not state["closed"]:
+                    on_success(result)
+
+            def failed(message):
+                if not state["closed"]:
+                    create_button.setEnabled(not state["draft"])
+                    save_evals_button.setEnabled(bool(state["draft"]))
+                    validate_button.setEnabled(bool(state["draft"]))
+                    current = state.get("validation") or {}
+                    publish_button.setEnabled(bool(current.get("publishable")))
+                    package_button.setEnabled(bool(current.get("publishable")))
+                    status.setText("فشل الإجراء: " + str(message)[:900])
+                    QMessageBox.warning(editor, "مهارات VEIO", str(message)[:1400])
+
+            worker.result_ready.connect(succeeded)
+            worker.failed.connect(failed)
+            worker.finished.connect(
+                lambda active=worker: _ACTIVE_EXTENSION_WORKERS.discard(active)
+            )
+            worker.start()
+
+        def current_name():
+            return name_input.text().strip().lower()
+
+        def read_evals():
+            raw = evals_input.toPlainText().strip()
+            if not raw:
+                return None
+            try:
+                value = json.loads(raw)
+            except (TypeError, ValueError):
+                raise ValueError("ملف التقييم يجب أن يكون JSON صالحًا.") from None
+            if not isinstance(value, dict):
+                raise ValueError("بيانات التقييم يجب أن تكون كائن JSON.")
+            if not value.get("skill_name"):
+                value["skill_name"] = current_name()
+            return value
+
+        def draft_created(result):
+            state["draft"] = True
+            state["validation"] = None
+            name_input.setEnabled(False)
+            create_button.setEnabled(False)
+            save_evals_button.setEnabled(True)
+            validate_button.setEnabled(True)
+            status.setText(
+                f"أُنشئت مسودة {result.get('name')} داخل .drafts؛ لم يتم تثبيتها أو تفعيلها."
+            )
+            report.setPlainText(json.dumps(result, ensure_ascii=False, indent=2))
+
+        def create_draft():
+            if state["draft"]:
+                return
+            try:
+                evals = read_evals()
+            except ValueError as exc:
+                QMessageBox.warning(editor, "بيانات التقييم", str(exc))
+                return
+            values = (
+                current_name(),
+                description_input.text().strip(),
+                instructions_input.toPlainText(),
+                license_input.text().strip(),
+                compatibility_input.text().strip(),
+                evals,
+            )
+            create_button.setEnabled(False)
+            status.setText("جارٍ إنشاء المسودة وفحص بنية البيانات...")
+            run_operation("create_skill_draft", values, draft_created)
+
+        def evals_saved(result):
+            state["validation"] = None
+            publish_button.setEnabled(False)
+            package_button.setEnabled(False)
+            status.setText(f"تم حفظ {result.get('eval_count', 0)} حالة تقييم.")
+            report.setPlainText(json.dumps(result, ensure_ascii=False, indent=2))
+
+        def save_evals():
+            if not state["draft"]:
+                return
+            try:
+                data = read_evals()
+                if data is None:
+                    QMessageBox.information(editor, "حالات التقييم", "أضف JSON لحالات التقييم أولًا.")
+                    return
+            except ValueError as exc:
+                QMessageBox.warning(editor, "بيانات التقييم", str(exc))
+                return
+            save_evals_button.setEnabled(False)
+            run_operation(
+                "update_skill_draft_evals",
+                (current_name(), data),
+                lambda result: (evals_saved(result), save_evals_button.setEnabled(True)),
+            )
+
+        def validation_ready(result):
+            state["validation"] = result
+            publish_button.setEnabled(bool(result.get("publishable")))
+            package_button.setEnabled(bool(result.get("publishable")))
+            manual = bool(result.get("requires_manual_review"))
+            evaluation = "جاهزة" if result.get("evaluation_ready") else "تحتاج حالتين على الأقل"
+            status.setText(
+                f"الفحص: {'قابل للنشر بعد المراجعة' if result.get('publishable') else 'موقوف'}"
+                f" · التقييمات: {evaluation}"
+                f" · مراجعة بشرية إضافية: {'نعم' if manual else 'لا'}"
+            )
+            report.setPlainText(json.dumps(result, ensure_ascii=False, indent=2))
+
+        def validate_draft():
+            if not state["draft"]:
+                return
+            validate_button.setEnabled(False)
+            status.setText("جارٍ التحقق من SKILL.md والملفات وحالات التقييم...")
+            run_operation(
+                "validate_skill_draft",
+                (current_name(),),
+                lambda result: (validation_ready(result), validate_button.setEnabled(True)),
+            )
+
+        def publish_draft():
+            validation = state.get("validation") or {}
+            if not validation.get("publishable"):
+                QMessageBox.warning(editor, "تعذر النشر", "افحص المسودة واجعلها قابلة للنشر أولًا.")
+                return
+            answer = QMessageBox.question(
+                editor,
+                "تأكيد نشر المهارة",
+                "سيتم نقل المسودة إلى قائمة مهارات LUNA. لن يتم تشغيل سكريبتاتها تلقائيًا. هل تراجعها وتوافق على نشرها؟",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                return
+            high_review = bool(validation.get("requires_manual_review"))
+            confirmed_high = False
+            if high_review:
+                answer = QMessageBox.warning(
+                    editor,
+                    "مراجعة أمان إضافية",
+                    "نتيجة الفحص تشير إلى مخاطر مرتفعة أو غير مكتملة. لا تنشر إلا بعد مراجعة كل الملفات ومصادرها. هل تؤكد أنك راجعتها يدويًا؟",
+                    QMessageBox.Yes | QMessageBox.No,
+                    QMessageBox.No,
+                )
+                if answer != QMessageBox.Yes:
+                    return
+                confirmed_high = True
+            publish_button.setEnabled(False)
+            run_operation(
+                "publish_skill_draft",
+                (current_name(), True, confirmed_high),
+                lambda result: (
+                    status.setText("تم نشر المهارة: " + str(result.get("name", ""))),
+                    report.setPlainText(json.dumps(result, ensure_ascii=False, indent=2)),
+                    refresh_skills(),
+                ),
+            )
+
+        def package_draft():
+            validation = state.get("validation") or {}
+            if not validation.get("publishable"):
+                QMessageBox.warning(editor, "تعذر التصدير", "افحص المسودة واجعلها قابلة للتغليف أولًا.")
+                return
+            output_dir = QFileDialog.getExistingDirectory(
+                editor, "اختر مجلد حفظ حزمة المهارة", ""
+            )
+            if not output_dir:
+                return
+            package_button.setEnabled(False)
+            run_operation(
+                "package_skill_draft",
+                (current_name(), output_dir),
+                lambda result: (
+                    status.setText("تم إنشاء الحزمة: " + str(result.get("package_path", ""))),
+                    report.setPlainText(json.dumps(result, ensure_ascii=False, indent=2)),
+                    package_button.setEnabled(True),
+                ),
+            )
+
+        create_button.clicked.connect(create_draft)
+        save_evals_button.clicked.connect(save_evals)
+        validate_button.clicked.connect(validate_draft)
+        publish_button.clicked.connect(publish_draft)
+        package_button.clicked.connect(package_draft)
+        close_button.clicked.connect(editor.accept)
+        editor.finished.connect(lambda _result: state.__setitem__("closed", True))
+        editor.exec()
 
     def _plugin_runtime_is_available():
         if plugin_runtime is None:
