@@ -195,7 +195,7 @@ def test_main_is_wired_to_social_notify_avatars_and_dialog_memory():
         "SOCIAL.message_guidance(message)", "SOCIAL.due_messages(now, quiet=_qs)",
         "NOTIFY.handle_command(message, PARTIAL_FEATURES.state)", "NOTIFY.should_notify(", "NOTIFY.render(",
         "NOTIFY.due_events(state, now, first_open)", "AVATARS.handle_command(message, _att_img)",
-        "UI.set_avatars(", "SOCIAL_TICK.setInterval(60000)", "recent = build_model_context(conversation, message)",
+        "UI.set_avatars(", "SOCIAL_TICK.setInterval(60000)", "recent = build_model_context(conversation_ref(), message)",
         "_mirror_to_conversation(sender, message)",
     ):
         assert needle in MAIN, needle

@@ -677,7 +677,7 @@ def test_main_routes_all_chat_created_reminders_to_the_active_session():
     assert "@Slot(str, str, str)" in source
     assert source.count('target_session_id=str(active_session().get("id", "") or "")') == 3
     assert 'session = next(' in source
-    assert 'if str(CHAT_DATA.get("active_id", "")) == owner:' in source
+    assert 'if str(chat_data().get("active_id", "")) == owner:' in source
 
 
 

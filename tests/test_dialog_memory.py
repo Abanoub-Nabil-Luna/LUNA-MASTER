@@ -69,7 +69,7 @@ def test_keywords_strip_arabic_prefixes_and_stopwords():
 
 # ---- الربط في main.py (بدون Qt): الدالتين الحقيقيتين بتتنفذ ----
 def _load_helpers(privacy="normal"):
-    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    src = (ROOT / "modules" / "services" / "chat_runtime.py").read_text(encoding="utf-8")
     tree = ast.parse(src)
     keep = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("_mirror_to_conversation", "_replace_mirrored_user_turn")]
     ns = {"conversation": [{"role": "system", "content": "S"}],
@@ -102,6 +102,6 @@ def test_private_mode_is_never_mirrored():
 
 def test_main_uses_the_context_builder_not_a_fixed_24_window():
     src = (ROOT / "main.py").read_text(encoding="utf-8")
-    assert "recent = build_model_context(conversation, message)" in src
+    assert "recent = build_model_context(conversation_ref(), message)" in src
     assert "conversation[1:][-MAX_CONVERSATION_MESSAGES:]" not in src
     assert "_mirror_to_conversation(sender, message)" in src

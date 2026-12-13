@@ -148,9 +148,10 @@ def test_invalid_chat_snapshots_are_rejected_without_journal_mutation(tmp_path):
 def test_main_keeps_atomic_json_compatibility_snapshot_before_event_sync():
     from pathlib import Path
 
-    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    from main_source import main_source as _combined_source
+    source = _combined_source()
     persist_start = source.index("def persist_chats():")
-    persist_end = source.index("# ============================================================", persist_start)
+    persist_end = source.index("\ndef ", persist_start)
     body = source[persist_start:persist_end]
     json_save = body.index("save_json(CHAT_HISTORY_PATH, CHAT_DATA)")
     event_sync = body.index("CHAT_EVENT_STORE.sync(CHAT_DATA)")

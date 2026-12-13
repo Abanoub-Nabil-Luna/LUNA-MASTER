@@ -336,6 +336,18 @@ from modules.services.llm_wrappers import (_thinking_llm,
                                           _verifier_router_factory,
                                           _mobile_system_prompt)
 from modules.services.llm_wrappers import bind as _bind_llm_wrappers_services
+from modules.services.chat_runtime import (bind as _bind_chat_runtime_services,
+                                          initialize as _initialize_chat_runtime,
+                                          active_session,
+                                          chat_data,
+                                          conversation_ref,
+                                          make_conversation_title,
+                                          new_session_data,
+                                          persist_chats,
+                                          refresh_system_prompt,
+                                          _mirror_to_conversation,
+                                          _replace_mirrored_user_turn,
+                                          rebuild_conversation)
 from modules.services.voice_runtime import (bind as _bind_voice_runtime_services,
                                           cancel_voice_worker,
                                           continuous_voice_active,
@@ -892,12 +904,16 @@ def build_system_prompt():
 {FOUNDATION.system_guidance(PARTIAL_FEATURES.state.get('privacy_mode', 'normal'))}'''
 
 
-def refresh_system_prompt():
-    if conversation:
-        conversation[0]['content'] = build_system_prompt()
-
-
-conversation = [{'role': 'system', 'content': build_system_prompt()}]
+# حالة المحادثة (conversation وCHAT_DATA وCHAT_EVENT_STORE) ودوالها
+# (refresh_system_prompt وactive_session وpersist_chats وnew_session_data
+# وmake_conversation_title و_mirror_to_conversation وrebuild_conversation)
+# ملكها modules/services/chat_runtime.py منذ دفعة D2 — تُهيأ وتُستورد من هناك.
+_bind_chat_runtime_services(BASE_DIR=BASE_DIR, CHAT_HISTORY_PATH=CHAT_HISTORY_PATH,
+                            SessionEventStore=SessionEventStore,
+                            build_system_prompt=build_system_prompt,
+                            load_json=load_json, save_json=save_json,
+                            UI=UI, PARTIAL_FEATURES=PARTIAL_FEATURES)
+_initialize_chat_runtime()
 
 
 def save_memory(fact):
@@ -925,77 +941,7 @@ def delete_memory(keyword):
         return f'تم حذف {count} معلومة.'
     return 'لم أجد معلومة مطابقة.'
 
-# ============================================================
-# سجل المحادثات
-# ============================================================
-def new_session_data():
-    return {'id': uuid.uuid4().hex, 'title': 'محادثة جديدة',
-            'created_at': datetime.now().isoformat(),
-            'updated_at': datetime.now().isoformat(), 'messages': []}
-
-# JSON remains the compatibility snapshot and recovery source. The SQLite
-# journal is a secondary append-only event history, written only after the
-# atomic JSON snapshot succeeds.
-CHAT_EVENT_STORE = None
-try:
-    CHAT_EVENT_STORE = SessionEventStore(BASE_DIR / 'lok_data' / 'chat_sessions.sqlite3')
-    atexit.register(CHAT_EVENT_STORE.close)
-except Exception:
-    CHAT_EVENT_STORE = None
-
-_loaded_chat_data = load_json(CHAT_HISTORY_PATH, None)
-if isinstance(_loaded_chat_data, dict) and isinstance(_loaded_chat_data.get('sessions'), list):
-    CHAT_DATA = _loaded_chat_data
-else:
-    try:
-        CHAT_DATA = CHAT_EVENT_STORE.snapshot() if CHAT_EVENT_STORE is not None else {}
-    except Exception:
-        CHAT_DATA = {}
-
-if not isinstance(CHAT_DATA, dict):
-    CHAT_DATA = {}
-if not isinstance(CHAT_DATA.get('sessions'), list):
-    CHAT_DATA['sessions'] = []
-if not CHAT_DATA['sessions']:
-    # أول تشغيل: أنشئ جلسة واحدة فقط.
-    _startup_session = new_session_data()
-    CHAT_DATA['sessions'] = [_startup_session]
-    CHAT_DATA['active_id'] = _startup_session['id']
-else:
-    if not CHAT_DATA.get('active_id'):
-        CHAT_DATA['active_id'] = CHAT_DATA['sessions'][0]['id']
-    # كل تشغيل لاحق يبدأ محادثة جديدة مع الاحتفاظ بالسجل السابق.
-    _startup_session = new_session_data()
-    CHAT_DATA['sessions'].append(_startup_session)
-    CHAT_DATA['active_id'] = _startup_session['id']
-
-
-def active_session():
-    for s in CHAT_DATA['sessions']:
-        if s.get('id') == CHAT_DATA.get('active_id'):
-            return s
-    s = CHAT_DATA['sessions'][0] if CHAT_DATA['sessions'] else new_session_data()
-    if not CHAT_DATA['sessions']:
-        CHAT_DATA['sessions'].append(s)
-    CHAT_DATA['active_id'] = s['id']
-    return s
-
-
-def persist_chats():
-    global CHAT_EVENT_STORE
-    # Persist the legacy snapshot first; a journal failure must never cause
-    # next startup to prefer a stale SQLite projection over newer chat JSON.
-    save_json(CHAT_HISTORY_PATH, CHAT_DATA)
-    if CHAT_EVENT_STORE is not None:
-        try:
-            CHAT_EVENT_STORE.sync(CHAT_DATA)
-        except Exception:
-            # Keep the application usable; the JSON snapshot remains current.
-            try:
-                CHAT_EVENT_STORE.close()
-            except Exception:
-                pass
-            CHAT_EVENT_STORE = None
+# سجل المحادثات: الحالة والدوال منقولة بالكامل إلى modules/services/chat_runtime.py (دفعة D2).
 
 # ============================================================
 # عمال الخلفية
@@ -1708,7 +1654,7 @@ def sync_overview_panel():
     except Exception:
         pass
     try:
-        ov_memory_value.setText(f'{len(CHAT_DATA["sessions"])} محادثة محفوظة')
+        ov_memory_value.setText(f'{len(chat_data()["sessions"])} محادثة محفوظة')
     except Exception:
         pass
     try:
@@ -2038,29 +1984,6 @@ def render_message_html(sender, message, index=None, can_regen=False):
     return UI.render_message_html(sender, message, index, can_regen)
 
 
-def make_conversation_title(message):
-    """استخرج عنوانًا موضوعيًا قصيرًا من معنى الرسالة بدل الاكتفاء بأول كلمة."""
-    text = re.sub(r'```.*?```', ' ', str(message), flags=re.S)
-    text = re.sub(r'https?://\S+', ' ', text)
-    text = re.sub(r'[^\w\u0621-\u064A\u0660-\u0669]+', ' ', text).strip()
-    words = text.split()
-    if not words:
-        return 'محادثة جديدة'
-    starters = {
-        'عايز','عاوزه','عاوز','محتاج','محتاجه','ممكن','لو','سمحت','من','فضلك','لي',
-        'هل','ايه','إيه','ما','ماذا','كيف','ازاي','إزاي','اشرح','شرح','اعمل','اعمللي',
-        'تقولي','تقوليلي','تقول','قولي','اعرف','أعرف','عايزاعرف','اعملي','ساعدني','ساعد',
-        'يا','لوك','لوكي','عندي','عندك','هو','هي','ده','دي','دا','هذا','هذه',
-        'انا','أنا','اريد','أريد','يرجى','برجاء'
-    }
-    meaningful = [w for w in words if w.lower() not in starters and len(w) > 1]
-    if not meaningful:
-        meaningful = words
-    # نحتفظ بعبارة موضوعية قصيرة من الكلمات الدالة، مع تجنب العناوين الطويلة.
-    title = ' '.join(meaningful[:5]).strip()
-    return title[:42].rstrip() or 'محادثة جديدة'
-
-
 def update_empty_state():
     """صفحة الترحيب والاقتراحات عند عدم وجود رسائل، وإلا تظهر المحادثة."""
     has_messages = bool(active_session().get('messages'))
@@ -2086,32 +2009,6 @@ def _restore_chat_scroll(value):
     bar = chat.verticalScrollBar()
     bar.setValue(min(int(value), bar.maximum()))
     update_chat_follow_button()
-
-
-def _mirror_to_conversation(sender, message):
-    """كل كلام المحادثة (حتى الأوامر اللي اتنفذت محليًا) يدخل سياق النموذج، عشان يفتكر كل حاجة من غير شرح تاني."""
-    try:
-        if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
-            return  # وضع الخصوصية: ما نخلطش كلام الوضع الخاص بسياق هيتبعت للسحابة لاحقًا
-        text = str(message or '').strip()
-        if not text:
-            return
-        if sender in UI.USER_SENDERS:
-            conversation.append({'role': 'user', 'content': text[:6000], 'mirror': True})
-        elif sender == 'LOKY':
-            last = conversation[-1] if conversation else {}
-            if last.get('role') == 'assistant' and last.get('content') == message:
-                return  # الرد اتسجل بالفعل (ردود النموذج)
-            conversation.append({'role': 'assistant', 'content': text[:3000]})
-    except Exception:
-        pass
-
-
-def _replace_mirrored_user_turn(full_content):
-    """استبدل نسخة رسالة المستخدم المرئية بنسختها الكاملة (فيها محتوى الملفات) قبل الإرسال للنموذج."""
-    if conversation and conversation[-1].get('role') == 'user' and conversation[-1].get('mirror'):
-        conversation.pop()
-    conversation.append({'role': 'user', 'content': full_content})
 
 
 def add_chat_message(sender, message, color='#eeeeee', save=True, ai=False):
@@ -2175,7 +2072,7 @@ def use_suggestion(prompt):
 
 def refresh_chat_list(*_args):
     """سجل مجمّع بالتاريخ (المثبتة أولاً) مع بحث فوري؛ المحادثات الفارغة مخفية ما عدا النشطة."""
-    entries = UI.build_sidebar_entries(CHAT_DATA['sessions'], chat_search.text(), CHAT_DATA.get('active_id'))
+    entries = UI.build_sidebar_entries(chat_data()['sessions'], chat_search.text(), chat_data().get('active_id'))
     chat_list.blockSignals(True); chat_list.clear()
     for kind, value in entries:
         if kind == 'header':
@@ -2192,20 +2089,9 @@ def refresh_chat_list(*_args):
             align = Qt.AlignRight if UI.text_direction(title_text) == 'rtl' else Qt.AlignLeft
             item.setTextAlignment(align | Qt.AlignVCenter)
         chat_list.addItem(item)
-        if kind == 'chat' and value.get('id') == CHAT_DATA.get('active_id'):
+        if kind == 'chat' and value.get('id') == chat_data().get('active_id'):
             chat_list.setCurrentItem(item)
     chat_list.blockSignals(False)
-
-
-def rebuild_conversation():
-    global conversation
-    conversation = [{'role': 'system', 'content': build_system_prompt()}]
-    for item in active_session().get('messages', []):
-        sender = item.get('sender')
-        if sender in ('أنت', 'أنت (صوت)'):
-            conversation.append({'role': 'user', 'content': item.get('message', '')})
-        elif sender == 'LOKY':
-            conversation.append({'role': 'assistant', 'content': item.get('message', '')})
 
 
 def render_active_session():
@@ -2230,7 +2116,7 @@ def new_chat():
     if not active_session().get('messages'):  # المحادثة الحالية فارغة أصلاً
         message_input.setFocus()
         return
-    s = new_session_data(); CHAT_DATA['sessions'].append(s); CHAT_DATA['active_id'] = s['id']
+    s = new_session_data(); chat_data()['sessions'].append(s); chat_data()['active_id'] = s['id']
     persist_chats(); render_active_session(); message_input.setFocus()
 
 
@@ -2240,7 +2126,7 @@ def load_chat_session(item):
     sid = item.data(Qt.UserRole)
     if not sid:
         return
-    CHAT_DATA['active_id'] = sid
+    chat_data()['active_id'] = sid
     persist_chats(); render_active_session()
 
 
@@ -2251,7 +2137,7 @@ def delete_chat_session(item):
     sid = item.data(Qt.UserRole) if item is not None else None
     if not sid:
         return
-    session = next((x for x in CHAT_DATA['sessions'] if x.get('id') == sid), None)
+    session = next((x for x in chat_data()['sessions'] if x.get('id') == sid), None)
     if session is None:
         return
     title = session.get('title') or 'محادثة بدون عنوان'
@@ -2261,15 +2147,15 @@ def delete_chat_session(item):
     )
     if answer != QMessageBox.Yes:
         return
-    CHAT_DATA['sessions'] = [s for s in CHAT_DATA['sessions'] if s.get('id') != session.get('id')]
+    chat_data()['sessions'] = [s for s in chat_data()['sessions'] if s.get('id') != session.get('id')]
     ATTACH_MEMORY.drop_session(session.get('id', ''))
-    if not CHAT_DATA['sessions']:
+    if not chat_data()['sessions']:
         replacement = new_session_data()
-        CHAT_DATA['sessions'].append(replacement)
-        CHAT_DATA['active_id'] = replacement['id']
-    elif CHAT_DATA.get('active_id') == sid:
-        latest = max(CHAT_DATA['sessions'], key=lambda x: x.get('updated_at', ''))
-        CHAT_DATA['active_id'] = latest['id']
+        chat_data()['sessions'].append(replacement)
+        chat_data()['active_id'] = replacement['id']
+    elif chat_data().get('active_id') == sid:
+        latest = max(chat_data()['sessions'], key=lambda x: x.get('updated_at', ''))
+        chat_data()['active_id'] = latest['id']
     persist_chats(); render_active_session()
 
 
@@ -2279,7 +2165,7 @@ def manage_chat_context_menu(position):
     sid = item.data(Qt.UserRole) if item is not None else None
     if not sid:  # عناوين المجموعات ليست محادثات
         return
-    session = next((x for x in CHAT_DATA['sessions'] if x.get('id') == sid), None)
+    session = next((x for x in chat_data()['sessions'] if x.get('id') == sid), None)
     if session is None:
         return
     menu = QMenu(chat_list)
@@ -3165,7 +3051,7 @@ def _deliver_reminder_to_session(session_id, title, message):
     if not owner:
         return
     session = next(
-        (item for item in CHAT_DATA.get("sessions", [])
+        (item for item in chat_data().get("sessions", [])
          if isinstance(item, dict) and str(item.get("id", "")) == owner),
         None,
     )
@@ -3185,7 +3071,7 @@ def _deliver_reminder_to_session(session_id, title, message):
         persist_chats()
     except Exception as exc:
         LOK.audit("reminder_target_persist_failed", {"error": type(exc).__name__})
-    if str(CHAT_DATA.get("active_id", "")) == owner:
+    if str(chat_data().get("active_id", "")) == owner:
         chat.append(render_message_html(str(title or "تذكير من VEIO"), str(message or ""), len(messages) - 1))
         QTimer.singleShot(0, scroll_chat_to_end)
         refresh_chat_list()
@@ -3257,7 +3143,7 @@ def on_ai_reply(answer, new_facts):
         except Exception as e:
             MEMORY['facts'] = old; add_chat_message('الذاكرة', 'تعذر تحديث الذاكرة: ' + str(e), '#ff7777')
     clean_answer, presentation_cue = parse_avatar_presentation_text(answer)
-    conversation.append({'role':'assistant','content':clean_answer})
+    conversation_ref().append({'role':'assistant','content':clean_answer})
     add_chat_message('LOKY', clean_answer, '#00d9ff', ai=True)
     try:
         if presentation_cue:
@@ -3286,7 +3172,7 @@ def on_vision_reply(answer, image_names=None):
     sid = active_session().get('id', '')
     for name in (image_names or []):  # خزّن اللي شافه علشان الأسئلة الجاية عن الصورة تتربط
         ATTACH_MEMORY.update_summary(sid, name, answer)
-    conversation.append({'role': 'assistant', 'content': answer})
+    conversation_ref().append({'role': 'assistant', 'content': answer})
     refresh_system_prompt()
     add_chat_message('LOKY', answer, '#00d9ff', ai=True)
     notify_if_background('VEIO — اكتمل تحليل الصورة', 'وصل تحليل الصورة في المحادثة.')
@@ -3294,7 +3180,7 @@ def on_vision_reply(answer, image_names=None):
 
 
 def on_web_reply(answer):
-    conversation.append({'role': 'assistant', 'content': answer})
+    conversation_ref().append({'role': 'assistant', 'content': answer})
     add_chat_message('LOKY', answer, '#00d9ff')
     notify_if_background('VEIO — اكتمل البحث', 'وصلت نتائج البحث في المحادثة.')
     # لا نقرأ الروابط بصوت عالٍ: نقرأ الجزء الأول فقط قبل قائمة المصادر.
@@ -3541,7 +3427,7 @@ def handle_extended_feature_command(message):
 
 
 def on_media_study_reply(text):
-    conversation.append({'role': 'assistant', 'content': str(text)})
+    conversation_ref().append({'role': 'assistant', 'content': str(text)})
     add_chat_message('LOKY', str(text), '#00d9ff')
     notify_if_background('VEIO — اكتملت مهمة الدراسة', 'الملخص أو الملف أصبح جاهزًا في المحادثة.')
 
@@ -3566,7 +3452,7 @@ def _confirm_dialog(question):
 
 
 def _on_agent_reply(text):
-    conversation.append({'role': 'assistant', 'content': str(text)})
+    conversation_ref().append({'role': 'assistant', 'content': str(text)})
     add_chat_message('LOKY', str(text), '#00d9ff')
     notify_if_background('VEIO — انتهت المهمة', 'راجع النتيجة في المحادثة.')
 
@@ -3923,7 +3809,7 @@ def _launch_council(task):
         return False
     if not _luna_model_is_ready():
         return False
-    context = '\n'.join(f"{m.get('role')}: {str(m.get('content', ''))[:400]}" for m in conversation[-6:]
+    context = '\n'.join(f"{m.get('role')}: {str(m.get('content', ''))[:400]}" for m in conversation_ref()[-6:]
                         if m.get('role') in ('user', 'assistant'))
     worker = CouncilWorker(task, context)
     council_worker = worker
@@ -3945,7 +3831,7 @@ def _launch_tool_agent(task, mode_decision=None):
         add_chat_message('LOKY', 'مزود النموذج مش جاهز. تحقق من المفتاح في .env (اكتب: حالة مزودي الذكاء).', '#ff7777'); return False
     privacy_local = PARTIAL_FEATURES.state.get('privacy_mode') == 'private'
     level = PARTIAL_FEATURES.state.get('agent_level', 'ask')
-    context = '\n'.join(f"{m.get('role')}: {str(m.get('content', ''))[:400]}" for m in conversation[-6:]
+    context = '\n'.join(f"{m.get('role')}: {str(m.get('content', ''))[:400]}" for m in conversation_ref()[-6:]
                         if m.get('role') in ('user', 'assistant'))
     if mode_decision is not None:
         context += (
@@ -4051,7 +3937,7 @@ def _run_func(fn, start_message='', delay_ms=0, minimize=False):
     worker.progress_ready.connect(lambda t: add_chat_message('LOKY', '⏳ ' + str(t), '#8fd3ff', save=False))
 
     def on_result(text):
-        conversation.append({'role': 'assistant', 'content': str(text)})
+        conversation_ref().append({'role': 'assistant', 'content': str(text)})
         add_chat_message('LOKY', str(text), '#00d9ff')
     worker.result_ready.connect(on_result)
     worker.error_ready.connect(lambda t: add_chat_message('خطأ', str(t), '#ff7777'))
@@ -4177,7 +4063,7 @@ def _launch_media_study(mode, payload):
         return False
     media_study_worker = MediaStudyWorker(mode, payload)
     media_study_worker.result_ready.connect(on_media_study_reply)
-    media_study_worker.error_ready.connect(lambda text: (conversation.append({'role': 'assistant', 'content': 'تعذر تنفيذ المهمة: ' + str(text)}), add_chat_message('خطأ', 'تعذر تنفيذ المهمة: ' + str(text), '#ff7777')))
+    media_study_worker.error_ready.connect(lambda text: (conversation_ref().append({'role': 'assistant', 'content': 'تعذر تنفيذ المهمة: ' + str(text)}), add_chat_message('خطأ', 'تعذر تنفيذ المهمة: ' + str(text), '#ff7777')))
     media_study_worker.finished.connect(lambda: (set_busy(False), finish_attached_files()))
     set_busy(True)
     media_study_worker.start()
@@ -5187,7 +5073,7 @@ def send_message():
             question += '\n\nمحتوى الملفات النصية المرفقة ذات الصلة:\n' + '\n'.join(non_image_text)
         _replace_mirrored_user_turn(visible_message)
         set_busy(True)
-        _vision_system = vision_system_prompt(recent_dialog_digest(conversation[:-1]), _current_attachments_block()) + '\n\n' + mode_decision.guidance
+        _vision_system = vision_system_prompt(recent_dialog_digest(conversation_ref()[:-1]), _current_attachments_block()) + '\n\n' + mode_decision.guidance
         worker = VisionAttachmentWorker([item['path'] for item in image_items], question, API_KEY, _vision_system)
         worker._image_names = [item['name'] for item in image_items]
         worker.result_ready.connect(lambda answer, w=worker: on_vision_reply(answer, getattr(w, '_image_names', [])))
@@ -5523,7 +5409,7 @@ def send_message():
         return
     refresh_system_prompt()
     _replace_mirrored_user_turn(full_message)
-    recent = build_model_context(conversation, message)
+    recent = build_model_context(conversation_ref(), message)
     try:  # توجيه الشخصية الاجتماعية لهذه الرسالة فقط (ما بيتخزنش في تاريخ المحادثة)
         _social_hint = SOCIAL.message_guidance(message)
         if _social_hint and recent:
@@ -7217,7 +7103,7 @@ _bind_windows_status_services(CAPABILITIES=CAPABILITIES,
 _bind_llm_wrappers_services(_MOBILE_PROMPT=_MOBILE_PROMPT,
                    _luna_model_complete=_luna_model_complete,
                    build_system_prompt=build_system_prompt)
-_bind_ui_bridges(CHAT_DATA=CHAT_DATA, LOK=LOK, chat=chat, proactive=proactive,
+_bind_ui_bridges(CHAT_DATA=chat_data(), LOK=LOK, chat=chat, proactive=proactive,
                  window=window, persist_chats=persist_chats,
                  render_message_html=render_message_html,
                  scroll_chat_to_end=scroll_chat_to_end,

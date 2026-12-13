@@ -162,7 +162,7 @@ def test_overview_panel_rows_and_live_sync():
     for label in ('النموذج النشط', 'الذاكرة', 'حالة النظام', 'الخطة'):
         assert label in MAIN
     assert 'sync_overview_panel' in MAIN_DEFS
-    assert 'CHAT_DATA["sessions"]' in MAIN
+    assert 'chat_data()["sessions"]' in MAIN
     # يُستدعى فعليًا في أكثر من موضع تحديث
     assert MAIN.count('sync_overview_panel()') >= 3
 
