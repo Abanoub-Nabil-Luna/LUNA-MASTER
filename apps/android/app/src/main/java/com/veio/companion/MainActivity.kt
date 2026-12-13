@@ -117,16 +117,6 @@ private fun VeioCompanionApp() {
         preferences.edit().putString("server_url", serverUrl).apply()
     }
 
-    LaunchedEffect(token, serverUrl) {
-        if (token.isNotBlank() && serverUrl.isNotBlank()) {
-            try {
-                refreshConnected()
-            } catch (error: Exception) {
-                showStatus(error.message ?: "تعذر تحديث الاتصال.", true)
-            }
-        }
-    }
-
     fun showStatus(message: String, error: Boolean = false) {
         statusText = message
         statusError = error
@@ -289,14 +279,26 @@ private fun VeioCompanionApp() {
                 enabled = !busy,
                 onClick = {
                     launchTask {
-                        withContext(Dispatchers.IO) { api.unpair(serverUrl, token) }
-                        TokenVault.clear(context)
-                        token = ""
-                        deviceId = ""
-                        permissions = DevicePermissions("", emptySet())
-                        messages.clear()
-                        pcStatus = PcStatus(false, false, false)
-                        showStatus("تم فصل هذا الجهاز.")
+                        var serverRevoked = false
+                        try {
+                            withContext(Dispatchers.IO) { api.unpair(serverUrl, token) }
+                            serverRevoked = true
+                        } catch (_: Exception) {
+                            // Local credential removal must remain possible if the
+                            // server token has already been revoked or the server is offline.
+                        } finally {
+                            TokenVault.clear(context)
+                            token = ""
+                            deviceId = ""
+                            permissions = DevicePermissions("", emptySet())
+                            messages.clear()
+                            pcStatus = PcStatus(false, false, false)
+                        }
+                        if (serverRevoked) {
+                            showStatus("تم فصل هذا الجهاز وإلغاء توكنه من VEIO.")
+                        } else {
+                            showStatus("تم حذف التوكن محلياً. تعذر تأكيد الإلغاء من الخادم؛ افصل الجهاز من VEIO على الكمبيوتر أيضاً.", true)
+                        }
                     }
                 }
             ) {
