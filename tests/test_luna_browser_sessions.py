@@ -125,3 +125,21 @@ def test_concurrent_get_returns_one_agent_for_the_same_session(tmp_path):
 
     assert len(created) == 1
     assert all(agent is created[0] for agent in agents)
+
+
+
+def test_app_shutdown_preserves_session_profile_for_the_next_launch(tmp_path):
+    registry = BrowserSessionRegistry(tmp_path / "profiles", FakeAgent)
+    agent = registry.get("persistent-chat")
+    profile = agent.profile_dir
+
+    assert registry.close_all() == 1
+    assert agent.close_calls == 1
+    assert profile.is_dir()
+
+    next_launch = BrowserSessionRegistry(tmp_path / "profiles", FakeAgent)
+    reopened = next_launch.get("persistent-chat")
+    assert reopened.profile_dir == profile
+    assert reopened is not agent
+    assert next_launch.close_owner("persistent-chat") is True
+    assert not profile.exists()
