@@ -38,7 +38,7 @@
 - `loky_compound_commands` — مستورد من خارج core: 1
 - `loky_computer_agent` — مستورد من خارج core: 10
 - `loky_confidence_meter` — مستورد من خارج core: 2
-- `loky_control_sessions` — مستورد من خارج core: 6
+- `loky_control_sessions` — مستورد من خارج core: 7
 - `loky_emotional_intelligence` — مستورد من خارج core: 3
 - `loky_friend` — مستورد من خارج core: 2
 - `loky_gradual_autonomy` — مستورد من خارج core: 2
@@ -80,14 +80,14 @@
 - `loky_safety_net` — مستورد من خارج core: 9
 - `loky_source_rights` — مستورد من خارج core: 2
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 27
+- `luna_gate` — مستورد من خارج core: 28
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_command_risk` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة) — منقول بالكامل (9/9)
 
 - `lok_model_router` — مستورد من خارج core: 7
-- `lok_web` — مستورد من خارج core: 11
+- `lok_web` — مستورد من خارج core: 12
 - `loky_deepeval` — مستورد من خارج core: 2
 - `loky_eval` — مستورد من خارج core: 5
 - `loky_eval_deepeval` — مستورد من خارج core: 2
@@ -112,13 +112,13 @@
 - `loky_release_manager` — مستورد من خارج core: 2
 - `loky_system_registry` — مستورد من خارج core: 3
 - `loky_v5_capabilities` — مستورد من خارج core: 3
-- `luna_capability_runtime` — مستورد من خارج core: 4
+- `luna_capability_runtime` — مستورد من خارج core: 5
 - `luna_system_diagnostics` — مستورد من خارج core: 2
 - `veio_background_jobs` — مستورد من خارج core: 3
 - `veio_session_event_store` — مستورد من خارج core: 4
 - `veio_tool_registry` — مستورد من خارج core: 2
 
-## features (37 وحدة)
+## features (38 وحدة)
 
 - `loky_auto_documentation` — مستورد من خارج core: 1
 - `loky_briefing` — مستورد من خارج core: 2
@@ -154,6 +154,7 @@
 - `loky_unified` — مستورد من خارج core: 4
 - `loky_unified_architecture` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_user_experiment_log` — مستورد من خارج core: 1
+- `luna_git_worktrees` — مستورد من خارج core: 2
 - `veio_durable_runner` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_proactive_v2` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_task_board` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
