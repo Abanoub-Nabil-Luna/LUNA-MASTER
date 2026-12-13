@@ -66,7 +66,10 @@ def main() -> int:
         background.inputs["Strength"].default_value = 0.35
     scene.world = world
 
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    # Blender 4.5 names the realtime engine EEVEE_NEXT; Blender 5.0 merged it
+    # back as BLENDER_EEVEE. Headless hosts without a GPU/OpenGL context fall
+    # back to a CPU Cycles render instead of failing the preview entirely.
+    scene.render.engine = "BLENDER_EEVEE" if bpy.app.version >= (5, 0, 0) else "BLENDER_EEVEE_NEXT"
     scene.eevee.taa_render_samples = 32
     scene.render.resolution_x = 900
     scene.render.resolution_y = 1100
@@ -77,7 +80,13 @@ def main() -> int:
     scene.render.image_settings.color_mode = "RGBA" if output.suffix.lower() == ".png" else "RGB"
     scene.view_settings.view_transform = "AgX"
     output.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.render.render(write_still=True)
+    try:
+        bpy.ops.render.render(write_still=True)
+    except RuntimeError:
+        scene.render.engine = "CYCLES"
+        scene.cycles.device = "CPU"
+        scene.cycles.samples = 32
+        bpy.ops.render.render(write_still=True)
     if not output.is_file() or output.stat().st_size < 10_000:
         raise RuntimeError("Preview render did not create a non-empty image.")
     print(f"Preview saved: {output} ({output.stat().st_size} bytes)")

@@ -21,7 +21,7 @@
 | الخطوة | الأداة | النتيجة |
 |---|---|---|
 | 1. فحص FBX للقراءة فقط | `inspect-metaperson-fbx.py` | شبكة واحدة + هيكل واحد؛ **52/52 ARKit** على أفضل شبكة وجه؛ 0/15 visemes (تُبنى من وصفات ARKit في التحويل) |
-| 2. معاينة مرندرة | `render-fbx-preview.py` | **لم تُنفذ في هذه البيئة** — تتطلب EGL/GPU؛ جزء من القبول البصري على Windows |
+| 2. معاينة مرندرة | `render-fbx-preview.py` | **نُفذت في 13 ديسمبر 2026 على بيئة هيدليس Linux بـbpy 5.0.1** — بعد تكييف السكربت لأسماء المحركات (EEVEE_NEXT في 4.5 → EEVEE في 5.0) مع fallback تلقائي إلى Cycles/CPU عند غياب سياق EGL/GPU. الناتج: `docs/reports/assets/LUNA_ATTRACTOR_PREVIEW_2026-12-13.png` (971KB، 900×1100). القبول البصري الرسمي على Windows يظل قائمًا عبر `LUNA_CHARACTER_DECISION_SESSION_AR.md` |
 | 3. تحويل إلى GLB خام | `convert-attractor-to-luna.py` | نجح؛ 13.21 MiB خام؛ لم يُعدَّل ملف المصدر (SHA-256 قبل/بعد مطابق) |
 | 4. تحسين sparse للـmorphs | `sparsify-morph-targets.mjs` | Blender 4.5 يصدّر الـmorphs sparse أصلًا — أُضيف pass-through يوثق `alreadySparseCount: 67` دون تحويل |
 | 5. تكميم خامات الجلد | `quantize-luna-skin-attributes.mjs` (جديد) | `WEIGHTS_0` من Float32 VEC4 إلى UNSIGNED_BYTE normalized، و`TEXCOORD_0` من Float32 VEC2 إلى UNSIGNED_SHORT normalized؛ توفير 2,821,664 بايت |
