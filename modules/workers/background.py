@@ -507,6 +507,98 @@ class MediaStudyWorker(QThread):
             elif self.mode == 'clear_search_history':
                 study_suite.clear_search_history()
                 result = '## سجل البحث\nتم مسح سجل البحث بالكامل من جهازك.'
+            elif self.mode == 'mock_exam':
+                mock = study_suite.create_mock_exam(subject=self.payload.get('subject', ''),
+                                                    count=int(self.payload.get('count', 10)),
+                                                    minutes=int(self.payload.get('minutes', 20)))
+                preview = []
+                for i, q in enumerate(mock.get('questions', [])[:8], 1):
+                    preview.append(f"{i}. {q.get('question','')}")
+                    for j, option in enumerate(q.get('options', [])):
+                        label = 'أبجدوهـ'[j] if j < 6 else str(j + 1)
+                        preview.append(f"   {label}) {option}")
+                    if q.get('type') == 'true_false':
+                        preview.append('   (اكتب صح أو خطأ)')
+                result = (f"## امتحان تجريبي مؤقت: {mock.get('subject','')}\n"
+                          f"معرّف الامتحان: `{mock['id']}` — المهلة: {mock.get('time_limit_minutes', 20)} دقيقة\n"
+                          f"الأسئلة من اختباراتك السابقة ({len(mock.get('questions', []))} سؤال).\n\n" + '\n'.join(preview) +
+                          '\n\n⏱ لبدء التوقيت اكتب: ابدأ التوقيت ' + mock['id'] +
+                          f"\nثم جاوب خلال {mock.get('time_limit_minutes', 20)} دقيقة والصحح بـ: صحح الاختبار {mock['id']}: 1=ب; 2=صح; ...\n"
+                          'التوقيت موثق بصدق: التصحيح يسجل إن كانت الإجابة في الميعاد أم بعده.')
+            elif self.mode == 'start_mock_exam':
+                mock = study_suite.start_mock_exam(str(self.payload.get('quiz_id', '')).strip())
+                result = (f"## بدأ التوقيت ⏱\nالامتحان: {mock.get('source_name','')}\n"
+                          f"المهلة: {mock.get('time_limit_minutes', 20)} دقيقة — سلّم قبل: {mock.get('deadline', '')[:16]}\n"
+                          f"اكتب إجاباتك ثم صحح بـ: صحح الاختبار {mock['id']}: 1=ب; 2=صح; ...")
+            elif self.mode == 'question_variants':
+                data = study_suite.make_question_variants(str(self.payload.get('quiz_id', '')).strip(),
+                                                          per_question=int(self.payload.get('per_question', 1)))
+                lines = []
+                for i, v in enumerate(data['variants'], 1):
+                    lines.append(f"{i}. {v.get('question','')}")
+                    for j, option in enumerate(v.get('options', [])):
+                        label = 'أبجدوهـ'[j] if j < 6 else str(j + 1)
+                        lines.append(f"   {label}) {option}")
+                result = ('## بدائل أسئلة (نفس المفهوم بصياغة مختلفة)\n' + '\n'.join(lines) +
+                          '\n\nالبديل يختبر فهمك لا حفظك للسؤال الأصلي — جرّب تجاوب عليها بنفسك.')
+            elif self.mode == 'search_notes':
+                hits = study_suite.search_notes(self.payload.get('question', ''))
+                if not hits:
+                    result = 'لم أجد شيئًا في ملاحظاتك عن ده. اعمل ملاحظات كورنيل من ملفك الأول.'
+                else:
+                    result = ('## نتائج من ملاحظاتك\n' + '\n\n'.join(
+                        f"**{h['name']}**\n{h['excerpt']}" for h in hits))
+            elif self.mode == 'search_tutor':
+                hits = study_suite.search_tutor_history(self.payload.get('question', ''))
+                if not hits:
+                    result = 'مفيش جلسات معلّم سابقة فيها الموضوع ده. ابدأ جلسة بـ: درّسني: نص المسألة.'
+                else:
+                    result = ('## نتائج من جلسات المعلّم السابقة\n' + '\n\n'.join(
+                        f"**{h['name']}**\n{h['excerpt']}" for h in hits))
+            elif self.mode == 'anki_export':
+                path = study_suite.export_anki_tsv(media_tools.output_dir / f"anki_{datetime.now():%Y%m%d_%H%M%S}.tsv",
+                                                   subject=self.payload.get('subject', ''))
+                result = ('## تصدير Anki\nتم حفظ البطاقات بصيغة Anki النصية (TSV) — '
+                          'استوردها من Anki: File → Import.\n\n📊 ' + self._link(path, 'فتح ملف Anki') +
+                          '\n\nجدولة المراجعة في VEIO تفضل FSRS المحلي — التصدير للتوافق مش للهجرة.')
+            elif self.mode == 'pack_export':
+                subject = str(self.payload.get('subject', '')).strip()
+                if subject.lower() in {'عام', 'كل المواد', 'all'}:
+                    subject = ''
+                path = study_suite.export_content_pack(media_tools.output_dir / f"pack_{datetime.now():%Y%m%d_%H%M%S}.json",
+                                                       subject=subject)
+                result = ('## حزمة محتوى\nالحزمة فيها المصادر والبطاقات فقط — **بدون** بياناتك الشخصية '
+                          '(ملف المتعلم/الإجابات/الجلسات مش بتتصدّر).\n\n📦 ' + self._link(path, 'فتح ملف الحزمة') +
+                          '\n\nمشاركتها آمنة: أي حد يستوردها هيحصل على المحتوى وحده.')
+            elif self.mode == 'pack_import':
+                pack_input = self.payload.get('path') or ''
+                if not pack_input and str(self.payload.get('text') or '').strip().startswith('{'):
+                    try:
+                        pack_input = json.loads(str(self.payload['text']))
+                    except ValueError:
+                        pack_input = ''
+                stats = study_suite.import_content_pack(pack_input)
+                result = (f"## استيراد حزمة محتوى\nتم استيراد {stats['sources']} مصدر و{stats['flashcards']} بطاقة "
+                          f"(مادة: {stats['subject']}). البطاقات المستوردة مستحقة للمراجعة الآن.")
+            elif self.mode == 'semantic_status':
+                status = study_suite.semantic_status()
+                result = ('## البحث الدلالي\n' + ('✅ مفعّل' if status.get('enabled') else '⛔ ' + status.get('reason', '')) +
+                          '\n\nالبحث النصي الهجين (BM25 + trigram + اقتباس حرفي) شغال كامل بدون أي نموذج.')
+            elif self.mode == 'knowledge_map':
+                km = study_suite.knowledge_map_summary()
+                if not km.get('relations') and not km.get('weak_order'):
+                    result = ('## خريطة المعرفة\nالخريطة فاضية لسه — اربط موضوعات بـ: اربط: الجبر قبل التفاضل، '
+                              'واسأل: نقاط ضعفي لترتيب المراجعة.')
+                else:
+                    lines = [f"العقد: {km['node_count']} — العلاقات: {km['relation_count']}"]
+                    if km.get('relations'):
+                        lines.append('\n**العلاقات:**')
+                        lines += [f"• {r['from']} —{r['relation']}→ {r['to']}" for r in km['relations'][:12]]
+                    if km.get('weak_order'):
+                        lines.append('\n**ترتيب مراجعة نقاط الضعف (المتطلب قبل التابع):**')
+                        lines += [f"{i}. {w['subject']}: {w['topic']} (إتقان {w['mastery']}%)"
+                                  for i, w in enumerate(km['weak_order'], 1)]
+                    result = '## خريطة المعرفة\n' + '\n'.join(lines)
             elif self.mode == 'review_due':
                 cards = study_suite.list_flashcards(due_only=True)
                 _total_due = len(cards)

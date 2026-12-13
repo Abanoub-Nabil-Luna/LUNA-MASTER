@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import random
 import json
 import re
 import time
@@ -1671,27 +1672,353 @@ class StudySuite:
                                 "correct_answer": correct_answer, "explanation": question.get("explanation", "")})
                 # إجابات الاختبار مستقلة بتعريفها (بلا تلميح) — تُغذّي ملف التعلّم مباشرة،
                 # والخطأ يتحول إلى بطاقة مراجعة مستحقة الآن وخط في دفتر الفجوات.
-                # المادة والمعرّف يأتيان من الاختبار نفسه فلا تختلط نتائج مادتين.
+                # المادة والمعرّف يأتيان من مصدر السؤال نفسه (أسئلة الامتحان
+                # التجريبي تحتفظ بمادتها الأصلية) فلا تختلط نتائج مادتين.
                 _topic = str(question.get("topic") or question["question"][:100])
+                _q_subject = str(question.get("origin_subject") or quiz_subject)
+                _q_source = str(question.get("origin_source") or quiz_source)
                 self.record_answer(_topic, question["question"], "independent", bool(ok),
-                                   subject=quiz_subject, source_id=quiz_source,
+                                   subject=_q_subject, source_id=_q_source,
                                    question_type=qtype)
                 if not ok:
                     self.record_error_flashcard(_topic, question["question"], str(correct_answer)[:1400],
-                                                source_id=quiz_source, subject=quiz_subject,
+                                                source_id=_q_source, subject=_q_subject,
                                                 error_type=str(qtype))
-                    gap_rows.append({"id": uuid.uuid4().hex[:12], "source_id": quiz.get("source_id", ""),
-                                     "quiz_id": quiz_id, "subject": quiz_subject,
+                    gap_rows.append({"id": uuid.uuid4().hex[:12], "source_id": _q_source,
+                                     "quiz_id": quiz_id, "subject": _q_subject,
                                      "topic": question.get("topic") or question["question"][:100],
                                      "question": question["question"][:300],
                                      "created_at": datetime.now().astimezone().isoformat(timespec="seconds")})
         result = {"score": correct, "auto_graded": auto_graded, "total": len(quiz.get("questions", [])),
                   "percent": round(correct * 100 / auto_graded, 1) if auto_graded else None,
                   "details": details, "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        deadline = str(quiz.get("deadline") or "")
+        if deadline:
+            late = datetime.now().astimezone() > _parse_dt(deadline)
+            result["on_time"] = not late
+            result["time_note"] = ("سلّمت في الميعاد." if not late else
+                                   f"سلّمت بعد المهلة ({quiz.get('time_limit_minutes', 0)} دقيقة) — النتيجة موثقة بأنها متأخرة.")
         quiz.setdefault("attempts", []).append({k: v for k, v in result.items() if k != "details"})
         self._save_rows("quizzes", quizzes)
         self._save_rows("learning_gaps", gap_rows[-2000:])
         return result
+
+    # ---------------------------------------------------------------- امتحان تجريبي مؤقت
+    def create_mock_exam(self, subject: str = "", count: int = 15, minutes: int = 20) -> dict[str, Any]:
+        """امتحان تجريبي مؤقت: أسئلة مختلطة من اختباراتك السابقة في المادة بمهلة زمنية.
+
+        بلا اختبارات سابقة يرفض بصدد ويطلب عمل اختبار من الملف أولًا. أسئلة
+        الامتحان تحتفظ بمصدرها ومادتها الأصلية فلا تختلط النتائج بين المواد.
+        التوقيت يوثّق بصدق عند التصحيح (في الميعاد/متأخر) — التطبيق المحلي لا
+        يستطيع منعك من الاستمرار بعد انتهاء الوقت، فيسجل الالتزام لا ي ادّعيه."""
+        from study_assessment_engine import filter_valid_questions
+        count = max(3, min(int(count), 30))
+        minutes = max(1, min(int(minutes), 180))
+        subject = str(subject or "").strip()[:100]
+        pool: list[dict[str, Any]] = []
+        for quiz in self._rows("quizzes"):
+            if subject and str(quiz.get("subject") or "") != subject:
+                continue
+            if str(quiz.get("kind") or "") == "mock":
+                continue
+            for question in quiz.get("questions", []):
+                enriched = {**question,
+                            "origin_subject": str(quiz.get("subject") or ""),
+                            "origin_source": str(quiz.get("source_id") or "")}
+                pool.append(enriched)
+        pool, _ = filter_valid_questions(pool)
+        if len(pool) < 3:
+            raise StudySuiteError("مفيش أسئلة كفاية من اختباراتك السابقة لامتحان تجريبي. اعمل اختبار من ملفك الأول.")
+        rng = random.Random(uuid.uuid4().hex)
+        rng.shuffle(pool)
+        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        quiz = {"id": uuid.uuid4().hex[:12], "source_id": "", "source_name": f"امتحان تجريبي: {subject or 'كل المواد'}",
+                "subject": subject or "عام", "difficulty": "مختلط", "kind": "mock",
+                "time_limit_minutes": minutes, "started_at": "", "deadline": "",
+                "question_types": list(dict.fromkeys(q.get("type", "mcq") for q in pool[:count])),
+                "questions": pool[:count], "created_at": now, "attempts": []}
+        self._save_rows("quizzes", self._rows("quizzes") + [quiz])
+        return quiz
+
+    def start_mock_exam(self, quiz_id: str) -> dict[str, Any]:
+        """بدء توقيت امتحان تجريبي: يختم وقت البداية وميعاد التسليم في الاختبار."""
+        quizzes = self._rows("quizzes")
+        quiz = next((x for x in quizzes if x.get("id") == quiz_id), None)
+        if not quiz:
+            raise StudySuiteError("الامتحان التجريبي غير موجود.")
+        if str(quiz.get("kind") or "") != "mock":
+            raise StudySuiteError("ده مش امتحان تجريبي مؤقت.")
+        started = datetime.now().astimezone()
+        quiz["started_at"] = started.isoformat(timespec="seconds")
+        quiz["deadline"] = (started + timedelta(minutes=int(quiz.get("time_limit_minutes", 20)))
+                            ).isoformat(timespec="seconds")
+        self._save_rows("quizzes", quizzes)
+        return quiz
+
+    # ---------------------------------------------------------------- بدائل الأسئلة
+    def make_question_variants(self, quiz_id: str, per_question: int = 1) -> dict[str, Any]:
+        """بدائل أسئلة من نفس المصدر لنفس الموضوع — تدريب على الفهم لا حفظ السؤال.
+
+        كل بديل من نص المصدر نفسه (محليًا بلا نموذج)، بجملة أو مصطلح مختلف،
+        وموسوم بـvariant_of لسؤاله الأصلي. بلا مصدر (امتحان تجريبي) يرفض بصدق."""
+        quizzes = self._rows("quizzes")
+        quiz = next((x for x in quizzes if x.get("id") == quiz_id), None)
+        if not quiz:
+            raise StudySuiteError("الاختبار غير موجود.")
+        source = self.get_source(str(quiz.get("source_id") or ""))
+        if not source:
+            raise StudySuiteError("الاختبار ده مش مربوط بمصدر، فمفيش نص نبني منه بدائل.")
+        per_question = max(1, min(int(per_question), 3))
+        existing = {_norm(str(q.get("question", ""))) for q in quiz.get("questions", [])}
+        variants: list[dict[str, Any]] = []
+        for question in quiz.get("questions", []):
+            # البديل يغيّر صيغة السؤال لا مجرد ترتيب الخيارات: اختيار ↔ أكمل
+            # الفراغ — نقل المعرفة بين تذكّر واستدعاء، من نص المصدر نفسه.
+            variant_type = "fill_blank" if str(question.get("type")) == "mcq" else "mcq"
+            base = str(question.get("question", "")) + str(question.get("topic", ""))
+            built: list[dict[str, Any]] = []
+            for turn in range(4):
+                built.extend(local.make_quiz_questions(source["text"], per_question + 2,
+                                                       [variant_type], seed=f"{base}-{turn}"))
+                if sum(1 for q in built if _norm(q.get("question", "")) not in existing) >= per_question:
+                    break
+            fresh = [q for q in built if _norm(q.get("question", "")) not in existing]
+            for variant in fresh[:per_question]:
+                existing.add(_norm(variant.get("question", "")))
+                variants.append({**variant, "topic": question.get("topic", variant.get("topic", "")),
+                                 "variant_of": question.get("question", ""),
+                                 "difficulty": quiz.get("difficulty", "متوسط")})
+        quiz["variants"] = variants[:40]
+        self._save_rows("quizzes", quizzes)
+        if not variants:
+            raise StudySuiteError("المصدر قصير فمقدرش أطلع بدائل بصيغة مختلفة عن أسئلة الاختبار.")
+        return {"quiz_id": quiz_id, "variants": variants}
+
+    # ---------------------------------------------------------------- بحث الملاحظات وسجل المعلّم
+    def _aux_digest(self, kind: str) -> str:
+        return hashlib.sha1(json.dumps(self._rows("notes" if kind == "note" else "tutor_sessions"),
+                                       ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
+
+    def _ensure_aux_indexed(self) -> bool:
+        """فهرسة الملاحظات وجلسات المعلّم في نفس الفهرس الدائم (نوع كيان مستقل)."""
+        index = self._search_index
+        if index is None:
+            return False
+        try:
+            for kind in ("note", "tutor"):
+                digest = self._aux_digest(kind)
+                if index.content_hash(f"__all__", kind) == digest:
+                    continue
+                if kind == "note":
+                    for note in self._rows("notes"):
+                        texts = [str(note.get("title", "") or note.get("source_name", "")),
+                                 str(note.get("summary", ""))]
+                        texts += [str(x) for x in note.get("cues", [])]
+                        texts += [str(x) for x in note.get("notes", [])]
+                        chunks = [{"chunk": i + 1, "page": None, "text": t}
+                                  for i, t in enumerate(x for x in texts if x.strip())]
+                        if chunks:
+                            index.index_source(f"note:{note.get('id', '')}", chunks,
+                                               digest, kind="note")
+                else:
+                    for session in self._rows("tutor_sessions"):
+                        texts = [str(session.get("question", "")), str(session.get("answer", ""))]
+                        for step in session.get("steps", []):
+                            texts.append(str(step.get("explanation", "")))
+                        chunks = [{"chunk": i + 1, "page": None, "text": t}
+                                  for i, t in enumerate(x for x in texts if x.strip())]
+                        if chunks:
+                            index.index_source(f"tutor:{session.get('id', '')}", chunks,
+                                               digest, kind="tutor")
+                self._save_aux_hashes(index, kind, digest)
+            return True
+        except Exception as exc:  # noqa: BLE001 - فشل فهرسة المساعدات لا يكسر البحث
+            self.search_index_error = f"{type(exc).__name__}: {str(exc)[:120]}"
+            return False
+
+    def _save_aux_hashes(self, index: Any, kind: str, digest: str) -> None:
+        try:
+            with index._lock:
+                index._conn.execute(
+                    "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
+                    (f"hash:{kind}:__all__", digest))
+                index._conn.commit()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _aux_names(self, kind: str) -> dict[str, str]:
+        if kind == "note":
+            return {f"note:{n.get('id', '')}": f"ملاحظات: {n.get('title') or n.get('source_name', '')}"
+                    for n in self._rows("notes")}
+        return {f"tutor:{s.get('id', '')}": f"جلسة معلّم: {str(s.get('question', ''))[:60]}"
+                for s in self._rows("tutor_sessions")}
+
+    def _aux_search(self, query: str, kind: str, limit: int = 5) -> list[dict[str, Any]]:
+        query_tokens = [t for t in _tokens(query) if len(t) >= 3]
+        if not query_tokens:
+            return []
+        limit = max(1, min(int(limit), 12))
+        if self._ensure_aux_indexed() and self._search_index is not None:
+            hits = self._search_index.search(query, limit, kinds=(kind,))
+            names = self._aux_names(kind)
+            hits = [h for h in hits if h["source_id"] in names]
+            return [{"ref_id": h["source_id"], "name": names.get(h["source_id"], ""),
+                     "text": str(h.get("text", "")), "excerpt": str(h.get("text", ""))[:600],
+                     "score": h.get("score", 0.0)} for h in hits]
+        # مسار احتياطي بسيط بلا فهرس (نفس قاعدة كلمات الوقف).
+        rows = self._rows("notes" if kind == "note" else "tutor_sessions")
+        scored: list[dict[str, Any]] = []
+        names = self._aux_names(kind)
+        for row in rows:
+            key = f"{kind}:{row.get('id', '')}"
+            texts = []
+            if kind == "note":
+                texts = [str(row.get("title", "")), str(row.get("summary", ""))] + \
+                        [str(x) for x in row.get("notes", [])] + [str(x) for x in row.get("cues", [])]
+            else:
+                texts = [str(row.get("question", "")), str(row.get("answer", ""))] + \
+                        [str(s.get("explanation", "")) for s in row.get("steps", [])]
+            blob = " ".join(texts)
+            counts = Counter(_tokens(blob))
+            matched = [t for t in query_tokens if counts.get(t, 0) > 0]
+            if matched:
+                scored.append({"ref_id": key, "name": names.get(key, ""),
+                               "text": blob, "excerpt": blob[:600],
+                               "score": float(len(matched))})
+        scored.sort(key=lambda x: -x["score"])
+        return scored[:limit]
+
+    def search_notes(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
+        return self._aux_search(query, "note", limit)
+
+    def search_tutor_history(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
+        return self._aux_search(query, "tutor", limit)
+
+    # ---------------------------------------------------------------- تصدير Anki
+    def export_anki_tsv(self, target: str | Path, subject: str = "") -> Path:
+        """تصدير البطاقات بصيغة Anki نصية (TSV) — الوجه/الظهر/وسوم.
+
+        صيغة استيراد Anki الرسمية للملفات النصية مع ترويسة #separator و#html،
+        ومحرك الجدولة يبقى FSRS المحلي — التصدير للتوافق لا للهجرة."""
+        path = Path(target).expanduser().resolve()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        subject = str(subject or "").strip()[:100]
+        cards = [c for c in self._rows("flashcards") if c.get("question")]
+        if subject:
+            cards = [c for c in cards if str(c.get("subject") or "") == subject]
+        if not cards:
+            raise StudySuiteError("مفيش بطاقات للتصدير" + (f" في مادة {subject}." if subject else "."))
+        with path.open("w", encoding="utf-8", newline="") as stream:
+            stream.write("#separator:tab\n#html:false\n#tags column:3\n")
+            for card in cards:
+                tags = " ".join(x for x in (str(card.get("subject") or "").replace(" ", "_"),
+                                            str(card.get("topic") or "").replace(" ", "_")) if x and x != "_")
+                front = str(card.get("question", "")).replace("\t", " ").replace("\n", "<br>")
+                back = str(card.get("answer", "")).replace("\t", " ").replace("\n", "<br>")
+                stream.write(f"{front}\t{back}\t{tags}\n")
+        return path
+
+    # ---------------------------------------------------------------- حزم المحتوى
+    PACK_VERSION = 1
+
+    def export_content_pack(self, target: str | Path, subject: str = "") -> Path:
+        """حزمة محتوى قابلة للمشاركة: مصادر وبطاقات مادة (أو كل المواد) بلا أي
+        بيانات شخصية — لا ملف متعلم ولا إجابات ولا جلسات ولا مسارات ملفات."""
+        import json as _json
+        subject = str(subject or "").strip()[:100]
+        sources = [s for s in self._rows("sources")
+                   if not subject or str(s.get("subject") or "") == subject]
+        if not sources:
+            raise StudySuiteError("مفيش مصادر" + (f" في مادة {subject}" if subject else "") + " لتصديرها في حزمة.")
+        source_ids = {str(s.get("id", "")) for s in sources}
+        cards = [{"question": c.get("question"), "answer": c.get("answer"),
+                  "topic": c.get("topic"), "kind": c.get("kind", "review"),
+                  "error_type": c.get("error_type", ""),
+                  "source_name": next((src.get("name") for src in sources
+                                       if src.get("id") == c.get("source_id")), "")}
+                 for c in self._rows("flashcards") if c.get("source_id") in source_ids]
+        pack = {"pack": "veio_content_pack", "version": self.PACK_VERSION,
+                "subject": subject or "عام", "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "sources": [{"name": s.get("name"), "text": s.get("text"),
+                             "subject": s.get("subject") or subject or "عام"} for s in sources],
+                "flashcards": cards}
+        path = Path(target).expanduser().resolve()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(_json.dumps(pack, ensure_ascii=False, indent=1), encoding="utf-8")
+        return path
+
+    def import_content_pack(self, pack_path: str | Path | dict[str, Any]) -> dict[str, Any]:
+        """استيراد حزمة محتوى: مصادر كاملة وبطاقاتها مستحقة فورًا — المحلي أصلًا.
+
+        الحزمة بلا بيانات شخصية بحكم التصميم، والاستيراد يفحص النوع والإصدار
+        ويرفض الحزم الفاسدة برسالة واضحة دون كسر مكتبتك."""
+        import json as _json
+        if isinstance(pack_path, dict):
+            pack = pack_path
+        else:
+            path = Path(pack_path).expanduser().resolve()
+            if not path.is_file():
+                raise StudySuiteError("ملف الحزمة غير موجود.")
+            try:
+                pack = _json.loads(path.read_text(encoding="utf-8"))
+            except (ValueError, OSError) as exc:
+                raise StudySuiteError(f"الحزمة تالفة أو مش JSON سليم: {type(exc).__name__}") from exc
+        if pack.get("pack") != "veio_content_pack":
+            raise StudySuiteError("الملف مش حزمة محتوى VEIO.")
+        if int(pack.get("version", 0)) > self.PACK_VERSION:
+            raise StudySuiteError("إصدار الحزمة أحدث من نسختك — حدّث التطبيق أولًا.")
+        imported_sources = 0
+        imported_cards = 0
+        for entry in pack.get("sources", []):
+            text = str(entry.get("text") or "").strip()
+            if len(text) < 20:
+                continue
+            self.import_source(str(entry.get("name") or "مادة الحزمة"), text,
+                               subject=str(entry.get("subject") or pack.get("subject") or "عام"))
+            imported_sources += 1
+        for card in pack.get("flashcards", []):
+            question = str(card.get("question") or "").strip()
+            answer = str(card.get("answer") or "").strip()
+            if not question or not answer:
+                continue
+            match = next((s for s in self._rows("sources")
+                          if s.get("name") == card.get("source_name")), None)
+            self.record_error_flashcard(str(card.get("topic") or "حزمة مستوردة"), question, answer,
+                                        source_id=str(match.get("id")) if match else "",
+                                        subject=str(match.get("subject") or pack.get("subject") or "عام"),
+                                        error_type=str(card.get("error_type") or "pack"))
+            imported_cards += 1
+        return {"sources": imported_sources, "flashcards": imported_cards,
+                "subject": str(pack.get("subject") or "")}
+
+    # ---------------------------------------------------------------- حالة البحث الدلالي (اختياري بصدق)
+    def semantic_status(self) -> dict[str, Any]:
+        """حالة طبقة البحث الدلالي — اختيارية ومعطلة افتراضيًا بصدق.
+
+        لا نماذج تُنزَّل ولا بيانات تُرسل: تفعيلها يحتاج نموذج embeddings محلي
+        يوفره المستخدم صراحة، والبحث النصي الهجين يعمل كاملًا بدونه."""
+        return {"available": False, "enabled": False,
+                "reason": "الطبقة الدلالية اختيارية وتتطلب نموذج embeddings محلي تختاره أنت — "
+                          "غير مفعّلة افتراضيًا حفاظًا على الخصوصية وذاكرة الجهاز. "
+                          "البحث النصي الهجين (BM25 + trigram + اقتباس) يعمل كاملًا بدونها."}
+
+    # ---------------------------------------------------------------- خريطة المعرفة (ملخص)
+    def knowledge_map_summary(self) -> dict[str, Any]:
+        """ملخص خريطة المعرفة: العقد والعلاقات وترتيب الدراسة للمواضيع الضعيفة."""
+        graph = self.knowledge_graph()
+        rows = graph.to_rows()
+        labels = {r.get("id", ""): f"{r.get('subject', '')}: {r.get('topic', '')}" for r in rows}
+        relations = [{"from": labels.get(r.get("id", ""), ""), "relation": edge.get("relation", ""),
+                      "to": labels.get(edge.get("target", ""), edge.get("target", ""))}
+                     for r in rows for edge in r.get("edges", [])]
+        weak = self.weak_topics(limit=8)
+        ordered = graph.study_order(weak)
+        return {"node_count": len(rows),
+                "relation_count": len(relations),
+                "relations": relations[:30],
+                "weak_order": [{"subject": w.get("subject", ""), "topic": w.get("topic", ""),
+                                "mastery": w.get("mastery", 0)}
+                               for w in ordered[:8]]}
 
     # ---------------------------------------------------------------- المنهج (الثانوية العامة)
     def set_curriculum(self, track: str) -> dict[str, Any]:

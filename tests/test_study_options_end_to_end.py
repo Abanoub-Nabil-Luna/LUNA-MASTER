@@ -73,6 +73,9 @@ DIALOG_PROMPTS = {
     "__source_question__": "اسأل من الملف: ما وظيفة الكلوروفيل؟",
     "__compare__": "قارن بين مفهومين: الميتوكوندريا | النواة",
     "__notebook_create__": "دفتر دراسة: أحياء",
+    "__search_notes__": "ابحث في ملاحظاتي عن الطاقة",
+    "__search_tutor__": "ابحث في جلسات المعلّم عن القوة",
+    "__pack_export__": "صدّر حزمة دراسية عام",
     "__graph_link__": "اربط: الجبر قبل التفاضل",
     "__plan__": f"خطة مذاكرة: أحياء | البناء الضوئي، النواة | {SOON} | 60",
 }
@@ -86,7 +89,9 @@ EXPECTED_MODE = {
     "__source_question__": "ask_sources", "__compare__": "compare_concepts",
     "__notebook_create__": "notebook_create", "__graph_link__": "graph_link",
     "نقاط ضعفي": "graph_order", "__plan__": "plan",
-    "سجل بحثي": "search_history",
+    "سجل بحثي": "search_history", "خريطة المعرفة": "knowledge_map",
+    "__search_notes__": "search_notes", "__search_tutor__": "search_tutor",
+    "__pack_export__": "pack_export",
 }
 SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعمل ملخص صوتي",
         "تقييم المستوى", "تحدي اليوم", "إجابات التحدي", "حصاد اليوم",
@@ -94,7 +99,10 @@ SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعم�
         "حدّث خطتي",
         # need learner evidence or a completed tutor session first —
         # covered by their own tests in test_assessment_engine.py
-        "__teachback__", "اختبار تكيفي 10 أسئلة", "دربني على أخطائي"}
+        "__teachback__", "اختبار تكيفي 10 أسئلة", "دربني على أخطائي",
+        # need prior quizzes/cards or an attached pack file —
+        # covered by tests/test_study_packaging.py
+        "امتحان تجريبي 10 أسئلة في 20 دقيقة", "صدّر بطاقاتي Anki", "__pack_import__"}
 
 
 def test_every_menu_item_is_routed_to_a_real_mode(app):

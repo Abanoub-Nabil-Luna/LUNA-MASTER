@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
 
 # تطبيع عربي أخف من _norm الكامل: نحافظ على الكلمات لكن نوحّد الهمزات والتاء
 # ونحذف التشكيل — فبحث «أحمد» يطابق «أَحْمَد» و«احمد»، و«مدرسة» تطابق «مدرسه».
@@ -79,13 +79,14 @@ class SearchIndex:
             self._conn.executescript("""
                 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
                 CREATE TABLE IF NOT EXISTS chunks (
+                    kind TEXT NOT NULL DEFAULT 'source',
                     source_id TEXT NOT NULL,
                     chunk_no INTEGER NOT NULL,
                     page INTEGER,
                     text TEXT NOT NULL,
-                    PRIMARY KEY (source_id, chunk_no));
+                    PRIMARY KEY (kind, source_id, chunk_no));
                 CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
-                    text, source_id UNINDEXED, chunk_no UNINDEXED, page UNINDEXED);
+                    text, kind UNINDEXED, source_id UNINDEXED, chunk_no UNINDEXED, page UNINDEXED);
             """)
             # طبقة fuzzy اختيارية: trigram يطابق أجزاء الكلمات (سوابق مثل «وال»
             # وأخطاء داخلية) التي لا تغطيها مطابقة البادئة. إن لم تتوفر في نسخة
@@ -93,7 +94,7 @@ class SearchIndex:
             try:
                 self._conn.execute(
                     "CREATE VIRTUAL TABLE chunks_tri USING fts5("
-                    "text, source_id UNINDEXED, chunk_no UNINDEXED, page UNINDEXED, "
+                    "text, kind UNINDEXED, source_id UNINDEXED, chunk_no UNINDEXED, page UNINDEXED, "
                     "tokenize='trigram')")
                 self.trigram_available = True
             except sqlite3.Error:
@@ -110,55 +111,53 @@ class SearchIndex:
             pass
 
     def index_source(self, source_id: str, chunks: Iterable[dict[str, Any]],
-                     content_hash: str = "") -> int:
-        """فهرسة مقاطع مصدر واحد تزايديًا: الحذف القديم ثم الإدراج، دفعة واحدة."""
-        rows = [(str(source_id), int(c.get("chunk", 0)), c.get("page"),
+                     content_hash: str = "", kind: str = "source") -> int:
+        """فهرسة مقاطع كيان واحد (مصدر/ملاحظة/جلسة معلّم) تزايديًا بدفعة واحدة."""
+        kind = str(kind or "source")
+        rows = [(kind, str(source_id), int(c.get("chunk", 0)), c.get("page"),
                  normalize_arabic(str(c.get("text", ""))))
                 for c in chunks if str(c.get("text", "")).strip()]
-        fts_rows = [(text, sid, no, page) for (sid, no, page, text) in rows]
+        fts_rows = [(text, kd, sid, no, page) for (kd, sid, no, page, text) in rows]
         with self._lock:
             self._conn.execute("BEGIN")
             try:
-                self._conn.execute("DELETE FROM chunks WHERE source_id=?", (str(source_id),))
-                self._conn.execute("DELETE FROM chunks_fts WHERE source_id=?", (str(source_id),))
-                if self.trigram_available:
-                    self._conn.execute("DELETE FROM chunks_tri WHERE source_id=?", (str(source_id),))
+                for table in ("chunks", "chunks_fts") + (("chunks_tri",) if self.trigram_available else ()):
+                    self._conn.execute(f"DELETE FROM {table} WHERE kind=? AND source_id=?", (kind, str(source_id)))
                 self._conn.executemany(
-                    "INSERT INTO chunks (source_id, chunk_no, page, text) VALUES (?,?,?,?)", rows)
+                    "INSERT INTO chunks (kind, source_id, chunk_no, page, text) VALUES (?,?,?,?,?)", rows)
                 self._conn.executemany(
-                    "INSERT INTO chunks_fts (text, source_id, chunk_no, page) VALUES (?,?,?,?)", fts_rows)
+                    "INSERT INTO chunks_fts (text, kind, source_id, chunk_no, page) VALUES (?,?,?,?,?)", fts_rows)
                 if self.trigram_available:
                     self._conn.executemany(
-                        "INSERT INTO chunks_tri (text, source_id, chunk_no, page) VALUES (?,?,?,?)", fts_rows)
+                        "INSERT INTO chunks_tri (text, kind, source_id, chunk_no, page) VALUES (?,?,?,?,?)", fts_rows)
                 self._conn.execute(
                     "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
-                    (f"hash:{source_id}", content_hash))
+                    (f"hash:{kind}:{source_id}", content_hash))
                 self._conn.execute(
                     "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
-                    (f"indexed_at:{source_id}", datetime.now(timezone.utc).isoformat(timespec="seconds")))
+                    (f"indexed_at:{kind}:{source_id}", datetime.now(timezone.utc).isoformat(timespec="seconds")))
                 self._conn.commit()
             except sqlite3.Error:
                 self._conn.rollback()
                 raise
         return len(rows)
 
-    def remove_source(self, source_id: str) -> None:
+    def remove_source(self, source_id: str, kind: str = "source") -> None:
         with self._lock:
-            self._conn.execute("DELETE FROM chunks WHERE source_id=?", (str(source_id),))
-            self._conn.execute("DELETE FROM chunks_fts WHERE source_id=?", (str(source_id),))
-            if self.trigram_available:
-                self._conn.execute("DELETE FROM chunks_tri WHERE source_id=?", (str(source_id),))
-            self._conn.execute("DELETE FROM meta WHERE key=?", (f"hash:{source_id}",))
-            self._conn.execute("DELETE FROM meta WHERE key=?", (f"indexed_at:{source_id}",))
+            for table in ("chunks", "chunks_fts") + (("chunks_tri",) if self.trigram_available else ()):
+                self._conn.execute(f"DELETE FROM {table} WHERE kind=? AND source_id=?", (str(kind), str(source_id)))
+            self._conn.execute("DELETE FROM meta WHERE key=?", (f"hash:{kind}:{source_id}",))
+            self._conn.execute("DELETE FROM meta WHERE key=?", (f"indexed_at:{kind}:{source_id}",))
             self._conn.commit()
 
-    def content_hash(self, source_id: str) -> str | None:
+    def content_hash(self, source_id: str, kind: str = "source") -> str | None:
         row = self._conn.execute("SELECT value FROM meta WHERE key=?",
-                                 (f"hash:{source_id}",)).fetchone()
+                                 (f"hash:{kind}:{source_id}",)).fetchone()
         return row[0] if row else None
 
     def indexed_source_count(self) -> int:
-        row = self._conn.execute("SELECT COUNT(DISTINCT source_id) FROM chunks").fetchone()
+        row = self._conn.execute(
+            "SELECT COUNT(DISTINCT source_id) FROM chunks WHERE kind='source'").fetchone()
         return int(row[0]) if row else 0
 
     @staticmethod
@@ -180,21 +179,22 @@ class SearchIndex:
         return " OR ".join(dict.fromkeys(parts))
 
     def search(self, query: str, limit: int = 6,
-               source_ids: set[str] | None = None) -> list[dict[str, Any]]:
+               source_ids: set[str] | None = None,
+               kinds: tuple[str, ...] | None = None) -> list[dict[str, Any]]:
         """بحث هجين محلي بدمج RRF لثلاث إشارات مرتبة:
         1) مطابقة الكلمات/البادئات (BM25) — الإشارة الأساسية.
         2) الطبقة الضبابية trigram (أجزاء الكلمات والأخطاء الداخلية).
         3) العبارة الحرفية الكاملة (اقتباس دقيق من سؤال المستخدم).
 
-        الدمج Reciprocal Rank Fusion (k=60) على الترتيب لا على الدرجات الخام،
-        فمقطع يظهر في إشارتين يتقدم على مقطع في واحدة مهما اختلفت مقاييس
-        الدرجات. بلا نتائج من كل الإشارات يعيد قائمة فارغة بصدق."""
+        kinds يقصّر النتائج على نوع كيان (مصدر/ملاحظة/جلسة معلّم) — بلا
+        قيمة يبحث في المصادر فقط حفاظًا على سلوك البحث الحالي."""
         expression = query_expression(query)
         if not expression:
             return []
         scope = source_ids if (source_ids is not None and source_ids) else None
         if source_ids is not None and not source_ids:
             return []
+        kind_list = tuple(kinds) if kinds else ("source",)
         phrase = normalize_arabic(query).strip()
         phrase = phrase if len(phrase) >= 8 else ""
         signals: list[list[dict[str, Any]]] = []
@@ -202,11 +202,11 @@ class SearchIndex:
                             ("chunks_tri", self._fuzzy_expression(query) if self.trigram_available else "")):
             if not expr:
                 continue
-            rows = self._match(table, expr, scope, max(1, min(int(limit), 12)))
+            rows = self._match(table, expr, scope, max(1, min(int(limit), 12)), kind_list)
             if rows:
                 signals.append(rows)
-        if phrase and self.trigram_available is not None:
-            rows = self._phrase_hits(phrase, scope, max(1, min(int(limit), 12)))
+        if phrase:
+            rows = self._phrase_hits(phrase, scope, max(1, min(int(limit), 12)), kind_list)
             if rows:
                 signals.append(rows)
         if not signals:
@@ -226,10 +226,11 @@ class SearchIndex:
         return merged[:max(1, min(int(limit), 12))]
 
     def _match(self, table: str, expression: str, scope: set[str] | None,
-               limit: int) -> list[dict[str, Any]]:
+               limit: int, kinds: tuple[str, ...] = ("source",)) -> list[dict[str, Any]]:
         sql = (f"SELECT source_id, chunk_no, page, text, bm25({table}) AS rank "
-               f"FROM {table} WHERE {table} MATCH ?")
-        params: list[Any] = [expression]
+               f"FROM {table} WHERE {table} MATCH ? AND kind IN "
+               f"({','.join('?' for _ in kinds)})")
+        params: list[Any] = [expression, *kinds]
         if scope is not None:
             placeholders = ",".join("?" for _ in scope)
             sql += f" AND source_id IN ({placeholders})"
@@ -248,11 +249,12 @@ class SearchIndex:
                 for row in rows]
 
     def _phrase_hits(self, phrase: str, scope: set[str] | None,
-                     limit: int) -> list[dict[str, Any]]:
+                     limit: int, kinds: tuple[str, ...] = ("source",)) -> list[dict[str, Any]]:
         """اقتباس حرفي من النص المطبّع — إشارة دقة لا استدلال: وجود العبارة
         كما هي في المقطع يستحق ترتيبًا في الدمج."""
-        sql = "SELECT source_id, chunk_no, page, text FROM chunks WHERE text LIKE ?"
-        params: list[Any] = [f"%{phrase}%"]
+        sql = (f"SELECT source_id, chunk_no, page, text FROM chunks WHERE text LIKE ? "
+               f"AND kind IN ({','.join('?' for _ in kinds)})")
+        params: list[Any] = [f"%{phrase}%", *kinds]
         if scope is not None:
             placeholders = ",".join("?" for _ in scope)
             sql += f" AND source_id IN ({placeholders})"

@@ -127,6 +127,37 @@ def show_study_tools_menu():
                         message_input.setPlainText('أشرح: ' + explanation.strip())
                         send_message()
                 action.triggered.connect(ask_teachback)
+            elif prompt == '__search_notes__':
+                def ask_notes_search(checked=False):
+                    query, ok = QInputDialog.getText(window, 'بحث الملاحظات', 'ابحث في ملاحظاتك عن:')
+                    if ok and query.strip():
+                        message_input.setPlainText('ابحث في ملاحظاتي عن ' + query.strip())
+                        send_message()
+                action.triggered.connect(ask_notes_search)
+            elif prompt == '__search_tutor__':
+                def ask_tutor_search(checked=False):
+                    query, ok = QInputDialog.getText(window, 'بحث جلسات المعلّم', 'ابحث في جلساتك السابقة عن:')
+                    if ok and query.strip():
+                        message_input.setPlainText('ابحث في جلسات المعلّم عن ' + query.strip())
+                        send_message()
+                action.triggered.connect(ask_tutor_search)
+            elif prompt == '__pack_export__':
+                def ask_pack_export(checked=False):
+                    subject, ok = QInputDialog.getText(window, 'تصدير حزمة محتوى',
+                                                       'اسم المادة (اتركها فاضية لتصدير كل المواد):')
+                    if ok:
+                        command = ('صدّر حزمة دراسية ' + subject.strip()) if subject.strip() \
+                            else 'صدّر حزمة دراسية عام'
+                        message_input.setPlainText(command)
+                        send_message()
+                action.triggered.connect(ask_pack_export)
+            elif prompt == '__pack_import__':
+                def ask_pack_import(checked=False):
+                    QMessageBox.information(window, 'استيراد حزمة محتوى',
+                                            'أرفق ملف الحزمة (.json) أولًا ثم اضغط موافق — الحزمة مصادر وبطاقات فقط بدون بيانات شخصية.')
+                    message_input.setPlainText('استورد حزمة محتوى')
+                    send_message()
+                action.triggered.connect(ask_pack_import)
             elif prompt == '__plan__':
                 def make_plan_from_menu(checked=False):
                     subject, ok = QInputDialog.getText(window, 'خطة مذاكرة', 'اسم المادة:')
@@ -152,12 +183,15 @@ def show_study_tools_menu():
         ('اسأل سؤالًا من الملف', '__source_question__'), ('دليل مذاكرة شامل', 'اعمل دليل مذاكرة'),
         ('قاموس المصطلحات', 'اعمل قاموس مصطلحات'), ('ورقة القوانين', 'اعمل ورقة قوانين'),
         ('قارن بين مفهومين', '__compare__'), ('خريطة ذهنية', 'اعمل خريطة ذهنية'),
-        ('سجل بحثي', 'سجل بحثي'), ('عرض شرائح للمذاكرة', 'اعمل عرض شرائح'), ('ملخص صوتي', 'اعمل ملخص صوتي'),
+        ('سجل بحثي', 'سجل بحثي'), ('ابحث في ملاحظاتي', '__search_notes__'),
+        ('ابحث في جلسات المعلّم', '__search_tutor__'),
+        ('عرض شرائح للمذاكرة', 'اعمل عرض شرائح'), ('ملخص صوتي', 'اعمل ملخص صوتي'),
         ('تلخيص فيديو/محاضرة', 'لخص الفيديو')])
     add_group('📝 الاختبارات والتدريب', [
         ('اختبار تشخيصي', 'اعمل اختبار تشخيصي'), ('اختبار تكيفي 10 أسئلة', 'اختبار تكيفي 10 أسئلة'),
         ('امتحان متنوع 15 سؤال', 'اعمل امتحان متنوع 15 سؤال'),
-        ('امتحان سريع 5 أسئلة', 'اعمل امتحان سريع 5 سؤال'), ('إنشاء 20 بطاقة مراجعة', 'اعمل بطاقات مراجعة 20'),
+        ('امتحان سريع 5 أسئلة', 'اعمل امتحان سريع 5 سؤال'), ('امتحان تجريبي مؤقت', 'امتحان تجريبي 10 أسئلة في 20 دقيقة'),
+        ('إنشاء 20 بطاقة مراجعة', 'اعمل بطاقات مراجعة 20'),
         ('مراجعة البطاقات المستحقة', 'راجع بطاقاتي'), ('درس علاجي حسب أخطائي', 'اعمل درس علاجي'),
         ('تدريب على أخطائي', 'دربني على أخطائي'),
         ('شرح عكسي للحل (بعد جلسة المعلّم)', '__teachback__'),
@@ -171,6 +205,9 @@ def show_study_tools_menu():
         ('عرض دفاتر الدراسة', 'اعرض دفاتر الدراسة'), ('خطة مذاكرة جديدة', '__plan__'),
         ('مهام خطة اليوم', 'خطة اليوم'), ('تحديث الخطة حسب تقدمي', 'حدّث خطتي'),
         ('ترتيب نقاط الضعف حسب المتطلبات', 'نقاط ضعفي'), ('ربط متطلب سابق', '__graph_link__'),
+        ('خريطة المعرفة', 'خريطة المعرفة'),
+        ('تصدير البطاقات Anki', 'صدّر بطاقاتي Anki'), ('تصدير حزمة المادة', '__pack_export__'),
+        ('استيراد حزمة محتوى', '__pack_import__'),
         ('تقرير التقدم الدراسي', 'تقدمي الدراسي'), ('حصاد اليوم الدراسي', 'حصاد اليوم'),
         ('مؤقت تركيز 25 دقيقة', '__focus_timer__')])
     menu.exec(anchor.mapToGlobal(anchor.rect().bottomLeft()))

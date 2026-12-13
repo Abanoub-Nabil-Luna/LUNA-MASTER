@@ -4786,6 +4786,60 @@ def handle_media_study_command(message):
         _launch_media_study('search_history', {'privacy_local_only': privacy_local})
         return True
 
+    mock_exam_match = re.match(r'^(?:اعمل\s+)?امتحان\s+تجريبي(?:\s+(\d{1,2})\s*(?:سؤال|أسئلة))?'
+                               r'(?:\s+في\s+(\d{1,3})\s*دقيقة)?\s*$', text, re.I)
+    if mock_exam_match:
+        _launch_media_study('mock_exam', {'count': int(mock_exam_match.group(1) or 10),
+                                          'minutes': int(mock_exam_match.group(2) or 20),
+                                          'privacy_local_only': privacy_local})
+        return True
+
+    mock_start_match = re.match(r'^(?:ابدأ|ابداء|شغّل|شغل)\s+التوقيت\s+([A-Za-z0-9]+)$', text, re.I)
+    if mock_start_match:
+        _launch_media_study('start_mock_exam', {'quiz_id': mock_start_match.group(1),
+                                                'privacy_local_only': privacy_local})
+        return True
+
+    variants_match = re.match(r'^(?:بدائل\s+أسئلة|بدائل\s+اسئلة)\s+([A-Za-z0-9]+)$', text, re.I)
+    if variants_match:
+        _launch_media_study('question_variants', {'quiz_id': variants_match.group(1),
+                                                  'privacy_local_only': privacy_local})
+        return True
+
+    notes_search_match = re.match(r'^(?:ابحث|ابحثي)\s+في\s+ملاحظاتي\s+(?:عن|في)?\s*(.+)$', text, re.I | re.S)
+    if notes_search_match:
+        _launch_media_study('search_notes', {'question': notes_search_match.group(1).strip(),
+                                             'privacy_local_only': privacy_local})
+        return True
+
+    tutor_search_match = re.match(r'^(?:ابحث|ابحثي)\s+في\s+(?:جلسات|دروس)\s+المعلّم\s+(?:عن|في)?\s*(.+)$', text, re.I | re.S)
+    if tutor_search_match:
+        _launch_media_study('search_tutor', {'question': tutor_search_match.group(1).strip(),
+                                             'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^صدّر\s+بطاقاتي\s+(?:لـ?)?Anki$', text, re.I):
+        _launch_media_study('anki_export', {'privacy_local_only': privacy_local})
+        return True
+
+    pack_export_match = re.match(r'^صدّر\s+حزمة\s+(?:دراسية\s+)?(?:لمادة\s+)?(.+)$', text, re.I)
+    if pack_export_match:
+        _launch_media_study('pack_export', {'subject': pack_export_match.group(1).strip(),
+                                            'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:استورد|استوردى)\s+حزمة(?:\s+محتوى)?$', text, re.I):
+        _launch_media_study('pack_import', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^حالة\s+البحث\s+الدلالي$', text, re.I):
+        _launch_media_study('semantic_status', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:خريطة\s+المعرفة|خريطة\s+معرفتي)$', text, re.I):
+        _launch_media_study('knowledge_map', {'privacy_local_only': privacy_local})
+        return True
+
     tutor_answer_match = re.match(r'^(?:إجابة\s+المعلّم|اجابة\s+المعلم|إجابتي)\s*[:：]\s*(.+)$', text, re.I | re.S)
     if tutor_answer_match:
         _launch_media_study('tutor_answer', {'answer': tutor_answer_match.group(1).strip(),
