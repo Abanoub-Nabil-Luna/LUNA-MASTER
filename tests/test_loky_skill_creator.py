@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import json
+import sys
 import zipfile
 from pathlib import Path
 
 import pytest
 
-from modules.core.features.loky_skill_creator import (
+ROOT = Path(__file__).resolve().parents[1]
+CORE_PATH = ROOT / "modules" / "core"
+if str(CORE_PATH) not in sys.path:
+    sys.path.insert(0, str(CORE_PATH))
+
+from loky_skill_creator import (
     SkillAuthoringError,
     create_skill_draft,
     package_skill_draft,
