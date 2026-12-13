@@ -127,7 +127,7 @@ def capture_utterance(
     *,
     wait_start_s: float = 8.0,
     max_s: float = 25.0,
-    end_silence_ms: int = 900,
+    end_silence_ms: int | None = None,
     device: int | str | None = None,
     detector: Any | None = None,
     stream_factory: Callable[..., Any] | None = None,
@@ -143,7 +143,18 @@ def capture_utterance(
     stop = stop_event or threading.Event()
     wait_limit = max(0.1, min(60.0, float(wait_start_s)))
     speech_limit = max(1.0, min(25.0, float(max_s)))
-    silence_ms = max(200, min(2_500, int(end_silence_ms)))
+    try:
+        if end_silence_ms is None:
+            configured_silence = float(
+                os.getenv("LOKY_SHERPA_VAD_MIN_SILENCE_S", "0.9")
+            )
+            silence_ms = int(max(0.2, min(2.5, configured_silence)) * 1000)
+        else:
+            silence_ms = max(200, min(2_500, int(end_silence_ms)))
+    except (TypeError, ValueError):
+        raise SherpaVADSetupError(
+            "LOKY_SHERPA_VAD_MIN_SILENCE_S أو end_silence_ms يجب أن يكون قيمة رقمية صالحة."
+        ) from None
     if stop.is_set():
         return None
     vad = detector if detector is not None else get_sherpa_vad(
