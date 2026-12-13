@@ -136,3 +136,13 @@
 ## تحديث حالة المحرك
 
 الأسماء وEdge TTS الواردة في أقسام الدفعات التاريخية تصف النسخة القديمة فقط. في إصدار LUNA الحالي لا تُعرض Salma أو Bodi ولا توجد طلبات Edge TTS. الكتالوج النشط 19 متحدثًا من VoiceTuT؛ البودكاست وملخص الدراسة يخرجان WAV عبر VoiceTuT المحلي.
+
+
+## تحديث 2026-12-13 — Sherpa Silero VAD اختياري
+
+- أضيف \`modules/core/core_voice/loky_sherpa_vad.py\` كخيار اختياري لتقسيم المقاطع الصوتية محليًا عبر Sherpa-ONNX.
+- التفعيل صريح عبر \`LOKY_VAD_BACKEND=sherpa-silero\` مع \`LOKY_SHERPA_VAD_MODEL_PATH\` إلى ملف ONNX محلي.
+- الافتراضي لا يتغير: الطاقة التكيفية الحالية تظل المستخدمة ما لم يختَر المستخدم Sherpa.
+- يمكن ضبط الصمت عبر \`LOKY_SHERPA_VAD_MIN_SILENCE_S\` والعتبة عبر \`LOKY_SHERPA_VAD_THRESHOLD\`.
+- Sherpa في هذا الدمج هو VAD فقط؛ لا يحل محل Whisper أو QwenCleo أو VoiceTuT أو OpenWakeWord.
+- لا يوجد تنزيل تلقائي أو نموذج مضمّن. يلزم اختبار الأداء والدقة على جهاز Windows الفعلي قبل التوصية به.
