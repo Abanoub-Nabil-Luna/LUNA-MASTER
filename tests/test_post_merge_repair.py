@@ -618,7 +618,7 @@ class TestSessionReplayerCentralGating:
         replayer, launches, _ = self._replayer(
             monkeypatch, [{"action": "open_app", "name": "notepad"}])
         out = replayer.run()
-        assert "\u2705" in out and launches == ["notepad"]
+        assert "COMPLETED_UNVERIFIED" in out and launches == ["notepad"]
 
     def test_open_url_allowed_with_valid_session_approval(self, monkeypatch):
         from modules.foundation.permissions import PermissionManager
@@ -628,7 +628,7 @@ class TestSessionReplayerCentralGating:
         replayer, _, urls = self._replayer(
             monkeypatch, [{"action": "open_url", "url": "https://example.com"}])
         out = replayer.run()
-        assert "\u2705" in out and urls == ["https://example.com"]
+        assert "COMPLETED_UNVERIFIED" in out and urls == ["https://example.com"]
 
     # --- revoked approval -----------------------------------------------------
 
@@ -761,7 +761,7 @@ class TestSessionReplayerCentralGating:
         )
         assert len(replayer.actions) == 3  # sensitive 'type' filtered out
         out = replayer.run()
-        assert "\u2705" in out
+        assert "COMPLETED_UNVERIFIED" in out
         assert len(click_log) == 1 and urls == ["https://example.com"]
 
     def test_run_stops_between_steps_when_should_stop_fires(self, monkeypatch):

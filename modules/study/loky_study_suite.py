@@ -20,7 +20,10 @@ import uuid
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from study_code_lab import CodeLab
 
 import loky_adaptive_scheduler as adaptive
 import study_sync

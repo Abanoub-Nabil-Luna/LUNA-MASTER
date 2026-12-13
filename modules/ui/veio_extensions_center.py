@@ -362,7 +362,6 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
     archive_browse.clicked.connect(browse_archive)
     bundle_browse.clicked.connect(browse_bundle)
     preview_button.clicked.connect(start_preview)
-    create_skill_button.clicked.connect(open_local_skill_creator)
     install_button.clicked.connect(start_install)
 
     def mark_closed(_result):
@@ -1393,6 +1392,8 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         close_button.clicked.connect(editor.accept)
         editor.finished.connect(lambda _result: state.__setitem__("closed", True))
         editor.exec()
+
+    create_skill_button.clicked.connect(open_local_skill_creator)
 
     def _plugin_runtime_is_available():
         if plugin_runtime is None:

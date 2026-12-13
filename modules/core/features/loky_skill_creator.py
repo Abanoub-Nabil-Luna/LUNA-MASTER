@@ -201,6 +201,8 @@ def create_skill_draft(
     evals: Any = None,
 ) -> dict[str, Any]:
     """Create an inert draft under .drafts; it is not installed or activated."""
+    import luna_gate
+    luna_gate.require('skill_creator', 'إنشاء مسودة مهارة في مجلد المهارات', origin='user')
     key = _valid_name(name)
     desc = str(description or "").strip()
     body = str(instructions or "").strip()
@@ -402,6 +404,8 @@ def publish_skill_draft(
     skill_registry: SkillRegistry | None = None,
 ) -> dict[str, Any]:
     """Promote one audited draft into the user skill root after explicit confirmation."""
+    import luna_gate
+    luna_gate.require('skill_creator', 'نشر مهارة إلى مجلد المهارات الفعلي', origin='user')
     if not confirm:
         raise SkillAuthoringError("النشر يتطلب تأكيدًا صريحًا من المستخدم.")
     key = _valid_name(name)

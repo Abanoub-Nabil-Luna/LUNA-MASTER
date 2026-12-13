@@ -38,7 +38,7 @@
 - `loky_compound_commands` — مستورد من خارج core: 1
 - `loky_computer_agent` — مستورد من خارج core: 10
 - `loky_confidence_meter` — مستورد من خارج core: 2
-- `loky_control_sessions` — مستورد من خارج core: 6
+- `loky_control_sessions` — مستورد من خارج core: 7
 - `loky_emotional_intelligence` — مستورد من خارج core: 3
 - `loky_friend` — مستورد من خارج core: 2
 - `loky_gradual_autonomy` — مستورد من خارج core: 2
@@ -47,7 +47,7 @@
 - `loky_parallel_solutions` — مستورد من خارج core: 2
 - `loky_pc_remote` — مستورد من خارج core: 8
 - `loky_temporal_perception` — مستورد من خارج core: 2
-- `loky_windows_native` — مستورد من خارج core: 5
+- `loky_windows_native` — مستورد من خارج core: 6
 - `loky_windows_uia` — مستورد من خارج core: 2
 - `loky_work_sessions` — مستورد من خارج core: 1
 - `luna_agent_teams` — مستورد من خارج core: 3
@@ -80,14 +80,14 @@
 - `loky_safety_net` — مستورد من خارج core: 9
 - `loky_source_rights` — مستورد من خارج core: 2
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 27
+- `luna_gate` — مستورد من خارج core: 31
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_command_risk` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة) — منقول بالكامل (9/9)
 
 - `lok_model_router` — مستورد من خارج core: 7
-- `lok_web` — مستورد من خارج core: 11
+- `lok_web` — مستورد من خارج core: 13
 - `loky_deepeval` — مستورد من خارج core: 2
 - `loky_eval` — مستورد من خارج core: 5
 - `loky_eval_deepeval` — مستورد من خارج core: 2
@@ -112,17 +112,18 @@
 - `loky_release_manager` — مستورد من خارج core: 2
 - `loky_system_registry` — مستورد من خارج core: 3
 - `loky_v5_capabilities` — مستورد من خارج core: 3
-- `luna_capability_runtime` — مستورد من خارج core: 4
+- `luna_capability_runtime` — مستورد من خارج core: 5
 - `luna_system_diagnostics` — مستورد من خارج core: 2
 - `veio_background_jobs` — مستورد من خارج core: 3
 - `veio_session_event_store` — مستورد من خارج core: 4
 - `veio_tool_registry` — مستورد من خارج core: 2
 
-## features (37 وحدة)
+## features (40 وحدة)
 
 - `loky_auto_documentation` — مستورد من خارج core: 1
 - `loky_briefing` — مستورد من خارج core: 2
 - `loky_capability_benchmark` — مستورد من خارج core: 3
+- `loky_deep_research` — مستورد من خارج core: 2
 - `loky_document_tools` — مستورد من خارج core: 1
 - `loky_evolution_map` — مستورد من خارج core: 1
 - `loky_experiment_branches` — مستورد من خارج core: 2
@@ -148,17 +149,19 @@
 - `loky_project_map` — مستورد من خارج core: 2
 - `loky_project_portfolio` — مستورد من خارج core: 2
 - `loky_qwencleo` — مستورد من خارج core: 1
-- `loky_skill_security` — مستورد من خارج core: 3
-- `loky_skills` — مستورد من خارج core: 6
+- `loky_skill_creator` — مستورد من خارج core: 2
+- `loky_skill_security` — مستورد من خارج core: 4
+- `loky_skills` — مستورد من خارج core: 8
 - `loky_skills_assessment` — مستورد من خارج core: 2
 - `loky_unified` — مستورد من خارج core: 4
 - `loky_unified_architecture` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_user_experiment_log` — مستورد من خارج core: 1
+- `luna_git_worktrees` — مستورد من خارج core: 2
 - `veio_durable_runner` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_proactive_v2` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_task_board` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
-## integrations (14 وحدة)
+## integrations (15 وحدة)
 
 - `loky_extensions` — مستورد من خارج core: 2
 - `loky_file_relations` — مستورد من خارج core: 2
@@ -174,6 +177,7 @@
 - `luna_google_calendar` — مستورد من خارج core: 2
 - `luna_integrations` — مستورد من خارج core: 8
 - `luna_oauth` — مستورد من خارج core: 3
+- `veio_link_transport` — مستورد من خارج core: 2
 
 ## quality (9 وحدة) — منقول جزئيًا (8/9)
 

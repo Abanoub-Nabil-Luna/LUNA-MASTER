@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "modules" / "core" / "integrations"))
+sys.path.insert(0, str(ROOT / "modules" / "core"))
 
 from veio_link_transport import (
     LinkTransportError,

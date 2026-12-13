@@ -133,6 +133,8 @@ class CodeLab:
     # ---------------------------------------------------------------- التنفيذ
     def run_submission(self, exercise_id: str, code: str, *,
                        timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS) -> dict:
+        import luna_gate
+        luna_gate.require('code_lab', 'تشغيل كود الطالب في عملية معزولة', origin='user')
         state = self._state()
         if not state.get("enabled"):
             raise CodeLabError("مختبر البرمجة معطل — فعّله أولًا بـ: تفعيل مختبر البرمجة "

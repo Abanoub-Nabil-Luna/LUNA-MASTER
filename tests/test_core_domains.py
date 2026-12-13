@@ -62,7 +62,7 @@ FEATURES_MODULES = (
     'loky_group9', 'loky_group10', 'loky_group11', 'loky_group12',
     'loky_group13', 'loky_extras', 'loky_extra_hub', 'loky_hub',
     'loky_unified', 'loky_unified_architecture', 'loky_skills',
-    'loky_skill_security', 'loky_skills_assessment',
+    'loky_skill_creator', 'loky_skill_security', 'loky_skills_assessment',
     'loky_document_tools', 'loky_auto_documentation', 'loky_briefing',
     'loky_capability_benchmark', 'loky_evolution_map',
     'loky_experiment_branches', 'loky_finetuning', 'loky_hybrid_runtime',
@@ -101,7 +101,7 @@ INTEGRATIONS_MODULES = (
     'loky_office_com', 'loky_office_package', 'loky_plugin_runtime',
     'loky_plugin_signatures', 'luna_data_analysis', 'luna_docling',
     'luna_duckdb_analysis', 'luna_file_search', 'luna_google_calendar',
-    'luna_integrations', 'luna_oauth',
+    'luna_integrations', 'luna_oauth', 'veio_link_transport',
 )
 
 SAFETY_MODULES = (

@@ -10,7 +10,6 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "modules" / "core"
 sys.path.insert(0, str(CORE))
-sys.path.insert(0, str(CORE / "agents"))
 
 import loky_control_sessions as sessions  # noqa: E402
 
@@ -119,7 +118,7 @@ def test_replay_refuses_private_ip_url_before_approval_or_browser_open(
     )
     result = replayer.run()
 
-    assert "غير متحقق" in result
+    assert "COMPLETED_UNVERIFIED" in result
     assert opened == []
     assert approvals == []
 

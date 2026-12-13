@@ -1,4 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Compatibility facade for VEIO's optional local skill-authoring helpers."""
-from modules.core.features.loky_skill_creator import *
-from modules.core.features.loky_skill_creator import __all__
+"""طبقة توافق (مجال features): التنفيذ الحقيقي في features/loky_skill_creator.py.
+
+هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح القديم
+`loky_skill_creator` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ
+نفسه — فتبقى الهوية والحالة و`__doc__` و`monkeypatch.setattr` تعمل كما لو
+كان الملف في مكانه الأصلي، بلا أي ازدواج.
+"""
+import importlib
+import sys
+
+_impl = importlib.import_module('features.loky_skill_creator')
+sys.modules[__name__] = _impl
