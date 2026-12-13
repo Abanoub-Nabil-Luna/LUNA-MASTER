@@ -163,7 +163,7 @@ def test_blocked_computer_task_is_not_reported_as_completed():
 
 def test_computer_outcome_signal_is_wired_into_lifecycle_state():
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
-    computer_source = (CORE / "loky_computer_agent.py").read_text(encoding="utf-8")
+    computer_source = (CORE / "agents" / "loky_computer_agent.py").read_text(encoding="utf-8")
     worker_source = (ROOT / "modules" / "workers" / "background.py").read_text(encoding="utf-8").split(
         "class ComputerAgentWorker(QThread):", 1
     )[1].split("class ControlReplayWorker(QThread):", 1)[0]

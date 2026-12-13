@@ -14,7 +14,7 @@ class ContinuousVoiceSourceTests(unittest.TestCase):
         from main_source import main_source as _main_source
         cls.main = _main_source()
         cls.workers = (cls.root / "modules" / "workers" / "background.py").read_text(encoding="utf-8")
-        cls.registry = (cls.root / "modules" / "core" / "lok_capabilities.py").read_text(encoding="utf-8")
+        cls.registry = (cls.root / "modules" / "core" / "core_foundation" / "lok_capabilities.py").read_text(encoding="utf-8")
         cls.status = json.loads((cls.root / "data" / "catalogs" / "CAPABILITY_STATUS_AR.json").read_text(encoding="utf-8"))
 
     def test_worker_has_start_stop_pause_and_resume_controls(self):

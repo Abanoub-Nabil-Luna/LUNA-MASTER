@@ -45,6 +45,6 @@ def test_enabled_flag_off_by_default(monkeypatch):
 
 
 def test_agent_loop_has_checkpoint_wiring():
-    src = (ROOT / 'modules' / 'core' / 'loky_agent_loop.py').read_text(encoding='utf-8')
+    src = (ROOT / 'modules' / 'core' / 'agents' / 'loky_agent_loop.py').read_text(encoding='utf-8')
     assert 'LOKY_TASK_CHECKPOINTS' in src
     assert 'CheckpointStore' in src or 'checkpoint' in src.lower()

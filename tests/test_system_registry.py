@@ -54,7 +54,7 @@ def test_arabic_lookup_and_status_are_available():
 
 def test_status_text_reflects_partial_state_truthfully():
     text = status_text("Study Center")
-    assert "تنفيذ جزئي موثق بالأدلة" in text
+    assert "التنفيذ موجود بالأدلة؛ يلزم اختباره على جهاز Windows حقيقي قبل الاعتماد" in text
     text = status_text("Computer Control")
     assert "يلزم اختباره على جهاز Windows حقيقي" in text
 

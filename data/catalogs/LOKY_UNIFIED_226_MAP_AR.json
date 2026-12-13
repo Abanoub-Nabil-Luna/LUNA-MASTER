@@ -1,6 +1,6 @@
 {
   "counts": {
-    "total": 237,
+    "total": 238,
     "catalog": 161,
     "capabilities": 77,
     "systems": 11
@@ -44,6 +44,7 @@
         "LOKY-135",
         "LOKY-149",
         "LOKY-156",
+        "LOKY-161",
         "CAP-multi_perspective_reasoning",
         "CAP-proactive_context",
         "CAP-decision_simulation",
@@ -2856,6 +2857,21 @@
         "extensibility_platform"
       ],
       "owner": "agent_orchestrator",
+      "owner_added_by_merge": false,
+      "state": "implemented_needs_device_test"
+    },
+    {
+      "id": "LOKY-161",
+      "source": "catalog",
+      "name": "المعلّم الذكي وحل المسائل خطوة بخطوة",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "systems": [
+        "cognitive_core",
+        "knowledge_truth",
+        "agent_orchestrator",
+        "security_governance"
+      ],
+      "owner": "cognitive_core",
       "owner_added_by_merge": false,
       "state": "implemented_needs_device_test"
     },
