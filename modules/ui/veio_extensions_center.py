@@ -1212,6 +1212,12 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
 
             def failed(message):
                 if not state["closed"]:
+                    create_button.setEnabled(not state["draft"])
+                    save_evals_button.setEnabled(bool(state["draft"]))
+                    validate_button.setEnabled(bool(state["draft"]))
+                    current = state.get("validation") or {}
+                    publish_button.setEnabled(bool(current.get("publishable")))
+                    package_button.setEnabled(bool(current.get("publishable")))
                     status.setText("فشل الإجراء: " + str(message)[:900])
                     QMessageBox.warning(editor, "مهارات VEIO", str(message)[:1400])
 
