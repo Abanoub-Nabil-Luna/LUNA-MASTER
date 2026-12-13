@@ -1,0 +1,366 @@
+# -*- coding: utf-8 -*-
+"""VEIO Artifact Workspace — versioned, editable outputs stored as inert content.
+
+This is a VEIO-native foundation for the Artifacts/Canvas workflow pattern.
+It stores documents, code, tables, JSON, HTML and SVG as versioned text files.
+It does NOT render HTML/SVG, execute code, evaluate formulas, or publish content.
+A UI renderer/exporter must apply its own sandbox, escaping and permission policy.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import tempfile
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+ARTIFACT_TYPES = {
+    "markdown": "md",
+    "text": "txt",
+    "code": "code",
+    "json": "json",
+    "csv": "csv",
+    "html": "html",
+    "svg": "svg",
+}
+MAX_ARTIFACTS = 500
+MAX_TITLE_CHARS = 160
+MAX_CONTENT_BYTES = 2 * 1024 * 1024
+MAX_VERSIONS = 100
+MAX_MANIFEST_BYTES = 256 * 1024
+ARTIFACT_ID_RE = re.compile(r"^artifact-[a-f0-9]{12}$")
+
+
+class ArtifactWorkspaceError(ValueError):
+    """Invalid artifact request or unsafe artifact storage state."""
+
+
+def _now_iso() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
+
+
+def _artifact_id(value: Any) -> str:
+    artifact_id = str(value or "").strip()
+    if not ARTIFACT_ID_RE.fullmatch(artifact_id):
+        raise ArtifactWorkspaceError("invalid artifact id")
+    return artifact_id
+
+
+def _validate_content(kind: str, content: Any) -> tuple[str, bytes]:
+    if kind not in ARTIFACT_TYPES:
+        raise ArtifactWorkspaceError(f"unsupported artifact type: {kind}")
+    if not isinstance(content, str):
+        raise ArtifactWorkspaceError("artifact content must be text")
+    encoded = content.encode("utf-8")
+    if len(encoded) > MAX_CONTENT_BYTES:
+        raise ArtifactWorkspaceError("artifact exceeds the 2 MiB content limit")
+    if "\x00" in content:
+        raise ArtifactWorkspaceError("binary/null bytes are not allowed in text artifacts")
+    if kind == "json":
+        try:
+            json.loads(content)
+        except ValueError:
+            raise ArtifactWorkspaceError("JSON artifact content is not valid JSON") from None
+    return content, encoded
+
+
+class ArtifactWorkspaceStore:
+    """Versioned artifact content store; updates use optimistic version checks."""
+
+    def __init__(self, root: str | Path, *, project_store=None):
+        raw_root = Path(root).expanduser()
+        if raw_root.exists() and raw_root.is_symlink():
+            raise ArtifactWorkspaceError("artifact root cannot be a symlink")
+        raw_root.mkdir(parents=True, exist_ok=True)
+        self.root = raw_root.resolve()
+        self.artifacts_root = self.root / "artifacts"
+        if self.artifacts_root.exists() and self.artifacts_root.is_symlink():
+            raise ArtifactWorkspaceError("artifacts directory cannot be a symlink")
+        self.artifacts_root.mkdir(parents=True, exist_ok=True)
+        if self.artifacts_root.resolve().parent != self.root:
+            raise ArtifactWorkspaceError("artifacts directory escapes root")
+        self.project_store = project_store
+        self._lock = threading.RLock()
+
+    def _directory(self, artifact_id: str, *, must_exist: bool = True) -> Path:
+        artifact_id = _artifact_id(artifact_id)
+        directory = self.artifacts_root / artifact_id
+        if directory.is_symlink():
+            raise ArtifactWorkspaceError("artifact directory cannot be a symlink")
+        if must_exist and not directory.is_dir():
+            raise ArtifactWorkspaceError("artifact not found")
+        if directory.exists() and directory.resolve().parent != self.artifacts_root.resolve():
+            raise ArtifactWorkspaceError("artifact directory escapes root")
+        return directory
+
+    def _manifest_path(self, artifact_id: str) -> Path:
+        path = self._directory(artifact_id) / "manifest.json"
+        if path.is_symlink():
+            raise ArtifactWorkspaceError("artifact manifest cannot be a symlink")
+        return path
+
+    def _read_manifest(self, artifact_id: str) -> dict:
+        path = self._manifest_path(artifact_id)
+        try:
+            if path.stat().st_size > MAX_MANIFEST_BYTES:
+                raise ArtifactWorkspaceError("artifact manifest exceeds size limit")
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except ArtifactWorkspaceError:
+            raise
+        except (OSError, ValueError, TypeError):
+            raise ArtifactWorkspaceError("artifact manifest is unreadable") from None
+        if (
+            not isinstance(data, dict)
+            or data.get("schema_version") != 1
+            or data.get("id") != artifact_id
+            or data.get("kind") not in ARTIFACT_TYPES
+        ):
+            raise ArtifactWorkspaceError("invalid artifact manifest schema")
+        return data
+
+    @staticmethod
+    def _atomic_write(path: Path, data: bytes) -> None:
+        if path.is_symlink():
+            raise ArtifactWorkspaceError("artifact destination cannot be a symlink")
+        fd, temporary = tempfile.mkstemp(
+            prefix=".veio-artifact-", suffix=".tmp", dir=str(path.parent)
+        )
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, path)
+        except OSError as exc:
+            try:
+                os.unlink(temporary)
+            except OSError:
+                pass
+            raise ArtifactWorkspaceError(
+                f"could not save artifact ({type(exc).__name__})"
+            ) from None
+
+    def _write_manifest(self, artifact_id: str, manifest: dict) -> None:
+        encoded = json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")
+        if len(encoded) > MAX_MANIFEST_BYTES:
+            raise ArtifactWorkspaceError("artifact manifest exceeds size limit")
+        self._atomic_write(self._manifest_path(artifact_id), encoded)
+
+    def _version_path(self, artifact_id: str, version: int) -> Path:
+        manifest = self._read_manifest(artifact_id)
+        filename = next(
+            (row.get("filename") for row in manifest.get("versions", [])
+             if row.get("version") == version),
+            None,
+        )
+        if not isinstance(filename, str) or not re.fullmatch(r"v[0-9]{6}\.[a-z]+", filename):
+            raise ArtifactWorkspaceError("artifact version record is invalid")
+        directory = self._directory(artifact_id) / "versions"
+        if directory.is_symlink():
+            raise ArtifactWorkspaceError("artifact versions directory cannot be a symlink")
+        path = directory / filename
+        if path.is_symlink() or not path.is_file():
+            raise ArtifactWorkspaceError("artifact version file is missing or unsafe")
+        if path.resolve().parent != directory.resolve():
+            raise ArtifactWorkspaceError("artifact version escapes its directory")
+        return path
+
+    def _read_version(self, artifact_id: str, version: int) -> str:
+        path = self._version_path(artifact_id, version)
+        try:
+            raw = path.read_bytes()
+            if len(raw) > MAX_CONTENT_BYTES:
+                raise ArtifactWorkspaceError("artifact version exceeds size limit")
+            return raw.decode("utf-8")
+        except ArtifactWorkspaceError:
+            raise
+        except (OSError, UnicodeError):
+            raise ArtifactWorkspaceError("artifact version is unreadable") from None
+
+    def create_artifact(
+        self,
+        title: str,
+        kind: str,
+        content: str,
+        *,
+        project_id: str | None = None,
+        language: str = "",
+    ) -> dict:
+        title = str(title or "").strip()
+        if not title or len(title) > MAX_TITLE_CHARS:
+            raise ArtifactWorkspaceError("artifact title must contain 1-160 characters")
+        _, encoded = _validate_content(kind, content)
+        if project_id is not None:
+            if self.project_store is None:
+                raise ArtifactWorkspaceError("project_store is required for project artifacts")
+            self.project_store.get_project(project_id)
+        language = str(language or "").strip()
+        if len(language) > 60:
+            raise ArtifactWorkspaceError("language label is too long")
+        artifact_id = f"artifact-{uuid.uuid4().hex[:12]}"
+        with self._lock:
+            current = sum(1 for p in self.artifacts_root.iterdir() if p.is_dir() and not p.is_symlink())
+            if current >= MAX_ARTIFACTS:
+                raise ArtifactWorkspaceError(f"maximum artifact count is {MAX_ARTIFACTS}")
+            directory = self._directory(artifact_id, must_exist=False)
+            directory.mkdir(parents=False, exist_ok=False)
+            versions_dir = directory / "versions"
+            versions_dir.mkdir()
+            filename = f"v000001.{ARTIFACT_TYPES[kind]}"
+            version_path = versions_dir / filename
+            now = _now_iso()
+            manifest = {
+                "schema_version": 1,
+                "id": artifact_id,
+                "title": title,
+                "kind": kind,
+                "language": language,
+                "project_id": str(project_id) if project_id else None,
+                "created_at": now,
+                "updated_at": now,
+                "archived": False,
+                "current_version": 1,
+                "content_policy": "inert_source_only",
+                "versions": [{
+                    "version": 1,
+                    "filename": filename,
+                    "bytes": len(encoded),
+                    "sha256": hashlib.sha256(encoded).hexdigest(),
+                    "created_at": now,
+                    "note": "initial",
+                }],
+            }
+            try:
+                self._atomic_write(version_path, encoded)
+                self._write_manifest(artifact_id, manifest)
+            except Exception:
+                import shutil
+                shutil.rmtree(directory, ignore_errors=True)
+                raise
+            return dict(manifest)
+
+    def update_artifact(
+        self,
+        artifact_id: str,
+        content: str,
+        *,
+        expected_version: int,
+        note: str = "",
+        title: str | None = None,
+    ) -> dict:
+        """Append an immutable revision; stale editors are rejected."""
+        note = str(note or "").strip()[:300]
+        with self._lock:
+            manifest = self._read_manifest(artifact_id)
+            if manifest.get("archived"):
+                raise ArtifactWorkspaceError("archived artifacts cannot be edited")
+            current = int(manifest.get("current_version", 0))
+            if int(expected_version) != current:
+                raise ArtifactWorkspaceError(
+                    f"stale artifact version: expected {current}, got {expected_version}"
+                )
+            if len(manifest.get("versions", [])) >= MAX_VERSIONS:
+                raise ArtifactWorkspaceError(f"maximum version count is {MAX_VERSIONS}")
+            _, encoded = _validate_content(manifest["kind"], content)
+            if title is not None:
+                clean_title = str(title or "").strip()
+                if not clean_title or len(clean_title) > MAX_TITLE_CHARS:
+                    raise ArtifactWorkspaceError("artifact title must contain 1-160 characters")
+                manifest["title"] = clean_title
+            next_version = current + 1
+            filename = f"v{next_version:06d}.{ARTIFACT_TYPES[manifest['kind']]}"
+            directory = self._directory(artifact_id) / "versions"
+            if directory.is_symlink():
+                raise ArtifactWorkspaceError("artifact versions directory cannot be a symlink")
+            path = directory / filename
+            now = _now_iso()
+            self._atomic_write(path, encoded)
+            manifest["versions"].append({
+                "version": next_version,
+                "filename": filename,
+                "bytes": len(encoded),
+                "sha256": hashlib.sha256(encoded).hexdigest(),
+                "created_at": now,
+                "note": note,
+            })
+            manifest["current_version"] = next_version
+            manifest["updated_at"] = now
+            self._write_manifest(artifact_id, manifest)
+            return dict(manifest)
+
+    def get_artifact(
+        self,
+        artifact_id: str,
+        *,
+        version: int | None = None,
+        include_content: bool = True,
+    ) -> dict:
+        with self._lock:
+            manifest = self._read_manifest(artifact_id)
+            selected = int(version or manifest["current_version"])
+            row = next(
+                (item for item in manifest["versions"] if item["version"] == selected),
+                None,
+            )
+            if row is None:
+                raise ArtifactWorkspaceError("artifact version not found")
+            result = dict(manifest)
+            result["selected_version"] = selected
+            result["content"] = self._read_version(artifact_id, selected) if include_content else None
+            return result
+
+    def list_artifacts(
+        self,
+        *,
+        project_id: str | None = None,
+        include_archived: bool = False,
+    ) -> list[dict]:
+        rows = []
+        with self._lock:
+            for directory in sorted(self.artifacts_root.iterdir(), key=lambda p: p.name):
+                if directory.is_symlink() or not directory.is_dir():
+                    continue
+                try:
+                    manifest = self._read_manifest(directory.name)
+                except ArtifactWorkspaceError:
+                    continue
+                if project_id is not None and manifest.get("project_id") != project_id:
+                    continue
+                if include_archived or not manifest.get("archived"):
+                    rows.append(dict(manifest))
+        return rows
+
+    def restore_version(
+        self,
+        artifact_id: str,
+        version: int,
+        *,
+        expected_version: int,
+        note: str = "",
+    ) -> dict:
+        """Restore by appending the old content as a new version; history is never erased."""
+        old_content = self.get_artifact(
+            artifact_id, version=version, include_content=True
+        )["content"]
+        return self.update_artifact(
+            artifact_id,
+            old_content,
+            expected_version=expected_version,
+            note=note or f"restored from version {version}",
+        )
+
+    def archive_artifact(self, artifact_id: str, *, archived: bool = True) -> dict:
+        with self._lock:
+            manifest = self._read_manifest(artifact_id)
+            manifest["archived"] = bool(archived)
+            manifest["updated_at"] = _now_iso()
+            self._write_manifest(artifact_id, manifest)
+            return dict(manifest)
+
+
+__all__ = ["ArtifactWorkspaceError", "ArtifactWorkspaceStore", "ARTIFACT_TYPES"]
