@@ -163,48 +163,56 @@ class LUNAWindowsUIInspector:
         requested = str(title or "").strip()
         if not requested or len(requested) > 180:
             raise WindowsUIAError("اكتب عنوان النافذة المطلوب فحصها (حتى 180 حرفًا).")
-        description = (
-            "Read the structure and accessible control metadata of one visible "
-            "Windows window with the exact requested title. Text, edit, document, "
-            "and custom control values are omitted; no actions are performed."
-        )
-        self._approve("windows_ui_inspect", description)
-        desktop = self._desktop()
-        records = self._window_records(desktop)
-        matches = [
-            row for row in records
-            if row["title"].casefold() == requested.casefold()
-        ]
-        if not matches:
-            return "لم أجد نافذة ظاهرة بعنوان مطابق. استخدم windows_ui_list لعرض العناوين."
-        if len(matches) > 1:
-            return json.dumps(
-                {"error": "ambiguous_title", "matches": matches},
-                ensure_ascii=False,
-                indent=2,
-            )[:MAX_OUTPUT]
-
         try:
-            window = desktop.window(title=requested, visible_only=True)
-            if hasattr(window, "exists") and not window.exists(timeout=2):
-                return "النافذة لم تعد موجودة؛ أعد عرض النوافذ."
-            controls = window.descendants()
-        except Exception as exc:
-            raise WindowsUIAError(
-                f"تعذر فحص عناصر النافذة ({type(exc).__name__})."
-            ) from None
+            from modules.core.agents.veio_windows_tree import (
+                WindowsAccessibilityTree,
+                WindowsTreeError,
+            )
+            reader = WindowsAccessibilityTree(
+                authorize=self._authorize,
+                desktop_factory=self._desktop_factory,
+            )
+            snapshot = reader.capture_window(
+                requested, max_depth=3, max_nodes=MAX_CONTROLS + 1, max_children=80
+            )
+        except WindowsTreeError as exc:
+            if "غير فريد" in str(exc):
+                return json.dumps(
+                    {"error": "ambiguous_title", "title": requested},
+                    ensure_ascii=False,
+                    indent=2,
+                )[:MAX_OUTPUT]
+            if "لم أجد نافذة" in str(exc):
+                return "لم أجد نافذة ظاهرة بعنوان مطابق. استخدم windows_ui_list لعرض العناوين."
+            raise WindowsUIAError(str(exc)) from None
 
-        items = []
-        for idx, control in enumerate(list(controls or [])[:MAX_CONTROLS], start=1):
-            record = self._control_record(control, idx)
-            if record is not None:
-                items.append(record)
+        controls = []
 
+        def flatten(node):
+            if not isinstance(node, dict):
+                return
+            for child in node.get("children", []):
+                if not isinstance(child, dict) or child.get("truncated"):
+                    continue
+                controls.append({
+                    "id": len(controls) + 1,
+                    "control_type": child.get("control_type", ""),
+                    "name": child.get("name", ""),
+                    "automation_id": child.get("automation_id", ""),
+                    "class_name": child.get("class_name", ""),
+                    "is_password": child.get("is_password", False),
+                    "enabled": child.get("enabled"),
+                    "rectangle": child.get("bounds"),
+                })
+                flatten(child)
+
+        flatten(snapshot.get("tree"))
         result = {
-            "window": matches[0],
-            "controls_count": len(items),
-            "controls_truncated": len(controls or []) > MAX_CONTROLS,
-            "controls": items,
+            "window": {"title": requested},
+            "controls_count": len(controls),
+            "controls_truncated": bool(snapshot.get("truncated")),
+            "controls": controls[:MAX_CONTROLS],
+            "tree": snapshot.get("tree"),
             "notice": (
                 "بيانات بنية الواجهة فقط؛ لم تُقرأ قيم حقول النص أو المستندات "
                 "ولم يتم النقر أو الكتابة أو تنفيذ أي إجراء."
