@@ -265,8 +265,8 @@
     {
       "id": "study_center",
       "number": 8,
-      "implementation_state": "partial",
-      "runtime_connected": false,
+      "implementation_state": "implemented_needs_device_test",
+      "runtime_connected": true,
       "verified": false,
       "evidence": {
         "code_files": [
@@ -277,7 +277,10 @@
           "modules/study/loky_adaptive_scheduler.py",
           "modules/workers/background.py",
           "modules/study/loky_tutor_engine.py",
-          "main.py"
+          "main.py",
+          "modules/ui/study_center.py",
+          "modules/study/study_center.py",
+          "modules/study/loky_study_ingest.py"
         ],
         "test_files": [
           "tests/test_phase7_study.py",
@@ -287,13 +290,16 @@
           "tests/test_fsrs_unified_review.py",
           "tests/test_study_ingest_pipeline.py",
           "tests/test_tutor_engine.py",
-          "tests/test_adaptive_plans.py"
+          "tests/test_adaptive_plans.py",
+          "tests/test_study_center_data.py",
+          "tests/test_study_center_ui.py",
+          "tests/test_study_offline_mode.py"
         ]
       },
-      "next_step_ar": "البنود المتبقية: تحويل قائمة أدوات الدراسة إلى مركز دراسة بصري متكامل، واختبار الجهاز الفعلي على Windows لكل مسارات الدراسة.",
-      "notes_ar": "أوسع نظام منفذ: بطاقات ومراجعة متباعدة FSRS موحدة وامتحانات ومفاتيح إجابة وCornell واستشهاد صفحات وتقييم مستوى وسلسلة أيام؛ إدخال موحد لـPDF وWord وPowerPoint وExcel والصور بعلامات صفحات/شرائح/أوراق؛ معلّم ذكي يحل خطوة بخطوة مع تحقق حسابي وحماية تلميحات وملف تعلّم يحتسب الإتقان من الإجابات المستقلة فقط؛ خطط تكيفية بأوزان وفجوات وتبعيات وميزانية وقت. اختبر محليًا وE2E من مسارات الواجهة.",
+      "next_step_ar": "البند المتبقي الوحيد: اختبار جهاز فعلي على Windows — فتح مركز الدراسة من الواجهة الحقيقية وتجربة كل تبويب وزر عليه.",
+      "notes_ar": "مركز دراسة بصري كامل فوق StudySuite: تبويبات اليوم/المقررات/البطاقات والامتحانات/دفتر الأخطاء/خريطة الإتقان مع شريط «الخطوة التالية» (أولوية: بطاقات مستحقة → درس علاجي → مهام اليوم). طبقة بيانات بلا Qt، وواجهة مرتبطة بـbind fail-closed في main.py وتُفتح من قائمة أدوات الدراسة، وكل زر يوجّه أمرًا حقيقيًا عبر موجّه الأوامر. مراجعة FSRS موحدة بالحزمة الحقيقية، إدخال موحد PDF/Word/PowerPoint/Excel/صور (مقسوم إلى loky_study_ingest.py)، معلّم ذكي بتحقق حسابي وحماية تلميحات، خطط تكيفية، ووضع عدم اتصال مختبر. تقرير مستقل: docs/reports/STUDY_SYSTEM_TEST_REPORT_AR.md (191 ناجحًا/0 فشل على لينكس بلا شاشة؛ الواجهة اختُبرت بكود حقيقي مع Qt مزيف).",
       "missing_components_ar": [
-        "واجهة مركز دراسة بصرية (Today/مقررات/بطاقات/امتحانات/خريطة إتقان) بدل قائمة الأدوات، واختبار جهاز فعلي."
+        "اختبار جهاز فعلي على Windows لمركز الدراسة (الشاشة والخطوط والنافذة الحقيقية)."
       ],
       "veio_service_links": [
         {
