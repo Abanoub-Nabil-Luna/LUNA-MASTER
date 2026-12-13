@@ -1,6 +1,8 @@
 """Unified LUNA avatar surface: TalkingHead default, local VRM option, Qt fallback."""
 from __future__ import annotations
 
+import json
+import sys
 from pathlib import Path
 from time import monotonic
 
@@ -10,6 +12,7 @@ from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QStackedLayout, Q
 
 from lok_visual_avatar import VisualAvatar
 from luna_avatar_gaze import GazePolicy, semantic_offset
+from luna_avatar_identity import AvatarIdentityManager
 from luna_avatar_interaction_contract import VRM_GESTURE_REACTIONS, gestures_for_renderer
 from luna_avatar_host import LunaAvatarHost
 from luna_avatar_performance import AvatarPerformanceProfile
@@ -34,6 +37,7 @@ class LunaAvatarDisplay(QWidget):
         self._legacy_attention_active = False
         self._last_gaze_signature = None
         self._performance_profile: AvatarPerformanceProfile | None = None
+        self._identity = self._load_identity_manager()
 
         self.setObjectName("lunaAvatarDisplay")
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -78,6 +82,8 @@ class LunaAvatarDisplay(QWidget):
                     return
             self._settings.remove("avatar/custom_glb_path")
             self._settings.setValue("avatar/active_model_kind", "default")
+        elif self._load_identity_model(show_errors=False):
+            return
         self.show_talkinghead()
 
     @property
@@ -481,6 +487,75 @@ class LunaAvatarDisplay(QWidget):
             return
         QMessageBox.information(self, "شخصية LUNA", "ملف GLB المحفوظ لم يعد موجودًا على هذا الجهاز.")
 
+    def _load_identity_manager(self) -> AvatarIdentityManager | None:
+        """طبقة هوية LUNA: manifest صالح إلزامي؛ أي خلل يعني سلوكًا افتراضيًا بلا طبقة هوية."""
+        manifest_path = self._identity_manifest_path()
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manager = AvatarIdentityManager(
+                manifest,
+                persist_path=self._base_dir / "lok_data" / "persona" / "avatar_identity.json",
+            )
+            manager.load()
+            return manager
+        except (OSError, ValueError, KeyError):
+            return None
+
+    def _identity_manifest_path(self) -> Path:
+        """مسار manifest طبقة الهوية: بجوار أصول avatar3d، مع دعم البناء المجمد."""
+        relative = Path("modules") / "avatar3d" / "assets" / "identity_manifest.json"
+        frozen_root = getattr(sys, "_MEIPASS", None)
+        if frozen_root:
+            frozen_path = Path(frozen_root) / relative
+            if frozen_path.is_file():
+                return frozen_path
+        return self._base_dir / relative
+
+    def _identity_model_path(self) -> Path | None:
+        if self._identity is None:
+            return None
+        try:
+            variant = self._identity.variant("model", self._identity.active_look()["model"])
+        except KeyError:
+            return None
+        if not variant.asset_path:
+            return None
+        path = (self._base_dir / variant.asset_path).resolve()
+        return path if path.is_file() and path.suffix.lower() == ".glb" else None
+
+    def _load_identity_model(self, show_errors: bool = True) -> bool:
+        path = self._identity_model_path()
+        if path is None:
+            return False
+        return self.load_talkinghead_model_file(path, show_errors=show_errors)
+
+    def switch_identity_model(self, variant_id: str) -> None:
+        """تبديل طراز الموديل من طبقة الهوية: ذرّي، محفوظ، وفشله يعني بقاء الشكل الحالي."""
+        if self._identity is None:
+            QMessageBox.information(self, "طبقة هوية LUNA", "طبقة الهوية غير متاحة: ملف identity_manifest.json غير صالح أو مفقود.")
+            return
+        try:
+            self._identity.set_variant("model", variant_id)
+        except KeyError:
+            QMessageBox.information(self, "طبقة هوية LUNA", "طراز موديل غير معروف في طبقة الهوية.")
+            return
+        self._identity.save()
+        if not self._load_identity_model():
+            QMessageBox.information(
+                self, "طبقة هوية LUNA",
+                "ملف هذا الطراز غير موجود على الجهاز بعد؛ ظل الشكل الحالي كما هو.\n"
+                "جهّز الملف بالمسار المسجل في identity_manifest.json ثم أعد التبديل.",
+            )
+
+    def revert_identity(self) -> None:
+        if self._identity is None:
+            return
+        restored = self._identity.revert()
+        if restored is None:
+            return
+        self._identity.save()
+        self._load_identity_model()
+
     def load_library_model(self, model_id: str, show_errors: bool = True) -> bool:
         """Activate one previously imported model from the local VRM library."""
         entries = {entry["id"]: entry for entry in self._store.list_library_models()}
@@ -590,6 +665,21 @@ class LunaAvatarDisplay(QWidget):
         menu = QMenu(self)
         use_default = menu.addAction("استخدام شخصية LUNA البشرية الافتراضية (GLB)")
         use_default.triggered.connect(self.show_talkinghead)
+        if self._identity is not None:
+            identity_menu = menu.addMenu("طبقة هوية LUNA (طراز الموديل)")
+            active_model = self._identity.active_look()["model"]
+            for variant in self._identity.variants("model"):
+                label = ("✓ " if variant.id == active_model else "") + variant.label_ar
+                if variant.asset_path is None:
+                    label += " — افتراضي"
+                action = identity_menu.addAction(label)
+                action.setEnabled(variant.id != active_model)
+                action.triggered.connect(
+                    lambda checked=False, vid=variant.id: self.switch_identity_model(vid)
+                )
+            identity_menu.addSeparator()
+            revert_action = identity_menu.addAction("تراجع عن آخر تبديل هوية")
+            revert_action.triggered.connect(self.revert_identity)
         load_glb = menu.addAction("تحميل / تغيير موديل محلي (GLB أو VRM)…")
         load_glb.triggered.connect(self.choose_model)
         menu.addSeparator()

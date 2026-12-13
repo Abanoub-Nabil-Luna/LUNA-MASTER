@@ -61,6 +61,9 @@ avatar3d_datas = [
 avatar_facs_datas = [
     (str(FACS_CATALOG), "modules/avatar3d/vendor/motion-engine/src")
 ] if FACS_CATALOG.is_file() else []
+avatar_identity_manifest = [
+    (str(AVATAR3D_ROOT / "assets" / "identity_manifest.json"), "modules/avatar3d/assets")
+] if (AVATAR3D_ROOT / "assets" / "identity_manifest.json").is_file() else []
 avatar_facs_extras_datas = [
     (str(LUNA_FACS_EXTRAS), "modules/avatar3d/src")
 ] if LUNA_FACS_EXTRAS.is_file() else []
@@ -162,6 +165,7 @@ datas = [
     *avatar3d_datas,
     *avatar_facs_datas,
     *avatar_facs_extras_datas,
+    *avatar_identity_manifest,
     *skill_datas,
     *forecast_datas,
     *google_datas,

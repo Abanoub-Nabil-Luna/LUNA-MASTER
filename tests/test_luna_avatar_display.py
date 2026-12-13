@@ -174,3 +174,43 @@ def test_display_routes_all_virtual_prop_and_notification_interactions_to_talkin
     assert 'VRM_GESTURE_REACTIONS.get(key)' in display
     assert 'self._fallback.react(reaction)' in display
     assert '"laser", "card"' in (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
+
+
+def test_identity_layer_is_wired_into_the_display_surface():
+    display = (CORE / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "from luna_avatar_identity import AvatarIdentityManager" in display
+    assert "def _load_identity_manager" in display
+    assert 'persist_path=self._base_dir / "lok_data" / "persona" / "avatar_identity.json"' in display
+    assert "elif self._load_identity_model(show_errors=False):" in display
+    assert "def switch_identity_model" in display
+    assert "def revert_identity" in display
+    assert 'identity_menu = menu.addMenu("طبقة هوية LUNA (طراز الموديل)")' in display
+
+
+def test_shipped_identity_manifest_is_valid_and_baseline_first():
+    import json
+    import sys
+
+    sys.path.insert(0, str(CORE))
+    from luna_avatar_identity import AvatarIdentityManager, validate_manifest
+
+    manifest_path = ROOT / "modules" / "avatar3d" / "assets" / "identity_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert validate_manifest(manifest) == []
+    manager = AvatarIdentityManager(manifest)
+    look = manager.active_look()
+    assert look["model"] == "veio-baseline"
+    assert manager.variant("model", "veio-baseline").asset_path is None
+    attractor = manager.variant("model", "attractor-candidate")
+    assert attractor.asset_path == "modules/avatar3d/assets/LUNA-Attractor.glb"
+    assert attractor.license == "CC0-1.0"
+
+
+def test_identity_restore_only_applies_when_no_explicit_user_selection():
+    display = (CORE / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    restore_block = display.split("saved_model = self._store.current_model()", 1)[1].split("self.show_talkinghead()", 1)[0]
+    assert 'selected_kind == "vrm"' in restore_block
+    assert 'selected_kind == "glb"' in restore_block
+    identity_branch = restore_block.split('elif self._load_identity_model', 1)[1]
+    assert identity_branch.strip().endswith("return")
+    assert restore_block.index('selected_kind == "glb"') < restore_block.index('elif self._load_identity_model')

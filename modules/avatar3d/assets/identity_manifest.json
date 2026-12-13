@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "slots": {
+    "model": [
+      {
+        "id": "veio-baseline",
+        "label_ar": "الشخصية التقنية الأساسية المدمجة (Rocketbox)",
+        "source": "Rocketbox Libraries — أُجهّز عبر modules/avatar3d/scripts/prepare-luna-model.mjs",
+        "license": "MIT",
+        "shapekeys": [],
+        "bones": []
+      },
+      {
+        "id": "attractor-candidate",
+        "label_ar": "مرشح Attractor — بانتظار الاعتماد البصري",
+        "source": "Attractor Mechanic — يُنتج عبر modules/avatar3d/tools/blender/convert-attractor-to-luna.py",
+        "license": "CC0-1.0",
+        "asset_path": "modules/avatar3d/assets/LUNA-Attractor.glb",
+        "shapekeys": [],
+        "bones": []
+      }
+    ],
+    "hair": [
+      {
+        "id": "baked-in",
+        "label_ar": "افتراضي (مدمج في الموديل النشط)",
+        "source": "Baked into the active model variant",
+        "license": "follows-model"
+      }
+    ],
+    "outfit": [
+      {
+        "id": "baked-in",
+        "label_ar": "افتراضي (مدمج في الموديل النشط)",
+        "source": "Baked into the active model variant",
+        "license": "follows-model"
+      }
+    ],
+    "accessory": [
+      {
+        "id": "baked-in",
+        "label_ar": "افتراضي (مدمج في الموديل النشط)",
+        "source": "Baked into the active model variant",
+        "license": "follows-model"
+      }
+    ]
+  }
+}
