@@ -21,9 +21,9 @@ MOVED_FUNCS = (
     '_build_agent_tools',
 )
 REQUIRED_NAMES = (
-    'AGENT_JOBS', 'AgentJobError', 'BASE_DIR', 'CAPABILITIES',
+    'AGENT_JOBS', 'ARTIFACTS', 'AgentJobError', 'BASE_DIR', 'CAPABILITIES',
     'CourseProgressStore', 'INTEGRATIONS', 'JobResult', 'LOK',
-    'MEDIA_STUDY', 'PARTIAL_FEATURES', 'SKILL_REGISTRY', 'STUDY_SUITE',
+    'MEDIA_STUDY', 'PARTIAL_FEATURES', 'PROJECT_WORKSPACES', 'SKILL_REGISTRY', 'STUDY_SUITE',
     'Tool', 'VOICE_SERVICES', 'WEB', '_luna_gate', '_search_user_files',
     'active_session', 'central_permission_description', 'ev_avatar',
     'math_tool_spec', 'proactive', 'save_memory',
