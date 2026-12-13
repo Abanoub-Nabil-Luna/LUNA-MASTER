@@ -101,6 +101,7 @@ class StudySuite:
             "knowledge_graph": self.root / "knowledge_graph.json",
             "search_history": self.root / "search_history.json",
             "proactive": self.root / "proactive.json",
+            "ai_actions": self.root / "ai_actions.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -2226,6 +2227,129 @@ class StudySuite:
                 f"سلسلتك ({current} يوم) مهددة اليوم — جلسة قصيرة أو مراجعة بطاقات تحافظ عليها.",
                 3, current)
         return recs
+
+    # ---------------------------------------------------------------- مراجعة تغييرات الذكاء الاصطناعي
+    AI_ACTION_TARGETS = {"note": ("summary",)}
+    AI_ACTIONS_MAX = 200
+
+    def _action_target(self, kind: str, target_id: str) -> dict[str, Any]:
+        if kind not in self.AI_ACTION_TARGETS:
+            raise StudySuiteError("نوع الهدف غير معروف للمراجعة.")
+        rows = self._rows("notes" if kind == "note" else kind + "s")
+        target = next((x for x in rows if x.get("id") == str(target_id or "").strip()), None)
+        if not target:
+            raise StudySuiteError("الهدف المراد تعديله غير موجود — اعرض القائمة وتأكد من المعرف.")
+        return target
+
+    def _action_target_value(self, kind: str, target_id: str, field: str) -> str:
+        if field not in self.AI_ACTION_TARGETS[kind]:
+            raise StudySuiteError(f"الحقل غير قابل للتعديل. الحقول المسموحة: "
+                                  + "، ".join(self.AI_ACTION_TARGETS[kind]) + ".")
+        return str(self._action_target(kind, target_id).get(field, ""))
+
+    def _save_action_target(self, kind: str, target_id: str, field: str, value: str) -> None:
+        rows = self._rows("notes" if kind == "note" else kind + "s")
+        target = next((x for x in rows if x.get("id") == str(target_id or "").strip()), None)
+        if not target:
+            raise StudySuiteError("الهدف اختفى من التخزين — لا يمكن تطبيق التغيير.")
+        target[field] = str(value)
+        target["updated_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        self._save_rows("notes" if kind == "note" else kind + "s", rows)
+
+    def propose_action(self, kind: str, target_id: str, field: str, proposed_text: str,
+                       *, rationale: str = "") -> dict[str, Any]:
+        """تسجيل اقتراح تعديل من الذكاء الاصطناعي — لا يُطبق على المحتوى إلا بموافقة المستخدم.
+
+        كل اقتراح يحفظ نسخة «قبل» و«بعد»، وحالته pending حتى يُقبل أو يُرفض صراحة.
+        """
+        proposed = str(proposed_text or "").strip()
+        if not proposed:
+            raise StudySuiteError("الاقتراح فارغ — لا يُسجل شيء.")
+        if len(proposed) > 8000:
+            raise StudySuiteError("الاقتراح أطول من الحد المسموح (8000 حرف).")
+        before = self._action_target_value(kind, target_id, field)
+        if _norm(before) == _norm(proposed):
+            raise StudySuiteError("الاقتراح مطابق للمحتوى الحالي — لا تغيير حقيقي لمراجعته.")
+        kind = str(kind or "").strip()
+        rows = self._rows("ai_actions")
+        action = {"id": uuid.uuid4().hex[:12], "kind": kind, "target_id": str(target_id)[:32],
+                  "field": str(field), "before": before, "after": proposed,
+                  "rationale": str(rationale or "")[:400], "status": "pending",
+                  "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                  "decided_at": ""}
+        rows.append(action)
+        self._save_rows("ai_actions", rows[-self.AI_ACTIONS_MAX:])
+        return action
+
+    def pending_actions(self) -> list[dict[str, Any]]:
+        """الاقتراحات المعلقة بانتظار قرار المستخدم — قبلها لا محتوى تغيّر."""
+        return [x for x in self._rows("ai_actions") if x.get("status") == "pending"]
+
+    def _decide_action(self, action_id: str, decision: str) -> dict[str, Any]:
+        rows = self._rows("ai_actions")
+        action = next((x for x in rows if x.get("id") == str(action_id or "").strip()), None)
+        if not action:
+            raise StudySuiteError("لا يوجد اقتراح بهذا المعرف.")
+        if action.get("status") != "pending":
+            raise StudySuiteError(f"الاقتراح حُسم مسبقًا (حالته: {action.get('status')}) — "
+                                  "لا يُعاد حسمه.")
+        action["status"] = decision
+        action["decided_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        self._save_rows("ai_actions", rows)
+        return action
+
+    def accept_action(self, action_id: str) -> dict[str, Any]:
+        """قبول اقتراح معلق: يُطبق التغيير على المحتوى فعليًا (ويمكن التراجع عنه)."""
+        action = self._decide_action(action_id, "accepted")
+        self._save_action_target(action["kind"], action["target_id"], action["field"],
+                                 action["after"])
+        return action
+
+    def reject_action(self, action_id: str) -> dict[str, Any]:
+        """رفض اقتراح معلق: المحتوى يبقى كما هو تمامًا."""
+        return self._decide_action(action_id, "rejected")
+
+    def undo_action(self, action_id: str) -> dict[str, Any]:
+        """التراجع عن تغيير مقبول: استعادة «قبل» إن لم يتغير المحتوى يدويًا بعدها."""
+        rows = self._rows("ai_actions")
+        action = next((x for x in rows if x.get("id") == str(action_id or "").strip()), None)
+        if not action:
+            raise StudySuiteError("لا يوجد تغيير بهذا المعرف.")
+        if action.get("status") != "accepted":
+            raise StudySuiteError("التراجع متاح فقط للتغييرات المقبولة.")
+        current = self._action_target_value(action["kind"], action["target_id"], action["field"])
+        if _norm(current) != _norm(str(action.get("after", ""))):
+            action["status"] = "undone-blocked"
+            self._save_rows("ai_actions", rows)
+            raise StudySuiteError("المحتوى تغيّر بعد القبول — التراجع سيطمس تعديلك اليدوي، "
+                                  "فلم يُنفذ. عدّل المحتوى يدويًا كما تريد.")
+        self._save_action_target(action["kind"], action["target_id"], action["field"],
+                                 str(action.get("before", "")))
+        action["status"] = "undone"
+        action["decided_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        self._save_rows("ai_actions", rows)
+        return action
+
+    def propose_note_improvement(self, note_id: str) -> dict[str, Any]:
+        """اقتراح تحسين ملخص ملاحظة قائمة من النموذج — يُسجل معلقًا ولا يُطبق إطلاقًا.
+
+        بلا نموذج يرفض بصدق: لا يقترح المحرك المحلي بدل النموذج ولا يلمس المحتوى.
+        """
+        note = self._action_target("note", note_id)
+        if not self.llm:
+            raise StudySuiteError("اقتراح التحسين يحتاج نموذجًا — شغّل مزودًا أو فعّل نموذجًا، "
+                                  "وملاحظاتك لن تُلمس بغير موافقتك.")
+        summary_text = "\n".join(str(x) for x in note.get("notes", [])[:40])[:4000]
+        data = self._try_json(
+            "حسّن ملخص ملاحظة طالب. أعد JSON فقط: {\"summary\": \"...\", \"rationale\": \"...\"}. "
+            "لا تضف معلومات من عندك — التزم بمحتوى الملاحظة.",
+            f"الملخص الحالي:\n{str(note.get('summary', ''))[:2000]}\n\nمحتوى الملاحظة:\n{summary_text}",
+            "study_action_review", 1200)
+        if not isinstance(data, dict) or not str(data.get("summary", "")).strip():
+            raise StudySuiteError("النموذج لم يعد اقتراحًا صالحًا — لم يُسجل شيء ولا تغيّر شيء.")
+        return self.propose_action("note", note_id, "summary", str(data["summary"]),
+                                   rationale=str(data.get("rationale", ""))[:400])
+
 
 
     # ---------------------------------------------------------------- المنهج (الثانوية العامة)

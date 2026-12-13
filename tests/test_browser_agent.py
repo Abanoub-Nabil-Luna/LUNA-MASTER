@@ -342,6 +342,8 @@ def test_tool_specs_require_central_browser_approval(fake_browser):
     assert {item["name"] for item in specs} == {
         "browser_open_page",
         "browser_inspect_page",
+        "browser_extract_article",
+        "browser_extract_structured_data",
         "browser_go_back",
         "browser_go_forward",
         "browser_reload_page",
@@ -463,3 +465,53 @@ def test_course_scan_dispatch_gets_a_long_but_bounded_wait(fake_browser, monkeyp
 
     assert agent._dispatch("inspect") == "ok"
     assert queue.command.done.timeout == 45
+
+
+
+def test_browser_article_extract_requires_central_approval_and_uses_active_session(fake_browser, monkeypatch):
+    agent, _context, _manager, approvals = fake_browser
+    calls = []
+
+    def dispatch(operation, **payload):
+        calls.append((operation, payload))
+        return '{"content":"article"}'
+
+    monkeypatch.setattr(agent, "_dispatch", dispatch)
+    assert agent.extract_article(6500) == '{"content":"article"}'
+    assert approvals == [(
+        "browser_extract_article",
+        TOOL_DESCRIPTIONS["browser_extract_article"],
+    )]
+    assert calls == [("extract_article", {"max_chars": 6500})]
+
+
+def test_browser_structured_extract_requires_central_approval_and_uses_validated_tool_path(fake_browser, monkeypatch):
+    agent, _context, _manager, approvals = fake_browser
+    calls = []
+    fields = {"title": "h2", "url": "a@href"}
+
+    def dispatch(operation, **payload):
+        calls.append((operation, payload))
+        return '{"items":[]}'
+
+    monkeypatch.setattr(agent, "_dispatch", dispatch)
+    assert agent.extract_structured_data(".lesson-card", fields, 12) == '{"items":[]}'
+    assert approvals == [(
+        "browser_extract_structured_data",
+        TOOL_DESCRIPTIONS["browser_extract_structured_data"],
+    )]
+    assert calls == [("extract_structured", {
+        "record_selector": ".lesson-card",
+        "fields": fields,
+        "max_records": 12,
+    })]
+
+
+def test_browser_extraction_tools_are_read_only_confirmed_browser_actions(fake_browser):
+    agent, _context, _manager, _approvals = fake_browser
+    specs = {item["name"]: item for item in agent.tool_specs()}
+    for name in ("browser_extract_article", "browser_extract_structured_data"):
+        assert specs[name]["permission"] == "browser"
+        assert specs[name]["always_confirm"] is True
+        assert specs[name]["risk"] == "costly"
+    assert "fields" in specs["browser_extract_structured_data"]["params"]

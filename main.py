@@ -4862,6 +4862,34 @@ def handle_media_study_command(message):
         _launch_media_study('proactive_on', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:مراجعة|راجع)\s+اقتراحات\s+(?:الذكاء\s+الاصطناعي|الAI)$', text, re.I):
+        _launch_media_study('ai_actions_review', {'privacy_local_only': privacy_local})
+        return True
+
+    ai_accept_match = re.match(r'^(?:اقبل|أقبل)\s+التغيير\s+([A-Za-z0-9]+)$', text, re.I)
+    if ai_accept_match:
+        _launch_media_study('ai_action_accept', {'action_id': ai_accept_match.group(1),
+                                                 'privacy_local_only': privacy_local})
+        return True
+
+    ai_reject_match = re.match(r'^(?:ارفض|أرفض)\s+التغيير\s+([A-Za-z0-9]+)$', text, re.I)
+    if ai_reject_match:
+        _launch_media_study('ai_action_reject', {'action_id': ai_reject_match.group(1),
+                                                 'privacy_local_only': privacy_local})
+        return True
+
+    ai_undo_match = re.match(r'^(?:تراجع|ارجع)\s+عن\s+التغيير\s+([A-Za-z0-9]+)$', text, re.I)
+    if ai_undo_match:
+        _launch_media_study('ai_action_undo', {'action_id': ai_undo_match.group(1),
+                                               'privacy_local_only': privacy_local})
+        return True
+
+    ai_propose_match = re.match(r'^(?:حسّن|حسن|حسّنى)\s+ملاحظة\s+([A-Za-z0-9]+)$', text, re.I)
+    if ai_propose_match:
+        _launch_media_study('ai_propose_note', {'note_id': ai_propose_match.group(1),
+                                                'privacy_local_only': privacy_local})
+        return True
+
     exam_sheet_match = re.match(r'^(?:ورقة\s+امتحان|ورقة\s+إمتحان)\s+([A-Za-z0-9]+)$', text, re.I)
     if exam_sheet_match:
         _launch_media_study('exam_sheet', {'quiz_id': exam_sheet_match.group(1),

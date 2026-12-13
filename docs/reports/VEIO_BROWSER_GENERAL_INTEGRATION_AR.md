@@ -50,3 +50,14 @@
 الاختبارات الجديدة أُضيفت إلى المستودع، لكن لا تُعتبر ناجحة لمجرد وجودها. يلزم انتظار نتيجة GitHub Actions بعد هذا التغيير. كما أن اختبار Moodle الحي اختبار اختياري منفصل، ولا يثبت التوافق مع كل المواقع أو المنصات.
 
 لا يمكن اعتماد تجربة واجهة Chromium على جهاز Windows الخاص بالمستخدم من CI يعمل على Ubuntu؛ يلزم فتح التطبيق على Windows والتحقق من ظهور نافذة LUNA الخاصة وعمل جلسة المتصفح الفعلية.
+
+
+## Batch 4 — Article and structured page extraction
+
+- Added \`modules/core/agents/loky_browser_extract.py\` as a VEIO-native extraction layer, using the fixed current Playwright page and no second crawler/browser.
+- Article mode prefers semantic article/main content, removes common navigation/advertisement/form regions, returns headings, safe links and bounded text, and preserves paragraph structure.
+- Structured mode accepts a bounded CSS record selector plus up to 12 named fields. Fields use CSS selectors or selector@attribute (for example \`h2\` or \`a@href\`); only safe attributes are allowed.
+- Form-control values, password-like/secret attributes, remote links and URL query/fragment credentials are not returned. Text content is treated as untrusted page data.
+- Added two confirmed browser tools: \`browser_extract_article\` and \`browser_extract_structured_data\`. Both use the existing session and the same central browser approval.
+- No Stagehand or Crawl4AI runtime dependency was added. Their useful extract/schema and clean-content patterns were implemented in VEIO-native bounded Playwright code.
+- Tests added to \`tests/test_loky_browser_extraction.py\` and \`tests/test_browser_agent.py\`. They have not been run in this GitHub-only environment.
