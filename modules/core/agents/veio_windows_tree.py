@@ -227,12 +227,13 @@ class WindowsAccessibilityTree:
             record["children"] = records
             return record
 
+        tree = visit(matches[0], 0, "0")
         snapshot = {
             "window_title": requested,
             "max_depth": depth_limit,
             "nodes_captured": budget["captured"],
             "truncated": budget["truncated"],
-            "tree": visit(matches[0], 0, "0"),
+            "tree": tree,
         }
         encoded = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"))
         while len(encoded) > MAX_OUTPUT_CHARS and snapshot["tree"].get("children"):
