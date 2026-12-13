@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-12T01:43:52.457528+00:00",
-  "method_ar": "لكل ميزة من الـ160: وحدة تنفيذ فعلية (بمعرّفها أو توصيل مجموعتها)، عدد تعريفاتها، تمرين وظيفي في ملفات الأدلة يشغّلها ويؤكد نجاحها وفشلها، روابط استيراد تشغيلية، إشارات صلاحيات، ووحدات مشتركة. الحالة محافظة: implemented_needs_device_test تعني تنفيذًا مع تمرينًا وظيفيًا والتحقق النهائي على جهاز حقيقي يبقى شرط verified_complete.",
+  "generated_at_utc": "2026-12-13T21:14:48.690032+00:00",
+  "method_ar": "لكل ميزة من الكتالوج: وحدة تنفيذ فعلية (بمعرّفها أو توصيل مجموعتها)، عدد تعريفاتها، تمرين وظيفي في ملفات الأدلة يشغّلها ويؤكد نجاحها وفشلها، روابط استيراد تشغيلية، إشارات صلاحيات، ووحدات مشتركة. الحالة محافظة: implemented_needs_device_test تعني تنفيذًا مع تمرينًا وظيفيًا والتحقق النهائي على جهاز حقيقي يبقى شرط verified_complete.",
   "counts": {
-    "implemented_needs_device_test": 160
+    "implemented_needs_device_test": 161
   },
-  "total": 160,
+  "total": 161,
   "manifest_states_updated": 0,
   "items": [
     {
@@ -15,7 +15,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -25,12 +25,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_one.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group1.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -47,7 +49,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -57,12 +59,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_one.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group1.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -79,7 +83,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -89,12 +93,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_one.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group1.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -111,7 +117,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -121,12 +127,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_one.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group1.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -143,7 +151,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group12.py"
+          "modules/core/features/loky_group12.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 28,
@@ -153,10 +161,12 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_twelve.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group12.py"
         ],
         "permission_signals": [
           "_require("
@@ -178,7 +188,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -188,12 +198,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_one.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group1.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -210,7 +222,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -220,12 +232,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_one.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group1.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -242,7 +256,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group1.py"
+          "modules/core/features/loky_group1.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -252,12 +266,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_one.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group1.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -274,7 +290,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -285,6 +301,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -292,7 +309,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -308,7 +327,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -319,6 +338,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -326,7 +346,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -342,7 +364,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -353,6 +375,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -360,7 +383,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -376,7 +401,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -387,6 +412,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -394,7 +420,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -410,7 +438,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -421,6 +449,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -428,7 +457,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -444,7 +475,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -455,6 +486,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -462,7 +494,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -478,7 +512,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -489,6 +523,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -496,7 +531,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -512,7 +549,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -523,6 +560,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -530,7 +568,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -546,7 +586,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -557,6 +597,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -564,7 +605,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -580,7 +623,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -591,6 +634,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -598,7 +642,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -614,7 +660,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -625,6 +671,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -632,7 +679,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -648,7 +697,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group2.py"
+          "modules/core/features/loky_group2.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 24,
@@ -659,6 +708,7 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_group_two.py",
           "tests/test_loky_evidence_groups_1_5.py",
@@ -666,7 +716,9 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py",
+          "modules/core/loky_group2.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require("
@@ -682,7 +734,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -692,11 +744,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -713,7 +768,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -723,11 +778,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -744,7 +802,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -754,11 +812,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -775,7 +836,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -785,11 +846,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -806,7 +870,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group12.py"
+          "modules/core/features/loky_group12.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 28,
@@ -816,10 +880,12 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_twelve.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group12.py"
         ],
         "permission_signals": [
           "_require("
@@ -841,7 +907,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -851,11 +917,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -872,7 +941,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group12.py"
+          "modules/core/features/loky_group12.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 28,
@@ -882,10 +951,12 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_twelve.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group12.py"
         ],
         "permission_signals": [
           "_require("
@@ -907,7 +978,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -917,11 +988,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -938,7 +1012,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -948,11 +1022,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -969,7 +1046,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -979,11 +1056,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -1000,7 +1080,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -1010,11 +1090,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -1031,7 +1114,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -1041,11 +1124,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -1062,7 +1148,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -1072,11 +1158,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -1093,7 +1182,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -1103,11 +1192,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -1124,7 +1216,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group3.py"
+          "modules/core/features/loky_group3.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 28,
@@ -1134,11 +1226,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_three.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group3.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -1155,7 +1250,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 20,
@@ -1165,11 +1260,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_four.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group4.py"
         ],
         "permission_signals": [
           "_require("
@@ -1185,7 +1282,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 20,
@@ -1195,11 +1292,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_four.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group4.py"
         ],
         "permission_signals": [
           "_require("
@@ -1215,7 +1314,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 20,
@@ -1225,11 +1324,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_four.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group4.py"
         ],
         "permission_signals": [
           "_require("
@@ -1245,7 +1346,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 20,
@@ -1255,11 +1356,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_four.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group4.py"
         ],
         "permission_signals": [
           "_require("
@@ -1275,7 +1378,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group12.py"
+          "modules/core/features/loky_group12.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 28,
@@ -1285,10 +1388,12 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_twelve.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group12.py"
         ],
         "permission_signals": [
           "_require("
@@ -1310,7 +1415,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 20,
@@ -1320,11 +1425,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_four.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group4.py"
         ],
         "permission_signals": [
           "_require("
@@ -1340,7 +1447,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 20,
@@ -1350,11 +1457,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_four.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group4.py"
         ],
         "permission_signals": [
           "_require("
@@ -1370,7 +1479,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group4.py"
+          "modules/core/features/loky_group4.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 20,
@@ -1380,11 +1489,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_four.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group4.py"
         ],
         "permission_signals": [
           "_require("
@@ -1400,7 +1511,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group12.py"
+          "modules/core/features/loky_group12.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 28,
@@ -1410,10 +1521,12 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_twelve.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group12.py"
         ],
         "permission_signals": [
           "_require("
@@ -1435,7 +1548,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group5.py"
+          "modules/core/features/loky_group5.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 31,
@@ -1445,11 +1558,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_five.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group5.py"
         ],
         "permission_signals": [
           "_require("
@@ -1465,25 +1580,20 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group5.py"
+          "modules/vision/loky_gesture_control.py"
         ],
-        "implementation_kind": "group_wiring",
-        "definitions_in_module": 31,
+        "implementation_kind": "dedicated_module",
+        "definitions_in_module": 11,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_groups_1_5.py",
           "negative_path": false
         },
         "failure_path_asserted": true,
         "module_test_files": [
-          "tests/test_group_five.py",
-          "tests/test_loky_evidence_groups_1_5.py"
+          "tests/test_loky046_gesture_control.py"
         ],
-        "runtime_bindings": [
-          "main.py"
-        ],
-        "permission_signals": [
-          "_require("
-        ],
+        "runtime_bindings": [],
+        "permission_signals": [],
         "shared_module_ids": []
       },
       "verified_complete": false
@@ -1495,8 +1605,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_archive_index.py",
-          "modules/core/loky_group13.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/memory/loky_archive_index.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 44,
@@ -1506,12 +1616,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_thirteen.py",
           "tests/test_loky_archive_index.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
           "main.py",
+          "modules/core/features/loky_group13.py",
+          "modules/core/loky_archive_index.py",
           "modules/core/loky_group13.py"
         ],
         "permission_signals": [
@@ -1534,7 +1647,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group5.py"
+          "modules/core/features/loky_group5.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 31,
@@ -1544,11 +1657,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_five.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group5.py"
         ],
         "permission_signals": [
           "_require("
@@ -1564,7 +1679,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group5.py"
+          "modules/core/features/loky_group5.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 31,
@@ -1574,11 +1689,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_five.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group5.py"
         ],
         "permission_signals": [
           "_require("
@@ -1594,7 +1711,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group12.py"
+          "modules/core/features/loky_group12.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 28,
@@ -1604,10 +1721,12 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_twelve.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group12.py"
         ],
         "permission_signals": [
           "_require("
@@ -1629,7 +1748,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group5.py"
+          "modules/core/features/loky_group5.py"
         ],
         "implementation_kind": "group_wiring",
         "definitions_in_module": 31,
@@ -1639,11 +1758,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_five.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group5.py"
         ],
         "permission_signals": [
           "_require("
@@ -1689,7 +1810,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -1699,11 +1820,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -1747,7 +1871,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 48,
@@ -1757,11 +1881,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -1796,7 +1923,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -1806,11 +1933,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -1854,7 +1984,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -1864,11 +1994,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -1912,9 +2045,9 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group8.py",
-          "modules/core/loky_source_rights.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group8.py",
+          "modules/core/safety/loky_source_rights.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 114,
@@ -1924,6 +2057,7 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_group_thirteen.py",
           "tests/test_loky_evidence_groups_6_8.py",
@@ -1931,7 +2065,11 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group13.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/loky_group13.py",
+          "modules/core/loky_group8.py",
+          "modules/core/loky_source_rights.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -1979,8 +2117,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_evolution_map.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_evolution_map.py",
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 77,
@@ -1990,12 +2128,16 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_evolution_map.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_evolution_map.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -2039,8 +2181,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py",
-          "modules/core/loky_thermal_guard.py"
+          "modules/core/features/loky_group6.py",
+          "modules/core/safety/loky_thermal_guard.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -2050,12 +2192,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_thermal_guard.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/core/loky_thermal_guard.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -2088,8 +2235,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py",
-          "modules/core/loky_resource_budgets.py"
+          "modules/core/features/loky_group8.py",
+          "modules/core/safety/loky_resource_budgets.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 71,
@@ -2099,12 +2246,16 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_resource_budgets.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/core/loky_resource_budgets.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -2148,8 +2299,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_correction_learning.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py",
+          "modules/core/memory/loky_correction_learning.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 69,
@@ -2159,14 +2310,19 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
           "tests/test_capability_evidence_33.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_correction_learning.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_correction_learning.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -2199,7 +2355,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -2209,11 +2365,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -2257,8 +2416,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group7.py",
-          "modules/core/loky_notification_center.py"
+          "modules/core/core_foundation/loky_notification_center.py",
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 57,
@@ -2268,13 +2427,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_notification_center.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_group7.py",
+          "modules/core/loky_notification_center.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -2309,7 +2472,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 48,
@@ -2319,11 +2482,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -2358,7 +2524,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -2368,11 +2534,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -2416,11 +2585,11 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py",
-          "modules/core/loky_windows_native.py"
+          "modules/core/agents/loky_windows_native.py",
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 84,
+        "definitions_in_module": 85,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_setup_group.py",
           "negative_path": true
@@ -2428,14 +2597,22 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_adoption_integration_wiring.py",
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py",
           "tests/test_windows_focus_settings.py",
-          "tests/test_windows_native.py"
+          "tests/test_windows_native.py",
+          "tests/test_windows_uia_control_batch.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/loky_group10.py",
+          "modules/core/loky_windows_native.py",
+          "modules/services/agent_tools.py",
+          "modules/ui/windows_status.py"
         ],
         "permission_signals": [
           "luna_gate",
@@ -2471,8 +2648,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_automation_planner.py",
-          "modules/core/loky_group10.py"
+          "modules/core/agents/loky_automation_planner.py",
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 72,
@@ -2482,6 +2659,7 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_automation_planner.py",
           "tests/test_loky_evidence_groups_6_8.py",
@@ -2489,7 +2667,9 @@
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_automation_planner.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "allowed_actions",
@@ -2524,7 +2704,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -2534,12 +2714,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -2573,7 +2755,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -2583,12 +2765,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -2622,8 +2806,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_decision_journal.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py",
+          "modules/core/memory/loky_decision_journal.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 71,
@@ -2633,13 +2817,18 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_decision_journal.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_decision_journal.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -2673,8 +2862,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py",
-          "modules/core/loky_parallel_solutions.py"
+          "modules/core/agents/loky_parallel_solutions.py",
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 75,
@@ -2684,13 +2873,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_parallel_solutions.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_group8.py",
+          "modules/core/loky_parallel_solutions.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -2734,8 +2927,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_confidence_meter.py",
-          "modules/core/loky_group7.py"
+          "modules/core/agents/loky_confidence_meter.py",
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 56,
@@ -2745,13 +2938,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_confidence_meter.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_confidence_meter.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -2786,8 +2983,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py",
-          "modules/core/loky_hidden_dependencies.py"
+          "modules/core/features/loky_group8.py",
+          "modules/core/quality/loky_hidden_dependencies.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 79,
@@ -2797,13 +2994,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_hidden_dependencies.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_group8.py",
+          "modules/core/loky_hidden_dependencies.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -2847,7 +3048,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -2857,11 +3058,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -2905,8 +3109,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_experiment_branches.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_experiment_branches.py",
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 60,
@@ -2916,13 +3120,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_experiment_branches.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_experiment_branches.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -2957,9 +3165,9 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group7.py",
-          "modules/core/loky_task_evidence.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group7.py",
+          "modules/core/quality/loky_task_evidence.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 98,
@@ -2969,6 +3177,7 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_group_thirteen.py",
           "tests/test_loky_evidence_groups_6_8.py",
@@ -2976,7 +3185,11 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group13.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/loky_group13.py",
+          "modules/core/loky_group7.py",
+          "modules/core/loky_task_evidence.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -3015,7 +3228,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 48,
@@ -3025,11 +3238,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -3064,7 +3280,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -3074,12 +3290,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -3113,8 +3331,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group7.py",
-          "modules/core/loky_user_experiment_log.py"
+          "modules/core/features/loky_group7.py",
+          "modules/core/features/loky_user_experiment_log.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 58,
@@ -3124,12 +3342,16 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_user_experiment_log.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group7.py",
+          "modules/core/loky_user_experiment_log.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -3164,7 +3386,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_control_sessions.py"
+          "modules/core/agents/loky_control_sessions.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 23,
@@ -3174,6 +3396,7 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_phase5_automations.py",
           "tests/test_phase5_control.py",
@@ -3181,7 +3404,8 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/lok_automations.py"
+          "modules/core/core_foundation/lok_automations.py",
+          "modules/core/loky_control_sessions.py"
         ],
         "permission_signals": [
           "luna_gate",
@@ -3199,8 +3423,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py",
-          "modules/core/loky_temporal_perception.py"
+          "modules/core/agents/loky_temporal_perception.py",
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 78,
@@ -3210,13 +3434,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_temporal_perception.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_group8.py",
+          "modules/core/loky_temporal_perception.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -3260,8 +3488,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_compound_commands.py",
-          "modules/core/loky_group7.py"
+          "modules/core/agents/loky_compound_commands.py",
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 49,
@@ -3271,12 +3499,16 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_compound_commands.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_compound_commands.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -3311,8 +3543,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_file_relations.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py",
+          "modules/core/integrations/loky_file_relations.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 72,
@@ -3322,13 +3554,18 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_file_relations.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_file_relations.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -3361,8 +3598,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py",
-          "modules/core/loky_work_sessions.py"
+          "modules/core/agents/loky_work_sessions.py",
+          "modules/core/features/loky_group6.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 73,
@@ -3372,12 +3609,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_work_sessions.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/core/loky_work_sessions.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -3410,7 +3652,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group11.py"
+          "modules/core/features/loky_group11.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 38,
@@ -3420,12 +3662,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eleven.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group11.py"
         ],
         "permission_signals": [
           "_require("
@@ -3447,7 +3691,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -3457,12 +3701,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -3496,7 +3742,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group11.py",
+          "modules/core/features/loky_group11.py",
           "modules/vision/__init__.py",
           "modules/vision/luna_screen_ocr.py"
         ],
@@ -3517,6 +3763,8 @@
           "tests/test_browser_use_backend.py",
           "tests/test_capability_runtime.py",
           "tests/test_central_gating_phase1.py",
+          "tests/test_core_domains.py",
+          "tests/test_daily_memory_policy.py",
           "tests/test_deepeval_bridge.py",
           "tests/test_egyptian_voice_backends.py",
           "tests/test_eval_deepeval.py",
@@ -3529,16 +3777,23 @@
           "tests/test_image_pipeline.py",
           "tests/test_integration_bootstrap.py",
           "tests/test_integrations.py",
+          "tests/test_loky046_gesture_control.py",
           "tests/test_loky119_overlapping_speech.py",
           "tests/test_loky_adaptive_scheduler.py",
+          "tests/test_loky_browser_extraction.py",
           "tests/test_loky_computer_agent_multimonitor.py",
           "tests/test_loky_evidence_capability_runtime.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py",
+          "tests/test_loky_office_com.py",
           "tests/test_loky_project_map.py",
           "tests/test_loky_work_sessions.py",
+          "tests/test_luna_agent_teams.py",
+          "tests/test_luna_avatar_companion.py",
+          "tests/test_luna_browser_sessions.py",
           "tests/test_luna_docling.py",
+          "tests/test_luna_emotion_prosody.py",
           "tests/test_luna_meeting_notes.py",
           "tests/test_luna_oauth.py",
           "tests/test_luna_screen_ocr.py",
@@ -3560,155 +3815,193 @@
           "tests/test_plugin_runtime.py",
           "tests/test_plugin_signatures.py",
           "tests/test_post_merge_repair.py",
+          "tests/test_predictive_core.py",
+          "tests/test_proactive_wiring.py",
           "tests/test_self_improvement_guards.py",
           "tests/test_speech.py",
+          "tests/test_study_center_ui.py",
+          "tests/test_tutor_engine.py",
+          "tests/test_ui_extraction.py",
+          "tests/test_ui_extraction_d25.py",
           "tests/test_unified_architecture.py",
+          "tests/test_veio_durable_host.py",
+          "tests/test_veio_poll_sources.py",
+          "tests/test_veio_windows_tree.py",
+          "tests/test_voice_runtime_extraction.py",
           "tests/test_voice_sidecars.py",
           "tests/test_web_intelligence.py",
           "tests/test_windows_native.py",
-          "tests/test_windows_uia.py"
+          "tests/test_windows_sandbox_penetration.py",
+          "tests/test_windows_uia.py",
+          "tests/test_windows_uia_control_batch.py",
+          "tests/test_workers_extraction.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/agent_task_lifecycle.py",
-          "modules/core/lok_assistant_profiles.py",
-          "modules/core/lok_avatars.py",
-          "modules/core/lok_capabilities.py",
-          "modules/core/lok_core.py",
-          "modules/core/lok_feature_catalog.py",
-          "modules/core/lok_model_router.py",
-          "modules/core/lok_partial_features.py",
-          "modules/core/lok_visual_avatar.py",
-          "modules/core/lok_wake_word.py",
-          "modules/core/lok_web.py",
-          "modules/core/loky_agent_loop.py",
-          "modules/core/loky_agents.py",
-          "modules/core/loky_archive_index.py",
-          "modules/core/loky_audio_gate.py",
-          "modules/core/loky_automation_planner.py",
-          "modules/core/loky_browser_agent.py",
-          "modules/core/loky_capability_benchmark.py",
-          "modules/core/loky_cognition.py",
-          "modules/core/loky_computer_agent.py",
-          "modules/core/loky_confidence_meter.py",
-          "modules/core/loky_context.py",
-          "modules/core/loky_control_sessions.py",
-          "modules/core/loky_correction_learning.py",
-          "modules/core/loky_daily_memory.py",
-          "modules/core/loky_data_control.py",
-          "modules/core/loky_decision_journal.py",
-          "modules/core/loky_dialogue_context.py",
-          "modules/core/loky_embeddings.py",
-          "modules/core/loky_emotional_intelligence.py",
-          "modules/core/loky_error_log.py",
-          "modules/core/loky_evolution_map.py",
-          "modules/core/loky_experience_reasoning.py",
-          "modules/core/loky_experiment_branches.py",
-          "modules/core/loky_extensions.py",
-          "modules/core/loky_extra_hub.py",
-          "modules/core/loky_file_relations.py",
-          "modules/core/loky_forensics_lab.py",
-          "modules/core/loky_foundation.py",
-          "modules/core/loky_friend.py",
-          "modules/core/loky_gradual_autonomy.py",
-          "modules/core/loky_group1.py",
-          "modules/core/loky_group10.py",
+          "modules/core/agents/agent_task_lifecycle.py",
+          "modules/core/agents/loky_agent_loop.py",
+          "modules/core/agents/loky_agents.py",
+          "modules/core/agents/loky_automation_planner.py",
+          "modules/core/agents/loky_browser_agent.py",
+          "modules/core/agents/loky_cognition.py",
+          "modules/core/agents/loky_computer_agent.py",
+          "modules/core/agents/loky_confidence_meter.py",
+          "modules/core/agents/loky_control_sessions.py",
+          "modules/core/agents/loky_emotional_intelligence.py",
+          "modules/core/agents/loky_friend.py",
+          "modules/core/agents/loky_gradual_autonomy.py",
+          "modules/core/agents/loky_parallel_solutions.py",
+          "modules/core/agents/loky_pc_remote.py",
+          "modules/core/agents/loky_temporal_perception.py",
+          "modules/core/agents/loky_windows_native.py",
+          "modules/core/agents/loky_windows_uia.py",
+          "modules/core/agents/loky_work_sessions.py",
+          "modules/core/agents/luna_agent_teams.py",
+          "modules/core/agents/luna_browser_sessions.py",
+          "modules/core/agents/luna_subagents.py",
+          "modules/core/agents/luna_windows_sandbox.py",
+          "modules/core/agents/veio_windows_tree.py",
+          "modules/core/core_foundation/lok_assistant_profiles.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/lok_core.py",
+          "modules/core/core_foundation/lok_feature_catalog.py",
+          "modules/core/core_foundation/lok_partial_features.py",
+          "modules/core/core_foundation/loky_error_log.py",
+          "modules/core/core_foundation/loky_foundation.py",
+          "modules/core/core_foundation/loky_notification_center.py",
+          "modules/core/core_foundation/loky_release_manager.py",
+          "modules/core/core_foundation/loky_v5_capabilities.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/core_foundation/luna_system_diagnostics.py",
+          "modules/core/core_foundation/veio_background_jobs.py",
+          "modules/core/core_foundation/veio_session_event_store.py",
+          "modules/core/core_foundation/veio_tool_registry.py",
+          "modules/core/core_vision/lok_visual_avatar.py",
+          "modules/core/core_vision/luna_avatar_display.py",
+          "modules/core/core_voice/lok_wake_word.py",
+          "modules/core/core_voice/loky_speech.py",
+          "modules/core/core_voice/loky_voice_services.py",
+          "modules/core/features/loky_capability_benchmark.py",
+          "modules/core/features/loky_evolution_map.py",
+          "modules/core/features/loky_experiment_branches.py",
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/features/loky_group1.py",
+          "modules/core/features/loky_group10.py",
+          "modules/core/features/loky_group11.py",
+          "modules/core/features/loky_group12.py",
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group2.py",
+          "modules/core/features/loky_group3.py",
+          "modules/core/features/loky_group4.py",
+          "modules/core/features/loky_group5.py",
+          "modules/core/features/loky_group6.py",
+          "modules/core/features/loky_group7.py",
+          "modules/core/features/loky_group8.py",
+          "modules/core/features/loky_group9.py",
+          "modules/core/features/loky_hub.py",
+          "modules/core/features/loky_hybrid_runtime.py",
+          "modules/core/features/loky_project_portfolio.py",
+          "modules/core/features/loky_qwencleo.py",
+          "modules/core/features/loky_skills.py",
+          "modules/core/features/loky_skills_assessment.py",
+          "modules/core/features/loky_unified.py",
+          "modules/core/features/loky_unified_architecture.py",
+          "modules/core/features/loky_user_experiment_log.py",
+          "modules/core/features/veio_durable_runner.py",
+          "modules/core/features/veio_proactive_v2.py",
+          "modules/core/features/veio_task_board.py",
+          "modules/core/integrations/loky_extensions.py",
+          "modules/core/integrations/loky_file_relations.py",
+          "modules/core/integrations/loky_link.py",
+          "modules/core/integrations/loky_office_com.py",
+          "modules/core/integrations/loky_plugin_runtime.py",
+          "modules/core/integrations/loky_plugin_signatures.py",
+          "modules/core/integrations/luna_data_analysis.py",
+          "modules/core/integrations/luna_duckdb_analysis.py",
+          "modules/core/integrations/luna_google_calendar.py",
+          "modules/core/integrations/luna_integrations.py",
+          "modules/core/integrations/luna_oauth.py",
           "modules/core/loky_group11.py",
-          "modules/core/loky_group12.py",
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group2.py",
-          "modules/core/loky_group3.py",
-          "modules/core/loky_group4.py",
-          "modules/core/loky_group5.py",
-          "modules/core/loky_group6.py",
-          "modules/core/loky_group7.py",
-          "modules/core/loky_group8.py",
-          "modules/core/loky_group9.py",
-          "modules/core/loky_hidden_dependencies.py",
-          "modules/core/loky_hub.py",
-          "modules/core/loky_hybrid_runtime.py",
-          "modules/core/loky_hypothesis_lab.py",
-          "modules/core/loky_knowledge_gap_detector.py",
           "modules/core/loky_legacy_agent_loop.py",
-          "modules/core/loky_link.py",
-          "modules/core/loky_memory_factory.py",
-          "modules/core/loky_memory_graphiti.py",
-          "modules/core/loky_memory_mem0.py",
-          "modules/core/loky_memory_plus.py",
-          "modules/core/loky_notification_center.py",
-          "modules/core/loky_parallel_solutions.py",
-          "modules/core/loky_pc_remote.py",
-          "modules/core/loky_plugin_runtime.py",
-          "modules/core/loky_plugin_signatures.py",
-          "modules/core/loky_project_portfolio.py",
-          "modules/core/loky_providers.py",
           "modules/core/loky_quality_lab.py",
-          "modules/core/loky_qwencleo.py",
-          "modules/core/loky_release_manager.py",
-          "modules/core/loky_resource_budgets.py",
-          "modules/core/loky_skills.py",
-          "modules/core/loky_skills_assessment.py",
-          "modules/core/loky_social_engine.py",
-          "modules/core/loky_source_rights.py",
-          "modules/core/loky_speech.py",
-          "modules/core/loky_task_checkpoints.py",
-          "modules/core/loky_task_evidence.py",
-          "modules/core/loky_temporal_perception.py",
-          "modules/core/loky_thermal_guard.py",
-          "modules/core/loky_unified.py",
-          "modules/core/loky_unified_architecture.py",
-          "modules/core/loky_user_experiment_log.py",
-          "modules/core/loky_v5_capabilities.py",
-          "modules/core/loky_vector_memory.py",
-          "modules/core/loky_voice_services.py",
-          "modules/core/loky_windows_native.py",
-          "modules/core/loky_windows_uia.py",
-          "modules/core/loky_work_sessions.py",
-          "modules/core/luna_accuracy.py",
-          "modules/core/luna_avatar_behavior.py",
-          "modules/core/luna_avatar_companion.py",
-          "modules/core/luna_avatar_display.py",
-          "modules/core/luna_avatar_gaze.py",
-          "modules/core/luna_avatar_host.py",
-          "modules/core/luna_avatar_identity.py",
-          "modules/core/luna_capability_runtime.py",
-          "modules/core/luna_control_room_layout.py",
-          "modules/core/luna_data_analysis.py",
-          "modules/core/luna_google_calendar.py",
-          "modules/core/luna_holographic_control_room.py",
-          "modules/core/luna_integrations.py",
-          "modules/core/luna_oauth.py",
-          "modules/core/luna_subagents.py",
-          "modules/core/luna_system_diagnostics.py",
-          "modules/core/luna_vrm_renderer.py",
-          "modules/core/luna_windows_sandbox.py",
-          "modules/core/veio_background_jobs.py",
-          "modules/core/veio_session_event_store.py",
-          "modules/core/veio_tool_registry.py",
+          "modules/core/memory/loky_archive_index.py",
+          "modules/core/memory/loky_context.py",
+          "modules/core/memory/loky_correction_learning.py",
+          "modules/core/memory/loky_daily_memory.py",
+          "modules/core/memory/loky_data_control.py",
+          "modules/core/memory/loky_decision_journal.py",
+          "modules/core/memory/loky_dialogue_context.py",
+          "modules/core/memory/loky_embeddings.py",
+          "modules/core/memory/loky_experience_reasoning.py",
+          "modules/core/memory/loky_memory_factory.py",
+          "modules/core/memory/loky_memory_graphiti.py",
+          "modules/core/memory/loky_memory_mem0.py",
+          "modules/core/memory/loky_memory_plus.py",
+          "modules/core/memory/loky_vector_memory.py",
+          "modules/core/providers/lok_model_router.py",
+          "modules/core/providers/lok_web.py",
+          "modules/core/providers/loky_providers.py",
+          "modules/core/quality/loky_hidden_dependencies.py",
+          "modules/core/quality/loky_hypothesis_lab.py",
+          "modules/core/quality/loky_knowledge_gap_detector.py",
+          "modules/core/quality/loky_task_checkpoints.py",
+          "modules/core/quality/loky_task_evidence.py",
+          "modules/core/quality/luna_accuracy.py",
+          "modules/core/safety/loky_audio_gate.py",
+          "modules/core/safety/loky_forensics_lab.py",
+          "modules/core/safety/loky_resource_budgets.py",
+          "modules/core/safety/loky_source_rights.py",
+          "modules/core/safety/loky_thermal_guard.py",
+          "modules/core/safety/veio_approval_inbox.py",
+          "modules/core/ui_support/lok_avatars.py",
+          "modules/core/ui_support/loky_social_engine.py",
+          "modules/core/ui_support/luna_avatar_behavior.py",
+          "modules/core/ui_support/luna_avatar_companion.py",
+          "modules/core/ui_support/luna_avatar_gaze.py",
+          "modules/core/ui_support/luna_avatar_host.py",
+          "modules/core/ui_support/luna_avatar_identity.py",
+          "modules/core/ui_support/luna_control_room_layout.py",
+          "modules/core/ui_support/luna_holographic_control_room.py",
+          "modules/core/ui_support/luna_personality_engine.py",
+          "modules/core/ui_support/luna_vrm_renderer.py",
           "modules/foundation/events.py",
           "modules/foundation/examples.py",
           "modules/foundation/logging_setup.py",
           "modules/foundation/permissions.py",
           "modules/foundation/registry.py",
           "modules/foundation/tasks.py",
+          "modules/host/veio_background_host.py",
           "modules/integration/bootstrap.py",
           "modules/integration/bridge.py",
           "modules/integration/gates.py",
           "modules/integration/loky_mcp_client.py",
           "modules/integration/mcp_client.py",
+          "modules/integration/veio_connectors.py",
+          "modules/integration/veio_event_intake.py",
+          "modules/integration/veio_poll_sources.py",
           "modules/learning/autonomous_learning.py",
+          "modules/learning/predictive_core.py",
           "modules/learning/proactive_engine.py",
           "modules/learning/self_improvement.py",
           "modules/study/loky_adaptive_scheduler.py",
           "modules/study/loky_media_study_tools.py",
+          "modules/study/loky_search_index.py",
           "modules/study/loky_streak.py",
           "modules/study/loky_study_suite.py",
+          "modules/study/loky_tutor_engine.py",
           "modules/study/luna_course_progress.py",
+          "modules/study/study_center.py",
+          "modules/study/study_knowledge_graph.py",
+          "modules/ui/bridges.py",
           "modules/ui/command_palette.py",
+          "modules/ui/taskboard_bridge.py",
           "modules/ui/veio_extensions_center.py",
+          "modules/ui/widgets.py",
+          "modules/vision/loky_gesture_control.py",
           "modules/voice/luna_background_voice.py",
           "modules/voice/luna_speaker_recognition.py",
-          "modules/voice/service_manager.py"
+          "modules/voice/service_manager.py",
+          "modules/workers/background.py"
         ],
         "permission_signals": [
           "_require("
@@ -3730,7 +4023,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -3740,12 +4033,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -3779,8 +4074,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_auto_documentation.py",
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_auto_documentation.py",
+          "modules/core/features/loky_group6.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 65,
@@ -3790,12 +4085,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_auto_documentation.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_auto_documentation.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -3828,7 +4128,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 64,
@@ -3838,11 +4138,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -3875,7 +4179,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group11.py"
+          "modules/core/features/loky_group11.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 38,
@@ -3885,12 +4189,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eleven.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group11.py"
         ],
         "permission_signals": [
           "_require("
@@ -3912,9 +4218,9 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_gradual_autonomy.py",
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group8.py"
+          "modules/core/agents/loky_gradual_autonomy.py",
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 112,
@@ -3924,6 +4230,7 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_group_thirteen.py",
           "tests/test_loky_evidence_groups_6_8.py",
@@ -3931,7 +4238,11 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group13.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/loky_gradual_autonomy.py",
+          "modules/core/loky_group13.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -3979,7 +4290,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 13,
@@ -3989,11 +4300,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_unified_architecture.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_unified.py"
         ],
         "permission_signals": [
           "safety"
@@ -4011,7 +4324,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 34,
@@ -4021,11 +4334,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_nine.py",
           "tests/test_loky_evidence_groups_9_11.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group9.py"
         ],
         "permission_signals": [
           "_require("
@@ -4051,7 +4366,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -4061,11 +4376,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -4109,7 +4427,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 34,
@@ -4119,11 +4437,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_nine.py",
           "tests/test_loky_evidence_groups_9_11.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group9.py"
         ],
         "permission_signals": [
           "_require("
@@ -4149,9 +4469,9 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_experience_reasoning.py",
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group7.py",
+          "modules/core/memory/loky_experience_reasoning.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 95,
@@ -4161,6 +4481,7 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_group_thirteen.py",
           "tests/test_loky_evidence_groups_6_8.py",
@@ -4168,7 +4489,11 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group13.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/loky_experience_reasoning.py",
+          "modules/core/loky_group13.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -4207,7 +4532,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 64,
@@ -4217,11 +4542,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -4254,7 +4583,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -4264,11 +4593,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -4312,7 +4644,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 48,
@@ -4322,11 +4654,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -4361,7 +4696,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/luna_subagents.py"
+          "modules/core/agents/luna_subagents.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 17,
@@ -4372,11 +4707,14 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_adoption_integration_wiring.py",
+          "tests/test_core_domains.py",
           "tests/test_loky_evidence_misc_modules.py",
+          "tests/test_luna_agent_teams.py",
           "tests/test_luna_subagents.py"
         ],
         "runtime_bindings": [
-          "modules/core/luna_capability_runtime.py"
+          "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/luna_subagents.py"
         ],
         "permission_signals": [
           "safety"
@@ -4392,7 +4730,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 64,
@@ -4402,11 +4740,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -4439,7 +4781,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group11.py"
+          "modules/core/features/loky_group11.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 38,
@@ -4449,12 +4791,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eleven.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group11.py"
         ],
         "permission_signals": [
           "_require("
@@ -4476,7 +4820,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -4486,12 +4830,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -4525,7 +4871,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group11.py"
+          "modules/core/features/loky_group11.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 38,
@@ -4535,12 +4881,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eleven.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group11.py"
         ],
         "permission_signals": [
           "_require("
@@ -4562,7 +4910,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 34,
@@ -4572,11 +4920,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_nine.py",
           "tests/test_loky_evidence_groups_9_11.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group9.py"
         ],
         "permission_signals": [
           "_require("
@@ -4602,7 +4952,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -4612,11 +4962,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -4660,7 +5013,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -4670,11 +5023,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -4718,7 +5074,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 48,
@@ -4728,11 +5084,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -4767,7 +5126,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/luna_forecasting.py"
+          "modules/core/quality/luna_forecasting.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 6,
@@ -4778,12 +5137,14 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_adoption_integration_wiring.py",
+          "tests/test_core_domains.py",
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_prediction_accuracy.py"
         ],
         "runtime_bindings": [
-          "modules/core/loky_cognition.py",
-          "modules/core/luna_capability_runtime.py"
+          "modules/core/agents/loky_cognition.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/luna_forecasting.py"
         ],
         "permission_signals": [],
         "shared_module_ids": []
@@ -4797,8 +5158,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group9.py",
-          "modules/core/loky_hypothesis_lab.py"
+          "modules/core/features/loky_group9.py",
+          "modules/core/quality/loky_hypothesis_lab.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 44,
@@ -4808,12 +5169,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_nine.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_hypothesis_lab.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group9.py",
+          "modules/core/loky_hypothesis_lab.py"
         ],
         "permission_signals": [
           "_require("
@@ -4839,7 +5203,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -4849,11 +5213,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -4897,7 +5264,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 48,
@@ -4907,11 +5274,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -4946,7 +5316,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_memory_plus.py"
+          "modules/core/memory/loky_memory_plus.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 22,
@@ -4957,6 +5327,8 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_adoption_integration_wiring.py",
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_loky_memory_management.py",
           "tests/test_memory_backends.py",
@@ -4966,8 +5338,10 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_memory_factory.py",
-          "modules/core/luna_capability_runtime.py"
+          "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/loky_memory_plus.py",
+          "modules/core/memory/__init__.py",
+          "modules/core/memory/loky_memory_factory.py"
         ],
         "permission_signals": [],
         "shared_module_ids": []
@@ -4981,8 +5355,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group9.py",
-          "modules/core/loky_knowledge_gap_detector.py"
+          "modules/core/features/loky_group9.py",
+          "modules/core/quality/loky_knowledge_gap_detector.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 44,
@@ -4992,12 +5366,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_nine.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_knowledge_gap_detector.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group9.py",
+          "modules/core/loky_knowledge_gap_detector.py"
         ],
         "permission_signals": [
           "_require("
@@ -5053,7 +5430,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 34,
@@ -5063,11 +5440,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_nine.py",
           "tests/test_loky_evidence_groups_9_11.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group9.py"
         ],
         "permission_signals": [
           "_require("
@@ -5093,7 +5472,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -5103,12 +5482,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -5157,7 +5538,7 @@
           "tests/test_loky_evidence_groups_9_11.py"
         ],
         "runtime_bindings": [
-          "modules/core/luna_capability_runtime.py"
+          "modules/core/core_foundation/luna_capability_runtime.py"
         ],
         "permission_signals": [],
         "shared_module_ids": []
@@ -5171,7 +5552,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -5181,12 +5562,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -5220,8 +5603,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_dialogue_context.py",
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py",
+          "modules/core/memory/loky_dialogue_context.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 56,
@@ -5231,13 +5614,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_dialogue_context.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_dialogue_context.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -5272,7 +5659,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py",
+          "modules/core/features/loky_group10.py",
           "modules/voice/luna_cinematic_tts.py"
         ],
         "implementation_kind": "dedicated_module",
@@ -5284,14 +5671,18 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_adoption_integration_wiring.py",
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py",
-          "tests/test_luna_cinematic_tts.py"
+          "tests/test_luna_cinematic_tts.py",
+          "tests/test_luna_emotion_prosody.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/luna_capability_runtime.py"
+          "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/core_voice/luna_emotion_prosody.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -5325,7 +5716,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_unified.py"
+          "modules/core/features/loky_unified.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 13,
@@ -5335,11 +5726,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_unified_architecture.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_unified.py"
         ],
         "permission_signals": [
           "safety"
@@ -5357,7 +5750,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group11.py"
+          "modules/core/features/loky_group11.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 38,
@@ -5367,12 +5760,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eleven.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group11.py"
         ],
         "permission_signals": [
           "_require("
@@ -5394,7 +5789,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -5404,11 +5799,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -5452,7 +5850,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -5462,12 +5860,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -5501,7 +5901,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -5511,11 +5911,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -5559,7 +5962,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 64,
@@ -5569,11 +5972,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -5606,8 +6013,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_forensics_lab.py",
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py",
+          "modules/core/safety/loky_forensics_lab.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 75,
@@ -5617,13 +6024,16 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py",
           "tests/test_loky_forensics_lab.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_forensics_lab.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -5657,7 +6067,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 64,
@@ -5667,11 +6077,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -5704,7 +6118,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 64,
@@ -5714,11 +6128,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -5751,7 +6169,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group7.py"
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 48,
@@ -5761,11 +6179,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group7.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -5800,7 +6221,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -5810,12 +6231,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -5852,17 +6275,20 @@
           "modules/study/loky_adaptive_scheduler.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 10,
+        "definitions_in_module": 11,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_groups_9_11.py",
           "negative_path": false
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_fsrs_unified_review.py",
           "tests/test_loky_adaptive_scheduler.py",
           "tests/test_loky_evidence_groups_9_11.py"
         ],
-        "runtime_bindings": [],
+        "runtime_bindings": [
+          "modules/study/loky_study_suite.py"
+        ],
         "permission_signals": [],
         "shared_module_ids": []
       },
@@ -5875,8 +6301,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_decision_journal.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py",
+          "modules/core/memory/loky_decision_journal.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 75,
@@ -5886,13 +6312,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_decision_journal.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_decision_journal.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -5937,8 +6367,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py",
-          "modules/core/loky_project_portfolio.py"
+          "modules/core/features/loky_group10.py",
+          "modules/core/features/loky_project_portfolio.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 74,
@@ -5948,13 +6378,16 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py",
           "tests/test_loky_project_portfolio.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py",
+          "modules/core/loky_project_portfolio.py"
         ],
         "permission_signals": [
           "_require(",
@@ -5988,7 +6421,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 64,
@@ -5998,11 +6431,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -6035,9 +6472,9 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_capability_benchmark.py",
-          "modules/core/loky_group13.py",
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_capability_benchmark.py",
+          "modules/core/features/loky_group13.py",
+          "modules/core/features/loky_group9.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 79,
@@ -6047,6 +6484,7 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_nine.py",
           "tests/test_group_thirteen.py",
           "tests/test_loky_capability_benchmark.py",
@@ -6055,7 +6493,10 @@
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_group13.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/loky_capability_benchmark.py",
+          "modules/core/loky_group13.py",
+          "modules/core/loky_group9.py"
         ],
         "permission_signals": [
           "_require("
@@ -6086,7 +6527,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -6096,11 +6537,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -6144,8 +6588,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group7.py",
-          "modules/core/loky_release_manager.py"
+          "modules/core/core_foundation/loky_release_manager.py",
+          "modules/core/features/loky_group7.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 59,
@@ -6155,13 +6599,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_seven.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_release_manager.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_group7.py",
+          "modules/core/loky_release_manager.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -6196,7 +6644,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -6206,11 +6654,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -6254,8 +6705,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_data_control.py",
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py",
+          "modules/core/memory/loky_data_control.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 82,
@@ -6265,12 +6716,16 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_data_control.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_data_control.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -6314,7 +6769,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group8.py"
+          "modules/core/features/loky_group8.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 68,
@@ -6324,11 +6779,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_eight.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group8.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "_require(",
@@ -6372,7 +6830,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -6382,12 +6840,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -6421,8 +6881,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py",
-          "modules/core/loky_regression_detector.py"
+          "modules/core/features/loky_group6.py",
+          "modules/core/quality/loky_regression_detector.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 65,
@@ -6432,12 +6892,17 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_loky_regression_detector.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/core/loky_regression_detector.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -6470,7 +6935,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 64,
@@ -6480,11 +6945,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -6517,7 +6986,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group6.py"
+          "modules/core/features/loky_group6.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 64,
@@ -6527,11 +6996,15 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_architecture_guards.py",
+          "tests/test_core_domains.py",
           "tests/test_group_six.py",
           "tests/test_loky_evidence_groups_6_8.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group6.py",
+          "modules/ui/feature_centers.py"
         ],
         "permission_signals": [
           "SAFE_",
@@ -6564,7 +7037,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_agent_loop.py"
+          "modules/core/agents/loky_agent_loop.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 25,
@@ -6577,17 +7050,20 @@
           "tests/test_adoption_integration_wiring.py",
           "tests/test_agent_loop.py",
           "tests/test_agent_loop_legacy.py",
+          "tests/test_core_domains.py",
           "tests/test_google_calendar_integration.py",
           "tests/test_loky_evidence_misc_modules.py",
+          "tests/test_session_event_store_journal.py",
           "tests/test_task_checkpoints.py",
           "tests/test_tool_agent_permission_gate.py",
           "tests/test_windows_mcp_gate.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_eval.py",
-          "modules/core/luna_capability_runtime.py",
-          "modules/core/luna_integrations.py"
+          "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/integrations/luna_integrations.py",
+          "modules/core/loky_agent_loop.py",
+          "modules/core/providers/loky_eval.py"
         ],
         "permission_signals": [
           "approval"
@@ -6603,7 +7079,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 34,
@@ -6613,11 +7089,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_nine.py",
           "tests/test_loky_evidence_groups_9_11.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group9.py"
         ],
         "permission_signals": [
           "_require("
@@ -6643,8 +7121,8 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group9.py",
-          "modules/core/loky_skills_assessment.py"
+          "modules/core/features/loky_group9.py",
+          "modules/core/features/loky_skills_assessment.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 46,
@@ -6654,13 +7132,16 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_nine.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_skills_assessment.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "modules/core/loky_group9.py",
+          "modules/core/loky_skills_assessment.py"
         ],
         "permission_signals": [
           "_require("
@@ -6686,10 +7167,10 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_browser_agent.py"
+          "modules/core/agents/loky_browser_agent.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 42,
+        "definitions_in_module": 46,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": true
@@ -6699,13 +7180,15 @@
           "tests/test_adoption_integration_wiring.py",
           "tests/test_browser_agent.py",
           "tests/test_browser_live_moodle.py",
+          "tests/test_core_domains.py",
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_release_integrity.py"
         ],
         "runtime_bindings": [
-          "main.py",
-          "modules/core/luna_capability_runtime.py",
-          "modules/core/luna_integrations.py"
+          "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/integrations/luna_integrations.py",
+          "modules/core/loky_browser_agent.py",
+          "modules/services/agent_tools.py"
         ],
         "permission_signals": [
           "approval"
@@ -6721,7 +7204,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group9.py"
+          "modules/core/features/loky_group9.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 34,
@@ -6731,11 +7214,13 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_nine.py",
           "tests/test_loky_evidence_groups_9_11.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group9.py"
         ],
         "permission_signals": [
           "_require("
@@ -6761,10 +7246,11 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/study/loky_media_study_tools.py"
+          "modules/study/loky_media_study_tools.py",
+          "modules/study/loky_study_ingest.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 71,
+        "definitions_in_module": 72,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": true
@@ -6787,11 +7273,16 @@
           "tests/test_media_study_tools.py",
           "tests/test_phase1_integration_source.py",
           "tests/test_safety_and_pdf_layout.py",
-          "tests/test_study_center_plus.py"
+          "tests/test_study_center_plus.py",
+          "tests/test_study_ingest_pipeline.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extras.py"
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/features/loky_extras.py",
+          "modules/services/commands.py",
+          "modules/study/loky_media_study_tools.py",
+          "modules/study/loky_study_ingest.py"
         ],
         "permission_signals": [],
         "shared_module_ids": []
@@ -6805,10 +7296,11 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/study/loky_study_suite.py"
+          "modules/study/loky_study_suite.py",
+          "modules/study/study_center.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 61,
+        "definitions_in_module": 154,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": false
@@ -6816,21 +7308,48 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/study_harness.py",
+          "tests/test_adaptive_plans.py",
           "tests/test_adoption_integration_wiring.py",
+          "tests/test_answer_states_wiring.py",
+          "tests/test_assessment_engine.py",
           "tests/test_capability_evidence_33.py",
+          "tests/test_curriculum.py",
+          "tests/test_data_linking.py",
+          "tests/test_exam_readiness.py",
           "tests/test_extras.py",
+          "tests/test_fsrs_unified_review.py",
+          "tests/test_learning_engine.py",
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_media_study_tools.py",
           "tests/test_phase7_study.py",
           "tests/test_safety_and_pdf_layout.py",
+          "tests/test_search_eval.py",
+          "tests/test_search_index.py",
+          "tests/test_study_action_review.py",
+          "tests/test_study_center_data.py",
           "tests/test_study_center_plus.py",
-          "tests/test_study_options_end_to_end.py"
+          "tests/test_study_center_ui.py",
+          "tests/test_study_ingest_pipeline.py",
+          "tests/test_study_offline_mode.py",
+          "tests/test_study_options_end_to_end.py",
+          "tests/test_study_packaging.py",
+          "tests/test_study_proactive.py",
+          "tests/test_tutor_engine.py",
+          "tests/test_tutor_session.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/core_foundation/loky_system_registry.py",
+          "modules/study/loky_adaptive_scheduler.py",
+          "modules/ui/study_center.py",
+          "modules/ui/study_menu.py"
         ],
-        "permission_signals": [],
-        "shared_module_ids": []
+        "permission_signals": [
+          "SAFE_"
+        ],
+        "shared_module_ids": [
+          "LOKY-161"
+        ]
       },
       "verified_complete": false
     },
@@ -6871,7 +7390,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_social_engine.py"
+          "modules/core/ui_support/loky_social_engine.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 21,
@@ -6882,13 +7401,15 @@
         "failure_path_asserted": true,
         "module_test_files": [
           "tests/test_adoption_integration_wiring.py",
+          "tests/test_core_domains.py",
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_social_engine.py",
           "tests/test_social_notify_avatars.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_notify.py"
+          "modules/core/core_foundation/loky_notify.py",
+          "modules/core/loky_social_engine.py"
         ],
         "permission_signals": [],
         "shared_module_ids": []
@@ -6916,7 +7437,7 @@
           "tests/test_voice_sidecars.py"
         ],
         "runtime_bindings": [
-          "modules/core/luna_capability_runtime.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
           "modules/voice/service_manager.py"
         ],
         "permission_signals": [],
@@ -6931,11 +7452,11 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/luna_integrations.py",
+          "modules/core/integrations/luna_integrations.py",
           "modules/integration/loky_mcp_client.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 89,
+        "definitions_in_module": 90,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": true
@@ -6944,18 +7465,25 @@
         "module_test_files": [
           "tests/test_a2a_client.py",
           "tests/test_adoption_integration_wiring.py",
+          "tests/test_architecture_guards.py",
           "tests/test_capability_runtime.py",
+          "tests/test_core_domains.py",
           "tests/test_extensions_manager.py",
           "tests/test_google_calendar_integration.py",
           "tests/test_integrations.py",
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_loky_mcp_client.py",
-          "tests/test_windows_mcp_gate.py"
+          "tests/test_windows_mcp_gate.py",
+          "tests/test_windows_uia_control_batch.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/loky_extensions.py",
-          "modules/core/luna_capability_runtime.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/integrations/loky_extensions.py",
+          "modules/core/luna_integrations.py",
+          "modules/integration/veio_connectors.py",
+          "modules/integration/veio_poll_sources.py",
+          "modules/ui/integrations_center.py",
           "modules/ui/veio_extensions_center.py"
         ],
         "permission_signals": [
@@ -6974,7 +7502,7 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_group10.py"
+          "modules/core/features/loky_group10.py"
         ],
         "implementation_kind": "dedicated_module",
         "definitions_in_module": 62,
@@ -6984,12 +7512,14 @@
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_group_ten.py",
           "tests/test_loky_evidence_groups_9_11.py",
           "tests/test_loky_evidence_setup_group.py"
         ],
         "runtime_bindings": [
-          "main.py"
+          "main.py",
+          "modules/core/loky_group10.py"
         ],
         "permission_signals": [
           "_require(",
@@ -7023,31 +7553,105 @@
       "state": "implemented_needs_device_test",
       "dimensions": {
         "implementation_modules": [
-          "modules/core/loky_agents.py"
+          "modules/core/agents/loky_agents.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 12,
+        "definitions_in_module": 14,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": false
         },
         "failure_path_asserted": true,
         "module_test_files": [
+          "tests/test_core_domains.py",
           "tests/test_loky_agents_specialists.py",
           "tests/test_loky_evidence_misc_modules.py",
+          "tests/test_luna_agent_teams.py",
           "tests/test_mvp_device_validation.py",
           "tests/test_phase1_core.py",
           "tests/test_phase3_agents.py"
         ],
         "runtime_bindings": [
           "main.py",
-          "modules/core/luna_capability_runtime.py",
-          "modules/core/luna_subagents.py"
+          "modules/core/agents/luna_agent_teams.py",
+          "modules/core/agents/luna_subagents.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/loky_agents.py"
         ],
         "permission_signals": [
           "safety"
         ],
         "shared_module_ids": []
+      },
+      "verified_complete": false
+    },
+    {
+      "id": "LOKY-161",
+      "name": "المعلّم الذكي وحل المسائل خطوة بخطوة",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "state": "implemented_needs_device_test",
+      "dimensions": {
+        "implementation_modules": [
+          "modules/core/agents/luna_agent_teams.py",
+          "modules/study/loky_study_suite.py",
+          "modules/study/loky_tutor_engine.py"
+        ],
+        "implementation_kind": "dedicated_module",
+        "definitions_in_module": 190,
+        "functional_exercise": {
+          "file": "tests/test_loky_evidence_misc_modules.py",
+          "negative_path": true
+        },
+        "failure_path_asserted": true,
+        "module_test_files": [
+          "tests/study_harness.py",
+          "tests/test_adaptive_plans.py",
+          "tests/test_adoption_integration_wiring.py",
+          "tests/test_answer_states_wiring.py",
+          "tests/test_assessment_engine.py",
+          "tests/test_capability_evidence_33.py",
+          "tests/test_core_domains.py",
+          "tests/test_curriculum.py",
+          "tests/test_data_linking.py",
+          "tests/test_exam_readiness.py",
+          "tests/test_extras.py",
+          "tests/test_fsrs_unified_review.py",
+          "tests/test_learning_engine.py",
+          "tests/test_loky_evidence_misc_modules.py",
+          "tests/test_luna_agent_teams.py",
+          "tests/test_media_study_tools.py",
+          "tests/test_phase7_study.py",
+          "tests/test_safety_and_pdf_layout.py",
+          "tests/test_search_eval.py",
+          "tests/test_search_index.py",
+          "tests/test_study_action_review.py",
+          "tests/test_study_center_data.py",
+          "tests/test_study_center_plus.py",
+          "tests/test_study_center_ui.py",
+          "tests/test_study_ingest_pipeline.py",
+          "tests/test_study_offline_mode.py",
+          "tests/test_study_options_end_to_end.py",
+          "tests/test_study_packaging.py",
+          "tests/test_study_proactive.py",
+          "tests/test_tutor_engine.py",
+          "tests/test_tutor_session.py"
+        ],
+        "runtime_bindings": [
+          "main.py",
+          "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/luna_agent_teams.py",
+          "modules/study/loky_adaptive_scheduler.py",
+          "modules/study/loky_study_suite.py",
+          "modules/study/study_center.py",
+          "modules/workers/background.py"
+        ],
+        "permission_signals": [
+          "SAFE_",
+          "safety"
+        ],
+        "shared_module_ids": [
+          "LOKY-154"
+        ]
       },
       "verified_complete": false
     }

@@ -130,3 +130,13 @@ The full 306-file test suite now runs including the previously excluded
 green. No upstream replacement decision changed in this batch — see
 [the upstream audit](../reports/VEIO_LAPTOP_UPSTREAM_AUDIT_AR.md) and
 [the replacement matrix](../reports/VEIO_LAPTOP_REPLACEMENT_MATRIX_AR.md).
+
+
+### Native format conversion path (2026-12-13)
+
+`CAP-format_conversion` no longer requires LibreOffice: a VEIO-native path
+(python-docx / openpyxl / pypdf / Pillow / reportlab — all already required
+dependencies) covers the 11-format allowlist with Arabic shaping for PDF and
+formula-injection-safe XLSX cells, keeping the same atomic-publish contract.
+LibreOffice remains an optional fallback for heavier conversions. See
+[the stage-2 report](../reports/VEIO_LAPTOP_STAGE2_FORMAT_CONVERSION_SUITE_REPAIR_AR.md).

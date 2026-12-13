@@ -93,8 +93,18 @@ def _cap_format_conversion(tmp, _root=None):
     same.write_bytes(b"%PDF-1.4 fake")
     ok, msg = FormatConverter.convert(same, "pdf")
     assert ok is False and "بالفعل" in msg
-    source = tmp / "تقرير.docx"
-    source.write_text("نص تجريبي للتحويل", encoding="utf-8")
+    import docx as docx_module
+    real_docx = tmp / "مذكرة.docx"
+    doc = docx_module.Document(); doc.add_paragraph("نص تجريبي للتحويل"); doc.save(str(real_docx))
+    ok, msg = FormatConverter.convert(real_docx, "txt")
+    assert ok is True and (tmp / "مذكرة.txt").is_file()
+    collision = tmp / "مشغول.csv"
+    collision.write_text("a,b\n1,2", encoding="utf-8")
+    (tmp / "مشغول.xlsx").write_bytes(b"keep-me")
+    ok, msg = FormatConverter.convert(collision, "xlsx")
+    assert ok is False and "لن أستبدله" in msg
+    source = tmp / "ملاحظات.md"
+    source.write_text("# عنوان\n\nسطر تجريبي للتحويل الخفيف", encoding="utf-8")
     ok, msg = FormatConverter.convert(source, "pdf")
     assert isinstance(ok, bool) and msg
     if ok is False:

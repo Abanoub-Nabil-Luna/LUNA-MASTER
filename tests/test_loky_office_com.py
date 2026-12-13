@@ -234,7 +234,7 @@ def test_agent_tools_expose_office_features_only_behind_local_permissions():
         "office_add_powerpoint_slide",
         "office_save_open_document",
     ):
-        assert f"Tool(\\n                    '{tool}'" in source or f"Tool('{tool}'" in source
+        assert f"Tool(\n                    '{tool}'" in source or f"Tool('{tool}'" in source
     assert "permission='privacy_read'" in source
     assert "permission='app_control'" in source
     assert "_office_bridge.save_open_document" in source

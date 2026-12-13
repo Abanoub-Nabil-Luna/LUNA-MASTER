@@ -40,7 +40,7 @@ def test_app_control_agent_tools_declared_with_confirmation():
     source = _read('modules', 'services', 'agent_tools.py')
     for fragment in ("'browser_task'", "'start_luna_voice_service'",
                      "'stop_luna_voice_service'", "'windows_sandbox_launch'",
-                     "'luna_virtual_prop'"):
+                     '"luna_virtual_prop"'):
         assert fragment in source
     assert "permission='app_control'" in source
 

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-13T14:52:39.037632+00:00",
+  "generated_at_utc": "2026-12-13T21:14:52.996901+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,8 +12,8 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "implemented_needs_device_test": 235,
-    "needs_setup": 3
+    "implemented_needs_device_test": 236,
+    "needs_setup": 2
   },
   "total": 238,
   "items": [
@@ -5944,9 +5944,11 @@
           "LOKY-161"
         ],
         "test_files": [
+          "tests/test_loky_evidence_misc_modules.py",
           "tests/test_tutor_engine.py"
         ],
         "test_matched_needle": [
+          "LOKY-161",
           "LOKY-161"
         ],
         "capability_label": null
@@ -7438,8 +7440,8 @@
         "action_tool_layer"
       ],
       "owner": "action_tool_layer",
-      "catalog_state": "needs_setup",
-      "status": "needs_setup",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
           "main.py",
