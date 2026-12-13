@@ -193,7 +193,7 @@ def _classify_segment(segment: str, line: int) -> list[RiskFinding]:
         any(pattern.search(embedded) for pattern in _CRITICAL_PATTERNS)
         or re.search(
             r"\b(?:format\s+[a-z]:|diskpart|bcdedit|mbr2gpt|clear-disk|"
-            r"remove-partition|initialize-disk)\b",
+            r"remove-partition|initialize-disk)",
             embedded,
             re.I,
         )

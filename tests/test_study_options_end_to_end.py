@@ -90,6 +90,8 @@ EXPECTED_MODE = {
     "__notebook_create__": "notebook_create", "__graph_link__": "graph_link",
     "نقاط ضعفي": "graph_order", "__plan__": "plan",
     "سجل بحثي": "search_history", "خريطة المعرفة": "knowledge_map",
+    "توصيات دراستي": "proactive_recommendations",
+    "أوقف توصيات الدراسة": "proactive_off", "شغّل توصيات الدراسة": "proactive_on",
     "__search_notes__": "search_notes", "__search_tutor__": "search_tutor",
     "__pack_export__": "pack_export",
 }
