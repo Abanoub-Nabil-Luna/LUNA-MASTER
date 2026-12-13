@@ -354,7 +354,8 @@ from modules.services.chat_runtime import (bind as _bind_chat_runtime_services,
                                           reset_attachments,
                                           rebuild_conversation,
                                           collect_session_sources,
-                                          extract_message_sources)
+                                          extract_message_sources,
+                                          record_chat_event)
 from modules.services.json_store import JSON_SAVE_LOCK, load_json, save_json
 from modules.services.voice_runtime import (bind as _bind_voice_runtime_services,
                                           cancel_voice_worker,
@@ -3094,6 +3095,9 @@ def on_ai_reply(answer, new_facts):
             'conversation_id': f"session:{_ORIGIN_CHAT_REQUEST.get('sid', '')}",
             'message_id': _ORIGIN_CHAT_REQUEST.get('msg_id', '') or 'unknown',
         })
+        if _ORIGIN_CHAT_REQUEST.get('sid'):
+            record_chat_event('turn_completed', _ORIGIN_CHAT_REQUEST['sid'],
+                              turn_id=_ORIGIN_CHAT_REQUEST.get('msg_id', ''))
         if new_facts != old:
             _publish_foundation_event('memory.updated', {'memory_id': 'user_facts'})
     except Exception:
@@ -3162,6 +3166,10 @@ def on_ai_error(error):
             'message_id': _ORIGIN_CHAT_REQUEST.get('msg_id', '') or 'unknown',
             'error': str(error)[:300],
         })
+        if _ORIGIN_CHAT_REQUEST.get('sid'):
+            record_chat_event('turn_failed', _ORIGIN_CHAT_REQUEST.get('sid'),
+                              turn_id=_ORIGIN_CHAT_REQUEST.get('msg_id', ''),
+                              error=str(error)[:200])
     except Exception:
         pass
     QTimer.singleShot(350, start_wake_word_listener)
@@ -3776,10 +3784,29 @@ def _launch_tool_agent(task, mode_decision=None):
         or bool(re.search(r'(?:منصة|المنصه|الكورس|الكورسات|محاضرات|محاضره|المحاضرات|lectures|course platform|learning platform)', task, re.I))
     )
     browser_general_task = mode_decision is not None and mode_decision.mode == 'browser'
+
+    def _journal_tool_event(event):
+        # أحداث دورة حياة الأدوات → دفتر الأحداث (بيانات تعريفية فقط: اسم الأداة
+        # ونوع الخطأ — لا مدخلات ولا مخرجات، تماشيًا مع عقد عدم تخزين معاملات الأدوات).
+        try:
+            mapping = {'tool.call_started': 'tool_call_started',
+                       'tool.call_completed': 'tool_call_completed',
+                       'tool.call_failed': 'tool_call_failed'}
+            journal_kind = mapping.get(str(event.get('event', '')))
+            if journal_kind is None:
+                return
+            payload = {'tool': str(event.get('tool', ''))}
+            if journal_kind == 'tool_call_failed':
+                payload['error_type'] = str(event.get('error_type', ''))
+            record_chat_event(journal_kind, active_session().get('id', ''), **payload)
+        except Exception:
+            return
+
     worker = ToolAgentWorker(
         task, context, level, _build_agent_tools(privacy_local),
         max_steps=30 if browser_study_task else (24 if browser_general_task else 16),
         max_seconds=360 if browser_study_task else (300 if browser_general_task else 210),
+        tool_event_listener=_journal_tool_event,
     )
     tool_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('tools')
@@ -5330,6 +5357,10 @@ def send_message():
     except Exception:
         _ORIGIN_CHAT_REQUEST['sid'] = ''
     _ORIGIN_CHAT_REQUEST['msg_id'] = uuid.uuid4().hex[:12]
+    # بدء turn النموذج في دفتر الأحداث — عزل كامل: record_chat_event لا يرفع أبدًا.
+    if _ORIGIN_CHAT_REQUEST['sid']:
+        record_chat_event('turn_started', _ORIGIN_CHAT_REQUEST['sid'],
+                          turn_id=_ORIGIN_CHAT_REQUEST['msg_id'])
     worker = AIWorker(
         recent, full_message, MEMORY['facts'].copy(), web_fn,
         mode_guidance=mode_decision.guidance,

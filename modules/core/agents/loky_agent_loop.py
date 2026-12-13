@@ -335,7 +335,8 @@ class ToolAgent:
     def __init__(self, llm: Callable[..., str], tools: list[Tool], confirm: Callable[[str], bool],
                  progress: Callable[[str], None] = lambda s: None, should_stop: Callable[[], bool] = lambda: False,
                  level: str = "ask", max_steps: int = 8, max_seconds: int = 150, verify: str = "auto",
-                 grant_permission: Callable[[str, str], bool] | None = None) -> None:
+                 grant_permission: Callable[[str, str], bool] | None = None,
+                 tool_event_listener: Callable[[dict], None] | None = None) -> None:
         self.llm, self.confirm, self.progress, self.should_stop = llm, confirm, progress, should_stop
         self.grant_permission = grant_permission
         # Keep legacy duplicate-name behavior (last definition wins) while routing
@@ -348,6 +349,13 @@ class ToolAgent:
         self.max_steps, self.max_seconds = max_steps, max_seconds
         self.verify = verify if verify in ("auto", "always", "never") else "auto"
         self.seen_urls: set[str] = set()
+        # Optional journal listener: registry lifecycle events (started/completed/
+        # failed) forwarded to the caller; the registry already isolates listener
+        # failures, so recording can never break tool execution.
+        self._tool_events_dispose = (
+            self.tool_registry.subscribe(tool_event_listener)
+            if callable(tool_event_listener) else None
+        )
 
     # ---- helpers
     def _system(self) -> str:

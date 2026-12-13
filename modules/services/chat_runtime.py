@@ -160,6 +160,30 @@ def persist_chats():
             CHAT_EVENT_STORE = None
 
 
+def record_chat_event(event_type, session_id=None, **payload):
+    """سجّل حدثًا حيًا في دفتر الأحداث (turns/أدوات/fork) — عزل كامل: فشل الدفتر
+    لا يمس مسار المحادثة أبدًا، بنفس عقد persist_chats."""
+    store = CHAT_EVENT_STORE
+    if store is None:
+        return False
+    try:
+        store.record(event_type, session_id=session_id, payload=payload)
+        return True
+    except Exception:
+        return False
+
+
+def chat_journal_report():
+    """تقرير سلامة دفتر الأحداث للفحص والتشخيص — بلا استثناءات."""
+    store = CHAT_EVENT_STORE
+    if store is None:
+        return None
+    try:
+        return store.integrity_report()
+    except Exception:
+        return None
+
+
 def refresh_system_prompt():
     if conversation:
         conversation[0]['content'] = build_system_prompt()

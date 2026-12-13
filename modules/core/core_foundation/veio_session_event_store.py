@@ -3,6 +3,14 @@
 The legacy JSON file remains the compatibility snapshot and is written first.
 This journal mirrors changes after that snapshot is safely saved, so a journal
 failure cannot make VEIO prefer a stale database over the user's JSON history.
+
+Beyond the JSON-mirroring session events, the journal records richer live
+events that the JSON snapshot cannot express: turn boundaries (started,
+completed, failed, cancelled), tool calls (started, completed, failed) and
+fork provenance. These journal-only events are stored in side projections and
+never alter the session snapshot, so ``sync()`` diffing and ``snapshot()``
+stay byte-compatible with the legacy JSON until full state ownership moves
+here (closeout plan, phase 2).
 """
 from __future__ import annotations
 
@@ -17,6 +25,26 @@ import sqlite3
 
 
 MAX_EVENT_BYTES = 4 * 1024 * 1024
+
+# Live events recorded from the running app; they enrich the journal without
+# changing the JSON-compatible session projection. Values are metadata only
+# (identifiers, tool names, short error types) — never raw tool arguments or
+# message content, matching the "never persist raw tool arguments" contract.
+JOURNAL_EVENT_TYPES = frozenset({
+    'turn_started', 'turn_completed', 'turn_failed', 'turn_cancelled',
+    'tool_call_started', 'tool_call_completed', 'tool_call_failed',
+    'session_forked',
+})
+_JOURNAL_TEXT_LIMITS = {
+    'turn_started': (('turn_id', 128),),
+    'turn_completed': (('turn_id', 128),),
+    'turn_failed': (('turn_id', 128), ('error', 300)),
+    'turn_cancelled': (('turn_id', 128),),
+    'tool_call_started': (('tool', 128),),
+    'tool_call_completed': (('tool', 128),),
+    'tool_call_failed': (('tool', 128), ('error_type', 64)),
+}
+_JOURNAL_SIDE_LIMIT = 1000
 
 
 class SessionEventStoreError(RuntimeError):
@@ -34,6 +62,7 @@ class SessionEventStore:
         self._sessions: dict[str, dict[str, Any]] = {}
         self._order: list[str] = []
         self._active_id: str | None = None
+        self._journal: dict[str, list[dict[str, Any]]] = {}
         self._integrity_ok = True
         self._event_count = 0
         self._last_hash = "0" * 64
@@ -177,8 +206,39 @@ class SessionEventStore:
             if active is not None and str(active) not in self._sessions:
                 raise SessionEventStoreError("Active session event refers to an unknown session.")
             self._active_id = None if active is None else str(active)
+        elif event_type in JOURNAL_EVENT_TYPES:
+            sid = str(session_id or "")
+            if not sid or sid not in self._sessions:
+                raise SessionEventStoreError("Journal event refers to an unknown session.")
+            bucket = self._journal.setdefault(sid, [])
+            bucket.append(self._journal_record(event_type, sid, payload))
+            if len(bucket) > _JOURNAL_SIDE_LIMIT:
+                del bucket[: len(bucket) - _JOURNAL_SIDE_LIMIT]
         else:
             raise SessionEventStoreError(f"Unknown chat event type: {event_type}")
+
+    @staticmethod
+    def _journal_record(event_type: str, session_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        record: dict[str, Any] = {"kind": event_type, "session_id": session_id}
+        if event_type == "session_forked":
+            fork_id = str(payload.get("fork_id", "")).strip()
+            if not fork_id or len(fork_id) > 128:
+                raise SessionEventStoreError("A fork event has an invalid fork ID.")
+            up_to = payload.get("up_to_message_index")
+            if not isinstance(up_to, int) or isinstance(up_to, bool) or up_to < 0:
+                raise SessionEventStoreError("A fork event has an invalid message index.")
+            record["fork_id"] = fork_id
+            record["up_to_message_index"] = up_to
+            title = str(payload.get("title", "")).strip()
+            if title:
+                record["title"] = title[:200]
+            return record
+        for key, limit in _JOURNAL_TEXT_LIMITS[event_type]:
+            value = str(payload.get(key, "")).strip()
+            if not value or len(value) > limit:
+                raise SessionEventStoreError(f"Journal event field {key} is missing or too long.")
+            record[key] = value
+        return record
 
     def _restore(self) -> None:
         assert self._db is not None
@@ -305,6 +365,28 @@ class SessionEventStore:
                 added += 1
             return added
 
+    def record(self, event_type: str, session_id: str | None = None,
+               payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Append a live journal event from the running application.
+
+        Accepts journal-only event types (turns, tool calls, forks) and the
+        session event types themselves. Fails closed: an unknown type, an
+        invalid payload or an unknown session raises instead of writing a
+        partial event. Callers that must never break the chat path should
+        wrap this call (see chat_runtime.record_chat_event).
+        """
+        with self._lock:
+            if not self._integrity_ok or self._db is None:
+                raise SessionEventStoreError("The chat session journal is not writable.")
+            if not isinstance(event_type, str) or not event_type.strip():
+                raise SessionEventStoreError("An event type is required.")
+            if payload is None:
+                payload = {}
+            if not isinstance(payload, dict):
+                raise SessionEventStoreError("Event payload must be an object.")
+            self._append(event_type.strip(), None if session_id is None else str(session_id), payload)
+            return {"seq": int(self._event_count), "hash": self._last_hash}
+
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
             if not self._integrity_ok:
@@ -342,6 +424,7 @@ class SessionEventStore:
                 "ok": bool(self._integrity_ok),
                 "events": int(self._event_count),
                 "sessions": len(self._sessions),
+                "journal_records": sum(len(bucket) for bucket in self._journal.values()),
                 "last_hash": self._last_hash,
             }
 
@@ -352,4 +435,4 @@ class SessionEventStore:
                 self._db = None
 
 
-__all__ = ["SessionEventStore", "SessionEventStoreError"]
+__all__ = ["SessionEventStore", "SessionEventStoreError", "JOURNAL_EVENT_TYPES"]
