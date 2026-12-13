@@ -262,3 +262,86 @@ def test_title_click_does_not_snap_window_unless_a_drag_was_started():
     assert "was_dragging = self._drag_offset is not None" in release
     assert "if was_dragging:" in release
     assert "self._owner.finish_drag()" in release
+
+
+def test_floating_companion_accepts_only_existing_local_files(tmp_path):
+    from pathlib import Path
+    from modules.core.ui_support.luna_avatar_companion import LunaFloatingAvatarWindow
+
+    first = tmp_path / "first.txt"
+    second = tmp_path / "second.txt"
+    first.write_text("first", encoding="utf-8")
+    second.write_text("second", encoding="utf-8")
+
+    class FakeUrl:
+        def __init__(self, path, local=True):
+            self.path = str(path)
+            self.local = local
+
+        def isLocalFile(self):
+            return self.local
+
+        def toLocalFile(self):
+            return self.path
+
+    class FakeMimeData:
+        def __init__(self, urls):
+            self._urls = urls
+
+        def hasUrls(self):
+            return True
+
+        def urls(self):
+            return self._urls
+
+    paths = LunaFloatingAvatarWindow.local_file_paths(FakeMimeData([
+        FakeUrl(first),
+        FakeUrl(first),
+        FakeUrl(second),
+        FakeUrl("https://example.invalid/remote.txt", local=False),
+        FakeUrl(tmp_path / "missing.txt"),
+        FakeUrl(tmp_path),
+    ]))
+    assert paths == [str(first.resolve()), str(second.resolve())]
+    assert all(Path(path).is_file() for path in paths)
+
+
+def test_floating_companion_drop_is_capped_at_ten_local_files(tmp_path):
+    from modules.core.ui_support.luna_avatar_companion import LunaFloatingAvatarWindow
+
+    files = []
+    for index in range(12):
+        path = tmp_path / f"file-{index}.txt"
+        path.write_text(str(index), encoding="utf-8")
+        files.append(path)
+
+    class FakeUrl:
+        def __init__(self, path):
+            self.path = str(path)
+
+        def isLocalFile(self):
+            return True
+
+        def toLocalFile(self):
+            return self.path
+
+    class FakeMimeData:
+        def hasUrls(self):
+            return True
+
+        def urls(self):
+            return [FakeUrl(path) for path in files]
+
+    assert len(LunaFloatingAvatarWindow.local_file_paths(FakeMimeData())) == 10
+
+
+def test_floating_companion_forwards_dropped_files_to_existing_chat_attachments():
+    source = (CORE / "ui_support" / "luna_avatar_companion.py").read_text(encoding="utf-8")
+    from main_source import main_source as _main_source
+    main = _main_source()
+
+    assert "filesDropped = Signal(list)" in source
+    assert "self._floating.filesDropped.connect(self.filesDropped.emit)" in source
+    assert "companion_controller.filesDropped.connect(attach_paths)" in main
+    assert "companion_controller.filesDropped.connect(attach_paths)" in main
+    assert "لا يتم الإرسال تلقائيًا" in main
