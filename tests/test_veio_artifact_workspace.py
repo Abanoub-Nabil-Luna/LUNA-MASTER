@@ -141,3 +141,34 @@ def test_invalid_artifact_id_is_rejected(tmp_path):
     store = make_store(tmp_path)
     with pytest.raises(ArtifactWorkspaceError):
         store.get_artifact("../outside")
+
+
+def test_version_note_is_recorded(tmp_path):
+    store = make_store(tmp_path)
+    artifact = store.create_artifact("Notes", "text", "first")
+    updated = store.update_artifact(
+        artifact["id"], "second", expected_version=1, note="Approved correction"
+    )
+    assert updated["versions"][1]["note"] == "Approved correction"
+
+
+def test_content_hash_changes_between_versions(tmp_path):
+    store = make_store(tmp_path)
+    artifact = store.create_artifact("Hash history", "text", "first")
+    updated = store.update_artifact(artifact["id"], "second", expected_version=1)
+    assert updated["versions"][0]["sha256"] != updated["versions"][1]["sha256"]
+
+
+def test_missing_version_is_rejected(tmp_path):
+    store = make_store(tmp_path)
+    artifact = store.create_artifact("Missing", "text", "one")
+    with pytest.raises(ArtifactWorkspaceError):
+        store.get_artifact(artifact["id"], version=2)
+
+
+def test_include_content_false_returns_metadata_only(tmp_path):
+    store = make_store(tmp_path)
+    artifact = store.create_artifact("Metadata", "text", "do not return")
+    result = store.get_artifact(artifact["id"], include_content=False)
+    assert result["content"] is None
+    assert result["current_version"] == 1
