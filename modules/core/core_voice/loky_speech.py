@@ -512,7 +512,6 @@ def warm_up_asr() -> str:
     if not qwen_selected and backend_env is None and provider in {'', 'auto'}:
         # نقطة فحص محلية مهيأة دون تثبيت محرك آخر = اختيار المالك الصريح لـ QwenCleo.
         qwen_selected = bool(os.getenv('LOKY_QWENCLEO_MODEL_PATH', '').strip().strip('"'))
-    vad_backend = os.getenv('LOKY_VAD_BACKEND', 'energy').strip().lower()
     if backend not in {'realtimestt', 'realtime-stt'}:
         warm_up_vad()
     if qwen_selected:
