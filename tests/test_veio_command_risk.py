@@ -61,3 +61,21 @@ def test_oversized_command_fails_closed():
     result = classify_command("x" * 8_001)
     assert result["blocked"] is True
     assert result["findings"][0]["rule"] == "command-too-long"
+
+
+def test_critical_command_inside_powershell_script_is_blocked():
+    result = classify_command("powershell -Command \\"Clear-Disk -Number 0\\"")
+    assert result["level"] == "critical"
+    assert result["blocked"] is True
+
+
+def test_critical_command_inside_python_script_is_blocked():
+    result = classify_command("python -c \\"import os; os.system('format C:')\\"")
+    assert result["level"] == "critical"
+    assert result["blocked"] is True
+
+
+def test_nested_critical_command_cannot_be_downgraded_by_file_deletion():
+    result = classify_command("python -c \\"import os, shutil; os.system('format C:'); shutil.rmtree('C:/tmp')\\"")
+    assert result["level"] == "critical"
+    assert result["blocked"] is True
