@@ -28,7 +28,7 @@ REQUIRED_NAMES = (
     'active_session', 'central_permission_description', 'ev_avatar',
     'math_tool_spec', 'proactive', 'save_memory',
 )
-LAZY_STATE = ('_LUNA_BROWSER_AGENT', '_LUNA_COURSE_PROGRESS')
+LAZY_STATE = ('_LUNA_BROWSER_SESSIONS', '_LUNA_COURSE_PROGRESS')
 
 
 def _top_level_funcs(src):
