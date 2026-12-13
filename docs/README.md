@@ -5,8 +5,8 @@
 تم تنظيم وثائق المشروع حسب الغرض. يبدأ هذا الفهرس من أدلة التشغيل، ثم مواصفات المنتج، ثم الأبحاث والتقارير المرجعية.
 
 ## الأدلة التشغيلية
-- [دليل البداية لـ VEIO Frost](guides/README_VEIO_FROST_START_AR.md)
-- [دليل VEIO](guides/README_VEIO_MASTER_AR.md)
+- **دليل المستخدم الموحد (الوحيد)** — [دليل المستخدم — VEIO (شخصية LUNA)](guides/README_VEIO_FROST_START_AR.md): التشغيل، الإعداد، الأوامر النصية من الكود، وأدلة كل ميزة. (الدليل السابق README_VEIO_MASTER_AR.md أصبح توجيهًا لهذا الدليل)
+- تعليمات الحزمة الجاهزة داخل ZIP — [packaging/windows/README_FIRST_AR.txt](../packaging/windows/README_FIRST_AR.txt)
 - [أدوات الدراسة والوسائط](guides/MEDIA_STUDY_TOOLS_AR.md)
 - [البدء السريع بمركز الدراسة](guides/STUDY_CENTER_QUICKSTART_AR.md)
 - [كتالوج أدوات الدراسة](guides/STUDY_TOOLKIT_CATALOG_AR.md)
@@ -31,7 +31,10 @@
 - [كتالوجات القدرات والأنظمة وحالة التنفيذ](../data/catalogs/README.md)
 
 ## التقارير
-تقارير التنفيذ والإصلاح والمراجعات وسجلات التحديث موجودة في [reports/](reports/)، ومنها [تقرير تنظيم المستودع ومصدر الاستيرادات](reports/REPOSITORY_HOUSEKEEPING_AND_IMPORT_PROVENANCE_2026-12-05_AR.md).
+تقارير التنفيذ والإصلاح والمراجعات وسجلات التحديث موجودة في [reports/](reports/)، ومنها:
+- [تقرير تنظيم المستودع ومصدر الاستيرادات](reports/REPOSITORY_HOUSEKEEPING_AND_IMPORT_PROVENANCE_2026-12-05_AR.md)
+- [تقرير إغلاق مراجعة توقيع الإضافات وأصل الحزمة](reports/EXTENSION_SIGNATURE_ORIGIN_AUDIT_2026-12-12_AR.md)
+- [نموذج تهديد ومخاطر التحكم المحلي والبعيد](reports/LOCAL_REMOTE_CONTROL_THREAT_MODEL_2026-12-12_AR.md)
 
 ## التجهيز والأمان
 - [حالة الجاهزية](preparation/PREPARATION_READINESS.md)
