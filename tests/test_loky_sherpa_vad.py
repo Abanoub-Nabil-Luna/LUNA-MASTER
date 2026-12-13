@@ -196,3 +196,50 @@ def test_warm_up_vad_keeps_energy_backend_as_default(monkeypatch):
 
     monkeypatch.delenv("LOKY_VAD_BACKEND", raising=False)
     assert loky_speech.warm_up_vad() == "energy"
+
+
+def test_capture_uses_local_silence_setting_when_call_does_not_override(tmp_path, monkeypatch):
+    model = tmp_path / "silero_vad.onnx"
+    model.write_bytes(b"fake-model")
+    monkeypatch.setenv("LOKY_SHERPA_VAD_MODEL_PATH", str(model))
+    monkeypatch.setenv("LOKY_SHERPA_VAD_MIN_SILENCE_S", "0.7")
+    fake_detector = FakeVadDetector(FakeVadConfig(), buffer_size_in_seconds=30)
+    captured = {}
+
+    def get_detector(**kwargs):
+        captured.update(kwargs)
+        return fake_detector
+
+    monkeypatch.setattr(sherpa_vad, "get_sherpa_vad", get_detector)
+    result = sherpa_vad.capture_utterance(
+        threading.Event(),
+        wait_start_s=3,
+        max_s=10,
+        stream_factory=lambda **kwargs: FakeMic(**kwargs),
+    )
+    assert result.shape == (8000,)
+    assert captured == {"max_speech_s": 10, "min_silence_s": 0.7}
+
+
+def test_capture_explicit_silence_argument_overrides_environment(tmp_path, monkeypatch):
+    model = tmp_path / "silero_vad.onnx"
+    model.write_bytes(b"fake-model")
+    monkeypatch.setenv("LOKY_SHERPA_VAD_MODEL_PATH", str(model))
+    monkeypatch.setenv("LOKY_SHERPA_VAD_MIN_SILENCE_S", "0.7")
+    fake_detector = FakeVadDetector(FakeVadConfig(), buffer_size_in_seconds=30)
+    captured = {}
+
+    def get_detector(**kwargs):
+        captured.update(kwargs)
+        return fake_detector
+
+    monkeypatch.setattr(sherpa_vad, "get_sherpa_vad", get_detector)
+    result = sherpa_vad.capture_utterance(
+        threading.Event(),
+        wait_start_s=3,
+        max_s=10,
+        end_silence_ms=1200,
+        stream_factory=lambda **kwargs: FakeMic(**kwargs),
+    )
+    assert result.shape == (8000,)
+    assert captured == {"max_speech_s": 10, "min_silence_s": 1.2}
