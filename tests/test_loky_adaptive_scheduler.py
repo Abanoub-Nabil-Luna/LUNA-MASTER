@@ -36,6 +36,9 @@ class FakeCard:
 
 
 class FakeScheduler:
+    def __init__(self, *args, **kwargs):
+        pass
+
     def review_card(self, card_obj, rating):
         assert rating in (1, 2, 3, 4)
         return card_obj, object()
@@ -75,8 +78,9 @@ def test_sort_queue_overdue_first():
     assert order == ["2026-12-05", "2026-12-08", "2026-12-11", "2026-12-20"]
 
 
-def test_adapter_unavailable_is_honest():
-    out = las.FsrsAdapter(fsrs_module=None).review({"due": "2026-12-01T00:00:00+00:00"}, "good")
+def test_adapter_unavailable_is_honest(monkeypatch):
+    monkeypatch.setattr(las, "_load_fsrs", lambda: None)
+    out = las.FsrsAdapter().review({"card_id": "c1", "due": "2026-12-01T00:00:00+00:00"}, "good")
     assert out["status"] == "unavailable_needs_setup"
 
 

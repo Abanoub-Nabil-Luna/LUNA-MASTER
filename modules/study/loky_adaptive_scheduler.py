@@ -16,9 +16,12 @@ FEATURE_NAME = "الجدولة التكيفية للمذاكرة (FSRS)"
 
 RATING_KEYS = {"again": 1, "hard": 2, "good": 3, "easy": 4}
 
+# إصدار بنية حالة البطاقة المخزنة: 2 = FSRS (v1 كان SM-2 داخل loky_study_suite).
+SCHED_VERSION = 2
+
 SETUP_GUIDE = [
-    "1) python -m pip install -r requirements-optional.txt (قسم الدراسة: fsrs).",
-    "2) الربط بقاعدة الذاكرة المحلية يتم في خطوة الربط بمركز الدراسة (قرار المالك).",
+    '1) python -m pip install "fsrs>=6.3.4,<7" (أو requirements-optional.txt — قسم الدراسة).',
+    "2) مراجعة البطاقات في مركز الدراسة تمر تلقائيًا عبر FSRS بعد تثبيت الحزمة.",
 ]
 
 
@@ -37,6 +40,23 @@ def rating_from_answer(correct: bool, self_report=None) -> int:
         if key in RATING_KEYS:
             return RATING_KEYS[key]
     return RATING_KEYS["good"] if correct else RATING_KEYS["again"]
+
+
+def rating_from_quality(quality) -> int:
+    """تحويل درجة التقييم القديمة (0-5) إلى تقييم FSRS: 0-1=again، 2=hard، 3=good، 4-5=easy."""
+    try:
+        quality = int(quality)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("درجة التقييم يجب أن تكون من 0 إلى 5.") from exc
+    if not 0 <= quality <= 5:
+        raise ValueError("درجة التقييم يجب أن تكون من 0 إلى 5.")
+    if quality <= 1:
+        return RATING_KEYS["again"]
+    if quality == 2:
+        return RATING_KEYS["hard"]
+    if quality == 3:
+        return RATING_KEYS["good"]
+    return RATING_KEYS["easy"]
 
 
 def _parse_due(value):
@@ -91,8 +111,12 @@ class FsrsAdapter:
                 "setup": SETUP_GUIDE,
             }
         rating = rating_from_answer(True, rating_key) if isinstance(rating_key, str) else int(rating_key)
+        if rating not in (1, 2, 3, 4):
+            raise ValueError("تقييم FSRS يجب أن يكون من 1 إلى 4.")
+        if "card_id" not in card_dict:
+            raise ValueError("حالة البطاقة تحتاج card_id قبل المراجعة عبر FSRS.")
         card = self.fsrs.Card.from_dict(card_dict)
-        scheduler = self.fsrs.Scheduler()
+        scheduler = self.fsrs.Scheduler(enable_fuzzing=False)
         new_card, review_log = scheduler.review_card(card, rating)
         return {
             "status": "ok",
@@ -107,8 +131,10 @@ __all__ = [
     "FEATURE_NAME",
     "FsrsAdapter",
     "RATING_KEYS",
+    "SCHED_VERSION",
     "SETUP_GUIDE",
     "due_status",
     "rating_from_answer",
+    "rating_from_quality",
     "sort_queue",
 ]

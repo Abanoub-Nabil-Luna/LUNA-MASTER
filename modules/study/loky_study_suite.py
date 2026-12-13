@@ -3,21 +3,24 @@
 LOKY Study Suite — local-first study workspace.
 
 Includes source-grounded retrieval, study notes, summaries, flashcards,
-spaced repetition (SM-2 scheduling), quizzes, grading, study plans and progress.
+spaced repetition (FSRS scheduling via the fsrs package), quizzes, grading,
+study plans and progress.
 All learner records stay in the project directory; model calls are opt-in via an
 injected callback and never occur in this module unless requested.
 """
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import re
 import uuid
 from collections import Counter
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+import loky_adaptive_scheduler as adaptive
 import loky_study_local as local
 from loky_streak import StudyStreak
 
@@ -82,6 +85,57 @@ class StudySuite:
         for path in self.paths.values():
             if not path.exists():
                 self._write(path, [])
+        self._migrate_flashcards_to_fsrs()
+
+    def _migrate_flashcards_to_fsrs(self) -> int:
+        """ترحيل بطاقات SM-2 القديمة إلى حالة FSRS مع نسخة احتياطية، دون فقد تواريخ الاستحقاق."""
+        rows = self._rows("flashcards")
+        pending = [x for x in rows if not isinstance(x.get("fsrs"), dict)]
+        if not pending:
+            return 0
+        backup = self.root / f"flashcards.pre-fsrs-{datetime.now():%Y%m%d_%H%M%S}.json"
+        backup.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+        for card in rows:
+            if not isinstance(card.get("fsrs"), dict):
+                card["fsrs"] = self._fsrs_state_from_legacy(card)
+                card["sched_version"] = adaptive.SCHED_VERSION
+                card["scheduler"] = "fsrs"
+                for legacy in ("repetitions", "ease"):
+                    card.pop(legacy, None)
+        self._save_rows("flashcards", rows)
+        return len(pending)
+
+    @staticmethod
+    def _fsrs_card_id(card_id: str) -> int:
+        return int(hashlib.sha1(str(card_id).encode("utf-8")).hexdigest()[:12], 16)
+
+    @staticmethod
+    def _fsrs_state_from_legacy(card: dict) -> dict:
+        """تقدير حالة FSRS أولية من حقول SM-2 القديمة مع الحفاظ على موعد الاستحقاق."""
+        due = _parse_dt(card.get("due_at") or datetime.now().astimezone())
+        last = _parse_dt(card["last_reviewed_at"]) if card.get("last_reviewed_at") else None
+        try:
+            repetitions = int(card.get("repetitions", 0) or 0)
+        except (TypeError, ValueError):
+            repetitions = 0
+        if repetitions <= 0 or not card.get("last_reviewed_at"):
+            return {"card_id": StudySuite._fsrs_card_id(card.get("id", "")), "state": 1, "step": None,
+                    "stability": None, "difficulty": None,
+                    "due": due.astimezone(timezone.utc).isoformat(), "last_review": None}
+        try:
+            interval = float(card.get("interval_days", 0) or 0)
+        except (TypeError, ValueError):
+            interval = 0.0
+        try:
+            ease = float(card.get("ease", 2.5) or 2.5)
+        except (TypeError, ValueError):
+            ease = 2.5
+        stability = max(0.5, min(interval if interval > 0 else 1.0, 36500.0))
+        difficulty = max(1.0, min(11.0 - 2.0 * ease, 10.0))
+        return {"card_id": StudySuite._fsrs_card_id(card.get("id", "")), "state": 2, "step": None,
+                "stability": stability, "difficulty": difficulty,
+                "due": due.astimezone(timezone.utc).isoformat(),
+                "last_review": last.astimezone(timezone.utc).isoformat() if last else None}
 
     @staticmethod
     def _read(path: Path) -> list[dict[str, Any]]:
@@ -671,8 +725,11 @@ class StudySuite:
                 continue
             known.add(key)
             card = {"id": uuid.uuid4().hex[:12], "source_id": source_id, "source_name": source["name"],
-                    **item, "repetitions": 0, "interval_days": 0, "ease": 2.5,
+                    **item, "interval_days": 0,
                     "due_at": now, "last_reviewed_at": None, "reviews": 0, "created_at": now}
+            card["fsrs"] = self._fsrs_state_from_legacy(card)
+            card["sched_version"] = adaptive.SCHED_VERSION
+            card["scheduler"] = "fsrs"
             existing.append(card); created.append(card)
         if not created and cards:
             # Everything already exists: return the stored cards so the user still gets the deck.
@@ -701,38 +758,34 @@ class StudySuite:
         card = next((x for x in rows if x.get("id") == card_id), None)
         if not card:
             raise StudySuiteError("البطاقة غير موجودة.")
-        repetitions = int(card.get("repetitions", 0))
-        interval = float(card.get("interval_days", 0))
-        ease = float(card.get("ease", 2.5))
-        lapses = int(card.get("lapses", 0))
+        adapter = adaptive.FsrsAdapter()
+        if not adapter.available():
+            raise StudySuiteError(
+                "محرك المراجعة FSRS يحتاج حزمة fsrs. ثبّتها أولًا: "
+                'python -m pip install "fsrs>=6.3.4,<7" (أو requirements-optional.txt).')
+        state = card.get("fsrs") if isinstance(card.get("fsrs"), dict) else self._fsrs_state_from_legacy(card)
+        rating = adaptive.rating_from_quality(quality)
+        result = adapter.review(state, rating)
+        if result.get("status") != "ok":
+            raise StudySuiteError("فشل محرك المراجعة FSRS: " + "; ".join(str(v) for v in result.get("setup", [])))
+        new_state = result["card"]
         now = datetime.now().astimezone()
-        if quality < 3:
-            # نسيت البطاقة: نعيدها للتعلّم بعد 10 دقائق، ونخفّض السهولة قليلًا (مثل Anki)
-            lapses += 1
-            repetitions = 0
-            interval = 0
-            ease = max(1.3, ease - 0.2)
-            due = now + timedelta(minutes=10)
-        else:
-            repetitions += 1
-            if repetitions == 1:
-                interval = 1
-            elif repetitions == 2:
-                interval = 6
-            else:
-                interval = max(1, interval * ease)
-            if quality == 3:
-                interval = max(1, interval * 0.85)   # تذكّر بصعوبة: فاصل أقصر قليلًا
-            elif quality == 5 and repetitions > 2:
-                interval *= 1.3                       # سهلة جدًا: فاصل أطول
-            ease = max(1.3, ease + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)))
-            interval = min(interval, 365)             # لا نؤجّل أكثر من سنة
-            due = now + timedelta(days=interval)
-        card.update({"repetitions": repetitions, "interval_days": round(interval, 2), "ease": round(ease, 3),
-                     "due_at": due.isoformat(timespec="seconds"),
-                     "last_reviewed_at": now.isoformat(timespec="seconds"), "reviews": int(card.get("reviews", 0)) + 1,
-                     "last_quality": quality, "lapses": lapses,
-                     "leech": lapses >= 8})  # بطاقة عنيدة: الأفضل إعادة صياغتها
+        due = _parse_dt(new_state.get("due"))
+        lapses = int(card.get("lapses", 0)) + (1 if rating == 1 else 0)
+        card.update({
+            "fsrs": new_state,
+            "sched_version": adaptive.SCHED_VERSION,
+            "scheduler": "fsrs",
+            "due_at": due.astimezone().isoformat(timespec="seconds"),
+            "interval_days": round(max(0.0, (due - now).total_seconds() / 86400), 2),
+            "last_reviewed_at": now.isoformat(timespec="seconds"),
+            "reviews": int(card.get("reviews", 0)) + 1,
+            "last_quality": quality,
+            "lapses": lapses,
+            "leech": lapses >= 8,  # بطاقة عنيدة: الأفضل إعادة صياغتها
+        })
+        for legacy in ("repetitions", "ease"):
+            card.pop(legacy, None)
         self._save_rows("flashcards", rows)
         try:
             self.streak.record()
@@ -744,7 +797,7 @@ class StudySuite:
         path = Path(target).expanduser().resolve()
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", encoding="utf-8-sig", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=["question", "answer", "source_name", "difficulty", "due_at", "repetitions"])
+            writer = csv.DictWriter(stream, fieldnames=["question", "answer", "source_name", "difficulty", "due_at", "reviews"])
             writer.writeheader()
             for row in self._rows("flashcards"):
                 writer.writerow({key: row.get(key, "") for key in writer.fieldnames})

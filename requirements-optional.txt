@@ -109,7 +109,8 @@ argostranslate>=1.9
 
 # Adaptive study scheduling (LOKY-134). fsrs / py-fsrs (MIT) — the FSRS
 # spaced-repetition algorithm adopted by Anki. Pure Python, no heavy deps.
-fsrs>=4.0
+# v6 changed the memory model and API; the study suite requires the v6 line.
+fsrs>=6.3.4,<7
 
 # (mcp lives in requirements.txt — Core; loky_mcp_client still restricts its transports.)
 

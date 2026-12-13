@@ -194,22 +194,22 @@ def test_failed_card_returns_in_ten_minutes_and_counts_lapse(tmp_path):
     suite.review_flashcard("c1", 4); suite.review_flashcard("c1", 4)
     card = suite.review_flashcard("c1", 1)
     gap = _parse_dt(card["due_at"]) - datetime.now().astimezone()
-    assert card["lapses"] == 1 and card["repetitions"] == 0 and card["ease"] == 2.3
-    assert timedelta(minutes=8) < gap < timedelta(minutes=11)
+    assert card["lapses"] == 1 and card["scheduler"] == "fsrs" and card["fsrs"]["state"] == 3
+    assert timedelta(minutes=8) < gap < timedelta(minutes=12)
 
 
-def test_card_becomes_leech_after_many_lapses_and_ease_has_floor(tmp_path):
+def test_card_becomes_leech_after_many_lapses(tmp_path):
     suite = _suite_with_card(tmp_path)
     for _ in range(8):
         card = suite.review_flashcard("c1", 0)
-    assert card["leech"] is True and card["ease"] >= 1.3
+    assert card["leech"] is True and card["lapses"] == 8
 
 
-def test_interval_growth_and_cap(tmp_path):
+def test_interval_growth(tmp_path):
     suite = _suite_with_card(tmp_path)
-    for _ in range(40):
+    for _ in range(10):
         card = suite.review_flashcard("c1", 5)
-    assert card["interval_days"] <= 365
+    assert card["interval_days"] >= 1 and card["fsrs"]["stability"] > 8
 
 
 def test_due_cards_sorted_most_overdue_first(tmp_path):
