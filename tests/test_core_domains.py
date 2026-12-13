@@ -112,10 +112,11 @@ UI_SUPPORT_MODULES = (
     'lok_avatars', 'lok_brand', 'loky_persona', 'loky_social_engine',
     'luna_avatar_behavior', 'luna_avatar_companion', 'luna_avatar_director',
     'luna_avatar_gaze', 'luna_avatar_host', 'luna_avatar_identity',
-    'luna_avatar_interaction_contract', 'luna_avatar_performance',
+    'luna_avatar_interaction_contract', 'luna_avatar_look',
+    'luna_avatar_performance',
     'luna_avatar_presentation', 'luna_control_room_layout',
     'luna_holographic_control_room', 'luna_persona_profile',
-    'luna_vrm_renderer',
+    'luna_personality_engine', 'luna_vrm_renderer',
 )
 
 # NOTE: the physical packages are core_vision/ and core_voice/ (not vision/,

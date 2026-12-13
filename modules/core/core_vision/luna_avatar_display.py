@@ -10,8 +10,10 @@ from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QStackedLayout, Q
 
 from lok_visual_avatar import VisualAvatar
 from luna_avatar_gaze import GazePolicy, semantic_offset
+from luna_avatar_identity import IDENTITY_SLOTS, SLOT_LABELS_AR, load_identity_manager
 from luna_avatar_interaction_contract import VRM_GESTURE_REACTIONS, gestures_for_renderer
 from luna_avatar_host import LunaAvatarHost
+from luna_avatar_look import apply_persona_look, aria_candidate_path, persona_look
 from luna_avatar_performance import AvatarPerformanceProfile
 from luna_vrm_renderer import AvatarModelError, LunaAvatarModelStore, LunaVrmRenderer
 from luna_avatar_presentation import normalize_avatar_presentation, resolve_avatar_presentation_effects
@@ -34,6 +36,12 @@ class LunaAvatarDisplay(QWidget):
         self._legacy_attention_active = False
         self._last_gaze_signature = None
         self._performance_profile: AvatarPerformanceProfile | None = None
+        self._identity_manager = None
+        self._identity_revertable = False
+        try:
+            self._identity_manager = load_identity_manager()
+        except (OSError, ValueError):
+            self._identity_manager = None
 
         self.setObjectName("lunaAvatarDisplay")
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -70,15 +78,30 @@ class LunaAvatarDisplay(QWidget):
         selected_kind = str(self._settings.value("avatar/active_model_kind", default_kind) or "default")
         if selected_kind == "vrm" and saved_model and LunaVrmRenderer.is_available(self._base_dir)[0]:
             if self.load_model_file(saved_model.path, show_errors=False):
+                self._sync_persona_look_with_reality()
                 return
         elif selected_kind == "glb":
             saved_glb = str(self._settings.value("avatar/custom_glb_path", "") or "").strip()
             if saved_glb and Path(saved_glb).is_file():
                 if self.load_talkinghead_model_file(saved_glb, show_errors=False):
+                    self._sync_persona_look_with_reality()
                     return
             self._settings.remove("avatar/custom_glb_path")
             self._settings.setValue("avatar/active_model_kind", "default")
         self.show_talkinghead()
+        self._sync_persona_look_with_reality()
+
+    def _sync_persona_look_with_reality(self) -> None:
+        """Persona profile follows the model that is actually loaded right now."""
+        if self._identity_manager is None:
+            return
+        loaded = self._loaded_model_variant()
+        if not loaded:
+            return
+        current = persona_look(self._base_dir)
+        if current.get("model") == loaded:
+            return
+        apply_persona_look(self._base_dir, {**current, "model": loaded})
 
     @property
     def state(self) -> str:
@@ -353,6 +376,7 @@ class LunaAvatarDisplay(QWidget):
         self._stack.setCurrentWidget(self._talkinghead)
         self._active_renderer = "talkinghead"
         self._on_talkinghead_mode_changed(self._talkinghead.renderer_mode)
+        self._sync_persona_look_with_reality()
 
     def choose_talkinghead_model(self) -> None:
         """Open the local GLB picker to select a user-owned replacement character."""
@@ -586,12 +610,119 @@ class LunaAvatarDisplay(QWidget):
         if str(message).startswith("تعذر"):
             self.show_talkinghead()
 
+    def _loaded_model_variant(self) -> str:
+        """The model-slot variant matching what is actually loaded right now."""
+        if self._active_renderer in {"vrm", "qt"}:
+            return ""
+        saved_glb = str(self._settings.value("avatar/custom_glb_path", "") or "").strip()
+        candidate = aria_candidate_path(self._base_dir)
+        if candidate is not None and saved_glb == str(candidate):
+            return "aria-photorealistic"
+        return "rocketbox-baseline"
+
+    def _build_identity_menu(self, parent: QMenu) -> QMenu | None:
+        """هوية LUNA: خيارات حقيقية فقط — الخانات المدمجة معطّلة ومعلَّمة بصدق."""
+        if self._identity_manager is None:
+            return None
+        menu = QMenu("هوية LUNA ومظهرها", parent)
+        loaded_variant = self._loaded_model_variant()
+        for slot in IDENTITY_SLOTS:
+            variants = self._identity_manager.variants(slot)
+            slot_menu = menu.addMenu(SLOT_LABELS_AR[slot])
+            for variant in variants:
+                action = slot_menu.addAction(variant.label_ar)
+                action.setCheckable(True)
+                if slot == "model":
+                    action.setChecked(variant.id == loaded_variant)
+                    action.triggered.connect(
+                        lambda checked=False, variant_id=variant.id: self.apply_model_variant(variant_id)
+                    )
+                else:
+                    action.setChecked(True)
+                    action.setEnabled(False)
+        menu.addSeparator()
+        revert_action = menu.addAction("الرجوع عن آخر تغيير في المظهر")
+        revert_action.setEnabled(self._identity_revertable)
+        revert_action.triggered.connect(self.revert_identity_look)
+        reset_action = menu.addAction("استعادة المظهر الافتراضي")
+        reset_action.triggered.connect(self.reset_identity_look)
+        return menu
+
+    def apply_model_variant(self, variant_id: str) -> bool:
+        """Switch the real renderer first; only real success updates the look."""
+        if self._identity_manager is None:
+            return False
+        variant_id = str(variant_id)
+        if variant_id == self._loaded_model_variant():
+            return True
+        if variant_id == "aria-photorealistic":
+            candidate = aria_candidate_path(self._base_dir)
+            if candidate is None:
+                QMessageBox.information(
+                    self,
+                    "مرشح Aria المحلي",
+                    "مرشح Aria غير مُجهّز على هذا الجهاز.\n"
+                    "شغّل npm run prepare:aria-candidate داخل modules/avatar3d أولًا.",
+                )
+                return False
+            ok = self.load_talkinghead_model_file(candidate)
+        elif variant_id == "rocketbox-baseline":
+            self.show_talkinghead()
+            ok = True
+        else:
+            return False
+        if not ok:
+            return False
+        try:
+            self._identity_manager.set_variant("model", variant_id)
+        except KeyError:
+            return False
+        self._identity_revertable = True
+        apply_persona_look(self._base_dir, self._identity_manager.active_look())
+        return True
+
+    def _load_model_for_variant(self, variant_id: str) -> bool:
+        if variant_id == "aria-photorealistic":
+            candidate = aria_candidate_path(self._base_dir)
+            if candidate is None:
+                return False
+            return self.load_talkinghead_model_file(candidate, show_errors=False)
+        self.show_talkinghead()
+        return True
+
+    def revert_identity_look(self) -> bool:
+        if self._identity_manager is None or not self._identity_revertable:
+            return False
+        restored = self._identity_manager.revert()
+        if restored is None:
+            self._identity_revertable = False
+            return False
+        self._load_model_for_variant(str(restored.get("model", "")))
+        apply_persona_look(self._base_dir, restored)
+        return True
+
+    def reset_identity_look(self) -> bool:
+        if self._identity_manager is None:
+            return False
+        for slot in IDENTITY_SLOTS:
+            try:
+                self._identity_manager.set_variant(slot, self._identity_manager.variants(slot)[0].id)
+            except KeyError:
+                continue
+        self._identity_revertable = True
+        self._load_model_for_variant(self._identity_manager.active_look().get("model", ""))
+        apply_persona_look(self._base_dir, self._identity_manager.active_look())
+        return True
+
     def _show_avatar_menu(self) -> None:
         menu = QMenu(self)
         use_default = menu.addAction("استخدام شخصية LUNA البشرية الافتراضية (GLB)")
         use_default.triggered.connect(self.show_talkinghead)
         load_glb = menu.addAction("تحميل / تغيير موديل محلي (GLB أو VRM)…")
         load_glb.triggered.connect(self.choose_model)
+        identity_menu = self._build_identity_menu(menu)
+        if identity_menu is not None:
+            menu.addMenu(identity_menu)
         menu.addSeparator()
         import_vrm = menu.addAction("استيراد موديل VRM…")
         import_vrm.triggered.connect(self.choose_model)
