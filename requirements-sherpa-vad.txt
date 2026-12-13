@@ -1,0 +1,3 @@
+# Optional CPU-capable offline voice activity detector.
+# VAD weights are separate and must be placed locally; no model is downloaded by VEIO.
+sherpa-onnx>=1.10,<2
