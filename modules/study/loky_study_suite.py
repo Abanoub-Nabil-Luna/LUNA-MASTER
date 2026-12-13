@@ -2732,6 +2732,68 @@ class StudySuite:
                                  "overdue": due < today})
         return rows
 
+    WEEKDAY_NAMES_AR = ("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
+
+    def weekly_plan(self, on: date | None = None, *, days: int = 7) -> dict[str, Any]:
+        """خطة أسبوع من بيانات فعلية فقط — بلا أرقام من لا مصدر لها.
+
+        بنود الخطط المجدولة في الأسبوع في يومها، والمتأخر يُعاد توزيعه على
+        أيام الأسبوع بالتناوب (بترتيب تأخره) فلا يتراكم يوم واحد مستحيلًا،
+        مع عدّاد الامتحانات القادمة وبطاقات FSRS المستحقة.
+        """
+        days = max(1, min(int(days), 14))
+        today = on or date.today()
+        week = [today + timedelta(offset) for offset in range(days)]
+        week_end = week[-1]
+        buckets: list[list[dict[str, Any]]] = [[] for _ in week]
+        overdue: list[dict[str, Any]] = []
+        scheduled = 0
+        for task in self.plan_agenda(on=today):
+            overdue.append(task) if task.get("overdue") else buckets[0].append(task)
+            scheduled += 0 if task.get("overdue") else 1
+        for plan in self._rows("plans"):
+            for index, item in enumerate(plan.get("schedule", [])):
+                try:
+                    due = date.fromisoformat(str(item.get("date")))
+                except ValueError:
+                    continue
+                if item.get("done") or not today < due <= week_end:
+                    continue
+                offset = (due - today).days
+                buckets[offset].append({"plan_id": plan.get("id"), "subject": plan.get("subject", ""),
+                                        "number": index + 1, "date": item.get("date"),
+                                        "topic": item.get("topic", ""), "minutes": item.get("duration_minutes", 0),
+                                        "kind": item.get("kind", ""), "overdue": False})
+                scheduled += 1
+        redistributed = 0
+        for task in sorted(overdue, key=lambda x: str(x.get("date", ""))):
+            offset = redistributed % days
+            buckets[offset].append(dict(task, redistributed=True))
+            redistributed += 1
+        exams = []
+        for plan in self._rows("plans"):
+            try:
+                exam = date.fromisoformat(str(plan.get("exam_date") or ""))
+            except ValueError:
+                continue
+            left = (exam - today).days
+            if left >= 0:
+                exams.append({"subject": plan.get("subject", ""), "days_left": left,
+                              "readiness": None})
+        for readiness in self.exam_readiness():
+            match = next((e for e in exams if _norm(e["subject"]) == _norm(readiness.get("subject", ""))
+                          and e["days_left"] == readiness.get("days_left")), None)
+            if match and readiness.get("readiness") is not None:
+                match["readiness"] = readiness["readiness"]
+        day_minutes = [sum(int(x.get("minutes", 0) or 0) for x in b) for b in buckets]
+        return {"days": [{"date": day.isoformat(), "weekday": self.WEEKDAY_NAMES_AR[day.weekday()],
+                          "today": i == 0, "items": buckets[i], "minutes": day_minutes[i]}
+                         for i, day in enumerate(week)],
+                "scheduled": scheduled, "overdue_redistributed": redistributed,
+                "due_cards": self._due_flashcards_count(),
+                "exams": sorted(exams, key=lambda x: x["days_left"]),
+                "total_minutes": sum(day_minutes)}
+
     def record_study_session(self, subject: str, minutes: int, note: str = "") -> dict[str, Any]:
         minutes = max(1, min(int(minutes), 24 * 60))
         item = {"id": uuid.uuid4().hex[:12], "subject": str(subject or "عام")[:100],

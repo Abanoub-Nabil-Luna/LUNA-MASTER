@@ -5008,6 +5008,10 @@ def handle_media_study_command(message):
         _launch_media_study('plan_today', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:اعرض\s+)?خطة\s+الأسبوع(?:\s+القادم)?$', text, re.I):
+        _launch_media_study('plan_week', {'privacy_local_only': privacy_local})
+        return True
+
     plan_refresh_match = re.match(r'^(?:حدّث|حدث|جدد)\s+(?:خطتي|الخطة(?:\s+([a-f0-9]{12}))?)$', text, re.I)
     if plan_refresh_match:
         _launch_media_study('plan_refresh', {'plan_id': plan_refresh_match.group(1) or '',

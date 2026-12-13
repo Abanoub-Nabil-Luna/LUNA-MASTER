@@ -804,6 +804,31 @@ class MediaStudyWorker(QThread):
                     result = '## مهام المذاكرة المستحقة\n' + '\n'.join(
                         f"{'⚠️ متأخر' if r['overdue'] else '📌 النهاردة'} — {r['subject']} — بند {r['number']}: {r['topic']} ({r['minutes']} دقيقة) — الخطة `{r['plan_id']}`"
                         for r in rows[:25]) + '\n\nلما تخلّص بند اكتب: أنجزت <معرّف الخطة> <رقم البند>'
+            elif self.mode == 'plan_week':
+                if not study_suite.list_plans():
+                    result = 'ما عندكش خطط مذاكرة لسه. اكتب: خطة مذاكرة: المادة | موضوع 1، موضوع 2 | YYYY-MM-DD | 60'
+                else:
+                    week = study_suite.weekly_plan()
+                    parts = ['## خطة الأسبوع']
+                    for day in week['days']:
+                        label = ('اليوم' if day['today'] else '') + day['weekday'] + ' ' + day['date']
+                        if not day['items']:
+                            parts.append(f"\n**{label}** — يوم فاضي، استغله للمراجعة أو الراحة.")
+                            continue
+                        parts.append(f"\n**{label}** — {len(day['items'])} مهمة — {day['minutes']} دقيقة")
+                        parts += [f"• {'↪️ متأخرة معاد توزيعها' if x.get('redistributed') else '📌 مجدولة'} — "
+                                  f"{x['subject']} — بند {x['number']}: {x['topic']} ({x['minutes']} دقيقة) — الخطة `{x['plan_id']}`"
+                                  for x in day['items'][:8]]
+                    if week['overdue_redistributed']:
+                        parts.append(f"\n↪️ أعدت توزيع {week['overdue_redistributed']} مهمة متأخرة على الأسبوع — "
+                                     "بدون تراكم مستحيل في يوم واحد.")
+                    for exam in week['exams'][:5]:
+                        score = f" — جاهزية {exam['readiness']}%" if exam.get('readiness') is not None else ""
+                        parts.append(f"⏳ امتحان {exam['subject']} بعد {exam['days_left']} يوم{score}")
+                    if week['due_cards']:
+                        parts.append(f"🃏 عندك {week['due_cards']} بطاقة FSRS مستحقة — راجع بطاقاتي")
+                    parts.append(f"\nإجمالي الأسبوع: {week['total_minutes']} دقيقة مذاكرة مخططة.")
+                    result = '\n'.join(parts)
             elif self.mode == 'plan_done':
                 plan_id, number = str(self.payload.get('plan_id', '')), int(self.payload.get('number', 0))
                 if not study_suite.mark_plan_item(plan_id, number - 1, True):
