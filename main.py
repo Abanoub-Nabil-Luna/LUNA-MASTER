@@ -4890,6 +4890,17 @@ def handle_media_study_command(message):
                                                 'privacy_local_only': privacy_local})
         return True
 
+    exam_sheet_match = re.match(r'^(?:ورقة\s+امتحان|ورقة\s+إمتحان)\s+([A-Za-z0-9]+)$', text, re.I)
+    if exam_sheet_match:
+        _launch_media_study('exam_sheet', {'quiz_id': exam_sheet_match.group(1),
+                                           'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:ورقة\s+امتحان|ورقة\s+إمتحان)\s+(?:من\s+)?آخر\s+اختبار$', text, re.I):
+        _launch_media_study('exam_sheet', {'quiz_id': '',
+                                           'privacy_local_only': privacy_local})
+        return True
+
     tutor_answer_match = re.match(r'^(?:إجابة\s+المعلّم|اجابة\s+المعلم|إجابتي)\s*[:：]\s*(.+)$', text, re.I | re.S)
     if tutor_answer_match:
         _launch_media_study('tutor_answer', {'answer': tutor_answer_match.group(1).strip(),

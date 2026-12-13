@@ -105,7 +105,10 @@ SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعم�
         "__teachback__", "اختبار تكيفي 10 أسئلة", "دربني على أخطائي",
         # need prior quizzes/cards or an attached pack file —
         # covered by tests/test_study_packaging.py
-        "امتحان تجريبي 10 أسئلة في 20 دقيقة", "صدّر بطاقاتي Anki", "__pack_import__"}
+        "امتحان تجريبي 10 أسئلة في 20 دقيقة", "صدّر بطاقاتي Anki", "__pack_import__",
+        # needs a prior quiz to build a sheet from —
+        # covered by tests/test_teacher_exam_sheet.py
+        "ورقة امتحان آخر اختبار"}
 
 
 def test_every_menu_item_is_routed_to_a_real_mode(app):
