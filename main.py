@@ -87,6 +87,7 @@ from loky_persona import (
     DEFAULT as PERSONA_DEFAULT, LABELS as PERSONA_LABELS, persona_values,
     persona_guidance, handle_command as persona_command, persona_speech_speed,
 )
+from luna_personality_engine import PersonalityEngine  # ملف هوية دائم مستقل عن الموديل
 from luna_voice_profiles import (
     VOICE_OPTIONS, DEFAULT_VOICE, DEFAULT_PODCAST_VOICES,
     speaker_id_from_name, speaker_label, sanitize_voice_state, voicetut_checkpoint_status,
@@ -96,6 +97,8 @@ from loky_extras import (export_office, parse_export_request, parse_office_reque
 from loky_briefing import build_briefing, format_reminder_tasks
 from loky_eval import run_eval, save_history as save_eval_history, format_report as format_eval_report
 from proactive_engine import ProactiveEngine
+from predictive_core import PredictiveCore  # تنبيه استباقي فوق الأنظمة القائمة — قراءة فقط
+from loky_error_log import ErrorLog
 from autonomous_learning import AutonomousLearningEngine
 from self_improvement import SelfImprovementEngine
 from lok_core import LOKCore
@@ -344,6 +347,7 @@ from modules.services.chat_runtime import (bind as _bind_chat_runtime_services,
                                           initialize as _initialize_chat_runtime,
                                           active_session,
                                           chat_data,
+                                          fork_active_session,
                                           conversation_ref,
                                           make_conversation_title,
                                           new_session_data,
@@ -423,6 +427,8 @@ except Exception:
 USAGE = UsageAnalytics(BASE_DIR)
 PARTIAL_FEATURES = PartialFeatureSuite(BASE_DIR)
 SOCIAL = SocialPersonalityEngine(BASE_DIR)
+PERSONALITY_ENGINE = PersonalityEngine(BASE_DIR / 'lok_data' / 'luna_personality.json',
+                                       persona_state=PARTIAL_FEATURES.state)
 
 
 def start_focus_session(minutes=25, allow_reminders=False):
@@ -860,6 +866,7 @@ def build_system_prompt():
 حالة المهارات: {CAPABILITIES.summary()}
 {PROFILE_MANAGER.system_guidance()}
 {persona_guidance(PARTIAL_FEATURES.state)}
+{PERSONALITY_ENGINE.system_prompt_block()}
 تعليمات حضور LUNA المرئي (اختيارية ولا تُقرأ بصوت عالٍ):
 - عندما يضيف ذلك معنى واضحًا للتفاعل، ضع في نهاية ردك من 1 إلى 3 علامات تحكم فقط: [EMOTION:happy|sad|curious|concerned|focused|relaxed|embarrassed|uncertain|skeptical_smile|amused|proud|angry|surprised|tender|pensive|sleepy]، [GESTUREINTENT:greeting|farewell|listening|thinking|working|approval|success|celebrate|shy|comfort|apologize|surprised|angry]، [SOCIALTONE:soft|bright|calm|serious|playful|quiet]، [RELATIONSHIPSTAGE:cautious|familiarizing|trusted|close]، [GAZETARGET:user|side|down|away]، [DURATIONHINT:short|medium|long|hold].
 - يمكن استخدام [ACTION:wave|thinking|blush|relax|sad|sleepy|goodbye|clapping] عند وجود سبب واضح، ولا تكرر الإيماءة في كل رد.
@@ -3408,6 +3415,17 @@ def _on_agent_reply(text):
     notify_if_background('VEIO — انتهت المهمة', 'راجع النتيجة في المحادثة.')
 
 
+# وضع الساندبوكس الإلزامي لأوامر وكيل الكمبيوتر (المرحلة 5): LUNA_COMPUTER_SANDBOX=1
+# يحول كل shell داخل الضيف المعزول — والرفض بديلًا عن التنفيذ على المضيف، لا fallback.
+try:
+    from luna_windows_sandbox import LunaWindowsSandbox as _LunaWindowsSandbox, SandboxShellRunner as _SandboxShellRunner
+    _COMPUTER_SANDBOX = _LunaWindowsSandbox(BASE_DIR)
+    COMPUTER_SANDBOX_RUNNER = _SandboxShellRunner(_COMPUTER_SANDBOX)
+except Exception as _sandbox_init_error:
+    COMPUTER_SANDBOX_RUNNER = None
+    LOK.audit('computer_sandbox_runner_init_failed', {'error': type(_sandbox_init_error).__name__})
+
+
 def _launch_computer_agent(task):
     """Start visual computer control after explicit feature and per-task screenshot consent."""
     global computer_agent_worker
@@ -3454,7 +3472,8 @@ def _launch_computer_agent(task):
         PARTIAL_FEATURES._save()
     except Exception:
         pass
-    worker = ComputerAgentWorker(task, api_key, monitor_index=selected_index)
+    worker = ComputerAgentWorker(task, api_key, monitor_index=selected_index,
+                                 sandbox_runner=COMPUTER_SANDBOX_RUNNER)
     computer_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('computer')
     _ACTIVE_AGENT_TASK_IDS['computer'] = task_id
@@ -3554,6 +3573,12 @@ AGENT_JOBS = AgentJobRegistry(max_workers=4, max_concurrent_per_owner=4, max_job
                               store=_AGENT_JOB_STORE)
 atexit.register(AGENT_JOBS.close)
 atexit.register(getattr(_AGENT_JOB_STORE, 'close', lambda: None))
+# Predictive Core: يقرأ دورة حياة المهام وسجل الأخطاء ويقترح تنبيهات — لا ينفذ أي إجراء بنفسه.
+PREDICTIVE_CORE = PredictiveCore(
+    task_lifecycle=AGENT_TASK_LIFECYCLE,
+    error_log=ErrorLog(BASE_DIR),
+    state_path=BASE_DIR / 'lok_data' / 'predictive_core.json',
+)
 try:
     # بعد إعادة التشغيل: أي حالة نشطة محفوظة تُعلَّم interrupted — لا إعادة تنفيذ تلقائية،
     # والاستعادة تتم فقط عبر job_resume بموافقة صريحة لمهام أعلن منتجها قابلية الاستعادة.
@@ -4928,6 +4953,34 @@ def send_message():
             PARTIAL_FEATURES._save()
             refresh_system_prompt()
         add_chat_message('LOKY', persona_reply, '#00d9ff'); finish_attached_files(); return
+    identity_answer = PERSONALITY_ENGINE.handle_command(
+        message, facts_getter=lambda: MEMORY.get('facts', []))
+    if identity_answer is not None:
+        identity_reply, identity_changed = identity_answer
+        if identity_changed:
+            refresh_system_prompt()
+        add_chat_message('LOKY', identity_reply, '#00d9ff'); finish_attached_files(); return
+    predictive_text = message.strip()
+    if re.match(r'^(?:التوقعات|التوقعات الاستباقية)$', predictive_text):
+        findings = PREDICTIVE_CORE.scan()
+        if not findings:
+            predictive_reply = 'لا توجد مؤشرات استباقية حاليًا — كل حاجة تمام.'
+        else:
+            rows = [f"- [{f['severity']}] {f['title']}\n  {f['detail']}\n  الاقتراح: {f['suggestion']}"
+                    for f in findings]
+            predictive_reply = ('مؤشرات استباقية (اقتراحات فقط — لن يُنفذ شيء تلقائيًا):\n'
+                                + '\n'.join(rows) + '\nلرفعها كتذكير: «التوقعات ارفعها».')
+        add_chat_message('LOKY', predictive_reply, '#00d9ff'); finish_attached_files(); return
+    if re.match(r'^(?:التوقعات)\s+(?:ارفعها|رفع)$', predictive_text):
+        created_keys = PREDICTIVE_CORE.raise_reminders(PREDICTIVE_CORE.scan(), proactive)
+        predictive_reply = (f'رفعت {len(created_keys)} تذكيرًا استباقيًا.' if created_keys
+                            else 'مفيش مؤشرات جديدة تستحق تذكير الآن (أو اترفع تذكيرها خلال آخر 24 ساعة).')
+        add_chat_message('LOKY', predictive_reply, '#00d9ff'); finish_attached_files(); return
+    if re.match(r'^(?:افرع|فرّع)\s+(?:المحادثة|الجلسة)$', predictive_text):
+        _fork = fork_active_session()
+        persist_chats(); render_active_session()
+        add_chat_message('LOKY', f"تم فرع المحادثة: «{_fork['title']}» — أنت الآن داخل الفرع بنفس الرسائل.", '#00d9ff')
+        finish_attached_files(); return
     _att_img = next((x['path'] for x in attachments_ref() if Path(str(x.get('path', ''))).suffix.lower() in
                      ('.png', '.jpg', '.jpeg', '.webp', '.bmp')), None)
     if re.match(r'^(?:جرب|جرّب|اختبر)\s+(?:ال)?اشعار(?:ات)?$', NOTIFY._norm(message)):
