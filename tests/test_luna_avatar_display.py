@@ -174,3 +174,45 @@ def test_display_routes_all_virtual_prop_and_notification_interactions_to_talkin
     assert 'VRM_GESTURE_REACTIONS.get(key)' in display
     assert 'self._fallback.react(reaction)' in display
     assert '"laser", "card"' in (ROOT / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
+
+
+def test_identity_menu_is_built_from_the_real_registry_and_shown_in_the_avatar_menu():
+    display = (CORE / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "from luna_avatar_identity import IDENTITY_SLOTS, SLOT_LABELS_AR, load_identity_manager" in display
+    assert "self._identity_manager = load_identity_manager()" in display
+    assert 'QMenu("هوية LUNA ومظهرها", parent)' in display
+    assert "identity_menu = self._build_identity_menu(menu)" in display
+    assert "menu.addMenu(identity_menu)" in display
+    assert "action.setEnabled(False)" in display
+
+
+def test_model_variant_switch_runs_the_renderer_before_touching_the_registry():
+    display = (CORE / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    block = display.split("def apply_model_variant", 1)[1].split("def _load_model_for_variant", 1)[0]
+    renderer_pos = block.index("load_talkinghead_model_file(candidate)")
+    registry_pos = block.index('set_variant("model", variant_id)')
+    persona_pos = block.index("apply_persona_look(")
+    assert renderer_pos < registry_pos < persona_pos
+    assert "مرشح Aria غير مُجهّز على هذا الجهاز" in block
+    assert "npm run prepare:aria-candidate" in block
+
+
+def test_persona_look_follows_the_model_actually_loaded():
+    display = (CORE / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    assert "from luna_avatar_look import apply_persona_look, aria_candidate_path, persona_look" in display
+    assert display.count("self._sync_persona_look_with_reality()") >= 4
+    sync_block = display.split("def _sync_persona_look_with_reality", 1)[1].split("def _loaded_model_variant", 1)[0]
+    assert 'current.get("model") == loaded' in sync_block
+    variant_block = display.split("def _loaded_model_variant", 1)[1].split("def _build_identity_menu", 1)[0]
+    assert '"aria-photorealistic"' in variant_block
+    assert '"rocketbox-baseline"' in variant_block
+
+
+def test_revert_and_reset_are_wired_to_the_registry_and_persona():
+    display = (CORE / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    revert_block = display.split("def revert_identity_look", 1)[1].split("def reset_identity_look", 1)[0]
+    assert "self._identity_manager.revert()" in revert_block
+    assert "apply_persona_look(self._base_dir, restored)" in revert_block
+    reset_block = display.split("def reset_identity_look", 1)[1].split("def _show_avatar_menu", 1)[0]
+    assert "variants(slot)[0].id" in reset_block
+    assert "apply_persona_look(self._base_dir, self._identity_manager.active_look())" in reset_block
