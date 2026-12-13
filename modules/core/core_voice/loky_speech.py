@@ -900,17 +900,60 @@ def arabic_character_viseme(char: str) -> str | None:
     return sequence[0] if sequence else None
 
 
+_SUN_LETTERS = "تثدذرزسشصضطظلن"
+
+
+def _article_assimilation_dropped(items) -> set[int]:
+    """Indices of article «ل» items geminated into a following sun letter.
+
+    In word-initial «ال» + sun letter («الشمس» → «اشّمس») the ل has no
+    independent articulation, so its viseme event is dropped. Word-initial is
+    required: the ا must follow a word boundary (space or list start), which
+    keeps cross-word sequences like «قرأ لونا» untouched. Article after common
+    prefixes (بال، فال...) is left untouched here — conservative until
+    phonetic calibration, unlike the WordBoundary path which handles prefixes.
+    """
+    dropped: set[int] = set()
+    previous_letter = ""
+    previous_is_word_start_alef = False
+    for position, item in enumerate(items):
+        char = str(item.get("char", "")) if isinstance(item, dict) else ""
+        if not char.strip():
+            previous_letter = " "
+            previous_is_word_start_alef = False
+            continue
+        if char == "ل" and previous_is_word_start_alef:
+            following = next(
+                (str(later.get("char", "")) for later in items[position + 1:]
+                 if isinstance(later, dict) and str(later.get("char", "")).strip()),
+                "",
+            )
+            if following and following in _SUN_LETTERS:
+                dropped.add(position)
+                previous_letter = char
+                previous_is_word_start_alef = False
+                continue
+        previous_is_word_start_alef = previous_letter in ("", " ") and char == "ا"
+        previous_letter = char
+    return dropped
+
+
 def build_arabic_character_viseme_timeline(char_segments, *, merge_gap_ms: float = 18.0) -> list[dict]:
     """Convert WhisperX grapheme timestamps (seconds) to Oculus visemes (milliseconds).
 
     A visible short-vowel mark, when present in WhisperX's character text, gets
-    the final 34% of that grapheme interval. Unmarked text remains a consonant-
-    level approximation; it is not silently treated as phoneme-perfect Arabic.
+    the final 34% of that grapheme interval. Word-initial «ال» + sun letter
+    assimilates: the article's ل event is dropped so the sun letter covers the
+    gemination. Unmarked text remains a consonant-level approximation; it is
+    not silently treated as phoneme-perfect Arabic.
     """
     import math
 
+    dropped = _article_assimilation_dropped(char_segments or [])
     events = []
-    for item in char_segments or []:
+    for position, item in enumerate(char_segments or []):
+        if position in dropped:
+            continue
         if not isinstance(item, dict):
             continue
         try:

@@ -217,3 +217,43 @@ def test_arabic_diacritic_only_segments_map_to_vowels_and_shadda_stays_silent():
     assert speech.arabic_character_viseme("\u0652") is None
     assert speech.arabic_character_viseme("\u0651") is None
     assert speech.arabic_character_viseme("ب\u0651َ") == "PP"
+
+
+def test_word_initial_article_sun_letter_drops_the_lam_event():
+    timeline = speech.build_arabic_character_viseme_timeline([
+        {"char": "ا", "start": 0.00, "end": 0.08},
+        {"char": "ل", "start": 0.08, "end": 0.14},
+        {"char": "ش", "start": 0.14, "end": 0.24},
+        {"char": "م", "start": 0.24, "end": 0.32},
+        {"char": "س", "start": 0.32, "end": 0.42},
+    ])
+    visemes = [event["viseme"] for event in timeline]
+    assert "AA" in visemes
+    assert "DD" not in visemes
+    assert "SS" in visemes
+
+
+def test_article_after_prefix_keeps_the_lam_event_in_character_path():
+    timeline = speech.build_arabic_character_viseme_timeline([
+        {"char": "ب", "start": 0.00, "end": 0.08},
+        {"char": "ا", "start": 0.08, "end": 0.14},
+        {"char": "ل", "start": 0.14, "end": 0.20},
+        {"char": "س", "start": 0.20, "end": 0.30},
+    ])
+    visemes = [event["viseme"] for event in timeline]
+    assert "DD" in visemes
+
+
+def test_cross_word_alef_then_lam_is_not_assimilated():
+    timeline = speech.build_arabic_character_viseme_timeline([
+        {"char": "ق", "start": 0.00, "end": 0.08},
+        {"char": "ر", "start": 0.08, "end": 0.16},
+        {"char": "أ", "start": 0.16, "end": 0.24},
+        {"char": " ", "start": 0.24, "end": 0.28},
+        {"char": "ل", "start": 0.28, "end": 0.34},
+        {"char": "و", "start": 0.34, "end": 0.42},
+        {"char": "ن", "start": 0.42, "end": 0.50},
+        {"char": "ا", "start": 0.50, "end": 0.60},
+    ])
+    visemes = [event["viseme"] for event in timeline]
+    assert "DD" in visemes
