@@ -58,7 +58,7 @@
 | Schedule | `ProactiveEngine` يحفظ one-shot وinterval وdaily وweekdays وweekly وCron وRFC 5545 RRULE داخل `reminders.json`، مع pause/resume وIANA/DST وDTSTART ثابت وCOUNT/UNTIL؛ ويدعم `run_reminder_now` وتوجيه الإشعار إلى Session المنشأ، وقائمة مرتبة حسب UTC. يستطيع الوكيل إنشاء وإدارة التذكيرات من خلال أدوات مملوكة للجلسة؛ والتذكيرات الفائتة تُجمع في إشعار واحد لكل قاعدة متكررة | ما يزال المطلوب واجهة بصرية موحدة لإدارة المهام المجدولة وسياسات catch-up بديلة قابلة للاختيار؛ الوضع الحالي coalesce-one. الاعتمادات `croniter` و`python-dateutil` و`tzdata` اختيارية |
 | Agent Teams and Delegation Providers | VEIO لديه مجلس مراجعة ووكلاء متخصصين وSubagent manager محدود؛ لا يوجد حتى الآن نفس اتساع مزودي الأبناء الخارجيين ولوحة Team مشتركة | Provider registry للأبناء، fork من تاريخ الجلسة، رسائل وإيقاف واكتشاف الأبناء، ولوحة مهام مشتركة مع اعتماديات |
 | Process Sandbox | تجهيز `.wsb` في VEIO لا يشغّل Sandbox ولا يفرض وحده عزل عمليات التطبيق | Backend حقيقي للعمليات على Windows أولًا، وإنفاذ قابل للقياس، وفشل مغلق عند تعذر العزل؛ لا تُسمى إضافة WASM أو تجهيز ملف .wsb عزلًا عامًا |
-| Browser Provider lifecycle | VEIO لديه Playwright adapter بملف Chromium معزول وبوابة موافقة، كما أن لديه اختيارًا اختياريًا لمحرك browser-use | توحيد واجهة المزودين، وربط كل متصفح بالجلسة المالكة، وإغلاق الموارد المملوكة عند الإلغاء/انتهاء الجلسة، واختبارات التبديل بين المزودات |
+| Browser Provider lifecycle | Playwright adapter موجود؛ والفرع PR #202 يضيف BrowserSessionRegistry بملف Chromium مستقل لكل محادثة، وإغلاقًا عند حذفها وعند خروج التطبيق | بعد الدمج: تشغيل Playwright/Chromium على Windows واختبار فصل الجلسات وتبديل المزودات فعليًا؛ لا يُعد اختبار الجهاز منتهيًا بعد |
 | Profile and bundle composition | لدى VEIO متجر وإدارة Skills وMCP وWASM plugins موقعة وتثبيت مرحلي؛ لا نعيد بناء دورة الإضافة الأساسية | ما يزال مجالًا لتحسين Profiles/lockfiles وحل تبعيات الحزم وتوافق نسخ مجموعة إضافات وتراجع ذري لمجموعة كاملة |
 
 لا يتم الادعاء بأن المجالات غير المكتملة قد تم استبدالها بمجرد إضافة أسماء أو واجهات لها. وبالأخص لا يتم إنشاء Sandbox شكلي أو السماح بتشغيل كود غير موثوق تحت اسم العزل.
@@ -87,3 +87,18 @@
 - Sandbox semantics and limitations: https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/sandbox.md
 - Computer Use: https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/computer-use.md
 - Safety notice: https://github.com/deepseek-ai/deepseek-harness/blob/master/SAFETY.md
+
+
+## تحديث تنفيذ Browser Provider lifecycle — 13 ديسمبر 2026
+
+أُضيف التنفيذ المقترح في PR #202 على فرع `vibe/deepseek-browser-session-lifecycle`:
+- إنشاء وكيل ومتصفح Playwright عند أول استخدام لكل جلسة محادثة، بدل كائن متصفح واحد مشترك.
+- اسم مجلد Chromium مشتق من SHA-256 لمعرف الجلسة، مع رفض المعرفات غير الصالحة ومسارات الجذر الرمزية.
+- حذف جلسة المحادثة يغلق متصفحها ويحذف ملفها بعد توقف عامل Playwright؛ وعند خروج VEIO يتم إغلاق المتصفحات مع الاحتفاظ بملفات الجلسات للمرة التالية.
+- إذا تجاوز عامل Playwright مهلة الإغلاق، يُترك ملفه الخاص دون حذف لتجنب العبث بملفات Chromium أثناء التشغيل.
+
+التحقق المحلي المعزول: 11 اختبارًا ناجحًا (8 لاختبارات دورة الجلسات و3 لمسارات تخزين بيانات المستخدم). لم يُنفذ بعد اختبار Windows فعلي أو تشغيل Playwright/Chromium حقيقي، كما أن PR #202 لم يُدمج في `main`.
+
+مسارات ملفات المتصفح تحفظ الآن تحت مجلد بيانات المستخدم (`LOCALAPPDATA` على Windows، و`XDG_DATA_HOME` على Linux عند ضبطه)، لا داخل مجلد تثبيت VEIO؛ أضيفت ثلاثة اختبارات لمسارات التخزين.
+
+ملفات الجلسات لا تُحذف عند إغلاق VEIO؛ تظل منفصلة وقابلة لإعادة الفتح مع معرف المحادثة المحفوظ. الحذف النهائي لملف الجلسة يتم فقط عند حذف المحادثة وبعد توقف عامل المتصفح.

@@ -28,7 +28,7 @@ REQUIRED_NAMES = (
     'active_session', 'central_permission_description', 'ev_avatar',
     'math_tool_spec', 'proactive', 'save_memory',
 )
-LAZY_STATE = ('_LUNA_BROWSER_AGENT', '_LUNA_COURSE_PROGRESS')
+LAZY_STATE = ('_LUNA_BROWSER_SESSIONS', '_LUNA_COURSE_PROGRESS')
 
 
 def _top_level_funcs(src):
@@ -101,3 +101,13 @@ def test_main_call_sites_survive_via_imported_names():
     assert '_build_agent_tools(privacy_local)' in MAIN_SRC
     assert '_agent_link(' in MAIN_SRC
     assert '_luna_file_search_roots(' in MAIN_SRC
+
+
+
+def test_browser_sessions_close_when_chat_is_deleted_and_app_exits():
+    assert "_close_luna_browser_agent(str(session.get('id', '') or ''))" in MAIN_SRC
+    assert "app.aboutToQuit.connect(_close_all_luna_browser_agents)" in MAIN_SRC
+
+
+def test_agent_browser_tools_use_the_current_chat_owner():
+    assert "browser = _get_luna_browser_agent(job_owner)" in AGENT_TOOLS_SRC
