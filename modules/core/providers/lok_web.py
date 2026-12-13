@@ -1018,30 +1018,29 @@ class WebIntelligence:
             pass
         return queries[:3]
 
-    def research(self, query: str, deep: bool = True, max_pages: int = 4) -> str:
-        queries = self.expand_queries(query) if deep else [query]
-        merged: dict[str, list[dict]] = {}
-        errors: dict[str, str] = {}
-        for i, q in enumerate(queries):
-            data = self.search(q, limit=6)
-            merged[f"q{i}"] = data["results"]
-            errors.update(data["errors"])
-        ranked = fuse(merged, 8)
+    def research(self, query: str, deep: bool = True, max_pages: int = 8) -> str:
+        if deep:
+            # Lazy import avoids a module cycle and keeps ordinary lightweight web commands lean.
+            from loky_deep_research import DeepResearchEngine
+
+            return DeepResearchEngine(self).run(query, max_pages=max_pages)
+
+        data = self.search(query, limit=6)
+        ranked = data["results"][:max(1, min(int(max_pages), 10))]
         if not ranked:
-            return self.format_search({"query": query, "results": [], "sources_used": [], "errors": errors})
-        picks = [r for r in ranked if r["source"] not in ("news",) or "news.google" not in r["url"]][:max_pages] or ranked[:max_pages]
-        pages = self.fetch_many([r["url"] for r in picks], 3500)
+            return self.format_search(data)
+        pages = self.fetch_many([row["url"] for row in ranked], 3500)
         evidence = []
-        for r in picks:
-            page = pages.get(r["url"])
-            text = page["text"] if isinstance(page, dict) and page.get("text") else r.get("snippet", "")
-            evidence.append({"title": r["title"], "url": r["url"], "text": text[:3500]})
+        for row in ranked:
+            page = pages.get(row["url"])
+            text = page["text"] if isinstance(page, dict) and page.get("text") else row.get("snippet", "")
+            evidence.append({"title": row["title"], "url": row["url"], "text": text[:3500]})
         self._log("research", query)
         if not self.llm:
             return "📚 مواد البحث (بدون تلخيص لأن محرك الذكاء غير متاح):\n" + "\n\n".join(
-                f"• {e['title']}\n  {e['url']}\n  {e['text'][:400]}" for e in evidence)
+                f"• {item['title']}\n  {item['url']}\n  {item['text'][:400]}" for item in evidence)
         answer = self._ask(self._research_system(), self._evidence_prompt(query, evidence), 1500)
-        refs = "\n".join(f"[{i}] {e['title']} — {e['url']}" for i, e in enumerate(evidence, 1))
+        refs = "\n".join(f"[{i}] {item['title']} — {item['url']}" for i, item in enumerate(evidence, 1))
         return f"{answer}\n\n🌐 المصادر:\n{refs}"
 
     @staticmethod
