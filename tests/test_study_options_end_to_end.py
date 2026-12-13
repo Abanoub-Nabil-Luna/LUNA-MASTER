@@ -73,6 +73,7 @@ DIALOG_PROMPTS = {
     "__source_question__": "اسأل من الملف: ما وظيفة الكلوروفيل؟",
     "__compare__": "قارن بين مفهومين: الميتوكوندريا | النواة",
     "__notebook_create__": "دفتر دراسة: أحياء",
+    "__graph_link__": "اربط: الجبر قبل التفاضل",
     "__plan__": f"خطة مذاكرة: أحياء | البناء الضوئي، النواة | {SOON} | 60",
 }
 EXPECTED_MODE = {
@@ -83,7 +84,8 @@ EXPECTED_MODE = {
     "اعمل درس علاجي": "adaptive_lesson", "ابدأ التعلم الموجه": "guided_start", "اعرض دفاتر الدراسة": "notebook_list",
     "تقدمي الدراسي": "progress", "خطة اليوم": "plan_today",
     "__source_question__": "ask_sources", "__compare__": "compare_concepts",
-    "__notebook_create__": "notebook_create", "__plan__": "plan",
+    "__notebook_create__": "notebook_create", "__graph_link__": "graph_link",
+    "نقاط ضعفي": "graph_order", "__plan__": "plan",
 }
 SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعمل ملخص صوتي",
         "تقييم المستوى", "تحدي اليوم", "إجابات التحدي", "حصاد اليوم",

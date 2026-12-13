@@ -794,6 +794,35 @@ class MediaStudyWorker(QThread):
                     raise MediaStudyError('لم أجد هذا المصدر؛ اكتب: قائمة مصادري لعرض المعرّفات.')
                 result = (f"تم تصنيف «{updated['name']}» في مادة: {updated['subject']}. "
                           f"الاختبارات والبطاقات المنشأة منه تبقى مرتبطة به عبر معرّفه.")
+            elif self.mode == 'graph_link':
+                source_topic = str(self.payload.get('source_topic') or '')
+                target_topic = str(self.payload.get('target_topic') or '')
+                outcome = study_suite.graph_link(
+                    str(self.payload.get('source_subject') or '') or study_suite.resolve_topic_subject(source_topic),
+                    source_topic,
+                    str(self.payload.get('target_subject') or '') or study_suite.resolve_topic_subject(target_topic),
+                    target_topic,
+                    'prerequisite_of')
+                status = outcome.get('status')
+                if status == 'cycle_rejected':
+                    raise MediaStudyError('الربط ده بيعمل دورة في المتطلبات السابقة (A قبل B قبل A) — مرفوض.')
+                if status == 'exists':
+                    result = 'الربط ده محفوظ من قبل — لا تكرار.'
+                else:
+                    result = (f"## خريطة المعرفة\n«{self.payload.get('source_topic')}» بقت متطلبًا سابقًا "
+                              f"لـ«{self.payload.get('target_topic')}».\n"
+                              "ترتيب الدراسة المقترح لنقاط ضعفك هيسأل عن المتطلب الأول.")
+            elif self.mode == 'graph_order':
+                ordered = study_suite.graph_weak_study_order()
+                if not ordered:
+                    result = '## ترتيب نقاط الضعف\nمفيش موضوعات ضعيفة مسجلة — كمّل مذاكرة عادي.'
+                else:
+                    lines = ['## ترتيب نقاط الضعف حسب المتطلبات السابقة']
+                    for i, item in enumerate(ordered, 1):
+                        prereq = '، '.join(item.get('prerequisites', [])) or 'لا متطلبات'
+                        lines.append(f"{i}. {item['topic']} — إتقان {item['mastery']}% "
+                                     f"(المتطلبات: {prereq})")
+                    result = '\n'.join(lines)
             elif self.mode == 'pdf':
                 title = str(self.payload.get('title') or 'مستند VEIO')
                 content = str(self.payload.get('content') or '')

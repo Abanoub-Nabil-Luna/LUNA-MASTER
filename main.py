@@ -4580,6 +4580,17 @@ def handle_media_study_command(message):
                                                 'privacy_local_only': privacy_local})
         return True
 
+    graph_link_match = re.match(r'^(?:اربط|ربط)\s*[:：]\s*(.+?)\s+(?:قبل|قبلها|قبله)\s+(.+)$', text, re.I | re.S)
+    if graph_link_match:
+        _launch_media_study('graph_link', {'source_topic': graph_link_match.group(1).strip(),
+                                           'target_topic': graph_link_match.group(2).strip(),
+                                           'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:ترتيب\s+)?(?:نقاط\s+ضعفي|الضعف)$', text, re.I):
+        _launch_media_study('graph_order', {'privacy_local_only': privacy_local})
+        return True
+
     notebook_question = re.match(r'^(?:اسأل|اسال|اشرح)\s+الدفتر\s+([a-f0-9]{12})\s*[:：]\s*(.+)$', text, re.I | re.S)
     if notebook_question:
         _launch_media_study('ask_sources', {'notebook_id': notebook_question.group(1),

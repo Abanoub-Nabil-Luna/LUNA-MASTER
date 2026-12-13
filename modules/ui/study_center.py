@@ -120,18 +120,35 @@ def _mastery_lines(mastery: dict) -> list[str]:
         suffix = f" ({'، '.join(extras)})" if extras else ""
         independent = topic.get("independent_attempts", topic.get("attempts", 0))
         lines.append(f"{mark} {topic['topic']}: {topic['mastery']}% من {independent} محاولة مستقلة{suffix}")
+    weak_order = mastery.get("weak_order", []) or []
+    if weak_order:
+        lines.append("ترتيب المراجعة المقترح حسب المتطلبات السابقة:")
+        for i, item in enumerate(weak_order, 1):
+            prereq = '، '.join(item.get('prerequisites', [])) or 'لا متطلبات'
+            lines.append(f"    {i}. {item['topic']} — إتقان {item['mastery']}% (المتطلبات: {prereq})")
+        lines.append("لربط متطلب سابق اكتب: اربط: الموضوع الأول قبل الموضوع الثاني.")
     return lines
 
 
 def _profile_lines(profile: dict) -> list[str]:
-    lines = ["الإجابات بعد كشف الحل لا تُحتسب إتقانًا — الأرقام من محاولاتك الفعلية."]
+    lines = ["الإجابات بعد كشف الحل لا تُحتسب إتقانًا — الأرقام من محاولاتك الفعلية.",
+             "«احتمال الإتقان» تقدير BKT من إجاباتك المستقلة، ومعه درجة الثقة وحجم العينة."]
     for topic in profile.get("topics", []):
         lines.append(f"{topic['topic']}"
                      f"{' — ' + topic['subject'] if topic.get('subject') else ''}"
                      f": إتقان {topic['mastery']}% — مستقلة {topic['attempts']}"
                      f"، بتلميح {topic['hinted']} (صح {topic['hinted_correct']})"
                      f"، بعد كشف {topic['revealed']} — محاولات مسجلة: {topic['raw_attempts']}")
-    if not lines[1:]:
+        p_known = topic.get("bkt_p_known")
+        if p_known is None:
+            lines.append(f"    تقدير الإتقان: لا يوجد بعد — {topic.get('confidence', 'أدلة غير كافية')}.")
+        else:
+            relearn = topic.get("relearning", {}) or {}
+            gate = "متقن ✔" if topic.get("mastered") else "لسه مش متقن"
+            lines.append(f"    تقدير الإتقان (BKT): {round(p_known * 100)}% — {gate}"
+                         f" — الثقة: {topic.get('confidence', '')}"
+                         f" — سلسلة تثبيت: {relearn.get('streak', 0)} (الأفضل {relearn.get('best_streak', 0)}).")
+    if not lines[2:]:
         lines.append("لسه مفيش إجابات مسجلة — ابدأ باختبار تشخيصي أو جلسة مع المعلّم.")
     return lines
 

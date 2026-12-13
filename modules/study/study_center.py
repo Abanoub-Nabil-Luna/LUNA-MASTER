@@ -113,9 +113,14 @@ class StudyCenter:
 
     def _mastery_map(self, profile: dict[str, Any]) -> dict[str, Any]:
         topics = profile.get("topics", [])
+        try:
+            weak_order = self.suite.graph_weak_study_order()
+        except Exception:
+            weak_order = []
         return {
             "threshold": MASTERY_WEAK_THRESHOLD,
             "weak_topics": list(profile.get("weak_topics", [])),
+            "weak_order": weak_order,
             "topics": [{"topic": t.get("topic", ""), "mastery": int(t.get("mastery", 0)),
                         "weak": bool(t.get("weak")), "attempts": int(t.get("attempts", 0)),
                         "independent_attempts": int(t.get("independent_attempts", 0)),
@@ -153,6 +158,10 @@ class StudyCenter:
                 "hinted_correct": int(topic.get("hinted_correct", 0)),
                 "revealed": int(topic.get("revealed", 0)),
                 "raw_attempts": int(topic.get("raw_attempts", 0)),
+                "bkt_p_known": topic.get("bkt_p_known"),
+                "mastered": bool(topic.get("mastered")),
+                "confidence": topic.get("confidence", ""),
+                "relearning": dict(topic.get("relearning", {})),
                 "weak": bool(topic.get("weak")),
             })
         return {"topics": rows, "weak_topics": list(profile.get("weak_topics", [])),

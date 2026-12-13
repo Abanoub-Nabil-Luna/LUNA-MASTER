@@ -25,6 +25,7 @@ import loky_adaptive_scheduler as adaptive
 import loky_study_local as local
 from loky_streak import StudyStreak
 from loky_tutor_engine import ANSWER_STATES, MASTERY_WEAK_THRESHOLD
+from study_knowledge_graph import KnowledgeGraph
 
 try:
     from modules.services.json_store import load_json, save_json
@@ -96,6 +97,7 @@ class StudySuite:
             "learner_profile": self.root / "learner_profile.json",
             "curriculum": self.root / "curriculum.json",
             "tutor_sessions": self.root / "tutor_sessions.json",
+            "knowledge_graph": self.root / "knowledge_graph.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -796,6 +798,8 @@ class StudySuite:
             entry["independent_attempts"] = int(entry.get("independent_attempts", 0)) + 1
             if correct:
                 entry["independent_correct"] = int(entry.get("independent_correct", 0)) + 1
+            from study_elo_engine import apply_attempt
+            apply_attempt(entry, bool(correct))
         elif answer_state == "hinted":
             entry["hinted_attempts"] = int(entry.get("hinted_attempts", 0)) + 1
             if correct:
@@ -821,13 +825,62 @@ class StudySuite:
             return 0
         return round(100 * int(entry.get("independent_correct", 0)) / attempts)
 
+    def knowledge_graph(self) -> KnowledgeGraph:
+        """خريطة المعرفة المحفوظة — عُقد من بيانات حقيقية وحافات صريحة فقط."""
+        return KnowledgeGraph(KnowledgeGraph.sanitize_rows(self._rows("knowledge_graph")))
+
+    def _save_graph(self, graph: "KnowledgeGraph") -> None:
+        self._save_rows("knowledge_graph", graph.to_rows()[:400])
+
+    def resolve_topic_subject(self, topic: str) -> str:
+        """موضوع من أمر المستخدم بلا مادة: يُحل من ملف المتعلم إن كان فريدًا.
+
+        لو ظهر باسمه في مادة واحدة فقط تُستخدم مادته؛ لو كان غامقًا أو غير معروف
+        تبقى «عام» — بلا تخمين من أمر آخر للمستخدم.
+        """
+        from loky_tutor_engine import normalize_answer_text as _norm_topic
+        wanted = _norm_topic(str(topic or ""))
+        subjects = {str(e.get("subject") or "عام") for e in self._profile_rows()
+                    if _norm_topic(str(e.get("topic", ""))) == wanted}
+        return subjects.pop() if len(subjects) == 1 else "عام"
+
+    def graph_link(self, source_subject: str, source_topic: str,
+                   target_subject: str, target_topic: str, relation: str = "prerequisite_of") -> dict[str, Any]:
+        """ربط مفهومين (الأكثر شيوعًا: المصدر متطلب سابق للهدف)."""
+        graph = self.knowledge_graph()
+        result = graph.link(source_subject, source_topic, target_subject, target_topic, relation)
+        if result["status"] in ("linked", "exists"):
+            self._save_graph(graph)
+        return result
+
+    def graph_prerequisites(self, subject: str, topic: str) -> list[dict[str, Any]]:
+        """المتطلبات السابقة المحفوظة لموضوع."""
+        return self.knowledge_graph().prerequisites_of(subject, topic)
+
+    def graph_weak_study_order(self) -> list[dict[str, Any]]:
+        """الموضوعات الضعيفة مرتبة بحيث يُدرَس المتطلب السابق الضعيف أولًا."""
+        graph = self.knowledge_graph()
+        weak = [{"subject": t.get("subject", ""), "topic": t.get("topic", ""),
+                 "mastery": int(t.get("mastery", 0))}
+                for t in self.learner_profile()["topics"] if t.get("weak")]
+        for item in weak:
+            item["prerequisites"] = [p["topic"] for p in
+                                     graph.prerequisites_of(item.get("subject", ""), item.get("topic", ""))]
+        return graph.study_order(weak)
+
     def learner_profile(self) -> dict[str, Any]:
-        """صورة الطالب: إتقان لكل موضوع من الإجابات المستقلة، وأخطاء متكررة."""
+        """صورة الطالب: إتقان لكل موضوع من الإجابات المستقلة، وأخطاء متكررة.
+
+        من المرحلة B: كل موضوع يحمل قرار إتقان مفسَّر (BKT + تثبيت متتابع + ELO)
+        مع حجم العينة ودرجة الثقة — لا تقدير احتمالي دون أدلة كافية.
+        """
+        from study_mastery_engine import mastery_verdict
         rows = self._profile_rows()
         topics = []
         for entry in rows:
             mastery = self._topic_mastery(entry)
             error_counts = Counter(str(x.get("error_type") or "غير مصنفة") for x in entry.get("errors", []))
+            verdict = mastery_verdict(entry)
             topics.append({
                 "topic": entry.get("topic", ""),
                 "subject": str(entry.get("subject", "") or ""),
@@ -839,6 +892,11 @@ class StudySuite:
                 "hinted_correct": int(entry.get("hinted_correct", 0)),
                 "revealed": int(entry.get("revealed_seen", 0)),
                 "raw_attempts": len(entry.get("raw_attempts", [])),
+                "bkt_p_known": verdict["p_known"],
+                "mastered": verdict["mastered"],
+                "confidence": verdict["confidence"],
+                "relearning": dict(verdict["evidence"]),
+                "mastery_reasons": list(verdict["reasons"]),
                 "recurring_errors": [{"type": kind, "count": count}
                                      for kind, count in error_counts.most_common(5)],
             })

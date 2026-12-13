@@ -110,6 +110,15 @@ def show_study_tools_menu():
                         message_input.setPlainText('درّسني: ' + problem.strip())
                         send_message()
                 action.triggered.connect(ask_tutor_problem)
+            elif prompt == '__graph_link__':
+                def ask_graph_link(checked=False):
+                    first, ok = QInputDialog.getText(window, 'خريطة المعرفة', 'الموضوع المتطلب السابق:')
+                    if not ok or not first.strip(): return
+                    second, ok = QInputDialog.getText(window, 'خريطة المعرفة', 'الموضوع اللي بيعتمد عليه:')
+                    if ok and second.strip():
+                        message_input.setPlainText(f'اربط: {first.strip()} قبل {second.strip()}')
+                        send_message()
+                action.triggered.connect(ask_graph_link)
             elif prompt == '__plan__':
                 def make_plan_from_menu(checked=False):
                     subject, ok = QInputDialog.getText(window, 'خطة مذاكرة', 'اسم المادة:')
@@ -150,6 +159,7 @@ def show_study_tools_menu():
         ('إنشاء دفتر دراسة', '__notebook_create__'), ('إضافة الملف إلى دفتر', '__notebook_add__'),
         ('عرض دفاتر الدراسة', 'اعرض دفاتر الدراسة'), ('خطة مذاكرة جديدة', '__plan__'),
         ('مهام خطة اليوم', 'خطة اليوم'), ('تحديث الخطة حسب تقدمي', 'حدّث خطتي'),
+        ('ترتيب نقاط الضعف حسب المتطلبات', 'نقاط ضعفي'), ('ربط متطلب سابق', '__graph_link__'),
         ('تقرير التقدم الدراسي', 'تقدمي الدراسي'), ('حصاد اليوم الدراسي', 'حصاد اليوم'),
         ('مؤقت تركيز 25 دقيقة', '__focus_timer__')])
     menu.exec(anchor.mapToGlobal(anchor.rect().bottomLeft()))
