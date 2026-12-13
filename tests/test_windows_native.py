@@ -18,8 +18,9 @@ import loky_windows_native as W  # noqa: E402
 
 @pytest.fixture()
 def fake_uia(monkeypatch):
-    if sys.platform != "win32":
-        pytest.skip("طبقة التحكم الأصلي تقفل نفسها خارج Windows بالتصميم — السلوك يُختبر على Windows فقط")
+    # The native COM boundary is replaced below with a fake pywinauto module;
+    # these contract tests are therefore portable and do not need a Windows runner.
+    monkeypatch.setattr(W, "is_available", lambda: (True, ""))
     class _Child:
         def __init__(self, title, ctype):
             self._title = title
@@ -215,7 +216,7 @@ def test_password_fields_are_redacted_and_cannot_be_written(fake_uia):
     tree = ctrl.walk(max_depth=2)
     password_field = tree['children'][0]
     assert password_field['is_password'] is True
-    assert password_field['title'] == '[حقل كلمة مرور محجوب]'
+    assert password_field['title'] == '[حقل حساس محجوب]'
     assert 'do-not-leak-this-password' not in repr(tree)
     with pytest.raises(W.WindowsNativeError, match='كلمة مرور'):
         ctrl.set_text([{'control_type': 'Edit', 'automation_id': 'saveButton'}], 'secret')
@@ -276,7 +277,7 @@ def test_uia_element_record_redacts_secret_like_values_even_without_password_fla
     fake_uia._child._is_password = False
     ctrl = W.WindowsNativeControl("محرر النصوص")
     row = ctrl.walk(max_depth=2)["children"][0]
-    assert row["title"] == "[نص حساس محجوب]"
+    assert row["title"] == "[حقل حساس محجوب]"
     assert "sk-1234567890" not in repr(row)
 
 
@@ -346,3 +347,59 @@ def test_ambiguous_partial_window_title_is_refused(fake_uia, monkeypatch):
     monkeypatch.setattr(fake, 'Desktop', _DuplicateDesktop)
     with pytest.raises(W.WindowsNativeError, match='أكثر من نافذة'):
         W.WindowsNativeControl('محرر النصوص').walk(max_depth=1)
+
+
+def test_resolve_refuses_ambiguous_controls_instead_of_picking_the_first(fake_uia):
+    original = fake_uia._child
+    duplicate = type(original)("زر حفظ آخر", "Button")
+    fake_uia.children = lambda: [original, duplicate]
+    ctrl = W.WindowsNativeControl("مستند - محرر النصوص")
+    with pytest.raises(W.WindowsNativeError, match="أكثر من عنصر"):
+        ctrl.invoke([{"control_type": "Button"}])
+
+
+def test_resolve_prefers_exact_title_only_when_it_is_unique(fake_uia, monkeypatch):
+    original = fake_uia._child
+    duplicate = type(original)("زر الحفظ الإضافي", "Button")
+    fake_uia.children = lambda: [original, duplicate]
+    monkeypatch.setattr(luna_gate, "require", lambda *args, **kwargs: None)
+    result = W.WindowsNativeControl("مستند - محرر النصوص").invoke([{"title": "زر الحفظ"}])
+    assert result.startswith("invoked:")
+
+
+def test_sensitive_control_labels_are_redacted_and_block_text_entry(fake_uia, monkeypatch):
+    fake_uia._child._title = "OTP verification code"
+    fake_uia._child._is_password = False
+    monkeypatch.setattr(luna_gate, "require", lambda *args, **kwargs: pytest.fail("gate must not run"))
+    ctrl = W.WindowsNativeControl("مستند - محرر النصوص")
+    row = ctrl.walk(max_depth=2)["children"][0]
+    assert row["title"] == "[حقل حساس محجوب]"
+    with pytest.raises(W.WindowsNativeError, match="بيانات حساسة"):
+        ctrl.set_text([{"automation_id": "saveButton"}], "123456")
+
+
+def test_edit_and_document_values_are_never_read_from_uia(fake_uia):
+    child = fake_uia._child
+    child._ctype = "Edit"
+    child._title = "private user content"
+    child.get_value = lambda: pytest.fail("get_value must never be called during inspection")
+    child.window_text = lambda: pytest.fail("window_text must never be called for editable controls")
+    row = W.WindowsNativeControl("مستند - محرر النصوص").walk(max_depth=2)["children"][0]
+    assert row["title"] == "[قيمة الحقل غير مقروءة]"
+
+
+def test_actions_refuse_disabled_or_hidden_controls_before_consuming_approval(fake_uia, monkeypatch):
+    child = fake_uia._child
+    child.is_enabled = lambda: False
+    gate_calls = []
+    monkeypatch.setattr(luna_gate, "require", lambda *args, **kwargs: gate_calls.append(args))
+    with pytest.raises(W.WindowsNativeError, match="غير مفعّل"):
+        W.WindowsNativeControl("مستند - محرر النصوص").invoke([{"automation_id": "saveButton"}])
+    assert gate_calls == []
+
+
+def test_resolve_refuses_excessive_children_instead_of_silently_truncating(fake_uia):
+    child = fake_uia._child
+    fake_uia.children = lambda: [child] * 201
+    with pytest.raises(W.WindowsNativeError, match="أكثر من 200"):
+        W.WindowsNativeControl("مستند - محرر النصوص").invoke([{"automation_id": "saveButton"}])

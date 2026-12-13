@@ -28,6 +28,14 @@ _SENSITIVE_UI_VALUE_PATTERNS = (
     ),
 )
 
+_SENSITIVE_UI_CONTROL_HINT = re.compile(
+    r"(?:password|passwd|passcode|otp|one[\s_-]?time|token|api[\s_-]?key|secret|"
+    r"authorization|bearer|credit[\s_-]?card|card[\s_-]?number|cvv|cvc|security[\s_-]?code)",
+    re.IGNORECASE,
+)
+_VALUE_CONTROL_TYPES = {"edit", "document", "text", "custom"}
+_MAX_RESOLVE_CHILDREN = 200
+
 
 def _redact_sensitive_ui_text(value: str) -> str:
     """Hide credential-like UI values even when the provider didn't flag them as password fields."""
@@ -163,6 +171,48 @@ class WindowsNativeControl:
         return False
 
     @staticmethod
+    def _is_sensitive_control(node) -> bool:
+        """Treat password/OTP/token/payment controls as sensitive even when UIA omits IsPassword."""
+        if WindowsNativeControl._is_password_control(node):
+            return True
+        info = getattr(node, 'element_info', None)
+        try:
+            control_type = str(getattr(info, 'control_type', '') or '').casefold()
+        except Exception:
+            control_type = ''
+        for owner in (info, node):
+            if owner is None:
+                continue
+            attrs = ('name', 'automation_id', 'class_name')
+            if owner is node and control_type not in _VALUE_CONTROL_TYPES:
+                attrs = ('window_text',) + attrs
+            for attr in attrs:
+                try:
+                    value = getattr(owner, attr, '')
+                    if callable(value):
+                        value = value()
+                    if value and _SENSITIVE_UI_CONTROL_HINT.search(str(value)):
+                        return True
+                except Exception:
+                    continue
+        return False
+
+    @staticmethod
+    def _require_interactable(node) -> None:
+        """Fail closed unless UIA confirms the target is both enabled and visible."""
+        try:
+            if not bool(node.is_enabled()):
+                raise WindowsNativeError('العنصر غير مفعّل؛ لم أنفذ أي إجراء.')
+            if not bool(node.is_visible()):
+                raise WindowsNativeError('العنصر غير ظاهر؛ لم أنفذ أي إجراء.')
+        except WindowsNativeError:
+            raise
+        except Exception as exc:
+            raise WindowsNativeError(
+                f'تعذر التحقق من صلاحية العنصر للضغط أو الكتابة: {type(exc).__name__}'
+            ) from exc
+
+    @staticmethod
     def _bounds(node) -> dict | None:
         """Return a plain physical-pixel rectangle; never expose a live UIA object."""
         try:
@@ -179,10 +229,17 @@ class WindowsNativeControl:
             return None
 
     def _element_record(self, node) -> dict:
-        """Bounded, serializable UIA metadata with password content redacted."""
-        secure = self._is_password_control(node)
+        """Bounded, serializable UIA metadata; never reads edit/document/text values."""
+        secure = self._is_sensitive_control(node)
+        element_info = getattr(node, 'element_info', None)
+        try:
+            control_type = str(getattr(element_info, 'control_type', '') or '')[:60]
+        except Exception:
+            control_type = ''
         if secure:
-            title = '[حقل كلمة مرور محجوب]'
+            title = '[حقل حساس محجوب]'
+        elif control_type.casefold() in _VALUE_CONTROL_TYPES:
+            title = '[قيمة الحقل غير مقروءة]'
         else:
             title = ''
             try:
@@ -191,20 +248,10 @@ class WindowsNativeControl:
                 pass
             if not title:
                 try:
-                    title = str(node.get_value() or '')
-                except Exception:
-                    pass
-            if not title:
-                try:
-                    title = str(getattr(node.element_info, 'name', '') or '')
+                    title = str(getattr(element_info, 'name', '') or '')
                 except Exception:
                     pass
             title = _redact_sensitive_ui_text(title) if title else '[نص غير متاح]'
-        element_info = getattr(node, 'element_info', None)
-        try:
-            control_type = str(getattr(element_info, 'control_type', '') or '')[:60]
-        except Exception:
-            control_type = ''
         try:
             automation_id = str(getattr(element_info, 'automation_id', '') or '')[:120]
         except Exception:
@@ -221,13 +268,15 @@ class WindowsNativeControl:
             'title': title,
             'control_type': control_type,
             'automation_id': automation_id,
-            'is_password': secure,
+            'is_password': self._is_password_control(node),
+            'is_sensitive': secure,
             'enabled': enabled,
             'visible': visible,
             'bounds': self._bounds(node),
         }
 
     def _resolve(self, steps: list):
+        """Resolve a unique, bounded UIA path; ambiguous controls are never guessed."""
         if not isinstance(steps, list) or not steps or len(steps) > 8:
             raise WindowsNativeError('مسار عناصر الواجهة يجب أن يحتوي من خطوة إلى 8 خطوات.')
         node = self._window()
@@ -241,28 +290,52 @@ class WindowsNativeControl:
             if not want_title and not want_type and not want_auto_id:
                 raise WindowsNativeError('حدد title أو control_type أو automation_id في كل خطوة مسار.')
             try:
-                children = list(node.children())[:80]
+                children = list(node.children() or [])
             except Exception as exc:
                 raise WindowsNativeError(f'تعذر قراءة عناصر النافذة: {type(exc).__name__}') from exc
-            match = None
+            if len(children) > _MAX_RESOLVE_CHILDREN:
+                raise WindowsNativeError(
+                    f'النافذة تحتوي على أكثر من {_MAX_RESOLVE_CHILDREN} عنصرًا في هذا المستوى؛ '
+                    'حدد مسارًا أدق أو افحص مجموعة أصغر.'
+                )
+            matches = []
             for ch in children:
                 try:
-                    secure = self._is_password_control(ch)
-                    ch_title = '' if secure else str(ch.window_text() or '').casefold()
+                    secure = self._is_sensitive_control(ch)
                     ch_info = ch.element_info
                     ch_type = str(getattr(ch_info, 'control_type', '') or '').casefold()
                     ch_auto_id = str(getattr(ch_info, 'automation_id', '') or '').casefold()
+                    if secure or ch_type in _VALUE_CONTROL_TYPES:
+                        ch_title = ''
+                    else:
+                        ch_title = str(ch.window_text() or '').casefold()
+                        if not ch_title:
+                            ch_title = str(getattr(ch_info, 'name', '') or '').casefold()
                 except Exception:
                     continue
                 if ((not want_title or want_title in ch_title)
                         and (not want_type or want_type == ch_type)
                         and (not want_auto_id or want_auto_id == ch_auto_id)):
-                    match = ch
-                    trail.append(f'{ch_type}:{("[password]" if secure else ch_title[:80])}:{ch_auto_id[:80]}')
-                    break
-            if match is None:
+                    matches.append((ch, ch_title, ch_type, ch_auto_id, secure))
+            # Prefer one exact title match over broader substring candidates.
+            exact = [item for item in matches if want_title and item[1] == want_title]
+            if exact:
+                matches = exact
+            if not matches:
                 raise WindowsNativeError('لم يُعثر على عنصر في المسار: ' + ' > '.join(trail))
-            node = match
+            if len(matches) > 1:
+                options = []
+                for _node, label, ctype, auto_id, secure in matches[:5]:
+                    shown = '[حساس]' if secure else (label[:60] or '[بلا عنوان]')
+                    options.append(f'{ctype}:{shown}:{auto_id[:60]}')
+                raise WindowsNativeError(
+                    'المسار يطابق أكثر من عنصر؛ لن أختار عنصرًا بالتخمين. '
+                    'استخدم automation_id أو مسارًا أكثر تحديدًا: ' + ' | '.join(options)
+                )
+            node, ch_title, ch_type, ch_auto_id, secure = matches[0]
+            trail.append(
+                f'{ch_type}:{("[حساس]" if secure else ch_title[:80] or "[بلا عنوان]")}:{ch_auto_id[:80]}'
+            )
         return node, ' > '.join(trail)
 
     def walk(self, max_depth: int = 3) -> dict:
@@ -323,13 +396,7 @@ class WindowsNativeControl:
     def focus_element(self, steps: list) -> str:
         """Move real keyboard focus to one selected UIA element (not avatar gaze)."""
         node, trail = self._resolve(steps)
-        try:
-            if not node.is_enabled() or not node.is_visible():
-                raise WindowsNativeError('العنصر غير مفعّل أو غير ظاهر؛ لم أغيّر التركيز.')
-        except WindowsNativeError:
-            raise
-        except Exception:
-            pass
+        self._require_interactable(node)
         _require_gate('app_control', f'UIA focus element: {trail}')
         try:
             node.set_focus()
@@ -371,6 +438,7 @@ class WindowsNativeControl:
     def invoke(self, steps: list) -> str:
         """استدعاء عنصر (نقر افتراضي عبر UIA) — عبر البوابة المركزية."""
         node, trail = self._resolve(steps)
+        self._require_interactable(node)
         _require_gate('app_control', f'UIA invoke: {trail}')
         try:
             node.invoke()
@@ -387,8 +455,9 @@ class WindowsNativeControl:
     def set_text(self, steps: list, text: str) -> str:
         """كتابة نص في عنصر تحرير غير حساس — عبر البوابة المركزية."""
         node, trail = self._resolve(steps)
-        if self._is_password_control(node):
-            raise WindowsNativeError('رفضت الكتابة في حقل كلمة مرور أو حقل حساس.')
+        if self._is_sensitive_control(node):
+            raise WindowsNativeError('رفضت الكتابة في حقل كلمة مرور أو رمز تحقق أو بيانات حساسة.')
+        self._require_interactable(node)
         value = str(text or '')
         if len(value) > 2000:
             raise WindowsNativeError('النص أطول من الحد المسموح (2000 حرف).')
