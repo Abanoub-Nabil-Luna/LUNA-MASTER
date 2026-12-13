@@ -55,6 +55,18 @@ class CapabilityRuntime:
         except Exception:
             # Subagent history is optional and must never block desktop startup.
             self._subagent_manager = None
+        self._provider_registry = None
+        self._team_board = None
+        try:
+            if self._subagent_manager is not None:
+                from luna_agent_teams import AgentTeamBoard
+                self._team_board = AgentTeamBoard(
+                    self._subagent_manager,
+                    self.project_root / "data" / "state" / "agent_teams.json",
+                )
+        except Exception:
+            # Agent teams are optional and must never block desktop startup.
+            self._team_board = None
         try:
             from luna_system_diagnostics import LunaSystemDiagnostics
             self._system_diagnostics = LunaSystemDiagnostics(self.project_root)
@@ -631,6 +643,12 @@ class CapabilityRuntime:
         self._agent_orchestrator = orchestrator
         if self._subagent_manager is not None:
             self._subagent_manager.bind_orchestrator(orchestrator)
+        if self._team_board is not None:
+            self._team_board.bind_orchestrator(orchestrator)
+
+    def bind_agent_providers(self, registry) -> None:
+        """Attach the per-role provider registry (Agent Teams); ownership stays in main.py."""
+        self._provider_registry = registry
 
     def _reminder_tool_specs(self) -> list[dict[str, Any]]:
         manager = self._reminder_manager
@@ -826,6 +844,101 @@ class CapabilityRuntime:
                 "params": {"id": "exact task ID"},
                 "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
                 "fn": cancel_task,
+            },
+        ]
+
+    def _team_tool_specs(self) -> list[dict[str, Any]]:
+        board = self._team_board
+        if board is None:
+            return []
+
+        def create_team(args):
+            row = board.create_team(str(args.get("goal", "")))
+            return json.dumps(row, ensure_ascii=False, indent=2)
+
+        def add_team_task(args):
+            depends_raw = args.get("depends_on")
+            depends = [str(item).strip() for item in depends_raw] if isinstance(depends_raw, list) else None
+            fork_raw = args.get("fork_history")
+            fork = fork_raw if isinstance(fork_raw, list) else None
+            entry = board.add_task(
+                str(args.get("team_id", "")),
+                str(args.get("role", "")),
+                str(args.get("task", "")),
+                str(args.get("context", "")),
+                depends_on=depends,
+                fork_history=fork,
+            )
+            return json.dumps(entry, ensure_ascii=False, indent=2)
+
+        def run_team(args):
+            try:
+                workers = int(args.get("max_workers", 2))
+            except (TypeError, ValueError):
+                workers = 2
+            return json.dumps(board.run_team(str(args.get("team_id", "")), workers), ensure_ascii=False, indent=2)[:14000]
+
+        def list_teams(args):
+            try:
+                limit = int(args.get("limit", 30))
+            except (TypeError, ValueError):
+                raise ValueError("عدد النتائج غير صالح.") from None
+            return json.dumps(board.list(limit), ensure_ascii=False, indent=2)
+
+        def stop_team(args):
+            return json.dumps(board.stop(str(args.get("team_id", ""))), ensure_ascii=False, indent=2)
+
+        def post_team_message(args):
+            message = board.post_message(
+                str(args.get("team_id", "")),
+                str(args.get("from_role", "luna")),
+                str(args.get("to_task_id", "")),
+                str(args.get("text", "")),
+            )
+            return json.dumps(message, ensure_ascii=False, indent=2)
+
+        return [
+            {
+                "name": "create_luna_agent_team",
+                "description": "Create a shared agent-team board with one bounded goal. Tasks are added separately; nothing runs until run_luna_agent_team. Requires explicit confirmation.",
+                "params": {"goal": "team goal (max 300 chars)"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": create_team,
+            },
+            {
+                "name": "add_luna_team_task",
+                "description": "Add one specialist task to a team board. depends_on lists earlier team task IDs that must complete first; fork_history (optional list of {role, content} with user/assistant/system roles) attaches a bounded conversation excerpt as context. Requires explicit confirmation.",
+                "params": {"team_id": "exact team ID", "role": "exact specialist key", "task": "task text (max 8000 chars)", "context": "optional bounded context", "depends_on": "optional list of earlier task IDs", "fork_history": "optional bounded conversation history"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": add_team_task,
+            },
+            {
+                "name": "run_luna_agent_team",
+                "description": "Run a team's dependency graph task by task (bounded parallelism), then a mandatory independent verifier review; the team is not 'completed' without that review. This consumes model calls and requires explicit confirmation.",
+                "params": {"team_id": "exact team ID", "max_workers": "optional 1-3"},
+                "risk": "costly", "always_confirm": True, "local_only": False,
+                "fn": run_team,
+            },
+            {
+                "name": "list_luna_agent_teams",
+                "description": "List agent teams with lifecycle states and active ones. Read-only.",
+                "params": {"limit": "optional result limit 1-100"},
+                "risk": "read", "always_confirm": False, "local_only": True,
+                "fn": list_teams,
+            },
+            {
+                "name": "stop_luna_agent_team",
+                "description": "Stop a team: cancels its queued tasks and marks it stopped; running model requests cannot be force-cancelled. Requires explicit confirmation.",
+                "params": {"team_id": "exact team ID"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": stop_team,
+            },
+            {
+                "name": "post_luna_team_message",
+                "description": "Post a bounded message from luna or a specialist role to one task on a team board, visible to that agent's orchestration context. Requires explicit confirmation.",
+                "params": {"team_id": "exact team ID", "from_role": "'luna' or specialist key", "to_task_id": "exact team task ID", "text": "message text (max 2000 chars)"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": post_team_message,
             },
         ]
 
@@ -1050,6 +1163,7 @@ class CapabilityRuntime:
         specs.extend(self._reminder_tool_specs())
         specs.extend(self._specialist_tool_specs())
         specs.extend(self._subagent_tool_specs())
+        specs.extend(self._team_tool_specs())
         specs.extend(self._semantic_memory_tool_specs())
         if self._voice_services is not None:
             specs.extend(self._voice_services.tool_specs())

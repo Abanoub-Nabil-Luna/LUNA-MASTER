@@ -733,9 +733,19 @@ try:
 except Exception as _agent_resource_error:
     _agent_parallel_workers = 1
     LOK.audit('agent_resource_profile_unavailable', {'error': type(_agent_resource_error).__name__})
+# فرق الوكلاء (المرحلة 4): مسار مزود/موديل لكل دور فوق MODEL_ROUTER نفسه — بلا موجّه ثانٍ.
+try:
+    from luna_agent_teams import SubagentProviderRegistry as _AgentProviderRegistry
+    AGENT_PROVIDER_REGISTRY = _AgentProviderRegistry(MODEL_ROUTER, allow_cloud_fn=_luna_allow_cloud)
+except Exception as _agent_registry_error:
+    AGENT_PROVIDER_REGISTRY = None
+    LOK.audit('agent_provider_registry_init_failed', {'error': type(_agent_registry_error).__name__})
 AGENT_ORCHESTRATOR = _AgentOrchestrator(_thinking_llm, max_workers=_agent_parallel_workers)
 try:
+    if AGENT_PROVIDER_REGISTRY is not None:
+        AGENT_ORCHESTRATOR.bind_provider_registry(AGENT_PROVIDER_REGISTRY)
     INTEGRATIONS.bind_agent_orchestrator(AGENT_ORCHESTRATOR)
+    INTEGRATIONS.bind_agent_providers(AGENT_PROVIDER_REGISTRY)
 except Exception as _agent_bind_error:
     LOK.audit('agent_orchestrator_bind_failed', {'error': type(_agent_bind_error).__name__})
 

@@ -21,7 +21,7 @@
 | Computer Agent | `modules/core/loky_computer_agent.py` (متعدد الشاشات) | مُختبر على Linux (يُخطى خارج Windows) | تشغيل فعلي على Windows (مرتبط بـIssue #2) |
 | جلسات المتصفح لكل محادثة | `modules/core/agents/luna_browser_sessions.py` + ربط `modules/services/agent_tools.py:126-175` — **PR #202 مدمج 2026-12-13** | مُختبر على Linux (11 اختبارًا معزولًا) | تنفيذ [runbook القبول](BROWSER_SESSION_LIFECYCLE_WINDOWS_ACCEPTANCE_AR.md) على Windows |
 | Windows Sandbox | `modules/core/agents/luna_windows_sandbox.py` (478 سطرًا؛ تجهيز snapshot + `.wsb` فقط، لا تشغيل ولا إنفاذ) | تجهيزي | إنفاذ عزل قابل للقياس واختبارات اختراق — المرحلة 5 |
-| Subagents | `modules/core/agents/luna_subagents.py` (322 سطرًا) + `loky_parallel_agents.py` | جزئي | Provider registry وTaskBoard وفork ورسائل — المرحلة 4 |
+| Subagents | `modules/core/agents/luna_subagents.py` + `luna_agent_teams.py` (Provider registry لكل دور فوق `ModelRouter` بـpurpose مخصص + TaskBoard باعتماديات DAG + رسائل بين الوكلاء + fork من تاريخ محادثة مهذب + إيقاف/اكتشاف + مراجعة verifier إجبارية قبل إعلان الإنجاز) + `loky_parallel_agents.py` | مُختبر على Linux (10 اختبارات: `tests/test_luna_agent_teams.py`) | تشغيل فعلي على Windows بوكيلين على مزودين حقيقيين مختلفين — شرط خروج المرحلة 4 |
 | تفكيك `main.py` | `main.py` (7140 سطرًا؛ قيد التفكيك عبر نمط State Owner — PRs #200/#201) | جارٍ | استكمال نقل الملكية — المرحلة 2 |
 
 **ملاحظة على مسارات الملفات:** أسماء الملفات المسطّحة مثل `modules/core/veio_session_event_store.py` و`veio_background_jobs.py` و`loky_agents.py` هي توجيهات وحدة (13 سطرًا) نحو التنفيذ الحقيقي في `modules/core/core_foundation/` أو `modules/core/agents/`. المراجعات والأدلة يجب أن تشاور على مسار التنفيذ الفعلي.
@@ -78,6 +78,9 @@
 **الأساس القائم:** `luna_subagents.py` + مجلس المراجعة في `loky_agents.py` — توسيع، لا بنية جديدة.
 
 **شرط الخروج:** مهمة موزعة على وكيلين متخصصين بموديلين مختلفين تكتمل بنتيجة مراجَعة، مُثبتة باختبار تشغيل فعلي.
+
+**سجل التنفيذ:**
+- **2026-12-13 — بنية الفرق (تمت على Linux):** `luna_agent_teams.py` فوق البنية القائمة بلا بنية جديدة: `SubagentProviderRegistry` يربط كل دور بمسار مزود/موديل عبر `ModelRouter` نفسه (purpose لكل دور في `LOKY_TASK_PROVIDER_MAP`، بلا موجّه ثانٍ ولا نسخ مفاتيح؛ وضع الخصوصية يُمرَّر لكل نداء) و`Orchestrator.bind_provider_registry` يسقط الأدوار غير المسجلة على الـllm الافتراضي. `AgentTeamBoard` (تخزين ذري في `data/state/agent_teams.json`): مهام الفريق صفوف `LunaSubagentManager` كاملة (دورة الحياة والحدود والاستئناف)، اعتماديات DAG بالبناء (الاعتمادية لمهمة سابقة فقط)، رسائل بين الوكلاء (مهذبة بحد 2000 حرف و100 رسالة)، fork من تاريخ محادثة كسياق مقيد ومهذب، `stop()` يلغي المهام غير المشغولة، `active()` لاكتشاف الوكلاء المشغولين، و**مراجعة verifier إجبارية**: حالة الفريق لا تصبح `completed` بلا مراجعة، وفشل مهمة يُسقط تابعيها (skipped) ويمنع الإعلان. الربط: `main.py` ينشئ الـregistry بـ`MODEL_ROUTER` و`_luna_allow_cloud` ويربطه بالمنسق و`INTEGRATIONS.bind_agent_providers`، و6 أدوات فريق في `luna_capability_runtime` (كلها always_confirm، والتشغيل costly). معيار الخروج مُثبت منطقيًا باختبار وكيلين على مسارين مختلفين + مراجعة (`test_exit_criterion_two_specialists_on_different_models_with_review`)؛ التنفيذ الفعلي على Windows ب مزودين حقيقيين متبقٍ للمالك. الاختبارات: `tests/test_luna_agent_teams.py` (10).
 
 ## المرحلة 5 — العزل الحقيقي (Windows Process Sandbox)
 

@@ -997,6 +997,9 @@ class IntegrationHub:
     def bind_agent_orchestrator(self, orchestrator) -> None:
         self._require_capability_runtime().bind_agent_orchestrator(orchestrator)
 
+    def bind_agent_providers(self, registry) -> None:
+        self._require_capability_runtime().bind_agent_providers(registry)
+
     def bind_reminder_manager(self, manager) -> None:
         self._require_capability_runtime().bind_reminder_manager(manager)
 

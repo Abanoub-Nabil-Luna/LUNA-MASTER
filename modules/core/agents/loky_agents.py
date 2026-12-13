@@ -135,6 +135,7 @@ def numeric_conflicts(answers: dict[str, str]) -> list[str]:
 class Orchestrator:
     def __init__(self, llm: LLM, max_workers: int = 2):
         self.llm = llm
+        self._providers = None
         try:
             configured_workers = int(max_workers)
         except (TypeError, ValueError, OverflowError):
@@ -142,10 +143,24 @@ class Orchestrator:
         # Keep a hard ceiling even if a caller passes an unsafe resource value.
         self.max_workers = max(1, min(configured_workers, 3))
 
+    def bind_provider_registry(self, registry) -> None:
+        """اختيار مزود/موديل لكل دور (فرق الوكلاء)؛ None يعني سقوط النداء على الـllm الافتراضي."""
+        self._providers = registry
+
+    def _llm_for(self, key: str) -> LLM:
+        if self._providers is not None:
+            try:
+                role_llm = self._providers.llm_for(key)
+            except Exception:
+                role_llm = None
+            if role_llm is not None:
+                return role_llm
+        return self.llm
+
     def run_agent(self, key: str, task: str, context: str = '') -> str:
         spec = AGENTS[key]
         system = f'{spec.prompt}\nجاوب بالعربي المصري.' + (f'\n\nسياق:\n{context}' if context else '')
-        output = self.llm([{'role': 'system', 'content': system}, {'role': 'user', 'content': task}], spec.task) or ''
+        output = self._llm_for(key)([{'role': 'system', 'content': system}, {'role': 'user', 'content': task}], spec.task) or ''
         # A specialist's response becomes parent-visible output; redact credential
         # patterns before council synthesis or chat/history can persist it.
         return sanitize_log_text(output).strip()
