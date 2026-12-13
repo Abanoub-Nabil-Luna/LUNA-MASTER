@@ -2685,6 +2685,21 @@
       "specification_state": "approved",
       "implementation_state": "implemented_needs_device_test",
       "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
+    },
+    {
+      "id": "LOKY-161",
+      "number": 161,
+      "name": "المعلّم الذكي وحل المسائل خطوة بخطوة",
+      "group": "المجموعة الخامسة عشرة: الإضافات الجديدة",
+      "core_systems": [
+        "cognitive_core",
+        "knowledge_truth",
+        "agent_orchestrator",
+        "security_governance"
+      ],
+      "specification_state": "approved",
+      "implementation_state": "implemented_needs_device_test",
+      "implementation_note": "وجود المواصفة أو إطار النظام الأساسي لا يعني أن القدرة المتخصصة مكتملة؛ يلزم اختبارها منفردة."
     }
   ],
   "scope_exclusions": [
