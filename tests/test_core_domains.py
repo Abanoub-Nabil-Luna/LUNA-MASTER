@@ -34,7 +34,8 @@ AGENTS_MODULES = (
     'loky_emotional_intelligence', 'loky_friend', 'loky_gradual_autonomy',
     'loky_parallel_agents', 'loky_parallel_solutions', 'loky_pc_remote',
     'loky_temporal_perception', 'loky_windows_native', 'loky_windows_uia',
-    'loky_work_sessions', 'luna_subagents', 'luna_windows_sandbox',
+    'loky_work_sessions', 'luna_agent_teams', 'luna_browser_sessions',
+    'luna_subagents', 'luna_windows_sandbox',
 )
 
 PROVIDERS_MODULES = (
@@ -293,6 +294,10 @@ __FILE___ADAPTATIONS = {
     # move to modules/core/agents/ it is parents[3]. The guard below requires
     # the adapted depth to be present so the exception cannot silently rot.
     'agents/luna_subagents': 'Path(__file__).resolve().parents[3]',
+    # luna_agent_teams: PROJECT_ROOT was parents[2] from modules/core/; after
+    # the move to modules/core/agents/ it is parents[3]. Same adaptation and
+    # same guard rationale as luna_subagents above.
+    'agents/luna_agent_teams': 'Path(__file__).resolve().parents[3]',
     # luna_capability_runtime: PROJECT_ROOT was parents[2] from modules/core/;
     # after the move to modules/core/core_foundation/ it is parents[3].
     'core_foundation/luna_capability_runtime': 'Path(__file__).resolve().parents[3]',

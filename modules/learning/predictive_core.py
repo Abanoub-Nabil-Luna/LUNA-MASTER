@@ -73,7 +73,7 @@ class PredictiveCore:
                 os.replace(tmp_name, self._state_path)
             except BaseException:
                 try:
-                    os.unlink(tmp_name)
+                    Path(tmp_name).unlink(missing_ok=True)
                 except OSError:
                     pass
                 raise
