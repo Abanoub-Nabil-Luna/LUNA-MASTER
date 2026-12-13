@@ -24,6 +24,14 @@ from urllib.parse import quote, unquote, urlparse
 
 from loky_skills import SkillRegistry, SkillRegistryError
 from loky_skill_security import scan_skill_directory
+from loky_skill_creator import (
+    SkillAuthoringError,
+    create_skill_draft as _create_skill_draft,
+    update_skill_evals as _update_skill_evals,
+    validate_skill_draft as _validate_skill_draft,
+    publish_skill_draft as _publish_skill_draft,
+    package_skill_draft as _package_skill_draft,
+)
 
 
 MAX_ARCHIVE_BYTES = 12 * 1024 * 1024
@@ -1258,6 +1266,70 @@ class ExtensionManager:
         if self.skill_registry is not None:
             self.skill_registry.refresh()
         return True
+
+    # --- إنشاء المهارات محليًا ----------------------------------------------------
+    def create_skill_draft(
+        self,
+        name: str,
+        description: str,
+        instructions: str,
+        license_name: str = "",
+        compatibility: str = "",
+        evals: Any = None,
+    ) -> dict[str, Any]:
+        """Create an inert local draft; it is not visible as an installed skill."""
+        try:
+            return _create_skill_draft(
+                self.skills_root,
+                name=name,
+                description=description,
+                instructions=instructions,
+                license_name=license_name,
+                compatibility=compatibility,
+                evals=evals,
+            )
+        except SkillAuthoringError as exc:
+            raise ExtensionError(str(exc)) from None
+
+    def update_skill_draft_evals(self, name: str, evals: Any) -> dict[str, Any]:
+        """Save validated eval cases for a user-created skill draft."""
+        try:
+            return _update_skill_evals(self.skills_root, name, evals)
+        except SkillAuthoringError as exc:
+            raise ExtensionError(str(exc)) from None
+
+    def validate_skill_draft(self, name: str) -> dict[str, Any]:
+        """Validate SKILL.md, referenced files, evaluation schema and security signals."""
+        try:
+            return _validate_skill_draft(self.skills_root, name)
+        except SkillAuthoringError as exc:
+            raise ExtensionError(str(exc)) from None
+
+    def publish_skill_draft(
+        self,
+        name: str,
+        confirmed: bool = False,
+        confirmed_high_risk: bool = False,
+    ) -> dict[str, Any]:
+        """Promote one draft only after explicit user confirmation and a completed audit."""
+        try:
+            result = _publish_skill_draft(
+                self.skills_root,
+                name,
+                confirm=bool(confirmed),
+                confirm_high_risk=bool(confirmed_high_risk),
+                skill_registry=self.skill_registry,
+            )
+            return result
+        except SkillAuthoringError as exc:
+            raise ExtensionError(str(exc)) from None
+
+    def package_skill_draft(self, name: str, output_dir: str | Path) -> dict[str, Any]:
+        """Create a validated .skill archive without running or installing its contents."""
+        try:
+            return _package_skill_draft(self.skills_root, name, output_dir)
+        except SkillAuthoringError as exc:
+            raise ExtensionError(str(exc)) from None
 
     def _read_integrations(self) -> dict[str, Any]:
         path = self.integrations_path
