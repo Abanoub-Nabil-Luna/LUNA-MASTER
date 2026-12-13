@@ -1919,6 +1919,79 @@ class StudySuite:
                 stream.write(f"{front}\t{back}\t{tags}\n")
         return path
 
+    # ---------------------------------------------------------------- وضع المعلم: ورقة امتحان
+    _EXAM_OPTION_LABELS = "أبجد"
+
+    def _exam_correct_answer(self, question: dict[str, Any]) -> str:
+        qtype = str(question.get("type", ""))
+        if qtype == "mcq":
+            idx = int(question.get("correct_index", -1))
+            labels = self._EXAM_OPTION_LABELS
+            return f"{labels[idx]}) {str(question.get('options', [''])[idx] if 0 <= idx < len(question.get('options', [])) else '')}" \
+                if 0 <= idx < len(labels) else str(question.get("answer", ""))
+        if qtype == "multi_select":
+            labels = self._EXAM_OPTION_LABELS
+            options = question.get("options", [])
+            picked = [labels[i] for i in question.get("correct_indices", []) if isinstance(i, int) and 0 <= i < len(labels)]
+            return " + ".join(picked) if picked else str(question.get("answer", ""))
+        if qtype == "true_false":
+            return "صح" if question.get("correct_boolean") else "خطأ"
+        return str(question.get("answer", ""))
+
+    def _exam_instruction(self, qtype: str) -> str:
+        return {"mcq": "اختر الإجابة الصحيحة:",
+                "multi_select": "اختر كل الإجابات الصحيحة:",
+                "true_false": "اكتب صح أو خطأ:",
+                "fill_blank": "أكمل الفراغ:",
+                "short_answer": "أجب بإيجاز:"}.get(qtype, "أجب:")
+
+    def export_exam_sheet(self, target: str | Path, quiz_id: str = "",
+                          minutes: int = 0) -> Path:
+        """ورقة امتحان قابلة للطباعة من اختبار موجود + نموذج إجابة منفصل للمعلم.
+
+        الورقة والنموذج في ملف واحد بفاصل صفحة (النموذج بعد حرف form feed فلا
+        يُطبع مع ورقة الطالب). بلا اختبارات يرفض بصدق — لا يخترع امتحانًا.
+        """
+        rows = self._rows("quizzes")
+        quiz = (next((q for q in rows if q.get("id") == str(quiz_id or "").strip()), None)
+                if str(quiz_id or "").strip()
+                else (rows[-1] if rows else None))
+        if not quiz:
+            raise StudySuiteError("مفيش اختبار لعمل ورقة منه — اعمل اختبارًا أولًا بـ: اعمل امتحان متنوع 15 سؤال.")
+        questions = [q for q in quiz.get("questions", []) if str(q.get("question", "")).strip()]
+        if not questions:
+            raise StudySuiteError("الاختبار المطلوب بلا أسئلة صالحة.")
+        path = Path(target).expanduser().resolve()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        subject = str(quiz.get("subject") or "عام")
+        header = [f"ورقة امتحان — {subject}",
+                  f"المصدر: {quiz.get('source_name', '')}",
+                  f"عدد الأسئلة: {len(questions)} — الدرجة: {len(questions)}",
+                  f"الزمن: {int(minutes) if int(minutes) > 0 else 'بدون تحديد'} دقيقة",
+                  f"التاريخ: {date.today().isoformat()}", ""]
+        lines: list[str] = list(header)
+        for index, question in enumerate(questions, 1):
+            qtype = str(question.get("type", ""))
+            lines.append(f"{index}. {self._exam_instruction(qtype)}")
+            lines.append(f"   {question.get('question', '')}")
+            for label, option in zip(self._EXAM_OPTION_LABELS, question.get("options", [])):
+                lines.append(f"   {label}) {option}")
+            lines.append("")
+        lines.append("بالتوفيق!")
+        lines.append("\f")
+        lines.append("نموذج الإجابة (للمعلم — لا يُعطى للطلاب)")
+        lines.append("=" * 40)
+        for index, question in enumerate(questions, 1):
+            answer = self._exam_correct_answer(question)
+            lines.append(f"{index}. {answer}")
+            if question.get("explanation"):
+                lines.append(f"   التعليل: {question['explanation']}")
+            if question.get("topic"):
+                lines.append(f"   الموضوع: {question['topic']} — المصدر: {quiz.get('source_name', '')}")
+        with path.open("w", encoding="utf-8", newline="") as stream:
+            stream.write("\n".join(lines) + "\n")
+        return path
+
     # ---------------------------------------------------------------- حزم المحتوى
     PACK_VERSION = 1
 

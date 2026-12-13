@@ -629,6 +629,13 @@ class MediaStudyWorker(QThread):
                 study_suite.set_proactive_enabled(True)
                 result = ('## التوصيات الاستباقية\nتم التشغيل — اعرضها بـ: توصيات دراستي. '
                           'التوصيات من بياناتك المحلية فقط وقابلة للتجاهل.')
+            elif self.mode == 'exam_sheet':
+                path = study_suite.export_exam_sheet(
+                    media_tools.output_dir / f"exam_{datetime.now():%Y%m%d_%H%M%S}.txt",
+                    quiz_id=str(self.payload.get('quiz_id', '')).strip())
+                result = ('## ورقة امتحان (وضع المعلم)\nتم تجهيز ورقة امتحان قابلة للطباعة '
+                          'مع نموذج إجابة منفصل بعد فاصل صفحة — اطبع الصفحات قبل الفاصل '
+                          'للطلاب، وبعده لنموذج التصحيح.\n\n📄 ' + self._link(path, 'فتح ورقة الامتحان'))
             elif self.mode == 'review_due':
                 cards = study_suite.list_flashcards(due_only=True)
                 _total_due = len(cards)
