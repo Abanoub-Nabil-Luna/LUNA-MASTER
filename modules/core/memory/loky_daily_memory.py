@@ -13,7 +13,7 @@ import tempfile
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Collection
 
 
 class DailyMemoryError(ValueError):
@@ -64,13 +64,39 @@ def _safe_text(value: str, limit: int = 300) -> str:
 class DailyAdaptiveMemory:
     """Local daily memory; raw conversation messages are never written here."""
 
-    def __init__(self, project_dir: str | Path, *, max_days: int = 45, max_preferences: int = 80):
+    def __init__(self, project_dir: str | Path, *, max_days: int = 45, max_preferences: int = 80,
+                 allowed_kinds: Callable[[], Collection[str]] | None = None,
+                 persona_tag: Callable[[], dict[str, Any]] | None = None):
         self.path = Path(project_dir) / "lok_data" / "daily_adaptive_memory.json"
         self.max_days = max(7, min(int(max_days), 180))
         self.max_preferences = max(10, min(int(max_preferences), 200))
+        self._allowed_kinds = allowed_kinds
+        self._persona_tag = persona_tag
         self._lock = threading.RLock()
 
+    def _kind_allowed(self, kind: str) -> bool:
+        if self._allowed_kinds is None:
+            return True
+        try:
+            granted = self._allowed_kinds()
+        except Exception:
+            return False
+        if not granted:
+            return False
+        return kind in granted
+
     def _read(self) -> dict[str, Any]:
+        data = self._read_raw()
+        if self._persona_tag is not None:
+            try:
+                tag = self._persona_tag()
+            except Exception:
+                tag = None
+            if isinstance(tag, dict) and tag:
+                data["persona"] = tag
+        return data
+
+    def _read_raw(self) -> dict[str, Any]:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             if not isinstance(data, dict):
@@ -143,6 +169,9 @@ class DailyAdaptiveMemory:
             # Corrections are counted, not retained verbatim.
             message = str(text)
             if re.search(r"(?:مش كده|مش ده قصدي|لا،? قصدي|أنا قلتلك|انا قلتلك|كنت أقصد|كنت اقصد)", message, re.I):
+                if not self._kind_allowed("corrections"):
+                    self._write(data)
+                    return
                 day["corrections"] = int(day.get("corrections", 0)) + 1
                 labels = day.setdefault("feedback", {})
                 # Keep only broad style signals, never the correction text itself.
@@ -163,6 +192,8 @@ class DailyAdaptiveMemory:
 
     def add_preference(self, preference: str, *, source: str = "explicit_user") -> str:
         value = _safe_text(preference)
+        if not self._kind_allowed("preferences"):
+            return "حفظ التفضيلات غير مصرَّح به في ملف شخصية LUNA الحالي."
         with self._lock:
             data = self._read()
             rows = data.setdefault("preferences", [])

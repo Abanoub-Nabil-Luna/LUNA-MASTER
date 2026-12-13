@@ -73,3 +73,59 @@ def test_day_notes_do_not_carry_into_next_calendar_day(tmp_path, monkeypatch):
     saturday_context = memory.prompt_context()
     assert "ملاحظة خاصة بيوم الجمعة" not in saturday_context
     assert "تفضيلات ثابتة صرّح بها المستخدم" not in saturday_context
+
+
+def test_persona_gate_blocks_preferences_and_corrections_when_denied(tmp_path):
+    memory = DailyAdaptiveMemory(tmp_path, allowed_kinds=lambda: ())
+    result = memory.add_preference("أفضل إجابات مختصرة")
+    assert "غير مصرَّح" in result
+    memory.observe_message("لا، قصدي اختصر")
+    raw = memory.path.read_text(encoding="utf-8")
+    assert "أفضل إجابات مختصرة" not in raw
+    assert '"corrections": 0' not in raw or '"corrections": 1' not in raw
+    assert "preferences" not in raw or raw.count('"corrections": 1') == 0
+
+
+def test_persona_gate_allows_granted_kinds(tmp_path):
+    memory = DailyAdaptiveMemory(tmp_path, allowed_kinds=lambda: ("preferences", "corrections"))
+    assert "حفظت التفضيل" in memory.add_preference("أفضل إجابات مختصرة")
+    memory.observe_message("لا، قصدي اختصر")
+    day = memory._read()["days"][memory._day_key()]
+    assert day["corrections"] == 1
+
+
+def test_persona_gate_fails_closed_on_provider_error(tmp_path):
+    def broken():
+        raise RuntimeError("profile unavailable")
+
+    memory = DailyAdaptiveMemory(tmp_path, allowed_kinds=broken)
+    assert "غير مصرَّح" in memory.add_preference("أي تفضيل")
+    memory.observe_message("لا، قصدي اختصر")
+    day = memory._read()["days"][memory._day_key()]
+    assert day["corrections"] == 0
+
+
+def test_no_provider_keeps_legacy_behavior(tmp_path):
+    memory = DailyAdaptiveMemory(tmp_path)
+    assert "حفظت التفضيل" in memory.add_preference("أفضل إجابات مختصرة")
+    memory.observe_message("لا، قصدي اختصر")
+    day = memory._read()["days"][memory._day_key()]
+    assert day["corrections"] == 1
+
+
+def test_persona_tag_is_stamped_and_persisted(tmp_path):
+    tag = {"persona_name": "LUNA", "persona_version": 1, "grants": ("preferences",)}
+    memory = DailyAdaptiveMemory(tmp_path, persona_tag=lambda: dict(tag))
+    memory.set_daily_item("notes", "ملاحظة")
+    data = memory._read()
+    assert data["persona"]["persona_name"] == "LUNA"
+    assert '"persona_name": "LUNA"' in memory.path.read_text(encoding="utf-8")
+
+
+def test_persona_tag_provider_error_does_not_break_reads(tmp_path):
+    def broken():
+        raise RuntimeError("profile unavailable")
+
+    memory = DailyAdaptiveMemory(tmp_path, persona_tag=broken)
+    memory.set_daily_item("notes", "ملاحظة")
+    assert "persona" not in memory._read()

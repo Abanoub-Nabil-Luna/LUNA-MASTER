@@ -505,7 +505,20 @@ PROFILE_PATH = BASE_DIR / 'user_profile.json'
 MEMORY_PATH = BASE_DIR / 'memory.json'
 CHAT_HISTORY_PATH = BASE_DIR / 'chat_history.json'
 PROVIDER_SELECTION_PATH = BASE_DIR / 'provider_selection.json'  # اختيار الموديل الظاهر في الشات
-DAILY_MEMORY = DailyAdaptiveMemory(BASE_DIR)
+def _persona_profile_memory_providers():
+    """مزوّدا منح الذاكرة من ملف شخصية LUNA — غياب الملف أو بطلانه يعني سلوكًا قديمًا بلا بوابات."""
+    try:
+        from luna_persona_profile import load as _profile_load
+        profile = _profile_load(BASE_DIR / 'lok_data' / 'persona' / 'luna_persona_profile.json')
+        return (lambda: profile.allowed_memory_kinds()), (lambda: profile.memory_tag())
+    except Exception:
+        return (None, None)
+
+
+_PERSONA_MEMORY_PROVIDERS = _persona_profile_memory_providers()
+DAILY_MEMORY = DailyAdaptiveMemory(BASE_DIR,
+                                   allowed_kinds=_PERSONA_MEMORY_PROVIDERS[0],
+                                   persona_tag=_PERSONA_MEMORY_PROVIDERS[1])
 load_dotenv(BASE_DIR / '.env')
 from luna_integrations import IntegrationHub, IntegrationError  # GitHub + خوادم MCP (Context7, Graphify, ...)
 INTEGRATIONS = IntegrationHub(custom_path=BASE_DIR / 'integrations.json')  # لا اتصال شبكي قبل الاستخدام
