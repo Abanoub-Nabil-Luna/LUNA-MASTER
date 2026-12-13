@@ -1024,6 +1024,15 @@ def _word_visemes(word: str) -> list[tuple[str, float]]:
     articulation-based estimate, not forced phoneme alignment.
     """
     text = unicodedata.normalize("NFKC", str(word or "")).casefold()
+    # Sun-letter assimilation: in "ال" + sun letter the ل is geminated into the
+    # following consonant ("الشمس" is pronounced "ash-shams"), so the article's
+    # separate DD event disappears and the sun letter is doubled via the
+    # existing shadda boost below. Moon letters keep a pronounced ل untouched.
+    text = re.sub(
+        r"(?:^|(?<=[بكفلوا]))ال([تثدذرزسشصضطظلن])",
+        r"ا\1ّ",
+        text,
+    )
     units: list[tuple[str, float]] = []
     has_vowel = False
 
@@ -1046,7 +1055,7 @@ def _word_visemes(word: str) -> list[tuple[str, float]]:
         "ب": "PP", "م": "PP",
         "ف": "FF",
         "ث": "TH", "ذ": "TH", "ظ": "TH",
-        "ت": "DD", "د": "DD", "ط": "DD", "ض": "DD", "ل": "DD", "ة": "DD",
+        "ت": "DD", "د": "DD", "ط": "DD", "ض": "DD", "ل": "DD",
         "ك": "KK", "ق": "KK", "خ": "KK", "غ": "KK",
         "ج": "CH", "ش": "CH",
         "س": "SS", "ز": "SS", "ص": "SS",
@@ -1062,6 +1071,10 @@ def _word_visemes(word: str) -> list[tuple[str, float]]:
         "ُ": "ou", "ٌ": "ou",
         "ي": "ih", "ى": "ih", "ئ": "ih",
         "و": "ou", "ؤ": "ou",
+        # Egyptian pronunciation opens taa marbuta into a final "a" mouth
+        # shape (the WhisperX path already maps it to AA); a closed DD pose
+        # would read as a wrong dental stop at the end of common words.
+        "ة": "aa",
     }
     latin_consonants = {
         "b": "PP", "p": "PP", "m": "PP",

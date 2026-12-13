@@ -310,6 +310,39 @@ def test_local_tts_without_timing_gets_duration_based_fallback():
     assert build_approximate_viseme_timeline("", 1000) == []
 
 
+def test_taa_marbuta_ends_the_word_with_an_open_mouth_shape():
+    timeline = build_viseme_timeline([{"offset": 0, "duration": 6_000_000, "text": "مدرسة"}])
+    assert timeline
+    assert timeline[-1]["viseme"] == "aa"
+    assert any(item["viseme"] == "DD" for item in timeline[:-1])
+
+
+def test_sun_letter_after_definite_article_is_geminated_without_a_lam_event():
+    timeline = build_viseme_timeline([{"offset": 0, "duration": 6_000_000, "text": "الشمس"}])
+    visemes = [item["viseme"] for item in timeline]
+    assert visemes[0] == "aa"
+    assert "DD" not in visemes
+    assert visemes[1] == "CH"
+    assert visemes[-1] == "SS"
+
+
+def test_moon_letter_after_definite_article_keeps_the_lam_event():
+    timeline = build_viseme_timeline([{"offset": 0, "duration": 6_000_000, "text": "القمر"}])
+    visemes = [item["viseme"] for item in timeline]
+    assert visemes[0] == "aa"
+    assert "DD" in visemes
+    assert "KK" in visemes
+
+
+def test_sun_letter_assimilation_applies_after_common_prefixes():
+    timeline = build_viseme_timeline([{"offset": 0, "duration": 6_000_000, "text": "بالسلامة"}])
+    visemes = [item["viseme"] for item in timeline]
+    assert visemes[0] == "PP"
+    assert visemes[1] == "aa"
+    assert "DD" not in visemes[:3]
+    assert visemes[2] == "SS"
+
+
 
 def test_facs_catalog_drives_composed_expression_units_and_arkit_shapes():
     engine = LunaAvatarBehaviorEngine(seed=20)
