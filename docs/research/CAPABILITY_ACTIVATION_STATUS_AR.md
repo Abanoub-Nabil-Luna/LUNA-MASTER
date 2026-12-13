@@ -296,3 +296,10 @@ The feature is an explicit, bounded VEIO adaptation; it does not mean the full H
 - الإزالة لا تستخدم `--force`؛ أي مساحة بها تغييرات غير محفوظة تظل موجودة. ولا يحذف VEIO الفرع أو يدمجه أو يدفعه إلى GitHub.
 - إنشاء مساحة العمل لا يشغّل كوداً ولا يمنح الوكيل صلاحية shell. ربط كل مهمة فرعية بمساحة مستقلة، وتوجيه أدوات تعديل الملفات إلى جذر مساحة المهمة، والدمج بعد مراجعة واختبارات، ما زالت خطوات لاحقة.
 - الاختبارات: `tests/test_luna_git_worktrees.py` و`tests/test_luna_git_worktree_runtime.py`. يلزم تشغيلها في CI ثم إجراء اختبار على Windows قبل إعلان الجاهزية على جهاز المستخدم.
+
+## تحديث تنفيذ 13 ديسمبر 2026
+
+- أضيف بحث عميق متعدد المراحل في `modules/core/loky_deep_research.py` وربط بـ`WebIntelligence.research(deep=True)`؛ انظر `tests/test_luna_deep_research.py`. الحالة: تنفيذ موجود، يحتاج تشغيل واختبار حقيقي.
+- أضيف `modules/core/integrations/veio_link_transport.py` وربط بخادم الهاتف في `modules/core/integrations/loky_link.py`. الافتراضي loopback؛ TLS للشبكة؛ HTTP غير المشفر opt-in لشبكة خاصة فقط. انظر `tests/test_veio_link_transport.py`. الحالة: تنفيذ موجود، يحتاج اختبار Windows/هاتف.
+- لا يتم احتساب تطبيق Android أو iOS مكتملًا؛ الموجود في `docs/research/imported/lobsterai-mobile/` مصادر مرجعية جزئية فقط. Device Scopes وanti-replay غير مكتملين.
+- فحوص GitHub Actions لهذه الدفعة انتهت بالفشل دون تفاصيل خطوات/سجلات، ولا يمكن نسب الفشل إلى التغييرات أو اعتباره نجاحًا؛ يجب إعادة تشغيل CI عند توفر سجل قابل للقراءة.
