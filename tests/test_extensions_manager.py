@@ -703,3 +703,69 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
     assert "PKCE" in by_kind["spotify"]["description"]
     assert by_kind["n8n"]["url"] == "https://github.com/n8n-io/n8n"
     assert "Instance-level MCP" in by_kind["n8n"]["description"]
+
+
+
+def test_manager_skill_authoring_workflow_keeps_draft_inert_until_publish(tmp_path):
+    manager, registry, _, _ = _manager(tmp_path)
+    created = manager.create_skill_draft(
+        "invoice-review",
+        "Review invoices and verify the arithmetic.",
+        "Read the invoice, extract the supplier and date, verify the totals, and report sources.",
+        "Internal",
+        "Windows 10/11",
+    )
+    assert created["installed"] is False
+    assert registry.list_skills() == []
+
+    validation = manager.validate_skill_draft("invoice-review")
+    assert validation["publishable"] is True
+    assert validation["installed"] is False
+
+    with pytest.raises(ExtensionError, match="تأكيدًا صريحًا"):
+        manager.publish_skill_draft("invoice-review")
+
+    published = manager.publish_skill_draft("invoice-review", True)
+    assert published["installed"] is True
+    assert {row["name"] for row in registry.list_skills()} == {"invoice-review"}
+
+
+def test_manager_skill_authoring_evals_package_and_never_overwrites_package(tmp_path):
+    manager, _registry, _, _ = _manager(tmp_path)
+    manager.create_skill_draft(
+        "meeting-summary",
+        "Summarize meeting notes with actions and owners.",
+        "Extract the main decisions, actions, owners, and due dates. Do not invent missing details.",
+    )
+    evals = {
+        "skill_name": "meeting-summary",
+        "evals": [
+            {
+                "id": 1,
+                "prompt": "Summarize this meeting note.",
+                "expected_output": "A concise summary with decisions and action owners.",
+                "files": [],
+                "expectations": ["All named owners are preserved."],
+            },
+            {
+                "id": 2,
+                "prompt": "List action items and due dates.",
+                "expected_output": "A table of actions, owners, and due dates.",
+                "files": [],
+                "expectations": ["Missing due dates are stated as missing."],
+            },
+        ],
+    }
+    saved = manager.update_skill_draft_evals("meeting-summary", evals)
+    assert saved["eval_count"] == 2
+    assert manager.validate_skill_draft("meeting-summary")["evaluation_ready"] is True
+
+    output = tmp_path / "packages"
+    package = manager.package_skill_draft("meeting-summary", output)
+    assert Path(package["package_path"]).is_file()
+    with zipfile.ZipFile(package["package_path"]) as archive:
+        assert "meeting-summary/SKILL.md" in archive.namelist()
+        assert not any("evals/" in name for name in archive.namelist())
+
+    with pytest.raises(ExtensionError, match="موجود بالفعل"):
+        manager.package_skill_draft("meeting-summary", output)
