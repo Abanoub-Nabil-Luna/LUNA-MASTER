@@ -189,17 +189,31 @@ def _classify_segment(segment: str, line: int) -> list[RiskFinding]:
         )
 
     embedded = _embedded_code(tokens)
-    if embedded and any(pattern.search(embedded) for pattern in _DESTRUCTIVE_PATTERNS):
-        level, rule, reason = "destructive", "embedded-destructive-code", (
-            "السكريبت المضمن يحتوي على عملية حذف أو تعديل ملفات."
+    embedded_critical = bool(embedded) and (
+        any(pattern.search(embedded) for pattern in _CRITICAL_PATTERNS)
+        or re.search(
+            r"\b(?:format\s+[a-z]:|diskpart|bcdedit|mbr2gpt|clear-disk|"
+            r"remove-partition|initialize-disk)\b",
+            embedded,
+            re.I,
         )
+    )
+    if embedded_critical:
+        level, rule, reason = "critical", "embedded-system-destruction", (
+            "السكريبت المضمن يحتوي على أمر قد يدمّر النظام أو الأقراص؛ تم حظره."
+        )
+    elif embedded and any(pattern.search(embedded) for pattern in _DESTRUCTIVE_PATTERNS):
+        if level != "critical":
+            level, rule, reason = "destructive", "embedded-destructive-code", (
+                "السكريبت المضمن يحتوي على عملية حذف أو تعديل ملفات."
+            )
     elif embedded and any(pattern.search(embedded) for pattern in _SCRIPT_WRITE):
         if level not in {"critical", "destructive"}:
             level, rule, reason = "caution", "embedded-file-write", (
                 "السكريبت المضمن يكتب أو يضيف إلى ملف."
             )
     elif embedded and re.search(r"\b(?:eval|exec|invoke-expression|iex)\b", embedded, re.I):
-        if not level:
+        if level not in {"critical", "destructive"}:
             level, rule, reason = "caution", "embedded-dynamic-code", (
                 "السكريبت المضمن ينفّذ نصًا برمجيًا ديناميكيًا."
             )
@@ -227,8 +241,19 @@ def classify_command(command: str) -> dict:
         return {"level": "critical", "blocked": True, "requires_confirmation": True,
                 "summary": "الأمر يحتوي على محرف غير صالح.", "findings": findings}
 
+    segments = _split_commands(value)
+    if len(segments) >= MAX_SEGMENTS:
+        findings = [{
+            "level": "critical", "rule": "too-many-command-segments",
+            "reason": "تجاوز الأمر حد تفريع الأوامر؛ رُفض احترازيًا.",
+            "line": 1, "excerpt": value[:120],
+        }]
+        return {"level": "critical", "blocked": True, "requires_confirmation": True,
+                "summary": "الأمر يحتوي على تفريعات أكثر من الحد الآمن للتحليل.",
+                "findings": findings}
+
     findings: list[RiskFinding] = []
-    for segment, line in _split_commands(value):
+    for segment, line in segments:
         findings.extend(_classify_segment(segment, line))
         if len(findings) >= MAX_FINDINGS:
             break
