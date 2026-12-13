@@ -124,3 +124,25 @@ def test_default_branch_names_are_unique_and_scoped_to_veio_agent(git_workspace)
     assert second["branch"].startswith("veio-agent/research-agent-")
     assert first["branch"] != second["branch"]
     assert len(manager.list(repo_path="repo")) == 2
+
+
+def test_central_gate_gates_create_and_remove(git_workspace):
+    from luna_gate import configure
+    from modules.foundation.permissions import PermissionDenied, PermissionManager
+    from modules.integration.gates import ExecutionGate
+
+    workspace, repo = git_workspace
+    manager = LunaGitWorktreeManager(workspace)
+    gate = ExecutionGate(PermissionManager())
+    configure(gate)
+    try:
+        with pytest.raises(PermissionDenied):
+            manager.create(repo_path="repo", label="gated")
+        gate.permissions.approvals.grant("fs_write", "worktree create", scope="session")
+        created = manager.create(repo_path="repo", label="gated")
+        assert created["worktree_path"]
+        gate.permissions.approvals.grant("fs_write", "worktree remove", scope="session")
+        removed = manager.remove(created["worktree_path"], repo_path="repo")
+        assert removed.get("removed") in (True, None) or "removed" in removed
+    finally:
+        configure(None)

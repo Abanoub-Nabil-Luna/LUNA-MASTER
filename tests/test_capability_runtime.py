@@ -71,6 +71,7 @@ EXPECTED = {
     "wasm_plugin_runtime",
     "duckdb_analytics",
     "outbound_credential_guard",
+    "git_worktrees",
 }
 
 

@@ -24,6 +24,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import luna_gate  # الحد المركزي للصلاحيات — بدون بوابة/موافقة = رفض
+
 
 class GitWorktreeError(ValueError):
     """A Git worktree request is invalid, unavailable, or unsafe."""
@@ -193,6 +195,10 @@ class LunaGitWorktreeManager:
         base_ref: str = "HEAD",
         label: str = "agent",
     ) -> dict[str, Any]:
+        luna_gate.require(
+            'fs_write',
+            'إنشاء مساحة عمل Git معزولة (فرع veio-agent/* داخل مجلد مُدار)',
+            origin='user')
         repo_root = self._repo(repo_path)
         if branch_name:
             branch = _safe_branch(branch_name)
@@ -262,6 +268,10 @@ class LunaGitWorktreeManager:
         *,
         repo_path: str | Path | None = None,
     ) -> dict[str, Any]:
+        luna_gate.require(
+            'fs_write',
+            'إزالة مساحة عمل Git أنشأتها LUNA (بلا --force وبلا حذف فرع)',
+            origin='user')
         repo_root = self._repo(repo_path)
         managed_root = self._managed_root(repo_root)
         candidate = Path(worktree_path).expanduser()
@@ -271,9 +281,11 @@ class LunaGitWorktreeManager:
             raise GitWorktreeError("لا يمكن إزالة مساحة عمل عبر رابط رمزي.")
         try:
             target = candidate.resolve(strict=True)
-            managed = managed_root.resolve(strict=True)
         except OSError:
             raise GitWorktreeError("مساحة العمل غير موجودة.") from None
+        # مجلد المساحات المُدارة قد لا يكون موجودًا بعد (لا توجد مساحات مُنشأة):
+        # resolve بلا strict حتى نرفض المسار الخارجي بالرسالة الصحيحة لا «غير موجودة».
+        managed = managed_root.resolve()
         if target == repo_root or not _within(target, managed):
             raise GitWorktreeError("يمكن إزالة مساحات العمل التي أنشأتها LUNA فقط.")
         listed = {row["worktree_path"] for row in self.list(repo_path=repo_root)}

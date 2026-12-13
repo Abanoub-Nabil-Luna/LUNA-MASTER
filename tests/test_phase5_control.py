@@ -190,12 +190,16 @@ def test_replay_preview_lists_apps_and_urls_from_filtered_plan():
 
 def test_replay_preview_truncates_long_urls_readably():
     from loky_control_sessions import build_replay_preview, _shorten_url
-    long_url = "https://example.com/very/long/path?token=" + "z" * 80
+    secret_url = "https://example.com/page?token=" + "z" * 80
+    display = _shorten_url(secret_url)
+    assert display == "https://example.com/page", (
+        "query values must never appear in replay previews")
+    long_url = "https://example.com/" + "x" * 100
     short = _shorten_url(long_url)
     assert short.startswith("https://example.com") and "\u2026" in short
     assert len(short) < len(long_url)
-    preview = build_replay_preview([{"action": "open_url", "url": long_url}])
-    assert short in preview and long_url not in preview
+    preview = build_replay_preview([{"action": "open_url", "url": secret_url}])
+    assert display in preview and secret_url not in preview
 
 
 def test_replay_preview_caps_long_lists_with_honest_remainder():
