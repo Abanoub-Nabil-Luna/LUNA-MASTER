@@ -32,6 +32,7 @@ class StudyCenter:
         agenda = self.suite.plan_agenda(today)
         return {
             "today": self._today(digest, due_cards, agenda),
+            "proactive": self._proactive(),
             "courses": self._courses(due_cards),
             "mastery_map": self._mastery_map(profile),
             "error_notebook": self._error_notebook(profile, due_cards),
@@ -57,6 +58,16 @@ class StudyCenter:
                         "minutes": a.get("minutes", 0), "overdue": bool(a.get("overdue")),
                         "number": a.get("number")} for a in agenda[:10]],
         }
+
+    def _proactive(self) -> dict[str, Any]:
+        """التوصيات الاستباقية من بيانات فعلية فقط — قابلة للتجاهل والإيقاف."""
+        try:
+            data = self.suite.proactive_recommendations()
+        except Exception:
+            return {"enabled": True, "recommendations": []}
+        return {"enabled": bool(data.get("enabled")),
+                "recommendations": [{"id": r.get("id", ""), "message": str(r.get("message", ""))[:200]}
+                                    for r in data.get("recommendations", [])[:5]]}
 
     def next_action(self, snapshot: dict[str, Any] | None = None) -> dict[str, str]:
         """الخطوة التالية المقترحة: أولوية للمستحق ثم مهام اليوم ثم نقاط الضعف."""

@@ -4844,6 +4844,24 @@ def handle_media_study_command(message):
         _launch_media_study('knowledge_map', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:توصيات|اقتراحات)\s+(?:دراستي|الدراسة)$', text, re.I):
+        _launch_media_study('proactive_recommendations', {'privacy_local_only': privacy_local})
+        return True
+
+    dismiss_match = re.match(r'^(?:تجاهل|اخفي)\s+التوصية\s+([A-Za-z0-9_-]+)$', text, re.I)
+    if dismiss_match:
+        _launch_media_study('proactive_dismiss', {'rec_id': dismiss_match.group(1),
+                                                  'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:أوقف|اقفل)\s+توصيات\s+(?:الدراسة|دراستي)$', text, re.I):
+        _launch_media_study('proactive_off', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:شغّل|شغل|افعّل)\s+توصيات\s+(?:الدراسة|دراستي)$', text, re.I):
+        _launch_media_study('proactive_on', {'privacy_local_only': privacy_local})
+        return True
+
     tutor_answer_match = re.match(r'^(?:إجابة\s+المعلّم|اجابة\s+المعلم|إجابتي)\s*[:：]\s*(.+)$', text, re.I | re.S)
     if tutor_answer_match:
         _launch_media_study('tutor_answer', {'answer': tutor_answer_match.group(1).strip(),

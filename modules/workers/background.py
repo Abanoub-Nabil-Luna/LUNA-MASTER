@@ -599,6 +599,36 @@ class MediaStudyWorker(QThread):
                         lines += [f"{i}. {w['subject']}: {w['topic']} (إتقان {w['mastery']}%)"
                                   for i, w in enumerate(km['weak_order'], 1)]
                     result = '## خريطة المعرفة\n' + '\n'.join(lines)
+            elif self.mode == 'proactive_recommendations':
+                data = study_suite.proactive_recommendations()
+                if not data.get('enabled'):
+                    result = '## التوصيات الاستباقية\n' + data.get('summary', 'التوصيات متوقفة.')
+                elif not data.get('recommendations'):
+                    result = ('## التوصيات الاستباقية\n' + data.get('summary', '') +
+                              '\n\nالتوصيات تيجي من بياناتك بس — راجع بطاقات أو سجّل إجابات وهتلاقي اقتراحات هنا.')
+                else:
+                    lines = []
+                    for rec in data['recommendations']:
+                        lines.append(f"• [{rec['id']}] {rec['message']}")
+                    result = ('## التوصيات الاستباقية\n' + '\n'.join(lines) +
+                              '\n\nلتجاهل توصية اكتب: تجاهل التوصية <المعرف> — '
+                              'وترجع تظهر لو الدليل زاد. للإيقاف الكامل: أوقف توصيات الدراسة.')
+            elif self.mode == 'proactive_dismiss':
+                dismissed = study_suite.dismiss_recommendation(str(self.payload.get('rec_id', '')))
+                if not dismissed:
+                    result = ('## تجاهل توصية\nمفيش توصية بالمعرف ده في قائمتك الحالية — '
+                              'اعرض التوصيات الأول بـ: توصيات دراستي.')
+                else:
+                    result = (f"## تجاهل توصية\nتم إخفاء التوصية `{dismissed['dismissed']}`.\n"
+                              + dismissed['returns_when'])
+            elif self.mode == 'proactive_off':
+                study_suite.set_proactive_enabled(False)
+                result = ('## التوصيات الاستباقية\nتم الإيقاف — لن تظهر اقتراحات استباقية تاني. '
+                          'للتشغيل: شغّل توصيات الدراسة.')
+            elif self.mode == 'proactive_on':
+                study_suite.set_proactive_enabled(True)
+                result = ('## التوصيات الاستباقية\nتم التشغيل — اعرضها بـ: توصيات دراستي. '
+                          'التوصيات من بياناتك المحلية فقط وقابلة للتجاهل.')
             elif self.mode == 'review_due':
                 cards = study_suite.list_flashcards(due_only=True)
                 _total_due = len(cards)

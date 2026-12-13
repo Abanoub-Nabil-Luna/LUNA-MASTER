@@ -100,6 +100,7 @@ class StudySuite:
             "tutor_sessions": self.root / "tutor_sessions.json",
             "knowledge_graph": self.root / "knowledge_graph.json",
             "search_history": self.root / "search_history.json",
+            "proactive": self.root / "proactive.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -2019,6 +2020,140 @@ class StudySuite:
                 "weak_order": [{"subject": w.get("subject", ""), "topic": w.get("topic", ""),
                                 "mastery": w.get("mastery", 0)}
                                for w in ordered[:8]]}
+
+    # ---------------------------------------------------------------- التوصيات الاستباقية
+    PROACTIVE_WEAK_MIN_ATTEMPTS = 3
+    PROACTIVE_ERROR_REPEATS = 2
+    PROACTIVE_EXAM_WINDOW_DAYS = 7
+    PROACTIVE_DISMISS_MAX = 200
+
+    def _proactive_state(self) -> dict[str, Any]:
+        rows = self._rows("proactive")
+        return rows[-1] if rows else {"enabled": True, "dismissed": {}}
+
+    def set_proactive_enabled(self, enabled: bool) -> dict[str, Any]:
+        """إيقاف/تشغيل التوصيات الاستباقية بأمر المستخدم — الإيقاف صامت كاملًا."""
+        state = self._proactive_state()
+        state["enabled"] = bool(enabled)
+        state["dismissed"] = dict(state.get("dismissed") or {})
+        state["updated_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        self._save_rows("proactive", [state])
+        return state
+
+    def dismiss_recommendation(self, rec_id: str) -> dict[str, Any] | None:
+        """تجاهل توصية من القائمة الحالية — تعود تلقائيًا إذا زاد دليلها.
+
+        التجاهل مخزّن بدليله وقت التجاهل: ما دام العدد نفسه تبقى مخفية،
+        وإذا تكرر الخطأ أو زادت البطاقات المستحقة عادت بصدق.
+        """
+        wanted = str(rec_id or "").strip()
+        target = next((r for r in self._proactive_recommendations_raw()
+                       if r["id"] == wanted), None)
+        if not target:
+            return None
+        state = self._proactive_state()
+        dismissed = dict(state.get("dismissed") or {})
+        dismissed[target["key"]] = {
+            "evidence": int(target.get("evidence", 0)),
+            "at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        state["dismissed"] = dict(list(dismissed.items())[-self.PROACTIVE_DISMISS_MAX:])
+        state["updated_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        self._save_rows("proactive", [state])
+        return {"dismissed": target["id"], "kind": target["kind"],
+                "returns_when": "إذا زاد الدليل المسجل لهذه التوصية (خطأ يتكرر، بطاقات تزيد، امتحان يقترب)."}
+
+    def proactive_recommendations(self) -> dict[str, Any]:
+        """توصيات استباقية من بياناتك المحلية فقط — كل توصية بدليلها ومعرّفها.
+
+        لا توصية بلا بيانات: جهاز جديد أو مادة بلا نشاط تعيد قائمة فارغة بصدق.
+        التوصيات قابلة للتجاهل والإيقاف، ولا تُرسل أي شيء خارج الجهاز.
+        """
+        state = self._proactive_state()
+        if not state.get("enabled", True):
+            return {"enabled": False, "recommendations": [],
+                    "summary": "التوصيات الاستباقية متوقفة بأمر المستخدم — شغّلها بأمر: شغّل توصيات الدراسة."}
+        dismissed = dict(state.get("dismissed") or {})
+        recs = [r for r in self._proactive_recommendations_raw()
+                if int((dismissed.get(r["key"]) or {}).get("evidence", -1)) < int(r["evidence"])]
+        recs.sort(key=lambda r: (r["priority"], r["id"]))
+        return {"enabled": True, "recommendations": recs,
+                "summary": (f"{len(recs)} توصية مبنية على بياناتك المحلية."
+                            if recs else "لا توصيات الآن — لا مستحق ولا إنذار في بياناتك.")}
+
+    def _proactive_recommendations_raw(self) -> list[dict[str, Any]]:
+        """بناء التوصيات من بيانات فعلية فقط (كل توصية بمفتاح دليلها ووزنها)."""
+        now = datetime.now().astimezone()
+        recs: list[dict[str, Any]] = []
+
+        def add(key: str, kind: str, message: str, priority: int, evidence: int) -> None:
+            recs.append({"id": f"{kind}-{len(recs) + 1}", "key": key, "kind": kind,
+                         "message": message, "priority": priority, "evidence": int(evidence)})
+
+        due = [c for c in self._rows("flashcards") if _parse_dt(c.get("due_at")) <= now]
+        if due:
+            add("due-cards", "due", f"عندك {len(due)} بطاقة مستحقة للمراجعة — اكتب: راجع بطاقاتي.",
+                1, len(due))
+
+        profile = self.learner_profile()
+        weak_shown = 0
+        error_shown = 0
+        for topic in profile["topics"]:
+            subject = str(topic.get("subject") or "غير مصنفة")
+            name = str(topic.get("topic") or "")
+            if not name:
+                continue
+            risk = topic.get("misconception_risk")
+            if risk and int(risk.get("count", 0)) >= self.PROACTIVE_ERROR_REPEATS:
+                add(f"misconception|{subject}|{name}", "misconception",
+                    f"احتمال مفهوم خاطئ في «{name}» ({subject}): خطأ «{risk.get('type', '')}» "
+                    f"تكرر {risk.get('count', 0)} مرات بلا إجابة مستقلة صحيحة بعدها — راجع الأساس.",
+                    1, int(risk.get("count", 0)))
+            if (topic.get("weak") and int(topic.get("attempts", 0)) >= self.PROACTIVE_WEAK_MIN_ATTEMPTS
+                    and weak_shown < 2):
+                weak_shown += 1
+                add(f"weak|{subject}|{name}", "weak",
+                    f"موضوع «{name}» ({subject}) إتقانه {int(topic.get('mastery', 0))}% من "
+                    f"{topic.get('attempts', 0)} إجابة — درس علاجي أو جلسة معلّم.",
+                    2, int(topic.get("attempts", 0)))
+            for err in topic.get("recurring_errors", []):
+                count = int(err.get("count", 0))
+                if count >= self.PROACTIVE_ERROR_REPEATS and error_shown < 2:
+                    error_shown += 1
+                    add(f"error|{subject}|{name}|{err.get('type', '')}", "error",
+                        f"تكرر خطأ «{err.get('type', '')}» في «{name}» ({subject}) {count} مرات — "
+                        f"جرّب: دربني على أخطائي.",
+                        2, count)
+
+        for plan in self._rows("plans"):
+            exam = str(plan.get("exam_date") or "")
+            subject = str(plan.get("subject") or "")
+            if not exam or not subject:
+                continue
+            try:
+                exam_day = date.fromisoformat(exam)
+            except ValueError:
+                continue
+            days = (exam_day - now.date()).days
+            if 0 <= days <= self.PROACTIVE_EXAM_WINDOW_DAYS:
+                add(f"exam|{subject}|{exam}", "exam",
+                    f"امتحان {subject} بعد {days} يوم — جاهزيتك محسوبة من اختباراتك الفعلية: "
+                    f"اسأل: جاهزية {subject}.",
+                    1, 100 - days)
+
+        overdue = [t for t in self.plan_agenda(on=now.date()) if t.get("overdue")]
+        if overdue:
+            add("overdue-tasks", "overdue",
+                f"عندك {len(overdue)} مهمة خطة متأخرة — «حدّث خطتي» يعيد توزيعها دون تراكم مستحيل.",
+                2, len(overdue))
+
+        streak = self.streak.summary()
+        if int(streak.get("current", 0)) > 0 and not streak.get("studied_today"):
+            current = int(streak.get("current", 0))
+            add("streak-risk", "streak",
+                f"سلسلتك ({current} يوم) مهددة اليوم — جلسة قصيرة أو مراجعة بطاقات تحافظ عليها.",
+                3, current)
+        return recs
+
 
     # ---------------------------------------------------------------- المنهج (الثانوية العامة)
     def set_curriculum(self, track: str) -> dict[str, Any]:

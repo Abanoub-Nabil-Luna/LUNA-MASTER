@@ -58,7 +58,7 @@ def _section_text(title: str, lines: list[str]) -> str:
                                     for line in body) if body else title + "\nلا يوجد شيء بعد."
 
 
-def _today_lines(today: dict) -> list[str]:
+def _today_lines(today: dict, proactive: dict | None = None) -> list[str]:
     streak = today.get("streak", {}) or {}
     lines = [
         f"سلسلة الاستمرار: {streak.get('current', 0)} يوم (الإجمالي {streak.get('total_days', 0)}).",
@@ -70,6 +70,11 @@ def _today_lines(today: dict) -> list[str]:
     for task in today.get("agenda", [])[:5]:
         mark = "متأخرة" if task.get("overdue") else "اليوم"
         lines.append(f"مهمة {mark}: {task.get('topic', '')} ({task.get('minutes', 0)} دقيقة) — {task.get('subject', '')}")
+    if proactive and not proactive.get("enabled", True):
+        lines.append("التوصيات الاستباقية متوقفة بأمر المستخدم.")
+    else:
+        for rec in (proactive or {}).get("recommendations", [])[:5]:
+            lines.append(f"توصية [{rec.get('id', '')}]: {rec.get('message', '')}")
     return lines
 
 
@@ -284,8 +289,9 @@ def show_study_center():
 
     tabs = QTabWidget(dialog)
     sections = [
-        ("اليوم", _today_lines(snapshot["today"]),
-         [("راجع البطاقات المستحقة", "راجع بطاقاتي"), ("مهام خطة اليوم", "خطة اليوم"),
+        ("اليوم", _today_lines(snapshot["today"], snapshot.get("proactive")),
+         [("توصيات دراستي", "توصيات دراستي"), ("راجع البطاقات المستحقة", "راجع بطاقاتي"),
+          ("مهام خطة اليوم", "خطة اليوم"),
           ("حصاد اليوم", "حصاد اليوم")]),
         ("المقررات", _courses_lines(snapshot["courses"]),
          [("تقرير التقدم", "تقدمي الدراسي")]),
