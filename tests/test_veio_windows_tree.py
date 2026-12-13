@@ -116,3 +116,21 @@ def test_invalid_or_empty_target_queries_return_no_matches():
     snapshot = {"tree": {"children": []}}
     assert WindowsAccessibilityTree.find_targets(snapshot, "") == []
     assert WindowsAccessibilityTree.find_targets(snapshot, "x" * 121) == []
+
+
+def test_existing_windows_inspector_uses_the_bounded_tree_adapter():
+    import json
+    from modules.core.agents.loky_windows_uia import LUNAWindowsUIInspector
+
+    button = FakeControl("Save", "Button", automation_id="saveButton")
+    window = FakeControl("Editor", "Window", [button])
+    seen = []
+    inspector = LUNAWindowsUIInspector(
+        authorize=lambda permission, description: seen.append(permission),
+        desktop_factory=lambda: FakeDesktop([window]),
+    )
+    result = json.loads(inspector.inspect_window("Editor"))
+    assert seen == ["windows_ui_inspect"]
+    assert result["controls_count"] == 1
+    assert result["controls"][0]["name"] == "Save"
+    assert "tree" not in result
