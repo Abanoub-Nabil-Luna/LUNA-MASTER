@@ -27,6 +27,11 @@ from urllib.parse import parse_qs, urlparse
 
 DEFAULT_PORT = 8765
 PAIR_TTL = 120
+
+# Device permissions are granted by the desktop owner, never requested by the
+# phone client itself. PC control is deliberately excluded from pair defaults.
+DEFAULT_DEVICE_SCOPES = frozenset({"chat", "history", "memory:read", "memory:write"})
+VALID_DEVICE_SCOPES = DEFAULT_DEVICE_SCOPES | {"pc:control"}
 MAX_BODY = 64 * 1024
 MAX_BODY_PC = 12 * 1024 * 1024          # رفع ملف للكمبيوتر (حد الملف 8 ميجا بعد base64)
 MAX_BODY_IMAGES = 12 * 1024 * 1024      # شات بصور (الموبايل بيصغّرها قبل الإرسال)
@@ -174,8 +179,56 @@ class LinkManager:
         self._write(self.devices_file, {"devices": devices})
 
     def devices(self) -> list[dict]:
-        """الأجهزة المربوطة بدون أي توكن/بصمة."""
-        return [{k: d[k] for k in ("id", "name", "created", "last_seen")} for d in self._devices()]
+        """الأجهزة المربوطة بدون أي توكن/بصمة، مع نطاقات الصلاحيات."""
+        return [
+            {
+                **{k: d[k] for k in ("id", "name", "created", "last_seen") if k in d},
+                "scopes": sorted(self._device_scopes(d)),
+            }
+            for d in self._devices()
+        ]
+
+    @staticmethod
+    def _device_scopes(device: dict) -> set[str]:
+        raw = device.get("scopes")
+        if not isinstance(raw, list):
+            # One-time migration for already-paired phones. Legacy access to
+            # chat/history/memory is retained, but PC control is never inherited.
+            return set(DEFAULT_DEVICE_SCOPES)
+        return {str(value) for value in raw if str(value) in VALID_DEVICE_SCOPES}
+
+    @staticmethod
+    def _require_device_scope(device: dict, scope: str) -> None:
+        if scope not in LinkManager._device_scopes(device):
+            raise PermissionError(f"هذا الجهاز لا يمتلك صلاحية: {scope}")
+
+    def set_device_scope(self, name_or_id: str, scope: str, enabled: bool = True) -> dict:
+        """Owner-side grant/revoke; a phone cannot call this API for itself."""
+        target = str(name_or_id or "").strip()
+        permission = str(scope or "").strip()
+        if not target:
+            raise ValueError("حدد اسم الجهاز أو معرّفه.")
+        if permission not in VALID_DEVICE_SCOPES:
+            raise ValueError("الصلاحية غير معروفة.")
+        with self._lock:
+            devices = self._devices()
+            matches = [d for d in devices if target in (str(d.get("id", "")), str(d.get("name", "")))]
+            if not matches:
+                raise ValueError("لم أجد الجهاز المطلوب.")
+            if len(matches) > 1:
+                raise ValueError("اسم الجهاز مكرر؛ استخدم معرّف الجهاز بدل الاسم.")
+            device = matches[0]
+            scopes = self._device_scopes(device)
+            if enabled:
+                scopes.add(permission)
+            else:
+                scopes.discard(permission)
+            device["scopes"] = sorted(scopes)
+            self._save_devices(devices)
+            return {"id": device["id"], "name": device["name"], "scopes": sorted(scopes)}
+
+    def device_permissions(self, device: dict) -> dict:
+        return {"device_id": str(device.get("id", "")), "scopes": sorted(self._device_scopes(device))}
 
     # ---------- تشغيل/إيقاف ----------
     @property
@@ -271,7 +324,8 @@ class LinkManager:
             token = secrets.token_urlsafe(32)
             device = {"id": secrets.token_hex(4), "name": (str(name).strip() or "موبايل")[:40],
                       "token_hash": _hash(token), "created": datetime.now().isoformat(timespec="seconds"),
-                      "last_seen": datetime.now().isoformat(timespec="seconds")}
+                      "last_seen": datetime.now().isoformat(timespec="seconds"),
+                      "scopes": sorted(DEFAULT_DEVICE_SCOPES)}
             devices = self._devices()
             devices.append(device)
             self._save_devices(devices)
@@ -286,6 +340,8 @@ class LinkManager:
             for d in devices:
                 if hmac.compare_digest(d["token_hash"], digest):
                     d["last_seen"] = datetime.now().isoformat(timespec="seconds")
+                    if not isinstance(d.get("scopes"), list):
+                        d["scopes"] = sorted(DEFAULT_DEVICE_SCOPES)
                     self._save_devices(devices)
                     return d
         return None
@@ -364,6 +420,7 @@ class LinkManager:
         profile = str(profile or "")[:MAX_PROFILE]
         remember = None if images else re.match(r"^(?:افتكر|احفظ)\s+(?:(?:ان|إن|أن)\s+)?(.+)$", text, re.S)
         if remember:
+            self._require_device_scope(device, "memory:write")
             answer = self.h["add_fact"](remember.group(1).strip())
         else:
             if not self._chat_slots.acquire(timeout=1):
@@ -389,9 +446,12 @@ class LinkManager:
         self.settings["pc_control"] = bool(on)
         self._write(self.settings_file, self.settings)
 
-    def pc_action(self, body: dict) -> dict:
+    def pc_action(self, body: dict, device: dict) -> dict:
+        if not isinstance(device, dict):
+            raise PermissionError("هوية الجهاز المربوط مطلوبة للتحكم.")
         if not self.pc_control:
-            raise PermissionError("التحكم في الكمبيوتر من الموبايل مقفول. على الكمبيوتر اكتب: «فعّل التحكم في الكمبيوتر من الموبايل».")
+            raise PermissionError("التحكم العام من الموبايل مقفول. فعّله من الكمبيوتر أولًا.")
+        self._require_device_scope(device, "pc:control")
         fn = self.h.get("pc")
         if fn is None:
             if self._pc is None:
@@ -431,10 +491,25 @@ class LinkManager:
         if re.match(r"^(?:وقف|اقفل|عطل)\s+(?:ال)?ربط\s+(?:ال)?موبايل$", t):
             self.stop()
             return "وقفت ربط الموبايل. الأجهزة المربوطة بتفضل محفوظة لحد ما تفصلها.", True
+        m_scope = re.match(r"^(?:فعل|فعّل|اسمح)\s+(?:صلاحيه\s+)?التحكم\s+(?:ل(?:ل)?|على)\s*(?:(?:ال)?موبايل|(?:ال)?جهاز)\s+(.+)$", t)
+        if m_scope:
+            try:
+                updated = self.set_device_scope(m_scope.group(1).strip(), "pc:control", True)
+            except ValueError as error:
+                return str(error), False
+            return f"فعّلت صلاحية التحكم في الكمبيوتر للجهاز {updated['name']} فقط. الصلاحيات: {', '.join(updated['scopes'])}.", True
+        m_scope = re.match(r"^(?:وقف|اقفل|عطل|امنع)\s+(?:صلاحيه\s+)?التحكم\s+(?:ل(?:ل)?|على)\s*(?:(?:ال)?موبايل|(?:ال)?جهاز)\s+(.+)$", t)
+        if m_scope:
+            try:
+                updated = self.set_device_scope(m_scope.group(1).strip(), "pc:control", False)
+            except ValueError as error:
+                return str(error), False
+            return f"أوقفت صلاحية التحكم للجهاز {updated['name']} فقط.", True
         if re.match(r"^فعل\s+(?:ال)?تحكم\s+(?:في|ف)\s+(?:ال)?(?:كمبيوتر|جهاز|لابتوب)\s+(?:من|عن\s+طريق)\s+(?:ال)?موبايل$", t):
             self.set_pc_control(True)
-            return ("فعّلت التحكم في الكمبيوتر من الموبايل المربوط: قفل الشاشة، الصوت، الميديا، فتح التطبيقات، لقطة الشاشة، "
-                    "والإطفاء/الريستارت بتأكيد مرتين. لقفله: «وقف التحكم في الكمبيوتر من الموبايل»."), True
+            return ("فعّلت مفتاح التحكم العام من الموبايل. يجب منح صلاحية pc:control لكل جهاز على حدة "
+                    "باستخدام الأمر: فعّل صلاحية التحكم للموبايل <اسم الجهاز>. "
+                    "لقفل كل الأجهزة: «وقف التحكم في الكمبيوتر من الموبايل»."), True
         if re.match(r"^(?:وقف|اقفل|عطل)\s+(?:ال)?تحكم\s+(?:في|ف)\s+(?:ال)?(?:كمبيوتر|جهاز|لابتوب)\s+(?:من|عن\s+طريق)\s+(?:ال)?موبايل$", t):
             self.set_pc_control(False)
             return "قفلت التحكم في الكمبيوتر من الموبايل.", True
@@ -533,24 +608,35 @@ class _Handler(BaseHTTPRequestHandler):
             if device is None:
                 return self._send(401, {"error": "غير مصرّح. اربط الجهاز من جديد."})
             if method == "POST" and route == "/v1/chat":
+                self.mgr._require_device_scope(device, "chat")
                 body = self._body(MAX_BODY_IMAGES)
                 answer = self.mgr.chat(device, body.get("text", ""), mode=body.get("mode", "chat"),
                                        images=body.get("images"), history=body.get("history"),
                                        profile=body.get("profile", ""))
                 return self._send(200, {"reply": answer})
             if method == "GET" and route == "/v1/history":
+                self.mgr._require_device_scope(device, "history")
                 limit = int((parse_qs(url.query).get("limit") or ["50"])[0])
                 return self._send(200, {"messages": self.mgr.history(device["id"], limit)})
+            if method == "GET" and route == "/v1/device/permissions":
+                return self._send(200, self.mgr.device_permissions(device))
             if method == "GET" and route == "/v1/memory":
+                self.mgr._require_device_scope(device, "memory:read")
                 return self._send(200, {"facts": list(self.mgr.h["facts"]())})
             if method == "POST" and route == "/v1/memory":
+                self.mgr._require_device_scope(device, "memory:write")
                 return self._send(200, {"message": self.mgr.h["add_fact"](str(self._body().get("fact", "")))})
             if method == "POST" and route == "/v1/memory/delete":
+                self.mgr._require_device_scope(device, "memory:write")
                 return self._send(200, {"message": self.mgr.h["delete_fact"](str(self._body().get("keyword", "")))})
             if method == "GET" and route == "/v1/pc/status":
-                return self._send(200, {"enabled": self.mgr.pc_control, "macs": mac_addresses() if self.mgr.pc_control else []})
+                allowed = "pc:control" in self.mgr._device_scopes(device)
+                return self._send(200, {"enabled": self.mgr.pc_control and allowed,
+                                        "global_enabled": self.mgr.pc_control,
+                                        "device_allowed": allowed,
+                                        "macs": mac_addresses() if self.mgr.pc_control and allowed else []})
             if method == "POST" and route == "/v1/pc":
-                return self._send(200, self.mgr.pc_action(self._body(MAX_BODY_PC)))
+                return self._send(200, self.mgr.pc_action(self._body(MAX_BODY_PC), device=device))
             if method == "POST" and route == "/v1/unpair":
                 self.mgr.revoke(device["id"])
                 return self._send(200, {"ok": True})

@@ -140,11 +140,17 @@ def env(tmp_path):
 
 def test_disabled_by_default_then_enabled_by_pc_command(env):
     mgr, api, base, tok = env
-    assert call(base, "GET", "/v1/pc/status", token=tok) == (200, {"enabled": False, "macs": []})
+    assert call(base, "GET", "/v1/pc/status", token=tok) == (
+        200, {"enabled": False, "global_enabled": False, "device_allowed": False, "macs": []}
+    )
     s, d = call(base, "POST", "/v1/pc", {"action": "lock"}, tok)
     assert s == 403 and "مقفول" in d["error"] and not api.calls
     reply, changed = mgr.handle_command("فعّل التحكم في الكمبيوتر من الموبايل")
-    assert changed and "فعّلت" in reply
+    assert changed and "مفتاح التحكم العام" in reply
+    s, d = call(base, "POST", "/v1/pc", {"action": "lock"}, tok)
+    assert s == 403 and "صلاحية" in d["error"] and not api.calls
+    reply, changed = mgr.handle_command("فعّل صلاحية التحكم للموبايل m")
+    assert changed and "فعّلت صلاحية التحكم" in reply
     s, d = call(base, "POST", "/v1/pc", {"action": "lock"}, tok)
     assert s == 200 and d["ok"] and api.calls == [("lock",)]
     mgr.handle_command("وقف التحكم في الكمبيوتر من الموبايل")
@@ -155,6 +161,8 @@ def test_requires_pairing_and_validates(env):
     mgr, api, base, tok = env
     mgr.set_pc_control(True)
     assert call(base, "POST", "/v1/pc", {"action": "lock"})[0] == 401
+    assert call(base, "POST", "/v1/pc", {"action": "lock"}, tok)[0] == 403
+    mgr.set_device_scope("m", "pc:control", True)
     assert call(base, "POST", "/v1/pc", {"action": "format_c"}, tok)[0] == 400
     s, d = call(base, "POST", "/v1/pc", {"action": "restart"}, tok)
     assert s == 200 and d["needs_confirm"] and not api.calls
@@ -164,3 +172,89 @@ def test_setting_persists(tmp_path):
     m = L.LinkManager(tmp_path, {"chat": lambda *a: ""}, port=0, host="127.0.0.1")
     m.set_pc_control(True)
     assert L.LinkManager(tmp_path, {"chat": lambda *a: ""}, port=0, host="127.0.0.1").pc_control is True
+
+
+def test_pairing_assigns_minimum_scopes_and_never_grants_pc_control(env):
+    mgr, api, base, tok = env
+    status, permissions = call(base, "GET", "/v1/device/permissions", token=tok)
+    assert status == 200
+    assert permissions["scopes"] == ["chat", "history", "memory:read", "memory:write"]
+    assert "pc:control" not in permissions["scopes"]
+    listed = mgr.devices()
+    assert listed[0]["scopes"] == permissions["scopes"]
+    assert "token_hash" not in listed[0]
+
+
+def test_memory_permissions_are_independent_per_device(env):
+    mgr, api, base, tok = env
+    assert call(base, "GET", "/v1/memory", token=tok)[0] == 200
+    mgr.set_device_scope("m", "memory:read", False)
+    assert call(base, "GET", "/v1/memory", token=tok)[0] == 403
+    assert call(base, "POST", "/v1/memory", {"fact": "اختبار"}, tok)[0] == 200
+    mgr.set_device_scope("m", "memory:write", False)
+    assert call(base, "POST", "/v1/memory", {"fact": "اختبار"}, tok)[0] == 403
+    assert call(base, "POST", "/v1/memory/delete", {"keyword": "اختبار"}, tok)[0] == 403
+
+
+def test_pc_control_is_per_device_even_when_global_switch_is_enabled(tmp_path):
+    pc, api, _ = make()
+    mgr = L.LinkManager(
+        tmp_path,
+        {"chat": lambda t, h: "ok", "facts": lambda: [], "add_fact": lambda f: "", "delete_fact": lambda k: "", "pc": pc.run},
+        port=0, host="127.0.0.1",
+    )
+    mgr.start()
+    mgr.set_pc_control(True)
+    tokens = []
+    for name in ("phone-a", "phone-b"):
+        info = mgr.new_pairing()
+        status, payload = call(f"http://127.0.0.1:{mgr.port}", "POST", "/v1/pair", {"code": info["code"], "device_name": name})
+        assert status == 200
+        tokens.append(payload["token"])
+    base = f"http://127.0.0.1:{mgr.port}"
+    mgr.set_device_scope("phone-a", "pc:control", True)
+    assert call(base, "POST", "/v1/pc", {"action": "lock"}, tokens[0])[0] == 200
+    assert call(base, "POST", "/v1/pc", {"action": "lock"}, tokens[1])[0] == 403
+    mgr.stop()
+
+
+def test_legacy_device_scope_migration_keeps_safe_features_but_not_pc(tmp_path):
+    mgr = L.LinkManager(tmp_path, {"chat": lambda *a: "ok"}, port=0, host="127.0.0.1")
+    token = "legacy-device-token"
+    device = {
+        "id": "legacy01",
+        "name": "legacy",
+        "token_hash": L._hash(token),
+        "created": "2026-01-01T00:00:00",
+        "last_seen": "2026-01-01T00:00:00",
+    }
+    mgr._save_devices([device])
+    migrated = mgr.auth(token)
+    assert migrated["scopes"] == sorted(L.DEFAULT_DEVICE_SCOPES)
+    assert "pc:control" not in migrated["scopes"]
+
+
+def test_duplicate_device_names_require_id_for_scope_changes(tmp_path):
+    mgr = L.LinkManager(tmp_path, {}, port=0, host="127.0.0.1")
+    base = {"name": "same", "token_hash": "x", "created": "t", "last_seen": "t", "scopes": sorted(L.DEFAULT_DEVICE_SCOPES)}
+    mgr._save_devices([{**base, "id": "a"}, {**base, "id": "b"}])
+    with pytest.raises(ValueError, match="مكرر"):
+        mgr.set_device_scope("same", "pc:control", True)
+    assert mgr.set_device_scope("a", "pc:control", True)["id"] == "a"
+
+
+def test_pc_action_requires_device_identity_even_when_global_switch_is_on(tmp_path):
+    mgr = L.LinkManager(tmp_path, {"pc": lambda *a, **k: {"ok": True}}, port=0, host="127.0.0.1")
+    mgr.set_pc_control(True)
+    with pytest.raises(PermissionError, match="هوية الجهاز"):
+        mgr.pc_action({"action": "lock"}, device=None)
+
+
+def test_owner_can_revoke_per_device_pc_scope_with_command(env):
+    mgr, api, base, tok = env
+    mgr.set_pc_control(True)
+    mgr.set_device_scope("m", "pc:control", True)
+    assert call(base, "POST", "/v1/pc", {"action": "lock"}, tok)[0] == 200
+    reply, changed = mgr.handle_command("وقف صلاحية التحكم للموبايل m")
+    assert changed and "أوقفت صلاحية التحكم" in reply
+    assert call(base, "POST", "/v1/pc", {"action": "lock"}, tok)[0] == 403

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-13T21:50:20.305Z",
+  "generated_at_utc": "2026-12-13T22:01:02.241Z",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,10 +12,10 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "implemented_needs_device_test": 238,
+    "implemented_needs_device_test": 239,
     "needs_setup": 2
   },
-  "total": 240,
+  "total": 241,
   "items": [
     {
       "id": "LOKY-001",
@@ -9089,6 +9089,47 @@
         "تطبيق Android/iOS أصلي متوافق مع بروتوكول VEIO؛ الملفات المرجعية الحالية ليست تطبيقًا جاهزًا."
       ],
       "notes_ar": "الخادم loopback افتراضيًا؛ الاستماع عبر الشبكة يتطلب TLS أو opt-in صريحًا لشبكة RFC1918 خاصة فقط. الوصول البعيد مصمم عبر Tailscale/MagicDNS مع TLS، ولا يُسمح بتعريض المنفذ للإنترنت العام. Device scopes والتطبيقان الأصليان لم يكتملوا."
+    },
+    {
+      "id": "CAP-mobile_device_scopes",
+      "source": "capability",
+      "name": "نطاقات صلاحيات مستقلة لكل جهاز مرتبط",
+      "group": "الأمن والاتصال بين الأجهزة",
+      "systems": [
+        "security_governance",
+        "computer_control",
+        "communication_manager"
+      ],
+      "owner": "security_governance",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "modules/core/integrations/loky_link.py"
+        ],
+        "code_matched_needle": [
+          "DEFAULT_DEVICE_SCOPES",
+          "set_device_scope",
+          "_require_device_scope",
+          "device_permissions"
+        ],
+        "test_files": [
+          "tests/test_pc_remote.py"
+        ],
+        "test_matched_needle": [
+          "test_pairing_assigns_minimum_scopes_and_never_grants_pc_control",
+          "test_pc_control_is_per_device_even_when_global_switch_is_enabled",
+          "test_legacy_device_scope_migration_keeps_safe_features_but_not_pc"
+        ],
+        "capability_label": "نطاقات صلاحيات مستقلة لكل جهاز مرتبط"
+      },
+      "verified_complete": false,
+      "gaps": [
+        "اختبار على عميل Android/iOS حقيقي وتحديث حالة الأذونات في UI دون إعادة تشغيل التطبيق.",
+        "إضافة request signing وnonce/sequence لمنع إعادة تشغيل الطلبات على مستوى التطبيق.",
+        "تقسيم صلاحيات التحكم إلى فئات أدق (ملفات، إدخال، طاقة، شاشة) بعد توصيل واجهة الهاتف."
+      ],
+      "notes_ar": "أضيفت صلاحيات منفصلة chat/history/memory:read/memory:write/pc:control. الاقتران لا يمنح pc:control، ومفتاح التحكم العام لا يكفي وحده، ويمكن منح/سحب صلاحية التحكم لكل جهاز من دردشة سطح المكتب. الأجهزة القديمة تُرحّل إلى صلاحيات الميزات السابقة دون صلاحية التحكم. لم يُشغّل CI بعد."
     }
   ]
 }

@@ -209,15 +209,17 @@
           "tests/test_outbound_guard.py",
           "tests/test_tool_agent_permission_gate.py",
           "tests/test_agent_skills.py",
-          "tests/test_veio_link_transport.py"
+          "tests/test_veio_link_transport.py",
+          "tests/test_pc_remote.py"
         ]
       },
-      "next_step_ar": "اختبار TLS والاقتران على Windows وهاتف فعلي، ثم إضافة Device Scopes وNonce/Sequence لمنع إعادة الطلبات، واستكمال Credential Manager/DPAPI وسياسة ثقة الحزم.",
-      "notes_ar": "توجد موافقات مركزية وتدقيق وحجب أسرار وحارس اتصال. أضيفت طبقة نقل لقناة الهاتف: loopback افتراضي، TLS 1.2+ عند فتحها للشبكة، وHTTP تطويري opt-in للشبكات الخاصة فقط مع منع عناوين Tailscale والعناوين العامة. لا توجد بعد صلاحيات دقيقة مستقلة لكل جهاز أو عميل Android/iOS أصلي، ولا يزال تخزين أسرار Windows/DPAPI وسياسة توقيع الحزم ناقصين.",
+      "next_step_ar": "اختبار TLS والاقتران ونطاقات الأجهزة على Windows وهاتف فعلي؛ ثم إضافة request signing وnonce/sequence وتقسيم صلاحيات الكمبيوتر إلى ملفات وإدخال وطاقة وشاشة، واستكمال DPAPI.",
+      "notes_ar": "توجد موافقات مركزية وتدقيق وحجب أسرار وحارس اتصال. قناة الهاتف محمية loopback افتراضياً وTLS عند فتحها للشبكة. أضيفت Device Scopes مستقلة للشات والسجل وقراءة/كتابة الذاكرة والتحكم؛ لا يمنح pairing صلاحية PC، ومفتاح التحكم العام لا يتجاوز صلاحيات الجهاز. لا تزال حماية replay، تقسيم صلاحيات PC، تطبيق Android/iOS، تخزين Windows DPAPI، وسياسة توقيع الحزم ناقصة.",
       "missing_components_ar": [
-        "نطاقات صلاحيات لكل جهاز (chat/history/memory/files/screen/pc-control) مرتبطة بالبوابة المركزية.",
-        "Nonce/sequence/timestamp لمنع replay وإدارة جلسات وربط/إلغاء الأجهزة على عميل VEIO الأصلي.",
-        "تخزين الأسرار عبر Windows Credential Manager/DPAPI (يحتاج جهاز Windows).",
+        "Request signing + nonce/sequence/timestamp لمنع replay وتدوير مفاتيح الأجهزة.",
+        "تقسيم صلاحيات التحكم إلى ملفات/إدخال/طاقة/شاشة وتوصيلها بعميل الهاتف.",
+        "اختبار TLS والاقتران والصلاحيات على Windows وهاتف فعلي.",
+        "تخزين الأسرار عبر Windows Credential Manager/DPAPI.",
         "سياسة ثقة حزم/إضافات كاملة (تواقيع + أصل الحزمة)."
       ],
       "veio_service_links": [

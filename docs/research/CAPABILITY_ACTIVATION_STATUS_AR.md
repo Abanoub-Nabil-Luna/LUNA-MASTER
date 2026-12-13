@@ -303,3 +303,12 @@ The feature is an explicit, bounded VEIO adaptation; it does not mean the full H
 - أضيف `modules/core/integrations/veio_link_transport.py` وربط بخادم الهاتف في `modules/core/integrations/loky_link.py`. الافتراضي loopback؛ TLS للشبكة؛ HTTP غير المشفر opt-in لشبكة خاصة فقط. انظر `tests/test_veio_link_transport.py`. الحالة: تنفيذ موجود، يحتاج اختبار Windows/هاتف.
 - لا يتم احتساب تطبيق Android أو iOS مكتملًا؛ الموجود في `docs/research/imported/lobsterai-mobile/` مصادر مرجعية جزئية فقط. Device Scopes وanti-replay غير مكتملين.
 - فحوص GitHub Actions لهذه الدفعة انتهت بالفشل دون تفاصيل خطوات/سجلات، ولا يمكن نسب الفشل إلى التغييرات أو اعتباره نجاحًا؛ يجب إعادة تشغيل CI عند توفر سجل قابل للقراءة.
+
+
+## تحديث 13 ديسمبر 2026 — صلاحيات الهاتف
+
+- تم ربط نطاقات صلاحيات لكل جهاز: الشات، السجل، قراءة الذاكرة، كتابة الذاكرة، والتحكم بالكمبيوتر.
+- اقتران الهاتف لا يمنح صلاحية التحكم؛ على المالك منحها لكل جهاز بشكل منفصل.
+- الأجهزة القديمة تحتفظ بقدرات الشات/السجل/الذاكرة دون ترقية صلاحية التحكم.
+- الملفات المعدلة/المضافة: `modules/core/integrations/loky_link.py` و`tests/test_pc_remote.py`.
+- الحالة: تنفيذ موجود يحتاج اختباراً حقيقياً على Windows وعميل هاتف؛ حماية replay والتقسيم الأدق للصلاحيات لم يكتمل.
