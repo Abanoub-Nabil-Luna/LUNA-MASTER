@@ -145,6 +145,48 @@ def test_agent_rejects_attachment_outside_approved_user_roots(tmp_path):
     assert projects.get_project(project["id"])["attachments"] == []
 
 
+def test_agent_rejects_environment_files_and_application_state_directories(tmp_path):
+    agent, projects, _artifacts, allowed_root = make_agent(tmp_path)
+    project = projects.create_project("Protected inputs")
+    env_file = allowed_root / ".env.local"
+    env_file.write_text("TOKEN=not-for-import", encoding="utf-8")
+    protected_dir = allowed_root / ".git"
+    protected_dir.mkdir()
+    git_config = protected_dir / "config"
+    git_config.write_text("[core]\n", encoding="utf-8")
+
+    for source in (env_file, git_config):
+        output, ok = agent._call_tool(
+            "add_project_attachment",
+            {"project_id": project["id"], "file_path": str(source)},
+        )
+        assert not ok
+    assert projects.get_project(project["id"])["attachments"] == []
+
+
+def test_agent_rejects_symlinked_parent_folder(tmp_path):
+    import pytest
+
+    agent, projects, _artifacts, allowed_root = make_agent(tmp_path)
+    project = projects.create_project("No symlink parents")
+    real_dir = allowed_root / "real"
+    real_dir.mkdir()
+    source = real_dir / "notes.txt"
+    source.write_text("safe", encoding="utf-8")
+    alias = allowed_root / "alias"
+    try:
+        alias.symlink_to(real_dir, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("directory symlink creation is unavailable on this platform")
+
+    output, ok = agent._call_tool(
+        "add_project_attachment",
+        {"project_id": project["id"], "file_path": str(alias / "notes.txt")},
+    )
+    assert not ok
+    assert projects.get_project(project["id"])["attachments"] == []
+
+
 def test_agent_can_create_read_update_and_restore_artifacts(tmp_path):
     agent, projects, artifacts, _allowed_root = make_agent(tmp_path)
     project = projects.create_project("Research")
@@ -200,6 +242,33 @@ def test_agent_cannot_overwrite_artifact_from_stale_version(tmp_path):
     )
     assert not ok
     assert artifacts.get_artifact(artifact["id"])["content"] == "v2"
+
+
+def test_workspace_artifact_tool_accepts_boolean_strings_without_inverting_state(tmp_path):
+    agent, _projects, artifacts, _allowed_root = make_agent(tmp_path)
+    artifact = artifacts.create_artifact("Boolean archive", "text", "content")
+
+    output, ok = agent._call_tool(
+        "archive_workspace_artifact",
+        {"artifact_id": artifact["id"], "archived": "true"},
+    )
+    assert ok
+    assert artifacts.list_artifacts() == []
+
+    output, ok = agent._call_tool(
+        "list_workspace_artifacts",
+        {"include_archived": "true"},
+    )
+    assert ok
+    import json
+    assert json.loads(output)["count"] == 1
+
+    output, ok = agent._call_tool(
+        "archive_workspace_artifact",
+        {"artifact_id": artifact["id"], "archived": "false"},
+    )
+    assert ok
+    assert len(artifacts.list_artifacts()) == 1
 
 
 def test_workspace_tools_fail_closed_when_stores_are_unavailable(tmp_path):
