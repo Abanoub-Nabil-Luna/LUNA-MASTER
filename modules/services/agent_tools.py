@@ -108,7 +108,7 @@ def _luna_course_progress_store():
 def _luna_browser_session_registry():
     global _LUNA_BROWSER_SESSIONS
     if _LUNA_BROWSER_SESSIONS is None:
-        from luna_browser_sessions import BrowserSessionRegistry
+        from agents.luna_browser_sessions import BrowserSessionRegistry
 
         def create_browser_agent(profile_dir):
             from loky_browser_agent import LUNABrowserAgent
