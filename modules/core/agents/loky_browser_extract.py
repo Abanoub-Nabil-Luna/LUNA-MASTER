@@ -13,6 +13,8 @@ import re
 from typing import Any, Mapping
 from urllib.parse import urlsplit
 
+from modules.foundation.secrets import TOKEN_PATTERNS
+
 MAX_ARTICLE_CHARS = 12_000
 MAX_RECORDS = 100
 MAX_FIELDS = 12
@@ -20,10 +22,9 @@ MAX_SELECTOR_CHARS = 180
 MAX_FIELD_CHARS = 240
 MAX_JSON_CHARS = 24_000
 
+# المصدر الوحيد لأنماط التوكينات هو foundation.secrets (حارس المعمارية).
 _SECRET_VALUE = re.compile(
-    r"(?:\bsk-[A-Za-z0-9_-]{16,}\b|\bgsk_[A-Za-z0-9_-]{16,}\b|"
-    r"\bghp_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b|"
-    r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b|\bAKIA[0-9A-Z]{16}\b)",
+    "|".join(pattern.pattern for _, pattern in TOKEN_PATTERNS),
     re.IGNORECASE,
 )
 _SECRET_ASSIGNMENT = re.compile(
@@ -384,14 +385,23 @@ def extract_structured_page(
         raise BrowserExtractionError("محدد CSS غير صالح أو تعذر استخراج السجلات.")
     items = []
     raw_items = result.get("items") if isinstance(result.get("items"), list) else []
+    attribute_by_field = {
+        str(spec.get("name", "")): str(spec.get("attribute", ""))
+        for spec in field_specs
+    }
     for raw in raw_items[:row_limit]:
         if not isinstance(raw, dict):
             continue
-        items.append({
-            str(key): _redact_text(value, limit=MAX_FIELD_CHARS)
-            for key, value in list(raw.items())[:MAX_FIELDS]
-            if _FIELD_NAME.fullmatch(str(key))
-        })
+        record = {}
+        for key, value in list(raw.items())[:MAX_FIELDS]:
+            name = str(key)
+            if not _FIELD_NAME.fullmatch(name):
+                continue
+            if attribute_by_field.get(name, "") in {"href", "src"}:
+                record[name] = _safe_page_url(value)
+            else:
+                record[name] = _redact_text(value, limit=MAX_FIELD_CHARS)
+        items.append(record)
     response = {
         "page_title": _redact_text(result.get("page_title", ""), limit=220),
         "source_url": _safe_page_url(getattr(page, "url", "")),

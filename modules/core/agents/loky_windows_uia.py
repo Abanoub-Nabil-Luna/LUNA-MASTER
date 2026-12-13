@@ -177,11 +177,12 @@ class LUNAWindowsUIInspector:
             )
         except WindowsTreeError as exc:
             if "غير فريد" in str(exc):
-                return json.dumps(
-                    {"error": "ambiguous_title", "title": requested},
-                    ensure_ascii=False,
-                    indent=2,
-                )[:MAX_OUTPUT]
+                payload: dict[str, Any] = {
+                    "error": "ambiguous_title",
+                    "title": requested,
+                    "matches": list(getattr(exc, "matches", None) or []),
+                }
+                return json.dumps(payload, ensure_ascii=False, indent=2)[:MAX_OUTPUT]
             if "لم أجد نافذة" in str(exc):
                 return "لم أجد نافذة ظاهرة بعنوان مطابق. استخدم windows_ui_list لعرض العناوين."
             raise WindowsUIAError(str(exc)) from None

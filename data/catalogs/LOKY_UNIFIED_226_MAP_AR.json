@@ -3325,7 +3325,7 @@
         "action_tool_layer"
       ],
       "owner": "action_tool_layer",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "id": "CAP-image_video_analysis",

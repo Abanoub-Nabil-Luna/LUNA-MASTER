@@ -1,0 +1,13 @@
+# -*- coding: utf-8 -*-
+"""طبقة توافق (مجال safety): التنفيذ الحقيقي في safety/veio_command_risk.py.
+
+هذا الملف ليس غلافًا بالنسخ بل توجيه وحدة: الاسم المسطّح
+`veio_command_risk` يُسجَّل في sys.modules ليكون هو كائن وحدة التنفيذ نفسه — فتبقى
+الهوية والحالة و`__doc__` و`monkeypatch.setattr` تعمل كما لو كان الملف
+في مكانه الأصلي، بلا أي ازدواج.
+"""
+import importlib
+import sys
+
+_impl = importlib.import_module('safety.veio_command_risk')
+sys.modules[__name__] = _impl

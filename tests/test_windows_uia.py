@@ -39,6 +39,9 @@ class FakeControl:
     def is_enabled(self):
         return True
 
+    def children(self):
+        return []
+
 
 class FakeWindow(FakeControl):
     def __init__(self, title, controls=None):
@@ -48,6 +51,9 @@ class FakeWindow(FakeControl):
 
     def window_text(self):
         return self._title
+
+    def children(self):
+        return self._controls
 
     def descendants(self):
         return self._controls
@@ -117,12 +123,12 @@ def test_inspect_window_omits_edit_and_text_values_and_never_invokes_controls(ui
     assert result["controls"][0]["automation_id"] == "saveButton"
     assert result["controls"][1]["name"] == ""
     assert result["controls"][2]["name"] == ""
-    assert result["controls"][3]["name"] == "[redacted sensitive label]"
+    assert result["controls"][3]["name"] == "[نص حساس محجوب]"
     serialized = json.dumps(result)
     assert "customer@example.com" not in serialized
     assert "My private document text" not in serialized
     assert approvals[0][0] == "windows_ui_inspect"
-    assert desktop.window_calls == [{"title": "LUNA Settings", "visible_only": True}]
+    assert desktop.window_calls == []
     assert all(not control.invoked for control in controls)
 
 

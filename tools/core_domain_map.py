@@ -60,6 +60,8 @@ OVERRIDES = {
     'luna_system_diagnostics': 'foundation',
     'luna_retention': 'memory',        # سياسة احتفاظ بيانات الذاكرة
     'loky_safety_net': 'safety',
+    'veio_command_risk': 'safety',   # مصنّف خطورة أوامر — باب أمان لا محرك
+    'loky_browser_extract': 'agents',  # أداة استخراج تصفح تابعة لوكيل المتصفح
 }
 
 

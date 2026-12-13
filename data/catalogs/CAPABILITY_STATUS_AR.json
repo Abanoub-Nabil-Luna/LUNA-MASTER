@@ -1,9 +1,9 @@
 {
   "total": 77,
   "counts": {
-    "ready": 74,
+    "ready": 75,
     "partial": 0,
-    "needs_setup": 3
+    "needs_setup": 2
   },
   "features": [
     {
@@ -232,7 +232,7 @@
       "key": "format_conversion",
       "label": "تحويل صيغ الملفات",
       "group": "الملفات والمحتوى",
-      "state": "needs_setup"
+      "state": "ready"
     },
     {
       "key": "image_video_analysis",

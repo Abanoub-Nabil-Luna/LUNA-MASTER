@@ -14,6 +14,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
+from modules.foundation.secrets import TOKEN_PATTERNS
+
 _APPS = {
     "word": ("Word.Application", "Documents"),
     "excel": ("Excel.Application", "Workbooks"),
@@ -26,10 +28,13 @@ _MAX_COLUMNS = 12
 _MAX_SLIDES = 25
 _MAX_SHAPES_PER_SLIDE = 20
 
+# المصدر الوحيد لأنماط التوكينات هو foundation.secrets (حارس المعمارية)؛
+# النمط الثاني أنماط سياق (كلمة مفتاحية ثم قيمة) وليس توكينًا بصيغة معروفة.
 _SECRET_PATTERNS = (
-    re.compile(r"\b(?:sk-[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,}|"
-               r"ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
-               r"xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b"),
+    re.compile(
+        "|".join(pattern.pattern for _, pattern in TOKEN_PATTERNS),
+        re.IGNORECASE,
+    ),
     re.compile(r"(?i)\b(password|passwd|passcode|client_secret|access_token|"
                r"refresh_token|api_key|authorization)\s*[:=]\s*[^\s,;]+"),
 )
@@ -381,7 +386,7 @@ class WindowsOfficeBridge:
                 slide.Shapes.Placeholders(2).TextFrame.TextRange.Text = content
             except Exception:
                 raise OfficeAutomationError("تعذر إضافة شريحة إلى العرض المفتوح.") from None
-        return "تمت إضافة الشريحة إلى العرض في الذاكرة؛ لم يتم حفظ الملف على القرص."
+        return "تمت إضافة الشريحة إلى العرض في الذاكرة؛ لم يتم حفظه على القرص."
 
     def save_open_document(self, app: str, document_name: str) -> str:
         normalized = _normalize_app(app)

@@ -65,7 +65,7 @@ FEATURES: dict[str, dict[str, str]] = {
     "project_analysis": {"label": "تحليل المشروعات والأكواد", "group": "الملفات والمحتوى", "state": "ready"},
     "local_file_search": {"label": "البحث المحلي عن الملفات", "group": "الملفات والمحتوى", "state": "ready"},
     "file_creation": {"label": "إنشاء وتعديل الملفات", "group": "الملفات والمحتوى", "state": "ready"},
-    "format_conversion": {"label": "تحويل صيغ الملفات", "group": "الملفات والمحتوى", "state": "needs_setup"},
+    "format_conversion": {"label": "تحويل صيغ الملفات", "group": "الملفات والمحتوى", "state": "ready"},
     "image_video_analysis": {"label": "تحليل الصور والفيديو", "group": "الملفات والمحتوى", "state": "ready"},
     # Proactive
     "reminders": {"label": "التذكيرات والتنبيهات", "group": "الاستقلالية والمبادرة", "state": "ready"},
@@ -876,7 +876,12 @@ class ScreenReader:
 
 
 class FormatConverter:
-    """Local LibreOffice conversion with an allowlist and collision-safe publishing."""
+    """Local conversion with an allowlist and collision-safe publishing.
+
+    Lightweight VEIO-native path first (existing required deps only: docx,
+    openpyxl, pypdf, Pillow, reportlab), LibreOffice fallback for the rest.
+    """
+
     FORMATS = {
         "pdf": "pdf",
         "docx": "docx",
@@ -891,9 +896,235 @@ class FormatConverter:
         "odp": "odp",
     }
 
+    NATIVE_MAX_INPUT_BYTES = 8 * 1024 * 1024
+    NATIVE_MAX_TEXT_CHARS = 1_000_000
+    NATIVE_MAX_TABLE_ROWS = 10_000
+    NATIVE_MAX_TABLE_COLS = 100
+    NATIVE_MAX_PDF_PAGES = 200
+    NATIVE_IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".bmp")
+    NATIVE_TEXT_SUFFIXES = (".txt", ".md")
+
+    class NativeUnavailable(Exception):
+        """The lightweight path cannot serve this pair; caller falls back."""
+
     @classmethod
     def supported_formats(cls) -> tuple[str, ...]:
         return tuple(cls.FORMATS)
+
+    @classmethod
+    def _is_native_pair(cls, path: Path, target_format: str) -> bool:
+        suffix = path.suffix.lower()
+        if target_format == "pdf" and suffix in cls.NATIVE_IMAGE_SUFFIXES:
+            return True
+        if target_format == "pdf" and suffix in cls.NATIVE_TEXT_SUFFIXES:
+            return True
+        if target_format == "docx" and suffix in cls.NATIVE_TEXT_SUFFIXES:
+            return True
+        if target_format == "txt" and suffix in (".docx", ".pdf", ".html", ".htm"):
+            return True
+        if target_format == "xlsx" and suffix == ".csv":
+            return True
+        if target_format == "csv" and suffix == ".xlsx":
+            return True
+        return False
+
+    @classmethod
+    def _native_input(cls, path: Path, target_format: str) -> Path:
+        try:
+            if path.stat().st_size > cls.NATIVE_MAX_INPUT_BYTES:
+                raise ValueError(
+                    f"حجم الملف أكبر من حد المسار الخفيف "
+                    f"({cls.NATIVE_MAX_INPUT_BYTES // (1024 * 1024)} ميجابايت)."
+                )
+        except OSError as exc:
+            raise cls.NativeUnavailable(str(exc)) from None
+        return path
+
+    @staticmethod
+    def _read_text_capped(path: Path) -> str:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        return text[:FormatConverter.NATIVE_MAX_TEXT_CHARS]
+
+    @staticmethod
+    def _markdown_to_docx_paragraphs(doc: Any, text: str) -> None:
+        for raw_line in text.splitlines():
+            line = raw_line.rstrip()
+            if not line.strip():
+                continue
+            heading = re.match(r"^(#{1,6})\s+(.*)$", line)
+            if heading:
+                doc.add_heading(heading.group(2).strip(), level=min(len(heading.group(1)), 4))
+            elif re.match(r"^[-•*]\s+", line.strip()):
+                doc.add_paragraph(re.sub(r"^[-•*]\s+", "", line.strip()), style="List Bullet")
+            else:
+                doc.add_paragraph(line)
+
+    @classmethod
+    def _convert_native(cls, path: Path, target_format: str, output: Path) -> None:
+        suffix = path.suffix.lower()
+        try:
+            if target_format == "pdf" and suffix in cls.NATIVE_IMAGE_SUFFIXES:
+                from PIL import Image
+                with Image.open(path) as image:
+                    converted = image.convert("RGB") if image.mode not in ("RGB", "L") else image
+                    converted.save(output, "PDF", resolution=150.0)
+            elif target_format == "docx" and suffix in cls.NATIVE_TEXT_SUFFIXES:
+                import docx
+                document = docx.Document()
+                cls._markdown_to_docx_paragraphs(document, cls._read_text_capped(path))
+                document.save(output)
+            elif target_format == "txt" and suffix == ".docx":
+                import docx
+                document = docx.Document(str(path))
+                parts = [p.text for p in document.paragraphs if p.text.strip()]
+                parts += [
+                    cell.text for table in document.tables for row in table.rows for cell in row.cells
+                    if cell.text.strip()
+                ]
+                output.write_text("\n".join(parts)[: cls.NATIVE_MAX_TEXT_CHARS], encoding="utf-8")
+            elif target_format == "txt" and suffix in (".html", ".htm"):
+                from html.parser import HTMLParser
+
+                class _TextExtractor(HTMLParser):
+                    SKIP = {"script", "style"}
+                    def __init__(self) -> None:
+                        super().__init__(convert_charrefs=True)
+                        self.parts: list[str] = []
+                        self._skip_depth = 0
+                    def handle_starttag(self, tag, attrs):
+                        if tag in self.SKIP:
+                            self._skip_depth += 1
+                    def handle_endtag(self, tag):
+                        if tag in self.SKIP and self._skip_depth:
+                            self._skip_depth -= 1
+                    def handle_data(self, data):
+                        if not self._skip_depth and data.strip():
+                            self.parts.append(data.strip())
+
+                parser = _TextExtractor()
+                parser.feed(cls._read_text_capped(path))
+                output.write_text("\n".join(parser.parts)[: cls.NATIVE_MAX_TEXT_CHARS], encoding="utf-8")
+            elif target_format == "txt" and suffix == ".pdf":
+                from pypdf import PdfReader
+                reader = PdfReader(str(path))
+                parts = []
+                for page in reader.pages[: cls.NATIVE_MAX_PDF_PAGES]:
+                    parts.append(page.extract_text() or "")
+                output.write_text("\n".join(parts)[: cls.NATIVE_MAX_TEXT_CHARS], encoding="utf-8")
+            elif target_format == "xlsx" and suffix == ".csv":
+                import csv as csv_module
+                from openpyxl import Workbook
+                with path.open(encoding="utf-8-sig", errors="replace", newline="") as stream:
+                    rows = list(csv_module.reader(stream))
+                if len(rows) > cls.NATIVE_MAX_TABLE_ROWS:
+                    raise ValueError(f"عدد الصفوف أكبر من {cls.NATIVE_MAX_TABLE_ROWS}.")
+                workbook = Workbook()
+                sheet = workbook.active
+                for row in rows[: cls.NATIVE_MAX_TABLE_ROWS]:
+                    sheet.append([cell[:1000] for cell in row[: cls.NATIVE_MAX_TABLE_COLS]])
+                workbook.save(output)
+            elif target_format == "csv" and suffix == ".xlsx":
+                import csv as csv_module
+                from openpyxl import load_workbook
+                workbook = load_workbook(str(path), read_only=True, data_only=True)
+                sheet = workbook.active
+                with output.open("w", encoding="utf-8-sig", newline="") as stream:
+                    writer = csv_module.writer(stream)
+                    for index, row in enumerate(sheet.iter_rows(values_only=True)):
+                        if index >= cls.NATIVE_MAX_TABLE_ROWS:
+                            break
+                        writer.writerow(["" if cell is None else str(cell)[:1000] for cell in row[: cls.NATIVE_MAX_TABLE_COLS]])
+                workbook.close()
+            elif target_format == "pdf" and suffix in cls.NATIVE_TEXT_SUFFIXES:
+                from loky_media_study_tools import _font_pairs, _parse_blocks, _shape_arabic
+                from reportlab.lib import colors
+                from reportlab.lib.enums import TA_CENTER, TA_RIGHT
+                from reportlab.lib.pagesizes import A4
+                from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+                from reportlab.lib.units import mm
+                from reportlab.pdfbase import pdfmetrics
+                from reportlab.pdfbase.ttfonts import TTFont
+                from reportlab.platypus import (HRFlowable, Paragraph,
+                                                SimpleDocTemplate, Spacer)
+
+                font_name = bold_name = "Helvetica"
+                for regular, bold in _font_pairs(path.parent):
+                    try:
+                        pdfmetrics.registerFont(TTFont("VEIOConvert", str(regular)))
+                        font_name = bold_name = "VEIOConvert"
+                        if bold:
+                            try:
+                                pdfmetrics.registerFont(TTFont("VEIOConvertBold", str(bold)))
+                                bold_name = "VEIOConvertBold"
+                            except Exception:
+                                pass
+                        break
+                    except Exception:
+                        continue
+
+                styles = getSampleStyleSheet()
+                body = ParagraphStyle("VEIOCvtBody", parent=styles["BodyText"],
+                                      fontName=font_name, fontSize=10.5, leading=17,
+                                      alignment=TA_RIGHT, spaceAfter=5)
+                heading = ParagraphStyle("VEIOCvtHead", parent=styles["Heading2"],
+                                         fontName=bold_name, fontSize=14, leading=21,
+                                         alignment=TA_RIGHT, spaceBefore=10, spaceAfter=6)
+                import html as html_module
+                story: list[Any] = []
+                for kind, content in _parse_blocks(cls._read_text_capped(path)):
+                    if kind == "space":
+                        story.append(Spacer(1, 6))
+                    elif kind == "hr":
+                        story.append(HRFlowable(width="100%", thickness=0.5))
+                    elif kind.startswith("h"):
+                        story.append(Paragraph(html_module.escape(_shape_arabic(str(content))), heading))
+                    elif kind == "code":
+                        story.append(Paragraph(html_module.escape(str(content)), body))
+                    elif kind == "table":
+                        for row in content[: cls.NATIVE_MAX_TABLE_ROWS]:
+                            story.append(Paragraph(
+                                html_module.escape(_shape_arabic(" | ".join(str(c) for c in row))),
+                                body))
+                    else:
+                        story.append(Paragraph(html_module.escape(_shape_arabic(str(content))), body))
+                document = SimpleDocTemplate(
+                    str(output), pagesize=A4,
+                    leftMargin=18 * mm, rightMargin=18 * mm,
+                    topMargin=16 * mm, bottomMargin=16 * mm,
+                    title=path.stem[:120],
+                )
+                document.build(story)
+            else:
+                raise cls.NativeUnavailable("زوج التحويل غير مغطى بالمسار الخفيف.")
+        except cls.NativeUnavailable:
+            raise
+        except ImportError as exc:
+            raise cls.NativeUnavailable(f"مكتبة ناقصة: {exc}") from None
+        except Exception as exc:
+            raise cls.NativeUnavailable(
+                f"تعذر التحويل الخفيف: {type(exc).__name__}: {str(exc)[:300]}"
+            ) from None
+
+    @staticmethod
+    def _publish_atomically(generated: Path, output: Path) -> None:
+        try:
+            os.link(generated, output)
+        except FileExistsError:
+            raise FileExistsError(f"ملف الوجهة ظهر أثناء التحويل ولن أستبدله: {output}") from None
+        except OSError:
+            try:
+                fd = os.open(str(output), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            except FileExistsError:
+                raise FileExistsError(f"ملف الوجهة موجود بالفعل ولن أستبدله: {output}") from None
+            try:
+                with os.fdopen(fd, "wb") as target, generated.open("rb") as source_stream:
+                    shutil.copyfileobj(source_stream, target)
+                    target.flush()
+                    os.fsync(target.fileno())
+            except Exception:
+                try: output.unlink(missing_ok=True)
+                except OSError: pass
+                raise
 
     @classmethod
     def convert(cls, source: str | Path, target_format: str) -> tuple[bool, str]:
@@ -905,12 +1136,27 @@ class FormatConverter:
             return False, "الملف غير موجود."
         if path.suffix.lower().lstrip(".") == target_format:
             return False, f"الملف بالفعل بصيغة {target_format.upper()}."
-        executable = shutil.which("soffice") or shutil.which("libreoffice")
-        if not executable:
-            return False, "تحويل الصيغ يحتاج تثبيت LibreOffice وإضافة soffice إلى PATH."
         output = path.with_suffix("." + target_format)
         if output.exists():
             return False, f"ملف الوجهة موجود بالفعل ولن أستبدله: {output}"
+        if cls._is_native_pair(path, target_format):
+            try:
+                cls._native_input(path, target_format)
+                with tempfile.TemporaryDirectory(prefix="loky_convert_", dir=str(path.parent)) as temp_dir:
+                    staged = Path(temp_dir) / (path.stem + "." + target_format)
+                    cls._convert_native(path, target_format, staged)
+                    if not staged.is_file() or staged.stat().st_size == 0:
+                        raise cls.NativeUnavailable("لم يُنتج المسار الخفيف ملفًا صالحًا.")
+                    try:
+                        cls._publish_atomically(staged, output)
+                    except FileExistsError as exc:
+                        return False, str(exc)
+                return True, f"تم إنشاء: {output} (المسار الخفيف المحلي)"
+            except cls.NativeUnavailable:
+                pass
+        executable = shutil.which("soffice") or shutil.which("libreoffice")
+        if not executable:
+            return False, "تحويل الصيغ يحتاج تثبيت LibreOffice وإضافة soffice إلى PATH."
         try:
             with tempfile.TemporaryDirectory(prefix="loky_convert_", dir=str(path.parent)) as temp_dir:
                 result = subprocess.run(
@@ -922,23 +1168,9 @@ class FormatConverter:
                     detail = (result.stderr or result.stdout or "لم يُنشئ LibreOffice ملفًا صالحًا.").strip()
                     return False, detail[:1000]
                 try:
-                    os.link(generated, output)
-                except FileExistsError:
-                    return False, f"ملف الوجهة ظهر أثناء التحويل ولن أستبدله: {output}"
-                except OSError:
-                    try:
-                        fd = os.open(str(output), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-                    except FileExistsError:
-                        return False, f"ملف الوجهة موجود بالفعل ولن أستبدله: {output}"
-                    try:
-                        with os.fdopen(fd, "wb") as target, generated.open("rb") as source_stream:
-                            shutil.copyfileobj(source_stream, target)
-                            target.flush()
-                            os.fsync(target.fileno())
-                    except Exception:
-                        try: output.unlink(missing_ok=True)
-                        except OSError: pass
-                        raise
+                    cls._publish_atomically(generated, output)
+                except FileExistsError as exc:
+                    return False, str(exc)
             return True, f"تم إنشاء: {output}"
         except subprocess.TimeoutExpired:
             return False, "انتهت مهلة التحويل بعد 120 ثانية."

@@ -24,7 +24,7 @@
 - `loky_vector_memory` — مستورد من خارج core: 1
 - `luna_retention` — مستورد من خارج core: 2
 
-## agents (27 وحدة) — منقول جزئيًا (26/27)
+## agents (29 وحدة) — منقول جزئيًا (28/29)
 
 - `agent_task_lifecycle` — مستورد من خارج core: 3
 - `computer_control` — مستورد من خارج core: 6
@@ -32,6 +32,7 @@
 - `loky_agents` — مستورد من خارج core: 10
 - `loky_automation_planner` — مستورد من خارج core: 2
 - `loky_browser_agent` — مستورد من خارج core: 5
+- `loky_browser_extract` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_browser_use` — مستورد من خارج core: 2
 - `loky_cognition` — مستورد من خارج core: 6
 - `loky_compound_commands` — مستورد من خارج core: 1
@@ -53,6 +54,7 @@
 - `luna_browser_sessions` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `luna_subagents` — مستورد من خارج core: 4
 - `luna_windows_sandbox` — مستورد من خارج core: 6
+- `veio_windows_tree` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## voice (6 وحدة) — منقول بالكامل (6/6)
 
@@ -68,7 +70,7 @@
 - `lok_visual_avatar` — مستورد من خارج core: 2
 - `luna_avatar_display` — مستورد من خارج core: 2
 
-## safety (9 وحدة)
+## safety (10 وحدة)
 
 - `loky_audio_gate` — مستورد من خارج core: 2
 - `loky_chat_audit` — مستورد من خارج core: 2
@@ -79,6 +81,7 @@
 - `loky_thermal_guard` — مستورد من خارج core: 1
 - `luna_gate` — مستورد من خارج core: 27
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
+- `veio_command_risk` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## providers (9 وحدة) — منقول بالكامل (9/9)
 
@@ -154,11 +157,12 @@
 - `veio_proactive_v2` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_task_board` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
-## integrations (13 وحدة)
+## integrations (14 وحدة)
 
 - `loky_extensions` — مستورد من خارج core: 2
 - `loky_file_relations` — مستورد من خارج core: 2
 - `loky_link` — مستورد من خارج core: 3
+- `loky_office_com` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_office_package` — مستورد من خارج core: 2
 - `loky_plugin_runtime` — مستورد من خارج core: 4
 - `loky_plugin_signatures` — مستورد من خارج core: 2

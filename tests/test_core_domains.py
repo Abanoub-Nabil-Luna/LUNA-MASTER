@@ -35,6 +35,7 @@ AGENTS_MODULES = (
     'loky_parallel_agents', 'loky_parallel_solutions', 'loky_pc_remote',
     'loky_temporal_perception', 'loky_windows_native', 'loky_windows_uia',
     'loky_work_sessions', 'luna_agent_teams', 'luna_browser_sessions',
+    'loky_browser_extract', 'veio_windows_tree',
     'luna_subagents', 'luna_windows_sandbox',
 )
 
@@ -97,7 +98,7 @@ FOUNDATION_MODULES = (
 
 INTEGRATIONS_MODULES = (
     'loky_extensions', 'loky_file_relations', 'loky_link',
-    'loky_office_package', 'loky_plugin_runtime',
+    'loky_office_com', 'loky_office_package', 'loky_plugin_runtime',
     'loky_plugin_signatures', 'luna_data_analysis', 'luna_docling',
     'luna_duckdb_analysis', 'luna_file_search', 'luna_google_calendar',
     'luna_integrations', 'luna_oauth',
@@ -107,6 +108,7 @@ SAFETY_MODULES = (
     'loky_audio_gate', 'loky_chat_audit', 'loky_forensics_lab',
     'loky_resource_budgets', 'loky_safety_net', 'loky_source_rights',
     'loky_thermal_guard', 'luna_gate', 'veio_approval_inbox',
+    'veio_command_risk',
 )
 
 UI_SUPPORT_MODULES = (

@@ -292,8 +292,49 @@ def _loky_158(tmp=None, _root=None):
     assert bridge.list_tools()["status"] == "unavailable_needs_setup"
 
 
+def _loky_161(tmp, _root=None):
+    import loky_tutor_engine as tutor
+
+    suite = StudySuite(Path(tmp))
+    engine = tutor.TutorEngine(suite, llm=None)
+    assert engine.available() is False
+    blocked = engine.solve_stepwise("احسب 12 في 3")
+    assert blocked["status"] == "unavailable_needs_model" and blocked["feature"] == "LOKY-161"
+
+    good_payload = (
+        '{"givens": ["12", "3"], "required": "الناتج", '
+        '"steps": [{"explanation": "نضرب 12 في 3", "expression": "12*3", "result": 36}], '
+        '"answer": "36", "hint": "استخدم جدول الضرب"}'
+    )
+    ok_engine = tutor.TutorEngine(suite, llm=lambda messages, **kwargs: good_payload)
+    result = ok_engine.solve_stepwise("احسب 12 في 3")
+    assert result["status"] == "ok" and result["feature"] == "LOKY-161"
+    assert result["steps"][0]["verified"] is True and result["steps"][0]["result"] == 36
+    assert result["failed_steps"] == []
+
+    leak_payload = (
+        '{"givens": [], "required": "الناتج", '
+        '"steps": [{"explanation": "الناتج 36 مباشرة", "expression": "36", "result": 36}], '
+        '"answer": "36", "hint": "الناتج هو 36"}'
+    )
+    leak_engine = tutor.TutorEngine(suite, llm=lambda messages, **kwargs: leak_payload)
+    leaked = leak_engine.solve_stepwise("احسب 12 في 3")
+    assert leaked["hint_replaced"] is True and leaked["leak_reason"]
+    assert leaked["hint"] != "الناتج هو 36"
+
+    bad_engine = tutor.TutorEngine(suite, llm=lambda messages, **kwargs: "ليس JSON إطلاقًا")
+    unparseable = bad_engine.solve_stepwise("احسب 12 في 3")
+    assert unparseable["status"] == "unparseable_model_output"
+
+    broken_engine = tutor.TutorEngine(suite, llm=lambda messages, **kwargs: (_ for _ in ()).throw(RuntimeError("boom")))
+    with pytest.raises(RuntimeError):
+        broken_engine.solve_stepwise("احسب 12 في 3")
+    assert "RuntimeError" in broken_engine.last_llm_error
+
+
 EXERCISES = {
     "LOKY-093": _loky_093,
+    "LOKY-161": _loky_161,
     "LOKY-101": _loky_101,
     "LOKY-110": _loky_110,
     "LOKY-114": _loky_114,

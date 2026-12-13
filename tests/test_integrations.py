@@ -577,6 +577,8 @@ def test_browser_agent_tools_use_luna_central_permission_contract(monkeypatch):
         "browser_reload_page",
         "browser_go_back",
         "browser_go_forward",
+        "browser_extract_article",
+        "browser_extract_structured_data",
     }
     assert all(spec["permission"] == "browser" for spec in specs.values())
     assert all(spec["risk"] == "costly" for spec in specs.values())
@@ -610,7 +612,8 @@ def test_main_keeps_only_local_integrations_in_privacy_mode():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     agent_tools_src = (Path(__file__).resolve().parents[1] / 'modules' / 'services' / 'agent_tools.py').read_text(encoding='utf-8')
     assert "if privacy_local and not spec.get('local_only', False):" in agent_tools_src
-    assert '"browser", "privacy_read"' in main
+    normalized_main = " ".join(main.split())
+    assert '"shell", "browser", "privacy_read"' in normalized_main
 
 
 def test_integration_hub_consumes_one_use_central_approval_before_mcp_io(monkeypatch):

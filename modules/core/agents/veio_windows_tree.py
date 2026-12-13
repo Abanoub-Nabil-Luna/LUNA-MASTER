@@ -11,6 +11,8 @@ import os
 import re
 from typing import Any, Callable
 
+from modules.foundation.secrets import TOKEN_PATTERNS
+
 MAX_WINDOWS = 25
 MAX_NODES = 500
 MAX_DEPTH = 8
@@ -23,14 +25,18 @@ _SENSITIVE = re.compile(
     r"authorization|bearer|credit[\s_-]?card|card[\s_-]?number|cvv|cvc)",
     re.IGNORECASE,
 )
-_SENSITIVE_VALUE = re.compile(
-    r"(?:\bsk-[A-Za-z0-9_-]{16,}\b|\bgsk_[A-Za-z0-9_-]{16,}\b|"
-    r"\bghp_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b|"
-    r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b|\bAKIA[0-9A-Z]{16}\b)",
+# المصدر الوحيد لأنماط التوكينات هو foundation.secrets (حارس المعمارية).
+_SECRET_VALUE = re.compile(
+    "|".join(pattern.pattern for _, pattern in TOKEN_PATTERNS),
+    re.IGNORECASE,
 )
 
 class WindowsTreeError(RuntimeError):
     """Safe, user-facing Windows UIA snapshot error."""
+
+    def __init__(self, message: str, *, matches: list[dict] | None = None) -> None:
+        super().__init__(message)
+        self.matches = matches
 
 def _safe_attr(owner: Any, name: str, default: Any = "") -> Any:
     try:
@@ -41,7 +47,7 @@ def _safe_attr(owner: Any, name: str, default: Any = "") -> Any:
 
 def _safe_text(value: Any, *, limit: int = MAX_LABEL_CHARS) -> str:
     text = str(value or "").strip()
-    if _SENSITIVE.search(text) or _SENSITIVE_VALUE.search(text):
+    if _SENSITIVE.search(text) or _SECRET_VALUE.search(text):
         return "[نص حساس محجوب]"
     return text[:limit]
 
@@ -200,7 +206,22 @@ class WindowsAccessibilityTree:
         if not matches:
             raise WindowsTreeError("لم أجد نافذة ظاهرة بعنوان مطابق.")
         if len(matches) != 1:
-            raise WindowsTreeError("عنوان النافذة غير فريد؛ استخدم عنوانًا أدق.")
+            rows = []
+            for window in matches:
+                info = _safe_attr(window, "element_info", None)
+                try:
+                    process_id = int(_safe_attr(info, "process_id", None))
+                except (TypeError, ValueError):
+                    process_id = None
+                rows.append({
+                    "title": requested,
+                    "process_id": process_id,
+                    "control_type": str(_safe_attr(info, "control_type", "Window"))[:40] or "Window",
+                })
+            raise WindowsTreeError(
+                "عنوان النافذة غير فريد؛ استخدم عنوانًا أدق.",
+                matches=rows,
+            )
 
         budget = {"remaining": node_limit, "captured": 0, "truncated": False}
 
