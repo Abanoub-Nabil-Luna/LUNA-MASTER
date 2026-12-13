@@ -436,19 +436,32 @@ class MediaStudyWorker(QThread):
                 exam_pdf, key_pdf = media_tools.create_exam_pdfs(source_name, quiz)
                 preview = []
                 type_labels = {'mcq': 'اختيار من متعدد', 'multi_select': 'اختر كل الصحيح',
-                               'true_false': 'صح/خطأ', 'fill_blank': 'أكمل', 'short_answer': 'سؤال قصير'}
+                               'true_false': 'صح/خطأ', 'fill_blank': 'أكمل', 'short_answer': 'سؤال قصير',
+                               'ordering': 'ترتيب', 'matching': 'توصيل'}
                 for i, q in enumerate(quiz.get('questions', [])[:8], 1):
                     preview.append(f"{i}. [{type_labels.get(q.get('type', 'mcq'), q.get('type'))}] {q.get('question','')}")
                     for j, option in enumerate(q.get('options', [])):
                         label = 'أبجدوهـ'[j] if j < 6 else str(j + 1)
                         preview.append(f"   {label}) {option}")
                     if q.get('type') == 'true_false': preview.append('   (اكتب صح أو خطأ)')
+                    if q.get('type') == 'ordering':
+                        items, order = q.get('items', []), q.get('display_order', [])
+                        preview.append('   ' + ' | '.join(f"{k}) {items[d]}" for k, d in enumerate(order, 1) if d < len(items)))
+                        preview.append('   (اكتب ترتيبك بأرقام البنود: مثل 3+1+2)')
+                    if q.get('type') == 'matching':
+                        preview += [f"   {k}) {left}" for k, left in enumerate(q.get('lefts', []), 1)]
+                        rights = q.get('rights', [])
+                        if rights:
+                            preview.append('   العمود الثاني: ' + ' | '.join(f"{k}) {r}" for k, r in enumerate(rights, 1)))
+                        preview.append('   (اكتب أرقام المواضقات بترتيب العمود الأول: مثل 2+1+3)')
                 result = (f"## امتحان جديد من: {source_name}\nمعرّف الاختبار: `{quiz['id']}`\n" +
                           f"عدد الأسئلة: {len(quiz.get('questions', []))}\nالأنواع: {', '.join(quiz.get('question_types', []))}\n\n" + '\n'.join(preview) +
                           ('\n…' if len(quiz.get('questions', [])) > 8 else '') + '\n\n' +
                           '📄 ' + self._link(exam_pdf, 'فتح ورقة الامتحان') + '\n' +
                           '🔐 ' + self._link(key_pdf, 'فتح مفتاح الإجابة') + '\n\n' +
-                          f"للتصحيح اكتب: صحح الاختبار {quiz['id']}: 1=ب; 2=أ+ج; 3=صح; 4=مصطلح; 5=إجابة قصيرة. الأسئلة القصيرة تعرض للمراجعة ولا تُصحح آليًا بطريقة تخمين.")
+                          f"للتصحيح اكتب: صحح الاختبار {quiz['id']}: 1=ب; 2=أ+ج; 3=صح; 4=مصطلح; 5=إجابة قصيرة. "
+                          f"أسئلة الترتيب والتوصيل بأرقام البنود بالترتيب: مثل 6=3+1+2. "
+                          f"الأسئلة القصيرة تعرض للمراجعة ولا تُصحح آليًا بطريقة تخمين.")
             elif self.mode == 'grade':
                 quiz_id = str(self.payload.get('quiz_id', '')).strip()
                 answers = self.payload.get('answers', [])

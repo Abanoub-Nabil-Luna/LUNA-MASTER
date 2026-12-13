@@ -4529,7 +4529,8 @@ def handle_media_study_command(message):
         is_diagnostic = bool(re.search(r'(?:تشخيصي|تقييم مستوايا|اختبر مستوايا)', text, re.I))
         is_mixed = bool(re.search(r'(?:متنوع|كل الأنواع|كل انواع|أنواع مختلفة)', text, re.I))
         question_types = (['mcq', 'true_false', 'fill_blank'] if is_diagnostic else
-                          ['mcq', 'multi_select', 'true_false', 'fill_blank', 'short_answer'] if is_mixed else ['mcq'])
+                          ['mcq', 'multi_select', 'true_false', 'fill_blank', 'short_answer',
+                           'ordering', 'matching'] if is_mixed else ['mcq'])
         payload = {'name': source_name, 'text': '\n\n'.join(combined), 'path': source_path,
                    'count': count, 'difficulty': difficulty, 'privacy_local_only': privacy_local,
                    'question_types': question_types, 'quiz_kind': 'diagnostic' if is_diagnostic else 'practice'}
@@ -4954,7 +4955,8 @@ def handle_media_study_command(message):
         count_match = re.search(r'(\d{1,2})\s*(?:سؤال|أسئلة|اسئلة)', text)
         count = max(5, min(30, int(count_match.group(1)))) if count_match else 15
         _launch_media_study('exam', {**study_payload, 'count': count, 'difficulty': 'متوسط',
-                                      'question_types': ['mcq', 'multi_select', 'true_false', 'fill_blank', 'short_answer'],
+                                      'question_types': ['mcq', 'multi_select', 'true_false', 'fill_blank',
+                                                         'short_answer', 'ordering', 'matching'],
                                       'quiz_kind': 'practice'})
         return True
 

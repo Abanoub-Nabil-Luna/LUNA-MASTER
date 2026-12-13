@@ -50,6 +50,24 @@ def validate_question(question: dict[str, Any]) -> tuple[bool, str]:
     elif qtype == "true_false":
         if not isinstance(question.get("correct_boolean"), bool):
             return False, "قيمة صح/خطأ مفقودة"
+    elif qtype == "ordering":
+        items = [str(x).strip() for x in question.get("items", [])]
+        order = question.get("display_order")
+        if len(items) < 3 or len(set(items)) != len(items):
+            return False, "بنود الترتيب ناقصة أو مكررة"
+        if (not isinstance(order, list) or sorted(order) != list(range(len(items)))
+                or len(set(order)) != len(items)):
+            return False, "ترتيب العرض غير سليم"
+    elif qtype == "matching":
+        lefts = [str(x).strip() for x in question.get("lefts", [])]
+        rights = [str(x).strip() for x in question.get("rights", [])]
+        correct = question.get("correct_right_indices")
+        if len(lefts) < 3 or len(set(lefts)) != len(lefts) or len(set(rights)) != len(rights):
+            return False, "أعمدة التوصيل ناقصة أو مكررة"
+        if (not isinstance(correct, list) or len(correct) != len(lefts)
+                or sorted(correct) != list(range(len(lefts)))
+                or any(not rights[j] for j in correct)):
+            return False, "خريطة التوصيل غير سليمة"
     elif qtype in {"short_answer", "fill_blank"}:
         if not str(question.get("answer", "")).strip():
             return False, "الإجابة النموذجية مفقودة"
