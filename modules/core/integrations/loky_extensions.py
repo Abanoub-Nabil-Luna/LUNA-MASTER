@@ -1270,7 +1270,6 @@ class ExtensionManager:
     # --- إنشاء المهارات محليًا ----------------------------------------------------
     def create_skill_draft(
         self,
-        *,
         name: str,
         description: str,
         instructions: str,
@@ -1309,7 +1308,6 @@ class ExtensionManager:
     def publish_skill_draft(
         self,
         name: str,
-        *,
         confirmed: bool = False,
         confirmed_high_risk: bool = False,
     ) -> dict[str, Any]:
