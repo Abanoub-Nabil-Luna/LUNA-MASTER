@@ -4498,9 +4498,9 @@ def handle_media_study_command(message):
         for item in study_docs:
             path = str(item.get('path') or '')
             body = str(item.get('content') or '').strip()
-            if path.lower().endswith('.pdf'):
+            if path and not body:
                 try:
-                    body = MEDIA_STUDY.read_pdf(path)
+                    body = MEDIA_STUDY.read_study_document(path)
                 except Exception:
                     pass
             if body and not body.startswith(('تعذر قراءة', 'لم أتمكن')):

@@ -656,6 +656,46 @@ class MediaStudyTools:
             )
         return str(text)[:120000]
 
+    STUDY_TEXT_EXTENSIONS = {".txt", ".md", ".csv", ".log"}
+    STUDY_OFFICE_EXTENSIONS = {".docx", ".pptx", ".xlsx", ".xlsm", ".xls"}
+    STUDY_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
+
+    @staticmethod
+    def read_study_document(path: str | Path, *, ocr_enabled: bool = True) -> str:
+        """مسار إدخال موحد لمواد الدراسة: PDF/Word/PowerPoint/Excel/صور/نصوص.
+
+        يحافظ على علامات البنية: [صفحة N] للـPDF، [الشريحة N] للعرض، [ورقة: name]
+        للجداول — حتى تبقى الاستشهادات ومراجع المذاكرة دقيقة.
+        """
+        path = Path(path).expanduser().resolve()
+        if not path.is_file():
+            raise MediaStudyError("اختر ملفًا موجودًا.")
+        ext = path.suffix.lower()
+        if ext == ".pdf":
+            return MediaStudyTools.read_pdf(path)
+        if ext in MediaStudyTools.STUDY_TEXT_EXTENSIONS:
+            if path.stat().st_size > 35 * 1024 * 1024:
+                raise MediaStudyError("حجم الملف أكبر من الحد المسموح (35 ميجابايت).")
+            return path.read_text(encoding="utf-8", errors="replace")[:120000]
+        if ext in MediaStudyTools.STUDY_OFFICE_EXTENSIONS or ext in MediaStudyTools.STUDY_IMAGE_EXTENSIONS:
+            try:
+                from lok_capabilities import DocumentReader
+            except ImportError as exc:
+                raise MediaStudyError(
+                    "قارئ المستندات غير متاح. ثبّت المتطلبات من requirements.txt.") from exc
+            try:
+                text = DocumentReader.read(path, ocr_enabled=ocr_enabled)
+            except ImportError as exc:
+                raise MediaStudyError(
+                    "قراءة ملفات Office تحتاج python-docx وpython-pptx وopenpyxl. ثبّت المتطلبات أولًا.") from exc
+            except (RuntimeError, ValueError) as exc:
+                raise MediaStudyError(f"تعذر قراءة الملف: {str(exc)[:250]}") from None
+            text = str(text or "").strip()
+            if not text or text.startswith(("لم أتمكن من استخراج نص", "لم يتم العثور على نص")):
+                raise MediaStudyError(text or "لم أستطع استخراج نص من الملف.")
+            return text[:120000]
+        raise MediaStudyError(f"صيغة الملف {ext or 'غير معروفة'} غير مدعومة في مسار الدراسة؛ المدعوم: PDF وWord وPowerPoint وExcel والصور والنصوص.")
+
     _poll_lock = threading.Lock()
     _poll_last = 0.0
     POLLINATIONS_MIN_INTERVAL = 15.5   # الطبقة المجهولة المجانية: طلب كل 15 ثانية تقريبًا
