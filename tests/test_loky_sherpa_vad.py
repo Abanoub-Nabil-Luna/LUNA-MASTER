@@ -124,9 +124,6 @@ def test_capture_utterance_returns_completed_float32_segment(tmp_path, monkeypat
         return FakeMic(**kwargs)
 
     # The detector emits one speech segment as soon as its first frame is processed.
-    def accept_waveform(rate, frame):
-        fake_detector.ready = True
-
     result = sherpa_vad.capture_utterance(
         threading.Event(),
         wait_start_s=3,
@@ -164,7 +161,6 @@ def test_missing_sherpa_package_is_reported_not_silently_fallback(tmp_path, monk
             sherpa_vad.get_sherpa_vad()
     finally:
         sherpa_vad.reset_cached_vad_for_tests()
-
 
 
 def test_loky_speech_uses_sherpa_only_when_explicitly_selected(monkeypatch):
