@@ -93,8 +93,8 @@ class BrowserSessionRegistry:
             self._agents[owner] = agent
             return agent
 
-    def close_owner(self, owner_session_id: Any) -> bool:
-        """Close one chat's browser and remove its profile only after shutdown."""
+    def close_owner(self, owner_session_id: Any, *, remove_profile: bool = True) -> bool:
+        """Close one chat's browser; remove its profile only when the chat is deleted."""
         owner = self.validate_owner(owner_session_id)
         with self._lock:
             agent = self._agents.pop(owner, None)
@@ -114,7 +114,7 @@ class BrowserSessionRegistry:
         # LUNABrowserAgent uses a bounded join. Never remove a profile while its
         # Playwright worker is still alive; a stale private profile is safer.
         thread = getattr(agent, "_thread", None)
-        if profile is not None and (thread is None or not thread.is_alive()):
+        if remove_profile and profile is not None and (thread is None or not thread.is_alive()):
             self._remove_profile(profile)
         return True
 
@@ -125,7 +125,7 @@ class BrowserSessionRegistry:
         closed = 0
         for owner in owners:
             try:
-                closed += int(self.close_owner(owner))
+                closed += int(self.close_owner(owner, remove_profile=False))
             except Exception:
                 # Keep going; one browser must not prevent other resources closing.
                 continue
