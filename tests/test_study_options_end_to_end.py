@@ -87,6 +87,9 @@ EXPECTED_MODE = {
     "اعمل درس علاجي": "adaptive_lesson", "ابدأ التعلم الموجه": "guided_start", "اعرض دفاتر الدراسة": "notebook_list",
     "تقدمي الدراسي": "progress", "خطة اليوم": "plan_today", "خطة الأسبوع": "plan_week",
     "صدّر ملف مزامنة": "sync_export",
+    "روتين دراستي": "routine_list", "أضف روتين مراجعة كل يوم 30 دقيقة": "routine_add",
+    "احذف روتين مراجعة": "routine_remove",
+    "قِس محرك الإتقان": "bench_mastery", "قِس جودة البحث": "bench_search",
     "__source_question__": "ask_sources", "__compare__": "compare_concepts",
     "__notebook_create__": "notebook_create", "__graph_link__": "graph_link",
     "نقاط ضعفي": "graph_order", "__plan__": "plan",
@@ -114,6 +117,10 @@ SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعم�
         "__anki_import__",
         # needs an attached sync .json file — covered by tests/test_study_sync.py
         "__sync_import__",
+        # opens a routine-input dialog — covered by tests/test_study_routines.py
+        "__routine_add__",
+        # needs graph links first — routing + real output covered by tests/test_knowledge_map_html.py
+        "صدّر خريطة المعرفة",
         # needs a prior quiz to build a sheet from —
         # covered by tests/test_teacher_exam_sheet.py
         "ورقة امتحان آخر اختبار"}

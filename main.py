@@ -4886,6 +4886,55 @@ def handle_media_study_command(message):
             _launch_media_study('sync_import', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:روتين(?:\s+دراستي)?|روتيني)$', text, re.I):
+        _launch_media_study('routine_list', {'privacy_local_only': privacy_local})
+        return True
+
+    routine_add_match = re.match(r'^(?:أضف|اضف)\s+روتين(?:\s+دراسة)?\s+(.+)$', text, re.I)
+    if routine_add_match:
+        _day_map = {'سبت': 5, 'السبت': 5,
+                    'احد': 6, 'أحد': 6, 'الأحد': 6, 'الاحد': 6, 'الأحاد': 6,
+                    'اثنين': 0, 'أثنين': 0, 'إثنين': 0, 'الاثنين': 0, 'الإثنين': 0, 'الاتنين': 0, 'اتنين': 0,
+                    'ثلاثاء': 1, 'الثلاثاء': 1, 'التلات': 1, 'تلات': 1,
+                    'اربعاء': 2, 'أربعاء': 2, 'الأربعاء': 2, 'الاربعاء': 2, 'الاربع': 2,
+                    'خميس': 3, 'الخميس': 3,
+                    'جمعه': 4, 'جمعة': 4, 'الجمعة': 4, 'الجمعه': 4}
+        _body = routine_add_match.group(1)
+        _minutes_m = re.search(r'(\d{1,3})\s*دقيق(?:ة|ه)?', _body)
+        _time_m = re.search(r'الساعة\s+(\d{1,2}(?::\d{2})?)', _body)
+        _days = []
+        _every_m = re.search(r'كل\s+(.+?)(?=\s+\d{1,3}\s*دقيق|\s+الساعة|$)', _body)
+        if _every_m:
+            _seg = _every_m.group(1)
+            if re.search(r'يوم', _seg):
+                _days = [0, 1, 2, 3, 4, 5, 6]
+            else:
+                _days = []
+                for tok in re.findall(r'\w+', _seg):
+                    if tok in _day_map:
+                        _days.append(_day_map[tok])
+                    elif tok.startswith('و') and tok[1:] in _day_map:
+                        _days.append(_day_map[tok[1:]])
+                _days = sorted(set(_days))
+            _body = _body.replace(_every_m.group(0), ' ')
+        if _minutes_m:
+            _body = _body.replace(_minutes_m.group(0), ' ')
+        if _time_m:
+            _body = _body.replace(_time_m.group(0), ' ')
+        _title = re.sub(r'^(?:لمدة|مدة)\s+|[\s،,،-]+$', '', _body).strip()
+        _launch_media_study('routine_add', {
+            'title': _title, 'days': _days,
+            'minutes': int(_minutes_m.group(1)) if _minutes_m else 30,
+            'time_hint': _time_m.group(1) if _time_m else '',
+            'privacy_local_only': privacy_local})
+        return True
+
+    routine_remove_match = re.match(r'^(?:احذف|امسح|شيل)\s+روتين\s+(.+)$', text, re.I)
+    if routine_remove_match:
+        _launch_media_study('routine_remove', {'routine_id': routine_remove_match.group(1).strip(),
+                                               'privacy_local_only': privacy_local})
+        return True
+
     if re.match(r'^حالة\s+البحث\s+الدلالي$', text, re.I):
         _launch_media_study('semantic_status', {'privacy_local_only': privacy_local})
         return True
@@ -4894,8 +4943,20 @@ def handle_media_study_command(message):
         _launch_media_study('knowledge_map', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:صدّر|تصدير)\s+خريطة\s+(?:المعرفة|معرفتي)(?:\s+تفاعليا?|\s+ملف)?$', text, re.I):
+        _launch_media_study('knowledge_map_html', {'privacy_local_only': privacy_local})
+        return True
+
     if re.match(r'^(?:توصيات|اقتراحات)\s+(?:دراستي|الدراسة)$', text, re.I):
         _launch_media_study('proactive_recommendations', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:قِس|قياس)\s+(?:محرك\s+)?(?:ال)?إتقان$', text, re.I):
+        _launch_media_study('bench_mastery', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:قِس|قياس)\s+جودة\s+(?:ال)?بحث$', text, re.I):
+        _launch_media_study('bench_search', {'privacy_local_only': privacy_local})
         return True
 
     dismiss_match = re.match(r'^(?:تجاهل|اخفي)\s+التوصية\s+([A-Za-z0-9_-]+)$', text, re.I)
