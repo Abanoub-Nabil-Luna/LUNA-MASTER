@@ -1,0 +1,73 @@
+# دفعة نقل وتكامل المصادر — 13 ديسمبر 2026
+
+**المستودع:** Abanoub-Nabil-Luna/LUNA-MASTER  
+**الفرع:** main  
+**الهدف:** نقل ما ينقص VEIO/LUNA فقط، وعدم تكرار snapshots الموجودة أو تشغيل أطر خارجية كاملة إلى جانب النواة الحالية.
+
+## ما تم تأكيد وجوده مسبقًا — لا يُنسخ مرة ثانية
+
+المصادر التالية موجودة بالفعل داخل المستودع كنسخ مرجعية أو مقتطفات مثبتة، وبعضها لديه Adapter VEIO-native:
+
+- Browser Use: `third_party/browser-use/` وAdapter في `modules/core/agents/loky_browser_agent.py`.
+- OpenEidon: `third_party/openeidon/` — مرجع فقط، لا يشغّل Runtime مستقلاً.
+- LobsterAI: `third_party/lobsterai/` — 480 ملفاً مختاراً، وليس تطبيق Android/iOS كاملاً.
+- UFO²: `third_party/ufo-reference/` — مراجع UIA/Office، لا يستبدل بوابة VEIO.
+- Windows-MCP: `third_party/windows-mcp-reference/` — مرجع فقط؛ لا تشغيل Runtime الأصلي.
+- OpenClaw: `docs/research/imported/openclaw/` — وثائق pairing/scopes/protocol ومقتطفات محددة.
+- Stagehand: `third_party/stagehand-reference/` — أنماط observe/act/extract.
+- QwenCleo-ASR وVoiceTuT-TTS: موجودان كخيارين اختياريين.
+- LiveKit وPipecat: sidecars اختيارية موصولة ببوابة LUNA.
+- Mem0 وGraphiti وDocling وMarkItDown وDuckDB وMCP Python SDK وA2A Python: محولات أو مراجع موجودة؛ لا تضف نسخ Runtime موازية.
+
+## تغيير تشغيلي أُضيف في هذه الدفعة
+
+### حماية رابط الهاتف
+
+- أضيف `modules/core/integrations/veio_link_transport.py` لتوحيد قرار النقل.
+- الافتراضي الآن loopback-only عند غياب شهادة TLS؛ لا يستمع خادم الهاتف على كل واجهات الشبكة بلا تشفير.
+- يسمح TLS عبر `VEIO_LINK_TLS_CERTFILE` و`VEIO_LINK_TLS_KEYFILE`، مع حد أدنى TLS 1.2 وALPN HTTP/1.1.
+- إعداد `VEIO_LINK_HOST=0.0.0.0` يفتح الاستماع العام فقط مع TLS، أو مع opt-in صريح `VEIO_LINK_ALLOW_INSECURE_LAN=1`.
+- HTTP غير المشفر مع opt-in يقيّد العملاء إلى loopback أو IPv4 private RFC1918؛ تُرفض عناوين Tailscale 100.64/10 والعناوين العامة.
+- يمكن ضبط `VEIO_LINK_PUBLIC_HOST` لاسم مضيف يطابق الشهادة؛ لا يُعلن عنوان Tailscale غير مضمون التطابق مع الشهادة تلقائياً.
+- تُضاف رؤوس أمان HTTP وHSTS عند HTTPS.
+- يتم رفض إنشاء كود pairing عندما يكون الخادم loopback افتراضياً وغير قابل للوصول من الهاتف؛ وتظهر للمستخدم رسالة الإعداد بدلاً من إعطائه QR غير قابل للاستخدام.
+- احتُفظ بمسارات API الحالية /v1 حتى لا تُكسر تطبيقات الربط القديمة، مع إضافة scheme واسم VEIO إلى بيانات QR.
+
+## إعداد آمن أولي
+
+ضع شهادة صالحة ومفتاحها في مسارين خارج Git، ثم في بيئة تشغيل VEIO:
+
+```powershell
+$env:VEIO_LINK_HOST = "0.0.0.0"
+$env:VEIO_LINK_TLS_CERTFILE = "C:\VEIO\certs\veio-link.crt"
+$env:VEIO_LINK_TLS_KEYFILE = "C:\VEIO\certs\veio-link.key"
+$env:VEIO_LINK_PUBLIC_HOST = "veio.example.com"
+```
+
+يجب أن يكون اسم المضيف موجوداً في SAN للشهادة وأن يثق الهاتف في جهة إصدارها. لا تستخدم شهادة ذاتية التوقيع دون تثبيت CA موثوق/إعداد pinning في عميل الهاتف.
+
+للتطوير المؤقت على شبكة منزلية خاصة فقط:
+
+```powershell
+$env:VEIO_LINK_ALLOW_INSECURE_LAN = "1"
+$env:VEIO_LINK_HOST = "0.0.0.0"
+```
+
+هذا الخيار غير مناسب للإنترنت أو Tailscale أو شبكة عامة، ولا يُفعّل افتراضياً.
+
+## ما لم يتم نقله إلى Runtime في هذه الدفعة
+
+1. تطبيق Android/iOS الأصلي: ملفات LobsterAI المرجعية موجودة تحت `docs/research/imported/lobsterai-mobile/`، لكن تحويلها إلى عميل VEIO أصلي يتطلب إزالة هوية Youdao وخدماتهم وكتابة عميل VEIO واختبارات دورة حياة Android/iOS؛ لم ننقل الشفرة كما هي إلى تطبيق منتج.
+2. OpenClaw Gateway كاملاً: لم يُنسخ؛ نستخدم نموذج الاقتران والنطاقات والبروتوكول فقط.
+3. Microsoft UFO² وQwen Open Computer Use: لم يُنسخا كـRuntime؛ نستخدم الأنماط والاختبارات لبناء محول Windows أصلي يمر عبر Luna Gate.
+4. GPT Researcher: لم يُنسخ Runtime؛ المطلوب Workflow أصلي يستعمل أدوات VEIO الحالية والموافقات.
+5. Mem0/Letta/Graphiti: لم تُضف قواعد بيانات أو Runtime موازية؛ المحولات الحالية تحتاج Benchmark تكاملي.
+6. لا توجد دعوى باكتمال تشغيل Windows/Android/iOS أو اختبارات جهاز من هذه الدفعة.
+
+## اختبارات هذه الدفعة
+
+أضيف `tests/test_veio_link_transport.py` لتغطية النقل الافتراضي loopback-only، ورفض plaintext على العناوين العامة، واختيار TLS 1.2، وتقييد عملاء LAN غير المشفر. يلزم تشغيل مجموعة الاختبارات على Windows في بيئة المشروع قبل اعتبار هذا التغيير مُتحققاً منه على الجهاز.
+
+## قاعدة النقل
+
+لا ننقل مستودعاً كاملاً إلى `modules/` ولا نضيف اعتماديات ضخمة افتراضياً. ننقل ملفات المصدر المحددة فقط بعد فحص الترخيص والاعتماديات، ونبني Adapter مملوكاً لـVEIO، ونمرر كل التنفيذ عبر Luna Gate، ونضيف اختبارات للنجاح والرفض والفشل والاستعادة.

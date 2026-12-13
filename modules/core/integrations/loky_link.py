@@ -13,6 +13,7 @@ import inspect
 import hmac
 import ipaddress
 import json
+import os
 import re
 import secrets
 import socket
@@ -100,16 +101,42 @@ def _hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+try:
+    from .veio_link_transport import build_server_tls_context, client_allowed_for_transport, resolve_link_transport
+except ImportError:  # direct-module import used by the application bootstrap
+    from veio_link_transport import build_server_tls_context, client_allowed_for_transport, resolve_link_transport
+
 from lok_brand import brandify  # noqa: E402
 from loky_pc_remote import PcRemote, mac_addresses  # noqa: E402
 
 
 class LinkManager:
-    def __init__(self, base_dir, handlers: dict, port: int = DEFAULT_PORT, host: str = "0.0.0.0"):
+    def __init__(
+        self,
+        base_dir,
+        handlers: dict,
+        port: int = DEFAULT_PORT,
+        host: str | None = None,
+        *,
+        tls_certfile: str | None = None,
+        tls_keyfile: str | None = None,
+        allow_insecure_lan: bool | None = None,
+    ):
         self.dir = Path(base_dir) / "lok_data"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.h = handlers
-        self.port, self.host = int(port), host
+        self._host_explicit = host is not None or bool(os.environ.get("VEIO_LINK_HOST"))
+        transport = resolve_link_transport(
+            host=host,
+            tls_certfile=tls_certfile,
+            tls_keyfile=tls_keyfile,
+            allow_insecure_lan=allow_insecure_lan,
+        )
+        self.port, self.host = int(port), transport.host
+        self.scheme = transport.scheme
+        self.tls_certfile, self.tls_keyfile = transport.tls_certfile, transport.tls_keyfile
+        self.allow_insecure_lan = transport.allow_insecure_lan
+        self.public_host = str(os.environ.get("VEIO_LINK_PUBLIC_HOST", "")).strip()
         self.settings_file = self.dir / "link_settings.json"
         self.devices_file = self.dir / "link_devices.json"
         self.chat_file = self.dir / "mobile_chat.json"
@@ -164,10 +191,18 @@ class LinkManager:
             class Handler(_Handler):
                 mgr = manager
 
-            self._server = ThreadingHTTPServer((self.host, self.port), Handler)
-            self._server.daemon_threads = True
+            server = ThreadingHTTPServer((self.host, self.port), Handler)
+            server.daemon_threads = True
+            if self.scheme == "https":
+                try:
+                    context = build_server_tls_context(self.tls_certfile, self.tls_keyfile)
+                    server.socket = context.wrap_socket(server.socket, server_side=True)
+                except Exception:
+                    server.server_close()
+                    raise
+            self._server = server
             self.port = self._server.server_address[1]
-            self._thread = threading.Thread(target=self._server.serve_forever, daemon=True, name="loky-link")
+            self._thread = threading.Thread(target=self._server.serve_forever, daemon=True, name="veio-link")
             self._thread.start()
             self.settings.update(enabled=True, port=self.port)
             self._write(self.settings_file, self.settings)
@@ -197,12 +232,29 @@ class LinkManager:
         code = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(8))
         with self._lock:
             self._pair = {"code": code, "expires": time.time() + PAIR_TTL}
-        remote = tailscale_ip()
-        payload = {"app": "loky", "v": 1, "host": local_ip(), "port": self.port, "code": code}
-        if remote:
-            payload["remote"] = remote
-        return {"code": f"{code[:4]}-{code[4:]}", "ttl": PAIR_TTL, "host": local_ip(), "port": self.port,
-                "remote": remote, "payload": json.dumps(payload, ensure_ascii=False)}
+        if self.host in ("127.0.0.1", "::1", "localhost") and not self._host_explicit:
+            raise RuntimeError(
+                "ربط الهاتف الخارجي متوقف بأمان. اضبط VEIO_LINK_TLS_CERTFILE و"
+                "VEIO_LINK_TLS_KEYFILE وشغّل VEIO_LINK_HOST=0.0.0.0، "
+                "أو فعّل VEIO_LINK_ALLOW_INSECURE_LAN=1 للشبكة الخاصة الموثوقة فقط."
+            )
+        if self.scheme == "https" and not self.public_host:
+            raise RuntimeError(
+                "اضبط VEIO_LINK_PUBLIC_HOST على اسم أو عنوان موجود في SAN لشهادة TLS قبل إنشاء QR."
+            )
+        code = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(8))
+        with self._lock:
+            self._pair = {"code": code, "expires": time.time() + PAIR_TTL}
+        advertised_host = self.public_host or (local_ip() if self.host in ("0.0.0.0", "::") else self.host)
+        payload = {
+            "app": "veio", "legacy_app": "loky", "v": 1, "scheme": self.scheme,
+            "host": advertised_host, "port": self.port, "code": code,
+        }
+        return {
+            "code": f"{code[:4]}-{code[4:]}", "ttl": PAIR_TTL, "host": advertised_host,
+            "port": self.port, "scheme": self.scheme, "remote": None,
+            "payload": json.dumps(payload, ensure_ascii=False),
+        }
 
     def _pair_with(self, code: str, name: str):
         """(token, device) أو (None, سبب)."""
@@ -389,13 +441,17 @@ class LinkManager:
                     self.start()
                 except OSError as error:
                     return f"ما قدرتش أشغّل الربط: {error}", False
-            info = self.new_pairing()
-            reply = (f"افتح تطبيق LUNA واعمل «ربط»، وادخل:\n• الكود: {info['code']}\n• العنوان: {info['host']}:{info['port']}\n"
-                     f"الكود صالح {info['ttl'] // 60} دقيقتين ولمرة واحدة. أول ربط لازم يكون الموبايل على نفس الواي فاي.")
-            if info.get("remote"):
-                reply += (f"\n• للتحكم من بعيد (Tailscale): {info['remote']}:{info['port']} (الـQR بيحفظه تلقائيًا كعنوان بديل).")
-            else:
-                reply += "\n(للتحكم من برّه البيت ثبّت Tailscale على الكمبيوتر والموبايل وكرر «اربط الموبايل».)"
+            try:
+                info = self.new_pairing()
+            except RuntimeError as error:
+                self.stop()
+                return str(error), False
+            reply = (f"افتح تطبيق VEIO واعمل «ربط»، وادخل:\n• الكود: {info['code']}\n"
+                     f"• العنوان: {info['scheme']}://{info['host']}:{info['port']}\n"
+                     f"الكود صالح {info['ttl'] // 60} دقيقتين ولمرة واحدة.")
+            if info["scheme"] == "http":
+                reply += "\nتحذير: الاتصال غير مشفّر ومسموح فقط على شبكة خاصة موثوقة؛ لا تستخدمه عبر الإنترنت أو Tailscale."
+            reply += "\nللاتصال من خارج الشبكة، استخدم اسم مضيف عام وشهادة TLS موثوقة تطابقه."
             png = self.qr_png(info["payload"], self.dir / "link_qr.png")
             if png:
                 reply += "\nأو امسح الـ QR:\n[[LOKY_IMAGE|" + Path(png).resolve().as_uri() + "]]"
@@ -431,6 +487,11 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        if getattr(self.mgr, "scheme", "http") == "https":
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
         self.end_headers()
         self.wfile.write(raw)
 
@@ -448,8 +509,11 @@ class _Handler(BaseHTTPRequestHandler):
         return self.mgr.auth(auth[7:].strip()) if auth.startswith("Bearer ") else None
 
     def _dispatch(self, method: str):
-        if not is_local_client(self.client_address[0], local_ip()):
-            return self._send(403, {"error": "الاتصال مسموح من الشبكة المحلية فقط."})
+        client_ip = self.client_address[0]
+        if not is_local_client(client_ip, local_ip()) or not client_allowed_for_transport(
+            client_ip, self.mgr.scheme, self.mgr.allow_insecure_lan
+        ):
+            return self._send(403, {"error": "الاتصال غير مسموح به لهذا النوع من النقل."})
         url = urlparse(self.path)
         route = url.path.rstrip("/")
         try:
