@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """سجل المحادثات وحالة سياق النموذج — منتقاة حرفيًا من main.py (المرحلة 4، دفعة D2: State Owner).
 
-هذه الوحدة هي **المالكة الوحيدة** لحالة المحادثة بعد هذه الدفعة:
-CHAT_DATA وCHAT_EVENT_STORE وconversation.
+هذه الوحدة هي **المالكة الوحيدة** لحالة المحادثة بعد هذه الدفعتين:
+CHAT_DATA وCHAT_EVENT_STORE وconversation (D2a) وattached_files (D2b).
 
 عقد الربط بنمط الدفعات السابقة: `bind(**services)` يقبل أسماء REQUIRED لا غير
 (فتبقى أجسام الدوال المنقولة حرفية بلا أي تعديل) ويرفض الناقص والزائد.
@@ -11,13 +11,15 @@ CHAT_DATA وCHAT_EVENT_STORE وconversation.
 والسلوك الحرفي الذي كان في main (جلسة جديدة كل تشغيل مع الاحتفاظ بالسجل).
 
 القراءات من main تتم عبر المفاتيح الصريحة: chat_data() وconversation_ref()
-(تُعيد الكائن الحي نفسه؛ الإحالات تُلحق/تُعدَّل في مكانه ولا يُعاد إسناد
-CHAT_DATA أبدًا بعد initialize، وconversation يُعاد إسناده داخل هذه الوحدة
-فقط في rebuild_conversation).
+وattachments_ref() (تُعيد الكائن الحي نفسه؛ الإحالات تُلحق/تُعدَّل في مكانه
+ولا يُعاد إسناد CHAT_DATA أبدًا بعد initialize، وconversation يُعاد إسناده
+داخل هذه الوحدة فقط في rebuild_conversation، وattached_files في
+reset_attachments() فقط — دفعة D2b).
 
-ما لم يُنقل في هذه الدفعة (يبقى في main): دوال الواجهة المرتبطة بعناصر Qt
-(add_chat_message وrefresh_chat_list وrender_active_session وأخواتها) وكتل
-المرفقات attached_files (دفعة D2b لاحقة) وsend_message (دفعة D4).
+ما لم يُنقل (يبقى في main): دوال الواجهة المرتبطة بعناصر Qt (add_chat_message
+وattach_paths وfinish_attached_files وrefresh_chat_list وrender_active_session
+وأخواتها — تقرأ المرفقات عبر attachments_ref() وتصفّر عبر reset_attachments())
+وsend_message (دفعة D4).
 """
 from __future__ import annotations
 
@@ -42,6 +44,7 @@ _bound: dict = {}
 CHAT_DATA: dict = {}
 CHAT_EVENT_STORE = None
 conversation: list = []
+attached_files: list = []
 
 
 def bind(**services) -> None:
@@ -110,6 +113,17 @@ def chat_data() -> dict:
 def conversation_ref() -> list:
     """قائمة سياق النموذج الحية (قراءة آمنة من main بعد نقل الملكية)."""
     return conversation
+
+
+def attachments_ref() -> list:
+    """قائمة المرفقات الحية (قراءة آمنة من main بعد نقل الملكية — دفعة D2b)."""
+    return attached_files
+
+
+def reset_attachments() -> None:
+    """تصفير المرفقات — الإسناد الوحيد لـattached_files خارج initialize يتم هنا."""
+    global attached_files
+    attached_files = []
 
 
 def new_session_data():

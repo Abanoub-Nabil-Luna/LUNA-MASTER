@@ -51,7 +51,7 @@ def app(tmp_path):
     ns, log = h.load(tmp_path)
     doc = tmp_path / "bio.txt"
     doc.write_text(AR, encoding="utf-8")
-    ns["attached_files"][:] = [{"name": "bio.txt", "path": str(doc), "content": AR, "kind": "text"}]
+    ns["attachments_ref"]()[:] = [{"name": "bio.txt", "path": str(doc), "content": AR, "kind": "text"}]
 
     def run(command):
         for key in ("launched", "results", "errors", "chat"):
@@ -318,7 +318,7 @@ def test_compare_ask_and_notebook_scope_use_only_the_right_sources(app):
     # notebook scoping
     suite = ns["STUDY_SUITE"]
     other = suite.import_source("history", "الثورة الفرنسية بدأت عام 1789 وأدت إلى سقوط الملكية في فرنسا بعد سنوات طويلة من الأزمات.")
-    ns["attached_files"].clear()          # an attached file would be put into the new notebook by design
+    ns["attachments_ref"]().clear()          # an attached file would be put into the new notebook by design
     run("دفتر دراسة: تاريخ")
     nid = re.search(rf"المعرّف: `({ID})`", result_text(log)).group(1)
     suite.add_source_to_notebook(nid, other["id"])
@@ -426,7 +426,7 @@ def test_every_study_option_survives_a_broken_or_odd_model(tmp_path, variant):
     llm = llm_variants()[variant]
     ns, log = h.load(tmp_path, llm=llm)
     doc = tmp_path / "bio.txt"; doc.write_text(AR, encoding="utf-8")
-    ns["attached_files"][:] = [{"name": "bio.txt", "path": str(doc), "content": AR, "kind": "text"}]
+    ns["attachments_ref"]()[:] = [{"name": "bio.txt", "path": str(doc), "content": AR, "kind": "text"}]
     for label, prompt in h.menu_items():
         if prompt in SKIP:
             continue
@@ -477,7 +477,7 @@ def test_audio_overview_reports_clearly_when_no_voice_engine_exists(app):
 
 def test_video_command_without_a_file_explains_what_to_attach(app):
     ns, log, run, _ = app
-    ns["attached_files"].clear()
+    ns["attachments_ref"]().clear()
     run("لخص الفيديو")
     assert any("أرفق ملف فيديو" in c[1] for c in log["chat"])
 
@@ -493,7 +493,7 @@ def test_study_center_help_lists_the_commands_that_exist(app):
 def test_no_attachment_reuses_last_saved_source_and_says_which(app):
     ns, log, run, _ = app
     run("لخص الملف")
-    ns["attached_files"].clear()
+    ns["attachments_ref"]().clear()
     run("اعمل قاموس مصطلحات")
     assert "قاموس مصطلحات: bio" in result_text(log)
     fresh = h.load(app[3] / "empty")
@@ -505,7 +505,7 @@ def test_no_attachment_reuses_last_saved_source_and_says_which(app):
 def test_source_header_markers_never_reach_generated_study_material(app):
     ns, log, run, _ = app
     marked = "[المصدر: ملف.pdf]\n" + AR
-    ns["attached_files"][:] = [{"name": "ملف.pdf", "path": "", "content": marked, "kind": "text"}]
+    ns["attachments_ref"]()[:] = [{"name": "ملف.pdf", "path": "", "content": marked, "kind": "text"}]
     run("ملاحظات كورنيل")
     run("اعمل خريطة ذهنية")
     mm = [r for r in ns["STUDY_SUITE"]._rows("reports") if r["type"] == "mind_map"][-1]["payload"]

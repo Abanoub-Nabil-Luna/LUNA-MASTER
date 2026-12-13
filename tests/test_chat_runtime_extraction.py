@@ -21,7 +21,7 @@ MOVED = (
     'rebuild_conversation',
 )
 
-OWNED_STATE = ('CHAT_DATA', 'CHAT_EVENT_STORE', 'conversation')
+OWNED_STATE = ('CHAT_DATA', 'CHAT_EVENT_STORE', 'conversation', 'attached_files')
 
 REQUIRED = (
     'BASE_DIR', 'CHAT_HISTORY_PATH', 'SessionEventStore',
@@ -137,7 +137,9 @@ def test_startup_session_block_moved_verbatim():
 
 
 def test_main_reaches_state_only_through_explicit_keys():
-    """main يقرأ الحالة عبر chat_data()/conversation_ref() لا بأسماء مجردة."""
+    """main يقرأ الحالة عبر chat_data()/conversation_ref()/attachments_ref() لا بأسماء مجردة."""
     assert 'chat_data()' in MAIN
     assert 'conversation_ref()' in MAIN
+    assert 'attachments_ref()' in MAIN
     assert MAIN.count('_bind_ui_bridges(CHAT_DATA=chat_data()') == 1
+    assert MAIN.count('reset_attachments()') >= 1

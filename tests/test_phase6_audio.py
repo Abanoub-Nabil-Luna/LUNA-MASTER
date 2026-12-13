@@ -265,7 +265,7 @@ def test_main_audio_commands():
 
 
 def test_main_audio_payload_from_attachments():
-    assert "audio_docs = [x for x in attached_files if x.get('kind') == 'audio']" in MAIN_PY
+    assert "audio_docs = [x for x in attachments_ref() if x.get('kind') == 'audio']" in MAIN_PY
     assert "audio_payload['path'] = str(audio_docs[0].get('path') or '')" in MAIN_PY
 
 
