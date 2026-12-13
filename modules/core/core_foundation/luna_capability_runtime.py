@@ -351,7 +351,7 @@ class CapabilityRuntime:
                 "key": "wasm_plugin_runtime",
                 "name": "Python Plugin Runtime — WebAssembly (Eryx)",
                 "state": "partial" if eryx_installed else "needs_setup",
-                "detail": "محرك اختياري تجريبي لتشغيل ملف Python واحد داخل WASM؛ لا يمنح ملفات أو شبكة أو env أو callbacks أو MCP. يحتاج pyeryx على Windows x64 وPython 3.12+؛ الموافقات المركزية وواجهة التشغيل لم تُوصلا بعد. غياب المحرك يمنع التنفيذ ولا يوجد fallback إلى subprocess أو import محلي.",
+                "detail": "محرك اختياري تجريبي لتشغيل ملف Python واحد داخل WASM؛ لا يمنح ملفات أو شبكة أو env أو callbacks أو MCP. يحتاج pyeryx على Windows x64 وPython 3.12+؛ التشغيل من صفحة الإضافات في الإعدادات بموافقة مركزية plugin_execute لمرة واحدة مربوطة ببصمتي الكود والمدخلات (SHA-256). غياب المحرك يمنع التنفيذ ولا يوجد fallback إلى subprocess أو import محلي.",
                 "runtime": "modules/core/loky_plugin_runtime.py + pyeryx (اختياري)",
             },
             {

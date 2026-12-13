@@ -671,7 +671,11 @@ else:
 
 def _grant_agent_permission(permission, description):
     """Grant a one-use central permission only after a direct user confirmation."""
-    if (permission not in {"network", "fs_write", "memory_write", "shell", "browser", "privacy_read", "plugin_execute"}
+    # app_control قابل للمنح هنا أيضًا: كل أداة تعلنه تطلب تأكيدًا حيًّا من المستخدم قبل
+    # المنح، والموافقة لمرة واحدة مربوطة ببصمة المدخلات وتنتهي خلال دقيقتين، وبوابة
+    # التنفيذ تعيد الفحص عند نقطة التأثير — لا يُمنح إذن تطبيقات بلا قرار مستخدم مباشر.
+    if (permission not in {"network", "fs_write", "memory_write", "shell", "browser",
+                           "privacy_read", "plugin_execute", "app_control"}
             or APP_FOUNDATION is None or LOK.emergency_stopped
             or (permission in {"network", "browser"} and not _luna_allow_cloud())):
         try:

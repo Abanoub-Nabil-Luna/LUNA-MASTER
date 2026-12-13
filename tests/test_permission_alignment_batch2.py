@@ -1,0 +1,105 @@
+# -*- coding: utf-8 -*-
+"""دفعة مواءمة الصلاحيات (دفعة 2): عقد المنح المركزي مقابل بوابات التنفيذ.
+
+- _grant_agent_permission في main.py يجب أن يقبل منح app_control لأن أدوات الوكيل
+  تعلن permission='app_control' (browser_task، خدمات الصوت، windows_sandbox_launch،
+  luna_virtual_prop)؛ وإلا تُرفض هذه الأدوات عند القبول حتى بعد موافقة المستخدم.
+- وصف الفعل عند المنح يجب أن يطابق حرفيًا وصف بوابة التنفيذ: الموافقات المربوطة
+  (bind_description=True) تطابق التام فقط في ApprovalManager.consume.
+- سجل القدرات يجب أن يعكس أن موافقات plugin_execute وواجهة الإضافات موصولة فعلًا.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+
+def _read(*parts: str) -> str:
+    return ROOT.joinpath(*parts).read_text(encoding='utf-8')
+
+
+# --------------------------------------------------------------------------- عقد المصدر
+
+def test_agent_grant_allows_app_control():
+    source = _read('main.py')
+    match = re.search(r'permission not in \{([^}]*)\}', source)
+    assert match, 'لم يُعثر على مجموعة الصلاحيات في _grant_agent_permission'
+    allowed = {item.strip().strip('"\'') for item in match.group(1).split(',')}
+    assert 'app_control' in allowed
+    for required in ('network', 'fs_write', 'privacy_read', 'plugin_execute'):
+        assert required in allowed
+
+
+def test_app_control_agent_tools_declared_with_confirmation():
+    source = _read('modules', 'services', 'agent_tools.py')
+    for fragment in ("'browser_task'", "'start_luna_voice_service'",
+                     "'stop_luna_voice_service'", "'windows_sandbox_launch'",
+                     "'luna_virtual_prop'"):
+        assert fragment in source
+    assert "permission='app_control'" in source
+
+
+def test_effect_gate_descriptions_match_grant_descriptions():
+    source = _read('modules', 'services', 'agent_tools.py')
+    assert "'app_control', 'browser_task', _BROWSER_TASK_DESCRIPTION" in source
+    assert "'app_control', 'start_luna_voice_service', _VOICE_SERVICE_START_DESCRIPTION" in source
+    assert "'app_control', 'stop_luna_voice_service', _VOICE_SERVICE_STOP_DESCRIPTION" in source
+    assert re.search(r"Tool\('browser_task',\s+_BROWSER_TASK_DESCRIPTION,", source)
+    assert re.search(r"Tool\('start_luna_voice_service',\s+_VOICE_SERVICE_START_DESCRIPTION,", source)
+    assert re.search(r"Tool\('stop_luna_voice_service',\s+_VOICE_SERVICE_STOP_DESCRIPTION,", source)
+
+
+def test_wasm_plugin_runtime_row_reflects_wired_approvals():
+    source = _read('modules', 'core', 'core_foundation', 'luna_capability_runtime.py')
+    assert 'لم تُوصلا بعد' not in source
+    assert 'plugin_execute' in source
+    assert 'بصمتي الكود والمدخلات' in source
+
+
+# --------------------------------------------------------------------------- سلوك عقد الموافقات
+
+def test_app_control_bound_approval_satisfies_effect_gate():
+    from modules.foundation.permissions import PermissionManager
+    from modules.integration.gates import ExecutionGate
+
+    gate = ExecutionGate(PermissionManager())
+    description = (
+        'start_luna_voice_service: Start a local voice service process '
+        '(gateway/livekit/pipecat). Reports honest status. [action:abc123]'
+    )
+    gate.permissions.approvals.grant(
+        'app_control', description, scope='once', ttl_minutes=2, bind_description=True)
+    gate.require('app_control', description, origin='agent')
+
+
+def test_app_control_bound_approval_rejects_mismatched_description():
+    from modules.foundation.permissions import PermissionDenied, PermissionManager
+    from modules.integration.gates import ExecutionGate
+
+    gate = ExecutionGate(PermissionManager())
+    gate.permissions.approvals.grant(
+        'app_control',
+        'browser_task: Run a browser automation task via the browser-use engine '
+        '(optional install). [action:abc123]',
+        scope='once', ttl_minutes=2, bind_description=True)
+    with pytest.raises(PermissionDenied):
+        gate.require(
+            'app_control',
+            'browser_task: وصف مختلف عن وصف المنح [action:abc123]',
+            origin='agent')
+
+
+def test_app_control_session_approval_from_ui_gate_satisfies_gate():
+    from modules.foundation.permissions import PermissionManager
+    from modules.integration.gates import ExecutionGate
+
+    gate = ExecutionGate(PermissionManager())
+    gate.permissions.approvals.grant(
+        'app_control', 'user decision via UI gate', scope='session')
+    gate.require('app_control', 'UIA send_keys: Notepad', origin='agent')
