@@ -4368,6 +4368,7 @@ def handle_media_study_command(message):
             "• `ابدأ التعلم الموجه` ثم `إجابة الدرس: ...` — درس تفاعلي خطوة بخطوة.\n"
             "• `اعمل درس علاجي` — يركز على الأخطاء والموضوعات الضعيفة.\n"
             "• `حل المسألة: نص المسألة` — حل رياضي خطوة بخطوة مع تحقق حسابي وتلميح آمن.\n"
+            "• `إعداد المنهج: علمي علوم` (أو علمي رياضة / أدبي) — تحديد شعبتك فيشرح المعلم بمصطلحات منهجك والخطط تتملأ من وحدات المواد.\n"
             "• `تقييم المستوى` ثم `إجابات التقييم: أ1؛ أ2; ...` — تحديد مستواك من بطاقاتك.\n"
             "• `تحدي اليوم` ثم `إجابات التحدي` — 5 بطاقات يوميًا.\n\n"
             "### التخطيط والمتابعة\n"
@@ -4677,6 +4678,16 @@ def handle_media_study_command(message):
     guided_answer = re.match(r'^(?:إجابة الدرس|اجابة الدرس|إجابتي|اجابتي)\s*[:：]\s*(.+)$', text, re.I | re.S)
     if guided_answer:
         _launch_media_study('guided_answer', {'answer': guided_answer.group(1).strip()})
+        return True
+
+    curriculum_set = re.match(r'^(?:إعداد|ضبط|حدد)\s+(?:المنهج|شعبت[ةه]|شعبة)\s*[:：]?\s*(.+)$', text, re.I) \
+        or re.match(r'^(?:المنهج|شعبت[ةه]|شعبة)\s*[:：]\s*(.+)$', text, re.I)
+    if curriculum_set:
+        _launch_media_study('curriculum_set', {'track': curriculum_set.group(1).strip()})
+        return True
+
+    if re.match(r'^(?:منهجي|المنهج|اعرض\s+(?:ال)?منهج|شعبت[ةه]|شعبة)$', text, re.I):
+        _launch_media_study('curriculum_show', {})
         return True
 
     tutor_match = (re.match(r'^(?:حل|حلّ)\s+(?:المسألة|المسألة دي|السؤال ده|السؤال)\s*[:：]?\s*(.+)$', text, re.I | re.S)
@@ -5669,7 +5680,12 @@ def _mobile_chat(text, history, mode='chat', images=None, profile=''):
         return MODEL_ROUTER.timing_report()
     if study:
         from loky_study_prompt import build_study_system
-        system = build_study_system(_mobile_system_prompt(), profile, list(MEMORY['facts']))
+        try:
+            curriculum_line = STUDY_SUITE.curriculum_prompt_line()
+        except Exception:
+            curriculum_line = ''
+        system = build_study_system(_mobile_system_prompt(), profile, list(MEMORY['facts']),
+                                    curriculum=curriculum_line)
     else:
         system = _mobile_system_prompt() + '\nأنت دلوقتي بتتكلم مع المستخدم من تطبيق الموبايل: خلي الردود مختصرة ومناسبة لشاشة صغيرة.'
         if profile:

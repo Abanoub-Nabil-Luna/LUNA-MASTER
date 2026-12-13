@@ -703,6 +703,25 @@ class MediaStudyWorker(QThread):
                 lines.append('**الإجابة النهائية:** ' + str(pack.get('answer', '')))
                 lines.append(f"محرك التحقق: `{pack.get('verification_engine', 'local')}` — كل خطوة رقمية اتتأكد من ناتجها.")
                 result = '\n\n'.join(lines)
+            elif self.mode == 'curriculum_set':
+                import loky_curriculum as curriculum
+                row = study_suite.set_curriculum(self.payload.get('track', ''))
+                subjects = curriculum.track_subjects(row['track'])
+                lines = [f"## تم تحديد شعبتك: {row['track']}",
+                         "المعلم هيالتزم دلوقتي بمواد ووحدات منهج شعبتك، والخطط تتملأ تلقائيًا من وحدات المادة.",
+                         ""]
+                for name, topics in subjects.items():
+                    lines.append(f"**{name}** ({len(topics)} وحدة): " + "، ".join(topics[:5]) + ("…" if len(topics) > 5 else ""))
+                result = "\n".join(lines)
+            elif self.mode == 'curriculum_show':
+                current = study_suite.curriculum()
+                if not current:
+                    result = ("ما حددتش شعبتك لسه. اكتب: إعداد المنهج: علمي علوم — أو علمي رياضة — أو أدبي.\n"
+                              "بعد تحديد الشعبة المعلم يشرح بمصطلحات منهجك والخطط تتملأ من وحدات المواد تلقائيًا.")
+                else:
+                    import loky_curriculum as curriculum
+                    result = ("## منهجك المحفوظ\n" + curriculum.track_summary(str(current.get('track', '')))
+                              + f"\nآخر تحديث: {current.get('updated_at', '')}")
             elif self.mode == 'notebook_create':
                 source_ids = []
                 if str(self.payload.get('text', '')).strip() or self.payload.get('path'):
