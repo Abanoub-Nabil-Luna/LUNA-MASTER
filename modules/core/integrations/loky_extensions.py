@@ -229,6 +229,7 @@ class SkillInstallPreview:
     files: tuple[tuple[str, bytes], ...]
     skipped_files: tuple[str, ...]
     audit: dict[str, Any]
+    commit_sha: str | None = None
 
 
 class ExtensionManager:
@@ -679,11 +680,39 @@ class ExtensionManager:
             raise ExtensionError("لم يرجع GitHub اسم فرع افتراضي صالحًا.")
         return branch
 
+    def _resolve_commit_sha(self, owner: str, repository: str, revision: str) -> str | None:
+        """Resolve a branch/tag to its exact commit SHA for provenance.
+
+        Best-effort only: any failure (rate limit, offline, unexpected payload)
+        returns None so the install path keeps today's availability; provenance
+        then simply records commit_sha: null.
+        """
+        url = f"https://api.github.com/repos/{owner}/{repository}/commits/{quote(revision, safe='')}"
+        try:
+            response = self._session().get(
+                url,
+                headers={"Accept": "application/vnd.github+json", "User-Agent": "VEIO-Extensions"},
+                timeout=(5, 15),
+                allow_redirects=False,
+            )
+            status = getattr(response, "status_code", 0)
+            if status != 200:
+                return None
+            payload = response.json()
+            sha = payload.get("sha") if isinstance(payload, dict) else None
+        except Exception:
+            return None
+        if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+            return None
+        return sha
+
     def _download_archive(self, owner: str, repository: str, revision: str) -> bytes:
         encoded_revision = quote(revision, safe="/")
         url = f"https://codeload.github.com/{owner}/{repository}/zip/refs/heads/{encoded_revision}"
         if revision.startswith("refs/tags/"):
             url = f"https://codeload.github.com/{owner}/{repository}/zip/{quote(revision, safe='/')}"
+        elif re.fullmatch(r"[0-9a-f]{40}", revision):
+            url = f"https://codeload.github.com/{owner}/{repository}/zip/{encoded_revision}"
         try:
             response = self._session().get(
                 url,
@@ -782,7 +811,8 @@ class ExtensionManager:
         owner, repository, revision, skill_path = self._parse_github_source(source_url, branch)
         if revision is None:
             revision = self._default_branch(owner, repository)
-        archive_bytes = self._download_archive(owner, repository, revision)
+        commit_sha = self._resolve_commit_sha(owner, repository, revision)
+        archive_bytes = self._download_archive(owner, repository, commit_sha or revision)
         try:
             archive = zipfile.ZipFile(io.BytesIO(archive_bytes))
         except (zipfile.BadZipFile, OSError):
@@ -937,6 +967,7 @@ class ExtensionManager:
             files=tuple(sorted(selected.items())),
             skipped_files=tuple(sorted(skipped)),
             audit=audit,
+            commit_sha=commit_sha,
         )
 
     def install_skill_preview(self, preview: SkillInstallPreview, allow_high_risk: bool = False) -> dict[str, Any]:
@@ -987,6 +1018,7 @@ class ExtensionManager:
                 "source": preview.source_url,
                 "repository": f"{preview.owner}/{preview.repository}",
                 "revision": preview.revision,
+                "commit_sha": preview.commit_sha,
                 "installed_name": preview.name,
                 "installed_at": datetime.now(timezone.utc).isoformat(),
             }
@@ -1109,9 +1141,11 @@ class ExtensionManager:
                 "source": preview.source_url,
                 "repository": f"{preview.owner}/{preview.repository}",
                 "revision": preview.revision,
+                "commit_sha": preview.commit_sha,
                 "installed_name": key,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
                 "previous_revision": installed_metadata.get("revision", ""),
+                "previous_commit_sha": installed_metadata.get("commit_sha"),
             })
             (staged / ".veio-extension.json").write_text(
                 json.dumps(installed_metadata, ensure_ascii=False, indent=2),
