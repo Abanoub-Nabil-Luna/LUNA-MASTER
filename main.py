@@ -399,6 +399,29 @@ try:
 except Exception:
     pass
 LOK = LOKCore(BASE_DIR)
+
+# Local Projects/Artifacts persistence. Both stores share one gitignored root.
+# A workspace initialization failure must degrade these optional tools only,
+# never prevent VEIO Desktop from starting.
+try:
+    from modules.core.features.veio_project_workspace import ProjectWorkspaceStore
+    from modules.core.features.veio_artifact_workspace import ArtifactWorkspaceStore
+
+    _VEIO_WORKSPACE_ROOT = BASE_DIR / 'lok_data' / 'veio_workspaces'
+    PROJECT_WORKSPACES = ProjectWorkspaceStore(_VEIO_WORKSPACE_ROOT)
+    ARTIFACTS = ArtifactWorkspaceStore(
+        _VEIO_WORKSPACE_ROOT, project_store=PROJECT_WORKSPACES)
+except Exception as _workspace_init_error:
+    PROJECT_WORKSPACES = None
+    ARTIFACTS = None
+    try:
+        LOK.audit('veio_workspaces_unavailable', {
+            'error_type': type(_workspace_init_error).__name__,
+        })
+    except Exception:
+        pass
+    del _workspace_init_error
+
 CAPABILITIES = CapabilityRegistry(BASE_DIR)
 V5_CAPABILITY_CATALOG = LOKYV5CapabilityRegistry(BASE_DIR)
 BACKUPS = BackupManager(BASE_DIR)
@@ -7202,6 +7225,7 @@ LOK.audit('application_startup_complete', {
 # التعلم المستقل يبدأ عند ضغط المستخدم على زر التشغيل فقط.
 # ربط عمال الخلفية المستخرجة (المرحلة الثالثة): بعد اكتمال كل تهيئة الإقلاع.
 _bind_agent_tools_services(AGENT_JOBS=AGENT_JOBS,
+                           ARTIFACTS=ARTIFACTS,
                            AgentJobError=AgentJobError,
                            BASE_DIR=BASE_DIR,
                            CAPABILITIES=CAPABILITIES,
@@ -7210,6 +7234,7 @@ _bind_agent_tools_services(AGENT_JOBS=AGENT_JOBS,
                            JobResult=JobResult, LOK=LOK,
                            MEDIA_STUDY=MEDIA_STUDY,
                            PARTIAL_FEATURES=PARTIAL_FEATURES,
+                           PROJECT_WORKSPACES=PROJECT_WORKSPACES,
                            SKILL_REGISTRY=SKILL_REGISTRY,
                            STUDY_SUITE=STUDY_SUITE, Tool=Tool,
                            VOICE_SERVICES=VOICE_SERVICES, WEB=WEB,
