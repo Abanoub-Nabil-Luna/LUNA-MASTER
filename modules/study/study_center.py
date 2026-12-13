@@ -36,6 +36,10 @@ class StudyCenter:
             "mastery_map": self._mastery_map(profile),
             "error_notebook": self._error_notebook(profile, due_cards),
             "exams": self._exams(today),
+            "learner_profile": self._learner_profile(profile),
+            "plans": self._plans(agenda),
+            "tutor": self._tutor(),
+            "reports": self._reports(),
         }
 
     def _today(self, digest: dict[str, Any], due_cards: list[dict[str, Any]],
@@ -114,6 +118,7 @@ class StudyCenter:
             "weak_topics": list(profile.get("weak_topics", [])),
             "topics": [{"topic": t.get("topic", ""), "mastery": int(t.get("mastery", 0)),
                         "weak": bool(t.get("weak")), "attempts": int(t.get("attempts", 0)),
+                        "independent_attempts": int(t.get("independent_attempts", 0)),
                         "hinted": int(t.get("hinted", 0)), "revealed": int(t.get("revealed", 0))}
                        for t in topics],
         }
@@ -133,6 +138,82 @@ class StudyCenter:
             "error_cards_due": [{"id": c.get("id", ""), "question": str(c.get("question", ""))[:120]}
                                 for c in error_cards_due[:10]],
         }
+
+    def _learner_profile(self, profile: dict[str, Any]) -> dict[str, Any]:
+        """ملف المتعلم: كل موضوع بحالاته — المستقلة والتلميح والكشف منفصلة."""
+        rows = []
+        for topic in profile.get("topics", []):
+            rows.append({
+                "topic": topic.get("topic", ""),
+                "subject": topic.get("subject", ""),
+                "mastery": int(topic.get("mastery", 0)),
+                "attempts": int(topic.get("attempts", 0)),
+                "independent_attempts": int(topic.get("independent_attempts", 0)),
+                "hinted": int(topic.get("hinted", 0)),
+                "hinted_correct": int(topic.get("hinted_correct", 0)),
+                "revealed": int(topic.get("revealed", 0)),
+                "raw_attempts": int(topic.get("raw_attempts", 0)),
+                "weak": bool(topic.get("weak")),
+            })
+        return {"topics": rows, "weak_topics": list(profile.get("weak_topics", [])),
+                "updated_at": profile.get("updated_at", "")}
+
+    def _plans(self, agenda: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """الخطط التكيفية: تقدم كل خطة ومهامها المستحقة اليوم أو المتأخرة."""
+        due_by_plan: dict[str, list[dict[str, Any]]] = {}
+        for task in agenda:
+            due_by_plan.setdefault(str(task.get("plan_id", "")), []).append(task)
+        rows = []
+        for plan in self.suite.list_plans():
+            schedule = plan.get("schedule", []) or []
+            done = sum(bool(i.get("done")) for i in schedule)
+            pending = due_by_plan.get(str(plan.get("id", "")), [])
+            rows.append({
+                "id": plan.get("id", ""),
+                "subject": plan.get("subject", ""),
+                "exam_date": plan.get("exam_date", ""),
+                "items_done": done,
+                "items_total": len(schedule),
+                "due_today": len([t for t in pending if not t.get("overdue")]),
+                "overdue": len([t for t in pending if t.get("overdue")]),
+                "next_topic": (pending[0].get("topic", "") if pending else ""),
+            })
+        rows.sort(key=lambda x: (-(x["overdue"] + x["due_today"]), x["subject"]))
+        return rows
+
+    def _tutor(self) -> dict[str, Any]:
+        """جلسة المعلّم الذكي الحالية: أين وصلنا وما الخطوة القادمة."""
+        session = None
+        try:
+            session = self.suite.active_tutor_session()
+        except Exception:
+            session = None
+        if not session:
+            return {"active": False, "completed_sessions": 0}
+        steps = session.get("steps", []) or []
+        index = int(session.get("index", 0))
+        return {
+            "active": session.get("status") == "active",
+            "status": session.get("status", ""),
+            "question": str(session.get("question", ""))[:160],
+            "step": min(index + 1, len(steps)) if steps else 0,
+            "steps_total": len(steps),
+            "hints_used": int(session.get("hints_used", 0)),
+            "wrong_attempts": int(session.get("wrong_attempts", 0)),
+            "verification_engine": session.get("verification_engine", ""),
+        }
+
+    def _reports(self) -> dict[str, Any]:
+        try:
+            totals = dict(self.suite.progress())
+        except Exception:
+            totals = {}
+        digest = self.suite.daily_digest(datetime.now().astimezone().date())
+        streak = digest.get("streak", {}) or {}
+        return {"totals": totals,
+                "streak": {"current": streak.get("current", 0), "total_days": streak.get("total_days", 0)},
+                "today_minutes": digest.get("study_minutes", 0),
+                "today_cards": digest.get("cards_reviewed", 0)}
 
     def _exams(self, today: date) -> list[dict[str, Any]]:
         readiness_by_subject = {}

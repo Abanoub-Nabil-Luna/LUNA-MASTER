@@ -832,6 +832,7 @@ class StudySuite:
                 "topic": entry.get("topic", ""),
                 "subject": str(entry.get("subject", "") or ""),
                 "attempts": int(entry.get("attempts", 0)),
+                "independent_attempts": int(entry.get("independent_attempts", 0)),
                 "mastery": mastery,
                 "weak": mastery < MASTERY_WEAK_THRESHOLD,
                 "hinted": int(entry.get("hinted_attempts", 0)),
@@ -1013,6 +1014,11 @@ class StudySuite:
         if session_id:
             return next((x for x in reversed(rows) if x.get("id") == session_id), None)
         return next((x for x in reversed(rows) if x.get("status") == "active"), None)
+
+    def active_tutor_session(self) -> dict[str, Any] | None:
+        """الجلسة النشطة للمعلّم الذكي (أو آخر جلسة متوقفة) — للواجهة والتقارير."""
+        rows = self._rows("tutor_sessions")
+        return self._active_tutor_session(None, rows) or (rows[-1] if rows else None)
 
     def start_tutor_session(self, question: str, *, source_id: str = "") -> dict[str, Any]:
         """جلسة معلّم تفاعلية: خطوة واحدة في كل مرة، والطالب يجرب قبل أي كشف.

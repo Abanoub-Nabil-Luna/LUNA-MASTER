@@ -12,8 +12,9 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QPushButton,
-                               QTabWidget, QTextEdit, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QLineEdit,
+                               QPushButton, QTabWidget, QTextEdit,
+                               QVBoxLayout, QWidget)
 
 STUDY_ROOT = Path(__file__).resolve().parents[1] / "study"
 if str(STUDY_ROOT) not in sys.path:
@@ -117,8 +118,130 @@ def _mastery_lines(mastery: dict) -> list[str]:
         if topic.get("revealed"):
             extras.append(f"بعد كشف الحل: {topic['revealed']}")
         suffix = f" ({'، '.join(extras)})" if extras else ""
-        lines.append(f"{mark} {topic['topic']}: {topic['mastery']}% من {topic['attempts']} محاولة مستقلة{suffix}")
+        independent = topic.get("independent_attempts", topic.get("attempts", 0))
+        lines.append(f"{mark} {topic['topic']}: {topic['mastery']}% من {independent} محاولة مستقلة{suffix}")
     return lines
+
+
+def _profile_lines(profile: dict) -> list[str]:
+    lines = ["الإجابات بعد كشف الحل لا تُحتسب إتقانًا — الأرقام من محاولاتك الفعلية."]
+    for topic in profile.get("topics", []):
+        lines.append(f"{topic['topic']}"
+                     f"{' — ' + topic['subject'] if topic.get('subject') else ''}"
+                     f": إتقان {topic['mastery']}% — مستقلة {topic['attempts']}"
+                     f"، بتلميح {topic['hinted']} (صح {topic['hinted_correct']})"
+                     f"، بعد كشف {topic['revealed']} — محاولات مسجلة: {topic['raw_attempts']}")
+    if not lines[1:]:
+        lines.append("لسه مفيش إجابات مسجلة — ابدأ باختبار تشخيصي أو جلسة مع المعلّم.")
+    return lines
+
+
+def _plans_lines(plans: list[dict]) -> list[str]:
+    lines = []
+    for plan in plans:
+        done = f"منجز {plan['items_done']}/{plan['items_total']}"
+        due = []
+        if plan.get("due_today"):
+            due.append(f"اليوم {plan['due_today']}")
+        if plan.get("overdue"):
+            due.append(f"متأخرة {plan['overdue']}")
+        due_text = f" — مستحقة: {'، '.join(due)}" if due else ""
+        exam = f" — امتحان: {plan['exam_date']}" if plan.get("exam_date") else ""
+        nxt = f" — التالي: {plan['next_topic']}" if plan.get("next_topic") else ""
+        lines.append(f"{plan['subject']}: {done}{due_text}{exam}{nxt}")
+    if not lines:
+        lines.append("مفيش خطط بعد — اكتب مثلًا: «خطة مذاكرة رياضيات امتحان 2027-01-20».")
+    return lines
+
+
+def _tutor_lines(tutor: dict) -> list[str]:
+    if not tutor.get("active") and tutor.get("status") not in ("active", "paused"):
+        return ["مفيش جلسة معلّم مفتوحة. اكتب مسألتك في الخانة واضغط «ابدأ الجلسة» — "
+                "المعلّم بشرح خطوة واحدة في كل مرة، والإجابة النهائية مش بتتقال قبل محاولتك."]
+    lines = [f"الجلسة: {tutor.get('question', '')}",
+             f"الخطوة {tutor.get('step', 0)} من {tutor.get('steps_total', 0)}"
+             f" — محاولات خاطئة: {tutor.get('wrong_attempts', 0)}"
+             f" — تلميحات مستخدمة: {tutor.get('hints_used', 0)}."]
+    engine = tutor.get("verification_engine", "")
+    if engine:
+        lines.append(f"التحقق الحسابي: {engine} (محلي، من غير نموذج).")
+    lines.append("الإجابات المستقلة بس هي اللي تتحسب في ملف تعلمك؛ الكشف الصريح لا يُحتسب إتقانًا.")
+    return lines
+
+
+def _reports_lines(reports: dict) -> list[str]:
+    totals = reports.get("totals", {}) or {}
+    streak = reports.get("streak", {}) or {}
+    lines = [
+        f"سلسلة الاستمرار: {streak.get('current', 0)} يوم (إجمالي {streak.get('total_days', 0)} يوم).",
+        f"نهاردة: {reports.get('today_minutes', 0)} دقيقة مذاكرة — {reports.get('today_cards', 0)} بطاقة مراجعة.",
+        f"الإجمالي: {totals.get('sources', 0)} مصدر — {totals.get('flashcards', 0)} بطاقة"
+        f" ({totals.get('cards_due', 0)} مستحقة) — {totals.get('quizzes', 0)} اختبار"
+        f" ({totals.get('quiz_attempts', 0)} محاولة).",
+        f"مهام الخطط: {totals.get('plan_items_done', 0)}/{totals.get('plan_items_total', 0)} منجزة"
+        f" — وقت المذاكرة الكلي: {totals.get('study_hours', 0)} ساعة.",
+        f"فجوات تعلم مسجلة: {totals.get('learning_gaps', 0)} — جلسات تعلم موجّه: {totals.get('guided_sessions', 0)}.",
+    ]
+    return lines
+
+
+def _tutor_page(tutor: dict, route) -> QWidget:
+    """صفحة المعلّم الذكي: مسألة → جلسة تفاعلية خطوة بخطوة داخل محادثة LOKY."""
+    holder = QWidget()
+    page_layout = QVBoxLayout(holder)
+    status = QTextEdit()
+    status.setReadOnly(True)
+    status.setPlainText(_section_text("#المعلّم الذكي", _tutor_lines(tutor)))
+    page_layout.addWidget(status)
+
+    question_label = QLabel("مسألة جديدة (المعلّم يشرح خطوة واحدة في كل مرة):")
+    question_input = QLineEdit()
+    question_input.setPlaceholderText("مثل: جسم كتلته 3 كجم يتسارع 4 م/ث². ما القوة؟")
+    page_layout.addWidget(question_label)
+    page_layout.addWidget(question_input)
+
+    answer_label = QLabel("إجابتك في الخطوة الحالية:")
+    answer_input = QLineEdit()
+    answer_input.setPlaceholderText("اكتب ناتجك أو إجابتك هنا")
+    page_layout.addWidget(answer_label)
+    page_layout.addWidget(answer_input)
+
+    def start_session():
+        question = question_input.text().strip()
+        if not question:
+            return
+        route("درّسني: " + question)
+        question_input.clear()
+
+    def send_answer():
+        answer = answer_input.text().strip()
+        if not answer:
+            return
+        route("إجابة المعلّم: " + answer)
+        answer_input.clear()
+
+    buttons = QHBoxLayout()
+    start_btn = QPushButton("ابدأ الجلسة")
+    start_btn.setObjectName("tutorStart")
+    start_btn.clicked.connect(lambda checked=False: start_session())
+    answer_btn = QPushButton("أرسل الإجابة")
+    answer_btn.setObjectName("tutorAnswer")
+    answer_btn.clicked.connect(lambda checked=False: send_answer())
+    hint_btn = QPushButton("تلميح المعلّم")
+    hint_btn.setObjectName("tutorHint")
+    hint_btn.clicked.connect(lambda checked=False: route("تلميح المعلّم"))
+    reveal_btn = QPushButton("كشف الخطوة")
+    reveal_btn.setObjectName("tutorReveal")
+    reveal_btn.clicked.connect(lambda checked=False: route("كشف الخطوة"))
+    for button in (start_btn, answer_btn, hint_btn, reveal_btn):
+        buttons.addWidget(button)
+    buttons.addStretch(1)
+    page_layout.addLayout(buttons)
+
+    note = QLabel("الجلسة بتتكمل في محادثة LOKY، ولو قفلت التطبيق ترجع تلاقي الجلسة محفوظة.")
+    note.setWordWrap(True)
+    page_layout.addWidget(note)
+    return holder
 
 
 def show_study_center():
@@ -147,10 +270,16 @@ def show_study_center():
          [("تقرير التقدم", "تقدمي الدراسي")]),
         ("البطاقات والامتحانات", _cards_exams_lines(snapshot),
          [("امتحان تشخيصي", "اعمل اختبار تشخيصي"), ("امتحان سريع 5 أسئلة", "اعمل امتحان سريع 5 سؤال")]),
+        ("الخطط التكيفية", _plans_lines(snapshot["plans"]),
+         [("مهام خطة اليوم", "خطة اليوم"), ("تحديث الخطة حسب تقدمي", "حدّث خطتي")]),
         ("دفتر الأخطاء", _errors_lines(snapshot["error_notebook"]),
          [("درس علاجي من أخطائي", "اعمل درس علاجي")]),
         ("خريطة الإتقان", _mastery_lines(snapshot["mastery_map"]),
          [("درس علاجي للأضعف", "اعمل درس علاجي"), ("تقييم مستوايا", "تقييم المستوايا")]),
+        ("ملف المتعلم", _profile_lines(snapshot["learner_profile"]),
+         [("تقييم مستوايا", "تقييم المستوايا"), ("تقرير التقدم", "تقدمي الدراسي")]),
+        ("التقارير", _reports_lines(snapshot["reports"]),
+         [("تقرير التقدم", "تقدمي الدراسي"), ("حصاد اليوم", "حصاد اليوم")]),
     ]
     for title, lines, actions in sections:
         page = _section_text(f"#{title}", lines)
@@ -169,6 +298,8 @@ def show_study_center():
         holder = QWidget()
         holder.setLayout(page_layout)
         tabs.addTab(holder, title)
+
+    tabs.addTab(_tutor_page(snapshot["tutor"], route), "المعلّم الذكي")
     layout.addWidget(tabs)
 
     next_action = None

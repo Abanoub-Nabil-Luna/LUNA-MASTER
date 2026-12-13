@@ -103,6 +103,13 @@ def show_study_tools_menu():
                         message_input.setPlainText('أضف المصدر إلى الدفتر ' + notebook_id)
                         send_message()
                 action.triggered.connect(add_to_notebook_from_menu)
+            elif prompt == '__tutor_start__':
+                def ask_tutor_problem(checked=False):
+                    problem, ok = QInputDialog.getText(window, 'المعلّم الذكي', 'اكتب المسألة اللي عايز تتحل خطوة بخطوة:')
+                    if ok and problem.strip():
+                        message_input.setPlainText('درّسني: ' + problem.strip())
+                        send_message()
+                action.triggered.connect(ask_tutor_problem)
             elif prompt == '__plan__':
                 def make_plan_from_menu(checked=False):
                     subject, ok = QInputDialog.getText(window, 'خطة مذاكرة', 'اسم المادة:')
@@ -136,10 +143,13 @@ def show_study_tools_menu():
         ('مراجعة البطاقات المستحقة', 'راجع بطاقاتي'), ('درس علاجي حسب أخطائي', 'اعمل درس علاجي'),
         ('تعلم موجّه سؤالًا بسؤال', 'ابدأ التعلم الموجه'), ('تقييم المستوى', 'تقييم المستوى'),
         ('تحدي اليوم', 'تحدي اليوم'), ('إجابات التحدي', 'إجابات التحدي')])
+    add_group('🎓 المعلّم الذكي', [
+        ('ابدأ جلسة حل خطوة بخطوة', '__tutor_start__'),
+        ('تلميح المعلّم', 'تلميح المعلّم'), ('كشف الخطوة', 'كشف الخطوة')])
     add_group('📅 التخطيط والمتابعة', [
         ('إنشاء دفتر دراسة', '__notebook_create__'), ('إضافة الملف إلى دفتر', '__notebook_add__'),
         ('عرض دفاتر الدراسة', 'اعرض دفاتر الدراسة'), ('خطة مذاكرة جديدة', '__plan__'),
-        ('مهام خطة اليوم', 'خطة اليوم'),
+        ('مهام خطة اليوم', 'خطة اليوم'), ('تحديث الخطة حسب تقدمي', 'حدّث خطتي'),
         ('تقرير التقدم الدراسي', 'تقدمي الدراسي'), ('حصاد اليوم الدراسي', 'حصاد اليوم'),
         ('مؤقت تركيز 25 دقيقة', '__focus_timer__')])
     menu.exec(anchor.mapToGlobal(anchor.rect().bottomLeft()))

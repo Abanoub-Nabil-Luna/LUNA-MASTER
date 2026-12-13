@@ -99,3 +99,50 @@ def test_offline_snapshot_needs_no_model(tmp_path):
     assert suite.llm is None
     snap = StudyCenter(suite).snapshot()
     assert snap["today"]["due_cards"] >= 1 and snap["courses"]
+
+
+def test_learner_profile_section_separates_answer_states(tmp_path):
+    suite, source, cards = _suite_with_content(tmp_path)
+    suite.record_answer("الوراثة", "س1", "independent", True, subject="أحياء")
+    suite.record_answer("الوراثة", "س2", "hinted", True, subject="أحياء")
+    suite.record_answer("الوراثة", "س3", "revealed", False, subject="أحياء")
+    section = StudyCenter(suite).snapshot()["learner_profile"]
+    topic = next(t for t in section["topics"] if t["topic"] == "الوراثة")
+    assert topic["attempts"] == 3 and topic["independent_attempts"] == 1
+    assert topic["hinted"] == 1 and topic["hinted_correct"] == 1
+    assert topic["revealed"] == 1
+
+
+def test_plans_section_shows_progress_and_due(tmp_path):
+    suite, source, cards = _suite_with_content(tmp_path)
+    near = (date.today() + timedelta(days=3)).isoformat()
+    plan = suite.create_study_plan("أحياء", ["الخلية", "الوراثة"], near, 45)
+    snap = StudyCenter(suite).snapshot()
+    row = next(p for p in snap["plans"] if p["id"] == plan["id"])
+    assert row["items_total"] >= 1 and row["items_done"] == 0
+    assert row["due_today"] + row["overdue"] >= 1 or row["next_topic"]
+
+
+def test_tutor_section_reports_active_session(tmp_path):
+    pytest.importorskip("sympy")
+    suite, source, cards = _suite_with_content(tmp_path)
+    snap = StudyCenter(suite).snapshot()
+    assert snap["tutor"]["active"] is False
+    import json
+    suite._save_rows("tutor_sessions", [{
+        "id": "t1", "status": "active", "question": "مسألة قوة",
+        "steps": [{"n": 1, "explanation": "احسب", "expression": "3*4", "result": 12}],
+        "index": 0, "hints_used": 1, "wrong_attempts": 2,
+        "verification_engine": "sympy", "messages": []}])
+    section = StudyCenter(suite).snapshot()["tutor"]
+    assert section["active"] is True and section["step"] == 1 and section["steps_total"] == 1
+    assert section["hints_used"] == 1 and section["wrong_attempts"] == 2
+
+
+def test_reports_section_totals_from_real_data(tmp_path):
+    suite, source, cards = _suite_with_content(tmp_path)
+    suite.record_study_session("أحياء", 25)
+    reports = StudyCenter(suite).snapshot()["reports"]
+    assert reports["totals"]["sources"] >= 1
+    assert reports["today_minutes"] >= 25
+    assert reports["totals"]["flashcards"] >= 1

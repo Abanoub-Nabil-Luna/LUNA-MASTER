@@ -65,16 +65,28 @@ def run_study_center(base_dir, scenario):
         def setPlainText(self, t):
             ctx.routed.append(str(t))
 
+    class LineInput:
+        def __init__(self, *a, **k):
+            self.text_value = ""
+            ctx.line_inputs.append(self)
+        def setPlaceholderText(self, t):
+            pass
+        def text(self):
+            return self.text_value
+        def clear(self):
+            self.text_value = ""
+
     class CtxTab(h._Widget):
         def addTab(self, widget, title):
             ctx.tabs.append((title, widget))
 
     ctx.tabs = []
+    ctx.line_inputs = []
     ns = {
         "__file__": str(UI_PATH),
         "QDialog": CtxDialog, "QVBoxLayout": h._Widget, "QHBoxLayout": h._Widget,
         "QLabel": h._Widget, "QPushButton": Button, "QTabWidget": CtxTab,
-        "QTextEdit": View, "QWidget": h._Widget,
+        "QTextEdit": View, "QWidget": h._Widget, "QLineEdit": LineInput,
         "Qt": types.SimpleNamespace(AlignRight=0),
         "message_input": MsgInput(), "send_message": lambda: ctx.routed.append("__sent__"),
     }
@@ -91,9 +103,13 @@ def run_study_center(base_dir, scenario):
     return ctx, suite
 
 
-def test_study_center_ui_builds_five_sections_and_routes_commands(tmp_path):
+EXPECTED_TABS = ["اليوم", "المقررات", "البطاقات والامتحانات", "الخطط التكيفية",
+                 "دفتر الأخطاء", "خريطة الإتقان", "ملف المتعلم", "التقارير", "المعلّم الذكي"]
+
+
+def test_study_center_ui_builds_sections_and_routes_commands(tmp_path):
     def scenario(ctx):
-        assert [t for t, _ in ctx.tabs] == ["اليوم", "المقررات", "البطاقات والامتحانات", "دفتر الأخطاء", "خريطة الإتقان"]
+        assert [t for t, _ in ctx.tabs] == EXPECTED_TABS
         joined = "\n".join(v.text for v in ctx.views)
         assert "سلسلة الاستمرار" in joined
         assert "بطاقات مستحقة" in joined
@@ -107,8 +123,36 @@ def test_study_center_ui_builds_five_sections_and_routes_commands(tmp_path):
     assert "__sent__" in ctx.routed
     for command in ("راجع بطاقاتي", "خطة اليوم", "حصاد اليوم", "تقدمي الدراسي",
                     "اعمل اختبار تشخيصي", "اعمل امتحان سريع 5 سؤال",
-                    "اعمل درس علاجي", "تقييم المستوايا"):
+                    "اعمل درس علاجي", "تقييم المستوايا", "حدّث خطتي"):
         assert command in ctx.routed, command
+
+
+def test_study_center_tutor_tab_routes_session_commands(tmp_path):
+    def scenario(ctx):
+        tutor_tab = ctx.tabs[-1][1]
+        start = [b for b in ctx.buttons if b.name == "tutorStart"]
+        answer = [b for b in ctx.buttons if b.name == "tutorAnswer"]
+        hint = [b for b in ctx.buttons if b.name == "tutorHint"]
+        reveal = [b for b in ctx.buttons if b.name == "tutorReveal"]
+        assert start and answer and hint and reveal, "أزرار جلسة المعلّم الأربعة موجودة"
+        question_input, answer_input = ctx.line_inputs[0], ctx.line_inputs[1]
+        question_input.text_value = "جسم كتلته 3 كجم يتسارع 4 م/ث²"
+        start[0].click()
+        question_input.text_value = "   "
+        start[0].click()
+        answer_input.text_value = "12"
+        answer[0].click()
+        hint[0].click()
+        reveal[0].click()
+        ctx.dialog.reject()
+
+    ctx, _suite = run_study_center(tmp_path, scenario)
+    assert "درّسني: جسم كتلته 3 كجم يتسارع 4 م/ث²" in ctx.routed
+    assert "إجابة المعلّم: 12" in ctx.routed
+    assert "تلميح المعلّم" in ctx.routed
+    assert "كشف الخطوة" in ctx.routed
+    assert "درّسني: " not in [r for r in ctx.routed if r.startswith("درّسني: ") and r == "درّسني: "], \
+        "المسألة الفارغة لا تُرسل"
 
 
 def test_study_center_footer_next_action_routes_first(tmp_path):

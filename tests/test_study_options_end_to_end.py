@@ -86,7 +86,9 @@ EXPECTED_MODE = {
     "__notebook_create__": "notebook_create", "__plan__": "plan",
 }
 SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعمل ملخص صوتي",
-        "تقييم المستوى", "تحدي اليوم", "إجابات التحدي", "حصاد اليوم"}  # covered by their own tests below
+        "تقييم المستوى", "تحدي اليوم", "إجابات التحدي", "حصاد اليوم",
+        "__tutor_start__", "تلميح المعلّم", "كشف الخطوة",
+        "حدّث خطتي"}  # covered by their own tests below
 
 
 def test_every_menu_item_is_routed_to_a_real_mode(app):
