@@ -212,7 +212,11 @@ class LinkManager:
             raise ValueError("الصلاحية غير معروفة.")
         with self._lock:
             devices = self._devices()
-            matches = [d for d in devices if target in (str(d.get("id", "")), str(d.get("name", "")))]
+            normalized_target = _norm(target)
+            matches = [
+                d for d in devices
+                if target == str(d.get("id", "")) or normalized_target == _norm(d.get("name", ""))
+            ]
             if not matches:
                 raise ValueError("لم أجد الجهاز المطلوب.")
             if len(matches) > 1:

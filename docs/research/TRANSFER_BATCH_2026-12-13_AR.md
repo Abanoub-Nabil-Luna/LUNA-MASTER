@@ -97,3 +97,23 @@ $env:VEIO_LINK_HOST = "0.0.0.0"
 - صار `LinkManager.pc_action` يتطلب هوية جهاز مرتبطة ويفحص النطاق الفردي قبل استدعاء PcRemote.
 - أضيفت اختبارات offline لتعدد الأجهزة، ومنع منح PC تلقائياً، وسحب الصلاحية، وترحيل الأجهزة القديمة، ورفض الأسماء المكررة. لم يُعلن نجاحها قبل تشغيل CI.
 - ما زالت حماية replay على مستوى التطبيق (توقيع الطلبات وnonce/sequence) وتقسيم PC إلى صلاحيات أدق واختبار تطبيق هاتف حقيقي مراحل لاحقة.
+
+## عميل VEIO Android الأصلي — دفعة MVP
+
+أُنشئ مشروع Android مستقل داخل `apps/android/` باسم الحزمة `com.veio.companion`، بهوية VEIO وLUNA، وليس نسخة من LobsterAI.
+
+**الملفات الأساسية:**
+- `apps/android/settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, و`gradle/wrapper/*`.
+- `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `res/xml/network_security_config.xml`.
+- `MainActivity.kt`: واجهة Compose داكنة أولية بها شاشة اقتران، محادثة، تبويب الكمبيوتر، حالة الجهاز والصلاحيات، وفصل الجهاز.
+- `VeioApiClient.kt`: API client للـpairing والشات والسجل والصلاحيات وحالة PC والتحكم السريع وفصل الجهاز.
+- `TokenVault.kt`: تشفير bearer token باستخدام AES/GCM مع مفتاح Android Keystore.
+- `EndpointValidator.kt`: يسمح بأصل HTTPS فقط ويرفض HTTP وبيانات الدخول والمسارات.
+- `EndpointValidatorTest.kt`: اختبارات عنوان HTTPS والرفض الآمن.
+- `.github/workflows/android-companion.yml`: بناء APK واختبارات unit على GitHub Actions ورفع Artifact عند النجاح.
+
+**ما يعمل في الكود المضاف:** اقتران VEIO، حفظ التوكن المشفر، عرض الصلاحيات، الشات والسجل، وعناصر تحكم سريعة (قفل الشاشة/الصوت/الميديا) عند امتلاك المفتاح العام وصلاحية `pc:control` للجهاز.
+
+**حدود هذه الدفعة:** لا يوجد APK مثبت أو متحقق بعد؛ لا نعلن نجاح Gradle/Emulator قبل نجاح Actions. لا توجد بعد صور/ملفات/صوت/QR camera/Push notifications/مزامنة خلفية/Replay protection أو certificate pinning. الهاتف يثق في System CAs فقط ويرفض HTTP غير المشفر والشهادات غير الموثوقة.
+
+**أمان الربط:** لا يُمنح `pc:control` عند pairing. يجب منح الصلاحية من VEIO desktop لكل جهاز بشكل منفصل، ويجب أن يكون المفتاح العام للتحكم مفعلاً أيضاً.

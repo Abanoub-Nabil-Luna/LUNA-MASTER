@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-13T22:01:02.241Z",
+  "generated_at_utc": "2026-12-13T22:09:52.454Z",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -12,10 +12,10 @@
     "deprecated": "أُوقفت بقرار موثق مع بديل"
   },
   "counts": {
-    "implemented_needs_device_test": 239,
+    "implemented_needs_device_test": 240,
     "needs_setup": 2
   },
-  "total": 241,
+  "total": 242,
   "items": [
     {
       "id": "LOKY-001",
@@ -9130,6 +9130,55 @@
         "تقسيم صلاحيات التحكم إلى فئات أدق (ملفات، إدخال، طاقة، شاشة) بعد توصيل واجهة الهاتف."
       ],
       "notes_ar": "أضيفت صلاحيات منفصلة chat/history/memory:read/memory:write/pc:control. الاقتران لا يمنح pc:control، ومفتاح التحكم العام لا يكفي وحده، ويمكن منح/سحب صلاحية التحكم لكل جهاز من دردشة سطح المكتب. الأجهزة القديمة تُرحّل إلى صلاحيات الميزات السابقة دون صلاحية التحكم. لم يُشغّل CI بعد."
+    },
+    {
+      "id": "CAP-android_companion_mvp",
+      "source": "capability",
+      "name": "عميل Android أصلي لربط VEIO/LUNA",
+      "group": "الاتصال بين الأجهزة",
+      "systems": [
+        "communication_manager",
+        "computer_control",
+        "security_governance"
+      ],
+      "owner": "communication_manager",
+      "catalog_state": "ready",
+      "status": "implemented_needs_device_test",
+      "evidence": {
+        "code_files": [
+          "apps/android/app/src/main/java/com/veio/companion/MainActivity.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/TokenVault.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/EndpointValidator.kt",
+          "apps/android/app/build.gradle.kts"
+        ],
+        "code_matched_needle": [
+          "VeioCompanionApp",
+          "VeioApiClient",
+          "TokenVault",
+          "EndpointValidator"
+        ],
+        "test_files": [
+          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt"
+        ],
+        "test_matched_needle": [
+          "normalizesHttpsOrigin",
+          "rejectsPlainHttp",
+          "rejectsEmbeddedCredentials",
+          "rejectsApiPathAndQuery"
+        ],
+        "capability_label": "عميل Android أصلي لربط VEIO/LUNA"
+      },
+      "verified_complete": false,
+      "gaps": [
+        "تشغيل GitHub Actions والتحقق من Gradle sync وAPK والاختبارات.",
+        "اختبار على Android Emulator وجهاز حقيقي: pairing, token persistence, chat, revoke, pc scopes.",
+        "إضافة QR scanner وconnection health وnotifications وفق موافقة المستخدم.",
+        "إضافة HMAC request signing + nonce/sequence replay protection قبل تشغيل تحكم أوسع.",
+        "إضافة certificate pinning أو آلية CA خاصة مملوكة للمستخدم مع استرداد آمن.",
+        "استكمال ميزات الصور والملفات والصوت والمساعد الصوتي ودورة حياة الخلفية."
+      ],
+      "notes_ar": "أضيف مشروع Android Compose مستقل مملوك لـVEIO. يدعم HTTPS فقط، اقتران VEIO، تخزين bearer token مشفراً عبر Android Keystore AES/GCM، قراءة نطاقات الجهاز، سجل المحادثة، الشات، وحركات PC سريعة allowlisted. لا يستخدم خوادم/حسابات/Telemetry LobsterAI. لا يوجد APK مثبت أو اختبار محاكي/جهاز حتى تنجح CI."
     }
   ]
 }

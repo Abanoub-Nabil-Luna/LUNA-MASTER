@@ -312,3 +312,12 @@ The feature is an explicit, bounded VEIO adaptation; it does not mean the full H
 - الأجهزة القديمة تحتفظ بقدرات الشات/السجل/الذاكرة دون ترقية صلاحية التحكم.
 - الملفات المعدلة/المضافة: `modules/core/integrations/loky_link.py` و`tests/test_pc_remote.py`.
 - الحالة: تنفيذ موجود يحتاج اختباراً حقيقياً على Windows وعميل هاتف؛ حماية replay والتقسيم الأدق للصلاحيات لم يكتمل.
+
+## تحديث 13 ديسمبر 2026 — عميل Android الأصلي
+
+- أضيف مشروع Android Compose مملوك لـVEIO في `apps/android/`.
+- الاقتران يستخدم كود VEIO، والتوكن يخزّن عبر Android Keystore AES/GCM، والاتصال HTTPS فقط.
+- تم ربط الشات والسجل وقراءة صلاحيات الجهاز وحالة PC والتحكم السريع allowlisted.
+- لا يمنح التطبيق نفسه صلاحية PC عند الاقتران؛ تمنح من VEIO desktop لكل جهاز.
+- أضيف Workflow `.github/workflows/android-companion.yml` لاختبار Gradle وبناء Debug APK.
+- الحالة: كود المشروع أضيف؛ APK وGradle وEmulator/الجهاز الحقيقي لم يُتحقق منها بعد.

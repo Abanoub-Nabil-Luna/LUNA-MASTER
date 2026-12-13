@@ -134,16 +134,26 @@
         "code_files": [
           "modules/core/computer_control.py",
           "modules/core/loky_computer_agent.py",
-          "modules/core/loky_control_sessions.py"
+          "modules/core/loky_control_sessions.py",
+          "modules/core/integrations/loky_link.py",
+          "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt",
+          "apps/android/app/src/main/java/com/veio/companion/MainActivity.kt"
         ],
         "test_files": [
           "tests/test_phase5_control.py",
           "tests/test_installed_app_launcher.py",
-          "tests/test_wol_and_remote.py"
+          "tests/test_wol_and_remote.py",
+          "tests/test_pc_remote.py",
+          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt"
         ]
       },
-      "next_step_ar": "اختبار حقيقي على Windows (تشغيل تطبيقات، نوافذ، لقطات شاشة) وتسجيل جلسات التحكم ومراجعتها، ثم ربط بيئة تجارب معزولة للأوامر الخطرة.",
-      "notes_ar": "طبقة تحكم ووكيل كمبيوتر وجلسات مسجلة باختبارات محلية؛ التحقق النهائي يتطلب جهازًا حقيقيًا."
+      "next_step_ar": "تشغيل Android CI واختبار الهاتف الفعلي، ثم إضافة توقيع الطلبات ومكافحة replay، وتوسيع الصلاحيات من PC واحد إلى ملفات/إدخال/شاشة/طاقة مع موافقات منفصلة.",
+      "notes_ar": "طبقة تحكم ووكيل كمبيوتر وجلسات مسجلة باختبارات محلية؛ التحقق النهائي يتطلب جهازًا حقيقيًا. أضيفت صلاحيات جهاز منفصلة في خادم الربط وعميل Android أولي يعرض الصلاحيات ويقدّم فقط حركات سريعة allowlisted عند امتلاك pc:control. لا يوجد APK/اختبار جهاز موثّق بعد.",
+      "missing_components_ar": [
+        "بناء واختبار APK على Android Emulator وجهاز فعلي.",
+        "ربط أفعال الملفات/الماوس/لوحة المفاتيح/الشاشة عبر صلاحيات granular وموافقات منفصلة.",
+        "Replay protection قبل إضافة أوامر تحكم أوسع."
+      ]
     },
     {
       "id": "files_data",
@@ -200,7 +210,11 @@
           "modules/foundation/outbound_guard.py",
           ".github/workflows/windows-build.yml",
           "modules/core/integrations/veio_link_transport.py",
-          "modules/core/integrations/loky_link.py"
+          "modules/core/integrations/loky_link.py",
+          "apps/android/app/src/main/java/com/veio/companion/data/EndpointValidator.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/TokenVault.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt",
+          "apps/android/app/src/main/AndroidManifest.xml"
         ],
         "test_files": [
           "tests/test_safety_and_pdf_layout.py",
@@ -210,17 +224,21 @@
           "tests/test_tool_agent_permission_gate.py",
           "tests/test_agent_skills.py",
           "tests/test_veio_link_transport.py",
-          "tests/test_pc_remote.py"
+          "tests/test_pc_remote.py",
+          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt"
         ]
       },
-      "next_step_ar": "اختبار TLS والاقتران ونطاقات الأجهزة على Windows وهاتف فعلي؛ ثم إضافة request signing وnonce/sequence وتقسيم صلاحيات الكمبيوتر إلى ملفات وإدخال وطاقة وشاشة، واستكمال DPAPI.",
-      "notes_ar": "توجد موافقات مركزية وتدقيق وحجب أسرار وحارس اتصال. قناة الهاتف محمية loopback افتراضياً وTLS عند فتحها للشبكة. أضيفت Device Scopes مستقلة للشات والسجل وقراءة/كتابة الذاكرة والتحكم؛ لا يمنح pairing صلاحية PC، ومفتاح التحكم العام لا يتجاوز صلاحيات الجهاز. لا تزال حماية replay، تقسيم صلاحيات PC، تطبيق Android/iOS، تخزين Windows DPAPI، وسياسة توقيع الحزم ناقصة.",
+      "next_step_ar": "تشغيل Android CI ثم الاختبار على Emulator/هاتف؛ إضافة request signing وnonce/sequence، ثم تقسيم صلاحيات الكمبيوتر إلى ملفات وإدخال وطاقة وشاشة، واستكمال DPAPI.",
+      "notes_ar": "توجد موافقات مركزية وتدقيق وحجب أسرار وحارس اتصال. قناة الهاتف محمية loopback افتراضياً وTLS عند فتحها للشبكة. أضيفت Device Scopes مستقلة للشات والسجل وقراءة/كتابة الذاكرة والتحكم؛ لا يمنح pairing صلاحية PC، ومفتاح التحكم العام لا يتجاوز صلاحيات الجهاز. لا تزال حماية replay، تقسيم صلاحيات PC، تطبيق Android/iOS، تخزين Windows DPAPI، وسياسة توقيع الحزم ناقصة. أضيف عميل Android أولي يفرض HTTPS ويخزن bearer token في Android Keystore؛ مصدر التطبيق غير متحقق حتى نجاح Gradle/Emulator. لا توجد بعد حماية replay على مستوى بروتوكول الهاتف أو pinning/CA owner-managed.",
       "missing_components_ar": [
         "Request signing + nonce/sequence/timestamp لمنع replay وتدوير مفاتيح الأجهزة.",
         "تقسيم صلاحيات التحكم إلى ملفات/إدخال/طاقة/شاشة وتوصيلها بعميل الهاتف.",
         "اختبار TLS والاقتران والصلاحيات على Windows وهاتف فعلي.",
         "تخزين الأسرار عبر Windows Credential Manager/DPAPI.",
-        "سياسة ثقة حزم/إضافات كاملة (تواقيع + أصل الحزمة)."
+        "سياسة ثقة حزم/إضافات كاملة (تواقيع + أصل الحزمة).",
+        "طلب Android signing + nonce/sequence لمنع replay.",
+        "اختبار APK وTLS وTokenVault على Emulator وهاتف فعلي.",
+        "Certificate pinning أو CA خاص مملوك للمستخدم؛ لا يوجد تجاوز للتحقق من الشهادات."
       ],
       "veio_service_links": [
         {
@@ -631,20 +649,26 @@
       "id": "communication_manager",
       "number": 21,
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/core/loky_notify.py"
+          "modules/core/loky_notify.py",
+          "apps/android/app/src/main/java/com/veio/companion/MainActivity.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt"
         ],
         "test_files": [
-          "tests/test_social_notify_avatars.py"
+          "tests/test_social_notify_avatars.py",
+          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt"
         ]
       },
-      "next_step_ar": "توسيع قنوات الإشعارات (نظام/صوت) مع ضوابط خصوصية؛ قنوات الرسائل تتطلب تكاملات خارجية بقرار مالك.",
-      "notes_ar": "إشعارات فعالة باختبارات؛ الرسائل والقنوات الخارجية غير منفذة.",
+      "next_step_ar": "التحقق من APK على محاكي وهاتف، ثم إضافة إشعارات اختيارية ومزامنة خلفية محترمة للبطارية والخصوصية وإضافة دعم المرفقات والصوت.",
+      "notes_ar": "إشعارات فعالة باختبارات؛ الرسائل والقنوات الخارجية غير منفذة. أضيف عميل Android أصلي أولي للشات وسجل الرسائل واقتران الأجهزة وإظهار الصلاحيات؛ لا يوجد FCM/Push أو مزامنة خلفية بعد، ولم يتم بناء APK بعد.",
       "missing_components_ar": [
-        "قنوات إشعارات نظام/صوت بضوابط خصوصية؛ قنوات الرسائل الخارجية بقرار مالك صريح."
+        "إشعارات Push اختيارية مع إذن المستخدم وإعدادات الهدوء والخصوصية.",
+        "مزامنة خلفية محدودة بالبطارية ودورة حياة Android.",
+        "رفع الصور والملفات والصوت والرسائل الصوتية.",
+        "اختبار حقيقي على جهاز Android وAPK."
       ],
       "veio_service_links": [
         {
