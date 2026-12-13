@@ -1,4 +1,4 @@
-"""Read-only, searchable view of the approved 160-feature LOKY catalogue.
+"""Read-only, searchable view of the approved 161-feature LOKY catalogue.
 
 The catalogue is intentionally separate from runtime capability switches: an
 approved specification is not evidence that a feature is implemented.
@@ -26,10 +26,10 @@ class FeatureCatalog:
             raise RuntimeError(f"تعذر قراءة كتالوج الميزات: {exc}") from exc
         features = data.get("features")
         groups = data.get("groups")
-        if not isinstance(features, list) or len(features) != 160:
-            raise ValueError("الكتالوج يجب أن يحتوي على 160 ميزة بالضبط.")
+        if not isinstance(features, list) or len(features) != 161:
+            raise ValueError("الكتالوج يجب أن يحتوي على 161 ميزة بالضبط.")
         numbers = [row.get("number") for row in features if isinstance(row, dict)]
-        if len(numbers) != 160 or sorted(numbers) != list(range(1, 161)):
+        if len(numbers) != 161 or sorted(numbers) != list(range(1, 162)):
             raise ValueError("ترقيم الكتالوج غير مكتمل أو يحتوي على تكرار.")
         if not isinstance(groups, list) or len(groups) != 15:
             raise ValueError("يجب أن يحتوي الكتالوج على 15 مجموعة.")

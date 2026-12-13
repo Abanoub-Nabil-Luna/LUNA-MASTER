@@ -99,6 +99,17 @@ class StudySuite:
         for path in self.paths.values():
             if not path.exists():
                 self._write(path, [])
+        self._search_index = None
+        self.search_index_error = ""
+        try:
+            from loky_search_index import SearchIndex
+            index = SearchIndex(self.root / "search_index.db")
+            if index.available:
+                self._search_index = index
+            else:
+                self.search_index_error = index.last_error
+        except Exception as exc:  # noqa: BLE001 - الفهرس تحسين، لا شرط للعمل
+            self.search_index_error = f"{type(exc).__name__}: {str(exc)[:120]}"
         self._migrate_flashcards_to_fsrs()
         self._migrate_learner_profile_subject()
 
@@ -346,7 +357,24 @@ class StudySuite:
         if len(updated) == len(rows):
             return False
         self._save_rows("sources", updated)
+        if self._search_index is not None:
+            try:
+                self._search_index.remove_source(str(source_id))
+            except Exception:  # noqa: BLE001 - فهرس قديم يُصلح عند البحث التالي
+                pass
         return True
+
+    def reindex_search(self) -> dict[str, Any]:
+        """إعادة بناء الفهرس من المصادر الحالية (بعد تلف مثلاً) دون فقد النص الأصلي."""
+        if self._search_index is None:
+            return {"ok": False, "reason": self.search_index_error or "فهرس غير متاح"}
+        self._search_index.rebuild_all([])
+        count = 0
+        for source in self._rows("sources"):
+            digest = hashlib.sha1(str(source.get("text", "")).encode("utf-8")).hexdigest()
+            self._search_index.index_source(str(source.get("id", "")), self._chunks(source), digest)
+            count += 1
+        return {"ok": True, "sources_indexed": count}
 
     def create_notebook(self, title: str, subject: str = "عام", description: str = "",
                         source_ids: Iterable[str] = ()) -> dict[str, Any]:
@@ -444,17 +472,56 @@ class StudySuite:
         base = f"{hit['source_name']}، مقطع {hit['chunk']}"
         return base + (f"، صفحة {page}" if page else "")
 
+    def _ensure_indexed(self, sources: list[dict[str, Any]]) -> bool:
+        """فهرسة تزايديًا: المصدر المتغير فقط يُعاد فهرسته (بمقارنة تجزئة المحتوى)."""
+        index = self._search_index
+        if index is None:
+            return False
+        try:
+            for source in sources:
+                digest = hashlib.sha1(str(source.get("text", "")).encode("utf-8")).hexdigest()
+                if index.content_hash(str(source.get("id", ""))) == digest:
+                    continue
+                index.index_source(str(source.get("id", "")), self._chunks(source), digest)
+            return True
+        except Exception as exc:  # noqa: BLE001 - تلف الفهرس لا يكسر البحث
+            self.search_index_error = f"{type(exc).__name__}: {str(exc)[:120]}"
+            return False
+
     def search_sources(self, query: str, limit: int = 6, notebook_id: str | None = None) -> list[dict[str, Any]]:
         query_tokens = _tokens(query)
         if not query_tokens:
             return []
         sources = self._rows("sources")
+        selected_ids: set[str] | None = None
         if notebook_id:
             notebook = self.get_notebook(notebook_id)
             if not notebook:
                 raise StudySuiteError("دفتر الدراسة غير موجود.")
             selected_ids = set(notebook.get("source_ids", []))
             sources = [source for source in sources if source.get("id") in selected_ids]
+        name_by_id = {str(s.get("id", "")): str(s.get("name", "")) for s in sources}
+        if self._ensure_indexed(sources):
+            hits = self._search_index.search(query, limit,
+                                             source_ids=selected_ids if notebook_id else None)
+            # فهرس يسبق إضافة المصدر لا يُرجع نتائج لمصادر محذوفة.
+            hits = [hit for hit in hits if hit["source_id"] in name_by_id]
+            if hits:
+                selected: list[dict[str, Any]] = []
+                for hit in hits:
+                    text = str(hit.get("text", ""))
+                    row = {"source_id": hit["source_id"],
+                           "source_name": name_by_id.get(hit["source_id"], ""),
+                           "chunk": str(hit.get("chunk", "")), "page": hit.get("page"),
+                           "text": text, "score": hit.get("score", 0.0),
+                           "excerpt": text[:950]}
+                    if any(x["source_id"] == row["source_id"] and abs(int(x["chunk"]) - int(row["chunk"])) <= 1
+                           for x in selected):
+                        continue
+                    selected.append(row)
+                    if len(selected) >= max(1, min(int(limit), 12)):
+                        break
+                return selected
         scored = []
         for source in sources:
             for chunk in self._chunks(source):

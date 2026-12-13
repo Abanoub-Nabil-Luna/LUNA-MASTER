@@ -3,12 +3,12 @@ from pathlib import Path
 from lok_feature_catalog import FeatureCatalog
 
 
-def test_catalog_validates_and_lists_all_160():
+def test_catalog_validates_and_lists_all_161():
     project = Path(__file__).resolve().parents[1]
     catalog = FeatureCatalog(project)
-    assert catalog.summary()['approved'] == 160
+    assert catalog.summary()['approved'] == 161
     assert catalog.summary()['groups'] == 15
-    assert len(catalog.rows()) == 160
+    assert len(catalog.rows()) == 161
     assert len(catalog.groups()) == 15
 
 
