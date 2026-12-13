@@ -266,7 +266,7 @@ def test_title_click_does_not_snap_window_unless_a_drag_was_started():
 
 def test_floating_companion_accepts_only_existing_local_files(tmp_path):
     from pathlib import Path
-    from modules.core.ui_support.luna_avatar_companion import LunaFloatingAvatarWindow
+    from luna_avatar_companion import LunaFloatingAvatarWindow
 
     first = tmp_path / "first.txt"
     second = tmp_path / "second.txt"
