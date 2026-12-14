@@ -238,6 +238,22 @@ class SkillInstallPreview:
     skipped_files: tuple[str, ...]
     audit: dict[str, Any]
     commit_sha: str | None = None
+    source_kind: str = "github"
+
+
+@dataclass(frozen=True)
+class ClaudePluginPreview:
+    source_url: str
+    name: str
+    description: str
+    version: str
+    author: str
+    skills: tuple[SkillInstallPreview, ...]
+    commands_converted: int
+    agents_converted: int
+    mcp_servers: tuple[dict[str, Any], ...]
+    hook_events: tuple[str, ...]
+    unsupported_components: tuple[str, ...]
 
 
 class ExtensionManager:
@@ -814,6 +830,779 @@ class ExtensionManager:
             raise ExtensionError("وصف المهارة مفقود أو أطول من الحد المسموح.")
         return name, description.strip()
 
+    def _build_skill_preview(
+        self,
+        selected: dict[str, bytes],
+        skipped: list[str],
+        *,
+        source_url: str,
+        owner: str,
+        repository: str,
+        revision: str,
+        expected_folder_name: str | None = None,
+        commit_sha: str | None = None,
+        source_kind: str = "github",
+    ) -> SkillInstallPreview:
+        manifest = selected.get("SKILL.md")
+        if manifest is None:
+            raise ExtensionError("المجلد المحدد لا يحتوي ملف SKILL.md بحروفه القياسية.")
+        name, description = self._read_manifest_metadata(manifest)
+        if expected_folder_name and expected_folder_name.casefold() != name.casefold():
+            raise ExtensionError("اسم مجلد المهارة لا يطابق الاسم الموجود في SKILL.md.")
+        if len(selected) > MAX_SKILL_FILES:
+            raise ExtensionError("المهارة تحتوي ملفات أكثر من الحد المسموح.")
+
+        with tempfile.TemporaryDirectory(prefix="veio-skill-preview-") as temp:
+            candidate_dir = Path(temp) / name
+            candidate_dir.mkdir()
+            for relative, data in selected.items():
+                safe = PurePosixPath(relative)
+                if safe.is_absolute() or any(part in {"", ".", ".."} for part in safe.parts):
+                    raise ExtensionError("المعاينة تحتوي مسار ملف غير آمن.")
+                target = candidate_dir.joinpath(*safe.parts)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+            try:
+                SkillRegistry._parse_manifest(
+                    candidate_dir / "SKILL.md", name, "user",
+                    max_manifest_bytes=64 * 1024, max_body_chars=50_000,
+                )
+            except SkillRegistryError as exc:
+                raise ExtensionError(f"ملف المهارة لا يطابق مواصفات VEIO: {exc}") from None
+            audit = scan_skill_directory(candidate_dir)
+        if audit.get("status") != "completed":
+            raise ExtensionError("تعذر إكمال فحص أمان المهارة.")
+        return SkillInstallPreview(
+            source_url=str(source_url),
+            owner=str(owner),
+            repository=str(repository),
+            revision=str(revision),
+            name=name,
+            description=description,
+            files=tuple(sorted(selected.items())),
+            skipped_files=tuple(sorted(skipped)),
+            audit=audit,
+            commit_sha=commit_sha,
+            source_kind=source_kind,
+        )
+
+    @staticmethod
+    def _select_skill_text_files(
+        entries: dict[str, bytes],
+    ) -> tuple[dict[str, bytes], list[str]]:
+        selected: dict[str, bytes] = {}
+        skipped: list[str] = []
+        total = 0
+        seen: set[str] = set()
+        for raw_relative, data in entries.items():
+            parts = ExtensionManager._safe_archive_path(str(raw_relative))
+            relative = PurePosixPath(*parts).as_posix()
+            key = relative.casefold()
+            if key in seen:
+                raise ExtensionError("المصدر يحتوي أسماء ملفات متكررة أو متعارضة على Windows.")
+            seen.add(key)
+            if Path(relative).name == ".veio-extension.json":
+                skipped.append(relative)
+                continue
+            if not relative or relative.count("/") > 3:
+                skipped.append(relative)
+                continue
+            top = relative.split("/", 1)[0]
+            if "/" in relative and top not in {"references", "assets", "scripts"}:
+                skipped.append(relative)
+                continue
+            suffix = Path(relative).suffix.lower()
+            if suffix not in ALLOWED_TEXT_SUFFIXES or Path(relative).name.lower() in SENSITIVE_FILENAMES:
+                skipped.append(relative)
+                continue
+            if len(data) > MAX_SKILL_FILE_BYTES:
+                raise ExtensionError("أحد ملفات المهارة أكبر من الحد المسموح (128KB).")
+            total += len(data)
+            if total > MAX_SKILL_TOTAL_BYTES:
+                raise ExtensionError("إجمالي ملفات المهارة تجاوز الحد المسموح (3MB).")
+            if b"\x00" in data[:4096]:
+                skipped.append(relative)
+                continue
+            try:
+                data.decode("utf-8")
+            except UnicodeError:
+                skipped.append(relative)
+                continue
+            selected[relative] = data
+        if len(selected) > MAX_SKILL_FILES:
+            raise ExtensionError("المهارة تحتوي ملفات أكثر من الحد المسموح.")
+        return selected, skipped
+
+    def preview_skill_from_archive(self, archive_path: str | Path) -> SkillInstallPreview:
+        """Inspect a user-selected local ZIP; no files are extracted or executed."""
+        source = Path(archive_path).expanduser()
+        if source.is_symlink() or not source.is_file():
+            raise ExtensionError("اختر ملف ZIP محليًا صالحًا وغير مرتبط برابط رمزي.")
+        try:
+            if source.stat().st_size > MAX_ARCHIVE_BYTES:
+                raise ExtensionError("حزمة المهارة أكبر من الحد المسموح (12MB).")
+            archive = zipfile.ZipFile(source, "r")
+        except (OSError, zipfile.BadZipFile):
+            raise ExtensionError("تعذر فتح الملف؛ تأكد أنه ZIP صالح وغير تالف.") from None
+
+        try:
+            infos = archive.infolist()
+            if not infos or len(infos) > MAX_ARCHIVE_ENTRIES:
+                raise ExtensionError("حزمة المهارة فارغة أو تحتوي ملفات أكثر من حد الفحص.")
+            indexed: dict[str, zipfile.ZipInfo] = {}
+            candidates: set[str] = set()
+            uncompressed_total = 0
+            for info in infos:
+                raw_name = info.filename.rstrip("/")
+                if not raw_name:
+                    continue
+                parts = self._safe_archive_path(raw_name)
+                relative = PurePosixPath(*parts).as_posix()
+                mode = (info.external_attr >> 16) & 0xFFFF
+                if stat.S_ISLNK(mode):
+                    raise ExtensionError("الحزمة تحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                if info.is_dir():
+                    continue
+                if info.flag_bits & 0x1:
+                    raise ExtensionError("الأرشيف المشفر غير مدعوم.")
+                key = relative.casefold()
+                if key in {item.casefold() for item in indexed}:
+                    raise ExtensionError("الحزمة تحتوي مسارات مكررة أو متعارضة على Windows.")
+                indexed[relative] = info
+                uncompressed_total += max(0, int(info.file_size))
+                if uncompressed_total > 64 * 1024 * 1024:
+                    raise ExtensionError("حجم الملفات بعد فك الضغط يتجاوز الحد الآمن.")
+                if PurePosixPath(relative).name == "SKILL.md":
+                    parent = str(PurePosixPath(relative).parent)
+                    candidates.add("" if parent == "." else parent)
+
+            if len(candidates) != 1:
+                raise ExtensionError(
+                    "يجب أن يحتوي ZIP على مهارة واحدة فقط بملف SKILL.md واحد. "
+                    "افصل المهارات المتعددة إلى حزم مستقلة."
+                )
+            candidate = next(iter(candidates))
+            prefix = candidate + "/" if candidate else ""
+            raw_entries: dict[str, bytes] = {}
+            selected_total = 0
+            for relative, info in indexed.items():
+                if not relative.startswith(prefix):
+                    continue
+                selected_relative = relative[len(prefix):] if prefix else relative
+                if not selected_relative or selected_relative == ".veio-extension.json":
+                    continue
+                if selected_relative.count("/") > 3:
+                    continue
+                top = selected_relative.split("/", 1)[0]
+                if "/" in selected_relative and top not in {"references", "assets", "scripts"}:
+                    continue
+                suffix = Path(selected_relative).suffix.lower()
+                if suffix not in ALLOWED_TEXT_SUFFIXES or Path(selected_relative).name.lower() in SENSITIVE_FILENAMES:
+                    continue
+                if info.file_size < 0 or info.file_size > MAX_SKILL_FILE_BYTES:
+                    raise ExtensionError("أحد ملفات المهارة أكبر من الحد المسموح (128KB).")
+                selected_total += info.file_size
+                if selected_total > MAX_SKILL_TOTAL_BYTES:
+                    raise ExtensionError("إجمالي ملفات المهارة تجاوز الحد المسموح (3MB).")
+                if len(raw_entries) >= MAX_SKILL_FILES:
+                    raise ExtensionError("المهارة تحتوي ملفات أكثر من الحد المسموح.")
+                if info.file_size and info.compress_size == 0:
+                    raise ExtensionError("الأرشيف يحتوي نسبة ضغط غير صالحة.")
+                if info.compress_size and info.file_size > info.compress_size * 1000:
+                    raise ExtensionError("الأرشيف يحتوي نسبة ضغط غير آمنة.")
+                try:
+                    raw_entries[selected_relative] = archive.read(info)
+                except Exception as exc:
+                    raise ExtensionError(f"تعذر قراءة ملف من الحزمة ({type(exc).__name__}).") from None
+                if len(raw_entries[selected_relative]) != info.file_size:
+                    raise ExtensionError("حجم ملف داخل الحزمة غير متطابق.")
+        finally:
+            archive.close()
+
+        selected, skipped = self._select_skill_text_files(raw_entries)
+        folder_name = PurePosixPath(candidate).name if candidate else None
+        return self._build_skill_preview(
+            selected,
+            skipped,
+            source_url="local-import://zip",
+            owner="local",
+            repository="zip",
+            revision="local",
+            expected_folder_name=folder_name,
+            source_kind="local",
+        )
+
+    def preview_skill_from_directory(self, directory: str | Path) -> SkillInstallPreview:
+        """Inspect a local skill folder without copying, importing, or executing scripts."""
+        source = Path(directory).expanduser()
+        if source.is_symlink() or not source.is_dir():
+            raise ExtensionError("اختر مجلد مهارة محليًا صالحًا وغير مرتبط برابط رمزي.")
+        try:
+            root = source.resolve(strict=True)
+        except OSError:
+            raise ExtensionError("تعذر الوصول إلى مجلد المهارة المحدد.") from None
+
+        raw_entries: dict[str, bytes] = {}
+        scanned_entries = 0
+        selected_total = 0
+        try:
+            for current, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+                current_path = Path(current)
+                safe_dirs = []
+                for dirname in dirnames:
+                    child = current_path / dirname
+                    if child.is_symlink():
+                        raise ExtensionError("المجلد يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                    safe_dirs.append(dirname)
+                dirnames[:] = safe_dirs
+                for filename in filenames:
+                    scanned_entries += 1
+                    if scanned_entries > MAX_ARCHIVE_ENTRIES:
+                        raise ExtensionError("المجلد يحتوي ملفات أكثر من حد الفحص.")
+                    path = current_path / filename
+                    if path.is_symlink():
+                        raise ExtensionError("المجلد يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                    relative = path.relative_to(root).as_posix()
+                    self._safe_archive_path(relative)
+                    if relative == ".veio-extension.json" or relative.count("/") > 3:
+                        continue
+                    top = relative.split("/", 1)[0]
+                    if "/" in relative and top not in {"references", "assets", "scripts"}:
+                        continue
+                    suffix = path.suffix.lower()
+                    if suffix not in ALLOWED_TEXT_SUFFIXES or path.name.lower() in SENSITIVE_FILENAMES:
+                        continue
+                    try:
+                        size = path.stat().st_size
+                        if size > MAX_SKILL_FILE_BYTES:
+                            raise ExtensionError("أحد ملفات المهارة أكبر من الحد المسموح (128KB).")
+                        selected_total += size
+                        if selected_total > MAX_SKILL_TOTAL_BYTES:
+                            raise ExtensionError("إجمالي ملفات المهارة تجاوز الحد المسموح (3MB).")
+                        if len(raw_entries) >= MAX_SKILL_FILES:
+                            raise ExtensionError("المهارة تحتوي ملفات أكثر من الحد المسموح.")
+                        raw_entries[relative] = path.read_bytes()
+                    except ExtensionError:
+                        raise
+                    except OSError as exc:
+                        raise ExtensionError(f"تعذر قراءة ملف من المجلد ({type(exc).__name__}).") from None
+        except ExtensionError:
+            raise
+        except OSError as exc:
+            raise ExtensionError(f"تعذر فحص مجلد المهارة ({type(exc).__name__}).") from None
+
+        selected, skipped = self._select_skill_text_files(raw_entries)
+        return self._build_skill_preview(
+            selected,
+            skipped,
+            source_url="local-import://directory",
+            owner="local",
+            repository=root.name,
+            revision="local",
+            expected_folder_name=root.name,
+            source_kind="local",
+        )
+
+    @staticmethod
+    def _claude_frontmatter(markdown: str, fallback_name: str) -> tuple[dict[str, Any], str]:
+        if len(markdown.encode("utf-8")) > MAX_SKILL_FILE_BYTES:
+            raise ExtensionError("ملف Markdown الخاص بمكوّن Claude أكبر من الحد المسموح.")
+        lines = markdown.splitlines()
+        if lines and lines[0].strip() == "---":
+            end = next((index for index in range(1, len(lines)) if lines[index].strip() == "---"), None)
+            if end is None:
+                raise ExtensionError("بيانات YAML في مكوّن Claude غير مكتملة.")
+            try:
+                import yaml
+                metadata = yaml.safe_load("\n".join(lines[1:end]))
+            except ImportError:
+                raise ExtensionError("PyYAML مطلوب لقراءة مكوّن Claude.") from None
+            except Exception as exc:
+                raise ExtensionError(f"بيانات مكوّن Claude غير صالحة ({type(exc).__name__}).") from None
+            if metadata is None:
+                metadata = {}
+            if not isinstance(metadata, dict):
+                raise ExtensionError("مقدمة YAML في مكوّن Claude يجب أن تكون حقولًا.")
+            body = "\n".join(lines[end + 1:]).strip()
+        else:
+            metadata = {}
+            body = markdown.strip()
+        name = str(metadata.get("name") or fallback_name).strip()
+        description = str(metadata.get("description") or "").strip()
+        if not description:
+            first_heading = next((line.lstrip("# ").strip() for line in body.splitlines() if line.startswith("#")), "")
+            description = first_heading or f"إرشادات مستوردة من Claude: {name}"
+        return metadata, body
+
+    @staticmethod
+    def _claude_safe_slug(*parts: str) -> str:
+        combined = "-".join(str(part or "") for part in parts)
+        slug = re.sub(r"[^a-z0-9]+", "-", combined.lower()).strip("-")
+        slug = re.sub(r"-+", "-", slug)[:64].rstrip("-")
+        if not slug or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+            raise ExtensionError("تعذر إنشاء اسم مهارة صالح من مكوّن Claude.")
+        return slug
+
+    @classmethod
+    def _normalize_claude_component(
+        cls,
+        markdown: str,
+        *,
+        plugin_name: str,
+        component_name: str,
+        component_type: str,
+    ) -> tuple[str, str, str]:
+        metadata, body = cls._claude_frontmatter(markdown, component_name)
+        original_name = str(metadata.get("name") or component_name).strip()
+        name = cls._claude_safe_slug(plugin_name, component_type, original_name)
+        description = str(metadata.get("description") or "").strip()
+        if not description:
+            first_heading = next((line.lstrip("# ").strip() for line in body.splitlines() if line.startswith("#")), "")
+            description = first_heading or f"إرشادات {component_type} مستوردة من إضافة Claude {plugin_name}."
+        description = description[:1024].strip() or f"إرشادات مستوردة من Claude {plugin_name}."
+        normalized: dict[str, Any] = {
+            "name": name,
+            "description": description,
+        }
+        license_name = metadata.get("license")
+        if isinstance(license_name, str) and len(license_name) <= 256:
+            normalized["license"] = license_name
+        compatibility = metadata.get("compatibility")
+        if isinstance(compatibility, str) and 1 <= len(compatibility) <= 500:
+            normalized["compatibility"] = compatibility
+        allowed_tools = metadata.get("allowed-tools")
+        if isinstance(allowed_tools, list) and all(isinstance(item, str) for item in allowed_tools):
+            normalized["allowed-tools"] = " ".join(allowed_tools)
+        elif isinstance(allowed_tools, str):
+            normalized["allowed-tools"] = allowed_tools[:2000]
+        extra: dict[str, str] = {
+            "source_platform": "claude-code",
+            "source_component": component_type,
+            "source_plugin": plugin_name,
+            "source_component_name": original_name[:128],
+        }
+        version = metadata.get("version")
+        if isinstance(version, (str, int, float)):
+            extra["source_version"] = str(version)[:80]
+        argument_hint = metadata.get("argument-hint")
+        if isinstance(argument_hint, str):
+            extra["argument_hint"] = argument_hint[:256]
+        normalized["metadata"] = extra
+        try:
+            import yaml
+            frontmatter = yaml.safe_dump(
+                normalized, allow_unicode=True, sort_keys=False, default_flow_style=False
+            ).strip()
+        except ImportError:
+            raise ExtensionError("PyYAML مطلوب لتحويل مكوّن Claude إلى مهارة VEIO.") from None
+        caution = (
+            f"> تم استيراد هذا المكوّن من Claude Code بوصفه إرشادات فقط ({component_type}). "
+            "لا يتحول إلى أمر Slash قابل للتنفيذ أو وكيل فرعي مستقل داخل VEIO. "
+            "أي allowed-tools أو صلاحيات مذكورة في المصدر لا تمنح صلاحيات داخل VEIO.\n\n"
+        )
+        if component_type == "command":
+            caution += "> ملاحظة: المتغيرات مثل $ARGUMENTS لا يتم توسيعها تلقائيًا؛ اطلب من المستخدم توضيح المدخلات عند الحاجة.\n\n"
+        if component_type == "agent":
+            caution += "> ملاحظة: هذا التحويل لا ينشئ عملية Agent معزولة ولا يفرض نموذج Claude أو صلاحياته الأصلية.\n\n"
+        output = f"---\n{frontmatter}\n---\n\n{caution}{body}\n"
+        return name, description, output
+
+    def preview_claude_plugin_from_archive(self, archive_path: str | Path) -> ClaudePluginPreview:
+        """Inspect a Claude Code plugin archive and convert only declarative guidance."""
+        source = Path(archive_path).expanduser()
+        if source.is_symlink() or not source.is_file():
+            raise ExtensionError("اختر ملف Claude Plugin ZIP صالحًا وغير مرتبط برابط رمزي.")
+        try:
+            if source.stat().st_size > MAX_ARCHIVE_BYTES:
+                raise ExtensionError("حزمة Claude Plugin أكبر من الحد المسموح (12MB).")
+            archive = zipfile.ZipFile(source, "r")
+        except (OSError, zipfile.BadZipFile):
+            raise ExtensionError("تعذر فتح Claude Plugin؛ تأكد أنه ZIP صالح وغير تالف.") from None
+
+        entries: dict[str, bytes] = {}
+        plugin_roots: set[str] = set()
+        uncompressed_total = 0
+        try:
+            infos = archive.infolist()
+            if not infos or len(infos) > MAX_ARCHIVE_ENTRIES:
+                raise ExtensionError("حزمة Claude Plugin فارغة أو تحتوي ملفات أكثر من حد الفحص.")
+            seen: set[str] = set()
+            for info in infos:
+                raw_name = info.filename.rstrip("/")
+                if not raw_name:
+                    continue
+                parts = self._safe_archive_path(raw_name)
+                relative = PurePosixPath(*parts).as_posix()
+                mode = (info.external_attr >> 16) & 0xFFFF
+                if stat.S_ISLNK(mode):
+                    raise ExtensionError("حزمة Claude Plugin تحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                if info.is_dir():
+                    continue
+                if info.flag_bits & 0x1:
+                    raise ExtensionError("أرشيف Claude Plugin المشفر غير مدعوم.")
+                folded = relative.casefold()
+                if folded in seen:
+                    raise ExtensionError("حزمة Claude Plugin تحتوي مسارات مكررة أو متعارضة على Windows.")
+                seen.add(folded)
+                uncompressed_total += max(0, int(info.file_size))
+                if uncompressed_total > 64 * 1024 * 1024:
+                    raise ExtensionError("حجم Claude Plugin بعد فك الضغط يتجاوز الحد الآمن.")
+                if relative.endswith("/.claude-plugin/plugin.json"):
+                    plugin_roots.add(relative[:-len("/.claude-plugin/plugin.json")])
+                elif relative == ".claude-plugin/plugin.json":
+                    plugin_roots.add("")
+                if info.file_size > MAX_SKILL_FILE_BYTES and (
+                    relative.endswith(".md") or relative.endswith(".json")
+                ):
+                    raise ExtensionError("أحد ملفات تعريف Claude Plugin أكبر من الحد المسموح.")
+                if info.file_size > MAX_SKILL_TOTAL_BYTES:
+                    continue
+                if info.file_size == 0:
+                    entries[relative] = b""
+                    continue
+                suffix = Path(relative).suffix.lower()
+                if suffix not in ALLOWED_TEXT_SUFFIXES:
+                    continue
+                if info.compress_size == 0 or info.file_size > info.compress_size * 1000:
+                    raise ExtensionError("الأرشيف يحتوي نسبة ضغط غير آمنة.")
+                try:
+                    data = archive.read(info)
+                    data.decode("utf-8")
+                except UnicodeError:
+                    continue
+                except Exception as exc:
+                    raise ExtensionError(f"تعذر قراءة ملف من Claude Plugin ({type(exc).__name__}).") from None
+                if len(data) != info.file_size:
+                    raise ExtensionError("حجم ملف داخل Claude Plugin غير متطابق.")
+                entries[relative] = data
+        finally:
+            archive.close()
+
+        if len(plugin_roots) > 1:
+            raise ExtensionError("الأرشيف يحتوي أكثر من Claude Plugin؛ اختر حزمة مستقلة لكل إضافة.")
+        if plugin_roots:
+            plugin_root = next(iter(plugin_roots))
+        else:
+            roots = {PurePosixPath(path).parts[0] for path in entries if PurePosixPath(path).parts}
+            plugin_markers = {
+                "skills", "commands", "agents", "hooks", "output-styles",
+                "outputStyles", "themes", "monitors", "workflows", "bin",
+                ".mcp.json", ".lsp.json", "README.md", "README",
+            }
+            if roots and roots.issubset(plugin_markers):
+                plugin_root = ""
+            elif len(roots) == 1:
+                plugin_root = next(iter(roots))
+            else:
+                raise ExtensionError("تعذر تحديد مجلد Claude Plugin واحد داخل الأرشيف.")
+
+        prefix = plugin_root + "/" if plugin_root else ""
+        package: dict[str, bytes] = {}
+        for path, data in entries.items():
+            if path.startswith(prefix):
+                relative = path[len(prefix):] if prefix else path
+                if relative:
+                    package[relative] = data
+
+        manifest_data = package.get(".claude-plugin/plugin.json")
+        manifest: dict[str, Any] = {}
+        if manifest_data is not None:
+            try:
+                manifest = json.loads(manifest_data.decode("utf-8"))
+            except (UnicodeError, ValueError):
+                raise ExtensionError("ملف .claude-plugin/plugin.json غير صالح.") from None
+            if not isinstance(manifest, dict):
+                raise ExtensionError("بيانات plugin.json يجب أن تكون كائن JSON.")
+        fallback_name = PurePosixPath(plugin_root).name if plugin_root else source.stem
+        raw_name = str(manifest.get("name") or fallback_name).strip().lower()
+        plugin_name = self._claude_safe_slug(raw_name)
+        description = str(manifest.get("description") or f"إضافة Claude Code مستوردة: {plugin_name}").strip()[:1024]
+        version = str(manifest.get("version") or "")[:80]
+        author_data = manifest.get("author")
+        if isinstance(author_data, dict):
+            author = str(author_data.get("name") or "")[:160]
+        else:
+            author = str(author_data or "")[:160]
+
+        skill_paths = sorted(
+            path for path in package
+            if path == "SKILL.md" or (
+                path.startswith("skills/") and PurePosixPath(path).name == "SKILL.md"
+            )
+        )
+        previews: list[SkillInstallPreview] = []
+        imported_names: set[str] = set()
+
+        for skill_path in skill_paths:
+            raw_markdown = package[skill_path].decode("utf-8")
+            raw_folder = str(PurePosixPath(skill_path).parent)
+            component_name = PurePosixPath(raw_folder).name if raw_folder != "." else plugin_name
+            name, skill_description, normalized_md = self._normalize_claude_component(
+                raw_markdown,
+                plugin_name=plugin_name,
+                component_name=component_name,
+                component_type="skill",
+            )
+            if name in imported_names:
+                continue
+            imported_names.add(name)
+            skill_prefix = raw_folder + "/" if raw_folder != "." else ""
+            raw_files = {"SKILL.md": normalized_md.encode("utf-8")}
+            for relative, data in package.items():
+                if not relative.startswith(skill_prefix) or relative == skill_path:
+                    continue
+                nested = relative[len(skill_prefix):]
+                if not nested or nested.count("/") > 3:
+                    continue
+                top = nested.split("/", 1)[0]
+                if "/" in nested and top not in {"references", "assets", "scripts"}:
+                    continue
+                if len(data) > MAX_SKILL_FILE_BYTES:
+                    continue
+                raw_files[nested] = data
+            selected, skipped = self._select_skill_text_files(raw_files)
+            previews.append(self._build_skill_preview(
+                selected,
+                skipped,
+                source_url="local-import://claude-plugin",
+                owner="local",
+                repository=plugin_name,
+                revision="local",
+                expected_folder_name=name,
+                source_kind="claude_skill",
+            ))
+
+        commands_converted = 0
+        agents_converted = 0
+        for component_type, folder in (("command", "commands"), ("agent", "agents")):
+            for path in sorted(package):
+                if not path.startswith(folder + "/") or not path.lower().endswith(".md"):
+                    continue
+                raw = package[path].decode("utf-8")
+                component_name = PurePosixPath(path).stem
+                name, component_description, normalized_md = self._normalize_claude_component(
+                    raw,
+                    plugin_name=plugin_name,
+                    component_name=component_name,
+                    component_type=component_type,
+                )
+                if name in imported_names:
+                    continue
+                imported_names.add(name)
+                selected, skipped = self._select_skill_text_files({
+                    "SKILL.md": normalized_md.encode("utf-8")
+                })
+                previews.append(self._build_skill_preview(
+                    selected,
+                    skipped,
+                    source_url="local-import://claude-plugin",
+                    owner="local",
+                    repository=plugin_name,
+                    revision="local",
+                    expected_folder_name=name,
+                    source_kind=f"claude_{component_type}",
+                ))
+                if component_type == "command":
+                    commands_converted += 1
+                else:
+                    agents_converted += 1
+
+        mcp_servers: list[dict[str, Any]] = []
+        parsed_mcp: Any = {}
+        mcp_data = package.get(".mcp.json")
+        if mcp_data is not None:
+            try:
+                parsed_mcp = json.loads(mcp_data.decode("utf-8"))
+            except (UnicodeError, ValueError):
+                raise ExtensionError("ملف .mcp.json غير صالح.")
+            if isinstance(parsed_mcp, dict) and isinstance(parsed_mcp.get("mcpServers"), dict):
+                parsed_mcp = parsed_mcp["mcpServers"]
+            if not isinstance(parsed_mcp, dict):
+                raise ExtensionError("ملف .mcp.json يجب أن يحتوي تعريفات خوادم MCP.")
+        inline_mcp = manifest.get("mcpServers")
+        if isinstance(inline_mcp, dict):
+            parsed_mcp = {**parsed_mcp, **inline_mcp}
+        for server_name, config in list(parsed_mcp.items())[:30]:
+            if not isinstance(config, dict):
+                continue
+            server_type = str(config.get("type") or ("stdio" if config.get("command") else "http" if config.get("url") else "unknown"))[:30]
+            endpoint = ""
+            raw_endpoint = str(config.get("url") or "")
+            if raw_endpoint and server_type in {"http", "sse"}:
+                try:
+                    parsed_endpoint = urlparse(raw_endpoint)
+                    if parsed_endpoint.scheme in {"https", "http"} and parsed_endpoint.hostname:
+                        host = parsed_endpoint.hostname
+                        if parsed_endpoint.port:
+                            host += f":{parsed_endpoint.port}"
+                        endpoint = f"{parsed_endpoint.scheme}://{host}{parsed_endpoint.path[:300]}"
+                except Exception:
+                    endpoint = ""
+            env_data = config.get("env") if isinstance(config.get("env"), dict) else {}
+            env_names = sorted(
+                str(key)[:80] for key in env_data
+                if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", str(key))
+            )[:30]
+            mcp_servers.append({
+                "name": str(server_name)[:80],
+                "type": server_type,
+                "endpoint": endpoint,
+                "requires_local_command": bool(config.get("command")),
+                "environment_variables": env_names,
+                "imported": False,
+                "note": "تمت قراءة بيانات الاتصال فقط؛ لم يتم تشغيل الأمر أو الاتصال بالخادم. قيم الأسرار لا تُعرض.",
+            })
+
+        hooks: set[str] = set()
+        hook_files = [package.get("hooks/hooks.json")]
+        inline_hooks = manifest.get("hooks")
+        if isinstance(inline_hooks, dict):
+            hooks.update(str(key)[:80] for key in inline_hooks)
+        for hooks_data in hook_files:
+            if hooks_data is None:
+                continue
+            try:
+                parsed_hooks = json.loads(hooks_data.decode("utf-8"))
+            except (UnicodeError, ValueError):
+                raise ExtensionError("ملف hooks/hooks.json غير صالح.")
+            if isinstance(parsed_hooks, dict):
+                hook_map = parsed_hooks.get("hooks", parsed_hooks)
+                if isinstance(hook_map, dict):
+                    hooks.update(str(key)[:80] for key in hook_map)
+        unsupported = []
+        for prefix_name, label in (
+            ("output-styles/", "Output Styles"),
+            ("outputStyles/", "Output Styles"),
+            ("hooks/", "Hooks التنفيذية"),
+            ("bin/", "ملفات تنفيذية"),
+            ("workflows/", "Workflows التنفيذية"),
+            ("monitors/", "Monitors"),
+            ("themes/", "Themes"),
+            (".lsp.json", "LSP servers"),
+        ):
+            if any(path.startswith(prefix_name) if prefix_name.endswith("/") else path == prefix_name for path in package):
+                unsupported.append(label)
+        if hooks:
+            unsupported.append("Hooks: تُعرض كمرجع فقط ولا تُنفّذ")
+        if any(path.startswith("agents/") for path in package):
+            unsupported.append("تكوين Agent الأصلي (model/tools/permissionMode): غير محفوظ ولا يُفرض على VEIO")
+        if mcp_servers:
+            unsupported.append("MCP: معاينة يدوية فقط؛ لم يتم حفظ الخوادم أو الاتصال بها")
+        if agents_converted:
+            unsupported.append("Agents: حُوّلت إلى Skills إرشادية وليست Subagents مستقلة")
+        if commands_converted:
+            unsupported.append("Commands: حُوّلت إلى Skills إرشادية وليست أوامر Slash قابلة للتنفيذ")
+        if not previews and not mcp_servers and not hooks:
+            raise ExtensionError("لم يتم العثور على Skills أو Commands أو Agents أو تكاملات معروفة داخل الحزمة.")
+
+        return ClaudePluginPreview(
+            source_url="local-import://claude-plugin",
+            name=plugin_name,
+            description=description,
+            version=version,
+            author=author,
+            skills=tuple(previews),
+            commands_converted=commands_converted,
+            agents_converted=agents_converted,
+            mcp_servers=tuple(mcp_servers),
+            hook_events=tuple(sorted(hooks)),
+            unsupported_components=tuple(dict.fromkeys(unsupported)),
+        )
+
+    def install_claude_plugin_preview(
+        self,
+        preview: ClaudePluginPreview,
+        allow_high_risk: bool = False,
+    ) -> dict[str, Any]:
+        """Install converted skill guidance only; commands, agents, MCP, and hooks stay inert."""
+        if not isinstance(preview, ClaudePluginPreview) or not preview.skills:
+            raise ExtensionError("معاينة Claude Plugin لا تحتوي مهارات قابلة للتثبيت.")
+        risks = [str(item.audit.get("risk_level", "unknown")) for item in preview.skills]
+        if any(level in {"critical", "unknown"} for level in risks):
+            raise ExtensionError("تم رفض الحزمة بسبب مهارة تحمل مؤشرات حرجة أو نتيجة فحص غير معروفة.")
+        if any(level == "high" or item.audit.get("truncated") for level, item in zip(risks, preview.skills)) and not allow_high_risk:
+            raise ExtensionError("تحتوي الحزمة على مهارة مرتفعة الخطورة أو فحص غير مكتمل؛ يلزم تأكيد إضافي بعد مراجعتها.")
+
+        root_raw = self.skills_root
+        if root_raw.is_symlink():
+            raise ExtensionError("مجلد مهارات المستخدم رابط رمزي؛ تم رفض التثبيت.")
+        try:
+            root_raw.mkdir(parents=True, exist_ok=True)
+            root = root_raw.resolve(strict=True)
+        except OSError as exc:
+            raise ExtensionError(f"تعذر تجهيز مجلد المهارات ({type(exc).__name__}).") from None
+        names = [item.name for item in preview.skills]
+        if len(set(names)) != len(names):
+            raise ExtensionError("الحزمة تحتوي أسماء مهارات متكررة.")
+        if self.skill_registry is not None:
+            existing = {item["name"] for item in self.skill_registry.list_skills()}
+            conflict = existing.intersection(names)
+            if conflict:
+                raise ExtensionError("توجد مهارات بنفس الأسماء بالفعل: " + ", ".join(sorted(conflict)[:8]))
+        destinations = [root / name for name in names]
+        if any(path.exists() or path.is_symlink() for path in destinations):
+            raise ExtensionError("يوجد مجلد مثبت مسبقًا باسم إحدى مهارات الحزمة؛ لم يتم تغيير شيء.")
+
+        stage_root = Path(tempfile.mkdtemp(prefix=".veio-claude-import-", dir=str(root)))
+        installed: list[Path] = []
+        try:
+            for item in preview.skills:
+                stage = stage_root / item.name
+                stage.mkdir()
+                for relative, data in item.files:
+                    safe = PurePosixPath(str(relative))
+                    if "\\" in str(relative) or "\x00" in str(relative) or safe.is_absolute() or any(part in {"", ".", ".."} for part in safe.parts):
+                        raise ExtensionError("المعاينة تحتوي مسار ملف غير آمن.")
+                    target = stage.joinpath(*safe.parts)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(data)
+                metadata = {
+                    "manager": "VEIO Extension Manager",
+                    "source": preview.source_url,
+                    "source_kind": item.source_kind,
+                    "repository": f"claude-plugin/{preview.name}",
+                    "revision": "local",
+                    "commit_sha": None,
+                    "installed_name": item.name,
+                    "claude_plugin": preview.name,
+                    "installed_at": datetime.now(timezone.utc).isoformat(),
+                }
+                (stage / ".veio-extension.json").write_text(
+                    json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
+                SkillRegistry._parse_manifest(
+                    stage / "SKILL.md", item.name, "user",
+                    max_manifest_bytes=64 * 1024, max_body_chars=50_000,
+                )
+                final_audit = scan_skill_directory(stage)
+                if final_audit.get("risk_level") in {"critical", "unknown"}:
+                    raise ExtensionError(f"فشل فحص الأمان النهائي للمهارة {item.name}.")
+                if final_audit.get("risk_level") == "high" and not allow_high_risk:
+                    raise ExtensionError(f"المهارة {item.name} تتطلب تأكيدًا إضافيًا.")
+            for item in preview.skills:
+                destination = root / item.name
+                os.replace(str(stage_root / item.name), str(destination))
+                installed.append(destination)
+        except Exception as exc:
+            for destination in reversed(installed):
+                shutil.rmtree(destination, ignore_errors=True)
+            if isinstance(exc, ExtensionError):
+                raise
+            raise ExtensionError(f"فشل تثبيت حزمة Claude Plugin ({type(exc).__name__}).") from None
+        finally:
+            shutil.rmtree(stage_root, ignore_errors=True)
+
+        if self.skill_registry is not None:
+            self.skill_registry.refresh()
+        return {
+            "plugin": preview.name,
+            "skills": names,
+            "installed_count": len(names),
+            "mcp_server_count": len(preview.mcp_servers),
+            "hooks_listed": len(preview.hook_events),
+            "message": "تم استيراد المهارات الإرشادية فقط. الأوامر والوكلاء وخوادم MCP والـHooks لم تُشغّل.",
+        }
+
     def preview_skill_from_github(self, source_url: str, branch: str | None = None) -> SkillInstallPreview:
         """Download, validate and audit one selected GitHub skill without installing it."""
         owner, repository, revision, skill_path = self._parse_github_source(source_url, branch)
@@ -939,43 +1728,16 @@ class ExtensionManager:
         finally:
             archive.close()
 
-        manifest = selected.get("SKILL.md")
-        if manifest is None:
-            raise ExtensionError("المجلد المحدد لا يحتوي ملف SKILL.md بحروفه القياسية.")
-        name, description = self._read_manifest_metadata(manifest)
-        if candidate and PurePosixPath(candidate).name != name:
-            raise ExtensionError("اسم مجلد المهارة في GitHub لا يطابق الاسم الموجود في SKILL.md.")
-        if len(selected) > MAX_SKILL_FILES:
-            raise ExtensionError("المهارة تحتوي ملفات أكثر من الحد المسموح.")
-
-        with tempfile.TemporaryDirectory(prefix="veio-skill-preview-") as temp:
-            candidate_dir = Path(temp) / name
-            candidate_dir.mkdir()
-            for relative, data in selected.items():
-                target = candidate_dir.joinpath(*PurePosixPath(relative).parts)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(data)
-            try:
-                SkillRegistry._parse_manifest(
-                    candidate_dir / "SKILL.md", name, "user",
-                    max_manifest_bytes=64 * 1024, max_body_chars=50_000,
-                )
-            except SkillRegistryError as exc:
-                raise ExtensionError(f"ملف المهارة لا يطابق مواصفات VEIO: {exc}") from None
-            audit = scan_skill_directory(candidate_dir)
-        if audit.get("status") != "completed":
-            raise ExtensionError("تعذر إكمال فحص أمان المهارة.")
-        return SkillInstallPreview(
-            source_url=str(source_url),
+        return self._build_skill_preview(
+            selected,
+            skipped,
+            source_url=source_url,
             owner=owner,
             repository=repository,
             revision=revision,
-            name=name,
-            description=description,
-            files=tuple(sorted(selected.items())),
-            skipped_files=tuple(sorted(skipped)),
-            audit=audit,
+            expected_folder_name=PurePosixPath(candidate).name if candidate else None,
             commit_sha=commit_sha,
+            source_kind="github",
         )
 
     def install_skill_preview(self, preview: SkillInstallPreview, allow_high_risk: bool = False) -> dict[str, Any]:
@@ -1024,6 +1786,7 @@ class ExtensionManager:
             metadata = {
                 "manager": "VEIO Extension Manager",
                 "source": preview.source_url,
+                "source_kind": preview.source_kind,
                 "repository": f"{preview.owner}/{preview.repository}",
                 "revision": preview.revision,
                 "commit_sha": preview.commit_sha,
@@ -1093,6 +1856,9 @@ class ExtensionManager:
         source = str(installed_metadata.get("source", "") or "")
         if not source:
             raise ExtensionError("المهارة لا تحتوي رابط مصدر موثوقًا للتحديث.")
+        source_kind = str(installed_metadata.get("source_kind") or "github")
+        if source_kind != "github" or not source.startswith("https://github.com/"):
+            raise ExtensionError("هذه المهارة مستوردة من الجهاز؛ لا يوجد مصدر GitHub مسجل لتحديثها تلقائيًا.")
         preview = self.preview_skill_from_github(source)
         if preview.name != key:
             raise ExtensionError("اسم المهارة في المصدر تغيّر؛ تم رفض استبدال المهارة الحالية.")
@@ -1215,10 +1981,17 @@ class ExtensionManager:
                     data = json.loads(origin.read_text(encoding="utf-8"))
                     row["source"] = str(data.get("source", ""))[:300]
                     row["revision"] = str(data.get("revision", ""))[:200]
+                    row["source_kind"] = str(data.get("source_kind") or "github")[:30]
+                    row["can_update"] = (
+                        row["source_kind"] == "github"
+                        and row["source"].startswith("https://github.com/")
+                    )
                     row["updated_at"] = str(data.get("updated_at", data.get("installed_at", "")))[:80]
                 except (OSError, ValueError):
                     row["source"] = ""
                     row["revision"] = ""
+                    row["source_kind"] = "unknown"
+                    row["can_update"] = False
                 try:
                     record = SkillRegistry._parse_manifest(
                         skill_dir / "SKILL.md", item["name"], "user",

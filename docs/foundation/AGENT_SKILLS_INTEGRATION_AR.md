@@ -1,4 +1,4 @@
-# Agent Skills in LUNA — implementation and security boundaries
+# Agent Skills in VEIO — implementation and security boundaries
 
 ## Status
 
@@ -41,6 +41,17 @@ The VEIO Extensions Center now provides a reviewed GitHub installation flow for 
 6. User-installed skills can be removed from the Extensions Center; bundled and project skills cannot be removed there.
 
 The manager never executes package lifecycle scripts, bundled scripts, setup.py, or pip. Files in scripts/ remain inert. It keeps source provenance in .veio-extension.json. The manager limits downloads, file counts, individual file sizes, total skill size, and supported text file types.
+
+### Importing from the local computer
+
+The same preview-and-audit pipeline also accepts a local ZIP/.skill archive or a selected folder containing SKILL.md:
+
+1. ZIP import requires exactly one SKILL.md skill; archives containing multiple skills must be split into separate packages.
+2. Folder import requires the selected folder name to match the name field in SKILL.md.
+3. The importer reads files without extracting the archive into the installation directory. It rejects traversal paths, symlinks, encrypted ZIP entries, duplicate/case-colliding paths, oversized files, and unsafe compression ratios.
+4. Only supported UTF-8 text files and the allowed references/, assets/, and scripts/ resource folders are copied. Sensitive files such as .env are excluded.
+5. The package is staged, parsed, security-audited, and installed atomically only after the user reviews the preview and confirms installation. Scripts remain inert.
+6. Local imports are marked with source_kind=local; they can be removed but cannot be updated from GitHub automatically because no upstream repository is recorded. Import a new reviewed package to replace one after removing the existing copy.
 
 ## Discovery, preferences and updates
 

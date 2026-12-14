@@ -58,14 +58,20 @@ class _SkillPreviewWorker(QThread):
     preview_ready = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, manager, source_url: str, parent=None):
+    def __init__(self, manager, source: str, source_kind: str = "github", parent=None):
         super().__init__(parent)
         self.manager = manager
-        self.source_url = source_url
+        self.source = source
+        self.source_kind = source_kind
 
     def run(self):
         try:
-            result = self.manager.preview_skill_from_github(self.source_url)
+            if self.source_kind == "archive":
+                result = self.manager.preview_skill_from_archive(self.source)
+            elif self.source_kind == "directory":
+                result = self.manager.preview_skill_from_directory(self.source)
+            else:
+                result = self.manager.preview_skill_from_github(self.source)
             self.preview_ready.emit(result)
         except Exception as exc:
             self.failed.emit(str(exc)[:1200])
@@ -708,6 +714,19 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     source_row.addWidget(create_skill_button)
     source_row.addStretch()
     source_layout.addLayout(source_row)
+
+    local_import_row = QHBoxLayout()
+    local_import_label = QLabel("أو استورد مهارة من جهازك:")
+    local_import_label.setObjectName("workspaceCardHint")
+    browse_skill_zip_button = QPushButton("اختيار ملف ZIP")
+    browse_skill_zip_button.setObjectName("extensionSecondaryAction")
+    browse_skill_folder_button = QPushButton("اختيار مجلد المهارة")
+    browse_skill_folder_button.setObjectName("extensionSecondaryAction")
+    local_import_row.addWidget(local_import_label)
+    local_import_row.addWidget(browse_skill_zip_button)
+    local_import_row.addWidget(browse_skill_folder_button)
+    local_import_row.addStretch()
+    source_layout.addLayout(local_import_row)
     skills_layout.addWidget(source_group)
 
     preview_text = QTextEdit()
@@ -1057,7 +1076,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         favorite_skill_button.setText(
             "إزالة من المفضلة" if data.get("favorite") else "إضافة للمفضلة"
         )
-        update_skill_button.setEnabled(selected and managed)
+        update_skill_button.setEnabled(selected and managed and data.get("can_update", True))
         remove_skill_button.setEnabled(selected and managed)
         rate_skill_button.setEnabled(selected)
 
@@ -1664,16 +1683,14 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             mcp_servers.addItem(row)
         refresh_mcp_actions()
 
-    def preview_skill():
-        url = source_input.text().strip()
-        if not url:
-            QMessageBox.information(dialog, "مصدر المهارة", "أدخل رابط مستودع GitHub أو رابط مجلد المهارة.")
-            return
+    def start_skill_preview(source: str, source_kind: str):
         pending_preview["value"] = None
         install_button.setEnabled(False)
         preview_button.setEnabled(False)
-        preview_text.setPlainText("جارٍ تنزيل المصدر والتحقق من بنية المهارة وفحص الملفات...")
-        worker = _SkillPreviewWorker(manager, url)
+        browse_skill_zip_button.setEnabled(False)
+        browse_skill_folder_button.setEnabled(False)
+        preview_text.setPlainText("جارٍ قراءة المصدر والتحقق من بنية المهارة وفحص الملفات...")
+        worker = _SkillPreviewWorker(manager, source, source_kind=source_kind)
         bridge = _PreviewBridge(dialog)
         bridges.append(bridge)
         workers.append(worker)
@@ -1683,10 +1700,15 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 return
             pending_preview["value"] = preview
             audit = manager.format_audit(preview.audit)
+            source_label = (
+                f"استيراد محلي ({preview.source_kind})"
+                if preview.source_kind == "local"
+                else f"{preview.owner}/{preview.repository} @ {preview.revision}"
+            )
             summary = (
                 f"المهارة: {preview.name}\n"
                 f"الوصف: {preview.description}\n"
-                f"المصدر: {preview.owner}/{preview.repository} @ {preview.revision}\n"
+                f"المصدر: {source_label}\n"
                 f"الملفات المختارة: {len(preview.files)} | الملفات المتروكة: {len(preview.skipped_files)}\n\n"
                 f"{audit}\n\n"
                 "لم يتم تثبيت أي ملف بعد. راجع النتيجة ثم اضغط زر التثبيت."
@@ -1695,6 +1717,8 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             risk = str(preview.audit.get("risk_level", "unknown"))
             install_button.setEnabled(risk not in {"critical", "unknown"})
             preview_button.setEnabled(True)
+            browse_skill_zip_button.setEnabled(True)
+            browse_skill_folder_button.setEnabled(True)
 
         def failed(message):
             if pending_preview["closed"]:
@@ -1703,6 +1727,8 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             preview_text.setPlainText("فشل فحص المصدر:\n" + message)
             install_button.setEnabled(False)
             preview_button.setEnabled(True)
+            browse_skill_zip_button.setEnabled(True)
+            browse_skill_folder_button.setEnabled(True)
 
         bridge.ready_callback = ready
         bridge.failed_callback = failed
@@ -1712,6 +1738,28 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         worker.finished.connect(lambda worker=worker: _ACTIVE_EXTENSION_WORKERS.discard(worker))
         worker.finished.connect(lambda: workers.remove(worker) if worker in workers else None)
         worker.start()
+
+    def preview_skill():
+        url = source_input.text().strip()
+        if not url:
+            QMessageBox.information(dialog, "مصدر المهارة", "أدخل رابط مستودع GitHub أو رابط مجلد المهارة.")
+            return
+        start_skill_preview(url, "github")
+
+    def browse_local_skill_zip():
+        path, _kind = QFileDialog.getOpenFileName(
+            dialog,
+            "استيراد مهارة من ZIP",
+            "",
+            "Skill packages (*.zip *.skill);;ZIP files (*.zip);;All files (*.*)",
+        )
+        if path:
+            start_skill_preview(path, "archive")
+
+    def browse_local_skill_folder():
+        path = QFileDialog.getExistingDirectory(dialog, "اختيار مجلد يحتوي SKILL.md")
+        if path:
+            start_skill_preview(path, "directory")
 
     def install_preview():
         preview = pending_preview["value"]
@@ -3141,7 +3189,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     def update_skill():
         name = selected_skill_name()
         item = installed_cache.get(name, {})
-        if not name or not item.get("managed_by_veio"):
+        if not name or not item.get("managed_by_veio") or not item.get("can_update", True):
             return
         answer = QMessageBox.question(
             dialog, "تحديث المهارة",
@@ -3268,6 +3316,8 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     run_plugin_button.clicked.connect(run_selected_plugin)
     installed_plugins_list.currentItemChanged.connect(lambda *_args: show_selected_plugin_source())
     preview_button.clicked.connect(preview_skill)
+    browse_skill_zip_button.clicked.connect(browse_local_skill_zip)
+    browse_skill_folder_button.clicked.connect(browse_local_skill_folder)
     install_button.clicked.connect(install_preview)
     refresh_skills_button.clicked.connect(refresh_skills)
     remove_skill_button.clicked.connect(remove_skill)
