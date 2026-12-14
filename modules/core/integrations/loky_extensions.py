@@ -961,10 +961,14 @@ class ExtensionManager:
                 for dirname in dirnames:
                     if (base / dirname).is_symlink():
                         raise ExtensionError("مجلد المهارة يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
-                dirnames[:] = [
-                    name for name in dirnames
-                    if name in {"references", "assets", "scripts"} and not (base / name).is_symlink()
-                ]
+                current_parts = base.relative_to(root).parts
+                if not current_parts:
+                    dirnames[:] = [
+                        name for name in dirnames
+                        if name in {"references", "assets", "scripts"}
+                    ]
+                elif len(current_parts) >= 3:
+                    dirnames[:] = []
                 for filename in filenames:
                     path = base / filename
                     if path == source:
