@@ -2511,6 +2511,28 @@ class StudySuite:
                          f"ورقة امتحان: `{pack.get('exam_sheet', '')}`")
         return "\n".join(lines)
 
+    # ---------------------------------------------------------------- اللقطة الموحدة (SQLite — قابلية مقيسة)
+    def create_unified_snapshot(self, target: str | Path | None = None) -> dict[str, Any]:
+        """لقطة موحدة لكل ملفات الدراسة في قاعدة SQLite واحدة — بلا ترحيل للبيانات الحية.
+
+        JSON يبقى صيغة التخزين الفعلية؛ اللقطة نسخة موحدة قابلة للاستعادة المُتحقَّقة
+        (بصمات sha256 لكل ملف) — فحص قابلية SQLite المقيس الذي تشترطه المواصفة.
+        """
+        import study_data_snapshot
+        target = Path(target).expanduser().resolve() if target else \
+            self.root / "backups" / f"unified_{datetime.now().strftime('%Y%m%d_%H%M%S')}.sqlite"
+        summary = study_data_snapshot.create_snapshot(self.paths, target)
+        return summary
+
+    def restore_unified_snapshot(self, snapshot_path: str | Path) -> dict[str, Any]:
+        """استعادة كل ملفات الدراسة من لقطة موحدة — كلها أو لا شيء، ببصمات مُتحقَّقة."""
+        import study_data_snapshot
+        return study_data_snapshot.restore_snapshot(snapshot_path, self.paths)
+
+    def verify_unified_snapshot(self, snapshot_path: str | Path) -> dict[str, Any]:
+        import study_data_snapshot
+        return study_data_snapshot.verify_snapshot(snapshot_path)
+
     # ---------------------------------------------------------------- مختبر البرمجة (قسم 10.4)
     def code_lab(self) -> "CodeLab":
         import study_code_lab

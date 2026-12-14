@@ -5038,6 +5038,22 @@ def handle_media_study_command(message):
         _launch_media_study('teacher_packs_list', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:اعمل|أنشئ)?\s*(?:نسخة|لقطة)\s+موحدة$', text, re.I):
+        _launch_media_study('snapshot_create', {'privacy_local_only': privacy_local})
+        return True
+
+    snapshot_restore_match = re.match(r'^(?:استعد|افتح)\s+(?:ال)?(?:نسخة|لقطة)\s+(?:ال)?موحدة\s*[:：]\s*(.+)$', text, re.I)
+    if snapshot_restore_match:
+        _launch_media_study('snapshot_restore', {'path': snapshot_restore_match.group(1).strip().strip('"'),
+                                                 'privacy_local_only': privacy_local})
+        return True
+
+    snapshot_verify_match = re.match(r'^(?:افحص|تحقق من)\s+(?:ال)?(?:نسخة|لقطة)\s+(?:ال)?موحدة\s*[:：]\s*(.+)$', text, re.I)
+    if snapshot_verify_match:
+        _launch_media_study('snapshot_verify', {'path': snapshot_verify_match.group(1).strip().strip('"'),
+                                                'privacy_local_only': privacy_local})
+        return True
+
     dismiss_match = re.match(r'^(?:تجاهل|اخفي)\s+التوصية\s+([A-Za-z0-9_-]+)$', text, re.I)
     if dismiss_match:
         _launch_media_study('proactive_dismiss', {'rec_id': dismiss_match.group(1),

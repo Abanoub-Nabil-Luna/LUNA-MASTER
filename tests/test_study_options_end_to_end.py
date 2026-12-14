@@ -109,6 +109,7 @@ EXPECTED_MODE = {
     "__handwriting__": "handwriting_list",
     "حالة المراجعة الشفوية": "verbal_state",
     "وضع المعلم": "teacher_overview", "حزم الدروس": "teacher_packs_list",
+    "اعمل نسخة موحدة": "snapshot_create",
     "__pack_export__": "pack_export",
 }
 SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعمل ملخص صوتي",

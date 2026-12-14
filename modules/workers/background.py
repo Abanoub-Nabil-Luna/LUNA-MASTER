@@ -831,6 +831,25 @@ class MediaStudyWorker(QThread):
                           'طبّق ورقة الامتحان أو ابدأ عرضًا تفاعليًا: ابدأ عرض تفاعلي')
             elif self.mode == 'teacher_packs_list':
                 result = study_suite.teacher_packs_overview()
+            elif self.mode == 'snapshot_create':
+                summary = study_suite.create_unified_snapshot()
+                result = (f"## اللقطة الموحدة — ✅\n"
+                          f"{summary['files']} ملف دراسة و{summary['rows']} صف في قاعدة واحدة:\n"
+                          f"`{summary['path']}` ({round(summary['size_bytes'] / 1024, 1)} كيلوبايت، "
+                          f"{summary['elapsed_ms']} ملي ثانية)\n\n"
+                          'كل ملف داخلها محمي ببصمة — والاستعادة ترفض أي ملف تالف قبل الكتابة. '
+                          'البيانات الحية زي ما هي (JSON) — القاعدة نسخة موحدة قابلة للاستعادة.')
+            elif self.mode == 'snapshot_verify':
+                state = study_suite.verify_unified_snapshot(str(self.payload.get('path', '')))
+                result = ('✅ اللقطة سليمة — كل البصمات مطابقة: '
+                          f"{state['files']} ملف و{state['rows']} صف."
+                          if state.get('ok')
+                          else f"⛔ اللقطة تالفة في: {state.get('bad_file')} — لا تستعدها.")
+            elif self.mode == 'snapshot_restore':
+                out = study_suite.restore_unified_snapshot(str(self.payload.get('path', '')))
+                result = (f"## الاستعادة الموحدة — ✅\n{out['restored_files']} ملف و{out['rows']} صف "
+                          f"رجعوا متطابقين ({out['elapsed_ms']} ملي ثانية).\n\n"
+                          'أعد فتح التطبيق لتشغيل بياناتك المستعادة.')
             elif self.mode == 'proactive_recommendations':
                 data = study_suite.proactive_recommendations()
                 if not data.get('enabled'):
