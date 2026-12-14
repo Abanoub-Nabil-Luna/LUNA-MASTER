@@ -26,7 +26,7 @@
 3. شغّل `install_all.bat` لتجهيز البيئة الافتراضية وتثبيت المتطلبات الأساسية الخفيفة فقط.
 4. شغّل `run_veio.bat`.
 
-الإضافات مثل WhisperX وPlaywright وPyannote ومحركات الذاكرة المحلية لا تُثبت افتراضيًا. اعرضها عبر `python tools/install_requirements.py --list-optional`، وثبّت ما تحتاجه فقط باستخدام `--optional-package NAME`. يمكن تثبيت كل الإضافات صراحةً باستخدام `--with-optional`، لكن ذلك قد يكون ثقيلًا ويحتاج مساحة وذاكرة أكبر.
+الإضافات مثل Edge-TTS وWhisperX وPlaywright وPyannote ومحركات الذاكرة المحلية لا تُثبت افتراضيًا. اعرضها عبر `python tools/install_requirements.py --list-optional`، وثبّت ما تحتاجه فقط باستخدام `--optional-package NAME`. يمكن تثبيت كل الإضافات صراحةً باستخدام `--with-optional`، لكن ذلك قد يكون ثقيلًا ويحتاج مساحة وذاكرة أكبر.
 
 لتشغيل الحزمة الجاهزة راجع [packaging/windows/README_FIRST_AR.txt](packaging/windows/README_FIRST_AR.txt).
 
