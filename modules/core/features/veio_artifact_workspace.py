@@ -4,10 +4,12 @@
 This is a VEIO-native foundation for the Artifacts/Canvas workflow pattern.
 It stores documents, code, tables, JSON, HTML and SVG as versioned text files.
 It does NOT render HTML/SVG, execute code, evaluate formulas, or publish content.
-A UI renderer/exporter must apply its own sandbox, escaping and permission policy.
+The only allowed renderer is modules/ui/artifact_preview.py, which must keep
+its own sandbox: sandboxed iframe, JavaScript disabled, no local/network access.
 """
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import os
@@ -35,6 +37,7 @@ MAX_TITLE_CHARS = 160
 MAX_CONTENT_BYTES = 2 * 1024 * 1024
 MAX_VERSIONS = 100
 MAX_MANIFEST_BYTES = 256 * 1024
+MAX_DIFF_LINES = 4000
 ARTIFACT_ID_RE = re.compile(r"^artifact-[a-f0-9]{12}$")
 
 
@@ -333,6 +336,47 @@ class ArtifactWorkspaceStore:
                     rows.append(dict(manifest))
         return rows
 
+    def list_versions(self, artifact_id: str) -> list[dict]:
+        """Version metadata (number, size, checksum, timestamp, note) without content."""
+        with self._lock:
+            manifest = self._read_manifest(artifact_id)
+            rows = []
+            for item in manifest.get("versions", []):
+                rows.append({
+                    "version": item.get("version"),
+                    "bytes": item.get("bytes"),
+                    "sha256": item.get("sha256"),
+                    "created_at": item.get("created_at"),
+                    "note": item.get("note", ""),
+                })
+            return rows
+
+    def diff_versions(self, artifact_id: str, from_version: int, to_version: int) -> dict:
+        """Unified diff between two saved versions; bounded output, never executed."""
+        from_version = int(from_version)
+        to_version = int(to_version)
+        if from_version == to_version:
+            raise ArtifactWorkspaceError("diff requires two different versions")
+        with self._lock:
+            from_content = self._read_version(artifact_id, from_version)
+            to_content = self._read_version(artifact_id, to_version)
+            lines = list(difflib.unified_diff(
+                from_content.splitlines(keepends=True),
+                to_content.splitlines(keepends=True),
+                fromfile=f"v{from_version:06d}",
+                tofile=f"v{to_version:06d}",
+            ))
+            truncated = len(lines) > MAX_DIFF_LINES
+            if truncated:
+                lines = lines[:MAX_DIFF_LINES]
+            return {
+                "artifact_id": _artifact_id(artifact_id),
+                "from_version": from_version,
+                "to_version": to_version,
+                "truncated": truncated,
+                "diff": "".join(lines),
+            }
+
     def restore_version(
         self,
         artifact_id: str,
@@ -361,4 +405,4 @@ class ArtifactWorkspaceStore:
             return dict(manifest)
 
 
-__all__ = ["ArtifactWorkspaceError", "ArtifactWorkspaceStore", "ARTIFACT_TYPES"]
+__all__ = ["ArtifactWorkspaceError", "ArtifactWorkspaceStore", "ARTIFACT_TYPES", "MAX_DIFF_LINES"]
