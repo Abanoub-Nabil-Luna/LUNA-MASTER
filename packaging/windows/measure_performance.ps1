@@ -41,11 +41,13 @@ while ((Get-Date) -lt $deadline) {
     }
 
     $totalRamMB = 0.0
+    $totalPrivateMB = 0.0
     $totalCpuSeconds = 0.0
     $threads = 0
     $handles = 0
     foreach ($p in $procs) {
         $totalRamMB += $p.WorkingSet64 / 1MB
+        try { $totalPrivateMB += $p.PrivateMemorySize64 / 1MB } catch {}
         try { $totalCpuSeconds += $p.TotalProcessorTime.TotalSeconds } catch {}
         $threads += $p.Threads.Count
         $handles += $p.HandleCount
@@ -53,6 +55,7 @@ while ((Get-Date) -lt $deadline) {
     $samples.Add([pscustomobject]@{
         Time      = (Get-Date).ToString("HH:mm:ss")
         RamMB     = [math]::Round($totalRamMB, 1)
+        PrivateMB = [math]::Round($totalPrivateMB, 1)
         Threads   = $threads
         Handles   = $handles
         CpuSecondsTotal = [math]::Round($totalCpuSeconds, 3)
@@ -72,12 +75,17 @@ if ($samples.Count -ge 2) {
 }
 
 $rams = $samples | ForEach-Object { $_.RamMB }
+$privateMemory = $samples | ForEach-Object { $_.PrivateMB }
 $Report.Add("")
 $Report.Add(("عدد العينات: {0}" -f $samples.Count))
 $Report.Add(("RAM (MB): متوسط {0} · أقصى {1} · أدنى {2}" -f `
     ([math]::Round(($rams | Measure-Object -Average).Average, 1)), `
     ([math]::Round(($rams | Measure-Object -Maximum).Maximum, 1)), `
     ([math]::Round(($rams | Measure-Object -Minimum).Minimum, 1))))
+$Report.Add(("Private memory (MB): متوسط {0} · أقصى {1} · أدنى {2}" -f `
+    ([math]::Round(($privateMemory | Measure-Object -Average).Average, 1)), `
+    ([math]::Round(($privateMemory | Measure-Object -Maximum).Maximum, 1)), `
+    ([math]::Round(($privateMemory | Measure-Object -Minimum).Minimum, 1))))
 if ($null -ne $cpuPercent) {
     $Report.Add(("CPU المتوسط خلال المدة: {0}% من {1} نواة منطقية" -f $cpuPercent, [Environment]::ProcessorCount))
 }
