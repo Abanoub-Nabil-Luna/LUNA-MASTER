@@ -1290,6 +1290,7 @@ class ExtensionManager:
         self,
         archive_path: str | Path,
         fallback_name: str | None = None,
+        source_url: str | None = None,
     ) -> ClaudePluginPreview:
         """Inspect a Claude Code plugin archive or directory and convert declarative guidance only."""
         source = Path(archive_path).expanduser()
@@ -1599,7 +1600,7 @@ class ExtensionManager:
             raise ExtensionError("لم يتم العثور على Skills أو Commands أو Agents أو تكاملات معروفة داخل الحزمة.")
 
         return ClaudePluginPreview(
-            source_url="local-import://claude-plugin",
+            source_url=str(source_url or "local-import://claude-plugin"),
             name=plugin_name,
             description=description,
             version=version,
@@ -1611,6 +1612,95 @@ class ExtensionManager:
             hook_events=tuple(sorted(hooks)),
             unsupported_components=tuple(dict.fromkeys(unsupported)),
         )
+
+    def preview_claude_plugin_from_github(
+        self,
+        source_url: str,
+        branch: str | None = None,
+    ) -> ClaudePluginPreview:
+        """Download one explicitly selected Claude plugin folder from trusted GitHub."""
+        owner, repository, revision, plugin_path = self._parse_github_source(source_url, branch)
+        if plugin_path is None:
+            raise ExtensionError(
+                "اختر رابط مجلد الإضافة المحدد من GitHub (/tree/branch/path)، "
+                "لأن المستودع قد يحتوي أكثر من Claude Plugin."
+            )
+        if not revision:
+            revision = self._default_branch(owner, repository)
+        commit_sha = self._resolve_commit_sha(owner, repository, revision)
+        archive_bytes = self._download_archive(owner, repository, commit_sha or revision)
+        try:
+            archive = zipfile.ZipFile(io.BytesIO(archive_bytes), "r")
+        except (zipfile.BadZipFile, OSError):
+            raise ExtensionError("أرشيف GitHub الذي تم تنزيله ليس ZIP صالحًا.") from None
+
+        try:
+            infos = archive.infolist()
+            if not infos or len(infos) > MAX_ARCHIVE_ENTRIES:
+                raise ExtensionError("مستودع GitHub فارغ أو يحتوي ملفات أكثر من حد الفحص.")
+            root_names: set[str] = set()
+            indexed: dict[str, zipfile.ZipInfo] = {}
+            for info in infos:
+                raw_name = info.filename.rstrip("/")
+                if not raw_name:
+                    continue
+                parts = self._safe_archive_path(raw_name)
+                root_names.add(parts[0])
+                mode = (info.external_attr >> 16) & 0xFFFF
+                if stat.S_ISLNK(mode):
+                    raise ExtensionError("أرشيف GitHub يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                if info.is_dir():
+                    continue
+                if info.flag_bits & 0x1:
+                    raise ExtensionError("أرشيف GitHub المشفر غير مدعوم.")
+                relative = PurePosixPath(*parts[1:]).as_posix()
+                if not relative or relative in indexed:
+                    continue
+                indexed[relative] = info
+            if len(root_names) != 1:
+                raise ExtensionError("بنية أرشيف GitHub غير متوقعة.")
+            prefix = plugin_path.strip("/") + "/"
+            matching = {
+                relative[len(prefix):]: info
+                for relative, info in indexed.items()
+                if relative.startswith(prefix) and relative[len(prefix):]
+            }
+            if ".claude-plugin/plugin.json" not in matching:
+                raise ExtensionError(
+                    "المجلد المحدد لا يحتوي .claude-plugin/plugin.json. "
+                    "استخدم رابط مجلد الإضافة نفسه وليس مجلد المستودع العام."
+                )
+            total = 0
+            with tempfile.TemporaryDirectory(prefix="veio-claude-github-") as temp:
+                selected_archive_path = Path(temp) / "claude-plugin.zip"
+                try:
+                    with zipfile.ZipFile(
+                        selected_archive_path, "w", compression=zipfile.ZIP_DEFLATED
+                    ) as selected_archive:
+                        for relative, info in matching.items():
+                            if info.file_size > MAX_SKILL_FILE_BYTES and (
+                                relative.endswith(".md") or relative.endswith(".json")
+                            ):
+                                raise ExtensionError("أحد ملفات الإضافة أكبر من الحد المسموح (128KB).")
+                            total += max(0, int(info.file_size))
+                            if total > MAX_ARCHIVE_BYTES:
+                                raise ExtensionError("حجم الإضافة المحددة تجاوز الحد المسموح (12MB).")
+                            data = archive.read(info)
+                            if len(data) != info.file_size:
+                                raise ExtensionError("حجم أحد ملفات GitHub غير متطابق.")
+                            selected_archive.writestr(relative, data)
+                except ExtensionError:
+                    raise
+                except Exception as exc:
+                    raise ExtensionError(f"تعذر تجهيز أرشيف الإضافة المحددة ({type(exc).__name__}).") from None
+                fallback_name = PurePosixPath(plugin_path).name
+                return self.preview_claude_plugin_from_archive(
+                    selected_archive_path,
+                    fallback_name=fallback_name,
+                    source_url=str(source_url),
+                )
+        finally:
+            archive.close()
 
     def preview_claude_plugin_from_directory(self, directory: str | Path) -> ClaudePluginPreview:
         """Package a selected Claude plugin folder into a bounded temporary ZIP for inspection."""
