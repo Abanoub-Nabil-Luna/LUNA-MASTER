@@ -914,6 +914,16 @@ def _set_avatar_verified_task_state(task_state, lifecycle_id, *, source='agent_r
         return False
 
 
+def _active_project_block():
+    """تعليمات المشروع المفتوح لرسالة النظام (المرحلة 8) — نص فارغ عند أي عائق."""
+    try:
+        from modules.core.features.veio_project_activation import (
+            active_project_id, project_prompt_block)
+        return project_prompt_block(PROJECT_WORKSPACES, active_project_id(PARTIAL_FEATURES.state))
+    except Exception:
+        return ''
+
+
 def build_system_prompt(memory_enabled=True, excluded_facts=frozenset()):
     """بناء رسالة النظام — memory_enabled=False يعطل الذاكرة العامة لطلب واحد فقط
     (زر Memory)، ولا يحذف أي بيانات ولا يمس المحادثات التالية."""
@@ -930,6 +940,7 @@ def build_system_prompt(memory_enabled=True, excluded_facts=frozenset()):
 {daily_block}
 {('النافذة النشطة حاليًا: ' + LOK.active_window_context()) if CAPABILITIES.enabled('proactive_context') else ''}
 {_current_attachments_block()}
+{_active_project_block()}
 حالة المهارات: {CAPABILITIES.summary()}
 {PROFILE_MANAGER.system_guidance()}
 {persona_guidance(PARTIAL_FEATURES.state)}
@@ -1770,6 +1781,219 @@ chat_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); chat_list.setText
 side_layout.addWidget(chat_list, 1)
 side_note = QLabel('المحادثات محفوظة على جهازك'); side_note.setObjectName('sideNote')
 side_layout.addWidget(side_note)
+
+# صفحة المشاريع (المرحلة 8): زر واحد في القائمة الجانبية يفتح إدارة المشاريع
+# فوق مخزن المشاريع الموجود — بلا نظام مشاريع ثانٍ وبلا عزل ذاكرة.
+projects_button = QPushButton('📁  المشاريع'); projects_button.setObjectName('sideAction')
+projects_button.setCursor(Qt.PointingHandCursor)
+side_layout.addWidget(projects_button)
+
+
+def _refresh_projects_button_text():
+    try:
+        from modules.core.features.veio_project_activation import active_project_id
+        pid = active_project_id(PARTIAL_FEATURES.state)
+        if pid and PROJECT_WORKSPACES is not None:
+            try:
+                name = PROJECT_WORKSPACES.get_project(pid).get('name', pid)
+                projects_button.setText(f'📁  المشاريع — مفتوح: {name}')
+                return
+            except Exception:
+                pass
+        projects_button.setText('📁  المشاريع')
+    except Exception:
+        pass
+
+
+def _deactivate_active_project():
+    try:
+        from modules.core.features.veio_project_activation import set_active_project
+        set_active_project(PARTIAL_FEATURES.state, None, save=PARTIAL_FEATURES._save)
+    except Exception:
+        pass
+    _refresh_projects_button_text()
+
+
+def _projects_dialog_accepted(project_id):
+    """تفعيل المشروع المختار: تعليماته تدخل رسالة النظام تلقائيًا."""
+    try:
+        from modules.core.features.veio_project_activation import set_active_project
+        set_active_project(PARTIAL_FEATURES.state, project_id, save=PARTIAL_FEATURES._save)
+    except Exception:
+        pass
+    _refresh_projects_button_text()
+
+
+def _open_projects_dialog():
+    if PROJECT_WORKSPACES is None:
+        QMessageBox.warning(window, 'المشاريع',
+                            'مخزن المشاريع غير متاح على هذا الجهاز — راجع سجل الإقلاع.')
+        return
+    try:
+        from modules.core.features.veio_project_activation import (
+            active_project_id, project_summary_lines, set_active_project)
+        from modules.core.features.veio_project_workspace import ProjectWorkspaceError
+    except Exception as import_error:
+        QMessageBox.warning(window, 'المشاريع', f'تعذر تحميل وحدة المشاريع: {type(import_error).__name__}')
+        return
+
+    dialog = QDialog(window)
+    dialog.setWindowTitle('المشاريع — VEIO')
+    dialog.setModal(True)
+    layout = QVBoxLayout(dialog)
+
+    list_widget = QListWidget(dialog)
+    layout.addWidget(list_widget, 1)
+
+    form_row = QHBoxLayout()
+    name_edit = QLineEdit(); name_edit.setPlaceholderText('اسم المشروع'); name_edit.setLayoutDirection(Qt.RightToLeft)
+    instructions_edit = QLineEdit(); instructions_edit.setPlaceholderText('تعليمات خاصة بالمشروع (اختياري)'); instructions_edit.setLayoutDirection(Qt.RightToLeft)
+    form_row.addWidget(name_edit, 1); form_row.addWidget(instructions_edit, 2)
+    layout.addLayout(form_row)
+
+    button_row = QHBoxLayout()
+    create_button = QPushButton('＋ إنشاء'); activate_button = QPushButton('فتح / تفعيل')
+    link_button = QPushButton('ربط المحادثة الحالية'); archive_button = QPushButton('أرشفة')
+    rename_button = QPushButton('إعادة تسمية'); delete_button = QPushButton('حذف نهائي')
+    deactivate_button = QPushButton('إغلاق المشروع المفتوح')
+    for btn in (create_button, activate_button, link_button, archive_button,
+                rename_button, delete_button, deactivate_button):
+        btn.setCursor(Qt.PointingHandCursor)
+        button_row.addWidget(btn)
+    layout.addLayout(button_row)
+
+    status_label = QLabel(''); status_label.setObjectName('hint'); status_label.setWordWrap(True)
+    layout.addWidget(status_label)
+
+    def _selected_pid():
+        item = list_widget.currentItem()
+        return str(item.data(Qt.UserRole) or '') if item else ''
+
+    def _reload():
+        list_widget.clear()
+        try:
+            rows = PROJECT_WORKSPACES.list_projects(include_archived=True)
+        except Exception as exc:
+            status_label.setText(f'تعذر قراءة المشاريع: {type(exc).__name__}')
+            return
+        active_pid = active_project_id(PARTIAL_FEATURES.state)
+        for index, line in enumerate(project_summary_lines(rows, active_pid)):
+            item = QListWidgetItem(line)
+            item.setData(Qt.UserRole, rows[index].get('id', '') if index < len(rows) else '')
+            list_widget.addItem(item)
+
+    def _create():
+        name = name_edit.text().strip()
+        if not name:
+            status_label.setText('اكتب اسمًا للمشروع أولًا.')
+            return
+        try:
+            PROJECT_WORKSPACES.create_project(name, instructions=instructions_edit.text().strip())
+            status_label.setText(f'أُنشئ المشروع: {name}')
+            name_edit.clear(); instructions_edit.clear()
+            _reload()
+        except (ProjectWorkspaceError, ValueError) as exc:
+            status_label.setText(f'تعذر الإنشاء: {exc}')
+        except Exception as exc:
+            status_label.setText(f'تعذر الإنشاء: {type(exc).__name__}')
+
+    def _activate():
+        pid = _selected_pid()
+        if not pid:
+            status_label.setText('اختر مشروعًا من القائمة أولًا.')
+            return
+        try:
+            PROJECT_WORKSPACES.get_project(pid, mark_opened=True)
+            _projects_dialog_accepted(pid)
+            status_label.setText('فُتح المشروع — تعليماته تدخل المحادثات تلقائيًا، والذاكرة تظل عامة.')
+            _reload()
+        except Exception as exc:
+            status_label.setText(f'تعذر الفتح: {type(exc).__name__}')
+
+    def _link_current():
+        pid = _selected_pid()
+        if not pid:
+            status_label.setText('اختر مشروعًا من القائمة أولًا.')
+            return
+        try:
+            sid = active_session().get('id', '')
+            if not sid:
+                status_label.setText('لا توجد محادثة نشطة لربطها.')
+                return
+            PROJECT_WORKSPACES.add_conversation(pid, sid)
+            status_label.setText('رُبطت المحادثة الحالية بالمشروع.')
+            _reload()
+        except Exception as exc:
+            status_label.setText(f'تعذر الربط: {type(exc).__name__}')
+
+    def _archive():
+        pid = _selected_pid()
+        if not pid:
+            status_label.setText('اختر مشروعًا من القائمة أولًا.')
+            return
+        try:
+            PROJECT_WORKSPACES.update_project(pid, status='archived')
+            if active_project_id(PARTIAL_FEATURES.state) == pid:
+                _deactivate_active_project()
+            status_label.setText('أُرشِف المشروع — بياناته لم تُحذف.')
+            _reload()
+        except Exception as exc:
+            status_label.setText(f'تعذر الأرشفة: {type(exc).__name__}')
+
+    def _rename():
+        pid = _selected_pid()
+        name = name_edit.text().strip()
+        if not pid or not name:
+            status_label.setText('اختر مشروعًا واكتب الاسم الجديد في حقل الاسم.')
+            return
+        try:
+            PROJECT_WORKSPACES.update_project(pid, name=name)
+            status_label.setText('غُيّر الاسم.')
+            name_edit.clear()
+            _reload()
+        except (ProjectWorkspaceError, ValueError) as exc:
+            status_label.setText(f'تعذر التسمية: {exc}')
+        except Exception as exc:
+            status_label.setText(f'تعذر التسمية: {type(exc).__name__}')
+
+    def _delete():
+        pid = _selected_pid()
+        if not pid:
+            status_label.setText('اختر مشروعًا من القائمة أولًا.')
+            return
+        answer = QMessageBox.question(
+            dialog, 'حذف نهائي',
+            'حذف المشروع نهائيًا بكل مرفقاته ومخرجاته؟ لا يمكن التراجع.',
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            PROJECT_WORKSPACES.delete_project(pid, confirm=True)
+            if active_project_id(PARTIAL_FEATURES.state) == pid:
+                _deactivate_active_project()
+            status_label.setText('حُذف المشروع نهائيًا وفق سياسة الحذف (بوابة الصلاحيات).')
+            _reload()
+        except Exception as exc:
+            status_label.setText(f'تعذر الحذف: {type(exc).__name__}')
+
+    def _deactivate():
+        _deactivate_active_project()
+        status_label.setText('أُغلق المشروع المفتوح — تعليماته لم تعد تدخل المحادثة، ولا شيء حُذف.')
+        _reload()
+
+    create_button.clicked.connect(_create)
+    activate_button.clicked.connect(_activate)
+    link_button.clicked.connect(_link_current)
+    archive_button.clicked.connect(_archive)
+    rename_button.clicked.connect(_rename)
+    delete_button.clicked.connect(_delete)
+    deactivate_button.clicked.connect(_deactivate)
+    _reload()
+    dialog.exec()
+
+
+projects_button.clicked.connect(_open_projects_dialog)
+_refresh_projects_button_text()
 
 # ---- منطقة المحادثة: عمود واحد في المنتصف بعرض أقصى ثابت ----
 main_chat = QWidget(); main_layout = QHBoxLayout(main_chat)
