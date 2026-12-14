@@ -157,6 +157,7 @@ datas = [
     (str(PROJECT_ROOT / "packaging" / "windows" / "Start_VEIO.bat"), "."),
     (str(PROJECT_ROOT / "packaging" / "windows" / "README_FIRST_AR.txt"), "."),
     (str(PROJECT_ROOT / "packaging" / "windows" / "check_device_requirements.ps1"), "."),
+    (str(PROJECT_ROOT / "packaging" / "windows" / "measure_performance.ps1"), "."),
     *catalog_datas,
     *asset_datas,
     *avatar3d_datas,
