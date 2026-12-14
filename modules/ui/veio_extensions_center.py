@@ -2168,7 +2168,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
 
     def open_claude_plugin_import():
         tabs.setCurrentWidget(skills_page)
-        browse_claude_plugin()
+        claude_plugin_github_input.setFocus()
 
     def open_mcp_management():
         tabs.setCurrentWidget(mcp_page)
