@@ -138,6 +138,15 @@ def list_computer_monitors() -> list[dict[str, Any]]:
             pass
 
 
+try:  # القفل المشترك للتحكم الفعلي (المرحلة 6) — تنسيق فقط، لا صلاحيات.
+    from modules.core.features.veio_control_lock import with_control_lock as _with_control_lock
+except ImportError:
+    try:
+        from veio_control_lock import with_control_lock as _with_control_lock
+    except ImportError:
+        _with_control_lock = None
+
+
 class PyAutoGuiDriver:
     """Screen capture and mouse/keyboard input, with explicit multi-monitor coordinates."""
 
@@ -756,3 +765,10 @@ class ComputerAgent:
         self._log({"finished": message, "steps": steps, "ok": ok})
         tail = f"\n\n({steps} خطوة" + (f" • السجل: {self.log_path.name}" if self.log_path else "") + ")"
         return ("✅ " if ok else "⚠️ ") + message + tail
+
+# المرحلة 6: إدخال الماوس/الكيبورد الفعلي في الوكيل المرئي يخضع للقفل المشترك
+# نفسه الخاص بأدوات UIA — لا يتحكم وكيلان في الماوس في نفس الوقت.
+if _with_control_lock is not None:
+    for _locked_name in ('click', 'drag', 'scroll', 'hotkey', 'type_text'):
+        setattr(PyAutoGuiDriver, _locked_name,
+                _with_control_lock('visual_agent')(getattr(PyAutoGuiDriver, _locked_name)))

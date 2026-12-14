@@ -115,6 +115,15 @@ def list_windows() -> list[dict]:
         raise WindowsNativeError(f'تعذر سرد النوافذ: {type(exc).__name__}') from exc
 
 
+try:  # القفل المشترك للتحكم الفعلي (المرحلة 6) — تنسيق فقط، لا صلاحيات.
+    from modules.core.features.veio_control_lock import with_control_lock as _with_control_lock
+except ImportError:
+    try:
+        from veio_control_lock import with_control_lock as _with_control_lock
+    except ImportError:
+        _with_control_lock = None
+
+
 class WindowsNativeControl:
     """جسر محدود إلى نافذة واحدة عبر UIA. المسارات قوائم من (نوع/عنوان) متتالية."""
 
@@ -598,3 +607,11 @@ class WindowsNativeControl:
             'window': self._title, 'chars': len(value), 'verification': 'not_checked',
         })
         return f'send_keys: {self._title}; chars={len(value)}; verification=not_checked; re-inspect the window to confirm the result'
+
+# المرحلة 6: كل أساليب التعديل الفعلي على النوافذ/الكيبورد تمر من القفل المشترك
+# نفسه الذي يخضع له الوكيل المرئي — وكيل واحد يمسك التحكم في كل لحظة.
+if _with_control_lock is not None:
+    for _locked_name in ('activate_window', 'focus_element', 'set_window_state',
+                         'invoke', 'set_text', 'send_keys'):
+        setattr(WindowsNativeControl, _locked_name,
+                _with_control_lock('uia_agent')(getattr(WindowsNativeControl, _locked_name)))

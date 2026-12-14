@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-14T19:25:38.543056+00:00",
+  "generated_at_utc": "2026-12-14T23:47:12.784867+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -6970,14 +6970,18 @@
           "modules/core/core_foundation/loky_system_registry.py",
           "modules/core/features/loky_hub.py",
           "modules/core/features/loky_unified.py",
+          "modules/core/features/veio_control_lock.py",
           "modules/core/providers/lok_web.py",
           "modules/foundation/contracts.py",
           "modules/learning/self_improvement.py",
+          "modules/services/agent_tools.py",
           "modules/ui/page_actions.py"
         ],
         "code_matched_needle": [
           "computer_control",
           "فتح البرامج والمواقع والمجلدات",
+          "computer_control",
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
@@ -7000,9 +7004,11 @@
           "tests/test_mvp_device_validation.py",
           "tests/test_phase5_automations.py",
           "tests/test_self_improvement_guards.py",
-          "tests/test_unified_architecture.py"
+          "tests/test_unified_architecture.py",
+          "tests/test_veio_control_lock.py"
         ],
         "test_matched_needle": [
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
