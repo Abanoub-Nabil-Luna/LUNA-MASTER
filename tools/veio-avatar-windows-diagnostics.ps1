@@ -59,9 +59,20 @@ $soundDevices = @(Get-CimSafe -ClassName "Win32_SoundDevice" | ForEach-Object {
     }
 })
 
-$pythonCommand = Get-Command "python.exe" -ErrorAction SilentlyContinue
-if (-not $pythonCommand) {
-    $pythonCommand = Get-Command "python" -ErrorAction SilentlyContinue
+$pythonSourceKind = "PATH fallback"
+$projectVenvPython = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
+if (Test-Path -LiteralPath $projectVenvPython -PathType Leaf) {
+    # Prefer the interpreter that actually runs VEIO source builds. This avoids
+    # reporting installed project modules as missing merely because PowerShell
+    # was opened outside the activated virtual environment.
+    $pythonCommand = [pscustomobject]@{ Source = $projectVenvPython }
+    $pythonSourceKind = "VEIO project .venv"
+}
+else {
+    $pythonCommand = Get-Command "python.exe" -ErrorAction SilentlyContinue
+    if (-not $pythonCommand) {
+        $pythonCommand = Get-Command "python" -ErrorAction SilentlyContinue
+    }
 }
 
 # Node/npm are needed only when building the 3D renderer from source. A packaged
@@ -219,7 +230,7 @@ $osLabel = if ($os) { "$($os.Caption) · build $($os.BuildNumber)" } else { "Win
 Add-Check $checks "windows" $(if ($os) { "pass" } else { "warn" }) $osLabel
 Add-Check $checks "ram" $(if ($memoryGb -ge 8) { "pass" } elseif ($memoryGb) { "warn" } else { "unknown" }) $(if ($memoryGb) { "$memoryGb GB physical RAM" } else { "RAM could not be read" })
 Add-Check $checks "gpu" $(if ($gpus.Count -gt 0) { "pass" } else { "warn" }) $(if ($gpus.Count -gt 0) { ($gpus | ForEach-Object { $_.name }) -join "; " } else { "No display adapter was returned" })
-Add-Check $checks "python" $(if ($pythonCommand) { "pass" } else { "fail" }) $(if ($pythonCommand) { $pythonCommand.Source } else { "python.exe not found on PATH" })
+Add-Check $checks "python" $(if ($pythonCommand) { "pass" } else { "fail" }) $(if ($pythonCommand) { "${pythonSourceKind}: $($pythonCommand.Source)" } else { "python.exe not found on PATH or project .venv" })
 
 $nodeMajor = 0
 if ($nodeVersion -match "^[vV]?(\d+)") {
@@ -275,6 +286,7 @@ $report = [ordered]@{
         sound_devices = $soundDevices
     }
     python = $pythonProbe
+    python_source_kind = $pythonSourceKind
     python_probe_error = $pythonProbeError
     node = [ordered]@{
         available = [bool]$nodeCommand

@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    فحص متطلبات الجهاز لتشغيل LUNA على Windows.
+    فحص متطلبات الجهاز لتشغيل VEIO على Windows.
 .DESCRIPTION
     يتحقق من الحد الأدنى: Windows 10 أو أحدث، ذاكرة 4 GB، مساحة فارغة 2 GB.
     يعيد رمز خروج 0 عند نجاح كل الفحوص، و1 عند فشل أي حد أدنى، ويعرض تقريرًا نصيًا.
@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 $Report = [System.Collections.Generic.List[string]]::new()
 $Failed = $false
 
-$Report.Add("=== فحص متطلبات الجهاز — LUNA MASTER ===")
+$Report.Add("=== فحص متطلبات الجهاز — VEIO ===")
 
 $os = Get-CimInstance -ClassName Win32_OperatingSystem
 $osVersion = [Version]$os.Version
@@ -54,5 +54,5 @@ if ($Failed) {
 }
 
 $Report | ForEach-Object { Write-Host $_ }
-$Report | Set-Content -LiteralPath (Join-Path (Get-Location).Path "LUNA-device-check.txt") -Encoding UTF8
+$Report | Set-Content -LiteralPath (Join-Path (Get-Location).Path "VEIO-device-check.txt") -Encoding UTF8
 if ($Failed) { exit 1 } else { exit 0 }
