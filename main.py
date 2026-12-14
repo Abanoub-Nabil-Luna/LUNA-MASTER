@@ -1843,6 +1843,14 @@ def select_chat_provider(provider):
         sync_overview_panel()
         model_chip.setText(str(MODEL).split('/')[-1])
         model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL}')
+        if 'settings_provider_combo' in globals():
+            _was_blocked = settings_provider_combo.blockSignals(True)
+            settings_provider_combo.setCurrentIndex(
+                max(0, settings_provider_combo.findData(provider))
+            )
+            settings_provider_combo.blockSignals(_was_blocked)
+        if 'sync_settings_provider_status' in globals():
+            sync_settings_provider_status()
         provider_selector.setToolTip(
             f"تم اختيار {provider_selector.text()} — "
             f"{'إعداد الاتصال مضبوط' if _luna_model_is_ready('chat') else 'أضف مفتاح API أو اضبط الخدمة المحلية'}"
