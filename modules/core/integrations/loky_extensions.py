@@ -933,6 +933,13 @@ class ExtensionManager:
             raise ExtensionError("المهارة تحتوي ملفات أكثر من الحد المسموح.")
         return selected, skipped
 
+    def preview_skill_from_manifest(self, manifest_path: str | Path) -> SkillInstallPreview:
+        """Import a single local SKILL.md together with its bounded sibling resources."""
+        source = Path(manifest_path).expanduser()
+        if source.is_symlink() or not source.is_file() or source.name.casefold() != "skill.md":
+            raise ExtensionError("اختر ملفًا اسمه SKILL.md داخل مجلد المهارة.")
+        return self.preview_skill_from_directory(source.parent)
+
     def preview_skill_from_archive(self, archive_path: str | Path) -> SkillInstallPreview:
         """Inspect a user-selected local ZIP; no files are extracted or executed."""
         source = Path(archive_path).expanduser()
@@ -1208,8 +1215,10 @@ class ExtensionManager:
         return name, description, output
 
     def preview_claude_plugin_from_archive(self, archive_path: str | Path) -> ClaudePluginPreview:
-        """Inspect a Claude Code plugin archive and convert only declarative guidance."""
+        """Inspect a Claude Code plugin archive or directory and convert declarative guidance only."""
         source = Path(archive_path).expanduser()
+        if source.is_dir():
+            return self.preview_claude_plugin_from_directory(source)
         if source.is_symlink() or not source.is_file():
             raise ExtensionError("اختر ملف Claude Plugin ZIP صالحًا وغير مرتبط برابط رمزي.")
         try:
@@ -1508,6 +1517,67 @@ class ExtensionManager:
             hook_events=tuple(sorted(hooks)),
             unsupported_components=tuple(dict.fromkeys(unsupported)),
         )
+
+    def preview_claude_plugin_from_directory(self, directory: str | Path) -> ClaudePluginPreview:
+        """Package a selected Claude plugin folder into a bounded temporary ZIP for inspection."""
+        source = Path(directory).expanduser()
+        if source.is_symlink() or not source.is_dir():
+            raise ExtensionError("اختر مجلد Claude Plugin صالحًا وغير مرتبط برابط رمزي.")
+        try:
+            root = source.resolve(strict=True)
+        except OSError:
+            raise ExtensionError("تعذر الوصول إلى مجلد Claude Plugin المحدد.") from None
+        entries: list[tuple[str, bytes]] = []
+        total = 0
+        scanned = 0
+        try:
+            for current, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+                base = Path(current)
+                for dirname in dirnames:
+                    if (base / dirname).is_symlink():
+                        raise ExtensionError("مجلد Claude Plugin يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                dirnames[:] = [name for name in dirnames if not (base / name).is_symlink()]
+                for filename in filenames:
+                    scanned += 1
+                    if scanned > MAX_ARCHIVE_ENTRIES:
+                        raise ExtensionError("مجلد Claude Plugin يحتوي ملفات أكثر من حد الفحص.")
+                    path = base / filename
+                    if path.is_symlink():
+                        raise ExtensionError("مجلد Claude Plugin يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                    relative = path.relative_to(root).as_posix()
+                    self._safe_archive_path(relative)
+                    if Path(relative).suffix.lower() not in ALLOWED_TEXT_SUFFIXES:
+                        continue
+                    size = path.stat().st_size
+                    if size > MAX_SKILL_FILE_BYTES:
+                        if relative.endswith(".md") or relative.endswith(".json"):
+                            raise ExtensionError("أحد ملفات Markdown أو JSON في الإضافة أكبر من الحد المسموح.")
+                        continue
+                    data = path.read_bytes()
+                    try:
+                        data.decode("utf-8")
+                    except UnicodeError:
+                        continue
+                    total += len(data)
+                    if total > MAX_ARCHIVE_BYTES:
+                        raise ExtensionError("حجم ملفات Claude Plugin النصية تجاوز 12MB.")
+                    entries.append((relative, data))
+        except ExtensionError:
+            raise
+        except OSError as exc:
+            raise ExtensionError(f"تعذر فحص مجلد Claude Plugin ({type(exc).__name__}).") from None
+
+        if not entries:
+            raise ExtensionError("مجلد Claude Plugin لا يحتوي ملفات نصية قابلة للفحص.")
+        with tempfile.TemporaryDirectory(prefix="veio-claude-plugin-preview-") as temp:
+            archive_path = Path(temp) / "claude-plugin.zip"
+            try:
+                with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                    for relative, data in entries:
+                        archive.writestr(relative, data)
+            except OSError as exc:
+                raise ExtensionError(f"تعذر تجهيز معاينة Claude Plugin ({type(exc).__name__}).") from None
+            return self.preview_claude_plugin_from_archive(archive_path)
 
     def install_claude_plugin_preview(
         self,
@@ -2392,5 +2462,5 @@ class ExtensionManager:
 
 __all__ = [
     "ExtensionError", "ExtensionManager", "SkillInstallPreview",
-    "DEFAULT_CATALOGS",
+    "ClaudePluginPreview", "DEFAULT_CATALOGS",
 ]
