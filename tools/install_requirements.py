@@ -206,6 +206,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("Optional packages that failed (their features stay off):")
         for requirement in failed_optional:
             print("   -", requirement)
+        # An explicitly requested add-on must not be reported as successful.
+        # VEIO can still run with its required packages installed.
+        if args.with_optional or args.optional_package:
+            return 2
 
     if failed_required:
         print("Required startup packages that failed (VEIO may not start):")

@@ -47,6 +47,9 @@ google-auth-httplib2>=0.2
 # Optional custom wake-word inference. Provide your own properly licensed LUNA model file.
 openwakeword>=0.6,<1
 
+# Optional cloud TTS backend. Desktop startup does not depend on this package.
+edge-tts>=6.1.12
+
 # Optional engines: ddgs metasearch, Kokoro local TTS (ONNX), WhisperX alignment.
 # All are explicitly selected via env backends and never download weights automatically.
 ddgs>=9.0
