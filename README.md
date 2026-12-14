@@ -26,7 +26,7 @@
 3. شغّل `install_all.bat` لتجهيز البيئة الافتراضية وتثبيت المتطلبات الأساسية الخفيفة فقط.
 4. شغّل `run_veio.bat`.
 
-الإضافات مثل Edge-TTS وWhisperX وPlaywright وPyannote ومحركات الذاكرة المحلية لا تُثبت افتراضيًا. اعرضها باستخدام مفسر البيئة الافتراضية: `.venv\Scripts\python.exe tools\install_requirements.py --list-optional`، وثبّت ما تحتاجه فقط باستخدام `.venv\Scripts\python.exe tools\install_requirements.py --optional-package NAME`. يمكن تثبيت كل الإضافات صراحةً باستخدام `--with-optional`، لكن ذلك قد يكون ثقيلًا ويحتاج مساحة وذاكرة أكبر.
+الإضافات مثل `PySide6-WebEngine` (عارض الأفاتار ثلاثي الأبعاد)، و`FSRS` (الجدولة التكيفية للمذاكرة)، وEdge-TTS وWhisperX وPlaywright وPyannote ومحركات الذاكرة المحلية لا تُثبت افتراضيًا. اعرضها باستخدام مفسر البيئة الافتراضية: `.venv\Scripts\python.exe tools\install_requirements.py --list-optional`، وثبّت ما تحتاجه فقط باستخدام `.venv\Scripts\python.exe tools\install_requirements.py --optional-package NAME`. يمكن تثبيت كل الإضافات صراحةً باستخدام `--with-optional`، لكن ذلك قد يكون ثقيلًا ويحتاج مساحة وذاكرة أكبر.
 
 لتشغيل الحزمة الجاهزة راجع [packaging/windows/README_FIRST_AR.txt](packaging/windows/README_FIRST_AR.txt).
 
