@@ -4976,6 +4976,20 @@ def handle_media_study_command(message):
                                                   'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:ابدأ|ابدألي|اعمل)\s+(?:عرض\s+)?تفاعلي(?:ا|ً)?$', text, re.I):
+        _launch_media_study('presentation_start', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:حالة|وضع)\s+(?:ال)?عرض$', text, re.I):
+        _launch_media_study('presentation_state', {'privacy_local_only': privacy_local})
+        return True
+
+    pres_answer_match = re.match(r'^(?:جاوب|أجب|اجب)(?:\s+على)?\s+(?:ال)?عرض\s*[:：]?\s*([أ-ي1-4])$', text, re.I)
+    if pres_answer_match:
+        _launch_media_study('presentation_answer', {'choice': pres_answer_match.group(1),
+                                                    'privacy_local_only': privacy_local})
+        return True
+
     dismiss_match = re.match(r'^(?:تجاهل|اخفي)\s+التوصية\s+([A-Za-z0-9_-]+)$', text, re.I)
     if dismiss_match:
         _launch_media_study('proactive_dismiss', {'rec_id': dismiss_match.group(1),

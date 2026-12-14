@@ -109,6 +109,7 @@ class StudySuite:
             "proactive": self.root / "proactive.json",
             "ai_actions": self.root / "ai_actions.json",
             "routines": self.root / "routines.json",
+            "presentations": self.root / "presentations.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -1671,6 +1672,135 @@ class StudySuite:
                 "created_at": datetime.now().astimezone().isoformat(timespec="seconds"), "attempts": []}
         self._save_rows("quizzes", self._rows("quizzes") + [quiz])
         return quiz
+
+    # ---------------------------------------------------- العرض التعليمي التفاعلي
+
+    _PRESENTATION_SLIDE_CHARS = 700
+    _PRESENTATION_LETTERS = ("أ", "ب", "ج", "د")
+
+    def start_interactive_presentation(self, source_id: str = "", slide_count: int = 6) -> dict[str, Any]:
+        """عرض تعليمي تفاعلي من مصدر: شرائح محتوى متناوبة مع أسئلة اختيار من متعدد.
+
+        الأسئلة من مولّد الاختبارات الحقيقي (نموذج عند توفره، بديل محلي من النص
+        عند غيابه، وفحص جودة قبل العرض) — بلا مولّد ثانٍ. إجابات الأسئلة تُسجَّل
+        في ملف المتعلم فتغذي الإتقان والخطة مثل أي إجابة أخرى.
+        """
+        source = self.get_source(source_id) if source_id else None
+        if source is None:
+            sources = sorted(self.list_sources(), key=lambda s: str(s.get("created_at", "")))
+            source = sources[-1] if sources else None
+        if source is None:
+            raise StudySuiteError("مفيش مصدر لسه — استورد ملفًا أولًا ثم ابدأ العرض التفاعلي.")
+        quiz = self.generate_quiz(source["id"], count=max(3, min(int(slide_count), 10)),
+                                  question_types=["mcq"], quiz_kind="practice")
+        chunks = self._chunks(source)
+        slides: list[dict[str, Any]] = []
+        chunk_index = 0
+        for question in quiz["questions"]:
+            if chunk_index < len(chunks):
+                text = str(chunks[chunk_index].get("text", ""))[:self._PRESENTATION_SLIDE_CHARS]
+                title = text.split(".")[0][:60] or "شريحة محتوى"
+                slides.append({"kind": "content", "title": title, "text": text})
+                chunk_index += 1
+            slides.append({"kind": "question", "title": "سؤال", "question": question})
+        if not slides:
+            raise StudySuiteError("المادة قصيرة جدًا لعرض تفاعلي — أضف نصًا أطول.")
+        item = {"id": uuid.uuid4().hex[:12], "source_id": source["id"], "source_name": source["name"],
+                "subject": str(source.get("subject") or "عام")[:100], "slides": slides,
+                "position": 0, "answers": [], "completed": False,
+                "quiz_id": quiz["id"],
+                "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        self._save_rows("presentations", self._rows("presentations") + [item])
+        return item
+
+    def active_presentation(self, presentation_id: str | None = None) -> dict[str, Any] | None:
+        """العرض الجاري (غير المكتمل) — بالمعرف أو الأحدث، ولا يعرض مكتملًا."""
+        rows = [p for p in self._rows("presentations") if not p.get("completed")]
+        if presentation_id:
+            rows = [p for p in rows if p.get("id") == presentation_id]
+        return rows[-1] if rows else None
+
+    def presentation_slide_view(self, presentation: dict[str, Any]) -> dict[str, Any]:
+        """شريحة العرض الحالية بصيغة عرض جاهزة: محتوى أو سؤال بخياراته بحروف عربية."""
+        position = int(presentation.get("position", 0))
+        slides = presentation.get("slides", [])
+        if position >= len(slides):
+            return {"done": True, "position": position, "total": len(slides)}
+        slide = slides[position]
+        view = {"done": False, "position": position + 1, "total": len(slides),
+                "kind": slide.get("kind", "content"), "title": slide.get("title", ""),
+                "text": slide.get("text", "")}
+        if slide.get("kind") == "question":
+            question = slide.get("question", {})
+            options = [str(x) for x in question.get("options", [])]
+            view.update({"prompt": question.get("question", ""),
+                         "options": [{"letter": self._PRESENTATION_LETTERS[i], "text": option}
+                                     for i, option in enumerate(options)]})
+        return view
+
+    def answer_presentation_slide(self, choice: str, presentation_id: str | None = None) -> dict[str, Any]:
+        """إجابة سؤال الشريحة الحالية: تصحيح فوري وتسجيل في ملف المتعلم والتقدم للشريحة التالية.
+
+        يقبل حرفًا عربيًا (أ/ب/ج/د) أو رقمًا من 1 إلى 4. الإجابة الخاطئة تُسجَّل
+        في ملف المتعلم بنفس مسار أي إجابة — فتغذي الدروس العلاجية والتوصيات.
+        """
+        presentation = self.active_presentation(presentation_id)
+        if presentation is None:
+            raise StudySuiteError("مفيش عرض تفاعلي جاري — ابدأ واحدًا بـ: ابدأ عرض تفاعلي.")
+        slides = presentation.get("slides", [])
+        position = int(presentation.get("position", 0))
+        if position >= len(slides):
+            raise StudySuiteError("العرض خلص بالفعل — ابدأ عرضًا جديدًا أو اسأل: حالة العرض.")
+        slide = slides[position]
+        if slide.get("kind") != "question":
+            presentation["position"] = position + 1
+            self._save_presentation(presentation)
+            return {"advanced": True, "graded": False, "view": self.presentation_slide_view(presentation)}
+        question = slide.get("question", {})
+        options = question.get("options", [])
+        letter_map = {letter: i for i, letter in enumerate(self._PRESENTATION_LETTERS)}
+        cleaned = str(choice or "").strip()
+        index = letter_map.get(cleaned, letter_map.get(cleaned[:1], -1))
+        if index < 0 and cleaned.isdigit():
+            index = int(cleaned) - 1
+        if not (0 <= index < len(options)):
+            raise StudySuiteError("اختر بحرف (أ/ب/ج/د) أو برقم من 1 إلى 4.")
+        correct_index = question.get("correct_index")
+        correct = index == correct_index
+        topic = str(question.get("topic", "")) or "المفاهيم الأساسية"
+        self.record_answer(topic, str(question.get("question", ""))[:300],
+                           "independent", correct, subject=presentation.get("subject", ""))
+        presentation["answers"].append({"position": position, "choice": index,
+                                        "correct": correct,
+                                        "answered_at": datetime.now().astimezone().isoformat(timespec="seconds")})
+        presentation["position"] = position + 1
+        if presentation["position"] >= len(slides):
+            presentation["completed"] = True
+        self._save_presentation(presentation)
+        answered = presentation["answers"]
+        return {"advanced": True, "graded": True, "correct": correct,
+                "correct_letter": self._PRESENTATION_LETTERS[correct_index] if isinstance(correct_index, int) and 0 <= correct_index < len(options) else "",
+                "explanation": str(question.get("explanation", ""))[:400],
+                "score": f"{sum(1 for a in answered if a.get('correct'))}/{len(answered)}",
+                "completed": bool(presentation.get("completed")),
+                "view": self.presentation_slide_view(presentation)}
+
+    def _save_presentation(self, presentation: dict[str, Any]) -> None:
+        rows = [p for p in self._rows("presentations") if p.get("id") != presentation.get("id")]
+        self._save_rows("presentations", rows + [presentation])
+
+    def presentation_summary(self, presentation: dict[str, Any]) -> str:
+        """ملخص عربي لنتيجة عرض مكتمل — من الإجابات الفعلية فقط."""
+        answers = presentation.get("answers", [])
+        correct = sum(1 for a in answers if a.get("correct"))
+        lines = [f"انتهى العرض: {presentation.get('source_name', '')} — النتيجة {correct}/{len(answers)}."]
+        weak = [str(presentation["slides"][a["position"]].get("question", {}).get("topic", ""))
+                for a in answers if not a.get("correct")]
+        if weak:
+            lines.append("موضوعات تحتاج مراجعة: " + "، ".join(dict.fromkeys(weak)))
+        else:
+            lines.append("ممتاز — كل إجاباتك صحيحة، راجع البطاقات المستحقة للاسترسال.")
+        return "\n".join(lines)
 
     def grade_quiz(self, quiz_id: str, answers: list[Any]) -> dict[str, Any]:
         quizzes = self._rows("quizzes")

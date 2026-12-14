@@ -723,6 +723,55 @@ class MediaStudyWorker(QThread):
                 result = (f"## صلاحية مزامنة الدراسة\n⛔ تم سحب الصلاحية من `{revoked['name']}` — "
                           'مش هيقدر يسحب أو يدفع مزامنة تاني.\n\nباقي صلاحياته (شات/ذاكرة) زي ما هي — '
                           'لكي إلغاء الاقتران كله استخدم صفحة الرابط.')
+            elif self.mode == 'presentation_start':
+                item = study_suite.start_interactive_presentation(
+                    str(self.payload.get('source_id', '')),
+                    slide_count=int(self.payload.get('slides') or 6))
+                view = study_suite.presentation_slide_view(item)
+                result = (f"## عرض تفاعلي — {item['source_name']}\n"
+                          f"الشريحة {view['position']} من {view['total']}\n\n"
+                          f"**{view['title']}**\n{view['text'][:600]}\n\n"
+                          'أجب على أسئلة العرض بـ: جاوب على العرض: <الحرف> — إجاباتك تتسجل في ملف تعلمك وتغذي مراجعاتك.')
+            elif self.mode == 'presentation_answer':
+                choice = str(self.payload.get('choice', ''))
+                out = study_suite.answer_presentation_slide(choice)
+                if not out.get('graded'):
+                    view = out.get('view', {})
+                    result = (f"الشريحة {view.get('position')} من {view.get('total')}:\n\n"
+                              f"**{view.get('title', '')}**\n{view.get('text', '')[:600]}")
+                else:
+                    view = out.get('view', {})
+                    parts = ['✅ إجابة صحيحة!' if out.get('correct') else '❌ إجابة غير صحيحة.']
+                    if not out.get('correct') and out.get('correct_letter'):
+                        parts.append(f"الإجابة الصحيحة: ({out['correct_letter']})")
+                    if out.get('explanation'):
+                        parts.append(f"الشرح: {out['explanation']}")
+                    parts.append(f"النتيجة حتى الآن: {out.get('score', '')}")
+                    if out.get('completed'):
+                        presentation = study_suite.active_presentation()
+                        if presentation is None:
+                            parts.append('انتهى العرض — أعد تصدير التقرير من تقدمك الدراسي.')
+                    else:
+                        parts.append(f"\nالشريحة {view.get('position')} من {view.get('total')}:\n"
+                                     f"**{view.get('title', '')}**\n{view.get('text', '')[:500]}")
+                        if view.get('kind') == 'question':
+                            option_lines = '\n'.join(f"({o['letter']}) {o['text']}" for o in view.get('options', []))
+                            parts.append(f"{view.get('prompt', '')}\n{option_lines}\n\nجاوب بـ: جاوب على العرض: <الحرف>")
+                    result = '\n'.join(parts)
+            elif self.mode == 'presentation_state':
+                presentation = study_suite.active_presentation()
+                if presentation is None:
+                    result = ('## العرض التفاعلي\nمفيش عرض جاري — ابدأ واحدًا بـ: ابدأ عرض تفاعلي\n'
+                              '(يستخدم آخر ملف استوردته، أو أرفق ملفًا ثم ابدأ).')
+                else:
+                    view = study_suite.presentation_slide_view(presentation)
+                    answered = presentation.get('answers', [])
+                    result = (f"## العرض التفاعلي — {presentation.get('source_name', '')}\n"
+                              f"الشريحة {view.get('position')} من {view.get('total')} — "
+                              f"إجابات صحيحة: {sum(1 for a in answered if a.get('correct'))}/{len(answered)}")
+                    if view.get('kind') == 'question':
+                        option_lines = '\n'.join(f"({o['letter']}) {o['text']}" for o in view.get('options', []))
+                        result += f"\n\n{view.get('prompt', '')}\n{option_lines}\n\nجاوب بـ: جاوب على العرض: <الحرف>"
             elif self.mode == 'proactive_recommendations':
                 data = study_suite.proactive_recommendations()
                 if not data.get('enabled'):
