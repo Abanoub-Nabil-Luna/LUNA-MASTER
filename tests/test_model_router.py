@@ -612,6 +612,10 @@ def test_provider_registry_is_the_single_safe_runtime_catalog():
         "nvidia", "deepseek", "mistral", "qwen",
     }
     assert by_id["gemini"]["capabilities"]["image_input"] is True
+    assert ModelRouter.supports_capability("gemini", "image_input") is True
+    assert ModelRouter.providers_for_capability("image_input") == ["gemini"]
+    assert ModelRouter.supports_capability("deepseek", "image_input") is False
+    assert ModelRouter.providers_for_capability("streaming") == []
     assert all(not entry["capabilities"]["streaming"] for entry in catalog)
     assert all(not entry["capabilities"]["native_tool_calls"] for entry in catalog)
     assert all("api_key" not in entry for entry in catalog)
