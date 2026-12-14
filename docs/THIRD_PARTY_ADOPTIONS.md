@@ -39,7 +39,7 @@
 ### 1) Microsoft UFO²
 - `third_party/ufo-reference/` مرجع دراسة فقط ولا يعمل Runtime مستقلًا (قرار موثق في TRANSFER_BATCH_2026-12-13).
 - **فاحص الشاشة** `LUNAWindowsUIInspector` عبر pywinauto `backend="uia"` يظل للقراءة فقط: سرد النوافذ وفحص شجرة عناصر محدودة، ومربوط بـ`IntegrationHub.tool_specs()` و`main.py::_build_agent_tools` عبر بوابة `privacy_read` المركزية (GITHUB_COMPONENTS_ADOPTED §11).
-- **التحكم المنفصل موجود بالفعل** في `WindowsNativeControl` داخل `modules/core/agents/loky_windows_native.py` ومكشوف للوكيل من `modules/services/agent_tools.py`: `screen_click` و`screen_type` و`screen_focus_control` و`screen_activate_window` و`screen_window_action` و`screen_send_keys`. أفعال التغيير تتطلب تأكيد الوكيل (`always_confirm=True))، وتجتاز موافقات الحماية المحلية ثم بوابة `app_control` المركزية عند نقطة التنفيذ؛ التحديد الغامض والعناصر المخفية/المعطلة تُرفض.
+- **التحكم المنفصل موجود بالفعل** في `WindowsNativeControl` داخل `modules/core/agents/loky_windows_native.py` ومكشوف للوكيل من `modules/services/agent_tools.py`: `screen_click` و`screen_type` و`screen_focus_control` و`screen_activate_window` و`screen_window_action` و`screen_send_keys`. أفعال التغيير تتطلب تأكيد الوكيل (`always_confirm=True`)، وتجتاز موافقات الحماية المحلية ثم بوابة `app_control` المركزية عند نقطة التنفيذ؛ التحديد الغامض والعناصر المخفية/المعطلة تُرفض.
 - **ما لا يزال ناقصًا:** قبول end-to-end على Windows حقيقي عبر تطبيقات فعلية، وإعادة فحص نتيجة الإجراء قبل ادعاء النجاح (النقر واختصار المفتاح لا يثبتان وحدهما أن حالة التطبيق تغيرت؛ `send_keys` يسجل `verification=not_checked`). كما أن نمط UFO الكامل HostAgent/AppAgent/Blackboard ليس بديلًا مثبتًا أو مدمجًا لمجرد وجود هذه الأدوات.
 
 ### 2) Browser Use
