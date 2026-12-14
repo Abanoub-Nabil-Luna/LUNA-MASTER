@@ -26,6 +26,7 @@
 | 13 | **وضع المعلم الكامل**: لوحة معلّم بأعداد حقيقية من التخزين وتوجيه لكل أوامر الإنشاء، وحزمة درس تجمّع المحركات الحقيقية (ملخص + اختبار + بطاقات + ورقة امتحان مطبوعة بنموذج إجابة منفصل) بلا محرك ثانٍ | [#248](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/248) | **مدمج** | `tests/test_teacher_mode.py` (5) | 28 |
 | 14 | **قياسات الحجم الواقعي (الخطوة 5)**: BKT على 600 طالب (فجوة 0.6377، معايرة 0.204) + بحث هجين على 30 مستندًا (Recall@5 وMRR = 1.0، زمن 1.29ms) + أرضيات انحدار مكتوبة من القياس | [#248](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/248) | **مدمج** | `tests/test_real_scale_benchmarks.py` (3) | 29 |
 | 15 | **اللقطة الموحدة SQLite (الخطوة 6 — فحص قابلية بلا ترحيل)**: تصدير كل ملفات الدراسة في قاعدة واحدة ببصمات sha256، استعادة «كلها أو لا شيء» مُتحقَّقة، رفض أي ملف تالف قبل الإنشاء، قياس: 232 صفًا/388KB/35.3ms/23.3ms | [#248](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/248) | **مدمج** | `tests/test_study_data_snapshot.py` (5) | 30 |
+| 16 | **إغلاق التوثيق والخصوصية**: تدقيق خصوصية آلي دائم (محركات الدراسة بلا شبكة — الاتصال في ملفين مستدعيين بأمر المستخدم فقط) + مراجعة شروط النجاح الـ24 بأدلة قابلة للتشغيل | [#255](https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/pull/255) | **مفتوح (بانتظار الدمج)** | `tests/test_study_local_privacy.py` (4) + `tests/test_success_criteria_audit.py` (3) | 31 |
 
 **أرقام باقة الدراسة المعيارية** (الأمر الموثق في `STUDY_SYSTEM_TEST_REPORT_AR.md` قسم 2، مع
 `proactive` و`code_lab` و`weekly_plan` و`link_transport` و`deep_research`):
