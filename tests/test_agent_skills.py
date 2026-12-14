@@ -242,7 +242,10 @@ def test_travel_meal_and_shopping_skills_are_bundled_with_safe_references():
     for name, category in expected_categories.items():
         item = registry._get(name)
         assert dict(item.metadata)["category"] == category
-        assert item.license == ("MIT" if name != "shopping-research" else item.license)
+        if name in {"travel-planner", "meal-planner-grocery"}:
+            assert item.license == "MIT"
+        else:
+            assert item.license == ""
 
     travel = registry.read_skill("travel-planner")
     meals = registry.read_skill("meal-planner-grocery")
