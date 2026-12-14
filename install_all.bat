@@ -1,9 +1,14 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
+title VEIO - Lightweight Setup
 echo ========================================
-echo LUNA - تثبيت جميع المكتبات المطلوبة
+echo VEIO - تثبيت المتطلبات الأساسية
 echo ========================================
+echo سيتم تثبيت الحزم اللازمة لبدء VEIO فقط.
+echo المحركات الإضافية والثقيلة لن تُثبت تلقائيًا.
+echo.
+
 where py >nul 2>nul
 if errorlevel 1 (
   echo لم يتم العثور على Python Launcher. ثبّت Python ثم أعد المحاولة.
@@ -11,7 +16,7 @@ if errorlevel 1 (
   exit /b 1
 )
 if not exist ".venv\Scripts\python.exe" (
-  echo إنشاء بيئة افتراضية للمشروع...
+  echo إنشاء بيئة VEIO الافتراضية...
   py -m venv .venv
   if errorlevel 1 goto failed
 )
@@ -20,11 +25,22 @@ python -m pip install --upgrade pip
 if errorlevel 1 goto failed
 python tools\install_requirements.py
 if errorlevel 1 goto failed
+
 echo.
-echo اكتمل تثبيت المكتبات. شغّل diagnose_lok.bat لفحص LUNA.
+echo اكتمل تثبيت المتطلبات الأساسية.
+echo فحص الجهاز: شغّل diagnose_veio.bat
+echo تشغيل التطبيق: شغّل run_veio.bat
+echo.
+echo لعرض الإضافات الاختيارية:
+echo   python tools\install_requirements.py --list-optional
+echo لتثبيت إضافة محددة، مثال:
+echo   python tools\install_requirements.py --optional-package faster-whisper
+echo لتثبيت كل الإضافات (قد تكون ثقيلة):
+echo   python tools\install_requirements.py --with-optional
 pause
 exit /b 0
+
 :failed
-echo حدث خطأ أثناء التثبيت. راجع الرسالة أعلاه.
+echo حدث خطأ أثناء تثبيت المتطلبات الأساسية. راجع الرسالة أعلاه.
 pause
 exit /b 1
