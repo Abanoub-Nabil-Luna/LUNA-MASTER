@@ -336,6 +336,19 @@ def test_claude_plugin_can_be_previewed_directly_from_github_folder(tmp_path, mo
     assert preview.agents_converted == 1
     assert len(preview.skills) == 3
 
+    installed = manager.install_claude_plugin_preview(preview)
+    assert installed["installed_count"] == 3
+    first_folder = tmp_path / "user-skills" / "example-plugin-skill-example-skill"
+    metadata = json.loads((first_folder / ".veio-extension.json").read_text(encoding="utf-8"))
+    assert metadata["source"] == source
+    assert metadata["revision"] == "main"
+    assert metadata["commit_sha"] == "a" * 40
+    installed_row = next(
+        item for item in manager.list_installed_skills()
+        if item["name"] == "example-plugin-skill-example-skill"
+    )
+    assert installed_row["can_update"] is False
+
     with pytest.raises(ExtensionError, match="رابط مجلد الإضافة المحدد"):
         manager.preview_claude_plugin_from_github("https://github.com/acme/plugins")
 
