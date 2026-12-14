@@ -31,6 +31,7 @@ def test_local_build_verifies_the_same_release_essentials_as_ci():
         "Start_VEIO.bat",
         ".env.example",
         "VERSION",
+        "measure_performance.ps1",
         "THIRD_PARTY_LICENSES/duckdb-MIT.txt",
         "skills/safe-project-audit/SKILL.md",
         "skills/evidence-first-research/SKILL.md",
@@ -80,3 +81,12 @@ def test_local_build_runs_the_same_isolated_startup_smoke_as_ci():
     assert "-PackageDirectory \"%CD%\\dist\\VEIO\"" in script
     assert "-TimeoutSeconds 90" in script
     assert script.index("veio_smoke_test.ps1") < script.index("make_archive")
+
+
+
+def test_performance_measurement_script_is_bundled_and_documented():
+    spec = (ROOT / "VEIO.spec").read_text(encoding="utf-8")
+    assert '"packaging" / "windows" / "measure_performance.ps1"' in spec
+    package_readme = (ROOT / "packaging" / "windows" / "README_FIRST_AR.txt").read_text(encoding="utf-8")
+    assert "measure_performance.ps1" in package_readme
+    assert "-DurationSeconds 120" in package_readme
