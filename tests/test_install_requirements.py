@@ -124,3 +124,84 @@ def test_readme_uses_the_lightweight_installer_flow():
     assert "run_veio.bat" in readme
     assert "--list-optional" in readme
     assert "pip install -r requirements.txt" not in readme
+
+
+
+def test_startup_import_dependencies_are_core():
+    assert {
+        "pyside6",
+        "psutil",
+        "sounddevice",
+        "python-dotenv",
+        "groq",
+        "numpy",
+    } <= ir.CORE
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "import psutil" in main
+    assert "import sounddevice as sd" in main
+    assert "from dotenv import load_dotenv" in main
+    assert "from groq import Groq" in main
+    assert "from PySide6.QtWidgets import" in main
+
+
+def test_legacy_non_core_requirements_are_discoverable_as_optional():
+    base = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    base_requirements = ir.parse_requirements(base)
+    _, _, all_optional = ir.build_install_plan()
+    optional_names = {ir.package_name(r) for r in all_optional}
+    non_core_names = {
+        ir.package_name(r)
+        for r in base_requirements
+        if ir.package_name(r) not in ir.CORE
+    }
+    assert non_core_names <= optional_names
+
+
+def test_edge_tts_is_declared_as_an_optional_voice_engine():
+    optional = (ROOT / "requirements-optional.txt").read_text(encoding="utf-8")
+    names = {ir.package_name(r) for r in ir.parse_requirements(optional)}
+    assert "edge-tts" in names
+    assert "edge-tts" not in ir.CORE
+
+
+def test_multiple_optional_packages_can_be_selected():
+    _, selected_optional, _ = ir.build_install_plan(
+        optional_packages=["playwright", "edge-tts"]
+    )
+    assert {ir.package_name(r) for r in selected_optional} == {
+        "playwright",
+        "edge-tts",
+    }
+
+
+def test_list_optional_never_installs(monkeypatch, capsys):
+    monkeypatch.setattr(
+        ir,
+        "install_one",
+        lambda requirement: (_ for _ in ()).throw(AssertionError("must not install")),
+    )
+    assert ir.main(["--list-optional"]) == 0
+    output = capsys.readouterr().out
+    assert "playwright" in output
+    assert "edge-tts" in output
+
+
+def test_requested_optional_failure_returns_nonzero_but_keeps_core_success(
+    monkeypatch, tmp_path
+):
+    (tmp_path / "requirements.txt").write_text(
+        "PySide6>=6.6\\npsutil>=5.9\\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "requirements-optional.txt").write_text(
+        "playwright>=1.50\\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(ir, "ROOT", tmp_path)
+    monkeypatch.setattr(ir, "is_installed", lambda requirement: False)
+    monkeypatch.setattr(
+        ir,
+        "install_one",
+        lambda requirement: ir.package_name(requirement) != "playwright",
+    )
+    assert ir.main(["--optional-package", "playwright"]) == 2
