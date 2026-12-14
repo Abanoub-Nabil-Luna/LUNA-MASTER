@@ -258,6 +258,8 @@ class ClaudePluginPreview:
     mcp_servers: tuple[dict[str, Any], ...]
     hook_events: tuple[str, ...]
     unsupported_components: tuple[str, ...]
+    revision: str = "local"
+    commit_sha: str | None = None
 
 
 class ExtensionManager:
@@ -1291,6 +1293,8 @@ class ExtensionManager:
         archive_path: str | Path,
         fallback_name: str | None = None,
         source_url: str | None = None,
+        revision: str = "local",
+        commit_sha: str | None = None,
     ) -> ClaudePluginPreview:
         """Inspect a Claude Code plugin archive or directory and convert declarative guidance only."""
         source = Path(archive_path).expanduser()
@@ -1611,6 +1615,8 @@ class ExtensionManager:
             mcp_servers=tuple(mcp_servers),
             hook_events=tuple(sorted(hooks)),
             unsupported_components=tuple(dict.fromkeys(unsupported)),
+            revision=str(revision or "local")[:200],
+            commit_sha=commit_sha if isinstance(commit_sha, str) and re.fullmatch(r"[0-9a-f]{40}", commit_sha) else None,
         )
 
     def preview_claude_plugin_from_github(
@@ -1705,6 +1711,8 @@ class ExtensionManager:
                     selected_archive_path,
                     fallback_name=fallback_name,
                     source_url=str(source_url),
+                    revision=revision,
+                    commit_sha=commit_sha,
                 )
         finally:
             archive.close()
@@ -1830,6 +1838,8 @@ class ExtensionManager:
                     "installed_name": item.name,
                     "claude_plugin": preview.name,
                     "installed_at": datetime.now(timezone.utc).isoformat(),
+                    "source_revision": preview.revision,
+                    "source_commit_sha": preview.commit_sha,
                 }
                 (stage / ".veio-extension.json").write_text(
                     json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
