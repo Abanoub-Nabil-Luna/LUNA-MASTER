@@ -53,3 +53,15 @@ def test_avatar_windows_diagnostics_prefers_project_venv_before_path_fallback():
     assert '"$pythonSourceKind: $($pythonCommand.Source)"' not in script
     assert "python_source_kind = $pythonSourceKind" in script
     assert "$pythonCommand.Source -c $probeCode" in script
+
+
+def test_packaged_device_check_uses_veio_branding():
+    script = (
+        ROOT / "packaging" / "windows" / "check_device_requirements.ps1"
+    ).read_text(encoding="utf-8")
+
+    assert "فحص متطلبات الجهاز لتشغيل VEIO على Windows" in script
+    assert "فحص متطلبات الجهاز — VEIO" in script
+    assert "VEIO-device-check.txt" in script
+    assert "LUNA MASTER" not in script
+    assert "LUNA-device-check.txt" not in script
