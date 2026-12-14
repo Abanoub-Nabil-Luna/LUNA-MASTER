@@ -1820,18 +1820,18 @@ input_row.addWidget(mic_button, 0, Qt.AlignBottom); input_row.addWidget(continuo
 
 def refresh_provider_selector():
     provider = MODEL_ROUTER.provider
-    provider_labels = {'gemini': '✨ Gemini', 'openai': '🤖 OpenAI'}
-    provider_selector.setText(provider_labels.get(provider, '✨ Gemini'))
+    provider_labels = MODEL_ROUTER.PROVIDER_LABELS
+    current_label = provider_labels.get(provider, provider)
+    provider_selector.setText(current_label)
     provider_selector.setIcon(QIcon())
-    provider_selector.setToolTip(f"المزود الحالي: {provider_labels.get(provider, provider)} — اضغط للتغيير")
+    provider_selector.setToolTip(f"المزود الحالي: {current_label} — اضغط للتغيير")
     sync_dashboard_api_status()
 
 
 def select_chat_provider(provider):
     global MODEL
-    if provider not in ('openai', 'gemini'):
-        return
     try:
+        provider = MODEL_ROUTER.normalize_provider(provider)
         MODEL_ROUTER.configure(provider)
         MODEL = MODEL_ROUTER.model
         temp_path = PROVIDER_SELECTION_PATH.with_suffix('.tmp')
@@ -1841,14 +1841,14 @@ def select_chat_provider(provider):
         sync_overview_panel()
         provider_selector.setToolTip(
             f"تم اختيار {provider_selector.text()} — "
-            f"{'المفتاح مضبوط' if _luna_model_is_ready('chat') else 'أضف مفتاح API في .env'}"
+            f"{'إعداد الاتصال مضبوط' if _luna_model_is_ready('chat') else 'أضف مفتاح API أو اضبط الخدمة المحلية'}"
         )
     except Exception as exc:
         QMessageBox.warning(window, 'تغيير النموذج', f'تعذر تغيير النموذج: {exc}')
 
 
 provider_menu.clear()
-for _provider, _label in (('gemini', '✨ Gemini'), ('openai', '🤖 OpenAI')):
+for _provider, _label in MODEL_ROUTER.PROVIDER_LABELS.items():
     _action = QAction(_label, provider_menu)
     _action.triggered.connect(lambda checked=False, p=_provider: select_chat_provider(p))
     provider_menu.addAction(_action)
@@ -6623,17 +6623,18 @@ settings_font_combo.setCurrentIndex(FONT_SCALE_STEPS.index(_active_font_scale())
 settings_font_row.addWidget(settings_font_combo, 1); settings_appearance_layout.addLayout(settings_font_row)
 
 
-settings_ai_card, settings_ai_layout = _workspace_card(settings_page_layout, 'مزود الذكاء الاصطناعي', 'يتم استخدام ModelRouter الحالي؛ لا تظهر مفاتيح API في الواجهة.')
+settings_ai_card, settings_ai_layout = _workspace_card(settings_page_layout, 'مزود الذكاء الاصطناعي', 'اختر المزوّد؛ تُحفظ المفاتيح محليًا في .env ولا تُعرض داخل الواجهة.')
 settings_provider_row = QHBoxLayout(); settings_provider_row.addWidget(QLabel('المزود'))
-settings_provider_combo = QComboBox(); settings_provider_combo.addItem('Gemini', 'gemini'); settings_provider_combo.addItem('OpenAI', 'openai')
+settings_provider_combo = QComboBox()
+for _provider, _label in MODEL_ROUTER.PROVIDER_LABELS.items():
+    settings_provider_combo.addItem(_label, _provider)
 settings_provider_combo.setCurrentIndex(max(0, settings_provider_combo.findData(MODEL_ROUTER.provider)))
 settings_provider_row.addWidget(settings_provider_combo, 1); settings_ai_layout.addLayout(settings_provider_row)
 settings_provider_status = QLabel(''); settings_provider_status.setObjectName('workspaceCardHint'); settings_ai_layout.addWidget(settings_provider_status)
 
 def sync_settings_provider_status():
-    settings_provider_status.setText(
-        f'النموذج الحالي: {MODEL}  ·  ' + ('المفتاح مضبوط' if MODEL_ROUTER.is_ready('chat') else f'يحتاج {MODEL_ROUTER.api_key_env}')
-    )
+    readiness = 'إعداد الاتصال مضبوط' if MODEL_ROUTER.is_ready('chat') else f'يحتاج {MODEL_ROUTER.api_key_env or "تشغيل Ollama محليًا"}'
+    settings_provider_status.setText(f'المزود: {MODEL_ROUTER.PROVIDER_LABELS.get(MODEL_ROUTER.provider, MODEL_ROUTER.provider)}  ·  النموذج: {MODEL}  ·  {readiness}')
 
 
 settings_provider_combo.currentIndexChanged.connect(settings_provider_changed)
