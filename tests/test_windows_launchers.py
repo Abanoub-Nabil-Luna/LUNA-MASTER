@@ -66,3 +66,10 @@ def test_readme_optional_and_docling_commands_target_veio_venv():
     assert f"{venv_python} -m pip install -r requirements-docling.txt" in readme
     assert "python tools/install_requirements.py --list-optional" not in readme
     assert "python -m pip install -r requirements-docling.txt" not in readme
+
+
+def test_readme_explains_optional_avatar_and_fsrs_engines():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+
+    assert "PySide6-WebEngine" in readme and "عارض الأفاتار ثلاثي الأبعاد" in readme
+    assert "FSRS" in readme and "الجدولة التكيفية للمذاكرة" in readme
