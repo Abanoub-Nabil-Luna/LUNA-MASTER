@@ -53,6 +53,28 @@ The same preview-and-audit pipeline also accepts a local ZIP/.skill archive or a
 5. The package is staged, parsed, security-audited, and installed atomically only after the user reviews the preview and confirms installation. Scripts remain inert.
 6. Local imports are marked with source_kind=local; they can be removed but cannot be updated from GitHub automatically because no upstream repository is recorded. Import a new reviewed package to replace one after removing the existing copy.
 
+## استيراد Claude Code Plugins
+
+يدعم VEIO فحص حزمة Claude Code المحلية بصيغة ZIP، ويستخدم بنية الإضافة الرسمية التي تتضمن عادةً .claude-plugin/plugin.json وskills/ وcommands/ وagents/ وhooks/ وملف .mcp.json:
+
+1. تتم قراءة plugin.json واستخراج الاسم والوصف والإصدار واسم المؤلف، ثم فحص بنية الأرشيف ورفض الروابط الرمزية والمسارات غير الآمنة والحزم الكبيرة أو المكررة.
+2. تُحوّل مجلدات skills المحتوية على SKILL.md إلى Agent Skills متوافقة مع VEIO، مع تحويل حقول frontmatter المعروفة فقط، وحفظ بيانات المصدر في metadata.
+3. تُحوّل ملفات commands/*.md إلى Skills إرشادية. لا تصبح أوامر Slash قابلة للتنفيذ، ولا يتم توسيع المتغيرات مثل $ARGUMENTS تلقائيًا.
+4. تُحوّل ملفات agents/*.md إلى Skills إرشادية. لا ينتج عن ذلك Subagent مستقل، ولا تنتقل إعدادات model أو tools أو permissionMode وصلاحيات Claude إلى VEIO.
+5. يتم عرض تعريفات MCP واسماء متغيرات البيئة المطلوبة فقط. لا تُعرض قيم الأسرار ولا يتم حفظ الخوادم أو تشغيل أوامرها أو الاتصال بها.
+6. يتم عرض أسماء أحداث Hooks كمعلومات فقط. لا يتم تشغيل hooks أو scripts أو ملفات bin أو workflows.
+7. التثبيت يضيف المكونات الإرشادية التي اجتازت المراجعة والفحص فقط. إذا احتوت الحزمة على عناصر غير مدعومة، تظهر حدود التحويل قبل الموافقة.
+
+هذا Adapter تحويل محافظ، وليس تشغيلًا أصليًا لـ Claude Code Plugin. يجب إعداد MCP يدويًا من شاشة تكاملات VEIO بعد مراجعة الخادم ومتطلباته؛ لا تمنح ملفات Claude أي صلاحيات داخل VEIO.
+
+### المراجع التي بُني عليها التوافق
+
+- Anthropic Claude Code Plugins: https://github.com/anthropics/claude-code/tree/main/plugins
+- Anthropic Claude Plugins Official Directory: https://github.com/anthropics/claude-plugins-official
+- Anthropic example plugin: https://github.com/anthropics/claude-plugins-official/tree/main/plugins/example-plugin
+
+توضح وثائق Anthropic أن الحزمة قد تجمع أوامر Slash ووكلاء وHooks وخوادم MCP وSkills. وقد صُمّم مستورد VEIO على أساس فحص هذه المكونات بشكل منفصل بدل افتراض أنها كلها قابلة للتشغيل أو التحويل المباشر.
+
 ## Discovery, preferences and updates
 
 The Extensions Center searches public GitHub repositories through the Search API, then inspects the selected repository tree for files named SKILL.md. This is repository discovery, not an automatic trust decision: stars indicate popularity only, and every selected skill still goes through the same preview and security audit. GitHub's unauthenticated search rate limit may temporarily restrict searches.
