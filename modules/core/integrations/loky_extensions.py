@@ -238,6 +238,7 @@ class SkillInstallPreview:
     skipped_files: tuple[str, ...]
     audit: dict[str, Any]
     commit_sha: str | None = None
+    source_kind: str = "github"
 
 
 class ExtensionManager:
@@ -814,6 +815,254 @@ class ExtensionManager:
             raise ExtensionError("وصف المهارة مفقود أو أطول من الحد المسموح.")
         return name, description.strip()
 
+    def _build_skill_preview(
+        self,
+        selected: dict[str, bytes],
+        skipped: list[str],
+        *,
+        source_url: str,
+        owner: str,
+        repository: str,
+        revision: str,
+        expected_folder_name: str | None = None,
+        commit_sha: str | None = None,
+        source_kind: str = "github",
+    ) -> SkillInstallPreview:
+        manifest = selected.get("SKILL.md")
+        if manifest is None:
+            raise ExtensionError("المجلد المحدد لا يحتوي ملف SKILL.md بحروفه القياسية.")
+        name, description = self._read_manifest_metadata(manifest)
+        if expected_folder_name and expected_folder_name.casefold() != name.casefold():
+            raise ExtensionError("اسم مجلد المهارة لا يطابق الاسم الموجود في SKILL.md.")
+        if len(selected) > MAX_SKILL_FILES:
+            raise ExtensionError("المهارة تحتوي ملفات أكثر من الحد المسموح.")
+
+        with tempfile.TemporaryDirectory(prefix="veio-skill-preview-") as temp:
+            candidate_dir = Path(temp) / name
+            candidate_dir.mkdir()
+            for relative, data in selected.items():
+                safe = PurePosixPath(relative)
+                if safe.is_absolute() or any(part in {"", ".", ".."} for part in safe.parts):
+                    raise ExtensionError("المعاينة تحتوي مسار ملف غير آمن.")
+                target = candidate_dir.joinpath(*safe.parts)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+            try:
+                SkillRegistry._parse_manifest(
+                    candidate_dir / "SKILL.md", name, "user",
+                    max_manifest_bytes=64 * 1024, max_body_chars=50_000,
+                )
+            except SkillRegistryError as exc:
+                raise ExtensionError(f"ملف المهارة لا يطابق مواصفات VEIO: {exc}") from None
+            audit = scan_skill_directory(candidate_dir)
+        if audit.get("status") != "completed":
+            raise ExtensionError("تعذر إكمال فحص أمان المهارة.")
+        return SkillInstallPreview(
+            source_url=str(source_url),
+            owner=str(owner),
+            repository=str(repository),
+            revision=str(revision),
+            name=name,
+            description=description,
+            files=tuple(sorted(selected.items())),
+            skipped_files=tuple(sorted(skipped)),
+            audit=audit,
+            commit_sha=commit_sha,
+            source_kind=source_kind,
+        )
+
+    @staticmethod
+    def _select_skill_text_files(
+        entries: dict[str, bytes],
+    ) -> tuple[dict[str, bytes], list[str]]:
+        selected: dict[str, bytes] = {}
+        skipped: list[str] = []
+        total = 0
+        seen: set[str] = set()
+        for raw_relative, data in entries.items():
+            parts = ExtensionManager._safe_archive_path(str(raw_relative))
+            relative = PurePosixPath(*parts).as_posix()
+            key = relative.casefold()
+            if key in seen:
+                raise ExtensionError("المصدر يحتوي أسماء ملفات متكررة أو متعارضة على Windows.")
+            seen.add(key)
+            if relative == ".veio-extension.json":
+                skipped.append(relative)
+                continue
+            if not relative or relative.count("/") > 3:
+                skipped.append(relative)
+                continue
+            top = relative.split("/", 1)[0]
+            if "/" in relative and top not in {"references", "assets", "scripts"}:
+                skipped.append(relative)
+                continue
+            suffix = Path(relative).suffix.lower()
+            if suffix not in ALLOWED_TEXT_SUFFIXES or Path(relative).name.lower() in SENSITIVE_FILENAMES:
+                skipped.append(relative)
+                continue
+            if len(data) > MAX_SKILL_FILE_BYTES:
+                raise ExtensionError("أحد ملفات المهارة أكبر من الحد المسموح (128KB).")
+            total += len(data)
+            if total > MAX_SKILL_TOTAL_BYTES:
+                raise ExtensionError("إجمالي ملفات المهارة تجاوز الحد المسموح (3MB).")
+            if b"\x00" in data[:4096]:
+                skipped.append(relative)
+                continue
+            try:
+                data.decode("utf-8")
+            except UnicodeError:
+                skipped.append(relative)
+                continue
+            selected[relative] = data
+        if len(selected) > MAX_SKILL_FILES:
+            raise ExtensionError("المهارة تحتوي ملفات أكثر من الحد المسموح.")
+        return selected, skipped
+
+    def preview_skill_from_archive(self, archive_path: str | Path) -> SkillInstallPreview:
+        """Inspect a user-selected local ZIP; no files are extracted or executed."""
+        source = Path(archive_path).expanduser()
+        if source.is_symlink() or not source.is_file():
+            raise ExtensionError("اختر ملف ZIP محليًا صالحًا وغير مرتبط برابط رمزي.")
+        try:
+            if source.stat().st_size > MAX_ARCHIVE_BYTES:
+                raise ExtensionError("حزمة المهارة أكبر من الحد المسموح (12MB).")
+            archive = zipfile.ZipFile(source, "r")
+        except (OSError, zipfile.BadZipFile):
+            raise ExtensionError("تعذر فتح الملف؛ تأكد أنه ZIP صالح وغير تالف.") from None
+
+        try:
+            infos = archive.infolist()
+            if not infos or len(infos) > MAX_ARCHIVE_ENTRIES:
+                raise ExtensionError("حزمة المهارة فارغة أو تحتوي ملفات أكثر من حد الفحص.")
+            indexed: dict[str, zipfile.ZipInfo] = {}
+            candidates: set[str] = set()
+            uncompressed_total = 0
+            for info in infos:
+                raw_name = info.filename.rstrip("/")
+                if not raw_name:
+                    continue
+                parts = self._safe_archive_path(raw_name)
+                relative = PurePosixPath(*parts).as_posix()
+                mode = (info.external_attr >> 16) & 0xFFFF
+                if stat.S_ISLNK(mode):
+                    raise ExtensionError("الحزمة تحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                if info.is_dir():
+                    continue
+                if info.flag_bits & 0x1:
+                    raise ExtensionError("الأرشيف المشفر غير مدعوم.")
+                key = relative.casefold()
+                if key in {item.casefold() for item in indexed}:
+                    raise ExtensionError("الحزمة تحتوي مسارات مكررة أو متعارضة على Windows.")
+                indexed[relative] = info
+                uncompressed_total += max(0, int(info.file_size))
+                if uncompressed_total > 64 * 1024 * 1024:
+                    raise ExtensionError("حجم الملفات بعد فك الضغط يتجاوز الحد الآمن.")
+                if PurePosixPath(relative).name == "SKILL.md":
+                    parent = str(PurePosixPath(relative).parent)
+                    candidates.add("" if parent == "." else parent)
+
+            if len(candidates) != 1:
+                raise ExtensionError(
+                    "يجب أن يحتوي ZIP على مهارة واحدة فقط بملف SKILL.md واحد. "
+                    "افصل المهارات المتعددة إلى حزم مستقلة."
+                )
+            candidate = next(iter(candidates))
+            prefix = candidate + "/" if candidate else ""
+            raw_entries: dict[str, bytes] = {}
+            for relative, info in indexed.items():
+                if not relative.startswith(prefix):
+                    continue
+                selected_relative = relative[len(prefix):] if prefix else relative
+                if not selected_relative:
+                    continue
+                if info.file_size < 0 or info.file_size > MAX_SKILL_FILE_BYTES:
+                    if Path(selected_relative).suffix.lower() in ALLOWED_TEXT_SUFFIXES:
+                        raise ExtensionError("أحد ملفات المهارة أكبر من الحد المسموح (128KB).")
+                    continue
+                if info.file_size and info.compress_size == 0:
+                    raise ExtensionError("الأرشيف يحتوي نسبة ضغط غير صالحة.")
+                if info.compress_size and info.file_size > info.compress_size * 1000:
+                    raise ExtensionError("الأرشيف يحتوي نسبة ضغط غير آمنة.")
+                try:
+                    raw_entries[selected_relative] = archive.read(info)
+                except Exception as exc:
+                    raise ExtensionError(f"تعذر قراءة ملف من الحزمة ({type(exc).__name__}).") from None
+                if len(raw_entries[selected_relative]) != info.file_size:
+                    raise ExtensionError("حجم ملف داخل الحزمة غير متطابق.")
+        finally:
+            archive.close()
+
+        selected, skipped = self._select_skill_text_files(raw_entries)
+        folder_name = PurePosixPath(candidate).name if candidate else None
+        return self._build_skill_preview(
+            selected,
+            skipped,
+            source_url="local-import://zip",
+            owner="local",
+            repository="zip",
+            revision="local",
+            expected_folder_name=folder_name,
+            source_kind="local",
+        )
+
+    def preview_skill_from_directory(self, directory: str | Path) -> SkillInstallPreview:
+        """Inspect a local skill folder without copying, importing, or executing scripts."""
+        source = Path(directory).expanduser()
+        if source.is_symlink() or not source.is_dir():
+            raise ExtensionError("اختر مجلد مهارة محليًا صالحًا وغير مرتبط برابط رمزي.")
+        try:
+            root = source.resolve(strict=True)
+        except OSError:
+            raise ExtensionError("تعذر الوصول إلى مجلد المهارة المحدد.") from None
+
+        raw_entries: dict[str, bytes] = {}
+        try:
+            for current, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+                current_path = Path(current)
+                safe_dirs = []
+                for dirname in dirnames:
+                    child = current_path / dirname
+                    if child.is_symlink():
+                        raise ExtensionError("المجلد يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                    safe_dirs.append(dirname)
+                dirnames[:] = safe_dirs
+                for filename in filenames:
+                    path = current_path / filename
+                    if path.is_symlink():
+                        raise ExtensionError("المجلد يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                    relative = path.relative_to(root).as_posix()
+                    self._safe_archive_path(relative)
+                    suffix = path.suffix.lower()
+                    if suffix not in ALLOWED_TEXT_SUFFIXES or path.name.lower() in SENSITIVE_FILENAMES:
+                        continue
+                    try:
+                        size = path.stat().st_size
+                        if size > MAX_SKILL_FILE_BYTES:
+                            raise ExtensionError("أحد ملفات المهارة أكبر من الحد المسموح (128KB).")
+                        raw_entries[relative] = path.read_bytes()
+                    except ExtensionError:
+                        raise
+                    except OSError as exc:
+                        raise ExtensionError(f"تعذر قراءة ملف من المجلد ({type(exc).__name__}).") from None
+                    if len(raw_entries) > MAX_ARCHIVE_ENTRIES:
+                        raise ExtensionError("المجلد يحتوي ملفات أكثر من حد الفحص.")
+        except ExtensionError:
+            raise
+        except OSError as exc:
+            raise ExtensionError(f"تعذر فحص مجلد المهارة ({type(exc).__name__}).") from None
+
+        selected, skipped = self._select_skill_text_files(raw_entries)
+        return self._build_skill_preview(
+            selected,
+            skipped,
+            source_url="local-import://directory",
+            owner="local",
+            repository=root.name,
+            revision="local",
+            expected_folder_name=root.name,
+            source_kind="local",
+        )
+
     def preview_skill_from_github(self, source_url: str, branch: str | None = None) -> SkillInstallPreview:
         """Download, validate and audit one selected GitHub skill without installing it."""
         owner, repository, revision, skill_path = self._parse_github_source(source_url, branch)
@@ -939,43 +1188,16 @@ class ExtensionManager:
         finally:
             archive.close()
 
-        manifest = selected.get("SKILL.md")
-        if manifest is None:
-            raise ExtensionError("المجلد المحدد لا يحتوي ملف SKILL.md بحروفه القياسية.")
-        name, description = self._read_manifest_metadata(manifest)
-        if candidate and PurePosixPath(candidate).name != name:
-            raise ExtensionError("اسم مجلد المهارة في GitHub لا يطابق الاسم الموجود في SKILL.md.")
-        if len(selected) > MAX_SKILL_FILES:
-            raise ExtensionError("المهارة تحتوي ملفات أكثر من الحد المسموح.")
-
-        with tempfile.TemporaryDirectory(prefix="veio-skill-preview-") as temp:
-            candidate_dir = Path(temp) / name
-            candidate_dir.mkdir()
-            for relative, data in selected.items():
-                target = candidate_dir.joinpath(*PurePosixPath(relative).parts)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(data)
-            try:
-                SkillRegistry._parse_manifest(
-                    candidate_dir / "SKILL.md", name, "user",
-                    max_manifest_bytes=64 * 1024, max_body_chars=50_000,
-                )
-            except SkillRegistryError as exc:
-                raise ExtensionError(f"ملف المهارة لا يطابق مواصفات VEIO: {exc}") from None
-            audit = scan_skill_directory(candidate_dir)
-        if audit.get("status") != "completed":
-            raise ExtensionError("تعذر إكمال فحص أمان المهارة.")
-        return SkillInstallPreview(
-            source_url=str(source_url),
+        return self._build_skill_preview(
+            selected,
+            skipped,
+            source_url=source_url,
             owner=owner,
             repository=repository,
             revision=revision,
-            name=name,
-            description=description,
-            files=tuple(sorted(selected.items())),
-            skipped_files=tuple(sorted(skipped)),
-            audit=audit,
+            expected_folder_name=PurePosixPath(candidate).name if candidate else None,
             commit_sha=commit_sha,
+            source_kind="github",
         )
 
     def install_skill_preview(self, preview: SkillInstallPreview, allow_high_risk: bool = False) -> dict[str, Any]:
@@ -1024,6 +1246,7 @@ class ExtensionManager:
             metadata = {
                 "manager": "VEIO Extension Manager",
                 "source": preview.source_url,
+                "source_kind": preview.source_kind,
                 "repository": f"{preview.owner}/{preview.repository}",
                 "revision": preview.revision,
                 "commit_sha": preview.commit_sha,
@@ -1093,6 +1316,9 @@ class ExtensionManager:
         source = str(installed_metadata.get("source", "") or "")
         if not source:
             raise ExtensionError("المهارة لا تحتوي رابط مصدر موثوقًا للتحديث.")
+        source_kind = str(installed_metadata.get("source_kind") or "github")
+        if source_kind != "github" or not source.startswith("https://github.com/"):
+            raise ExtensionError("هذه المهارة مستوردة من الجهاز؛ لا يوجد مصدر GitHub مسجل لتحديثها تلقائيًا.")
         preview = self.preview_skill_from_github(source)
         if preview.name != key:
             raise ExtensionError("اسم المهارة في المصدر تغيّر؛ تم رفض استبدال المهارة الحالية.")
@@ -1215,10 +1441,17 @@ class ExtensionManager:
                     data = json.loads(origin.read_text(encoding="utf-8"))
                     row["source"] = str(data.get("source", ""))[:300]
                     row["revision"] = str(data.get("revision", ""))[:200]
+                    row["source_kind"] = str(data.get("source_kind") or "github")[:30]
+                    row["can_update"] = (
+                        row["source_kind"] == "github"
+                        and row["source"].startswith("https://github.com/")
+                    )
                     row["updated_at"] = str(data.get("updated_at", data.get("installed_at", "")))[:80]
                 except (OSError, ValueError):
                     row["source"] = ""
                     row["revision"] = ""
+                    row["source_kind"] = "unknown"
+                    row["can_update"] = False
                 try:
                     record = SkillRegistry._parse_manifest(
                         skill_dir / "SKILL.md", item["name"], "user",
