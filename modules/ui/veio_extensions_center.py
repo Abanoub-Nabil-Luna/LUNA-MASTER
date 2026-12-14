@@ -1796,6 +1796,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             browse_skill_manifest_button.setEnabled(True)
             browse_claude_plugin_button.setEnabled(True)
             browse_claude_plugin_folder_button.setEnabled(True)
+            claude_plugin_github_button.setEnabled(True)
 
         def failed(message):
             if pending_preview["closed"]:
@@ -1809,7 +1810,6 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             browse_skill_manifest_button.setEnabled(True)
             browse_claude_plugin_button.setEnabled(True)
             browse_claude_plugin_folder_button.setEnabled(True)
-            claude_plugin_github_button.setEnabled(True)
             claude_plugin_github_button.setEnabled(True)
 
         bridge.ready_callback = ready
