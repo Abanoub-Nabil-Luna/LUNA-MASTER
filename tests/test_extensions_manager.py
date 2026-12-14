@@ -1023,6 +1023,7 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
         "discord", "telegram", "trello", "whatsapp",
         "todoist", "microsoft365", "spotify", "n8n", "health_connect",
         "personal_finance_skills", "everyday_agent_skills",
+        "travel_planner",
     }
     assert expected <= set(by_kind)
     assert len(by_kind) == len(sources)
@@ -1066,6 +1067,9 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
     assert "Wilson" in by_kind["personal_finance_skills"]["description"]
     assert by_kind["everyday_agent_skills"]["license"] == "MIT"
     assert by_kind["everyday_agent_skills"]["url"] == "https://github.com/Cutseven/community-agent-skills"
+    assert by_kind["travel_planner"]["license"] == "MIT"
+    assert by_kind["travel_planner"]["url"] == "https://github.com/skywain/trip-planner-skill"
+    assert "لا تحجز أو تدفع" in by_kind["travel_planner"]["description"]
     assert "لا يتم تثبيت سكربتات" in by_kind["everyday_agent_skills"]["description"]
 
 

@@ -133,6 +133,13 @@ DEFAULT_CATALOGS = (
         "description": "مشروع مفتوح لمزامنة بيانات Android Health Connect إلى SQLite مستضافة ذاتيًا وتقديم ملخصات وبيانات للقراءة فقط عبر MCP. يحتاج تطبيق Android مرافقًا وDocker وخادم HTTPS خاصًا؛ ليس تكاملًا مفعّلًا تلقائيًا داخل VEIO.",
     },
     {
+        "name": "Trip Planner Agent Skill",
+        "kind": "travel_planner",
+        "url": "https://github.com/skywain/trip-planner-skill",
+        "license": "MIT",
+        "description": "مرجع مفتوح لتخطيط السفر والتحقق من الدخول والرحلات والفنادق والساعات والميزانية. نسخة VEIO تحتفظ بمنهج التحقق فقط ولا تنسخ السكربتات أو الرندرات أو الأصول ولا تحجز أو تدفع.",
+    },
+    {
         "name": "Open Accountant — Personal Finance Skills",
         "kind": "personal_finance_skills",
         "url": "https://github.com/openaccountant/skills",
@@ -632,14 +639,18 @@ class ExtensionManager:
             "finance": "finance", "money": "finance", "budget": "finance",
             "personal-finance": "finance", "subscriptions": "finance",
             "email": "communication", "inbox": "communication",
+            "travel-planning": "travel", "trip": "travel",
+            "product-comparison": "shopping", "consumer-shopping": "shopping",
             "video": "media", "audio": "media", "image": "media",
         }
         key = aliases.get(key, key)
-        allowed = {"development", "design", "research", "productivity", "media", "wellness", "finance", "communication"}
+        allowed = {"development", "design", "research", "productivity", "media", "wellness", "finance", "communication", "travel", "shopping"}
         if key in allowed:
             return key
         text = f"{name} {description}".casefold()
         categories = (
+            ("travel", ("travel", "trip", "vacation", "itinerary", "flight", "hotel", "visa")),
+            ("shopping", ("shopping", "product", "compare products", "price comparison", "seller", "warranty")),
             ("development", ("code", "coding", "program", "developer", "debug", "git", "test", "api", "software")),
             ("design", ("design", "figma", "ui", "ux", "css", "layout", "icon", "avatar", "visual")),
             ("research", ("research", "analyze", "analysis", "data", "paper", "academic", "science", "web search")),
