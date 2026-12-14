@@ -34,7 +34,7 @@
 - `loky_browser_agent` — مستورد من خارج core: 5
 - `loky_browser_extract` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_browser_use` — مستورد من خارج core: 2
-- `loky_cognition` — مستورد من خارج core: 6
+- `loky_cognition` — مستورد من خارج core: 7
 - `loky_compound_commands` — مستورد من خارج core: 1
 - `loky_computer_agent` — مستورد من خارج core: 11
 - `loky_confidence_meter` — مستورد من خارج core: 2
@@ -50,9 +50,9 @@
 - `loky_windows_native` — مستورد من خارج core: 6
 - `loky_windows_uia` — مستورد من خارج core: 2
 - `loky_work_sessions` — مستورد من خارج core: 1
-- `luna_agent_teams` — مستورد من خارج core: 3
+- `luna_agent_teams` — مستورد من خارج core: 4
 - `luna_browser_sessions` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
-- `luna_subagents` — مستورد من خارج core: 4
+- `luna_subagents` — مستورد من خارج core: 5
 - `luna_windows_sandbox` — مستورد من خارج core: 6
 - `veio_windows_tree` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
@@ -113,7 +113,7 @@
 - `loky_release_manager` — مستورد من خارج core: 2
 - `loky_system_registry` — مستورد من خارج core: 3
 - `loky_v5_capabilities` — مستورد من خارج core: 3
-- `luna_capability_runtime` — مستورد من خارج core: 5
+- `luna_capability_runtime` — مستورد من خارج core: 6
 - `luna_system_diagnostics` — مستورد من خارج core: 2
 - `veio_background_jobs` — مستورد من خارج core: 3
 - `veio_session_event_store` — مستورد من خارج core: 4

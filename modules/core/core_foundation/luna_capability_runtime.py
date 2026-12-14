@@ -940,10 +940,94 @@ class CapabilityRuntime:
         board = self._team_board
         if board is None:
             return []
+        from loky_agents import AGENTS
+        from luna_agent_teams import MAX_TEAM_TASKS
+        role_names = ", ".join(sorted(key for key in AGENTS if key != "verifier"))
 
         def create_team(args):
             row = board.create_team(str(args.get("goal", "")))
             return json.dumps(row, ensure_ascii=False, indent=2)
+
+        def plan_team(args):
+            """مسار واحد من طلب المستخدم إلى فريق مسودة: تقسيم عبر وكيل التخطيط الموجود.
+
+            لا شيء يُشغَّل هنا: الأداة تبني فريقًا في حالة draft بمهام واعتماديات
+            DAG بالبناء، والتنفيذ يبقى خلف run_luna_agent_team وموافقته الصريحة.
+            """
+            orchestrator = self._agent_orchestrator
+            if orchestrator is None:
+                raise ValueError("منسق الوكلاء غير متصل؛ لا يمكن التخطيط الآن.")
+            goal = str(args.get("goal", "")).strip()
+            if not goal or len(goal) > 300:
+                raise ValueError("اكتب هدف فريق من 1 إلى 300 حرف.")
+            guidance = str(args.get("guidance", "")).strip()[:2000]
+            try:
+                max_tasks = int(args.get("max_tasks", 4))
+            except (TypeError, ValueError):
+                max_tasks = 4
+            max_tasks = max(2, min(max_tasks, MAX_TEAM_TASKS))
+            from loky_cognition import parse_json
+
+            prompt = (
+                "قسّم الهدف التالي إلى خطة فريق وكلاء متخصصين.\n"
+                f"الهدف: {goal}\n"
+                + (f"قيود وتوجيهات من المستخدم: {guidance}\n" if guidance else "")
+                + "أعد JSON فقط بالشكل: {\"tasks\": [{\"role\": \"دور من الأدوار المتاحة\", "
+                "\"task\": \"وصف مهمة محدد وقابل للتنفيذ مستقل\", \"depends_on\": [أرقام المهام السابقة التي يجب أن تكتمل أولًا، تبدأ من 0]}]}\n"
+                f"الأدوار المتاحة: {role_names}. لا تستخدم الدور verifier — فريق المراجعة مستقل تلقائي.\n"
+                f"عدد المهام من 2 إلى {max_tasks}، وكل مهمة يجب أن تعتمد فقط على مهام أسبق منها."
+            )
+            parsed = parse_json(str(orchestrator.run_agent("planner", prompt, "")))
+            plan = parsed.get("tasks") if isinstance(parsed, dict) else parsed
+            if not isinstance(plan, list) or not plan:
+                raise ValueError("لم يُنتج مخطط الفريق خطة صالحة؛ أعد المحاولة أو حدد الهدف أدق.")
+            cleaned = []
+            for item in plan[:max_tasks]:
+                if not isinstance(item, dict):
+                    raise ValueError("خطة الفريق تحتوي عنصرًا غير صالح.")
+                role = str(item.get("role", "")).strip()
+                if role not in AGENTS or role == "verifier":
+                    raise ValueError("خطة الفريق تحتوي دورًا غير معروف: " + role)
+                task_text = str(item.get("task", "")).strip()
+                if not task_text or len(task_text) > 8000:
+                    raise ValueError("خطة الفريق تحتوي مهمة فارغة أو أطول من الحد المسموح.")
+                deps: list[int] = []
+                raw_deps = item.get("depends_on", [])
+                if isinstance(raw_deps, list):
+                    for dep in raw_deps:
+                        try:
+                            index = int(dep)
+                        except (TypeError, ValueError):
+                            continue
+                        if 0 <= index < len(cleaned) and index not in deps:
+                            deps.append(index)
+                cleaned.append({"role": role, "task": task_text, "deps": deps})
+            if len(cleaned) < 2:
+                raise ValueError("الخطة أقل من مهمتين؛ استخدم delegate_luna_specialist للمهمة الفردية بدلًا من فريق.")
+            team = board.create_team(goal)
+            created_ids: list[str] = []
+            try:
+                for entry in cleaned:
+                    row = board.add_task(
+                        team["id"], entry["role"], entry["task"],
+                        depends_on=[created_ids[index] for index in entry["deps"]],
+                    )
+                    created_ids.append(row["id"])
+            except Exception:
+                try:
+                    board.stop(team["id"])
+                except Exception:
+                    pass
+                raise
+            return json.dumps({
+                "team": team,
+                "tasks": [
+                    {"id": task_id, "role": entry["role"], "task": entry["task"][:200],
+                     "depends_on": entry["deps"]}
+                    for task_id, entry in zip(created_ids, cleaned)
+                ],
+                "next": "الفريق مسودة؛ لا شيء يعمل قبل run_luna_agent_team بموافقة المستخدم.",
+            }, ensure_ascii=False, indent=2)[:12000]
 
         def add_team_task(args):
             depends_raw = args.get("depends_on")
@@ -987,6 +1071,13 @@ class CapabilityRuntime:
             return json.dumps(message, ensure_ascii=False, indent=2)
 
         return [
+            {
+                "name": "plan_luna_agent_team",
+                "description": "Turn one user goal into a draft agent team: the planner specialist decomposes it into bounded tasks with dependencies on a shared team board. Nothing runs until run_luna_agent_team. This consumes one model call and requires explicit confirmation. Available roles: " + role_names,
+                "params": {"goal": "user goal (max 300 chars)", "guidance": "optional bounded planning constraints", "max_tasks": "optional 2-12, default 4"},
+                "risk": "costly", "always_confirm": True, "local_only": False,
+                "fn": plan_team,
+            },
             {
                 "name": "create_luna_agent_team",
                 "description": "Create a shared agent-team board with one bounded goal. Tasks are added separately; nothing runs until run_luna_agent_team. Requires explicit confirmation.",
