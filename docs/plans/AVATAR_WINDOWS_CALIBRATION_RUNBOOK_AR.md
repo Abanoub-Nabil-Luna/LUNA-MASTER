@@ -31,10 +31,10 @@
 - تأكد أن الحزمة ناتجة من بناء ناجح، وأن PySide6-WebEngine موجود ضمن بيئة الحزمة. عند تعذر WebEngine أو صفحة العارض، سيعود التطبيق إلى أفاتار Qt الخفيف.
 - لا تتوقع وجود ملف modules/avatar3d/assets/LUNA.glb منفصلًا داخل الحزمة؛ النموذج الافتراضي يُضمَّن داخل صفحة dist/index.html أثناء البناء.
 
-**ب. تشغيل المشروع من المصدر (python main.py)**
+**ب. تشغيل المشروع من المصدر**
 1. ثبّت اعتماد WebEngine وحده عند الحاجة؛ لا تثبّت كل ملف الاعتماديات الاختيارية لمجرد تشغيل الأفاتار:
    ```powershell
-   python -m pip install "PySide6-WebEngine>=6.10,<7"
+   ".venv\Scripts\python.exe" tools\install_requirements.py --optional-package pyside6-webengine
    ```
 2. تأكد أن Node.js إصدار 22 أو أحدث وnpm متاحان:
    ```powershell
@@ -48,7 +48,7 @@
    npm run build
    Pop-Location
    ```
-4. شغّل VEIO من جذر المشروع: python main.py.
+4. شغّل VEIO من جذر المشروع عبر `run_veio.bat`.
 
 أمر npm run build يجهّز النموذج ثم يبني الصفحة. أول مرة فقط قد يحتاج اتصال إنترنت لتنزيل نموذج Rocketbox المثبّت حجمه **4.27 MiB**؛ السكربت يتحقق من بصمة المصدر وبنية GLB و67 قناة للوجه قبل حفظه محليًا. بعد نجاح التجهيز، يُستخدم النموذج المخزّن ويُضمَّن داخل صفحة العارض؛ تشغيل VEIO بعد ذلك لا يحتاج تنزيل النموذج من الإنترنت.
 
