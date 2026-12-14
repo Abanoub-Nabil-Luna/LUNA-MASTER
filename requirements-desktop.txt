@@ -1,12 +1,5 @@
-PySide6>=6.5.0
-requests>=2.31.0
-duckduckgo-search>=8.0.0
-keyboard>=0.13.5
-SpeechRecognition>=3.10.0
-sounddevice>=0.5.0
-numpy>=1.26.0
-pygame-ce>=2.5.0
-mss>=9.0.0
-Pillow>=10.0.0
-pyperclip>=1.8.0
-keyring>=25.0.0
+# مرجع قديم محفوظ للإعدادات المحلية السابقة: نواة سطح المكتب هي requirements.txt.
+# حزم القدرات الاختيارية في requirements-optional.txt وملفات
+# requirements-<engine>.txt (voice, browser, docling, ...) — لا يكرر هذا الملف
+# شيئًا منها، وVEIO يثبّت النواة الخفيفة افتراضيًا.
+-r requirements.txt
