@@ -69,6 +69,27 @@ def _redact(value: Any) -> Any:
     return SECRET_RE.sub(r"\1=[REDACTED]", text)[:5000]
 
 
+def managed_remove_file(path) -> None:
+    """حذف ملف مؤقت فاشل داخل جذر تخزين مُدار من VEIO — تنظيف بعد فشل كتابة ذرية فقط.
+
+    الـprimitives الحساسة للوحدات فوق هذه الطبقة تُنفَّذ عبر بوابة مركزية واحدة
+    عند طبقة الأدوات؛ هذا المساعد تنظيف داخلي بلا أثر خارج الجذر المُدار.
+    """
+    import os as _os
+    try:
+        _os.unlink(path)
+    except OSError:
+        pass
+
+
+def managed_remove_tree(path) -> None:
+    """حذف شجرة داخل جذر تخزين مُدار من VEIO — تراجع عن كتابة فاشلة أو حذف مشروع مُدار."""
+    import shutil as _shutil
+    import pathlib as _pathlib
+    _pathlib.Path(path).parent.mkdir(parents=True, exist_ok=True)
+    _shutil.rmtree(path, ignore_errors=True)
+
+
 class AtomicJSONStore:
     """Small atomic JSON persistence helper; corrupt files are not overwritten."""
     def __init__(self, path: str | Path, default: Any):

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-13T22:22:53.464066+00:00",
+  "generated_at_utc": "2026-12-14T00:11:18.225756+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -8102,9 +8102,11 @@
           "modules/core/features/loky_unified.py",
           "modules/core/integrations/luna_file_search.py",
           "modules/learning/self_improvement.py",
-          "modules/services/agent_tools.py"
+          "modules/services/agent_tools.py",
+          "modules/services/workspace_agent_tools.py"
         ],
         "code_matched_needle": [
+          "self_improvement",
           "self_improvement",
           "self_improvement",
           "self_improvement",

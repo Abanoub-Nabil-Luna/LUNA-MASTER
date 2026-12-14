@@ -105,14 +105,15 @@ def test_budget_blocks_after_cap():
 
 def test_judge_high_importance_notifies_and_medium_suggests():
     judge = ProactiveJudge(ProactivePolicy())
+    now = datetime(2026, 12, 14, 12, 0)
     high = judge.evaluate(dict(event_key='k1', source='gmail',
                                kind='invoice', payload_text='فاتورة عاجلة',
-                               received_at=''))
+                               received_at=''), now=now)
     assert high['decision'] == 'notify'
     assert any('importance=high' in r for r in high['reasons'])
     medium = judge.evaluate(dict(event_key='k2', source='github',
                                  kind='review.requested', payload_text='مراجعة PR',
-                                 received_at=''))
+                                 received_at=''), now=now)
     assert medium['decision'] == 'suggest'
 
 

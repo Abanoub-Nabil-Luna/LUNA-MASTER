@@ -18,6 +18,8 @@ import re
 import shutil
 import tempfile
 import threading
+
+from modules.core.core_foundation.loky_foundation import managed_remove_file, managed_remove_tree
 import time
 import uuid
 from pathlib import Path
@@ -167,10 +169,7 @@ class ProjectWorkspaceStore:
                 os.fsync(stream.fileno())
             os.replace(temporary, path)
         except OSError as exc:
-            try:
-                os.unlink(temporary)
-            except OSError:
-                pass
+            managed_remove_file(temporary)
             raise ProjectWorkspaceError(
                 f"could not save project metadata ({type(exc).__name__})"
             ) from None
@@ -223,7 +222,7 @@ class ProjectWorkspaceStore:
             try:
                 self._atomic_write(pid, data)
             except Exception:
-                shutil.rmtree(directory, ignore_errors=True)
+                managed_remove_tree(directory)
                 raise
             return dict(data)
 
@@ -423,6 +422,11 @@ class ProjectWorkspaceStore:
         """Permanently delete a project only after an explicit caller confirmation."""
         if confirm is not True:
             raise ProjectWorkspaceError("permanent deletion requires confirm=True")
+        import luna_gate
+        luna_gate.require(
+            'fs_write',
+            'حذف مشروع نهائيًا مع كل مرفقاته ومخرجاته من جذر التخزين المُدار',
+            origin='user')
         with self._lock:
             directory = self._project_dir(project_id)
             # Refuse unexpected symlinks inside the project tree rather than traversing them.
