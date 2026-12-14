@@ -224,7 +224,61 @@ def test_bundled_luna_skills_follow_the_portable_frontmatter_contract():
         "nutrition-intelligence", "fitness-intelligence",
         "sleep-intelligence", "mental-wellness",
         "life-admin", "personal-finance", "subscription-audit", "smart-inbox-triage",
+        "travel-planner", "meal-planner-grocery", "shopping-research",
     }
+
+
+def test_travel_meal_and_shopping_skills_are_bundled_with_safe_references():
+    registry = SkillRegistry(builtin_roots=[ROOT / "skills"])
+    names = {item["name"] for item in registry.list_skills()}
+    added = {"travel-planner", "meal-planner-grocery", "shopping-research"}
+    assert added <= names
+
+    expected_categories = {
+        "travel-planner": "travel",
+        "meal-planner-grocery": "wellness",
+        "shopping-research": "shopping",
+    }
+    for name, category in expected_categories.items():
+        item = registry._get(name)
+        assert dict(item.metadata)["category"] == category
+        if name in {"travel-planner", "meal-planner-grocery"}:
+            assert item.license == "MIT"
+        else:
+            assert item.license == ""
+
+    travel = registry.read_skill("travel-planner")
+    meals = registry.read_skill("meal-planner-grocery")
+    shopping = registry.read_skill("shopping-research")
+    assert "Never book, pay" in travel
+    assert "official" in travel.lower()
+    assert "Never include a declared allergen" in meals
+    assert "Do not order groceries" in meals
+    assert "Never purchase" in shopping
+    assert "seller credibility" in shopping.lower()
+
+    verification = registry.read_resource(
+        "travel-planner", "references/verification-checklist.md"
+    )
+    itinerary = registry.read_resource(
+        "travel-planner", "references/itinerary-and-budget.md"
+    )
+    seller = registry.read_resource(
+        "shopping-research", "references/seller-checklist.md"
+    )
+    assert "separate-ticket connections" in verification
+    assert "door-to-door" in itinerary
+    assert "authorized seller" in seller
+
+    for name, upstream in (
+        ("travel-planner", "https://github.com/skywain/trip-planner-skill"),
+        ("meal-planner-grocery", "https://github.com/Cutseven/community-agent-skills"),
+    ):
+        item = registry._get(name)
+        metadata = dict(item.metadata)
+        assert metadata["upstream_repository"] == upstream
+        assert metadata["upstream_license"] == "MIT"
+        assert (ROOT / "skills" / name / "LICENSE").is_file()
 
 
 def test_daily_life_skills_expose_safe_references_without_executing_scripts():

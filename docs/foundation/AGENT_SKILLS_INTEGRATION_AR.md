@@ -104,6 +104,16 @@ The same preview-and-audit pipeline also accepts a local ZIP/.skill archive or a
 
 لا تفترض المهارات وجود موصل بريد أو بنك أو تقويم. تستخدم فقط الأدوات الموصولة والمصرح بها فعليًا، وإلا تطلب من المستخدم مشاركة البيانات المطلوبة أو تقدم قالبًا يدويًا. لا ترسل بريدًا أو تؤرشفه أو تحذفه، ولا تلغي اشتراكًا أو تدفع فاتورة أو تحول أموالًا أو تحفظ بيانات مالية وشخصية دون موافقة صريحة. لا توجد توصيات استثمارية أو ضريبية أو قانونية داخل هذه المجموعة.
 
+## مهارات السفر والوجبات والمشتريات
+
+أضيفت ثلاث مهارات جديدة إلى مكتبة VEIO:
+
+- `travel-planner`: مخطط سفر يتحقق من قواعد الدخول والعبور، الرحلات، الفنادق، أوقات الزيارة، المسارات، الميزانية وقائمة الحجوزات. مكيّف من [Trip Planner Skill](https://github.com/skywain/trip-planner-skill) بترخيص MIT. تم استبعاد سكربتات الرحلات والرندرات والقوالب والصور؛ لا يحجز أو يدفع.
+- `meal-planner-grocery`: مخطط وجبات أسبوعي وقائمة مشتريات تقلل الهدر، مكيّف من [Community Agent Skills](https://github.com/Cutseven/community-agent-skills/tree/main/skills/meal-planner-grocery) بترخيص MIT. لا يطلب الطعام، ويعامل الحساسية كمنع صارم.
+- `shopping-research`: مهارة VEIO أصلية لمقارنة المنتجات والبائعين والضمان والتكلفة الكلية ومخاطر التقليد. لا تشتري أو تدفع ولا تحفظ سجل المشتريات دون موافقة.
+
+كل مهارة تفرق بين المعلومة المؤكدة والتقدير والمعلومة غير المتحققة، وتستخدم مصادر حديثة عند الحاجة. لا تتحول الروابط أو قوائم التسوق أو خطط السفر إلى معاملات تلقائية.
+
 ## Discovery, preferences and updates
 
 The Extensions Center searches public GitHub repositories through the Search API, then inspects the selected repository tree for files named SKILL.md. This is repository discovery, not an automatic trust decision: stars indicate popularity only, and every selected skill still goes through the same preview and security audit. GitHub's unauthenticated search rate limit may temporarily restrict searches.
