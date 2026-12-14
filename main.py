@@ -386,7 +386,7 @@ from veio_extensions_center import open_extensions_dialog  # إدارة مهار
 from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
 from luna_holographic_control_room import HolographicControlRoom
 from luna_avatar_performance import resolve_profile
-from agent_task_lifecycle import AgentTaskLifecycle
+from agent_task_lifecycle import AgentTaskLifecycle, compose_computer_agent_fail_reason
 from veio_background_jobs import AgentJobRegistry, AgentJobError, JobResult
 
 # ============================================================
@@ -3567,7 +3567,7 @@ def _launch_computer_agent(task):
             AGENT_TASK_LIFECYCLE.cancel(lifecycle_id)
             _set_avatar_verified_task_state('expired', lifecycle_id)
         else:
-            AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentIncomplete')
+            AGENT_TASK_LIFECYCLE.fail(lifecycle_id, compose_computer_agent_fail_reason(outcome))
             _set_avatar_verified_task_state('failed', lifecycle_id)
 
     def _computer_agent_result(text, lifecycle_id=task_id):
