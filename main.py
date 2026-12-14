@@ -792,6 +792,37 @@ try:
 except Exception as _agent_bind_error:
     LOK.audit('agent_orchestrator_bind_failed', {'error': type(_agent_bind_error).__name__})
 
+# TeamRuntime الوحيد (الدفعة 1): لوحة الفرق + مدير المهام + سجل المزودين + الذاكرة العامة
+# فوق المنسق والموجّه الموجودين — لا منسق ثانٍ ولا موجّه ثانٍ.
+TEAM_RUNTIME = None
+try:
+    from luna_team_runtime import configure as _configure_team_runtime
+    TEAM_RUNTIME = _configure_team_runtime(
+        orchestrator=AGENT_ORCHESTRATOR, router=MODEL_ROUTER,
+        allow_cloud_fn=_luna_allow_cloud, memory=MEMORY_PLUS)
+except Exception as _team_runtime_error:
+    LOK.audit('team_runtime_configure_failed', {'error': str(_team_runtime_error)[:250]})
+
+# فريق المزودين (الدفعة 2): توجيه لكل دور عبر الموجّه الواحد — LOKY_TASK_PROVIDER_MAP
+# تُقرأ داخل كل طلب (per-request routing)، بلا أي configure عالمي.
+MULTI_PROVIDER_TEAM = None
+try:
+    from luna_multi_provider_team import MultiProviderTeam
+    MULTI_PROVIDER_TEAM = MultiProviderTeam(MODEL_ROUTER, allow_cloud_fn=_luna_allow_cloud)
+except Exception as _multi_provider_error:
+    LOK.audit('multi_provider_team_init_failed', {'error': str(_multi_provider_error)[:250]})
+
+# واجهة التحكم الموحدة (الدفعة 2): قفل إدخال مشترك واحد + سياسة تحقق —
+# فوق المحركات الحالية ببوابات صلاحياتها كما هي، بلا تجاوز ولا بديل وهمي.
+_CONTROL_LOCK = None
+COMPUTER_CONTROL = None
+try:
+    from computer_control_facade import ComputerControlFacade, ControlLock
+    _CONTROL_LOCK = ControlLock()
+    COMPUTER_CONTROL = ComputerControlFacade(lock=_CONTROL_LOCK)
+except Exception as _control_facade_error:
+    LOK.audit('control_facade_init_failed', {'error': str(_control_facade_error)[:250]})
+
 # استرجاع هجين اختياري للذاكرة. وضع الخصوصية يوقف أي embedding سحابي فورًا.
 from loky_embeddings import embedder_from_env, PrivacyAwareEmbedder
 _RAW_MEMORY_EMBEDDER = embedder_from_env()
@@ -1708,6 +1739,21 @@ chat_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); chat_list.setText
 side_layout.addWidget(chat_list, 1)
 side_note = QLabel('المحادثات محفوظة على جهازك'); side_note.setObjectName('sideNote')
 side_layout.addWidget(side_note)
+# لوحة Projects (الدفعة 2): نفس المخزن الوحيد PROJECT_WORKSPACES — عرض فقط,
+# والذاكرة القابلة للاسترجاع تبقى عامة ومشتركة (memory_namespace للعرض فقط).
+_projects_controller = None
+_projects_panel = None
+try:
+    if PROJECT_WORKSPACES is not None:
+        from projects_page import ProjectsPageController, build_projects_panel, refresh_projects_panel
+        _projects_controller = ProjectsPageController(PROJECT_WORKSPACES)
+        _projects_panel = build_projects_panel(sidebar)
+        _projects_panel.setMaximumHeight(190)
+        side_layout.addWidget(_projects_panel)
+        refresh_projects_panel(_projects_panel, _projects_controller)
+except Exception:
+    _projects_controller = None
+    _projects_panel = None
 
 # ---- منطقة المحادثة: عمود واحد في المنتصف بعرض أقصى ثابت ----
 main_chat = QWidget(); main_layout = QHBoxLayout(main_chat)
@@ -1868,6 +1914,99 @@ refresh_provider_selector()
 
 
 column_layout.addWidget(input_frame)
+# رقاقتا Memory وTeam (الدفعتان 3 و4): حالة لكل رسالة — التعطيل غير مدمّر,
+# والفريق يتصفّر بعد الإرسال. المنطق ملك composer_chip_state/composer_chips.
+COMPOSER_CHIP_STATE = None
+composer_chips_bar = None
+_memory_panel = None
+_team_panel = None
+try:
+    from composer_chip_state import ComposerChipState
+    from composer_chips import (
+        build_composer_chips, build_memory_panel, build_team_panel,
+        update_memory_panel, update_team_panel, update_team_providers,
+    )
+
+    COMPOSER_CHIP_STATE = ComposerChipState()
+
+    def _on_memory_chip_toggled(checked: bool) -> None:
+        if _memory_panel is None or COMPOSER_CHIP_STATE is None:
+            return
+        try:
+            update_memory_panel(
+                _memory_panel,
+                COMPOSER_CHIP_STATE.build_memory_payload([], enabled=bool(checked)))
+        except Exception:
+            pass
+        if checked:
+            _memory_panel.show()
+        else:
+            _memory_panel.hide()
+
+    def _on_team_chip_toggled(checked: bool) -> None:
+        if _team_panel is None:
+            return
+        if checked:
+            try:
+                _latest = (TEAM_RUNTIME.list_teams(limit=1) or [None])[0] if TEAM_RUNTIME is not None else None
+                _status = TEAM_RUNTIME.status(_latest.get('id')) if (TEAM_RUNTIME is not None and _latest) else {}
+                update_team_panel(_team_panel, _status)
+                if MULTI_PROVIDER_TEAM is not None:
+                    update_team_providers(_team_panel, MULTI_PROVIDER_TEAM.availability())
+            except Exception:
+                pass
+            _team_panel.show()
+        else:
+            _team_panel.hide()
+
+    composer_chips_bar = build_composer_chips(
+        column_layout, state=COMPOSER_CHIP_STATE,
+        on_memory_toggled=_on_memory_chip_toggled, on_team_toggled=_on_team_chip_toggled)
+    column_layout.addWidget(composer_chips_bar)
+    _memory_panel = build_memory_panel(column_layout)
+    column_layout.addWidget(_memory_panel)
+    _team_panel = build_team_panel(column_layout)
+    column_layout.addWidget(_team_panel)
+except Exception:
+    COMPOSER_CHIP_STATE = None
+    composer_chips_bar = None
+    _memory_panel = None
+    _team_panel = None
+
+# جسر أحداث الفريق: من خيط الخلفية إلى خيط الواجهة عبر إشارة Qt —
+# لا تحديث Widgets مباشر من خيط الخلفية (نمط taskboard_bridge).
+def _on_team_runtime_event(event: dict) -> None:
+    try:
+        event_type = str((event or {}).get('type', ''))
+        if event_type == 'team_started':
+            try:
+                ev_avatar.set_state('thinking')
+            except Exception:
+                pass
+        elif event_type in {'team_finished', 'team_failed', 'team_error'}:
+            try:
+                ev_avatar.set_state('ready')
+            except Exception:
+                pass
+            if event_type == 'team_finished':
+                add_chat_message('LOKY', '👥 خلص فريق الوكلاء (الحالة: '
+                                 + str((event or {}).get('status', '')) + ') — والملخص اتسجل في الذاكرة العامة.', '#00d9ff')
+            elif event_type == 'team_failed':
+                add_chat_message('LOKY', '👥 فريق الوكلاء وقع قبل الاكتمال — الحالة متسجلة على لوحة الفريق.', '#ffcc66')
+            else:
+                add_chat_message('LOKY', '👥 فريق الوكلاء وقع بخطأ (' + str((event or {}).get('error', ''))
+                                 + ') — الجولة اتبنت على اللوحة الموجودة فقط.', '#ffcc66')
+    except Exception:
+        pass
+
+TEAM_EVENT_BRIDGE = None
+try:
+    from team_event_bridge import TeamEventBridge
+    TEAM_EVENT_BRIDGE = TeamEventBridge(TEAM_RUNTIME)
+except Exception:
+    TEAM_EVENT_BRIDGE = None
+if TEAM_EVENT_BRIDGE is not None:
+    TEAM_EVENT_BRIDGE.eventReceived.connect(_on_team_runtime_event)
 apply_card_shadow(input_frame, blur=30, offset_y=6, alpha=26)
 options_row = QHBoxLayout()
 voice_reply_checkbox = QCheckBox('الرد بالصوت'); voice_reply_checkbox.setChecked(PARTIAL_FEATURES.state.get('privacy_mode') != 'private')
@@ -3697,7 +3836,7 @@ def _launch_session_replay():
         add_chat_message('LOKY', 'تم إلغاء إعادة التشغيل بناءً على طلبك.', '#00d9ff'); return True
     LOK.audit('control_session_replay', {'session': latest['name'], 'steps': plan['replayable'], 'skipped': plan['skipped']})
     global control_replay_worker, control_hud
-    worker = ControlReplayWorker(plan['actions'])
+    worker = ControlReplayWorker(plan['actions'], control_lock=_CONTROL_LOCK)
     control_replay_worker = worker
     try:
         hud = ControlHud(f"إعادة تشغيل «{latest['name']}» — {plan['replayable']} خطوة آمنة")
@@ -3788,7 +3927,7 @@ def _launch_automation_run(name: str) -> bool:
         add_chat_message('LOKY', 'تم إلغاء تشغيل الأتمتة بناءً على طلبك.', '#00d9ff'); return True
     LOK.audit('automation_run', {'name': clean_name, 'steps': len(automation['actions'])})
     global control_automation_worker, control_hud
-    worker = ControlReplayWorker(automation['actions'])
+    worker = ControlReplayWorker(automation['actions'], control_lock=_CONTROL_LOCK)
     control_automation_worker = worker
     try:
         hud = ControlHud(f"أتمتة «{clean_name}» — {len(automation['actions'])} خطوة آمنة")
@@ -5872,15 +6011,51 @@ def send_message():
         finish_attached_files()
         return
 
+    # رقاقة Team: تشغيل فريق وكلاء لهذه المهمة فقط عبر TeamRuntime الوحيد، ثم تصفير الرقاقة.
+    _team_requested = False
+    try:
+        _team_requested = bool(COMPOSER_CHIP_STATE is not None and COMPOSER_CHIP_STATE.team_enabled)
+    except Exception:
+        pass
+    if _team_requested and message.strip() and PARTIAL_FEATURES.state.get('privacy_mode') != 'private':
+        try:
+            if COMPOSER_CHIP_STATE is not None:
+                COMPOSER_CHIP_STATE.after_send()
+        except Exception:
+            pass
+        if TEAM_RUNTIME is None:
+            add_chat_message('LOKY', 'فريق الوكلاء مش مهيأ في الجلسة دي — رسالتك هتتكمل في المسار العادي.', '#ffcc66')
+        else:
+            try:
+                _team_summary = TEAM_RUNTIME.create_from_goal(message)
+                TEAM_RUNTIME.run_background(_team_summary['id'])
+                _task_count = len(_team_summary.get('task_ids') or [])
+                add_chat_message('LOKY', '👥 شغّلت فريق وكلاء للمهمة (معرّف ' + str(_team_summary.get('id', ''))
+                                 + ') بعدد ' + str(_task_count) + ' مهام — الحالة في لوحة الفريق, '
+                                 + 'والنتيجة تتسجل في الذاكرة العامة عند الاكتمال.', '#00d9ff')
+            except Exception as _team_launch_error:
+                LOK.audit('team_chip_launch_failed', {'error': type(_team_launch_error).__name__})
+                add_chat_message('LOKY', 'تعذر تشغيل الفريق (' + type(_team_launch_error).__name__
+                                 + ') — رسالتك هتتكمل في المسار العادي.', '#ffcc66')
+        finish_attached_files()
+        return
     if PARTIAL_FEATURES.state.get('privacy_mode') != 'private' and message.strip():
         try:
             memory_context = ''
+            _chip_memory_on = True
+            try:
+                _chip_memory_on = bool(COMPOSER_CHIP_STATE is None
+                                       or COMPOSER_CHIP_STATE.for_message().get('memory', True))
+            except Exception:
+                pass
             if PARTIAL_FEATURES.state.get('memory_auto_consent', False):
                 memory_context = HUB.context_for(message, limit=3)
-                if MEMORY_PLUS is not None:
+                if MEMORY_PLUS is not None and _chip_memory_on:
                     _plus_context = MEMORY_PLUS.context_block(message, limit=3)
                     if _plus_context:
                         memory_context = (memory_context + '\n' + _plus_context).strip() if memory_context else _plus_context
+                if MEMORY_PLUS is not None:
+                    # تعطيل رقاقة Memory يمنع الاسترجاع لهذه الرسالة فقط — لا حذف ولا إيقاف تعلّم.
                     MEMORY_PLUS.observe(message, source='chat')
             if memory_context:
                 full_message += '\n\n' + memory_context

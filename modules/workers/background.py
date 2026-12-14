@@ -1668,11 +1668,27 @@ class ControlReplayWorker(QThread):
     error_ready = Signal(str)
     progress_ready = Signal(str)
 
-    def __init__(self, actions: list):
+    def __init__(self, actions: list, control_lock=None, lock_owner: str = '',
+                 lock_timeout: float = 30.0):
         super().__init__()
         self.actions = actions
+        # قفل الإدخال المشترك (واجهة التحكم الموحدة): None = السلوك القديم بلا قفل.
+        self._control_lock = control_lock
+        self._lock_owner = str(lock_owner or ('control_replay-' + str(id(self) % 100000)))
+        self._lock_timeout = max(5.0, float(lock_timeout))
 
     def run(self):
+        try:
+            if self._control_lock is None:
+                self._run_unlocked()
+                return
+            with self._control_lock.session(self._lock_owner, timeout=self._lock_timeout):
+                self._run_unlocked()
+        except Exception as exc:
+            # ControlLockTimeout (قفل محجوز) يخرج من هنا كرسالة خطأ صادقة.
+            self.error_ready.emit(f'{type(exc).__name__}: {exc}')
+
+    def _run_unlocked(self):
         try:
             replayer = ControlSessionReplayer(
                 driver=PyAutoGuiDriver(),
