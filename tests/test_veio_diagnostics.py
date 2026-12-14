@@ -107,3 +107,36 @@ def test_transitive_import_time_dependencies_are_installer_core():
     }
     assert "faster-whisper" in optional_names
     assert "faster-whisper" not in installer.CORE
+
+
+def test_optional_avatar_and_study_engines_are_reported_but_not_core():
+    assert diagnostics.MODULES["PySide6-WebEngine"] == "PySide6.QtWebEngineCore"
+    assert diagnostics.DISTRIBUTIONS["PySide6-WebEngine"] == "pyside6-webengine"
+    assert diagnostics.MODULES["fsrs"] == "fsrs"
+    assert diagnostics.DISTRIBUTIONS["fsrs"] == "fsrs"
+
+    assert "pyside6-webengine" not in installer.CORE
+    assert "fsrs" not in installer.CORE
+
+    _, _, optional_requirements = installer.build_install_plan()
+    optional_names = {
+        installer.package_name(requirement) for requirement in optional_requirements
+    }
+    assert {"pyside6-webengine", "fsrs"} <= optional_names
+
+
+def test_optional_dependency_catalog_is_fully_represented_in_diagnostics():
+    _, _, optional_requirements = installer.build_install_plan()
+    optional_names = {
+        installer.package_name(requirement) for requirement in optional_requirements
+    }
+    diagnosed_names = set(diagnostics.DISTRIBUTIONS.values())
+    assert optional_names <= diagnosed_names, (
+        "Optional requirements missing from diagnostics: "
+        + ", ".join(sorted(optional_names - diagnosed_names))
+    )
+
+    for label in diagnostics.MODULES:
+        assert label in diagnostics.DISTRIBUTIONS, (
+            f"Diagnostic module {label!r} has no pip distribution mapping."
+        )
