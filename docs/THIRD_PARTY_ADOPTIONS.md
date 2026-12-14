@@ -20,7 +20,7 @@
 
 | # | المصدر | الحالة في VEIO | الملفات المقابلة | الترخيص |
 |---|---|---|---|---|
-| 1 | Microsoft UFO² | مرجع فقط + تنفيذ أصلي لطبقة UIA | `third_party/ufo-reference/`، `modules/core/loky_windows_uia.py`، `loky_computer_agent.py`، `veio_windows_tree.py`، `computer_control.py`، `veio_command_risk.py` | MIT (pywinauto: BSD-3) |
+| 1 | Microsoft UFO² | مرجع فقط + تنفيذ أصلي للفحص والتحكم عبر UIA | `third_party/ufo-reference/`، `modules/core/loky_windows_uia.py`، `modules/core/agents/loky_windows_native.py`، `modules/services/agent_tools.py`، `loky_computer_agent.py`، `veio_windows_tree.py`، `computer_control.py`، `veio_command_risk.py` | MIT (pywinauto: BSD-3) |
 | 2 | Browser Use | مدمج ومرتبط + مرجع محفوظ | `third_party/browser-use/`، `loky_browser_agent.py`، `luna_browser_sessions.py`، `loky_browser_extract.py` | MIT |
 | 3 | LangGraph | تنفيذ أصلي (لا اعتماد خارجي) | `luna_agent_teams.py`، `agent_task_lifecycle.py`، `veio_durable_runner.py`، `veio_task_board.py`، `veio_background_jobs.py` | غير مطبق |
 | 4 | Graphiti | تنفيذ أصلي محلي | `loky_memory_graphiti.py` + `tests/test_memory_graphiti.py` | غير مطبق |
@@ -38,8 +38,9 @@
 
 ### 1) Microsoft UFO²
 - `third_party/ufo-reference/` مرجع دراسة فقط ولا يعمل Runtime مستقلًا (قرار موثق في TRANSFER_BATCH_2026-12-13).
-- الطبقة المنفذة فعليًا: pywinauto `backend="uia"` عبر `LUNAWindowsUIInspector` — فحص للقراءة فقط (نوافذ + عناصر محدودة)، مربوط بـ`IntegrationHub.tool_specs()` و`main.py::_build_agent_tools` ويمر عبر بوابة `privacy_read` المركزية (GITHUB_COMPONENTS_ADOPTED §11).
-- **المتبقي:** أوامر الكتابة/النقر عبر بوابة الصلاحيات، نمط HostAgent/AppAgent والـBlackboard، واختبار جهاز Windows حقيقي.
+- **فاحص الشاشة** `LUNAWindowsUIInspector` عبر pywinauto `backend="uia"` يظل للقراءة فقط: سرد النوافذ وفحص شجرة عناصر محدودة، ومربوط بـ`IntegrationHub.tool_specs()` و`main.py::_build_agent_tools` عبر بوابة `privacy_read` المركزية (GITHUB_COMPONENTS_ADOPTED §11).
+- **التحكم المنفصل موجود بالفعل** في `WindowsNativeControl` داخل `modules/core/agents/loky_windows_native.py` ومكشوف للوكيل من `modules/services/agent_tools.py`: `screen_click` و`screen_type` و`screen_focus_control` و`screen_activate_window` و`screen_window_action` و`screen_send_keys`. أفعال التغيير تتطلب تأكيد الوكيل (`always_confirm=True))، وتجتاز موافقات الحماية المحلية ثم بوابة `app_control` المركزية عند نقطة التنفيذ؛ التحديد الغامض والعناصر المخفية/المعطلة تُرفض.
+- **ما لا يزال ناقصًا:** قبول end-to-end على Windows حقيقي عبر تطبيقات فعلية، وإعادة فحص نتيجة الإجراء قبل ادعاء النجاح (النقر واختصار المفتاح لا يثبتان وحدهما أن حالة التطبيق تغيرت؛ `send_keys` يسجل `verification=not_checked`). كما أن نمط UFO الكامل HostAgent/AppAgent/Blackboard ليس بديلًا مثبتًا أو مدمجًا لمجرد وجود هذه الأدوات.
 
 ### 2) Browser Use
 - تقرير ميداني 2026-12-08 يوثق سلسلة كاملة ناجحة (بوابة الأمان → Chromium headless → وكيل → Groq → CDP → استخراج JSON) — TIER_A §1.
