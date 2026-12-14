@@ -26,14 +26,14 @@
 3. شغّل `install_all.bat` لتجهيز البيئة الافتراضية وتثبيت المتطلبات الأساسية الخفيفة فقط.
 4. شغّل `run_veio.bat`.
 
-الإضافات مثل Edge-TTS وWhisperX وPlaywright وPyannote ومحركات الذاكرة المحلية لا تُثبت افتراضيًا. اعرضها عبر `python tools/install_requirements.py --list-optional`، وثبّت ما تحتاجه فقط باستخدام `--optional-package NAME`. يمكن تثبيت كل الإضافات صراحةً باستخدام `--with-optional`، لكن ذلك قد يكون ثقيلًا ويحتاج مساحة وذاكرة أكبر.
+الإضافات مثل `PySide6-WebEngine` (عارض الأفاتار ثلاثي الأبعاد)، و`FSRS` (الجدولة التكيفية للمذاكرة)، وEdge-TTS وWhisperX وPlaywright وPyannote ومحركات الذاكرة المحلية لا تُثبت افتراضيًا. اعرضها باستخدام مفسر البيئة الافتراضية: `.venv\Scripts\python.exe tools\install_requirements.py --list-optional`، وثبّت ما تحتاجه فقط باستخدام `.venv\Scripts\python.exe tools\install_requirements.py --optional-package NAME`. يمكن تثبيت كل الإضافات صراحةً باستخدام `--with-optional`، لكن ذلك قد يكون ثقيلًا ويحتاج مساحة وذاكرة أكبر.
 
 لتشغيل الحزمة الجاهزة راجع [packaging/windows/README_FIRST_AR.txt](packaging/windows/README_FIRST_AR.txt).
 
 ### إضافات اختيارية للمستندات
 
 المسار الافتراضي لقراءة PDF يظل خفيفًا (pypdf مع OCR المحلي عند الإعداد). لتحليل تخطيط الصفحات والجداول عبر Docling:
-1. ثبّت الحزمة المنفصلة: `python -m pip install -r requirements-docling.txt`.
+1. ثبّت الحزمة المنفصلة داخل بيئة VEIO: `.venv\Scripts\python.exe -m pip install -r requirements-docling.txt`.
 2. جهّز نماذج Docling محليًا بنفسك وراجع تراخيص ملفات النماذج؛ VEIO لا ينزّلها.
 3. اضبط `VEIO_DOCUMENT_BACKEND=docling` و`DOCLING_ARTIFACTS_PATH` و`HF_HUB_OFFLINE=1` و`TRANSFORMERS_OFFLINE=1` قبل تشغيل التطبيق.
 

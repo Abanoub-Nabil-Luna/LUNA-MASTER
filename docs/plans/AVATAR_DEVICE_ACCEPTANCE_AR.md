@@ -10,7 +10,7 @@
 
 ## 0) تجهيز الجلسة (10 دقائق)
 
-- [ ] تشغيل آخر حزمة `LUNA-Windows-x64.zip` من artifact آخر بناء ناجح في CI، أو التشغيل من المصدر: `pip install -r requirements.txt -r requirements-optional.txt` ثم `python main.py`.
+- [ ] تشغيل آخر حزمة `VEIO-Windows-x64.zip` من artifact آخر بناء ناجح في CI، أو تشغيل المشروع من المصدر: شغّل `install_all.bat`، ثم ثبّت محرك الأفاتار ثلاثي الأبعاد عند الحاجة باستخدام `".venv\Scripts\python.exe" tools\install_requirements.py --optional-package pyside6-webengine`، ثم شغّل `run_veio.bat`.
 - [ ] لو التشغيل من المصدر: تشغيل `tools\build_luna_vrm_viewer.bat` مرة واحدة (يتطلب Node.js 22+) والتأكد من وجود `assets\luna_avatar\viewer.bundle.js` — حزمة CI تشمله جاهزًا، والعارض يرفض الإقلاع بدونه برسالة واضحة.
 - [ ] تسجيل نسخة الـVERSION ورقم commit المعروض في الحزمة.
 - [ ] إغلاق التطبيقات الثقيلة الأخرى وفتح Task Manager → Performance للمراقبة.

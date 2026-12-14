@@ -9,12 +9,12 @@
 من PowerShell داخل مجلد المشروع:
 
 ```powershell
-python -m pip install -r requirements.txt
-python -m pip install -r requirements-optional.txt
-python -m playwright install chromium
+.\install_all.bat
+".venv\Scripts\python.exe" tools\install_requirements.py --optional-package playwright
+".venv\Scripts\python.exe" -m playwright install chromium
 copy .env.example .env
 # أضف مفتاح مزود واحد على الأقل إلى .env — لا تشارك الملف ولا ترفعه للمستودع
-python main.py
+run_veio.bat
 ```
 
 **المجلد المتوقع لملفات المتصفح:** `%LOCALAPPDATA%\VEIO\browser_profiles`
