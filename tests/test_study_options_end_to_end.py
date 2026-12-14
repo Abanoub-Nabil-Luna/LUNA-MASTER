@@ -107,6 +107,7 @@ EXPECTED_MODE = {
     "__search_notes__": "search_notes", "__search_tutor__": "search_tutor",
     "__search_handwriting__": "handwriting_search", "صفحات الكتابة اليدوية": "handwriting_list",
     "__handwriting__": "handwriting_list",
+    "حالة المراجعة الشفوية": "verbal_state",
     "__pack_export__": "pack_export",
 }
 SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعمل ملخص صوتي",
@@ -131,6 +132,8 @@ SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعم�
         "__sync_scope__",
         # needs an imported source / an active presentation — covered by tests/test_interactive_presentation.py
         "ابدأ عرض تفاعلي", "جاوب على العرض: أ",
+        # needs due flashcards — routing + real FSRS grading covered by tests/test_verbal_review.py
+        "مراجعة شفوية",
         # needs a prior quiz to build a sheet from —
         # covered by tests/test_teacher_exam_sheet.py
         "ورقة امتحان آخر اختبار"}

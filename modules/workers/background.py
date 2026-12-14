@@ -801,6 +801,23 @@ class MediaStudyWorker(QThread):
                     for hit in hits:
                         parts.append(f"• **{hit.get('name', '')}**\n  └ {str(hit.get('excerpt', ''))[:300]}")
                     result = '\n'.join(parts)
+            elif self.mode == 'verbal_start':
+                session = study_suite.start_verbal_review(int(self.payload.get('limit') or 8))
+                view = study_suite.verbal_review_view(session)
+                result = (f"## مراجعة شفوية — {view['total']} بطاقة مستحقة\n\n{view['script']}")
+            elif self.mode == 'verbal_state':
+                result = study_suite.verbal_review_overview()
+            elif self.mode in ('verbal_known', 'verbal_unknown'):
+                out = study_suite.answer_verbal_review(self.mode == 'verbal_known')
+                parts = ['✅ اتسجلت: أعرف.' if self.mode == 'verbal_known' else '📝 اتسجلت: مش أعرف.']
+                parts.append(f"المراجعة القادمة للبطاقة: بعد {out.get('interval_days', 0)} يوم")
+                if out.get('completed'):
+                    parts.append(f"\nخلصت المراجعة: {out['known']} أعرف / {out['unknown']} مش أعرف "
+                                 f"من {out['total']} بطاقة — البطاقات المتأخرة هترجع قريب بدل ما تتراكم.")
+                else:
+                    view = out.get('view', {})
+                    parts.append(f"\n{view.get('script', '')}")
+                result = '\n'.join(parts)
             elif self.mode == 'proactive_recommendations':
                 data = study_suite.proactive_recommendations()
                 if not data.get('enabled'):

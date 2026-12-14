@@ -111,6 +111,7 @@ class StudySuite:
             "routines": self.root / "routines.json",
             "presentations": self.root / "presentations.json",
             "handwriting_pages": self.root / "handwriting_pages.json",
+            "verbal_reviews": self.root / "verbal_reviews.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -2213,6 +2214,95 @@ class StudySuite:
             lines.append(f"\n{pending} صفحة بلا نص بعد — لن تظهر في البحث حتى يُستخرج نصها "
                          "(OCR أو كتابة يدوية للنص).")
         return "\n".join(lines)
+
+    # ---------------------------------------------------------------- المراجعة الشفوية
+    def start_verbal_review(self, limit: int = 8) -> dict[str, Any]:
+        """مراجعة شفوية للبطاقات المستحقة: بطاقة → تقول الإجابة بصوتك → أعرف/مش أعرف.
+
+        كل تقرير يمر عبر محرك FSRS الحقيقي نفسه (review_flashcard) — بلا جدولة
+        موازية ولا محرك ثانٍ.
+        """
+        active = self.active_verbal_review()
+        if active is not None:
+            raise StudySuiteError("مفيش غير مراجعة شفوية واحدة في نفس الوقت — "
+                                  "كمّل الحالية أو اسأل: حالة المراجعة الشفوية.")
+        cards = self.list_flashcards(due_only=True)[: max(1, min(int(limit), 20))]
+        if not cards:
+            raise StudySuiteError("مفيش بطاقات مستحقة للمراجعة دلوقتي — "
+                                  "اعمل بطاقات مراجعة أو راجع بطاقاتي لاحقًا.")
+        session = {"id": uuid.uuid4().hex[:12], "cards": [], "position": 0,
+                   "known": 0, "unknown": 0, "completed": False,
+                   "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        for card in cards:
+            session["cards"].append({"card_id": card["id"], "front": str(card.get("question", ""))[:300],
+                                     "back": str(card.get("answer", ""))[:300],
+                                     "source_name": str(card.get("source_name", ""))[:100]})
+        self._save_rows("verbal_reviews", self._rows("verbal_reviews") + [session])
+        return session
+
+    def active_verbal_review(self, review_id: str | None = None) -> dict[str, Any] | None:
+        rows = [s for s in self._rows("verbal_reviews") if not s.get("completed")]
+        if review_id:
+            rows = [s for s in rows if s.get("id") == review_id]
+        return rows[-1] if rows else None
+
+    def verbal_review_view(self, session: dict[str, Any]) -> dict[str, Any]:
+        """البطاقة الحالية بصيغة تُقرأ بصوت عالٍ — الإجابة مخفية لحد التقرير."""
+        position = int(session.get("position", 0))
+        cards = session.get("cards", [])
+        if position >= len(cards):
+            return {"done": True, "position": position, "total": len(cards)}
+        card = cards[position]
+        return {"done": False, "position": position + 1, "total": len(cards),
+                "front": card.get("front", ""), "source_name": card.get("source_name", ""),
+                "script": (f"البطاقة {position + 1} من {len(cards)}. "
+                           f"{'من ' + card['source_name'] + '. ' if card.get('source_name') else ''}"
+                           f"{card.get('front', '')} — قول إجابتك بصوت عالٍ، "
+                           "ثم قل: أعرف، أو: مش أعرف.")}
+
+    def answer_verbal_review(self, known: bool) -> dict[str, Any]:
+        """تقرير شفوي عن البطاقة الحالية: يُدرّج عبر FSRS الحقيقي ويقدم للبطاقة التالية."""
+        session = self.active_verbal_review()
+        if session is None:
+            raise StudySuiteError("مفيش مراجعة شفوية جارية — ابدأ واحدة بـ: مراجعة شفوية")
+        position = int(session.get("position", 0))
+        cards = session.get("cards", [])
+        if position >= len(cards):
+            raise StudySuiteError("المراجعة خلصت بالفعل — ابدأ واحدة جديدة بـ: مراجعة شفوية")
+        card_id = cards[position]["card_id"]
+        graded = self.review_flashcard(card_id, 4 if known else 1)
+        session["position"] = position + 1
+        session["known" if known else "unknown"] = int(session.get("known" if known else "unknown", 0)) + 1
+        completed = session["position"] >= len(cards)
+        if completed:
+            session["completed"] = True
+        rows = [r for r in self._rows("verbal_reviews") if r.get("id") != session["id"]]
+        rows.append(session)
+        self._save_rows("verbal_reviews", rows)
+        view = self.verbal_review_view(session)
+        out = {"position": session["position"], "total": len(cards),
+               "known": session["known"], "unknown": session["unknown"],
+               "completed": completed, "due_at": graded.get("due_at", ""),
+               "interval_days": graded.get("interval_days", 0), "view": view}
+        return out
+
+    def verbal_review_overview(self) -> str:
+        active = self.active_verbal_review()
+        if active is None:
+            done = [s for s in self._rows("verbal_reviews") if s.get("completed")]
+            if not done:
+                return ("## المراجعة الشفوية\nمفيش مراجعة شفوية — ابدأ واحدة بـ: مراجعة شفوية\n"
+                        "(تراجع البطاقات المستحقة بصوتك، وكل تقرير يتدرج عبر FSRS).")
+            last = done[-1]
+            return (f"## المراجعة الشفوية\nآخر مراجعة: {last.get('known', 0)} أعرف / "
+                    f"{last.get('unknown', 0)} مش أعرف من {len(last.get('cards', []))} بطاقة.\n"
+                    "ابدأ واحدة جديدة بـ: مراجعة شفوية")
+        view = self.verbal_review_view(active)
+        if view["done"]:
+            return "## المراجعة الشفوية\nالمراجعة الحالية خلصت — ابدأ واحدة جديدة بـ: مراجعة شفوية"
+        return (f"## المراجعة الشفوية — {view['position']} من {view['total']}\n"
+                f"{view['script']}")
+
 
 
     # ---------------------------------------------------------------- تصدير Anki

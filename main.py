@@ -5010,6 +5010,22 @@ def handle_media_study_command(message):
                                                    'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:ابدأ\s+)?مراجعة\s+شفوية(?:\s+صوتية)?$', text, re.I):
+        _launch_media_study('verbal_start', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:حالة|وضع)\s+(?:ال)?مراجعة\s+(?:ال)?شفوية$', text, re.I):
+        _launch_media_study('verbal_state', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^أعرف(?:ها)?$|^عارف(?:ها)?$', text, re.I):
+        _launch_media_study('verbal_known', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^مش\s+أعرف(?:ها)?|^مش\s+عارف(?:ها)?|^متعرفش$', text, re.I):
+        _launch_media_study('verbal_unknown', {'privacy_local_only': privacy_local})
+        return True
+
     dismiss_match = re.match(r'^(?:تجاهل|اخفي)\s+التوصية\s+([A-Za-z0-9_-]+)$', text, re.I)
     if dismiss_match:
         _launch_media_study('proactive_dismiss', {'rec_id': dismiss_match.group(1),
