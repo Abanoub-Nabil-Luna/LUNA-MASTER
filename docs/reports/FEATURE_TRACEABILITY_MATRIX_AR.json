@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-14T16:25:59.404836+00:00",
+  "generated_at_utc": "2026-12-14T19:25:38.543056+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -7269,6 +7269,7 @@
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/core_foundation/lok_partial_features.py",
           "modules/core/core_foundation/luna_capability_runtime.py",
+          "modules/core/features/loky_document_diff.py",
           "modules/core/features/loky_group10.py",
           "modules/core/features/loky_group3.py",
           "modules/core/features/loky_unified.py",
@@ -7280,6 +7281,7 @@
           "modules/workers/background.py"
         ],
         "code_matched_needle": [
+          "ocr",
           "ocr",
           "ocr",
           "ocr",

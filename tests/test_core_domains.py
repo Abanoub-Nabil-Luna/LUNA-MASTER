@@ -62,7 +62,7 @@ FEATURES_MODULES = (
     'loky_group13', 'loky_extras', 'loky_extra_hub', 'loky_hub',
     'loky_unified', 'loky_unified_architecture', 'loky_skills',
     'loky_skill_creator', 'loky_skill_security', 'loky_skills_assessment',
-    'loky_document_tools', 'loky_auto_documentation', 'loky_briefing',
+    'loky_document_tools', 'loky_document_diff', 'loky_auto_documentation', 'loky_briefing',
     'loky_capability_benchmark', 'loky_evolution_map',
     'loky_experiment_branches', 'loky_finetuning', 'loky_hybrid_runtime',
     'loky_patch', 'loky_project_map', 'loky_project_portfolio',
