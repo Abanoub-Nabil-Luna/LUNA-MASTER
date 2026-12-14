@@ -163,6 +163,27 @@ def test_local_skill_zip_rejects_multiple_skills_and_traversal(tmp_path):
         manager.preview_skill_from_archive(malicious_path)
 
 
+def _claude_plugins_repository_zip():
+    base = _claude_plugin_zip()
+    output = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(base), "r") as source, zipfile.ZipFile(
+        output, "w", compression=zipfile.ZIP_DEFLATED
+    ) as archive:
+        for info in source.infolist():
+            name = info.filename
+            if name.startswith("example-plugin/"):
+                relative = name[len("example-plugin/"):]
+                archive.writestr(
+                    "repo-main/plugins/example-plugin/" + relative,
+                    source.read(info),
+                )
+        archive.writestr(
+            "repo-main/plugins/another-plugin/.claude-plugin/plugin.json",
+            '{"name":"another-plugin","description":"A different plugin."}',
+        )
+    return output.getvalue()
+
+
 def _claude_plugin_zip():
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -296,6 +317,25 @@ def test_claude_plugin_with_commands_only_is_still_convertible(tmp_path):
     assert preview.commands_converted == 1
     assert len(preview.skills) == 1
     assert preview.skills[0].source_kind == "claude_command"
+
+
+def test_claude_plugin_can_be_previewed_directly_from_github_folder(tmp_path, monkeypatch):
+    manager, _, _, _ = _manager(tmp_path)
+    archive_bytes = _claude_plugins_repository_zip()
+    monkeypatch.setattr(manager, "_default_branch", lambda owner, repository: "main")
+    monkeypatch.setattr(manager, "_resolve_commit_sha", lambda owner, repository, revision: "a" * 40)
+    monkeypatch.setattr(manager, "_download_archive", lambda owner, repository, revision: archive_bytes)
+
+    source = "https://github.com/acme/plugins/tree/main/plugins/example-plugin"
+    preview = manager.preview_claude_plugin_from_github(source)
+    assert preview.name == "example-plugin"
+    assert preview.source_url == source
+    assert preview.commands_converted == 1
+    assert preview.agents_converted == 1
+    assert len(preview.skills) == 3
+
+    with pytest.raises(ExtensionError, match="رابط مجلد الإضافة المحدد"):
+        manager.preview_claude_plugin_from_github("https://github.com/acme/plugins")
 
 
 def test_claude_plugin_folder_import_uses_same_safe_preview(tmp_path):
