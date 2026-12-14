@@ -15,3 +15,5 @@ VEIO Frost Desktop — شخصية المساعد LUNA — تعليمات الت�
 - قياس أداء نسخة VEIO المحمولة (RAM وCPU والخيوط والمقابض): افتح PowerShell من مجلد الحزمة وشغّل:
   ` .\measure_performance.ps1 -DurationSeconds 120 -IntervalSeconds 2 -CsvPath .\veio_perf.csv `
   يجب أن تكون VEIO قيد التشغيل أثناء القياس. FPS يُقاس من لوحة العارض باستخدام `?perf=1` وليس من هذا السكربت.
+
+- تتضمن الحزمة مجلد `THIRD_PARTY_LICENSES` بإشعارات تراخيص المكونات الخارجية المضمّنة؛ لا تحذف هذا المجلد من التوزيع.
