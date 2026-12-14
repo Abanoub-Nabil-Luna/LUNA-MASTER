@@ -14,6 +14,14 @@ import urllib.parse
 import urllib.request
 from typing import Any, Iterable
 
+from providers.provider_registry import (
+    PROVIDER_ALIASES as REGISTERED_PROVIDER_ALIASES,
+    PROVIDER_LABELS as REGISTERED_PROVIDER_LABELS,
+    PROVIDER_REGISTRY as REGISTERED_PROVIDER_REGISTRY,
+    normalize_provider as normalize_registered_provider,
+    provider_catalog,
+)
+
 
 class ModelRouterError(RuntimeError):
     """Safe, user-facing provider error with secrets removed."""
@@ -24,33 +32,26 @@ class ModelRouterError(RuntimeError):
 
 
 class ModelRouter:
-    PROVIDER_ALIASES = {
-        "groq": "groq", "openai": "openai", "anthropic": "anthropic",
-        "claude": "anthropic", "gemini": "gemini", "google": "gemini",
-        "ollama": "ollama", "nvidia": "nvidia", "nvidia-nim": "nvidia", "nemotron": "nvidia",
-    }
+    # Compatibility views are derived from the single registry module.
+    PROVIDER_REGISTRY = REGISTERED_PROVIDER_REGISTRY
+    PROVIDER_LABELS = REGISTERED_PROVIDER_LABELS
+    PROVIDER_ALIASES = dict(REGISTERED_PROVIDER_ALIASES)
     DEFAULTS = {
-        "groq": ("openai/gpt-oss-20b", "https://api.groq.com/openai/v1"),
-        "openai": ("gpt-4o-mini", "https://api.openai.com/v1"),
-        "anthropic": ("claude-3-5-haiku-latest", "https://api.anthropic.com/v1"),
-        "gemini": ("gemini-3.8-flash", "https://generativelanguage.googleapis.com/v1beta"),
-        "ollama": ("llama3.2", "http://127.0.0.1:11434"),
-        "nvidia": ("nvidia/nemotron-3-ultra-550b-a55b", "https://integrate.api.nvidia.com/v1"),
+        provider_id: (definition.default_model, definition.default_endpoint)
+        for provider_id, definition in PROVIDER_REGISTRY.items()
     }
     KEY_ENVS = {
-        "groq": "GROQ_API_KEY", "openai": "OPENAI_API_KEY",
-        "anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY",
-        "nvidia": "NVIDIA_API_KEY",
+        provider_id: definition.api_key_env
+        for provider_id, definition in PROVIDER_REGISTRY.items()
+        if definition.api_key_env
     }
     PROVIDER_ENV_MODELS = {
-        "groq": "LOKY_GROQ_MODEL", "openai": "LOKY_OPENAI_MODEL",
-        "anthropic": "LOKY_ANTHROPIC_MODEL", "gemini": "LOKY_GEMINI_MODEL",
-        "ollama": "LOKY_OLLAMA_MODEL", "nvidia": "LOKY_NVIDIA_MODEL",
+        provider_id: definition.model_env
+        for provider_id, definition in PROVIDER_REGISTRY.items()
     }
     PROVIDER_ENV_ENDPOINTS = {
-        "groq": "LOKY_GROQ_BASE_URL", "openai": "LOKY_OPENAI_BASE_URL",
-        "anthropic": "LOKY_ANTHROPIC_BASE_URL", "gemini": "LOKY_GEMINI_BASE_URL",
-        "ollama": "LOKY_OLLAMA_BASE_URL", "nvidia": "LOKY_NVIDIA_BASE_URL",
+        provider_id: definition.endpoint_env
+        for provider_id, definition in PROVIDER_REGISTRY.items()
     }
 
     def __init__(self, provider: str = "groq", model: str | None = None,
@@ -98,10 +99,7 @@ class ModelRouter:
 
     @classmethod
     def normalize_provider(cls, provider: str) -> str:
-        name = str(provider or "").strip().lower()
-        if name not in cls.PROVIDER_ALIASES:
-            raise ValueError(f"المزود غير مدعوم: {provider}. المتاح: Groq وOpenAI وAnthropic وGemini وOllama وNVIDIA NIM (Nemotron).")
-        return cls.PROVIDER_ALIASES[name]
+        return normalize_registered_provider(provider)
 
     def configure(self, provider: str, model: str | None = None,
                   endpoint: str | None = None, api_key_env: str | None = None) -> None:
@@ -587,7 +585,7 @@ class ModelRouter:
 
     def _request(self, provider: str, model: str, endpoint: str, key: str,
                  messages: list[dict[str, Any]], temperature: float, max_tokens: int) -> str:
-        if provider in ("groq", "openai", "nvidia"):
+        if provider in ("groq", "openai", "nvidia", "deepseek", "mistral", "qwen"):
             payload: dict[str, Any] = {
                 "model": model,
                 "messages": messages,
@@ -760,8 +758,11 @@ class ModelRouter:
 
     def _safe_error(self, exc: Exception) -> str:
         message = str(exc).replace("\n", " ")[:600]
-        env_names = ["GROQ_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
-                      "NVIDIA_API_KEY", self.api_key_env]
+        env_names = [
+            "GROQ_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
+            "NVIDIA_API_KEY", "DEEPSEEK_API_KEY", "MISTRAL_API_KEY", "DASHSCOPE_API_KEY",
+            self.api_key_env,
+        ]
         for env_name in env_names:
             secret = os.getenv(env_name)
             if secret:
