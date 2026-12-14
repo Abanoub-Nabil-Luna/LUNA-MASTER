@@ -76,6 +76,8 @@ DIALOG_PROMPTS = {
     "__search_notes__": "ابحث في ملاحظاتي عن الطاقة",
     "__search_tutor__": "ابحث في جلسات المعلّم عن القوة",
     "__pack_export__": "صدّر حزمة دراسية عام",
+    "__handwriting__": "صفحات الكتابة اليدوية",
+    "__search_handwriting__": "ابحث في كتاباتي: الطاقة",
     "__graph_link__": "اربط: الجبر قبل التفاضل",
     "__plan__": f"خطة مذاكرة: أحياء | البناء الضوئي، النواة | {SOON} | 60",
 }
@@ -103,6 +105,8 @@ EXPECTED_MODE = {
     "تفعيل مختبر البرمجة": "code_lab_enable", "أوقف مختبر البرمجة": "code_lab_disable",
     "تمرين 1": "code_lab_exercise",
     "__search_notes__": "search_notes", "__search_tutor__": "search_tutor",
+    "__search_handwriting__": "handwriting_search", "صفحات الكتابة اليدوية": "handwriting_list",
+    "__handwriting__": "handwriting_list",
     "__pack_export__": "pack_export",
 }
 SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعمل ملخص صوتي",

@@ -4990,6 +4990,26 @@ def handle_media_study_command(message):
                                                     'privacy_local_only': privacy_local})
         return True
 
+    handwriting_match = re.match(r'^(?:الكتابة اليدوية|كتابة يدوية|handwriting)\s*[:：]\s*(.+)$', text, re.I)
+    if handwriting_match:
+        _launch_media_study('handwriting_save', {'image_path': handwriting_match.group(1).strip().strip('"'),
+                                                 'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:صفحات\s+)?(?:الكتابة اليدوية|كتاباتي اليدوية)$', text, re.I):
+        _launch_media_study('handwriting_list', {'privacy_local_only': privacy_local})
+        return True
+
+    handwriting_search_match = re.match(
+        r'^(?:ابحث|دوّر|دور)\s+في\s+(?:الكتابة اليدوية|كتاباتي)\s*[:：]?\s*(.+)$', text, re.I)
+    if handwriting_search_match:
+        query = handwriting_search_match.group(1).strip()
+        if not query:
+            return False
+        _launch_media_study('handwriting_search', {'query': query,
+                                                   'privacy_local_only': privacy_local})
+        return True
+
     dismiss_match = re.match(r'^(?:تجاهل|اخفي)\s+التوصية\s+([A-Za-z0-9_-]+)$', text, re.I)
     if dismiss_match:
         _launch_media_study('proactive_dismiss', {'rec_id': dismiss_match.group(1),

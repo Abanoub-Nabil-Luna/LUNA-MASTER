@@ -772,6 +772,35 @@ class MediaStudyWorker(QThread):
                     if view.get('kind') == 'question':
                         option_lines = '\n'.join(f"({o['letter']}) {o['text']}" for o in view.get('options', []))
                         result += f"\n\n{view.get('prompt', '')}\n{option_lines}\n\nجاوب بـ: جاوب على العرض: <الحرف>"
+            elif self.mode == 'handwriting_save':
+                page = study_suite.save_handwriting_page(
+                    str(self.payload.get('image_path', '')),
+                    title=str(self.payload.get('title', '')),
+                    text=str(self.payload.get('text', '')),
+                    ocr_enabled=bool(self.payload.get('ocr_enabled', True)))
+                if page.get('status') == 'indexed':
+                    result = (f"## الكتابة اليدوية — ✅ قابلة للبحث\n"
+                              f"**{page.get('title', '')}** ({page.get('image_name', '')})\n\n"
+                              f"{str(page.get('text', ''))[:800]}\n\n"
+                              'النص بقى جزءًا من بحث دراستك — جرّب: ابحث في الكتابة اليدوية: <كلمة>')
+                else:
+                    result = (f"## الكتابة اليدوية — ⏳ بانتظار OCR\n"
+                              f"**{page.get('title', '')}** ({page.get('image_name', '')}) محفوظة بلا نص. "
+                              'الصفحة مش هتظهر في البحث حتى يُستخرج نصها — ثبّت Tesseract OCR أو '
+                              'أعد الإرسال مع النص يدويًا.')
+            elif self.mode == 'handwriting_list':
+                result = study_suite.handwriting_pages_overview()
+            elif self.mode == 'handwriting_search':
+                query = str(self.payload.get('query', ''))
+                hits = study_suite.search_handwriting(query, limit=6)
+                if not hits:
+                    result = (f"## بحث الكتابة اليدوية\nمفيش نتيجة لـ «{query}» — "
+                              'الصفحات بلا نص (بانتظار OCR) مش بتظهر في البحث.')
+                else:
+                    parts = [f"## بحث الكتابة اليدوية — {len(hits)} نتيجة"]
+                    for hit in hits:
+                        parts.append(f"• **{hit.get('name', '')}**\n  └ {str(hit.get('excerpt', ''))[:300]}")
+                    result = '\n'.join(parts)
             elif self.mode == 'proactive_recommendations':
                 data = study_suite.proactive_recommendations()
                 if not data.get('enabled'):

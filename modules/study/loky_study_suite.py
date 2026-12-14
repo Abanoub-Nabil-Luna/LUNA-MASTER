@@ -110,6 +110,7 @@ class StudySuite:
             "ai_actions": self.root / "ai_actions.json",
             "routines": self.root / "routines.json",
             "presentations": self.root / "presentations.json",
+            "handwriting_pages": self.root / "handwriting_pages.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -2022,18 +2023,20 @@ class StudySuite:
             raise StudySuiteError("المصدر قصير فمقدرش أطلع بدائل بصيغة مختلفة عن أسئلة الاختبار.")
         return {"quiz_id": quiz_id, "variants": variants}
 
-    # ---------------------------------------------------------------- بحث الملاحظات وسجل المعلّم
+    # ---------------------------------------------------------------- بحث الملاحظات وسجل المعلّم والكتابة اليدوية
+    _AUX_ROWS = {"note": "notes", "tutor": "tutor_sessions", "handwriting": "handwriting_pages"}
+
     def _aux_digest(self, kind: str) -> str:
-        return hashlib.sha1(json.dumps(self._rows("notes" if kind == "note" else "tutor_sessions"),
+        return hashlib.sha1(json.dumps(self._rows(self._AUX_ROWS[kind]),
                                        ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
 
     def _ensure_aux_indexed(self) -> bool:
-        """فهرسة الملاحظات وجلسات المعلّم في نفس الفهرس الدائم (نوع كيان مستقل)."""
+        """فهرسة الملاحظات وجلسات المعلّم وصفحات الكتابة اليدوية في نفس الفهرس الدائم."""
         index = self._search_index
         if index is None:
             return False
         try:
-            for kind in ("note", "tutor"):
+            for kind in ("note", "tutor", "handwriting"):
                 digest = self._aux_digest(kind)
                 if index.content_hash(f"__all__", kind) == digest:
                     continue
@@ -2048,7 +2051,7 @@ class StudySuite:
                         if chunks:
                             index.index_source(f"note:{note.get('id', '')}", chunks,
                                                digest, kind="note")
-                else:
+                elif kind == "tutor":
                     for session in self._rows("tutor_sessions"):
                         texts = [str(session.get("question", "")), str(session.get("answer", ""))]
                         for step in session.get("steps", []):
@@ -2058,6 +2061,14 @@ class StudySuite:
                         if chunks:
                             index.index_source(f"tutor:{session.get('id', '')}", chunks,
                                                digest, kind="tutor")
+                else:
+                    for page in self._rows("handwriting_pages"):
+                        texts = [str(page.get("title", "")), str(page.get("text", ""))]
+                        chunks = [{"chunk": i + 1, "page": None, "text": t}
+                                  for i, t in enumerate(x for x in texts if x.strip())]
+                        if chunks:
+                            index.index_source(f"hand:{page.get('id', '')}", chunks,
+                                               digest, kind="handwriting")
                 self._save_aux_hashes(index, kind, digest)
             return True
         except Exception as exc:  # noqa: BLE001 - فشل فهرسة المساعدات لا يكسر البحث
@@ -2078,6 +2089,9 @@ class StudySuite:
         if kind == "note":
             return {f"note:{n.get('id', '')}": f"ملاحظات: {n.get('title') or n.get('source_name', '')}"
                     for n in self._rows("notes")}
+        if kind == "handwriting":
+            return {f"hand:{p.get('id', '')}": f"كتابة يدوية: {p.get('title') or p.get('image_name', '')}"
+                    for p in self._rows("handwriting_pages")}
         return {f"tutor:{s.get('id', '')}": f"جلسة معلّم: {str(s.get('question', ''))[:60]}"
                 for s in self._rows("tutor_sessions")}
 
@@ -2094,15 +2108,19 @@ class StudySuite:
                      "text": str(h.get("text", "")), "excerpt": str(h.get("text", ""))[:600],
                      "score": h.get("score", 0.0)} for h in hits]
         # مسار احتياطي بسيط بلا فهرس (نفس قاعدة كلمات الوقف).
-        rows = self._rows("notes" if kind == "note" else "tutor_sessions")
+        rows = self._rows(self._AUX_ROWS[kind])
         scored: list[dict[str, Any]] = []
         names = self._aux_names(kind)
         for row in rows:
             key = f"{kind}:{row.get('id', '')}"
+            if kind == "handwriting":
+                key = f"hand:{row.get('id', '')}"
             texts = []
             if kind == "note":
                 texts = [str(row.get("title", "")), str(row.get("summary", ""))] + \
                         [str(x) for x in row.get("notes", [])] + [str(x) for x in row.get("cues", [])]
+            elif kind == "handwriting":
+                texts = [str(row.get("title", "")), str(row.get("text", ""))]
             else:
                 texts = [str(row.get("question", "")), str(row.get("answer", ""))] + \
                         [str(s.get("explanation", "")) for s in row.get("steps", [])]
@@ -2121,6 +2139,81 @@ class StudySuite:
 
     def search_tutor_history(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         return self._aux_search(query, "tutor", limit)
+
+    def search_handwriting(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
+        """بحث في نصوص الكتابة اليدوية المستخرجة فقط — الصفحات بلا نص لا تظهر."""
+        return self._aux_search(query, "handwriting", limit)
+
+    # ---------------------------------------------------------------- الكتابة اليدوية
+    _HANDWRITING_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
+
+    def save_handwriting_page(self, image_path: str, title: str = "", text: str = "",
+                              ocr_enabled: bool = True) -> dict[str, Any]:
+        """حفظ صفحة كتابة يدوية: OCR اختياري لنقلها إلى نص قابل للبحث.
+
+        بلا OCR متاح: رفض صادق يوضح البديلين (تثبيت Tesseract أو كتابة النص
+        يدويًا). بلا OCR (ocr_enabled=False) تُحفظ الصفحة بحالة «بانتظار OCR»
+        ولا تظهر في البحث — فلا يُدّعى محتوى غير موجود.
+        """
+        raw = str(image_path or "").strip().strip('"').strip("'")
+        if not raw:
+            raise StudySuiteError("حدد مسار صورة الكتابة اليدوية — مثال: الكتابة اليدوية: C:\\\\ملاحظات\\\\صفحة1.png")
+        path = Path(raw).expanduser().resolve()
+        if not path.is_file():
+            raise StudySuiteError(f"الملف مش موجود: {raw}")
+        if path.suffix.lower() not in self._HANDWRITING_IMAGE_EXTENSIONS:
+            raise StudySuiteError(
+                f"الصيغة {path.suffix or 'غير معروفة'} مش صورة مدعومة — المدعوم: "
+                + "، ".join(sorted(self._HANDWRITING_IMAGE_EXTENSIONS)))
+        text = str(text or "").strip()
+        source = "manual" if text else ""
+        status = "indexed"
+        if not text and ocr_enabled:
+            try:
+                from loky_study_ingest import read_study_document
+                text = str(read_study_document(path, ocr_enabled=True) or "").strip()
+            except Exception as exc:  # noqa: BLE001 - رفض صادق يوضح السبب والبدائل
+                raise StudySuiteError(
+                    "تعذّر OCR الكتابة اليدوية: " + str(exc)[:200] +
+                    " — بدائل: ثبّت Tesseract OCR مع pytesseract، أو مرّر النص يدويًا، "
+                    "أو احفظ الصفحة بلا OCR (مش هتظهر في البحث).") from None
+            if not text:
+                raise StudySuiteError(
+                    "OCR ما طلّعش نصًا من الصورة — جرّب صورة أوضح، أو اكتب النص يدويًا، "
+                    "أو احفظها بلا OCR.")
+            source = "tesseract"
+        if not text:
+            status = "pending_ocr"
+        page = {"id": uuid.uuid4().hex[:12],
+                "title": str(title or "").strip()[:100] or f"صفحة {path.stem}",
+                "image_path": str(path), "image_name": path.name, "subject": "",
+                "text": text[:20000], "status": status, "ocr": source,
+                "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        self._save_rows("handwriting_pages", self._rows("handwriting_pages") + [page])
+        return page
+
+    def list_handwriting_pages(self) -> list[dict[str, Any]]:
+        return list(self._rows("handwriting_pages"))
+
+    def handwriting_pages_overview(self) -> str:
+        pages = self.list_handwriting_pages()
+        if not pages:
+            return ("## الكتابة اليدوية\nمفيش صفحات محفوظة — أرسل صورة بـ: "
+                    "الكتابة اليدوية: <مسار الصورة>")
+        lines = [f"## الكتابة اليدوية — {len(pages)} صفحة"]
+        for page in pages[-12:]:
+            status = "✅ قابلة للبحث" if page.get("status") == "indexed" else "⏳ بانتظار OCR"
+            snippet = str(page.get("text", ""))[:120]
+            line = f"• **{page.get('title', '')}** ({page.get('image_name', '')}) — {status}"
+            if snippet:
+                line += f"\n  └ {snippet}"
+            lines.append(line)
+        pending = sum(1 for p in pages if p.get("status") != "indexed")
+        if pending:
+            lines.append(f"\n{pending} صفحة بلا نص بعد — لن تظهر في البحث حتى يُستخرج نصها "
+                         "(OCR أو كتابة يدوية للنص).")
+        return "\n".join(lines)
+
 
     # ---------------------------------------------------------------- تصدير Anki
     def export_anki_tsv(self, target: str | Path, subject: str = "") -> Path:
