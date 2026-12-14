@@ -112,6 +112,7 @@ class StudySuite:
             "presentations": self.root / "presentations.json",
             "handwriting_pages": self.root / "handwriting_pages.json",
             "verbal_reviews": self.root / "verbal_reviews.json",
+            "teacher_packs": self.root / "teacher_packs.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -2440,6 +2441,75 @@ class StudySuite:
 
     # ---------------------------------------------------------------- وضع المعلم: ورقة امتحان
     _EXAM_OPTION_LABELS = "أبجد"
+
+    # ---------------------------------------------------------------- وضع المعلم: لوحة المعلّم وحزم الدروس
+    def teacher_mode_overview(self) -> str:
+        """لوحة وضع المعلم: ما يمكن إنشاؤه وبأي أمر — بأعداد حقيقية من التخزين فقط."""
+        sources = len(self._rows("sources"))
+        quizzes = self._rows("quizzes")
+        cards = self._rows("flashcards")
+        packs = self._rows("teacher_packs")
+        presentations = self._rows("presentations")
+        lines = ["## وضع المعلم",
+                 f"المواد المتاحة: {sources} — الاختبارات المحفوظة: {len(quizzes)} — "
+                 f"البطاقات: {len(cards)} — العروض التفاعلية: {len(presentations)} — "
+                 f"حزم الدروس: {len(packs)}",
+                 "",
+                 "ما تقدر تنشئه (كل أمر يشتغل على المحركات الحقيقية الموجودة):",
+                 "• `حزمة درس` — درس كامل: ملخص + اختبار قصير + بطاقات + ورقة امتحان مطبوعة (آخر ملف مستورد).",
+                 "• `اعمل امتحان متنوع 15 سؤال` ثم `ورقة امتحان آخر اختبار` — امتحان بنموذج إجابة منفصل.",
+                 "• `اعمل اختبار تشخيصي` — تشخيص مستوى الطلاب قبل بدء الوحدة.",
+                 "• `ابدأ عرض تفاعلي` — عرض بأسئلة أثناء الشرح، وإجابات الطلاب تدخل ملف التعلم.",
+                 "• `مختبر البرمجة` — تدريبات عملية معزولة بخطوات آمنة.",
+                 "• `تقدمي الدراسي` و`نقاط ضعفي` — متابعة تقدم وتحديد مواضع الضعف."]
+        if sources == 0:
+            lines.append("\nمفيش مواد بعد — أرفق ملفًا أولًا، وبعدها `حزمة درس` تبني الدرس كاملًا منه.")
+        return "\n".join(lines)
+
+    def create_teacher_lesson_pack(self, source_id: str = "", quiz_count: int = 8,
+                                   card_count: int = 8) -> dict[str, Any]:
+        """حزمة درس كاملة من مصدر: ملخص + اختبار + بطاقات + ورقة امتحان.
+
+        تجميع للمحركات الحقيقية الموجودة (summarize / generate_quiz /
+        generate_flashcards / export_exam_sheet) — بلا محرك درس ثانٍ. كل مكوّن
+        يُحفظ بمكانه الأصلي، والحزمة تحفظ معرفاته وملف ورقة الامتحان.
+        """
+        source = self.get_source(source_id) if source_id else None
+        if source is None:
+            rows = sorted(self._rows("sources"), key=lambda s: str(s.get("created_at", "")))
+            source = rows[-1] if rows else None
+        if source is None:
+            raise StudySuiteError("مفيش مصدر لبناء حزمة درس — أرفق ملفًا أولًا.")
+        summary = self.summarize(source["id"], style="درس للطالب")
+        quiz = self.generate_quiz(source["id"], count=max(4, min(int(quiz_count), 15)))
+        cards = self.generate_flashcards(source["id"], count=max(4, min(int(card_count), 20)))
+        sheet_dir = self.root / "teacher"
+        sheet_dir.mkdir(parents=True, exist_ok=True)
+        sheet_path = sheet_dir / f"exam_{quiz['id']}.txt"
+        self.export_exam_sheet(sheet_path, quiz["id"], minutes=20)
+        pack = {"id": uuid.uuid4().hex[:12], "source_id": source["id"],
+                "source_name": source["name"], "subject": str(source.get("subject") or "عام")[:100],
+                "summary": summary[:8000], "quiz_id": quiz["id"],
+                "quiz_questions": len(quiz.get("questions", [])),
+                "card_count": len(cards), "exam_sheet": str(sheet_path),
+                "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        self._save_rows("teacher_packs", self._rows("teacher_packs") + [pack])
+        return pack
+
+    def list_teacher_packs(self) -> list[dict[str, Any]]:
+        return list(self._rows("teacher_packs"))
+
+    def teacher_packs_overview(self) -> str:
+        packs = self.list_teacher_packs()
+        if not packs:
+            return ("## حزم الدروس\nمفيش حزم بعد — اعمل واحدة بـ: حزمة درس "
+                    "(ملخص + اختبار + بطاقات + ورقة امتحان من آخر ملف)")
+        lines = [f"## حزم الدروس — {len(packs)}"]
+        for pack in packs[-8:]:
+            lines.append(f"• **{pack.get('source_name', '')}** ({pack.get('subject', '')}) — "
+                         f"اختبار: {pack.get('quiz_questions', 0)} سؤال، بطاقات: {pack.get('card_count', 0)}، "
+                         f"ورقة امتحان: `{pack.get('exam_sheet', '')}`")
+        return "\n".join(lines)
 
     # ---------------------------------------------------------------- مختبر البرمجة (قسم 10.4)
     def code_lab(self) -> "CodeLab":

@@ -5026,6 +5026,18 @@ def handle_media_study_command(message):
         _launch_media_study('verbal_unknown', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:وضع|لوحة)\s+(?:ال)?معلم$', text, re.I):
+        _launch_media_study('teacher_overview', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:اعمل|أنشئ|انشئ|جهز)?\s*حزمة\s+درس(?:\s+كامل(?:ة)?)?$', text, re.I):
+        _launch_media_study('teacher_pack', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:حزم|قائمة)\s+(?:الدروس|حزم الدروس)$', text, re.I):
+        _launch_media_study('teacher_packs_list', {'privacy_local_only': privacy_local})
+        return True
+
     dismiss_match = re.match(r'^(?:تجاهل|اخفي)\s+التوصية\s+([A-Za-z0-9_-]+)$', text, re.I)
     if dismiss_match:
         _launch_media_study('proactive_dismiss', {'rec_id': dismiss_match.group(1),

@@ -818,6 +818,19 @@ class MediaStudyWorker(QThread):
                     view = out.get('view', {})
                     parts.append(f"\n{view.get('script', '')}")
                 result = '\n'.join(parts)
+            elif self.mode == 'teacher_overview':
+                result = study_suite.teacher_mode_overview()
+            elif self.mode == 'teacher_pack':
+                pack = study_suite.create_teacher_lesson_pack(
+                    str(self.payload.get('source_id', '')))
+                result = (f"## حزمة درس — {pack['source_name']}\n\n"
+                          f"{str(pack.get('summary', ''))[:1200]}\n\n"
+                          f"📝 اختبار الدرس: {pack.get('quiz_questions', 0)} سؤال (معرف {pack.get('quiz_id', '')})\n"
+                          f"🃏 بطاقات المراجعة: {pack.get('card_count', 0)}\n"
+                          f"📄 ورقة امتحان جاهزة للطباعة: `{pack.get('exam_sheet', '')}`\n\n"
+                          'طبّق ورقة الامتحان أو ابدأ عرضًا تفاعليًا: ابدأ عرض تفاعلي')
+            elif self.mode == 'teacher_packs_list':
+                result = study_suite.teacher_packs_overview()
             elif self.mode == 'proactive_recommendations':
                 data = study_suite.proactive_recommendations()
                 if not data.get('enabled'):

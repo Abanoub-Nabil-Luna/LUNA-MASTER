@@ -108,6 +108,7 @@ EXPECTED_MODE = {
     "__search_handwriting__": "handwriting_search", "صفحات الكتابة اليدوية": "handwriting_list",
     "__handwriting__": "handwriting_list",
     "حالة المراجعة الشفوية": "verbal_state",
+    "وضع المعلم": "teacher_overview", "حزم الدروس": "teacher_packs_list",
     "__pack_export__": "pack_export",
 }
 SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعمل ملخص صوتي",
@@ -134,6 +135,8 @@ SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعم�
         "ابدأ عرض تفاعلي", "جاوب على العرض: أ",
         # needs due flashcards — routing + real FSRS grading covered by tests/test_verbal_review.py
         "مراجعة شفوية",
+        # needs an imported source and builds a full pack — covered by tests/test_teacher_mode.py
+        "حزمة درس",
         # needs a prior quiz to build a sheet from —
         # covered by tests/test_teacher_exam_sheet.py
         "ورقة امتحان آخر اختبار"}
