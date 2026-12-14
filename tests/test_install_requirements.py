@@ -115,3 +115,12 @@ def test_installer_mentions_existing_veio_diagnostic_script():
     assert "diagnose_veio.bat" in installer_batch
     assert "diagnose_lok.bat" not in installer_batch
     assert "run_veio.bat" in installer_batch
+
+
+
+def test_readme_uses_the_lightweight_installer_flow():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "install_all.bat" in readme
+    assert "run_veio.bat" in readme
+    assert "--list-optional" in readme
+    assert "pip install -r requirements.txt" not in readme
