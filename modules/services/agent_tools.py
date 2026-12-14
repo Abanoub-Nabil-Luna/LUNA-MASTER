@@ -123,6 +123,22 @@ def _get_computer_control_facade():
     return facade
 
 
+def _announce_avatar_activity(activity):
+    """إعلان نشاط موحد للأفاتار (المرحلة 5) — فشل العرض لا يمس مسار الأداة أبدًا."""
+    try:
+        if ev_avatar is None:
+            return False
+        from modules.core.features.veio_avatar_bridge import AvatarRuntimeBridge
+        bridge = getattr(_announce_avatar_activity, '_bridge', None)
+        if bridge is None or bridge._avatar is not ev_avatar:
+            bridge = AvatarRuntimeBridge(ev_avatar)
+            _announce_avatar_activity._bridge = bridge
+        return bool(bridge.announce(activity))
+    except Exception:
+        return False
+
+
+
 def bind(**services) -> None:
     """يربط خدمات أدوات الوكيل بالأسماء الأصلية — يرفض الناقص والزائد (fail-closed)."""
     missing = [name for name in REQUIRED if name not in services]
@@ -518,12 +534,14 @@ def _build_agent_tools(privacy_local):
 
     if not privacy_local:
         def web_search(args):
+            _announce_avatar_activity('searching')
             data = WEB.search(str(args.get('query', '')), limit=6)
             rows = [f"{i}. {r['title']}\n   {r['url']}\n   {str(r.get('snippet', ''))[:250]}"
                     for i, r in enumerate(data['results'], 1)]
             return '\n'.join(rows) or 'No results.' + (' Errors: ' + str(data['errors']) if data['errors'] else '')
 
         def read_page(args):
+            _announce_avatar_activity('reading_file')
             info = WEB.fetch_page(str(args.get('url', '')), max_chars=6000)
             return f"TITLE: {info.get('title', '')}\nURL: {info.get('url', '')}\n{info.get('text', '')[:5000]}"
         tools.append(Tool('web_search', 'Search the web for current or uncertain information.',
@@ -1133,6 +1151,7 @@ def _build_agent_tools(privacy_local):
 
             def screen_click(args):
                 _require_screen_local()
+                _announce_avatar_activity('controlling_computer')
                 title = str(args.get('window_title', '')).strip()[:180]
                 steps = args.get('steps')
                 if not title or not isinstance(steps, list):
@@ -1146,6 +1165,7 @@ def _build_agent_tools(privacy_local):
                 value = str(args.get('text', ''))
                 if not title or not isinstance(steps, list):
                     return 'ERROR: يلزم window_title وsteps صالحان.'
+                _announce_avatar_activity('controlling_computer')
                 return _WindowsNativeControl(title).set_text(steps, value)
 
             def screen_activate_window(args):
@@ -1153,6 +1173,7 @@ def _build_agent_tools(privacy_local):
                 title = str(args.get('window_title', '')).strip()[:180]
                 if not title:
                     return 'ERROR: يلزم window_title من قائمة النوافذ.'
+                _announce_avatar_activity('controlling_computer')
                 return _WindowsNativeControl(title).activate_window()
 
             def screen_focus_control(args):
@@ -1161,6 +1182,7 @@ def _build_agent_tools(privacy_local):
                 steps = args.get('steps')
                 if not title or not isinstance(steps, list):
                     return 'ERROR: يلزم window_title وsteps صالحان.'
+                _announce_avatar_activity('controlling_computer')
                 return _WindowsNativeControl(title).focus_element(steps)
 
             def screen_window_action(args):
@@ -1169,6 +1191,7 @@ def _build_agent_tools(privacy_local):
                 action = str(args.get('action', '')).strip().lower()
                 if not title or action not in {'minimize', 'maximize', 'restore'}:
                     return 'ERROR: حدد window_title وإجراء minimize أو maximize أو restore.'
+                _announce_avatar_activity('controlling_computer')
                 return _WindowsNativeControl(title).set_window_state(action)
 
             def screen_send_keys(args):
@@ -1177,6 +1200,7 @@ def _build_agent_tools(privacy_local):
                 keys = str(args.get('keys', '')).strip()
                 if not title or not keys:
                     return 'ERROR: يلزم window_title وkeys صالحان (بصيغة pywinauto مثل ^s أو {ENTER}، حتى 80 حرفًا).'
+                _announce_avatar_activity('controlling_computer')
                 return _WindowsNativeControl(title).send_keys(keys)
 
             tools.extend([
@@ -1398,6 +1422,7 @@ def _build_agent_tools(privacy_local):
         def browser_task(args):
             _require_agent_tool_permission(
                 'app_control', 'browser_task', _BROWSER_TASK_DESCRIPTION)
+            _announce_avatar_activity('reading_file')
             out = run_browser_task(str(args.get('task', '')),
                                    max_steps=args.get('max_steps', 12))
             if out.get('ok'):

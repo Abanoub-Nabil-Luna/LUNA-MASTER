@@ -914,6 +914,25 @@ def _set_avatar_verified_task_state(task_state, lifecycle_id, *, source='agent_r
         return False
 
 
+# جسر الأفاتار (المرحلة 5): أنشطة كل الأنظمة (تفكير/بحث/فريق/تحكم) تصل لنفس LUNA.
+# تهيئة كسولة: ev_avatar يُنشأ لاحقًا مع الواجهة، والفشل لا يمس الإقلاع أبدًا.
+AVATAR_BRIDGE = {'bridge': None, 'failed': False}
+
+
+def _announce_avatar_activity(activity):
+    """إعلان نشاط موحد للأفاتار — فشل العرض لا يمس مسار التنفيذ أبدًا."""
+    try:
+        if AVATAR_BRIDGE['failed'] or ev_avatar is None:
+            return False
+        if AVATAR_BRIDGE['bridge'] is None:
+            from modules.core.features.veio_avatar_bridge import AvatarRuntimeBridge
+            AVATAR_BRIDGE['bridge'] = AvatarRuntimeBridge(ev_avatar)
+        return bool(AVATAR_BRIDGE['bridge'].announce(activity))
+    except Exception:
+        AVATAR_BRIDGE['failed'] = True
+        return False
+
+
 def _active_project_block():
     """تعليمات المشروع المفتوح لرسالة النظام (المرحلة 8) — نص فارغ عند أي عائق."""
     try:
@@ -3562,6 +3581,7 @@ def on_vision_reply(answer, image_names=None):
 
 
 def on_web_reply(answer):
+    _announce_avatar_activity('idle')
     conversation_ref().append({'role': 'assistant', 'content': answer})
     add_chat_message('LOKY', answer, '#00d9ff')
     notify_if_background('VEIO — اكتمل البحث', 'وصلت نتائج البحث في المحادثة.')
@@ -3605,6 +3625,7 @@ def start_web_command(command, message):
 
 def on_ai_error(error):
     resume_continuous_voice()
+    _announce_avatar_activity('task_failed')
     # نشر message.failed للأساس — عزل كامل: فشل النشر لا يمس مسار الخطأ أبدًا.
     try:
         _publish_foundation_event('message.failed', {
@@ -5703,9 +5724,12 @@ def _launch_team_for_message(goal):
 
     team_worker = FuncWorker(team_job)
     _TEAM_CHAT_WORKER['worker'] = team_worker
+    _announce_avatar_activity('team_running')
     team_worker.progress_ready.connect(lambda text: add_chat_message('LOKY', str(text), save=False))
-    team_worker.result_ready.connect(lambda text: add_chat_message('LOKY', str(text), color='#dfe8ff'))
-    team_worker.error_ready.connect(lambda err: add_chat_message('LOKY', f'فشل تشغيل فريق الوكلاء: {err}', color='#ff9c9c'))
+    team_worker.result_ready.connect(lambda text: (add_chat_message('LOKY', str(text), color='#dfe8ff'),
+                                                   _announce_avatar_activity('task_completed')))
+    team_worker.error_ready.connect(lambda err: (add_chat_message('LOKY', f'فشل تشغيل فريق الوكلاء: {err}', color='#ff9c9c'),
+                                                 _announce_avatar_activity('task_failed')))
     team_worker.finished.connect(lambda: _TEAM_CHAT_WORKER.__setitem__('worker', None))
     team_worker.start()
 
@@ -5730,6 +5754,7 @@ def send_message():
     if _use_team:
         _launch_team_for_message(message)
         return
+    _announce_avatar_activity('thinking')
     # Local, low-confidence emotion cues drive subtle LUNA facial reactions only.
     # This is presentation state; it never changes permissions or model decisions.
     try:
