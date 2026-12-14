@@ -1833,13 +1833,11 @@ class ExtensionManager:
                     "source": preview.source_url,
                     "source_kind": item.source_kind,
                     "repository": f"claude-plugin/{preview.name}",
-                    "revision": "local",
-                    "commit_sha": None,
+                    "revision": preview.revision,
+                    "commit_sha": preview.commit_sha,
                     "installed_name": item.name,
                     "claude_plugin": preview.name,
                     "installed_at": datetime.now(timezone.utc).isoformat(),
-                    "source_revision": preview.revision,
-                    "source_commit_sha": preview.commit_sha,
                 }
                 (stage / ".veio-extension.json").write_text(
                     json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
