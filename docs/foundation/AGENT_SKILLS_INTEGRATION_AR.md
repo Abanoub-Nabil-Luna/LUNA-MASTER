@@ -89,6 +89,21 @@ The same preview-and-audit pipeline also accepts a local ZIP/.skill archive or a
 
 أضيف مشروع [HealthQuery](https://github.com/PaysanCorrezien/healthquery) إلى كتالوج المصادر كخيار اختياري، وليس كخادم موصول أو مثبت. المشروع MIT ويستخدم تطبيق Android مرافقًا ومزامنة إلى SQLite ذاتية الاستضافة ويوفر أدوات MCP للقراءة. يتطلب Docker وخادمًا خاصًا خلف HTTPS وضوابط وصول ونسخًا احتياطيًا. لا تفتح خادمًا غير مشفر للعامة ولا تمنحه بياناتك قبل مراجعة الإعدادات والأذونات. لم يتم ربط الهاتف أو نقل أي بيانات في هذا التغيير.
 
+## مهارات الحياة اليومية والمال والبريد
+
+أضيفت أربع مهارات VEIO-native إلى مركز المهارات:
+
+- `life-admin`: ترتيب الفواتير والمواعيد والتجديدات والأوراق والنماذج والمتابعات.
+- `personal-finance`: ميزانية شخصية ومراجعة الإنفاق وأهداف الادخار ومقارنة سيناريوهات سداد الديون.
+- `subscription-audit`: تحليل الاشتراكات والرسوم المتكررة والتجديدات وزيادات الأسعار.
+- `smart-inbox-triage`: فرز البريد العاجل والمهام والمعلومات والرسائل المشبوهة في ملخص واحد.
+
+تكيّف مهارات الميزانية والاشتراكات من مستودع [Open Accountant Skills](https://github.com/openaccountant/skills) بترخيص MIT، مع الاحتفاظ بملف الترخيص وإشعار المصدر والـcommit. تم إزالة استدعاءات Wilson والسكربتات وأي اعتماد على بنوك أو أدوات أمريكية بعينها. مهارة فرز البريد مكيّفة من [Community Agent Skills](https://github.com/Cutseven/community-agent-skills) بترخيص MIT، مع الاحتفاظ بإشعار الترخيص والمصدر.
+
+مهارة `life-admin` مكتوبة من VEIO بعد مراجعة مجال العمل في [LifeAdmin OS](https://github.com/wreggyy/life-admin-os-skill). README المصدر يعلن MIT، لكن شجرة المستودع التي تمت مراجعتها لم تتضمن ملف LICENSE مستقلًا؛ لذلك لم تُنسخ نصوص أو قوالب أو سكربتات من المصدر، وهو مدرج كمرجع بحثي فقط.
+
+لا تفترض المهارات وجود موصل بريد أو بنك أو تقويم. تستخدم فقط الأدوات الموصولة والمصرح بها فعليًا، وإلا تطلب من المستخدم مشاركة البيانات المطلوبة أو تقدم قالبًا يدويًا. لا ترسل بريدًا أو تؤرشفه أو تحذفه، ولا تلغي اشتراكًا أو تدفع فاتورة أو تحول أموالًا أو تحفظ بيانات مالية وشخصية دون موافقة صريحة. لا توجد توصيات استثمارية أو ضريبية أو قانونية داخل هذه المجموعة.
+
 ## Discovery, preferences and updates
 
 The Extensions Center searches public GitHub repositories through the Search API, then inspects the selected repository tree for files named SKILL.md. This is repository discovery, not an automatic trust decision: stars indicate popularity only, and every selected skill still goes through the same preview and security audit. GitHub's unauthenticated search rate limit may temporarily restrict searches.

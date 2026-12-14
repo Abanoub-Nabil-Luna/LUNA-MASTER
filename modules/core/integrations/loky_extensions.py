@@ -133,6 +133,20 @@ DEFAULT_CATALOGS = (
         "description": "مشروع مفتوح لمزامنة بيانات Android Health Connect إلى SQLite مستضافة ذاتيًا وتقديم ملخصات وبيانات للقراءة فقط عبر MCP. يحتاج تطبيق Android مرافقًا وDocker وخادم HTTPS خاصًا؛ ليس تكاملًا مفعّلًا تلقائيًا داخل VEIO.",
     },
     {
+        "name": "Open Accountant — Personal Finance Skills",
+        "kind": "personal_finance_skills",
+        "url": "https://github.com/openaccountant/skills",
+        "license": "MIT",
+        "description": "مجموعة مهارات للميزانية الشخصية ومراجعة الإنفاق والأهداف والديون والاشتراكات. تكييف VEIO يزيل أدوات Wilson والسكربتات والتوصيات الضريبية الخاصة بدولة بعينها.",
+    },
+    {
+        "name": "Community Agent Skills — Everyday Work",
+        "kind": "everyday_agent_skills",
+        "url": "https://github.com/Cutseven/community-agent-skills",
+        "license": "MIT",
+        "description": "مهارات يومية للبريد والاشتراكات والمهام والملفات والوجبات. تم تكييف فرز البريد فقط في هذه الدفعة؛ لا يتم تثبيت سكربتات أو أدوات خارجية تلقائيًا.",
+    },
+    {
         "name": "GitHub Native Read-only API",
         "kind": "github_native",
         "url": "https://github.com/github/github-mcp-server",
@@ -615,10 +629,13 @@ class ExtensionManager:
             "office": "productivity", "workflow": "productivity",
             "health": "wellness", "fitness": "wellness", "nutrition": "wellness",
             "sleep": "wellness", "mental-health": "wellness",
+            "finance": "finance", "money": "finance", "budget": "finance",
+            "personal-finance": "finance", "subscriptions": "finance",
+            "email": "communication", "inbox": "communication",
             "video": "media", "audio": "media", "image": "media",
         }
         key = aliases.get(key, key)
-        allowed = {"development", "design", "research", "productivity", "media", "wellness"}
+        allowed = {"development", "design", "research", "productivity", "media", "wellness", "finance", "communication"}
         if key in allowed:
             return key
         text = f"{name} {description}".casefold()

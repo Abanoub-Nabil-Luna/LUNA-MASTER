@@ -1022,6 +1022,7 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
         "github_native", "firecrawl", "outlook", "supabase_local", "slack", "atlassian",
         "discord", "telegram", "trello", "whatsapp",
         "todoist", "microsoft365", "spotify", "n8n", "health_connect",
+        "personal_finance_skills", "everyday_agent_skills",
     }
     assert expected <= set(by_kind)
     assert len(by_kind) == len(sources)
@@ -1060,6 +1061,12 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
     assert "SQLite" in by_kind["health_connect"]["description"]
     assert "HTTPS" in by_kind["health_connect"]["description"]
     assert by_kind["health_connect"]["url"] == "https://github.com/PaysanCorrezien/healthquery"
+    assert by_kind["personal_finance_skills"]["license"] == "MIT"
+    assert by_kind["personal_finance_skills"]["url"] == "https://github.com/openaccountant/skills"
+    assert "Wilson" in by_kind["personal_finance_skills"]["description"]
+    assert by_kind["everyday_agent_skills"]["license"] == "MIT"
+    assert by_kind["everyday_agent_skills"]["url"] == "https://github.com/Cutseven/community-agent-skills"
+    assert "لا يتم تثبيت سكربتات" in by_kind["everyday_agent_skills"]["description"]
 
 
 
