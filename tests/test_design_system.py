@@ -66,7 +66,7 @@ def test_composer_qss_reflects_focus():
 
 
 def test_system_theme_name_falls_back_without_qt():
-    assert UI.system_theme_name(None) in ('dark', 'light')
+    assert UI.system_theme_name(None) in ('violet_glass', 'glass_light')
 
 
 def test_mix_hex_and_readable_text():

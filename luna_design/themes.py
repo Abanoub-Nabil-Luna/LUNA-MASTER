@@ -1,37 +1,92 @@
-"""LUNA themes — the Jade identity plus accent presets.
+"""VEIO themes — four frosted-glass themes.
 
-Dark and light are designed separately (the light theme is not an inversion);
-each exposes the full role set from tokens.COLOR_ROLES. Accent presets replace
-the accent family only, so brand identity stays coherent across themes.
+  violet_glass (default): navy ground, violet surfaces, periwinkle interaction.
+  sky_glass:              frosted sky blue, cool translucent whites.
+  glass_light:            white frosted surfaces, light-grey hairlines.
+  classic_glass:          graphite surfaces with a jade undertone, carried over from the
+                          removed dark theme (jade accent; ice-cyan optional).
 
-Identity — LUNA Jade: a calm nocturnal workspace. Cool graphite surfaces with
-a faint green undertone in the dark, a cool mist ground in the light, and a
-single jade signal colour. No paper, no editorial serif, no warm-clay accents.
-
-Identity — Mono Ink (default): paper and ink. The light theme is white paper
-with black lines; the dark theme is black ink ground with white lines. Pure
-monochrome with no hue signal: status roles become ink weights, hard 2px
-rules replace soft coloured borders, and depth comes from shadows and motion
-instead of colour.
+Older themes (mono, dark, light, frost) were removed. Saved settings that still
+name them are mapped to the closest glass theme by LEGACY_THEME_ALIASES, so no
+user setting breaks. A few older accent hues (jade, rose, amber, violet) remain
+as optional accents.
 """
 from .tokens import contrast_ratio, mix_hex, readable_text
 
-# ---- accent presets ----------------------------------------------------
 ACCENT_PRESETS = {
-    'jade': {'base': '#2ebd94', 'strong': '#26a37f', 'dim_bg': '#0f2b22'},
+    'periwinkle': {'base': '#8f9bff', 'strong': '#6f7ce8', 'dim_bg': '#1d2250'},
     'ice': {'base': '#48d8f2', 'strong': '#0b8aa6', 'dim_bg': '#0e3d49'},
-    'azure': {'base': '#3d8bff', 'strong': '#2f74dd', 'dim_bg': '#12233c'},
+    'sky': {'base': '#2f8fdd', 'strong': '#1f74bd', 'dim_bg': '#cfe6fa'},
     'violet': {'base': '#8b7cf6', 'strong': '#6f5fd6', 'dim_bg': '#211a3d'},
+    'jade': {'base': '#2ebd94', 'strong': '#26a37f', 'dim_bg': '#0f2b22'},
     'rose': {'base': '#e85577', 'strong': '#c23d5d', 'dim_bg': '#331521'},
     'amber': {'base': '#d99a2b', 'strong': '#b37c1c', 'dim_bg': '#33260f'},
-    'ink': {'base': '#141414', 'strong': '#000000', 'dim_bg': '#ececec'},
-    'paper': {'base': '#fafafa', 'strong': '#ffffff', 'dim_bg': '#1a1a1a'},
+}
+DEFAULT_ACCENT = 'periwinkle'
+
+# Dark Violet Glass: navy ground, violet surfaces, periwinkle interaction.
+VIOLET_GLASS = {
+    'bg': '#0b1030',
+    'bg_elevated': '#11183f',
+    'surface': '#1a1f4d',
+    'surface_alt': '#232a5e',
+    'border': '#3a4180',
+    'border_strong': '#5560a8',
+    'text': '#eef0ff',
+    'text_secondary': '#c3c8ee',
+    'muted': '#9aa2d6',
+    'hover': '#262d63',
+    'selected': '#303878',
+    'success': '#6fe0b4', 'success_dim': '#12304a',
+    'warn': '#f0c46a', 'warn_dim': '#33291a',
+    'danger': '#ff8a9a', 'danger_dim': '#3a1a2e',
+    'code_bg': '#0e1438',
+    'code_head': '#1a2152',
 }
 
-DEFAULT_ACCENT = 'jade'
+# Sky Cyan Glass: frosted sky, cool translucent whites, soft blue shadows.
+SKY_GLASS = {
+    'bg': '#dcecfb',
+    'bg_elevated': '#eaf4fd',
+    'surface': '#f3f9ff',
+    'surface_alt': '#d3e6f8',
+    'border': '#b4d0ea',
+    'border_strong': '#8fb6da',
+    'text': '#10253d',
+    'text_secondary': '#2c4560',
+    'muted': '#455f7b',
+    'hover': '#cfe3f6',
+    'selected': '#bcd9f2',
+    'success': '#12795a', 'success_dim': '#d6f1e7',
+    'warn': '#8a5b06', 'warn_dim': '#f8edd2',
+    'danger': '#b83a3a', 'danger_dim': '#f9dede',
+    'code_bg': '#e4f0fb',
+    'code_head': '#d3e6f8',
+}
 
-# ---- theme presets ------------------------------------------------------
-DARK = {
+# Glass Light: white frosted surfaces, light-grey hairlines, quiet shadows.
+GLASS_LIGHT = {
+    'bg': '#f4f5f8',
+    'bg_elevated': '#ffffff',
+    'surface': '#ffffff',
+    'surface_alt': '#eceef3',
+    'border': '#d9dce4',
+    'border_strong': '#bfc4d0',
+    'text': '#171a24',
+    'text_secondary': '#3d4352',
+    'muted': '#656c7e',
+    'hover': '#e8eaf0',
+    'selected': '#dde1f5',
+    'success': '#157f54', 'success_dim': '#dcf2e6',
+    'warn': '#96660a', 'warn_dim': '#faf0d6',
+    'danger': '#c23b33', 'danger_dim': '#fae2e0',
+    'code_bg': '#eff1f6',
+    'code_head': '#e4e7ee',
+}
+
+# Classic Glass: colours carried over from the removed dark theme (graphite
+# surfaces with a faint green undertone) and its jade accent.
+CLASSIC_GLASS = {
     'bg': '#0f1312',
     'bg_elevated': '#131917',
     'surface': '#19211e',
@@ -40,7 +95,7 @@ DARK = {
     'border_strong': '#3b4842',
     'text': '#e9edeb',
     'text_secondary': '#b3bfba',
-    'muted': '#7d8c85',
+    'muted': '#8a9992',
     'hover': '#242f2a',
     'selected': '#1d332b',
     'success': '#3fd69b', 'success_dim': '#0e2c20',
@@ -50,139 +105,52 @@ DARK = {
     'code_head': '#202a26',
 }
 
-LIGHT = {
-    'bg': '#f1f4f3',
-    'bg_elevated': '#ffffff',
-    'surface': '#ffffff',
-    'surface_alt': '#e7ece9',
-    'border': '#d7ded9',
-    'border_strong': '#c1ccc5',
-    'text': '#151b18',
-    'text_secondary': '#3e4a44',
-    'muted': '#67766e',
-    'hover': '#e2e9e5',
-    'selected': '#d3e9df',
-    'success': '#157f54', 'success_dim': '#dcf2e6',
-    'warn': '#96660a', 'warn_dim': '#faf0d6',
-    'danger': '#c23b33', 'danger_dim': '#fae2e0',
-    'code_bg': '#edf1ef',
-    'code_head': '#e1e8e4',
-}
+LIGHT_THEMES = frozenset({'sky_glass', 'glass_light'})
 
-# ---- AYO Frost / Ice Glass (extracted from the approved reference design) ----
-FROST = {
-    'bg': '#eefdfb',
-    'bg_elevated': '#f7fefd',
-    'surface': '#fbfefd',
-    'surface_alt': '#e4fbfa',
-    'border': '#d6e2dd',
-    'border_strong': '#bfd6cf',
-    'text': '#45555c',
-    'text_secondary': '#56686f',
-    'muted': '#62767d',
-    'hover': '#ddf6f4',
-    'selected': '#c9f4f2',
-    'success': '#1f9d82', 'success_dim': '#d8f3ea',
-    'warn': '#b7791f', 'warn_dim': '#f7ecd4',
-    'danger': '#d9534f', 'danger_dim': '#fae2e1',
-    'code_bg': '#e9f9f7',
-    'code_head': '#dff4f2',
-}
+THEME_NAMES = ('violet_glass', 'sky_glass', 'glass_light', 'classic_glass', 'system')
+THEME_LABELS = {'violet_glass': 'زجاج بنفسجي داكن', 'sky_glass': 'زجاج سماوي',
+                'glass_light': 'زجاج فاتح', 'classic_glass': 'زجاج كلاسيكي', 'system': 'حسب النظام'}
+ACCENT_LABELS = {'periwinkle': 'بنفسجي مزرق', 'sky': 'سماوي', 'violet': 'بنفسجي',
+                 'jade': 'ياقوتي', 'ice': 'ثلجي', 'rose': 'وردي', 'amber': 'عنبري'}
+THEME_DEFAULT_ACCENT = {'violet_glass': 'periwinkle', 'sky_glass': 'sky',
+                        'glass_light': 'periwinkle', 'classic_glass': 'jade'}
 
-FROST_DARK = {
-    'bg': '#0a1417',
-    'bg_elevated': '#0d1a1d',
-    'surface': '#102124',
-    'surface_alt': '#142a2e',
-    'border': '#1e3438',
-    'border_strong': '#2a464b',
-    'text': '#e6f6f4',
-    'text_secondary': '#aec6cb',
-    'muted': '#8fa7ad',
-    'hover': '#142b2f',
-    'selected': '#12333a',
-    'success': '#89ffea', 'success_dim': '#0d2e2b',
-    'warn': '#fbbf24', 'warn_dim': '#2e2410',
-    'danger': '#fb7185', 'danger_dim': '#34141f',
-    'code_bg': '#0e2023',
-    'code_head': '#142a2e',
-}
-
-# ---- Mono Ink identity: paper-and-ink (light) and ink-and-paper (dark) ----
-# Pure monochrome: white ground with black lines, black ground with white
-# lines. No hue signal; status roles become ink weights.
-MONO_LIGHT = {
-    'bg': '#ffffff',
-    'bg_elevated': '#ffffff',
-    'surface': '#ffffff',
-    'surface_alt': '#f4f4f4',
-    'border': '#141414',
-    'border_strong': '#000000',
-    'text': '#0a0a0a',
-    'text_secondary': '#3f3f3f',
-    'muted': '#6b6b6b',
-    'hover': '#f2f2f2',
-    'selected': '#e9e9e9',
-    'success': '#1a1a1a', 'success_dim': '#ececec',
-    'warn': '#3d3d3d', 'warn_dim': '#f2f2f2',
-    'danger': '#000000', 'danger_dim': '#e6e6e6',
-    'code_bg': '#f7f7f7',
-    'code_head': '#ededed',
-}
-
-MONO_DARK = {
-    'bg': '#0a0a0a',
-    'bg_elevated': '#111111',
-    'surface': '#151515',
-    'surface_alt': '#1d1d1d',
-    'border': '#5c5c5c',
-    'border_strong': '#f5f5f5',
-    'text': '#fafafa',
-    'text_secondary': '#c4c4c4',
-    'muted': '#8f8f8f',
-    'hover': '#1f1f1f',
-    'selected': '#282828',
-    'success': '#fafafa', 'success_dim': '#1f1f1f',
-    'warn': '#bfbfbf', 'warn_dim': '#242424',
-    'danger': '#ffffff', 'danger_dim': '#2a2a2a',
-    'code_bg': '#131313',
-    'code_head': '#1d1d1d',
-}
-
-THEME_NAMES = ('mono_dark', 'mono_light', 'dark', 'light', 'system', 'frost', 'frost_dark')
-THEME_LABELS = {'mono_dark': 'أسود نقي', 'mono_light': 'أبيض نقي', 'dark': 'داكن',
-                'light': 'فاتح', 'system': 'حسب النظام',
-                'frost': 'ثلجي فاتح', 'frost_dark': 'ثلجي داكن'}
-ACCENT_LABELS = {'ink': 'حبر', 'paper': 'ورق', 'jade': 'ياقوتي', 'ice': 'ثلجي',
-                 'azure': 'أزرق ليلي', 'violet': 'بنفسجي', 'rose': 'وردي', 'amber': 'عنبري'}
-
-# Each frost theme defaults to the ice-cyan accent of the reference design.
-THEME_DEFAULT_ACCENT = {'frost': 'ice', 'frost_dark': 'ice',
-                        'mono_light': 'ink', 'mono_dark': 'paper'}
-
-DEFAULT_THEME = 'mono_dark'
+DEFAULT_THEME = 'violet_glass'
 ALL_THEME_KEYS = THEME_NAMES
+
+LEGACY_THEME_ALIASES = {
+    'dark': 'classic_glass', 'frost_dark': 'classic_glass', 'mono_dark': 'violet_glass',
+    'light': 'glass_light', 'mono_light': 'glass_light',
+    'frost': 'sky_glass',
+}
+
+
+def normalize_theme(name: str | None) -> str:
+    """Map any (possibly legacy or unknown) theme name to a valid glass theme."""
+    name = str(name or '')
+    if name in THEME_DEFAULT_ACCENT:
+        return name
+    return LEGACY_THEME_ALIASES.get(name, DEFAULT_THEME)
 
 
 def build_theme(name: str = DEFAULT_THEME, accent: str | None = None) -> dict:
-    """Materialise a full role palette for `name` (system resolves elsewhere) and `accent`."""
-    base = {'dark': DARK, 'light': LIGHT, 'frost': FROST, 'frost_dark': FROST_DARK,
-            'mono_light': MONO_LIGHT, 'mono_dark': MONO_DARK}.get(name, DARK)
+    """Materialise a full role palette for `name` and `accent`."""
+    name = normalize_theme(name)
+    base = {'violet_glass': VIOLET_GLASS, 'sky_glass': SKY_GLASS,
+            'glass_light': GLASS_LIGHT, 'classic_glass': CLASSIC_GLASS}[name]
     if accent is None or accent not in ACCENT_PRESETS:
-        accent = THEME_DEFAULT_ACCENT.get(name, DEFAULT_ACCENT)
+        accent = THEME_DEFAULT_ACCENT[name]
     accent_def = ACCENT_PRESETS[accent]
     theme = dict(base)
 
-    dark = name not in ('light', 'frost', 'mono_light')
-    ink = DARK['bg'] if dark else LIGHT['text']
+    dark = name not in LIGHT_THEMES
+    ink = VIOLET_GLASS['bg'] if dark else GLASS_LIGHT['text']
     if dark:
         theme['accent'] = accent_def['base']
         theme['accent_strong'] = accent_def['strong']
         theme['accent_dim'] = accent_def['dim_bg']
     else:
-        # Frost keeps the reference's electric cyan untouched; other light themes
-        # get the usual darkening for legibility on bright surfaces.
-        keep_pure = (name in ('frost', 'mono_light'))
+        keep_pure = (name == 'sky_glass' and accent == 'sky')
         theme['accent'] = accent_def['base'] if keep_pure else mix_hex(accent_def['base'], '#000000', 0.12)
         theme['accent_strong'] = accent_def['strong']
         theme['accent_dim'] = accent_def['dim_bg'] if keep_pure else mix_hex(accent_def['dim_bg'], '#ffffff', 0.82)
@@ -201,14 +169,11 @@ def palette(name: str = DEFAULT_THEME, accent: str | None = None) -> dict:
 
 
 def system_theme_name(app=None) -> str:
-    """Resolve the OS colour scheme ('light' or 'dark'); falls back to dark.
-
-    `app` may be a QApplication/QGuiApplication instance; safe to call without Qt.
-    """
+    """Resolve the OS colour scheme to a glass theme; falls back to violet_glass."""
     try:
         from PySide6.QtGui import QGuiApplication
         instance = app if app is not None else QGuiApplication.instance()
         scheme = instance.styleHints().colorScheme()
-        return 'light' if 'Light' in str(scheme) else 'dark'
+        return 'glass_light' if 'Light' in str(scheme) else 'violet_glass'
     except Exception:
-        return 'dark'
+        return 'violet_glass'

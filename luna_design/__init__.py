@@ -9,7 +9,7 @@ Public API used by main.py and lok_ui_kit:
 from . import tokens
 from .qss import (FONT_SCALE_MAX, FONT_SCALE_MIN, clamp_font_scale,
                   command_palette_qss, composer_qss, menu_qss, window_qss)
-from .themes import (ACCENT_LABELS, ACCENT_PRESETS, ALL_THEME_KEYS,
+from .themes import (normalize_theme, ACCENT_LABELS, ACCENT_PRESETS, ALL_THEME_KEYS,
                      DEFAULT_ACCENT, DEFAULT_THEME, THEME_DEFAULT_ACCENT,
                      THEME_LABELS, THEME_NAMES)
 from .themes import build_theme, palette as _theme_palette
@@ -48,8 +48,7 @@ def set_theme(name: str = DEFAULT_THEME, accent: str | None = None,
 
     `font_scale=None` keeps the current text-size scale (1.0 = default size).
     """
-    if name not in THEME_NAMES:
-        name = DEFAULT_THEME
+    name = normalize_theme(name)
     if accent not in ACCENT_PRESETS:
         accent = THEME_DEFAULT_ACCENT.get(name, DEFAULT_ACCENT)
     if font_scale is not None:

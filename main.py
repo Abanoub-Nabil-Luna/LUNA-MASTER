@@ -386,7 +386,7 @@ from veio_extensions_center import open_extensions_dialog  # إدارة مهار
 from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
 from luna_holographic_control_room import HolographicControlRoom
 from luna_avatar_performance import resolve_profile
-from agent_task_lifecycle import AgentTaskLifecycle, compose_computer_agent_fail_reason
+from agent_task_lifecycle import AgentTaskLifecycle
 from veio_background_jobs import AgentJobRegistry, AgentJobError, JobResult
 
 # ============================================================
@@ -1049,7 +1049,8 @@ UI.set_theme(PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME),
 app.setStyleSheet(UI.WINDOW_QSS)
 
 # Frosted Glass — acrylic/blur حقيقي على Windows (يتوقف بـ VEIO_GLASS=0؛ LUNA_GLASS اسم قديم مدعوم).
-GLASS_DARK = UI.theme_name() != 'light'
+from luna_design.themes import LIGHT_THEMES as UI_LIGHT_THEMES
+GLASS_DARK = UI.theme_name() not in UI_LIGHT_THEMES
 GLASS_MODE = _glass.apply(window, GLASS_DARK, UI.palette()['bg'])
 if GLASS_MODE:
     window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], GLASS_DARK))
@@ -1208,7 +1209,8 @@ for _accent_key, _accent_label in UI.ACCENT_LABELS.items():
     _accent_actions[_accent_key] = _accent_action
 
 def _active_theme_mode():
-    return PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME)
+    _mode = PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME)
+    return _mode if _mode == 'system' else UI.normalize_theme(_mode)
 
 def _active_accent_name():
     return PARTIAL_FEATURES.state.get('accent', getattr(UI, 'DEFAULT_ACCENT', None))
@@ -1269,10 +1271,6 @@ def sync_theme_action_states():
 def apply_luna_theme(mode=None, accent=None):
     """Apply and persist the appearance (theme + accent) with a soft transition."""
     changed = False
-    # AYO Frost themes default to the ice-cyan accent of the reference design
-    # unless the user already picked a different accent on purpose.
-    if mode in ('frost', 'frost_dark') and accent is None and _active_accent_name() in (None, 'jade'):
-        accent = 'ice'
     if mode and mode != _active_theme_mode():
         PARTIAL_FEATURES.state['theme'] = mode; changed = True
     if accent and accent != _active_accent_name():
@@ -1283,7 +1281,7 @@ def apply_luna_theme(mode=None, accent=None):
     UI.set_theme(_resolve_theme_name(), _active_accent_name())
     app.setStyleSheet(UI.WINDOW_QSS)
     if GLASS_MODE:
-        _glass_dark = UI.theme_name() not in ('light', 'frost')
+        _glass_dark = UI.theme_name() not in UI_LIGHT_THEMES
         window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], _glass_dark))
         _glass.refresh(window, _glass_dark, UI.palette()['bg'])
     hamburger_menu.setStyleSheet(UI.MENU_QSS)
@@ -3567,7 +3565,7 @@ def _launch_computer_agent(task):
             AGENT_TASK_LIFECYCLE.cancel(lifecycle_id)
             _set_avatar_verified_task_state('expired', lifecycle_id)
         else:
-            AGENT_TASK_LIFECYCLE.fail(lifecycle_id, compose_computer_agent_fail_reason(outcome))
+            AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ComputerAgentIncomplete')
             _set_avatar_verified_task_state('failed', lifecycle_id)
 
     def _computer_agent_result(text, lifecycle_id=task_id):
@@ -5658,27 +5656,6 @@ def send_message():
             ok, answer = FormatConverter.convert(source_path, target_format)
         LOK.audit('file_conversion', {'source': source_path, 'target_format': target_format, 'ok': ok})
         add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
-    diff_match = re.match(r'^(?:قارن|قارن بين)\s+(.+?)\s+(?:و|مع)\s+(.+)$', message.strip(), re.I)
-    if diff_match:
-        from loky_document_diff import compare_documents, format_diff_report, DocumentDiffError
-        old_path = diff_match.group(1).strip().strip('"')
-        new_path = diff_match.group(2).strip().strip('"')
-        if LOK.emergency_stopped:
-            answer = 'أوقف الطوارئ أولًا قبل أي عملية ملفات.'
-        else:
-            try:
-                report = compare_documents(old_path, new_path, ocr_enabled=CAPABILITIES.enabled('ocr'))
-                answer = format_diff_report(report)
-                LOK.audit('document_diff', {
-                    'same': bool(report.get('same')),
-                    'added': int(report.get('added', 0)),
-                    'removed': int(report.get('removed', 0)),
-                })
-            except DocumentDiffError as error:
-                answer = str(error)
-            except Exception as error:
-                answer = f'تعذر مقارنة الإصدارين: {type(error).__name__}: {error}'
-        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
     if message.strip() in ('اقرأ الشاشة', 'اقرا الشاشة', 'حلل الشاشة'):
         if LOK.emergency_stopped or not CAPABILITIES.enabled('screen_understanding') or not CAPABILITIES.enabled('ocr'):
             answer = 'فعّل مهارة فهم الشاشة وOCR من مركز المهارات أولًا، وثبّت متطلباتهما الاختيارية.'
@@ -7332,8 +7309,9 @@ def _build_palette_commands():
         dict(section='أوامر', label='تكبير الخط', hint='Ctrl+=', run=lambda: bump_font_scale(+1)),
         dict(section='أوامر', label='تصغير الخط', hint='Ctrl+-', run=lambda: bump_font_scale(-1)),
         dict(section='أوامر', label='إعادة حجم الخط الافتراضي', hint='Ctrl+0', run=lambda: bump_font_scale(0)),
-        dict(section='المظهر', label='الثيم الداكن', run=lambda: apply_luna_theme(mode='dark')),
-        dict(section='المظهر', label='الثيم الفاتح', run=lambda: apply_luna_theme(mode='light')),
+        dict(section='المظهر', label='زجاج بنفسجي داكن', run=lambda: apply_luna_theme(mode='violet_glass')),
+        dict(section='المظهر', label='زجاج فاتح', run=lambda: apply_luna_theme(mode='glass_light')),
+        dict(section='المظهر', label='زجاج سماوي', run=lambda: apply_luna_theme(mode='sky_glass')),
         dict(section='المظهر', label='حسب النظام', run=lambda: apply_luna_theme(mode='system')),
         dict(section='المظهر', label='تبديل الاتجاه RTL/EN', run=lambda: apply_layout_direction()),
     ]
