@@ -1805,6 +1805,16 @@ mic_button = QPushButton('🎙'); mic_button.setFixedSize(36, 36); mic_button.se
 continuous_button = QPushButton('∞'); continuous_button.setFixedSize(36, 36); continuous_button.setToolTip('تشغيل أو إيقاف الاستماع المستمر')
 for _b in (attach_button, study_tools_button, mic_button, continuous_button):
     _b.setObjectName('iconBtn'); _b.setCursor(Qt.PointingHandCursor)
+# Memory/Team: خياران صغيران بجانب بعضهما أسفل صندوق الكتابة — يخصان الرسالة الحالية فقط
+# ولا يغيّران أي إعداد عام. الحالة المنطقية في modules/services/composer_toggles.py.
+memory_toggle_button = QPushButton('🧠'); memory_toggle_button.setFixedSize(36, 36)
+memory_toggle_button.setObjectName('iconBtn'); memory_toggle_button.setCursor(Qt.PointingHandCursor)
+memory_toggle_button.setCheckable(True)
+memory_toggle_button.setToolTip('Memory: استخدام الذاكرة العامة لهذه الرسالة فقط (اضغط للخيارات)')
+team_toggle_button = QPushButton('👥'); team_toggle_button.setFixedSize(36, 36)
+team_toggle_button.setObjectName('iconBtn'); team_toggle_button.setCursor(Qt.PointingHandCursor)
+team_toggle_button.setCheckable(True)
+team_toggle_button.setToolTip('Team: تخطيط فريق وكلاء لهذه المهمة فقط (اضغط للتفاصيل)')
 send_button = QPushButton('↑'); send_button.setObjectName('send'); send_button.setFixedSize(36, 36)
 send_button.setToolTip('إرسال'); send_button.setCursor(Qt.PointingHandCursor)
 provider_selector = QToolButton()
@@ -1817,6 +1827,7 @@ provider_selector.setToolTip('اختيار نموذج الذكاء الاصطن�
 provider_menu = QMenu(provider_selector)
 provider_selector.setMenu(provider_menu)
 input_row.addWidget(attach_button, 0, Qt.AlignBottom); input_row.addWidget(study_tools_button, 0, Qt.AlignBottom); input_row.addWidget(message_input, 1)
+input_row.addWidget(memory_toggle_button, 0, Qt.AlignBottom); input_row.addWidget(team_toggle_button, 0, Qt.AlignBottom)
 input_row.addWidget(mic_button, 0, Qt.AlignBottom); input_row.addWidget(continuous_button, 0, Qt.AlignBottom); input_row.addWidget(provider_selector, 0, Qt.AlignBottom); input_row.addWidget(send_button, 0, Qt.AlignBottom)
 
 
@@ -1828,6 +1839,94 @@ def refresh_provider_selector():
     provider_selector.setIcon(QIcon())
     provider_selector.setToolTip(f"المزود الحالي: {current_label} — اضغط للتغيير")
     sync_dashboard_api_status()
+
+
+# --- Memory/Team لكل رسالة: حالة منطقية صغيرة + لوحتا معلومات صغيرتان ---
+from modules.services.composer_toggles import (ComposerToggles as _ComposerToggles,
+                                               count_ready_providers as _count_ready_providers,
+                                               team_popup_note as _team_popup_note)
+COMPOSER_TOGGLES = _ComposerToggles()
+
+
+def _memory_preview_hits():
+    """معاينة محلية لما سيُسترجع للنص الحالي — بحث محلي فقط بلا شبكة."""
+    try:
+        if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+            return [], 'وضع الخصوصية الخاص يمنع استرجاع الذاكرة لهذه الرسالة.'
+        query = message_input.toPlainText().strip()[:200]
+        if not query:
+            return [], 'اكتب رسالتك أولًا لتظهر معاينة ما سيُسترجع من الذاكرة العامة.'
+        hits = []
+        try:
+            hits = HUB.context_for(query, limit=3) or []
+        except Exception:
+            hits = []
+        if MEMORY_PLUS is not None:
+            try:
+                _plus = MEMORY_PLUS.context_block(query, limit=3)
+                if _plus:
+                    hits.append(_plus[:600])
+            except Exception:
+                pass
+        return hits[:4], None
+    except Exception as _preview_error:
+        return [], f'تعذرت معاينة الذاكرة: {type(_preview_error).__name__}'
+
+
+def show_memory_popup():
+    """لوحة Memory الصغيرة: حالة هذه الرسالة وما سيُسترجع — بلا حذف وبلا تجاوز للموافقات."""
+    state_text = {
+        True: 'ذاكرة هذه الرسالة: مفعّلة لهذه الرسالة فقط',
+        False: 'ذاكرة هذه الرسالة: معطّلة لهذه الرسالة فقط (لا حذف لأي بيانات)',
+    }[COMPOSER_TOGGLES.memory_override is not False]
+    menu = QMenu(memory_toggle_button)
+    state_action = menu.addAction(state_text)
+    state_action.setEnabled(False)
+    hits, warning = _memory_preview_hits()
+    if warning:
+        warn_action = menu.addAction('⚠ ' + warning)
+        warn_action.setEnabled(False)
+    elif hits:
+        preview_action = menu.addAction('سيُسترجع من الذاكرة العامة (معاينة محلية):')
+        preview_action.setEnabled(False)
+        for hit in hits:
+            row = menu.addAction('• ' + str(hit).strip().replace('\n', ' ')[:120])
+            row.setEnabled(False)
+    else:
+        none_action = menu.addAction('لا توجد معلومات سابقة مطابقة لهذه الرسالة.')
+        none_action.setEnabled(False)
+    menu.exec(memory_toggle_button.mapToGlobal(memory_toggle_button.rect().bottomLeft()))
+
+
+def _ready_provider_count():
+    try:
+        ollama_ready = MODEL_ROUTER._is_local_ollama_endpoint(MODEL_ROUTER._endpoint_for('ollama'))
+    except Exception:
+        ollama_ready = False
+    return _count_ready_providers(MODEL_ROUTER.KEY_ENVS, ollama_ready=ollama_ready)
+
+
+def show_team_popup():
+    """لوحة Team الصغيرة: حالة هذه المهمة وعدد المزودين المُهيأين فعلًا — بلا وعود زائفة."""
+    menu = QMenu(team_toggle_button)
+    state_text = ('فريق الوكلاء: مفعّل لهذه الرسالة فقط — تقسيم تلقائي للخطة ثم موافقة صريحة قبل التشغيل'
+                  if team_toggle_button.isChecked()
+                  else 'فريق الوكلاء: غير مفعّل — الرسالة العادية تستخدم المزود المختار فقط')
+    state_action = menu.addAction(state_text)
+    state_action.setEnabled(False)
+    note = menu.addAction('ℹ ' + _team_popup_note(_ready_provider_count()))
+    note.setEnabled(False)
+    cost_action = menu.addAction('التخطيط يستهلك نداء نموذجًا واحدًا؛ تشغيل الفريق يستهلك نداءات أكبر ويطلب تأكيدك أولًا.')
+    cost_action.setEnabled(False)
+    menu.exec(team_toggle_button.mapToGlobal(team_toggle_button.rect().bottomLeft()))
+
+
+memory_toggle_button.toggled.connect(lambda on: COMPOSER_TOGGLES.set_memory(bool(on)))
+team_toggle_button.toggled.connect(lambda on: COMPOSER_TOGGLES.set_team(bool(on)))
+memory_toggle_button.clicked.connect(lambda: show_memory_popup())
+team_toggle_button.clicked.connect(lambda: show_team_popup())
+# الحالة الابتدائية: نفس إعداد المستخدم العام — الزر يعيد هذه الحالة بعد كل إرسال.
+memory_toggle_button.setChecked(bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False)))
 
 
 def select_chat_provider(provider):
@@ -3864,7 +3963,7 @@ def _launch_council(task):
     return True
 
 
-def _launch_tool_agent(task, mode_decision=None):
+def _launch_tool_agent(task, mode_decision=None, team_requested=False):
     global tool_agent_worker
     if tool_agent_worker is not None and tool_agent_worker.isRunning():
         add_chat_message('LOKY', 'فيه مهمة وكيل شغالة بالفعل.', '#ffcc66'); return False
@@ -3879,6 +3978,15 @@ def _launch_tool_agent(task, mode_decision=None):
             f"\n\n[LUNA AUTO MODE: {mode_decision.label_ar}]\n"
             + str(mode_decision.guidance or "")
             + "\nهذا اختيار أسلوب/مسار للمهمة فقط؛ لا يمنح أي صلاحية إضافية."
+        )
+    if team_requested:
+        # زر Team للرسالة الحالية فقط: توجيه مسار لا يمنح أي صلاحية إضافية،
+        # والتشغيل الفعلي يبقى خلف موافقة run_luna_agent_team الصريحة.
+        context += (
+            "\n\n[TEAM MODE: طلب المستخدم فريق وكلاء لهذه المهمة فقط.]\n"
+            "استخدم plan_luna_agent_team لتقسيم المهمة إلى فريق مسودة بأدوار مناسبة،"
+            " واعرض الخطة على المستخدم، ثم شغّل run_luna_agent_team فقط بعد موافقته الصريحة.\n"
+            "لا تكرر نفس السؤال لكل وكيل؛ لكل دور مهمة وسياق محدد."
         )
     browser_study_task = (
         (mode_decision is not None and mode_decision.mode == 'study')
@@ -5309,6 +5417,10 @@ def send_message():
     message = normalize_input(message_input.toPlainText().strip())   # اسم LUNA الجديد يُحوّل داخليًا للأوامر القديمة دون تغيير المحركات
     if not message and not attachments_ref(): return
     if worker is not None and worker.isRunning(): return
+    # Memory/Team للرسالة الحالية فقط: تُقرأ مرة واحدة هنا ثم يُعاد الزران لحالتهما الافتراضية.
+    _msg_memory, _msg_team = COMPOSER_TOGGLES.consume()
+    memory_toggle_button.setChecked(bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False)))
+    team_toggle_button.setChecked(False)
     # Local, low-confidence emotion cues drive subtle LUNA facial reactions only.
     # This is presentation state; it never changes permissions or model decisions.
     try:
@@ -5854,8 +5966,10 @@ def send_message():
                 LOK.audit('computer_command', {'command': message[:300], 'result': str(result)[:500]})
                 add_chat_message('LOKY', str(result), '#00d9ff'); speak_text(str(result)); return
     # Automatic capability orchestration: explicit task requests are delegated to ToolAgent.
-    # Ordinary chat remains on the normal conversation path.
-    if should_route_to_agent(message, has_attachments=bool(attachments_ref())) or mode_decision.requires_agent:
+    # Ordinary chat remains on the normal conversation path. Team mode for this
+    # message forces the agent path; execution still needs the team-run approval.
+    if (_msg_team or should_route_to_agent(message, has_attachments=bool(attachments_ref()))
+            or mode_decision.requires_agent):
         if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
             add_chat_message('LOKY', 'وضع الخصوصية الخاص يمنع تشغيل الوكيل السحابي. أقدر أنفّذ الأوامر المحلية المتاحة فقط.', '#ffcc66')
             finish_attached_files()
@@ -5868,14 +5982,15 @@ def send_message():
             if _complexity == 'complex' and COUNCIL_HINT_RE.search(message) and _launch_council(full_message):
                 finish_attached_files()
                 return
-        _launch_tool_agent(full_message, mode_decision=mode_decision)
+        _launch_tool_agent(full_message, mode_decision=mode_decision, team_requested=_msg_team)
         finish_attached_files()
         return
 
     if PARTIAL_FEATURES.state.get('privacy_mode') != 'private' and message.strip():
         try:
             memory_context = ''
-            if PARTIAL_FEATURES.state.get('memory_auto_consent', False):
+            if _ComposerToggles.memory_enabled(
+                    _msg_memory, PARTIAL_FEATURES.state.get('memory_auto_consent', False)):
                 memory_context = HUB.context_for(message, limit=3)
                 if MEMORY_PLUS is not None:
                     _plus_context = MEMORY_PLUS.context_block(message, limit=3)

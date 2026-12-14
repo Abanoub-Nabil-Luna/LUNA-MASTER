@@ -93,7 +93,10 @@ def test_voice_settings_do_not_store_audio_samples_or_enable_automatic_memory():
     assert "memory_auto_consent" in main_source
     assert "setChecked(bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False)))" in main_source
     assert "MEMORY_PLUS.observe(message, source='chat')" in main_source
-    assert "if PARTIAL_FEATURES.state.get('memory_auto_consent', False):" in main_source
+    # خيار الذاكرة لكل رسالة: الافتراضي يبقى إعداد المستخدم نفسه، والإلغاء للرسالة
+    # الواحدة فقط ولا يحذف بيانات ولا يتجاوز الموافقات (composer_toggles).
+    assert "_ComposerToggles.memory_enabled(" in main_source
+    assert "PARTIAL_FEATURES.state.get('memory_auto_consent', False))" in main_source
     assert "persona_guidance(PARTIAL_FEATURES.state)" in main_source
 
 
