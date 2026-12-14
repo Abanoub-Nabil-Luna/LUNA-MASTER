@@ -60,3 +60,15 @@ def test_local_build_checks_python_version_and_propagates_failures():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "build_veio.bat" in readme
     assert "VEIO-Windows-x64.zip.sha256" in readme
+
+
+
+def test_local_build_explains_optional_webengine_fallback():
+    script = (ROOT / "build_veio.bat").read_text(encoding="utf-8")
+    assert "PySide6.QtWebEngineCore" in script
+    assert "PySide6.QtWebEngineWidgets" in script
+    assert "--optional-package pyside6-webengine" in script
+    assert "exit /b 1" in script
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "PySide6-WebEngine" in readme
+    assert "Qt الخفيف" in readme
