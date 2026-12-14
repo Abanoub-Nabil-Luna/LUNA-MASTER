@@ -143,7 +143,7 @@ def test_startup_import_dependencies_are_core():
         "numpy",
     } <= ir.CORE
     main = (ROOT / "main.py").read_text(encoding="utf-8")
-    assert "import psutil" in main
+    assert "psutil" in main.splitlines()[1]
     assert "import sounddevice as sd" in main
     assert "from dotenv import load_dotenv" in main
     assert "from groq import Groq" in main
