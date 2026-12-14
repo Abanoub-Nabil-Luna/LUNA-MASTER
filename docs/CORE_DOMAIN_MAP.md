@@ -84,7 +84,7 @@
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_command_risk` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
-## providers (9 وحدة) — منقول بالكامل (9/9)
+## providers (10 وحدة) — منقول بالكامل (10/10)
 
 - `lok_model_router` — مستورد من خارج core: 7
 - `lok_web` — مستورد من خارج core: 13
@@ -95,6 +95,7 @@
 - `loky_mode_router` — مستورد من خارج core: 4
 - `loky_providers` — مستورد من خارج core: 3
 - `loky_v5_auto_router` — مستورد من خارج core: 5
+- `provider_registry` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## foundation (19 وحدة) — منقول بالكامل (19/19)
 
@@ -167,7 +168,7 @@
 
 - `loky_extensions` — مستورد من خارج core: 2
 - `loky_file_relations` — مستورد من خارج core: 2
-- `loky_link` — مستورد من خارج core: 3
+- `loky_link` — مستورد من خارج core: 5
 - `loky_office_com` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_office_package` — مستورد من خارج core: 2
 - `loky_plugin_runtime` — مستورد من خارج core: 4

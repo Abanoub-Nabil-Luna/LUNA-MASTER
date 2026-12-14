@@ -6,9 +6,13 @@ ROUTER = (Path(__file__).resolve().parents[1] / 'modules' / 'core' / 'providers'
 MEDIA = (Path(__file__).resolve().parents[1] / 'modules' / 'study' / 'loky_media_study_tools.py').read_text(encoding='utf-8')
 
 
+REGISTRY = (Path(__file__).resolve().parents[1] / 'modules' / 'core' / 'providers' / 'provider_registry.py').read_text(encoding='utf-8')
+
+
 def test_current_groq_model_and_gemini_model_are_configured():
-    assert '"groq": ("openai/gpt-oss-20b"' in ROUTER
-    assert '"gemini": ("gemini-3.8-flash"' in ROUTER
+    # مصدر الحقيقة انتقل إلى سجل المزودين المشترك (provider_registry).
+    assert '"openai/gpt-oss-20b", "https://api.groq.com/openai/v1"' in REGISTRY
+    assert '"gemini-3.8-flash", "https://generativelanguage.googleapis.com/v1beta"' in REGISTRY
     assert 'MODEL_ROUTER.complete_with_info' in SRC
 
 

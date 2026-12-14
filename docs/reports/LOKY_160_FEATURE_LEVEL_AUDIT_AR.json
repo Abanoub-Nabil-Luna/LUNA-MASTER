@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-14T00:11:13.819781+00:00",
+  "generated_at_utc": "2026-12-14T13:11:51.047087+00:00",
   "method_ar": "لكل ميزة من الكتالوج: وحدة تنفيذ فعلية (بمعرّفها أو توصيل مجموعتها)، عدد تعريفاتها، تمرين وظيفي في ملفات الأدلة يشغّلها ويؤكد نجاحها وفشلها، روابط استيراد تشغيلية، إشارات صلاحيات، ووحدات مشتركة. الحالة محافظة: implemented_needs_device_test تعني تنفيذًا مع تمرينًا وظيفيًا والتحقق النهائي على جهاز حقيقي يبقى شرط verified_complete.",
   "counts": {
     "implemented_needs_device_test": 161
@@ -7355,6 +7355,7 @@
           "tests/test_study_proactive.py",
           "tests/test_study_routines.py",
           "tests/test_study_sync.py",
+          "tests/test_study_sync_link.py",
           "tests/test_teacher_exam_sheet.py",
           "tests/test_tutor_engine.py",
           "tests/test_tutor_session.py",
@@ -7662,6 +7663,7 @@
           "tests/test_study_proactive.py",
           "tests/test_study_routines.py",
           "tests/test_study_sync.py",
+          "tests/test_study_sync_link.py",
           "tests/test_teacher_exam_sheet.py",
           "tests/test_tutor_engine.py",
           "tests/test_tutor_session.py",
