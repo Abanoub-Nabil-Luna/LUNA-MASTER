@@ -20,10 +20,11 @@ if not exist ".venv\Scripts\python.exe" (
   py -m venv .venv
   if errorlevel 1 goto failed
 )
-call ".venv\Scripts\activate.bat"
-python -m pip install --upgrade pip
+
+set "VEIO_PYTHON=%CD%\.venv\Scripts\python.exe"
+"%VEIO_PYTHON%" -m pip install --upgrade pip
 if errorlevel 1 goto failed
-python tools\install_requirements.py
+"%VEIO_PYTHON%" tools\install_requirements.py
 if errorlevel 1 goto failed
 
 echo.
@@ -32,11 +33,11 @@ echo فحص الجهاز: شغّل diagnose_veio.bat
 echo تشغيل التطبيق: شغّل run_veio.bat
 echo.
 echo لعرض الإضافات الاختيارية:
-echo   python tools\install_requirements.py --list-optional
+echo   ".venv\Scripts\python.exe" tools\install_requirements.py --list-optional
 echo لتثبيت إضافة محددة، مثال:
-echo   python tools\install_requirements.py --optional-package faster-whisper
+echo   ".venv\Scripts\python.exe" tools\install_requirements.py --optional-package faster-whisper
 echo لتثبيت كل الإضافات (قد تكون ثقيلة):
-echo   python tools\install_requirements.py --with-optional
+echo   ".venv\Scripts\python.exe" tools\install_requirements.py --with-optional
 pause
 exit /b 0
 
