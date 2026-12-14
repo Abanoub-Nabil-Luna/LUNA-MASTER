@@ -66,10 +66,16 @@ class _SkillPreviewWorker(QThread):
 
     def run(self):
         try:
-            if self.source_kind == "archive":
+            if self.source_kind == "manifest":
+                result = self.manager.preview_skill_from_manifest(self.source)
+            elif self.source_kind == "archive":
                 result = self.manager.preview_skill_from_archive(self.source)
             elif self.source_kind == "directory":
                 result = self.manager.preview_skill_from_directory(self.source)
+            elif self.source_kind == "claude_plugin":
+                result = self.manager.preview_claude_plugin_from_archive(self.source)
+            elif self.source_kind == "claude_github":
+                result = self.manager.preview_claude_plugin_from_github(self.source)
             else:
                 result = self.manager.preview_skill_from_github(self.source)
             self.preview_ready.emit(result)
@@ -720,13 +726,33 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     local_import_label.setObjectName("workspaceCardHint")
     browse_skill_zip_button = QPushButton("اختيار ملف ZIP")
     browse_skill_zip_button.setObjectName("extensionSecondaryAction")
-    browse_skill_folder_button = QPushButton("اختيار مجلد المهارة")
+    browse_skill_folder_button = QPushButton("مجلد Skill")
     browse_skill_folder_button.setObjectName("extensionSecondaryAction")
+    browse_skill_manifest_button = QPushButton("ملف SKILL.md")
+    browse_skill_manifest_button.setObjectName("extensionSecondaryAction")
+    browse_claude_plugin_button = QPushButton("Claude Plugin ZIP")
+    browse_claude_plugin_button.setObjectName("extensionSecondaryAction")
+    browse_claude_plugin_folder_button = QPushButton("مجلد Claude Plugin")
+    browse_claude_plugin_folder_button.setObjectName("extensionSecondaryAction")
     local_import_row.addWidget(local_import_label)
     local_import_row.addWidget(browse_skill_zip_button)
     local_import_row.addWidget(browse_skill_folder_button)
+    local_import_row.addWidget(browse_skill_manifest_button)
+    local_import_row.addWidget(browse_claude_plugin_button)
+    local_import_row.addWidget(browse_claude_plugin_folder_button)
     local_import_row.addStretch()
     source_layout.addLayout(local_import_row)
+
+    claude_github_row = QHBoxLayout()
+    claude_plugin_github_input = QLineEdit()
+    claude_plugin_github_input.setPlaceholderText(
+        "رابط مجلد Claude Plugin على GitHub — /tree/main/plugins/plugin-name"
+    )
+    claude_plugin_github_button = QPushButton("فحص واستيراد من GitHub")
+    claude_plugin_github_button.setObjectName("extensionSecondaryAction")
+    claude_github_row.addWidget(claude_plugin_github_input, 1)
+    claude_github_row.addWidget(claude_plugin_github_button)
+    source_layout.addLayout(claude_github_row)
     skills_layout.addWidget(source_group)
 
     preview_text = QTextEdit()
@@ -1689,6 +1715,10 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         preview_button.setEnabled(False)
         browse_skill_zip_button.setEnabled(False)
         browse_skill_folder_button.setEnabled(False)
+        browse_skill_manifest_button.setEnabled(False)
+        browse_claude_plugin_button.setEnabled(False)
+        browse_claude_plugin_folder_button.setEnabled(False)
+        claude_plugin_github_button.setEnabled(False)
         preview_text.setPlainText("جارٍ قراءة المصدر والتحقق من بنية المهارة وفحص الملفات...")
         worker = _SkillPreviewWorker(manager, source, source_kind=source_kind)
         bridge = _PreviewBridge(dialog)
@@ -1699,26 +1729,75 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             if pending_preview["closed"]:
                 return
             pending_preview["value"] = preview
-            audit = manager.format_audit(preview.audit)
-            source_label = (
-                f"استيراد محلي ({preview.source_kind})"
-                if preview.source_kind == "local"
-                else f"{preview.owner}/{preview.repository} @ {preview.revision}"
-            )
-            summary = (
-                f"المهارة: {preview.name}\n"
-                f"الوصف: {preview.description}\n"
-                f"المصدر: {source_label}\n"
-                f"الملفات المختارة: {len(preview.files)} | الملفات المتروكة: {len(preview.skipped_files)}\n\n"
-                f"{audit}\n\n"
-                "لم يتم تثبيت أي ملف بعد. راجع النتيجة ثم اضغط زر التثبيت."
-            )
+            if hasattr(preview, "skills") and hasattr(preview, "commands_converted"):
+                rows = [
+                    f"إضافة Claude: {preview.name}",
+                    f"الوصف: {preview.description}",
+                    f"الإصدار: {preview.version or 'غير محدد'} · المطوّر: {preview.author or 'غير محدد'}",
+                    f"المصدر: {preview.source_url}",
+                    f"الفرع/الإصدار: {preview.revision} · Commit: {preview.commit_sha or 'غير متاح'}",
+                    f"Skills أصلية: {sum(1 for item in preview.skills if item.source_kind == 'claude_skill')}",
+                    f"Commands تحولت إلى إرشادات Skills: {preview.commands_converted}",
+                    f"Agents تحولت إلى إرشادات Skills: {preview.agents_converted}",
+                    "",
+                    "المهارات التي ستُضاف بعد موافقتك:",
+                ]
+                for item in preview.skills:
+                    rows.append(
+                        f"- {item.name} [{item.source_kind}] — {item.description} "
+                        f"(الفحص: {item.audit.get('risk_level', 'unknown')})"
+                    )
+                rows.append("")
+                if preview.mcp_servers:
+                    rows.append("خوادم MCP التي تم التعرف عليها (معاينة فقط):")
+                    for server in preview.mcp_servers:
+                        endpoint = server.get("endpoint") or (
+                            "يتطلب أمرًا محليًا" if server.get("requires_local_command") else "العنوان غير محدد"
+                        )
+                        env_names = ", ".join(server.get("environment_variables", [])) or "لا توجد أسماء متغيرات"
+                        rows.append(f"- {server.get('name')} · {server.get('type')} · {endpoint} · {env_names}")
+                if preview.hook_events:
+                    rows.append("Hooks المكتشفة (لن تعمل في VEIO): " + ", ".join(preview.hook_events))
+                if preview.unsupported_components:
+                    rows.append("")
+                    rows.append("حدود التحويل:")
+                    rows.extend(f"- {item}" for item in preview.unsupported_components)
+                rows.extend([
+                    "",
+                    "لن يتم تشغيل أي Hook أو أمر أو خادم MCP. تثبيت الحزمة سيضيف مهارات الإرشاد فقط.",
+                ])
+                summary = "\n".join(rows)
+                risk_levels = [str(item.audit.get("risk_level", "unknown")) for item in preview.skills]
+                install_allowed = bool(preview.skills) and not any(
+                    level in {"critical", "unknown"} for level in risk_levels
+                )
+                install_button.setText("تثبيت المهارات المحوّلة")
+                install_button.setEnabled(install_allowed)
+            else:
+                source_label = (
+                    f"استيراد محلي ({preview.source_kind})"
+                    if preview.source_kind == "local"
+                    else f"{preview.owner}/{preview.repository} @ {preview.revision}"
+                )
+                summary = (
+                    f"المهارة: {preview.name}\n"
+                    f"الوصف: {preview.description}\n"
+                    f"المصدر: {source_label}\n"
+                    f"الملفات المختارة: {len(preview.files)} | الملفات المتروكة: {len(preview.skipped_files)}\n\n"
+                    f"{manager.format_audit(preview.audit)}\n\n"
+                    "لم يتم تثبيت أي ملف بعد. راجع النتيجة ثم اضغط زر التثبيت."
+                )
+                risk = str(preview.audit.get("risk_level", "unknown"))
+                install_button.setText("تثبيت المهارة بعد المراجعة")
+                install_button.setEnabled(risk not in {"critical", "unknown"})
             preview_text.setPlainText(summary)
-            risk = str(preview.audit.get("risk_level", "unknown"))
-            install_button.setEnabled(risk not in {"critical", "unknown"})
             preview_button.setEnabled(True)
             browse_skill_zip_button.setEnabled(True)
             browse_skill_folder_button.setEnabled(True)
+            browse_skill_manifest_button.setEnabled(True)
+            browse_claude_plugin_button.setEnabled(True)
+            browse_claude_plugin_folder_button.setEnabled(True)
+            claude_plugin_github_button.setEnabled(True)
 
         def failed(message):
             if pending_preview["closed"]:
@@ -1729,6 +1808,10 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             preview_button.setEnabled(True)
             browse_skill_zip_button.setEnabled(True)
             browse_skill_folder_button.setEnabled(True)
+            browse_skill_manifest_button.setEnabled(True)
+            browse_claude_plugin_button.setEnabled(True)
+            browse_claude_plugin_folder_button.setEnabled(True)
+            claude_plugin_github_button.setEnabled(True)
 
         bridge.ready_callback = ready
         bridge.failed_callback = failed
@@ -1761,10 +1844,88 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         if path:
             start_skill_preview(path, "directory")
 
+    def browse_local_skill_manifest():
+        path, _kind = QFileDialog.getOpenFileName(
+            dialog,
+            "اختيار ملف SKILL.md",
+            "",
+            "Agent Skill manifest (SKILL.md);;Markdown files (*.md)",
+        )
+        if path:
+            start_skill_preview(path, "manifest")
+
+    def browse_claude_plugin_folder():
+        path = QFileDialog.getExistingDirectory(dialog, "اختيار مجلد Claude Code Plugin")
+        if path:
+            start_skill_preview(path, "claude_plugin")
+
+    def browse_claude_plugin():
+        path, _kind = QFileDialog.getOpenFileName(
+            dialog,
+            "استيراد Claude Code Plugin",
+            "",
+            "Claude Plugin packages (*.zip);;ZIP files (*.zip);;All files (*.*)",
+        )
+        if path:
+            start_skill_preview(path, "claude_plugin")
+
+    def browse_claude_plugin_github():
+        source = claude_plugin_github_input.text().strip()
+        if not source:
+            QMessageBox.information(
+                dialog,
+                "مصدر Claude Plugin",
+                "أدخل رابط مجلد الإضافة المحدد من GitHub، وليس رابط المستودع العام.",
+            )
+            return
+        start_skill_preview(source, "claude_github")
+
     def install_preview():
         preview = pending_preview["value"]
         if preview is None:
             return
+        if hasattr(preview, "skills") and hasattr(preview, "commands_converted"):
+            risks = [str(item.audit.get("risk_level", "unknown")) for item in preview.skills]
+            if any(level in {"critical", "unknown"} for level in risks):
+                QMessageBox.warning(
+                    dialog,
+                    "تم رفض التثبيت",
+                    "تحتوي الحزمة على مكوّنات ذات مؤشرات حرجة أو فحص غير معروف؛ لن يتم تثبيت أي Skill.",
+                )
+                return
+            allow_high = any(
+                level == "high" or item.audit.get("truncated")
+                for level, item in zip(risks, preview.skills)
+            )
+            prompt = (
+                f"إضافة Claude: {preview.name}\n"
+                f"سيتم تثبيت {len(preview.skills)} مهارة إرشادية محوّلة.\n\n"
+                "لن يتم تشغيل Commands أو Agents أو Hooks، ولن يتم تشغيل خوادم MCP أو منحها صلاحيات.\n"
+                "قد لا تحتفظ التحويلات بسلوك Claude الأصلي."
+            )
+            answer = QMessageBox.warning(
+                dialog,
+                "تأكيد استيراد Claude Plugin",
+                prompt + ("\n\nتنبيه: يوجد فحص مرتفع الخطورة أو غير مكتمل." if allow_high else ""),
+                QMessageBox.Yes | QMessageBox.Cancel,
+                QMessageBox.Cancel,
+            )
+            if answer != QMessageBox.Yes:
+                return
+            try:
+                result = manager.install_claude_plugin_preview(preview, allow_high_risk=allow_high)
+                pending_preview["value"] = None
+                install_button.setEnabled(False)
+                preview_text.setPlainText(
+                    f"تم استيراد {result['installed_count']} مهارة من {result['plugin']}.\n"
+                    + "\n".join(f"- {name}" for name in result["skills"])
+                    + "\n\nلم يتم تشغيل Commands أو Agents أو Hooks أو خوادم MCP."
+                )
+                refresh_skills()
+            except Exception as exc:
+                QMessageBox.critical(dialog, "تعذر استيراد Claude Plugin", str(exc)[:1200])
+            return
+
         risk = str(preview.audit.get("risk_level", "unknown"))
         incomplete = bool(preview.audit.get("truncated"))
         if risk in {"critical", "unknown"}:
@@ -2005,6 +2166,10 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     def open_skill_install():
         tabs.setCurrentWidget(skills_page)
         source_input.setFocus()
+
+    def open_claude_plugin_import():
+        tabs.setCurrentWidget(skills_page)
+        claude_plugin_github_input.setFocus()
 
     def open_mcp_management():
         tabs.setCurrentWidget(mcp_page)
@@ -2373,6 +2538,28 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "action_label": "استكشف المهارات",
                 "action": open_skill_discovery,
                 "tags": ["anthropic", "skills", "agent", "design", "coding", "research"],
+                "enabled": True,
+            },
+            {
+                "title": "Claude Code Plugins — الدليل الرسمي",
+                "icon": "C",
+                "category": "skills",
+                "category_label": "مهارات وإضافات Claude",
+                "short_description": "تصفّح إضافات Claude Code الرسمية واستورد الحزم المتوافقة كمهارات VEIO بعد معاينتها.",
+                "description": (
+                    "الدليل الرسمي لإضافات Claude Code من Anthropic. يمكن أن تحتوي الإضافة على Skills وCommands وAgents وHooks وملفات MCP. "
+                    "يحوّل VEIO المهارات والأوامر ووصف الوكلاء إلى إرشادات فقط، ويعرض Hooks وMCP للمراجعة دون تشغيل تلقائي. "
+                    "هذا ليس تشغيلًا أصليًا لكل وظائف Claude Plugin."
+                ),
+                "url": "https://github.com/anthropics/claude-plugins-official",
+                "license": "تراخيص الحزم تختلف؛ راجع LICENSE لكل إضافة قبل إعادة التوزيع.",
+                "trust_note": (
+                    "نزّل ZIP لإضافة واحدة أو اختر مجلدها محليًا. راجع معاينة الملفات ونتيجة الأمان قبل التثبيت. "
+                    "لا يتم تشغيل Hooks أو scripts أو أوامر MCP، ولا تنتقل صلاحيات Claude إلى VEIO."
+                ),
+                "action_label": "استيراد Claude Plugin",
+                "action": open_claude_plugin_import,
+                "tags": ["claude", "anthropic", "plugins", "skills", "agents", "commands", "hooks", "mcp", "official"],
                 "enabled": True,
             },
             {
@@ -3318,6 +3505,10 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     preview_button.clicked.connect(preview_skill)
     browse_skill_zip_button.clicked.connect(browse_local_skill_zip)
     browse_skill_folder_button.clicked.connect(browse_local_skill_folder)
+    browse_skill_manifest_button.clicked.connect(browse_local_skill_manifest)
+    browse_claude_plugin_button.clicked.connect(browse_claude_plugin)
+    browse_claude_plugin_folder_button.clicked.connect(browse_claude_plugin_folder)
+    claude_plugin_github_button.clicked.connect(browse_claude_plugin_github)
     install_button.clicked.connect(install_preview)
     refresh_skills_button.clicked.connect(refresh_skills)
     remove_skill_button.clicked.connect(remove_skill)
