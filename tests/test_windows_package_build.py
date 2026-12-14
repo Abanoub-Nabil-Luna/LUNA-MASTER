@@ -72,3 +72,11 @@ def test_local_build_explains_optional_webengine_fallback():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "PySide6-WebEngine" in readme
     assert "Qt الخفيف" in readme
+
+
+def test_local_build_runs_the_same_isolated_startup_smoke_as_ci():
+    script = (ROOT / "build_veio.bat").read_text(encoding="utf-8")
+    assert "packaging\\windows\\veio_smoke_test.ps1" in script
+    assert "-PackageDirectory \"%CD%\\dist\\VEIO\"" in script
+    assert "-TimeoutSeconds 90" in script
+    assert script.index("veio_smoke_test.ps1") < script.index("make_archive")
