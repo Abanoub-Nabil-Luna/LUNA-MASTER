@@ -123,3 +123,20 @@ def test_optional_avatar_and_study_engines_are_reported_but_not_core():
         installer.package_name(requirement) for requirement in optional_requirements
     }
     assert {"pyside6-webengine", "fsrs"} <= optional_names
+
+
+def test_optional_dependency_catalog_is_fully_represented_in_diagnostics():
+    _, _, optional_requirements = installer.build_install_plan()
+    optional_names = {
+        installer.package_name(requirement) for requirement in optional_requirements
+    }
+    diagnosed_names = set(diagnostics.DISTRIBUTIONS.values())
+    assert optional_names <= diagnosed_names, (
+        "Optional requirements missing from diagnostics: "
+        + ", ".join(sorted(optional_names - diagnosed_names))
+    )
+
+    for label in diagnostics.MODULES:
+        assert label in diagnostics.DISTRIBUTIONS, (
+            f"Diagnostic module {label!r} has no pip distribution mapping."
+        )
