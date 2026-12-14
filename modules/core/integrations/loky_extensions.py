@@ -1620,6 +1620,8 @@ class ExtensionManager:
     ) -> ClaudePluginPreview:
         """Download one explicitly selected Claude plugin folder from trusted GitHub."""
         owner, repository, revision, plugin_path = self._parse_github_source(source_url, branch)
+        if plugin_path is not None:
+            self._safe_archive_path(plugin_path)
         if plugin_path is None:
             raise ExtensionError(
                 "اختر رابط مجلد الإضافة المحدد من GitHub (/tree/branch/path)، "
@@ -1640,6 +1642,7 @@ class ExtensionManager:
                 raise ExtensionError("مستودع GitHub فارغ أو يحتوي ملفات أكثر من حد الفحص.")
             root_names: set[str] = set()
             indexed: dict[str, zipfile.ZipInfo] = {}
+            seen_paths: set[str] = set()
             for info in infos:
                 raw_name = info.filename.rstrip("/")
                 if not raw_name:
@@ -1654,8 +1657,12 @@ class ExtensionManager:
                 if info.flag_bits & 0x1:
                     raise ExtensionError("أرشيف GitHub المشفر غير مدعوم.")
                 relative = PurePosixPath(*parts[1:]).as_posix()
-                if not relative or relative in indexed:
+                if not relative:
                     continue
+                folded = relative.casefold()
+                if folded in seen_paths:
+                    raise ExtensionError("أرشيف GitHub يحتوي مسارات مكررة أو متعارضة على Windows.")
+                seen_paths.add(folded)
                 indexed[relative] = info
             if len(root_names) != 1:
                 raise ExtensionError("بنية أرشيف GitHub غير متوقعة.")
