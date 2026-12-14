@@ -45,6 +45,10 @@ ALLOWED_TEXT_SUFFIXES = {
     ".yml", ".toml", ".ini", ".cfg", ".html", ".htm", ".svg", ".xml",
 }
 SENSITIVE_FILENAMES = {".env", ".npmrc", ".netrc", ".pypirc"}
+LEGAL_TEXT_FILENAMES = {
+    "license", "license.txt", "license.md", "notice", "notice.txt",
+    "copying", "copying.txt",
+}
 RESERVED_MCP_NAMES = {"github", "context7", "graphify", "figma", "windows_mcp"}
 BLOCKED_HEADERS = {
     "host", "content-length", "content-type", "accept", "connection",
@@ -912,7 +916,8 @@ class ExtensionManager:
                 skipped.append(relative)
                 continue
             suffix = Path(relative).suffix.lower()
-            if suffix not in ALLOWED_TEXT_SUFFIXES or Path(relative).name.lower() in SENSITIVE_FILENAMES:
+            legal_text = Path(relative).name.lower() in LEGAL_TEXT_FILENAMES and "/" not in relative
+            if (suffix not in ALLOWED_TEXT_SUFFIXES and not legal_text) or Path(relative).name.lower() in SENSITIVE_FILENAMES:
                 skipped.append(relative)
                 continue
             if len(data) > MAX_SKILL_FILE_BYTES:
@@ -1270,7 +1275,8 @@ class ExtensionManager:
                     entries[relative] = b""
                     continue
                 suffix = Path(relative).suffix.lower()
-                if suffix not in ALLOWED_TEXT_SUFFIXES:
+                legal_text = Path(relative).name.lower() in LEGAL_TEXT_FILENAMES
+                if suffix not in ALLOWED_TEXT_SUFFIXES and not legal_text:
                     continue
                 if info.compress_size == 0 or info.file_size > info.compress_size * 1000:
                     raise ExtensionError("الأرشيف يحتوي نسبة ضغط غير آمنة.")
@@ -1359,6 +1365,10 @@ class ExtensionManager:
             imported_names.add(name)
             skill_prefix = raw_folder + "/" if raw_folder != "." else ""
             raw_files = {"SKILL.md": normalized_md.encode("utf-8")}
+            for legal_name in LEGAL_TEXT_FILENAMES:
+                legal_data = package.get(legal_name.upper()) or package.get(legal_name)
+                if legal_data is not None and len(legal_data) <= 64 * 1024:
+                    raw_files[Path(legal_name).name] = legal_data
             for relative, data in package.items():
                 if not relative.startswith(skill_prefix) or relative == skill_path:
                     continue
@@ -1400,9 +1410,12 @@ class ExtensionManager:
                 if name in imported_names:
                     continue
                 imported_names.add(name)
-                selected, skipped = self._select_skill_text_files({
-                    "SKILL.md": normalized_md.encode("utf-8")
-                })
+                component_files = {"SKILL.md": normalized_md.encode("utf-8")}
+                for legal_name in LEGAL_TEXT_FILENAMES:
+                    legal_data = package.get(legal_name.upper()) or package.get(legal_name)
+                    if legal_data is not None and len(legal_data) <= 64 * 1024:
+                        component_files[Path(legal_name).name] = legal_data
+                selected, skipped = self._select_skill_text_files(component_files)
                 previews.append(self._build_skill_preview(
                     selected,
                     skipped,
@@ -1552,7 +1565,10 @@ class ExtensionManager:
                         raise ExtensionError("مجلد Claude Plugin يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
                     relative = path.relative_to(root).as_posix()
                     self._safe_archive_path(relative)
-                    if Path(relative).suffix.lower() not in ALLOWED_TEXT_SUFFIXES:
+                    if (
+                        Path(relative).suffix.lower() not in ALLOWED_TEXT_SUFFIXES
+                        and Path(relative).name.lower() not in LEGAL_TEXT_FILENAMES
+                    ):
                         continue
                     size = path.stat().st_size
                     if size > MAX_SKILL_FILE_BYTES:
