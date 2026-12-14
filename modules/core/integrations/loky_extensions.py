@@ -920,6 +920,9 @@ class ExtensionManager:
             if (suffix not in ALLOWED_TEXT_SUFFIXES and not legal_text) or Path(relative).name.lower() in SENSITIVE_FILENAMES:
                 skipped.append(relative)
                 continue
+            if legal_text and len(data) > 64 * 1024:
+                skipped.append(relative)
+                continue
             if len(data) > MAX_SKILL_FILE_BYTES:
                 raise ExtensionError("أحد ملفات المهارة أكبر من الحد المسموح (128KB).")
             total += len(data)
@@ -1213,7 +1216,7 @@ class ExtensionManager:
             "أي allowed-tools أو صلاحيات مذكورة في المصدر لا تمنح صلاحيات داخل VEIO.\n\n"
         )
         if component_type == "command":
-            caution += "> ملاحظة: المتغيرات مثل $ARGUMENTS لا يتم توسيعها تلقائيًا؛ اطلب من المستخدم توضيح المدخلات عند الحاجة.\n\n"
+            caution += "> ملاحظة: المتغيرات مثل $ARGUMENTS و${CLAUDE_PLUGIN_ROOT} لا يتم توسيعها تلقائيًا؛ اطلب من المستخدم توضيح المدخلات عند الحاجة.\n\n"
         if component_type == "agent":
             caution += "> ملاحظة: هذا التحويل لا ينشئ عملية Agent معزولة ولا يفرض نموذج Claude أو صلاحياته الأصلية.\n\n"
         output = f"---\n{frontmatter}\n---\n\n{caution}{body}\n"
@@ -1365,10 +1368,14 @@ class ExtensionManager:
             imported_names.add(name)
             skill_prefix = raw_folder + "/" if raw_folder != "." else ""
             raw_files = {"SKILL.md": normalized_md.encode("utf-8")}
-            for legal_name in LEGAL_TEXT_FILENAMES:
-                legal_data = package.get(legal_name.upper()) or package.get(legal_name)
-                if legal_data is not None and len(legal_data) <= 64 * 1024:
-                    raw_files[Path(legal_name).name] = legal_data
+            legal_files = {
+                PurePosixPath(path).name.casefold(): data
+                for path, data in package.items()
+                if "/" not in path and PurePosixPath(path).name.casefold() in LEGAL_TEXT_FILENAMES
+            }
+            for legal_name, legal_data in legal_files.items():
+                if len(legal_data) <= 64 * 1024:
+                    raw_files[legal_name] = legal_data
             for relative, data in package.items():
                 if not relative.startswith(skill_prefix) or relative == skill_path:
                     continue
@@ -1400,7 +1407,8 @@ class ExtensionManager:
                 if not path.startswith(folder + "/") or not path.lower().endswith(".md"):
                     continue
                 raw = package[path].decode("utf-8")
-                component_name = PurePosixPath(path).stem
+                component_path = PurePosixPath(path).relative_to(folder).with_suffix("")
+                component_name = component_path.as_posix().replace("/", "-")
                 name, component_description, normalized_md = self._normalize_claude_component(
                     raw,
                     plugin_name=plugin_name,
@@ -1411,10 +1419,9 @@ class ExtensionManager:
                     continue
                 imported_names.add(name)
                 component_files = {"SKILL.md": normalized_md.encode("utf-8")}
-                for legal_name in LEGAL_TEXT_FILENAMES:
-                    legal_data = package.get(legal_name.upper()) or package.get(legal_name)
-                    if legal_data is not None and len(legal_data) <= 64 * 1024:
-                        component_files[Path(legal_name).name] = legal_data
+                for legal_name, legal_data in legal_files.items():
+                    if len(legal_data) <= 64 * 1024:
+                        component_files[legal_name] = legal_data
                 selected, skipped = self._select_skill_text_files(component_files)
                 previews.append(self._build_skill_preview(
                     selected,
