@@ -792,6 +792,27 @@ try:
 except Exception as _agent_bind_error:
     LOK.audit('agent_orchestrator_bind_failed', {'error': type(_agent_bind_error).__name__})
 
+# لوحة فرق الوكلاء (المرحلة 2): توصيل AgentTeamBoard الموجود بالمنسق الحالي —
+# بلا منسق ثانٍ ولا ذاكرة ثانية. مهام الفريق نفسها صفوف LunaSubagentManager
+# الكاملة، والتخطيط عبر مخطط يستخدم أدوار السجل الموجود فقط وفشله fail-closed.
+AGENT_TEAM_BOARD = None
+TEAM_PLANNER = None
+try:
+    from luna_subagents import LunaSubagentManager as _SubagentManager
+    _SUBAGENT_MANAGER = _SubagentManager(BASE_DIR / 'data' / 'state' / 'subagent_tasks.json')
+    _SUBAGENT_MANAGER.bind_orchestrator(AGENT_ORCHESTRATOR)
+    from luna_agent_teams import AgentTeamBoard as _AgentTeamBoard
+    AGENT_TEAM_BOARD = _AgentTeamBoard(
+        _SUBAGENT_MANAGER, BASE_DIR / 'data' / 'state' / 'agent_teams.json')
+    AGENT_TEAM_BOARD.bind_orchestrator(AGENT_ORCHESTRATOR)
+    from modules.core.features.veio_team_planner import TeamPlanner as _TeamPlanner
+    TEAM_PLANNER = _TeamPlanner(AGENT_TEAM_BOARD, AGENT_ORCHESTRATOR)
+    LOK.audit('agent_team_board_ready', {'orchestrator': type(AGENT_ORCHESTRATOR).__name__})
+except Exception as _team_board_error:
+    AGENT_TEAM_BOARD = None
+    TEAM_PLANNER = None
+    LOK.audit('agent_team_board_init_failed', {'error': type(_team_board_error).__name__})
+
 # استرجاع هجين اختياري للذاكرة. وضع الخصوصية يوقف أي embedding سحابي فورًا.
 from loky_embeddings import embedder_from_env, PrivacyAwareEmbedder
 _RAW_MEMORY_EMBEDDER = embedder_from_env()
@@ -6679,6 +6700,88 @@ def launch_agent_from_page(visual=False):
 
 agent_tools_button.clicked.connect(lambda: launch_agent_from_page(False))
 agent_visual_button.clicked.connect(lambda: launch_agent_from_page(True))
+
+# فريق الوكلاء (المرحلة 2): هدف واحد → فريق مهام بأدوار واعتماديات على
+# AgentTeamBoard الموصول بالمنسق الحالي — التخطيط والتشغيل في خيط خلفي،
+# والمراجعة الآلية إجبارية قبل إعلان الإنجاز، والإيقاف متاح دائمًا.
+team_card, team_card_layout = _workspace_card(
+    agent_page_layout, 'فريق الوكلاء',
+    'يحوّل LUNA الهدف أعلاه إلى مهام فرعية بوكلاء متخصصين مع اعتماديات، ويراجع مدقق مستقل النتائج قبل الإعلان عن الاكتمال. فشل وكيل يُسقط ما يعتمد عليه ولا يُعامل كنجاح.'
+)
+team_actions = QHBoxLayout()
+team_run_button = _workspace_button('خطّط وشغّل فريقًا للمهمة أعلاه')
+team_stop_button = _workspace_button('أوقف الفريق النشط')
+team_refresh_button = _workspace_button('تحديث حالة الفرق')
+team_actions.addWidget(team_run_button); team_actions.addWidget(team_stop_button); team_actions.addWidget(team_refresh_button)
+team_card_layout.addLayout(team_actions)
+agent_team_status = QLabel(''); agent_team_status.setObjectName('workspaceCardHint'); agent_team_status.setWordWrap(True)
+team_card_layout.addWidget(agent_team_status)
+agent_teams_list = QLabel(''); agent_teams_list.setObjectName('workspaceCardHint'); agent_teams_list.setWordWrap(True)
+team_card_layout.addWidget(agent_teams_list)
+
+_team_worker_ref = {'worker': None}
+
+def refresh_agent_teams_status():
+    if TEAM_PLANNER is None:
+        agent_teams_list.setText('فرق الوكلاء غير متاحة في هذا التشغيل.'); return
+    try:
+        agent_teams_list.setText(TEAM_PLANNER.recent_teams_text(5))
+    except Exception as exc:
+        agent_teams_list.setText(f'تعذر عرض الفرق: {type(exc).__name__}')
+
+def stop_active_agent_team():
+    if AGENT_TEAM_BOARD is None:
+        agent_team_status.setText('لوحة الفرق غير متاحة في هذا التشغيل.'); return
+    try:
+        actives = AGENT_TEAM_BOARD.active()
+        if not actives:
+            agent_team_status.setText('لا يوجد فريق نشط حاليًا.'); return
+        AGENT_TEAM_BOARD.stop(actives[0]['id'])
+        agent_team_status.setText('تم إرسال إيقاف للفريق النشط؛ المهام المنتظرة أُلغيت.')
+    except Exception as exc:
+        agent_team_status.setText(f'تعذر إيقاف الفريق: {type(exc).__name__}')
+    refresh_agent_teams_status()
+
+def run_agent_team_from_page():
+    if TEAM_PLANNER is None or AGENT_TEAM_BOARD is None:
+        agent_team_status.setText('لوحة الفرق غير متاحة في هذا التشغيل.'); return
+    current = _team_worker_ref['worker']
+    if current is not None and current.isRunning():
+        agent_team_status.setText('هناك فريق يعمل حاليًا. انتظر انتهاءه أو أوقفه أولًا.'); return
+    goal = agent_task_input.toPlainText().strip()
+    if not goal:
+        agent_team_status.setText('اكتب هدف الفريق في خانة المهمة أعلاه.'); return
+    history = [{'role': m.get('role'), 'content': str(m.get('content', ''))}
+               for m in conversation_ref()[-8:] if m.get('role') in ('user', 'assistant')]
+
+    def team_job(progress):
+        progress('تخطيط مهام الفريق وتوزيع الأدوار...')
+        team = TEAM_PLANNER.plan(goal, history=history)
+        progress(f"تشغيل {len(team['tasks'])} مهمة فرعية...")
+        AGENT_TEAM_BOARD.run_team(team['id'])
+        return TEAM_PLANNER.status_lines(team['id'])
+
+    team_run_button.setEnabled(False)
+    agent_team_status.setText('جارٍ تخطيط الفريق وتشغيله...')
+    team_worker = FuncWorker(team_job)
+    _team_worker_ref['worker'] = team_worker
+    team_worker.progress_ready.connect(agent_team_status.setText)
+    def _team_done(text):
+        agent_team_status.setText('انتهى الفريق — راجع نتيجة المدقق أدناه.')
+        agent_teams_list.setText(str(text))
+        refresh_agent_teams_status()
+    def _team_failed(err):
+        agent_team_status.setText(f'فشل تشغيل الفريق: {err}')
+        refresh_agent_teams_status()
+    team_worker.result_ready.connect(_team_done)
+    team_worker.error_ready.connect(_team_failed)
+    team_worker.finished.connect(lambda: team_run_button.setEnabled(True))
+    team_worker.start()
+
+team_run_button.clicked.connect(run_agent_team_from_page)
+team_stop_button.clicked.connect(stop_active_agent_team)
+team_refresh_button.clicked.connect(refresh_agent_teams_status)
+refresh_agent_teams_status()
 pages.addWidget(agent_page)
 
 
