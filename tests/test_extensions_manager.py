@@ -163,6 +163,225 @@ def test_local_skill_zip_rejects_multiple_skills_and_traversal(tmp_path):
         manager.preview_skill_from_archive(malicious_path)
 
 
+def _claude_plugin_zip():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(
+            "example-plugin/.claude-plugin/plugin.json",
+            json.dumps({
+                "name": "example-plugin",
+                "description": "A Claude Code plugin used for adapter tests.",
+                "version": "2.1.0",
+                "author": {"name": "Example Author"},
+                "hooks": {"SessionStart": [{"hooks": []}]},
+            }),
+        )
+        archive.writestr(
+            "example-plugin/skills/example-skill/SKILL.md",
+            "---\nname: example-skill\ndescription: A useful Claude skill.\n"
+            "version: 1.0.0\nallowed-tools: [Read, Glob, Bash]\n---\n\n"
+            "# Example skill\n\nUse this guidance for the task.\n",
+        )
+        archive.writestr(
+            "example-plugin/skills/example-skill/references/guide.md",
+            "Reference information.\n",
+        )
+        archive.writestr(
+            "example-plugin/LICENSE.md",
+            "Example Plugin License.\n",
+        )
+        archive.writestr(
+            "example-plugin/commands/example-command.md",
+            "---\ndescription: A user-invoked command.\n"
+            "argument-hint: <target>\nallowed-tools: [Read, Bash]\n---\n\n"
+            "# Example command\n\nHandle this request: $ARGUMENTS\n",
+        )
+        archive.writestr(
+            "example-plugin/agents/reviewer.md",
+            "---\nname: reviewer\ndescription: Review a change.\n"
+            "tools: [Read, Grep]\nmodel: sonnet\n---\n\n"
+            "# Reviewer\n\nReview the supplied change carefully.\n",
+        )
+        archive.writestr(
+            "example-plugin/.mcp.json",
+            json.dumps({
+                "example-server": {
+                    "type": "http",
+                    "url": "https://mcp.example.test/api?api_key=do-not-display",
+                    "headers": {"Authorization": "Bearer do-not-display"},
+                    "env": {"API_TOKEN": "do-not-display"},
+                }
+            }),
+        )
+        archive.writestr(
+            "example-plugin/hooks/hooks.json",
+            json.dumps({
+                "hooks": {
+                    "PreToolUse": [{
+                        "matcher": "Write",
+                        "hooks": [{"type": "command", "command": "hooks/scripts/check.sh"}],
+                    }]
+                }
+            }),
+        )
+        archive.writestr(
+            "example-plugin/hooks/scripts/check.sh",
+            "echo this hook must remain inert\n",
+        )
+    return buffer.getvalue()
+
+
+def test_claude_plugin_preview_converts_skills_commands_and_agents_without_granting_tools(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    archive_path = tmp_path / "example-plugin.zip"
+    archive_path.write_bytes(_claude_plugin_zip())
+
+    preview = manager.preview_claude_plugin_from_archive(archive_path)
+    assert preview.name == "example-plugin"
+    assert preview.version == "2.1.0"
+    assert preview.author == "Example Author"
+    assert sum(item.source_kind == "claude_skill" for item in preview.skills) == 1
+    assert preview.commands_converted == 1
+    assert preview.agents_converted == 1
+    assert {item.name for item in preview.skills} == {
+        "example-plugin-skill-example-skill",
+        "example-plugin-command-example-command",
+        "example-plugin-agent-reviewer",
+    }
+
+    converted_skill = next(item for item in preview.skills if item.source_kind == "claude_skill")
+    skill_files = dict(converted_skill.files)
+    manifest = skill_files["SKILL.md"].decode("utf-8")
+    assert "allowed-tools: Read Bash" in manifest
+    assert "\nversion:" not in manifest.split("---", 2)[1]
+    assert "references/guide.md" in skill_files
+    assert "license.md" in skill_files
+
+    converted_command = next(item for item in preview.skills if item.source_kind == "claude_command")
+    command_body = dict(converted_command.files)["SKILL.md"].decode("utf-8")
+    assert "لا يتحول إلى أمر Slash قابل للتنفيذ" in command_body
+    assert "$ARGUMENTS" in command_body
+
+    converted_agent = next(item for item in preview.skills if item.source_kind == "claude_agent")
+    agent_body = dict(converted_agent.files)["SKILL.md"].decode("utf-8")
+    assert "لا ينشئ عملية Agent معزولة" in agent_body
+
+    assert preview.hook_events == ("PreToolUse", "SessionStart")
+    assert len(preview.mcp_servers) == 1
+    server = preview.mcp_servers[0]
+    assert server["endpoint"] == "https://mcp.example.test"
+    assert server["environment_variables"] == ["API_TOKEN"]
+    assert "do-not-display" not in json.dumps(preview.mcp_servers)
+    assert any("Hooks" in item for item in preview.unsupported_components)
+    assert any("MCP" in item for item in preview.unsupported_components)
+
+
+def test_claude_plugin_with_commands_only_is_still_convertible(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(
+            "commands-only/.claude-plugin/plugin.json",
+            '{"name":"commands-only","description":"Commands only plugin."}',
+        )
+        archive.writestr(
+            "commands-only/commands/prepare.md",
+            "---\ndescription: Prepare a task.\n---\n\n# Prepare\n\nPrepare the requested task.\n",
+        )
+    archive_path = tmp_path / "commands-only.zip"
+    archive_path.write_bytes(buffer.getvalue())
+
+    preview = manager.preview_claude_plugin_from_archive(archive_path)
+    assert preview.name == "commands-only"
+    assert preview.commands_converted == 1
+    assert len(preview.skills) == 1
+    assert preview.skills[0].source_kind == "claude_command"
+
+
+def test_claude_plugin_folder_import_uses_same_safe_preview(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    root = tmp_path / "folder-plugin"
+    (root / ".claude-plugin").mkdir(parents=True)
+    (root / "skills" / "folder-skill").mkdir(parents=True)
+    (root / ".claude-plugin" / "plugin.json").write_text(
+        '{"name":"folder-plugin","description":"Folder import test."}',
+        encoding="utf-8",
+    )
+    (root / "skills" / "folder-skill" / "SKILL.md").write_text(
+        "---\nname: folder-skill\ndescription: Imported from a Claude plugin folder.\n---\n\n"
+        "Use this guidance.\n",
+        encoding="utf-8",
+    )
+    preview = manager.preview_claude_plugin_from_directory(root)
+    assert preview.name == "folder-plugin"
+    assert len(preview.skills) == 1
+    assert preview.skills[0].name == "folder-plugin-skill-folder-skill"
+
+
+def test_single_local_skill_manifest_can_be_previewed_and_installed(tmp_path):
+    manager, registry, _, _ = _manager(tmp_path)
+    folder = tmp_path / "downloads"
+    folder.mkdir()
+    manifest = folder / "SKILL.md"
+    manifest.write_text(
+        "---\nname: standalone-skill\ndescription: A directly selected local skill.\n---\n\n"
+        "Instructions for VEIO.\n",
+        encoding="utf-8",
+    )
+    preview = manager.preview_skill_from_manifest(manifest)
+    assert preview.name == "standalone-skill"
+    manager.install_skill_preview(preview)
+    assert "standalone-skill" in {item["name"] for item in registry.list_skills()}
+
+
+def test_claude_plugin_install_adds_guidance_only_and_keeps_hooks_and_mcp_inert(tmp_path):
+    manager, registry, _, _ = _manager(tmp_path)
+    archive_path = tmp_path / "example-plugin.zip"
+    archive_path.write_bytes(_claude_plugin_zip())
+    preview = manager.preview_claude_plugin_from_archive(archive_path)
+
+    result = manager.install_claude_plugin_preview(preview)
+    assert result["installed_count"] == 3
+    assert set(result["skills"]) == {
+        "example-plugin-skill-example-skill",
+        "example-plugin-command-example-command",
+        "example-plugin-agent-reviewer",
+    }
+    installed = {row["name"] for row in registry.list_skills()}
+    assert set(result["skills"]) <= installed
+    for name in result["skills"]:
+        folder = tmp_path / "user-skills" / name
+        metadata = json.loads((folder / ".veio-extension.json").read_text(encoding="utf-8"))
+        assert metadata["repository"] == "claude-plugin/example-plugin"
+        assert metadata["source_kind"].startswith("claude_")
+    assert (tmp_path / "user-skills" / "example-plugin-skill-example-skill" / "license.md").is_file()
+    assert not (tmp_path / "user-skills" / "example-plugin" / "hooks").exists()
+    assert "لم يتم تشغيل" in result["message"]
+
+
+def test_claude_plugin_zip_rejects_symlink_and_multiple_plugin_manifests(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    symlink_buffer = io.BytesIO()
+    with zipfile.ZipFile(symlink_buffer, "w") as archive:
+        info = zipfile.ZipInfo("plugin/.claude-plugin/plugin.json")
+        info.create_system = 3
+        info.external_attr = (stat.S_IFLNK | 0o777) << 16
+        archive.writestr(info, "target.json")
+    symlink_path = tmp_path / "symlink-plugin.zip"
+    symlink_path.write_bytes(symlink_buffer.getvalue())
+    with pytest.raises(ExtensionError, match="رابطًا رمزيًا"):
+        manager.preview_claude_plugin_from_archive(symlink_path)
+
+    multi_buffer = io.BytesIO()
+    with zipfile.ZipFile(multi_buffer, "w") as archive:
+        archive.writestr("one/.claude-plugin/plugin.json", '{"name":"one"}')
+        archive.writestr("two/.claude-plugin/plugin.json", '{"name":"two"}')
+    multi_path = tmp_path / "multiple-plugins.zip"
+    multi_path.write_bytes(multi_buffer.getvalue())
+    with pytest.raises(ExtensionError, match="أكثر من Claude Plugin"):
+        manager.preview_claude_plugin_from_archive(multi_path)
+
+
 def test_github_source_requires_trusted_https_github_origin():
     with pytest.raises(ExtensionError):
         ExtensionManager._parse_github_source("http://github.com/acme/skills")
