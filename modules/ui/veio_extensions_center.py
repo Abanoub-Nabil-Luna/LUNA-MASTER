@@ -66,7 +66,9 @@ class _SkillPreviewWorker(QThread):
 
     def run(self):
         try:
-            if self.source_kind == "archive":
+            if self.source_kind == "manifest":
+                result = self.manager.preview_skill_from_manifest(self.source)
+            elif self.source_kind == "archive":
                 result = self.manager.preview_skill_from_archive(self.source)
             elif self.source_kind == "directory":
                 result = self.manager.preview_skill_from_directory(self.source)
@@ -722,14 +724,20 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     local_import_label.setObjectName("workspaceCardHint")
     browse_skill_zip_button = QPushButton("اختيار ملف ZIP")
     browse_skill_zip_button.setObjectName("extensionSecondaryAction")
-    browse_skill_folder_button = QPushButton("اختيار مجلد المهارة")
+    browse_skill_folder_button = QPushButton("مجلد Skill")
     browse_skill_folder_button.setObjectName("extensionSecondaryAction")
-    browse_claude_plugin_button = QPushButton("استيراد Claude Plugin")
+    browse_skill_manifest_button = QPushButton("ملف SKILL.md")
+    browse_skill_manifest_button.setObjectName("extensionSecondaryAction")
+    browse_claude_plugin_button = QPushButton("Claude Plugin ZIP")
     browse_claude_plugin_button.setObjectName("extensionSecondaryAction")
+    browse_claude_plugin_folder_button = QPushButton("مجلد Claude Plugin")
+    browse_claude_plugin_folder_button.setObjectName("extensionSecondaryAction")
     local_import_row.addWidget(local_import_label)
     local_import_row.addWidget(browse_skill_zip_button)
     local_import_row.addWidget(browse_skill_folder_button)
+    local_import_row.addWidget(browse_skill_manifest_button)
     local_import_row.addWidget(browse_claude_plugin_button)
+    local_import_row.addWidget(browse_claude_plugin_folder_button)
     local_import_row.addStretch()
     source_layout.addLayout(local_import_row)
     skills_layout.addWidget(source_group)
@@ -1694,7 +1702,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         preview_button.setEnabled(False)
         browse_skill_zip_button.setEnabled(False)
         browse_skill_folder_button.setEnabled(False)
+        browse_skill_manifest_button.setEnabled(False)
         browse_claude_plugin_button.setEnabled(False)
+        browse_claude_plugin_folder_button.setEnabled(False)
         preview_text.setPlainText("جارٍ قراءة المصدر والتحقق من بنية المهارة وفحص الملفات...")
         worker = _SkillPreviewWorker(manager, source, source_kind=source_kind)
         bridge = _PreviewBridge(dialog)
@@ -1768,7 +1778,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             preview_button.setEnabled(True)
             browse_skill_zip_button.setEnabled(True)
             browse_skill_folder_button.setEnabled(True)
+            browse_skill_manifest_button.setEnabled(True)
             browse_claude_plugin_button.setEnabled(True)
+            browse_claude_plugin_folder_button.setEnabled(True)
 
         def failed(message):
             if pending_preview["closed"]:
@@ -1779,7 +1791,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             preview_button.setEnabled(True)
             browse_skill_zip_button.setEnabled(True)
             browse_skill_folder_button.setEnabled(True)
+            browse_skill_manifest_button.setEnabled(True)
             browse_claude_plugin_button.setEnabled(True)
+            browse_claude_plugin_folder_button.setEnabled(True)
 
         bridge.ready_callback = ready
         bridge.failed_callback = failed
@@ -1811,6 +1825,21 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         path = QFileDialog.getExistingDirectory(dialog, "اختيار مجلد يحتوي SKILL.md")
         if path:
             start_skill_preview(path, "directory")
+
+    def browse_local_skill_manifest():
+        path, _kind = QFileDialog.getOpenFileName(
+            dialog,
+            "اختيار ملف SKILL.md",
+            "",
+            "Agent Skill manifest (SKILL.md);;Markdown files (*.md)",
+        )
+        if path:
+            start_skill_preview(path, "manifest")
+
+    def browse_claude_plugin_folder():
+        path = QFileDialog.getExistingDirectory(dialog, "اختيار مجلد Claude Code Plugin")
+        if path:
+            start_skill_preview(path, "claude_plugin")
 
     def browse_claude_plugin():
         path, _kind = QFileDialog.getOpenFileName(
@@ -3421,7 +3450,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     preview_button.clicked.connect(preview_skill)
     browse_skill_zip_button.clicked.connect(browse_local_skill_zip)
     browse_skill_folder_button.clicked.connect(browse_local_skill_folder)
+    browse_skill_manifest_button.clicked.connect(browse_local_skill_manifest)
     browse_claude_plugin_button.clicked.connect(browse_claude_plugin)
+    browse_claude_plugin_folder_button.clicked.connect(browse_claude_plugin_folder)
     install_button.clicked.connect(install_preview)
     refresh_skills_button.clicked.connect(refresh_skills)
     remove_skill_button.clicked.connect(remove_skill)
