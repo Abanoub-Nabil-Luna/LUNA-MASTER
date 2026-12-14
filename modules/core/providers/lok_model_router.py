@@ -106,6 +106,24 @@ class ModelRouter:
         """Safe capability metadata for the adapters implemented by this runtime."""
         return provider_catalog()
 
+    @classmethod
+    def supports_capability(cls, provider: str, capability: str) -> bool:
+        """Read an implemented runtime capability from the shared provider registry."""
+        provider_id = cls.normalize_provider(provider)
+        provider_capabilities = cls.PROVIDER_REGISTRY[provider_id].capabilities
+        if not hasattr(provider_capabilities, capability):
+            raise ValueError(f"قدرة غير معروفة في سجل المزودات: {capability}")
+        return bool(getattr(provider_capabilities, capability))
+
+    @classmethod
+    def providers_for_capability(cls, capability: str) -> list[str]:
+        """Return provider IDs whose current VEIO adapter implements a capability."""
+        return [
+            provider_id
+            for provider_id in cls.PROVIDER_REGISTRY
+            if cls.supports_capability(provider_id, capability)
+        ]
+
     def configure(self, provider: str, model: str | None = None,
                   endpoint: str | None = None, api_key_env: str | None = None) -> None:
         self.provider = self.normalize_provider(provider)
@@ -255,9 +273,25 @@ class ModelRouter:
                 "وضع الخصوصية الخاص يمنع إرسال الصور للسحابة؛ تحليل الصور محليًا غير مهيأ في موجّه النماذج الحالي."
             )
         if has_images:
-            plan = [c for c in plan if c[0] == "gemini"]      # الصور بتتفهم بـ Gemini بس
+            plan = [
+                candidate for candidate in plan
+                if self.supports_capability(candidate[0], "image_input")
+            ]
             if not plan:
-                raise ModelRouterError("فهم الصور محتاج مفتاح Gemini (GEMINI_API_KEY) في .env. " + " | ".join(errors))
+                image_providers = self.providers_for_capability("image_input")
+                supported_labels = "، ".join(
+                    self.PROVIDER_LABELS[provider_id] for provider_id in image_providers
+                ) or "لا يوجد مزود مهيأ"
+                supported_keys = "، ".join(
+                    self.PROVIDER_REGISTRY[provider_id].api_key_env
+                    for provider_id in image_providers
+                    if self.PROVIDER_REGISTRY[provider_id].api_key_env
+                )
+                raise ModelRouterError(
+                    f"فهم الصور غير متاح عبر المزود النشط. مسارات الصور المنفذة حاليًا: "
+                    f"{supported_labels}. متغير المفتاح المطلوب: {supported_keys or 'لا يوجد'}."
+                    + (" " + " | ".join(errors) if errors else "")
+                )
         if not allow_cloud:
             # Even if task routing prefers a cloud provider, discard every cloud endpoint.
             plan = [candidate for candidate in plan if candidate[0] == "ollama"]
