@@ -55,7 +55,9 @@ The same preview-and-audit pipeline also accepts a local ZIP/.skill archive or a
 
 ## استيراد Claude Code Plugins
 
-يدعم VEIO فحص حزمة Claude Code المحلية بصيغة ZIP، ويستخدم بنية الإضافة الرسمية التي تتضمن عادةً .claude-plugin/plugin.json وskills/ وcommands/ وagents/ وhooks/ وملف .mcp.json:
+يدعم VEIO استيراد Claude Code Plugin من ZIP محلي أو مجلد محلي أو رابط مجلد إضافة محدد من GitHub. ويستخدم بنية الإضافة الرسمية التي تتضمن عادةً .claude-plugin/plugin.json وskills/ وcommands/ وagents/ وhooks/ وملف .mcp.json:
+
+- عند الاستيراد من GitHub، استخدم رابط مجلد الإضافة المحدد بصيغة /tree/branch/path؛ رابط المستودع العام مرفوض إذا كان يحتوي إضافات متعددة. يتم تنزيل أرشيف محدود من codeload.github.com والتحقق من المسارات والروابط الرمزية قبل الانتقاء.
 
 1. تتم قراءة plugin.json واستخراج الاسم والوصف والإصدار واسم المؤلف، ثم فحص بنية الأرشيف ورفض الروابط الرمزية والمسارات غير الآمنة والحزم الكبيرة أو المكررة.
 2. تُحوّل مجلدات skills المحتوية على SKILL.md إلى Agent Skills متوافقة مع VEIO، مع تحويل حقول frontmatter المعروفة فقط، وحفظ بيانات المصدر في metadata.
