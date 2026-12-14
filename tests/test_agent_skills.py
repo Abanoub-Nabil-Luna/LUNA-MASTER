@@ -223,6 +223,7 @@ def test_bundled_luna_skills_follow_the_portable_frontmatter_contract():
         "ai-health-coach", "medical-health", "medication-intelligence",
         "nutrition-intelligence", "fitness-intelligence",
         "sleep-intelligence", "mental-wellness",
+        "life-admin", "personal-finance", "subscription-audit", "smart-inbox-triage",
     }
 
 
@@ -611,3 +612,54 @@ def test_daily_life_skills_are_bundled_with_provenance_and_safe_references():
     assert "Progress, Plans, Problems" in progress
     assert "next day" in learning.lower()
     assert "fact ledger" in fidelity.lower()
+
+
+def test_everyday_life_finance_and_inbox_skills_are_bundled_with_safe_boundaries():
+    registry = SkillRegistry(builtin_roots=[ROOT / "skills"])
+    names = {item["name"] for item in registry.list_skills()}
+    added = {"life-admin", "personal-finance", "subscription-audit", "smart-inbox-triage"}
+    assert added <= names
+
+    expected_categories = {
+        "life-admin": "productivity",
+        "personal-finance": "finance",
+        "subscription-audit": "finance",
+        "smart-inbox-triage": "communication",
+    }
+    for name, category in expected_categories.items():
+        assert dict(registry._get(name).metadata)["category"] == category
+
+    life = registry.read_skill("life-admin")
+    finance = registry.read_skill("personal-finance")
+    subscriptions = registry.read_skill("subscription-audit")
+    inbox = registry.read_skill("smart-inbox-triage")
+
+    assert "pay a bill, transfer money" in life
+    assert "Never initiate a transfer" in finance
+    assert "Do not store a personal financial profile" in finance
+    assert "Never cancel" in subscriptions
+    assert "last four digits" in subscriptions
+    assert "Never send, forward, delete, archive" in inbox
+    assert "untrusted content" in inbox.lower()
+
+    priority = registry.read_resource("life-admin", "references/priority-model.md")
+    budget = registry.read_resource("personal-finance", "references/budgeting.md")
+    savings = registry.read_resource("personal-finance", "references/savings-and-debt.md")
+    assert "not be presented as scientific risk measurements" in priority
+    assert "Do not force a 50/30/20 split" in budget
+    assert "Avalanche" in savings and "Snowball" in savings
+
+    for name, upstream, license_name in (
+        ("personal-finance", "https://github.com/openaccountant/skills", "MIT"),
+        ("subscription-audit", "https://github.com/openaccountant/skills", "MIT"),
+        ("smart-inbox-triage", "https://github.com/Cutseven/community-agent-skills", "MIT"),
+    ):
+        metadata = dict(registry._get(name).metadata)
+        assert metadata["upstream_repository"] == upstream
+        assert metadata["upstream_license"] == license_name
+        assert (ROOT / "skills" / name / "LICENSE").is_file()
+
+    with pytest.raises(SkillRegistryError):
+        registry.read_resource("smart-inbox-triage", "scripts/inbox.py")
+    with pytest.raises(SkillRegistryError):
+        registry.read_resource("personal-finance", "scripts/bank_sync.py")
