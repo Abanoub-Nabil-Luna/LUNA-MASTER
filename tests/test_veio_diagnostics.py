@@ -58,3 +58,52 @@ def test_diagnostic_batch_uses_venv_python_and_propagates_exit_code():
     assert '".venv\\Scripts\\python.exe"' in script
     assert "if not exist \".venv\\Scripts\\python.exe\"" in script
     assert "exit /b %diagnose_exit%" in script
+
+
+def test_transitive_import_time_dependencies_are_installer_core():
+    """Keep the lightweight install aligned with dependencies loaded before UI startup."""
+    startup_imports = {
+        "main.py": {
+            "psutil": "psutil",
+            "sounddevice": "sounddevice",
+            "python-dotenv": "from dotenv import load_dotenv",
+            "groq": "from groq import Groq",
+            "pyside6": "from PySide6.QtWidgets import",
+        },
+        "modules/core/core_voice/lok_wake_word.py": {
+            "numpy": "import numpy as np",
+        },
+        "modules/learning/autonomous_learning.py": {
+            "groq": "from groq import Groq",
+            "pyside6": "from PySide6.QtCore import",
+        },
+        "modules/learning/self_improvement.py": {
+            "python-dotenv": "from dotenv import load_dotenv",
+            "groq": "from groq import Groq",
+            "pyside6": "from PySide6.QtCore import",
+        },
+        "modules/core/core_foundation/lok_core.py": {
+            "psutil": "import psutil",
+        },
+        "modules/core/features/loky_group1.py": {
+            "psutil": "import psutil",
+        },
+    }
+
+    for relative_path, dependencies in startup_imports.items():
+        source = (ROOT / relative_path).read_text(encoding="utf-8")
+        for distribution, import_statement in dependencies.items():
+            assert import_statement in source, (
+                f"{relative_path} no longer shows expected import {import_statement!r}; "
+                "review the startup dependency contract."
+            )
+            assert distribution in installer.CORE, (
+                f"{distribution} is imported by the startup path but is not a core dependency."
+            )
+
+    _, _, optional_requirements = installer.build_install_plan()
+    optional_names = {
+        installer.package_name(requirement) for requirement in optional_requirements
+    }
+    assert "faster-whisper" in optional_names
+    assert "faster-whisper" not in installer.CORE
