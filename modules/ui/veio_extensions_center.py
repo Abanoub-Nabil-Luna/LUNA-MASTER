@@ -1735,6 +1735,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                     f"الوصف: {preview.description}",
                     f"الإصدار: {preview.version or 'غير محدد'} · المطوّر: {preview.author or 'غير محدد'}",
                     f"المصدر: {preview.source_url}",
+                    f"الفرع/الإصدار: {preview.revision} · Commit: {preview.commit_sha or 'غير متاح'}",
                     f"Skills أصلية: {sum(1 for item in preview.skills if item.source_kind == 'claude_skill')}",
                     f"Commands تحولت إلى إرشادات Skills: {preview.commands_converted}",
                     f"Agents تحولت إلى إرشادات Skills: {preview.agents_converted}",
