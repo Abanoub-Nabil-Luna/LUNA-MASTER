@@ -112,3 +112,15 @@ def test_pyinstaller_bundles_every_third_party_license_notice():
     for license_file in (ROOT / "THIRD_PARTY_LICENSES").glob("*"):
         if license_file.is_file():
             assert license_file.name in spec or "license_datas" in spec
+
+
+def test_windows_ci_uses_the_avatar3d_lockfile_like_the_local_build():
+    workflow = (ROOT / ".github" / "workflows" / "windows-build.yml").read_text(
+        encoding="utf-8"
+    )
+    avatar_sections = workflow.split("Push-Location modules/avatar3d")[1:]
+    assert len(avatar_sections) == 2
+    for section in avatar_sections:
+        section = section.split("Pop-Location", 1)[0]
+        assert "npm ci --no-audit --no-fund" in section
+        assert "npm install --no-audit --no-fund" not in section
