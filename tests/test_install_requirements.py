@@ -211,3 +211,21 @@ def test_requested_optional_failure_returns_nonzero_but_keeps_core_success(
         lambda requirement: ir.package_name(requirement) != "playwright",
     )
     assert ir.main(["--optional-package", "playwright"]) == 2
+
+
+
+def test_required_failure_takes_precedence_over_optional_failure(
+    monkeypatch, tmp_path
+):
+    (tmp_path / "requirements.txt").write_text(
+        "PySide6>=6.6\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "requirements-optional.txt").write_text(
+        "playwright>=1.50\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(ir, "ROOT", tmp_path)
+    monkeypatch.setattr(ir, "is_installed", lambda requirement: False)
+    monkeypatch.setattr(ir, "install_one", lambda requirement: False)
+    assert ir.main(["--optional-package", "playwright"]) == 1

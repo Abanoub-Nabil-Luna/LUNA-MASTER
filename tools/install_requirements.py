@@ -202,6 +202,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             "optional packages. Use --list-optional to inspect them.",
         )
 
+    if failed_required:
+        print("Required startup packages that failed (VEIO may not start):")
+        for requirement in failed_required:
+            print("   -", requirement)
+        print("Tip: Python 3.12 or 3.13 has the widest wheel support.")
+        return 1
+
     if failed_optional:
         print("Optional packages that failed (their features stay off):")
         for requirement in failed_optional:
@@ -210,13 +217,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         # VEIO can still run with its required packages installed.
         if args.with_optional or args.optional_package:
             return 2
-
-    if failed_required:
-        print("Required startup packages that failed (VEIO may not start):")
-        for requirement in failed_required:
-            print("   -", requirement)
-        print("Tip: Python 3.12 or 3.13 has the widest wheel support.")
-        return 1
 
     print("Startup dependencies OK - run run_veio.bat")
     return 0
