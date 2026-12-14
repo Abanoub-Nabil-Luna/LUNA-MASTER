@@ -141,6 +141,22 @@ def show_study_tools_menu():
                         message_input.setPlainText('ابحث في جلسات المعلّم عن ' + query.strip())
                         send_message()
                 action.triggered.connect(ask_tutor_search)
+            elif prompt == '__handwriting__':
+                def ask_handwriting_save(checked=False):
+                    path, ok = QInputDialog.getText(window, 'الكتابة اليدوية',
+                                                    'مسار صورة الكتابة اليدوية (PNG/JPG):')
+                    if ok and path.strip():
+                        message_input.setPlainText('الكتابة اليدوية: ' + path.strip())
+                        send_message()
+                action.triggered.connect(ask_handwriting_save)
+            elif prompt == '__search_handwriting__':
+                def ask_handwriting_search(checked=False):
+                    query, ok = QInputDialog.getText(window, 'بحث الكتابة اليدوية',
+                                                     'ابحث في صفحات الكتابة اليدوية عن:')
+                    if ok and query.strip():
+                        message_input.setPlainText('ابحث في كتاباتي: ' + query.strip())
+                        send_message()
+                action.triggered.connect(ask_handwriting_search)
             elif prompt == '__pack_export__':
                 def ask_pack_export(checked=False):
                     subject, ok = QInputDialog.getText(window, 'تصدير حزمة محتوى',
@@ -221,7 +237,12 @@ def show_study_tools_menu():
         ('قارن بين مفهومين', '__compare__'), ('خريطة ذهنية', 'اعمل خريطة ذهنية'),
         ('سجل بحثي', 'سجل بحثي'), ('ابحث في ملاحظاتي', '__search_notes__'),
         ('ابحث في جلسات المعلّم', '__search_tutor__'),
-        ('عرض شرائح للمذاكرة', 'اعمل عرض شرائح'), ('ملخص صوتي', 'اعمل ملخص صوتي'),
+        ('عرض شرائح للمذاكرة', 'اعمل عرض شرائح'), ('عرض تفاعلي بأسئلة', 'ابدأ عرض تفاعلي'), ('حالة العرض التفاعلي', 'حالة العرض'), ('ملخص صوتي', 'اعمل ملخص صوتي'),
+        ('الكتابة اليدوية (صورة → نص)', '__handwriting__'), ('صفحات الكتابة اليدوية', 'صفحات الكتابة اليدوية'),
+        ('ابحث في الكتابة اليدوية', '__search_handwriting__'),
+        ('مراجعة شفوية', 'مراجعة شفوية'), ('حالة المراجعة الشفوية', 'حالة المراجعة الشفوية'),
+        ('وضع المعلم', 'وضع المعلم'), ('حزمة درس كاملة', 'حزمة درس'), ('حزم الدروس', 'حزم الدروس'),
+        ('نسخة موحدة (SQLite)', 'اعمل نسخة موحدة'),
         ('تلخيص فيديو/محاضرة', 'لخص الفيديو')])
     add_group('📝 الاختبارات والتدريب', [
         ('اختبار تشخيصي', 'اعمل اختبار تشخيصي'), ('اختبار تكيفي 10 أسئلة', 'اختبار تكيفي 10 أسئلة'),

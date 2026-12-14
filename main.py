@@ -4988,6 +4988,84 @@ def handle_media_study_command(message):
                                                   'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:ابدأ|ابدألي|اعمل)\s+(?:عرض\s+)?تفاعلي(?:ا|ً)?$', text, re.I):
+        _launch_media_study('presentation_start', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:حالة|وضع)\s+(?:ال)?عرض$', text, re.I):
+        _launch_media_study('presentation_state', {'privacy_local_only': privacy_local})
+        return True
+
+    pres_answer_match = re.match(r'^(?:جاوب|أجب|اجب)(?:\s+على)?\s+(?:ال)?عرض\s*[:：]?\s*([أ-ي1-4])$', text, re.I)
+    if pres_answer_match:
+        _launch_media_study('presentation_answer', {'choice': pres_answer_match.group(1),
+                                                    'privacy_local_only': privacy_local})
+        return True
+
+    handwriting_match = re.match(r'^(?:الكتابة اليدوية|كتابة يدوية|handwriting)\s*[:：]\s*(.+)$', text, re.I)
+    if handwriting_match:
+        _launch_media_study('handwriting_save', {'image_path': handwriting_match.group(1).strip().strip('"'),
+                                                 'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:صفحات\s+)?(?:الكتابة اليدوية|كتاباتي اليدوية)$', text, re.I):
+        _launch_media_study('handwriting_list', {'privacy_local_only': privacy_local})
+        return True
+
+    handwriting_search_match = re.match(
+        r'^(?:ابحث|دوّر|دور)\s+في\s+(?:الكتابة اليدوية|كتاباتي)\s*[:：]?\s*(.+)$', text, re.I)
+    if handwriting_search_match:
+        query = handwriting_search_match.group(1).strip()
+        if not query:
+            return False
+        _launch_media_study('handwriting_search', {'query': query,
+                                                   'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:ابدأ\s+)?مراجعة\s+شفوية(?:\s+صوتية)?$', text, re.I):
+        _launch_media_study('verbal_start', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:حالة|وضع)\s+(?:ال)?مراجعة\s+(?:ال)?شفوية$', text, re.I):
+        _launch_media_study('verbal_state', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^أعرف(?:ها)?$|^عارف(?:ها)?$', text, re.I):
+        _launch_media_study('verbal_known', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^مش\s+أعرف(?:ها)?|^مش\s+عارف(?:ها)?|^متعرفش$', text, re.I):
+        _launch_media_study('verbal_unknown', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:وضع|لوحة)\s+(?:ال)?معلم$', text, re.I):
+        _launch_media_study('teacher_overview', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:اعمل|أنشئ|انشئ|جهز)?\s*حزمة\s+درس(?:\s+كامل(?:ة)?)?$', text, re.I):
+        _launch_media_study('teacher_pack', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:حزم|قائمة)\s+(?:الدروس|حزم الدروس)$', text, re.I):
+        _launch_media_study('teacher_packs_list', {'privacy_local_only': privacy_local})
+        return True
+
+    if re.match(r'^(?:اعمل|أنشئ)?\s*(?:نسخة|لقطة)\s+موحدة$', text, re.I):
+        _launch_media_study('snapshot_create', {'privacy_local_only': privacy_local})
+        return True
+
+    snapshot_restore_match = re.match(r'^(?:استعد|افتح)\s+(?:ال)?(?:نسخة|لقطة)\s+(?:ال)?موحدة\s*[:：]\s*(.+)$', text, re.I)
+    if snapshot_restore_match:
+        _launch_media_study('snapshot_restore', {'path': snapshot_restore_match.group(1).strip().strip('"'),
+                                                 'privacy_local_only': privacy_local})
+        return True
+
+    snapshot_verify_match = re.match(r'^(?:افحص|تحقق من)\s+(?:ال)?(?:نسخة|لقطة)\s+(?:ال)?موحدة\s*[:：]\s*(.+)$', text, re.I)
+    if snapshot_verify_match:
+        _launch_media_study('snapshot_verify', {'path': snapshot_verify_match.group(1).strip().strip('"'),
+                                                'privacy_local_only': privacy_local})
+        return True
+
     dismiss_match = re.match(r'^(?:تجاهل|اخفي)\s+التوصية\s+([A-Za-z0-9_-]+)$', text, re.I)
     if dismiss_match:
         _launch_media_study('proactive_dismiss', {'rec_id': dismiss_match.group(1),

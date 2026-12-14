@@ -723,6 +723,133 @@ class MediaStudyWorker(QThread):
                 result = (f"## صلاحية مزامنة الدراسة\n⛔ تم سحب الصلاحية من `{revoked['name']}` — "
                           'مش هيقدر يسحب أو يدفع مزامنة تاني.\n\nباقي صلاحياته (شات/ذاكرة) زي ما هي — '
                           'لكي إلغاء الاقتران كله استخدم صفحة الرابط.')
+            elif self.mode == 'presentation_start':
+                item = study_suite.start_interactive_presentation(
+                    str(self.payload.get('source_id', '')),
+                    slide_count=int(self.payload.get('slides') or 6))
+                view = study_suite.presentation_slide_view(item)
+                result = (f"## عرض تفاعلي — {item['source_name']}\n"
+                          f"الشريحة {view['position']} من {view['total']}\n\n"
+                          f"**{view['title']}**\n{view['text'][:600]}\n\n"
+                          'أجب على أسئلة العرض بـ: جاوب على العرض: <الحرف> — إجاباتك تتسجل في ملف تعلمك وتغذي مراجعاتك.')
+            elif self.mode == 'presentation_answer':
+                choice = str(self.payload.get('choice', ''))
+                out = study_suite.answer_presentation_slide(choice)
+                if not out.get('graded'):
+                    view = out.get('view', {})
+                    result = (f"الشريحة {view.get('position')} من {view.get('total')}:\n\n"
+                              f"**{view.get('title', '')}**\n{view.get('text', '')[:600]}")
+                else:
+                    view = out.get('view', {})
+                    parts = ['✅ إجابة صحيحة!' if out.get('correct') else '❌ إجابة غير صحيحة.']
+                    if not out.get('correct') and out.get('correct_letter'):
+                        parts.append(f"الإجابة الصحيحة: ({out['correct_letter']})")
+                    if out.get('explanation'):
+                        parts.append(f"الشرح: {out['explanation']}")
+                    parts.append(f"النتيجة حتى الآن: {out.get('score', '')}")
+                    if out.get('completed'):
+                        presentation = study_suite.active_presentation()
+                        if presentation is None:
+                            parts.append('انتهى العرض — أعد تصدير التقرير من تقدمك الدراسي.')
+                    else:
+                        parts.append(f"\nالشريحة {view.get('position')} من {view.get('total')}:\n"
+                                     f"**{view.get('title', '')}**\n{view.get('text', '')[:500]}")
+                        if view.get('kind') == 'question':
+                            option_lines = '\n'.join(f"({o['letter']}) {o['text']}" for o in view.get('options', []))
+                            parts.append(f"{view.get('prompt', '')}\n{option_lines}\n\nجاوب بـ: جاوب على العرض: <الحرف>")
+                    result = '\n'.join(parts)
+            elif self.mode == 'presentation_state':
+                presentation = study_suite.active_presentation()
+                if presentation is None:
+                    result = ('## العرض التفاعلي\nمفيش عرض جاري — ابدأ واحدًا بـ: ابدأ عرض تفاعلي\n'
+                              '(يستخدم آخر ملف استوردته، أو أرفق ملفًا ثم ابدأ).')
+                else:
+                    view = study_suite.presentation_slide_view(presentation)
+                    answered = presentation.get('answers', [])
+                    result = (f"## العرض التفاعلي — {presentation.get('source_name', '')}\n"
+                              f"الشريحة {view.get('position')} من {view.get('total')} — "
+                              f"إجابات صحيحة: {sum(1 for a in answered if a.get('correct'))}/{len(answered)}")
+                    if view.get('kind') == 'question':
+                        option_lines = '\n'.join(f"({o['letter']}) {o['text']}" for o in view.get('options', []))
+                        result += f"\n\n{view.get('prompt', '')}\n{option_lines}\n\nجاوب بـ: جاوب على العرض: <الحرف>"
+            elif self.mode == 'handwriting_save':
+                page = study_suite.save_handwriting_page(
+                    str(self.payload.get('image_path', '')),
+                    title=str(self.payload.get('title', '')),
+                    text=str(self.payload.get('text', '')),
+                    ocr_enabled=bool(self.payload.get('ocr_enabled', True)))
+                if page.get('status') == 'indexed':
+                    result = (f"## الكتابة اليدوية — ✅ قابلة للبحث\n"
+                              f"**{page.get('title', '')}** ({page.get('image_name', '')})\n\n"
+                              f"{str(page.get('text', ''))[:800]}\n\n"
+                              'النص بقى جزءًا من بحث دراستك — جرّب: ابحث في الكتابة اليدوية: <كلمة>')
+                else:
+                    result = (f"## الكتابة اليدوية — ⏳ بانتظار OCR\n"
+                              f"**{page.get('title', '')}** ({page.get('image_name', '')}) محفوظة بلا نص. "
+                              'الصفحة مش هتظهر في البحث حتى يُستخرج نصها — ثبّت Tesseract OCR أو '
+                              'أعد الإرسال مع النص يدويًا.')
+            elif self.mode == 'handwriting_list':
+                result = study_suite.handwriting_pages_overview()
+            elif self.mode == 'handwriting_search':
+                query = str(self.payload.get('query', ''))
+                hits = study_suite.search_handwriting(query, limit=6)
+                if not hits:
+                    result = (f"## بحث الكتابة اليدوية\nمفيش نتيجة لـ «{query}» — "
+                              'الصفحات بلا نص (بانتظار OCR) مش بتظهر في البحث.')
+                else:
+                    parts = [f"## بحث الكتابة اليدوية — {len(hits)} نتيجة"]
+                    for hit in hits:
+                        parts.append(f"• **{hit.get('name', '')}**\n  └ {str(hit.get('excerpt', ''))[:300]}")
+                    result = '\n'.join(parts)
+            elif self.mode == 'verbal_start':
+                session = study_suite.start_verbal_review(int(self.payload.get('limit') or 8))
+                view = study_suite.verbal_review_view(session)
+                result = (f"## مراجعة شفوية — {view['total']} بطاقة مستحقة\n\n{view['script']}")
+            elif self.mode == 'verbal_state':
+                result = study_suite.verbal_review_overview()
+            elif self.mode in ('verbal_known', 'verbal_unknown'):
+                out = study_suite.answer_verbal_review(self.mode == 'verbal_known')
+                parts = ['✅ اتسجلت: أعرف.' if self.mode == 'verbal_known' else '📝 اتسجلت: مش أعرف.']
+                parts.append(f"المراجعة القادمة للبطاقة: بعد {out.get('interval_days', 0)} يوم")
+                if out.get('completed'):
+                    parts.append(f"\nخلصت المراجعة: {out['known']} أعرف / {out['unknown']} مش أعرف "
+                                 f"من {out['total']} بطاقة — البطاقات المتأخرة هترجع قريب بدل ما تتراكم.")
+                else:
+                    view = out.get('view', {})
+                    parts.append(f"\n{view.get('script', '')}")
+                result = '\n'.join(parts)
+            elif self.mode == 'teacher_overview':
+                result = study_suite.teacher_mode_overview()
+            elif self.mode == 'teacher_pack':
+                pack = study_suite.create_teacher_lesson_pack(
+                    str(self.payload.get('source_id', '')))
+                result = (f"## حزمة درس — {pack['source_name']}\n\n"
+                          f"{str(pack.get('summary', ''))[:1200]}\n\n"
+                          f"📝 اختبار الدرس: {pack.get('quiz_questions', 0)} سؤال (معرف {pack.get('quiz_id', '')})\n"
+                          f"🃏 بطاقات المراجعة: {pack.get('card_count', 0)}\n"
+                          f"📄 ورقة امتحان جاهزة للطباعة: `{pack.get('exam_sheet', '')}`\n\n"
+                          'طبّق ورقة الامتحان أو ابدأ عرضًا تفاعليًا: ابدأ عرض تفاعلي')
+            elif self.mode == 'teacher_packs_list':
+                result = study_suite.teacher_packs_overview()
+            elif self.mode == 'snapshot_create':
+                summary = study_suite.create_unified_snapshot()
+                result = (f"## اللقطة الموحدة — ✅\n"
+                          f"{summary['files']} ملف دراسة و{summary['rows']} صف في قاعدة واحدة:\n"
+                          f"`{summary['path']}` ({round(summary['size_bytes'] / 1024, 1)} كيلوبايت، "
+                          f"{summary['elapsed_ms']} ملي ثانية)\n\n"
+                          'كل ملف داخلها محمي ببصمة — والاستعادة ترفض أي ملف تالف قبل الكتابة. '
+                          'البيانات الحية زي ما هي (JSON) — القاعدة نسخة موحدة قابلة للاستعادة.')
+            elif self.mode == 'snapshot_verify':
+                state = study_suite.verify_unified_snapshot(str(self.payload.get('path', '')))
+                result = ('✅ اللقطة سليمة — كل البصمات مطابقة: '
+                          f"{state['files']} ملف و{state['rows']} صف."
+                          if state.get('ok')
+                          else f"⛔ اللقطة تالفة في: {state.get('bad_file')} — لا تستعدها.")
+            elif self.mode == 'snapshot_restore':
+                out = study_suite.restore_unified_snapshot(str(self.payload.get('path', '')))
+                result = (f"## الاستعادة الموحدة — ✅\n{out['restored_files']} ملف و{out['rows']} صف "
+                          f"رجعوا متطابقين ({out['elapsed_ms']} ملي ثانية).\n\n"
+                          'أعد فتح التطبيق لتشغيل بياناتك المستعادة.')
             elif self.mode == 'proactive_recommendations':
                 data = study_suite.proactive_recommendations()
                 if not data.get('enabled'):

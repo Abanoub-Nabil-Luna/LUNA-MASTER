@@ -76,6 +76,8 @@ DIALOG_PROMPTS = {
     "__search_notes__": "ابحث في ملاحظاتي عن الطاقة",
     "__search_tutor__": "ابحث في جلسات المعلّم عن القوة",
     "__pack_export__": "صدّر حزمة دراسية عام",
+    "__handwriting__": "صفحات الكتابة اليدوية",
+    "__search_handwriting__": "ابحث في كتاباتي: الطاقة",
     "__graph_link__": "اربط: الجبر قبل التفاضل",
     "__plan__": f"خطة مذاكرة: أحياء | البناء الضوئي، النواة | {SOON} | 60",
 }
@@ -91,6 +93,7 @@ EXPECTED_MODE = {
     "احذف روتين مراجعة": "routine_remove",
     "قِس محرك الإتقان": "bench_mastery", "قِس جودة البحث": "bench_search",
     "أجهزة الرابط": "sync_devices_list",
+    "حالة العرض": "presentation_state",
     "__source_question__": "ask_sources", "__compare__": "compare_concepts",
     "__notebook_create__": "notebook_create", "__graph_link__": "graph_link",
     "نقاط ضعفي": "graph_order", "__plan__": "plan",
@@ -102,6 +105,11 @@ EXPECTED_MODE = {
     "تفعيل مختبر البرمجة": "code_lab_enable", "أوقف مختبر البرمجة": "code_lab_disable",
     "تمرين 1": "code_lab_exercise",
     "__search_notes__": "search_notes", "__search_tutor__": "search_tutor",
+    "__search_handwriting__": "handwriting_search", "صفحات الكتابة اليدوية": "handwriting_list",
+    "__handwriting__": "handwriting_list",
+    "حالة المراجعة الشفوية": "verbal_state",
+    "وضع المعلم": "teacher_overview", "حزم الدروس": "teacher_packs_list",
+    "اعمل نسخة موحدة": "snapshot_create",
     "__pack_export__": "pack_export",
 }
 SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعمل ملخص صوتي",
@@ -124,6 +132,12 @@ SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعم�
         "صدّر خريطة المعرفة",
         # opens a device-name dialog — covered by tests/test_sync_scope_commands.py
         "__sync_scope__",
+        # needs an imported source / an active presentation — covered by tests/test_interactive_presentation.py
+        "ابدأ عرض تفاعلي", "جاوب على العرض: أ",
+        # needs due flashcards — routing + real FSRS grading covered by tests/test_verbal_review.py
+        "مراجعة شفوية",
+        # needs an imported source and builds a full pack — covered by tests/test_teacher_mode.py
+        "حزمة درس",
         # needs a prior quiz to build a sheet from —
         # covered by tests/test_teacher_exam_sheet.py
         "ورقة امتحان آخر اختبار"}

@@ -109,6 +109,10 @@ class StudySuite:
             "proactive": self.root / "proactive.json",
             "ai_actions": self.root / "ai_actions.json",
             "routines": self.root / "routines.json",
+            "presentations": self.root / "presentations.json",
+            "handwriting_pages": self.root / "handwriting_pages.json",
+            "verbal_reviews": self.root / "verbal_reviews.json",
+            "teacher_packs": self.root / "teacher_packs.json",
         }
         for path in self.paths.values():
             if not path.exists():
@@ -1672,6 +1676,135 @@ class StudySuite:
         self._save_rows("quizzes", self._rows("quizzes") + [quiz])
         return quiz
 
+    # ---------------------------------------------------- العرض التعليمي التفاعلي
+
+    _PRESENTATION_SLIDE_CHARS = 700
+    _PRESENTATION_LETTERS = ("أ", "ب", "ج", "د")
+
+    def start_interactive_presentation(self, source_id: str = "", slide_count: int = 6) -> dict[str, Any]:
+        """عرض تعليمي تفاعلي من مصدر: شرائح محتوى متناوبة مع أسئلة اختيار من متعدد.
+
+        الأسئلة من مولّد الاختبارات الحقيقي (نموذج عند توفره، بديل محلي من النص
+        عند غيابه، وفحص جودة قبل العرض) — بلا مولّد ثانٍ. إجابات الأسئلة تُسجَّل
+        في ملف المتعلم فتغذي الإتقان والخطة مثل أي إجابة أخرى.
+        """
+        source = self.get_source(source_id) if source_id else None
+        if source is None:
+            sources = sorted(self.list_sources(), key=lambda s: str(s.get("created_at", "")))
+            source = sources[-1] if sources else None
+        if source is None:
+            raise StudySuiteError("مفيش مصدر لسه — استورد ملفًا أولًا ثم ابدأ العرض التفاعلي.")
+        quiz = self.generate_quiz(source["id"], count=max(3, min(int(slide_count), 10)),
+                                  question_types=["mcq"], quiz_kind="practice")
+        chunks = self._chunks(source)
+        slides: list[dict[str, Any]] = []
+        chunk_index = 0
+        for question in quiz["questions"]:
+            if chunk_index < len(chunks):
+                text = str(chunks[chunk_index].get("text", ""))[:self._PRESENTATION_SLIDE_CHARS]
+                title = text.split(".")[0][:60] or "شريحة محتوى"
+                slides.append({"kind": "content", "title": title, "text": text})
+                chunk_index += 1
+            slides.append({"kind": "question", "title": "سؤال", "question": question})
+        if not slides:
+            raise StudySuiteError("المادة قصيرة جدًا لعرض تفاعلي — أضف نصًا أطول.")
+        item = {"id": uuid.uuid4().hex[:12], "source_id": source["id"], "source_name": source["name"],
+                "subject": str(source.get("subject") or "عام")[:100], "slides": slides,
+                "position": 0, "answers": [], "completed": False,
+                "quiz_id": quiz["id"],
+                "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        self._save_rows("presentations", self._rows("presentations") + [item])
+        return item
+
+    def active_presentation(self, presentation_id: str | None = None) -> dict[str, Any] | None:
+        """العرض الجاري (غير المكتمل) — بالمعرف أو الأحدث، ولا يعرض مكتملًا."""
+        rows = [p for p in self._rows("presentations") if not p.get("completed")]
+        if presentation_id:
+            rows = [p for p in rows if p.get("id") == presentation_id]
+        return rows[-1] if rows else None
+
+    def presentation_slide_view(self, presentation: dict[str, Any]) -> dict[str, Any]:
+        """شريحة العرض الحالية بصيغة عرض جاهزة: محتوى أو سؤال بخياراته بحروف عربية."""
+        position = int(presentation.get("position", 0))
+        slides = presentation.get("slides", [])
+        if position >= len(slides):
+            return {"done": True, "position": position, "total": len(slides)}
+        slide = slides[position]
+        view = {"done": False, "position": position + 1, "total": len(slides),
+                "kind": slide.get("kind", "content"), "title": slide.get("title", ""),
+                "text": slide.get("text", "")}
+        if slide.get("kind") == "question":
+            question = slide.get("question", {})
+            options = [str(x) for x in question.get("options", [])]
+            view.update({"prompt": question.get("question", ""),
+                         "options": [{"letter": self._PRESENTATION_LETTERS[i], "text": option}
+                                     for i, option in enumerate(options)]})
+        return view
+
+    def answer_presentation_slide(self, choice: str, presentation_id: str | None = None) -> dict[str, Any]:
+        """إجابة سؤال الشريحة الحالية: تصحيح فوري وتسجيل في ملف المتعلم والتقدم للشريحة التالية.
+
+        يقبل حرفًا عربيًا (أ/ب/ج/د) أو رقمًا من 1 إلى 4. الإجابة الخاطئة تُسجَّل
+        في ملف المتعلم بنفس مسار أي إجابة — فتغذي الدروس العلاجية والتوصيات.
+        """
+        presentation = self.active_presentation(presentation_id)
+        if presentation is None:
+            raise StudySuiteError("مفيش عرض تفاعلي جاري — ابدأ واحدًا بـ: ابدأ عرض تفاعلي.")
+        slides = presentation.get("slides", [])
+        position = int(presentation.get("position", 0))
+        if position >= len(slides):
+            raise StudySuiteError("العرض خلص بالفعل — ابدأ عرضًا جديدًا أو اسأل: حالة العرض.")
+        slide = slides[position]
+        if slide.get("kind") != "question":
+            presentation["position"] = position + 1
+            self._save_presentation(presentation)
+            return {"advanced": True, "graded": False, "view": self.presentation_slide_view(presentation)}
+        question = slide.get("question", {})
+        options = question.get("options", [])
+        letter_map = {letter: i for i, letter in enumerate(self._PRESENTATION_LETTERS)}
+        cleaned = str(choice or "").strip()
+        index = letter_map.get(cleaned, letter_map.get(cleaned[:1], -1))
+        if index < 0 and cleaned.isdigit():
+            index = int(cleaned) - 1
+        if not (0 <= index < len(options)):
+            raise StudySuiteError("اختر بحرف (أ/ب/ج/د) أو برقم من 1 إلى 4.")
+        correct_index = question.get("correct_index")
+        correct = index == correct_index
+        topic = str(question.get("topic", "")) or "المفاهيم الأساسية"
+        self.record_answer(topic, str(question.get("question", ""))[:300],
+                           "independent", correct, subject=presentation.get("subject", ""))
+        presentation["answers"].append({"position": position, "choice": index,
+                                        "correct": correct,
+                                        "answered_at": datetime.now().astimezone().isoformat(timespec="seconds")})
+        presentation["position"] = position + 1
+        if presentation["position"] >= len(slides):
+            presentation["completed"] = True
+        self._save_presentation(presentation)
+        answered = presentation["answers"]
+        return {"advanced": True, "graded": True, "correct": correct,
+                "correct_letter": self._PRESENTATION_LETTERS[correct_index] if isinstance(correct_index, int) and 0 <= correct_index < len(options) else "",
+                "explanation": str(question.get("explanation", ""))[:400],
+                "score": f"{sum(1 for a in answered if a.get('correct'))}/{len(answered)}",
+                "completed": bool(presentation.get("completed")),
+                "view": self.presentation_slide_view(presentation)}
+
+    def _save_presentation(self, presentation: dict[str, Any]) -> None:
+        rows = [p for p in self._rows("presentations") if p.get("id") != presentation.get("id")]
+        self._save_rows("presentations", rows + [presentation])
+
+    def presentation_summary(self, presentation: dict[str, Any]) -> str:
+        """ملخص عربي لنتيجة عرض مكتمل — من الإجابات الفعلية فقط."""
+        answers = presentation.get("answers", [])
+        correct = sum(1 for a in answers if a.get("correct"))
+        lines = [f"انتهى العرض: {presentation.get('source_name', '')} — النتيجة {correct}/{len(answers)}."]
+        weak = [str(presentation["slides"][a["position"]].get("question", {}).get("topic", ""))
+                for a in answers if not a.get("correct")]
+        if weak:
+            lines.append("موضوعات تحتاج مراجعة: " + "، ".join(dict.fromkeys(weak)))
+        else:
+            lines.append("ممتاز — كل إجاباتك صحيحة، راجع البطاقات المستحقة للاسترسال.")
+        return "\n".join(lines)
+
     def grade_quiz(self, quiz_id: str, answers: list[Any]) -> dict[str, Any]:
         quizzes = self._rows("quizzes")
         quiz = next((x for x in quizzes if x.get("id") == quiz_id), None)
@@ -1892,18 +2025,20 @@ class StudySuite:
             raise StudySuiteError("المصدر قصير فمقدرش أطلع بدائل بصيغة مختلفة عن أسئلة الاختبار.")
         return {"quiz_id": quiz_id, "variants": variants}
 
-    # ---------------------------------------------------------------- بحث الملاحظات وسجل المعلّم
+    # ---------------------------------------------------------------- بحث الملاحظات وسجل المعلّم والكتابة اليدوية
+    _AUX_ROWS = {"note": "notes", "tutor": "tutor_sessions", "handwriting": "handwriting_pages"}
+
     def _aux_digest(self, kind: str) -> str:
-        return hashlib.sha1(json.dumps(self._rows("notes" if kind == "note" else "tutor_sessions"),
+        return hashlib.sha1(json.dumps(self._rows(self._AUX_ROWS[kind]),
                                        ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
 
     def _ensure_aux_indexed(self) -> bool:
-        """فهرسة الملاحظات وجلسات المعلّم في نفس الفهرس الدائم (نوع كيان مستقل)."""
+        """فهرسة الملاحظات وجلسات المعلّم وصفحات الكتابة اليدوية في نفس الفهرس الدائم."""
         index = self._search_index
         if index is None:
             return False
         try:
-            for kind in ("note", "tutor"):
+            for kind in ("note", "tutor", "handwriting"):
                 digest = self._aux_digest(kind)
                 if index.content_hash(f"__all__", kind) == digest:
                     continue
@@ -1918,7 +2053,7 @@ class StudySuite:
                         if chunks:
                             index.index_source(f"note:{note.get('id', '')}", chunks,
                                                digest, kind="note")
-                else:
+                elif kind == "tutor":
                     for session in self._rows("tutor_sessions"):
                         texts = [str(session.get("question", "")), str(session.get("answer", ""))]
                         for step in session.get("steps", []):
@@ -1928,6 +2063,14 @@ class StudySuite:
                         if chunks:
                             index.index_source(f"tutor:{session.get('id', '')}", chunks,
                                                digest, kind="tutor")
+                else:
+                    for page in self._rows("handwriting_pages"):
+                        texts = [str(page.get("title", "")), str(page.get("text", ""))]
+                        chunks = [{"chunk": i + 1, "page": None, "text": t}
+                                  for i, t in enumerate(x for x in texts if x.strip())]
+                        if chunks:
+                            index.index_source(f"hand:{page.get('id', '')}", chunks,
+                                               digest, kind="handwriting")
                 self._save_aux_hashes(index, kind, digest)
             return True
         except Exception as exc:  # noqa: BLE001 - فشل فهرسة المساعدات لا يكسر البحث
@@ -1948,6 +2091,9 @@ class StudySuite:
         if kind == "note":
             return {f"note:{n.get('id', '')}": f"ملاحظات: {n.get('title') or n.get('source_name', '')}"
                     for n in self._rows("notes")}
+        if kind == "handwriting":
+            return {f"hand:{p.get('id', '')}": f"كتابة يدوية: {p.get('title') or p.get('image_name', '')}"
+                    for p in self._rows("handwriting_pages")}
         return {f"tutor:{s.get('id', '')}": f"جلسة معلّم: {str(s.get('question', ''))[:60]}"
                 for s in self._rows("tutor_sessions")}
 
@@ -1964,15 +2110,19 @@ class StudySuite:
                      "text": str(h.get("text", "")), "excerpt": str(h.get("text", ""))[:600],
                      "score": h.get("score", 0.0)} for h in hits]
         # مسار احتياطي بسيط بلا فهرس (نفس قاعدة كلمات الوقف).
-        rows = self._rows("notes" if kind == "note" else "tutor_sessions")
+        rows = self._rows(self._AUX_ROWS[kind])
         scored: list[dict[str, Any]] = []
         names = self._aux_names(kind)
         for row in rows:
             key = f"{kind}:{row.get('id', '')}"
+            if kind == "handwriting":
+                key = f"hand:{row.get('id', '')}"
             texts = []
             if kind == "note":
                 texts = [str(row.get("title", "")), str(row.get("summary", ""))] + \
                         [str(x) for x in row.get("notes", [])] + [str(x) for x in row.get("cues", [])]
+            elif kind == "handwriting":
+                texts = [str(row.get("title", "")), str(row.get("text", ""))]
             else:
                 texts = [str(row.get("question", "")), str(row.get("answer", ""))] + \
                         [str(s.get("explanation", "")) for s in row.get("steps", [])]
@@ -1991,6 +2141,170 @@ class StudySuite:
 
     def search_tutor_history(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         return self._aux_search(query, "tutor", limit)
+
+    def search_handwriting(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
+        """بحث في نصوص الكتابة اليدوية المستخرجة فقط — الصفحات بلا نص لا تظهر."""
+        return self._aux_search(query, "handwriting", limit)
+
+    # ---------------------------------------------------------------- الكتابة اليدوية
+    _HANDWRITING_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
+
+    def save_handwriting_page(self, image_path: str, title: str = "", text: str = "",
+                              ocr_enabled: bool = True) -> dict[str, Any]:
+        """حفظ صفحة كتابة يدوية: OCR اختياري لنقلها إلى نص قابل للبحث.
+
+        بلا OCR متاح: رفض صادق يوضح البديلين (تثبيت Tesseract أو كتابة النص
+        يدويًا). بلا OCR (ocr_enabled=False) تُحفظ الصفحة بحالة «بانتظار OCR»
+        ولا تظهر في البحث — فلا يُدّعى محتوى غير موجود.
+        """
+        raw = str(image_path or "").strip().strip('"').strip("'")
+        if not raw:
+            raise StudySuiteError("حدد مسار صورة الكتابة اليدوية — مثال: الكتابة اليدوية: C:\\\\ملاحظات\\\\صفحة1.png")
+        path = Path(raw).expanduser().resolve()
+        if not path.is_file():
+            raise StudySuiteError(f"الملف مش موجود: {raw}")
+        if path.suffix.lower() not in self._HANDWRITING_IMAGE_EXTENSIONS:
+            raise StudySuiteError(
+                f"الصيغة {path.suffix or 'غير معروفة'} مش صورة مدعومة — المدعوم: "
+                + "، ".join(sorted(self._HANDWRITING_IMAGE_EXTENSIONS)))
+        text = str(text or "").strip()
+        source = "manual" if text else ""
+        status = "indexed"
+        if not text and ocr_enabled:
+            try:
+                from loky_study_ingest import read_study_document
+                text = str(read_study_document(path, ocr_enabled=True) or "").strip()
+            except Exception as exc:  # noqa: BLE001 - رفض صادق يوضح السبب والبدائل
+                raise StudySuiteError(
+                    "تعذّر OCR الكتابة اليدوية: " + str(exc)[:200] +
+                    " — بدائل: ثبّت Tesseract OCR مع pytesseract، أو مرّر النص يدويًا، "
+                    "أو احفظ الصفحة بلا OCR (مش هتظهر في البحث).") from None
+            if not text:
+                raise StudySuiteError(
+                    "OCR ما طلّعش نصًا من الصورة — جرّب صورة أوضح، أو اكتب النص يدويًا، "
+                    "أو احفظها بلا OCR.")
+            source = "tesseract"
+        if not text:
+            status = "pending_ocr"
+        page = {"id": uuid.uuid4().hex[:12],
+                "title": str(title or "").strip()[:100] or f"صفحة {path.stem}",
+                "image_path": str(path), "image_name": path.name, "subject": "",
+                "text": text[:20000], "status": status, "ocr": source,
+                "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        self._save_rows("handwriting_pages", self._rows("handwriting_pages") + [page])
+        return page
+
+    def list_handwriting_pages(self) -> list[dict[str, Any]]:
+        return list(self._rows("handwriting_pages"))
+
+    def handwriting_pages_overview(self) -> str:
+        pages = self.list_handwriting_pages()
+        if not pages:
+            return ("## الكتابة اليدوية\nمفيش صفحات محفوظة — أرسل صورة بـ: "
+                    "الكتابة اليدوية: <مسار الصورة>")
+        lines = [f"## الكتابة اليدوية — {len(pages)} صفحة"]
+        for page in pages[-12:]:
+            status = "✅ قابلة للبحث" if page.get("status") == "indexed" else "⏳ بانتظار OCR"
+            snippet = str(page.get("text", ""))[:120]
+            line = f"• **{page.get('title', '')}** ({page.get('image_name', '')}) — {status}"
+            if snippet:
+                line += f"\n  └ {snippet}"
+            lines.append(line)
+        pending = sum(1 for p in pages if p.get("status") != "indexed")
+        if pending:
+            lines.append(f"\n{pending} صفحة بلا نص بعد — لن تظهر في البحث حتى يُستخرج نصها "
+                         "(OCR أو كتابة يدوية للنص).")
+        return "\n".join(lines)
+
+    # ---------------------------------------------------------------- المراجعة الشفوية
+    def start_verbal_review(self, limit: int = 8) -> dict[str, Any]:
+        """مراجعة شفوية للبطاقات المستحقة: بطاقة → تقول الإجابة بصوتك → أعرف/مش أعرف.
+
+        كل تقرير يمر عبر محرك FSRS الحقيقي نفسه (review_flashcard) — بلا جدولة
+        موازية ولا محرك ثانٍ.
+        """
+        active = self.active_verbal_review()
+        if active is not None:
+            raise StudySuiteError("مفيش غير مراجعة شفوية واحدة في نفس الوقت — "
+                                  "كمّل الحالية أو اسأل: حالة المراجعة الشفوية.")
+        cards = self.list_flashcards(due_only=True)[: max(1, min(int(limit), 20))]
+        if not cards:
+            raise StudySuiteError("مفيش بطاقات مستحقة للمراجعة دلوقتي — "
+                                  "اعمل بطاقات مراجعة أو راجع بطاقاتي لاحقًا.")
+        session = {"id": uuid.uuid4().hex[:12], "cards": [], "position": 0,
+                   "known": 0, "unknown": 0, "completed": False,
+                   "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        for card in cards:
+            session["cards"].append({"card_id": card["id"], "front": str(card.get("question", ""))[:300],
+                                     "back": str(card.get("answer", ""))[:300],
+                                     "source_name": str(card.get("source_name", ""))[:100]})
+        self._save_rows("verbal_reviews", self._rows("verbal_reviews") + [session])
+        return session
+
+    def active_verbal_review(self, review_id: str | None = None) -> dict[str, Any] | None:
+        rows = [s for s in self._rows("verbal_reviews") if not s.get("completed")]
+        if review_id:
+            rows = [s for s in rows if s.get("id") == review_id]
+        return rows[-1] if rows else None
+
+    def verbal_review_view(self, session: dict[str, Any]) -> dict[str, Any]:
+        """البطاقة الحالية بصيغة تُقرأ بصوت عالٍ — الإجابة مخفية لحد التقرير."""
+        position = int(session.get("position", 0))
+        cards = session.get("cards", [])
+        if position >= len(cards):
+            return {"done": True, "position": position, "total": len(cards)}
+        card = cards[position]
+        return {"done": False, "position": position + 1, "total": len(cards),
+                "front": card.get("front", ""), "source_name": card.get("source_name", ""),
+                "script": (f"البطاقة {position + 1} من {len(cards)}. "
+                           f"{'من ' + card['source_name'] + '. ' if card.get('source_name') else ''}"
+                           f"{card.get('front', '')} — قول إجابتك بصوت عالٍ، "
+                           "ثم قل: أعرف، أو: مش أعرف.")}
+
+    def answer_verbal_review(self, known: bool) -> dict[str, Any]:
+        """تقرير شفوي عن البطاقة الحالية: يُدرّج عبر FSRS الحقيقي ويقدم للبطاقة التالية."""
+        session = self.active_verbal_review()
+        if session is None:
+            raise StudySuiteError("مفيش مراجعة شفوية جارية — ابدأ واحدة بـ: مراجعة شفوية")
+        position = int(session.get("position", 0))
+        cards = session.get("cards", [])
+        if position >= len(cards):
+            raise StudySuiteError("المراجعة خلصت بالفعل — ابدأ واحدة جديدة بـ: مراجعة شفوية")
+        card_id = cards[position]["card_id"]
+        graded = self.review_flashcard(card_id, 4 if known else 1)
+        session["position"] = position + 1
+        session["known" if known else "unknown"] = int(session.get("known" if known else "unknown", 0)) + 1
+        completed = session["position"] >= len(cards)
+        if completed:
+            session["completed"] = True
+        rows = [r for r in self._rows("verbal_reviews") if r.get("id") != session["id"]]
+        rows.append(session)
+        self._save_rows("verbal_reviews", rows)
+        view = self.verbal_review_view(session)
+        out = {"position": session["position"], "total": len(cards),
+               "known": session["known"], "unknown": session["unknown"],
+               "completed": completed, "due_at": graded.get("due_at", ""),
+               "interval_days": graded.get("interval_days", 0), "view": view}
+        return out
+
+    def verbal_review_overview(self) -> str:
+        active = self.active_verbal_review()
+        if active is None:
+            done = [s for s in self._rows("verbal_reviews") if s.get("completed")]
+            if not done:
+                return ("## المراجعة الشفوية\nمفيش مراجعة شفوية — ابدأ واحدة بـ: مراجعة شفوية\n"
+                        "(تراجع البطاقات المستحقة بصوتك، وكل تقرير يتدرج عبر FSRS).")
+            last = done[-1]
+            return (f"## المراجعة الشفوية\nآخر مراجعة: {last.get('known', 0)} أعرف / "
+                    f"{last.get('unknown', 0)} مش أعرف من {len(last.get('cards', []))} بطاقة.\n"
+                    "ابدأ واحدة جديدة بـ: مراجعة شفوية")
+        view = self.verbal_review_view(active)
+        if view["done"]:
+            return "## المراجعة الشفوية\nالمراجعة الحالية خلصت — ابدأ واحدة جديدة بـ: مراجعة شفوية"
+        return (f"## المراجعة الشفوية — {view['position']} من {view['total']}\n"
+                f"{view['script']}")
+
+
 
     # ---------------------------------------------------------------- تصدير Anki
     def export_anki_tsv(self, target: str | Path, subject: str = "") -> Path:
@@ -2127,6 +2441,97 @@ class StudySuite:
 
     # ---------------------------------------------------------------- وضع المعلم: ورقة امتحان
     _EXAM_OPTION_LABELS = "أبجد"
+
+    # ---------------------------------------------------------------- وضع المعلم: لوحة المعلّم وحزم الدروس
+    def teacher_mode_overview(self) -> str:
+        """لوحة وضع المعلم: ما يمكن إنشاؤه وبأي أمر — بأعداد حقيقية من التخزين فقط."""
+        sources = len(self._rows("sources"))
+        quizzes = self._rows("quizzes")
+        cards = self._rows("flashcards")
+        packs = self._rows("teacher_packs")
+        presentations = self._rows("presentations")
+        lines = ["## وضع المعلم",
+                 f"المواد المتاحة: {sources} — الاختبارات المحفوظة: {len(quizzes)} — "
+                 f"البطاقات: {len(cards)} — العروض التفاعلية: {len(presentations)} — "
+                 f"حزم الدروس: {len(packs)}",
+                 "",
+                 "ما تقدر تنشئه (كل أمر يشتغل على المحركات الحقيقية الموجودة):",
+                 "• `حزمة درس` — درس كامل: ملخص + اختبار قصير + بطاقات + ورقة امتحان مطبوعة (آخر ملف مستورد).",
+                 "• `اعمل امتحان متنوع 15 سؤال` ثم `ورقة امتحان آخر اختبار` — امتحان بنموذج إجابة منفصل.",
+                 "• `اعمل اختبار تشخيصي` — تشخيص مستوى الطلاب قبل بدء الوحدة.",
+                 "• `ابدأ عرض تفاعلي` — عرض بأسئلة أثناء الشرح، وإجابات الطلاب تدخل ملف التعلم.",
+                 "• `مختبر البرمجة` — تدريبات عملية معزولة بخطوات آمنة.",
+                 "• `تقدمي الدراسي` و`نقاط ضعفي` — متابعة تقدم وتحديد مواضع الضعف."]
+        if sources == 0:
+            lines.append("\nمفيش مواد بعد — أرفق ملفًا أولًا، وبعدها `حزمة درس` تبني الدرس كاملًا منه.")
+        return "\n".join(lines)
+
+    def create_teacher_lesson_pack(self, source_id: str = "", quiz_count: int = 8,
+                                   card_count: int = 8) -> dict[str, Any]:
+        """حزمة درس كاملة من مصدر: ملخص + اختبار + بطاقات + ورقة امتحان.
+
+        تجميع للمحركات الحقيقية الموجودة (summarize / generate_quiz /
+        generate_flashcards / export_exam_sheet) — بلا محرك درس ثانٍ. كل مكوّن
+        يُحفظ بمكانه الأصلي، والحزمة تحفظ معرفاته وملف ورقة الامتحان.
+        """
+        source = self.get_source(source_id) if source_id else None
+        if source is None:
+            rows = sorted(self._rows("sources"), key=lambda s: str(s.get("created_at", "")))
+            source = rows[-1] if rows else None
+        if source is None:
+            raise StudySuiteError("مفيش مصدر لبناء حزمة درس — أرفق ملفًا أولًا.")
+        summary = self.summarize(source["id"], style="درس للطالب")
+        quiz = self.generate_quiz(source["id"], count=max(4, min(int(quiz_count), 15)))
+        cards = self.generate_flashcards(source["id"], count=max(4, min(int(card_count), 20)))
+        sheet_dir = self.root / "teacher"
+        sheet_dir.mkdir(parents=True, exist_ok=True)
+        sheet_path = sheet_dir / f"exam_{quiz['id']}.txt"
+        self.export_exam_sheet(sheet_path, quiz["id"], minutes=20)
+        pack = {"id": uuid.uuid4().hex[:12], "source_id": source["id"],
+                "source_name": source["name"], "subject": str(source.get("subject") or "عام")[:100],
+                "summary": summary[:8000], "quiz_id": quiz["id"],
+                "quiz_questions": len(quiz.get("questions", [])),
+                "card_count": len(cards), "exam_sheet": str(sheet_path),
+                "created_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        self._save_rows("teacher_packs", self._rows("teacher_packs") + [pack])
+        return pack
+
+    def list_teacher_packs(self) -> list[dict[str, Any]]:
+        return list(self._rows("teacher_packs"))
+
+    def teacher_packs_overview(self) -> str:
+        packs = self.list_teacher_packs()
+        if not packs:
+            return ("## حزم الدروس\nمفيش حزم بعد — اعمل واحدة بـ: حزمة درس "
+                    "(ملخص + اختبار + بطاقات + ورقة امتحان من آخر ملف)")
+        lines = [f"## حزم الدروس — {len(packs)}"]
+        for pack in packs[-8:]:
+            lines.append(f"• **{pack.get('source_name', '')}** ({pack.get('subject', '')}) — "
+                         f"اختبار: {pack.get('quiz_questions', 0)} سؤال، بطاقات: {pack.get('card_count', 0)}، "
+                         f"ورقة امتحان: `{pack.get('exam_sheet', '')}`")
+        return "\n".join(lines)
+
+    # ---------------------------------------------------------------- اللقطة الموحدة (SQLite — قابلية مقيسة)
+    def create_unified_snapshot(self, target: str | Path | None = None) -> dict[str, Any]:
+        """لقطة موحدة لكل ملفات الدراسة في قاعدة SQLite واحدة — بلا ترحيل للبيانات الحية.
+
+        JSON يبقى صيغة التخزين الفعلية؛ اللقطة نسخة موحدة قابلة للاستعادة المُتحقَّقة
+        (بصمات sha256 لكل ملف) — فحص قابلية SQLite المقيس الذي تشترطه المواصفة.
+        """
+        import study_data_snapshot
+        target = Path(target).expanduser().resolve() if target else \
+            self.root / "backups" / f"unified_{datetime.now().strftime('%Y%m%d_%H%M%S')}.sqlite"
+        summary = study_data_snapshot.create_snapshot(self.paths, target)
+        return summary
+
+    def restore_unified_snapshot(self, snapshot_path: str | Path) -> dict[str, Any]:
+        """استعادة كل ملفات الدراسة من لقطة موحدة — كلها أو لا شيء، ببصمات مُتحقَّقة."""
+        import study_data_snapshot
+        return study_data_snapshot.restore_snapshot(snapshot_path, self.paths)
+
+    def verify_unified_snapshot(self, snapshot_path: str | Path) -> dict[str, Any]:
+        import study_data_snapshot
+        return study_data_snapshot.verify_snapshot(snapshot_path)
 
     # ---------------------------------------------------------------- مختبر البرمجة (قسم 10.4)
     def code_lab(self) -> "CodeLab":
