@@ -35,6 +35,7 @@ REQUIRED = (
     'DEFAULT_VOICE',
     'GeminiVision',
     'LOK',
+    'LINK',
     'MEDIA_STUDY',
     'MODEL_ROUTER',
     'MediaStudyError',
@@ -686,6 +687,42 @@ class MediaStudyWorker(QThread):
                           f"المدقق: {out['docs']} مستندًا بعلاقة سؤال-مستند معلومة، على الفهرس الهجين "
                           'الحقيقي (FTS5 + الضبابي + العبارة الحرفية) وبذرة ثابتة — قياس قابل للتكرار '
                           'على جهازك، والملف المؤقت يُكتب في مجد الإخراج فقط.')
+            elif self.mode == 'sync_devices_list':
+                link = globals().get('LINK')
+                devices = list(link.devices()) if link is not None else []
+                if not devices:
+                    result = ('## أجهزة الرابط\nمفيش أجهزة مربوطة لسه. الاقتران بيتم بكود لمرة واحدة '
+                              'من صفحة الرابط، وبعدها تمنح صلاحية المزامنة لجهازك الآخر صراحةً بـ: '
+                              'اسمح لجهاز <اسمه> بالمزامنة.')
+                else:
+                    parts = [f'## أجهزة الرابط ({len(devices)})']
+                    for device in devices:
+                        sync_ok = 'study:sync' in device.get('scopes', [])
+                        parts.append(f"• {device.get('name', '')} (`{device.get('id', '')}`) — "
+                                     f"صلاحيات: {', '.join(device.get('scopes', [])) or 'لا شيء'}"
+                                     + ('\n  └ ✅ مزامنة الدراسة مفعّلة' if sync_ok
+                                        else '\n  └ ⛔ مزامنة الدراسة غير مفعّلة — اسمح لجهاز '
+                                             f"{device.get('name', '')} بالمزامنة"))
+                    parts.append('\nالمزامنة لا تعمل تلقائيًا أبدًا: الجهاز المصرّح له يسحب أو يدفع بنداء صريح، '
+                                 'والعمل المحلي أساس على الجهازين.')
+                    result = '\n'.join(parts)
+            elif self.mode == 'sync_scope_grant':
+                link = globals().get('LINK')
+                if link is None:
+                    raise MediaStudyError('مدير الرابط غير متاح في هذه البيئة.')
+                granted = link.set_device_scope(str(self.payload.get('device', '')), 'study:sync', True)
+                result = (f"## صلاحية مزامنة الدراسة\n✅ تم منح `{granted['name']}` صلاحية `study:sync`.\n\n"
+                          'الجهاز ده دلوقتي يقدر يسحب أو يدفع مزامنة الدراسة بنداء صريح منه فقط — '
+                          'ومفيش أي مزامنة تلقائية. لعرض الأجهزة: أجهزة الرابط، ولكي تسحب الصلاحية: '
+                          f"أوقف مزامنة جهاز {granted['name']}.")
+            elif self.mode == 'sync_scope_revoke':
+                link = globals().get('LINK')
+                if link is None:
+                    raise MediaStudyError('مدير الرابط غير متاح في هذه البيئة.')
+                revoked = link.set_device_scope(str(self.payload.get('device', '')), 'study:sync', False)
+                result = (f"## صلاحية مزامنة الدراسة\n⛔ تم سحب الصلاحية من `{revoked['name']}` — "
+                          'مش هيقدر يسحب أو يدفع مزامنة تاني.\n\nباقي صلاحياته (شات/ذاكرة) زي ما هي — '
+                          'لكي إلغاء الاقتران كله استخدم صفحة الرابط.')
             elif self.mode == 'proactive_recommendations':
                 data = study_suite.proactive_recommendations()
                 if not data.get('enabled'):

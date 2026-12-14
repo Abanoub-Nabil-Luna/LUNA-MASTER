@@ -90,6 +90,7 @@ EXPECTED_MODE = {
     "روتين دراستي": "routine_list", "أضف روتين مراجعة كل يوم 30 دقيقة": "routine_add",
     "احذف روتين مراجعة": "routine_remove",
     "قِس محرك الإتقان": "bench_mastery", "قِس جودة البحث": "bench_search",
+    "أجهزة الرابط": "sync_devices_list",
     "__source_question__": "ask_sources", "__compare__": "compare_concepts",
     "__notebook_create__": "notebook_create", "__graph_link__": "graph_link",
     "نقاط ضعفي": "graph_order", "__plan__": "plan",
@@ -121,6 +122,8 @@ SKIP = {"__focus_timer__", "__notebook_add__", "لخص الفيديو", "اعم�
         "__routine_add__",
         # needs graph links first — routing + real output covered by tests/test_knowledge_map_html.py
         "صدّر خريطة المعرفة",
+        # opens a device-name dialog — covered by tests/test_sync_scope_commands.py
+        "__sync_scope__",
         # needs a prior quiz to build a sheet from —
         # covered by tests/test_teacher_exam_sheet.py
         "ورقة امتحان آخر اختبار"}

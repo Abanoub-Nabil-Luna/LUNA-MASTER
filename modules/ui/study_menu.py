@@ -186,6 +186,14 @@ def show_study_tools_menu():
                         message_input.setPlainText(f'أضف روتين {title.strip()} كل {days_text.strip()} {minutes} دقيقة')
                         send_message()
                 action.triggered.connect(ask_routine_add)
+            elif prompt == '__sync_scope__':
+                def ask_sync_scope(checked=False):
+                    device, ok = QInputDialog.getText(window, 'صلاحية مزامنة الدراسة',
+                                                      'اسم الجهاز المربوط الذي ستمنحه صلاحية study:sync:')
+                    if ok and device.strip():
+                        message_input.setPlainText(f'اسمح لجهاز {device.strip()} بالمزامنة')
+                        send_message()
+                action.triggered.connect(ask_sync_scope)
             elif prompt == '__plan__':
                 def make_plan_from_menu(checked=False):
                     subject, ok = QInputDialog.getText(window, 'خطة مذاكرة', 'اسم المادة:')
@@ -238,6 +246,7 @@ def show_study_tools_menu():
         ('تصدير البطاقات Anki', 'صدّر بطاقاتي Anki'), ('تصدير حزمة المادة', '__pack_export__'),
         ('استيراد حزمة محتوى', '__pack_import__'), ('استيراد بطاقات Anki', '__anki_import__'),
         ('تصدير ملف مزامنة', 'صدّر ملف مزامنة'), ('استيراد ملف مزامنة', '__sync_import__'),
+        ('أجهزة الرابط وصلاحيات المزامنة', 'أجهزة الرابط'), ('منح جهاز صلاحية المزامنة', '__sync_scope__'),
         ('روتين دراستي', 'روتين دراستي'), ('أضف روتين دراسة', '__routine_add__'),
         ('تقرير التقدم الدراسي', 'تقدمي الدراسي'), ('حصاد اليوم الدراسي', 'حصاد اليوم'),
         ('مؤقت تركيز 25 دقيقة', '__focus_timer__'),

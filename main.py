@@ -4960,6 +4960,22 @@ def handle_media_study_command(message):
         _launch_media_study('bench_search', {'privacy_local_only': privacy_local})
         return True
 
+    if re.match(r'^(?:أجهزة|اجهزة)\s+(?:ال)?رابط$', text, re.I):
+        _launch_media_study('sync_devices_list', {'privacy_local_only': privacy_local})
+        return True
+
+    grant_match = re.match(r'^(?:اسمح\s+لجهاز\s+(.+?)\s+ب?(?:ال)?مزامنة|فعّل|فعل)\s*(?:مزامنة\s+جهاز\s+(.+))?$', text, re.I)
+    if grant_match and (grant_match.group(1) or grant_match.group(2)):
+        _launch_media_study('sync_scope_grant', {'device': (grant_match.group(1) or grant_match.group(2)).strip(),
+                                                 'privacy_local_only': privacy_local})
+        return True
+
+    revoke_match = re.match(r'^(?:أوقف|اوقف)\s+مزامنة\s+جهاز\s+(.+)$|^اسحب\s+صلاحية\s+(?:ال)?مزامنة\s+من\s+جهاز\s+(.+)$', text, re.I)
+    if revoke_match:
+        _launch_media_study('sync_scope_revoke', {'device': (revoke_match.group(1) or revoke_match.group(2)).strip(),
+                                                  'privacy_local_only': privacy_local})
+        return True
+
     dismiss_match = re.match(r'^(?:تجاهل|اخفي)\s+التوصية\s+([A-Za-z0-9_-]+)$', text, re.I)
     if dismiss_match:
         _launch_media_study('proactive_dismiss', {'rec_id': dismiss_match.group(1),
@@ -7522,6 +7538,7 @@ _bind_worker_services(
     DEFAULT_VOICE=DEFAULT_VOICE,
     GeminiVision=GeminiVision,
     LOK=LOK,
+    LINK=LINK,
     MEDIA_STUDY=MEDIA_STUDY,
     MODEL_ROUTER=MODEL_ROUTER,
     MediaStudyError=MediaStudyError,
