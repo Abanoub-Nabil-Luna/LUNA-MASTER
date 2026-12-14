@@ -1296,7 +1296,9 @@ class ExtensionManager:
             plugin_markers = {
                 "skills", "commands", "agents", "hooks", "output-styles",
                 "outputStyles", "themes", "monitors", "workflows", "bin",
-                ".mcp.json", ".lsp.json", "README.md", "README",
+                ".mcp.json", ".lsp.json", "README.md", "README", "SKILL.md",
+                "LICENSE", "LICENSE.txt", "LICENSE.md", "NOTICE", "NOTICE.txt",
+                "CHANGELOG.md",
             }
             if roots and roots.issubset(plugin_markers):
                 plugin_root = ""
@@ -1442,9 +1444,13 @@ class ExtensionManager:
                     parsed_endpoint = urlparse(raw_endpoint)
                     if parsed_endpoint.scheme in {"https", "http"} and parsed_endpoint.hostname:
                         host = parsed_endpoint.hostname
+                        if ":" in host and not host.startswith("["):
+                            host = f"[{host}]"
                         if parsed_endpoint.port:
                             host += f":{parsed_endpoint.port}"
-                        endpoint = f"{parsed_endpoint.scheme}://{host}{parsed_endpoint.path[:300]}"
+                        # Never echo URL paths, query strings, fragments, or credentials:
+                        # any of them may contain bearer tokens or API keys.
+                        endpoint = f"{parsed_endpoint.scheme}://{host}"
                 except Exception:
                     endpoint = ""
             env_data = config.get("env") if isinstance(config.get("env"), dict) else {}
@@ -1647,8 +1653,8 @@ class ExtensionManager:
                 final_audit = scan_skill_directory(stage)
                 if final_audit.get("risk_level") in {"critical", "unknown"}:
                     raise ExtensionError(f"فشل فحص الأمان النهائي للمهارة {item.name}.")
-                if final_audit.get("risk_level") == "high" and not allow_high_risk:
-                    raise ExtensionError(f"المهارة {item.name} تتطلب تأكيدًا إضافيًا.")
+                if (final_audit.get("risk_level") == "high" or final_audit.get("truncated")) and not allow_high_risk:
+                    raise ExtensionError(f"المهارة {item.name} تتطلب تأكيدًا إضافيًا بسبب الخطورة أو عدم اكتمال الفحص.")
             for item in preview.skills:
                 destination = root / item.name
                 os.replace(str(stage_root / item.name), str(destination))
