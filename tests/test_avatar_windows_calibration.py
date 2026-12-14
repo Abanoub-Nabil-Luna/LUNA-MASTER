@@ -77,6 +77,10 @@ def test_runbook_distinguishes_packaged_and_source_avatar_setup():
     assert "VEIO.exe" in RUNBOOK
     assert "Node.js إصدار 22" in RUNBOOK
     assert "npm run build" in RUNBOOK
-    assert "PySide6-WebEngine>=6.10,<7" in RUNBOOK
+    assert (
+        ".venv" + chr(92) + "Scripts" + chr(92) + "python.exe tools"
+        + chr(92) + "install_requirements.py --optional-package pyside6-webengine"
+    ) in RUNBOOK
+    assert "run_veio.bat" in RUNBOOK
     assert "4.27 MiB" in RUNBOOK
     assert "غياب ملف النموذج المنفصل لا يعني وحده" in RUNBOOK

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-14T13:08:38.006617+00:00",
+  "generated_at_utc": "2026-12-14T15:00:50.019252+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -7275,9 +7275,13 @@
           "modules/core/integrations/luna_docling.py",
           "modules/core/integrations/luna_file_search.py",
           "modules/study/loky_study_ingest.py",
-          "modules/vision/luna_screen_ocr.py"
+          "modules/study/loky_study_suite.py",
+          "modules/vision/luna_screen_ocr.py",
+          "modules/workers/background.py"
         ],
         "code_matched_needle": [
+          "ocr",
+          "ocr",
           "ocr",
           "ocr",
           "ocr",
@@ -7294,6 +7298,7 @@
           "tests/test_adoption_integration_wiring.py",
           "tests/test_capabilities.py",
           "tests/test_capability_runtime.py",
+          "tests/test_handwriting_workspace.py",
           "tests/test_loky_evidence_capability_runtime.py",
           "tests/test_loky_evidence_groups_6_8.py",
           "tests/test_luna_docling.py",
@@ -7305,6 +7310,7 @@
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "ocr",
           "ocr",
           "ocr",
           "ocr",
@@ -8120,9 +8126,11 @@
         ],
         "test_files": [
           "tests/test_architecture_guards.py",
-          "tests/test_self_improvement_guards.py"
+          "tests/test_self_improvement_guards.py",
+          "tests/test_veio_diagnostics.py"
         ],
         "test_matched_needle": [
+          "self_improvement",
           "self_improvement",
           "self_improvement"
         ],
