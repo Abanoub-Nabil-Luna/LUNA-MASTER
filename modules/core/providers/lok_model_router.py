@@ -101,6 +101,11 @@ class ModelRouter:
     def normalize_provider(cls, provider: str) -> str:
         return normalize_registered_provider(provider)
 
+    @classmethod
+    def get_provider_catalog(cls) -> list[dict[str, Any]]:
+        """Safe capability metadata for the adapters implemented by this runtime."""
+        return provider_catalog()
+
     def configure(self, provider: str, model: str | None = None,
                   endpoint: str | None = None, api_key_env: str | None = None) -> None:
         self.provider = self.normalize_provider(provider)
