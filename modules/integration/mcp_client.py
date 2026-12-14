@@ -4,6 +4,8 @@
 التصميم:
 - JSON-RPC 2.0 أسطر جديدة (ndjson) على stdin/stdout لعملية خادم MCP.
 - تشغيل الخادم واستدعاء الأدوات كلاهما يمر عبر البوابة المركزية (luna_gate).
+- صلاحية لكل أداة: سياسة override لكل اسم أداة فوق الافتراضي app_control،
+  مع سجل استخدام JSONL دائم يسجل كل محاولة (منحة/رفض) بلا أي محتوى وسائط.
 - لا shell: الأمر قائمة صريحة، ولا يجوز تمرير نص دردشة كأمر.
 - لا اكتشاف تلقائي ولا تسجيل خوادم من الإنترنت؛ الإعداد يدوي فقط.
 - client بسيط متزامن مع مهلة زمنية؛ حقن transport للاختبار بدون عمليات حقيقية.
@@ -15,15 +17,94 @@ import os
 import queue
 import subprocess
 import threading
+import time
+from pathlib import Path
 
 import luna_gate
 
 PROTOCOL_VERSION = '2024-11-05'
 CLIENT_INFO = {'name': 'veio-mcp-client', 'version': '0.1.0'}
+DEFAULT_TOOL_PERMISSION = 'app_control'
+MAX_USAGE_LOG_BYTES = 2 * 1024 * 1024
+MAX_ERROR_CHARS = 200
 
 
 class McpError(RuntimeError):
     """خطأ في بروتوكول MCP أو في الخادم."""
+
+
+class McpUsageLog:
+    """سجل استخدام MCP: JSONL دائم للإلحاق فقط — أسماء وقرارات، بلا وسائط."""
+
+    def __init__(self, path: str | Path | None = None, *, max_bytes: int = MAX_USAGE_LOG_BYTES):
+        raw = path or os.environ.get('LUNA_MCP_USAGE_LOG') or (
+            Path(__file__).resolve().parents[2] / 'lok_data' / 'mcp_usage.jsonl'
+        )
+        self.path = Path(raw).expanduser()
+        self.max_bytes = max(64 * 1024, int(max_bytes))
+        self._lock = threading.RLock()
+
+    def record(self, server: str, tool: str, permission: str, decision: str, error: str = '') -> None:
+        """يضيف سطرًا واحدًا: وقت، خادم، أداة، صلاحية، قرار، ووصف خطأ مقتطع."""
+        entry = {
+            'ts': time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime()),
+            'server': str(server or '')[:120],
+            'tool': str(tool or '')[:120],
+            'permission': str(permission or '')[:60],
+            'decision': 'granted' if decision == 'granted' else 'denied' if decision == 'denied' else 'error',
+            'error': str(error or '')[:MAX_ERROR_CHARS],
+        }
+        line = json.dumps(entry, ensure_ascii=False) + '\n'
+        with self._lock:
+            try:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                if self.path.exists() and self.path.stat().st_size > self.max_bytes:
+                    rotated = self.path.with_name(self.path.stem + '.1' + self.path.suffix)
+                    try:
+                        os.replace(self.path, rotated)
+                    except OSError:
+                        # إن تعذر التدوير نُفرغ الملف الحالي بدل الفشل الصامت للأدوات.
+                        try:
+                            self.path.write_text('', encoding='utf-8')
+                        except OSError:
+                            return
+                with open(self.path, 'a', encoding='utf-8') as stream:
+                    stream.write(line)
+            except OSError:
+                # السجل تشخيصي: لا يجوز أن يكسر استدعاء الأداة نفسها.
+                return
+
+    def read(self, limit: int = 200, *, server: str | None = None, tool: str | None = None) -> list[dict]:
+        """يقرأ أحدث الإدخالات (الأحدث أولًا) مع فلاتر اختيارية — للتدقيق."""
+        limit = max(1, min(1000, int(limit)))
+        server = (str(server).strip() if server else '') or None
+        tool = (str(tool).strip() if tool else '') or None
+        try:
+            lines = self.path.read_text(encoding='utf-8', errors='replace').splitlines()
+        except OSError:
+            return []
+        rows: list[dict] = []
+        for line in reversed(lines):
+            if len(rows) >= limit:
+                break
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(entry, dict):
+                continue
+            if server and entry.get('server') != server:
+                continue
+            if tool and entry.get('tool') != tool:
+                continue
+            rows.append(entry)
+        return rows
+
+
+def read_usage_log(path: str | Path, limit: int = 200, *, server: str | None = None,
+                   tool: str | None = None) -> list[dict]:
+    """واجهة تدقيق مستقلة: قراءة أي سجل استخدام MCP من مساره."""
+    return McpUsageLog(path).read(limit=limit, server=server, tool=tool)
 
 
 class StdioMcpTransport:
@@ -109,10 +190,12 @@ class StdioMcpTransport:
 
 
 class McpClient:
-    """عميل متزامن لخادم MCP واحد — كل فعل حساس يمر عبر بوابة VEIO."""
+    """عميل متزامن لخادم MCP واحد — صلاحية لكل أداة وسجل استخدام لكل محاولة."""
 
     def __init__(self, server_name: str, command: list[str], transport=None,
-                 timeout: float = 15.0, cwd: str | None = None, env_extra: dict | None = None):
+                 timeout: float = 15.0, cwd: str | None = None, env_extra: dict | None = None,
+                 usage_log: McpUsageLog | None = None,
+                 tool_permissions: dict[str, str] | None = None):
         self.server_name = str(server_name or '').strip()
         if not self.server_name:
             raise ValueError('اسم خادم MCP مطلوب.')
@@ -122,10 +205,39 @@ class McpClient:
         self._lock = threading.RLock()
         self._server_info: dict | None = None
         self._initialized = False
+        # تدقيق المرحلة 14: سجل استخدام اختياري (None = معطل) وسياسة صلاحيات لكل أداة.
+        self.usage_log = usage_log
+        self._tool_permissions: dict[str, str] = {}
+        for name, permission in dict(tool_permissions or {}).items():
+            key = str(name).strip()
+            value = str(permission).strip()
+            if not key or not value:
+                raise ValueError('سياسة صلاحيات MCP: اسم الأداة والصلاحية نصوص غير فارغة.')
+            self._tool_permissions[key] = value
+
+    def permission_for_tool(self, tool: str) -> str:
+        """الصلاحية المطلوبة لأداة بعينها — الافتراضي app_control ما لم توجد override."""
+        key = str(tool or '').strip()
+        return self._tool_permissions.get(key, DEFAULT_TOOL_PERMISSION)
+
+    def audit_policy(self) -> dict:
+        """لقطة تدقيق: الخادم، الافتراضي، وكل override معلن (قبل أي اتصال)."""
+        return {
+            'server': self.server_name,
+            'default_permission': DEFAULT_TOOL_PERMISSION,
+            'overrides': dict(sorted(self._tool_permissions.items())),
+            'usage_log_enabled': self.usage_log is not None,
+            'usage_log_path': str(self.usage_log.path) if self.usage_log else None,
+        }
 
     def start(self) -> dict:
         """تشغيل الخادم وإتمام المصافحة — يتطلب موافقة app_control حية."""
-        luna_gate.require('app_control', f'mcp start: {self.server_name}', origin='agent')
+        try:
+            luna_gate.require('app_control', f'mcp start: {self.server_name}', origin='agent')
+        except Exception as exc:
+            self._record('(server_start)', 'app_control', 'denied', exc)
+            raise
+        self._record('(server_start)', 'app_control', 'granted')
         with self._lock:
             self._transport.connect()
             result = self._request('initialize', {
@@ -146,13 +258,24 @@ class McpClient:
         return [t for t in (tools or []) if isinstance(t, dict)]
 
     def call_tool(self, tool: str, arguments: dict | None = None) -> dict:
-        """استدعاء أداة واحدة — موافقة مركزية منفصلة لكل استدعاء."""
+        """استدعاء أداة واحدة — صلاحية الأداة نفسها وموافقة مركزية لكل استدعاء."""
         self._ensure_initialized()
         tool = str(tool or '').strip()
         if not tool:
             raise ValueError('اسم الأداة مطلوب.')
-        luna_gate.require('app_control', f'mcp tool {self.server_name}.{tool}', origin='agent')
-        result = self._request('tools/call', {'name': tool, 'arguments': dict(arguments or {})})
+        permission = self.permission_for_tool(tool)
+        # الوصف يحمل اسم الأداة حرفيًا حتى تكون الموافقة مربوطة بالأداة لا عامة.
+        try:
+            luna_gate.require(permission, f'mcp tool {self.server_name}.{tool}', origin='agent')
+        except Exception as exc:
+            self._record(tool, permission, 'denied', exc)
+            raise
+        try:
+            result = self._request('tools/call', {'name': tool, 'arguments': dict(arguments or {})})
+        except Exception as exc:
+            self._record(tool, permission, 'error', exc)
+            raise
+        self._record(tool, permission, 'granted')
         return result if isinstance(result, dict) else {}
 
     def close(self) -> None:
@@ -162,6 +285,17 @@ class McpClient:
             except Exception:
                 pass
             self._initialized = False
+
+    def _record(self, tool: str, permission: str, decision: str, error: Exception | str = '') -> None:
+        log = self.usage_log
+        if log is None:
+            return
+        message = error if isinstance(error, str) else f'{type(error).__name__}: {error}'
+        try:
+            log.record(self.server_name, tool, permission, decision, message)
+        except Exception:
+            # السجل تشخيصي ولا يكسر مسار الأداة أبدًا.
+            return
 
     def _ensure_initialized(self) -> None:
         if not self._initialized:
