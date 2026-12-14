@@ -196,11 +196,11 @@ def test_requested_optional_failure_returns_nonzero_but_keeps_core_success(
     monkeypatch, tmp_path
 ):
     (tmp_path / "requirements.txt").write_text(
-        "PySide6>=6.6\\npsutil>=5.9\\n",
+        "PySide6>=6.6\npsutil>=5.9\n",
         encoding="utf-8",
     )
     (tmp_path / "requirements-optional.txt").write_text(
-        "playwright>=1.50\\n",
+        "playwright>=1.50\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(ir, "ROOT", tmp_path)
