@@ -59,7 +59,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "$required = @('VEIO.exe'
 if errorlevel 1 goto failed
 
 echo.
-echo [5/5] إنشاء ZIP والتحقق منه وحساب SHA256...
+echo [5/6] اختبار إقلاع الحزمة المعزولة...
+powershell -NoProfile -ExecutionPolicy Bypass -File "packaging\windows\veio_smoke_test.ps1" -PackageDirectory "%CD%\dist\VEIO" -TimeoutSeconds 90
+if errorlevel 1 goto failed
+
+echo.
+echo [6/6] إنشاء ZIP والتحقق منه وحساب SHA256...
 "%VEIO_PYTHON%" -c "import shutil; shutil.make_archive('VEIO-Windows-x64', 'zip', root_dir='dist', base_dir='VEIO')"
 if errorlevel 1 goto failed
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$zip = Join-Path (Get-Location).Path 'VEIO-Windows-x64.zip'; $temp = Join-Path $env:TEMP ('veio-zip-check-' + [guid]::NewGuid().ToString('N')); try { Expand-Archive -LiteralPath $zip -DestinationPath $temp -Force; $required = @('VEIO/VEIO.exe','VEIO/modules/avatar3d/dist/index.html','VEIO/assets/luna_avatar/viewer.bundle.js','VEIO/Start_VEIO.bat','VEIO/.env.example','VEIO/VERSION'); foreach ($p in $required) { if (-not (Test-Path -LiteralPath (Join-Path $temp $p) -PathType Leaf)) { throw ('ZIP is missing ' + $p) } }; Write-Host 'ZIP extraction and required files verified.' } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force } }"
