@@ -187,6 +187,10 @@ def _claude_plugin_zip():
             "Reference information.\n",
         )
         archive.writestr(
+            "example-plugin/LICENSE.md",
+            "Example Plugin License.\n",
+        )
+        archive.writestr(
             "example-plugin/commands/example-command.md",
             "---\ndescription: A user-invoked command.\n"
             "argument-hint: <target>\nallowed-tools: [Read, Bash]\n---\n\n"
@@ -249,8 +253,9 @@ def test_claude_plugin_preview_converts_skills_commands_and_agents_without_grant
     skill_files = dict(converted_skill.files)
     manifest = skill_files["SKILL.md"].decode("utf-8")
     assert "allowed-tools: Read Bash" in manifest
-    assert "version: 1.0.0" not in manifest.split("---", 2)[1]
+    assert "\nversion:" not in manifest.split("---", 2)[1]
     assert "references/guide.md" in skill_files
+    assert "license.md" in skill_files
 
     converted_command = next(item for item in preview.skills if item.source_kind == "claude_command")
     command_body = dict(converted_command.files)["SKILL.md"].decode("utf-8")
@@ -327,6 +332,7 @@ def test_claude_plugin_install_adds_guidance_only_and_keeps_hooks_and_mcp_inert(
         metadata = json.loads((folder / ".veio-extension.json").read_text(encoding="utf-8"))
         assert metadata["repository"] == "claude-plugin/example-plugin"
         assert metadata["source_kind"].startswith("claude_")
+    assert (tmp_path / "user-skills" / "example-plugin-skill-example-skill" / "license.md").is_file()
     assert not (tmp_path / "user-skills" / "example-plugin" / "hooks").exists()
     assert "لم يتم تشغيل" in result["message"]
 
