@@ -20,6 +20,8 @@ CORE_DISTRIBUTIONS = {
 }
 MODULES = {
     "PySide6": "PySide6",
+    "PySide6-WebEngine": "PySide6.QtWebEngineCore",
+    "fsrs": "fsrs",
     "psutil": "psutil",
     "sounddevice": "sounddevice",
     "numpy": "numpy",
@@ -41,6 +43,8 @@ MODULES = {
 }
 DISTRIBUTIONS = {
     "PySide6": "pyside6",
+    "PySide6-WebEngine": "pyside6-webengine",
+    "fsrs": "fsrs",
     "psutil": "psutil",
     "sounddevice": "sounddevice",
     "numpy": "numpy",
