@@ -74,6 +74,8 @@ class _SkillPreviewWorker(QThread):
                 result = self.manager.preview_skill_from_directory(self.source)
             elif self.source_kind == "claude_plugin":
                 result = self.manager.preview_claude_plugin_from_archive(self.source)
+            elif self.source_kind == "claude_github":
+                result = self.manager.preview_claude_plugin_from_github(self.source)
             else:
                 result = self.manager.preview_skill_from_github(self.source)
             self.preview_ready.emit(result)
@@ -740,6 +742,17 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     local_import_row.addWidget(browse_claude_plugin_folder_button)
     local_import_row.addStretch()
     source_layout.addLayout(local_import_row)
+
+    claude_github_row = QHBoxLayout()
+    claude_plugin_github_input = QLineEdit()
+    claude_plugin_github_input.setPlaceholderText(
+        "رابط مجلد Claude Plugin على GitHub — /tree/main/plugins/plugin-name"
+    )
+    claude_plugin_github_button = QPushButton("فحص واستيراد من GitHub")
+    claude_plugin_github_button.setObjectName("extensionSecondaryAction")
+    claude_github_row.addWidget(claude_plugin_github_input, 1)
+    claude_github_row.addWidget(claude_plugin_github_button)
+    source_layout.addLayout(claude_github_row)
     skills_layout.addWidget(source_group)
 
     preview_text = QTextEdit()
@@ -1705,6 +1718,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         browse_skill_manifest_button.setEnabled(False)
         browse_claude_plugin_button.setEnabled(False)
         browse_claude_plugin_folder_button.setEnabled(False)
+        claude_plugin_github_button.setEnabled(False)
         preview_text.setPlainText("جارٍ قراءة المصدر والتحقق من بنية المهارة وفحص الملفات...")
         worker = _SkillPreviewWorker(manager, source, source_kind=source_kind)
         bridge = _PreviewBridge(dialog)
@@ -1720,6 +1734,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                     f"إضافة Claude: {preview.name}",
                     f"الوصف: {preview.description}",
                     f"الإصدار: {preview.version or 'غير محدد'} · المطوّر: {preview.author or 'غير محدد'}",
+                    f"المصدر: {preview.source_url}",
                     f"Skills أصلية: {sum(1 for item in preview.skills if item.source_kind == 'claude_skill')}",
                     f"Commands تحولت إلى إرشادات Skills: {preview.commands_converted}",
                     f"Agents تحولت إلى إرشادات Skills: {preview.agents_converted}",
@@ -1794,6 +1809,8 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             browse_skill_manifest_button.setEnabled(True)
             browse_claude_plugin_button.setEnabled(True)
             browse_claude_plugin_folder_button.setEnabled(True)
+            claude_plugin_github_button.setEnabled(True)
+            claude_plugin_github_button.setEnabled(True)
 
         bridge.ready_callback = ready
         bridge.failed_callback = failed
@@ -1850,6 +1867,17 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         )
         if path:
             start_skill_preview(path, "claude_plugin")
+
+    def browse_claude_plugin_github():
+        source = claude_plugin_github_input.text().strip()
+        if not source:
+            QMessageBox.information(
+                dialog,
+                "مصدر Claude Plugin",
+                "أدخل رابط مجلد الإضافة المحدد من GitHub، وليس رابط المستودع العام.",
+            )
+            return
+        start_skill_preview(source, "claude_github")
 
     def install_preview():
         preview = pending_preview["value"]
@@ -3479,6 +3507,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     browse_skill_manifest_button.clicked.connect(browse_local_skill_manifest)
     browse_claude_plugin_button.clicked.connect(browse_claude_plugin)
     browse_claude_plugin_folder_button.clicked.connect(browse_claude_plugin_folder)
+    claude_plugin_github_button.clicked.connect(browse_claude_plugin_github)
     install_button.clicked.connect(install_preview)
     refresh_skills_button.clicked.connect(refresh_skills)
     remove_skill_button.clicked.connect(remove_skill)
