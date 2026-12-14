@@ -886,7 +886,7 @@ class ExtensionManager:
             if key in seen:
                 raise ExtensionError("المصدر يحتوي أسماء ملفات متكررة أو متعارضة على Windows.")
             seen.add(key)
-            if relative == ".veio-extension.json":
+            if Path(relative).name == ".veio-extension.json":
                 skipped.append(relative)
                 continue
             if not relative or relative.count("/") > 3:
@@ -969,16 +969,28 @@ class ExtensionManager:
             candidate = next(iter(candidates))
             prefix = candidate + "/" if candidate else ""
             raw_entries: dict[str, bytes] = {}
+            selected_total = 0
             for relative, info in indexed.items():
                 if not relative.startswith(prefix):
                     continue
                 selected_relative = relative[len(prefix):] if prefix else relative
-                if not selected_relative:
+                if not selected_relative or selected_relative == ".veio-extension.json":
+                    continue
+                if selected_relative.count("/") > 3:
+                    continue
+                top = selected_relative.split("/", 1)[0]
+                if "/" in selected_relative and top not in {"references", "assets", "scripts"}:
+                    continue
+                suffix = Path(selected_relative).suffix.lower()
+                if suffix not in ALLOWED_TEXT_SUFFIXES or Path(selected_relative).name.lower() in SENSITIVE_FILENAMES:
                     continue
                 if info.file_size < 0 or info.file_size > MAX_SKILL_FILE_BYTES:
-                    if Path(selected_relative).suffix.lower() in ALLOWED_TEXT_SUFFIXES:
-                        raise ExtensionError("أحد ملفات المهارة أكبر من الحد المسموح (128KB).")
-                    continue
+                    raise ExtensionError("أحد ملفات المهارة أكبر من الحد المسموح (128KB).")
+                selected_total += info.file_size
+                if selected_total > MAX_SKILL_TOTAL_BYTES:
+                    raise ExtensionError("إجمالي ملفات المهارة تجاوز الحد المسموح (3MB).")
+                if len(raw_entries) >= MAX_SKILL_FILES:
+                    raise ExtensionError("المهارة تحتوي ملفات أكثر من الحد المسموح.")
                 if info.file_size and info.compress_size == 0:
                     raise ExtensionError("الأرشيف يحتوي نسبة ضغط غير صالحة.")
                 if info.compress_size and info.file_size > info.compress_size * 1000:
@@ -1016,6 +1028,8 @@ class ExtensionManager:
             raise ExtensionError("تعذر الوصول إلى مجلد المهارة المحدد.") from None
 
         raw_entries: dict[str, bytes] = {}
+        scanned_entries = 0
+        selected_total = 0
         try:
             for current, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
                 current_path = Path(current)
@@ -1027,11 +1041,19 @@ class ExtensionManager:
                     safe_dirs.append(dirname)
                 dirnames[:] = safe_dirs
                 for filename in filenames:
+                    scanned_entries += 1
+                    if scanned_entries > MAX_ARCHIVE_ENTRIES:
+                        raise ExtensionError("المجلد يحتوي ملفات أكثر من حد الفحص.")
                     path = current_path / filename
                     if path.is_symlink():
                         raise ExtensionError("المجلد يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
                     relative = path.relative_to(root).as_posix()
                     self._safe_archive_path(relative)
+                    if relative == ".veio-extension.json" or relative.count("/") > 3:
+                        continue
+                    top = relative.split("/", 1)[0]
+                    if "/" in relative and top not in {"references", "assets", "scripts"}:
+                        continue
                     suffix = path.suffix.lower()
                     if suffix not in ALLOWED_TEXT_SUFFIXES or path.name.lower() in SENSITIVE_FILENAMES:
                         continue
@@ -1039,13 +1061,16 @@ class ExtensionManager:
                         size = path.stat().st_size
                         if size > MAX_SKILL_FILE_BYTES:
                             raise ExtensionError("أحد ملفات المهارة أكبر من الحد المسموح (128KB).")
+                        selected_total += size
+                        if selected_total > MAX_SKILL_TOTAL_BYTES:
+                            raise ExtensionError("إجمالي ملفات المهارة تجاوز الحد المسموح (3MB).")
+                        if len(raw_entries) >= MAX_SKILL_FILES:
+                            raise ExtensionError("المهارة تحتوي ملفات أكثر من الحد المسموح.")
                         raw_entries[relative] = path.read_bytes()
                     except ExtensionError:
                         raise
                     except OSError as exc:
                         raise ExtensionError(f"تعذر قراءة ملف من المجلد ({type(exc).__name__}).") from None
-                    if len(raw_entries) > MAX_ARCHIVE_ENTRIES:
-                        raise ExtensionError("المجلد يحتوي ملفات أكثر من حد الفحص.")
         except ExtensionError:
             raise
         except OSError as exc:
