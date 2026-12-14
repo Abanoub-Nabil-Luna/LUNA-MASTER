@@ -29,8 +29,11 @@ def test_local_build_verifies_the_same_release_essentials_as_ci():
         "modules/avatar3d/vendor/motion-engine/src/facs.json",
         "assets/luna_avatar/viewer.bundle.js",
         "Start_VEIO.bat",
+        "README_FIRST_AR.txt",
+        "check_device_requirements.ps1",
         ".env.example",
         "VERSION",
+        "VERSION_INFO_AR.txt",
         "measure_performance.ps1",
         "THIRD_PARTY_LICENSES/duckdb-MIT.txt",
         "skills/safe-project-audit/SKILL.md",
@@ -102,6 +105,10 @@ def test_pyinstaller_bundles_every_third_party_license_notice():
     build = (ROOT / "build_veio.bat").read_text(encoding="utf-8")
     assert "Get-ChildItem -LiteralPath 'THIRD_PARTY_LICENSES' -File" in build
     assert "Missing packaged license notice:" in build
+    assert "README_FIRST_AR.txt" in build
+    assert "check_device_requirements.ps1" in build
+    assert "VERSION_INFO_AR.txt" in build
+    assert "VEIO/THIRD_PARTY_LICENSES/" in build
     for license_file in (ROOT / "THIRD_PARTY_LICENSES").glob("*"):
         if license_file.is_file():
             assert license_file.name in spec or "license_datas" in spec
