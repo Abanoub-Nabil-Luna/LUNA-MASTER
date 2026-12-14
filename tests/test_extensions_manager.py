@@ -396,8 +396,8 @@ def test_claude_plugin_install_adds_guidance_only_and_keeps_hooks_and_mcp_inert(
         metadata = json.loads((folder / ".veio-extension.json").read_text(encoding="utf-8"))
         assert metadata["repository"] == "claude-plugin/example-plugin"
         assert metadata["source_kind"].startswith("claude_")
-        assert metadata["source_revision"] == "local"
-        assert metadata["source_commit_sha"] is None
+        assert metadata["revision"] == "local"
+        assert metadata["commit_sha"] is None
     assert (tmp_path / "user-skills" / "example-plugin-skill-example-skill" / "license.md").is_file()
     assert not (tmp_path / "user-skills" / "example-plugin" / "hooks").exists()
     assert "لم يتم تشغيل" in result["message"]
