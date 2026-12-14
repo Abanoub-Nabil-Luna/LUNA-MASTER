@@ -327,7 +327,7 @@ def build_workspace_tools(
             "created": True,
             "artifact": manifest,
             "open_link": _artifact_link(manifest),
-            "note": "HTML/SVG/code are stored as inert source. VEIO does not execute or render them here.",
+            "note": "HTML/SVG/code are stored as inert source and are never executed. The only renderer is the isolated preview window (sandboxed iframe, JavaScript disabled, network blocked) opened via open_workspace_artifact_preview.",
         })
 
     def get_workspace_artifact(args: dict) -> str:
@@ -372,6 +372,35 @@ def build_workspace_tools(
             "artifact": manifest,
             "open_link": _artifact_link(manifest),
         })
+
+    def list_workspace_artifact_versions(args: dict) -> str:
+        description = "List saved versions of one artifact (metadata only; no content)."
+        _authorize(_READ_PERMISSION, "list_workspace_artifact_versions", description)
+        rows = artifact_store.list_versions(_artifact_id(args))
+        return _as_json({
+            "artifact_id": str(args.get("artifact_id", "") or "").strip(),
+            "count": len(rows),
+            "versions": rows,
+        })
+
+    def diff_workspace_artifact_versions(args: dict) -> str:
+        description = "Compare two saved versions of one artifact and return a bounded unified diff."
+        _authorize(_READ_PERMISSION, "diff_workspace_artifact_versions", description)
+        result = artifact_store.diff_versions(
+            _artifact_id(args),
+            int(args.get("from_version", 0)),
+            int(args.get("to_version", 0)),
+        )
+        return _as_json(result)
+
+    def open_workspace_artifact_preview(args: dict) -> str:
+        description = "Open the isolated artifact preview window inside VEIO: HTML renders in a fully sandboxed iframe with JavaScript disabled, no local-file or network access, and every external request blocked. Nothing is executed."
+        _authorize(_READ_PERMISSION, "open_workspace_artifact_preview", description)
+        version_value = args.get("version")
+        version = int(version_value) if version_value not in (None, "") else None
+        # Lazy import keeps this module UI-free and importable in headless tests.
+        from modules.ui.artifact_preview import open_artifact_preview
+        return open_artifact_preview(artifact_store, _artifact_id(args), version=version)
 
     def archive_workspace_artifact(args: dict) -> str:
         description = "Archive or unarchive an artifact without deleting its version history."
@@ -418,7 +447,7 @@ def build_workspace_tools(
              {"project_id": "optional project ID", "include_archived": "optional true/false"},
              list_workspace_artifacts, risk="read", always_confirm=True, permission=_READ_PERMISSION),
         Tool("create_workspace_artifact",
-             "Create a versioned local output such as a report, Markdown document, CSV, JSON, code draft, HTML or SVG. HTML/SVG/code are saved as inert text and are not executed or rendered.",
+             "Create a versioned local output such as a report, Markdown document, CSV, JSON, code draft, HTML or SVG. HTML/SVG/code are saved as inert text and are never executed; open_workspace_artifact_preview renders HTML/SVG only inside the isolated sandboxed preview.",
              {"title": "artifact title", "kind": "markdown | text | csv | json | code | html | svg", "content": "full artifact source text", "project_id": "optional project ID", "language": "optional code language"},
              create_workspace_artifact, risk="write", always_confirm=True, permission=_WRITE_PERMISSION),
         Tool("get_workspace_artifact",
@@ -433,6 +462,18 @@ def build_workspace_tools(
              "Restore an earlier artifact version by appending its content as a new revision.",
              {"artifact_id": "exact artifact ID", "version": "version to restore", "expected_version": "current version number", "note": "optional revision note"},
              restore_workspace_artifact, risk="write", always_confirm=True, permission=_WRITE_PERMISSION),
+        Tool("list_workspace_artifact_versions",
+             "List the saved versions of one artifact (number, size, checksum, timestamp, note) without reading content.",
+             {"artifact_id": "exact artifact ID"},
+             list_workspace_artifact_versions, risk="read", always_confirm=True, permission=_READ_PERMISSION),
+        Tool("diff_workspace_artifact_versions",
+             "Compare two saved versions of one artifact and return a unified diff of the changes (bounded output).",
+             {"artifact_id": "exact artifact ID", "from_version": "older version number", "to_version": "newer version number"},
+             diff_workspace_artifact_versions, risk="read", always_confirm=True, permission=_READ_PERMISSION),
+        Tool("open_workspace_artifact_preview",
+             "Open the isolated preview window for one artifact version inside VEIO. HTML renders in a fully sandboxed iframe with JavaScript disabled and all external requests blocked; SVG renders as an inert image; other kinds show as escaped source text.",
+             {"artifact_id": "exact artifact ID", "version": "optional version number (default: current)"},
+             open_workspace_artifact_preview, risk="read", always_confirm=True, permission=_READ_PERMISSION),
         Tool("archive_workspace_artifact",
              "Archive or unarchive an artifact without deleting its history.",
              {"artifact_id": "exact artifact ID", "archived": "true to archive, false to restore"},
