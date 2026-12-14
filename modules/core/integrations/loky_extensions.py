@@ -1284,9 +1284,17 @@ class ExtensionManager:
             plugin_root = next(iter(plugin_roots))
         else:
             roots = {PurePosixPath(path).parts[0] for path in entries if PurePosixPath(path).parts}
-            if len(roots) > 1:
+            plugin_markers = {
+                "skills", "commands", "agents", "hooks", "output-styles",
+                "outputStyles", "themes", "monitors", "workflows", "bin",
+                ".mcp.json", ".lsp.json", "README.md", "README",
+            }
+            if roots and roots.issubset(plugin_markers):
+                plugin_root = ""
+            elif len(roots) == 1:
+                plugin_root = next(iter(roots))
+            else:
                 raise ExtensionError("تعذر تحديد مجلد Claude Plugin واحد داخل الأرشيف.")
-            plugin_root = next(iter(roots)) if roots else ""
 
         prefix = plugin_root + "/" if plugin_root else ""
         package: dict[str, bytes] = {}
@@ -1400,6 +1408,7 @@ class ExtensionManager:
                     agents_converted += 1
 
         mcp_servers: list[dict[str, Any]] = []
+        parsed_mcp: Any = {}
         mcp_data = package.get(".mcp.json")
         if mcp_data is not None:
             try:
@@ -1410,25 +1419,39 @@ class ExtensionManager:
                 parsed_mcp = parsed_mcp["mcpServers"]
             if not isinstance(parsed_mcp, dict):
                 raise ExtensionError("ملف .mcp.json يجب أن يحتوي تعريفات خوادم MCP.")
-            for server_name, config in list(parsed_mcp.items())[:30]:
-                if not isinstance(config, dict):
-                    continue
-                server_type = str(config.get("type") or ("stdio" if config.get("command") else "http" if config.get("url") else "unknown"))[:30]
-                endpoint = str(config.get("url") or "")[:500] if server_type in {"http", "sse"} else ""
-                env_data = config.get("env") if isinstance(config.get("env"), dict) else {}
-                env_names = sorted(
-                    str(key)[:80] for key in env_data
-                    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", str(key))
-                )[:30]
-                mcp_servers.append({
-                    "name": str(server_name)[:80],
-                    "type": server_type,
-                    "endpoint": endpoint,
-                    "requires_local_command": bool(config.get("command")),
-                    "environment_variables": env_names,
-                    "imported": False,
-                    "note": "تمت قراءة بيانات الاتصال فقط؛ لم يتم تشغيل الأمر أو الاتصال بالخادم.",
-                })
+        inline_mcp = manifest.get("mcpServers")
+        if isinstance(inline_mcp, dict):
+            parsed_mcp = {**parsed_mcp, **inline_mcp}
+        for server_name, config in list(parsed_mcp.items())[:30]:
+            if not isinstance(config, dict):
+                continue
+            server_type = str(config.get("type") or ("stdio" if config.get("command") else "http" if config.get("url") else "unknown"))[:30]
+            endpoint = ""
+            raw_endpoint = str(config.get("url") or "")
+            if raw_endpoint and server_type in {"http", "sse"}:
+                try:
+                    parsed_endpoint = urlparse(raw_endpoint)
+                    if parsed_endpoint.scheme in {"https", "http"} and parsed_endpoint.hostname:
+                        host = parsed_endpoint.hostname
+                        if parsed_endpoint.port:
+                            host += f":{parsed_endpoint.port}"
+                        endpoint = f"{parsed_endpoint.scheme}://{host}{parsed_endpoint.path[:300]}"
+                except Exception:
+                    endpoint = ""
+            env_data = config.get("env") if isinstance(config.get("env"), dict) else {}
+            env_names = sorted(
+                str(key)[:80] for key in env_data
+                if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", str(key))
+            )[:30]
+            mcp_servers.append({
+                "name": str(server_name)[:80],
+                "type": server_type,
+                "endpoint": endpoint,
+                "requires_local_command": bool(config.get("command")),
+                "environment_variables": env_names,
+                "imported": False,
+                "note": "تمت قراءة بيانات الاتصال فقط؛ لم يتم تشغيل الأمر أو الاتصال بالخادم. قيم الأسرار لا تُعرض.",
+            })
 
         hooks: set[str] = set()
         hook_files = [package.get("hooks/hooks.json")]
@@ -1461,6 +1484,8 @@ class ExtensionManager:
                 unsupported.append(label)
         if hooks:
             unsupported.append("Hooks: تُعرض كمرجع فقط ولا تُنفّذ")
+        if any(path.startswith("agents/") for path in package):
+            unsupported.append("تكوين Agent الأصلي (model/tools/permissionMode): غير محفوظ ولا يُفرض على VEIO")
         if mcp_servers:
             unsupported.append("MCP: معاينة يدوية فقط؛ لم يتم حفظ الخوادم أو الاتصال بها")
         if agents_converted:
@@ -1495,8 +1520,8 @@ class ExtensionManager:
         risks = [str(item.audit.get("risk_level", "unknown")) for item in preview.skills]
         if any(level in {"critical", "unknown"} for level in risks):
             raise ExtensionError("تم رفض الحزمة بسبب مهارة تحمل مؤشرات حرجة أو نتيجة فحص غير معروفة.")
-        if any(level == "high" for level in risks) and not allow_high_risk:
-            raise ExtensionError("تحتوي الحزمة على مهارة مرتفعة الخطورة؛ يلزم تأكيد إضافي بعد مراجعتها.")
+        if any(level == "high" or item.audit.get("truncated") for level, item in zip(risks, preview.skills)) and not allow_high_risk:
+            raise ExtensionError("تحتوي الحزمة على مهارة مرتفعة الخطورة أو فحص غير مكتمل؛ يلزم تأكيد إضافي بعد مراجعتها.")
 
         root_raw = self.skills_root
         if root_raw.is_symlink():
