@@ -124,10 +124,10 @@
 
 **لم يتم تشغيل pytest أو ruff محليًا في هذه الدفعة.** تم فحص الملفات والـcommits على GitHub، لكن تشغيلات CI على آخر نسخة عادت بالفشل قبل بدء أي Runner: `runner_id=0` و`steps=[]` في فحوص Linux وWindows وSecret Scanning، كما أن مهمة الحزمة تم تخطيها. هذا لا يثبت نجاح الاختبارات ولا فشل الكود؛ بل يعني أن بيئة التشغيل لم تبدأ تنفيذ الخطوات أصلًا.
 
-تشغيلات الفحص على commit `6b038b16a974bfe5449e78046c76a350f4a343a6`:
-- Linux quality: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/49183120091
-- Windows validation/build: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/49183120066
-- Secret scan: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/49183120065
+تشغيلات الفحص على commit `5b475a2d87adc9acedf1764353befbd8dd14d991` (آخر commit للكود والاختبارات قبل إضافة هذا التقرير):
+- Linux quality: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/49183230083
+- Windows validation/build: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/49183230070
+- Secret scan: https://github.com/Abanoub-Nabil-Luna/LUNA-MASTER/actions/runs/49183230080
 
 **القبول النهائي ما زال يتطلب** تشغيل الاختبارات في بيئة Python للمشروع، اختبار اتصال حقيقي بمفاتيح مزودات صالحة، وتجربة قائمة الاختيار واستعادة الاختيار على Windows 10.
 
