@@ -65,6 +65,8 @@ OVERRIDES = {
     'loky_browser_extract': 'agents',  # أداة استخراج تصفح تابعة لوكيل المتصفح
     'luna_git_worktrees': 'features',  # قدرة مستخدم: مساحات عمل Git معزولة
     'veio_link_transport': 'integrations',  # نقل اتصال ربط الموبايل (TLS/loopback)
+    'veio_project_workspace': 'features',   # تخزين مشاريع الوكيل المُدارة
+    'veio_artifact_workspace': 'features',  # مخرجات الوكيل المصدَّرة داخل المشروع
 }
 
 

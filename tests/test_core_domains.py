@@ -67,7 +67,8 @@ FEATURES_MODULES = (
     'loky_experiment_branches', 'loky_finetuning', 'loky_hybrid_runtime',
     'loky_patch', 'loky_project_map', 'loky_project_portfolio',
     'loky_qwencleo', 'loky_user_experiment_log', 'veio_durable_runner',
-    'veio_proactive_v2', 'veio_task_board',
+    'veio_proactive_v2', 'veio_project_workspace', 'veio_task_board',
+    'veio_artifact_workspace',
 )
 
 # NOTE: the physical package is core_foundation/ (not foundation/) on purpose:

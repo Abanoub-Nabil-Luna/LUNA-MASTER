@@ -14,6 +14,8 @@ import os
 import re
 import tempfile
 import threading
+
+from modules.core.core_foundation.loky_foundation import managed_remove_file, managed_remove_tree
 import time
 import uuid
 from pathlib import Path
@@ -137,10 +139,7 @@ class ArtifactWorkspaceStore:
                 os.fsync(stream.fileno())
             os.replace(temporary, path)
         except OSError as exc:
-            try:
-                os.unlink(temporary)
-            except OSError:
-                pass
+            managed_remove_file(temporary)
             raise ArtifactWorkspaceError(
                 f"could not save artifact ({type(exc).__name__})"
             ) from None
@@ -239,8 +238,7 @@ class ArtifactWorkspaceStore:
                 self._atomic_write(version_path, encoded)
                 self._write_manifest(artifact_id, manifest)
             except Exception:
-                import shutil
-                shutil.rmtree(directory, ignore_errors=True)
+                managed_remove_tree(directory)
                 raise
             return dict(manifest)
 

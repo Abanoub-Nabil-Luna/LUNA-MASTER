@@ -28,7 +28,7 @@
 
 - `agent_task_lifecycle` — مستورد من خارج core: 3
 - `computer_control` — مستورد من خارج core: 6
-- `loky_agent_loop` — مستورد من خارج core: 10
+- `loky_agent_loop` — مستورد من خارج core: 11
 - `loky_agents` — مستورد من خارج core: 10
 - `loky_automation_planner` — مستورد من خارج core: 2
 - `loky_browser_agent` — مستورد من خارج core: 5
@@ -80,7 +80,7 @@
 - `loky_safety_net` — مستورد من خارج core: 9
 - `loky_source_rights` — مستورد من خارج core: 2
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 31
+- `luna_gate` — مستورد من خارج core: 32
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_command_risk` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
@@ -118,7 +118,7 @@
 - `veio_session_event_store` — مستورد من خارج core: 4
 - `veio_tool_registry` — مستورد من خارج core: 2
 
-## features (40 وحدة)
+## features (42 وحدة)
 
 - `loky_auto_documentation` — مستورد من خارج core: 1
 - `loky_briefing` — مستورد من خارج core: 2
@@ -157,8 +157,10 @@
 - `loky_unified_architecture` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_user_experiment_log` — مستورد من خارج core: 1
 - `luna_git_worktrees` — مستورد من خارج core: 2
+- `veio_artifact_workspace` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_durable_runner` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_proactive_v2` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
+- `veio_project_workspace` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_task_board` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## integrations (15 وحدة)

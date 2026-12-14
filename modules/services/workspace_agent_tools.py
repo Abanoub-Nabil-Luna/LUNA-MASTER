@@ -74,8 +74,14 @@ def build_workspace_tools(
     if project_store is None or artifact_store is None:
         return []
 
+    registered_descriptions: dict[str, str] = {}
+
     def _authorize(permission: str, name: str, description: str) -> None:
-        gate.require(permission, describe_action(name, description), origin="agent")
+        # الموافقة تُمنح مربوطة بوصف التسجيل في Tool؛ يجب أن يطابق حرفيًا وقت التنفيذ.
+        gate.require(
+            permission,
+            describe_action(name, registered_descriptions.get(name, description)),
+            origin="agent")
 
     def _project_id(args: dict) -> str:
         value = str(args.get("project_id", "") or "").strip()
@@ -374,7 +380,7 @@ def build_workspace_tools(
         manifest = artifact_store.archive_artifact(_artifact_id(args), archived=archived)
         return _as_json({"updated": True, "artifact": manifest})
 
-    return [
+    tools = [
         Tool("list_project_workspaces",
              "List local project workspaces and their chat/file/reference counts. Use before creating a duplicate project.",
              {"include_archived": "optional true/false"}, list_project_workspaces,
@@ -432,6 +438,9 @@ def build_workspace_tools(
              {"artifact_id": "exact artifact ID", "archived": "true to archive, false to restore"},
              archive_workspace_artifact, risk="write", always_confirm=True, permission=_WRITE_PERMISSION),
     ]
+    for registered in tools:
+        registered_descriptions[registered.name] = registered.description
+    return tools
 
 
 __all__ = ["build_workspace_tools"]

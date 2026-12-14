@@ -80,7 +80,14 @@ def test_full_chain_source_to_task_board_with_central_permissions(tmp_path):
     assert host.approvals.list(status='pending') == []
 
 
-def test_chain_urgent_notifies_and_low_defers_to_digest(tmp_path):
+def test_chain_urgent_notifies_and_low_defers_to_digest(tmp_path, monkeypatch):
+    from datetime import datetime
+
+    from modules.core.veio_proactive_v2 import _now_local
+
+    noon = datetime(2026, 12, 14, 12, 0).astimezone()
+    monkeypatch.setattr('modules.core.veio_proactive_v2._now_local', lambda: noon)
+
     bus = EventBus()
     host = _bound_host(tmp_path, bus, PermissionManager())
     board = TaskBoard(bus)

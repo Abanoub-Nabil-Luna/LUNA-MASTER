@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-13T22:22:49.160691+00:00",
+  "generated_at_utc": "2026-12-14T00:11:13.819781+00:00",
   "method_ar": "لكل ميزة من الكتالوج: وحدة تنفيذ فعلية (بمعرّفها أو توصيل مجموعتها)، عدد تعريفاتها، تمرين وظيفي في ملفات الأدلة يشغّلها ويؤكد نجاحها وفشلها، روابط استيراد تشغيلية، إشارات صلاحيات، ووحدات مشتركة. الحالة محافظة: implemented_needs_device_test تعني تنفيذًا مع تمرينًا وظيفيًا والتحقق النهائي على جهاز حقيقي يبقى شرط verified_complete.",
   "counts": {
     "implemented_needs_device_test": 161
@@ -3825,6 +3825,7 @@
           "tests/test_proactive_wiring.py",
           "tests/test_self_improvement_guards.py",
           "tests/test_speech.py",
+          "tests/test_study_benchmarks.py",
           "tests/test_study_center_ui.py",
           "tests/test_tutor_engine.py",
           "tests/test_ui_extraction.py",
@@ -3914,8 +3915,10 @@
           "modules/core/features/loky_unified.py",
           "modules/core/features/loky_unified_architecture.py",
           "modules/core/features/loky_user_experiment_log.py",
+          "modules/core/features/veio_artifact_workspace.py",
           "modules/core/features/veio_durable_runner.py",
           "modules/core/features/veio_proactive_v2.py",
+          "modules/core/features/veio_project_workspace.py",
           "modules/core/features/veio_task_board.py",
           "modules/core/integrations/loky_extensions.py",
           "modules/core/integrations/loky_file_relations.py",
@@ -7067,7 +7070,8 @@
           "tests/test_session_event_store_journal.py",
           "tests/test_task_checkpoints.py",
           "tests/test_tool_agent_permission_gate.py",
-          "tests/test_windows_mcp_gate.py"
+          "tests/test_windows_mcp_gate.py",
+          "tests/test_workspace_agent_tools.py"
         ],
         "runtime_bindings": [
           "main.py",
@@ -7311,7 +7315,7 @@
           "modules/study/study_center.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 169,
+        "definitions_in_module": 180,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": false
@@ -7331,6 +7335,7 @@
           "tests/test_exam_readiness.py",
           "tests/test_extras.py",
           "tests/test_fsrs_unified_review.py",
+          "tests/test_knowledge_map_html.py",
           "tests/test_learning_engine.py",
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_media_study_tools.py",
@@ -7348,6 +7353,8 @@
           "tests/test_study_options_end_to_end.py",
           "tests/test_study_packaging.py",
           "tests/test_study_proactive.py",
+          "tests/test_study_routines.py",
+          "tests/test_study_sync.py",
           "tests/test_teacher_exam_sheet.py",
           "tests/test_tutor_engine.py",
           "tests/test_tutor_session.py",
@@ -7613,7 +7620,7 @@
           "modules/study/loky_tutor_engine.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 205,
+        "definitions_in_module": 216,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": true
@@ -7634,6 +7641,7 @@
           "tests/test_exam_readiness.py",
           "tests/test_extras.py",
           "tests/test_fsrs_unified_review.py",
+          "tests/test_knowledge_map_html.py",
           "tests/test_learning_engine.py",
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_luna_agent_teams.py",
@@ -7652,6 +7660,8 @@
           "tests/test_study_options_end_to_end.py",
           "tests/test_study_packaging.py",
           "tests/test_study_proactive.py",
+          "tests/test_study_routines.py",
+          "tests/test_study_sync.py",
           "tests/test_teacher_exam_sheet.py",
           "tests/test_tutor_engine.py",
           "tests/test_tutor_session.py",
