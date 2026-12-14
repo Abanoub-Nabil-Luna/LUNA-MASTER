@@ -468,6 +468,17 @@ class ComputerAgent:
         target = act.get("target", "")
         return f"{name} {target} {str(extra)[:80]}".strip()
 
+    @staticmethod
+    def _action_signature(act: dict) -> str:
+        """بصمة الإجراء الفعلي (بلا الحقول الوصفية) — لقياس تكرار فشل النهج نفسه."""
+        skip = {"thought", "risk", "target", "summary", "evidence", "question", "reason"}
+        params = {k: act[k] for k in sorted(act) if k not in skip}
+        try:
+            body = json.dumps(params, ensure_ascii=False, sort_keys=True, default=str)
+        except Exception:
+            body = ""
+        return f"{act.get('action', '?')} {body}"
+
     def _needs_confirm(self, act: dict) -> str | None:
         name = act["action"]
         if name == "shell":
@@ -625,6 +636,9 @@ class ComputerAgent:
         history: list[str] = []
         last_hash, same_count, bad_json = "", 0, 0
         last_key_esc = False
+        exec_errors, last_error_type = 0, None
+        last_fail_sig, fail_streak = None, 0
+        self._run_exec_errors, self._run_last_error_type = 0, None
         for step in range(1, self.max_steps + 1):
             if self.should_stop():
                 return self._finish("تم الإيقاف بناءً على طلبك.", step - 1)
@@ -634,8 +648,13 @@ class ComputerAgent:
                 return self._finish("توقفت لتجاوز الحد الزمني للمهمة.", step - 1)
             try:
                 jpeg, digest = self._snapshot()
-            except Exception as exc:
-                return self._finish(f"تعذر التقاط الشاشة: {exc}", step - 1)
+            except Exception:
+                # التقاط عابر (إشغال/UI غير جاهز): محاولة واحدة بعد مهلة قصيرة قبل الاستسلام.
+                time.sleep(0.5)
+                try:
+                    jpeg, digest = self._snapshot()
+                except Exception as exc:
+                    return self._finish(f"تعذر التقاط الشاشة: {exc}", step - 1)
             same_count = same_count + 1 if digest == last_hash else 0
             last_hash = digest
             if same_count >= 4:
@@ -681,7 +700,31 @@ class ComputerAgent:
             except Exception as exc:  # includes pyautogui.FailSafeException
                 if type(exc).__name__ == "FailSafeException":
                     return self._finish("تم الإيقاف (حركت الماوس لركن الشاشة).", step)
-                result = f"error {type(exc).__name__}: {str(exc)[:150]}"
+                exec_errors += 1
+                last_error_type = type(exc).__name__
+                self._run_exec_errors, self._run_last_error_type = exec_errors, last_error_type
+                result = f"error {last_error_type}: {str(exc)[:150]}"
+                sig = self._action_signature(act)
+                if sig == last_fail_sig:
+                    fail_streak += 1
+                else:
+                    last_fail_sig, fail_streak = sig, 1
+                if fail_streak >= 4:
+                    self._log({"step": step, "escalation": "identical_action_failed_4x",
+                               "error": last_error_type})
+                    return self._finish(
+                        "تعذر إكمال المهمة: فشل الإجراء نفسه "
+                        f"{fail_streak} مرات متتالية ({last_error_type}). "
+                        "أوقفت المهمة كي لا أكرر مسارًا لا يعمل؛ راجع السجل لما جُرّب.", step)
+            else:
+                last_fail_sig, fail_streak = None, 0
+            if fail_streak >= 2:
+                history.append(
+                    f"⚠ الإجراء نفسه فشل {fail_streak} مرات — ممنوع تكراره. "
+                    "غيّر المسار: عنصر آخر، اختصار لوحة مفاتيح، قائمة، أو open_app؛ "
+                    "وإن استحال الإنجاز استخدم fail.")
+                self._log({"step": step, "escalation": "repeated_action_failure",
+                           "streak": fail_streak, "error": last_error_type})
             last_key_esc = name == "key" and str(act.get("keys", "")).lower() == "esc"
             self._log({"step": step, "result": result})
             history.append(f"{step}. {self._describe(act)} -> {result}")
@@ -705,6 +748,11 @@ class ComputerAgent:
             "steps": max(0, int(steps)),
             "screen_evidence": bool(ok and "الدليل من الشاشة:" in normalized),
         }
+        exec_errors = getattr(self, "_run_exec_errors", 0)
+        if exec_errors:
+            # تقرير منظم بما فشل دون أي محتوى حساس: عدد الأخطاء ونوع الأخير فقط.
+            self.last_outcome["exec_errors"] = exec_errors
+            self.last_outcome["last_error_type"] = getattr(self, "_run_last_error_type", None)
         self._log({"finished": message, "steps": steps, "ok": ok})
         tail = f"\n\n({steps} خطوة" + (f" • السجل: {self.log_path.name}" if self.log_path else "") + ")"
         return ("✅ " if ok else "⚠️ ") + message + tail
