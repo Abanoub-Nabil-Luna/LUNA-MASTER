@@ -264,7 +264,7 @@ def test_claude_plugin_preview_converts_skills_commands_and_agents_without_grant
     assert preview.hook_events == ("PreToolUse", "SessionStart")
     assert len(preview.mcp_servers) == 1
     server = preview.mcp_servers[0]
-    assert server["endpoint"] == "https://mcp.example.test/api"
+    assert server["endpoint"] == "https://mcp.example.test"
     assert server["environment_variables"] == ["API_TOKEN"]
     assert "do-not-display" not in json.dumps(preview.mcp_servers)
     assert any("Hooks" in item for item in preview.unsupported_components)
