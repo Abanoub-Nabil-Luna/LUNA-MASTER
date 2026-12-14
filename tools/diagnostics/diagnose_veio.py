@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """فحص آمن لمتطلبات VEIO ومسارات الوحدات دون تشغيل الواجهة أو الأجهزة."""
 from __future__ import annotations
+
 import ast
 import importlib.util
 import os
@@ -9,13 +10,55 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+CORE_DISTRIBUTIONS = {
+    "pyside6",
+    "psutil",
+    "python-dotenv",
+    "groq",
+    "sounddevice",
+    "numpy",
+}
 MODULES = {
-    "PySide6": "PySide6", "psutil": "psutil", "sounddevice": "sounddevice",
-    "edge-tts": "edge_tts", "python-dotenv": "dotenv", "groq": "groq",
-    "faster-whisper": "faster_whisper", "Pillow": "PIL", "pypdf": "pypdf",
-    "python-docx": "docx", "openpyxl": "openpyxl", "python-pptx": "pptx",
-    "mss": "mss", "pyautogui": "pyautogui", "pypdfium2": "pypdfium2",
-    "pytesseract": "pytesseract", "xlrd": "xlrd", "OpenCV": "cv2",
+    "PySide6": "PySide6",
+    "psutil": "psutil",
+    "sounddevice": "sounddevice",
+    "numpy": "numpy",
+    "edge-tts": "edge_tts",
+    "python-dotenv": "dotenv",
+    "groq": "groq",
+    "faster-whisper": "faster_whisper",
+    "Pillow": "PIL",
+    "pypdf": "pypdf",
+    "python-docx": "docx",
+    "openpyxl": "openpyxl",
+    "python-pptx": "pptx",
+    "mss": "mss",
+    "pyautogui": "pyautogui",
+    "pypdfium2": "pypdfium2",
+    "pytesseract": "pytesseract",
+    "xlrd": "xlrd",
+    "OpenCV": "cv2",
+}
+DISTRIBUTIONS = {
+    "PySide6": "pyside6",
+    "psutil": "psutil",
+    "sounddevice": "sounddevice",
+    "numpy": "numpy",
+    "edge-tts": "edge-tts",
+    "python-dotenv": "python-dotenv",
+    "groq": "groq",
+    "faster-whisper": "faster-whisper",
+    "Pillow": "pillow",
+    "pypdf": "pypdf",
+    "python-docx": "python-docx",
+    "openpyxl": "openpyxl",
+    "python-pptx": "python-pptx",
+    "mss": "mss",
+    "pyautogui": "pyautogui",
+    "pypdfium2": "pypdfium2",
+    "pytesseract": "pytesseract",
+    "xlrd": "xlrd",
+    "OpenCV": "opencv-python",
 }
 FILES = [
     "main.py",
@@ -33,31 +76,57 @@ FILES = [
     "lok_ui_kit.py",
     "modules/company/luna_company/governance.py",
     "data/catalogs/LOKY_V5_CAPABILITIES_100.json",
-    "VEIO.spec", "pytest.ini", "requirements.txt",
-    "requirements-optional.txt", "run_veio.bat",
+    "VEIO.spec",
+    "pytest.ini",
+    "requirements.txt",
+    "requirements-optional.txt",
+    "run_veio.bat",
 ]
 TOOLS = {
-    "Tesseract OCR": "tesseract", "FFmpeg": "ffmpeg",
-    "FFprobe": "ffprobe", "VS Code": "code", "LibreOffice": "soffice",
+    "Tesseract OCR": "tesseract",
+    "FFmpeg": "ffmpeg",
+    "FFprobe": "ffprobe",
+    "VS Code": "code",
+    "LibreOffice": "soffice",
 }
+
+
+def _distribution_name(label: str) -> str:
+    """Return the pip distribution name corresponding to a displayed module."""
+    return DISTRIBUTIONS.get(label, label.lower()).replace("_", "-").lower()
 
 
 def main() -> int:
     print("=" * 58)
     print("VEIO — فحص شامل للمشروع")
     print("Python:", sys.version.split()[0], "|", sys.executable)
+    environment = (
+        "virtual environment"
+        if sys.prefix != sys.base_prefix
+        else "system Python (ليس بيئة VEIO الافتراضية)"
+    )
+    print("بيئة التشغيل:", environment)
     print("=" * 58)
 
     print("\n[1] المكتبات")
-    missing = []
+    missing_core: list[tuple[str, str]] = []
+    missing_optional: list[tuple[str, str]] = []
     for label, module in MODULES.items():
+        distribution = _distribution_name(label)
+        is_core = distribution in CORE_DISTRIBUTIONS
         try:
             found = importlib.util.find_spec(module) is not None
         except (ImportError, ValueError):
             found = False
-        print(("OK      " if found else "MISSING ") + label)
-        if not found:
-            missing.append(label)
+
+        if found:
+            print("OK      " + label)
+        elif is_core:
+            print("MISSING (أساسية) " + label)
+            missing_core.append((label, distribution))
+        else:
+            print("MISSING (اختيارية) " + label)
+            missing_optional.append((label, distribution))
 
     print("\n[2] ملفات المشروع")
     missing_files = []
@@ -75,7 +144,10 @@ def main() -> int:
             python_files.extend(source_root.rglob("*.py"))
     for path in sorted(set(p.resolve() for p in python_files if p.is_file())):
         try:
-            ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path.relative_to(ROOT)))
+            ast.parse(
+                path.read_text(encoding="utf-8-sig"),
+                filename=str(path.relative_to(ROOT)),
+            )
             print("OK      " + str(path.relative_to(ROOT)))
         except (SyntaxError, UnicodeError, OSError) as exc:
             syntax_errors.append((str(path.relative_to(ROOT)), str(exc)))
@@ -99,17 +171,59 @@ def main() -> int:
                 if not stripped or stripped.startswith("#") or "=" not in stripped:
                     continue
                 key, value = stripped.split("=", 1)
-                if key.strip() in {"GEMINI_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY"} and value.strip().strip("'\""):
+                if (
+                    key.strip()
+                    in {"GEMINI_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY"}
+                    and value.strip().strip("'\"")
+                ):
                     configured.add(key.strip())
         except OSError:
             pass
-    configured.update(key for key in ("GEMINI_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY") if os.getenv(key, "").strip())
-    print("مزود مضبوط: " + (", ".join(sorted(configured)) + " (لم يتم عرض المفاتيح)" if configured else "لم يتم العثور على مفتاح في .env أو البيئة"))
+    configured.update(
+        key
+        for key in ("GEMINI_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY")
+        if os.getenv(key, "").strip()
+    )
+    print(
+        "مزود مضبوط: "
+        + (
+            ", ".join(sorted(configured))
+            + " (لم يتم عرض المفاتيح)"
+            if configured
+            else "لم يتم العثور على مفتاح في .env أو البيئة"
+        )
+    )
 
     print("\n[6] ملخص")
-    print(f"مكتبات ناقصة: {len(missing)} | ملفات ناقصة: {len(missing_files)} | أخطاء Syntax: {len(syntax_errors)} | أدوات خارجية غير موجودة: {len(absent_tools)}")
-    print("هذا فحص ثابت للملفات والاعتماديات؛ لا يختبر الأجهزة أو الاتصال بمزود الذكاء الاصطناعي أو تفاعل الواجهة.")
-    return 1 if missing_files or syntax_errors else 0
+    print(
+        "مكتبات أساسية ناقصة: "
+        f"{len(missing_core)} | مكتبات اختيارية ناقصة: {len(missing_optional)} "
+        f"| ملفات ناقصة: {len(missing_files)} | أخطاء Syntax: {len(syntax_errors)} "
+        f"| أدوات خارجية غير موجودة: {len(absent_tools)}"
+    )
+
+    if missing_core:
+        print("\nيلزم إصلاح المكتبات الأساسية قبل تشغيل VEIO:")
+        print("  python tools\\install_requirements.py")
+
+    if missing_optional:
+        optional_flags = " ".join(
+            f"--optional-package {name}"
+            for name in sorted({distribution for _, distribution in missing_optional})
+        )
+        print("\nهذه الإضافات اختيارية؛ ثبّت المطلوب منها فقط:")
+        print(f"  python tools\\install_requirements.py {optional_flags}")
+        print("يمكن تركها دون تثبيت؛ الميزات المرتبطة بها لن تكون متاحة.")
+
+    if absent_tools:
+        print("\nالبرامج الخارجية غير الموجودة اختيارية ولا تمنع بدء VEIO:")
+        print("  " + ", ".join(absent_tools))
+
+    print(
+        "\nهذا فحص ثابت للملفات والاعتماديات؛ لا يختبر الأجهزة أو الاتصال "
+        "بمزود الذكاء الاصطناعي أو تفاعل الواجهة."
+    )
+    return 1 if missing_core or missing_files or syntax_errors else 0
 
 
 if __name__ == "__main__":
