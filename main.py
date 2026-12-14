@@ -1999,8 +1999,14 @@ def show_team_chip_menu():
             configured = [row.get('provider_id') for row in catalog
                           if row.get('local') or os.getenv(str(row.get('api_key_env') or ''), '').strip()]
             menu.addAction(f"مزودون مهيأون فعلًا: {len(configured)} من {len(catalog)}").setEnabled(False)
+            from modules.core.features.veio_model_capabilities import capability_note
             for pid in configured[:8]:
-                menu.addAction(f"• {MODEL_ROUTER.PROVIDER_LABELS.get(pid, pid)}").setEnabled(False)
+                _def_model = next((row.get('default_model') for row in catalog if row.get('provider_id') == pid), '')
+                try:
+                    _cap_line = capability_note(pid, _def_model)
+                except Exception:
+                    _cap_line = MODEL_ROUTER.PROVIDER_LABELS.get(pid, pid)
+                menu.addAction(f"• {_cap_line}").setEnabled(False)
             if len(configured) <= 1:
                 menu.addAction('لا يوجد مزود إضافي مُهيأ — الفريق سيعمل بالمسار الافتراضي فقط').setEnabled(False)
         except Exception:
