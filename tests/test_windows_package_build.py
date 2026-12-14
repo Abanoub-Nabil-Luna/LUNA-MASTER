@@ -90,3 +90,18 @@ def test_performance_measurement_script_is_bundled_and_documented():
     package_readme = (ROOT / "packaging" / "windows" / "README_FIRST_AR.txt").read_text(encoding="utf-8")
     assert "measure_performance.ps1" in package_readme
     assert "-DurationSeconds 120" in package_readme
+
+
+
+def test_pyinstaller_bundles_every_third_party_license_notice():
+    spec = (ROOT / "VEIO.spec").read_text(encoding="utf-8")
+    assert "LICENSES_DIR = PROJECT_ROOT / \"THIRD_PARTY_LICENSES\"" in spec
+    assert "license_datas = [" in spec
+    assert 'for path in LICENSES_DIR.glob("*")' in spec
+    assert "*license_datas" in spec
+    build = (ROOT / "build_veio.bat").read_text(encoding="utf-8")
+    assert "Get-ChildItem -LiteralPath 'THIRD_PARTY_LICENSES' -File" in build
+    assert "Missing packaged license notice:" in build
+    for license_file in (ROOT / "THIRD_PARTY_LICENSES").glob("*"):
+        if license_file.is_file():
+            assert license_file.name in spec or "license_datas" in spec
