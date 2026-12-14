@@ -36,6 +36,7 @@ AGENTS_MODULES = (
     'loky_work_sessions', 'luna_agent_teams', 'luna_browser_sessions',
     'loky_browser_extract', 'veio_windows_tree',
     'luna_subagents', 'luna_windows_sandbox',
+    'veio_control_lock', 'veio_conversation_graph',
 )
 
 PROVIDERS_MODULES = (
@@ -307,6 +308,10 @@ __FILE___ADAPTATIONS = {
     # modules/core/; after the move to modules/core/integrations/ it is
     # parents[3] (repo root).
     'integrations/luna_integrations': 'Path(__file__).resolve().parents[3]',
+    # veio_conversation_graph: PROJECT_ROOT was written directly at agents/
+    # depth (parents[3] from modules/core/agents/ = repo root); the guard
+    # requires the adapted depth so the exception cannot silently rot.
+    'agents/veio_conversation_graph': 'Path(__file__).resolve().parents[3]',
     # luna_avatar_behavior / luna_avatar_host: avatar asset lookups resolved
     # modules/avatar3d/... via parents[1] from modules/core/; after the move
     # to modules/core/ui_support/ they are parents[2] (same resolved paths —

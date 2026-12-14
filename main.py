@@ -1403,6 +1403,7 @@ def make_rail_button(glyph, label, tooltip):
 home_nav_button = make_rail_button('\u2302', 'Home', '\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629')
 chat_nav_button = make_rail_button('\u275d', 'Chat', '\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0648\u0633\u062c\u0644 \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0627\u062a')
 agent_nav_button = make_rail_button('\u2295', 'Agents', '\u0627\u0644\u0648\u0643\u064a\u0644 \u0648\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u0647\u0627\u0645')
+projects_nav_button = make_rail_button('\u25a4', 'Projects', '\u0627\u0644\u0645\u0634\u0627\u0631\u064a\u0639 \u0648\u0645\u0633\u0627\u062d\u0627\u062a \u0627\u0644\u0639\u0645\u0644 \u0648\u0627\u0644\u0645\u062e\u0631\u062c\u0627\u062a')
 memory_nav_button = make_rail_button('\u2b22', 'Memory', '\u0627\u0644\u0630\u0627\u0643\u0631\u0629 \u0648\u0625\u062f\u0627\u0631\u062a\u0647\u0627')
 study_nav_button = make_rail_button('\u2211', 'Study', '\u0627\u0644\u062f\u0631\u0627\u0633\u0629 \u0648\u0627\u0644\u062a\u0639\u0644\u0645')
 voice_nav_button = make_rail_button('\u266a', 'Voice', '\u0627\u0644\u0635\u0648\u062a \u0648\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0627\u0644\u0635\u0648\u062a\u064a\u0629')
@@ -6746,6 +6747,340 @@ def launch_agent_from_page(visual=False):
 agent_tools_button.clicked.connect(lambda: launch_agent_from_page(False))
 agent_visual_button.clicked.connect(lambda: launch_agent_from_page(True))
 pages.addWidget(agent_page)
+
+
+# 4b) Projects — a real page over ProjectWorkspaceStore: create/open/archive/
+# delete, per-project instructions, conversation links (shared memory stays
+# global: linking a conversation also records same_project in the shared
+# conversation graph, never a memory namespace), and exported Artifacts.
+projects_page, projects_page_layout = _make_workspace_page(
+    'المشاريع', 'مساحات عمل المشاريع: تعليمات خاصة، محادثات مرتبطة، ملفات وروابط، ومخرجات محفوظة.',
+)
+projects_card, projects_card_layout = _workspace_card(
+    projects_page_layout, 'قائمة المشاريع',
+    'المشروع يضيف تعليماته وسياقه للمحادثة المرتبطة؛ الذاكرة العامة تبقى واحدة ومشتركة بين كل المشاريع.')
+projects_list = QListWidget(); projects_list.setMinimumHeight(220)
+projects_card_layout.addWidget(projects_list)
+projects_actions = QHBoxLayout()
+project_new_button = _workspace_button('＋ مشروع جديد')
+project_open_button = _workspace_button('فتح المحدد')
+project_rename_button = _workspace_button('إعادة تسمية')
+project_archive_button = _workspace_button('أرشفة/إرجاع')
+project_delete_button = _workspace_button('حذف')
+project_refresh_button = _workspace_button('تحديث')
+for _b in (project_new_button, project_open_button, project_rename_button,
+           project_archive_button, project_delete_button, project_refresh_button):
+    projects_actions.addWidget(_b)
+projects_card_layout.addLayout(projects_actions)
+
+project_details_card, project_details_layout = _workspace_card(
+    projects_page_layout, 'تفاصيل المشروع المحدد', '')
+projects_details = QTextBrowser(); projects_details.setMinimumHeight(140)
+project_details_layout.addWidget(projects_details)
+project_conversation_actions = QHBoxLayout()
+project_link_conversation_button = _workspace_button('ربط المحادثة الحالية', 'يربط المحادثة النشطة بالمشروع ويسجل علاقة same_project في فهرس المحادثات المشترك.')
+project_instructions_button = _workspace_button('تعديل التعليمات الخاصة')
+project_add_link_button = _workspace_button('إضافة رابط مرجع')
+project_conversation_actions.addWidget(project_link_conversation_button)
+project_conversation_actions.addWidget(project_instructions_button)
+project_conversation_actions.addWidget(project_add_link_button)
+project_details_layout.addLayout(project_conversation_actions)
+projects_feedback = QLabel(''); projects_feedback.setObjectName('workspaceCardHint')
+project_details_layout.addWidget(projects_feedback)
+
+artifacts_card, artifacts_layout = _workspace_card(
+    projects_page_layout, 'المخرجات (Artifacts)', 'عرض آمن بلا تنفيذ: HTML/SVG تُعرض كنص أو معاينة معزولة، والنسخ السابقة قابلة للاسترجاع.')
+artifacts_list = QListWidget(); artifacts_list.setMinimumHeight(140)
+artifacts_layout.addWidget(artifacts_list)
+artifact_actions = QHBoxLayout()
+artifact_new_button = _workspace_button('＋ Artifact جديد')
+artifact_preview_button = _workspace_button('معاينة آمنة')
+artifact_export_button = _workspace_button('تصدير إلى ملف')
+artifact_restore_button = _workspace_button('استعادة إصدار')
+artifact_refresh_button = _workspace_button('تحديث')
+for _b in (artifact_new_button, artifact_preview_button, artifact_export_button,
+           artifact_restore_button, artifact_refresh_button):
+    artifact_actions.addWidget(_b)
+artifacts_layout.addLayout(artifact_actions)
+artifacts_feedback = QLabel(''); artifacts_feedback.setObjectName('workspaceCardHint')
+artifacts_layout.addWidget(artifacts_feedback)
+
+
+def _selected_project():
+    item = projects_list.currentItem()
+    if item is None:
+        projects_feedback.setText('حدد مشروعًا من القائمة أولًا.'); return None
+    return item.data(Qt.UserRole)
+
+
+def refresh_projects_page(*_args):
+    projects_list.clear()
+    if PROJECT_WORKSPACES is None:
+        projects_feedback.setText('مخزن المشاريع غير متاح في هذه الجلسة.'); return
+    try:
+        rows = PROJECT_WORKSPACES.list_projects(include_archived=True)
+    except Exception as exc:
+        projects_feedback.setText(f'تعذر قراءة المشاريع: {exc}'); return
+    for row in rows:
+        status = row.get('status', 'active')
+        label = f"{row.get('name', '')}  —  {status}" + (f"  ·  {row.get('updated_at', '')[:10]}" if row.get('updated_at') else '')
+        item = QListWidgetItem(label); item.setData(Qt.UserRole, row)
+        projects_list.addItem(item)
+    projects_feedback.setText(f'مشاريع: {len(rows)} (بما فيها المؤرشفة).')
+
+
+def _show_project_details(row):
+    convs = ', '.join(row.get('conversation_ids', [])[:8]) or 'لا يوجد'
+    links = '\n'.join(f"• {l.get('url', '')}" for l in row.get('links', [])[:8]) or '• لا توجد روابط'
+    instructions = row.get('instructions', '') or 'لا توجد تعليمات خاصة.'
+    projects_details.setPlainText(
+        f"الاسم: {row.get('name', '')}\nالحالة: {row.get('status', '')}\n"
+        f"الوصف: {row.get('description', '')}\n\nالتعليمات الخاصة:\n{instructions}\n\n"
+        f"محادثات مرتبطة: {convs}\nالروابط:\n{links}")
+
+
+def create_project_from_page():
+    if PROJECT_WORKSPACES is None: return
+    name, ok = QInputDialog.getText(window, 'مشروع جديد', 'اسم المشروع:')
+    if not ok or not name.strip(): return
+    description, ok = QInputDialog.getMultiLineText(window, 'مشروع جديد', 'وصف مختصر (اختياري):', '')
+    if not ok: return
+    try:
+        row = PROJECT_WORKSPACES.create_project(name, description)
+    except Exception as exc:
+        projects_feedback.setText(f'تعذر إنشاء المشروع: {exc}'); return
+    LOK.audit('project_created', {'id': row.get('id', '')[:80], 'name': name[:80]})
+    projects_feedback.setText(f"تم إنشاء المشروع: {row.get('name', '')}")
+    refresh_projects_page()
+
+
+def open_project_from_page():
+    row = _selected_project()
+    if row is None: return
+    try:
+        current = PROJECT_WORKSPACES.get_project(row['id'], mark_opened=True)
+    except Exception as exc:
+        projects_feedback.setText(f'تعذر فتح المشروع: {exc}'); return
+    if current.get('status') == 'archived':
+        current = PROJECT_WORKSPACES.update_project(row['id'], status='active')
+    _show_project_details(current)
+    projects_feedback.setText(f"مشروع مفتوح: {current.get('name', '')}")
+
+
+def rename_project_from_page():
+    row = _selected_project()
+    if row is None: return
+    name, ok = QInputDialog.getText(window, 'إعادة تسمية المشروع', 'الاسم الجديد:', QLineEdit.Normal, row.get('name', ''))
+    if not ok or not name.strip(): return
+    try:
+        current = PROJECT_WORKSPACES.update_project(row['id'], name=name)
+    except Exception as exc:
+        projects_feedback.setText(f'تعذر التعديل: {exc}'); return
+    _show_project_details(current); refresh_projects_page()
+
+
+def archive_project_from_page():
+    row = _selected_project()
+    if row is None: return
+    target = 'paused' if row.get('status') == 'archived' else 'archived'
+    try:
+        current = PROJECT_WORKSPACES.update_project(row['id'], status=target)
+    except Exception as exc:
+        projects_feedback.setText(f'تعذر التغيير: {exc}'); return
+    refresh_projects_page(); projects_feedback.setText(f"الحالة الآن: {target}")
+
+
+def delete_project_from_page():
+    row = _selected_project()
+    if row is None: return
+    answer = QMessageBox.question(window, 'تأكيد حذف المشروع',
+        'سيُحذف مجلد المشروع وبياناته وفق سياسة الحذف. المحادثات والذاكرة العامة لا تُحذف. متابعة؟',
+        QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+    if answer != QMessageBox.Yes: return
+    try:
+        PROJECT_WORKSPACES.delete_project(row['id'], confirm=True)
+    except Exception as exc:
+        projects_feedback.setText(f'تعذر الحذف: {exc}'); return
+    LOK.audit('project_deleted', {'id': row.get('id', '')[:80]})
+    refresh_projects_page(); projects_feedback.setText('تم حذف المشروع.')
+
+
+def link_active_conversation_to_project():
+    row = _selected_project()
+    if row is None: return
+    session = active_session()
+    conversation_id = str(session.get('id', '')) if session else ''
+    if not conversation_id:
+        projects_feedback.setText('لا توجد محادثة نشطة لربطها.'); return
+    try:
+        PROJECT_WORKSPACES.add_conversation(row['id'], conversation_id)
+    except Exception as exc:
+        projects_feedback.setText(f'تعذر الربط: {exc}'); return
+    try:
+        from veio_conversation_graph import CONVERSATION_GRAPH
+        CONVERSATION_GRAPH.register_conversation(
+            conversation_id, title=str(session.get('title', ''))[:200],
+            project_id=row['id'])
+        CONVERSATION_GRAPH.link(conversation_id, row['id'], 'same_project',
+                                evidence='ربط يدوي من صفحة المشاريع', created_by='user')
+    except Exception:
+        pass
+    _show_project_details(PROJECT_WORKSPACES.get_project(row['id']))
+    projects_feedback.setText('تم ربط المحادثة الحالية بالمشروع.')
+
+
+def edit_project_instructions():
+    row = _selected_project()
+    if row is None: return
+    text, ok = QInputDialog.getMultiLineText(window, 'التعليمات الخاصة بالمشروع',
+        'تُضاف تلقائيًا لسياق المحادثات المرتبطة:', row.get('instructions', ''))
+    if not ok: return
+    try:
+        current = PROJECT_WORKSPACES.update_project(row['id'], instructions=text)
+    except Exception as exc:
+        projects_feedback.setText(f'تعذر الحفظ: {exc}'); return
+    _show_project_details(current); projects_feedback.setText('تم حفظ التعليمات.')
+
+
+def add_project_link_from_page():
+    row = _selected_project()
+    if row is None: return
+    url, ok = QInputDialog.getText(window, 'إضافة رابط', 'الرابط (http/https):')
+    if not ok or not url.strip(): return
+    try:
+        current = PROJECT_WORKSPACES.add_link(row['id'], url.strip())
+    except Exception as exc:
+        projects_feedback.setText(f'تعذر إضافة الرابط: {exc}'); return
+    _show_project_details(current)
+
+
+def refresh_artifacts_list(*_args):
+    artifacts_list.clear()
+    if ARTIFACTS is None:
+        artifacts_feedback.setText('مخزن المخرجات غير متاح في هذه الجلسة.'); return
+    rows = ARTIFACTS.list_artifacts(include_archived=True)
+    for manifest in rows:
+        label = (f"{manifest.get('title', '')}  —  {manifest.get('kind', '')}  ·  "
+                 f"إصدار {manifest.get('current_version', 1)}")
+        item = QListWidgetItem(label); item.setData(Qt.UserRole, manifest)
+        artifacts_list.addItem(item)
+    artifacts_feedback.setText(f"مخرجات: {len(rows)} — الحد {500} وعن كل مخرج حتى {100} إصدارًا.")
+
+
+def _selected_artifact():
+    item = artifacts_list.currentItem()
+    if item is None:
+        artifacts_feedback.setText('حدد مخرجًا من القائمة أولًا.'); return None
+    return item.data(Qt.UserRole)
+
+
+def create_artifact_from_page():
+    if ARTIFACTS is None: return
+    title, ok = QInputDialog.getText(window, 'Artifact جديد', 'العنوان:')
+    if not ok or not title.strip(): return
+    kinds = ['markdown', 'text', 'code', 'json', 'csv', 'html', 'svg']
+    kind, ok = QInputDialog.getItem(window, 'نوع المخرج', 'النوع:', kinds, 0, False)
+    if not ok: return
+    content, ok = QInputDialog.getMultiLineText(window, 'المحتوى', 'المحتوى (نص فقط — لا يُنفَّذ):', '')
+    if not ok: return
+    try:
+        manifest = ARTIFACTS.create_artifact(title, kind, content)
+    except Exception as exc:
+        artifacts_feedback.setText(f'تعذر الإنشاء: {exc}'); return
+    refresh_artifacts_list()
+    artifacts_feedback.setText(f"تم الإنشاء: {manifest.get('id', '')}")
+
+
+def preview_artifact_from_page():
+    manifest = _selected_artifact()
+    if manifest is None or ARTIFACTS is None: return
+    try:
+        row = ARTIFACTS.get_artifact(manifest['id'])
+    except Exception as exc:
+        artifacts_feedback.setText(f'تعذر القراءة: {exc}'); return
+    dialog = QDialog(window); dialog.setWindowTitle(f"معاينة آمنة: {row.get('title', '')}")
+    dialog.setModal(True); dialog.resize(720, 520)
+    lay = QVBoxLayout(dialog)
+    info = QLabel(f"النوع: {row.get('kind', '')} · الإصدار: {row.get('selected_version', 1)} من {row.get('current_version', 1)} — معاينة نصية/معزولة بلا تنفيذ أي كود.")
+    lay.addWidget(info)
+    view = QTextBrowser(); view.setOpenLinks(False); view.setOpenExternalLinks(False)
+    content = str(row.get('content', ''))
+    if row.get('kind') == 'html':
+        view.setPlainText(content)
+    elif row.get('kind') == 'svg':
+        view.setPlainText(content)
+    else:
+        view.setPlainText(content)
+    lay.addWidget(view, 1)
+    versions = QListWidget()
+    for version in row.get('versions', [])[-30:]:
+        versions.addItem(QListWidgetItem(
+            f"v{version.get('version', 0)} · {version.get('bytes', 0)} بايت · {version.get('created_at', '')[:19]} · {version.get('note', '')}"))
+    lay.addWidget(QLabel('سجل الإصدارات (الأحدث في الأسفل):')); lay.addWidget(versions, 1)
+    dialog.exec()
+
+
+def export_artifact_from_page():
+    manifest = _selected_artifact()
+    if manifest is None or ARTIFACTS is None: return
+    try:
+        row = ARTIFACTS.get_artifact(manifest['id'])
+    except Exception as exc:
+        artifacts_feedback.setText(f'تعذر القراءة: {exc}'); return
+    suggested = f"{row.get('title', 'artifact')[:60]}.{row.get('kind', 'txt')}"
+    path, _filter = QFileDialog.getSaveFileName(window, 'تصدير المخرج', suggested)
+    if not path: return
+    try:
+        Path(path).write_text(str(row.get('content', '')), encoding='utf-8')
+    except Exception as exc:
+        artifacts_feedback.setText(f'تعذر التصدير: {exc}'); return
+    LOK.audit('artifact_exported', {'id': row.get('id', '')[:80], 'path': path[-160:]})
+    artifacts_feedback.setText(f'تم التصدير إلى: {path}')
+
+
+def restore_artifact_version_from_page():
+    manifest = _selected_artifact()
+    if manifest is None or ARTIFACTS is None: return
+    version_text, ok = QInputDialog.getText(window, 'استعادة إصدار',
+        'رقم الإصدار المطلوب استعادته (يُضاف كإصدار جديد ولا يُمحى التاريخ):')
+    if not ok or not version_text.strip(): return
+    try:
+        version = int(version_text.strip())
+    except ValueError:
+        artifacts_feedback.setText('رقم إصدار غير صالح.'); return
+    try:
+        updated = ARTIFACTS.restore_version(manifest['id'], version,
+                                            expected_version=int(manifest.get('current_version', 1)))
+    except Exception as exc:
+        artifacts_feedback.setText(f'تعذر الاستعادة: {exc}'); return
+    refresh_artifacts_list()
+    artifacts_feedback.setText(f"الإصدار الحالي الآن: {updated.get('current_version', 1)}")
+
+
+project_new_button.clicked.connect(create_project_from_page)
+project_open_button.clicked.connect(open_project_from_page)
+project_rename_button.clicked.connect(rename_project_from_page)
+project_archive_button.clicked.connect(archive_project_from_page)
+project_delete_button.clicked.connect(delete_project_from_page)
+project_refresh_button.clicked.connect(refresh_projects_page)
+project_link_conversation_button.clicked.connect(link_active_conversation_to_project)
+project_instructions_button.clicked.connect(edit_project_instructions)
+project_add_link_button.clicked.connect(add_project_link_from_page)
+projects_list.itemSelectionChanged.connect(
+    lambda: _show_project_details(projects_list.currentItem().data(Qt.UserRole))
+    if projects_list.currentItem() else None)
+refresh_projects_page()
+
+artifact_new_button.clicked.connect(create_artifact_from_page)
+artifact_preview_button.clicked.connect(preview_artifact_from_page)
+artifact_export_button.clicked.connect(export_artifact_from_page)
+artifact_restore_button.clicked.connect(restore_artifact_version_from_page)
+artifact_refresh_button.clicked.connect(refresh_artifacts_list)
+refresh_artifacts_list()
+
+projects_nav_button.clicked.connect(lambda: pages.setCurrentWidget(projects_page))
+nav_more_menu.addAction('المشاريع', lambda: pages.setCurrentWidget(projects_page))
+pages.addWidget(projects_page)
 
 
 # 5) Study — a dedicated page over the existing StudySuite / MediaStudy and chat router.

@@ -405,7 +405,7 @@ class ComputerAgent:
                  launch_app: Callable[[str], tuple[bool, str]] | None = None,
                  log_dir: str | Path | None = None,
                  max_steps: int | None = None, max_seconds: int | None = None,
-                 sandbox_runner: Any = None) -> None:
+                 sandbox_runner: Any = None, control_lock: Any = None) -> None:
         self.driver, self.vision, self.confirm = driver, vision, confirm
         self.progress, self.should_stop, self.launch_app = progress, should_stop, launch_app
         # وضع الساندبوكس الإلزامي: كل shell يذهب للضيف المعزول ولا يُنفَّذ على المضيف إطلاقًا.
@@ -414,9 +414,23 @@ class ComputerAgent:
         self.max_seconds = max_seconds or int(os.getenv("LOKY_AGENT_MAX_SECONDS", "600"))
         self.last_outcome: dict[str, Any] | None = None
         self.log_path: Path | None = None
+        # قفل التحكم الفيزيائي المشترك: وكيل واحد فقط يلمس الماوس/الكيبورد في كل لحظة.
+        if control_lock is None:
+            from veio_control_lock import CONTROL_LOCK as control_lock
+        self.control_lock = control_lock
         if log_dir:
             Path(log_dir).mkdir(parents=True, exist_ok=True)
             self.log_path = Path(log_dir) / f"agent_{datetime.now():%Y%m%d_%H%M%S}.jsonl"
+
+    def _physical_control(self, purpose: str):
+        """حيازة قصيرة للقفل المشترك لكل إجراء فيزيائي — التحرير مضمون في كل المسارات."""
+        from veio_control_lock import ControlLockBusy, control_session
+        lock = getattr(self, "control_lock", None)
+        if lock is None:
+            from veio_control_lock import CONTROL_LOCK as lock
+            self.control_lock = lock
+        return control_session(lock, "visual_computer_agent", purpose,
+                               timeout_s=float(getattr(self, "control_lock_timeout", 15.0)))
 
     # ---- helpers
     def _log(self, entry: dict) -> None:
@@ -513,11 +527,12 @@ class ComputerAgent:
             if denied:
                 return denied
             x, y = self._to_px(act["x"], act["y"])
-            if name == "move":
-                d.move(x, y)
-            else:
-                d.click(x, y, button="right" if name == "right_click" else "left",
-                        clicks=2 if name == "double_click" else 1)
+            with self._physical_control(f"{name}"):
+                if name == "move":
+                    d.move(x, y)
+                else:
+                    d.click(x, y, button="right" if name == "right_click" else "left",
+                            clicks=2 if name == "double_click" else 1)
             return f"{name} at ({x},{y})"
         if name == "type":
             text = str(act.get("text", ""))
@@ -526,7 +541,8 @@ class ComputerAgent:
             denied = self._gate_input(act)
             if denied:
                 return denied
-            d.type_text(text)
+            with self._physical_control("type"):
+                d.type_text(text)
             return f"typed {len(text)} chars"
         if name == "key":
             keys = [k.strip().lower() for k in str(act.get("keys", "")).split("+") if k.strip()]
@@ -535,14 +551,16 @@ class ComputerAgent:
             denied = self._gate_input(act)
             if denied:
                 return denied
-            d.hotkey(keys)
+            with self._physical_control("key"):
+                d.hotkey(keys)
             return "pressed " + "+".join(keys)
         if name == "scroll":
             x, y = self._to_px(act.get("x", 500), act.get("y", 500))
             denied = self._gate_input(act)
             if denied:
                 return denied
-            d.scroll(x, y, max(-20, min(20, int(act.get("dy", 3)))))
+            with self._physical_control("scroll"):
+                d.scroll(x, y, max(-20, min(20, int(act.get("dy", 3)))))
             return "scrolled"
         if name == "drag":
             x1, y1 = self._to_px(act["x"], act["y"])
@@ -550,7 +568,8 @@ class ComputerAgent:
             denied = self._gate_input(act)
             if denied:
                 return denied
-            d.drag(x1, y1, x2, y2)
+            with self._physical_control("drag"):
+                d.drag(x1, y1, x2, y2)
             return "dragged"
         if name == "wait":
             time.sleep(max(0.5, min(10.0, float(act.get("seconds", 2)))))

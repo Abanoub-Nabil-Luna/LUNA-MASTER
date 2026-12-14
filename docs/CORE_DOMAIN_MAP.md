@@ -24,7 +24,7 @@
 - `loky_vector_memory` — مستورد من خارج core: 1
 - `luna_retention` — مستورد من خارج core: 2
 
-## agents (29 وحدة) — منقول جزئيًا (28/29)
+## agents (31 وحدة) — منقول جزئيًا (30/31)
 
 - `agent_task_lifecycle` — مستورد من خارج core: 4
 - `computer_control` — مستورد من خارج core: 6
@@ -36,7 +36,7 @@
 - `loky_browser_use` — مستورد من خارج core: 2
 - `loky_cognition` — مستورد من خارج core: 7
 - `loky_compound_commands` — مستورد من خارج core: 1
-- `loky_computer_agent` — مستورد من خارج core: 11
+- `loky_computer_agent` — مستورد من خارج core: 12
 - `loky_confidence_meter` — مستورد من خارج core: 2
 - `loky_control_sessions` — مستورد من خارج core: 7
 - `loky_emotional_intelligence` — مستورد من خارج core: 3
@@ -54,6 +54,8 @@
 - `luna_browser_sessions` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `luna_subagents` — مستورد من خارج core: 5
 - `luna_windows_sandbox` — مستورد من خارج core: 6
+- `veio_control_lock` — مستورد من خارج core: 3
+- `veio_conversation_graph` — مستورد من خارج core: 4
 - `veio_windows_tree` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
 ## voice (7 وحدة) — منقول بالكامل (7/7)
@@ -77,7 +79,7 @@
 - `loky_chat_audit` — مستورد من خارج core: 2
 - `loky_forensics_lab` — مستورد من خارج core: 2
 - `loky_resource_budgets` — مستورد من خارج core: 1
-- `loky_safety_net` — مستورد من خارج core: 9
+- `loky_safety_net` — مستورد من خارج core: 10
 - `loky_source_rights` — مستورد من خارج core: 2
 - `loky_thermal_guard` — مستورد من خارج core: 1
 - `luna_gate` — مستورد من خارج core: 33
@@ -113,7 +115,7 @@
 - `loky_release_manager` — مستورد من خارج core: 2
 - `loky_system_registry` — مستورد من خارج core: 3
 - `loky_v5_capabilities` — مستورد من خارج core: 3
-- `luna_capability_runtime` — مستورد من خارج core: 6
+- `luna_capability_runtime` — مستورد من خارج core: 7
 - `luna_system_diagnostics` — مستورد من خارج core: 2
 - `veio_background_jobs` — مستورد من خارج core: 3
 - `veio_session_event_store` — مستورد من خارج core: 4

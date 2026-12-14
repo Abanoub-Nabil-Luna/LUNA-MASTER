@@ -262,3 +262,29 @@ def test_team_tools_are_registered_with_fail_closed_consent(tmp_path):
     assert ran["status"] == "completed"
     listed = json.loads(specs["list_luna_agent_teams"]["fn"]({}))
     assert listed[0]["id"] == created["id"] and listed[0]["reviewed"] is True
+
+
+def test_run_team_auto_registers_unregistered_roles_for_provider_routing(tmp_path):
+    """فريق بأدوار غير مسجلة: التشغيل يسجلها في السجل الموجود بـpurpose لكل دور."""
+    board, router, orchestrator = make_team(tmp_path)
+    registry = orchestrator._providers
+    assert registry.llm_for("planner") is None
+    team = board.create_team("هدف اختبار التسجيل التلقائي")
+    board.add_task(team["id"], "planner", "قسّم المهمة")
+    ran = board.run_team(team["id"])
+    assert ran["status"] == "completed"
+    spec = registry._roles["planner"]
+    assert spec["purpose"] == "agent_planner"
+    calls = [c for c in router.calls if c["purpose"] == "agent_planner"]
+    assert calls, "الدور المفهرس يجب أن يمشي عبر purpose خاص به في ModelRouter"
+
+
+def test_run_team_role_routing_survives_unknown_role_and_verifier(tmp_path):
+    """verifier محجوز وأي فشل تسجيل يسقط على الـllm الافتراضي — لا انهيار تشغيل."""
+    board, _router, orchestrator = make_team(tmp_path)
+    registry = orchestrator._providers
+    team = board.create_team("هدف اختبار الأدوار المحجوزة")
+    board.add_task(team["id"], "coder", "نفّذ كودًا")
+    ran = board.run_team(team["id"])
+    assert ran["status"] == "completed"
+    assert "verifier" not in registry._roles

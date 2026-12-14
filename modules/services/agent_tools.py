@@ -1036,6 +1036,17 @@ def _build_agent_tools(privacy_local):
                 if not _screen_local_allowed():
                     raise RuntimeError('فهم الشاشة المحلي متوقف أو غير مصرّح به الآن.')
 
+            def _with_control_lock(purpose, fn):
+                # كل أداة إجراء على النوافذ/الكيبورد تمر عبر قفل التحكم المشترك:
+                # لا تصادم مع الوكيل البصري أو أي وكيل آخر على الماوس والتركيز.
+                from agents.veio_control_lock import ControlLockBusy, control_session
+                try:
+                    from agents.veio_control_lock import CONTROL_LOCK as _cc_lock
+                    with control_session(_cc_lock, 'uia_screen_tool', purpose, timeout_s=15.0):
+                        return fn()
+                except ControlLockBusy as exc:
+                    return f'ERROR: {str(exc)[:180]}'
+
             def screen_list_windows(args):
                 _require_screen_local()
                 rows = _uia_list_windows()
@@ -1084,7 +1095,8 @@ def _build_agent_tools(privacy_local):
                 steps = args.get('steps')
                 if not title or not isinstance(steps, list):
                     return 'ERROR: يلزم window_title وsteps صالحان.'
-                return _WindowsNativeControl(title).invoke(steps)
+                return _with_control_lock(f'invoke:{title[:60]}',
+                                          lambda: _WindowsNativeControl(title).invoke(steps))
 
             def screen_type(args):
                 _require_screen_local()
@@ -1093,14 +1105,16 @@ def _build_agent_tools(privacy_local):
                 value = str(args.get('text', ''))
                 if not title or not isinstance(steps, list):
                     return 'ERROR: يلزم window_title وsteps صالحان.'
-                return _WindowsNativeControl(title).set_text(steps, value)
+                return _with_control_lock(f'type:{title[:60]}',
+                                          lambda: _WindowsNativeControl(title).set_text(steps, value))
 
             def screen_activate_window(args):
                 _require_screen_local()
                 title = str(args.get('window_title', '')).strip()[:180]
                 if not title:
                     return 'ERROR: يلزم window_title من قائمة النوافذ.'
-                return _WindowsNativeControl(title).activate_window()
+                return _with_control_lock(f'activate:{title[:60]}',
+                                          lambda: _WindowsNativeControl(title).activate_window())
 
             def screen_focus_control(args):
                 _require_screen_local()
@@ -1108,7 +1122,8 @@ def _build_agent_tools(privacy_local):
                 steps = args.get('steps')
                 if not title or not isinstance(steps, list):
                     return 'ERROR: يلزم window_title وsteps صالحان.'
-                return _WindowsNativeControl(title).focus_element(steps)
+                return _with_control_lock(f'focus:{title[:60]}',
+                                          lambda: _WindowsNativeControl(title).focus_element(steps))
 
             def screen_window_action(args):
                 _require_screen_local()
@@ -1116,7 +1131,8 @@ def _build_agent_tools(privacy_local):
                 action = str(args.get('action', '')).strip().lower()
                 if not title or action not in {'minimize', 'maximize', 'restore'}:
                     return 'ERROR: حدد window_title وإجراء minimize أو maximize أو restore.'
-                return _WindowsNativeControl(title).set_window_state(action)
+                return _with_control_lock(f'window:{action}:{title[:60]}',
+                                          lambda: _WindowsNativeControl(title).set_window_state(action))
 
             def screen_send_keys(args):
                 _require_screen_local()
@@ -1124,7 +1140,8 @@ def _build_agent_tools(privacy_local):
                 keys = str(args.get('keys', '')).strip()
                 if not title or not keys:
                     return 'ERROR: يلزم window_title وkeys صالحان (بصيغة pywinauto مثل ^s أو {ENTER}، حتى 80 حرفًا).'
-                return _WindowsNativeControl(title).send_keys(keys)
+                return _with_control_lock(f'keys:{title[:60]}',
+                                          lambda: _WindowsNativeControl(title).send_keys(keys))
 
             tools.extend([
                 Tool('screen_list_windows', 'List visible Windows application windows via local UI Automation. No screenshot is captured.', {}, screen_list_windows, risk='read'),

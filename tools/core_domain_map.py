@@ -63,6 +63,8 @@ OVERRIDES = {
     'loky_safety_net': 'safety',
     'veio_command_risk': 'safety',   # مصنّف خطورة أوامر — باب أمان لا محرك
     'loky_browser_extract': 'agents',  # أداة استخراج تصفح تابعة لوكيل المتصفح
+    'veio_control_lock': 'agents',     # قفل التحكم الفيزيائي المشترك لكل وكلاء التحكم
+    'veio_conversation_graph': 'agents',  # فهرس المحادثات وعلاقاتها — يخدم استرجاع الوكلاء
     'luna_git_worktrees': 'features',  # قدرة مستخدم: مساحات عمل Git معزولة
     'veio_link_transport': 'integrations',  # نقل اتصال ربط الموبايل (TLS/loopback)
     'veio_project_workspace': 'features',   # تخزين مشاريع الوكيل المُدارة

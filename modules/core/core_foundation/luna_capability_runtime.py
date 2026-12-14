@@ -1122,6 +1122,102 @@ class CapabilityRuntime:
             },
         ]
 
+    def _conversation_graph_tool_specs(self) -> list[dict[str, Any]]:
+        """فهرس المحادثات والعلاقات بينها: أدوات قراءة وربط/فك ارتباط فوق المفردة الموحدة.
+
+        الربط والفك يمران دائمًا بالموافقة الصريحة؛ الاقتراح والقراءة والأداة الأخيرة
+        (آخر قرار) للقراءة فقط — لا شيء هنا يكرر ذاكرة ثانية: نفس CONVERSATION_GRAPH.
+        """
+        from veio_conversation_graph import CONVERSATION_GRAPH, RELATION_TYPES
+
+        def search_conversations(args):
+            try:
+                limit = int(args.get("limit", 5))
+            except (TypeError, ValueError):
+                limit = 5
+            return json.dumps(
+                CONVERSATION_GRAPH.suggest_links(str(args.get("query", "")), limit),
+                ensure_ascii=False, indent=2)
+
+        def conversation_links(args):
+            return json.dumps(
+                CONVERSATION_GRAPH.neighbors(str(args.get("conversation_id", "")),
+                                             str(args.get("relation", ""))),
+                ensure_ascii=False, indent=2)
+
+        def latest_decision(args):
+            return json.dumps(
+                CONVERSATION_GRAPH.latest_decision_chain(str(args.get("conversation_id", ""))),
+                ensure_ascii=False, indent=2)
+
+        def link_conversations(args):
+            relation = str(args.get("relation", ""))
+            if relation not in RELATION_TYPES:
+                raise ValueError("نوع العلاقة غير معروف. المتاح: " + ", ".join(sorted(RELATION_TYPES)))
+            row = CONVERSATION_GRAPH.link(
+                str(args.get("source", "")), str(args.get("target", "")), relation,
+                str(args.get("evidence", ""))[:300], created_by="user")
+            return json.dumps(row, ensure_ascii=False, indent=2)
+
+        def unlink_conversations(args):
+            changed = CONVERSATION_GRAPH.unlink(
+                str(args.get("source", "")), str(args.get("target", "")),
+                str(args.get("relation", "")))
+            return json.dumps({"changed": changed}, ensure_ascii=False)
+
+        def register_conversation(args):
+            row = CONVERSATION_GRAPH.register_conversation(
+                str(args.get("conversation_id", "")),
+                title=str(args.get("title", ""))[:200],
+                summary=str(args.get("summary", ""))[:1000],
+                project_id=str(args.get("project_id", ""))[:80])
+            return json.dumps(row, ensure_ascii=False, indent=2)
+
+        return [
+            {
+                "name": "search_related_conversations",
+                "description": "Search the shared conversation graph for past conversations related to a topic (local keyword scoring on titles/summaries — suggestions, not automatic links). Read-only.",
+                "params": {"query": "topic keywords (max 200 chars)", "limit": "optional 1-20, default 5"},
+                "risk": "read", "always_confirm": False, "local_only": True,
+                "fn": search_conversations,
+            },
+            {
+                "name": "conversation_links",
+                "description": "List typed links of one conversation (related_to, continues, same_topic, same_project, references, forked_from, corrects, supersedes, shares_artifact, shares_task) with direction and the other conversation's title. Read-only.",
+                "params": {"conversation_id": "exact conversation ID", "relation": "optional relation filter"},
+                "risk": "read", "always_confirm": False, "local_only": True,
+                "fn": conversation_links,
+            },
+            {
+                "name": "latest_conversation_decision",
+                "description": "Walk the supersedes chain for a conversation and return the latest decision plus the chain behind it. Read-only.",
+                "params": {"conversation_id": "exact conversation ID"},
+                "risk": "read", "always_confirm": False, "local_only": True,
+                "fn": latest_decision,
+            },
+            {
+                "name": "link_conversations",
+                "description": "Create a typed relation between two conversations with one evidence line. Requires explicit confirmation — manual corrections and user links go here.",
+                "params": {"source": "exact conversation ID", "target": "exact conversation ID", "relation": "one of: " + ", ".join(sorted(RELATION_TYPES)), "evidence": "optional evidence (max 300 chars)"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": link_conversations,
+            },
+            {
+                "name": "unlink_conversations",
+                "description": "Remove one wrong relation between two conversations. Requires explicit confirmation.",
+                "params": {"source": "exact conversation ID", "target": "exact conversation ID", "relation": "relation to remove"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": unlink_conversations,
+            },
+            {
+                "name": "register_conversation_index",
+                "description": "Register a conversation in the shared index (title, optional summary and project tag). Requires explicit confirmation.",
+                "params": {"conversation_id": "exact conversation ID", "title": "optional bounded title", "summary": "optional bounded summary", "project_id": "optional project tag"},
+                "risk": "write", "always_confirm": True, "permission": "fs_write", "local_only": True,
+                "fn": register_conversation,
+            },
+        ]
+
     def _system_diagnostics_tool_specs(self) -> list[dict[str, Any]]:
         diagnostics = self._system_diagnostics
         if diagnostics is None:
@@ -1345,6 +1441,7 @@ class CapabilityRuntime:
         specs.extend(self._specialist_tool_specs())
         specs.extend(self._subagent_tool_specs())
         specs.extend(self._team_tool_specs())
+        specs.extend(self._conversation_graph_tool_specs())
         specs.extend(self._semantic_memory_tool_specs())
         if self._voice_services is not None:
             specs.extend(self._voice_services.tool_specs())

@@ -204,6 +204,20 @@ def fork_active_session():
                       fork_id=fork['id'],
                       up_to_message_index=max(0, len(fork.get('messages', [])) - 1),
                       title=fork['title'])
+    # فهرس المحادثات: العلاقة forked_from تُسجَّل تلقائيًا — فشل الفهرس لا يمس الفرض أبدًا.
+    try:
+        from veio_conversation_graph import CONVERSATION_GRAPH
+        CONVERSATION_GRAPH.register_conversation(
+            str(source.get('id', '')), title=str(source.get('title', ''))[:200],
+            updated_at=str(source.get('updated_at', ''))[:80])
+        CONVERSATION_GRAPH.register_conversation(
+            fork['id'], title=str(fork.get('title', ''))[:200],
+            updated_at=str(fork.get('updated_at', ''))[:80])
+        CONVERSATION_GRAPH.link(fork['id'], str(source.get('id', '')),
+                                'forked_from', evidence='فرع تلقائي من داخل VEIO',
+                                created_by='system')
+    except Exception:
+        pass
     return fork
 
 

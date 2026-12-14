@@ -446,6 +446,7 @@ class AgentTeamBoard:
                 team["status"] = "draft"
                 raise
             team_tasks = [dict(entry) for entry in team["tasks"]]
+        self._ensure_role_routing(team)
 
         try:
             workers = max(1, min(int(max_workers), 3, max(1, len(team_tasks))))
@@ -484,6 +485,27 @@ class AgentTeamBoard:
             return self.manager.run(sub_id)
         except Exception:
             return {"id": sub_id, "status": "failed"}
+
+    def _ensure_role_routing(self, team: dict[str, Any]) -> None:
+        """سجّل أدوار الفريق في سجل المزودات الموجود حتى يتسنى توجيه كل دور لمزوده.
+
+        لا موجّه ثانٍ ولا تغيير عالمي أثناء الطلب: التسجيل يضيف purpose لكل دور
+        (agent_<role>) فوق ModelRouter الحالي، والخريطة LOKY_TASK_PROVIDER_MAP
+        هي من يقرر المزود لكل purpose. أي فشل يسقط النداء على الـllm الافتراضي.
+        """
+        orchestrator = self.orchestrator or getattr(self.manager, "orchestrator", None)
+        registry = getattr(orchestrator, "_providers", None)
+        if registry is None:
+            return
+        for entry in team.get("tasks", []):
+            role = str(entry.get("role", "")) if isinstance(entry, dict) else ""
+            if not role or role == "verifier":
+                continue
+            try:
+                if registry.llm_for(role) is None:
+                    registry.register(role, f"agent_{role}")
+            except Exception:
+                continue
 
     def finalize_team(self, team_id: str) -> dict[str, Any]:
         """يقفل حالة الفريق بعد اكتمال الجولات: إنجاز بمراجعة، فشل، أو توقف."""
