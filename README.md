@@ -47,7 +47,7 @@
 build_veio.bat
 ```
 
-يبني هذا الأمر عارض VRM المحلي وTalkingHead/MotionEngine، ثم ينشئ حزمة PyInstaller، ويتحقق من ملفات التشغيل والمهارات والأصول، وينفذ فحص إقلاع معزولًا على الحزمة، ثم يختبر استخراج ZIP ويولد `VEIO-Windows-x64.zip.sha256` بجانب الحزمة. يلزم Node.js 22+ واتصال إنترنت أو npm cache مكتمل لتثبيت حزم البناء، وقد يحتاج أول بناء إلى تنزيل النموذج المثبّت. إن لم تثبّت `PySide6-WebEngine` اختياريًا، سيعمل التطبيق بأفاتار Qt الخفيف بدل عارض 3D؛ لتضمين عارض 3D ثبّت أولًا `.venv\Scripts\python.exe tools\install_requirements.py --optional-package pyside6-webengine`. لا تعتبر الحزمة جاهزة قبل نجاح التحقق، وجرّب `Start_VEIO.bat` بعد فكها.
+يبني هذا الأمر عارض VRM المحلي وTalkingHead/MotionEngine، ثم ينشئ حزمة PyInstaller، ويتحقق من ملفات التشغيل والمهارات والأصول وجميع إشعارات تراخيص المكونات الخارجية، وينفذ فحص إقلاع معزولًا على الحزمة، ثم يختبر استخراج ZIP ويولد `VEIO-Windows-x64.zip.sha256` بجانب الحزمة. يلزم Node.js 22+ واتصال إنترنت أو npm cache مكتمل لتثبيت حزم البناء، وقد يحتاج أول بناء إلى تنزيل النموذج المثبّت. إن لم تثبّت `PySide6-WebEngine` اختياريًا، سيعمل التطبيق بأفاتار Qt الخفيف بدل عارض 3D؛ لتضمين عارض 3D ثبّت أولًا `.venv\Scripts\python.exe tools\install_requirements.py --optional-package pyside6-webengine`. لا تعتبر الحزمة جاهزة قبل نجاح التحقق، وجرّب `Start_VEIO.bat` بعد فكها.
 
 ## ماذا يقدم VEIO؟
 
