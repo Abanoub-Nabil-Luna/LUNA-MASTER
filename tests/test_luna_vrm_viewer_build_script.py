@@ -22,7 +22,9 @@ def test_windows_vrm_viewer_builder_checks_node_npm_and_build_output():
         encoding="utf-8"
     )
 
-    assert 'cd /d "%~dp0luna-vrm-viewer"' in script
+    assert 'pushd "%~dp0luna-vrm-viewer"' in script
+    assert "popd" in script
+    assert "cd /d" not in script
     assert "where node" in script
     assert "where npm" in script
     assert "Node.js 22+" in script

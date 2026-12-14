@@ -14,6 +14,7 @@ MODULE_PATHS = [
 ]
 CATALOG_DIR = PROJECT_ROOT / "data" / "catalogs"
 ASSETS_DIR = PROJECT_ROOT / "assets"
+LICENSES_DIR = PROJECT_ROOT / "THIRD_PARTY_LICENSES"
 AVATAR3D_ROOT = PROJECT_ROOT / "modules" / "avatar3d"
 AVATAR3D_DIST = AVATAR3D_ROOT / "dist"
 FACS_CATALOG = AVATAR3D_ROOT / "vendor" / "motion-engine" / "src" / "facs.json"
@@ -46,6 +47,13 @@ asset_datas = [
     for path in ASSETS_DIR.rglob("*")
     if path.is_file()
 ]
+
+license_datas = [
+    (str(path), "THIRD_PARTY_LICENSES")
+    for path in LICENSES_DIR.glob("*")
+    if path.is_file()
+]
+
 
 # Self-contained offline TalkingHead page; preserve the dist directory in the EXE.
 avatar3d_datas = [
@@ -153,10 +161,11 @@ datas = [
     (str(PROJECT_ROOT / ".env.example"), "."),
     (str(PROJECT_ROOT / "VERSION"), "."),
     (str(PROJECT_ROOT / "VERSION_INFO_AR.txt"), "."),
-    (str(PROJECT_ROOT / "THIRD_PARTY_LICENSES" / "duckdb-MIT.txt"), "THIRD_PARTY_LICENSES"),
+    *license_datas,
     (str(PROJECT_ROOT / "packaging" / "windows" / "Start_VEIO.bat"), "."),
     (str(PROJECT_ROOT / "packaging" / "windows" / "README_FIRST_AR.txt"), "."),
     (str(PROJECT_ROOT / "packaging" / "windows" / "check_device_requirements.ps1"), "."),
+    (str(PROJECT_ROOT / "packaging" / "windows" / "measure_performance.ps1"), "."),
     *catalog_datas,
     *asset_datas,
     *avatar3d_datas,
