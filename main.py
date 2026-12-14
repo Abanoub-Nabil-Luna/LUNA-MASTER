@@ -816,16 +816,18 @@ try:
 except Exception as _model_restore_error:
     LOK.audit('model_provider_restore_error', {'error': str(_model_restore_error)[:300]})
 
-# اختيار Gemini/OpenAI من زر الشات له أولوية على إعداد الموديل القديم، ويُحفظ دون مفاتيح API.
+# استعادة أي مزوّد موجود في السجل الموحد؛ لا نحفظ مفاتيح API داخل ملف الاختيار.
 try:
     if PROVIDER_SELECTION_PATH.is_file():
-        _saved_provider = json.loads(PROVIDER_SELECTION_PATH.read_text(encoding='utf-8')).get('provider', '')
-        if _saved_provider in ('openai', 'gemini'):
-            MODEL_ROUTER.configure(_saved_provider, json.loads(PROVIDER_SELECTION_PATH.read_text(encoding='utf-8')).get('model') or None)
-        else:
-            # Migrate older Groq/other chat choices to Gemini; the selector now exposes only Gemini/OpenAI.
-            MODEL_ROUTER.configure('gemini')
-        MODEL = MODEL_ROUTER.model
+        _saved_provider_selection = json.loads(PROVIDER_SELECTION_PATH.read_text(encoding='utf-8'))
+        _saved_provider = str(_saved_provider_selection.get('provider') or '').strip()
+        if _saved_provider:
+            _saved_provider = MODEL_ROUTER.normalize_provider(_saved_provider)
+            MODEL_ROUTER.configure(
+                _saved_provider,
+                _saved_provider_selection.get('model') or None,
+            )
+            MODEL = MODEL_ROUTER.model
 except Exception as _provider_selection_error:
     LOK.audit('provider_selection_restore_error', {'error': str(_provider_selection_error)[:200]})
 
@@ -1839,6 +1841,8 @@ def select_chat_provider(provider):
         temp_path.replace(PROVIDER_SELECTION_PATH)
         refresh_provider_selector()
         sync_overview_panel()
+        model_chip.setText(str(MODEL).split('/')[-1])
+        model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL}')
         provider_selector.setToolTip(
             f"تم اختيار {provider_selector.text()} — "
             f"{'إعداد الاتصال مضبوط' if _luna_model_is_ready('chat') else 'أضف مفتاح API أو اضبط الخدمة المحلية'}"
