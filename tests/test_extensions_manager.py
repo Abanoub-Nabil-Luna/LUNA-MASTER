@@ -276,6 +276,28 @@ def test_claude_plugin_preview_converts_skills_commands_and_agents_without_grant
     assert any("MCP" in item for item in preview.unsupported_components)
 
 
+def test_claude_plugin_with_commands_only_is_still_convertible(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(
+            "commands-only/.claude-plugin/plugin.json",
+            '{"name":"commands-only","description":"Commands only plugin."}',
+        )
+        archive.writestr(
+            "commands-only/commands/prepare.md",
+            "---\ndescription: Prepare a task.\n---\n\n# Prepare\n\nPrepare the requested task.\n",
+        )
+    archive_path = tmp_path / "commands-only.zip"
+    archive_path.write_bytes(buffer.getvalue())
+
+    preview = manager.preview_claude_plugin_from_archive(archive_path)
+    assert preview.name == "commands-only"
+    assert preview.commands_converted == 1
+    assert len(preview.skills) == 1
+    assert preview.skills[0].source_kind == "claude_command"
+
+
 def test_claude_plugin_folder_import_uses_same_safe_preview(tmp_path):
     manager, _, _, _ = _manager(tmp_path)
     root = tmp_path / "folder-plugin"
@@ -298,7 +320,7 @@ def test_claude_plugin_folder_import_uses_same_safe_preview(tmp_path):
 
 def test_single_local_skill_manifest_can_be_previewed_and_installed(tmp_path):
     manager, registry, _, _ = _manager(tmp_path)
-    folder = tmp_path / "standalone-skill"
+    folder = tmp_path / "downloads"
     folder.mkdir()
     manifest = folder / "SKILL.md"
     manifest.write_text(
