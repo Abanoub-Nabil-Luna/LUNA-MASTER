@@ -86,6 +86,83 @@ def _manager(tmp_path, payload=None, env=None):
     return manager, registry, hub, session
 
 
+def test_preview_and_install_skill_from_local_zip(tmp_path):
+    manager, registry, _, _ = _manager(tmp_path)
+    archive_path = tmp_path / "demo-skill.zip"
+    archive_path.write_bytes(_skill_zip(extra_files={
+        "repo-main/skills/demo-skill/references/guide.md": "Reference guidance.\n",
+        "repo-main/skills/demo-skill/.env": "SECRET=must-not-import\n",
+    }))
+
+    preview = manager.preview_skill_from_archive(archive_path)
+    assert preview.name == "demo-skill"
+    assert preview.source_kind == "local"
+    assert preview.owner == "local"
+    assert {name for name, _ in preview.files} >= {
+        "SKILL.md", "scripts/example.py", "references/guide.md"
+    }
+    assert ".env" not in {name for name, _ in preview.files}
+    assert preview.audit["status"] == "completed"
+
+    result = manager.install_skill_preview(preview)
+    installed = tmp_path / "user-skills" / "demo-skill"
+    assert result["name"] == "demo-skill"
+    assert (installed / "SKILL.md").is_file()
+    assert (installed / "scripts" / "example.py").is_file()
+    assert "demo-skill" in {row["name"] for row in registry.list_skills()}
+    row = next(item for item in manager.list_installed_skills() if item["name"] == "demo-skill")
+    assert row["source_kind"] == "local"
+    assert row["can_update"] is False
+    with pytest.raises(ExtensionError, match="مستوردة من الجهاز"):
+        manager.update_installed_skill("demo-skill")
+
+
+def test_preview_and_install_skill_from_local_directory(tmp_path):
+    manager, registry, _, _ = _manager(tmp_path)
+    skill_dir = tmp_path / "local-research"
+    (skill_dir / "references").mkdir(parents=True)
+    (skill_dir / "scripts").mkdir()
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: local-research\ndescription: A locally imported research skill.\n---\n\n"
+        "Use this guidance for research tasks.\n",
+        encoding="utf-8",
+    )
+    (skill_dir / "references" / "sources.md").write_text("Read source notes.\n", encoding="utf-8")
+    (skill_dir / "scripts" / "helper.py").write_text(
+        "raise RuntimeError('Must stay inert')\n", encoding="utf-8"
+    )
+    (skill_dir / "payload.exe").write_bytes(b"\x00\x01\x02")
+
+    preview = manager.preview_skill_from_directory(skill_dir)
+    assert preview.name == "local-research"
+    assert preview.source_kind == "local"
+    assert {name for name, _ in preview.files} == {
+        "SKILL.md", "references/sources.md", "scripts/helper.py"
+    }
+    result = manager.install_skill_preview(preview)
+    installed = tmp_path / "user-skills" / "local-research"
+    assert result["name"] == "local-research"
+    assert (installed / "references" / "sources.md").is_file()
+    assert (installed / "scripts" / "helper.py").is_file()
+    assert "local-research" in {row["name"] for row in registry.list_skills()}
+
+
+def test_local_skill_zip_rejects_multiple_skills_and_traversal(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    multi_path = tmp_path / "multiple.zip"
+    multi_path.write_bytes(_skill_zip(extra_files={
+        "repo-main/skills/another-skill/SKILL.md":
+            "---\nname: another-skill\ndescription: Another local skill.\n---\n\nInstructions.\n"
+    }))
+    with pytest.raises(ExtensionError, match="مهارة واحدة فقط"):
+        manager.preview_skill_from_archive(multi_path)
+
+    malicious_path = tmp_path / "malicious.zip"
+    malicious_path.write_bytes(_skill_zip(malicious_path=True))
+    with pytest.raises(ExtensionError, match="مسار|خارج"):
+        manager.preview_skill_from_archive(malicious_path)
+
+
 def test_github_source_requires_trusted_https_github_origin():
     with pytest.raises(ExtensionError):
         ExtensionManager._parse_github_source("http://github.com/acme/skills")
