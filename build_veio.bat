@@ -19,6 +19,12 @@ if errorlevel 1 (
   pause
   endlocal & exit /b 1
 )
+"%VEIO_PYTHON%" -c "import importlib.util; raise SystemExit(0 if all(importlib.util.find_spec(m) for m in ('PySide6.QtWebEngineCore','PySide6.QtWebEngineWidgets')) else 1)" >nul 2>nul
+if errorlevel 1 (
+  echo تحذير: PySide6-WebEngine غير مثبت؛ ستعمل الحزمة بأفاتار Qt الخفيف بدل عارض 3D.
+  echo لتفعيل عارض 3D قبل البناء:
+  echo   ".venv\Scripts\python.exe" tools\install_requirements.py --optional-package pyside6-webengine
+)
 
 echo.
 echo [1/5] بناء عارض VRM المحلي...
