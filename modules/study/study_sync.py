@@ -35,12 +35,13 @@ class SyncError(Exception):
     """رفض صادق لمزامنة فاسدة أو غير مدعومة."""
 
 
-def export_sync(suite: Any, target: str | Path, device: str = "") -> dict[str, Any]:
-    """بناء ملف مزامنة من مخازن المحلية — بيانات دراسة المستخدم الشخصية بالكامل."""
-    path = Path(target).expanduser().resolve()
-    path.parent.mkdir(parents=True, exist_ok=True)
+def build_sync_payload(suite: Any, device: str = "") -> dict[str, Any]:
+    """بناء حمولة مزامنة من مخازن المحلية — بيانات دراسة المستخدم الشخصية بالكامل.
+
+    أساس قناتي النقل معًا: ملف المزامنة (المرحلة 1) وقناة الرابط الشبكية (المرحلة 2).
+    """
     entities = {name: suite._rows(name) for name in SYNC_ENTITIES}
-    payload = {
+    return {
         "sync": SYNC_FORMAT,
         "version": SYNC_VERSION,
         "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -48,8 +49,28 @@ def export_sync(suite: Any, target: str | Path, device: str = "") -> dict[str, A
         "counts": {name: len(rows) for name, rows in entities.items()},
         "entities": entities,
     }
+
+
+def export_sync(suite: Any, target: str | Path, device: str = "") -> dict[str, Any]:
+    """بناء ملف مزامنة من مخازن المحلية — بيانات دراسة المستخدم الشخصية بالكامل."""
+    path = Path(target).expanduser().resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = build_sync_payload(suite, device=device)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     return {"path": path, "counts": payload["counts"], "device": payload["device"]}
+
+
+def validate_payload(payload: Any) -> dict[str, Any]:
+    """التحقق من حمولة المزامنة — نفس قواعد رفض الملف (صادق ومعلن)."""
+    if not isinstance(payload, dict) or payload.get("sync") != SYNC_FORMAT:
+        raise SyncError("الملف مش ملف مزامنة VEIO (لو ده ملف حزمة محتوى فاستورده بأمر الحزم).")
+    version = payload.get("version")
+    if not isinstance(version, int) or version > SYNC_VERSION:
+        raise SyncError("إصدار ملف المزامنة أحدث من نسختك — حدّث التطبيق أولًا.")
+    entities = payload.get("entities")
+    if not isinstance(entities, dict) or any(not isinstance(entities.get(n), list) for n in SYNC_ENTITIES):
+        raise SyncError("ملف المزامنة ناقص الكيانات المتوقع لها.")
+    return payload
 
 
 def _load_payload(source: str | Path) -> dict[str, Any]:
@@ -187,12 +208,13 @@ def _force_backup(suite: Any, name: str) -> str | None:
         return None
 
 
-def import_sync(suite: Any, source: str | Path, *, apply: bool = True) -> dict[str, Any]:
-    """دمج ملف مزامنة في المحلي — نسخة احتياطية لكل مخزن قبل أي كتابة.
+def import_sync_payload(suite: Any, payload: Any, *, apply: bool = True) -> dict[str, Any]:
+    """دمج حمولة مزامنة في المحلي — نسخة احتياطية لكل مخزن قبل أي كتابة.
 
-    بـapply=False يعيد خطة الدمج (أعداد التغييرات) دون لمس أي ملف.
+    أساس قناتي النقل معًا (الملف والرابط الشبكي). بـapply=False يعيد خطة
+    الدمج (أعداد التغييرات) دون لمس أي ملف.
     """
-    payload = _load_payload(source)
+    payload = validate_payload(payload)
     plan: dict[str, Any] = {"device": str(payload.get("device", "")),
                             "created_at": str(payload.get("created_at", "")),
                             "entities": {}}
@@ -215,3 +237,11 @@ def import_sync(suite: Any, source: str | Path, *, apply: bool = True) -> dict[s
     plan["applied"] = True
     plan["backups"] = {k: v for k, v in backups.items() if v}
     return plan
+
+
+def import_sync(suite: Any, source: str | Path, *, apply: bool = True) -> dict[str, Any]:
+    """دمج ملف مزامنة في المحلي — نسخة احتياطية لكل مخزن قبل أي كتابة.
+
+    بـapply=False يعيد خطة الدمج (أعداد التغييرات) دون لمس أي ملف.
+    """
+    return import_sync_payload(suite, _load_payload(source), apply=apply)
