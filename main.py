@@ -5658,6 +5658,27 @@ def send_message():
             ok, answer = FormatConverter.convert(source_path, target_format)
         LOK.audit('file_conversion', {'source': source_path, 'target_format': target_format, 'ok': ok})
         add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    diff_match = re.match(r'^(?:قارن|قارن بين)\s+(.+?)\s+(?:و|مع)\s+(.+)$', message.strip(), re.I)
+    if diff_match:
+        from loky_document_diff import compare_documents, format_diff_report, DocumentDiffError
+        old_path = diff_match.group(1).strip().strip('"')
+        new_path = diff_match.group(2).strip().strip('"')
+        if LOK.emergency_stopped:
+            answer = 'أوقف الطوارئ أولًا قبل أي عملية ملفات.'
+        else:
+            try:
+                report = compare_documents(old_path, new_path, ocr_enabled=CAPABILITIES.enabled('ocr'))
+                answer = format_diff_report(report)
+                LOK.audit('document_diff', {
+                    'same': bool(report.get('same')),
+                    'added': int(report.get('added', 0)),
+                    'removed': int(report.get('removed', 0)),
+                })
+            except DocumentDiffError as error:
+                answer = str(error)
+            except Exception as error:
+                answer = f'تعذر مقارنة الإصدارين: {type(error).__name__}: {error}'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
     if message.strip() in ('اقرأ الشاشة', 'اقرا الشاشة', 'حلل الشاشة'):
         if LOK.emergency_stopped or not CAPABILITIES.enabled('screen_understanding') or not CAPABILITIES.enabled('ocr'):
             answer = 'فعّل مهارة فهم الشاشة وOCR من مركز المهارات أولًا، وثبّت متطلباتهما الاختيارية.'

@@ -101,7 +101,7 @@
 
 - `lok_assistant_profiles` — مستورد من خارج core: 7
 - `lok_automations` — مستورد من خارج core: 2
-- `lok_capabilities` — مستورد من خارج core: 24
+- `lok_capabilities` — مستورد من خارج core: 25
 - `lok_core` — مستورد من خارج core: 3
 - `lok_feature_catalog` — مستورد من خارج core: 1
 - `lok_partial_features` — مستورد من خارج core: 10
@@ -119,12 +119,13 @@
 - `veio_session_event_store` — مستورد من خارج core: 4
 - `veio_tool_registry` — مستورد من خارج core: 2
 
-## features (42 وحدة)
+## features (43 وحدة)
 
 - `loky_auto_documentation` — مستورد من خارج core: 1
 - `loky_briefing` — مستورد من خارج core: 2
 - `loky_capability_benchmark` — مستورد من خارج core: 3
 - `loky_deep_research` — مستورد من خارج core: 2
+- `loky_document_diff` — مستورد من خارج core: 2
 - `loky_document_tools` — مستورد من خارج core: 1
 - `loky_evolution_map` — مستورد من خارج core: 1
 - `loky_experiment_branches` — مستورد من خارج core: 2
