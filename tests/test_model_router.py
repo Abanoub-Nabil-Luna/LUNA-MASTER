@@ -540,3 +540,123 @@ def test_status_and_complete_info_show_provider_model_without_secrets(monkeypatc
     info = router.complete_with_info([{"role": "user", "content": "hi"}], purpose="research")
     assert info["provider"] == router.provider and info["model"] == router.model
     assert "super-secret-gemini-key" not in json.dumps(info, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(
+    ("provider", "key_env", "model", "endpoint"),
+    [
+        ("deepseek", "DEEPSEEK_API_KEY", "deepseek-flash", "https://api.deepseek.com"),
+        ("mistral", "MISTRAL_API_KEY", "mistral-small-latest", "https://api.mistral.ai/openai/v1"),
+        ("qwen", "DASHSCOPE_API_KEY", "qwen4-max", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"),
+    ],
+)
+def test_new_first_class_provider_defaults_and_missing_keys(monkeypatch, provider, key_env, model, endpoint):
+    monkeypatch.delenv(key_env, raising=False)
+    router = ModelRouter(provider)
+    assert router.provider == provider
+    assert router.model == model
+    assert router.endpoint == endpoint
+    assert router.api_key_env == key_env
+    assert router.is_ready("chat") is False
+
+
+@pytest.mark.parametrize(
+    ("provider", "key_env", "endpoint"),
+    [
+        ("deepseek", "DEEPSEEK_API_KEY", "https://api.deepseek.com/chat/completions"),
+        ("mistral", "MISTRAL_API_KEY", "https://api.mistral.ai/openai/v1/chat/completions"),
+        ("qwen", "DASHSCOPE_API_KEY", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"),
+    ],
+)
+def test_new_first_class_providers_use_openai_compatible_chat(monkeypatch, provider, key_env, endpoint):
+    monkeypatch.setenv(key_env, "provider-test-secret")
+    router = ModelRouter(provider)
+    captured = {}
+
+    def fake_post(url, payload, headers):
+        captured.update(url=url, payload=payload, headers=headers)
+        return {"choices": [{"message": {"content": "تم"}}]}
+
+    monkeypatch.setattr(router, "_post_json", fake_post)
+    result = router.complete_with_info(
+        [{"role": "user", "content": "اختبار"}],
+        max_tokens=123,
+        purpose="research",
+    )
+    assert result["text"] == "تم"
+    assert result["provider"] == provider
+    assert captured["url"] == endpoint
+    assert captured["payload"]["max_tokens"] == 123
+    assert captured["headers"]["Authorization"] == "Bearer provider-test-secret"
+    assert "provider-test-secret" not in repr(result)
+
+
+def test_provider_aliases_and_qwen_workspace_endpoint_override(monkeypatch):
+    assert ModelRouter.normalize_provider("deep-seek") == "deepseek"
+    assert ModelRouter.normalize_provider("mistralai") == "mistral"
+    assert ModelRouter.normalize_provider("dashscope") == "qwen"
+    workspace_endpoint = "https://workspace.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
+    monkeypatch.setenv("LOKY_QWEN_BASE_URL", workspace_endpoint)
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "dashscope-secret")
+    router = ModelRouter("dashscope")
+    assert router.endpoint == workspace_endpoint
+    assert router.api_key_env == "DASHSCOPE_API_KEY"
+    assert router.is_ready("chat") is True
+
+
+def test_provider_registry_is_the_single_safe_runtime_catalog():
+    catalog = ModelRouter.get_provider_catalog()
+    by_id = {entry["provider_id"]: entry for entry in catalog}
+    assert set(by_id) == {
+        "gemini", "groq", "openai", "anthropic", "ollama",
+        "nvidia", "deepseek", "mistral", "qwen",
+    }
+    assert by_id["gemini"]["capabilities"]["image_input"] is True
+    assert all(not entry["capabilities"]["streaming"] for entry in catalog)
+    assert all(not entry["capabilities"]["native_tool_calls"] for entry in catalog)
+    assert all("api_key" not in entry for entry in catalog)
+    assert by_id["mistral"]["protocol"] == "openai-compatible-chat"
+    assert "preview" in by_id["mistral"]["note"]
+
+
+def test_new_provider_fallback_is_explicit_and_preserves_primary(monkeypatch):
+    monkeypatch.setenv("LOKY_PROVIDER", "deepseek")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-secret")
+    monkeypatch.setenv("MISTRAL_API_KEY", "mistral-secret")
+    monkeypatch.setenv("LOKY_PROVIDER_FALLBACKS", "mistral")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter.from_env()
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls.append(provider)
+        if provider == "deepseek":
+            raise ModelRouterError("HTTP 429: rate limit")
+        return "Mistral fallback"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    result = router.complete_with_info(
+        [{"role": "user", "content": "اختبار"}],
+        purpose="research",
+    )
+    assert router.provider == "deepseek"
+    assert result["provider"] == "mistral"
+    assert result["fallback_used"] is True
+    assert calls == ["deepseek", "mistral"]
+    assert "deepseek-secret" not in repr(result)
+    assert "mistral-secret" not in repr(result)
+
+
+def test_all_new_provider_keys_are_redacted_from_errors(monkeypatch):
+    secrets = {
+        "DEEPSEEK_API_KEY": "deepseek-sensitive",
+        "MISTRAL_API_KEY": "mistral-sensitive",
+        "DASHSCOPE_API_KEY": "dashscope-sensitive",
+    }
+    for env_name, secret in secrets.items():
+        monkeypatch.setenv(env_name, secret)
+    router = ModelRouter("deepseek")
+    safe = router._safe_error(RuntimeError("credentials " + " ".join(secrets.values())))
+    for secret in secrets.values():
+        assert secret not in safe
+    assert safe.count("[REDACTED]") == len(secrets)
