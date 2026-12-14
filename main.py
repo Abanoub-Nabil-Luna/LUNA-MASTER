@@ -927,6 +927,40 @@ _bind_chat_runtime_services(BASE_DIR=BASE_DIR, CHAT_HISTORY_PATH=CHAT_HISTORY_PA
                             UI=UI, PARTIAL_FEATURES=PARTIAL_FEATURES)
 _initialize_chat_runtime()
 
+# ذكاء المحادثات (المرحلة 1): فهرس عام واحد + رسم علاقات + استرجاع عابر للمحادثات بمصادر.
+# الفهرس محلي بالكامل فوق CHAT_DATA الموجود — بلا تخزين محادثات ثانٍ، وفشله لا يمنع الإقلاع.
+CONVERSATION_INTELLIGENCE = None
+try:
+    from modules.core.features.veio_conversation_intelligence import ConversationIntelligence
+    CONVERSATION_INTELLIGENCE = ConversationIntelligence(
+        BASE_DIR / 'lok_data' / 'conversation_intelligence.sqlite3', embedder=_MEMORY_EMBEDDER)
+    _ci_stats = CONVERSATION_INTELLIGENCE.reindex(chat_data().get('sessions', []))
+    LOK.audit('conversation_intelligence_ready', {
+        'sessions': _ci_stats.get('sessions', 0), 'messages': _ci_stats.get('messages', 0)})
+except Exception as _ci_init_error:
+    CONVERSATION_INTELLIGENCE = None
+    LOK.audit('conversation_intelligence_init_failed',
+              {'error': type(_ci_init_error).__name__})
+
+
+def _luna_cross_conversation_context(query, exclude_sid=None):
+    """سياق عابر للمحادثات السابقة بمصادره — محلي، وفشل الفهرس لا يمس مسار الرسالة أبدًا.
+
+    وضع الخصوصية يمنع إدخال محتوى المحادثات السابقة في سياق قد يُرسل سحابيًا
+    (نفس عقد `_mirror_to_conversation` و`DAILY_MEMORY.prompt_context`).
+    """
+    if CONVERSATION_INTELLIGENCE is None:
+        return ''
+    if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+        return ''
+    try:
+        CONVERSATION_INTELLIGENCE.reindex(chat_data().get('sessions', []))
+        return CONVERSATION_INTELLIGENCE.context_block(query, exclude_sid=exclude_sid)
+    except Exception as _ci_error:
+        LOK.audit('conversation_intelligence_context_failed',
+                  {'error': type(_ci_error).__name__})
+        return ''
+
 
 def save_memory(fact):
     fact = fact.strip()
@@ -5901,6 +5935,15 @@ def send_message():
     refresh_system_prompt()
     _replace_mirrored_user_turn(full_message)
     recent = build_model_context(conversation_ref(), message)
+    # استرجاع عابر للمحادثات (المرحلة 1): مقاطع ذات صلة من محادثات سابقة بمصادرها
+    # تداخل رسالة النظام — لا يُرسل تاريخ كامل، وفشله لا يوقف الإرسال.
+    try:
+        _cross_ctx = _luna_cross_conversation_context(
+            message, exclude_sid=str(active_session().get('id', '') or ''))
+        if _cross_ctx and recent and recent[0].get('role') == 'system':
+            recent[0] = {**recent[0], 'content': str(recent[0].get('content', '')) + '\n\n' + _cross_ctx}
+    except Exception:
+        pass
     try:  # توجيه الشخصية الاجتماعية لهذه الرسالة فقط (ما بيتخزنش في تاريخ المحادثة)
         _social_hint = SOCIAL.message_guidance(message)
         if _social_hint and recent:
@@ -6212,6 +6255,12 @@ def _mobile_chat(text, history, mode='chat', images=None, profile=''):
     thread.append({'role': 'user', 'content': text})
     context = build_model_context(thread, text)
     if not study:
+        try:  # استرجاع عابر للمحادثات بمصادره — نفس عقد وضع الخصوصية في send_message
+            _cross_ctx = _luna_cross_conversation_context(text)
+            if _cross_ctx and context and context[0].get('role') == 'system':
+                context[0] = {**context[0], 'content': str(context[0].get('content', '')) + '\n\n' + _cross_ctx}
+        except Exception:
+            pass
         try:
             hint = SOCIAL.message_guidance(text)
             if hint:
