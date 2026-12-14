@@ -73,3 +73,27 @@ def test_readme_explains_optional_avatar_and_fsrs_engines():
 
     assert "PySide6-WebEngine" in readme and "عارض الأفاتار ثلاثي الأبعاد" in readme
     assert "FSRS" in readme and "الجدولة التكيفية للمذاكرة" in readme
+
+
+def test_windows_acceptance_runbooks_use_the_project_virtual_environment():
+    runbook = (
+        ROOT / "docs" / "plans" / "AVATAR_WINDOWS_CALIBRATION_RUNBOOK_AR.md"
+    ).read_text(encoding="utf-8")
+    avatar_acceptance = (
+        ROOT / "docs" / "plans" / "AVATAR_DEVICE_ACCEPTANCE_AR.md"
+    ).read_text(encoding="utf-8")
+    browser_acceptance = (
+        ROOT / "docs" / "plans" / "BROWSER_SESSION_LIFECYCLE_WINDOWS_ACCEPTANCE_AR.md"
+    ).read_text(encoding="utf-8")
+
+    venv_python = ".venv" + chr(92) + "Scripts" + chr(92) + "python.exe"
+    assert f"{venv_python} tools" + chr(92) + "install_requirements.py --optional-package pyside6-webengine" in runbook
+    assert "run_veio.bat" in runbook
+    assert "pip install -r requirements.txt -r requirements-optional.txt" not in avatar_acceptance
+    assert f"{venv_python} tools" + chr(92) + "install_requirements.py --optional-package pyside6-webengine" in avatar_acceptance
+    assert "run_veio.bat" in avatar_acceptance
+    assert f"{venv_python} tools" + chr(92) + "install_requirements.py --optional-package playwright" in browser_acceptance
+    assert f"{venv_python} -m playwright install chromium" in browser_acceptance
+    assert "python -m playwright install chromium" not in browser_acceptance
+    assert "python main.py" not in browser_acceptance
+    assert "run_veio.bat" in browser_acceptance
