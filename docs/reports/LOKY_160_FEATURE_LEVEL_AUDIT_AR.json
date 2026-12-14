@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-14T13:11:51.047087+00:00",
+  "generated_at_utc": "2026-12-14T16:29:15.775365+00:00",
   "method_ar": "لكل ميزة من الكتالوج: وحدة تنفيذ فعلية (بمعرّفها أو توصيل مجموعتها)، عدد تعريفاتها، تمرين وظيفي في ملفات الأدلة يشغّلها ويؤكد نجاحها وفشلها، روابط استيراد تشغيلية، إشارات صلاحيات، ووحدات مشتركة. الحالة محافظة: implemented_needs_device_test تعني تنفيذًا مع تمرينًا وظيفيًا والتحقق النهائي على جهاز حقيقي يبقى شرط verified_complete.",
   "counts": {
     "implemented_needs_device_test": 161
@@ -27,7 +27,8 @@
         "module_test_files": [
           "tests/test_core_domains.py",
           "tests/test_group_one.py",
-          "tests/test_loky_evidence_groups_1_5.py"
+          "tests/test_loky_evidence_groups_1_5.py",
+          "tests/test_veio_diagnostics.py"
         ],
         "runtime_bindings": [
           "main.py",
@@ -61,7 +62,8 @@
         "module_test_files": [
           "tests/test_core_domains.py",
           "tests/test_group_one.py",
-          "tests/test_loky_evidence_groups_1_5.py"
+          "tests/test_loky_evidence_groups_1_5.py",
+          "tests/test_veio_diagnostics.py"
         ],
         "runtime_bindings": [
           "main.py",
@@ -95,7 +97,8 @@
         "module_test_files": [
           "tests/test_core_domains.py",
           "tests/test_group_one.py",
-          "tests/test_loky_evidence_groups_1_5.py"
+          "tests/test_loky_evidence_groups_1_5.py",
+          "tests/test_veio_diagnostics.py"
         ],
         "runtime_bindings": [
           "main.py",
@@ -129,7 +132,8 @@
         "module_test_files": [
           "tests/test_core_domains.py",
           "tests/test_group_one.py",
-          "tests/test_loky_evidence_groups_1_5.py"
+          "tests/test_loky_evidence_groups_1_5.py",
+          "tests/test_veio_diagnostics.py"
         ],
         "runtime_bindings": [
           "main.py",
@@ -200,7 +204,8 @@
         "module_test_files": [
           "tests/test_core_domains.py",
           "tests/test_group_one.py",
-          "tests/test_loky_evidence_groups_1_5.py"
+          "tests/test_loky_evidence_groups_1_5.py",
+          "tests/test_veio_diagnostics.py"
         ],
         "runtime_bindings": [
           "main.py",
@@ -234,7 +239,8 @@
         "module_test_files": [
           "tests/test_core_domains.py",
           "tests/test_group_one.py",
-          "tests/test_loky_evidence_groups_1_5.py"
+          "tests/test_loky_evidence_groups_1_5.py",
+          "tests/test_veio_diagnostics.py"
         ],
         "runtime_bindings": [
           "main.py",
@@ -268,7 +274,8 @@
         "module_test_files": [
           "tests/test_core_domains.py",
           "tests/test_group_one.py",
-          "tests/test_loky_evidence_groups_1_5.py"
+          "tests/test_loky_evidence_groups_1_5.py",
+          "tests/test_veio_diagnostics.py"
         ],
         "runtime_bindings": [
           "main.py",
@@ -3835,6 +3842,7 @@
           "tests/test_veio_poll_sources.py",
           "tests/test_veio_windows_tree.py",
           "tests/test_voice_runtime_extraction.py",
+          "tests/test_voice_service_registry.py",
           "tests/test_voice_sidecars.py",
           "tests/test_web_intelligence.py",
           "tests/test_windows_native.py",
@@ -4014,6 +4022,7 @@
           "modules/voice/luna_background_voice.py",
           "modules/voice/luna_speaker_recognition.py",
           "modules/voice/service_manager.py",
+          "modules/voice/service_registry.py",
           "modules/workers/background.py"
         ],
         "permission_signals": [
@@ -7297,7 +7306,8 @@
           "modules/core/features/loky_extras.py",
           "modules/services/commands.py",
           "modules/study/loky_media_study_tools.py",
-          "modules/study/loky_study_ingest.py"
+          "modules/study/loky_study_ingest.py",
+          "modules/study/loky_study_suite.py"
         ],
         "permission_signals": [],
         "shared_module_ids": []
@@ -7315,7 +7325,7 @@
           "modules/study/study_center.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 180,
+        "definitions_in_module": 202,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": false
@@ -7335,12 +7345,15 @@
           "tests/test_exam_readiness.py",
           "tests/test_extras.py",
           "tests/test_fsrs_unified_review.py",
+          "tests/test_handwriting_workspace.py",
+          "tests/test_interactive_presentation.py",
           "tests/test_knowledge_map_html.py",
           "tests/test_learning_engine.py",
           "tests/test_loky_evidence_misc_modules.py",
           "tests/test_media_study_tools.py",
           "tests/test_phase7_study.py",
           "tests/test_quiz_ordering_matching.py",
+          "tests/test_real_scale_benchmarks.py",
           "tests/test_safety_and_pdf_layout.py",
           "tests/test_search_eval.py",
           "tests/test_search_index.py",
@@ -7348,6 +7361,7 @@
           "tests/test_study_center_data.py",
           "tests/test_study_center_plus.py",
           "tests/test_study_center_ui.py",
+          "tests/test_study_data_snapshot.py",
           "tests/test_study_ingest_pipeline.py",
           "tests/test_study_offline_mode.py",
           "tests/test_study_options_end_to_end.py",
@@ -7357,8 +7371,10 @@
           "tests/test_study_sync.py",
           "tests/test_study_sync_link.py",
           "tests/test_teacher_exam_sheet.py",
+          "tests/test_teacher_mode.py",
           "tests/test_tutor_engine.py",
           "tests/test_tutor_session.py",
+          "tests/test_verbal_review.py",
           "tests/test_weekly_plan.py"
         ],
         "runtime_bindings": [
@@ -7621,7 +7637,7 @@
           "modules/study/loky_tutor_engine.py"
         ],
         "implementation_kind": "dedicated_module",
-        "definitions_in_module": 216,
+        "definitions_in_module": 238,
         "functional_exercise": {
           "file": "tests/test_loky_evidence_misc_modules.py",
           "negative_path": true
@@ -7642,6 +7658,8 @@
           "tests/test_exam_readiness.py",
           "tests/test_extras.py",
           "tests/test_fsrs_unified_review.py",
+          "tests/test_handwriting_workspace.py",
+          "tests/test_interactive_presentation.py",
           "tests/test_knowledge_map_html.py",
           "tests/test_learning_engine.py",
           "tests/test_loky_evidence_misc_modules.py",
@@ -7649,6 +7667,7 @@
           "tests/test_media_study_tools.py",
           "tests/test_phase7_study.py",
           "tests/test_quiz_ordering_matching.py",
+          "tests/test_real_scale_benchmarks.py",
           "tests/test_safety_and_pdf_layout.py",
           "tests/test_search_eval.py",
           "tests/test_search_index.py",
@@ -7656,6 +7675,7 @@
           "tests/test_study_center_data.py",
           "tests/test_study_center_plus.py",
           "tests/test_study_center_ui.py",
+          "tests/test_study_data_snapshot.py",
           "tests/test_study_ingest_pipeline.py",
           "tests/test_study_offline_mode.py",
           "tests/test_study_options_end_to_end.py",
@@ -7665,8 +7685,10 @@
           "tests/test_study_sync.py",
           "tests/test_study_sync_link.py",
           "tests/test_teacher_exam_sheet.py",
+          "tests/test_teacher_mode.py",
           "tests/test_tutor_engine.py",
           "tests/test_tutor_session.py",
+          "tests/test_verbal_review.py",
           "tests/test_weekly_plan.py"
         ],
         "runtime_bindings": [

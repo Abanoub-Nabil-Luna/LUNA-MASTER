@@ -62,7 +62,7 @@
 - `loky_sherpa_vad` — مستورد من خارج core: 1
 - `loky_speech` — مستورد من خارج core: 13
 - `loky_turn_detection` — مستورد من خارج core: 2
-- `loky_voice_services` — مستورد من خارج core: 4
+- `loky_voice_services` — مستورد من خارج core: 5
 - `luna_emotion_prosody` — مستورد من خارج core: 2
 - `luna_voice_profiles` — مستورد من خارج core: 9
 
