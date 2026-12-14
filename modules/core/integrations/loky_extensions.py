@@ -122,6 +122,13 @@ DEFAULT_CATALOGS = (
         "description": "وصفات وقوائم تسوق وخطط وجبات. المشروع الذي تمت مراجعته يعمل عبر STDIO فقط؛ لا يمكن توصيله بعميل VEIO الحالي الذي يدعم Streamable HTTP.",
     },
     {
+        "name": "Android Health Connect — HealthQuery",
+        "kind": "health_connect",
+        "url": "https://github.com/PaysanCorrezien/healthquery",
+        "license": "MIT",
+        "description": "مشروع مفتوح لمزامنة بيانات Android Health Connect إلى SQLite مستضافة ذاتيًا وتقديم ملخصات وبيانات للقراءة فقط عبر MCP. يحتاج تطبيق Android مرافقًا وDocker وخادم HTTPS خاصًا؛ ليس تكاملًا مفعّلًا تلقائيًا داخل VEIO.",
+    },
+    {
         "name": "GitHub Native Read-only API",
         "kind": "github_native",
         "url": "https://github.com/github/github-mcp-server",
@@ -600,10 +607,12 @@ class ExtensionManager:
             "ui": "design", "ux": "design", "visual": "design",
             "analysis": "research", "study": "research",
             "office": "productivity", "workflow": "productivity",
+            "health": "wellness", "fitness": "wellness", "nutrition": "wellness",
+            "sleep": "wellness", "mental-health": "wellness",
             "video": "media", "audio": "media", "image": "media",
         }
         key = aliases.get(key, key)
-        allowed = {"development", "design", "research", "productivity", "media"}
+        allowed = {"development", "design", "research", "productivity", "media", "wellness"}
         if key in allowed:
             return key
         text = f"{name} {description}".casefold()

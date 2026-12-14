@@ -220,6 +220,9 @@ def test_bundled_luna_skills_follow_the_portable_frontmatter_contract():
         "holix-cron", "holix-extensions", "holix-sdd-propose",
         "holix-self-diagnose", "holix-subagents", "web-researcher",
         "internal-comms", "study-guide-tutor",
+        "ai-health-coach", "medical-health", "medication-intelligence",
+        "nutrition-intelligence", "fitness-intelligence",
+        "sleep-intelligence", "mental-wellness",
     }
 
 
@@ -227,6 +230,35 @@ def test_daily_life_skills_expose_safe_references_without_executing_scripts():
     registry = SkillRegistry(builtin_roots=[ROOT / "skills"])
     names = {item["name"] for item in registry.list_skills()}
     assert {"internal-comms", "study-guide-tutor", "holix-cron"} <= names
+    wellness = {
+        "ai-health-coach", "medical-health", "medication-intelligence",
+        "nutrition-intelligence", "fitness-intelligence",
+        "sleep-intelligence", "mental-wellness",
+    }
+    assert wellness <= names
+
+    coach = registry.read_skill("ai-health-coach")
+    medical = registry.read_skill("medical-health")
+    medication = registry.read_skill("medication-intelligence")
+    nutrition = registry.read_skill("nutrition-intelligence")
+    fitness = registry.read_skill("fitness-intelligence")
+    sleep = registry.read_skill("sleep-intelligence")
+    mental = registry.read_skill("mental-wellness")
+    assert "Never silently save health details" in coach
+    assert "Do not diagnose" in medical
+    assert "Never recommend starting, stopping" in medication
+    assert "No crash diets" in nutrition
+    assert "Do not diagnose injuries" in fitness
+    assert "Do not diagnose or claim to rule out insomnia" in sleep
+    assert "not a therapist" in mental.lower()
+    assert "evidence hierarchy" in registry.read_resource(
+        "ai-health-coach", "references/coaching-and-safety.md"
+    ).lower()
+    assert "Ask before saving" in registry.read_resource(
+        "ai-health-coach", "references/onboarding.md"
+    )
+    with pytest.raises(SkillRegistryError):
+        registry.read_resource("ai-health-coach", "scripts/init_workspace.py")
 
     comms = registry.read_skill("internal-comms")
     study = registry.read_skill("study-guide-tutor")
@@ -550,6 +582,16 @@ def test_daily_life_skills_are_bundled_with_provenance_and_safe_references():
     assert {"internal-comms", "study-guide-tutor", "holix-cron"} <= set(catalog)
     assert catalog["internal-comms"]["scope"] == "builtin"
     assert catalog["study-guide-tutor"]["scope"] == "builtin"
+    for name in (
+        "ai-health-coach", "medical-health", "medication-intelligence",
+        "nutrition-intelligence", "fitness-intelligence", "sleep-intelligence",
+        "mental-wellness",
+    ):
+        assert catalog[name]["scope"] == "builtin"
+        assert dict(registry._get(name).metadata)["category"] == "wellness"
+    coach_metadata = dict(registry._get("ai-health-coach").metadata)
+    assert coach_metadata["upstream_license"] == "MIT"
+    assert coach_metadata["upstream_repository"] == "https://github.com/robbertvanempel/ai-health-coach"
 
     comms = registry.read_skill("internal-comms")
     study = registry.read_skill("study-guide-tutor")

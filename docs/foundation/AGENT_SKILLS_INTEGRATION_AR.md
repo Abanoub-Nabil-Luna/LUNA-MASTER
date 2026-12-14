@@ -53,6 +53,18 @@ The same preview-and-audit pipeline also accepts a local ZIP/.skill archive or a
 5. The package is staged, parsed, security-audited, and installed atomically only after the user reviews the preview and confirms installation. Scripts remain inert.
 6. Local imports are marked with source_kind=local; they can be removed but cannot be updated from GitHub automatically because no upstream repository is recorded. Import a new reviewed package to replace one after removing the existing copy.
 
+## مهارات الصحة والحياة اليومية
+
+أُضيفت مجموعة VEIO-native للتعليم والتوجيه العام: AI Health Coach، Medical Health، Medication Intelligence، Nutrition Intelligence، Fitness Intelligence، Sleep Intelligence، Mental Wellness. بُني المدرب الصحي المتكامل على أفكار مشروع [AI Health Coach](https://github.com/robbertvanempel/ai-health-coach) بترخيص MIT، مع الاحتفاظ بإشعار الترخيص وتسجيل المصدر والـcommit في بيانات المهارة.
+
+التكييف يحذف سكربتات التثبيت والتحقق من المصدر؛ لا تُشغّل مهارات VEIO أي سكربت أو Shell command. كما يرفض الحفظ التلقائي للبيانات الصحية: يجب الحصول على موافقة واضحة قبل حفظ ملف صحي أو يومية أو سجل دواء أو بيانات نوم أو نشاط. إذا لم تتوفر أداة ملفات مصرح بها، يقدم المساعد نصًا قابلًا للتصدير ويصرح أنه لم يُحفظ.
+
+حدود السلامة: المهارات تعليمية وليست تشخيصًا أو وصفة أو علاجًا. لا تغيّر دواءً أو جرعة، ولا تعالج اضطراب نوم أو حالة غذائية أو نفسية. الأعراض الطارئة تُحال إلى خدمات الطوارئ، والحالات المعقدة أو المستمرة إلى المختص المناسب.
+
+### ربط Android Health Connect
+
+أضيف مشروع [HealthQuery](https://github.com/PaysanCorrezien/healthquery) إلى كتالوج المصادر كخيار اختياري، وليس كخادم موصول أو مثبت. المشروع MIT ويستخدم تطبيق Android مرافقًا ومزامنة إلى SQLite ذاتية الاستضافة ويوفر أدوات MCP للقراءة. يتطلب Docker وخادمًا خاصًا خلف HTTPS وضوابط وصول ونسخًا احتياطيًا. لا تفتح خادمًا غير مشفر للعامة ولا تمنحه بياناتك قبل مراجعة الإعدادات والأذونات. لم يتم ربط الهاتف أو نقل أي بيانات في هذا التغيير.
+
 ## Discovery, preferences and updates
 
 The Extensions Center searches public GitHub repositories through the Search API, then inspects the selected repository tree for files named SKILL.md. This is repository discovery, not an automatic trust decision: stars indicate popularity only, and every selected skill still goes through the same preview and security audit. GitHub's unauthenticated search rate limit may temporarily restrict searches.

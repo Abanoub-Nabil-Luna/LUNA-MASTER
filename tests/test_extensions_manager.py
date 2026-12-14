@@ -745,7 +745,7 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
         "google_workspace", "obsidian", "actual_budget", "home_assistant", "mealie",
         "github_native", "firecrawl", "outlook", "supabase_local", "slack", "atlassian",
         "discord", "telegram", "trello", "whatsapp",
-        "todoist", "microsoft365", "spotify", "n8n",
+        "todoist", "microsoft365", "spotify", "n8n", "health_connect",
     }
     assert expected <= set(by_kind)
     assert len(by_kind) == len(sources)
@@ -780,6 +780,10 @@ def test_marketplace_directory_sources_have_explicit_kind_license_and_github_url
     assert "PKCE" in by_kind["spotify"]["description"]
     assert by_kind["n8n"]["url"] == "https://github.com/n8n-io/n8n"
     assert "Instance-level MCP" in by_kind["n8n"]["description"]
+    assert by_kind["health_connect"]["license"] == "MIT"
+    assert "SQLite" in by_kind["health_connect"]["description"]
+    assert "HTTPS" in by_kind["health_connect"]["description"]
+    assert by_kind["health_connect"]["url"] == "https://github.com/PaysanCorrezien/healthquery"
 
 
 
