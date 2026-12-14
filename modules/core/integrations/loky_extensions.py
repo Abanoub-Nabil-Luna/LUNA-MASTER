@@ -942,11 +942,71 @@ class ExtensionManager:
         return selected, skipped
 
     def preview_skill_from_manifest(self, manifest_path: str | Path) -> SkillInstallPreview:
-        """Import a single local SKILL.md together with its bounded sibling resources."""
+        """Import a selected SKILL.md and only its supported resource folders."""
         source = Path(manifest_path).expanduser()
         if source.is_symlink() or not source.is_file() or source.name.casefold() != "skill.md":
             raise ExtensionError("اختر ملفًا اسمه SKILL.md داخل مجلد المهارة.")
-        return self.preview_skill_from_directory(source.parent)
+        root_raw = source.parent
+        if root_raw.is_symlink():
+            raise ExtensionError("مجلد ملف SKILL.md رابط رمزي؛ تم رفض الاستيراد.")
+        try:
+            root = root_raw.resolve(strict=True)
+            raw_entries: dict[str, bytes] = {"SKILL.md": source.read_bytes()}
+            total = len(raw_entries["SKILL.md"])
+            if total > MAX_SKILL_FILE_BYTES:
+                raise ExtensionError("ملف SKILL.md أكبر من الحد المسموح (128KB).")
+            scanned = 0
+            for current, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+                base = Path(current)
+                for dirname in dirnames:
+                    if (base / dirname).is_symlink():
+                        raise ExtensionError("مجلد المهارة يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                dirnames[:] = [
+                    name for name in dirnames
+                    if name in {"references", "assets", "scripts"} and not (base / name).is_symlink()
+                ]
+                for filename in filenames:
+                    path = base / filename
+                    if path == source:
+                        continue
+                    scanned += 1
+                    if scanned > MAX_ARCHIVE_ENTRIES:
+                        raise ExtensionError("المجلد يحتوي ملفات أكثر من حد الفحص.")
+                    if path.is_symlink():
+                        raise ExtensionError("المجلد يحتوي رابطًا رمزيًا؛ تم رفض الاستيراد.")
+                    relative = path.relative_to(root).as_posix()
+                    self._safe_archive_path(relative)
+                    top = relative.split("/", 1)[0]
+                    if "/" not in relative and Path(relative).name.lower() not in LEGAL_TEXT_FILENAMES:
+                        continue
+                    if "/" in relative and top not in {"references", "assets", "scripts"}:
+                        continue
+                    suffix = path.suffix.lower()
+                    legal_text = "/" not in relative and Path(relative).name.lower() in LEGAL_TEXT_FILENAMES
+                    if suffix not in ALLOWED_TEXT_SUFFIXES and not legal_text:
+                        continue
+                    size = path.stat().st_size
+                    if size > (64 * 1024 if legal_text else MAX_SKILL_FILE_BYTES):
+                        continue
+                    total += size
+                    if total > MAX_SKILL_TOTAL_BYTES:
+                        raise ExtensionError("إجمالي ملفات المهارة تجاوز الحد المسموح (3MB).")
+                    raw_entries[relative] = path.read_bytes()
+        except ExtensionError:
+            raise
+        except OSError as exc:
+            raise ExtensionError(f"تعذر قراءة ملف SKILL.md أو موارده ({type(exc).__name__}).") from None
+        selected, skipped = self._select_skill_text_files(raw_entries)
+        return self._build_skill_preview(
+            selected,
+            skipped,
+            source_url="local-import://manifest",
+            owner="local",
+            repository=root.name,
+            revision="local",
+            expected_folder_name=None,
+            source_kind="local",
+        )
 
     def preview_skill_from_archive(self, archive_path: str | Path) -> SkillInstallPreview:
         """Inspect a user-selected local ZIP; no files are extracted or executed."""
@@ -1222,7 +1282,11 @@ class ExtensionManager:
         output = f"---\n{frontmatter}\n---\n\n{caution}{body}\n"
         return name, description, output
 
-    def preview_claude_plugin_from_archive(self, archive_path: str | Path) -> ClaudePluginPreview:
+    def preview_claude_plugin_from_archive(
+        self,
+        archive_path: str | Path,
+        fallback_name: str | None = None,
+    ) -> ClaudePluginPreview:
         """Inspect a Claude Code plugin archive or directory and convert declarative guidance only."""
         source = Path(archive_path).expanduser()
         if source.is_dir():
@@ -1333,8 +1397,8 @@ class ExtensionManager:
                 raise ExtensionError("ملف .claude-plugin/plugin.json غير صالح.") from None
             if not isinstance(manifest, dict):
                 raise ExtensionError("بيانات plugin.json يجب أن تكون كائن JSON.")
-        fallback_name = PurePosixPath(plugin_root).name if plugin_root else source.stem
-        raw_name = str(manifest.get("name") or fallback_name).strip().lower()
+        inferred_name = PurePosixPath(plugin_root).name if plugin_root else (fallback_name or source.stem)
+        raw_name = str(manifest.get("name") or inferred_name).strip().lower()
         plugin_name = self._claude_safe_slug(raw_name)
         description = str(manifest.get("description") or f"إضافة Claude Code مستوردة: {plugin_name}").strip()[:1024]
         version = str(manifest.get("version") or "")[:80]
@@ -1344,6 +1408,11 @@ class ExtensionManager:
         else:
             author = str(author_data or "")[:160]
 
+        legal_files = {
+            PurePosixPath(path).name.casefold(): data
+            for path, data in package.items()
+            if "/" not in path and PurePosixPath(path).name.casefold() in LEGAL_TEXT_FILENAMES
+        }
         skill_paths = sorted(
             path for path in package
             if path == "SKILL.md" or (
@@ -1368,11 +1437,6 @@ class ExtensionManager:
             imported_names.add(name)
             skill_prefix = raw_folder + "/" if raw_folder != "." else ""
             raw_files = {"SKILL.md": normalized_md.encode("utf-8")}
-            legal_files = {
-                PurePosixPath(path).name.casefold(): data
-                for path, data in package.items()
-                if "/" not in path and PurePosixPath(path).name.casefold() in LEGAL_TEXT_FILENAMES
-            }
             for legal_name, legal_data in legal_files.items():
                 if len(legal_data) <= 64 * 1024:
                     raw_files[legal_name] = legal_data
@@ -1606,7 +1670,7 @@ class ExtensionManager:
                         archive.writestr(relative, data)
             except OSError as exc:
                 raise ExtensionError(f"تعذر تجهيز معاينة Claude Plugin ({type(exc).__name__}).") from None
-            return self.preview_claude_plugin_from_archive(archive_path)
+            return self.preview_claude_plugin_from_archive(archive_path, fallback_name=root.name)
 
     def install_claude_plugin_preview(
         self,
