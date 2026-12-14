@@ -67,6 +67,7 @@ OVERRIDES = {
     'veio_link_transport': 'integrations',  # نقل اتصال ربط الموبايل (TLS/loopback)
     'veio_project_workspace': 'features',   # تخزين مشاريع الوكيل المُدارة
     'veio_artifact_workspace': 'features',  # مخرجات الوكيل المصدَّرة داخل المشروع
+    'provider_registry': 'providers',       # كتالوج قدرات المزودين المشترك
 }
 
 

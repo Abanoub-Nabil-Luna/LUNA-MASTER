@@ -41,7 +41,7 @@ AGENTS_MODULES = (
 PROVIDERS_MODULES = (
     'lok_model_router', 'lok_web', 'loky_deepeval', 'loky_eval',
     'loky_eval_deepeval', 'loky_litellm_backend', 'loky_mode_router',
-    'loky_providers', 'loky_v5_auto_router',
+    'loky_providers', 'loky_v5_auto_router', 'provider_registry',
 )
 
 QUALITY_MODULES = (
