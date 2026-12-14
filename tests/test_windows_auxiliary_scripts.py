@@ -49,5 +49,7 @@ def test_avatar_windows_diagnostics_prefers_project_venv_before_path_fallback():
     assert venv_lookup in script
     assert script.index(venv_lookup) < script.index(path_fallback)
     assert '$pythonSourceKind = "VEIO project .venv"' in script
+    assert '"${pythonSourceKind}: $($pythonCommand.Source)"' in script
+    assert '"$pythonSourceKind: $($pythonCommand.Source)"' not in script
     assert "python_source_kind = $pythonSourceKind" in script
     assert "$pythonCommand.Source -c $probeCode" in script
