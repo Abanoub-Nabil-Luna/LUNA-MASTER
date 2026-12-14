@@ -19,7 +19,6 @@ CORE = {
     "python-dotenv",
     "groq",
     "sounddevice",
-    "edge-tts",
     "numpy",
 }
 
@@ -62,7 +61,7 @@ def load_requirements(root: Path = ROOT) -> list[str]:
 
 
 def build_install_plan(
-    root: Path = ROOT,
+    root: Path | None = None,
     *,
     with_optional: bool = False,
     optional_packages: Sequence[str] | None = None,
@@ -75,7 +74,8 @@ def build_install_plan(
     if with_optional and optional_packages:
         raise ValueError("use either with_optional or optional_packages, not both")
 
-    required, all_optional = split_core(load_requirements(root))
+    requirements_root = ROOT if root is None else root
+    required, all_optional = split_core(load_requirements(requirements_root))
     requested = {package_name(name) for name in (optional_packages or [])}
     available = {package_name(req) for req in all_optional}
     unknown = sorted(requested - available)

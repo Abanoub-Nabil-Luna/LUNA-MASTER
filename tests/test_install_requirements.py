@@ -21,6 +21,11 @@ def test_package_name_normalisation():
     assert ir.package_name("PySide6>=6.6") == "pyside6"
 
 
+def test_declared_core_set_matches_requirement_files():
+    names = {ir.package_name(r) for r in ir.load_requirements()}
+    assert ir.CORE <= names
+
+
 def test_core_split_keeps_faster_whisper_optional():
     reqs = ir.parse_requirements((ROOT / "requirements.txt").read_text(encoding="utf-8"))
     core, other = ir.split_core(reqs)
