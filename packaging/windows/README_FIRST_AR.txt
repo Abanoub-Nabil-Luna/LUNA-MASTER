@@ -11,3 +11,7 @@ VEIO Frost Desktop — شخصية المساعد LUNA — تعليمات الت�
 - تحقق من سلامة الحزمة قبل التشغيل: في PowerShell نفّذ Get-FileHash على ملف ZIP وقارن الناتج بمحتوى ملف .sha256 المرفق.
 - افحص متطلبات جهازك أولًا بتشغيل check_device_requirements.ps1 (Windows 10+، ذاكرة 4 GB، مساحة 2 GB).
 - أدوات OCR وبعض وظائف الوسائط قد تحتاج برامج خارجية أو مكتبات اختيارية غير مضمّنة.
+
+- قياس أداء نسخة VEIO المحمولة (RAM وCPU والخيوط والمقابض): افتح PowerShell من مجلد الحزمة وشغّل:
+  ` .\measure_performance.ps1 -DurationSeconds 120 -IntervalSeconds 2 -CsvPath .\veio_perf.csv `
+  يجب أن تكون VEIO قيد التشغيل أثناء القياس. FPS يُقاس من لوحة العارض باستخدام `?perf=1` وليس من هذا السكربت.
