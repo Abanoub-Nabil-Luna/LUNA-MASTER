@@ -2,6 +2,10 @@
 
 Only fixed module commands are launched. Shell execution is never used. The
 OpenAI-compatible gateway binds to loopback and is started before LiveKit/Pipecat.
+
+Process ownership is tracked in the shared voice service registry, so the
+capability tools and the chat-command manager can never spawn the same sidecar
+twice inside one app process.
 """
 from __future__ import annotations
 
@@ -18,6 +22,16 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
+
+try:
+    from modules.voice.service_registry import REGISTRY as _SHARED_REGISTRY
+except ImportError:  # pragma: no cover - flat layout fallback
+    try:
+        from voice.service_registry import REGISTRY as _SHARED_REGISTRY
+    except ImportError:
+        _SHARED_REGISTRY = None
+
+_OWNER = "capability_runtime"
 
 
 class VoiceServiceError(RuntimeError):
@@ -66,6 +80,10 @@ class VoiceServiceManager:
     def _process_state(self, name: str) -> dict[str, Any]:
         process = self._processes.get(name)
         if process is None:
+            if _SHARED_REGISTRY is not None:
+                shared = _SHARED_REGISTRY.alive(name)
+                if shared is not None:
+                    return {"state": "running", "pid": shared.pid}
             return {"state": "not_managed", "pid": None}
         code = process.poll()
         if code is None:
@@ -101,9 +119,13 @@ class VoiceServiceManager:
         except OSError as exc:
             raise VoiceServiceError(f"تعذر تشغيل خدمة {name} ({type(exc).__name__}).") from None
         self._processes[name] = process
+        if _SHARED_REGISTRY is not None:
+            _SHARED_REGISTRY.register(name, process, _OWNER)
         time.sleep(0.35)
         if process.poll() is not None:
             self._processes.pop(name, None)
+            if _SHARED_REGISTRY is not None:
+                _SHARED_REGISTRY.release(name, _OWNER)
             raise VoiceServiceError(
                 f"خدمة {name} أغلقت نفسها أثناء الإقلاع (exit code {process.returncode}). راجع تثبيت الحزم والإعدادات."
             )
@@ -139,6 +161,12 @@ class VoiceServiceManager:
         if not self._available("fastapi") or not self._available("uvicorn"):
             raise VoiceServiceError("ثبّت requirements-voice-gateway.txt أولًا.")
         port = self._gateway_port()
+        if _SHARED_REGISTRY is not None:
+            shared = _SHARED_REGISTRY.alive("gateway")
+            if shared is not None:
+                # Another VEIO facade already runs the gateway; trust its health endpoint.
+                self._wait_gateway(timeout=2.0)
+                return "external"
         with self._lock:
             state = self._process_state("gateway")
             if state["state"] == "running":
@@ -163,6 +191,19 @@ class VoiceServiceManager:
         name = str(service or "").strip().lower()
         if name not in self._SIDECARS:
             raise VoiceServiceError("الخدمة المطلوبة يجب أن تكون livekit أو pipecat.")
+        with self._lock:
+            existing = self._process_state(name)
+        if existing["state"] == "running":
+            gateway_state = "unknown"
+            if _SHARED_REGISTRY is not None and _SHARED_REGISTRY.alive("gateway") is not None:
+                gateway_state = "running"
+            else:
+                try:
+                    gateway_state = "external" if self._port_in_use(self._gateway_port()) else "not_managed"
+                except VoiceServiceError:
+                    gateway_state = "unknown"
+            return {"service": name, "state": "already_running", "pid": existing["pid"],
+                    "gateway": gateway_state}
         if name == "livekit":
             if not self._available("livekit.agents") or not self._available("livekit.plugins.openai"):
                 raise VoiceServiceError("ثبّت requirements-livekit.txt أولًا.")
@@ -205,6 +246,8 @@ class VoiceServiceManager:
             return {"service": name, "state": "not_managed"}
         if process.poll() is not None:
             self._processes.pop(name, None)
+            if _SHARED_REGISTRY is not None:
+                _SHARED_REGISTRY.release(name, _OWNER)
             return {"service": name, "state": "already_stopped", "exit_code": process.returncode}
         process.terminate()
         try:
@@ -216,6 +259,8 @@ class VoiceServiceManager:
             except subprocess.TimeoutExpired:
                 return {"service": name, "state": "stop_failed", "pid": process.pid}
         self._processes.pop(name, None)
+        if _SHARED_REGISTRY is not None:
+            _SHARED_REGISTRY.release(name, _OWNER)
         return {"service": name, "state": "stopped", "pid": process.pid}
 
     def stop(self, service: str) -> list[dict[str, Any]]:
