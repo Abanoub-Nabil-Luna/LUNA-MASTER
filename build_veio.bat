@@ -5,19 +5,21 @@ title Build VEIO Frost Desktop
 echo ========================================
 echo بناء VEIO Frost لسطح المكتب
 echo ========================================
-if not exist ".venv\Scripts\python.exe" (
+
+set "VEIO_PYTHON=%CD%\.venv\Scripts\python.exe"
+if not exist "%VEIO_PYTHON%" (
   echo بيئة VEIO غير موجودة. شغّل install_all.bat أولاً.
   pause
   exit /b 1
 )
-call ".venv\Scripts\activate.bat"
-python -m PyInstaller --version >nul 2>nul
+
+"%VEIO_PYTHON%" -m PyInstaller --version >nul 2>nul
 if errorlevel 1 (
   echo PyInstaller غير مثبت. سيتم تثبيته داخل بيئة VEIO...
-  python -m pip install --upgrade pyinstaller
+  "%VEIO_PYTHON%" -m pip install --upgrade pyinstaller
   if errorlevel 1 goto failed
 )
-python -m PyInstaller --clean --noconfirm VEIO.spec
+"%VEIO_PYTHON%" -m PyInstaller --clean --noconfirm VEIO.spec
 if errorlevel 1 goto failed
 if not exist "dist\VEIO\VEIO.exe" (
   echo لم يتم العثور على dist\VEIO\VEIO.exe بعد البناء.
@@ -29,6 +31,7 @@ echo.
 echo اكتمل البناء. الملف التنفيذي المتوقع: dist\VEIO\VEIO.exe
 pause
 exit /b 0
+
 :failed
 echo فشل البناء. راجع رسالة الخطأ أعلاه.
 pause
