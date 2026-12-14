@@ -887,8 +887,9 @@ if not isinstance(MEMORY.get('facts'), list):
 MEMORY['facts'] = clean_facts(MEMORY['facts'])  # شيل أي كلام عن النموذج نفسه (كان بيقنعه إنه مبيشوفش صور)
 
 
-def get_memory_text():
-    facts = MEMORY.get('facts', [])
+def get_memory_text(excluded_facts=frozenset()):
+    """نص الذاكرة العامة — مع استثناء لكل رسالة (زر Memory) بلا حذف أي بيانات."""
+    facts = [x for x in MEMORY.get('facts', []) if str(x) not in excluded_facts]
     return '\n'.join(f'- {x}' for x in facts) if facts else 'لا توجد معلومات محفوظة.'
 
 
@@ -913,14 +914,20 @@ def _set_avatar_verified_task_state(task_state, lifecycle_id, *, source='agent_r
         return False
 
 
-def build_system_prompt():
+def build_system_prompt(memory_enabled=True, excluded_facts=frozenset()):
+    """بناء رسالة النظام — memory_enabled=False يعطل الذاكرة العامة لطلب واحد فقط
+    (زر Memory)، ولا يحذف أي بيانات ولا يمس المحادثات التالية."""
+    memory_line = (get_memory_text(excluded_facts) if memory_enabled
+                   else 'الذاكرة العامة معطلة لهذه الرسالة بطلب المستخدم.')
+    daily_block = (DAILY_MEMORY.prompt_context()
+                   if (memory_enabled and PARTIAL_FEATURES.state.get('privacy_mode') != 'private') else '')
     return f'''{FRIEND_PERSONA}
 
 معلومات عن المستخدم (صاحبك):
 {json.dumps(USER_PROFILE, ensure_ascii=False, indent=2)}
 اللي تعرفه عنه من الذاكرة:
-{get_memory_text()}
-{DAILY_MEMORY.prompt_context() if PARTIAL_FEATURES.state.get('privacy_mode') != 'private' else ''}
+{memory_line}
+{daily_block}
 {('النافذة النشطة حاليًا: ' + LOK.active_window_context()) if CAPABILITIES.enabled('proactive_context') else ''}
 {_current_attachments_block()}
 حالة المهارات: {CAPABILITIES.summary()}
@@ -1924,6 +1931,93 @@ refresh_provider_selector()
 
 column_layout.addWidget(input_frame)
 apply_card_shadow(input_frame, blur=30, offset_y=6, alpha=26)
+
+# أزرار الرسالة الحالية (المرحلتان 3 و4): Memory وTeam — رمزان صغيران بجانب
+# بعضهما أسفل صندوق الكتابة، يطبقان على الرسالة القادمة فقط ثم يعودان
+# لوضعهما الافتراضي، بلا أي تغيير دائم على المحادثات أو التفضيلات.
+_message_flags = {'memory': True, 'team': False, 'excluded': set()}
+composer_chips = QHBoxLayout(); composer_chips.setContentsMargins(12, 0, 12, 0)
+memory_chip = QToolButton(); memory_chip.setObjectName('iconBtn'); memory_chip.setText('🧠')
+memory_chip.setFixedSize(32, 26); memory_chip.setCheckable(True); memory_chip.setChecked(True)
+memory_chip.setCursor(Qt.PointingHandCursor)
+memory_chip.setToolTip('التحكم في استخدام ذاكرة LUNA العامة لهذه الرسالة فقط — التعطيل لا يحذف أي بيانات')
+team_chip = QToolButton(); team_chip.setObjectName('iconBtn'); team_chip.setText('👥')
+team_chip.setFixedSize(32, 26); team_chip.setCheckable(True); team_chip.setChecked(False)
+team_chip.setCursor(Qt.PointingHandCursor)
+team_chip.setToolTip('تفعيل فريق الوكلاء لهذه المهمة فقط — تخطيط مهام وتنفيذ بوكلاء متخصصين ومراجعة مدقق')
+composer_chips.addWidget(memory_chip); composer_chips.addWidget(team_chip); composer_chips.addStretch()
+column_layout.addLayout(composer_chips)
+
+def show_memory_chip_menu():
+    """لوحة الذاكرة الصغيرة: الحالة + ما سيُسترجع فعليًا + استثناء بضغطة."""
+    menu = QMenu(memory_chip)
+    toggle = QAction(f"الذاكرة العامة: {'مفعّلة' if _message_flags['memory'] else 'معطّلة'} لهذه الرسالة", menu)
+    toggle.setCheckable(True); toggle.setChecked(bool(_message_flags['memory']))
+    toggle.toggled.connect(lambda on: _message_flags.__setitem__('memory', bool(on)))
+    menu.addAction(toggle)
+    menu.addSeparator()
+    if not _message_flags['memory']:
+        note = menu.addAction('معطّلة — لن يدخل شيء من الذاكرة في سياق الرسالة القادمة، ولا يُحذف أي بيانات')
+        note.setEnabled(False)
+    else:
+        try:
+            text = message_input.toPlainText().strip()
+            if CONVERSATION_INTELLIGENCE is not None and text:
+                for row in CONVERSATION_INTELLIGENCE.search(
+                        text, limit=4, exclude_sid=str(active_session().get('id', '') or '')):
+                    menu.addAction(f"🌐 من محادثة «{row['title']}»: {row['snippet'][:110]}").setEnabled(False)
+        except Exception:
+            pass
+        facts_preview = [f for f in MEMORY.get('facts', [])[:8] if f not in _message_flags['excluded']]
+        if facts_preview:
+            menu.addSeparator()
+            for fact in facts_preview:
+                action = menu.addAction(f"✓ {fact[:110]}")
+                action.setToolTip('اضغط لاستثنائها من سياق هذه الرسالة فقط')
+                action.triggered.connect(lambda checked=False, f=fact: _message_flags['excluded'].add(f))
+            hint = menu.addAction('اضغط على معلومة لاستثنائها من هذه الرسالة فقط (بلا حذف)')
+            hint.setEnabled(False)
+        elif CONVERSATION_INTELLIGENCE is None:
+            note = menu.addAction('لا يوجد سياق مسترجع حاليًا لهذه الرسالة')
+            note.setEnabled(False)
+    menu.exec(memory_chip.mapToGlobal(memory_chip.rect().bottomLeft()))
+
+def show_team_chip_menu():
+    """لوحة الفريق الصغيرة: الحالة + المزودون المهيأون فعلًا — بلا ادعاء توافر غير حقيقي."""
+    menu = QMenu(team_chip)
+    if TEAM_PLANNER is None or AGENT_TEAM_BOARD is None:
+        note = menu.addAction('فريق الوكلاء غير متاح في هذا التشغيل')
+        note.setEnabled(False)
+    else:
+        toggle = QAction(f"فريق الوكلاء: {'سيُشغَّل لهذه الرسالة' if _message_flags['team'] else 'معطل'}", menu)
+        toggle.setCheckable(True); toggle.setChecked(bool(_message_flags['team']))
+        toggle.toggled.connect(lambda on: _message_flags.__setitem__('team', bool(on)))
+        menu.addAction(toggle)
+        menu.addSeparator()
+        try:
+            catalog = MODEL_ROUTER.get_provider_catalog()
+            configured = [row.get('provider_id') for row in catalog
+                          if row.get('local') or os.getenv(str(row.get('api_key_env') or ''), '').strip()]
+            menu.addAction(f"مزودون مهيأون فعلًا: {len(configured)} من {len(catalog)}").setEnabled(False)
+            for pid in configured[:8]:
+                menu.addAction(f"• {MODEL_ROUTER.PROVIDER_LABELS.get(pid, pid)}").setEnabled(False)
+            if len(configured) <= 1:
+                menu.addAction('لا يوجد مزود إضافي مُهيأ — الفريق سيعمل بالمسار الافتراضي فقط').setEnabled(False)
+        except Exception:
+            menu.addAction('تعذر قراءة سجل المزودين').setEnabled(False)
+        try:
+            roles = sorted((AGENT_PROVIDER_REGISTRY.status() or {}).get('roles', {})) if AGENT_PROVIDER_REGISTRY else []
+        except Exception:
+            roles = []
+        note = menu.addAction('أدوار بمزود مخصص: ' + ('، '.join(roles) if roles else 'لا يوجد — الكل على المزود الافتراضي'))
+        note.setEnabled(False)
+        note = menu.addAction('مسار التشغيل: تخطيط مهام → وكلاء بالتوازي الآمن → مراجعة مدقق مستقل')
+        note.setEnabled(False)
+    menu.exec(team_chip.mapToGlobal(team_chip.rect().bottomLeft()))
+
+memory_chip.clicked.connect(show_memory_chip_menu)
+team_chip.clicked.connect(show_team_chip_menu)
+
 options_row = QHBoxLayout()
 voice_reply_checkbox = QCheckBox('الرد بالصوت'); voice_reply_checkbox.setChecked(PARTIAL_FEATURES.state.get('privacy_mode') != 'private')
 if sanitize_voice_state(PARTIAL_FEATURES.state):
@@ -5359,11 +5453,53 @@ def handle_media_study_command(message):
     return False
 
 
+# عامل فريق المحادثة (زر Team) — منفصل عن عامل المحادثة العادي، وكلاهما يمنع التزامن.
+_TEAM_CHAT_WORKER = {'worker': None}
+
+
+def _launch_team_for_message(goal):
+    """شغّل فريق الوكلاء لهذه الرسالة داخل المحادثة (زر Team) — النتيجة تُنشر كرسالة."""
+    _TEAM_CHAT_WORKER['worker'] = None
+    history = [{'role': m.get('role'), 'content': str(m.get('content', ''))}
+               for m in conversation_ref()[-8:] if m.get('role') in ('user', 'assistant')]
+    add_chat_message('LOKY', 'شغّلت فريق الوكلاء لهذه المهمة: تخطيط المهام → تنفيذ بوكلاء متخصصين → مراجعة مدقق مستقل.', save=False)
+
+    def team_job(progress):
+        progress('تخطيط مهام الفريق وتوزيع الأدوار...')
+        team = TEAM_PLANNER.plan(goal, history=history)
+        progress(f"تشغيل {len(team['tasks'])} مهمة فرعية...")
+        AGENT_TEAM_BOARD.run_team(team['id'])
+        return TEAM_PLANNER.status_lines(team['id'])
+
+    team_worker = FuncWorker(team_job)
+    _TEAM_CHAT_WORKER['worker'] = team_worker
+    team_worker.progress_ready.connect(lambda text: add_chat_message('LOKY', str(text), save=False))
+    team_worker.result_ready.connect(lambda text: add_chat_message('LOKY', str(text), color='#dfe8ff'))
+    team_worker.error_ready.connect(lambda err: add_chat_message('LOKY', f'فشل تشغيل فريق الوكلاء: {err}', color='#ff9c9c'))
+    team_worker.finished.connect(lambda: _TEAM_CHAT_WORKER.__setitem__('worker', None))
+    team_worker.start()
+
+
 def send_message():
     global worker
     message = normalize_input(message_input.toPlainText().strip())   # اسم LUNA الجديد يُحوّل داخليًا للأوامر القديمة دون تغيير المحركات
     if not message and not attachments_ref(): return
     if worker is not None and worker.isRunning(): return
+    current = _TEAM_CHAT_WORKER['worker']
+    if current is not None and current.isRunning(): return
+    # أزرار الرسالة الحالية (Memory/Team): تُقرأ مرة واحدة ثم تُعاد لوضعها الافتراضي —
+    # تُطبق على هذه الرسالة فقط ولا تغيّر تفضيلات المحادثات التالية.
+    _use_memory = bool(_message_flags['memory'])
+    _use_team = bool(_message_flags['team']) and TEAM_PLANNER is not None
+    _excluded_facts = set(_message_flags['excluded'])
+    _message_flags['memory'] = True
+    _message_flags['team'] = False
+    _message_flags['excluded'].clear()
+    memory_chip.setChecked(True)
+    team_chip.setChecked(False)
+    if _use_team:
+        _launch_team_for_message(message)
+        return
     # Local, low-confidence emotion cues drive subtle LUNA facial reactions only.
     # This is presentation state; it never changes permissions or model decisions.
     try:
@@ -5374,7 +5510,7 @@ def send_message():
     _leveled = rewrite_explain_level(message)
     if _leveled:
         message = _leveled  # «اشرح X لمستوى ابتدائي» يتحول لتعليمة شرح كاملة
-    if PARTIAL_FEATURES.state.get('privacy_mode') != 'private':
+    if _use_memory and PARTIAL_FEATURES.state.get('privacy_mode') != 'private':
         try:
             DAILY_MEMORY.observe_message(message)
         except Exception as _daily_observe_error:
@@ -5956,15 +6092,24 @@ def send_message():
     refresh_system_prompt()
     _replace_mirrored_user_turn(full_message)
     recent = build_model_context(conversation_ref(), message)
+    # بوابة الذاكرة لهذه الرسالة (زر Memory): تعطيلها يعيد بناء رسالة النظام
+    # بلا ذاكرة عامة ولا استرجاع عابر للمحادثات — بلا حذف أي بيانات.
+    if recent and recent[0].get('role') == 'system':
+        if not _use_memory:
+            recent[0] = {**recent[0], 'content': build_system_prompt(memory_enabled=False)}
+        elif _excluded_facts:
+            recent[0] = {**recent[0], 'content': build_system_prompt(
+                memory_enabled=True, excluded_facts=_excluded_facts)}
     # استرجاع عابر للمحادثات (المرحلة 1): مقاطع ذات صلة من محادثات سابقة بمصادرها
     # تداخل رسالة النظام — لا يُرسل تاريخ كامل، وفشله لا يوقف الإرسال.
-    try:
-        _cross_ctx = _luna_cross_conversation_context(
-            message, exclude_sid=str(active_session().get('id', '') or ''))
-        if _cross_ctx and recent and recent[0].get('role') == 'system':
-            recent[0] = {**recent[0], 'content': str(recent[0].get('content', '')) + '\n\n' + _cross_ctx}
-    except Exception:
-        pass
+    if _use_memory:
+        try:
+            _cross_ctx = _luna_cross_conversation_context(
+                message, exclude_sid=str(active_session().get('id', '') or ''))
+            if _cross_ctx and recent and recent[0].get('role') == 'system':
+                recent[0] = {**recent[0], 'content': str(recent[0].get('content', '')) + '\n\n' + _cross_ctx}
+        except Exception:
+            pass
     try:  # توجيه الشخصية الاجتماعية لهذه الرسالة فقط (ما بيتخزنش في تاريخ المحادثة)
         _social_hint = SOCIAL.message_guidance(message)
         if _social_hint and recent:
@@ -5988,7 +6133,7 @@ def send_message():
         record_chat_event('turn_started', _ORIGIN_CHAT_REQUEST['sid'],
                           turn_id=_ORIGIN_CHAT_REQUEST['msg_id'])
     worker = AIWorker(
-        recent, full_message, MEMORY['facts'].copy(), web_fn,
+        recent, full_message, MEMORY['facts'].copy() if _use_memory else [], web_fn,
         mode_guidance=mode_decision.guidance,
         mode_label=mode_decision.label_ar,
     )
