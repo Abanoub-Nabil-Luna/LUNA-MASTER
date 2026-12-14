@@ -2138,6 +2138,10 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         tabs.setCurrentWidget(skills_page)
         source_input.setFocus()
 
+    def open_claude_plugin_import():
+        tabs.setCurrentWidget(skills_page)
+        browse_claude_plugin()
+
     def open_mcp_management():
         tabs.setCurrentWidget(mcp_page)
 
@@ -2505,6 +2509,28 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "action_label": "استكشف المهارات",
                 "action": open_skill_discovery,
                 "tags": ["anthropic", "skills", "agent", "design", "coding", "research"],
+                "enabled": True,
+            },
+            {
+                "title": "Claude Code Plugins — الدليل الرسمي",
+                "icon": "C",
+                "category": "skills",
+                "category_label": "مهارات وإضافات Claude",
+                "short_description": "تصفّح إضافات Claude Code الرسمية واستورد الحزم المتوافقة كمهارات VEIO بعد معاينتها.",
+                "description": (
+                    "الدليل الرسمي لإضافات Claude Code من Anthropic. يمكن أن تحتوي الإضافة على Skills وCommands وAgents وHooks وملفات MCP. "
+                    "يحوّل VEIO المهارات والأوامر ووصف الوكلاء إلى إرشادات فقط، ويعرض Hooks وMCP للمراجعة دون تشغيل تلقائي. "
+                    "هذا ليس تشغيلًا أصليًا لكل وظائف Claude Plugin."
+                ),
+                "url": "https://github.com/anthropics/claude-plugins-official",
+                "license": "تراخيص الحزم تختلف؛ راجع LICENSE لكل إضافة قبل إعادة التوزيع.",
+                "trust_note": (
+                    "نزّل ZIP لإضافة واحدة أو اختر مجلدها محليًا. راجع معاينة الملفات ونتيجة الأمان قبل التثبيت. "
+                    "لا يتم تشغيل Hooks أو scripts أو أوامر MCP، ولا تنتقل صلاحيات Claude إلى VEIO."
+                ),
+                "action_label": "استيراد Claude Plugin",
+                "action": open_claude_plugin_import,
+                "tags": ["claude", "anthropic", "plugins", "skills", "agents", "commands", "hooks", "mcp", "official"],
                 "enabled": True,
             },
             {
