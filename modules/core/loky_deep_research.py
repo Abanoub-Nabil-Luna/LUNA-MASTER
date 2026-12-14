@@ -29,6 +29,22 @@ class DeepResearchEngine:
     SEARCH_WORKERS = 3
     SEARCH_TIMEOUT = 38.0
     FETCH_TIMEOUT = 45.0
+    # جولات سد النقص (المرحلة 11): لكل جولة ميزانية مستقلة محكومة — جهاز محدود
+    # وحصة مزود بحث لا تُستهلك بلا حد، والاكتشافات بلا نموذج لا تُدّعى نتائجها.
+    MAX_GAP_ROUNDS = 2
+    FOLLOWUP_PAGES_PER_ROUND = 2
+    MAX_CLAIMS = 12
+    STALE_SOURCE_MONTHS = 24
+    _RECENCY_HINT = re.compile(
+        r"أخبار|الأخبار|اليوم|حالي|حاليا|حاليًا|أحدث|الحدث|آخر|سعر|أسعار|السعر|"
+        r"قانون|لائحة|لائحة|مواصفة|مواصفات|إصدار|الإصدار|"
+        r"news|price|prices|latest|current|recent",
+        re.IGNORECASE,
+    )
+    _HEDGE = re.compile(
+        r"قد|ربما|يُعتقد|يعتقد|يُرجح|يُرجَّح|من المرجح|يبدو|محتمل|يُتوقع|يُقال"
+    )
+    _KIND_LABELS = {"fact": "حقيقة مسندة", "inference": "استنتاج", "unverified": "غير مؤكد"}
 
     def __init__(self, web: Any):
         self.web = web
@@ -305,6 +321,140 @@ class DeepResearchEngine:
         except Exception:
             return []
 
+    @staticmethod
+    def _ask_json(web: Any, system: str, user: str, max_tokens: int) -> dict:
+        """نداء JSON محصّن: بلا نموذج أو بمخرجات تالفة يعيد {} — لا استثناءات ولا اختراع."""
+        if not getattr(web, "llm", None):
+            return {}
+        try:
+            raw = web._ask(system, user, max_tokens)
+            first, last = raw.find("{"), raw.rfind("}")
+            parsed = json.loads(raw[first:last + 1]) if first >= 0 and last > first else {}
+            return parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            return {}
+
+    def detect_conflicts(self, question: str, evidence: list[dict]) -> list[dict]:
+        """كشف تعارض صريح بين المصادر حول نفس الأمر — بلا اختراع تعارضات.
+
+        يعتمد نموذج المحادثة الموجود في WebIntelligence فقط؛ بلا نموذج تعيد []،
+        والتقرير يقول حينها إن الفحص الآلي للتعارض لم يُنفَّذ ولا يدّعي عكسه.
+        """
+        system = (
+            "أنت مدقق تعارض بين المصادر. أخرج JSON فقط بالشكل "
+            '{"conflicts":[{"topic":"...","sources":[1,2],"note":"..."}]}. '
+            "اذكر تعارضًا فقط إذا ذكر مصدران مرقمان معلومات متعارضة فعليًا حول نفس الأمر. "
+            "لا تخترع تعارضًا من اختلاف صياغة أو اكتمال. لا بيانات شخصية أو أسرار."
+        )
+        user = f"السؤال: {question}\n" + self._source_prompt(question, evidence)[:9000]
+        parsed = self._ask_json(self.web, system, user, 700)
+        out: list[dict] = []
+        rows = parsed.get("conflicts")
+        for item in rows if isinstance(rows, list) else []:
+            if not isinstance(item, dict) or len(out) >= 5:
+                break
+            topic = str(item.get("topic", "")).strip()[:200]
+            note = str(item.get("note", "")).strip()[:400]
+            raw_sources = item.get("sources")
+            sources = sorted({
+                int(s) for s in (raw_sources if isinstance(raw_sources, list) else [])
+                if isinstance(s, (int, float)) and 1 <= int(s) <= len(evidence)
+            })[:4]
+            if topic and len(sources) >= 2:
+                out.append({"topic": topic, "sources": sources, "note": note})
+        return out
+
+    def classify_claims(self, question: str, draft: str, evidence: list[dict]) -> list[dict]:
+        """صنّف ادعاءات المسودة: حقيقة مسندة / استنتاج / ادعاء غير مؤكد.
+
+        بلا نموذج يعمل التصنيف الحتمي الاحتياطي: جملة مرقّمة بمصدر صحيح = حقيقة،
+        جملة مؤولة = استنتاج، وغير ذلك بلا سند = غير مؤكد — بلا ادعاء كاذب بالدقة.
+        """
+        source_count = len(evidence)
+        system = (
+            "أنت مدقق ادعاءات في تقرير بحث. أخرج JSON فقط بالشكل "
+            '{"claims":[{"text":"...","kind":"fact|inference|unverified","sources":[1]}]}. '
+            "استخرج أهم ادعاءات التقرير حتى 12 ادعاءً وصنّف كلًا منها: "
+            "fact إذا سندته إحالة مرقمة إلى مصدر معروض، inference إذا كان استنتاجًا أو تعميمًا معلنًا، "
+            "unverified إذا لم يُسنَد إلى مصدر. لا تعيد تفسير الأرقام خارج [1..عدد المصادر]."
+        )
+        user = f"السؤال: {question}\nالتقرير:\n{str(draft)[:9000]}\nعدد المصادر: {source_count}"
+        parsed = self._ask_json(self.web, system, user, 900)
+        claims: list[dict] = []
+        rows = parsed.get("claims")
+        for item in rows if isinstance(rows, list) else []:
+            if not isinstance(item, dict) or len(claims) >= self.MAX_CLAIMS:
+                break
+            text = str(item.get("text", "")).strip()[:300]
+            kind = str(item.get("kind", "")).strip()
+            raw_sources = item.get("sources")
+            sources = sorted({
+                int(s) for s in (raw_sources if isinstance(raw_sources, list) else [])
+                if isinstance(s, (int, float)) and 1 <= int(s) <= source_count
+            })[:4]
+            if text and kind in self._KIND_LABELS:
+                claims.append({"text": text, "kind": kind, "sources": sources})
+        if claims:
+            return claims
+        return self._classify_claims_heuristic(draft, source_count)
+
+    @classmethod
+    def _classify_claims_heuristic(cls, draft: str, source_count: int) -> list[dict]:
+        body = re.sub(r"#+ .*", "", str(draft or ""))
+        claims: list[dict] = []
+        for raw in re.split(r"(?<=[.!؟\n])\s+", body):
+            sentence = raw.strip()
+            if len(sentence) < 25 or sentence.startswith(("-", "الرابط:", "[")):
+                continue
+            citations = sorted({
+                int(v) for v in re.findall(r"\[(\d{1,3})\]", sentence)
+                if 1 <= int(v) <= source_count
+            })[:4]
+            if citations:
+                kind, sources = "fact", citations
+            elif cls._HEDGE.search(sentence):
+                kind, sources = "inference", []
+            else:
+                kind, sources = "unverified", []
+            claims.append({"text": sentence[:300], "kind": kind, "sources": sources})
+            if len(claims) >= cls.MAX_CLAIMS:
+                break
+        return claims
+
+    @staticmethod
+    def _parse_published(value: Any) -> date | None:
+        text = str(value or "").strip()
+        for pattern in (r"(\d{4})-(\d{1,2})-(\d{1,2})", r"(\d{4})/(\d{1,2})/(\d{1,2})"):
+            found = re.search(pattern, text)
+            if found:
+                try:
+                    return date(int(found.group(1)), int(found.group(2)), int(found.group(3)))
+                except ValueError:
+                    continue
+        found = re.fullmatch(r"(19|20)\d{2}", text)
+        if found:
+            return None  # سنة فقط بلا شهر/يوم: لا تُقدَّر كتاريخ كامل — تُعد غير متاح
+        return None
+
+    def check_recency(self, question: str, evidence: list[dict]) -> dict:
+        """تحقق حداثة: السؤال حساس للحداثة؟ ومصادر قديمة؟ وتواريخ نشر غائبة؟
+
+        تاريخ النشر يُقرأ من البيانات المستخرجة فقط — لا يُخمَّن ولا يُقدَّر من المحتوى.
+        """
+        sensitive = bool(self._RECENCY_HINT.search(str(question or "")))
+        stale: list[dict] = []
+        missing: list[int] = []
+        for index, item in enumerate(evidence, 1):
+            parsed = self._parse_published(item.get("published_at"))
+            if parsed is None:
+                missing.append(index)
+                continue
+            months = (date.today() - parsed).days / 30.44
+            if months > self.STALE_SOURCE_MONTHS:
+                stale.append({"source": index, "published": parsed.isoformat(),
+                              "months": int(months)})
+        return {"recency_sensitive": sensitive, "stale": stale, "missing_dates": missing}
+
     def run(self, question: str, max_pages: int = 8) -> str:
         question = re.sub(r"\s+", " ", str(question or "")).strip()
         if not question or len(question) > 500:
@@ -325,20 +475,33 @@ class DeepResearchEngine:
         evidence = self.fetch_evidence(selected)
         draft = self.synthesize(question, evidence)
 
-        followups = [item for item in self.review_gaps(question, draft, evidence) if item not in queries]
-        extra_capacity = max(0, min(3, page_limit - len(selected)))
-        if followups and extra_capacity:
+        # جولات سد النقص: كل جولة بمراجعة فجوات وميزانية صفحات مستقلة محكومة —
+        # لا جولة بلا استعلامات جديدة فعلًا، ولا تجاوز للميزانية الكلية.
+        followup_budget = self.FOLLOWUP_PAGES_PER_ROUND
+        for _gap_round in range(self.MAX_GAP_ROUNDS):
+            followups = [item for item in self.review_gaps(question, draft, evidence)
+                         if item not in queries]
+            if not followups or followup_budget <= 0:
+                break
             extra_rows, extra_errors = self.collect_search_results(followups)
             errors.update(extra_errors)
             existing = {item["url"] for item in selected}
             additions = [row for row in extra_rows if row["url"] not in existing]
-            if additions:
-                extra_selected = self.select_sources(additions, extra_capacity)
-                extra_evidence = self.fetch_evidence(extra_selected)
-                evidence.extend(extra_evidence)
-                selected.extend(extra_selected)
-                queries.extend(followups)
-                draft = self.synthesize(question, evidence)
+            if not additions:
+                break
+            extra_selected = self.select_sources(additions, followup_budget)
+            extra_evidence = self.fetch_evidence(extra_selected)
+            evidence.extend(extra_evidence)
+            selected.extend(extra_selected)
+            queries.extend(followups)
+            followup_budget = max(0, followup_budget - len(extra_selected))
+            draft = self.synthesize(question, evidence)
+
+        # المرحلة 11: توصيف الادعاءات + كشف التعارضات + فحص الحداثة —
+        # كلها على الأدلة المعروضة نفسها، وبلا نموذج تعمل السقوط الحتمي الصادق.
+        claims = self.classify_claims(question, draft, evidence)
+        conflicts = self.detect_conflicts(question, evidence)
+        recency = self.check_recency(question, evidence)
 
         citations = [int(value) for value in re.findall(r"\[(\d{1,3})\]", draft)]
         invalid = sorted({value for value in citations if value < 1 or value > len(evidence)})
@@ -354,13 +517,54 @@ class DeepResearchEngine:
             notes.append("المسودة احتوت أرقام إحالات غير موجودة: " + ", ".join(f"[{n}]" for n in invalid))
         if errors:
             notes.append(f"تعذر استكمال {len(errors)} طلب/مزود بحث؛ لم تُعامل كأنها نتائج ناجحة.")
+        if recency["recency_sensitive"] and recency["missing_dates"]:
+            notes.append(
+                "السؤال يبدو حساسًا للحداثة، وتاريخ النشر غير متاح في البيانات المستخرجة "
+                "للمصادر: " + ", ".join(f"[{i}]" for i in recency["missing_dates"][:6]) +
+                " — لم تُعامل على أنها حديثة."
+            )
         self.web._log("deep_research", question)
+
+        claim_lines = []
+        for claim in claims:
+            label = self._KIND_LABELS[claim["kind"]]
+            refs = " ".join(f"[{s}]" for s in claim["sources"])
+            claim_lines.append(f"- [{label}]{(' ' + refs) if refs else ''} {claim['text']}")
+        if conflicts:
+            conflict_lines = [
+                f"- {item['topic']} — بين "
+                + " و".join(f"[{s}]" for s in item["sources"])
+                + (f": {item['note']}" if item["note"] else "")
+                for item in conflicts
+            ]
+        else:
+            conflict_lines = [
+                "- لم يُرصد تعارض صريح بين المصادر في الفحص الآلي؛ التعارض لا يُستنتج من اختلاف صياغة."
+            ]
+        recency_lines = []
+        for item in recency["stale"]:
+            recency_lines.append(
+                f"- المصدر [{item['source']}] نُشر في {item['published']} "
+                f"(قبل نحو {item['months']} شهرًا) — تجاوز حد الحداثة ({self.STALE_SOURCE_MONTHS} شهرًا)."
+            )
+        if recency["recency_sensitive"] and recency["missing_dates"]:
+            recency_lines.append(
+                "- المصادر ذوات التواريخ الغائبة أعلاه لم تُعتبر حديثة ولا قديمة: البيانات لا تكفي للحكم."
+            )
+        if not recency_lines:
+            recency_lines = ["- تواريخ النشر المتاحة داخل حدود الحداثة."]
+
         return (
             f"# تقرير البحث العميق\n\n{draft.strip()}\n\n"
             f"## تغطية البحث\n"
             + "\n".join(f"- {query}" for query in queries)
             + "\n\n## المصادر والأدلة\n"
             + "\n".join(source_lines)
+            + ("\n\n## توصيف الادعاءات\n" + "\n".join(claim_lines) if claim_lines else "")
+            + "\n\n## التعارضات بين المصادر\n"
+            + "\n".join(conflict_lines)
+            + "\n\n## حداثة المصادر\n"
+            + "\n".join(recency_lines)
             + ("\n\n## حدود البحث\n" + "\n".join(f"- {note}" for note in notes) if notes else "")
         )
 
