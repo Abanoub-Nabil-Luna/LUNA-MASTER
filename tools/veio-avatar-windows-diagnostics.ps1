@@ -230,7 +230,7 @@ $osLabel = if ($os) { "$($os.Caption) · build $($os.BuildNumber)" } else { "Win
 Add-Check $checks "windows" $(if ($os) { "pass" } else { "warn" }) $osLabel
 Add-Check $checks "ram" $(if ($memoryGb -ge 8) { "pass" } elseif ($memoryGb) { "warn" } else { "unknown" }) $(if ($memoryGb) { "$memoryGb GB physical RAM" } else { "RAM could not be read" })
 Add-Check $checks "gpu" $(if ($gpus.Count -gt 0) { "pass" } else { "warn" }) $(if ($gpus.Count -gt 0) { ($gpus | ForEach-Object { $_.name }) -join "; " } else { "No display adapter was returned" })
-Add-Check $checks "python" $(if ($pythonCommand) { "pass" } else { "fail" }) $(if ($pythonCommand) { "$pythonSourceKind: $($pythonCommand.Source)" } else { "python.exe not found on PATH or project .venv" })
+Add-Check $checks "python" $(if ($pythonCommand) { "pass" } else { "fail" }) $(if ($pythonCommand) { "${pythonSourceKind}: $($pythonCommand.Source)" } else { "python.exe not found on PATH or project .venv" })
 
 $nodeMajor = 0
 if ($nodeVersion -match "^[vV]?(\d+)") {
