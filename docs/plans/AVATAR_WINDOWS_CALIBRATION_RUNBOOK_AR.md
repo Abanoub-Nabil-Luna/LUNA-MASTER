@@ -34,7 +34,7 @@
 **ب. تشغيل المشروع من المصدر**
 1. ثبّت اعتماد WebEngine وحده عند الحاجة؛ لا تثبّت كل ملف الاعتماديات الاختيارية لمجرد تشغيل الأفاتار:
    ```powershell
-   ".venv\Scripts\python.exe" tools\install_requirements.py --optional-package pyside6-webengine
+   .venv\Scripts\python.exe tools\install_requirements.py --optional-package pyside6-webengine
    ```
 2. تأكد أن Node.js إصدار 22 أو أحدث وnpm متاحان:
    ```powershell

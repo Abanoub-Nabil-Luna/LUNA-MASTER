@@ -10,8 +10,8 @@
 
 ```powershell
 .\install_all.bat
-".venv\Scripts\python.exe" tools\install_requirements.py --optional-package playwright
-".venv\Scripts\python.exe" -m playwright install chromium
+.venv\Scripts\python.exe tools\install_requirements.py --optional-package playwright
+.venv\Scripts\python.exe -m playwright install chromium
 copy .env.example .env
 # أضف مفتاح مزود واحد على الأقل إلى .env — لا تشارك الملف ولا ترفعه للمستودع
 run_veio.bat
