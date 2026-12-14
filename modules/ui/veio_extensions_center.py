@@ -34,6 +34,13 @@ from PySide6.QtWidgets import (
 _ACTIVE_EXTENSION_WORKERS = set()
 
 
+def _reset_installed_skill_filters(search_input, category_filter, favorites_only):
+    """Clear active list filters before navigating to a bundled skill."""
+    search_input.clear()
+    category_filter.setCurrentIndex(0)
+    favorites_only.setChecked(False)
+
+
 class _PreviewBridge(QObject):
     """Deliver background-worker results on the dialog's GUI thread."""
 
@@ -2180,6 +2187,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         tabs.setCurrentWidget(mcp_page)
 
     def open_bundled_skill(skill_name):
+        _reset_installed_skill_filters(installed_search, category_filter, favorites_only)
         refresh_skills()
         tabs.setCurrentWidget(skills_page)
         selected = None
