@@ -67,6 +67,14 @@ The same preview-and-audit pipeline also accepts a local ZIP/.skill archive or a
 
 هذا Adapter تحويل محافظ، وليس تشغيلًا أصليًا لـ Claude Code Plugin. يجب إعداد MCP يدويًا من شاشة تكاملات VEIO بعد مراجعة الخادم ومتطلباته؛ لا تمنح ملفات Claude أي صلاحيات داخل VEIO.
 
+### المراجع التي بُني عليها التوافق
+
+- Anthropic Claude Code Plugins: https://github.com/anthropics/claude-code/tree/main/plugins
+- Anthropic Claude Plugins Official Directory: https://github.com/anthropics/claude-plugins-official
+- Anthropic example plugin: https://github.com/anthropics/claude-plugins-official/tree/main/plugins/example-plugin
+
+توضح وثائق Anthropic أن الحزمة قد تجمع أوامر Slash ووكلاء وHooks وخوادم MCP وSkills. وقد صُمّم مستورد VEIO على أساس فحص هذه المكونات بشكل منفصل بدل افتراض أنها كلها قابلة للتشغيل أو التحويل المباشر.
+
 ## Discovery, preferences and updates
 
 The Extensions Center searches public GitHub repositories through the Search API, then inspects the selected repository tree for files named SKILL.md. This is repository discovery, not an automatic trust decision: stars indicate popularity only, and every selected skill still goes through the same preview and security audit. GitHub's unauthenticated search rate limit may temporarily restrict searches.
