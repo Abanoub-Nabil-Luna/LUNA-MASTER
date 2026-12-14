@@ -26,7 +26,7 @@
 
 ## agents (29 وحدة) — منقول جزئيًا (28/29)
 
-- `agent_task_lifecycle` — مستورد من خارج core: 3
+- `agent_task_lifecycle` — مستورد من خارج core: 4
 - `computer_control` — مستورد من خارج core: 6
 - `loky_agent_loop` — مستورد من خارج core: 11
 - `loky_agents` — مستورد من خارج core: 10

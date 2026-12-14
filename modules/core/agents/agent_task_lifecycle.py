@@ -394,4 +394,22 @@ class AgentTaskLifecycle:
                 self._db = None
 
 
-__all__ = ["AgentTaskLifecycle"]
+def compose_computer_agent_fail_reason(outcome: object) -> str:
+    """سبب فشل موحد من نتيجة حلقة التحقق — يمرّ بعقمة fail() كما هو.
+
+    يصل النتيجة المنظمة من حلقة الوكيل (exec_errors/last_error_type) إلى سجل
+    المهمة دون أي محتوى حساس: عدد أخطاء التنفيذ ونوع الاستثناء الأخير فقط.
+    """
+    if not isinstance(outcome, dict):
+        return "ComputerAgentOutcomeMissing"
+    try:
+        exec_errors = int(outcome.get("exec_errors") or 0)
+    except (TypeError, ValueError, OverflowError):
+        exec_errors = 0
+    if exec_errors <= 0:
+        return "ComputerAgentIncomplete"
+    last = re.sub(r"[^A-Za-z0-9_.-]", "", str(outcome.get("last_error_type") or "")) or "Unknown"
+    return "ComputerAgentIncomplete.x" + str(exec_errors) + "." + last
+
+
+__all__ = ["AgentTaskLifecycle", "compose_computer_agent_fail_reason"]
