@@ -28,7 +28,7 @@ def test_windows_vrm_viewer_builder_checks_node_npm_and_build_output():
     assert "Node.js 22+" in script
     assert "npm install --no-audit --no-fund" in script
     assert "npm run build" in script
-    assert 'if not exist "%~dp0..\\..\\assets\\luna_avatar\\viewer.bundle.js"' in script
+    assert 'if not exist "%~dp0..\\assets\\luna_avatar\\viewer.bundle.js"' in script
     assert "%%~zF LEQ 0" in script
     assert "endlocal & exit /b 0" in script
 
