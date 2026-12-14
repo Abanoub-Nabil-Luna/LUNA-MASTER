@@ -46,11 +46,11 @@ if errorlevel 1 (
   endlocal & exit /b 1
 )
 
-if not exist "%~dp0..\..\assets\luna_avatar\viewer.bundle.js" (
+if not exist "%~dp0..\assets\luna_avatar\viewer.bundle.js" (
   echo لم يتم إنشاء assets\luna_avatar\viewer.bundle.js.
   endlocal & exit /b 1
 )
-for %%F in ("%~dp0..\..\assets\luna_avatar\viewer.bundle.js") do (
+for %%F in ("%~dp0..\assets\luna_avatar\viewer.bundle.js") do (
   if %%~zF LEQ 0 (
     echo تم إنشاء ملف عارض فارغ؛ البناء غير صالح.
     endlocal & exit /b 1
@@ -59,5 +59,5 @@ for %%F in ("%~dp0..\..\assets\luna_avatar\viewer.bundle.js") do (
 
 echo.
 echo LUNA 3D viewer bundle is ready:
-echo %~dp0..\..\assets\luna_avatar\viewer.bundle.js
+echo %~dp0..\assets\luna_avatar\viewer.bundle.js
 endlocal & exit /b 0
