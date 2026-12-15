@@ -61,6 +61,14 @@ class LunaSystemDiagnostics:
             cpu_count = psutil.cpu_count(logical=True)
             boot_time = float(psutil.boot_time())
             process_count = len(psutil.pids())
+            process_rss_bytes = 0
+            process_reader = getattr(psutil, "Process", None)
+            if callable(process_reader):
+                try:
+                    process_rss_bytes = self._bytes(process_reader().memory_info().rss)
+                except Exception:
+                    # Per-process RSS is optional on restricted/unsupported systems.
+                    process_rss_bytes = 0
         except Exception as exc:
             return {"available": False, "reason": type(exc).__name__}
 
@@ -91,6 +99,7 @@ class LunaSystemDiagnostics:
             },
             "uptime_seconds": uptime_seconds,
             "process_count": max(0, int(process_count)),
+            "process_memory_rss_bytes": process_rss_bytes,
             "temperature": {"available": False, "reason": "platform_sensor_not_exposed"},
         }
 
