@@ -7673,6 +7673,55 @@ settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعي�
 settings_memory_note.setObjectName('workspaceCardHint'); settings_memory_note.setWordWrap(True)
 settings_memory_layout.addWidget(settings_memory_note)
 
+# Independent rail backdrop controls. The slider changes tint/opacity, not the
+# Windows blur radius (Windows exposes blur as a system effect, not a numeric radius).
+settings_rail_glass_card, settings_rail_glass_layout = _workspace_card(
+    settings_page_layout, 'الزجاج المستقل للشريط الجانبي',
+    'تمويه خلفية Windows للشريط فقط؛ النص والأيقونات تظل حادة. شريط التمرير يضبط كثافة الطبقة الزجاجية، وليس نصف قطر التمويه.'
+)
+settings_rail_glass_toggle = QCheckBox('تفعيل تمويه الخلفية المستقل للشريط')
+settings_rail_glass_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('rail_glass_enabled', True)))
+settings_rail_glass_layout.addWidget(settings_rail_glass_toggle)
+settings_rail_glass_row = QHBoxLayout()
+settings_rail_glass_row.addWidget(QLabel('كثافة الطبقة'))
+settings_rail_glass_slider = QSlider(Qt.Horizontal)
+settings_rail_glass_slider.setRange(70, 210)
+settings_rail_glass_slider.setValue(max(70, min(210, int(PARTIAL_FEATURES.state.get('rail_glass_alpha', 138)))))
+settings_rail_glass_row.addWidget(settings_rail_glass_slider, 1)
+settings_rail_glass_value = QLabel(str(settings_rail_glass_slider.value()))
+settings_rail_glass_value.setMinimumWidth(32)
+settings_rail_glass_row.addWidget(settings_rail_glass_value)
+settings_rail_glass_layout.addLayout(settings_rail_glass_row)
+settings_rail_glass_status = QLabel('')
+settings_rail_glass_status.setObjectName('workspaceCardHint')
+settings_rail_glass_status.setWordWrap(True)
+settings_rail_glass_layout.addWidget(settings_rail_glass_status)
+if not _glass.windows_build():
+    settings_rail_glass_toggle.setEnabled(False)
+    settings_rail_glass_slider.setEnabled(False)
+    settings_rail_glass_status.setText('التمويه المستقل متاح على Windows فقط؛ سيبقى الشريط على تأثير الثيم العادي هنا.')
+
+
+def _update_rail_glass_setting(*_args):
+    enabled = settings_rail_glass_toggle.isChecked()
+    alpha = int(settings_rail_glass_slider.value())
+    settings_rail_glass_value.setText(str(alpha))
+    PARTIAL_FEATURES.state['rail_glass_enabled'] = enabled
+    PARTIAL_FEATURES.state['rail_glass_alpha'] = alpha
+    PARTIAL_FEATURES._save()
+    mode = _apply_dashboard_rail_glass(enabled, alpha)
+    if settings_rail_glass_status.text().startswith('التمويه المستقل متاح'):
+        return
+    settings_rail_glass_status.setText(
+        'تمويه Acrylic مستقل للشريط مفعّل.' if mode == 'acrylic'
+        else 'تمويه خلفية مستقل للشريط مفعّل.' if mode == 'blur_behind'
+        else 'تعذّر تفعيل التمويه على إصدار Windows الحالي؛ تم الحفاظ على مظهر الشريط العادي.'
+    )
+
+
+settings_rail_glass_toggle.toggled.connect(_update_rail_glass_setting)
+settings_rail_glass_slider.valueChanged.connect(_update_rail_glass_setting)
+
 # All secondary management areas are grouped inside Settings.
 # Move the existing settings cards without rebuilding their underlying controls or state.
 settings_general_tab = QWidget()
