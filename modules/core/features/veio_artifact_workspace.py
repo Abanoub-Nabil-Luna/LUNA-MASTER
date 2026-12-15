@@ -123,7 +123,11 @@ class ArtifactWorkspaceStore:
                 raise ArtifactWorkspaceError("artifact manifest path was redirected")
             if path.stat().st_size > MAX_MANIFEST_BYTES:
                 raise ArtifactWorkspaceError("artifact manifest exceeds size limit")
-            data = json.loads(path.read_text(encoding="utf-8"))
+            with path.open("rb") as stream:
+                raw = stream.read(MAX_MANIFEST_BYTES + 1)
+            if len(raw) > MAX_MANIFEST_BYTES:
+                raise ArtifactWorkspaceError("artifact manifest exceeds size limit")
+            data = json.loads(raw.decode("utf-8"))
             if has_reparse_component(path):
                 raise ArtifactWorkspaceError("artifact manifest path changed while reading")
         except ArtifactWorkspaceError:
@@ -193,7 +197,8 @@ class ArtifactWorkspaceStore:
         try:
             if has_reparse_component(path):
                 raise ArtifactWorkspaceError("artifact version path was redirected")
-            raw = path.read_bytes()
+            with path.open("rb") as stream:
+                raw = stream.read(MAX_CONTENT_BYTES + 1)
             if has_reparse_component(path):
                 raise ArtifactWorkspaceError("artifact version path changed while reading")
             if len(raw) > MAX_CONTENT_BYTES:
