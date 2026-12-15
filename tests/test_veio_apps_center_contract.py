@@ -84,6 +84,16 @@ def test_slack_is_not_falsely_treated_as_dynamic_client_registration():
     assert "لا يقبل Dynamic Client Registration" in item
 
 
+def test_asana_v2_requires_registered_mcp_app_and_uses_resource_metadata():
+    item = _block(APPS, '"id": "asana"', '"id": "notion"')
+    assert '"endpoint": "https://mcp.asana.com/v2/mcp"' in item
+    assert '"kind": "oauth_static"' in item
+    assert '"oauth_scope": ""' in item
+    assert '"oauth_method": "client_secret_post"' in item
+    assert "لا يدعم Dynamic Client Registration" in item
+    assert "Protected Resource Metadata" in item
+
+
 def test_notion_uses_the_official_streamable_http_oauth_endpoint():
     item = _block(APPS, '"id": "notion"', '"id": "github"')
     assert '"kind": "oauth"' in item
