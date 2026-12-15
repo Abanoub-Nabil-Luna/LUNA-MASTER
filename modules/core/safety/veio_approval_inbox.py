@@ -15,6 +15,7 @@
 """
 from __future__ import annotations
 
+import copy
 import threading
 import uuid
 from dataclasses import dataclass, field
@@ -104,25 +105,31 @@ class ApprovalInbox:
         self._bus.publish('approval.requested',
                           {'request_id': req.id, 'action': req.action[:300]},
                           source='approval_inbox')
-        return req
+        return copy.deepcopy(req)
 
     def _expire_stale(self) -> int:
         now = _now_utc()
         count = 0
         for req in self._requests.values():
-            if req.status == 'pending' and req.expires_at:
+            if req.status in ('pending', 'approved') and req.expires_at:
                 try:
                     exp = datetime.fromisoformat(req.expires_at)
+                    if exp.tzinfo is None:
+                        exp = exp.replace(tzinfo=timezone.utc)
                 except (ValueError, TypeError):
-                    req.status = 'expired'
-                    count += 1
-                    continue
-                if exp.tzinfo is None:
-                    exp = exp.replace(tzinfo=timezone.utc)
-                if exp < now:
+                    exp = now
+                if exp <= now:
+                    # A request may be approved but left unused. Its central
+                    # one-shot grant must not outlive the request's visible TTL.
+                    if req.approval_id:
+                        try:
+                            self._permissions.approvals.revoke(
+                                req.approval_id, reason='approval request expired')
+                        except Exception:
+                            pass  # authorize() still rejects the expired request.
                     req.status = 'expired'
                     req.resolved_at = now.isoformat()
-                    req.decision_reason = 'expired without decision'
+                    req.decision_reason = 'expired without execution'
                     count += 1
         return count
 
@@ -203,4 +210,4 @@ class ApprovalInbox:
             if not self._permissions.is_allowed(req.permission, req.action):
                 raise PermissionDenied(
                     f'central permission {req.permission!r} revoked or consumed')
-            return req
+            return copy.deepcopy(req)
