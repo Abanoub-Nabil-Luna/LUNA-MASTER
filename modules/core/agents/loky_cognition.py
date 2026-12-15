@@ -146,6 +146,28 @@ def normalize_digits(text: str) -> str:
     return str(text).translate(str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789'))
 
 
+def plan_quality_metrics(result: 'ThinkResult') -> dict:
+    """مقاييس جودة تخطيط متعدد الخطوات من نتيجة فعلية — لطبقة الـevals.
+
+    كل مقياس محسوب من step_results الحقيقية: تكرار الخطوات، خطوات الثقة
+    الواطية، انتشار الثقة، والتراجع من أول خطوة لآخرها. بلا تخمين:
+    خطة مسار think العادي تعطي steps=0 وتُعلن أنها غير قابلة للقياس كخطة.
+    """
+    steps = list(getattr(result, 'step_results', None) or [])
+    confs = [int(s.get('confidence', 0)) for s in steps if isinstance(s, dict)]
+    titles = [str(s.get('title', '')) for s in steps if isinstance(s, dict)]
+    return {
+        'is_multi_step': bool(steps),
+        'steps': len(steps),
+        'duplicate_steps': len(titles) - len(set(titles)),
+        'low_confidence_steps': sum(1 for c in confs if c < 60),
+        'confidence_spread': (max(confs) - min(confs)) if confs else 0,
+        'avg_confidence': (sum(confs) // len(confs)) if confs else 0,
+        'degradation': (confs[0] - confs[-1]) if len(confs) >= 2 else 0,
+        'issues_count': len(getattr(result, 'issues', None) or []),
+    }
+
+
 CRITIC_PROMPT = ('أنت مراجع صارم ومستقل. راجع الإجابة دي على السؤال: دوّر على أخطاء واقعية، منطق ناقص، كود غلط، '
                  'افتراضات مش مذكورة، أو جزء من السؤال متجاوبش عليه. رجّع JSON فقط بالشكل: '
                  '{"score": 0-100, "issues": ["..."], "risks": ["..."]} . score = ثقتك إن الإجابة صح وكاملة.')

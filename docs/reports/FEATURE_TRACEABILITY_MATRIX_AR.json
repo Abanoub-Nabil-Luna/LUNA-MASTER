@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-15T01:41:36.908335+00:00",
+  "generated_at_utc": "2026-12-15T02:33:54.226108+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -6280,6 +6280,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/features/loky_extra_hub.py",
           "modules/core/features/loky_group2.py",
           "modules/core/features/loky_unified.py",
           "modules/ui/feature_centers.py"
@@ -6289,12 +6290,15 @@
           "decision_simulation",
           "decision_simulation",
           "decision_simulation",
+          "decision_simulation",
           "decision_simulation"
         ],
         "test_files": [
+          "tests/test_batch7_systems.py",
           "tests/test_group_two.py"
         ],
         "test_matched_needle": [
+          "decision_simulation",
           "decision_simulation"
         ],
         "capability_label": "مقارنة سيناريوهات ونتائج محتملة"

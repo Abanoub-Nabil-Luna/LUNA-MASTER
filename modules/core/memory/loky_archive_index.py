@@ -140,6 +140,43 @@ class ArchiveIndex:
                         "last_indexed": rec["indexed_at"], "tags": list(rec["tags"])})
         return sorted(out, key=lambda r: r["last_indexed"])
 
+    RETENTION_DECISIONS = ("keep", "archive", "delete_approved", "dismiss")
+
+    def record_retention_decision(self, path, decision, *, note: str | None = None) -> dict:
+        """توثيق قرار مراجعة لمرشح احتفاظ — قرار لا تنفيذ.
+
+        «delete_approved» تسجيل موافقة المستخدم فقط؛ الحذف الفعلي يبقى في مساره
+        الخاص ببوابة الصلاحيات المركزية ولا يجري هنا إطلاقًا. كل قرار يُحفظ
+        في سجل الملف نفسه بتاريخه، والقرارات القديمة تبقى ظاهرة بلا مسح.
+        """
+        decision = str(decision or "").strip()
+        if decision not in self.RETENTION_DECISIONS:
+            return {"status": "error_invalid_decision",
+                    "allowed": list(self.RETENTION_DECISIONS)}
+        key = str(Path(path).resolve())
+        rec = self._records.get(key)
+        if rec is None:
+            return {"status": "error_not_indexed", "path": key}
+        entry = {"decision": decision, "decided_at": time.time()}
+        if note:
+            entry["note"] = str(note)[:300]
+        rec.setdefault("retention_decisions", []).append(entry)
+        rec["retention_last"] = entry
+        saved = self.save()
+        return {"status": "ok", "path": key, "decision": decision,
+                "persisted": saved.get("status") == "ok"}
+
+    def pending_retention_candidates(self, *, older_than_days: float, tags=None) -> list:
+        """المرشحون الذين لم يصدر بشأنهم قرار مراجعة بعد — للواجهة والمراجعة."""
+        decided = {r["path"] for r in self._records.values() if r.get("retention_last")}
+        return [c for c in self.retention_candidates(older_than_days=older_than_days, tags=tags)
+                if c["path"] not in decided]
+
+    def retention_history(self, path) -> list:
+        key = str(Path(path).resolve())
+        rec = self._records.get(key)
+        return list(rec.get("retention_decisions", [])) if rec else []
+
     def find_by_tag(self, tag) -> list:
         tag = str(tag)
         return sorted(

@@ -1162,6 +1162,94 @@ class CapabilityRuntime:
             "fn": analyze_csv,
         }]
 
+        def _limited_int(args, key, default, low, high, label):
+            try:
+                return int(args.get(key, default))
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError(f"{label} غير صالح.") from None
+
+        def analyze_correlations(args):
+            file_path = str(args.get("path", "")).strip()
+            max_rows = _limited_int(args, "max_rows", 5_000, 1, 10_000, "حد الصفوف")
+            result = analyzer.correlations(file_path, max_rows=max_rows)
+            return json.dumps(result, ensure_ascii=False, indent=2)[:12_000]
+
+        def analyze_distribution(args):
+            file_path = str(args.get("path", "")).strip()
+            column = str(args.get("column", "")).strip()
+            if not column:
+                raise ValueError("اسم العمود مطلوب لتوزيع القيم.")
+            bins = _limited_int(args, "bins", 10, 2, 30, "عدد السلال")
+            result = analyzer.distribution(file_path, column, bins=bins)
+            return json.dumps(result, ensure_ascii=False, indent=2)[:12_000]
+
+        def analyze_group_compare(args):
+            file_path = str(args.get("path", "")).strip()
+            group_column = str(args.get("group_column", "")).strip()
+            value_column = str(args.get("value_column", "")).strip()
+            if not group_column or not value_column:
+                raise ValueError("عمودا المجموعة والقيمة مطلوبان للمقارنة.")
+            max_rows = _limited_int(args, "max_rows", 5_000, 1, 10_000, "حد الصفوف")
+            result = analyzer.group_compare(file_path, group_column, value_column,
+                                            max_rows=max_rows)
+            return json.dumps(result, ensure_ascii=False, indent=2)[:12_000]
+
+        specs.extend([
+            {
+                "name": "analyze_local_correlations",
+                "description": (
+                    "Pearson correlations between numeric columns of one explicitly selected local CSV. "
+                    "Requires explicit privacy_read approval. Returns positioned pairs with a strength "
+                    "label only; never source rows and never sends data to an external service. "
+                    "Correlation never implies causation."
+                ),
+                "params": {
+                    "path": "Explicit local CSV file path within an allowed user data folder",
+                    "max_rows": "Optional row limit from 1 to 10000; default 5000",
+                },
+                "risk": "read",
+                "always_confirm": True,
+                "permission": "privacy_read",
+                "local_only": True,
+                "fn": analyze_correlations,
+            },
+            {
+                "name": "analyze_local_distribution",
+                "description": (
+                    "Value distribution of one numeric column (2-30 bins plus quartiles) in one "
+                    "explicitly selected local CSV. Requires explicit privacy_read approval. Returns "
+                    "aggregate bins only; never source rows and never sends data to an external service."
+                ),
+                "params": {
+                    "path": "Explicit local CSV file path within an allowed user data folder",
+                    "column": "Numeric column name to profile",
+                },
+                "risk": "read",
+                "always_confirm": True,
+                "permission": "privacy_read",
+                "local_only": True,
+                "fn": analyze_distribution,
+            },
+            {
+                "name": "analyze_local_group_compare",
+                "description": (
+                    "Count/mean/median/min/max of one numeric column grouped by one column in one "
+                    "explicitly selected local CSV. Requires explicit privacy_read approval. Returns "
+                    "per-group aggregates only; never source rows and never sends data to an external service."
+                ),
+                "params": {
+                    "path": "Explicit local CSV file path within an allowed user data folder",
+                    "group_column": "Column to group by",
+                    "value_column": "Numeric column to aggregate",
+                },
+                "risk": "read",
+                "always_confirm": True,
+                "permission": "privacy_read",
+                "local_only": True,
+                "fn": analyze_group_compare,
+            },
+        ])
+
         duckdb_analyzer = self._duckdb_analyzer
         if duckdb_analyzer is not None:
             def analyze_local_dataset(args: dict[str, Any]) -> str:

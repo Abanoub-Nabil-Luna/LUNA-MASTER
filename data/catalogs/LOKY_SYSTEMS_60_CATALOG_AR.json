@@ -176,7 +176,7 @@
       "category": "توسعة سابقة",
       "description": "تحليل البيانات والإحصاء والتصورات.",
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false
     },
     {
@@ -429,7 +429,7 @@
       "category": "أنظمة جديدة",
       "description": "مقارنة سيناريوهات القرارات ونتائجها المحتملة.",
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false
     },
     {
@@ -539,7 +539,7 @@
       "category": "أنظمة جديدة",
       "description": "أرشفة المشاريع والوثائق مع فهرسة واسترجاع.",
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false
     },
     {

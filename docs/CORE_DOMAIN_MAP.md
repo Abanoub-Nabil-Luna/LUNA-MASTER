@@ -7,7 +7,7 @@
 
 ## memory (16 وحدة) — منقول بالكامل (16/16)
 
-- `loky_archive_index` — مستورد من خارج core: 3
+- `loky_archive_index` — مستورد من خارج core: 4
 - `loky_context` — مستورد من خارج core: 3
 - `loky_correction_learning` — مستورد من خارج core: 3
 - `loky_daily_memory` — مستورد من خارج core: 3
@@ -34,7 +34,7 @@
 - `loky_browser_agent` — مستورد من خارج core: 5
 - `loky_browser_extract` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_browser_use` — مستورد من خارج core: 2
-- `loky_cognition` — مستورد من خارج core: 7
+- `loky_cognition` — مستورد من خارج core: 8
 - `loky_compound_commands` — مستورد من خارج core: 1
 - `loky_computer_agent` — مستورد من خارج core: 13
 - `loky_confidence_meter` — مستورد من خارج core: 2
@@ -113,7 +113,7 @@
 - `loky_release_manager` — مستورد من خارج core: 2
 - `loky_system_registry` — مستورد من خارج core: 3
 - `loky_v5_capabilities` — مستورد من خارج core: 3
-- `luna_capability_runtime` — مستورد من خارج core: 5
+- `luna_capability_runtime` — مستورد من خارج core: 6
 - `luna_system_diagnostics` — مستورد من خارج core: 2
 - `veio_background_jobs` — مستورد من خارج core: 3
 - `veio_session_event_store` — مستورد من خارج core: 4
@@ -124,13 +124,13 @@
 - `loky_auto_documentation` — مستورد من خارج core: 1
 - `loky_briefing` — مستورد من خارج core: 2
 - `loky_capability_benchmark` — مستورد من خارج core: 3
-- `loky_decision_simulator` — مستورد من خارج core: 1
+- `loky_decision_simulator` — مستورد من خارج core: 2
 - `loky_deep_research` — مستورد من خارج core: 4
 - `loky_document_diff` — مستورد من خارج core: 2
 - `loky_document_tools` — مستورد من خارج core: 1
 - `loky_evolution_map` — مستورد من خارج core: 1
 - `loky_experiment_branches` — مستورد من خارج core: 2
-- `loky_extra_hub` — مستورد من خارج core: 3
+- `loky_extra_hub` — مستورد من خارج core: 4
 - `loky_extras` — مستورد من خارج core: 4
 - `loky_finetuning` — مستورد من خارج core: 2
 - `loky_group1` — مستورد من خارج core: 3
