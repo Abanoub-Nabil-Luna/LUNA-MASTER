@@ -704,6 +704,311 @@ class ArchiveIndex:
             "indexed_text_chars": int(content_row["chars"]),
         }
 
+
+    def merge_from_database(self, source_path) -> dict:
+        """Merge a previous ArchiveIndex database without deleting its source.
+
+        Records are merged by canonical path, tags are unioned, and the newest
+        file metadata is kept. Extracted content is copied only when it belongs
+        to the same source-file SHA-256 as the resulting canonical record.
+        Source events are retained with sequence/provenance metadata. A marker
+        makes the import idempotent.
+        """
+        source = Path(source_path).expanduser()
+        try:
+            source = source.resolve(strict=True)
+        except (OSError, RuntimeError, ValueError):
+            return {"status": "source_not_found", "items_imported": 0, "content_imported": 0, "events_imported": 0}
+        if not source.is_file():
+            return {"status": "source_not_found", "items_imported": 0, "content_imported": 0, "events_imported": 0}
+
+        destination = (
+            None if self._database_path == ":memory:"
+            else Path(self._database_path).expanduser().resolve(strict=False)
+        )
+        if destination is not None and source == destination:
+            return {"status": "same_database", "items_imported": 0, "content_imported": 0, "events_imported": 0}
+
+        marker_hash = hashlib.sha256(str(source).encode("utf-8")).hexdigest()
+        marker_key = f"legacy_import:{marker_hash}"
+        source_db = sqlite3.connect(str(source), timeout=10)
+        source_db.row_factory = sqlite3.Row
+        try:
+            tables = {
+                row[0] for row in source_db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+            if "archive_items" not in tables:
+                return {
+                    "status": "source_schema_unrecognized",
+                    "items_imported": 0,
+                    "content_imported": 0,
+                    "events_imported": 0,
+                }
+            item_columns = {
+                row["name"] for row in source_db.execute("PRAGMA table_info(archive_items)")
+            }
+            required_columns = {
+                "path", "name", "size", "sha256", "tags_json",
+                "indexed_at", "modified_at", "expires_at",
+            }
+            if not required_columns.issubset(item_columns):
+                return {
+                    "status": "source_schema_unrecognized",
+                    "items_imported": 0,
+                    "content_imported": 0,
+                    "events_imported": 0,
+                }
+            source_items = source_db.execute(
+                """
+                SELECT path, name, size, sha256, tags_json, indexed_at,
+                       modified_at, expires_at
+                FROM archive_items ORDER BY path
+                """
+            ).fetchall()
+
+            source_contents = []
+            if "archive_content" in tables:
+                content_columns = {
+                    row["name"] for row in source_db.execute("PRAGMA table_info(archive_content)")
+                }
+                expected_content_columns = {
+                    "path", "content_text", "content_search", "content_sha256", "extracted_at"
+                }
+                if expected_content_columns.issubset(content_columns):
+                    source_contents = source_db.execute(
+                        """
+                        SELECT path, content_text, content_search, content_sha256, extracted_at
+                        FROM archive_content ORDER BY path
+                        """
+                    ).fetchall()
+
+            source_events = []
+            if "archive_events" in tables:
+                event_columns = {
+                    row["name"] for row in source_db.execute("PRAGMA table_info(archive_events)")
+                }
+                if {"seq", "event_type", "path", "details_json", "created_at"}.issubset(event_columns):
+                    source_events = source_db.execute(
+                        """
+                        SELECT seq, event_type, path, details_json, created_at
+                        FROM archive_events ORDER BY seq
+                        """
+                    ).fetchall()
+
+            source_policy = None
+            if "archive_settings" in tables:
+                policy_row = source_db.execute(
+                    "SELECT value FROM archive_settings WHERE key='retention_days'"
+                ).fetchone()
+                if policy_row is not None:
+                    try:
+                        source_policy = json.loads(policy_row["value"])
+                        self._validate_retention(source_policy)
+                    except (TypeError, ValueError, json.JSONDecodeError):
+                        raise ValueError(
+                            "Source archive database contains an invalid retention policy."
+                        ) from None
+        except sqlite3.DatabaseError:
+            return {
+                "status": "source_schema_unrecognized",
+                "items_imported": 0,
+                "content_imported": 0,
+                "events_imported": 0,
+            }
+        finally:
+            source_db.close()
+
+        items_imported = 0
+        content_imported = 0
+        events_imported = 0
+        source_file_sha_by_path = {
+            str(row["path"]): str(row["sha256"]) for row in source_items
+        }
+
+        with self._lock, self._connection:
+            marker = self._connection.execute(
+                "SELECT value FROM archive_settings WHERE key=?", (marker_key,)
+            ).fetchone()
+            if marker is not None:
+                return {
+                    "status": "already_imported",
+                    "items_imported": 0,
+                    "content_imported": 0,
+                    "events_imported": 0,
+                }
+
+            existing_policy = self._connection.execute(
+                "SELECT value FROM archive_settings WHERE key='retention_days'"
+            ).fetchone()
+            if existing_policy is None and source_policy is not None:
+                self.retention_days = source_policy
+                self._connection.execute(
+                    "INSERT INTO archive_settings(key, value) VALUES ('retention_days', ?)",
+                    (json.dumps(source_policy),),
+                )
+                for item in self._connection.execute(
+                    "SELECT path, indexed_at FROM archive_items"
+                ).fetchall():
+                    self._connection.execute(
+                        "UPDATE archive_items SET expires_at=? WHERE path=?",
+                        (_expires_at(item["indexed_at"], source_policy), item["path"]),
+                    )
+
+            for source_row in source_items:
+                path = str(source_row["path"])
+                existing = self._connection.execute(
+                    "SELECT * FROM archive_items WHERE path=?", (path,)
+                ).fetchone()
+                try:
+                    source_tags = _normalise_tags(json.loads(source_row["tags_json"] or "[]"))
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    source_tags = []
+
+                if existing is None:
+                    indexed_at = source_row["indexed_at"] or _iso()
+                    expires_at = (
+                        _expires_at(indexed_at, self.retention_days)
+                        if self.retention_days is not None else source_row["expires_at"]
+                    )
+                    self._connection.execute(
+                        """
+                        INSERT INTO archive_items
+                            (path, name, size, sha256, tags_json, indexed_at, modified_at, expires_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            path, source_row["name"], int(source_row["size"]),
+                            source_row["sha256"], json.dumps(source_tags, ensure_ascii=False),
+                            indexed_at, source_row["modified_at"] or "", expires_at,
+                        ),
+                    )
+                    items_imported += 1
+                    continue
+
+                try:
+                    current_tags = _normalise_tags(json.loads(existing["tags_json"] or "[]"))
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    current_tags = []
+                merged_tags = _normalise_tags(current_tags + source_tags)
+                source_is_newer = str(source_row["modified_at"] or "") > str(existing["modified_at"] or "")
+                chosen = source_row if source_is_newer else existing
+                indexed_candidates = [
+                    value for value in (existing["indexed_at"], source_row["indexed_at"]) if value
+                ]
+                indexed_at = min(indexed_candidates) if indexed_candidates else _iso()
+                expires_at = (
+                    _expires_at(indexed_at, self.retention_days)
+                    if self.retention_days is not None
+                    else (existing["expires_at"] or source_row["expires_at"])
+                )
+                self._connection.execute(
+                    """
+                    UPDATE archive_items
+                    SET name=?, size=?, sha256=?, tags_json=?, indexed_at=?, modified_at=?, expires_at=?
+                    WHERE path=?
+                    """,
+                    (
+                        chosen["name"], int(chosen["size"]), chosen["sha256"],
+                        json.dumps(merged_tags, ensure_ascii=False), indexed_at,
+                        chosen["modified_at"] or "", expires_at, path,
+                    ),
+                )
+                items_imported += 1
+
+            # Import extracted text only when the merged file record still points
+            # to the exact revision from which that text was extracted.
+            for content_row in source_contents:
+                path = str(content_row["path"])
+                source_file_sha = source_file_sha_by_path.get(path)
+                destination_item = self._connection.execute(
+                    "SELECT sha256 FROM archive_items WHERE path=?", (path,)
+                ).fetchone()
+                if (
+                    destination_item is None
+                    or source_file_sha is None
+                    or destination_item["sha256"] != source_file_sha
+                ):
+                    continue
+                previous = self._connection.execute(
+                    "SELECT extracted_at FROM archive_content WHERE path=?", (path,)
+                ).fetchone()
+                if previous is not None and str(previous["extracted_at"] or "") >= str(content_row["extracted_at"] or ""):
+                    continue
+                self._connection.execute(
+                    """
+                    INSERT INTO archive_content
+                        (path, content_text, content_search, content_sha256, extracted_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(path) DO UPDATE SET
+                        content_text=excluded.content_text,
+                        content_search=excluded.content_search,
+                        content_sha256=excluded.content_sha256,
+                        extracted_at=excluded.extracted_at
+                    """,
+                    (
+                        path, content_row["content_text"], content_row["content_search"],
+                        content_row["content_sha256"], content_row["extracted_at"] or _iso(),
+                    ),
+                )
+                content_imported += 1
+
+            for event in source_events:
+                try:
+                    details = json.loads(event["details_json"] or "{}")
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    details = {"raw_details": str(event["details_json"] or "")[:2000]}
+                self._event(
+                    "legacy_import:" + str(event["event_type"])[:120],
+                    event["path"],
+                    {
+                        "source_database": str(source),
+                        "source_sequence": int(event["seq"]),
+                        "source_details": details,
+                    },
+                    str(event["created_at"] or _iso()),
+                )
+                events_imported += 1
+
+            self._connection.execute(
+                "INSERT INTO archive_settings(key, value) VALUES (?, ?)",
+                (
+                    marker_key,
+                    json.dumps(
+                        {
+                            "source": str(source),
+                            "items_imported": items_imported,
+                            "content_imported": content_imported,
+                            "events_imported": events_imported,
+                            "imported_at": _iso(),
+                        },
+                        ensure_ascii=False,
+                        sort_keys=True,
+                    ),
+                ),
+            )
+            self._event(
+                "legacy_archive_database_merged",
+                None,
+                {
+                    "source_database": str(source),
+                    "items_imported": items_imported,
+                    "content_imported": content_imported,
+                    "events_imported": events_imported,
+                },
+                _iso(),
+            )
+
+        return {
+            "status": "merged",
+            "items_imported": items_imported,
+            "content_imported": content_imported,
+            "events_imported": events_imported,
+            "source_database_preserved": True,
+        }
+
+
     def close(self):
         with self._lock:
             self._connection.close()
