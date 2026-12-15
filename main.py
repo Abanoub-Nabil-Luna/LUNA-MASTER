@@ -2,43 +2,14 @@ import atexit
 import sys, os, html, json, re, uuid, psutil, subprocess, asyncio, tempfile, threading, time
 from pathlib import Path
 
-# --- Early startup diagnostics (post-merge repair) ---
-# Catches unhandled startup exceptions before PyInstaller shows its dialog and
-# writes type/message/traceback (secrets scrubbed, size-capped) to
-# logs/startup_diagnostics.log so the isolated Windows smoke test retains real
-# failure evidence instead of only a dialog window title.
-def _luna_scrub(text):
-    import re as _re
-    text = str(text)
-    try:
-        from modules.foundation.secrets import scrub_text
-        return scrub_text(text)
-    except Exception:
-        pass
-    # Fallback الدفاعي عند فشل استيراد foundation أثناء انهيار إقلاع مبكر —
-    # الحماية يجب ألا تعتمد على أن الوحدات سليمة. (استثناء موثق لحارس
-    # المصدر الواحد في tests/test_architecture_guards.py)
-    for _pat in (
-        _re.compile(r'(sk-[A-Za-z0-9_\-]{10,})'),
-        _re.compile(r'(gsk_[A-Za-z0-9_\-]{10,})'),
-        _re.compile(r'(Bearer\s+[A-Za-z0-9_\-.=+/]{8,})'),
-        _re.compile(r'((?:api[_-]?key|token|password|secret)\s*[=:]\s*\S+)', _re.I),
-    ):
-        text = _pat.sub('[REDACTED]', text)
-    return text
-
+# --- Fail-closed startup diagnostics ---
+# Startup failures are recorded only by the shared path-safe, canonical-redaction
+# service. If that service cannot be imported or safely write, do not fall back
+# to a weaker local regex scrubber or persist potentially sensitive raw text.
 def _luna_early_excepthook(exc_type, exc_value, exc_tb):
     try:
-        import datetime as _dt
-        import traceback as _tb
-        _log_dir = Path(__file__).resolve().parent / 'logs'
-        _log_dir.mkdir(exist_ok=True)
-        _detail = ''.join(_tb.format_exception(exc_type, exc_value, exc_tb))[-8000:]
-        with open(_log_dir / 'startup_diagnostics.log', 'a', encoding='utf-8') as _f:
-            _f.write('[startup-unhandled] ' + _dt.datetime.now().isoformat()
-                     + ' type=' + exc_type.__module__ + '.' + exc_type.__name__ + '\n'
-                     + 'message=' + _luna_scrub(exc_value) + '\n'
-                     + _luna_scrub(_detail) + '\n')
+        from modules.foundation.startup_diagnostics import write_startup_diagnostic
+        write_startup_diagnostic(Path(__file__).parent, exc_type, exc_value, exc_tb)
     except Exception:
         pass
     sys.__excepthook__(exc_type, exc_value, exc_tb)
