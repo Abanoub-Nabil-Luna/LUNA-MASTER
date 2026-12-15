@@ -23,44 +23,54 @@ class ArchiveCenterError(ValueError):
 
 
 class ArchiveCenterController:
-    """Small UI controller; ArchiveIndex remains the only persistence owner."""
+    """UI adapter over GroupThirteenServices; every call keeps the feature gate."""
 
-    def __init__(self, archive_index: Any):
-        if archive_index is None or not callable(getattr(archive_index, "index_file", None)):
-            raise ArchiveCenterError("ArchiveIndex is required.")
-        self.index = archive_index
+    def __init__(self, archive_service: Any):
+        required = (
+            "archive_file", "list_archived", "archive_stats", "get_archived_item",
+            "update_archive_tags", "remove_archive_record", "find_archive_duplicates",
+            "archive_retention_days", "set_archive_retention", "preview_expired_archive",
+            "purge_expired_archive",
+        )
+        missing = [name for name in required if not callable(getattr(archive_service, name, None))]
+        if missing:
+            raise ArchiveCenterError("Archive service is incomplete: " + ", ".join(missing))
+        self.service = archive_service
 
     def add_file(self, path: str | Path, tags=()) -> dict:
-        return dict(self.index.index_file(path, tags=tags))
+        return dict(self.service.archive_file(path, tags=list(tags or [])))
 
     def list_items(self, query: str = "", tag: str | None = None) -> list[dict]:
-        return list(self.index.list_items(query=query, tag=tag, include_expired=True))
+        return list(self.service.list_archived(query=query, tag=tag))
 
     def stats(self) -> dict:
-        return dict(self.index.stats())
+        return dict(self.service.archive_stats())
+
+    def retention_days(self) -> int | None:
+        return self.service.archive_retention_days()
 
     def add_tag(self, path: str, tag: str) -> bool:
-        item = self.index.get_item(path)
+        item = self.service.get_archived_item(path)
         if not item or not str(tag or "").strip():
             return False
         tags = list(item.get("tags") or [])
         tags.append(str(tag).strip())
-        return bool(self.index.update_tags(path, tags))
+        return bool(self.service.update_archive_tags(path, tags))
 
     def remove_record(self, path: str) -> bool:
-        return bool(self.index.remove(path))
+        return bool(self.service.remove_archive_record(path))
 
     def duplicates(self) -> list[list[dict]]:
-        return list(self.index.find_duplicates())
+        return list(self.service.find_archive_duplicates())
 
     def set_retention(self, days: int | None) -> int:
-        return int(self.index.set_retention_policy(days))
+        return int(self.service.set_archive_retention(days))
 
     def preview_expired(self, now=None) -> dict:
-        return dict(self.index.purge_expired(now, dry_run=True))
+        return dict(self.service.preview_expired_archive(now=now))
 
     def purge_expired(self, *, confirmed: bool = False, now=None) -> dict:
-        return dict(self.index.purge_expired(now, dry_run=not confirmed))
+        return dict(self.service.purge_expired_archive(dry_run=not confirmed, now=now))
 
 
 class ArchiveCenterDialog(QDialog):
@@ -113,7 +123,7 @@ class ArchiveCenterDialog(QDialog):
         self.retention_days = QSpinBox(self)
         self.retention_days.setRange(1, 36500)
         self.keep_forever = QCheckBox("بدون انتهاء")
-        current_retention = getattr(self.controller.index, "retention_days", None)
+        current_retention = self.controller.retention_days()
         if current_retention is None:
             self.keep_forever.setChecked(True)
             self.retention_days.setValue(365)
@@ -177,6 +187,14 @@ class ArchiveCenterDialog(QDialog):
     def add_files(self) -> None:
         paths, _ = QFileDialog.getOpenFileNames(self, "إضافة ملفات إلى الأرشيف")
         if not paths:
+            return
+        answer = QMessageBox.question(
+            self, "تأكيد أرشفة الملفات",
+            f"سيُحسب SHA-256 للملفات المحددة وسيُحفظ الاسم والمسار والحجم والوسوم في قاعدة VEIO المحلية. "
+            f"لن يُنسخ أي محتوى أو يُرفع إلى الإنترنت. أرشفة {len(paths)} ملفًا؟",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
             return
         added, errors = 0, []
         for path in paths:
@@ -274,8 +292,8 @@ class ArchiveCenterDialog(QDialog):
             self.refresh()
 
 
-def show_archive_center(archive_index: Any, parent=None) -> int:
-    dialog = ArchiveCenterDialog(ArchiveCenterController(archive_index), parent=parent)
+def show_archive_center(archive_service: Any, parent=None) -> int:
+    dialog = ArchiveCenterDialog(ArchiveCenterController(archive_service), parent=parent)
     return dialog.exec()
 
 

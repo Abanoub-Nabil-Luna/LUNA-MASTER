@@ -56,6 +56,7 @@ jobs:
             tests/test_outbound_guard.py \
             tests/test_loky_archive_index.py \
             tests/test_group_thirteen.py \
+            tests/test_archive_center.py \
             tests/test_smart_archive_page_contract.py \
             --cov=modules --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=0

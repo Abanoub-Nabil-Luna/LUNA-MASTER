@@ -6459,6 +6459,7 @@ SOCIAL_TICK.timeout.connect(social_tick)
 SOCIAL_TICK.start()
 QTimer.singleShot(4000, lambda: social_tick(first_open=True))
 LINK.autostart()
+app.aboutToQuit.connect(GROUP_THIRTEEN.close)
 app.aboutToQuit.connect(lambda: LINK.stop(remember=False))
 app.aboutToQuit.connect(lambda: PARTIAL_FEATURES._save())
 
@@ -6853,29 +6854,6 @@ files_actions.addWidget(files_archive_button); files_actions.addWidget(files_arc
 files_card_layout.addLayout(files_actions)
 files_feedback = QLabel(''); files_feedback.setObjectName('workspaceCardHint'); files_card_layout.addWidget(files_feedback)
 
-_ARCHIVE_INDEX = None
-
-def _close_archive_index():
-    global _ARCHIVE_INDEX
-    if _ARCHIVE_INDEX is not None:
-        try:
-            _ARCHIVE_INDEX.close()
-        except Exception:
-            pass
-        _ARCHIVE_INDEX = None
-
-
-def _get_archive_index():
-    """Open the local archive ledger lazily; it stores metadata only, never file bytes."""
-    global _ARCHIVE_INDEX
-    if _ARCHIVE_INDEX is None:
-        from loky_archive_index import ArchiveIndex
-        database = BASE_DIR / 'lok_data' / 'archive' / 'archive.sqlite3'
-        _ARCHIVE_INDEX = ArchiveIndex(database)
-        app.aboutToQuit.connect(_close_archive_index)
-    return _ARCHIVE_INDEX
-
-
 def archive_selected_file():
     item = files_list.currentItem()
     if item is None:
@@ -6884,27 +6862,27 @@ def archive_selected_file():
     path = str(item.data(Qt.UserRole) or '')
     answer = QMessageBox.question(
         window, 'أرشفة ملف محليًا',
-        'سيُحفظ اسم الملف ومساره وحجمه وبصمة SHA-256 والوسوم في قاعدة محلية. '
+        'سيُحفظ اسم الملف ومساره وحجمه وبصمة SHA-256 والوسوم في قاعدة الأرشيف المحلية المشتركة. '
         'لن يُنسخ الملف أو يُنقل أو يُرفع إلى الإنترنت. هل تريد المتابعة؟',
         QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
     if answer != QMessageBox.Yes:
         return
     try:
-        result = _get_archive_index().index_file(path, tags=['مرفقات'])
+        result = GROUP_THIRTEEN.archive_file(path, tags=['مرفقات'])
         if result.get('status') == 'ok':
             files_feedback.setText('تمت أرشفة بيانات الملف محليًا؛ الملف الأصلي لم يتغير.')
         else:
             files_feedback.setText('تعذرت الأرشفة: ' + str(result.get('status', 'خطأ غير معروف')))
     except Exception as error:
-        files_feedback.setText('تعذرت الأرشفة: ' + type(error).__name__)
+        files_feedback.setText('تعذرت الأرشفة: ' + str(error)[:200])
 
 
 def open_archive_center():
     try:
         from modules.ui.archive_center import show_archive_center
-        show_archive_center(_get_archive_index(), parent=window)
+        show_archive_center(GROUP_THIRTEEN, parent=window)
     except Exception as error:
-        QMessageBox.warning(window, 'الأرشيف الذكي', 'تعذر فتح الأرشيف: ' + type(error).__name__)
+        QMessageBox.warning(window, 'الأرشيف الذكي', 'تعذر فتح الأرشيف: ' + str(error)[:200])
 
 def refresh_files_page():
     files_list.clear()

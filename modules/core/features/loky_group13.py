@@ -141,6 +141,12 @@ class GroupThirteenServices:
         self._require('smart_archive')
         return dict(self._archive.stats())
 
+    def get_archived_item(self, path: str | Path) -> dict[str, Any] | None:
+        """Return one archive metadata row through the same feature permission gate."""
+        self._require('smart_archive')
+        item = self._archive.get_item(path)
+        return dict(item) if item is not None else None
+
     def hash_file_sha256(self, path: str | Path) -> str:
         self._require('smart_archive')
         target = Path(path)

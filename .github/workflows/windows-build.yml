@@ -173,6 +173,8 @@ jobs:
           modules/ui/smart_archive_page.py
           tests/test_smart_archive_page_contract.py
           tests/test_group_thirteen.py
+          modules/ui/archive_center.py
+          tests/test_archive_center.py
           modules/core/loky_mode_router.py
           tests/test_loky_mode_router.py
           tests/test_loky_automatic_mode_integration.py
