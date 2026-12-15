@@ -1433,7 +1433,7 @@ class LUNABrowserAgent:
                 "name": "browser_list_tabs",
                 "description": TOOL_DESCRIPTIONS["browser_list_tabs"],
                 "params": {},
-                "risk": "read",
+                "risk": "costly",
                 "always_confirm": True,
                 "permission": "browser",
                 "fn": lambda _a: safe_call(self.list_tabs),
@@ -1469,7 +1469,7 @@ class LUNABrowserAgent:
                 "name": "browser_scroll",
                 "description": TOOL_DESCRIPTIONS["browser_scroll"],
                 "params": {"direction": "up or down", "pixels": "1-3000"},
-                "risk": "read",
+                "risk": "costly",
                 "always_confirm": True,
                 "permission": "browser",
                 "fn": lambda a: safe_call(lambda: self.scroll_page(

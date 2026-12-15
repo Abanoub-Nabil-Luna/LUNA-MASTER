@@ -400,12 +400,13 @@ class ArtifactWorkspaceStore:
         }
 
 
-_SANITIZE_TAG_RE = re.compile(r"<\s*(script|iframe|object|embed|link|meta)\b[^>]*>.*?<\s*/\s*\1\s*>",
+_SANITIZE_TAG_RE = re.compile(r"<\s*(script|iframe|object|embed|link|meta|base|form)\b[^>]*>.*?<\s*/\s*\1\s*>",
                               re.IGNORECASE | re.DOTALL)
-_SANITIZE_OPEN_TAG_RE = re.compile(r"<\s*(script|iframe|object|embed|link|meta)\b[^>]*/?\s*>",
+_SANITIZE_OPEN_TAG_RE = re.compile(r"<\s*(script|iframe|object|embed|link|meta|base|form)\b[^>]*/?\s*>",
                                    re.IGNORECASE)
 _SANITIZE_EVENT_ATTR_RE = re.compile(r"\son[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", re.IGNORECASE)
-_SANITIZE_JS_URL_RE = re.compile(r"(href|src)\s*=\s*(\"|')?\s*javascript:[^\"'>\s]*", re.IGNORECASE)
+_SANITIZE_JS_URL_RE = re.compile(r"(href|src)\s*=\s*(\"|')?\s*(javascript|vbscript|data:text/html)[^\"'>\s]*",
+                                 re.IGNORECASE)
 
 
 def sanitize_preview(content: str, kind: str) -> str:

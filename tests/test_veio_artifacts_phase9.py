@@ -161,3 +161,10 @@ def test_agent_preview_tool_returns_sanitized_content(tmp_path):
     assert 'evil' not in data['preview_html']
     assert 'محتوى' in data['preview_html']
     assert data['kind'] == 'html' and data['version'] == 1
+
+
+def test_sanitize_strips_base_form_and_data_html_urls():
+    dirty = '<base href="https://evil.com"><form action="steal"></form><a href="data:text/html,<script>evil()</script>">رابط</a>'
+    clean = sanitize_preview(dirty, 'html')
+    assert '<base' not in clean and '<form' not in clean
+    assert 'data:text/html' not in clean and 'evil' not in clean.lower()
