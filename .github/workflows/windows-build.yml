@@ -226,6 +226,7 @@ jobs:
           modules/avatar3d/tools/blender/inspect-metaperson-fbx.py
           tests/test_metaperson_fbx_intake.py
           modules/avatar3d/tools/blender/prepare-metaperson-workcopy.py
+          scripts/windows_ui_smoke.py
           tests/test_metaperson_workcopy.py
 
       - name: Bandit Python security report (non-blocking)
@@ -253,6 +254,23 @@ jobs:
         run: |
           python -m pytest -q --junitxml=pytest-results.xml 2>&1 | Tee-Object -FilePath pytest-output.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Native Qt UI smoke — Projects, Chat and Windows glass
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "windows"
+          python scripts/windows_ui_smoke.py --output artifacts/windows-ui-smoke
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload native Windows UI screenshots and report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: VEIO-Windows-UI-Smoke
+          path: artifacts/windows-ui-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload security diagnostics (non-blocking)
         if: always()
