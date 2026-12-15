@@ -94,12 +94,37 @@ def test_system_theme_name_falls_back_without_qt():
 
 
 def test_motion_helpers_respect_reduced_motion(monkeypatch):
-    from luna_design.motion import attach_depth, fade_in, slide_fade_in
+    from luna_design.motion import attach_depth, fade_in, motion_allowed, slide_fade_in
     monkeypatch.setenv('VEIO_REDUCE_MOTION', '1')
     widget = object()
+    assert motion_allowed() is False
     assert attach_depth(widget) is False
     assert fade_in(widget) is None
     assert slide_fade_in(widget) is None
+
+
+@pytest.mark.parametrize('value', ['1', 'true', 'TRUE', 'yes', 'on', 'enabled'])
+def test_reduced_motion_accepts_common_truthy_values(monkeypatch, value):
+    from luna_design.motion import motion_allowed
+
+    monkeypatch.setenv('VEIO_REDUCE_MOTION', value)
+    assert motion_allowed() is False
+
+
+def test_reduced_motion_falls_back_to_legacy_luna_preference(monkeypatch):
+    from luna_design.motion import motion_allowed
+
+    monkeypatch.delenv('VEIO_REDUCE_MOTION', raising=False)
+    monkeypatch.setenv('LUNA_REDUCE_MOTION', 'yes')
+    assert motion_allowed() is False
+
+
+def test_veio_motion_preference_overrides_legacy_luna_value(monkeypatch):
+    from luna_design.motion import motion_allowed
+
+    monkeypatch.setenv('LUNA_REDUCE_MOTION', '1')
+    monkeypatch.setenv('VEIO_REDUCE_MOTION', 'false')
+    assert motion_allowed() is True
 
 def test_mix_hex_and_readable_text():
     assert mix_hex('#000000', '#ffffff', 0.5) == '#808080'
