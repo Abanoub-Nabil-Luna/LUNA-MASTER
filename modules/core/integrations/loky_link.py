@@ -123,6 +123,7 @@ _PC_LOCK_ACTIONS = (INPUT_ACTIONS | DANGEROUS_ACTIONS | {
     'open_app', 'open_url', 'cancel_power', 'put_file', 'kill_process', 'clip_set',
     'macro_run', 'macro_save', 'macro_delete',
 })
+_PC_LOCK_TTL_SECONDS = 300.0
 
 
 class LinkManager:
@@ -495,7 +496,8 @@ class LinkManager:
             owner = "pc-remote-" + secrets.token_hex(8)
             try:
                 with self._control_lock.session(
-                    owner, timeout=self._control_lock_timeout
+                    owner, timeout=self._control_lock_timeout,
+                    ttl=_PC_LOCK_TTL_SECONDS,
                 ):
                     return execute()
             except TimeoutError:
