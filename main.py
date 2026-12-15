@@ -1841,7 +1841,7 @@ def _create_project_from_sidebar():
     )
     if not accepted:
         return
-    description = f"إنشاء مشروع محلي باسم {name.strip()}"
+    description = f"إنشاء مشروع محلي باسم {name.strip()} وربطه بالمحادثة الحالية"
     if not _authorize_project_metadata_write(description):
         return
     try:
