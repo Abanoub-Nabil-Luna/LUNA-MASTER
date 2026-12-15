@@ -36,7 +36,8 @@ REQUIRED = ('AGENT_JOBS', 'ARTIFACTS', 'AgentJobError', 'BASE_DIR', 'CAPABILITIE
             '_luna_gate', '_search_user_files', 'active_session',
             'central_permission_description', 'ev_avatar',
             'math_tool_spec', 'proactive', 'save_memory',
-            'LIFE_OS', 'PERSONAL_COACH', 'SCENARIO_LAB', 'FINANCE_VAULT')
+            'LIFE_OS', 'PERSONAL_COACH', 'SCENARIO_LAB', 'FINANCE_VAULT',
+            'IDEA_LAB', 'TIME_LEDGER', 'TIME_DAY_PLAN', 'TIME_SUGGEST')
 _bound: dict = {}
 
 # أسماء الموديل المربوطة (تُقرأ داخل أجسام الدوال وقت التنفيذ فقط)
@@ -69,6 +70,10 @@ LIFE_OS = None
 PERSONAL_COACH = None
 SCENARIO_LAB = None
 FINANCE_VAULT = None
+IDEA_LAB = None
+TIME_LEDGER = None
+TIME_DAY_PLAN = None
+TIME_SUGGEST = None
 
 # Lazy per-session browser registry; progress storage remains shared course metadata.
 _LUNA_BROWSER_SESSIONS = None
@@ -301,6 +306,83 @@ def _build_agent_tools(privacy_local):
                  {'month': 'YYYY-MM'}, lambda a: _domain_call('finance_vault', FINANCE_VAULT.report_text, str(a.get('month', ''))),
                  risk='read', always_confirm=True, permission='privacy_read'),
         ])
+    # Creative ideation and time planning build on the existing local modules.
+    if IDEA_LAB is not None:
+        tools.extend([
+            Tool('idea_lab_generate', 'Generate a bounded set of local idea prompts using six explicit creativity strategies. This does not claim that a model was called.',
+                 {'topic': 'topic or problem, up to 200 characters',
+                  'strategies': 'optional list of strategy names: inversion, combination, scaling, transfer, elimination, perspective',
+                  'per_strategy': 'optional integer 1-10, defaults to 2'},
+                 lambda a: _domain_call('idea_lab', IDEA_LAB.generate, str(a.get('topic', '')),
+                                        strategies=a.get('strategies'), per_strategy=a.get('per_strategy', 2)),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('idea_lab_list', 'List saved idea records, optionally filtered by topic, strategy, or status.',
+                 {'topic': 'optional exact topic', 'strategy': 'optional strategy key', 'status': 'raw, selected, or rejected'},
+                 lambda a: _json(IDEA_LAB.list_ideas(topic=a.get('topic'), strategy=a.get('strategy'), status=a.get('status'))),
+                 risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('idea_lab_record', 'Save one user-approved idea into the local idea notebook.',
+                 {'topic': 'topic', 'strategy': 'strategy key', 'text': 'idea text'},
+                 lambda a: _domain_call('idea_lab', IDEA_LAB.record, str(a.get('topic', '')),
+                                        str(a.get('strategy', '')), str(a.get('text', ''))),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('idea_lab_decide', 'Mark one saved idea raw, selected, or rejected.',
+                 {'idea_id': 'exact numeric idea id', 'decision': 'raw, selected, or rejected'},
+                 lambda a: _domain_call('idea_lab', IDEA_LAB.decide, a.get('idea_id'), str(a.get('decision', ''))),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('idea_lab_stats', 'Read counts of saved ideas and their strategy/source distribution.',
+                 {}, lambda a: _json(IDEA_LAB.stats()), risk='read', always_confirm=True, permission='privacy_read'),
+        ])
+
+    if TIME_LEDGER is not None and TIME_DAY_PLAN is not None and TIME_SUGGEST is not None:
+        def _time_today_tasks():
+            rows = []
+            try:
+                source_tasks = LOK.load_tasks()
+            except Exception:
+                source_tasks = []
+            for item in source_tasks if isinstance(source_tasks, list) else []:
+                if not isinstance(item, dict):
+                    continue
+                rows.append({
+                    "content": str(item.get("title") or item.get("content") or "").strip(),
+                    "due": item.get("due") or item.get("due_at") or item.get("deadline"),
+                    "done": bool(item.get("done", False)),
+                })
+            return rows
+
+        def _time_plan(args):
+            return _json(TIME_DAY_PLAN(
+                datetime.now().astimezone(),
+                _time_today_tasks(),
+                focus_minutes=args.get("focus_minutes", 50),
+                max_blocks=args.get("max_blocks", 4),
+            ))
+
+        def _time_suggestion(args):
+            report = TIME_LEDGER.weekly_report(now=datetime.now().astimezone())
+            return _json(TIME_SUGGEST(
+                now=datetime.now().astimezone(),
+                weekly_minutes=report["total_minutes"],
+            ))
+
+        tools.extend([
+            Tool('time_plan_today', 'Build a transparent focus-block plan from VEIO\'s existing unfinished task list. Does not mark tasks done or change their due dates.',
+                 {'focus_minutes': 'optional integer 20-120, defaults to 50',
+                  'max_blocks': 'optional integer 1-8, defaults to 4'},
+                 _time_plan, risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('time_log_focus', 'Record a real completed focus session in the local time ledger. Never invent elapsed time.',
+                 {'minutes': 'completed whole minutes 1-1440', 'label': 'optional session label'},
+                 lambda a: _domain_call('time_ledger', TIME_LEDGER.add_session,
+                                        a.get('minutes'), str(a.get('label', 'تركيز')),
+                                        when=datetime.now().astimezone()),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('time_weekly_report', 'Read the local focus-session totals for the last seven days.',
+                 {}, lambda a: TIME_LEDGER.report_text(now=datetime.now().astimezone()),
+                 risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('time_focus_suggestion', 'Suggest a focus-block length from the recorded weekly focus minutes; no sessions are invented.',
+                 {}, _time_suggestion, risk='read', always_confirm=True, permission='privacy_read'),
+        ])
+
     # Project/Artifact workspaces are persisted locally and exposed only through
     # operation-bound FS/Privacy approvals. Missing stores disable these tools.
     tools.extend(build_workspace_tools(
