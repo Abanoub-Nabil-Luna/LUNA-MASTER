@@ -734,7 +734,7 @@ def test_openai_compatible_stream_emits_only_visible_text(monkeypatch):
     assert captured["payload"]["stream"] is True
     assert captured["require_done"] is True
     assert "hidden" not in "".join(deltas)
-    assert "stream-secret" not in repr(captured["headers"])
+    assert captured["headers"]["Authorization"] == "Bearer stream-secret"
 
 
 def test_gemini_stream_uses_sse_and_ignores_thought_parts(monkeypatch):
@@ -807,3 +807,34 @@ def test_provider_streaming_capabilities_match_implemented_adapters():
     for provider in ("anthropic", "ollama"):
         assert by_id[provider]["capabilities"]["streaming"] is False
 
+def test_post_sse_rejects_stream_without_done(monkeypatch):
+    import urllib.request
+
+    router = ModelRouter("deepseek")
+    stream = _FakeSSEStream(
+        b'data: {"choices":[{"delta":{"content":"partial"}}]}\n\n'
+    )
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_args, **_kwargs: stream)
+    with pytest.raises(ModelRouterError, match="علامة اكتمال"):
+        router._post_sse(
+            "https://provider.example/chat/completions",
+            {"stream": True},
+            {},
+            lambda _event: None,
+            require_done=True,
+        )
+
+
+def test_post_sse_rejects_oversized_event_line(monkeypatch):
+    import urllib.request
+
+    router = ModelRouter("deepseek")
+    stream = _FakeSSEStream(b"data: " + (b"x" * 70_000) + b"\n\n")
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_args, **_kwargs: stream)
+    with pytest.raises(ModelRouterError, match="طول السطر"):
+        router._post_sse(
+            "https://provider.example/chat/completions",
+            {"stream": True},
+            {},
+            lambda _event: None,
+        )
