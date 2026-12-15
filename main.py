@@ -2186,6 +2186,25 @@ def _open_artifacts_dialog():
 
 artifacts_button.clicked.connect(_open_artifacts_dialog)
 
+# القائمة الجانبية الكاملة (المرحلة 15): اختصارات فوق الصفحات الموجودة فعلًا
+# في pages — بلا صفحات وهمية أو أقسام غير متصلة.
+for _nav_label, _nav_page in (
+    ('🏠  الرئيسية', 'chat_page'),
+    ('🤖  الوكلاء', 'agent_page'),
+    ('🧠  الذاكرة', 'memory_page'),
+    ('📁  الملفات', 'files_page'),
+    ('📚  الدراسة والبحث', 'study_page'),
+    ('⚙️  الإعدادات', 'settings_page'),
+):
+    _nav_button = QPushButton(_nav_label)
+    _nav_button.setObjectName('sideAction')
+    _nav_button.setCursor(Qt.PointingHandCursor)
+    _nav_button.clicked.connect(
+        lambda _checked=False, _page=_nav_page: pages.setCurrentWidget(globals()[_page])
+        if _page in globals() else None)
+    side_layout.addWidget(_nav_button)
+
+
 
 # ---- منطقة المحادثة: عمود واحد في المنتصف بعرض أقصى ثابت ----
 main_chat = QWidget(); main_layout = QHBoxLayout(main_chat)
