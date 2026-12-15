@@ -79,6 +79,11 @@ def test_google_workspace_uses_static_oauth_client_and_non_elicitation_readonly_
         assert "GOOGLE_CLIENT_SECRET_ENV" in item
 
 
+def test_google_calendar_mcp_name_does_not_shadow_the_existing_calendar_adapter():
+    item = _block(APPS, '"id": "google_calendar"', '"id": "google_docs"')
+    assert '"mcp_name": "google_calendar_mcp"' in item
+
+
 def test_slack_is_not_falsely_treated_as_dynamic_client_registration():
     item = _block(APPS, '"id": "slack"', '"id": "notion"')
     assert '"kind": "oauth_registered"' in item
