@@ -3,7 +3,11 @@ from loky_error_log import ErrorLog
 
 def test_error_log_scrubs_common_api_key_patterns(tmp_path):
     logger = ErrorLog(tmp_path)
-    path = logger.record('image-provider', 'request failed api_key=super-secret-token sk-abcdefghijklmnopqrstuv AIza12345678901234567890123456789012')
+    sample = (
+        'request failed api_key=super-secret-token '
+        'sk-abcdefghijklmnopqrstuv AIza12345678901234567890123456789012'
+    )
+    path = logger.record('image-provider', sample)
     text = path.read_text(encoding='utf-8')
     assert 'super-secret-token' not in text
     assert 'sk-abcdefghijklmnopqrstuv' not in text
@@ -44,7 +48,7 @@ def test_error_log_tail_scrubs_legacy_entries(tmp_path):
     logger.path.parent.mkdir(parents=True, exist_ok=True)
     legacy_secret = "ghp_abcdefghijklmnopqrstuvwxyz123456"
     logger.path.write_text(
-        "[legacy] leaked historical token " + legacy_secret + "\\n",
+        "[legacy] leaked historical token " + legacy_secret + "\n",
         encoding="utf-8",
     )
 
