@@ -19,16 +19,21 @@
 from __future__ import annotations
 
 import json
+import math
+import os
+import tempfile
 import threading
 import time
 from pathlib import Path
 
 from modules.foundation.events import EventBus
+from modules.foundation.path_safety import has_reparse_component, path_lock
 
 MAX_TASKS = 300
 MAX_TASK_HISTORY = 30
 MAX_APPROVALS = 200
 MAX_DECISIONS = 200
+MAX_TASK_BOARD_FILE_BYTES = 2 * 1024 * 1024
 
 # تسميات عرض مشتقة من مفردات foundation.tasks (orchestrator + task runner)
 # — لا قاموس حالة مواز: مجرد تجميع للعرض.
@@ -74,6 +79,7 @@ class TaskBoard:
         self._approvals: dict[str, dict] = {}
         self._decisions: list[dict] = []
         self.last_brief: dict = {}
+        self._load()
         self._unsubs = [
             self._bus.subscribe('durable.task_updated', self._on_task_state),
             self._bus.subscribe('task.created', self._on_task_created),
@@ -87,7 +93,6 @@ class TaskBoard:
             self._bus.subscribe('proactive.decision', self._on_decision),
             self._bus.subscribe('proactive.brief_ready', self._on_brief),
         ]
-        self._load()
 
     def close(self) -> None:
         """إلغاء كل الاشتراكات — اللوحة تُصفّى بلا مساس بحالة الخدمات."""
@@ -232,71 +237,185 @@ class TaskBoard:
                 bucket = bucket_of(task['state'])
                 counts[bucket] = counts.get(bucket, 0) + 1
             return {
-                'tasks': [dict(task) for task in tasks[:MAX_TASKS]],
-                'pending_approvals': sorted(
-                    self._approvals.values(), key=lambda a: a['requested_at']),
-                'decisions': list(reversed(self._decisions[-MAX_DECISIONS:])),
+                'tasks': [
+                    {**task, 'history': [dict(item) for item in task.get('history', [])]}
+                    for task in tasks[:MAX_TASKS]
+                ],
+                'pending_approvals': [
+                    dict(row) for row in sorted(
+                        self._approvals.values(), key=lambda a: a['requested_at'])
+                ],
+                'decisions': [
+                    dict(row) for row in reversed(self._decisions[-MAX_DECISIONS:])
+                ],
                 'last_brief': dict(self.last_brief),
                 'counts': counts,
             }
 
     # --- الاستمرارية ---------------------------------------------------------------
+
     def _save(self) -> None:
         if self.store_path is None:
             return
+        temporary = None
         try:
-            self.store_path.parent.mkdir(parents=True, exist_ok=True)
-            with self._lock:
-                payload = {'tasks': list(self._tasks.values()),
-                           'approvals': list(self._approvals.values()),
-                           'decisions': list(self._decisions),
-                           'last_brief': self.last_brief}
-            self.store_path.write_text(
-                json.dumps(payload, ensure_ascii=False), encoding='utf-8')
-        except (OSError, TypeError, ValueError):
-            pass  # فشل التخزين لا يفسد الحالة في الذاكرة — اللقطة تبقى صادقة
+            # Lock order is always board lock -> shared path lock. Event handlers
+            # may call _save while already holding the re-entrant board lock.
+            with self._lock, path_lock(self.store_path):
+                if has_reparse_component(self.store_path):
+                    raise TaskBoardError("task board storage path contains a redirected component")
+                self.store_path.parent.mkdir(parents=True, exist_ok=True)
+                if has_reparse_component(self.store_path) or has_reparse_component(self.store_path.parent):
+                    raise TaskBoardError("task board storage parent contains a redirected component")
+                payload = {
+                    'tasks': list(self._tasks.values()),
+                    'approvals': list(self._approvals.values()),
+                    'decisions': list(self._decisions),
+                    'last_brief': self.last_brief,
+                }
+                encoded = json.dumps(
+                    payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+                ).encode("utf-8")
+                if len(encoded) > MAX_TASK_BOARD_FILE_BYTES:
+                    raise TaskBoardError("task board snapshot exceeds the 2 MiB limit")
+                fd, temporary_name = tempfile.mkstemp(
+                    prefix=f".{self.store_path.name}.", suffix=".tmp",
+                    dir=str(self.store_path.parent)
+                )
+                temporary = Path(temporary_name)
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(encoded)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                if has_reparse_component(temporary) or has_reparse_component(self.store_path):
+                    raise TaskBoardError("task board destination changed while saving")
+                os.replace(temporary, self.store_path)
+                temporary = None
+                if os.name == "posix":
+                    try:
+                        directory_fd = os.open(
+                            self.store_path.parent,
+                            os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                        )
+                        try:
+                            os.fsync(directory_fd)
+                        finally:
+                            os.close(directory_fd)
+                    except OSError:
+                        pass
+        except (OSError, TypeError, ValueError, OverflowError):
+            # A failed mirror write must never stop event processing. Atomic
+            # replacement preserves the last complete snapshot on disk.
+            pass
+        finally:
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def _load(self) -> None:
-        if self.store_path is None or not self.store_path.is_file():
+        if self.store_path is None:
             return
         try:
-            data = json.loads(self.store_path.read_text(encoding='utf-8'))
-        except (OSError, ValueError):
+            with path_lock(self.store_path):
+                if has_reparse_component(self.store_path):
+                    raise TaskBoardError("task board storage path contains a redirected component")
+                if not self.store_path.exists():
+                    return
+                if not self.store_path.is_file():
+                    raise TaskBoardError("task board storage path is not a regular file")
+                if self.store_path.stat().st_size > MAX_TASK_BOARD_FILE_BYTES:
+                    raise TaskBoardError("task board snapshot exceeds the 2 MiB limit")
+                with self.store_path.open("rb") as stream:
+                    raw = stream.read(MAX_TASK_BOARD_FILE_BYTES + 1)
+                if len(raw) > MAX_TASK_BOARD_FILE_BYTES:
+                    raise TaskBoardError("task board snapshot exceeds the 2 MiB limit")
+                if has_reparse_component(self.store_path):
+                    raise TaskBoardError("task board storage path changed while reading")
+            data = json.loads(raw.decode("utf-8"))
+        except TaskBoardError:
+            raise
+        except (OSError, UnicodeError, ValueError, TypeError, RecursionError):
             return
-        if not isinstance(data, dict):
+        if type(data) is not dict:
             return
+
+        loaded_tasks: dict[str, dict] = {}
+        tasks = data.get('tasks')
+        if type(tasks) is list:
+            for row in tasks[-MAX_TASKS:]:
+                if type(row) is not dict:
+                    continue
+                task_id = row.get('task_id')
+                if type(task_id) is not str or not task_id.strip():
+                    continue
+                progress = row.get('progress', 0.0)
+                try:
+                    progress_value = float(progress) if type(progress) in (int, float) else 0.0
+                except (OverflowError, ValueError):
+                    progress_value = 0.0
+                if not math.isfinite(progress_value):
+                    progress_value = 0.0
+                history = row.get('history')
+                if type(history) is not list:
+                    history = []
+                clean_history = []
+                for item in history[-MAX_TASK_HISTORY:]:
+                    if type(item) is dict and type(item.get('state')) is str and type(item.get('at')) is str:
+                        clean_history.append({'state': item['state'][:40], 'at': item['at'][:80]})
+                key = task_id.strip()[:120]
+                loaded_tasks[key] = {
+                    'task_id': key,
+                    'goal': row.get('goal', '')[:300] if type(row.get('goal', '')) is str else '',
+                    'state': row.get('state', '')[:40] if type(row.get('state', '')) is str else '',
+                    'error': row.get('error', '')[:300] if type(row.get('error', '')) is str else '',
+                    'progress': max(0.0, min(1.0, progress_value)),
+                    'created_at': row.get('created_at', '')[:80] if type(row.get('created_at', '')) is str else '',
+                    'updated_at': row.get('updated_at', '')[:80] if type(row.get('updated_at', '')) is str else '',
+                    'history': clean_history,
+                }
+
+        loaded_approvals: dict[str, dict] = {}
+        approvals = data.get('approvals')
+        if type(approvals) is list:
+            for row in approvals[-MAX_APPROVALS:]:
+                if type(row) is not dict:
+                    continue
+                request_id = row.get('request_id')
+                if type(request_id) is not str or not request_id.strip():
+                    continue
+                key = request_id.strip()[:120]
+                action = row.get('action', '')
+                requested_at = row.get('requested_at', '')
+                loaded_approvals[key] = {
+                    'request_id': key,
+                    'action': action[:300] if type(action) is str else '',
+                    'requested_at': requested_at[:80] if type(requested_at) is str else '',
+                    'status': 'pending',
+                }
+
+        loaded_decisions = []
+        decisions = data.get('decisions')
+        if type(decisions) is list:
+            for item in decisions[-MAX_DECISIONS:]:
+                if type(item) is dict:
+                    event_key, decision, at = item.get('event_key'), item.get('decision'), item.get('at')
+                    if all(type(value) is str for value in (event_key, decision, at)):
+                        loaded_decisions.append({
+                            'event_key': event_key[:200], 'decision': decision[:20], 'at': at[:80]
+                        })
+
+        brief = data.get('last_brief')
+        loaded_brief = {}
+        if type(brief) is dict:
+            brief_id, at = brief.get('brief_id', ''), brief.get('at', '')
+            if type(brief_id) is str and type(at) is str:
+                loaded_brief = {'brief_id': brief_id[:120], 'at': at[:80]}
+
         with self._lock:
-            tasks = data.get('tasks')
-            if isinstance(tasks, list):
-                for row in tasks[:MAX_TASKS]:
-                    if not isinstance(row, dict) or not str(row.get('task_id', '')):
-                        continue
-                    progress = row.get('progress')
-                    self._tasks[str(row['task_id'])[:120]] = {
-                        'task_id': str(row['task_id'])[:120],
-                        'goal': str(row.get('goal', ''))[:300],
-                        'state': str(row.get('state', ''))[:40],
-                        'error': str(row.get('error', ''))[:300],
-                        'progress': progress if isinstance(progress, (int, float)) else 0.0,
-                        'created_at': str(row.get('created_at', ''))[:80],
-                        'updated_at': str(row.get('updated_at', ''))[:80],
-                        'history': [h for h in (row.get('history') or [])
-                                    [:MAX_TASK_HISTORY] if isinstance(h, dict)],
-                    }
-            approvals = data.get('approvals')
-            if isinstance(approvals, list):
-                for row in approvals[:MAX_APPROVALS]:
-                    if not isinstance(row, dict) or not str(row.get('request_id', '')):
-                        continue
-                    self._approvals[str(row['request_id'])[:120]] = {
-                        'request_id': str(row['request_id'])[:120],
-                        'action': str(row.get('action', ''))[:300],
-                        'requested_at': str(row.get('requested_at', ''))[:80],
-                        'status': 'pending'}
-            decisions = data.get('decisions')
-            if isinstance(decisions, list):
-                self._decisions = [d for d in decisions[-MAX_DECISIONS:]
-                                   if isinstance(d, dict)]
-            brief = data.get('last_brief')
-            if isinstance(brief, dict):
-                self.last_brief = brief
+            self._tasks = loaded_tasks
+            self._approvals = loaded_approvals
+            self._decisions = loaded_decisions
+            self.last_brief = loaded_brief
+

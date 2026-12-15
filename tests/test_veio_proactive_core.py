@@ -2,7 +2,11 @@
 """اختبارات Proactive Core الدفعة 1: استقبال الأحداث + القاضي + السياسة + البريف."""
 from __future__ import annotations
 
+import json
+
 from datetime import datetime, timezone
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -14,6 +18,7 @@ from modules.core.veio_proactive_v2 import (DECISIONS, NotificationBudget,
                                             build_daily_brief)
 from modules.integration.veio_event_intake import (EventIntake, IntakeError,
                                                    normalize_external_event)
+import modules.integration.veio_event_intake as event_intake_module
 
 
 def _event(source='gmail', kind='message.received', text='رسالة جديدة',
@@ -204,3 +209,105 @@ def test_daily_brief_scrubs_secret_like_text():
 
 def test_scrub_import_matches_foundation():
     assert scrub_text('abc') == 'abc'
+
+
+def test_intake_refreshes_dedupe_index_between_instances(tmp_path):
+    store = tmp_path / "seen.json"
+    bus_a, bus_b = EventBus(), EventBus()
+    published_a, published_b = [], []
+    bus_a.subscribe("integration.event_received", lambda event: published_a.append(event.payload["event_key"]))
+    bus_b.subscribe("integration.event_received", lambda event: published_b.append(event.payload["event_key"]))
+    first = EventIntake(bus_a, store_path=store)
+    second = EventIntake(bus_b, store_path=store)
+
+    assert first.submit(**_event(external_id="cross-instance")) is not None
+    assert second.submit(**_event(external_id="cross-instance")) is None
+    assert len(published_a) == 1
+    assert published_b == []
+    assert second.seen_count() == 1
+
+
+def test_intake_rejects_reparse_store_path(tmp_path, monkeypatch):
+    store = tmp_path / "seen.json"
+    original = event_intake_module.has_reparse_component
+    monkeypatch.setattr(
+        event_intake_module, "has_reparse_component",
+        lambda candidate: Path(candidate) == store or original(candidate),
+    )
+    with pytest.raises(IntakeError, match="redirected"):
+        EventIntake(EventBus(), store_path=store)
+
+
+def test_intake_rejects_oversized_dedupe_store_during_read(tmp_path, monkeypatch):
+    import io
+
+    store = tmp_path / "seen.json"
+    store.write_text("{}", encoding="utf-8")
+    original = Path.open
+
+    def oversized_open(path, mode="r", *args, **kwargs):
+        if Path(path) == store and mode == "rb":
+            return io.BytesIO(b" " * (event_intake_module.MAX_SEEN_STORE_BYTES + 1))
+        return original(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", oversized_open)
+    with pytest.raises(IntakeError, match="2 MiB"):
+        EventIntake(EventBus(), store_path=store)
+
+
+def test_intake_checkpoint_is_atomic_and_leaves_no_temporary_files(tmp_path):
+    store = tmp_path / "seen.json"
+    intake = EventIntake(EventBus(), store_path=store)
+    accepted = intake.submit(**_event(external_id="atomic"))
+    assert accepted is not None
+    assert "gmail:message.received:atomic" in json.loads(store.read_text(encoding="utf-8"))
+    assert list(store.parent.glob(".seen.json.*.tmp")) == []
+
+
+def test_intake_concurrent_instances_publish_one_persistent_event(tmp_path):
+    store = tmp_path / "seen.json"
+    instances = [
+        EventIntake(EventBus(), store_path=store)
+        for _ in range(8)
+    ]
+    with ThreadPoolExecutor(max_workers=len(instances)) as pool:
+        results = list(pool.map(
+            lambda intake: intake.submit(**_event(external_id="concurrent-shared-event")),
+            instances,
+        ))
+    assert sum(result is not None for result in results) == 1
+    assert sum(intake.rejected_duplicates for intake in instances) == len(instances) - 1
+    assert json.loads(store.read_text(encoding="utf-8")) == {
+        "gmail:message.received:concurrent-shared-event": next(
+            result["received_at"] for result in results if result is not None
+        )
+    }
+
+
+def test_intake_does_not_publish_when_dedupe_checkpoint_fails(tmp_path, monkeypatch):
+    store = tmp_path / "seen.json"
+    bus = EventBus()
+    published = []
+    bus.subscribe("integration.event_received", lambda event: published.append(event))
+    intake = EventIntake(bus, store_path=store)
+
+    def fail_replace(*_args, **_kwargs):
+        raise PermissionError("simulated checkpoint failure")
+
+    monkeypatch.setattr(event_intake_module.os, "replace", fail_replace)
+    with pytest.raises(IntakeError, match="checkpoint"):
+        intake.submit(**_event(external_id="must-not-publish"))
+    assert published == []
+    assert intake.seen_count() == 0
+    assert not store.exists()
+    assert list(tmp_path.glob(".seen.json.*.tmp")) == []
+
+
+def test_seen_queries_refresh_from_a_shared_persistent_index(tmp_path):
+    store = tmp_path / "seen.json"
+    first = EventIntake(EventBus(), store_path=store)
+    second = EventIntake(EventBus(), store_path=store)
+    accepted = first.submit(**_event(external_id="query-refresh"))
+    assert accepted is not None
+    assert second.seen_count() == 1
+    assert second.is_duplicate(accepted["event_key"]) is True
