@@ -305,7 +305,7 @@ QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
 QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 
 # Chat ------------------------------------------------------------------------
-QTextBrowser#chatView, QTextBrowser#monitor {{ background: transparent; border: none; }}
+QWidget#chatView, QTextBrowser#chatView, QTextBrowser#monitor {{ background: transparent; border: none; }}
 QLabel#hint {{ color: {t['muted']}; font-size: {fs['caption']}px; }}
 QLabel#typing {{ color: {t['muted']}; font-size: {fs['body-sm']}px; }}
 QLabel#welcomeTitle {{ color: {t['text']}; font-family: {FONT_FAMILY}; font-size: {fs['display']}px; font-weight: 700; letter-spacing: -0.3px; }}
