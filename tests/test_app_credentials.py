@@ -179,3 +179,33 @@ def test_core_compatibility_import_finds_credentials_without_flat_integrations_p
         sys.modules.pop("app_credentials", None)
         if previous_module is not None:
             sys.modules["app_credentials"] = previous_module
+
+
+def test_package_import_uses_namespaced_luna_oauth_for_dpapi(monkeypatch):
+    import importlib
+    import os
+    import types
+    import sys
+
+    monkeypatch.setattr(os, "name", "nt")
+    fake_oauth = types.ModuleType("integrations.luna_oauth")
+    calls = []
+    fake_oauth._dpapi_encrypt = lambda payload: calls.append(("encrypt", payload)) or b"protected"
+    fake_oauth._dpapi_decrypt = lambda payload: calls.append(("decrypt", payload)) or b"plain"
+    monkeypatch.setitem(sys.modules, "integrations.luna_oauth", fake_oauth)
+
+    core_path = str(ROOT / "modules" / "core")
+    previous_path = list(sys.path)
+    previous_module = sys.modules.pop("integrations.app_credentials", None)
+    try:
+        sys.path[:] = [core_path] + [item for item in sys.path if item != core_path]
+        module = importlib.import_module("integrations.app_credentials")
+        store = module.AppCredentialStore(ROOT / "unused", env={})
+        assert store._protect(b"secret") == b"protected"
+        assert store._unprotect(b"ciphertext") == b"plain"
+        assert calls == [("encrypt", b"secret"), ("decrypt", b"ciphertext")]
+    finally:
+        sys.path[:] = previous_path
+        sys.modules.pop("integrations.app_credentials", None)
+        if previous_module is not None:
+            sys.modules["integrations.app_credentials"] = previous_module
