@@ -324,6 +324,7 @@ def test_group_thirteen_migrates_the_previous_files_page_archive_database(tmp_pa
     assert service.archive_retention_days() == 12
     assert len(service.list_archived(query="نص قديم")) == 1
     assert legacy_path.is_file()
+    assert service.archive_legacy_backup_retained() is True
 
     # The source is opened read-only and remains a usable rollback copy.
     connection = sqlite3.connect(legacy_path.as_uri() + "?mode=ro", uri=True)
