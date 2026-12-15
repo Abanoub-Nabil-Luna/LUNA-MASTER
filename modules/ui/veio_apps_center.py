@@ -892,6 +892,31 @@ def open_apps_center(
             lambda _error: state.setText("فشل الاتصال؛ راجع العنوان ومفتاح API وسجل الخادم."),
         )
 
+    def remove_app_configuration(item: dict[str, Any], dialog: QDialog) -> None:
+        if manager is None or not item.get("mcp_name"):
+            return
+        answer = QMessageBox.question(
+            dialog,
+            "إزالة إعداد التطبيق",
+            f"إزالة إعداد {item['name']} وجلسة OAuth المحفوظة لهذا الخادم من VEIO؟ "
+            "لن يتم حذف حسابك لدى مزود الخدمة. بيانات OAuth المشتركة مثل Google Client ID/Secret ستظل محفوظة لإعادة الاستخدام.",
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            manager.remove_mcp_server(item["mcp_name"])
+            if str(item.get("id", "")).startswith("custom:") and credential_store is not None:
+                for key_name in (item.get("key_env", ""), item.get("client_id_env", ""), item.get("client_secret_env", "")):
+                    if key_name:
+                        credential_store.delete_secret(key_name)
+            refresh_status()
+            filter_apps()
+            dialog.accept()
+        except Exception as exc:
+            QMessageBox.warning(dialog, "تعذر إزالة إعداد التطبيق", str(exc))
+
     def disconnect_app(item: dict[str, Any], dialog: QDialog) -> None:
         answer = QMessageBox.question(
             dialog,
@@ -993,11 +1018,16 @@ def open_apps_center(
             connect_button.clicked.connect(lambda: start_oauth_connection(item, dialog))
             actions.addWidget(connect_button)
             if connected:
-                disconnect_button = QPushButton("فصل")
+                disconnect_button = QPushButton("فصل الجلسة")
                 disconnect_button.setObjectName("appSecondary")
                 disconnect_button.clicked.connect(lambda: disconnect_app(item, dialog))
                 actions.addWidget(disconnect_button)
             layout.addLayout(actions)
+            if existing_server(item) is not None:
+                remove_setup_button = QPushButton("إزالة إعداد التطبيق من VEIO")
+                remove_setup_button.setObjectName("appSecondary")
+                remove_setup_button.clicked.connect(lambda: remove_app_configuration(item, dialog))
+                layout.addWidget(remove_setup_button)
         elif item["kind"] == "api_key":
             key_input = QLineEdit()
             key_input.setObjectName("secretInput")
@@ -1021,6 +1051,11 @@ def open_apps_center(
                     lambda: test_custom_mcp_connection(item, dialog, state)
                 )
                 layout.addWidget(discover)
+                if existing_server(item) is not None:
+                    remove_setup_button = QPushButton("إزالة إعداد الخادم ومفتاحه")
+                    remove_setup_button.setObjectName("appSecondary")
+                    remove_setup_button.clicked.connect(lambda: remove_app_configuration(item, dialog))
+                    layout.addWidget(remove_setup_button)
         elif item["kind"] == "restricted":
             note = QLabel("هذه البطاقة لا تبدأ اتصالًا حتى يوافق مزود الخدمة على تطبيق VEIO أو تسجل تطبيق OAuth خاصًا بك.")
             note.setWordWrap(True)
