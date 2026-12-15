@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import math
 import threading
 from dataclasses import dataclass, field
@@ -66,6 +67,8 @@ _FIELD_TYPE_RULES: dict = {
 _STRICT_UNKNOWN_FIELDS = True
 _MAX_SUBSCRIBER_ERRORS = 200
 _MAX_SUBSCRIBER_ERROR_CHARS = 1_000
+_MAX_EVENT_PAYLOAD_BYTES = 128 * 1024
+_MAX_EVENT_SOURCE_CHARS = 120
 
 
 def _safe_subscriber_error(value: object) -> str:
@@ -140,10 +143,25 @@ class EventBus:
             raise EventError("event source must be a string")
         try:
             payload_copy = copy.deepcopy(payload)
+            encoded_payload = json.dumps(
+                payload_copy,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                default=str,
+            )
+            if len(encoded_payload.encode("utf-8")) > _MAX_EVENT_PAYLOAD_BYTES:
+                raise EventError("event payload exceeds the size limit")
+            # Scrub structured JSON so sensitive field names (api_key/token/password)
+            # are masked as well as bare credential strings before subscribers/history.
+            safe_payload_text = scrub_text(encoded_payload)
+            payload_copy = json.loads(safe_payload_text)
+            safe_source = scrub_text(source, max_chars=_MAX_EVENT_SOURCE_CHARS)
+        except EventError:
+            raise
         except Exception as exc:
-            raise EventError("event payload could not be copied safely") from exc
+            raise EventError("event payload could not be copied or sanitized safely") from exc
         self._validate_payload(name, payload_copy)
-        event = Event(name=name, payload=payload_copy, source=source)
+        event = Event(name=name, payload=payload_copy, source=safe_source)
         with self._lock:
             self._history.append(Event(
                 name=event.name,
