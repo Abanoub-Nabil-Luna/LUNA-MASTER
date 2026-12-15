@@ -87,6 +87,7 @@ def test_slack_is_not_falsely_treated_as_dynamic_client_registration():
 def test_model_keys_are_saved_via_credential_store_not_integrations_json():
     assert "credential_store.set_secret(item[\"key_env\"], value)" in APPS
     assert "credential_store.set_secret(item[\"key_env\"], key_input.text())" in APPS
+    assert "test_custom_mcp_connection(item, dialog, state)" in APPS
     assert 'self.path = self.root / "apps.bin"' in CREDENTIALS
     assert "_MAGIC = b\"VEIO-APP-CREDENTIALS-1:\"" in CREDENTIALS
     assert "CryptProtectData" in OAUTH
@@ -104,5 +105,10 @@ def test_custom_mcp_keys_and_oauth_client_secrets_go_to_dpapi():
 def test_gpt_63_astra_is_an_explicit_model_card_not_a_fake_responses_harness():
     assert '"name": "GPT-6.3 Astra"' in APPS
     assert '"model": "gpt-6.3-astra"' in APPS
+    assert '"model": "claude-opus-5-5"' in APPS
+    assert '"name": "NVIDIA NIM"' in APPS
+    assert '"name": "Mistral"' in APPS
+    assert '"name": "Qwen"' in APPS
+    assert '"id": "notion"' in APPS
     assert "Responses المتقدمة" in APPS
     assert "authorize_network=_grant_agent_permission" in MAIN
