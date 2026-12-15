@@ -396,3 +396,41 @@ def test_registry_manifest_is_a_defensive_snapshot():
     assert stored.dependencies == ()
     assert stored.permissions == ("fs_read",)
     assert "changed" not in stored.config_schema
+
+
+def test_task_runner_rejects_bool_and_non_finite_progress():
+    runner = _ready_runner()
+    runner.start()
+    for value in (True, float("nan"), float("inf"), -0.1, 1.1, 10**1000):
+        with pytest.raises(ValueError):
+            runner.report_progress(value)
+    assert runner.task.progress == 0.0
+
+
+def test_failed_cancel_does_not_mutate_cancellation_metadata():
+    runner = TaskRunner(Task(goal="not started"))
+    with pytest.raises(IllegalTransition):
+        runner.cancel("not allowed yet")
+    assert runner.task.cancellation_requested is False
+    assert runner.task.state == "CREATED"
+
+
+def test_failed_transition_does_not_append_task_error():
+    runner = TaskRunner(Task(goal="not started"))
+    with pytest.raises(IllegalTransition):
+        runner.fail("should not be written")
+    assert runner.task.errors == []
+    assert runner.task.state == "CREATED"
+
+
+def test_task_runner_sanitizes_sensitive_diagnostic_text():
+    secret = "AIza" + "A" * 32
+    task = Task(goal="test")
+    runner = TaskRunner(task)
+    runner.start_planning()
+    runner.mark_ready()
+    runner.start()
+    runner.fail(f"provider failed api_key={secret}")
+    assert secret not in repr(task.errors)
+    assert secret not in repr(task.execution_log)
+    assert "[redacted]" in repr(task.errors).lower()
