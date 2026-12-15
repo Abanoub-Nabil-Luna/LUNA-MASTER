@@ -1,28 +1,33 @@
 # -*- coding: utf-8 -*-
 """Capability: CAP-background_voice (الكلام دون فتح الواجهة).
 
-استماع خلفي محلي بالكامل: كشف عبارة الاستيقاظ والتقاط الأمر بدون واجهة مفتوحة.
-مطوّر على أقوى الأسس المفتوحة: openWakeWord (Apache-2.0) ككاشف نماذج، و Vosk
-(Apache-2.0) كمسار نصّي للعبارات العربية، مع خط أنابيب VAD مُثبت إنتاجيًا في
-مشروع Platypush (MIT): أرضية ضوضاء تكيفية، hysteresis، تصويت نافذة منزلقة،
-و patience frames قبل إغلاق الالتقاط.
+محرك أحداث ومعالجة محلي للاستيقاظ والتقاط الأمر، وليس مستمع ميكروفون مكتملًا
+أو تكاملًا متصلًا بالتطبيق الرئيسي في الوضع الحالي.
 
-قاعدة الصدق في هذا المحرك:
-- بدون الحزم الاختيارية أو الميكروفون: حالة unavailable_needs_setup — لا
-  استماع وهمي ولا أحداث ملفّقة.
-- كل الإطارات الصوتية تبقى على الجهاز: لا شبكة ولا سحابة في أي مسار.
-- الوحدة لا تنفذ أي أمر نظام بنفسها: تُصدر أحداثًا (استيقاظ/أمر مُلتقط) لتستهلكها
-  طبقة التطبيق؛ التنفيذ قرار المستخدم دائمًا.
+حدود التنفيذ الفعلية:
+- `BackgroundListener` يعالج إطارات صوتية ودرجات wake score ونصوصًا يمررها له المستدعي.
+- `run_background_loop` يستقبل `stream_factory` و`oww_loader` و`vosk_loader` بالحقن.
+  دالتا التحميل هنا تتحققان من توفر الاعتماديات فقط؛ لا تنشئان نموذجًا أو Vosk
+  Recognizer ولا تحولان الإطارات إلى نص.
+- لا تستدعي `main.py` هذه الوحدة. مستمع التطبيق الحالي هو
+  `modules/core/core_voice/lok_wake_word.py` ويستخدم `faster-whisper` افتراضيًا،
+  أو `openwakeword` عند تحديد نموذج LUNA مخصص.
+- لا تنفذ الوحدة أي أمر نظام بنفسها؛ تصدر أحداثًا لتستهلكها طبقة أعلى.
+- لا يُدّعى وجود استماع فعلي أو مسار صوتي حي في هذه الوحدة قبل إضافة محول
+  stream/model حقيقي وربطه بالتطبيق واختباره على Windows.
 
-المساران بالتوازي:
-1) مسار النماذج: openWakeWord يعطي درجة لكل إطار (نماذج إنجليزية جاهزة + تدريب
-   محلي لأي عبارة عبر أداة التدريب الرسمية).
-2) المسار النصّي: Vosk ينسخ جزئيًا محليًا ومطابقة عربية مطبَّعة لعبارة «لونا»
-   بأشكالها — يغطي العربية دون أي تدريب.
+متطلبات البيئة ذات الصلة:
+- `sounddevice` موجود بالفعل في `requirements.txt` الأساسي؛ لا يحتاج المستخدم
+  إلى تثبيت مجموعة الإضافات الاختيارية كلها لتوفيره.
+- `openwakeword` و`vosk` اختياريان وموجودان في
+  `requirements-optional.txt`، لكن تثبيتهما وحده لا يربط هذه الوحدة بالمستمع
+  الفعلي ولا يوفر نموذج LUNA مخصصًا.
+- المستمع الفعلي الحالي يستخدم `faster-whisper` في الوضع الافتراضي؛ ومسار
+  `openwakeword` يتطلب ملف نموذج محليًا عبر
+  `LOKY_OPENWAKEWORD_MODEL_PATH`.
 
-الإعداد الموثق (مرة واحدة):
-1) python -m pip install openwakeword vosk sounddevice (قسم الصوت في requirements-optional.txt)
-2) اختياري: LUNA_WAKE_PHRASE (افتراضي لونا)، LUNA_WAKE_THRESHOLD (افتراضي 0.5).
+للتجربة المستقلة فقط، يمكن تثبيت الكاشفين دون تنزيل بقية الحزم الاختيارية:
+`python -m pip install openwakeword vosk`
 """
 from __future__ import annotations
 
@@ -35,9 +40,9 @@ FEATURE_ID = "CAP-background_voice"
 FEATURE_NAME = "الكلام دون فتح الواجهة"
 
 SETUP_GUIDE = [
-    "1) python -m pip install -r requirements-optional.txt (قسم الصوت: openwakeword + vosk + sounddevice).",
-    "2) امنح التطبيق إذن الميكروفون من إعدادات Windows الخصوصية.",
-    "3) اختياري: LUNA_WAKE_PHRASE لتغيير عبارة الاستيقاظ، و LUNA_WAKE_THRESHOLD لضبط الحساسية.",
+    "1) هذه الوحدة محرك معالجة بالحقن وليست مستمع ميكروفون موصولًا بالتطبيق؛ يلزم stream/model adapter حقيقي.",
+    "2) sounddevice موجود في requirements.txt الأساسي. للتجربة المستقلة فقط: python -m pip install openwakeword vosk.",
+    "3) مستمع التطبيق الحالي يستخدم faster-whisper؛ ومسار openwakeword يحتاج نموذج LUNA محليًا عبر LOKY_OPENWAKEWORD_MODEL_PATH.",
 ]
 
 STATE_NEEDS_SETUP = "unavailable_needs_setup"
