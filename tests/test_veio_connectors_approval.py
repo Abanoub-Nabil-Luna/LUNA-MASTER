@@ -84,6 +84,25 @@ def test_call_action_denied_by_gate():
     assert 'fake.list_items' in calls[0][1]
 
 
+def test_call_action_blocks_outbound_credentials_before_gate_or_provider():
+    authorizations = []
+    provider_calls = []
+    provider = _FakeProvider()
+    provider.call_action = lambda action, args, connection: provider_calls.append(action)
+    hub = VeioIntegrationHub(
+        authorize=lambda permission, description: authorizations.append((permission, description))
+    )
+    hub.register_provider(provider)
+    secret = "ghp_" + "Q" * 28
+
+    with pytest.raises(ConnectorError, match="credential guard") as caught:
+        hub.call_action("fake", "send_message", {"message": {"access_token": secret}})
+
+    assert secret not in str(caught.value)
+    assert authorizations == []
+    assert provider_calls == []
+
+
 def test_call_action_success_and_unregistered_refusal():
     hub = _hub(authorize=lambda p, d: None)
     assert hub.call_action('fake', 'list_items') == 'ok:list_items'
