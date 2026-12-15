@@ -12,7 +12,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from typing import Any, MutableMapping
+from typing import MutableMapping
 
 _MAGIC = b"VEIO-APP-CREDENTIALS-1:"
 _MAX_STORE_BYTES = 512 * 1024
