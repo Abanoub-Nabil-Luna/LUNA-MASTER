@@ -129,7 +129,7 @@ def reset_attachments() -> None:
 def new_session_data():
     return {'id': uuid.uuid4().hex, 'title': 'محادثة جديدة',
             'created_at': datetime.now().isoformat(),
-            'updated_at': datetime.now().isoformat(), 'messages': []}
+            'updated_at': datetime.now().isoformat(), 'messages': [], 'project_id': ''}
 
 
 def active_session():
