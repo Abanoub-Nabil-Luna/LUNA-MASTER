@@ -400,3 +400,11 @@ def test_migration_engine_rejects_corrupt_non_contiguous_schema_history():
     conn.commit()
     with pytest.raises(MigrationError, match="contiguous"):
         current_version(conn)
+
+
+
+def test_current_version_initialization_does_not_leave_implicit_transaction_open():
+    conn = sqlite3.connect(":memory:")
+    assert conn.in_transaction is False
+    assert current_version(conn) == 0
+    assert conn.in_transaction is False
