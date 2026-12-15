@@ -131,10 +131,41 @@ def test_record_manual_idea_continues_ids_and_validates(tmp_path):
         lab.record("موضوع", "combination", "نص", source="alien")
 
 
-def test_corrupt_store_starts_clean_and_never_crashes(tmp_path):
+def test_corrupt_store_fails_closed_without_overwriting_original(tmp_path):
     path = tmp_path / "ideas.json"
-    path.write_text("ليس json أصلًا", encoding="utf-8")
+    original = "ليس json أصلًا"
+    path.write_text(original, encoding="utf-8")
     lab = IdeaLab(path)
-    assert lab.list_ideas() == []
-    assert lab.generate("موضوع")["count"] == 12
-    assert len(IdeaLab(path).list_ideas()) == 12
+    with pytest.raises(ValueError, match="تالف"):
+        lab.list_ideas()
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_store_has_bounded_idea_count(tmp_path):
+    from features.loky_creative_intelligence import MAX_STORED_IDEAS
+
+    path = tmp_path / "ideas.json"
+    path.write_text(
+        __import__("json").dumps({
+            "next_id": 1,
+            "ideas": [{"id": i + 1, "text": "x"} for i in range(MAX_STORED_IDEAS)]
+        }),
+        encoding="utf-8",
+    )
+    lab = IdeaLab(path)
+    with pytest.raises(ValueError, match="حد سجل"):
+        lab.record("موضوع", "inversion", "فكرة جديدة")
+
+
+def test_model_generator_string_is_not_treated_as_character_list(tmp_path):
+    lab = IdeaLab(tmp_path / "ideas.json")
+    result = lab.generate("موضوع", strategies=["inversion"], generator=lambda prompt: "هذه ليست قائمة")
+    assert result["model_calls"] == 1
+    assert result["model_errors"] == 1
+    assert all(item["source"] == "local" for item in result["ideas"])
+
+
+def test_duplicate_strategies_are_rejected(tmp_path):
+    lab = IdeaLab(tmp_path / "ideas.json")
+    with pytest.raises(ValueError, match="مرة واحدة"):
+        lab.generate("موضوع", strategies=["inversion", "inversion"])
