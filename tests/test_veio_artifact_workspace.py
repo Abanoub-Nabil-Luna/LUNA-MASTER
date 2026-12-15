@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+import modules.core.features.veio_artifact_workspace as artifact_workspace_module
+
 from modules.core.features.veio_artifact_workspace import (
     ArtifactWorkspaceError,
     ArtifactWorkspaceStore,
@@ -172,3 +174,27 @@ def test_include_content_false_returns_metadata_only(tmp_path):
     result = store.get_artifact(artifact["id"], include_content=False)
     assert result["content"] is None
     assert result["current_version"] == 1
+
+
+def test_reparse_artifact_root_is_rejected(tmp_path, monkeypatch):
+    root = tmp_path / "redirected-artifacts"
+    monkeypatch.setattr(
+        artifact_workspace_module,
+        "has_reparse_component",
+        lambda candidate: Path(candidate) == root,
+    )
+    with pytest.raises(ArtifactWorkspaceError, match="redirected"):
+        ArtifactWorkspaceStore(root)
+
+
+def test_reparse_artifact_directory_is_rejected(tmp_path, monkeypatch):
+    store = make_store(tmp_path)
+    artifact = store.create_artifact("Protected", "text", "safe")
+    artifact_dir = store.artifacts_root / artifact["id"]
+    monkeypatch.setattr(
+        artifact_workspace_module,
+        "has_reparse_component",
+        lambda candidate: Path(candidate) == artifact_dir,
+    )
+    with pytest.raises(ArtifactWorkspaceError, match="redirected"):
+        store.get_artifact(artifact["id"])

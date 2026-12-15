@@ -17,6 +17,8 @@ import re
 import tempfile
 import threading
 
+from modules.foundation.path_safety import has_reparse_component, path_lock
+
 from modules.core.core_foundation.loky_foundation import managed_remove_file, managed_remove_tree
 import time
 import uuid
@@ -79,24 +81,29 @@ class ArtifactWorkspaceStore:
 
     def __init__(self, root: str | Path, *, project_store=None):
         raw_root = Path(root).expanduser()
-        if raw_root.exists() and raw_root.is_symlink():
-            raise ArtifactWorkspaceError("artifact root cannot be a symlink")
-        raw_root.mkdir(parents=True, exist_ok=True)
-        self.root = raw_root.resolve()
-        self.artifacts_root = self.root / "artifacts"
-        if self.artifacts_root.exists() and self.artifacts_root.is_symlink():
-            raise ArtifactWorkspaceError("artifacts directory cannot be a symlink")
-        self.artifacts_root.mkdir(parents=True, exist_ok=True)
-        if self.artifacts_root.resolve().parent != self.root:
-            raise ArtifactWorkspaceError("artifacts directory escapes root")
+        with path_lock(raw_root):
+            if has_reparse_component(raw_root):
+                raise ArtifactWorkspaceError("artifact root contains a redirected path")
+            raw_root.mkdir(parents=True, exist_ok=True)
+            if has_reparse_component(raw_root):
+                raise ArtifactWorkspaceError("artifact root changed to a redirected path")
+            self.root = raw_root.resolve()
+            self.artifacts_root = self.root / "artifacts"
+            if has_reparse_component(self.artifacts_root):
+                raise ArtifactWorkspaceError("artifacts directory contains a redirected path")
+            self.artifacts_root.mkdir(parents=True, exist_ok=True)
+            if has_reparse_component(self.artifacts_root):
+                raise ArtifactWorkspaceError("artifacts directory changed to a redirected path")
+            if self.artifacts_root.resolve().parent != self.root:
+                raise ArtifactWorkspaceError("artifacts directory escapes root")
         self.project_store = project_store
         self._lock = threading.RLock()
 
     def _directory(self, artifact_id: str, *, must_exist: bool = True) -> Path:
         artifact_id = _artifact_id(artifact_id)
         directory = self.artifacts_root / artifact_id
-        if directory.is_symlink():
-            raise ArtifactWorkspaceError("artifact directory cannot be a symlink")
+        if has_reparse_component(directory):
+            raise ArtifactWorkspaceError("artifact directory contains a redirected path")
         if must_exist and not directory.is_dir():
             raise ArtifactWorkspaceError("artifact not found")
         if directory.exists() and directory.resolve().parent != self.artifacts_root.resolve():
@@ -105,16 +112,20 @@ class ArtifactWorkspaceStore:
 
     def _manifest_path(self, artifact_id: str) -> Path:
         path = self._directory(artifact_id) / "manifest.json"
-        if path.is_symlink():
-            raise ArtifactWorkspaceError("artifact manifest cannot be a symlink")
+        if has_reparse_component(path):
+            raise ArtifactWorkspaceError("artifact manifest contains a redirected path")
         return path
 
     def _read_manifest(self, artifact_id: str) -> dict:
         path = self._manifest_path(artifact_id)
         try:
+            if has_reparse_component(path):
+                raise ArtifactWorkspaceError("artifact manifest path was redirected")
             if path.stat().st_size > MAX_MANIFEST_BYTES:
                 raise ArtifactWorkspaceError("artifact manifest exceeds size limit")
             data = json.loads(path.read_text(encoding="utf-8"))
+            if has_reparse_component(path):
+                raise ArtifactWorkspaceError("artifact manifest path changed while reading")
         except ArtifactWorkspaceError:
             raise
         except (OSError, ValueError, TypeError):
@@ -130,8 +141,8 @@ class ArtifactWorkspaceStore:
 
     @staticmethod
     def _atomic_write(path: Path, data: bytes) -> None:
-        if path.is_symlink():
-            raise ArtifactWorkspaceError("artifact destination cannot be a symlink")
+        if has_reparse_component(path) or has_reparse_component(path.parent):
+            raise ArtifactWorkspaceError("artifact destination contains a redirected path")
         fd, temporary = tempfile.mkstemp(
             prefix=".veio-artifact-", suffix=".tmp", dir=str(path.parent)
         )
@@ -140,7 +151,12 @@ class ArtifactWorkspaceStore:
                 stream.write(data)
                 stream.flush()
                 os.fsync(stream.fileno())
+            if has_reparse_component(path) or has_reparse_component(path.parent):
+                raise ArtifactWorkspaceError("artifact destination changed while saving")
             os.replace(temporary, path)
+        except ArtifactWorkspaceError:
+            managed_remove_file(temporary)
+            raise
         except OSError as exc:
             managed_remove_file(temporary)
             raise ArtifactWorkspaceError(
@@ -163,10 +179,10 @@ class ArtifactWorkspaceStore:
         if not isinstance(filename, str) or not re.fullmatch(r"v[0-9]{6}\.[a-z]+", filename):
             raise ArtifactWorkspaceError("artifact version record is invalid")
         directory = self._directory(artifact_id) / "versions"
-        if directory.is_symlink():
-            raise ArtifactWorkspaceError("artifact versions directory cannot be a symlink")
+        if has_reparse_component(directory):
+            raise ArtifactWorkspaceError("artifact versions directory contains a redirected path")
         path = directory / filename
-        if path.is_symlink() or not path.is_file():
+        if has_reparse_component(path) or not path.is_file():
             raise ArtifactWorkspaceError("artifact version file is missing or unsafe")
         if path.resolve().parent != directory.resolve():
             raise ArtifactWorkspaceError("artifact version escapes its directory")
@@ -175,7 +191,11 @@ class ArtifactWorkspaceStore:
     def _read_version(self, artifact_id: str, version: int) -> str:
         path = self._version_path(artifact_id, version)
         try:
+            if has_reparse_component(path):
+                raise ArtifactWorkspaceError("artifact version path was redirected")
             raw = path.read_bytes()
+            if has_reparse_component(path):
+                raise ArtifactWorkspaceError("artifact version path changed while reading")
             if len(raw) > MAX_CONTENT_BYTES:
                 raise ArtifactWorkspaceError("artifact version exceeds size limit")
             return raw.decode("utf-8")
@@ -205,8 +225,11 @@ class ArtifactWorkspaceStore:
         if len(language) > 60:
             raise ArtifactWorkspaceError("language label is too long")
         artifact_id = f"artifact-{uuid.uuid4().hex[:12]}"
-        with self._lock:
-            current = sum(1 for p in self.artifacts_root.iterdir() if p.is_dir() and not p.is_symlink())
+        with self._lock, path_lock(self.artifacts_root):
+            current = sum(
+                1 for p in self.artifacts_root.iterdir()
+                if p.is_dir() and not has_reparse_component(p)
+            )
             if current >= MAX_ARTIFACTS:
                 raise ArtifactWorkspaceError(f"maximum artifact count is {MAX_ARTIFACTS}")
             directory = self._directory(artifact_id, must_exist=False)
@@ -256,7 +279,7 @@ class ArtifactWorkspaceStore:
     ) -> dict:
         """Append an immutable revision; stale editors are rejected."""
         note = str(note or "").strip()[:300]
-        with self._lock:
+        with self._lock, path_lock(self.artifacts_root):
             manifest = self._read_manifest(artifact_id)
             if manifest.get("archived"):
                 raise ArtifactWorkspaceError("archived artifacts cannot be edited")
@@ -276,8 +299,8 @@ class ArtifactWorkspaceStore:
             next_version = current + 1
             filename = f"v{next_version:06d}.{ARTIFACT_TYPES[manifest['kind']]}"
             directory = self._directory(artifact_id) / "versions"
-            if directory.is_symlink():
-                raise ArtifactWorkspaceError("artifact versions directory cannot be a symlink")
+            if has_reparse_component(directory):
+                raise ArtifactWorkspaceError("artifact versions directory contains a redirected path")
             path = directory / filename
             now = _now_iso()
             self._atomic_write(path, encoded)
@@ -301,7 +324,7 @@ class ArtifactWorkspaceStore:
         version: int | None = None,
         include_content: bool = True,
     ) -> dict:
-        with self._lock:
+        with self._lock, path_lock(self.artifacts_root):
             manifest = self._read_manifest(artifact_id)
             selected = int(version or manifest["current_version"])
             row = next(
@@ -322,9 +345,11 @@ class ArtifactWorkspaceStore:
         include_archived: bool = False,
     ) -> list[dict]:
         rows = []
-        with self._lock:
+        with self._lock, path_lock(self.artifacts_root):
+            if has_reparse_component(self.artifacts_root):
+                raise ArtifactWorkspaceError("artifacts directory contains a redirected path")
             for directory in sorted(self.artifacts_root.iterdir(), key=lambda p: p.name):
-                if directory.is_symlink() or not directory.is_dir():
+                if has_reparse_component(directory) or not directory.is_dir():
                     continue
                 try:
                     manifest = self._read_manifest(directory.name)
@@ -338,7 +363,7 @@ class ArtifactWorkspaceStore:
 
     def list_versions(self, artifact_id: str) -> list[dict]:
         """Version metadata (number, size, checksum, timestamp, note) without content."""
-        with self._lock:
+        with self._lock, path_lock(self.artifacts_root):
             manifest = self._read_manifest(artifact_id)
             rows = []
             for item in manifest.get("versions", []):
@@ -357,7 +382,7 @@ class ArtifactWorkspaceStore:
         to_version = int(to_version)
         if from_version == to_version:
             raise ArtifactWorkspaceError("diff requires two different versions")
-        with self._lock:
+        with self._lock, path_lock(self.artifacts_root):
             from_content = self._read_version(artifact_id, from_version)
             to_content = self._read_version(artifact_id, to_version)
             lines = list(difflib.unified_diff(
@@ -397,7 +422,7 @@ class ArtifactWorkspaceStore:
         )
 
     def archive_artifact(self, artifact_id: str, *, archived: bool = True) -> dict:
-        with self._lock:
+        with self._lock, path_lock(self.artifacts_root):
             manifest = self._read_manifest(artifact_id)
             manifest["archived"] = bool(archived)
             manifest["updated_at"] = _now_iso()
@@ -471,6 +496,8 @@ def _ensure_safe_export_target(target: Path, *, store_root: Path | None = None) 
     if parts & _UNSAFE_EXPORT_PARTS:
         raise ArtifactWorkspaceError(
             "مسار التصدير داخل مجلد نظام محمي، وتم رفضه. اختر مجلدًا من مجلدات المستخدم (مثل سطح المكتب أو المستندات).")
+    if has_reparse_component(target):
+        raise ArtifactWorkspaceError("مسار التصدير يحتوي على نقطة إعادة توجيه.")
     if store_root is not None:
         try:
             store_resolved = Path(store_root).resolve()

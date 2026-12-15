@@ -59,6 +59,11 @@ jobs:
             tests/test_foundation_path_lock.py \
             tests/test_path_safety.py \
             tests/test_json_store.py \
+            tests/test_agent_task_lifecycle.py \
+            tests/test_veio_background_jobs.py \
+            tests/test_loky_foundation.py \
+            tests/test_veio_project_workspace.py \
+            tests/test_veio_artifact_workspace.py \
             tests/test_loky_archive_index.py \
             tests/test_group_thirteen.py \
             tests/test_archive_center.py \
