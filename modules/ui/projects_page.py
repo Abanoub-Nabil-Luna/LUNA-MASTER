@@ -11,12 +11,13 @@
 """
 from __future__ import annotations
 
+from typing import Any
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
     QPushButton, QVBoxLayout,
 )
-from typing import Any
 
 STATE_LABELS = {"active": "نشط", "paused": "متوقف", "archived": "مؤرشف"}
 

@@ -5796,7 +5796,32 @@ def send_message():
         predictive_reply = (f'رفعت {len(created_keys)} تذكيرًا استباقيًا.' if created_keys
                             else 'مفيش مؤشرات جديدة تستحق تذكير الآن (أو اترفع تذكيرها خلال آخر 24 ساعة).')
         add_chat_message('LOKY', predictive_reply, '#00d9ff'); finish_attached_files(); return
-    if re.match(r'^(?:افرع|فرّع)\s+(?:المحادثة|الجلسة)
+    if re.match(r'^(?:افرع|فرّع)\s+(?:المحادثة|الجلسة)$', predictive_text):
+        _source_project_id = str(active_session().get("project_id", "") or "").strip()
+        _fork = fork_active_session()
+        _project_fork_linked = False
+        if _source_project_id and PROJECT_WORKSPACES is not None:
+            _description = f"ربط فرع المحادثة بالمشروع {_source_project_id}"
+            if _authorize_project_metadata_write(_description):
+                try:
+                    PROJECT_WORKSPACES.add_conversation(_source_project_id, str(_fork["id"]))
+                    _project_fork_linked = True
+                except Exception as _project_fork_error:
+                    LOK.audit("project_fork_link_error", {
+                        "error_type": type(_project_fork_error).__name__,
+                    })
+            if not _project_fork_linked:
+                _fork["project_id"] = ""
+        persist_chats(); render_active_session()
+        _suffix = " وربطته بالمشروع نفسه." if _project_fork_linked else (
+            " (دون ربط بالمشروع)." if _source_project_id else "."
+        )
+        add_chat_message(
+            'LOKY',
+            f"تم فرع المحادثة: «{_fork['title']}» — أنت الآن داخل الفرع بنفس الرسائل{_suffix}",
+            '#00d9ff',
+        )
+        finish_attached_files(); return
     _att_img = next((x['path'] for x in attachments_ref() if Path(str(x.get('path', ''))).suffix.lower() in
                      ('.png', '.jpg', '.jpeg', '.webp', '.bmp')), None)
     if re.match(r'^(?:جرب|جرّب|اختبر)\s+(?:ال)?اشعار(?:ات)?$', NOTIFY._norm(message)):
