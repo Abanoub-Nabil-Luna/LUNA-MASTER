@@ -166,3 +166,39 @@ def test_life_os_rejects_overlong_text_instead_of_silent_truncation(tmp_path):
     except LifeOSError:
         pass
     assert life.list_goals() == []
+
+
+def test_failed_persistence_rolls_back_all_life_os_mutations(tmp_path):
+    life = _make(tmp_path)
+    goal = life.add_goal("هدف قائم")
+    routine = life.add_routine("روتين قائم")
+
+    def fail_save():
+        raise OSError("simulated disk failure")
+
+    life._save = fail_save
+    try:
+        life.add_goal("هدف لا يحفظ")
+        raise AssertionError("يجب أن يفشل الحفظ")
+    except OSError:
+        pass
+    try:
+        life.add_routine("روتين لا يحفظ")
+        raise AssertionError("يجب أن يفشل الحفظ")
+    except OSError:
+        pass
+    try:
+        life.complete_goal(goal["id"])
+        raise AssertionError("يجب أن يفشل الحفظ")
+    except OSError:
+        pass
+    try:
+        life.check_routine(routine["id"])
+        raise AssertionError("يجب أن يفشل الحفظ")
+    except OSError:
+        pass
+
+    assert [item["title"] for item in life.list_goals(include_done=True)] == ["هدف قائم"]
+    assert life.list_goals()[0]["status"] == "active"
+    assert [item["title"] for item in life.list_routines()] == ["روتين قائم"]
+    assert life._checks == {}
