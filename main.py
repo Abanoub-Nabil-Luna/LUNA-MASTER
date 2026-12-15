@@ -116,6 +116,7 @@ from lok_partial_features import PartialFeatureSuite, is_image_attachment
 import lok_ui_kit as UI
 from command_palette import CommandPalette
 from luna_design import glass as _glass
+from luna_design.message_meta import stamp as _message_stamp
 from modules.ui.chat_transcript import ChatTranscript
 from modules.ui.projects_workspace_page import ProjectsWorkspacePage
 from modules.ui import line_icons as _veio_line_icons
