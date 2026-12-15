@@ -269,6 +269,21 @@ def test_macros_save_run_delete_and_validation(env):
     assert pc.run("macro_delete", "الشغل")["ok"] and pc.run("macro_run", "الشغل")["ok"] is False
 
 
+def test_macro_key_combo_rechecks_central_gate_per_step(env):
+    pc, api, *_ = env
+    steps = [{"action": "key_combo", "arg": "ctrl+c"}]
+    assert pc.run("macro_save", data={"name": "copy-step", "steps": steps})["ok"]
+
+    checks = []
+    pc._central = lambda permission, description: checks.append((permission, description))
+    result = pc.run("macro_run", "copy-step")
+
+    assert result["ok"]
+    assert ("app_control", "macro_run: copy-step") in checks
+    assert ("app_control", "key_combo: ctrl+c") in checks
+    assert ("hotkey", tuple(KEY_COMBOS["ctrl+c"])) in api.calls
+
+
 def test_power_confirm_still_works_and_unknown_rejected(env):
     pc, api, *_ = env
     t = pc.run("shutdown")["token"]

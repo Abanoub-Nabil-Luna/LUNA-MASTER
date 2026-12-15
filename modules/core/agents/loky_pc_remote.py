@@ -600,9 +600,9 @@ class PcRemote:
                 a, g = st["action"], st["arg"]
                 if a == "wait":
                     self.sleep(int(g))
-                elif a == "key_combo":
-                    api.hotkey(KEY_COMBOS[g])
                 else:
+                    # Every effectful step, including key_combo, re-enters run()
+                    # so Luna Gate is checked immediately before the OS call.
                     r = self.run(a, g)
                     if not r.get("ok"):
                         return {"ok": False, "message": f"الماكرو وقف عند «{a}»: {r.get('message', '')} (اتنفّذ {done} خطوات)."}
