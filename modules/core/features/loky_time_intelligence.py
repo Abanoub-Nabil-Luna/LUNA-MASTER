@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import math
 import os
-import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
