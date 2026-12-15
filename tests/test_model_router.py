@@ -614,10 +614,15 @@ def test_provider_registry_is_the_single_safe_runtime_catalog():
     assert by_id["gemini"]["capabilities"]["image_input"] is True
     assert ModelRouter.supports_capability("gemini", "image_input") is True
     assert ModelRouter.providers_for_capability("image_input") == ["gemini", "deepseek"]
-    assert ModelRouter.supports_capability("deepseek", "image_input") is False
+    assert ModelRouter.supports_capability("deepseek", "image_input") is True
+    assert by_id["deepseek"]["capabilities"]["native_tool_calls"] is True
+    assert ModelRouter.supports_capability("deepseek", "native_tool_calls") is True
     assert ModelRouter.providers_for_capability("streaming") == []
     assert all(not entry["capabilities"]["streaming"] for entry in catalog)
-    assert all(not entry["capabilities"]["native_tool_calls"] for entry in catalog)
+    assert all(
+        not entry["capabilities"]["native_tool_calls"]
+        for entry in catalog if entry["provider_id"] != "deepseek"
+    )
     assert all("api_key" not in entry for entry in catalog)
     assert by_id["mistral"]["protocol"] == "openai-compatible-chat"
     assert "preview" in by_id["mistral"]["note"]
@@ -700,6 +705,11 @@ def test_deepseek_native_tool_calls_are_sent_and_normalized(monkeypatch):
             "name": "lookup", "description": "Lookup a thing.",
             "parameters": {"type": "object", "properties": {"query": {"type": "string"}},
                            "required": ["query"], "additionalProperties": False},
+        }},
+        {"type": "function", "function": {
+            "name": "calculate", "description": "Calculate a value.",
+            "parameters": {"type": "object", "properties": {"expression": {"type": "string"}},
+                           "required": ["expression"], "additionalProperties": False},
         }},
     ]
     result = router.complete(

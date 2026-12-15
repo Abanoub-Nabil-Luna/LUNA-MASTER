@@ -672,6 +672,9 @@ class ToolAgent:
                 {"role": "user", "content": "\n\n".join(observations) or
                  "Tool batch stopped at the configured step limit. Give a final answer from available evidence."},
             ]
+            if len(steps) >= self.max_steps:
+                reason = "steps"
+                break
         if not answer:
             messages.append({"role": "user", "content": "Stop using tools now. Give your best {\"final\": ...} answer "
                                                         "from what you have, and say clearly what is uncertain."})

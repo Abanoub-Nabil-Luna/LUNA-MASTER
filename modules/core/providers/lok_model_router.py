@@ -709,7 +709,8 @@ class ModelRouter:
                     if len(data) > 44 * 1024 * 1024:
                         raise ModelRouterError("حجم الصورة يتجاوز حد DeepSeek للصور المضمنة.")
                     if len(data) % 4 or not all(
-                        char.isalnum() or char in "+/=" for char in data
+                        char in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/="
+                        for char in data
                     ):
                         raise ModelRouterError("بيانات الصورة Base64 غير صالحة.")
                     total_inline_chars += len(data)

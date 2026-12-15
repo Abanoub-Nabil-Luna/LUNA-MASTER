@@ -504,10 +504,16 @@ def test_tool_agent_exposes_scoped_native_schemas_and_maps_aliases_back():
     captured = {}
     called = []
 
+    call_count = 0
+
     def llm(messages, **kwargs):
+        nonlocal call_count
+        call_count += 1
         captured.update(kwargs)
-        if "tools" in kwargs:
+        if call_count == 1 and "tools" in kwargs:
             return '{"tools":[{"tool":"lookup_data","args":{"query":"VEIO"}}]}'
+        if not kwargs.get("tools"):
+            return '{"ok":true}'
         return '{"final":"تم العثور على النتيجة."}'
 
     agent = ToolAgent(
@@ -537,9 +543,11 @@ def test_tool_agent_executes_native_tool_batches_through_existing_gates():
     def llm(messages, **kwargs):
         requests.append(kwargs)
         if len(requests) == 1:
-            return '{"tools":['
+            return (
+                '{"tools":['
                 '{"tool":"read_one","args":{"value":"A"}},'
                 '{"tool":"read_two","args":{"value":"B"}}]}'
+            )
         return '{"final":"batch complete"}'
 
     agent = ToolAgent(
@@ -551,6 +559,7 @@ def test_tool_agent_executes_native_tool_batches_through_existing_gates():
         confirm=lambda _prompt: False,
         level="read",
         max_steps=4,
+        verify="never",
     )
     result = agent.run("read both values")
 
@@ -571,10 +580,12 @@ def test_tool_agent_does_not_send_native_schemas_on_final_fallback():
         return '{"final":"safe fallback"}'
 
     agent = ToolAgent(
-        llm=llm, tools=[], confirm=lambda _prompt: False, level="read",
-        max_steps=1, verify="never",
+        llm=llm,
+        tools=[Tool("available", "An available read tool.", {}, lambda _args: "unused")],
+        confirm=lambda _prompt: False,
+        level="read", max_steps=1, verify="never",
     )
     result = agent.run("do something")
-    assert calls == [False]
+    assert calls == [True, False]
     assert result.text == "safe fallback"
 
