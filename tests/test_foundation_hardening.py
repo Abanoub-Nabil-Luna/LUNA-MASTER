@@ -379,3 +379,20 @@ def test_write_failure_counted_not_silent(tmp_path):
     before = logger.write_failures
     logger.info('hello')
     assert logger.write_failures == before + 1
+
+
+def test_registry_manifest_is_a_defensive_snapshot():
+    manifest = _manifest(id="snapshot.mod", dependencies=(), permissions=("fs_read",))
+    registry = ServiceRegistry()
+    registry.register(manifest, factory=lambda: object())
+
+    manifest.dependencies = ("missing.dependency",)
+    manifest.permissions = ("shell",)
+    returned = registry.manifest("snapshot.mod")
+    returned.permissions = ("network",)
+    returned.config_schema["changed"] = {"type": "str"}
+
+    stored = registry.manifest("snapshot.mod")
+    assert stored.dependencies == ()
+    assert stored.permissions == ("fs_read",)
+    assert "changed" not in stored.config_schema
