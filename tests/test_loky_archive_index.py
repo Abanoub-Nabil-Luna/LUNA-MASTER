@@ -214,6 +214,43 @@ def test_corrupt_persisted_retention_policy_fails_closed(tmp_path):
         lai.ArchiveIndex(database)
 
 
+
+def test_archive_content_search_persists_and_cascades_with_archive_record(tmp_path):
+    database = tmp_path / "archive.sqlite3"
+    source = _write(tmp_path, "lecture.txt", b"source file bytes")
+    first = lai.ArchiveIndex(database)
+    first.index_file(source, tags=["study"])
+    indexed = first.index_content(source, "الخلية النباتية تحتوي على جدار خلوي وبلاستيدات خضراء")
+    assert indexed["status"] == "ok"
+    assert indexed["content_chars"] > 0
+    rows = first.list_items(query="بلاستيدات")
+    assert len(rows) == 1
+    assert rows[0]["content_indexed"] is True
+    assert first.get_indexed_content(source).startswith("الخلية النباتية")
+    assert source.read_bytes() == b"source file bytes"
+    first.close()
+
+    reopened = lai.ArchiveIndex(database)
+    assert len(reopened.list_items(query="جدار خلوي")) == 1
+    assert reopened.stats()["content_indexed_files"] == 1
+    assert reopened.remove(source) is True
+    assert reopened.get_indexed_content(source) is None
+    assert reopened.list_items(query="بلاستيدات") == []
+    assert source.read_bytes() == b"source file bytes"
+    reopened.close()
+
+
+def test_archive_content_rejects_missing_empty_and_oversized_text(tmp_path):
+    index = lai.ArchiveIndex()
+    source = _write(tmp_path, "plain.txt", b"plain")
+    assert index.index_content(source, "محتوى بلا سجل")["status"] == "error_archive_record_missing"
+    index.index_file(source)
+    assert index.index_content(source, "   ")["status"] == "error_empty_content"
+    assert index.index_content(source, "x" * (lai.MAX_CONTENT_CHARS + 1))["status"] == "error_content_too_large"
+    assert index.get_indexed_content(source) is None
+    index.close()
+
+
 def test_manual_remove_only_removes_the_index_record(tmp_path):
     source = _write(tmp_path, "manual.txt", b"source")
     index = lai.ArchiveIndex()
