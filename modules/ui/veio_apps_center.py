@@ -780,6 +780,23 @@ def open_apps_center(
             needed = "Client ID وClient Secret" if requires_secret else "Client ID"
             QMessageBox.information(dialog, "بيانات OAuth مطلوبة", f"أدخل {needed} أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا.")
             return False
+        existing = existing_server(item)
+        if existing and existing.get("oauth_session_saved"):
+            current_id = existing_id
+            current_secret = existing_secret or (
+                os.environ.get(item["client_secret_env"], "").strip()
+                if item.get("client_secret_env") else ""
+            )
+            proposed_id = client_id or current_id
+            proposed_secret = client_secret or current_secret
+            if proposed_id != current_id or proposed_secret != current_secret:
+                QMessageBox.warning(
+                    dialog,
+                    "إزالة الجلسة القديمة أولًا",
+                    "هذا التطبيق لديه جلسة OAuth محفوظة. لا يمكن تغيير Client ID/Secret أثناء بقاء الجلسة. "
+                    "استخدم «إزالة إعداد التطبيق من VEIO»، ثم أعد إدخال بيانات التطبيق وتسجيل الدخول.",
+                )
+                return False
         try:
             if client_id:
                 credential_store.set_secret(item["client_id_env"], client_id)
@@ -794,10 +811,30 @@ def open_apps_center(
         if manager is None or integration_hub is None:
             QMessageBox.warning(dialog, "خدمة التكاملات غير متاحة", "تعذر تهيئة مدير التكاملات في هذه النسخة.")
             return
+        configured_item = dict(item)
+        scope_input = dialog.findChild(QLineEdit, "oauthScopes")
+        if scope_input is not None:
+            configured_item["oauth_scope"] = scope_input.text().strip()
+        existing = existing_server(item)
+        if existing and (
+            str(existing.get("url", "")) != str(configured_item.get("endpoint", ""))
+            or existing.get("oauth_enabled") is not True
+            or str(existing.get("oauth_client_id_env", "") or "") != str(configured_item.get("client_id_env", "") or "")
+            or str(existing.get("oauth_client_secret_env", "") or "") != str(configured_item.get("client_secret_env", "") or "")
+            or str(existing.get("oauth_scope", "") or "") != str(configured_item.get("oauth_scope", "") or "")
+            or str(existing.get("oauth_auth_method", "none") or "none") != str(configured_item.get("oauth_method", "none") or "none")
+        ):
+            QMessageBox.information(
+                dialog,
+                "إعادة إعداد مطلوبة",
+                "إعداد التطبيق المحفوظ يختلف عن العنوان أو نطاقات OAuth الحالية. "
+                "أزل إعداد التطبيق من VEIO ثم أعد الربط؛ لم يتم تغيير بيانات الدخول المحفوظة.",
+            )
+            return
         if item.get("kind") in {"oauth_static", "oauth_registered"}:
-            if not save_static_client_credentials(item, dialog):
+            if not save_static_client_credentials(configured_item, dialog):
                 return
-        permission_description = f"MCP server {item['mcp_name']}: tools/list"
+        permission_description = f"MCP server {configured_item['mcp_name']}: tools/list"
         answer = QMessageBox.question(
             dialog,
             "السماح باتصال التطبيق",
@@ -820,10 +857,6 @@ def open_apps_center(
                 "لم تُمنح موافقة VEIO المركزية. لم يتم بدء الاتصال أو فتح تسجيل الدخول.",
             )
             return
-        configured_item = dict(item)
-        scope_input = dialog.findChild(QLineEdit, "oauthScopes")
-        if scope_input is not None:
-            configured_item["oauth_scope"] = scope_input.text().strip()
         try:
             _add_oauth_server(manager, configured_item)
         except Exception as exc:
