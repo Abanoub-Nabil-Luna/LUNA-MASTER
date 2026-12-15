@@ -335,6 +335,7 @@ class McpClient:
                 return {}
             # بعض بوابات النقل تلفّ خطأ الخادم داخل result بدل المستوى الأعلى.
             nested_error = result.get('error')
-            if isinstance(nested_error, dict):
-                raise McpError(f"خطأ MCP من الخادم: {scrub_text(str(nested_error.get('message', nested_error)), replacement='[REDACTED]', max_chars=200)}")
+            if nested_error:
+                nested_text = nested_error.get('message', nested_error) if isinstance(nested_error, dict) else nested_error
+                raise McpError(f"خطأ MCP من الخادم: {scrub_text(str(nested_text), replacement='[REDACTED]', max_chars=200)}")
             return result
