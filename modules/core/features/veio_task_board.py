@@ -344,8 +344,12 @@ class TaskBoard:
                 if type(task_id) is not str or not task_id.strip():
                     continue
                 progress = row.get('progress', 0.0)
-                if type(progress) not in (int, float) or not math.isfinite(float(progress)):
-                    progress = 0.0
+                try:
+                    progress_value = float(progress) if type(progress) in (int, float) else 0.0
+                except (OverflowError, ValueError):
+                    progress_value = 0.0
+                if not math.isfinite(progress_value):
+                    progress_value = 0.0
                 history = row.get('history')
                 if type(history) is not list:
                     history = []
@@ -359,7 +363,7 @@ class TaskBoard:
                     'goal': row.get('goal', '')[:300] if type(row.get('goal', '')) is str else '',
                     'state': row.get('state', '')[:40] if type(row.get('state', '')) is str else '',
                     'error': row.get('error', '')[:300] if type(row.get('error', '')) is str else '',
-                    'progress': max(0.0, min(1.0, float(progress))),
+                    'progress': max(0.0, min(1.0, progress_value)),
                     'created_at': row.get('created_at', '')[:80] if type(row.get('created_at', '')) is str else '',
                     'updated_at': row.get('updated_at', '')[:80] if type(row.get('updated_at', '')) is str else '',
                     'history': clean_history,

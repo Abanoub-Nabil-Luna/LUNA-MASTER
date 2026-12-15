@@ -91,7 +91,7 @@ class EventIntake:
             raise IntakeError('EventBus is required — intake publishes nowhere else')
         self._bus = bus
         self._lock = threading.RLock()
-        self._max_seen = max(100, int(max_seen_keys))
+        self._max_seen = min(MAX_SEEN_KEYS, max(100, int(max_seen_keys)))
         self.store_path = Path(store_path).expanduser() if store_path else None
         self._seen: dict[str, str] = self._load_seen()
         self.accepted: list[dict] = []
@@ -103,13 +103,13 @@ class EventIntake:
             return {}
         if has_reparse_component(self.store_path):
             raise IntakeError("event intake store path contains a redirected component")
-        if not self.store_path.exists():
-            return {}
-        if not self.store_path.is_file():
-            raise IntakeError("event intake store path is not a regular file")
-        if self.store_path.stat().st_size > MAX_SEEN_STORE_BYTES:
-            raise IntakeError("event intake dedupe store exceeds the 2 MiB limit")
         try:
+            if not self.store_path.exists():
+                return {}
+            if not self.store_path.is_file():
+                raise IntakeError("event intake store path is not a regular file")
+            if self.store_path.stat().st_size > MAX_SEEN_STORE_BYTES:
+                raise IntakeError("event intake dedupe store exceeds the 2 MiB limit")
             with self.store_path.open("rb") as stream:
                 raw = stream.read(MAX_SEEN_STORE_BYTES + 1)
             if len(raw) > MAX_SEEN_STORE_BYTES:
