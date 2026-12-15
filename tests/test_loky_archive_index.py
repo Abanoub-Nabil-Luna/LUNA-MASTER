@@ -430,6 +430,82 @@ def test_merge_from_database_imports_metadata_events_retention_and_content_once(
     destination.close()
 
 
+def test_merge_from_database_encrypts_legacy_plaintext_in_destination(tmp_path):
+    legacy_db = tmp_path / "legacy-plaintext.sqlite3"
+    canonical_db = tmp_path / "canonical-protected.sqlite3"
+    source = _write(tmp_path, "archive-source.txt", b"current file bytes")
+    secret = "LEGACY_PLAINTEXT_MUST_BE_ENCRYPTED_ON_IMPORT"
+
+    legacy = lai.ArchiveIndex(legacy_db, content_protector=_TEST_PROTECTOR)
+    legacy.index_file(source)
+    with legacy._connection:
+        legacy._connection.execute(
+            """
+            INSERT INTO archive_content
+                (path, content_text, content_search, content_sha256, extracted_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                str(source.resolve()),
+                secret,
+                secret.casefold(),
+                hashlib.sha256(secret.encode("utf-8")).hexdigest(),
+                "2026-12-15T00:00:00+00:00",
+            ),
+        )
+    legacy.close()
+
+    target = lai.ArchiveIndex(canonical_db, content_protector=_TEST_PROTECTOR)
+    result = target.merge_from_database(legacy_db)
+    assert result["status"] == "merged"
+    assert result["content_imported"] == 1
+    assert target.get_indexed_content(source) == secret
+    target.close()
+
+    for candidate in (canonical_db, Path(str(canonical_db) + "-wal")):
+        if candidate.is_file():
+            assert secret.encode("utf-8") not in candidate.read_bytes()
+    # The previous database remains a rollback source and may still contain its
+    # historical plaintext row; migration never mutates the source database.
+    assert legacy_db.is_file()
+
+
+def test_archive_plaintext_migration_never_returns_rows_after_protection_failure(tmp_path):
+    database = tmp_path / "failed-migration.sqlite3"
+    source = _write(tmp_path, "old.txt", b"old source")
+    secret = "MUST_STAY_HIDDEN_IF_COMPACTION_FAILS"
+
+    initial = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
+    initial.index_file(source)
+    with initial._connection:
+        initial._connection.execute(
+            """
+            INSERT INTO archive_content
+                (path, content_text, content_search, content_sha256, extracted_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                str(source.resolve()), secret, secret.casefold(),
+                hashlib.sha256(secret.encode("utf-8")).hexdigest(),
+                "2026-12-15T00:00:00+00:00",
+            ),
+        )
+    initial.close()
+
+    class BrokenProtector:
+        def protect(self, value: bytes) -> bytes:
+            raise OSError("protection unavailable")
+
+        def unprotect(self, value: bytes) -> bytes:
+            raise OSError("protection unavailable")
+
+    reopened = lai.ArchiveIndex(database, content_protector=BrokenProtector())
+    assert reopened.content_protection_available is False
+    assert reopened.get_indexed_content(source) is None
+    assert reopened.list_items(query="MUST_STAY_HIDDEN") == []
+    reopened.close()
+
+
 def test_merge_from_database_never_imports_content_for_a_newer_target_revision(tmp_path):
     source_file = _write(tmp_path, "docs/revision.txt", b"legacy revision")
     legacy_db = tmp_path / "legacy.sqlite3"
