@@ -18,6 +18,7 @@
 | حزمة Windows | Workflow البناء والتغليف مُعدّ لكل PR؛ حاليًا لا تصل Jobs إلى أول خطوة بسبب تعطل تخصيص Runner، لذلك لا يوجد artifact حديث مؤكد |
 | المصفوفة | [docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json](docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json) — 238 سجلًا بأدلة (236 تحتاج اختبار جهاز، و2 تحتاج إعدادًا) |
 | تدقيق الأنظمة الستين | [data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json](data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json) — 60 نظامًا: 28 لها أدلة كود واختبارات، 23 partial، و3 تحتاج اختبار جهاز، و32 مواصفة فقط، و2 تحتاج إعدادًا؛ 3 موصولة تشغيليًا و0 verified بالكامل |
+| مراجعة المشروع الشاملة | [تقرير 15 ديسمبر 2026](docs/reports/VEIO_WHOLE_REPOSITORY_AUDIT_2026-12-15_AR.md) — جرد الملفات، وحالة التشغيل، والفجوات والاعتمادات الخارجية واختبارات القبول المطلوبة |
 
 ## البدء السريع (Windows)
 
