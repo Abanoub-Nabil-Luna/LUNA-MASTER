@@ -279,3 +279,16 @@ def test_authorize_returns_a_copy_of_internal_request():
     exposed.status = 'pending'
     assert inbox.get(req.id)['action'] == 'إرسال رسالة'
     assert inbox.get(req.id)['status'] == 'approved'
+
+
+def test_approval_inbox_central_grant_expires_with_request():
+    from datetime import datetime, timezone
+
+    _, inbox = _inbox()
+    req = inbox.submit(action='عملية مؤقتة', permission='network', ttl_minutes=2)
+    inbox.resolve(req.id, approved=True)
+    stored = inbox._requests[req.id]
+    approval = inbox._permissions.approvals._approvals[stored.approval_id]
+    request_expiry = datetime.fromisoformat(stored.expires_at)
+    central_expiry = datetime.fromisoformat(approval.expires_at)
+    assert abs((request_expiry - central_expiry).total_seconds()) < 0.1
