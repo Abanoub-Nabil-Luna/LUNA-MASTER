@@ -271,9 +271,22 @@ class ArchiveIndex:
         modified_at = _iso(datetime.fromtimestamp(after.st_mtime, timezone.utc))
         with self._lock, self._connection:
             existing = self._connection.execute(
-                "SELECT indexed_at, tags_json FROM archive_items WHERE path = ?", (key,)
+                "SELECT indexed_at, tags_json, sha256 FROM archive_items WHERE path = ?", (key,)
             ).fetchone()
             indexed_at = existing["indexed_at"] if existing else now
+            if existing is not None and existing["sha256"] != digest:
+                # The extracted text belongs to the previous source revision.
+                # Remove it rather than returning stale search results.
+                removed_content = self._connection.execute(
+                    "DELETE FROM archive_content WHERE path = ?", (key,)
+                ).rowcount
+                if removed_content:
+                    self._event(
+                        "content_invalidated",
+                        key,
+                        {"previous_file_sha256": existing["sha256"], "current_file_sha256": digest},
+                        now,
+                    )
             stored_tags = (
                 json.dumps(clean_tags, ensure_ascii=False)
                 if clean_tags is not None
@@ -327,12 +340,25 @@ class ArchiveIndex:
         digest = hashlib.sha256(clean.encode("utf-8")).hexdigest()
         normalized = clean.casefold()
         now = _iso()
+        if not resolved.is_file():
+            return {"status": "error_file_not_found", "path": key}
+        try:
+            before = resolved.stat()
+            current_file_sha256 = hash_file(resolved)
+            after = resolved.stat()
+        except OSError:
+            return {"status": "error_file_unreadable", "path": key}
+        if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+            return {"status": "error_source_changed_during_content_index", "path": key}
+
         with self._lock, self._connection:
-            exists = self._connection.execute(
-                "SELECT 1 FROM archive_items WHERE path = ?", (key,)
+            source = self._connection.execute(
+                "SELECT sha256 FROM archive_items WHERE path = ?", (key,)
             ).fetchone()
-            if exists is None:
+            if source is None:
                 return {"status": "error_archive_record_missing", "path": key}
+            if current_file_sha256 != source["sha256"]:
+                return {"status": "error_source_changed_since_archive", "path": key}
             previous = self._connection.execute(
                 "SELECT 1 FROM archive_content WHERE path = ?", (key,)
             ).fetchone()
