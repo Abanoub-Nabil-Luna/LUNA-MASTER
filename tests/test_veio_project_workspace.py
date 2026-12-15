@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+import modules.core.features.veio_project_workspace as project_workspace_module
+
 from modules.core.features.veio_project_workspace import (
     ProjectWorkspaceError,
     ProjectWorkspaceStore,
@@ -207,3 +209,27 @@ def test_duplicate_project_id_is_rejected(tmp_path):
     store.create_project("First", project_id="same-id")
     with pytest.raises(ProjectWorkspaceError):
         store.create_project("Second", project_id="same-id")
+
+
+def test_reparse_workspace_root_is_rejected(tmp_path, monkeypatch):
+    root = tmp_path / "redirected-workspace"
+    monkeypatch.setattr(
+        project_workspace_module,
+        "has_reparse_component",
+        lambda candidate: Path(candidate) == root,
+    )
+    with pytest.raises(ProjectWorkspaceError, match="redirected"):
+        ProjectWorkspaceStore(root)
+
+
+def test_reparse_project_directory_is_rejected(tmp_path, monkeypatch):
+    store = make_store(tmp_path)
+    project = store.create_project("Redirected project")
+    project_dir = store.projects_root / project["id"]
+    monkeypatch.setattr(
+        project_workspace_module,
+        "has_reparse_component",
+        lambda candidate: Path(candidate) == project_dir,
+    )
+    with pytest.raises(ProjectWorkspaceError, match="redirected"):
+        store.get_project(project["id"])
