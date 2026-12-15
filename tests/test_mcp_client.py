@@ -244,3 +244,55 @@ def test_mcp_usage_log_rejects_symlinked_parent_directory(tmp_path):
     linked_log.record("local", "search", "network", "error", "should not be written")
     assert not (outside / "mcp.jsonl").exists()
     assert linked_log.read() == []
+
+def test_mcp_provider_uses_one_central_approval_for_hub_call():
+    """A hub-wrapped McpClient consumes one one-shot central approval only."""
+    import luna_gate
+
+    from modules.foundation.permissions import PermissionManager
+    from modules.integration.gates import ExecutionGate
+    from modules.integration.veio_connectors import McpConnectorProvider, VeioIntegrationHub
+
+    permissions = PermissionManager()
+    gate = ExecutionGate(permissions)
+    luna_gate.configure(gate)
+    client = None
+    try:
+        permissions.approvals.grant(
+            "app_control", "mcp start: test-server",
+            scope="once", ttl_minutes=2, bind_description=True,
+        )
+        client, transport = make_client([
+            (1, {"serverInfo": {"name": "fake"}}),
+            (2, {"tools": [{"name": "search"}]}),
+            (3, {"content": [{"type": "text", "text": "ok"}]}),
+        ])
+        client.start()
+
+        hub = VeioIntegrationHub(
+            authorize=lambda permission, description: luna_gate.require(
+                permission, description, origin="agent"
+            )
+        )
+        hub.register_provider(
+            McpConnectorProvider(client, provider_id="test-server")
+        )
+
+        action = hub.actions.get("test-server", "search")
+        description = action.describe({"query": "veio"})
+        permissions.approvals.grant(
+            "network", description,
+            scope="once", ttl_minutes=2, bind_description=True,
+        )
+
+        output = hub.call_action("test-server", "search", {"query": "veio"})
+        assert "ok" in output
+        assert any(
+            message.get("method") == "tools/call" for message in transport.sent
+        )
+        assert not permissions.approvals.has_valid_approval("network")
+    finally:
+        luna_gate.configure(None)
+        if client is not None:
+            client.close()
+
