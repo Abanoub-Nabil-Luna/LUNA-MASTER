@@ -197,6 +197,8 @@ def fork_active_session():
     fork['title'] = f"{str(source.get('title') or 'محادثة جديدة').strip()[:140]} (فرع)"
     fork['created_at'] = datetime.now().isoformat()
     fork['updated_at'] = fork['created_at']
+    # The caller restores project_id only after a separate fs_write approval.
+    fork['project_id'] = ''
     CHAT_DATA['sessions'].append(fork)
     CHAT_DATA['active_id'] = fork['id']
     persist_chats()
