@@ -74,7 +74,7 @@
 1. **CI معطّل بالفوترة** — أول أولوية: حل الفوترة ثم إعادة تشغيل `windows-build.yml` كاملًا وتثبيت نتائج هذه المرحلة على Windows.
 2. **`LUNA.glb` لا يمر تحقق التحضير في هذه البيئة** («Facial morph targets do not share a valid position layout») — يحتاج إعادة فحص على Windows؛ اختبار عقد النموذج معلق على النتيجة.
 3. **`main.py` (11.7k سطر):** الحارس يمنع الزيادة، لكن التفكيك الفعلي (مثلاً: مسار الوسائط والدراسة، مسار الصوت، مسار التحكم) لم يُنفذ — دين معماري معلن.
-4. **`vosk>=1.9` في الاختياريات** غير قابلة للتثبيت حاليًا — مراجعة رقم الإصدار أو مصدر الحزمة.
+4. **تكامل CAP-background_voice غير مكتمل:** `modules/voice/luna_background_voice.py` محرك معالجة يعتمد على `stream_factory` ودرجات/نصوص محقونة؛ لا ينشئ Vosk Recognizer أو stream بنفسه، ولا يستدعيه `main.py`. التطبيق يستخدم مستمعًا منفصلًا `WakeWordWorker` قائمًا على faster-whisper افتراضيًا أو openWakeWord بنموذج محلي. يلزم محول حقيقي وربط واختبار جهاز قبل إعلان هذا المسار جاهزًا.
 5. **قدرات بلا تنفيذ مستقل** (registry-only): `multi_perspective_reasoning`, `personal_learning_paths`, `user_preferences`, `answer_review`, `project_analysis`, `image_video_analysis`, `suspicious_process_detection`, `sandbox_tests`, `offline_tasks` — دليلها الحالي عقد السجل وسلوك البوابات؛ تنفيذها الوظيفي الفعلي يحتاج قرار مالك.
 6. **الاختبارات المتخطاة 31**: معظمها مشروط بمنصة/حزمة اختيارية — قائمة مراجعة عند تشغيل Windows.
 
