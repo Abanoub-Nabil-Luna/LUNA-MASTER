@@ -52,6 +52,20 @@ def test_archive_panel_uses_user_selected_files_and_exposes_management_actions()
     assert "question" in calls
 
 
+
+def test_archive_panel_exposes_explicit_content_indexing_opt_in():
+    source = UI_PATH.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    function = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "build_smart_archive_panel"
+    )
+    calls = set(_calls(function))
+    assert "QCheckBox" in source
+    assert "index_archive_content" in calls
+    assert "document_reader" in source
+    assert "بلا تشفير" in source
+
 def test_archive_panel_preserves_symlink_validation_and_metadata_only_cleanup():
     source = UI_PATH.read_text(encoding="utf-8")
     tree = ast.parse(source)
