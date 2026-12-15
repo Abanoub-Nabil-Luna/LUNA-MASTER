@@ -170,9 +170,9 @@ class TaskRunner:
 
     @property
     def task(self) -> Task:
-        # التوافق الحالي يتطلب إبقاء نفس كائن Task للمالك؛ كل عمليات Runner
-        # نفسها متزامنة، وعلى المستهلكين عدم تعديل هذا الكائن مباشرة.
-        return self._task
+        """Return a defensive snapshot; callers cannot mutate the live state machine."""
+        with self._lock:
+            return copy.deepcopy(self._task)
 
     def _ensure_transition_locked(self, new_state: str) -> None:
         if new_state not in TASK_STATES:
