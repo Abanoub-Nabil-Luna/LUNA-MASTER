@@ -182,6 +182,60 @@ APP_CATALOG: tuple[dict[str, Any], ...] = (
         "status": "ready",
     },
     {
+        "id": "google_slides",
+        "name": "Google Slides",
+        "letter": "S",
+        "category": "files",
+        "description": "البحث وقراءة العروض التقديمية ومحتواها.",
+        "kind": "oauth_static",
+        "mcp_name": "google_slides",
+        "endpoint": "https://slidesmcp.googleapis.com/mcp/v1",
+        "oauth_scope": "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/presentations.readonly",
+        "client_id_env": GOOGLE_CLIENT_ID_ENV,
+        "client_secret_env": GOOGLE_CLIENT_SECRET_ENV,
+        "oauth_method": "client_secret_post",
+        "access": "قراءة العروض التقديمية فقط. لا ينشئ أو يغير الشرائح.",
+        "requirements": "يستخدم Google OAuth Client نفسه مع تفعيل Slides MCP API وGoogle Slides API.",
+        "source": "https://developers.google.com/workspace/slides/api/guides/configure-mcp-server",
+        "status": "ready",
+    },
+    {
+        "id": "google_chat",
+        "name": "Google Chat",
+        "letter": "C",
+        "category": "communication",
+        "description": "البحث وقراءة المساحات والعضويات والرسائل في Google Chat.",
+        "kind": "oauth_static",
+        "mcp_name": "google_chat",
+        "endpoint": "https://chatmcp.googleapis.com/mcp/v1",
+        "oauth_scope": "https://www.googleapis.com/auth/chat.spaces.readonly https://www.googleapis.com/auth/chat.memberships.readonly https://www.googleapis.com/auth/chat.messages.readonly",
+        "client_id_env": GOOGLE_CLIENT_ID_ENV,
+        "client_secret_env": GOOGLE_CLIENT_SECRET_ENV,
+        "oauth_method": "client_secret_post",
+        "access": "قراءة المساحات والعضويات والرسائل فقط. لا يرسل رسائل ولا ينشئ مساحات.",
+        "requirements": "يستخدم Google OAuth Client نفسه مع تفعيل Google Chat API وChat MCP API. قراءة الرسائل لا تتطلب إعداد Chat App.",
+        "source": "https://developers.google.com/workspace/chat/api/guides/configure-mcp-server",
+        "status": "ready",
+    },
+    {
+        "id": "google_people",
+        "name": "Google People",
+        "letter": "P",
+        "category": "communication",
+        "description": "الوصول إلى جهات الاتصال وبيانات الملف الشخصي التي تسمح بها.",
+        "kind": "oauth_static",
+        "mcp_name": "google_people",
+        "endpoint": "https://people.googleapis.com/mcp/v1",
+        "oauth_scope": "https://www.googleapis.com/auth/contacts.readonly https://www.googleapis.com/auth/directory.readonly https://www.googleapis.com/auth/userinfo.profile",
+        "client_id_env": GOOGLE_CLIENT_ID_ENV,
+        "client_secret_env": GOOGLE_CLIENT_SECRET_ENV,
+        "oauth_method": "client_secret_post",
+        "access": "قراءة جهات الاتصال والدليل والملف الشخصي فقط.",
+        "requirements": "يستخدم Google OAuth Client نفسه مع تفعيل People API وPeople MCP service.",
+        "source": "https://developers.google.com/people/v1/configure-mcp-server",
+        "status": "ready",
+    },
+    {
         "id": "slack",
         "name": "Slack",
         "letter": "S",
@@ -634,8 +688,10 @@ def open_apps_center(
             has_saved_secret = False
         if not client_id:
             client_id = existing_id
-        if not client_id or (not client_secret and not has_saved_secret):
-            QMessageBox.information(dialog, "بيانات OAuth مطلوبة", "أدخل Client ID وClient Secret أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا.")
+        requires_secret = str(item.get("oauth_method", "none")) != "none"
+        if not client_id or (requires_secret and not client_secret and not has_saved_secret):
+            needed = "Client ID وClient Secret" if requires_secret else "Client ID"
+            QMessageBox.information(dialog, "بيانات OAuth مطلوبة", f"أدخل {needed} أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا.")
             return False
         try:
             if client_id:
@@ -887,6 +943,10 @@ def open_apps_center(
         client_secret = QLineEdit()
         client_secret.setEchoMode(QLineEdit.Password)
         client_secret.setPlaceholderText("OAuth Client Secret")
+        oauth_method = QComboBox()
+        oauth_method.addItem("Public client (بدون Secret)", "none")
+        oauth_method.addItem("Client Secret — POST", "client_secret_post")
+        oauth_method.addItem("Client Secret — Basic", "client_secret_basic")
         scope = QLineEdit()
         scope.setPlaceholderText("OAuth scopes (اختياري)")
         form.addRow("الاسم:", name)
@@ -896,6 +956,7 @@ def open_apps_center(
         form.addRow(secret_label, secret)
         form.addRow("OAuth Client ID:", client_id)
         form.addRow("OAuth Client Secret:", client_secret)
+        form.addRow("OAuth Client Auth:", oauth_method)
         form.addRow("OAuth Scopes:", scope)
         layout.addLayout(form)
 
@@ -905,7 +966,12 @@ def open_apps_center(
             secret_label.setVisible(is_key)
             client_id.setVisible(not is_key)
             client_secret.setVisible(not is_key)
+            oauth_method.setVisible(not is_key)
             scope.setVisible(not is_key)
+            if is_key:
+                client_id.clear()
+                client_secret.clear()
+                scope.clear()
         auth.currentIndexChanged.connect(update_custom_auth_fields)
         update_custom_auth_fields()
 
@@ -926,11 +992,15 @@ def open_apps_center(
             key_env = f"VEIO_MCP_{normalized}_TOKEN" if not use_oauth else ""
             client_id_env = f"VEIO_MCP_{normalized}_CLIENT_ID" if use_oauth and client_id.text().strip() else ""
             client_secret_env = f"VEIO_MCP_{normalized}_CLIENT_SECRET" if use_oauth and client_secret.text().strip() else ""
+            oauth_method_value = str(oauth_method.currentData() or "none") if use_oauth else "none"
             if not use_oauth and not secret.text().strip():
                 QMessageBox.information(dialog, "مفتاح مطلوب", "أدخل API Key أو اختر OAuth 2.1.")
                 return
-            if use_oauth and bool(client_secret_env) != bool(client_id_env):
-                QMessageBox.information(dialog, "بيانات OAuth غير مكتملة", "Client ID وClient Secret يجب إدخالهما معًا، أو اتركهما فارغين إذا كان الخادم يدعم DCR.")
+            if use_oauth and client_secret_env and not client_id_env:
+                QMessageBox.information(dialog, "بيانات OAuth غير مكتملة", "أدخل Client ID بجانب Client Secret، أو اترك الاثنين فارغين لاستخدام DCR.")
+                return
+            if use_oauth and oauth_method_value in {"client_secret_post", "client_secret_basic"} and not client_secret_env:
+                QMessageBox.information(dialog, "Client Secret مطلوب", "طريقة المصادقة المختارة تتطلب Client Secret.")
                 return
             if credential_store is None and (not use_oauth or client_id_env):
                 QMessageBox.warning(dialog, "مخزن المفاتيح غير متاح", "مخزن Windows DPAPI غير متاح؛ لم يتم حفظ أي بيانات اعتماد.")
@@ -945,7 +1015,7 @@ def open_apps_center(
                     oauth_client_id_env=client_id_env,
                     oauth_client_secret_env=client_secret_env,
                     oauth_scope=scope.text().strip() if use_oauth else "",
-                    oauth_auth_method="client_secret_post" if client_secret_env else "none",
+                    oauth_auth_method=oauth_method_value,
                 )
                 try:
                     if key_env:
@@ -955,6 +1025,13 @@ def open_apps_center(
                     if client_secret_env:
                         credential_store.set_secret(client_secret_env, client_secret.text())
                 except Exception:
+                    if key_env or client_id_env or client_secret_env:
+                        for secret_name in (key_env, client_id_env, client_secret_env):
+                            if secret_name:
+                                try:
+                                    credential_store.delete_secret(secret_name)
+                                except Exception:
+                                    pass
                     manager.remove_mcp_server(server_name)
                     raise
                 register_custom_app(record)
@@ -1047,6 +1124,7 @@ def open_apps_center(
             "endpoint": str(record.get("url", "") or ""),
             "client_id_env": str(record.get("oauth_client_id_env", "") or ""),
             "client_secret_env": str(record.get("oauth_client_secret_env", "") or ""),
+            "oauth_method": str(record.get("oauth_auth_method", "none") or "none"),
             "key_env": str(record.get("key_env", "") or ""),
             "access": "تعتمد على صلاحيات خادم MCP. كل اكتشاف أدوات أو استدعاء يمر عبر موافقة VEIO المركزية.",
             "requirements": "راجع المصدر وترخيص الخادم والأدوات قبل الاستخدام.",
