@@ -133,7 +133,9 @@ class ArchiveIndex:
             self._validate_retention(retention_days)
             self.set_retention_policy(retention_days)
 
-        if content_protector is None and self._database_path != ":memory:" and os.name == "nt":
+        if content_protector is False:
+            content_protector = None
+        elif content_protector is None and self._database_path != ":memory:" and os.name == "nt":
             try:
                 content_protector = WindowsDpapiProtector()
             except LocalProtectionUnavailable:
@@ -171,6 +173,8 @@ class ArchiveIndex:
         if not isinstance(value, str):
             return None
         if value.startswith(_CONTENT_PROTECTED_PREFIX):
+            if self._database_path != ":memory:" and not self._content_protection_ready:
+                return None
             if self._content_protector is None:
                 return None
             try:
