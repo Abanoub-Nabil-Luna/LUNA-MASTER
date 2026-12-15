@@ -165,21 +165,25 @@
         "code_files": [
           "modules/core/loky_document_tools.py",
           "modules/core/lok_capabilities.py",
-          "modules/core/luna_docling.py"
+          "modules/core/luna_docling.py",
+          "modules/core/memory/loky_archive_index.py"
         ],
         "test_files": [
           "tests/test_document_tools_exports.py",
           "tests/test_format_converter.py",
           "tests/test_backup_manager.py",
           "tests/test_local_knowledge_properties.py",
-          "tests/test_luna_docling.py"
+          "tests/test_luna_docling.py",
+          "tests/test_loky_archive_index.py"
         ]
       },
-      "next_step_ar": "استكمال فهرسة المستندات مع إدارة دورة حياة الأرشيف والاحتفاظ، والتحقق من حدود المسارات عند الاستيراد والتصدير على Windows.",
-      "notes_ar": "قراءة مستندات وOffice آمنة، فهرس SQLite/FTS5 قابل للبحث مع ترحيل JSON وحجب ملفات الأسرار، وDocling اختياري PDF يعمل فقط بأوزان محلية وعلامات offline. الأرشفة ذات سياسة الاحتفاظ والتصنيف لم تكتمل.",
+      "next_step_ar": "دمج سجل الأرشيف مع مسارات استيراد/تصدير المستندات، وتطبيق حدود المسار عند التعامل مع مصادر خارجية في Windows، ثم توصيل واجهة الاسترجاع والاحتفاظ.",
+      "notes_ar": "قراءة مستندات وOffice آمنة، وفهرس SQLite/FTS5 قابل للبحث مع ترحيل JSON وحجب ملفات الأسرار وDocling اختياري محلي. أضيف سجل أرشيف SQLite دائم مستقلًا يدعم الوسوم والاحتفاظ والتحقق من حدود المسار، لكنه لم يُوصل بعد بمسار الاستيراد/التصدير ولا بواجهة ملفات VEIO.",
       "missing_components_ar": [
-        "إدارة دورة حياة الأرشيف والاحتفاظ فوق الفهرسة الحالية.",
-        "فحص حدود المسارات عند الاستيراد من مصادر خارجية."
+        "توصيل ArchiveIndex بمدخل DocumentReader ومسار الاستيراد/التصدير بدل بقائه مكوّنًا مستقلاً.",
+        "تطبيق فحص حدود المسارات على جميع عمليات استيراد وتصدير مصادر الملفات الخارجية داخل التطبيق.",
+        "إضافة واجهة مرئية للبحث والتصنيف وإدارة العناصر والأرشيف.",
+        "اختبار Windows فعلي لسلوك المسارات والملفات وقواعد SQLite."
       ],
       "veio_service_links": [
         {
@@ -1223,18 +1227,23 @@
       "evidence": {
         "code_files": [
           "modules/core/lok_capabilities.py",
-          "modules/core/loky_document_tools.py"
+          "modules/core/loky_document_tools.py",
+          "modules/core/memory/loky_archive_index.py"
         ],
         "test_files": [
           "tests/test_backup_manager.py",
           "tests/test_local_knowledge_properties.py",
-          "tests/test_document_tools_exports.py"
+          "tests/test_document_tools_exports.py",
+          "tests/test_loky_archive_index.py"
         ]
       },
-      "next_step_ar": "إضافة سجل عناصر أرشيف ووسوم وتصنيف وواجهة استرجاع وسياسة احتفاظ/حذف قابلة للتدقيق فوق الفهرس والنسخ الاحتياطي الحاليين.",
-      "notes_ar": "توجد الآن طبقة فهرسة نصية SQLite/FTS5 قابلة للبحث ونسخ احتياطي يومي؛ لا توجد بعد إدارة أرشيف متكاملة للوسوم والتصنيف والاحتفاظ والإصدارات.",
+      "next_step_ar": "ربط ArchiveIndex بمسار استيراد المستندات ومخزن بيانات VEIO، ثم بناء واجهة بحث/تصنيف/استرجاع وسياسة احتفاظ مرئية، واختبار حدود المسارات والسلوك على Windows.",
+      "notes_ar": "توجد طبقة فهرسة نصية SQLite/FTS5 قابلة للبحث ونسخ احتياطي يومي، وأضيف مكوّن ArchiveIndex مستقلًا بسجل SQLite دائم اختياري، وسوم، بحث، كشف تكرار SHA-256، حدود مسارات اختيارية، سجل أحداث append-only، وسياسة احتفاظ مع معاينة وتنظيف سجلات الفهرس فقط. لم يُربط المكوّن بعد بمسار استيراد المستندات أو واجهة الأرشيف، ولا يحذف الملفات الأصلية.",
       "missing_components_ar": [
-        "سجل عناصر أرشيف + وسوم وتصنيف + واجهة استرجاع + سياسة احتفاظ/حذف قابلة للتدقيق."
+        "دمج سجل ArchiveIndex داخل مسار استيراد المستندات والمحتوى حتى لا يبقى مكوّنًا مستقلًا.",
+        "واجهة مرئية لعرض الأرشيف والبحث والوسوم والتصنيف والاسترجاع.",
+        "توصيل سياسات الاحتفاظ والتنظيف بسير عمل واضح وموافقة المستخدم؛ التنظيف الحالي يزيل سجلات الفهرس فقط ولا يحذف الملفات.",
+        "اختبار Windows فعلي لمسارات الملفات والروابط الرمزية وقواعد SQLite."
       ],
       "veio_service_links": [
         {
