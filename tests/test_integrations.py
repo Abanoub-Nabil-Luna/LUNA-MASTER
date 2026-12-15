@@ -814,3 +814,32 @@ def test_integration_hub_denied_central_approval_opens_no_mcp_transport(monkeypa
     else:
         raise AssertionError("MCP must fail closed when the central gate has no matching grant")
     assert session.calls == []
+
+def test_mcp_authorization_accepts_only_well_formed_payload_digests(monkeypatch):
+    import types
+
+    calls = []
+    fake_gate = types.SimpleNamespace(
+        require=lambda *args, **kwargs: calls.append((args, kwargs))
+    )
+    monkeypatch.setitem(sys.modules, "luna_gate", fake_gate)
+
+    digest = "a" * 64
+    li.IntegrationHub._authorize_mcp_operation(
+        "oauth_server", f"tools/call:search:arguments_sha256={digest}"
+    )
+    assert len(calls) == 1
+    assert calls[0][0][0:2] == (
+        "network",
+        f"MCP server oauth_server: tools/call:search:arguments_sha256={digest}",
+    )
+
+    for malformed in (
+        "tools/call:search:arguments_sha256=not-a-digest",
+        "tools/call::arguments_sha256=" + digest,
+        "tools/call:search:arguments_sha256=" + "a" * 63,
+    ):
+        with pytest.raises(li.IntegrationError, match="غير مدعومة"):
+            li.IntegrationHub._authorize_mcp_operation("oauth_server", malformed)
+    assert len(calls) == 1
+
