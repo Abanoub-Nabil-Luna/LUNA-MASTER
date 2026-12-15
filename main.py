@@ -899,8 +899,10 @@ except Exception as _multi_provider_error:
 _CONTROL_LOCK = None
 COMPUTER_CONTROL = None
 try:
-    from agents.computer_control_facade import ComputerControlFacade, ControlLock
-    _CONTROL_LOCK = ControlLock()
+    from agents.computer_control_facade import ComputerControlFacade
+    from modules.core.features.veio_control_lock import CONTROL_LOCK
+    # One process-wide input lock for UI workers, agent tools, and native drivers.
+    _CONTROL_LOCK = CONTROL_LOCK
     COMPUTER_CONTROL = ComputerControlFacade(lock=_CONTROL_LOCK)
 except Exception as _control_facade_error:
     LOK.audit('control_facade_init_failed', {'error': str(_control_facade_error)[:250]})
