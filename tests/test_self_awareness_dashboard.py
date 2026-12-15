@@ -24,6 +24,12 @@ import loky_system_registry as systems_registry  # noqa: E402
 NOW = datetime(2026, 12, 15, 12, 0, 0, tzinfo=timezone.utc)
 
 
+@pytest.fixture
+def root(tmp_path):
+    """مسار جذر مؤقت لكل اختبار — يُمرَّر للوحة والسجل."""
+    return tmp_path
+
+
 @pytest.fixture(autouse=True)
 def _isolated_runtime_state():
     systems_registry.clear_runtime()
