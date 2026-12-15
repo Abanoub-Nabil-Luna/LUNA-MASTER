@@ -654,6 +654,7 @@ class ArchiveIndex:
                         {"previous_file_sha256": existing["sha256"], "current_file_sha256": digest},
                         now,
                     )
+                    self._drop_memory_content(key)
             stored_tags = (
                 json.dumps(clean_tags, ensure_ascii=False)
                 if clean_tags is not None
@@ -764,6 +765,7 @@ class ArchiveIndex:
                 {"content_sha256": digest, "content_chars": len(clean)},
                 now,
             )
+            self._cache_memory_content(key, clean, clean.casefold())
         return {
             "status": "ok",
             "path": key,
@@ -800,32 +802,16 @@ class ArchiveIndex:
             rows = self._connection.execute(
                 "SELECT * FROM archive_items ORDER BY path COLLATE NOCASE"
             ).fetchall()
-            content_rows = self._connection.execute(
-                "SELECT path, content_text, content_search, content_protection_version FROM archive_content"
-            ).fetchall()
-            content_meta = {}
-            content_matches = set()
-            for content_row in content_rows:
-                path = str(content_row["path"])
-                protection_version = content_row["content_protection_version"]
-                text_value = self._decode_content(
-                    content_row["content_text"], protection_version
-                )
-                search_value = self._decode_content(
-                    content_row["content_search"], protection_version
-                )
-                if text_value is None or search_value is None:
-                    continue
-                content_meta[path] = len(text_value)
-                if needle and needle in search_value:
-                    content_matches.add(path)
+            content_paths = set(self._memory_content_paths)
+            content_meta = dict(self._memory_content_chars)
+        content_matches = self._search_memory_content(needle) if needle else set()
         now_text = _iso(now)
         wanted_tag = str(tag).strip() if tag is not None else None
         result = []
         for row in rows:
             item = self._record(row)
             indexed_chars = content_meta.get(item["path"], 0)
-            item["content_indexed"] = indexed_chars > 0
+            item["content_indexed"] = item["path"] in content_paths
             item["content_chars"] = indexed_chars
             if not include_expired and item["expires_at"] and item["expires_at"] <= now_text:
                 continue
@@ -953,6 +939,8 @@ class ArchiveIndex:
                         "DELETE FROM archive_items WHERE path = ?", (item["path"],)
                     )
                 self._connection.commit()
+                for item in expired:
+                    self._drop_memory_content(item["path"])
             except Exception:
                 self._connection.rollback()
                 raise
@@ -982,6 +970,7 @@ class ArchiveIndex:
                 {"name": row["name"], "sha256": row["sha256"]}, now,
             )
             self._connection.execute("DELETE FROM archive_items WHERE path = ?", (key,))
+            self._drop_memory_content(key)
         return True
 
     def events(self, limit: int = 100) -> list[dict]:
@@ -1379,6 +1368,7 @@ class ArchiveIndex:
                             "SELECT changes()"
                         ).fetchone()[0]:
                             content_imported += 1
+                            self._cache_memory_content(path, clean, clean.casefold())
 
                 if not content_protection_blocked:
                     self._connection.execute(
@@ -1416,6 +1406,9 @@ class ArchiveIndex:
 
     def close(self):
         with self._lock:
+            if self._memory_search_connection is not None:
+                self._memory_search_connection.close()
+                self._memory_search_connection = None
             self._connection.close()
 
     def __enter__(self):
