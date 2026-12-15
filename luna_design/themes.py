@@ -29,7 +29,7 @@ ACCENT_PRESETS = {
     'paper': {'base': '#fafafa', 'strong': '#ffffff', 'dim_bg': '#1a1a1a'},
 }
 
-DEFAULT_ACCENT = 'jade'
+DEFAULT_ACCENT = 'periwinkle'
 
 # ---- theme presets ------------------------------------------------------
 DARK = {
@@ -180,7 +180,8 @@ ACCENT_LABELS = {'ink': 'حبر', 'paper': 'ورق', 'jade': 'ياقوتي', 'ic
                  'azure': 'أزرق ليلي', 'violet': 'بنفسجي', 'periwinkle': 'ليلكي', 'rose': 'وردي', 'amber': 'عنبري'}
 
 # Each frost theme defaults to the ice-cyan accent of the reference design.
-THEME_DEFAULT_ACCENT = {'veio_night': 'periwinkle', 'frost': 'ice', 'frost_dark': 'ice',
+THEME_DEFAULT_ACCENT = {'veio_night': 'periwinkle', 'dark': 'jade', 'light': 'jade',
+                        'system': 'jade', 'frost': 'ice', 'frost_dark': 'ice',
                         'mono_light': 'ink', 'mono_dark': 'paper'}
 
 DEFAULT_THEME = 'veio_night'
