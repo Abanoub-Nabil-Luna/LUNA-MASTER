@@ -624,11 +624,18 @@ class DeepResearchEngine:
             raise DeepResearchError("سؤال البحث فارغ أو أطول من الحد المسموح.")
         if looks_sensitive(question):
             raise DeepResearchError("أوقفت البحث لأن صياغة السؤال تبدو محتوية على بيانات حساسة.")
+        # أدلة من جلسات سابقة (الفهرس الدائم): تُعرض كمصادر سابقة لم تُجلب من جديد.
+        previous = self.recall_evidence(question, limit=5) if self.index_path is not None else []
         queries = self.plan_queries(question)
         rows, errors = self.collect_search_results(queries)
         if not rows:
             detail = "؛ ".join(f"{key}: {value}" for key, value in list(errors.items())[:5])
-            return "لم أعثر على نتائج كافية للبحث." + (f" تفاصيل: {detail}" if detail else "")
+            base = "لم أعثر على نتائج كافية للبحث." + (f" تفاصيل: {detail}" if detail else "")
+            if previous:
+                base += ("\n\n## أدلة من جلسات سابقة (من الفهرس الدائم — لم تُجلب من جديد)\n"
+                         + "\n".join(f"- {h['title'] or h['url']} — {h['url']} "
+                                     f"(آخر ظهور {h['last_seen']})" for h in previous))
+            return base
 
         try:
             page_limit = max(1, min(int(max_pages), self.MAX_PAGES))
@@ -742,6 +749,9 @@ class DeepResearchEngine:
             + "\n".join(recency_lines)
             + "\n\n## فهرس الأدلة والإحالات\n"
             + index_summary
+            + (("\n\n## أدلة من جلسات سابقة (من الفهرس الدائم — لم تُجلب من جديد هذه المرة)\n"
+                + "\n".join(f"- {h['title'] or h['url']} — {h['url']} (آخر ظهور {h['last_seen']})"
+                            for h in previous)) if previous else "")
             + ("\n\n## حدود البحث\n" + "\n".join(f"- {note}" for note in notes) if notes else "")
         )
 
