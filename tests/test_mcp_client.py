@@ -90,6 +90,35 @@ def test_call_tool_requires_central_gate():
     client.close()
 
 
+def test_call_tool_blocks_outbound_credentials_before_gate_or_network():
+    import luna_gate
+
+    class RecordingGate:
+        def __init__(self):
+            self.calls = []
+
+        def require(self, permission, description="", origin="agent"):
+            self.calls.append((permission, description, origin))
+
+    client, transport = make_client([(1, {"serverInfo": {"name": "fake"}})])
+    gate = RecordingGate()
+    luna_gate.configure(gate)
+    try:
+        client.start()
+        gate.calls.clear()
+        secret = "ghp_" + "R" * 28
+
+        with pytest.raises(McpError, match="credential guard") as caught:
+            client.call_tool("search", {"query": {"token": secret}})
+
+        assert secret not in str(caught.value)
+        assert gate.calls == []
+        assert not any(message.get("method") == "tools/call" for message in transport.sent)
+    finally:
+        luna_gate.configure(None)
+        client.close()
+
+
 def test_command_validation():
     from modules.integration.mcp_client import StdioMcpTransport
 
