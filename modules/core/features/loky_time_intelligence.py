@@ -11,6 +11,9 @@
 from __future__ import annotations
 
 import json
+import os
+import threading
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -20,6 +23,8 @@ FEATURE_NAME = "ذكاء الوقت"
 MAX_SESSION_MINUTES = 24 * 60
 MAX_LABEL_CHARS = 120
 _MAX_SESSIONS = 2000
+_MAX_STORE_BYTES = 1024 * 1024
+_MAX_TASKS = 1000
 
 
 def _aware(value: datetime) -> datetime:
@@ -51,13 +56,17 @@ def day_plan(now, tasks, *, focus_minutes=50, max_blocks=4) -> dict:
         raise ValueError("عدد كتل التركيز بين 1 و8.")
     if not isinstance(tasks, list):
         raise ValueError("المهام قائمة قواميس.")
-
+    if len(tasks) > _MAX_TASKS:
+        raise ValueError(f"خطة اليوم تقبل حتى {_MAX_TASKS} مهمة.")
+    
     end_of_day = moment.replace(hour=23, minute=59, second=59, microsecond=0)
     rows = []
     for task in tasks:
         if not isinstance(task, dict):
             continue
         content = str(task.get("content", "") or "").strip()
+        if len(content) > MAX_LABEL_CHARS * 4:
+            content = content[:MAX_LABEL_CHARS * 4]
         if not content or task.get("done"):
             continue
         due = parse_due(task.get("due"))
@@ -114,62 +123,112 @@ class TimeLedger:
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
+        self._lock = threading.RLock()
 
     def _load(self) -> list[dict]:
+        if self.path.is_symlink():
+            raise ValueError("ملف سجل الوقت لا يجوز أن يكون رابطًا رمزيًا.")
+        if not self.path.exists():
+            return []
+        if self.path.stat().st_size > _MAX_STORE_BYTES:
+            raise ValueError("ملف سجل الوقت تجاوز حد الحجم الآمن.")
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001 - ملف تالف/غائب يعني «لا سجل بعد»
-            return []
+        except (OSError, UnicodeError, ValueError) as exc:
+            raise ValueError("ملف سجل الوقت تالف؛ لم يتم استبداله تلقائيًا.") from exc
         if not isinstance(data, dict) or not isinstance(data.get("sessions"), list):
-            return []
-        return [s for s in data["sessions"] if isinstance(s, dict)]
+            raise ValueError("بنية سجل الوقت غير صالحة.")
+        if len(data["sessions"]) > _MAX_SESSIONS:
+            raise ValueError("عدد جلسات الوقت يتجاوز الحد الآمن.")
+        valid: list[dict] = []
+        for item in data["sessions"]:
+            if not isinstance(item, dict):
+                continue
+            when = parse_due(item.get("when"))
+            minutes = item.get("minutes")
+            label = item.get("label")
+            if when is None or not isinstance(minutes, int) or isinstance(minutes, bool):
+                continue
+            if not 1 <= minutes <= MAX_SESSION_MINUTES:
+                continue
+            if not isinstance(label, str) or len(label) > MAX_LABEL_CHARS:
+                continue
+            valid.append({
+                "when": when.isoformat(timespec="seconds"),
+                "minutes": minutes,
+                "label": label,
+            })
+        return sorted(valid, key=lambda item: item["when"])[-_MAX_SESSIONS:]
 
     def _save(self, sessions: list[dict]) -> None:
+        if len(sessions) > _MAX_SESSIONS:
+            raise ValueError("تم بلوغ الحد الأقصى لجلسات الوقت.")
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(
-            json.dumps({"sessions": sessions}, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-        tmp.replace(self.path)
+        if self.path.parent.is_symlink() or self.path.is_symlink():
+            raise ValueError("مسار سجل الوقت لا يجوز أن يحتوي رابطًا رمزيًا.")
+        encoded = json.dumps({"sessions": sessions}, ensure_ascii=False, indent=2)
+        if len(encoded.encode("utf-8")) > _MAX_STORE_BYTES:
+            raise ValueError("سجل الوقت تجاوز حد الحجم الآمن.")
+        tmp = self.path.with_name(f".{self.path.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            with tmp.open("x", encoding="utf-8") as stream:
+                stream.write(encoded)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(tmp, self.path)
+        finally:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def add_session(self, minutes, label, when=None) -> dict:
-        try:
-            value = int(minutes)
-        except (TypeError, ValueError) as exc:
-            raise ValueError("مدة الجلسة عدد دقائق صحيح.") from exc
-        if not 1 <= value <= MAX_SESSION_MINUTES:
+        if not isinstance(minutes, int) or isinstance(minutes, bool):
+            raise ValueError("مدة الجلسة عدد دقائق صحيح.")
+        if not 1 <= minutes <= MAX_SESSION_MINUTES:
             raise ValueError(f"مدة الجلسة بين 1 و{MAX_SESSION_MINUTES} دقيقة.")
         clean_label = str(label or "").strip() or "تركيز"
         if len(clean_label) > MAX_LABEL_CHARS:
             raise ValueError(f"اسم الجلسة لا يتجاوز {MAX_LABEL_CHARS} حرفًا.")
+        if when is not None and not isinstance(when, datetime):
+            raise ValueError("تاريخ الجلسة يجب أن يكون datetime.")
         moment = _aware(when or datetime.now(timezone.utc))
+        now = _aware(datetime.now(moment.tzinfo))
+        if moment > now + timedelta(minutes=5):
+            raise ValueError("لا يمكن تسجيل جلسة تركيز في المستقبل.")
         session = {
             "when": moment.isoformat(timespec="seconds"),
-            "minutes": value,
+            "minutes": minutes,
             "label": clean_label,
         }
-        sessions = self._load()
-        sessions.append(session)
-        sessions = sorted(sessions, key=lambda item: item["when"])[-_MAX_SESSIONS:]
-        self._save(sessions)
-        return session
+        with self._lock:
+            sessions = self._load()
+            if len(sessions) >= _MAX_SESSIONS:
+                raise ValueError("تم بلوغ الحد الأقصى لجلسات الوقت.")
+            sessions.append(session)
+            sessions = sorted(sessions, key=lambda item: item["when"])[-_MAX_SESSIONS:]
+            self._save(sessions)
+            return dict(session)
 
     def weekly_report(self, now=None) -> dict:
         moment = _aware(now or datetime.now(timezone.utc))
         start = (moment - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0)
         per_day: dict[str, int] = {}
         count = 0
-        for session in self._load():
+        with self._lock:
+            sessions = self._load()
+        for session in sessions:
             try:
                 when = _aware(datetime.fromisoformat(session["when"]))
+                when_local = when.astimezone(moment.tzinfo)
+                minutes = session["minutes"]
             except (KeyError, TypeError, ValueError):
                 continue
-            if when < start:
+            if when_local < start or when_local > moment:
                 continue
             count += 1
-            day = when.date().isoformat()
-            per_day[day] = per_day.get(day, 0) + int(session.get("minutes", 0))
+            day = when_local.date().isoformat()
+            per_day[day] = per_day.get(day, 0) + minutes
         total = sum(per_day.values())
         best_day = max(per_day, key=lambda k: per_day[k]) if per_day else None
         return {
