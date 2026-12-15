@@ -170,3 +170,15 @@ def test_scenario_count_is_bounded_and_long_titles_rejected(tmp_path):
         raise AssertionError("يجب رفض عنوان طويل")
     except SimulatorError:
         pass
+
+
+def test_risk_provider_exception_does_not_abort_scenario_ranking(tmp_path):
+    def broken_risk_provider(text):
+        raise RuntimeError("provider unavailable")
+
+    lab = ScenarioLab(tmp_path, risk_fn=broken_risk_provider)
+    decision = lab.create_decision("قرار", {"فائدة": 1})
+    lab.add_scenario(decision["id"], "بديل أ", scores={"فائدة": 8})
+    result = lab.evaluate(decision["id"])
+    assert result["leader"] == "بديل أ"
+    assert result["ranking"][0]["risk_assessment_available"] is False
