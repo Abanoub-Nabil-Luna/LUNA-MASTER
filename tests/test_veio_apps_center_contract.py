@@ -107,6 +107,18 @@ def test_oauth_scopes_are_editable_and_existing_configs_are_not_silently_reused(
     assert '"oauth_auth_method": str(item.get("oauth_auth_method", "none") or "none")' in EXTENSIONS
 
 
+def test_oauth_scope_or_client_changes_are_blocked_before_saving_new_credentials():
+    start = _block(APPS, "def start_oauth_connection(", "def test_custom_mcp_connection(")
+    save = _block(APPS, "def save_static_client_credentials(", "def start_oauth_connection(")
+    assert start.index("if existing and (") < start.index("save_static_client_credentials(")
+    assert start.index("save_static_client_credentials(") < start.index("QMessageBox.question(")
+    assert "existing.get(\"oauth_scope\", \"\")" in start
+    assert "existing.get(\"oauth_auth_method\", \"none\")" in start
+    assert "existing.get(\"oauth_session_saved\")" in save
+    assert "credential_store.set_secret(item[\"client_id_env\"], client_id)" in save
+    assert "إزالة الجلسة القديمة أولًا" in save
+
+
 def test_app_settings_can_remove_a_saved_connector_before_reconfiguring_it():
     assert "def remove_app_configuration(" in APPS
     assert 'remove_setup_button = QPushButton("إزالة إعداد التطبيق من VEIO")' in APPS
