@@ -26,6 +26,7 @@ FEATURE_ID = "LOKY-047"
 FEATURE_NAME = "الأرشيف الذكي"
 CHUNK = 1 << 20
 MAX_CONTENT_CHARS = 120_000
+MAX_MEMORY_SEARCH_CHARS = 10_000_000
 _MAX_TAGS = 64
 _MAX_TAG_CHARS = 128
 _MAX_RETENTION_DAYS = 36500
@@ -164,6 +165,9 @@ class ArchiveIndex:
         self._memory_search_connection = None
         self._memory_content_paths: set[str] = set()
         self._memory_content_chars: dict[str, int] = {}
+        self._memory_search_lengths: dict[str, int] = {}
+        self._memory_search_chars = 0
+        self._memory_search_disabled_due_to_size = False
         self._initialize_memory_content_search()
 
     def _probe_content_protector(self) -> bool:
@@ -448,12 +452,17 @@ class ArchiveIndex:
         archive database. The fallback path decrypts rows only while searching.
         """
         with self._lock:
+            self._memory_content_paths.clear()
+            self._memory_content_chars.clear()
+            self._memory_search_lengths.clear()
+            self._memory_search_chars = 0
             rows = self._connection.execute(
                 """
                 SELECT path, content_text, content_search, content_protection_version
                 FROM archive_content
                 """
             ).fetchall()
+            search_rows = []
             for row in rows:
                 path = str(row["path"])
                 self._memory_content_paths.add(path)
@@ -465,7 +474,13 @@ class ArchiveIndex:
                 )
                 if text_value is not None and search_value is not None:
                     self._memory_content_chars[path] = len(text_value)
+                    self._memory_search_lengths[path] = len(search_value)
+                    self._memory_search_chars += len(search_value)
+                    search_rows.append((path, search_value))
 
+            if self._memory_search_chars > MAX_MEMORY_SEARCH_CHARS:
+                self._memory_search_disabled_due_to_size = True
+                return
             try:
                 memory = sqlite3.connect(":memory:", check_same_thread=False)
                 memory.execute(
@@ -474,18 +489,11 @@ class ArchiveIndex:
                     USING fts5(path UNINDEXED, content_search, tokenize='trigram')
                     """
                 )
-                for row in rows:
-                    path = str(row["path"])
-                    if path not in self._memory_content_chars:
-                        continue
-                    search_value = self._decode_content(
-                        row["content_search"], row["content_protection_version"]
+                for path, search_value in search_rows:
+                    memory.execute(
+                        "INSERT INTO archive_content_fts(path, content_search) VALUES (?, ?)",
+                        (path, search_value),
                     )
-                    if search_value is not None:
-                        memory.execute(
-                            "INSERT INTO archive_content_fts(path, content_search) VALUES (?, ?)",
-                            (path, search_value),
-                        )
                 memory.commit()
                 self._memory_search_connection = memory
             except sqlite3.OperationalError:
@@ -500,7 +508,18 @@ class ArchiveIndex:
         key = str(path)
         self._memory_content_paths.add(key)
         self._memory_content_chars[key] = len(text_value)
-        if self._memory_search_connection is not None:
+        previous_search_length = self._memory_search_lengths.get(key, 0)
+        new_search_length = len(search_value)
+        self._memory_search_chars = max(
+            0, self._memory_search_chars - previous_search_length
+        ) + new_search_length
+        self._memory_search_lengths[key] = new_search_length
+        if self._memory_search_chars > MAX_MEMORY_SEARCH_CHARS:
+            self._memory_search_disabled_due_to_size = True
+            if self._memory_search_connection is not None:
+                self._memory_search_connection.close()
+                self._memory_search_connection = None
+        if self._memory_search_connection is not None and not self._memory_search_disabled_due_to_size:
             try:
                 with self._memory_search_connection:
                     self._memory_search_connection.execute(
@@ -518,6 +537,9 @@ class ArchiveIndex:
         key = str(path)
         self._memory_content_paths.discard(key)
         self._memory_content_chars.pop(key, None)
+        self._memory_search_chars = max(
+            0, self._memory_search_chars - self._memory_search_lengths.pop(key, 0)
+        )
         if self._memory_search_connection is not None:
             try:
                 with self._memory_search_connection:
