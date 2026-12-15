@@ -66,6 +66,14 @@ def test_archive_panel_exposes_explicit_content_indexing_opt_in():
     assert "document_reader" in source
     assert "بلا تشفير" in source
 
+def test_archive_panel_exposes_gated_indexed_text_preview():
+    source = UI_PATH.read_text(encoding="utf-8")
+    assert "get_archive_content" in source
+    assert "view_content_button" in source
+    assert "content_indexed" in source
+    assert "تم اقتطاع المعاينة" in source
+
+
 def test_archive_panel_preserves_symlink_validation_and_metadata_only_cleanup():
     source = UI_PATH.read_text(encoding="utf-8")
     tree = ast.parse(source)
