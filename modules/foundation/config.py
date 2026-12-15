@@ -1,75 +1,171 @@
 # -*- coding: utf-8 -*-
-"""تحقق الإعدادات — مخطط مبسّط (schema) بلا مكتبات خارجية.
+"""تحقق آمن من الإعدادات والمخططات، مع تحميل محلي محدود الحجم.
 
-مخطط الحقل: {'type': 'str|int|float|bool|list|dict', 'required': bool,
-'default': Any, 'choices': tuple|list, 'min': num, 'max': num}
-
-`validate_config` يرجع (نظيف, أخطاء): النظيف يحمل القيم الافتراضية للحقول
-الناقصة الاختيارية، والأخطاء قائمة نصوص واضحة. يُستخدم من ModuleManifest
-.config_schema ومن ملفات الإعدادات المستقبلية.
+تعيد الدوال (الإعدادات النظيفة، الأخطاء) بدل تسريب استثناءات بيانات المستخدم.
+تُنسخ القيم المركبة دفاعيًا، وتُرفض القيم غير المحدودة والمخططات غير الصالحة.
 """
 from __future__ import annotations
 
+import copy
 import json
+import math
 from pathlib import Path
+from typing import Any
+
+from .path_safety import has_reparse_component, path_lock
+
+_MAX_CONFIG_BYTES = 1_048_576
 
 _TYPES = {
-    'str': str, 'int': int, 'float': (int, float), 'bool': bool,
-    'list': list, 'dict': dict,
+    "str": str,
+    "int": int,
+    "float": (int, float),
+    "bool": bool,
+    "list": list,
+    "dict": dict,
 }
 
 
-def validate_config(schema: dict, config: dict | None) -> tuple:
-    """يرجع (clean_config, errors) — لا يرفع استثناءات لأخطاء المستخدم."""
-    config = dict(config or {})
+def _validate_value(key: str, value: Any, rule: dict) -> tuple[Any, list[str]]:
+    """Validate one value against a schema rule without exposing raw exceptions."""
+    errors: list[str] = []
+    type_name = rule.get("type", "str")
+    expected = _TYPES.get(type_name)
+    if expected is None:
+        return None, [f"{key}: unknown schema type {type_name!r}"]
+
+    if type_name in ("int", "float") and isinstance(value, bool):
+        return None, [f"{key}: expected {type_name}, got bool"]
+    if not isinstance(value, expected):
+        return None, [f"{key}: expected {type_name}, got {type(value).__name__}"]
+
+    if type_name == "float":
+        try:
+            value = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return None, [f"{key}: expected a finite number"]
+        if not math.isfinite(value):
+            return None, [f"{key}: expected a finite number"]
+    elif type_name == "int":
+        value = int(value)
+
+    choices = rule.get("choices")
+    if choices is not None:
+        if isinstance(choices, (str, bytes)) or not isinstance(
+            choices, (list, tuple, set, frozenset)
+        ):
+            return None, [f"{key}: schema choices must be a list, tuple, or set"]
+        try:
+            if choices and value not in choices:
+                return None, [f"{key}: value is not in the allowed choices"]
+        except Exception:
+            return None, [f"{key}: schema choices are invalid"]
+
+    if type_name in ("int", "float"):
+        for bound_name, comparator in (("min", lambda a, b: a < b),
+                                        ("max", lambda a, b: a > b)):
+            if bound_name not in rule:
+                continue
+            bound = rule[bound_name]
+            if (
+                isinstance(bound, bool)
+                or not isinstance(bound, (int, float))
+                or not math.isfinite(float(bound))
+            ):
+                return None, [f"{key}: schema {bound_name} must be a finite number"]
+            if comparator(value, bound):
+                return None, [f"{key}: value violates {bound_name} bound"]
+
+    try:
+        return copy.deepcopy(value), errors
+    except Exception:
+        return None, [f"{key}: value could not be copied safely"]
+
+
+def validate_config(schema: dict, config: dict | None) -> tuple[dict, list[str]]:
+    """Return (clean_config, errors); malformed input is reported, never raised."""
+    if not isinstance(schema, dict):
+        return {}, ["schema: expected dict"]
+    if config is None:
+        config = {}
+    elif not isinstance(config, dict):
+        return {}, ["config: expected dict"]
+
     clean: dict = {}
-    errors: list = []
-    for key, rule in (schema or {}).items():
-        rule = rule or {}
-        expected = _TYPES.get(rule.get('type', 'str'), str)
-        if key not in config or config[key] is None:
-            if rule.get('required'):
-                errors.append(f'{key}: required')
-            elif 'default' in rule:
-                clean[key] = rule['default']
+    errors: list[str] = []
+    for key, rule in schema.items():
+        if not isinstance(key, str) or not key:
+            errors.append(f"schema: invalid field name {key!r}")
             continue
-        value = config[key]
-        if rule.get('type') == 'int' and isinstance(value, bool):
-            errors.append(f'{key}: expected int, got bool')
+        if not isinstance(rule, dict):
+            errors.append(f"{key}: schema rule must be a dict")
             continue
-        if not isinstance(value, expected):
-            errors.append(f'{key}: expected {rule.get("type", "str")}, got {type(value).__name__}')
+
+        required = rule.get("required", False)
+        if not isinstance(required, bool):
+            errors.append(f"{key}: schema required must be bool")
             continue
-        if rule.get('type') == 'int' and isinstance(value, int):
-            value = int(value)
-        choices = rule.get('choices')
-        if choices and value not in choices:
-            errors.append(f'{key}: {value!r} not in choices {list(choices)}')
-            continue
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            if 'min' in rule and value < rule['min']:
-                errors.append(f'{key}: {value} < min {rule["min"]}')
+
+        present = key in config and config[key] is not None
+        if not present:
+            if required:
+                errors.append(f"{key}: required")
                 continue
-            if 'max' in rule and value > rule['max']:
-                errors.append(f'{key}: {value} > max {rule["max"]}')
+            if "default" not in rule:
                 continue
+            value, value_errors = _validate_value(key, rule["default"], rule)
+            if value_errors:
+                errors.extend(f"{key}: invalid default ({error})" for error in value_errors)
+                continue
+            clean[key] = value
+            continue
+
+        value, value_errors = _validate_value(key, config[key], rule)
+        if value_errors:
+            errors.extend(value_errors)
+            continue
         clean[key] = value
-    # مفاتيح زائدة لا تنتمي للمخطط تُعلَم لا تُحذف صامتة
+
+    # Extra keys are reported instead of being silently accepted or persisted.
     for key in config:
-        if key not in (schema or {}):
-            errors.append(f'{key}: unknown key (not in schema)')
+        if key not in schema:
+            errors.append(f"{key}: unknown key (not in schema)")
     return clean, errors
 
 
-def load_validated_config(path: str | Path, schema: dict) -> tuple:
-    """يحمّل JSON من ملف ويتحقق — (clean, errors)؛ ملف مفقود = قيم افتراضية فقط."""
-    path = Path(path)
-    config = {}
-    if path.exists():
-        try:
-            config = json.loads(path.read_text(encoding='utf-8'))
-        except (OSError, ValueError) as exc:
+def load_validated_config(path: str | Path, schema: dict) -> tuple[dict, list[str]]:
+    """Load bounded JSON from a local non-redirected path, then validate it.
+
+    A missing file yields schema defaults. Symlinks/reparse points, oversized
+    files, malformed JSON, and non-object roots fail closed with an empty config
+    plus explicit errors; no fallback to unvalidated raw values is performed.
+    """
+    target = Path(path).expanduser()
+    try:
+        if has_reparse_component(target):
             empty, errors = validate_config(schema, {})
-            errors.append(f'file error: {exc}')
+            errors.append("file error: redirected or unsafe config path")
             return empty, errors
-    return validate_config(schema, config)
+
+        with path_lock(target):
+            if has_reparse_component(target):
+                empty, errors = validate_config(schema, {})
+                errors.append("file error: redirected or unsafe config path")
+                return empty, errors
+            if not target.exists():
+                return validate_config(schema, {})
+            if target.stat().st_size > _MAX_CONFIG_BYTES:
+                empty, errors = validate_config(schema, {})
+                errors.append("file error: config exceeds the size limit")
+                return empty, errors
+            raw = target.read_text(encoding="utf-8")
+            if has_reparse_component(target):
+                empty, errors = validate_config(schema, {})
+                errors.append("file error: config path changed during read")
+                return empty, errors
+        parsed = json.loads(raw)
+    except (OSError, UnicodeError, ValueError, TypeError) as exc:
+        empty, errors = validate_config(schema, {})
+        errors.append(f"file error: {type(exc).__name__}")
+        return empty, errors
+    return validate_config(schema, parsed)
