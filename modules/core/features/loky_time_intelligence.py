@@ -18,6 +18,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from modules.foundation.path_safety import has_reparse_component
+
 FEATURE_ID = "LOKY-038"
 FEATURE_NAME = "ذكاء الوقت"
 
