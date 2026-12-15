@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -440,7 +441,7 @@ def test_step_payload_must_be_bounded_json(tmp_path):
     runner = _runner(tmp_path)
     with pytest.raises(DurableRunnerError, match="byte limit"):
         runner.create_task("حمولة كبيرة", [
-            {"name": "أ", "payload": {"blob": "x" * (MAX_STEP_PAYLOAD_BYTES + 1)}}
+            {"name": "أ", "payload": {"blob": "x" * (durable_runner_module.MAX_STEP_PAYLOAD_BYTES + 1)}}
         ])
     with pytest.raises(DurableRunnerError, match="non-finite"):
         runner.create_task("رقم غير صالح", [{"name": "أ", "payload": float("nan")}])
