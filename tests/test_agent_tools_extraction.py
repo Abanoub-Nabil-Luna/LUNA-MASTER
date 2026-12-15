@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """عقد استخراج أدوات الوكيل (المرحلة 3، دفعة 5).
 
-يغطي: النقل الحرفي (AST)، عقد الربط الصارم (29 اسمًا)، انتقال حالتي الكسل
+يغطي: النقل الحرفي (AST)، عقد الربط الصارم (33 اسمًا)، انتقال حالتي الكسل
 مع الوحدة، بقاء مواضع التثبيت في main، وبقاء الأدوات تعمل عبر الربط المتأخر.
 بيئة Linux بلا PySide6 تكفي — الوحدة المستخرجة نقية بلا Qt.
 """
@@ -28,6 +28,7 @@ REQUIRED_NAMES = (
     'active_session', 'central_permission_description', 'ev_avatar',
     'math_tool_spec', 'proactive', 'save_memory',
     'LIFE_OS', 'PERSONAL_COACH', 'SCENARIO_LAB', 'FINANCE_VAULT',
+    'IDEA_LAB', 'TIME_LEDGER', 'TIME_DAY_PLAN', 'TIME_SUGGEST',
 )
 LAZY_STATE = ('_LUNA_BROWSER_SESSIONS', '_LUNA_COURSE_PROGRESS')
 
@@ -115,7 +116,8 @@ def test_agent_browser_tools_use_the_current_chat_owner():
 
 
 def test_personal_services_are_bound_and_exposed_with_write_gates():
-    for name in ("LIFE_OS", "PERSONAL_COACH", "SCENARIO_LAB", "FINANCE_VAULT"):
+    for name in ("LIFE_OS", "PERSONAL_COACH", "SCENARIO_LAB", "FINANCE_VAULT",
+                 "IDEA_LAB", "TIME_LEDGER", "TIME_DAY_PLAN", "TIME_SUGGEST"):
         assert f"{name}={name}" in MAIN_SRC
         assert f"'{name}'" in AGENT_TOOLS_SRC
     for tool_name in (
@@ -123,7 +125,8 @@ def test_personal_services_are_bound_and_exposed_with_write_gates():
         "personal_coach_log_practice", "personal_coach_weekly_report",
         "decision_simulator_create", "decision_simulator_add_scenario",
         "finance_vault_grant_consent", "finance_vault_add_transaction",
-        "finance_vault_monthly_report",
+        "finance_vault_monthly_report", "idea_lab_generate", "idea_lab_decide",
+        "time_plan_today", "time_log_focus", "time_weekly_report",
     ):
         assert f"Tool('{tool_name}'" in AGENT_TOOLS_SRC
     assert "always_confirm=True, permission='fs_write'" in AGENT_TOOLS_SRC
@@ -134,3 +137,11 @@ def test_finance_vault_is_initialized_locked_and_user_data_is_gitignored():
     assert "FINANCE_VAULT = FinanceVault(_PERSONAL_DATA_DIR)" in MAIN_SRC
     assert "grant_consent" not in MAIN_SRC
     assert "lok_data/" in (ROOT / ".gitignore").read_text(encoding="utf-8")
+
+
+def test_creative_time_services_are_initialized_from_gitignored_local_stores():
+    assert "IDEA_LAB = IdeaLab(_PERSONAL_DATA_DIR / 'creative_ideas.json')" in MAIN_SRC
+    assert "TIME_LEDGER = TimeLedger(_PERSONAL_DATA_DIR / 'time_ledger.json')" in MAIN_SRC
+    assert "TIME_DAY_PLAN=_time_day_plan" in MAIN_SRC
+    assert "TIME_SUGGEST=_time_suggest" in MAIN_SRC
+    assert "LOK.load_tasks()" in AGENT_TOOLS_SRC
