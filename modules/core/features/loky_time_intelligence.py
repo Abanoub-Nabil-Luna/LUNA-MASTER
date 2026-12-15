@@ -206,7 +206,7 @@ class TimeLedger:
         if not isinstance(supplied_when, datetime):
             raise ValueError("وقت الجلسة يجب أن يكون datetime.")
         moment = _aware(supplied_when)
-        now = _aware(datetime.now(timezone.utc)) if when is None else moment
+        now = _aware(datetime.now(timezone.utc))
         if moment > now:
             raise ValueError("لا يمكن تسجيل جلسة تركيز في المستقبل.")
         session = {"when": moment.isoformat(timespec="seconds"), "minutes": minutes, "label": clean_label}
