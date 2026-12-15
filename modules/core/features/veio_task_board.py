@@ -100,7 +100,13 @@ class TaskBoard:
         ]
 
     def close(self) -> None:
-        """إلغاء كل الاشتراكات — اللوحة تُصفّى بلا مساس بحالة الخدمات."""
+        """Flush pending mirror deltas, then unsubscribe without stopping services."""
+        try:
+            self._save()
+        except TaskBoardError:
+            # The pending deltas and the visible persistence error remain available
+            # on this instance; closing the view must not stop the host.
+            pass
         for unsub in self._unsubs:
             unsub()
         self._unsubs = []
@@ -206,7 +212,7 @@ class TaskBoard:
             self._save({'kind': 'brief_update', 'row': dict(row)})
 
     # --- الحالة الداخلية -------------------------------------------------------------
-    def _upsert(self, task_id: str, state: str, *, error: str = '') -> None:
+    def _upsert(self, task_id: str, state: str, *, error: str = '') -> dict:
         now = _now_iso()
         with self._lock:
             task = self._tasks.get(task_id)
