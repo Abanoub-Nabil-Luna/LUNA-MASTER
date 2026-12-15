@@ -19,6 +19,7 @@ from pathlib import Path
 FEATURE_ID = "LOKY-047"
 FEATURE_NAME = "الأرشيف الذكي"
 CHUNK = 1 << 20
+MAX_CONTENT_CHARS = 120_000
 _MAX_TAGS = 64
 _MAX_TAG_CHARS = 128
 _MAX_RETENTION_DAYS = 36500
@@ -149,6 +150,16 @@ class ArchiveIndex:
                 ON archive_items(sha256);
             CREATE INDEX IF NOT EXISTS idx_archive_items_expires
                 ON archive_items(expires_at);
+            CREATE TABLE IF NOT EXISTS archive_content (
+                path TEXT PRIMARY KEY,
+                content_text TEXT NOT NULL,
+                content_search TEXT NOT NULL,
+                content_sha256 TEXT NOT NULL,
+                extracted_at TEXT NOT NULL,
+                FOREIGN KEY(path) REFERENCES archive_items(path) ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS idx_archive_content_hash
+                ON archive_content(content_sha256);
             CREATE TABLE IF NOT EXISTS archive_settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
@@ -290,6 +301,78 @@ class ArchiveIndex:
             )
         return {"status": "ok", "path": key, "sha256": digest, "expires_at": expiry}
 
+    def index_content(self, path, content: str) -> dict:
+        """Persist user-approved extracted text locally for full-text substring search.
+
+        This stores extracted text (not the source file bytes) in the local SQLite
+        database. Callers must make the user opt in before invoking this method.
+        """
+        resolved = self._path_for_record(path)
+        if resolved is None:
+            return {"status": "error_invalid_path", "path": str(path)}
+        if not isinstance(content, str):
+            return {"status": "error_invalid_content", "path": str(resolved)}
+        clean = content.strip()
+        if not clean:
+            return {"status": "error_empty_content", "path": str(resolved)}
+        if len(clean) > MAX_CONTENT_CHARS:
+            return {
+                "status": "error_content_too_large",
+                "path": str(resolved),
+                "max_chars": MAX_CONTENT_CHARS,
+                "actual_chars": len(clean),
+            }
+
+        key = str(resolved)
+        digest = hashlib.sha256(clean.encode("utf-8")).hexdigest()
+        normalized = clean.casefold()
+        now = _iso()
+        with self._lock, self._connection:
+            exists = self._connection.execute(
+                "SELECT 1 FROM archive_items WHERE path = ?", (key,)
+            ).fetchone()
+            if exists is None:
+                return {"status": "error_archive_record_missing", "path": key}
+            previous = self._connection.execute(
+                "SELECT 1 FROM archive_content WHERE path = ?", (key,)
+            ).fetchone()
+            self._connection.execute(
+                """
+                INSERT INTO archive_content
+                    (path, content_text, content_search, content_sha256, extracted_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(path) DO UPDATE SET
+                    content_text=excluded.content_text,
+                    content_search=excluded.content_search,
+                    content_sha256=excluded.content_sha256,
+                    extracted_at=excluded.extracted_at
+                """,
+                (key, clean, normalized, digest, now),
+            )
+            self._event(
+                "content_indexed" if previous is None else "content_refreshed",
+                key,
+                {"content_sha256": digest, "content_chars": len(clean)},
+                now,
+            )
+        return {
+            "status": "ok",
+            "path": key,
+            "content_sha256": digest,
+            "content_chars": len(clean),
+        }
+
+    def get_indexed_content(self, path) -> str | None:
+        resolved = self._path_for_record(path)
+        if resolved is None:
+            return None
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT content_text FROM archive_content WHERE path = ?",
+                (str(resolved),),
+            ).fetchone()
+        return str(row["content_text"]) if row else None
+
     def get_item(self, path) -> dict | None:
         resolved = self._path_for_record(path)
         if resolved is None:
@@ -301,21 +384,40 @@ class ArchiveIndex:
         return self._record(row) if row else None
 
     def list_items(self, *, query=None, tag=None, include_expired=True, now=None) -> list[dict]:
+        needle = str(query).casefold().strip() if query else None
         with self._lock:
             rows = self._connection.execute(
                 "SELECT * FROM archive_items ORDER BY path COLLATE NOCASE"
             ).fetchall()
+            content_rows = self._connection.execute(
+                "SELECT path, length(content_text) AS content_chars FROM archive_content"
+            ).fetchall()
+            content_meta = {
+                str(row["path"]): int(row["content_chars"] or 0)
+                for row in content_rows
+            }
+            content_matches = set()
+            if needle:
+                content_matches = {
+                    str(row["path"])
+                    for row in self._connection.execute(
+                        "SELECT path FROM archive_content WHERE instr(content_search, ?) > 0",
+                        (needle,),
+                    ).fetchall()
+                }
         now_text = _iso(now)
         wanted_tag = str(tag).strip() if tag is not None else None
-        needle = str(query).casefold().strip() if query else None
         result = []
         for row in rows:
             item = self._record(row)
+            indexed_chars = content_meta.get(item["path"], 0)
+            item["content_indexed"] = indexed_chars > 0
+            item["content_chars"] = indexed_chars
             if not include_expired and item["expires_at"] and item["expires_at"] <= now_text:
                 continue
             if wanted_tag is not None and wanted_tag not in item["tags"]:
                 continue
-            if needle and needle not in item["name"].casefold() and needle not in item["path"].casefold():
+            if needle and needle not in item["name"].casefold() and needle not in item["path"].casefold() and item["path"] not in content_matches:
                 continue
             result.append(item)
         return result
@@ -498,10 +600,16 @@ class ArchiveIndex:
                 """,
                 (_iso(now),),
             ).fetchone()
+        with self._lock:
+            content_row = self._connection.execute(
+                "SELECT COUNT(*) AS files, COALESCE(SUM(length(content_text)), 0) AS chars FROM archive_content"
+            ).fetchone()
         return {
             "files": int(row["files"]),
             "total_size": int(row["total_size"]),
             "expired_files": int(row["expired_files"] or 0),
+            "content_indexed_files": int(content_row["files"]),
+            "indexed_text_chars": int(content_row["chars"]),
         }
 
     def close(self):
@@ -516,5 +624,5 @@ class ArchiveIndex:
 
 
 __all__ = [
-    "CHUNK", "FEATURE_ID", "FEATURE_NAME", "ArchiveIndex", "hash_file",
+    "CHUNK", "MAX_CONTENT_CHARS", "FEATURE_ID", "FEATURE_NAME", "ArchiveIndex", "hash_file",
 ]
