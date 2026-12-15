@@ -56,9 +56,9 @@
 | القدرة | حالة Adapter VEIO الحالي |
 |---|---|
 | محادثة نصية | مدعومة عبر المزودات التسعة حسب إعداد المفتاح/الخدمة |
-| إدخال صورة | عبر مسار Gemini الحالي فقط؛ واجهة إرفاق الصور تستخدم ModelRouter وسجل القدرات بدل اشتراط GROQ_API_KEY |
+| إدخال صورة | عبر Gemini وDeepSeek Flash؛ راوتر القدرات يمنع استخدام DeepSeek Vision مع موديل غير Flash |
 | Streaming من المزود إلى واجهة VEIO | منفّذ عبر SSE في Gemini وChat Completions المتوافقة؛ لا يزال غير منفّذ في Anthropic/Ollama، والقبول الحي/Windows معلّقًا |
-| Native Tool / Function Calling | غير موصل في هذا المسار؛ وجود أداة لدى المزود لا يعني أن VEIO ينفذها |
+| Native Tool / Function Calling | DeepSeek فقط عبر ToolAgent وToolRegistry والتحقق من المخطط والموافقات وLuna Gate؛ لا يُنفذ داخل بث الدردشة العادي |
 | إدخال فيديو | غير موصل في هذا المسار |
 | إدخال/إخراج صوت | غير موصل عبر هذه المزودات في مسار ModelRouter هذا |
 | Structured Output موحد | غير موصل كعقد موحد هنا |
@@ -111,7 +111,7 @@
 - وضع الخصوصية لا يزال يستبعد المزودات السحابية ويشترط مسار Ollama محليًا.
 - لا يتم حفظ مفاتيح API في `provider_selection.json` أو سجل المزودات.
 - لم تتم إضافة تنزيلات نماذج أو مكتبات جديدة.
-- دعم الصور لا يزال مقصورًا على مسار Gemini الحالي؛ لا نعلن دعمًا للصورة لمجرد أن مزودًا ما يقدم موديلات Vision.
+- دعم الصور المنفذ حاليًا عبر Gemini وDeepSeek Flash فقط. لا نعلن دعمًا للصورة لمجرد أن مزودًا ما يقدم موديلات Vision؛ كل مسار يجب أن يظهر في سجل القدرات ويجتاز عقد التحويل والتحقق.
 
 ## 7. الاختبارات والتحقق
 
@@ -158,11 +158,11 @@
 
 حدود القبول: الاختبارات العقدية الجديدة في `tests/test_model_router.py` و`tests/test_chat_session_ui.py` و`tests/test_workers_extraction.py` لم تُشغّل بعد على Runner أو Windows؛ لا يوجد تحقق اتصال حي بمفاتيح المزودين. بث GPT-OSS على Groq يظل على المسار الكامل الحالي كي لا نفقد آلية الإنقاذ الخاصة باستدعاءات الأدوات غير المدعومة.
 
-## 9. تحديث DeepSeek — 15 ديسمبر 2026
+## 9. تحديث DeepSeek بعد دمج PR #321 وPR #323 — 15 ديسمبر 2026
 
 الحالة التاريخية في هذا التقرير كانت تحصر الرؤية في Gemini وتصف كل الموفرات بأنها نصية فقط. هذا الجزء أصبح متجاوزًا بعد PR تكامل DeepSeek:
 
-- `deepseek-flash` يُعلن الآن `image_input=true` و`native_tool_calls=true` في سجل القدرات، مع بقاء `streaming=false` و`structured_output=false`.
+- `deepseek-flash` يُعلن الآن `image_input=true` و`native_tool_calls=true` و`streaming=true` في سجل القدرات؛ `structured_output=false` ما زالت غير موصولة كواجهة موحدة.
 - صور المستخدم تتحول إلى صيغة OpenAI-compatible `image_url` وفق مسار DeepSeek Vision؛ Base64 يتحقق منه فعليًا، والروابط الخارجية يجب أن تكون HTTPS عامة بلا userinfo أو مضيفات محلية.
 - استدعاءات الأدوات الأصلية تمر إلى `ToolAgent` ثم `ToolRegistry`، ولا تُنفَّذ مباشرة من النموذج. يظل التحقق من المخطط وموافقة المستخدم وLuna Gate وفحص الأسرار نافذًا.
 - صور DeepSeek مفعّلة فقط مع `deepseek-flash`؛ لا نفترض الرؤية لنموذج Pro أو لأي model override آخر.
