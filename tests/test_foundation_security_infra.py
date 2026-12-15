@@ -432,3 +432,11 @@ def test_failed_migration_error_redacts_sensitive_name_and_exception():
         apply_migrations(conn, [migration])
     assert secret not in str(caught.value)
     assert "[redacted]" in str(caught.value).lower()
+
+
+def test_migration_engine_rejects_incompatible_version_table_schema():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE schema_version (version TEXT NOT NULL, applied_at TEXT NOT NULL)")
+    conn.commit()
+    with pytest.raises(MigrationError, match="incompatible schema"):
+        current_version(conn)
