@@ -154,7 +154,7 @@ class ApprovalManager:
     def _safe_reason(reason: object) -> str:
         if not isinstance(reason, str):
             raise ValueError("approval reason must be a string")
-        return redact(reason, max_chars=300)
+        return redact(reason)[:300]
 
     def _append_audit_locked(self, entry: tuple) -> None:
         self._audit.append(entry)
@@ -219,7 +219,7 @@ class ApprovalManager:
         approval = Approval(
             id=f'appr-{uuid.uuid4().hex[:10]}',
             permission=permission_text,
-            description=redact(description, max_chars=_MAX_APPROVAL_DESCRIPTION_CHARS),
+            description=redact(description)[:_MAX_APPROVAL_DESCRIPTION_CHARS],
             scope=scope,
             granted_at=now.isoformat(),
             expires_at=expires_at,
