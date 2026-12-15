@@ -368,11 +368,12 @@
           "tests/test_media_study_tools.py",
           "tests/test_image_pipeline.py",
           "tests/test_phase6_audio.py",
-          "tests/test_image_provider_reliability.py"
+          "tests/test_image_provider_reliability.py",
+          "tests/test_batch4_systems.py"
         ]
       },
-      "next_step_ar": "استوديو فيديو (تحليل مقاطع) فوق خط FFmpeg الحالي.",
-      "notes_ar": "خط صور متعدد المزودين واستوديو صوت وبودكاست وترجمات SRT باختبارات؛ الفيديو التحليلي غير منفذ. رسائل نقص FFmpeg/LibreOffice أصبحت إرشادية بأوامر تثبيت Windows (winget) وخطوة تحقق.",
+      "next_step_ar": "استخراج إطارات وتحليل بصري فعلي فوق FFmpeg على Windows، وقبول المستخدم لجودة التحليل.",
+      "notes_ar": "خط صور متعدد المزودين واستوديو صوت وبودكاست وترجمات SRT باختبارات؛ الفيديو التحليلي غير منفذ. رسائل نقص FFmpeg/LibreOffice أصبحت إرشادية بأوامر تثبيت Windows (winget) وخطوة تحقق. أضيف تحليل حاوية فيديو محلي صافٍ: analyze_video_file/analyze_video يقرأان صناديق ISO-BMFF (MP4/MOV) ويستخرجان العلامات والمدة والأبعاد والترميزات (H.264/H.265/AV1/Opus...) بلا FFmpeg ولا شبكة ولا مكتبات، والحاوية غير المدعومة تُعلن صراحة؛ التحليل حاوية فقط ويصرّح أن استخراج الإطارات يحتاج FFmpeg.",
       "missing_components_ar": [
         "استوديو فيديو (تحليل مقاطع) وتحويل صيغ موسع مع رسائل نقص FFmpeg/LibreOffice."
       ],
@@ -859,17 +860,19 @@
         "code_files": [
           "modules/core/lok_model_router.py",
           "modules/core/loky_v5_auto_router.py",
-          "modules/core/loky_providers.py"
+          "modules/core/loky_providers.py",
+          "data/catalogs/MODEL_PRICES_AR.json"
         ],
         "test_files": [
           "tests/test_model_router.py",
           "tests/test_loky_v5_runtime_routing.py",
           "tests/test_router_images.py",
-          "tests/test_image_generation_routing.py"
+          "tests/test_image_generation_routing.py",
+          "tests/test_batch4_systems.py"
         ]
       },
-      "next_step_ar": "عرض last_call_summary في واجهة المحادثة وحساب التكلفة التقديرية عند توفر أسعار المزودين.",
-      "notes_ar": "موجه نماذج مع failover مختبَر بأخطاء 401/403/429/500 (تخطي موديلات المزود نفسه عند 401/403 والانتقال لبديل مضبوط). أضيف last_call_summary: ملخص منظم لآخر نداء يعرض المزود والنموذج الفعليين وزمن كل محاولة وحالة fallback ورسائل الخطأ المقصوصة — بلا أسرار — جاهز للعرض في الواجهة. التكلفة والجودة المقارنة ما زالت غير مكتملة.",
+      "next_step_ar": "عرض last_call_summary والتكلفة التقديرية في واجهة المحادثة، وتحديث ملف الأسعار بأسعار حقيقية مؤكدة من مزودي المستخدم.",
+      "notes_ar": "موجه نماذج مع failover مختبَر بأخطاء 401/403/429/500 (تخطي موديلات المزود نفسه عند 401/403 والانتقال لبديل مضبوط). أضيف last_call_summary: ملخص منظم لآخر نداء يعرض المزود والنموذج الفعليين وزمن كل محاولة وحالة fallback ورسائل الخطأ المقصوصة — بلا أسرار — جاهز للعرض في الواجهة. التكلفة والجودة المقارنة ما زالت غير مكتملة. أضيف التقاط usage المعلن من المزود نفسه في كل مسارات _request (OpenAI-compatible، Anthropic، Ollama، Gemini) في last_usage، وأصبح داخل last_call_summary، مع estimate_last_cost: تكلفة تقديرية فقط حين يتوفر استخدام مُعلن وسعر مرجعي مسجَّل في data/catalogs/MODEL_PRICES_AR.json (أو LOKY_MODEL_PRICES)؛ ollama محلي بتكلفة صفر، وغياب السعر يعطي حالة صادقة تمنع ادعاء تكلفة.",
       "missing_components_ar": [
         "اختبار failover بأخطاء مزودات حقيقية (401/403/429/500) وعرض المزود والنموذج الفعليين."
       ],

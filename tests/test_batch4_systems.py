@@ -185,3 +185,119 @@ def test_local_vision_text_describes_limits():
     text = LocalVision()("system", "USER QUESTION: ايه اللي في الصورة", data, json_mode=False)
     assert "بدون مفتاح" in text
     assert "20×20" in text
+
+
+# ------------------------------------------------- تحليل حاوية فيديو (media_studio)
+def _box(fourcc: bytes, payload: bytes) -> bytes:
+    return struct.pack(">I", 8 + len(payload)) + fourcc + payload
+
+
+def _mp4_bytes() -> bytes:
+    mvhd = _box(b"mvhd", bytes([0, 0, 0, 0]) + struct.pack(">IIII", 0, 0, 1000, 65_000) + b"\x00" * 80)
+    tkhd_body = (bytes([0, 0, 0, 0]) + struct.pack(">IIII", 0, 0, 1, 65_000)
+                 + b"\x00" * 8 + struct.pack(">HHHH", 0, 0, 0, 0) + b"\x00" * 36)
+    tkhd = _box(b"tkhd", tkhd_body + struct.pack(">II", int(1920 * 65536), int(1080 * 65536)))
+    stsd_entry = struct.pack(">I", 30) + b"avc1" + b"\x00" * 22
+    stsd = _box(b"stsd", bytes([0, 0, 0, 0]) + struct.pack(">I", 1) + stsd_entry)
+    stbl = _box(b"stbl", stsd)
+    minf = _box(b"minf", stbl)
+    mdia = _box(b"mdia", minf)
+    trak = _box(b"trak", tkhd + mdia)
+    moov = _box(b"moov", mvhd + trak)
+    return _box(b"ftyp", b"isom" + struct.pack(">I", 512) + b"isomiso2mp41") + moov
+
+
+def test_analyze_video_container_mp4(tmp_path):
+    from loky_media_study_tools import MediaStudyError, analyze_video_file
+    path = tmp_path / "clip.mp4"
+    path.write_bytes(_mp4_bytes())
+    res = analyze_video_file(path)
+    assert res["format"] == "mp4-container"
+    assert res["duration_seconds"] == pytest.approx(65.0)
+    assert res["width"] == 1920 and res["height"] == 1080
+    assert {"fourcc": "avc1", "label": "H.264"} in res["codecs"]
+    assert res["analysis"] == "container_only"
+    assert "FFmpeg" in res["note"]
+
+
+def test_analyze_video_rejects_unknown_container(tmp_path):
+    from loky_media_study_tools import MediaStudyError, analyze_video_file
+    path = tmp_path / "clip.mkv"
+    path.write_bytes(b"\x1a\x45\xdf\xa3" + b"\x00" * 64)
+    with pytest.raises(MediaStudyError):
+        analyze_video_file(path)
+    with pytest.raises(MediaStudyError):
+        analyze_video_file(tmp_path / "missing.mp4")
+
+
+# ------------------------------------- usage وتكلفة تقديرية (ai_model_intelligence)
+class _FakePost:
+    def __init__(self, data):
+        self.data = data
+        self.calls = 0
+
+    def __call__(self, url, payload, headers):
+        self.calls += 1
+        return dict(self.data)
+
+
+def _router_with_post(tmp_path, monkeypatch, data):
+    import lok_model_router as mod
+    router = mod.ModelRouter(provider="openai", model="gpt-test")
+    fake = _FakePost(data)
+    monkeypatch.setattr(router, "_post_json", fake)
+    monkeypatch.setenv("LOKY_MODEL_PRICES", str(tmp_path / "prices.json"))
+    return router, fake
+
+
+def test_usage_recorded_from_openai_compatible_response(tmp_path, monkeypatch):
+    import lok_model_router as mod
+    router, fake = _router_with_post(tmp_path, monkeypatch, {
+        "choices": [{"message": {"content": "تمام"}, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 120, "completion_tokens": 30},
+    })
+    out = router._request("openai", "gpt-test", "https://api.test/v1", "k",
+                          [{"role": "user", "content": "سلام"}], 0.2, 64)
+    assert out == "تمام"
+    assert router.last_usage == {"provider": "openai", "model": "gpt-test",
+                                 "input_tokens": 120, "output_tokens": 30}
+    summary = router.last_call_summary()
+    assert summary["usage"]["input_tokens"] == 120
+
+
+def test_cost_estimation_only_with_declared_price(tmp_path, monkeypatch):
+    import lok_model_router as mod
+    router, _ = _router_with_post(tmp_path, monkeypatch, {
+        "choices": [{"message": {"content": "تمام"}, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 1_000_000, "completion_tokens": 1_000_000},
+    })
+    router._request("openai", "gpt-test", "https://api.test/v1", "k",
+                    [{"role": "user", "content": "سلام"}], 0.2, 64)
+    res = router.estimate_last_cost()
+    assert res["status"] == "no_price" and "usage" in res
+    (tmp_path / "prices.json").write_text(json.dumps({
+        "prices": {"openai": {"gpt-test": {"input": 1.0, "output": 2.0}}}}), encoding="utf-8")
+    res = router.estimate_last_cost()
+    assert res["status"] == "ok" and res["cost_usd"] == pytest.approx(3.0)
+    assert res["approximate"] is True
+
+    router.last_usage = {"provider": "ollama", "model": "llama", "input_tokens": 10, "output_tokens": 5}
+    assert router.estimate_last_cost()["cost_usd"] == 0.0
+
+    router.last_usage = None
+    assert router.estimate_last_cost()["status"] == "no_usage"
+
+
+def test_usage_from_ollama_and_gemini_shapes():
+    import lok_model_router as mod
+    router = mod.ModelRouter(provider="ollama", model="llama")
+    router._record_usage("ollama", "llama", {"message": {"content": "أهلاً"},
+                                             "prompt_eval_count": 12, "eval_count": 7})
+    assert router.last_usage["output_tokens"] == 7
+    router._record_usage("gemini", "gemini-x", {"candidates": [],
+                                                "usageMetadata": {"promptTokenCount": 9,
+                                                                  "candidatesTokenCount": 4}})
+    assert router.last_usage == {"provider": "gemini", "model": "gemini-x",
+                                 "input_tokens": 9, "output_tokens": 4}
+    router._record_usage("groq", "m", {"choices": []})
+    assert router.last_usage is None

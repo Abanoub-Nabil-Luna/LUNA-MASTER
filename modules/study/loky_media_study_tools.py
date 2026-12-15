@@ -590,6 +590,149 @@ def parse_image_generation_request(text: str) -> dict | None:
     return {"prompt": parsed[1], "count": parsed[0]}
 
 
+class MediaStudyError(RuntimeError):
+    pass
+
+
+# ---------------------------------------------------------------- video container
+_MP4_CODEC_LABELS = {
+    "avc1": "H.264", "avc3": "H.264", "hvc1": "H.265/HEVC", "hev1": "H.265/HEVC",
+    "av01": "AV1", "vp09": "VP9", "mp4v": "MPEG-4 Visual",
+    "mp4a": "AAC/MP4 Audio", "opus": "Opus", "ac-3": "AC-3", "ec-3": "E-AC-3",
+    "fLaC": "FLAC", "twos": "PCM", "raw ": "PCM",
+}
+
+
+def _mp4_iter_boxes(f, start: int, end: int, depth: int = 0):
+    if depth > 6:
+        return
+    pos = start
+    while pos + 8 <= end:
+        f.seek(pos)
+        header = f.read(8)
+        if len(header) < 8:
+            return
+        size = int.from_bytes(header[:4], "big")
+        fourcc = header[4:8]
+        hdr_len = 8
+        if size == 1:
+            ext = f.read(8)
+            if len(ext) < 8:
+                return
+            size = int.from_bytes(ext, "big")
+            hdr_len = 16
+        elif size == 0:
+            size = end - pos
+        if size < hdr_len:
+            return
+        yield fourcc, pos + hdr_len, min(pos + size, end)
+        pos += size
+
+
+def _mp4_find(f, start: int, end: int, path: tuple[bytes, ...], depth: int = 0):
+    """يجلب نطاق حمولة أول صندوق يطابق المسار (moov, mvhd) مثلًا."""
+    if not path:
+        return None
+    for fourcc, payload_start, payload_end in _mp4_iter_boxes(f, start, end, depth):
+        if fourcc == path[0]:
+            if len(path) == 1:
+                return (payload_start, payload_end)
+            hit = _mp4_find(f, payload_start, payload_end, path[1:], depth + 1)
+            if hit:
+                return hit
+    return None
+
+
+def _mp4_collect_codecs(f, start: int, end: int, depth: int = 0) -> list[str]:
+    found: list[str] = []
+    for fourcc, payload_start, payload_end in _mp4_iter_boxes(f, start, end, depth):
+        if fourcc == b"stsd" and payload_end - payload_start >= 8:
+            f.seek(payload_start + 4)
+            entries = f.read(4)
+            count = int.from_bytes(entries, "big") if len(entries) == 4 else 0
+            pos = payload_start + 8
+            for _ in range(min(count, 16)):
+                f.seek(pos)
+                head = f.read(8)
+                if len(head) < 8:
+                    break
+                entry_size = int.from_bytes(head[:4], "big")
+                codec = head[4:8].decode("latin-1", "replace")
+                if entry_size >= 8 and codec not in found:
+                    found.append(codec)
+                if entry_size < 8:
+                    break
+                pos += entry_size
+        elif fourcc in (b"trak", b"mdia", b"minf", b"stbl"):
+            found.extend(_mp4_collect_codecs(f, payload_start, payload_end, depth + 1))
+    return found
+
+
+def analyze_video_file(path: str | Path) -> dict[str, Any]:
+    """تحليل حاوية MP4/MOV محليًا (قراءة صناديق ISO-BMFF فقط): مدة/أبعاد/ترميزات.
+
+    بلا FFmpeg ولا شبكة ولا مكتبات: تحليل حاوية صافٍ — لا إطارات ولا محتوى بصري،
+    والحاوية غير المدعومة تُعلن صراحة بدل ادعاء تحليل لم يحدث.
+    """
+    path = Path(path)
+    if not path.is_file():
+        raise MediaStudyError("ملف الفيديو غير موجود.")
+    codecs: list[str] = []
+    duration_seconds = None
+    width = height = None
+    brands: list[str] = []
+    with path.open("rb") as f:
+        f.seek(0, 2)
+        file_end = f.tell()
+        f.seek(0)
+        head = f.read(64)
+        if head[4:8] != b"ftyp":
+            raise MediaStudyError(
+                "الملف ليس حاوية MP4/MOV مدعومة للتحليل المحلي؛ الحاويات الأخرى (MKV/WebM) تحتاج FFmpeg.")
+        for fourcc, payload_start, payload_end in _mp4_iter_boxes(f, 0, file_end):
+            if fourcc == b"ftyp":
+                f.seek(payload_start)
+                blob = f.read(min(payload_end - payload_start, 96))
+                brands = [blob[i:i + 4].decode("latin-1", "replace").strip()
+                          for i in range(0, len(blob) - 3, 4)]
+            elif fourcc == b"moov":
+                mvhd = _mp4_find(f, payload_start, payload_end, (b"mvhd",))
+                if mvhd:
+                    f.seek(mvhd[0])
+                    body = f.read(min(mvhd[1] - mvhd[0], 32))
+                    if len(body) >= 20:
+                        version = body[0]
+                        if version == 1 and len(body) >= 28:
+                            timescale = int.from_bytes(body[20:24], "big")
+                            duration = int.from_bytes(body[24:32], "big")
+                        else:
+                            timescale = int.from_bytes(body[12:16], "big")
+                            duration = int.from_bytes(body[16:20], "big")
+                        if timescale > 0:
+                            duration_seconds = round(duration / timescale, 3)
+                codecs = _mp4_collect_codecs(f, payload_start, payload_end)
+                tkhd = _mp4_find(f, payload_start, payload_end, (b"trak", b"tkhd",))
+                if tkhd and tkhd[1] - tkhd[0] >= 8:
+                    f.seek(tkhd[1] - 8)
+                    dims = f.read(8)
+                    width = int.from_bytes(dims[0:4], "big") / 65536.0
+                    height = int.from_bytes(dims[4:8], "big") / 65536.0
+    return {
+        "format": "mp4-container",
+        "brands": brands,
+        "duration_seconds": duration_seconds,
+        "width": int(width) if width else None,
+        "height": int(height) if height else None,
+        "codecs": [
+            {"fourcc": codec, "label": _MP4_CODEC_LABELS.get(codec, "غير معروف")}
+            for codec in codecs
+        ],
+        "analysis": "container_only",
+        "note": "تحليل حاوية فقط: مدة وأبعاد وترميزات — لا إطارات ولا محتوى بصري؛ "
+                "استخراج الإطارات يحتاج FFmpeg على الجهاز.",
+    }
+
+
 class MediaStudyTools:
     def __init__(self, project_dir: str | Path,
                  llm: Callable[..., str] | None = None):
@@ -597,6 +740,18 @@ class MediaStudyTools:
         self.output_dir = self.root / "generated_media"
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.llm = llm
+
+    def analyze_video(self, source: str | Path) -> dict[str, Any]:
+        """تحليل حاوية فيديو محليًا بلا FFmpeg ولا شبكة: مدة/أبعاد/ترميزات فقط."""
+        source_s = str(source or "").strip()
+        if not source_s:
+            raise MediaStudyError("حدد ملف فيديو لتحليله.")
+        path = Path(source_s).expanduser().resolve()
+        if not path.is_file():
+            raise MediaStudyError("ملف الفيديو غير موجود.")
+        if path.stat().st_size > 800 * 1024 * 1024:
+            raise MediaStudyError("حجم الفيديو أكبر من الحد الآمن (800 ميجابايت).")
+        return analyze_video_file(path)
 
     def _ask(self, purpose: str, system: str, user: str, max_tokens: int = 2400) -> str:
         if not self.llm:
