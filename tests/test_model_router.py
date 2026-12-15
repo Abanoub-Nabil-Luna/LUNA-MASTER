@@ -617,8 +617,17 @@ def test_provider_registry_is_the_single_safe_runtime_catalog():
     assert ModelRouter.supports_capability("deepseek", "image_input") is True
     assert by_id["deepseek"]["capabilities"]["native_tool_calls"] is True
     assert ModelRouter.supports_capability("deepseek", "native_tool_calls") is True
-    assert ModelRouter.providers_for_capability("streaming") == []
-    assert all(not entry["capabilities"]["streaming"] for entry in catalog)
+    expected_streaming = [
+        "gemini", "groq", "openai", "nvidia", "deepseek", "mistral", "qwen",
+    ]
+    assert ModelRouter.providers_for_capability("streaming") == expected_streaming
+    assert all(by_id[provider]["capabilities"]["streaming"] for provider in expected_streaming)
+    assert by_id["gemini"]["capabilities"]["image_input"] is True
+    assert by_id["deepseek"]["capabilities"]["image_input"] is True
+    assert by_id["deepseek"]["capabilities"]["native_tool_calls"] is True
+    assert by_id["deepseek"]["capabilities"]["streaming"] is True
+    assert by_id["anthropic"]["capabilities"]["streaming"] is False
+    assert by_id["ollama"]["capabilities"]["streaming"] is False
     assert all(
         not entry["capabilities"]["native_tool_calls"]
         for entry in catalog if entry["provider_id"] != "deepseek"
@@ -669,6 +678,347 @@ def test_all_new_provider_keys_are_redacted_from_errors(monkeypatch):
     for secret in secrets.values():
         assert secret not in safe
     assert safe.count("[REDACTED]") == len(secrets)
+
+
+def test_deepseek_native_tool_calls_are_sent_and_normalized(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-native-secret")
+    router = ModelRouter("deepseek")
+    captured = {}
+
+    def fake_post(url, payload, headers):
+        captured.update(url=url, payload=payload, headers=headers)
+        return {
+            "choices": [{
+                "finish_reason": "tool_calls",
+                "message": {
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": "call-1",
+                            "type": "function",
+                            "function": {"name": "lookup", "arguments": '{"query":"VEIO"}'},
+                        },
+                        {
+                            "id": "call-2",
+                            "type": "function",
+                            "function": {"name": "calculate", "arguments": '{"expression":"2+2"}'},
+                        },
+                    ],
+                },
+            }]
+        }
+
+    monkeypatch.setattr(router, "_post_json", fake_post)
+    tools = [
+        {"type": "function", "function": {
+            "name": "lookup", "description": "Lookup a thing.",
+            "parameters": {"type": "object", "properties": {"query": {"type": "string"}},
+                           "required": ["query"], "additionalProperties": False},
+        }},
+        {"type": "function", "function": {
+            "name": "calculate", "description": "Calculate a value.",
+            "parameters": {"type": "object", "properties": {"expression": {"type": "string"}},
+                           "required": ["expression"], "additionalProperties": False},
+        }},
+    ]
+    result = router.complete(
+        [{"role": "user", "content": "look up and calculate"}],
+        purpose="agent", tools=tools, tool_choice="auto",
+    )
+    parsed = json.loads(result)
+    assert parsed == {"tools": [
+        {"tool": "lookup", "args": {"query": "VEIO"}},
+        {"tool": "calculate", "args": {"expression": "2+2"}},
+    ]}
+    assert captured["url"] == "https://api.deepseek.com/chat/completions"
+    assert captured["payload"]["tools"] == tools
+    assert captured["payload"]["tool_choice"] == "auto"
+    assert captured["payload"]["thinking"] == {"type": "disabled"}
+    assert captured["headers"]["Authorization"] == "Bearer deepseek-native-secret"
+    assert "deepseek-native-secret" not in result
+
+
+def test_deepseek_image_payload_uses_supported_inline_image_url(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-vision-secret")
+    router = ModelRouter("deepseek")
+    captured = {}
+
+    def fake_post(url, payload, headers):
+        captured.update(payload=payload)
+        return {"choices": [{"message": {"content": "صورة واضحة"}}]}
+
+    monkeypatch.setattr(router, "_post_json", fake_post)
+    answer = router.complete(
+        [{"role": "user", "content": "حلل الصورة", "images": [
+            {"mime": "image/png", "data": "AQID"},
+        ]}],
+        purpose="vision",
+    )
+    assert answer == "صورة واضحة"
+    content = captured["payload"]["messages"][0]["content"]
+    assert content[0] == {"type": "text", "text": "حلل الصورة"}
+    assert content[1] == {
+        "type": "image_url",
+        "image_url": {"url": "data:image/png;base64,AQID"},
+    }
+    assert "images" not in captured["payload"]["messages"][0]
+
+
+def test_deepseek_vision_rejects_pro_model_override(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-vision-secret")
+    router = ModelRouter("deepseek", model="deepseek-v4-pro")
+    called = []
+    monkeypatch.setattr(router, "_post_json", lambda *args, **kwargs: called.append(True))
+    with pytest.raises(ModelRouterError, match="فهم الصور غير متاح"):
+        router.complete(
+            [{"role": "user", "content": "حلل", "images": [{"mime": "image/jpeg", "data": "AQID"}]}],
+            purpose="vision",
+        )
+    assert called == []
+
+
+def test_deepseek_malformed_native_tool_arguments_fail_closed(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-native-secret")
+    router = ModelRouter("deepseek")
+    monkeypatch.setattr(router, "_post_json", lambda *args, **kwargs: {
+        "choices": [{"finish_reason": "tool_calls", "message": {
+            "tool_calls": [{"function": {"name": "lookup", "arguments": "{not-json"}}],
+        }}]
+    })
+    with pytest.raises(ModelRouterError, match="ليست JSON صالحًا"):
+        router.complete(
+            [{"role": "user", "content": "lookup"}],
+            purpose="agent",
+            tools=[{"type": "function", "function": {
+                "name": "lookup", "description": "Lookup.",
+                "parameters": {"type": "object", "properties": {}},
+            }}],
+        )
+
+
+def test_deepseek_image_input_rejects_invalid_base64_and_private_urls():
+    invalid_payloads = [
+        {"mime": "image/png", "data": "AQ=!"},  # invalid alphabet / padding
+        {"mime": "image/png", "data": "A==="},  # invalid padding position
+    ]
+    for image in invalid_payloads:
+        with pytest.raises(ModelRouterError, match="Base64 غير صالحة"):
+            ModelRouter._deepseek_messages([
+                {"role": "user", "content": "image", "images": [image]}
+            ])
+
+    for url in (
+        "http://images.example.com/photo.png",
+        "https://127.0.0.1/private.png",
+        "https://localhost/image.png",
+        "https://user:password@images.example.com/photo.png",
+    ):
+        with pytest.raises(ModelRouterError, match="HTTPS عام"):
+            ModelRouter._deepseek_messages([
+                {"role": "user", "content": "image", "images": [{"url": url}]}
+            ])
+
+
+def test_deepseek_image_input_rejects_non_user_attachment_roles():
+    with pytest.raises(ModelRouterError, match="رسالة المستخدم فقط"):
+        ModelRouter._deepseek_messages([
+            {"role": "assistant", "content": "image", "images": [
+                {"mime": "image/png", "data": "AQID"}
+            ]}
+        ])
+
+def test_deepseek_streaming_keeps_vision_and_native_tool_capabilities(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-stream-capability-secret")
+    catalog = {item["provider_id"]: item for item in ModelRouter.get_provider_catalog()}
+    caps = catalog["deepseek"]["capabilities"]
+    assert caps["image_input"] is True
+    assert caps["native_tool_calls"] is True
+    assert caps["streaming"] is True
+    router = ModelRouter("deepseek")
+    captured = {}
+    monkeypatch.setattr(
+        router,
+        "_post_sse",
+        lambda url, payload, headers, callback, **kwargs: (
+            captured.update(url=url, payload=payload, headers=headers), 
+            callback({"choices": [{"delta": {"content": "DeepSeek stream"}}]}),
+            callback({"choices": [{"delta": {}, "finish_reason": "stop"}]}),
+            2,
+        )[-1],
+    )
+    deltas = []
+    text = router._request(
+        "deepseek", "deepseek-flash", "https://api.deepseek.com",
+        "deepseek-stream-capability-secret", [{"role": "user", "content": "hello"}],
+        0.2, 128, on_delta=deltas.append,
+    )
+    assert text == "DeepSeek stream"
+    assert "".join(deltas) == text
+    assert captured["payload"]["stream"] is True
+    assert "Authorization" in captured["headers"]
+
+
+class _FakeSSEStream:
+    def __init__(self, payload: bytes):
+        import io
+        self._stream = io.BytesIO(payload)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        self._stream.close()
+
+    def readline(self, limit=-1):
+        return self._stream.readline(limit)
+
+
+def test_post_sse_parses_data_events_and_requires_done(monkeypatch):
+    import urllib.request
+
+    router = ModelRouter("deepseek")
+    stream = _FakeSSEStream(
+        b": keep-alive\n"
+        b"data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n"
+        b"data: {\"choices\":[{\"delta\":{\"content\":\" world\"}}]}\n\n"
+        b"data: [DONE]\n\n"
+    )
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_args, **_kwargs: stream)
+    events = []
+    count = router._post_sse(
+        "https://provider.example/chat/completions",
+        {"stream": True},
+        {},
+        events.append,
+    )
+    assert count == 2
+    assert len(events) == 2
+
+
+def test_openai_compatible_stream_emits_only_visible_text(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "stream-secret")
+    router = ModelRouter("deepseek")
+    captured = {}
+    chunks = [
+        {"choices": [{"delta": {"reasoning_content": "hidden"}}]},
+        {"choices": [{"delta": {"content": "مرحب"}}]},
+        {"choices": [{"delta": {"content": "ًا"}}]},
+    ]
+
+    def fake_sse(url, payload, headers, on_event, *, require_done=True):
+        captured.update(url=url, payload=payload, headers=headers, require_done=require_done)
+        for chunk in chunks:
+            on_event(chunk)
+        return len(chunks)
+
+    monkeypatch.setattr(router, "_post_sse", fake_sse)
+    deltas = []
+    answer = router._request(
+        "deepseek", "deepseek-flash", "https://api.deepseek.com",
+        "stream-secret", [{"role": "user", "content": "اختبار"}], 0.2, 256,
+        on_delta=deltas.append,
+    )
+    assert answer == "مرحبًا"
+    assert "".join(deltas) == answer
+    assert captured["payload"]["stream"] is True
+    assert captured["require_done"] is True
+    assert "hidden" not in "".join(deltas)
+    assert captured["headers"]["Authorization"] == "Bearer stream-secret"
+
+
+def test_gemini_stream_uses_sse_and_ignores_thought_parts(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-stream-secret")
+    router = ModelRouter("gemini")
+    captured = {}
+    def fake_sse(url, payload, headers, on_event, *, require_done=True):
+        captured.update(url=url, payload=payload, headers=headers, require_done=require_done)
+        on_event({"candidates": [{"content": {"parts": [
+            {"text": "private thought", "thought": True},
+            {"text": "الإجابة "},
+        ]}}]})
+        on_event({"candidates": [{"content": {"parts": [
+            {"text": "وصلت"}
+        ]}, "finishReason": "STOP"}]})
+        return 2
+    monkeypatch.setattr(router, "_post_sse", fake_sse)
+    deltas = []
+    answer = router._request(
+        "gemini", router.model, router.endpoint, "gemini-stream-secret",
+        [{"role": "user", "content": "اختبار"}], 0.2, 256,
+        on_delta=deltas.append,
+    )
+    assert answer == "الإجابة وصلت"
+    assert "".join(deltas) == answer
+    assert ":streamGenerateContent?alt=sse" in captured["url"]
+    assert captured["require_done"] is False
+    assert "private thought" not in answer
+
+
+def test_streamed_completion_resets_partial_output_before_fallback(monkeypatch):
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "5")
+    monkeypatch.setenv("LOKY_PROVIDER_FALLBACKS", "mistral")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-stream-secret")
+    monkeypatch.setenv("MISTRAL_API_KEY", "mistral-stream-secret")
+    router = ModelRouter("deepseek", fallbacks=["mistral"])
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens,
+                     on_delta=None, on_reset=None):
+        calls.append(provider)
+        if provider == "deepseek":
+            on_delta("جزء غير مكتمل")
+            raise ModelRouterError("stream disconnected")
+        on_delta("الرد ")
+        on_delta("الاحتياطي")
+        return "الرد الاحتياطي"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    visible = []
+    resets = []
+    result = router.complete_with_info(
+        [{"role": "user", "content": "اختبار"}],
+        purpose="chat",
+        on_delta=visible.append,
+        on_reset=lambda: (resets.append(True), visible.clear()),
+    )
+    assert calls == ["deepseek", "mistral"]
+    assert resets == [True]
+    assert result["provider"] == "mistral"
+    assert result["fallback_used"] is True
+    assert "".join(visible) == "الرد الاحتياطي"
+
+
+def test_post_sse_rejects_stream_without_done(monkeypatch):
+    import urllib.request
+
+    router = ModelRouter("deepseek")
+    stream = _FakeSSEStream(
+        b'data: {"choices":[{"delta":{"content":"partial"}}]}\n\n'
+    )
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_args, **_kwargs: stream)
+    with pytest.raises(ModelRouterError, match="علامة اكتمال"):
+        router._post_sse(
+            "https://provider.example/chat/completions",
+            {"stream": True},
+            {},
+            lambda _event: None,
+            require_done=True,
+        )
+
+
+def test_post_sse_rejects_oversized_event_line(monkeypatch):
+    import urllib.request
+
+    router = ModelRouter("deepseek")
+    stream = _FakeSSEStream(b"data: " + (b"x" * 70_000) + b"\n\n")
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_args, **_kwargs: stream)
+    with pytest.raises(ModelRouterError, match="طول السطر"):
+        router._post_sse(
+            "https://provider.example/chat/completions",
+            {"stream": True},
+            {},
+            lambda _event: None,
+        )
 
 
 def test_deepseek_native_tool_calls_are_sent_and_normalized(monkeypatch):

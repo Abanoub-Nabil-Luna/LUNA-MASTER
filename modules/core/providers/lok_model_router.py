@@ -238,7 +238,8 @@ class ModelRouter:
     def complete_with_info(self, messages: list[dict[str, Any]], *, temperature: float = 0.7,
                            max_tokens: int = 2048, purpose: str = "chat",
                            allow_cloud: bool = True, tools: list[dict[str, Any]] | None = None,
-                           tool_choice: str | dict[str, Any] | None = None) -> dict[str, Any]:
+                           tool_choice: str | dict[str, Any] | None = None,
+                           on_delta=None, on_reset=None) -> dict[str, Any]:
         """Complete a request and report the provider actually used.
 
         A fallback is attempted only if it is explicitly configured (Gemini is the
@@ -308,12 +309,40 @@ class ModelRouter:
                 raise ModelRouterError(
                     "وضع الخصوصية الخاص لا يسمح بمزود سحابي، ولا يوجد مسار Ollama محلي مُعدّ ضمن البدائل."
                 )
+        stream_enabled = bool(
+            callable(on_delta)
+            and plan
+            and self.supports_capability(plan[0][0], "streaming")
+            and not (plan[0][0] == "groq" and plan[0][1].startswith("openai/gpt-oss"))
+        )
+        if stream_enabled:
+            plan = [
+                candidate for candidate in plan
+                if self.supports_capability(candidate[0], "streaming")
+                and not (candidate[0] == "groq" and candidate[1].startswith("openai/gpt-oss"))
+            ]
+        else:
+            on_delta = None
+            on_reset = None
+
         budget = self._reply_budget()
-        if purpose == "chat" and budget > 0 and plan:
+        if on_delta is None and purpose == "chat" and budget > 0 and plan:
             return self._race(plan, messages, temperature, max_tokens, purpose, primary,
                               errors, attempts, started, budget)
         auth_failed_providers: set[str] = set()
         for position, (provider, model, endpoint, key) in enumerate(plan):
+            attempt_parts: list[str] = []
+
+            def emit_delta(piece: str) -> None:
+                if isinstance(piece, str) and piece:
+                    attempt_parts.append(piece)
+                    on_delta(piece)
+
+            def reset_partial() -> None:
+                if attempt_parts:
+                    attempt_parts.clear()
+                    if callable(on_reset):
+                        on_reset()
             if provider in auth_failed_providers:
                 continue
             last = position == len(plan) - 1
@@ -329,15 +358,21 @@ class ModelRouter:
                         provider, model, endpoint, key, messages, temperature, max_tokens,
                         tools=tools, tool_choice=tool_choice,
                         enable_native_tools=(purpose == "agent"),
+                        on_delta=emit_delta if stream_enabled else None,
+                        on_reset=reset_partial if stream_enabled else None,
                     )
                 except Exception as first_exc:
                     # ازدحام لحظي (503): إعادة محاولة واحدة قصيرة على نفس الموديل (429 ننتقل للبديل فورًا)
                     if self._is_transient_overload(str(first_exc)) and self.OVERLOAD_RETRY_DELAY > 0:
                         time.sleep(self.OVERLOAD_RETRY_DELAY)
+                        if stream_enabled:
+                            reset_partial()
                         result = self._request_with_options(
                             provider, model, endpoint, key, messages, temperature, max_tokens,
                             tools=tools, tool_choice=tool_choice,
                             enable_native_tools=(purpose == "agent"),
+                            on_delta=emit_delta if stream_enabled else None,
+                            on_reset=reset_partial if stream_enabled else None,
                         )
                     else:
                         raise
@@ -359,6 +394,8 @@ class ModelRouter:
                     "seconds": round(time.monotonic() - started, 2),
                 }
             except Exception as exc:
+                if stream_enabled:
+                    reset_partial()
                 reason = self._safe_error(exc)
                 attempts.append({"provider": provider, "model": model,
                                  "seconds": round(time.monotonic() - t0, 2), "error": reason[:120]})
@@ -573,6 +610,250 @@ class ModelRouter:
         env_name = self.PROVIDER_ENV_ENDPOINTS[provider]
         return os.getenv(env_name, "").strip().rstrip("/") or self.DEFAULTS[provider][1]
 
+    def _post_sse(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        headers: dict[str, str],
+        on_event,
+        *,
+        require_done: bool = True,
+    ) -> int:
+        """Read a bounded server-sent-event response without buffering the whole body."""
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        request = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "text/event-stream",
+                "Cache-Control": "no-cache",
+                "User-Agent": "VEIO/1.0",
+                **headers,
+            },
+            method="POST",
+        )
+        try:
+            response = urllib.request.urlopen(
+                request,
+                timeout=getattr(self._tls, "timeout", self.timeout),
+            )
+        except urllib.error.HTTPError as exc:
+            try:
+                detail = exc.read(65536).decode("utf-8", errors="replace")
+            except Exception:
+                detail = ""
+            raise ModelRouterError(
+                f"HTTP {exc.code}: {detail[:500]}",
+                detail=detail,
+            ) from None
+        except Exception as exc:
+            raise ModelRouterError(
+                f"تعذر الاتصال ببث المزود: {type(exc).__name__}"
+            ) from None
+
+        total_bytes = 0
+        event_count = 0
+        saw_done = False
+        data_lines: list[str] = []
+
+        def dispatch() -> None:
+            nonlocal event_count, saw_done, data_lines
+            if not data_lines:
+                return
+            raw_data = "\n".join(data_lines)
+            data_lines = []
+            if raw_data.strip() == "[DONE]":
+                saw_done = True
+                return
+            try:
+                event = json.loads(raw_data)
+            except ValueError:
+                raise ModelRouterError("وصل حدث SSE غير صالح من مزود النموذج.") from None
+            if not isinstance(event, dict):
+                raise ModelRouterError("صيغة حدث SSE من مزود النموذج غير متوقعة.")
+            if isinstance(event.get("error"), dict):
+                error_data = event["error"]
+                message = str(error_data.get("message") or error_data.get("status") or "stream error")
+                raise ModelRouterError("خطأ أثناء بث المزود: " + message[:300])
+            event_count += 1
+            on_event(event)
+
+        try:
+            with response:
+                while True:
+                    raw_line = response.readline(65_537)
+                    if not raw_line:
+                        break
+                    total_bytes += len(raw_line)
+                    if len(raw_line) > 65_536:
+                        raise ModelRouterError("حدث SSE تجاوز الحد المسموح لطول السطر.")
+                    if total_bytes > 16 * 1024 * 1024:
+                        raise ModelRouterError("بث النموذج تجاوز حد النقل الآمن (16 MiB).")
+                    line = raw_line.decode("utf-8", errors="replace").rstrip("\r\n")
+                    if not line:
+                        dispatch()
+                        if saw_done:
+                            break
+                        continue
+                    if line.startswith(":"):
+                        continue
+                    if line.startswith("data:"):
+                        value = line[5:]
+                        if value.startswith(" "):
+                            value = value[1:]
+                        data_lines.append(value)
+                if data_lines:
+                    dispatch()
+        except ModelRouterError:
+            raise
+        except Exception as exc:
+            raise ModelRouterError(
+                f"انقطع بث المزود: {type(exc).__name__}"
+            ) from None
+
+        if require_done and not saw_done:
+            raise ModelRouterError("انقطع بث المزود قبل علامة اكتمال الرد.")
+        if event_count == 0:
+            raise ModelRouterError("لم يصل أي محتوى صالح من بث المزود.")
+        return event_count
+
+    def _stream_openai_compatible(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        headers: dict[str, str],
+        on_delta,
+    ) -> str:
+        """Stream visible text deltas; reasoning and native tool calls stay hidden/unsupported."""
+        streamed: list[str] = []
+        stream_payload = dict(payload)
+        stream_payload["stream"] = True
+
+        def consume(event: dict[str, Any]) -> None:
+            choices = event.get("choices")
+            if not isinstance(choices, list):
+                return
+            for choice in choices:
+                if not isinstance(choice, dict):
+                    continue
+                delta = choice.get("delta")
+                if not isinstance(delta, dict):
+                    continue
+                if (
+                    delta.get("tool_calls")
+                    or delta.get("function_call")
+                    or choice.get("finish_reason") in ("tool_calls", "function_call")
+                ):
+                    raise ModelRouterError(
+                        "الموديل بدأ استدعاء أداة أثناء البث، لكن مسار الأدوات الأصلي غير مفعّل هنا."
+                    )
+                content = delta.get("content")
+                if isinstance(content, list):
+                    content = "".join(
+                        str(part.get("text", ""))
+                        for part in content
+                        if isinstance(part, dict) and part.get("type", "text") == "text"
+                    )
+                if not isinstance(content, str) or not content:
+                    # Deliberately ignore reasoning_content and other hidden fields.
+                    content = delta.get("refusal")
+                    if not isinstance(content, str) or not content:
+                        continue
+                streamed.append(content)
+                on_delta(content)
+
+        self._post_sse(url, stream_payload, headers, consume, require_done=True)
+        text = "".join(streamed).strip()
+        if not text:
+            raise ModelRouterError("اكتمل البث دون نص ظاهر للمستخدم.")
+        return text
+
+    def _stream_gemini(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        model: str,
+        api_key: str,
+        on_delta,
+        on_reset=None,
+    ) -> str:
+        """Gemini streamGenerateContent SSE adapter with its existing thinking variants."""
+        stream_url = url.replace(":generateContent", ":streamGenerateContent")
+        stream_url += "&alt=sse" if "?" in stream_url else "?alt=sse"
+        purpose = getattr(self._tls, "purpose", "chat")
+        known = self._thinking_variant.get(model, "unknown")
+        thinking_mode = os.getenv("LOKY_GEMINI_THINKING", "fast").strip().lower()
+        variants = (
+            list(self._THINKING_VARIANTS)
+            if known == "unknown" and purpose in ("chat", "memory") and thinking_mode != "default"
+            else [known if known != "unknown" else None]
+        )
+        last_error: Exception | None = None
+
+        for variant in variants:
+            body = json.loads(json.dumps(payload))
+            if variant:
+                body["generationConfig"]["thinkingConfig"] = variant
+            streamed: list[str] = []
+            saw_finish = False
+
+            def consume(event: dict[str, Any]) -> None:
+                nonlocal saw_finish
+                candidates = event.get("candidates")
+                if not isinstance(candidates, list):
+                    return
+                for candidate in candidates:
+                    if not isinstance(candidate, dict):
+                        continue
+                    if candidate.get("finishReason"):
+                        saw_finish = True
+                    content = candidate.get("content")
+                    parts = content.get("parts", []) if isinstance(content, dict) else []
+                    if any(
+                        isinstance(part, dict)
+                        and (part.get("functionCall") or part.get("function_call"))
+                        for part in parts
+                    ):
+                        raise ModelRouterError(
+                            "Gemini أعاد استدعاء دالة أثناء البث؛ تنفيذ الأدوات الأصلية غير مفعّل في هذا المسار."
+                        )
+                    for part in parts:
+                        if not isinstance(part, dict) or part.get("thought"):
+                            continue
+                        delta = part.get("text")
+                        if isinstance(delta, str) and delta:
+                            streamed.append(delta)
+                            on_delta(delta)
+
+            try:
+                self._post_sse(
+                    stream_url,
+                    body,
+                    {"x-goog-api-key": api_key} if api_key else {},
+                    consume,
+                    require_done=False,
+                )
+                if not streamed or not saw_finish:
+                    raise ModelRouterError("انتهى بث Gemini قبل وصول إجابة مكتملة.")
+                self._thinking_variant[model] = variant
+                return "".join(streamed).strip()
+            except ModelRouterError as exc:
+                last_error = exc
+                if streamed and callable(on_reset):
+                    on_reset()
+                # Retry only the known-compatible thinking variants, and only for a
+                # request-shape HTTP 400 before a successful stream.
+                if (
+                    "HTTP 400" in str(exc)
+                    and variant is not None
+                    and known == "unknown"
+                ):
+                    continue
+                raise
+        raise last_error or ModelRouterError("تعذر إكمال بث Gemini.")
+
+
     def _post_json(self, url: str, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         request = urllib.request.Request(url, data=body, headers={
@@ -643,6 +924,7 @@ class ModelRouter:
         *, tools: list[dict[str, Any]] | None = None,
         tool_choice: str | dict[str, Any] | None = None,
         enable_native_tools: bool = False,
+        on_delta=None, on_reset=None,
     ) -> str:
         """Pass provider-specific request options without changing adapter signatures."""
         previous_tools = getattr(self._tls, "deepseek_tools", None)
@@ -655,8 +937,14 @@ class ModelRouter:
             self._tls.deepseek_tools = None
             self._tls.deepseek_tool_choice = None
         try:
+            stream_options = {}
+            if callable(on_delta):
+                stream_options["on_delta"] = on_delta
+                if callable(on_reset):
+                    stream_options["on_reset"] = on_reset
             return self._request(
-                provider, model, endpoint, key, messages, temperature, max_tokens
+                provider, model, endpoint, key, messages, temperature, max_tokens,
+                **stream_options,
             )
         finally:
             self._tls.deepseek_tools = previous_tools
@@ -770,7 +1058,8 @@ class ModelRouter:
         return json.dumps({"tools": calls}, ensure_ascii=False, separators=(",", ":"))
 
     def _request(self, provider: str, model: str, endpoint: str, key: str,
-                 messages: list[dict[str, Any]], temperature: float, max_tokens: int) -> str:
+                 messages: list[dict[str, Any]], temperature: float, max_tokens: int,
+                 on_delta=None, on_reset=None) -> str:
         if provider in ("groq", "openai", "nvidia", "deepseek", "mistral", "qwen"):
             request_messages = (
                 self._deepseek_messages(messages)
@@ -824,6 +1113,14 @@ class ModelRouter:
                     payload["chat_template_kwargs"] = {"enable_thinking": False}
 
             url = endpoint.rstrip("/") + "/chat/completions"
+            if (
+                callable(on_delta)
+                and self.supports_capability(provider, "streaming")
+                and not (provider == "groq" and model.startswith("openai/gpt-oss"))
+            ):
+                return self._stream_openai_compatible(
+                    url, payload, {"Authorization": "Bearer " + key}, on_delta
+                )
             try:
                 data = self._post_json(url, payload, {"Authorization": "Bearer " + key})
             except ModelRouterError as exc:
@@ -923,6 +1220,10 @@ class ModelRouter:
                 payload["systemInstruction"] = {"parts": [{"text": "\n\n".join(system_parts)}]}
             url = (endpoint.rstrip("/") + "/models/" + urllib.parse.quote(model, safe="")
                    + ":generateContent")
+            if callable(on_delta) and self.supports_capability(provider, "streaming"):
+                return self._stream_gemini(
+                    url, payload, model, key, on_delta, on_reset=on_reset
+                )
             data = self._gemini_call(url, payload, model, key)
             candidates = data.get("candidates", [])
             parts = candidates[0].get("content", {}).get("parts", []) if candidates else []

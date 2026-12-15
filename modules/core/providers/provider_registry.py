@@ -38,7 +38,11 @@ class ProviderDefinition:
 
 
 _TEXT_ONLY = RuntimeCapabilities()
-_GEMINI_RUNTIME = RuntimeCapabilities(image_input=True)
+_OPENAI_COMPAT_STREAMING = RuntimeCapabilities(streaming=True)
+_GEMINI_RUNTIME = RuntimeCapabilities(image_input=True, streaming=True)
+_DEEPSEEK_RUNTIME = RuntimeCapabilities(
+    image_input=True, streaming=True, native_tool_calls=True
+)
 
 
 _PROVIDER_DEFINITIONS = {
@@ -52,12 +56,14 @@ _PROVIDER_DEFINITIONS = {
         "groq", "⚡ Groq", "openai-compatible-chat",
         "openai/gpt-oss-20b", "https://api.groq.com/openai/v1",
         "GROQ_API_KEY", "LOKY_GROQ_MODEL", "LOKY_GROQ_BASE_URL",
+        capabilities=_OPENAI_COMPAT_STREAMING,
         note="Keeps the existing Groq default and legacy LOKY_CHAT_MODEL override.",
     ),
     "openai": ProviderDefinition(
         "openai", "🤖 OpenAI", "openai-compatible-chat",
         "gpt-4o-mini", "https://api.openai.com/v1",
         "OPENAI_API_KEY", "LOKY_OPENAI_MODEL", "LOKY_OPENAI_BASE_URL",
+        capabilities=_OPENAI_COMPAT_STREAMING,
     ),
     "anthropic": ProviderDefinition(
         "anthropic", "🟣 Anthropic", "anthropic-messages",
@@ -74,25 +80,28 @@ _PROVIDER_DEFINITIONS = {
         "nvidia", "🟢 NVIDIA NIM", "openai-compatible-chat",
         "nvidia/nemotron-3-ultra-550b-a55b", "https://integrate.api.nvidia.com/v1",
         "NVIDIA_API_KEY", "LOKY_NVIDIA_MODEL", "LOKY_NVIDIA_BASE_URL",
+        capabilities=_OPENAI_COMPAT_STREAMING,
         note="Includes the existing Nemotron-specific request controls.",
     ),
     "deepseek": ProviderDefinition(
         "deepseek", "🔷 DeepSeek", "openai-compatible-chat",
         "deepseek-flash", "https://api.deepseek.com",
         "DEEPSEEK_API_KEY", "LOKY_DEEPSEEK_MODEL", "LOKY_DEEPSEEK_BASE_URL",
-        capabilities=RuntimeCapabilities(image_input=True, native_tool_calls=True),
-        note="DeepSeek Flash image input and native function tools are routed through VEIO's validated ToolAgent; streaming is not implemented.",
+        capabilities=_DEEPSEEK_RUNTIME,
+        note="DeepSeek Flash image input, native function tools, and SSE streaming are routed through VEIO's validated ModelRouter and ToolAgent.",
     ),
     "mistral": ProviderDefinition(
         "mistral", "🟠 Mistral", "openai-compatible-chat",
         "mistral-small-latest", "https://api.mistral.ai/openai/v1",
         "MISTRAL_API_KEY", "LOKY_MISTRAL_MODEL", "LOKY_MISTRAL_BASE_URL",
+        capabilities=_OPENAI_COMPAT_STREAMING,
         note="Uses Mistral's documented OpenAI-compatible endpoint (currently public preview).",
     ),
     "qwen": ProviderDefinition(
         "qwen", "🌟 Qwen (Alibaba)", "openai-compatible-chat",
         "qwen4-max", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
         "DASHSCOPE_API_KEY", "LOKY_QWEN_MODEL", "LOKY_QWEN_BASE_URL",
+        capabilities=_OPENAI_COMPAT_STREAMING,
         note="Supports a region/workspace-specific base URL through LOKY_QWEN_BASE_URL.",
     ),
 }

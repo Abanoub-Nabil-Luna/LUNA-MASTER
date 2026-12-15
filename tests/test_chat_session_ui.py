@@ -69,3 +69,11 @@ def test_deleting_a_chat_handles_an_already_removed_project_safely():
     assert "project_still_exists = False" in SOURCE
     assert "if project_still_exists:" in SOURCE
 
+def test_ai_worker_streams_visible_deltas_to_non_persistent_preview():
+    assert 'worker.delta_ready.connect(on_ai_stream_delta)' in SOURCE
+    assert 'worker.stream_reset.connect(clear_ai_stream_preview)' in SOURCE
+    assert 'def on_ai_stream_delta(piece: str):' in SOURCE
+    assert 'def clear_ai_stream_preview():' in SOURCE
+    assert 'cursor.insertText(piece)' in SOURCE
+    assert 'stream_preview.ensureCursorVisible()' in SOURCE
+    assert 'clear_ai_stream_preview()' in SOURCE
