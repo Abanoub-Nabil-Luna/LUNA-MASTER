@@ -64,7 +64,9 @@ def test_archive_panel_exposes_explicit_content_indexing_opt_in():
     assert "QCheckBox" in source
     assert "index_archive_content" in calls
     assert "document_reader" in source
-    assert "بلا تشفير" in source
+    assert "DPAPI" in source
+    assert "مشفّر" in source
+    assert "archive_content_indexing_available" in source
 
 def test_archive_panel_preserves_symlink_validation_and_metadata_only_cleanup():
     source = UI_PATH.read_text(encoding="utf-8")
