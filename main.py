@@ -1953,12 +1953,12 @@ try:
         if checked:
             try:
                 _latest = (TEAM_RUNTIME.list_teams(limit=1) or [None])[0] if TEAM_RUNTIME is not None else None
-                _status = TEAM_RUNTIME.status(_latest.get('id')) if (TEAM_RUNTIME is not None and _latest) else {}
-                update_team_panel(_team_panel, _status)
-                if MULTI_PROVIDER_TEAM is not None:
-                    update_team_providers(_team_panel, MULTI_PROVIDER_TEAM.availability())
+                if _latest:
+                    _refresh_team_runtime_panel(_latest.get('id'))
+                else:
+                    update_team_panel(_team_panel, {})
             except Exception:
-                pass
+                update_team_panel(_team_panel, {})
             _team_panel.show()
         else:
             _team_panel.hide()
@@ -1977,11 +1977,35 @@ except Exception:
     _memory_panel = None
     _team_panel = None
 
+# تحديث لوحة الفريق من خيط الواجهة فقط. أثناء التشغيل تُحدّث الحالات دوريًا
+# لأن AgentTeamBoard يحدّث حالات المهام داخل خيط العامل ولا يصدر إشارة Qt لكل مهمة.
+def _refresh_team_runtime_panel(team_id: str) -> None:
+    if _team_panel is None or TEAM_RUNTIME is None or not str(team_id or '').strip():
+        return
+    try:
+        _status = TEAM_RUNTIME.status(str(team_id))
+        update_team_panel(_team_panel, _status)
+        if MULTI_PROVIDER_TEAM is not None:
+            update_team_providers(_team_panel, MULTI_PROVIDER_TEAM.availability())
+        if _team_panel.isVisible() and _status.get('status') in {'draft', 'running', 'awaiting_review'}:
+            QTimer.singleShot(
+                900,
+                lambda _id=str(team_id): _refresh_team_runtime_panel(_id)
+                if _team_panel is not None and _team_panel.isVisible() else None,
+            )
+    except Exception:
+        # فشل تحديث العرض لا يوقف تشغيل الفريق أو المحادثة.
+        pass
+
+
 # جسر أحداث الفريق: من خيط الخلفية إلى خيط الواجهة عبر إشارة Qt —
 # لا تحديث Widgets مباشر من خيط الخلفية (نمط taskboard_bridge).
 def _on_team_runtime_event(event: dict) -> None:
     try:
         event_type = str((event or {}).get('type', ''))
+        _team_id = str((event or {}).get('team_id', '') or '')
+        if _team_id and event_type in {'team_started', 'team_finished', 'team_failed', 'team_error'}:
+            _refresh_team_runtime_panel(_team_id)
         if event_type == 'team_started':
             try:
                 ev_avatar.set_state('thinking')
@@ -6042,7 +6066,7 @@ def send_message():
     if _team_requested and message.strip():
         if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
             # وضع الخصوصية يمنع تشغيل الفريق السحابي؛ أكمل نفس الرسالة في المسار العادي.
-            add_chat_message('LOKY', 'وضع الخصوصية يمنع تشغيل فريق الوكلاء لهذه الرسالة؛ هكملها في المحادثة الخاصة العادية.', '#ffcc66')
+            add_chat_message('LOKY', 'وضع الخصوصية يمنع إرسال هذه الرسالة إلى فريق الوكلاء؛ لم يتم تشغيل الفريق. تظل الأوامر المحلية المتاحة فقط.', '#ffcc66')
         elif TEAM_RUNTIME is None:
             # لا نعلن fallback ثم نسقط الرسالة: نتركها تكمل في مسار المحادثة أدناه.
             add_chat_message('LOKY', 'فريق الوكلاء غير مهيأ في الجلسة دي؛ هكمل رسالتك في المسار العادي.', '#ffcc66')
@@ -6050,6 +6074,7 @@ def send_message():
             try:
                 _team_summary = TEAM_RUNTIME.create_from_goal(message)
                 TEAM_RUNTIME.run_background(_team_summary['id'])
+                _refresh_team_runtime_panel(_team_summary['id'])
             except Exception as _team_launch_error:
                 LOK.audit('team_chip_launch_failed', {'error': type(_team_launch_error).__name__})
                 add_chat_message('LOKY', 'تعذر تشغيل الفريق (' + type(_team_launch_error).__name__
