@@ -339,10 +339,8 @@ class ToolAgent:
                  tool_event_listener: Callable[[dict], None] | None = None) -> None:
         self.llm, self.confirm, self.progress, self.should_stop = llm, confirm, progress, should_stop
         self.grant_permission = grant_permission
-        # Keep legacy duplicate-name behavior (last definition wins) while routing
-        # every tool through a shared schema and scope registry. Names beyond the
-        # registry's 128-char bound are registered under a deterministic capped
-        # alias; the original name stays on the legacy tool and in the dispatch map.
+        # Deduplicate legacy definitions before deriving registry-safe aliases.
+        # This keeps the final schema paired with the final handler for every name.
         # Resolve duplicate legacy names before shortening them. This preserves the
         # documented last-definition-wins contract for *all* names, including names
         # longer than the registry limit, so a stale schema can never target another fn.
@@ -358,7 +356,7 @@ class ToolAgent:
             key = original
             if not key or len(key) > 128 or any(ord(c) < 32 for c in key):
                 digest = hashlib.sha256(original.encode("utf-8", errors="replace")).hexdigest()[:10]
-                stem = re.sub(r"[\\x00-\\x1f\\s]", "_", original)[:100].strip("_") or "veio_tool"
+                stem = re.sub(r"[\x00-\x1f\s]", "_", original)[:100].strip("_") or "veio_tool"
                 key = f"{stem}_{digest}"
                 suffix = 1
                 while key in legacy_tools or key in reserved_original_names:
