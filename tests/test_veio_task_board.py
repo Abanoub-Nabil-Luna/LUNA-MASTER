@@ -242,3 +242,66 @@ def test_snapshot_returns_defensive_copies_of_nested_state():
     assert fresh["pending_approvals"][0]["action"] == "original action"
     assert fresh["decisions"][0]["decision"] == "notify"
     assert fresh["last_brief"]["brief_id"] == "original-brief"
+
+def test_persistence_merges_updates_from_two_stale_task_board_instances(tmp_path):
+    store = tmp_path / "shared-board.json"
+    bus_a, bus_b = EventBus(), EventBus()
+    board_a = TaskBoard(bus_a, store_path=store)
+    board_b = TaskBoard(bus_b, store_path=store)
+
+    # Both instances loaded the same empty snapshot before either update.
+    bus_a.publish('durable.task_updated', {'task_id': 'task-a', 'state': 'running'})
+    bus_b.publish('durable.task_updated', {'task_id': 'task-b', 'state': 'pending'})
+
+    saved = json.loads(store.read_text(encoding='utf-8'))
+    assert {row['task_id'] for row in saved['tasks']} == {'task-a', 'task-b'}
+    assert {row['task_id'] for row in board_b.snapshot()['tasks']} == {'task-a', 'task-b'}
+
+
+def test_stale_task_board_does_not_resurrect_resolved_approval(tmp_path):
+    store = tmp_path / "shared-approvals.json"
+    bus_a, bus_b = EventBus(), EventBus()
+    board_a = TaskBoard(bus_a, store_path=store)
+    board_b = TaskBoard(bus_b, store_path=store)
+
+    bus_a.publish('approval.requested', {
+        'request_id': 'approval-one', 'action': 'approve safe action'
+    })
+    assert board_b.snapshot()['pending_approvals'] == []
+
+    bus_b.publish('approval.resolved', {
+        'request_id': 'approval-one', 'decision': 'approved'
+    })
+    # An unrelated update from the stale instance must not rewrite its old
+    # full in-memory approval list over the resolved state.
+    bus_a.publish('durable.task_updated', {
+        'task_id': 'after-resolution', 'state': 'running'
+    })
+
+    restored = TaskBoard(EventBus(), store_path=store)
+    assert restored.snapshot()['pending_approvals'] == []
+    saved = json.loads(store.read_text(encoding='utf-8'))
+    assert 'approval-one' in saved['resolved_approvals']
+
+
+def test_task_board_persistence_failure_is_visible_to_event_bus(tmp_path, monkeypatch):
+    store = tmp_path / 'board.json'
+    bus = EventBus()
+    board = TaskBoard(bus, store_path=store)
+    original = task_board_module.has_reparse_component
+
+    def redirected_after_init(candidate):
+        if Path(candidate) == store:
+            return True
+        return original(candidate)
+
+    monkeypatch.setattr(task_board_module, 'has_reparse_component', redirected_after_init)
+    event = bus.publish('durable.task_updated', {'task_id': 'unsafe', 'state': 'running'})
+
+    assert event.payload['task_id'] == 'unsafe'
+    assert board.snapshot()['persistence_error'] == (
+        'task board storage path contains a redirected component'
+    )
+    assert bus.subscriber_errors
+    assert not store.exists()
+
