@@ -53,7 +53,7 @@ class ExecutionGate:
             self._audit_safely(permission, description)
             raise PermissionDenied(
                 f'{permission} denied by central gate (origin={origin})'
-                + (f': {description[:200]}' if description else ''))
+                + (f': {redact(str(description))[:200]}' if description else ''))
 
     def _audit_safely(self, permission: str, description: str) -> None:
         if self._audit is None:
