@@ -664,6 +664,7 @@ class ArchiveIndex:
         key = str(resolved)
         now = _iso()
         modified_at = _iso(datetime.fromtimestamp(after.st_mtime, timezone.utc))
+        content_invalidated = False
         with self._lock, self._connection:
             existing = self._connection.execute(
                 "SELECT indexed_at, tags_json, sha256 FROM archive_items WHERE path = ?", (key,)
@@ -676,13 +677,13 @@ class ArchiveIndex:
                     "DELETE FROM archive_content WHERE path = ?", (key,)
                 ).rowcount
                 if removed_content:
+                    content_invalidated = True
                     self._event(
                         "content_invalidated",
                         key,
                         {"previous_file_sha256": existing["sha256"], "current_file_sha256": digest},
                         now,
                     )
-                    self._drop_memory_content(key)
             stored_tags = (
                 json.dumps(clean_tags, ensure_ascii=False)
                 if clean_tags is not None
@@ -708,6 +709,8 @@ class ArchiveIndex:
                 {"name": resolved.name, "size": int(after.st_size), "sha256": digest},
                 now,
             )
+        if content_invalidated:
+            self._drop_memory_content(key)
         return {"status": "ok", "path": key, "sha256": digest, "expires_at": expiry}
 
     def index_content(self, path, content: str) -> dict:
@@ -793,7 +796,7 @@ class ArchiveIndex:
                 {"content_sha256": digest, "content_chars": len(clean)},
                 now,
             )
-            self._cache_memory_content(key, clean, clean.casefold())
+        self._cache_memory_content(key, clean, clean.casefold())
         return {
             "status": "ok",
             "path": key,
@@ -998,7 +1001,7 @@ class ArchiveIndex:
                 {"name": row["name"], "sha256": row["sha256"]}, now,
             )
             self._connection.execute("DELETE FROM archive_items WHERE path = ?", (key,))
-            self._drop_memory_content(key)
+        self._drop_memory_content(key)
         return True
 
     def events(self, limit: int = 100) -> list[dict]:
