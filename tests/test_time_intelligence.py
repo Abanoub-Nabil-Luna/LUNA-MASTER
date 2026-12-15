@@ -1,0 +1,153 @@
+# -*- coding: utf-8 -*-
+"""ذكاء الوقت (النظام 38): خطة اليوم وسجل الجلسات فوق مكوّنات موجودة.
+
+يثبت ترتيب الأولويات (متأخر → اليوم → بلا موعد → قادم)، والحدود المعلنة
+لكتل التركيز، وصدق التقرير الأسبوعي (الغائب «مفيش جلسات»)، وأن الاقتراح
+قواعده صريحة على بيانات محقونة — بلا شبكة وبلا موديل.
+"""
+from __future__ import annotations
+
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+BASE = Path(__file__).resolve().parents[1]
+for candidate in (str(BASE), str(BASE / "modules")):
+    if candidate not in sys.path:
+        sys.path.insert(0, candidate)
+
+from features.loky_time_intelligence import (  # noqa: E402
+    FEATURE_ID,
+    TimeLedger,
+    day_plan,
+    parse_due,
+    streak_lines,
+    suggest,
+)
+
+NOW = datetime(2026, 12, 15, 9, 0, 0, tzinfo=timezone.utc)
+
+
+def test_feature_identity():
+    assert FEATURE_ID == "LOKY-038"
+
+
+def test_parse_due_tolerates_iso_and_refuses_garbage_without_guessing():
+    assert parse_due("2026-12-15T10:00:00+02:00").hour == 10
+    assert parse_due("2026-12-15T10:00:00Z").tzinfo is not None
+    naive = parse_due("2026-12-15T10:00:00")
+    assert naive.tzinfo is not None  # ناقص التوقيت يُفترض UTC صراحة لا صمتًا
+    assert parse_due("كلام مش موعد") is None
+    assert parse_due(None) is None
+    assert parse_due("") is None
+
+
+def test_day_plan_orders_overdue_today_unscheduled_upcoming():
+    tasks = [
+        {"content": "الأسبوع القادم", "due": "2026-12-20T10:00:00+00:00"},
+        {"content": "بلا موعد"},
+        {"content": "مهمة النهاردة", "due": "2026-12-15T18:00:00+00:00"},
+        {"content": "مهمة متأخرة", "due": "2026-12-14T10:00:00+00:00"},
+        {"content": "منجزة", "done": True, "due": "2026-12-14T10:00:00+00:00"},
+        {"content": "   "},
+    ]
+    plan = day_plan(NOW, tasks)
+    assert [block["content"] for block in plan["focus_blocks"]] == [
+        "مهمة متأخرة", "مهمة النهاردة", "بلا موعد", "الأسبوع القادم",
+    ]
+    assert plan["unplanned"] == []
+    assert plan["focus_blocks"][0]["bucket"] == "overdue"
+    assert "(متأخر عن موعده)" in plan["text"]
+
+
+def test_day_plan_limits_blocks_and_reports_the_rest_honestly():
+    tasks = [{"content": f"مهمة {index}"} for index in range(1, 7)]
+    plan = day_plan(NOW, tasks, max_blocks=2)
+    assert len(plan["focus_blocks"]) == 2
+    assert [item["content"] for item in plan["unplanned"]] == [f"مهمة {index}" for index in range(3, 7)]
+    assert "بلا كتلة اليوم" in plan["text"]
+
+
+def test_day_plan_validates_inputs():
+    with pytest.raises(ValueError):
+        day_plan(NOW, [{"content": "س"}], focus_minutes=10)
+    with pytest.raises(ValueError):
+        day_plan(NOW, [{"content": "س"}], focus_minutes=200)
+    with pytest.raises(ValueError):
+        day_plan(NOW, [{"content": "س"}], max_blocks=9)
+    with pytest.raises(ValueError):
+        day_plan(NOW, "ليست قائمة")
+
+
+def test_ledger_add_session_validates_and_persists(tmp_path):
+    path = tmp_path / "time.json"
+    ledger = TimeLedger(path)
+    ledger.add_session(25, "مراجعة رياضيات", when=NOW)
+    ledger.add_session(50, "قراءة", when=NOW - timedelta(days=1))
+
+    reloaded = TimeLedger(path)
+    assert reloaded.weekly_report(now=NOW)["sessions"] == 2
+
+    for bad in (0, -5, 2000, "نص"):
+        with pytest.raises(ValueError):
+            ledger.add_session(bad, "جلسة", when=NOW)
+
+
+def test_ledger_weekly_report_is_windowed_and_honest(tmp_path):
+    path = tmp_path / "time.json"
+    ledger = TimeLedger(path)
+    assert ledger.weekly_report(now=NOW)["sessions"] == 0
+    assert "مفيش جلسات" in ledger.report_text(now=NOW)
+
+    ledger.add_session(60, "ب", when=NOW - timedelta(days=2))
+    ledger.add_session(30, "أ", when=NOW)
+    ledger.add_session(90, "قديم", when=NOW - timedelta(days=10))
+
+    report = ledger.weekly_report(now=NOW)
+    assert report["sessions"] == 2
+    assert report["total_minutes"] == 90
+    assert report["best_day"] == "2026-12-13"  # أكبر دقائق لا أحدث يوم
+    assert report["average_minutes"] == 45
+    assert "90 دقيقة" in ledger.report_text(now=NOW)
+
+
+def test_ledger_corrupt_file_starts_clean(tmp_path):
+    path = tmp_path / "time.json"
+    path.write_text("بيانات تالفة", encoding="utf-8")
+    ledger = TimeLedger(path)
+    assert ledger.weekly_report(now=NOW)["sessions"] == 0
+    ledger.add_session(20, "بداية", when=NOW)
+    assert TimeLedger(path).weekly_report(now=NOW)["total_minutes"] == 20
+
+
+def test_streak_lines_come_only_from_injected_summary():
+    lines = streak_lines({"current": 5, "studied_today": False})
+    assert len(lines) == 2 and "5 يوم" in lines[0] and "لتحمي" in lines[1]
+    assert streak_lines({"current": 5, "studied_today": True}) == ["• السلسلة الدراسية: 5 يوم متتالي."]
+    assert streak_lines(None) == ["• السلسلة الدراسية: غير متاح الآن."]
+    assert streak_lines({"current": "ثلاثة"}) == ["• السلسلة الدراسية: غير متاح الآن."]
+
+
+def test_suggest_rules_are_explicit():
+    assert suggest(weekly_minutes=None)["minutes"] == 25
+    assert suggest(weekly_minutes=50)["minutes"] == 25
+    assert suggest(weekly_minutes=200)["minutes"] == 50
+    assert suggest(weekly_minutes=900)["minutes"] == 50
+    reasons = {
+        suggest(weekly_minutes=None)["reason"],
+        suggest(weekly_minutes=50)["reason"],
+        suggest(weekly_minutes=200)["reason"],
+        suggest(weekly_minutes=900)["reason"],
+    }
+    assert len(reasons) == 4  # كل حالة سبب صريح مختلف
+
+
+def test_suggest_combines_ledger_report_and_streak(tmp_path):
+    ledger = TimeLedger(tmp_path / "time.json")
+    ledger.add_session(75, "جلسة", when=NOW)
+    report = ledger.weekly_report(now=NOW)
+    suggestion = suggest(now=NOW, weekly_minutes=report["total_minutes"], streak_summary={"current": 3, "studied_today": False})
+    assert suggestion["minutes"] == 25  # 75 دقيقة < 100
+    assert "3 يوم" in suggestion["text"] and "لتحمي" in suggestion["text"]

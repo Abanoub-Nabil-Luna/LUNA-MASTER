@@ -362,7 +362,7 @@
       "name_ar": "الذكاء الإبداعي",
       "category": "أنظمة جديدة",
       "description": "توليد الأفكار وتطوير المفاهيم والمحتوى.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -417,7 +417,7 @@
       "name_ar": "ذكاء الوقت",
       "category": "أنظمة جديدة",
       "description": "تحليل الوقت وتوزيع الأولويات.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
