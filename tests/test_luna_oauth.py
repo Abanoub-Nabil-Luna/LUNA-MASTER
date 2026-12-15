@@ -330,3 +330,58 @@ def test_token_and_client_info_updates_are_serialized_across_instances(tmp_path)
     )
     assert asyncio.run(reloaded.get_tokens()).access_token == "concurrent-access-token"
     assert asyncio.run(reloaded.get_client_info()).client_id == "veio-concurrent-client"
+
+def _stub_oauth_tool_client(authorizations, executions):
+    client = oauth.OAuthMCPClient.__new__(oauth.OAuthMCPClient)
+    client.server_name = "oauth-test"
+    client.usage_log = None
+    client.authorize = lambda operation: authorizations.append(operation)
+    client._run_sync = lambda factory: executions.append(factory) or "ok"
+    return client
+
+
+def test_oauth_mcp_tool_rejects_credential_payload_before_approval_or_network():
+    authorizations = []
+    executions = []
+    client = _stub_oauth_tool_client(authorizations, executions)
+    secret = "ghp_" + "Z" * 28
+
+    with pytest.raises(oauth.OAuthMCPError, match="بيانات اعتماد"):
+        client.call_tool("search", {"github_token": secret})
+
+    assert authorizations == []
+    assert executions == []
+
+
+def test_oauth_mcp_tool_rejects_non_json_and_oversized_arguments_before_approval():
+    authorizations = []
+    executions = []
+    client = _stub_oauth_tool_client(authorizations, executions)
+
+    with pytest.raises(oauth.OAuthMCPError, match="JSON"):
+        client.call_tool("search", {"invalid": object()})
+    with pytest.raises(oauth.OAuthMCPError, match="128 KiB"):
+        client.call_tool(
+            "search",
+            {"query": "x" * (oauth._MAX_TOOL_ARGUMENT_BYTES + 1)},
+        )
+
+    assert authorizations == []
+    assert executions == []
+
+
+def test_oauth_mcp_tool_binds_one_use_approval_to_canonical_payload_digest():
+    authorizations = []
+    executions = []
+    client = _stub_oauth_tool_client(authorizations, executions)
+
+    assert client.call_tool("search", {"b": 2, "a": 1}) == "ok"
+    assert client.call_tool("search", {"a": 1, "b": 2}) == "ok"
+    client.call_tool("search", {"query": "private query one"})
+    client.call_tool("search", {"query": "private query two"})
+
+    assert authorizations[0] == authorizations[1]
+    assert authorizations[2] != authorizations[3]
+    assert all(":arguments_sha256=" in value for value in authorizations)
+    assert all("private query" not in value for value in authorizations)
+
