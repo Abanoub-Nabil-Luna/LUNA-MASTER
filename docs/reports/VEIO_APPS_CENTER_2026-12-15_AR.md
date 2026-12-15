@@ -74,7 +74,7 @@
 ## الملفات والتغطية الجديدة
 
 - `modules/ui/veio_apps_center.py` — واجهة التطبيقات والنماذج ودمج متجر المهارات.
-- `modules/core/integrations/app_credentials.py` — مخزن الاعتمادات المشفر.
+- `modules/core/integrations/app_credentials.py` — مخزن الاعتمادات المشفر، مع طبقة توافق الاسم القديم `modules/core/app_credentials.py`.
 - `tests/test_app_credentials.py` — اختبارات مخزن الاعتمادات.
 - `tests/test_model_router_astra.py` — عقد توجيه Astra.
 - `tests/test_veio_apps_center_contract.py` — عقود الواجهة وOAuth والموافقات.
