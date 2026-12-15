@@ -168,3 +168,77 @@ def test_permission_denial_messages_redact_secret_descriptions():
         ExecutionGate().require("network", description)
     assert secret not in str(gate_error.value)
     assert "[REDACTED]" in str(gate_error.value)
+
+
+
+def test_bound_approval_stores_only_sanitized_description_but_matches_raw_action():
+    from modules.foundation.permissions import ApprovalManager
+
+    manager = ApprovalManager()
+    secret = "ghp_" + "V" * 24
+    description = f"send operation with api_key={secret}"
+    approval = manager.grant(
+        "network", description, scope="once", bind_description=True
+    )
+    assert secret not in repr(approval)
+    assert "[redacted]" in approval.description.lower()
+    assert manager.consume("network", description) is True
+    assert manager.consume("network", description) is False
+
+
+@pytest.mark.parametrize(
+    "ttl",
+    [float("nan"), float("inf"), float("-inf"), 0, -1, True, 30 * 24 * 60 * 60 + 1],
+)
+def test_approval_manager_rejects_non_finite_or_out_of_range_ttl_seconds(ttl):
+    from modules.foundation.permissions import ApprovalManager
+
+    with pytest.raises(ValueError):
+        ApprovalManager().grant("network", "bounded lease", ttl_seconds=ttl)
+
+
+def test_approval_manager_rejects_malformed_permission_scope_and_description_types():
+    from modules.foundation.permissions import ApprovalManager
+
+    manager = ApprovalManager()
+    with pytest.raises(ValueError, match="unknown permission"):
+        manager.grant([], "bad")
+    with pytest.raises(ValueError, match="scope"):
+        manager.grant("network", "bad", scope=[])
+    with pytest.raises(ValueError, match="description must be a string"):
+        manager.grant("network", object())
+
+
+def test_approval_manager_does_not_evict_live_grants_at_capacity():
+    from modules.foundation.permissions import (
+        Approval,
+        ApprovalManager,
+        _MAX_APPROVAL_RECORDS,
+    )
+
+    manager = ApprovalManager()
+    with manager._lock:
+        for index in range(_MAX_APPROVAL_RECORDS):
+            approval = Approval(
+                id=f"capacity-{index}",
+                permission="network",
+                description="bounded",
+                scope="session",
+            )
+            manager._approvals[approval.id] = approval
+    with pytest.raises(RuntimeError, match="capacity reached"):
+        manager.grant("network", "one more")
+    assert len(manager._approvals) == _MAX_APPROVAL_RECORDS
+
+
+def test_approval_manager_audit_log_is_bounded_and_returns_a_copy():
+    from modules.foundation.permissions import ApprovalManager, _MAX_AUDIT_RECORDS
+
+    manager = ApprovalManager()
+    with manager._lock:
+        for index in range(_MAX_AUDIT_RECORDS + 25):
+            manager._append_audit_locked(("now", "test", "network", str(index)))
+    exposed = manager.audit_log()
+    assert len(exposed) == _MAX_AUDIT_RECORDS
+    assert isinstance(exposed, tuple)
+    assert exposed == manager.audit_log()
