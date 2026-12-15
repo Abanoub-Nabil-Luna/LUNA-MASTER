@@ -24,6 +24,7 @@ THEME_LABELS = dict(THEME_PRESETS)
 ACCENT_LABELS = dict(_design.ACCENT_LABELS)
 DEFAULT_THEME = _design.DEFAULT_THEME
 DEFAULT_ACCENT = _design.DEFAULT_ACCENT
+THEME_DEFAULT_ACCENT = dict(_design.THEME_DEFAULT_ACCENT)
 MOTION = dict(_design.tokens.MOTION)
 EASINGS = dict(_design.tokens.EASINGS)
 clamp_font_scale = _design.clamp_font_scale
