@@ -182,6 +182,11 @@ class GroupThirteenServices:
         self._require('smart_archive')
         return dict(self._archive.index_content(path, content))
 
+    def get_archive_content(self, path: str | Path) -> str | None:
+        """Read an indexed document's content through the archive permission gate."""
+        self._require('smart_archive')
+        return self._archive.get_indexed_content(path)
+
     def find_archived(self, tag: str) -> list[dict[str, Any]]:
         self._require('smart_archive')
         return [dict(e) for e in self._archive.find_by_tag(str(tag or '').strip())]
