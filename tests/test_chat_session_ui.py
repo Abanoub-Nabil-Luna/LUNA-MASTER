@@ -45,6 +45,17 @@ def test_group_two_is_integrated_with_legacy_group_switches():
     assert 'تشغيل ميزات المجموعة الثانية' in text
     assert 'GROUP_TWO.set_group_enabled' in text
 
+def test_ai_worker_streams_visible_deltas_to_non_persistent_preview():
+    assert 'worker.delta_ready.connect(on_ai_stream_delta)' in SOURCE
+    assert 'worker.stream_reset.connect(clear_ai_stream_preview)' in SOURCE
+    assert 'def on_ai_stream_delta(piece: str):' in SOURCE
+    assert 'def clear_ai_stream_preview():' in SOURCE
+    assert 'clear_ai_stream_preview()' in SOURCE
+    assert 'cursor.insertText(piece)' in SOURCE
+    assert 'stream_preview.ensureCursorVisible()' in SOURCE
+
+
+
 def test_projects_selector_is_bound_to_the_active_conversation():
     assert 'activeProjectCombo' in SOURCE
     assert '_select_active_project' in SOURCE
