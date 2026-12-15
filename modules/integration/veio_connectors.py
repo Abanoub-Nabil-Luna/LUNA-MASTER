@@ -18,6 +18,8 @@
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import threading
 import time
 from dataclasses import dataclass, field
@@ -27,6 +29,7 @@ from modules.foundation.secrets import scrub_text
 from modules.foundation.outbound_guard import find_outbound_secrets
 
 MAX_ACTION_ARGS_CHARS = 4000
+MAX_ACTION_ARGUMENT_BYTES = 128_000
 MAX_CATALOG_ROWS = 2000
 
 
@@ -47,16 +50,18 @@ class ConnectorAction:
     input_schema: dict = field(default_factory=dict)
 
     def describe(self, args: Any = None) -> str:
-        """وصف الفعل الدقيق — يُستخدم كوصف الموافقة المربوطة ببصمة المدخلات."""
-        args_text = ''
-        if args is not None:
-            import json
-            try:
-                args_text = json.dumps(args, ensure_ascii=False, default=str)
-            except (TypeError, ValueError):
-                args_text = str(args)
-        return scrub_text(f'{self.provider}.{self.name} {args_text}'.strip(),
-                          max_chars=500)
+        """وصف ثابت لا يكشف الوسائط ويربط الموافقة ببصمة JSON الكاملة."""
+        try:
+            payload = json.dumps(
+                args, ensure_ascii=False, sort_keys=True,
+                separators=(',', ':'), allow_nan=False,
+            ).encode('utf-8')
+        except (TypeError, ValueError, UnicodeError):
+            raise ConnectorError('connector arguments must be finite, serializable JSON') from None
+        if len(payload) > MAX_ACTION_ARGUMENT_BYTES:
+            raise ConnectorError('connector arguments exceed the 128 KiB safety limit')
+        digest = hashlib.sha256(payload).hexdigest()
+        return f'{self.provider}.{self.name} arguments_sha256={digest}'
 
 
 @dataclass
