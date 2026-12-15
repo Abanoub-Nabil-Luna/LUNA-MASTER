@@ -101,6 +101,49 @@ def test_uptime_tolerates_mixed_timezone_awareness(root):
     assert _dashboard(root, started_at=started).uptime_text(NOW.replace(tzinfo=None)) == "وقت التشغيل: 30 دقيقة و0 ثانية."
 
 
+# ---------------- موارد الجهاز: قراءة فقط ----------------
+
+def test_resource_text_reports_live_metrics_and_runtime_link(root):
+    def provider():
+        systems_registry.register_runtime(
+            "observability", connected=True, since=NOW.isoformat()
+        )
+        return {
+            "cpu_percent": 27.5,
+            "memory_percent": 63.2,
+            "process_rss_bytes": 5 * 1024 * 1024,
+        }
+
+    dashboard = _dashboard(root, resource_provider=provider)
+    report = dashboard.report(now=NOW)
+    assert "المعالج 27.5%" in report
+    assert "الذاكرة 63.2%" in report
+    assert "استهلاك VEIO 5.0 MiB" in report
+    assert "المتصلة حيًا الآن: 1 من 60" in report
+
+
+def test_resource_text_without_provider_is_explicit(root):
+    assert _dashboard(root).resource_text() == "قياس موارد الجهاز: غير موصول."
+
+
+def test_resource_text_handles_unavailable_or_invalid_metrics(root):
+    def unavailable_provider():
+        raise OSError("device unavailable")
+
+    unavailable = _dashboard(root, resource_provider=unavailable_provider)
+    assert "تعذر قياس موارد الجهاز: OSError" == unavailable.resource_text()
+
+    invalid = _dashboard(
+        root,
+        resource_provider=lambda: {
+            "cpu_percent": float("nan"),
+            "memory_percent": 10.0,
+            "process_rss_bytes": 1,
+        },
+    )
+    assert "تعذر قياس موارد الجهاز: ValueError" == invalid.resource_text()
+
+
 # ---------------- آخر الأخطاء ----------------
 
 def test_report_without_error_log_binding(root):
@@ -128,6 +171,16 @@ def test_report_includes_capability_summary(root):
     report = _dashboard(root).report(now=NOW)
     assert "إجمالي المهارات:" in report
     assert "كتالوج الأنظمة: 60 نظامًا" in report
+
+
+def test_dashboard_reuses_application_capability_registry(root):
+    registry = CapabilityRegistry(root)
+    dashboard = SelfAwarenessDashboard(
+        root,
+        capability_registry=registry,
+        system_registry=systems_registry,
+    )
+    assert dashboard.capabilities is registry
 
 
 def test_dashboard_capability_switches_still_persist(root):
