@@ -188,6 +188,7 @@ a = Analysis(
         "personal_systems_center",
         "personal_systems_ui_helpers",
         "app_credentials",
+        "integrations.app_credentials",
         *local_adapter_hiddenimports,
         *forecast_hiddenimports,
         *google_hiddenimports,
