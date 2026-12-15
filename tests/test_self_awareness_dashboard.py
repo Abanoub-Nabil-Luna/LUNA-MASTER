@@ -127,7 +127,10 @@ def test_resource_text_without_provider_is_explicit(root):
 
 
 def test_resource_text_handles_unavailable_or_invalid_metrics(root):
-    unavailable = _dashboard(root, resource_provider=lambda: (_ for _ in ()).throw(OSError("device unavailable")))
+    def unavailable_provider():
+        raise OSError("device unavailable")
+
+    unavailable = _dashboard(root, resource_provider=unavailable_provider)
     assert "تعذر قياس موارد الجهاز: OSError" == unavailable.resource_text()
 
     invalid = _dashboard(
