@@ -271,7 +271,24 @@ class McpClient:
         return [t for t in (tools or []) if isinstance(t, dict)]
 
     def call_tool(self, tool: str, arguments: dict | None = None) -> dict:
-        """استدعاء أداة واحدة — صلاحية الأداة نفسها وموافقة مركزية لكل استدعاء."""
+        """استدعاء مباشر: يفرض موافقة البوابة المركزية لكل أداة."""
+        return self._call_tool(tool, arguments, require_gate=True)
+
+    def _call_tool_after_hub_authorization(
+        self, tool: str, arguments: dict | None = None
+    ) -> dict:
+        """مسار داخلي لمركز VEIO بعد نجاح بوابته بالفعل.
+
+        يمنع استهلاك موافقة one-shot مرتين عند تغليف هذا العميل داخل
+        McpConnectorProvider؛ يظل فحص الوسائط والتطبيع والسجل كما هي.
+        لا تستدعِه إلا من VeioIntegrationHub بعد authorize ناجح.
+        """
+        return self._call_tool(tool, arguments, require_gate=False)
+
+    def _call_tool(
+        self, tool: str, arguments: dict | None = None, *, require_gate: bool
+    ) -> dict:
+        """المسار المشترك لاستدعاء أداة MCP مع تحقق payload موحد."""
         self._ensure_initialized()
         tool = str(tool or '').strip()
         if not tool:
@@ -313,11 +330,12 @@ class McpClient:
         action_description = (
             f'mcp tool {self.server_name}.{tool} arguments_sha256={payload_digest}'
         )
-        try:
-            luna_gate.require(permission, action_description, origin='agent')
-        except Exception as exc:
-            self._record(tool, permission, 'denied', exc)
-            raise
+        if require_gate:
+            try:
+                luna_gate.require(permission, action_description, origin='agent')
+            except Exception as exc:
+                self._record(tool, permission, 'denied', exc)
+                raise
         try:
             result = self._request(
                 'tools/call', {'name': tool, 'arguments': canonical_arguments}
