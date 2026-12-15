@@ -16,6 +16,7 @@ from .secrets import scrub_text
 
 _MAX_MIGRATIONS = 1_000
 _MAX_MIGRATION_NAME = 200
+_MAX_SQLITE_INTEGER = (1 << 63) - 1
 
 
 @dataclass(frozen=True)
@@ -45,6 +46,7 @@ def _validate_migrations(migrations: object) -> list[Migration]:
             isinstance(migration.version, bool)
             or not isinstance(migration.version, int)
             or migration.version <= 0
+            or migration.version > _MAX_SQLITE_INTEGER
         ):
             raise MigrationError("migration version must be a positive integer")
         if (
@@ -151,7 +153,7 @@ def apply_migrations(conn: sqlite3.Connection, migrations: list) -> int:
                     conn.rollback()
                 safe_error = scrub_text(str(exc), max_chars=500)
                 raise MigrationError(
-                    f"v{migration.version} ({migration.name}) failed: {safe_error}"
+                    f"v{migration.version} ({scrub_text(migration.name, max_chars=100)}) failed: {safe_error}"
                 ) from exc
             applied += 1
         return applied
