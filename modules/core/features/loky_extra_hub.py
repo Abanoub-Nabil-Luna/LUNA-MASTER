@@ -102,6 +102,15 @@ class ExtraHubServices:
             except ValueError:
                 pass
         self._temporal = TemporalPerception(now_fn=time.time)
+        self._semantic_memory = None
+
+    def bind_semantic_memory(self, memory) -> None:
+        """Attach the single persistent SemanticMemory instance owned by main.py.
+
+        الربط بالذاكرة العامة المشروعة: تصحيح مقبول يُكتب فيها مباشرة —
+        بلا ذاكرة تصحيحات ثانية وبلا نسخة موازية.
+        """
+        self._semantic_memory = memory
 
     # ---------------------------------------------------------------- gates
     def _load_defaults(self) -> None:
@@ -186,7 +195,17 @@ class ExtraHubServices:
     # ----------------------------------------------- 2 correction learning
     def teach_correction(self, original: str, corrected: str) -> dict[str, Any]:
         self._require('correction_learning')
-        return self._corrections.add_correction(original, corrected)
+        result = self._corrections.add_correction(original, corrected)
+        if result.get('status') == 'ok' and self._semantic_memory is not None:
+            try:
+                memory_result = self._semantic_memory.learn_from_correction(original, corrected)
+                result['memory_write'] = {
+                    'status': 'ok',
+                    'item_id': str(memory_result.get('item', {}).get('id', '')),
+                }
+            except Exception as exc:
+                result['memory_write'] = {'status': 'error', 'error': type(exc).__name__}
+        return result
 
     def assist_turn(self, text: str, mode: str = 'focused', interruptible: bool = True,
                     unread: int = 0, active_task: str | None = None,
@@ -209,7 +228,9 @@ class ExtraHubServices:
 
     def correction_stats(self) -> dict[str, Any]:
         self._require('correction_learning')
-        return self._corrections.stats()
+        stats = dict(self._corrections.stats())
+        stats['memory_bound'] = self._semantic_memory is not None
+        return stats
 
     # -------------------------------------------------- 3 decision journal
     def record_decision(self, title: str, context: str = '', causes: list[str] | None = None,

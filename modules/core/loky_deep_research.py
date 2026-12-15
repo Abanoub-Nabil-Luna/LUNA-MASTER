@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import concurrent.futures
 import json
+import os
 import re
+import time
 from datetime import date
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from typing import Any
 
@@ -46,8 +49,132 @@ class DeepResearchEngine:
     )
     _KIND_LABELS = {"fact": "حقيقة مسندة", "inference": "استنتاج", "unverified": "غير مؤكد"}
 
-    def __init__(self, web: Any):
+    def __init__(self, web: Any, index_path: Any = None):
         self.web = web
+        # فهرس أدلة دائم عبر الجلسات: اختياري، بلا شبكة وبلا مكتبات إضافية.
+        self.index_path = Path(index_path) if index_path is not None else None
+
+    @staticmethod
+    def _index_entry(url: Any, item: dict, cited: bool) -> dict | None:
+        clean_url = str(url or "").strip()
+        if not clean_url:
+            return None
+        return {
+            "url": clean_url,
+            "title": str(item.get("title") or ""),
+            "domain": str(item.get("domain") or ""),
+            "published_at": str(item.get("published_at") or ""),
+            "fetched": bool(item.get("fetched")),
+            "providers": [str(p) for p in (item.get("providers") or [])],
+            "cited": bool(cited),
+        }
+
+    @classmethod
+    def _index_key(cls, url: Any) -> str:
+        """مفتاح الفهرس: الرابط الكانوني بدون معاملات تتبع — كي لا يتضاعف المصدر الواحد."""
+        canonical = cls._canonical_url(str(url or ""))
+        if not canonical:
+            return ""
+        try:
+            parts = urlsplit(canonical)
+            if not parts.query:
+                return canonical
+            kept = [kv for kv in parts.query.split("&")
+                    if kv and not kv.split("=", 1)[0].casefold().startswith("utm_")
+                    and kv.split("=", 1)[0].casefold() not in ("fbclid", "gclid", "ref")]
+            return urlunsplit((parts.scheme, parts.netloc, parts.path, "&".join(kept), ""))
+        except ValueError:
+            return canonical
+
+    def persist_evidence_index(self, topic: str, evidence: list[dict],
+                               index: dict | None = None) -> dict:
+        """دمج أدلة الجلسة في فهرس دائم عبر الجلسات — بلا ازدواج (الرابط الكانوني مفتاح).
+
+        كل دليل يحتفظ بأول ظهور وآخر ظهور ومواضيعه؛ الإدخال الذري: إما يُكتب
+        الملف كاملًا أو لا يتغير. فشل الكتابة يُعاد كحالة صادقة ولا يُرفع استثناء.
+        """
+        if self.index_path is None:
+            return {"status": "no_index_path", "stored": 0}
+        cited_urls = {e.get("url") for e in ((index or {}).get("entries") or []) if e.get("url")}
+        additions: dict[str, dict] = {}
+        for item in (evidence or []):
+            entry = self._index_entry(self._index_key(item.get("url", "")), item,
+                                      item.get("url", "") in cited_urls)
+            if entry:
+                additions[entry["url"]] = entry
+        if not additions:
+            return {"status": "ok", "stored": 0, "added": 0, "updated": 0}
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        topic = str(topic or "").strip()
+        store: dict = {"version": 1, "entries": {}}
+        if self.index_path.is_file():
+            try:
+                loaded = json.loads(self.index_path.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict) and isinstance(loaded.get("entries"), dict):
+                    store = loaded
+            except (OSError, ValueError):
+                store = {"version": 1, "entries": {}}
+        entries = store.setdefault("entries", {})
+        added = updated = 0
+        for url, fresh in additions.items():
+            old = entries.get(url)
+            if not isinstance(old, dict):
+                fresh["first_seen"] = now
+                fresh["last_seen"] = now
+                fresh["topics"] = [topic] if topic else []
+                entries[url] = fresh
+                added += 1
+                continue
+            old["title"] = fresh["title"] or old.get("title", "")
+            old["domain"] = fresh["domain"] or old.get("domain", "")
+            old["published_at"] = fresh["published_at"] or old.get("published_at", "")
+            old["fetched"] = fresh["fetched"] or bool(old.get("fetched"))
+            old["providers"] = sorted(set(fresh["providers"]) | set(old.get("providers") or []))
+            old["cited"] = bool(old.get("cited")) or fresh["cited"]
+            old["last_seen"] = now
+            topics = set(old.get("topics") or [])
+            if topic:
+                topics.add(topic)
+            old["topics"] = sorted(topics)
+            updated += 1
+        try:
+            self.index_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.index_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, self.index_path)
+        except OSError as exc:
+            return {"status": "error_write", "error": type(exc).__name__, "stored": 0}
+        return {"status": "ok", "stored": len(entries), "added": added, "updated": updated}
+
+    def recall_evidence(self, query: str, limit: int = 10) -> list[dict]:
+        """استرجاع أدلة من الجلسات السابقة بمطابقة كلمات في العنوان/النطاق/الموضوع/الرابط."""
+        if self.index_path is None or not self.index_path.is_file():
+            return []
+        try:
+            loaded = json.loads(self.index_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        entries = loaded.get("entries") if isinstance(loaded, dict) else None
+        if not isinstance(entries, dict):
+            return []
+        terms = [t for t in re.split(r"\s+", str(query or "").casefold()) if t]
+        if not terms:
+            return []
+        hits = []
+        for url, entry in entries.items():
+            if not isinstance(entry, dict):
+                continue
+            haystack = " ".join([
+                str(entry.get("title") or ""), str(entry.get("domain") or ""),
+                " ".join(str(t) for t in (entry.get("topics") or [])), str(url),
+            ]).casefold()
+            if all(term in haystack for term in terms):
+                hits.append({**{k: entry.get(k) for k in
+                                ("title", "domain", "published_at", "fetched", "providers",
+                                 "cited", "topics")},
+                             "url": url, "last_seen": entry.get("last_seen", "")})
+        hits.sort(key=lambda h: h["last_seen"], reverse=True)
+        return hits[:max(1, min(50, int(limit)))]
 
     @staticmethod
     def _clean_query(value: Any, original: str) -> str:
@@ -539,6 +666,8 @@ class DeepResearchEngine:
         conflicts = self.detect_conflicts(question, evidence)
         recency = self.check_recency(question, evidence)
         evidence_index = self.build_evidence_index(draft, evidence)
+        if self.index_path is not None:
+            self.persist_evidence_index(question, evidence, evidence_index)
 
         citations = [int(value) for value in re.findall(r"\[(\d{1,3})\]", draft)]
         invalid = sorted({value for value in citations if value < 1 or value > len(evidence)})

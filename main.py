@@ -63,7 +63,8 @@ try:
 except Exception:
     WhisperModel = None
 from computer_control import execute_command, launch_app as _cc_launch_app
-from loky_computer_agent import ComputerAgent, GeminiVision, PyAutoGuiDriver, AgentError, list_computer_monitors
+from loky_computer_agent import (ComputerAgent, GeminiVision, LocalVision, PyAutoGuiDriver,
+                                 AgentError, analyze_image_bytes, list_computer_monitors)
 from loky_control_sessions import (list_sessions as list_control_sessions,
                                    load_session as load_control_session,
                                    build_replay_plan as build_control_replay_plan,
@@ -525,6 +526,9 @@ GROUP_EIGHT = GroupEightServices(BASE_DIR)
 GROUP_NINE = GroupNineServices(BASE_DIR)
 GROUP_TEN = GroupTenServices(BASE_DIR)
 EXTRA_HUB = ExtraHubServices(BASE_DIR)
+if MEMORY_PLUS is not None:
+    # المسار الحي: كل تصحيح يتعلمه ExtraHub يُكتب فورًا في الذاكرة العامة الواحدة.
+    EXTRA_HUB.bind_semantic_memory(MEMORY_PLUS)
 GROUP_ELEVEN = GroupElevenServices(BASE_DIR)
 GROUP_TWELVE = GroupTwelveServices(BASE_DIR)
 GROUP_THIRTEEN = GroupThirteenServices(BASE_DIR)
@@ -4693,13 +4697,18 @@ def _launch_screen_explain(question):
                          'مهم: لقطة شاشتك بتتبعت لخدمة Gemini، فتأكد إن مفيهاش حاجة سرية.', '#ffcc66'); return False
     if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
         add_chat_message('LOKY', 'وضع الخصوصية الخاص يمنع إرسال لقطات الشاشة لخدمة سحابية.', '#ffcc66'); return False
-    key = os.getenv('GEMINI_API_KEY', '').strip()
-    if not key:
-        add_chat_message('LOKY', 'رؤية الشاشة محتاجة GEMINI_API_KEY في ملف .env.', '#ff7777'); return False
     try:
         import pyautogui  # noqa: F401
     except ImportError:
         add_chat_message('LOKY', 'محتاج تثبّت pyautogui الأول:  pip install pyautogui', '#ff7777'); return False
+    key = os.getenv('GEMINI_API_KEY', '').strip()
+    if not key:
+        # احتياطي محلي (#27): بلا مفتاح ولا رفع سحابي — تحليل خفيف للقطة فقط.
+        add_chat_message('LOKY', 'مفيش GEMINI_API_KEY — هشغّل التحليل المحلي بدل الرؤية السحابية '
+                         '(أبعاد وإضاءة وألوان، من غير فهم دلالي للمحتوى).', '#8fd3ff')
+        _run_func(lambda progress: '🖥️ ' + explain_screen(PyAutoGuiDriver(), LocalVision(), question),
+                  'هبص على شاشتك محليًا (بلا رفع أي حاجة)…', delay_ms=900, minimize=True)
+        return True
     _luna_focus_screen_pointer(require_explicit_cloud_permission=True)
     _run_func(lambda progress: '🖥️ ' + explain_screen(PyAutoGuiDriver(), GeminiVision(key), question),
               'هصغّر نافذتي وأبص على شاشتك…', delay_ms=900, minimize=True)
@@ -8393,6 +8402,7 @@ _bind_worker_services(
     ControlSessionReplayer=ControlSessionReplayer,
     DEFAULT_VOICE=DEFAULT_VOICE,
     GeminiVision=GeminiVision,
+    LocalVision=LocalVision,
     LOK=LOK,
     LINK=LINK,
     MEDIA_STUDY=MEDIA_STUDY,

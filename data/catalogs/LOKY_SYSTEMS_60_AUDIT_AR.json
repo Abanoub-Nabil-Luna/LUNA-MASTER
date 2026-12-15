@@ -268,15 +268,15 @@
         "test_files": [
           "tests/test_web_intelligence.py",
           "tests/test_web_budget.py",
-          "tests/test_luna_deep_research.py"
+          "tests/test_luna_deep_research.py",
+          "tests/test_batch4_systems.py"
         ]
       },
-      "next_step_ar": "اختبار شبكة حقيقي على CI ذي سجلات، وفهرسة أدلة مستمرة عبر الجلسات.",
-      "notes_ar": "بحث عميق أدلة أولًا: تخطيط، سد النقص متعدد الجولات، توصيف ادعاءات، كشف تعارضات، تحقق حداثة بتواريخ مستخرجة فقط. أضيف فهرس الأدلة والإحالات: كل إحالة [n] في المسودة تُتحقق ضمن نطاق الأدلة بسجل كامل (عنوان/رابط/نطاق/تاريخ/حالة جلب)، الإحالات الخارجة تُرصد، والمصادر غير المستشهد بها تُعلن، وقسم فهرس الأدلة في التقرير.",
+      "next_step_ar": "اختبار شبكة حقيقي على CI ذي سجلات، وربط recall_evidence بسياق المحادثة النشطة في المسار الحي.",
+      "notes_ar": "بحث عميق أدلة أولًا: تخطيط، سد النقص متعدد الجولات، توصيف ادعاءات، كشف تعارضات، تحقق حداثة بتواريخ مستخرجة فقط. أضيف فهرس الأدلة والإحالات: كل إحالة [n] في المسودة تُتحقق ضمن نطاق الأدلة بسجل كامل (عنوان/رابط/نطاق/تاريخ/حالة جلب)، الإحالات الخارجة تُرصد، والمصادر غير المستشهد بها تُعلن، وقسم فهرس الأدلة في التقرير. أضيف فهرس أدلة دائم عبر الجلسات: persist_evidence_index يدمج أدلة كل جلسة في مخزن JSON ذري الإدخال بمفتاح الرابط الكانوني بعد قطع معاملات التتبع (utm_*/fbclid/gclid/ref) فلا يتضاعف المصدر، مع أول/آخر ظهور ومواضيع، وrecall_evidence يسترجع أدلة الجلسات السابقة بمطابقة كلمات؛ التشغيل التلقائي اختياري عبر index_path في DeepResearchEngine، وفشل الكتابة حالة صادقة لا استثناء.",
       "missing_components_ar": [
         "اختبار شبكة حقيقي على الجهاز وCI يمكن قراءة سجلاته.",
-        "استخراج تاريخ النشر وتخزينه وفصله صراحة عن تاريخ الحدث.",
-        "فهرس مصادر دائم وتقييم إحالات/ادعاءات ومقارنة أولية بين المصادر."
+        "استخراج تاريخ النشر وتخزينه وفصله صراحة عن تاريخ الحدث."
       ],
       "veio_service_links": [
         {
@@ -393,24 +393,25 @@
       "id": "evolution_personalization",
       "number": 10,
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false,
       "evidence": {
         "code_files": [
           "modules/learning/self_improvement.py",
           "modules/learning/autonomous_learning.py",
           "modules/learning/proactive_engine.py",
-          "modules/core/loky_persona.py"
+          "modules/core/loky_persona.py",
+          "modules/core/features/loky_extra_hub.py"
         ],
         "test_files": [
           "tests/test_self_improvement_guards.py",
-          "tests/test_persona_eval.py"
+          "tests/test_persona_eval.py",
+          "tests/test_batch4_systems.py"
         ]
       },
-      "next_step_ar": "ربط to_memory_records بالذاكرة الفعلية في المسار الحي وعرض إحصاء الرفوض في الإعدادات.",
-      "notes_ar": "التعلم من تصحيحات المستخدم صار بحراسة كاملة: رفض إزواج تحوي أنماط مفاتيح/توكنات/كلمات سر (sk-/ghp_/AKIA/xox/Bearer/password=، hex طويل) مع عدّ الرفوض، حد أقصى 2000 إزالة أقدم، نسيان صريح لتصحيح بعينه بلا نسخ مخفية، دفتر دائم ذري يتجاهل الأسرار عند التحميل، وتصدير to_memory_records بمصدر صريح للذاكرة العامة المشروعة.",
+      "next_step_ar": "عرض إحصاء الرفوض (refused_secrets) داخل صفحة الإعدادات البصرية على Windows.",
+      "notes_ar": "التعلم من تصحيحات المستخدم صار بحراسة كاملة: رفض إزواج تحوي أنماط مفاتيح/توكنات/كلمات سر (sk-/ghp_/AKIA/xox/Bearer/password=، hex طويل) مع عدّ الرفوض، حد أقصى 2000 إزالة أقدم، نسيان صريح لتصحيح بعينه بلا نسخ مخفية، دفتر دائم ذري يتجاهل الأسرار عند التحميل، وتصدير to_memory_records بمصدر صريح للذاكرة العامة المشروعة. اكتمل الربط بالمسار الحي: ExtraHub.bind_semantic_memory يربط CorrectionLearner بنسخة SemanticMemory الواحدة التي يملكها main.py، وteach_correction يكتب التصحيح المقبول فورًا في الذاكرة العامة عبر learn_from_correction الموجود (بلا ذاكرة ثانية)، ورفض الأسرار لا يلمس الذاكرة إطلاقًا، وcorrection_stats يعرض memory_bound وrefused_secrets للإعدادات.",
       "missing_components_ar": [
-        "تعلم من تصحيحات المستخدم بحراسة كاملة (بلا تخزين أسرار).",
         "ربط الملف الشخصي بالذاكرة المشروعة بالمستخدم فقط."
       ],
       "veio_service_links": [
@@ -762,15 +763,20 @@
     {
       "id": "digital_simulation",
       "number": 23,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_decision_simulator.py",
+          "modules/core/agents/loky_cognition.py"
+        ],
+        "test_files": [
+          "tests/test_batch4_systems.py"
+        ]
       },
-      "next_step_ar": "قرار نطاق: محاكاة نصية للسيناريوهات عبر النموذج أم محاكاة عددية حقيقية.",
-      "notes_ar": "قرار دمج نطاق: نفس نطاق decision_simulator (محاكاة سيناريوهات ومقارنة نتائج) — يُنفذان كنظام واحد عند التنفيذ، لا محاكاتان.",
+      "next_step_ar": "لا شيء منفصل — البند المتبقي موحد مع decision_simulator (39).",
+      "notes_ar": "نفس نطاق decision_simulator (39) ونُفذا كنظام واحد فعليًا: نفس المحرك العددي في modules/core/features/loky_decision_simulator.py بلا محاكاة ثانية.",
       "missing_components_ar": []
     },
     {
@@ -883,19 +889,21 @@
     {
       "id": "computer_vision",
       "number": 27,
-      "implementation_state": "needs_setup",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
         "code_files": [
-          "main.py"
+          "main.py",
+          "modules/core/agents/loky_computer_agent.py"
         ],
         "test_files": [
-          "tests/test_gemini_vision_auth.py"
+          "tests/test_gemini_vision_auth.py",
+          "tests/test_batch4_systems.py"
         ]
       },
-      "next_step_ar": "تحليل صور محلي احتياطي عند غياب المفتاح، وقراءة كاميرا بطلب صريح فقط.",
-      "notes_ar": "تحليل صور عبر مزود خارجي بمصادقة مختبرة؛ يتطلب مفتاح مزود رؤية، والكاميرا تتطلب عتادًا. استوعب نطاق الأنظمة المدموجة فيه: reality_engine (قرار موثق في تدقيق الأنظمة الستين)."
+      "next_step_ar": "قراءة كاميرا بطلب صريح فقط على Windows، واختبار التحليل المحلي على لقطات فعلية.",
+      "notes_ar": "تحليل صور عبر مزود خارجي بمصادقة مختبرة؛ يتطلب مفتاح مزود رؤية، والكاميرا تتطلب عتادًا. استوعب نطاق الأنظمة المدموجة فيه: reality_engine (قرار موثق في تدقيق الأنظمة الستين). أضيف الاحتياطي المحلي: analyze_image_bytes (PNG كامل بفك فلاتر عبر zlib فقط، JPEG أبعاد) يعطي أبعادًا وسطوعًا وألوانًا مسيطرة بلا مفتاح ولا شبكة ولا مكتبات، وLocalVision بنفس توقيع GeminiVision يُستخدم في مسار شرح الشاشة عند غياب المفتاح — بلا رفع سحابي، والوصف يصرّح في كل مرة بغياب الفهم الدلالي."
     },
     {
       "id": "local_ai_infrastructure",
@@ -1187,15 +1195,20 @@
     {
       "id": "decision_simulator",
       "number": 39,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_decision_simulator.py",
+          "modules/core/agents/loky_cognition.py"
+        ],
+        "test_files": [
+          "tests/test_batch4_systems.py"
+        ]
       },
-      "next_step_ar": "تقييم المخاطر موجود في cognition (2)؛ المحاكاة المقارنة للسيناريوهات تحتاج تنفيذًا جديدًا فوقه.",
-      "notes_ar": "قرار دمج نطاق: بقي مواصفة مستقلة، ودمجا digital_simulation وdigital_world فيه عند التنفيذ.",
+      "next_step_ar": "ربط المحاكي بواجهة ولوحة عرض على Windows، وربطه بمسار القرارات الحي في المحادثة.",
+      "notes_ar": "نُفِّذ كنظام واحد مع digital_simulation (23) بلا محاكاتين: محاكاة عددية حتمية صافية بلا نموذج ولا شبكة — قيمة متوقعة وانحراف معياري وأفضل/أسوأ حالة واحتمال خسارة نسبةً للكلفة لكل سيناريو، ترتيب وتوصية تقديرية مصرّحة بحدودها، وأعلام مخاطر نصية معاد استخدامها من predict_risks في cognition (2) بلا إعادة تنفيذ. التحقق صارم: احتمالات يجب أن تجمع 1 ولا تُطبَّع صامتًا، ولا NaN ولا لانهاية.",
       "missing_components_ar": []
     },
     {

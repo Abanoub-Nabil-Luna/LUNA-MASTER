@@ -110,7 +110,7 @@
       "category": "أساسي",
       "description": "التكيف والتخصيص والتعلم من التصحيحات بإشراف المستخدم.",
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false
     },
     {
@@ -252,7 +252,7 @@
       "name_ar": "المحاكاة الرقمية",
       "category": "توسعة سابقة",
       "description": "محاكاة السيناريوهات والنتائج الافتراضية.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -296,7 +296,7 @@
       "name_ar": "الرؤية الحاسوبية",
       "category": "توسعة سابقة",
       "description": "فهم الصور والمشاهد والمستندات بصريًا.",
-      "implementation_state": "needs_setup",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -428,7 +428,7 @@
       "name_ar": "محاكي القرارات",
       "category": "أنظمة جديدة",
       "description": "مقارنة سيناريوهات القرارات ونتائجها المحتملة.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
