@@ -128,3 +128,33 @@ def test_max_pages_caps_followup_sources():
     result = DeepResearchEngine(web).run("original question", max_pages=3)
     assert "https://fourth.example.org/page" not in result
     assert web.synthesis_count == 1
+
+
+def test_freshness_flags_undated_and_stale_sources():
+    from datetime import date, timedelta
+    from loky_deep_research import DeepResearchEngine
+
+    old_date = date.today() - timedelta(days=900)
+    evidence = [
+        {"title": "تقرير قديم", "published_at": old_date.isoformat()},
+        {"title": "حديث بلا تاريخ", "published_at": ""},
+        {"title": "حديث مؤرخ", "published_at": date.today().isoformat()},
+        {"title": "تاريخ مشوه", "published_at": "99/99/9999"},
+    ]
+    notes = DeepResearchEngine.freshness_notes(evidence, stale_after_days=365)
+    joined = "\n".join(notes)
+    assert "بلا تاريخ نشر" in joined
+    assert "أقدم من 365 يومًا" in joined
+    assert old_date.isoformat() in joined
+    assert len(notes) >= 2
+
+
+def test_freshness_parses_common_date_shapes_and_rejects_garbage():
+    from datetime import date
+    from loky_deep_research import DeepResearchEngine
+
+    assert DeepResearchEngine._parse_published_date("2024-03-05T10:00:00Z") == date(2024, 3, 5)
+    assert DeepResearchEngine._parse_published_date("March 3/5/2024") == date(2024, 3, 5)
+    assert DeepResearchEngine._parse_published_date("منذ وقت طويل") is None
+    assert DeepResearchEngine._parse_published_date(None) is None
+    assert DeepResearchEngine._parse_published_date("2024-13-40") is None

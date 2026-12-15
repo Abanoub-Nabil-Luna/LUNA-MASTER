@@ -305,6 +305,61 @@ class DeepResearchEngine:
         except Exception:
             return []
 
+    @staticmethod
+    def _parse_published_date(raw: Any) -> date | None:
+        """استخراج ميكانيكي لتاريخ نشر المصدر؛ لا تخمين — الصيغ غير المفهومة تعيد None."""
+        text = str(raw or "").strip()
+        if not text:
+            return None
+        match = re.search(r"(\d{4})-(\d{2})-(\d{2})", text)
+        if match:
+            try:
+                return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+            except ValueError:
+                return None
+        match = re.search(r"(\d{1,2})[/-](\d{1,2})[/-](\d{4})", text)
+        if match:
+            try:
+                return date(int(match.group(3)), int(match.group(1)), int(match.group(2)))
+            except ValueError:
+                return None
+        return None
+
+    @classmethod
+    def freshness_notes(cls, evidence: list[dict], *, stale_after_days: int = 545) -> list[str]:
+        """فحص حداثة آلي: مصادر بلا تاريخ، ومصادر أقدم من الحد، وتعارض تواريخ واضح.
+
+        لا يصنّف أي مصدر بلا تاريخ على أنه حديث — يطفعه كملاحظة حدود صريحة.
+        """
+        notes: list[str] = []
+        today = date.today()
+        stale_limit = today.toordinal() - max(30, int(stale_after_days))
+        dated: list[tuple[str, date]] = []
+        undated = 0
+        for item in evidence:
+            parsed = cls._parse_published_date(item.get("published_at"))
+            if parsed is None:
+                undated += 1
+                continue
+            dated.append((str(item.get("title", ""))[:80], parsed))
+        if undated:
+            notes.append(
+                f"{undated} من المصادر بلا تاريخ نشر واضح في بياناتها؛ لا تعامل كمعلومات حديثة."
+            )
+        stale = [entry for entry in dated if entry[1].toordinal() < stale_limit]
+        if stale:
+            shown = "، ".join(f"«{title}» ({value.isoformat()})" for title, value in stale[:4])
+            notes.append(
+                f"مصادر أقدم من {stale_after_days} يومًا وتحتاج تحققًا من الحداثة قبل الاعتماد عليها: {shown}."
+            )
+        years = sorted({value.year for _title, value in dated})
+        if len(years) >= 2 and (years[-1] - years[0]) >= 2:
+            notes.append(
+                "الأدلة تمتد عبر سنوات متباعدة "
+                f"({years[0]} إلى {years[-1]})؛ ميّز في التقرير بين ما كان صحيحًا وقت كل مصدر وما يظل صحيحًا الآن."
+            )
+        return notes
+
     def run(self, question: str, max_pages: int = 8) -> str:
         question = re.sub(r"\s+", " ", str(question or "")).strip()
         if not question or len(question) > 500:
@@ -348,6 +403,7 @@ class DeepResearchEngine:
             for i, item in enumerate(evidence, 1)
         ]
         notes = []
+        notes.extend(self.freshness_notes(evidence))
         if any(not item["fetched"] for item in evidence):
             notes.append("بعض المراجع اعتمدت على مقتطفات نتائج البحث فقط، ولم تُقرأ صفحاتها كاملة.")
         if invalid:

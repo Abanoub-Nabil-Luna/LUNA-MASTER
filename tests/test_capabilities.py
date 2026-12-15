@@ -124,3 +124,38 @@ class CapabilityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_pdf_pages_keep_their_numbers_for_citation():
+    """كل معلومة من PDF ترتبط بصفحتها: [صفحة N] قبل نص الصفحة، والفارغة تُتخطى."""
+    import sys
+    import types
+
+    fake_pypdf = types.ModuleType("pypdf")
+
+    class _FakePage:
+        def __init__(self, text):
+            self._text = text
+
+        def extract_text(self):
+            return self._text
+
+    class _FakeReader:
+        def __init__(self, _path, strict=False):
+            self.pages = [_FakePage("الصفحة الأولى"), _FakePage(""), _FakePage("الصفحة الثالثة")]
+
+    fake_pypdf.PdfReader = _FakeReader
+    original = sys.modules.get("pypdf")
+    sys.modules["pypdf"] = fake_pypdf
+    try:
+        path = Path(tempfile.mkdtemp()) / "fake.pdf"
+        path.write_bytes(b"%PDF-fake")
+        text = DocumentReader.read(path)
+    finally:
+        if original is None:
+            sys.modules.pop("pypdf", None)
+        else:
+            sys.modules["pypdf"] = original
+    assert "[صفحة 1]" in text and "الصفحة الأولى" in text
+    assert "[صفحة 3]" in text and "الصفحة الثالثة" in text
+    assert "[صفحة 2]" not in text, "الصفحات الفارغة لا تُرقَّم كمحتوى"

@@ -892,6 +892,26 @@ def _set_avatar_verified_task_state(task_state, lifecycle_id, *, source='agent_r
         return False
 
 
+def _notify_avatar_runtime_event(event_name):
+    """اربط حدث Runtime بحالة LUNA عبر العقد الموحد — فشل العرض لا يمس الحدث أبدًا."""
+    try:
+        from luna_avatar_behavior import avatar_state_for_runtime_event
+        mapped = avatar_state_for_runtime_event(event_name)
+    except Exception:
+        return False
+    if not mapped:
+        return False
+    try:
+        if 'state' in mapped:
+            return bool(ev_avatar.set_state(mapped['state']))
+        return _set_avatar_verified_task_state(
+            mapped.get('task_state', ''), event_name,
+            source=mapped.get('source', 'agent_runtime'),
+            approval_state=mapped.get('approval_state'))
+    except Exception:
+        return False
+
+
 def build_system_prompt():
     return f'''{FRIEND_PERSONA}
 
@@ -3627,6 +3647,7 @@ def _launch_computer_agent(task):
     task_id = AGENT_TASK_LIFECYCLE.begin('computer')
     _ACTIVE_AGENT_TASK_IDS['computer'] = task_id
     _set_avatar_verified_task_state('working', task_id, approval_state='none')
+    _notify_avatar_runtime_event('computer_control_started')
 
     def _answer_computer_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
@@ -4022,6 +4043,10 @@ def _launch_tool_agent(task, mode_decision=None, team_requested=False):
     task_id = AGENT_TASK_LIFECYCLE.begin('tools')
     _ACTIVE_AGENT_TASK_IDS['tools'] = task_id
     _set_avatar_verified_task_state('working', task_id, approval_state='none')
+    if team_requested:
+        _notify_avatar_runtime_event('team_running')
+    if browser_study_task or browser_general_task:
+        _notify_avatar_runtime_event('browser_started')
 
     def _answer_tool_agent_confirmation(question, w=worker, lifecycle_id=task_id):
         AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
@@ -7360,6 +7385,138 @@ settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعي�
 settings_memory_note.setObjectName('workspaceCardHint'); settings_memory_note.setWordWrap(True)
 settings_memory_layout.addWidget(settings_memory_note)
 
+# is available; the five poll sources register in needs_setup until the owner binds
+# accounts (no network before setup and explicit approval). TaskBoard mirrors the
+# same bus into a Qt-safe bridge panel.
+# المرحلة 10: التشغيل من إعداد واضح داخل البرنامج (Settings → المهام الخلفية) مع
+# بقاء متغير البيئة VEIO_BACKGROUND_HOST=1 مفتاح تجاوز — لا تشغيل خلفي صامت أبدًا.
+_background_host = None
+_task_board = None
+_source_registry = None
+_taskboard_bridge = None
+_taskboard_panel = None
+_BACKGROUND_HOST_PREF_PATH = Path('lok_data') / 'settings' / 'background_host.json'
+
+
+def _background_host_pref_enabled() -> bool:
+    from modules.host.veio_background_host import load_background_host_pref
+    return load_background_host_pref(
+        _BACKGROUND_HOST_PREF_PATH, env_value=os.environ.get('VEIO_BACKGROUND_HOST', ''))
+
+
+def _set_background_host_pref(enabled: bool) -> None:
+    from modules.host.veio_background_host import save_background_host_pref
+    save_background_host_pref(_BACKGROUND_HOST_PREF_PATH, enabled)
+
+
+def _start_background_host() -> bool:
+    global _background_host, _task_board, _source_registry, _taskboard_bridge, _taskboard_panel
+    if _background_host is not None:
+        return True
+    try:
+        from modules.host.veio_background_host import BackgroundHost
+        from modules.integration.veio_poll_sources import default_sources, register_into_host
+        from modules.core.veio_task_board import TaskBoard
+        _central_bus = APP_FOUNDATION.bus if APP_FOUNDATION is not None else None
+        _central_permissions = APP_FOUNDATION.permissions if APP_FOUNDATION is not None else None
+        host = BackgroundHost(
+            store_dir=Path('lok_data') / 'background_host',
+            bus=_central_bus,
+            permissions=_central_permissions,
+            logger=lambda name, data: LOK.audit(f'bg_host_{name}', data))
+        registry = default_sources()
+        register_into_host(registry, host)
+        board = TaskBoard(
+            host.bus,
+            store_path=Path('lok_data') / 'background_host' / 'task_board.json')
+        from modules.ui.taskboard_bridge import (TaskBoardBridge, build_taskboard_panel,
+                                                 update_taskboard_panel)
+        bridge = TaskBoardBridge(
+            task_board=board, source_registry=registry,
+            background_host=host, LOK=LOK)
+        bridge.start()
+        panel = build_taskboard_panel()
+
+        def _shutdown_background_host():
+            _stop_background_host()
+
+        def _on_taskboard_snapshot(snapshot):
+            update_taskboard_panel(panel, snapshot)
+
+        bridge.snapshotReady.connect(_on_taskboard_snapshot)
+        host.start()
+        chat_layout.addWidget(panel)
+        panel.show()
+        app.aboutToQuit.connect(_shutdown_background_host)
+        _background_host, _task_board = host, board
+        _source_registry, _taskboard_bridge, _taskboard_panel = registry, bridge, panel
+        LOK.audit('background_host_started', {
+            'poll_sources': host.poll_sources(),
+            'shared_bus': _central_bus is not None,
+            'central_permissions': _central_permissions is not None,
+            'task_board': True})
+        return True
+    except Exception as _bg_exc:
+        LOK.audit('background_host_start_failed', {'error': repr(_bg_exc)[:200]})
+        _background_host = None
+        return False
+
+
+def _stop_background_host() -> bool:
+    global _background_host, _task_board, _source_registry, _taskboard_bridge, _taskboard_panel
+    if _background_host is None:
+        return True
+    host, board, bridge, panel, registry = (
+        _background_host, _task_board, _taskboard_bridge, _taskboard_panel, _source_registry)
+    _background_host = _task_board = _source_registry = None
+    _taskboard_bridge = _taskboard_panel = None
+    try:
+        if bridge is not None:
+            bridge.stop()
+        if board is not None:
+            board.close()
+    finally:
+        stopped = host.stop(timeout=3.0)
+    if panel is not None:
+        try:
+            chat_layout.removeWidget(panel)
+            panel.setParent(None)
+            panel.deleteLater()
+        except Exception:
+            pass
+    LOK.audit('background_host_stopped', {'clean': bool(stopped)})
+    return bool(stopped)
+
+
+def _toggle_background_host_from_settings() -> None:
+    running = globals().get('_background_host') is not None
+    if running:
+        _stop_background_host()
+        _set_background_host_pref(False)
+    else:
+        if _start_background_host():
+            _set_background_host_pref(True)
+    _sync_background_tasks_ui()
+
+
+def _sync_background_tasks_ui() -> None:
+    running = globals().get('_background_host') is not None
+    button = globals().get('background_tasks_toggle_button')
+    status = globals().get('background_tasks_status')
+    sources = globals().get('_source_registry')
+    if button is not None:
+        button.setText('إيقاف المهام الخلفية' if running else 'تشغيل المهام الخلفية')
+    if status is not None:
+        if running:
+            try:
+                count = sources.active_count() if hasattr(sources, 'active_count') else sources.count()
+            except Exception:
+                count = '?'
+            status.setText(f'المهام الخلفية تعمل الآن — مصادر مسجلة: {count}.')
+        else:
+            status.setText('المهام الخلفية متوقفة. التفعيل يبدأ مركز المهام بنفس EventBus والصلاحيات المركزية.')
+
+
 # All secondary management areas are grouped inside Settings.
 # Move the existing settings cards without rebuilding their underlying controls or state.
 settings_general_tab = QWidget()
@@ -7388,6 +7545,18 @@ settings_tabs.setObjectName('settingsSections')
 settings_page_layout.addWidget(settings_tabs)
 settings_tabs.addTab(settings_general_tab, 'عام')
 settings_tabs.addTab(settings_audio_tab, 'الصوت')
+
+# المهام الخلفية (المرحلة 10): تشغيل وإيقاف مركز المهام من الإعدادات — نفس
+# EventBus وPermissionManager المركزيين، والتفضيل يُحفظ محليًا ولا يُخفى.
+background_tasks_card, background_tasks_layout = _workspace_card(
+    settings_general_layout, 'المهام الخلفية والجدولة',
+    'مركز المهام الخلفية يتابع المصادر والمجدول والمهام الدائمة ويستأنف ما تقطعه إعادة التشغيل.')
+background_tasks_status = QLabel(''); background_tasks_status.setObjectName('workspaceCardHint')
+background_tasks_status.setWordWrap(True)
+background_tasks_toggle_button = _workspace_button('تشغيل المهام الخلفية')
+background_tasks_layout.addWidget(background_tasks_status)
+background_tasks_layout.addWidget(background_tasks_toggle_button)
+background_tasks_toggle_button.clicked.connect(_toggle_background_host_from_settings)
 
 # Improve is the existing live suggestions page, embedded as a Settings section.
 pages.removeWidget(improvement_page)
@@ -8155,61 +8324,11 @@ _bind_worker_services(
 # is available; the five poll sources register in needs_setup until the owner binds
 # accounts (no network before setup and explicit approval). TaskBoard mirrors the
 # same bus into a Qt-safe bridge panel.
-_background_host = None
-_task_board = None
-_source_registry = None
-_taskboard_bridge = None
-_taskboard_panel = None
-if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
-    try:
-        from modules.host.veio_background_host import BackgroundHost
-        from modules.integration.veio_poll_sources import default_sources, register_into_host
-        from modules.core.veio_task_board import TaskBoard
-        _central_bus = APP_FOUNDATION.bus if APP_FOUNDATION is not None else None
-        _central_permissions = APP_FOUNDATION.permissions if APP_FOUNDATION is not None else None
-        _background_host = BackgroundHost(
-            store_dir=Path('lok_data') / 'background_host',
-            bus=_central_bus,
-            permissions=_central_permissions,
-            logger=lambda name, data: LOK.audit(f'bg_host_{name}', data))
-        _source_registry = default_sources()
-        register_into_host(_source_registry, _background_host)
-        _task_board = TaskBoard(
-            _background_host.bus,
-            store_path=Path('lok_data') / 'background_host' / 'task_board.json')
-        from modules.ui.taskboard_bridge import (TaskBoardBridge, build_taskboard_panel,
-                                                 update_taskboard_panel)
-        _taskboard_bridge = TaskBoardBridge(
-            task_board=_task_board, source_registry=_source_registry,
-            background_host=_background_host, LOK=LOK)
-        _taskboard_bridge.start()
-        _taskboard_panel = build_taskboard_panel()
-        chat_layout.addWidget(_taskboard_panel)
+# المرحلة 10: التشغيل من إعداد واضح داخل البرنامج (Settings → المهام الخلفية) مع
+# بقاء متغير البيئة VEIO_BACKGROUND_HOST=1 مفتاح تجاوز — لا تشغيل خلفي صامت أبدًا.
+if _background_host_pref_enabled():
+    _start_background_host()
 
-        def _shutdown_background_host():
-            try:
-                if _taskboard_bridge is not None:
-                    _taskboard_bridge.stop()
-                if _task_board is not None:
-                    _task_board.close()
-            finally:
-                if _background_host is not None:
-                    _background_host.stop(timeout=3.0)
-
-        def _on_taskboard_snapshot(snapshot):
-            update_taskboard_panel(_taskboard_panel, snapshot)
-
-        _taskboard_bridge.snapshotReady.connect(_on_taskboard_snapshot)
-        _background_host.start()
-        _taskboard_panel.show()
-        app.aboutToQuit.connect(_shutdown_background_host)
-        LOK.audit('background_host_started', {
-            'poll_sources': _background_host.poll_sources(),
-            'shared_bus': _central_bus is not None,
-            'central_permissions': _central_permissions is not None,
-            'task_board': True})
-    except Exception as _bg_exc:
-        LOK.audit('background_host_start_failed', {'error': repr(_bg_exc)[:200]})
-        _background_host = None
+_sync_background_tasks_ui()
 
 sys.exit(app.exec())

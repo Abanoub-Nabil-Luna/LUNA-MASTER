@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from pathlib import Path
 from typing import Callable
 
 from modules.foundation.events import EventBus
@@ -29,6 +30,41 @@ from modules.integration.veio_event_intake import EventIntake
 
 DEFAULT_POLL_SECONDS = 30.0
 MAX_POLL_SECONDS = 3600.0
+
+
+def _utc_now_iso() -> str:
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat()
+
+
+def load_background_host_pref(path: str | Path, *, env_value: str = "") -> bool:
+    """قراءة تفضيل تشغيل المهام الخلفية: متغير البيئة يبقى مفتاح تجاوز، والملف هو الإعداد الدائم.
+
+    غياب الملف أو تلفه يعني "غير مفعّل" — لا تشغيل خلفي صامت أبدًا.
+    """
+    if str(env_value or "").strip() == "1":
+        return True
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return False
+    if not isinstance(raw, dict):
+        return False
+    return raw.get("enabled") is True
+
+
+def save_background_host_pref(path: str | Path, enabled: bool) -> bool:
+    """حفظ تفضيل التشغيل ذريًا؛ الفشل يعيد False ولا يرفع — الإعداد تفضيل لا أمر حاكم."""
+    target = Path(path)
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_text(json.dumps({"enabled": bool(enabled), "updated_at": _utc_now_iso()},
+                                  ensure_ascii=False), encoding="utf-8")
+        tmp.replace(target)
+        return True
+    except OSError:
+        return False
 
 
 class BackgroundHostError(RuntimeError):

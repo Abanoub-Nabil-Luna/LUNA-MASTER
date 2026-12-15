@@ -1401,4 +1401,40 @@ def build_approximate_viseme_timeline(text: str, duration_ms: float) -> list[dic
     return build_viseme_timeline(boundaries)
 
 
-__all__ = ["AvatarFrame", "LunaAvatarBehaviorEngine", "build_viseme_timeline", "build_viseme_timeline_from_arrays", "build_approximate_viseme_timeline", "build_speech_prosody_timeline", "build_approximate_speech_prosody_timeline", "speech_prosody_at"]
+_RUNTIME_EVENT_AVATAR_MAP: dict[str, dict[str, str]] = {
+    # كل لحظات التشغيل التي يسأل عنها العقل المركزي — الوجه يعكس الحالة نفسها
+    # التي يعمل بها LUNA، لا حركات عشوائية.
+    "voice_listening": {"state": "listening"},
+    "chat_started": {"state": "thinking"},
+    "planning_team": {"state": "thinking"},
+    "team_running": {"task_state": "working", "source": "agent_runtime"},
+    "team_completed": {"task_state": "completed", "source": "agent_runtime"},
+    "team_failed": {"task_state": "failed", "source": "agent_runtime"},
+    "research_started": {"state": "thinking"},
+    "file_reading": {"state": "thinking"},
+    "browser_started": {"task_state": "working", "source": "tool_executor"},
+    "computer_control_started": {"task_state": "working", "source": "tool_executor"},
+    "computer_control_finished": {"task_state": "completed", "source": "tool_executor"},
+    "computer_control_failed": {"task_state": "failed", "source": "tool_executor"},
+    "providers_waiting": {"state": "thinking"},
+    "approval_requested": {"task_state": "needs_approval", "source": "approval_queue",
+                           "approval_state": "required"},
+    "task_completed": {"task_state": "completed", "source": "agent_runtime"},
+    "task_failed": {"task_state": "failed", "source": "agent_runtime"},
+    "task_cancelled": {"task_state": "blocked", "source": "agent_runtime"},
+    "runtime_error": {"state": "error"},
+    "runtime_ready": {"state": "ready"},
+}
+
+
+def avatar_state_for_runtime_event(event_name: Any) -> dict[str, str]:
+    """العقد الموحد بين أحداث Runtime وحالة الأفاتار (وجه/حركة/HUD).
+
+    يعيد قاموسًا يحمل إما ``state`` (حالة أساسية) أو ``task_state`` مع
+    ``source`` الموثوقة لـset_verified_task_state، أو قاموسًا فارغًا لحدث
+    غير معروف — لا اختراع حالات ولا تجاوز لعقد الثقة.
+    """
+    return dict(_RUNTIME_EVENT_AVATAR_MAP.get(str(event_name or "").strip().lower(), {}))
+
+
+__all__ = ["AvatarFrame", "LunaAvatarBehaviorEngine", "build_viseme_timeline", "build_viseme_timeline_from_arrays", "build_approximate_viseme_timeline", "build_speech_prosody_timeline", "build_approximate_speech_prosody_timeline", "speech_prosody_at", "avatar_state_for_runtime_event"]
