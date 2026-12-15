@@ -77,7 +77,40 @@ class LunaSystemDiagnostics:
             "page_events_total": len(pages),
             "slowest_page": slowest,
             "resources": self.resource_snapshot(),
+            "anomalies": self.detect_anomalies(),
         }
+
+    def detect_anomalies(self) -> list[dict[str, Any]]:
+        """كشف أعطال زمني إرشادي فوق المقاييس المحلية — قراءة فقط، بلا قرارات.
+
+        القواعد: إقلاع أبطأ من 20 ثانية، أو صفحة تجاوزت 10 ثوان، أو ذاكرة
+        متاحة أقل من 500 ميجابايت، أو استخدام معالج مستمر فوق 90%.
+        كل ملاحظة سببها مقيس وواضح — إرشادية لا يقينية.
+        """
+        anomalies: list[dict[str, Any]] = []
+        boot = getattr(self, "boot_seconds", None)
+        if isinstance(boot, (int, float)) and boot > 20.0:
+            anomalies.append({"kind": "slow_boot", "value": boot, "threshold": 20.0,
+                              "note": "زمن الإقلاع تجاوز 20 ثانية."})
+        for event in list(getattr(self, "page_events", []) or [])[-60:]:
+            if event.get("seconds", 0) > 10.0:
+                anomalies.append({"kind": "slow_page", "page": event.get("page"),
+                                  "value": event["seconds"], "threshold": 10.0,
+                                  "note": f"صفحة {event.get('page')} تجاوزت 10 ثوانٍ."})
+        resources = self.resource_snapshot()
+        if resources.get("available"):
+            health = resources.get("health") or {}
+            memory = health.get("memory") or {}
+            ram_available = memory.get("available_bytes")
+            if isinstance(ram_available, (int, float)) and ram_available < 500 * 1024 * 1024:
+                anomalies.append({"kind": "low_memory", "value": ram_available,
+                                  "threshold": 500 * 1024 * 1024,
+                                  "note": "الذاكرة المتاحة أقل من 500 ميجابايت."})
+            cpu = health.get("cpu_percent")
+            if isinstance(cpu, (int, float)) and cpu > 90.0:
+                anomalies.append({"kind": "high_cpu", "value": cpu, "threshold": 90.0,
+                                  "note": "استخدام المعالج فوق 90%."})
+        return anomalies[:10]
 
 
     def _psutil_module(self):

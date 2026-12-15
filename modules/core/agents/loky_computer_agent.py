@@ -28,6 +28,7 @@ from datetime import datetime
 import luna_gate  # الحد المركزي للصلاحيات — فشل مفتوح: بلا بوابة/موافقة = رفض
 from loky_safety_net import sanitize_log_text
 from modules.foundation.permissions import PermissionDenied
+from modules.foundation.permissions import computer_permission_for
 from pathlib import Path
 from typing import Any, Callable
 
@@ -443,6 +444,7 @@ class ComputerAgent:
             fh.write(serialized + "\n")
 
     def _snapshot(self) -> tuple[bytes, str]:
+        luna_gate.require("computer_screen", "capture screen for agent loop", origin="agent")
         img = self.driver.screenshot().convert("RGB")
         small = img.copy()
         small.thumbnail((1280, 1280))
@@ -509,7 +511,9 @@ class ComputerAgent:
         (app_control) عند نقطة التنفيذ — قبل أي تأثير فعلي على الفأرة/لوحة المفاتيح.
         يُرجع None عند السماح، أو نص رفض جاهز للإرجاع."""
         try:
-            luna_gate.require("app_control", self._describe(act), origin="agent")
+            action_name = str(act.get("action", ""))
+            permission = computer_permission_for(action_name)
+            luna_gate.require(permission, self._describe(act), origin="agent")
         except PermissionDenied as gate_error:
             return f"DENIED by central permissions: {gate_error}"
         return None

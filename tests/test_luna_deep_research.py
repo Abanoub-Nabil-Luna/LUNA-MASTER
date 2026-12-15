@@ -233,3 +233,33 @@ def test_check_recency_parses_dates_and_honors_only_extracted_data():
     assert report["missing_dates"] == [2]
     plain = engine.check_recency("ما تعريف التمثيل الضوئي؟", [{"published_at": ""}])
     assert plain["recency_sensitive"] is False
+
+
+def test_evidence_index_verifies_every_citation():
+    engine = DeepResearchEngine(FakeWeb())
+    evidence = [
+        {"title": "أول", "url": "https://a.example/1", "domain": "a.example",
+         "published_at": "2024-05-01", "fetched": True, "providers": ["p1"]},
+        {"title": "ثاني", "url": "https://b.example/2", "domain": "b.example",
+         "published_at": "", "fetched": False, "providers": []},
+    ]
+    index = engine.build_evidence_index("ادعاء [1] وادعاء آخر [2].", evidence)
+    assert index["citations_checked"] == 2 and index["valid"] is True
+    assert index["entries"][0]["url"] == "https://a.example/1"
+    assert index["entries"][0]["published_at"] == "2024-05-01"
+    assert index["entries"][1]["fetched"] is False
+    assert index["unused_sources"] == []
+
+    bad = engine.build_evidence_index("إحالة [1] وإحالة وهمية [9].", evidence)
+    assert bad["valid"] is False and bad["out_of_range"] == [9]
+    assert len(bad["unused_sources"]) == 1 and bad["unused_sources"][0]["citation"] == 2
+
+    empty = engine.build_evidence_index("لا إحالات هنا.", evidence)
+    assert empty["citations_checked"] == 0 and len(empty["unused_sources"]) == 2
+
+
+def test_report_includes_evidence_index_section():
+    web = FakeWeb()
+    result = DeepResearchEngine(web).run("ما تعريف التمثيل الضوئي؟", max_pages=4)
+    assert "## فهرس الأدلة والإحالات" in result
+    assert "تم التحقق من" in result

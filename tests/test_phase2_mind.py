@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import math
 from pathlib import Path
 
@@ -238,3 +239,62 @@ def test_grounded_answer_has_zero_grounding_issues():
                                            samples=1)
     result = engine.think("كم المبيعات؟", sources=sources)
     assert result.grounding_issues_count == 0
+
+
+# ---------- التخطيط متعدد الخطوات ----------
+
+def _scripted_llm(responses):
+    calls = {'n': 0}
+
+    def llm(messages, task='reasoning'):
+        idx = min(calls['n'], len(responses) - 1)
+        calls['n'] += 1
+        return responses[idx]
+
+    llm.n = calls
+    return llm
+
+
+def test_multi_step_planning_decomposes_and_accumulates():
+    plan = json.dumps({'steps': [
+        {'title': 'جمع الأرقام', 'goal': 'استخرج أرقام المبيعات'},
+        {'title': 'المقارنة', 'goal': 'قارن 2023 و2024'},
+    ]}, ensure_ascii=False)
+    llm = _scripted_llm([plan, 'خطوة1: المبيعات 100\nالإجابة النهائية: 100',
+                         '{"score": 90}', 'خطوة2: النمو +20%\nالإجابة النهائية: النمو +20%',
+                         '{"score": 85}', 'الإجابة النهائية: النمو 20% في 2024'])
+    engine = ThinkingEngine(llm, samples=1)
+    result = engine.think_multi_step('قارن مبيعات 2023 و2024')
+    assert len(result.step_results) == 2
+    assert result.step_results[0]['confidence'] == 90
+    assert result.confidence == 87  # متوسط 90 و85
+    assert any('تخطيط متعدد الخطوات' in s for s in result.stages)
+    assert 'الإجابة النهائية' in result.answer
+
+
+def test_multi_step_planning_falls_back_when_decomposition_fails():
+    llm = _scripted_llm(['مش JSON خالص', 'إجابة مباشرة'])
+    engine = ThinkingEngine(llm, samples=1)
+    result = engine.think_multi_step('سؤال معقد')
+    assert result.step_results == []
+    assert result.answer  # مسار think العادي اشتغل
+    assert llm.n['n'] >= 2
+
+
+def test_multi_step_rejects_single_step_plan_and_low_confidence_flags():
+    llm = _scripted_llm([json.dumps({'steps': [{'title': 'واحدة', 'goal': 'كل حاجة'}]}, ensure_ascii=False),
+                         'إجابة'])
+    engine = ThinkingEngine(llm, samples=1)
+    result = engine.think_multi_step('سؤال')
+    assert result.step_results == []  # خطة بخطوة واحدة = رفض والرجوع للمسار العادي
+
+    plan2 = json.dumps({'steps': [
+        {'title': 'أ', 'goal': 'أ'},
+        {'title': 'ب', 'goal': 'ب'},
+    ]}, ensure_ascii=False)
+    llm2 = _scripted_llm([plan2, 'x\nالإجابة النهائية: ضعيفة', '{"score": 30, "issues": ["ناقص"]}',
+                          'y\nالإجابة النهائية: ضعيفة كمان', '{"score": 35}',
+                          'تجميع'])
+    result2 = ThinkingEngine(llm2, samples=1).think_multi_step('مهمة')
+    assert result2.confidence < 55
+    assert any('ثقتها واطية' in i for i in result2.issues)

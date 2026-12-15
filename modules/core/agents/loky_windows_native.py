@@ -496,7 +496,7 @@ class WindowsNativeControl:
         """Move real keyboard focus to one selected UIA element (not avatar gaze)."""
         node, trail = self._resolve(steps)
         self._require_interactable(node)
-        _require_gate('app_control', f'UIA focus element: {trail}')
+        _require_gate('computer_input', f'UIA focus element: {trail}')
         try:
             node.set_focus()
         except Exception as exc:
@@ -538,7 +538,7 @@ class WindowsNativeControl:
         """استدعاء عنصر (نقر افتراضي عبر UIA) — عبر البوابة المركزية."""
         node, trail = self._resolve(steps)
         self._require_interactable(node)
-        _require_gate('app_control', f'UIA invoke: {trail}')
+        _require_gate('computer_input', f'UIA invoke: {trail}')
         try:
             node.invoke()
         except Exception:
@@ -560,7 +560,7 @@ class WindowsNativeControl:
         value = str(text or '')
         if len(value) > 2000:
             raise WindowsNativeError('النص أطول من الحد المسموح (2000 حرف).')
-        _require_gate('app_control', f'UIA set_text: {trail}')
+        _require_gate('computer_input', f'UIA set_text: {trail}')
         try:
             node.set_edit_text(value)
         except Exception as exc:
@@ -597,7 +597,7 @@ class WindowsNativeControl:
         if re.search(r'%\s*\{\s*F4\s*\}', value, re.IGNORECASE):
             raise WindowsNativeError('رفضت Alt+F4: إغلاق النوافذ غير مدعوم عمدًا في طبقة التحكم.')
         win = self._window()
-        _require_gate('app_control', f'UIA send_keys: {self._title}')
+        _require_gate('computer_input', f'UIA send_keys: {self._title}')
         try:
             win.set_focus()
             win.type_keys(value)

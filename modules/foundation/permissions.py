@@ -28,6 +28,10 @@ NETWORK = 'network'
 MEMORY_WRITE = 'memory_write'
 PRIVACY_READ = 'privacy_read'
 PLUGIN_EXECUTE = 'plugin_execute'
+COMPUTER_FILES = 'computer_files'
+COMPUTER_INPUT = 'computer_input'
+COMPUTER_POWER = 'computer_power'
+COMPUTER_SCREEN = 'computer_screen'
 
 # تصنيف مخاطر افتراضي — يحدد إن كان الفعل يحتاج موافقة صريحة.
 RISK_LEVELS: dict = {
@@ -41,11 +45,34 @@ RISK_LEVELS: dict = {
     NETWORK: 'high',
     PRIVACY_READ: 'medium',
     PLUGIN_EXECUTE: 'critical',
+    COMPUTER_FILES: 'medium',
+    COMPUTER_INPUT: 'high',
+    COMPUTER_POWER: 'critical',
+    COMPUTER_SCREEN: 'medium',
 }
 
 # المستويات التي تتطلب موافقة مستخدم صريحة قبل أول استخدام في الجلسة —
 # كل مستوى خطر متوسط فأعلى (كتابة ملفات/ذاكرة/تطبيقات/متصفح/شبكة/أوامر).
-APPROVAL_REQUIRED = {'fs_write', 'memory_write', 'shell', 'app_control', 'browser', 'network', 'privacy_read', 'plugin_execute'}
+APPROVAL_REQUIRED = {'fs_write', 'memory_write', 'shell', 'app_control', 'browser', 'network', 'privacy_read', 'plugin_execute', 'computer_files', 'computer_input', 'computer_power', 'computer_screen'}
+
+# تقسيم صلاحيات الكمبيوتر إلى فئات محددة بدل صلاحية واحدة عامة —
+# أقل صلاحية لازمة لكل نوع فعل، والرجوع لـapp_control عند عدم اليقين.
+COMPUTER_CONTROL_CATEGORIES = {
+    'computer_files': ('copy_file', 'move_file', 'delete_file', 'create_folder', 'rename', 'open_file'),
+    'computer_input': ('click', 'double_click', 'right_click', 'move', 'drag', 'type', 'set_text',
+                       'send_keys', 'hotkey', 'key', 'scroll', 'focus_element', 'invoke'),
+    'computer_power': ('shutdown', 'restart', 'sleep', 'hibernate', 'logoff', 'lock'),
+    'computer_screen': ('screenshot', 'capture_screen', 'read_screen', 'read_selection'),
+}
+
+
+def computer_permission_for(action: str) -> str:
+    """يربط فعل الكمبيوتر بفئته الدقيقة — غير معروف يبقى app_control العام."""
+    normalized = str(action or '').strip().casefold()
+    for permission, actions in COMPUTER_CONTROL_CATEGORIES.items():
+        if normalized in actions:
+            return permission
+    return APP_CONTROL
 
 
 class PermissionDenied(PermissionError):

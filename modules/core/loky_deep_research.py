@@ -455,6 +455,42 @@ class DeepResearchEngine:
                               "months": int(months)})
         return {"recency_sensitive": sensitive, "stale": stale, "missing_dates": missing}
 
+    def build_evidence_index(self, draft: str, evidence: list[dict]) -> dict:
+        """فهرسة الأدلة: كل إحالة [n] في المسودة تتحقق وترجع بسجل مصدرها الكامل.
+
+        الإحالة غير الصالحة أو الخارجة عن نطاق الأدلة تُرصد صراحة — لا إحالة
+        بلا مصدر، ولا مصدر بلا إحالة يُدَّعى إنه مستخدم.
+        """
+        citations = sorted({int(v) for v in re.findall(r"\[(\d{1,3})\]", str(draft or ""))})
+        index_entries: list[dict] = []
+        out_of_range: list[int] = []
+        for number in citations:
+            if 1 <= number <= len(evidence):
+                item = evidence[number - 1]
+                index_entries.append({
+                    "citation": number,
+                    "title": item.get("title", ""),
+                    "url": item.get("url", ""),
+                    "domain": item.get("domain", ""),
+                    "published_at": str(item.get("published_at") or ""),
+                    "fetched": bool(item.get("fetched")),
+                    "providers": list(item.get("providers") or []),
+                })
+            else:
+                out_of_range.append(number)
+        cited_set = set(citations)
+        unused = [
+            {"citation": index, "title": item.get("title", ""), "url": item.get("url", "")}
+            for index, item in enumerate(evidence, 1) if index not in cited_set
+        ]
+        return {
+            "entries": index_entries,
+            "citations_checked": len(citations),
+            "out_of_range": out_of_range,
+            "valid": not out_of_range,
+            "unused_sources": unused,
+        }
+
     def run(self, question: str, max_pages: int = 8) -> str:
         question = re.sub(r"\s+", " ", str(question or "")).strip()
         if not question or len(question) > 500:
@@ -502,6 +538,7 @@ class DeepResearchEngine:
         claims = self.classify_claims(question, draft, evidence)
         conflicts = self.detect_conflicts(question, evidence)
         recency = self.check_recency(question, evidence)
+        evidence_index = self.build_evidence_index(draft, evidence)
 
         citations = [int(value) for value in re.findall(r"\[(\d{1,3})\]", draft)]
         invalid = sorted({value for value in citations if value < 1 or value > len(evidence)})
@@ -554,6 +591,15 @@ class DeepResearchEngine:
         if not recency_lines:
             recency_lines = ["- تواريخ النشر المتاحة داخل حدود الحداثة."]
 
+        index_summary = (
+            f"- تم التحقق من {evidence_index['citations_checked']} إحالة؛ "
+            + ("كلها ضمن نطاق الأدلة."
+               if evidence_index["valid"] else
+               "إحالات خارج نطاق الأدلة: " + ", ".join(f"[{n}]" for n in evidence_index["out_of_range"]))
+        )
+        if evidence_index["unused_sources"]:
+            index_summary += f" — {len(evidence_index['unused_sources'])} مصدر جُمع ولم يُستشهد به في المسودة."
+
         return (
             f"# تقرير البحث العميق\n\n{draft.strip()}\n\n"
             f"## تغطية البحث\n"
@@ -565,6 +611,8 @@ class DeepResearchEngine:
             + "\n".join(conflict_lines)
             + "\n\n## حداثة المصادر\n"
             + "\n".join(recency_lines)
+            + "\n\n## فهرس الأدلة والإحالات\n"
+            + index_summary
             + ("\n\n## حدود البحث\n" + "\n".join(f"- {note}" for note in notes) if notes else "")
         )
 

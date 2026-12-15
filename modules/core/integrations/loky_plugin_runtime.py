@@ -515,6 +515,41 @@ class WasmPluginRuntime:
         })
         return self.inspect_plugin(plugin_id)
 
+    def discover_local_plugins(self, search_folders: Any, *, max_folders: int = 200) -> dict[str, Any]:
+        """اكتشاف إضافات محليًا فوق الفحص المسبق — بلا شبكة ولا تنزيل.
+
+        يمسح مجلدات مرشحة يحددها المستخدم، ويجمع ما يطابق عقد الحزم
+        (مجلد باسم معرف صالح + ملفا العقد والمصدر) معاينةً جاهزة؛ غير
+        الصالح يرجع بسبب صريح ولا يُثبَّت ولا يُنفَّذ.
+        """
+        if not isinstance(search_folders, list) or len(search_folders) > max_folders:
+            raise PluginValidationError("search_folders must be a list of at most %d paths" % max_folders)
+        found: list[dict[str, Any]] = []
+        skipped: list[dict[str, Any]] = []
+        for folder in search_folders:
+            path = Path(str(folder)).expanduser().absolute()
+            try:
+                source_runtime, plugin_id = self._source_folder_runtime(path)
+                info = source_runtime.inspect_plugin(plugin_id)
+            except PluginRuntimeError as exc:
+                skipped.append({"path": str(path), "reason": str(exc)[:200]})
+                continue
+            except (OSError, ValueError) as exc:
+                skipped.append({"path": str(path), "reason": type(exc).__name__})
+                continue
+            if any(item["id"] == plugin_id for item in found):
+                skipped.append({"path": str(path), "reason": "duplicate plugin id"})
+                continue
+            found.append({
+                "id": plugin_id,
+                "name": info.get("name", ""),
+                "version": info.get("version", ""),
+                "path": str(path),
+                "source_sha256": info.get("source_sha256", ""),
+                "status": "discovered_ready_for_preview",
+            })
+        return {"discovered": found, "skipped": skipped}
+
     def list_plugins(self) -> list[dict[str, Any]]:
         """List valid user plugins without loading or executing their source."""
         root = self.plugins_root

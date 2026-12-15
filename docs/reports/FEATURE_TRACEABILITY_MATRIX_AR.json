@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-15T01:17:16.925238+00:00",
+  "generated_at_utc": "2026-12-15T01:25:36.441291+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -6603,17 +6603,21 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
+          "modules/core/agents/loky_cognition.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
+          "التخطيط متعدد الخطوات",
           "multi_step_planning",
           "multi_step_planning"
         ],
         "test_files": [
-          "tests/test_mvp_device_validation.py"
+          "tests/test_mvp_device_validation.py",
+          "tests/test_phase2_mind.py"
         ],
         "test_matched_needle": [
+          "multi_step_planning",
           "multi_step_planning"
         ],
         "capability_label": "التخطيط متعدد الخطوات"
@@ -6998,6 +7002,7 @@
           "tests/test_central_gating_phase1.py",
           "tests/test_core_domains.py",
           "tests/test_foundation_contracts.py",
+          "tests/test_foundation_security_infra.py",
           "tests/test_group_four.py",
           "tests/test_hardening_2026_11_04.py",
           "tests/test_installed_app_launcher.py",
@@ -7009,6 +7014,7 @@
           "tests/test_veio_control_lock.py"
         ],
         "test_matched_needle": [
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",

@@ -435,3 +435,42 @@ def test_marketplace_install_requires_vetting_and_digest_match(tmp_path):
         source_folder, expected_source_sha256=preview["source_sha256"],
         marketplace_entry=entry)
     assert installed["source_sha256"] == preview["source_sha256"]
+
+
+def test_local_discovery_finds_valid_and_reports_invalid_folders(tmp_path):
+    source_root = tmp_path / "market"
+    good = _plugin(source_root)
+    another = _plugin(source_root, plugin_id="com.example.second")
+    bad = source_root / "bad id folder"
+    bad.mkdir()
+    empty = source_root / "com.example.hollow"
+    empty.mkdir()
+
+    runtime = WasmPluginRuntime(tmp_path / "installed", sandbox_module=_fake_engine())
+    out = runtime.discover_local_plugins([good, another, bad, empty])
+
+    ids = sorted(item["id"] for item in out["discovered"])
+    assert ids == ["com.example.echo", "com.example.second"]
+    first = out["discovered"][0]
+    assert first["status"] == "discovered_ready_for_preview"
+    assert len(first["source_sha256"]) == 64
+    reasons = " | ".join(item["reason"] for item in out["skipped"])
+    assert "must match a valid plugin ID" in reasons
+    assert len(out["skipped"]) == 2
+
+
+def test_local_discovery_rejects_bad_input_and_dedupes(tmp_path):
+    source_root = tmp_path / "market"
+    good = _plugin(source_root)
+    other_root = tmp_path / "market2"
+    copy = _plugin(other_root)  # نفس معرف الحزمة في جذر بحث مختلف
+
+    runtime = WasmPluginRuntime(tmp_path / "installed", sandbox_module=_fake_engine())
+    with pytest.raises(PluginValidationError, match="must be a list"):
+        runtime.discover_local_plugins("not-a-list")
+    with pytest.raises(PluginValidationError, match="must be a list"):
+        runtime.discover_local_plugins([str(good)] * 201)
+
+    out = runtime.discover_local_plugins([good, copy])
+    assert len(out["discovered"]) == 1  # نفس المعرف مرتين = واحد + تخطي
+    assert any("duplicate" in item["reason"] for item in out["skipped"])

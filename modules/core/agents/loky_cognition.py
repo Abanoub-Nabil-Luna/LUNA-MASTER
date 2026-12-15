@@ -47,6 +47,7 @@ class ThinkResult:
     risks: list[str] = field(default_factory=list)
     calls: int = 0
     grounding_issues_count: int = 0  # عدد ملاحظات التأسيس على المصادر — يُوثق في سجل التدقيق
+    step_results: list = field(default_factory=list)  # نتائج الخطوات في التخطيط متعدد الخطوات
 
 
 def classify(request: str) -> Classification:
@@ -159,6 +160,76 @@ class ThinkingEngine:
     def _ask(self, messages: list[dict], task: str = 'reasoning') -> str:
         self.calls += 1
         return self.llm(messages, task) or ''
+
+    def think_multi_step(self, request: str, context: str = '', *, max_steps: int = 6,
+                         sources: list[str] | None = None) -> ThinkResult:
+        """تخطيط متعدد الخطوات للمهام المعقدة: تفكيك → تنفيذ تدريجي → تجميع.
+
+        كل خطوة بتتعامل مع اللي اتنفذ قبلها، وثقة كل خطوة بترجع مع النتيجة.
+        لو التفكيك فشل أو طلع غير سليم، بنرجع لمسار think العادي بصراحة —
+        مش بنلف على التخطيط.
+        """
+        self.calls = 0
+        max_steps = max(1, min(8, int(max_steps)))
+        decomposition = parse_json(self._ask([
+            {'role': 'system', 'content': 'أنت مخطط مهام. رجّع JSON فقط بالشكل: '
+             '{"steps": [{"title": "...", "goal": "..."}]} بأقل عدد خطوات لازم (2-%d). '
+             'كل خطوة لازم تكون قابلة للتنفيذ والتحقق منفردة.' % max_steps},
+            {'role': 'user', 'content': request}], 'reasoning'))
+        raw_steps = decomposition.get('steps')
+        if not isinstance(raw_steps, list) or len(raw_steps) < 2:
+            return self.think(request, context, depth='deep', sources=sources)
+        steps: list[dict] = []
+        for item in raw_steps[:max_steps]:
+            if not isinstance(item, dict):
+                continue
+            title = str(item.get('title') or '').strip()[:150]
+            goal = str(item.get('goal') or '').strip()[:600]
+            if title and goal:
+                steps.append({'title': title, 'goal': goal})
+        if len(steps) < 2:
+            return self.think(request, context, depth='deep', sources=sources)
+
+        base = [{'role': 'system', 'content': 'أنت LUNA، جاوبي بالعربي المصري بدقة وبدون تأليف. '
+                 'لو مش متأكد قول كده.' + (f'\n{context}' if context else '')}]
+        stages = ['تخطيط متعدد الخطوات (%d خطوات)' % len(steps)]
+        issues: list[str] = []
+        risks: list[str] = []
+        step_results: list[dict] = []
+        accumulated = ''
+        for index, step in enumerate(steps, 1):
+            prompt = (f'المهمة الكاملة:\n{request}\n\nالخطوة {index}/{len(steps)}: {step["title"]}\n'
+                      f'الهدف: {step["goal"]}\n')
+            if accumulated:
+                prompt += f'\nنتائج الخطوات السابقة (للاستئناس):\n{accumulated[:4000]}'
+            prompt += '\n\nنفّذ الخطوة دي بس، وفي آخر سطر اكتب: الإجابة النهائية: <ملخص الخطوة>'
+            out = self._ask(base + [{'role': 'user', 'content': prompt}], 'reasoning')
+            step_answer = extract_final_answer(out) or out
+            verdict = parse_json(self._ask([
+                {'role': 'system', 'content': CRITIC_PROMPT},
+                {'role': 'user', 'content': f'هدف الخطوة:\n{step["goal"]}\n\nالناتج:\n{step_answer}'}],
+                'reasoning'))
+            score = _clamp(verdict.get('score'), 55)
+            step_issues = [str(x) for x in (verdict.get('issues') or []) if x][:4]
+            if score < 60:
+                issues.append(f'الخطوة {index} ({step["title"]}) ثقتها واطية: ' +
+                              '؛ '.join(step_issues[:2]))
+            step_results.append({'index': index, 'title': step['title'], 'goal': step['goal'],
+                                 'output': step_answer[:2000], 'confidence': score,
+                                 'issues': step_issues})
+            accumulated += f'\n[{index}] {step["title"]}: {step_answer[:800]}'
+
+        final_prompt = (f'المهمة الأصلية:\n{request}\n\nنتائج الخطوات:\n{accumulated[:6000]}\n\n'
+                        'اجمعها في إجابة نهائية واحدة متماسكة، وإذا الخطوات بتعارض بعضها وضّح التعارض.')
+        final = self._ask(base + [{'role': 'user', 'content': final_prompt}], 'reasoning')
+        stages.append('تنفيذ الخطوات وتجميعها')
+        confs = [s['confidence'] for s in step_results]
+        overall = min(100, sum(confs) // len(confs) if confs else 55)
+        if overall < 55:
+            issues.append('أقل من نصف الخطوات حققت ثقة مقبولة؛ النتيجة تحتاج مراجعة.')
+        result = self._finish(final, overall, stages, issues, risks, sources)
+        result.step_results = step_results
+        return result
 
     def think(self, request: str, context: str = '', depth: str = 'auto', sources: list[str] | None = None) -> ThinkResult:
         self.calls = 0
