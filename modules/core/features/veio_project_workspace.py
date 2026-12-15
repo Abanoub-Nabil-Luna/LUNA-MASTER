@@ -16,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import tempfile
 import threading
 
@@ -147,10 +148,13 @@ class ProjectWorkspaceStore:
         try:
             if has_reparse_component(path):
                 raise ProjectWorkspaceError("project metadata path was redirected")
-            size = path.stat().st_size
-            if size > MAX_METADATA_BYTES:
+            if path.stat().st_size > MAX_METADATA_BYTES:
                 raise ProjectWorkspaceError("project metadata exceeds size limit")
-            data = json.loads(path.read_text(encoding="utf-8"))
+            with path.open("rb") as stream:
+                raw = stream.read(MAX_METADATA_BYTES + 1)
+            if len(raw) > MAX_METADATA_BYTES:
+                raise ProjectWorkspaceError("project metadata exceeds size limit")
+            data = json.loads(raw.decode("utf-8"))
             if has_reparse_component(path):
                 raise ProjectWorkspaceError("project metadata path changed while reading")
         except ProjectWorkspaceError:
@@ -415,9 +419,24 @@ class ProjectWorkspaceStore:
                 if has_reparse_component(source) or has_reparse_component(temporary.parent):
                     raise ProjectWorkspaceError("attachment source or destination path was redirected")
                 with source.open("rb") as src, temporary.open("xb") as dst:
-                    shutil.copyfileobj(src, dst, length=1024 * 1024)
+                    source_info = os.fstat(src.fileno())
+                    if not stat.S_ISREG(source_info.st_mode) or source_info.st_size > MAX_ATTACHMENT_BYTES:
+                        raise ProjectWorkspaceError("selected attachment is not a bounded regular file")
+                    copied = 0
+                    while True:
+                        chunk = src.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        copied += len(chunk)
+                        if copied > MAX_ATTACHMENT_BYTES:
+                            raise ProjectWorkspaceError("selected attachment exceeds the 50 MiB limit")
+                        dst.write(chunk)
+                    if os.fstat(src.fileno()).st_size != copied:
+                        raise ProjectWorkspaceError("selected attachment changed while being copied")
                     dst.flush()
                     os.fsync(dst.fileno())
+                if has_reparse_component(source):
+                    raise ProjectWorkspaceError("attachment source changed to a redirected path")
                 if has_reparse_component(destination) or has_reparse_component(temporary):
                     raise ProjectWorkspaceError("attachment destination changed to a redirected path")
                 os.replace(temporary, destination)
@@ -432,7 +451,7 @@ class ProjectWorkspaceStore:
             record = {
                 "filename": safe_name,
                 "relative_path": f"attachments/{safe_name}",
-                "size_bytes": size,
+                "size_bytes": copied,
                 "added_at": _now_iso(),
             }
             if existing:
