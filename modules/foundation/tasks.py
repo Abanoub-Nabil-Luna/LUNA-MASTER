@@ -9,10 +9,14 @@
 """
 from __future__ import annotations
 
+import copy
+import math
 import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+
+from .secrets import scrub_text
 
 CREATED = 'CREATED'
 PLANNING = 'PLANNING'
@@ -52,6 +56,25 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+_MAX_TASK_LOG_ENTRIES = 1_000
+_MAX_TASK_TEXT_CHARS = 2_000
+_MAX_TASK_EVENTS = 1_000
+_MAX_TASK_ERRORS = 1_000
+
+
+def _safe_task_text(value: object, *, limit: int = _MAX_TASK_TEXT_CHARS) -> str:
+    try:
+        return scrub_text(str(value or ""), max_chars=limit)
+    except Exception:
+        return "[REDACTION_UNAVAILABLE]"
+
+
+def _append_bounded(items: list, value: object, *, limit: int) -> None:
+    items.append(value)
+    if len(items) > limit:
+        del items[:-limit]
+
+
 @dataclass
 class Task:
     """حالة المهمة — البيانات الموحدة التي يتفق عليها كل وكيل مستقبلي."""
@@ -75,7 +98,12 @@ class Task:
     updated_at: str = field(default_factory=_now)
 
     def log(self, message: str) -> None:
-        self.execution_log.append(f'{_now()} {message}')
+        safe_message = _safe_task_text(message)
+        _append_bounded(
+            self.execution_log,
+            f'{_now()} {safe_message}',
+            limit=_MAX_TASK_LOG_ENTRIES,
+        )
         self.updated_at = _now()
 
     def is_terminal(self) -> bool:
@@ -83,151 +111,228 @@ class Task:
 
 
 class TaskRunner:
-    """آلة حالة مهمة واحدة — يفرض الانتقالات القانونية ويطلق أحداثًا على EventBus."""
+    """آلة حالة مهمة واحدة — انتقالات ذرّية وبيانات تشخيصية منقحة."""
 
     def __init__(self, task: Task, event_bus=None):
+        if not isinstance(task, Task):
+            raise TypeError("task must be a Task instance")
         self._task = task
         self._bus = event_bus
         self._lock = threading.RLock()
-        if self._bus is not None:
-            try:
-                self._bus.publish('task.created', {'task_id': task.id}, source='task_runner')
-                task.events.append('task.created')
-            except Exception:
-                pass
+        self._publish_event("task.created", {"task_id": task.id})
 
     @property
     def task(self) -> Task:
+        # التوافق الحالي يتطلب إبقاء نفس كائن Task للمالك؛ كل عمليات Runner
+        # نفسها متزامنة، وعلى المستهلكين عدم تعديل هذا الكائن مباشرة.
         return self._task
 
-    def transition(self, new_state: str, note: str = '') -> None:
-        with self._lock:
-            t = self._task
-            if new_state not in TASK_STATES:
-                raise IllegalTransition(f'unknown state: {new_state!r}')
-            if new_state not in TASK_TRANSITIONS[t.state]:
-                raise IllegalTransition(f'{t.id}: {t.state} -> {new_state} is not allowed')
-            t.state = new_state
-            t.updated_at = _now()
-            t.log(f'transition -> {new_state}' + (f' ({note})' if note else ''))
-        self._emit_state_event(new_state)
+    def _ensure_transition_locked(self, new_state: str) -> None:
+        if new_state not in TASK_STATES:
+            raise IllegalTransition(f"unknown state: {new_state!r}")
+        current = self._task.state
+        if current not in TASK_TRANSITIONS or new_state not in TASK_TRANSITIONS[current]:
+            raise IllegalTransition(
+                f"{self._task.id}: {current} -> {new_state} is not allowed"
+            )
 
-    def _emit_state_event(self, new_state: str) -> None:
+    def _transition_locked(self, new_state: str, note: str = "") -> None:
+        self._ensure_transition_locked(new_state)
+        self._task.state = new_state
+        self._task.updated_at = _now()
+        safe_note = _safe_task_text(note, limit=500) if note else ""
+        self._task.log(
+            f"transition -> {new_state}" + (f" ({safe_note})" if safe_note else "")
+        )
+
+    def _publish_event(self, name: str, payload: dict) -> None:
         if self._bus is None:
             return
+        try:
+            self._bus.publish(name, payload, source="task_runner")
+        except Exception:
+            return
+        with self._lock:
+            _append_bounded(self._task.events, name, limit=_MAX_TASK_EVENTS)
+
+    def _emit_state_event(self, new_state: str) -> None:
         name = {
             PLANNING: None,
             READY: None,
             RUNNING: None,
             WAITING_FOR_APPROVAL: None,
             VERIFYING: None,
-            COMPLETED: 'task.completed',
-            FAILED: 'task.failed',
-            CANCELLED: 'task.cancelled',
+            COMPLETED: "task.completed",
+            FAILED: "task.failed",
+            CANCELLED: "task.cancelled",
         }.get(new_state)
         if name is None:
             return
-        payload = {'task_id': self._task.id}
-        if new_state == FAILED:
-            payload['error'] = (self._task.errors[-1] if self._task.errors else 'unknown')
-        try:
-            self._bus.publish(name, payload, source='task_runner')
-            self._task.events.append(name)
-        except Exception:
-            pass  # تعطّل الناقل لا يفسد حالة المهمة
+        with self._lock:
+            payload = {"task_id": self._task.id}
+            if new_state == FAILED:
+                payload["error"] = (
+                    self._task.errors[-1] if self._task.errors else "unknown"
+                )
+        self._publish_event(name, payload)
 
     # --- عمليات موحدة --------------------------------------------------------
+    def transition(self, new_state: str, note: str = "") -> None:
+        with self._lock:
+            self._transition_locked(new_state, note=note)
+        self._emit_state_event(new_state)
+
     def start_planning(self) -> None:
         self.transition(PLANNING)
 
     def mark_ready(self, plan: list | None = None) -> None:
-        if plan is not None:
-            self._task.plan = list(plan)
-        self.transition(READY)
+        if plan is not None and not isinstance(plan, list):
+            raise TypeError("plan must be a list")
+        try:
+            safe_plan = copy.deepcopy(plan) if plan is not None else None
+        except Exception as exc:
+            raise TypeError("plan could not be copied safely") from exc
+        with self._lock:
+            self._ensure_transition_locked(READY)
+            if safe_plan is not None:
+                self._task.plan = safe_plan
+            self._transition_locked(READY)
 
     def start(self) -> None:
-        if not self._task.plan and self._task.state == READY:
-            # مهمة بلا خطة = خطة بخطوة واحدة (الهدف نفسه) — موثقة لا مخفية
-            self._task.plan = [self._task.goal]
-        self.transition(RUNNING)
-
-    def report_progress(self, progress: float, note: str = '') -> None:
-        if not 0.0 <= progress <= 1.0:
-            raise ValueError('progress must be within [0, 1]')
         with self._lock:
-            self._task.progress = progress
-            if note:
-                self._task.log(f'progress {progress:.0%}: {note}')
-            self._task.current_step = max(self._task.current_step,
-                                          min(int(progress * max(len(self._task.plan), 1)),
-                                              len(self._task.plan)))
-        if self._bus is not None:
-            try:
-                self._bus.publish('task.progress',
-                                  {'task_id': self._task.id, 'progress': round(progress, 4)},
-                                  source='task_runner')
-                self._task.events.append('task.progress')
-            except Exception:
-                pass
+            self._ensure_transition_locked(RUNNING)
+            if not self._task.plan and self._task.state == READY:
+                # مهمة بلا خطة = خطة بخطوة واحدة (الهدف نفسه) — موثقة لا مخفية
+                self._task.plan = [self._task.goal]
+            self._transition_locked(RUNNING)
+
+    def report_progress(self, progress: float, note: str = "") -> None:
+        if (
+            isinstance(progress, bool)
+            or not isinstance(progress, (int, float))
+            or not math.isfinite(float(progress))
+            or not 0.0 <= float(progress) <= 1.0
+        ):
+            raise ValueError("progress must be a finite number within [0, 1]")
+        value = float(progress)
+        safe_note = _safe_task_text(note, limit=500) if note else ""
+        with self._lock:
+            self._task.progress = value
+            if safe_note:
+                self._task.log(f"progress {value:.0%}: {safe_note}")
+            self._task.current_step = max(
+                self._task.current_step,
+                min(
+                    int(value * max(len(self._task.plan), 1)),
+                    len(self._task.plan),
+                ),
+            )
+            task_id = self._task.id
+        self._publish_event(
+            "task.progress",
+            {"task_id": task_id, "progress": round(value, 4)},
+        )
 
     def request_approval(self, action: str) -> None:
-        """يطلب موافقة — الحالة تنتقل إلى WAITING_FOR_APPROVAL حتى يُحسم القرار."""
-        self.transition(WAITING_FOR_APPROVAL, note=action)
-        self._task.approval = {'action': action, 'decision': 'pending'}
-        if self._bus is not None:
-            try:
-                self._bus.publish('task.needs_approval',
-                                  {'task_id': self._task.id, 'action': action},
-                                  source='task_runner')
-                self._task.events.append('task.needs_approval')
-            except Exception:
-                pass
+        """يطلب موافقة — لا تُنشأ ميتاداتا انتظار قبل قبول الانتقال."""
+        safe_action = _safe_task_text(action, limit=1_000)
+        with self._lock:
+            self._ensure_transition_locked(WAITING_FOR_APPROVAL)
+            self._transition_locked(WAITING_FOR_APPROVAL, note=safe_action)
+            self._task.approval = {"action": safe_action, "decision": "pending"}
+            task_id = self._task.id
+        self._publish_event(
+            "task.needs_approval",
+            {"task_id": task_id, "action": safe_action},
+        )
 
-    def resolve_approval(self, approved: bool, reason: str = '') -> None:
-        """يحسم الموافقة: موافقة → استئناف RUNNING؛ رفض → CANCELLED.
-        الانتقال أولاً — منع الانتقال لا يترك أي تغيير في الميتاداتا."""
-        if approved:
-            self.transition(RUNNING, note='approval granted')
-        else:
-            self.transition(CANCELLED, note='approval denied')
-        self._task.approval = {
-            'action': self._task.approval.get('action', ''),
-            'decision': 'approved' if approved else 'denied',
-            'reason': reason,
-        }
-        self._task.log(f"approval {'approved' if approved else 'denied'}: {reason}")
+    def resolve_approval(self, approved: bool, reason: str = "") -> None:
+        """يحسم الموافقة ذريًا: موافقة → استئناف؛ رفض → إلغاء."""
+        if not isinstance(approved, bool):
+            raise TypeError("approved must be bool")
+        safe_reason = _safe_task_text(reason, limit=1_000) if reason else ""
+        new_state = RUNNING if approved else CANCELLED
+        with self._lock:
+            self._ensure_transition_locked(new_state)
+            action = self._task.approval.get("action", "")
+            self._transition_locked(
+                new_state,
+                note="approval granted" if approved else "approval denied",
+            )
+            self._task.approval = {
+                "action": action,
+                "decision": "approved" if approved else "denied",
+                "reason": safe_reason,
+            }
+            self._task.log(
+                f"approval {'approved' if approved else 'denied'}: {safe_reason}"
+            )
+        self._emit_state_event(new_state)
 
     def verify(self, verification: dict) -> None:
-        """دخول مرحلة التحقق ثم النتيجة تحدد إكمال أو فشل.
-        مبدأ صارم: التحقق الناجح يتطلب دليل صريح النوع —
-        `بلالعدد` أو نص truthy مثل 'yes' لا يجعل المهمة COMPLETED."""
+        """النجاح يتطلب bool صريحًا؛ الحالة والميتاداتا تُحدّثان ذريًا."""
         if not isinstance(verification, dict):
-            raise TypeError('verification must be a dict with explicit evidence')
-        passed = verification.get('passed')
-        self.transition(VERIFYING)
-        self._task.verification = dict(verification)
-        if passed is True:
-            self.transition(COMPLETED)
-            self._task.progress = 1.0
-            self._task.current_step = len(self._task.plan)
-        elif passed is False:
-            # فشل تحقق صريح — رسالة الخطأ المقدَّمة هي الدليل الموثّق.
-            self._task.errors.append(
-                str(verification.get('error', 'verification failed')))
-            self.transition(FAILED, note='verification failed')
-        else:
-            # أي قيمة عدا bool صريح = دليل غير صالح — لا إكمال بقيمة truthy (fail-closed).
-            self._task.errors.append(
-                f'verification not explicitly passed: {passed!r}')
-            self.transition(FAILED, note='verification evidence invalid')
+            raise TypeError("verification must be a dict with explicit evidence")
+        try:
+            safe_verification = copy.deepcopy(verification)
+        except Exception as exc:
+            raise TypeError("verification could not be copied safely") from exc
+        passed = safe_verification.get("passed")
+        failure: str | None = None
+        if passed is False:
+            failure = _safe_task_text(
+                safe_verification.get("error", "verification failed")
+            )
+        elif passed is not True:
+            failure = _safe_task_text(
+                f"verification not explicitly passed: {passed!r}"
+            )
+        if failure is not None:
+            safe_verification["error"] = failure
+
+        final_state = COMPLETED if passed is True else FAILED
+        with self._lock:
+            # تحقق الانتقالين قبل تغيير أي ميتاداتا؛ رفض الانتقال لا يترك حالة وسطية.
+            self._ensure_transition_locked(VERIFYING)
+            if final_state != VERIFYING:
+                if final_state not in TASK_TRANSITIONS[VERIFYING]:
+                    raise IllegalTransition(
+                        f"{self._task.id}: VERIFYING -> {final_state} is not allowed"
+                    )
+            self._transition_locked(VERIFYING)
+            self._task.verification = safe_verification
+            if passed is True:
+                self._transition_locked(COMPLETED)
+                self._task.progress = 1.0
+                self._task.current_step = len(self._task.plan)
+            else:
+                _append_bounded(
+                    self._task.errors,
+                    failure or "verification failed",
+                    limit=_MAX_TASK_ERRORS,
+                )
+                self._transition_locked(
+                    FAILED,
+                    note="verification failed" if passed is False
+                    else "verification evidence invalid",
+                )
+        self._emit_state_event(final_state)
 
     def fail(self, error: str) -> None:
-        self._task.errors.append(error)
-        self.transition(FAILED, note=error)
+        safe_error = _safe_task_text(error)
+        with self._lock:
+            self._ensure_transition_locked(FAILED)
+            _append_bounded(self._task.errors, safe_error, limit=_MAX_TASK_ERRORS)
+            self._transition_locked(FAILED, note=safe_error)
+        self._emit_state_event(FAILED)
 
-    def cancel(self, reason: str = '') -> None:
-        self._task.cancellation_requested = True
-        self.transition(CANCELLED, note=reason or 'user requested')
+    def cancel(self, reason: str = "") -> None:
+        safe_reason = _safe_task_text(reason, limit=1_000) if reason else ""
+        with self._lock:
+            self._ensure_transition_locked(CANCELLED)
+            self._task.cancellation_requested = True
+            self._transition_locked(CANCELLED, note=safe_reason or "user requested")
+        self._emit_state_event(CANCELLED)
 
 
 # ── عقد حالة الطبقة التشغيلية (توحيد D-07) ──────────────────────────────────
