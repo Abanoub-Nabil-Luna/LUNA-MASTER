@@ -5498,13 +5498,7 @@ def send_message():
             _team_requested = COMPOSER_CHIP_STATE.consume_team_request()
         _team_button = getattr(composer_chips_bar, 'team_chip', None)
         if _team_button is not None and _team_button.isChecked():
-            # Reset the one-shot toggle without treating it as a user request to
-            # close the status panel; a successfully launched team will reopen it.
-            _was_blocked = _team_button.blockSignals(True)
-            try:
-                _team_button.setChecked(False)
-            finally:
-                _team_button.blockSignals(_was_blocked)
+            _team_button.setChecked(False)
     except Exception:
         try:
             if COMPOSER_CHIP_STATE is not None:
