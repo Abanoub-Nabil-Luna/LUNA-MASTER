@@ -223,3 +223,20 @@ def test_rejects_symlinked_storage_directory(tmp_path):
         pytest.skip("directory symlinks are unavailable on this platform")
     with pytest.raises(SimulatorError, match="رابطًا رمزيًا"):
         ScenarioLab(link)
+
+
+
+def test_two_decision_simulator_instances_preserve_each_others_writes(tmp_path):
+    first = _make(tmp_path)
+    second = _make(tmp_path)
+    first_decision = first.create_decision("قرار النسخة الأولى", {"فائدة": 1})
+    second_decision = second.create_decision("قرار النسخة الثانية", {"فائدة": 1})
+
+    first.add_scenario(first_decision["id"], "بديل أول", scores={"فائدة": 8})
+    second.add_scenario(second_decision["id"], "بديل ثان", scores={"فائدة": 6})
+
+    rows = first.list_decisions()
+    assert {item["title"] for item in rows} == {
+        "قرار النسخة الأولى", "قرار النسخة الثانية"
+    }
+    assert {item["scenarios"] for item in rows} == {1}

@@ -190,6 +190,7 @@ a = Analysis(
         "app_credentials",
         "integrations.app_credentials",
         "integrations.luna_oauth",
+        "modules.foundation.startup_diagnostics",
         *local_adapter_hiddenimports,
         *forecast_hiddenimports,
         *google_hiddenimports,

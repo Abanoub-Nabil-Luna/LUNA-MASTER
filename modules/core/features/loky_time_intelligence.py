@@ -13,12 +13,11 @@ from __future__ import annotations
 import json
 import math
 import os
-import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from modules.foundation.path_safety import has_reparse_component
+from modules.foundation.path_safety import has_reparse_component, path_lock
 
 FEATURE_ID = "LOKY-038"
 FEATURE_NAME = "ذكاء الوقت"
@@ -26,8 +25,6 @@ FEATURE_NAME = "ذكاء الوقت"
 MAX_SESSION_MINUTES = 24 * 60
 MAX_LABEL_CHARS = 120
 _MAX_SESSIONS = 2000
-_MAX_STORE_BYTES = 1024 * 1024
-_MAX_TASKS = 2000
 _MAX_STORE_BYTES = 1024 * 1024
 _MAX_TASKS = 1000
 
@@ -65,9 +62,7 @@ def day_plan(now, tasks, *, focus_minutes=50, max_blocks=4) -> dict:
         raise ValueError("عدد كتل التركيز بين 1 و8.")
     if not isinstance(tasks, list) or len(tasks) > _MAX_TASKS:
         raise ValueError("المهام يجب أن تكون قائمة لا تتجاوز الحد الآمن.")
-    if len(tasks) > _MAX_TASKS:
-        raise ValueError(f"خطة اليوم تقبل حتى {_MAX_TASKS} مهمة.")
-    
+
     end_of_day = moment.replace(hour=23, minute=59, second=59, microsecond=0)
     rows = []
     for task in tasks:
@@ -142,7 +137,7 @@ class TimeLedger:
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
-        self._lock = threading.RLock()
+        self._lock = path_lock(self.path)
 
     def _load(self) -> list[dict]:
         if has_reparse_component(self.path):

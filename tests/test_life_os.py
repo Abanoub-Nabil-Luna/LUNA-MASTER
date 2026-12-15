@@ -230,3 +230,18 @@ def test_rejects_symlinked_storage_directory(tmp_path):
         pytest.skip("directory symlinks are unavailable on this platform")
     with pytest.raises(LifeOSError, match="رابطًا رمزيًا"):
         LifeOS(link)
+
+
+
+def test_two_life_os_instances_do_not_overwrite_each_others_updates(tmp_path):
+    first = _make(tmp_path)
+    second = _make(tmp_path)
+    first.add_goal("هدف النسخة الأولى")
+    second.add_goal("هدف النسخة الثانية")
+
+    assert {item["title"] for item in first.list_goals(include_done=True)} == {
+        "هدف النسخة الأولى", "هدف النسخة الثانية"
+    }
+    assert {item["title"] for item in second.list_goals(include_done=True)} == {
+        "هدف النسخة الأولى", "هدف النسخة الثانية"
+    }

@@ -10,6 +10,7 @@ from .path_safety import has_reparse_component, path_lock
 from .secrets import scrub_text
 
 _MAX_STARTUP_DIAGNOSTIC_CHARS = 8_000
+_MAX_STARTUP_LOG_BYTES = 1_048_576
 
 
 def redact_startup_text(value: object, *, max_chars: int = _MAX_STARTUP_DIAGNOSTIC_CHARS) -> str:
@@ -41,17 +42,26 @@ def write_startup_diagnostic(base_dir, exc_type, exc_value, exc_tb) -> bool:
         + safe_message
         + "\n"
     )
+    record = header + safe_detail + "\n"
+    encoded_size = len(record.encode("utf-8"))
     with path_lock(target):
         if has_reparse_component(target):
             return False
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if has_reparse_component(target):
-            return False
         try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if has_reparse_component(target):
+                return False
+            # Keep repeated crash loops from growing this diagnostic file forever.
+            if target.exists():
+                current_size = target.stat().st_size
+                if current_size + encoded_size > _MAX_STARTUP_LOG_BYTES:
+                    with target.open("w", encoding="utf-8") as stream:
+                        stream.write("[older startup diagnostics truncated]\n")
+                        stream.flush()
+            if has_reparse_component(target):
+                return False
             with target.open("a", encoding="utf-8") as stream:
-                stream.write(header)
-                stream.write(safe_detail)
-                stream.write("\n")
+                stream.write(record)
                 stream.flush()
         except OSError:
             return False
