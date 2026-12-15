@@ -81,7 +81,7 @@ class StructuredLogger:
             return
         self._failure_warned = True
         try:
-            print(f'[luna-logging] WARNING: {self.name}: {target} write failed '
+            print(f'[luna-logging] WARNING: {redact(self.name, max_chars=120)}: {target} write failed '
                   f'(write_failures={self.write_failures}); audit records are NOT persisted.',
                   file=sys.stderr)
         except Exception:
