@@ -71,6 +71,8 @@ jobs:
             tests/test_creative_intelligence.py \
             tests/test_time_intelligence.py \
             tests/test_personal_systems_ui_helpers.py \
+            tests/test_personal_systems_center_contract.py \
+            tests/test_model_router.py \
             --cov=modules --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=0
 
