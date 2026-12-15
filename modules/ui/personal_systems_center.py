@@ -73,7 +73,9 @@ class PersonalSystemsCenter(QDialog):
         root = QVBoxLayout(self)
         intro = QLabel(
             "مساحة واحدة لإدارة أهدافك وروتينك ومهاراتك وقراراتك وأفكارك ووقتك. "
-            "بياناتك الشخصية محلية؛ الخزنة المالية لها موافقة منفصلة وتشفير Windows."
+            "سجلات الأهداف والمهارات والقرارات والأفكار والوقت محفوظة محليًا لكنها ليست "
+            "مشفرة بـDPAPI في هذا الإصدار. الخزنة المالية وحدها تستخدم Windows DPAPI "
+            "وتتطلب موافقة منفصلة لكل جلسة."
         )
         intro.setWordWrap(True)
         intro.setObjectName("workspaceSubtitle")
