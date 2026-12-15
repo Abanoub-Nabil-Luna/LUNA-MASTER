@@ -58,13 +58,13 @@ _PROVIDER_DEFINITIONS = {
     ),
     "openai": ProviderDefinition(
         "openai", "🤖 OpenAI", "openai-compatible-chat",
-        "gpt-4o-mini", "https://api.openai.com/v1",
+        "gpt-6.3-astra", "https://api.openai.com/v1",
         "OPENAI_API_KEY", "LOKY_OPENAI_MODEL", "LOKY_OPENAI_BASE_URL",
         capabilities=_OPENAI_COMPAT_STREAMING,
     ),
     "anthropic": ProviderDefinition(
         "anthropic", "🟣 Anthropic", "anthropic-messages",
-        "claude-3-5-haiku-latest", "https://api.anthropic.com/v1",
+        "claude-opus-5-5", "https://api.anthropic.com/v1",
         "ANTHROPIC_API_KEY", "LOKY_ANTHROPIC_MODEL", "LOKY_ANTHROPIC_BASE_URL",
     ),
     "ollama": ProviderDefinition(

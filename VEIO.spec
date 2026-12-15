@@ -4,6 +4,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(SPECPATH).resolve()
 MODULE_PATHS = [
     PROJECT_ROOT / "modules" / "core",
+    PROJECT_ROOT / "modules" / "core" / "integrations",
     PROJECT_ROOT / "modules" / "study",
     PROJECT_ROOT / "modules" / "learning",
     PROJECT_ROOT / "modules" / "company",
@@ -186,6 +187,7 @@ a = Analysis(
     hiddenimports=[
         "personal_systems_center",
         "personal_systems_ui_helpers",
+        "app_credentials",
         *local_adapter_hiddenimports,
         *forecast_hiddenimports,
         *google_hiddenimports,

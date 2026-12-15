@@ -61,13 +61,19 @@ def test_old_feature_entry_points_route_to_settings_instead_of_a_dialog():
     assert "def open_settings_feature_group(group_index=0):" in MAIN
 
 
-def test_integrations_and_plugins_remain_real_embedded_manager_pages():
+def test_integrations_and_unified_apps_page_are_embedded_manager_pages():
+    apps = (ROOT / "modules" / "ui" / "veio_apps_center.py").read_text(encoding="utf-8")
     assert "settings_manage_integrations_page = open_integrations_center(embedded=True)" in MAIN
-    assert "settings_manage_plugins_page = open_extensions_dialog(" in MAIN
-    assert "window, EXTENSION_MANAGER, WASM_PLUGIN_RUNTIME, _confirm_plugin_execution, embedded=True" in MAIN
+    assert "settings_manage_apps_page = open_apps_center(" in MAIN
+    assert "settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')" in MAIN
+    assert "manager=EXTENSION_MANAGER" in MAIN
+    assert "credential_store=APP_CREDENTIAL_STORE" in MAIN
+    assert "authorize_network=_grant_agent_permission" in MAIN
+    assert "from veio_extensions_center import open_extensions_dialog" in apps
+    assert "skills_store = open_extensions_dialog(" in apps
     assert "settings_manage_tabs.addTab(settings_manage_integrations_page, 'التكاملات وMCP')" in MAIN
-    assert "settings_manage_tabs.addTab(settings_manage_plugins_page, 'الإضافات والمتجر')" in MAIN
     assert "if not embedded and 'settings_manage_integrations_page' in globals():" in MAIN
+    assert "settings_manage_plugins_page = open_extensions_dialog(" not in MAIN
 
 
 def test_embedded_plugins_manager_is_responsive_and_survives_missing_runtime():

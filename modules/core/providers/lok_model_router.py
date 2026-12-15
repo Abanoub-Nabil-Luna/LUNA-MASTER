@@ -1152,11 +1152,21 @@ class ModelRouter:
                 self._deepseek_messages(messages)
                 if provider == "deepseek" else messages
             )
+            is_gpt_63_astra = provider == "openai" and model == "gpt-6.3-astra"
             payload: dict[str, Any] = {
                 "model": model,
                 "messages": request_messages,
-                "temperature": temperature,
             }
+            if not is_gpt_63_astra:
+                payload["temperature"] = temperature
+            if is_gpt_63_astra:
+                # GPT-6.3 Astra rejects custom temperature/top_p and requires a
+                # positive reasoning effort. Chat Completions supports text and
+                # streaming, but native tool calling remains Responses-only.
+                effort = os.getenv("LOKY_OPENAI_REASONING_EFFORT", "medium").strip().lower()
+                payload["reasoning_effort"] = (
+                    effort if effort in {"low", "medium", "high", "xhigh", "max"} else "medium"
+                )
             if provider == "deepseek":
                 native_tools = getattr(self._tls, "deepseek_tools", None)
                 if native_tools:
@@ -1167,7 +1177,9 @@ class ModelRouter:
                     # VEIO validates and executes every returned function call itself.
                     # Non-thinking mode keeps the Chat Completions tool-choice contract clear.
                     payload["thinking"] = {"type": "disabled"}
-            if provider == "groq" and model.startswith("openai/gpt-oss"):
+            if is_gpt_63_astra:
+                payload["max_completion_tokens"] = max_tokens
+            elif provider == "groq" and model.startswith("openai/gpt-oss"):
                 # GPT-OSS on Groq uses max_completion_tokens. Its API may otherwise
                 # spend the whole generation budget on reasoning and return empty
                 # message.content. Ask for a visible answer and keep reasoning out

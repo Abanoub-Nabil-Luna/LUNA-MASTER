@@ -385,6 +385,7 @@ from modules.services.voice_runtime import (bind as _bind_voice_runtime_services
                                           on_audio_status_changed)
 from modules.ui.widgets import _WorkspaceParts
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
+from modules.ui.veio_apps_center import open_apps_center  # متجر التطبيقات وتسجيل الدخول الموحد
 from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
 from luna_holographic_control_room import HolographicControlRoom
 from luna_avatar_performance import resolve_profile
@@ -631,6 +632,20 @@ for _system_id, _service in (
         register_loky_runtime(_system_id, connected=True, since=APP_STARTED_AT.isoformat())
 
 load_dotenv(BASE_DIR / '.env')
+# App credentials are loaded from the current user's DPAPI vault before any
+# provider or integration client reads environment variables. There is no
+# plaintext fallback and a damaged vault must not stop VEIO from launching.
+try:
+    from app_credentials import AppCredentialStore
+    APP_CREDENTIAL_STORE = AppCredentialStore()
+    APP_CREDENTIAL_STORE.load_into(os.environ)
+except Exception as _app_credentials_error:
+    APP_CREDENTIAL_STORE = None
+    try:
+        LOK.audit('app_credential_store_unavailable', {'error': type(_app_credentials_error).__name__})
+    except Exception:
+        pass
+
 from luna_integrations import IntegrationHub, IntegrationError  # GitHub + خوادم MCP (Context7, Graphify, ...)
 INTEGRATIONS = IntegrationHub(custom_path=BASE_DIR / 'integrations.json')  # لا اتصال شبكي قبل الاستخدام
 from loky_voice_services import (VoiceServiceManager, match_voice_start_command,
@@ -2113,11 +2128,11 @@ def refresh_provider_selector():
     sync_dashboard_api_status()
 
 
-def select_chat_provider(provider):
+def select_chat_provider(provider, model=None):
     global MODEL
     try:
         provider = MODEL_ROUTER.normalize_provider(provider)
-        MODEL_ROUTER.configure(provider)
+        MODEL_ROUTER.configure(provider, model=model)
         MODEL = MODEL_ROUTER.model
         temp_path = PROVIDER_SELECTION_PATH.with_suffix('.tmp')
         temp_path.write_text(json.dumps({'provider': provider, 'model': MODEL_ROUTER.model}, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -2138,8 +2153,10 @@ def select_chat_provider(provider):
             f"تم اختيار {provider_selector.text()} — "
             f"{'إعداد الاتصال مضبوط' if _luna_model_is_ready('chat') else 'أضف مفتاح API أو اضبط الخدمة المحلية'}"
         )
+        return True
     except Exception as exc:
         QMessageBox.warning(window, 'تغيير النموذج', f'تعذر تغيير النموذج: {exc}')
+        return False
 
 
 provider_menu.clear()
@@ -7596,7 +7613,7 @@ settings_management_tab = QWidget()
 settings_management_layout = QVBoxLayout(settings_management_tab)
 settings_management_layout.setContentsMargins(4, 4, 4, 4)
 settings_management_layout.setSpacing(10)
-settings_management_intro = QLabel('إدارة VEIO في مكان واحد: ميزات التطبيق، التكاملات، الإضافات، وغرفة التحكم ورفيقة سطح المكتب LUNA.')
+settings_management_intro = QLabel('إدارة VEIO في مكان واحد: التطبيقات وتسجيل الدخول، نماذج الذكاء الاصطناعي، المهارات والإضافات، التكاملات، وغرفة التحكم ورفيقة سطح المكتب LUNA.')
 settings_management_intro.setObjectName('workspaceCardHint')
 settings_management_intro.setWordWrap(True)
 settings_management_layout.addWidget(settings_management_intro)
@@ -7608,15 +7625,24 @@ settings_manage_tabs.setObjectName('settingsManagementSections')
 settings_management_layout.addWidget(settings_manage_tabs, 1)
 
 settings_manage_features_page = open_features_center(embedded=True)
-settings_manage_tabs.addTab(settings_manage_features_page, 'المهارات والميزات')
+settings_manage_tabs.addTab(settings_manage_features_page, 'الميزات')
+
+settings_manage_apps_page = open_apps_center(
+    window,
+    manager=EXTENSION_MANAGER,
+    integration_hub=INTEGRATIONS,
+    credential_store=APP_CREDENTIAL_STORE,
+    model_router=MODEL_ROUTER,
+    on_model_selected=select_chat_provider,
+    plugin_runtime=WASM_PLUGIN_RUNTIME,
+    authorize_plugin_execution=_confirm_plugin_execution,
+    authorize_network=_grant_agent_permission,
+    embedded=True,
+)
+settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')
 
 settings_manage_integrations_page = open_integrations_center(embedded=True)
 settings_manage_tabs.addTab(settings_manage_integrations_page, 'التكاملات وMCP')
-
-settings_manage_plugins_page = open_extensions_dialog(
-    window, EXTENSION_MANAGER, WASM_PLUGIN_RUNTIME, _confirm_plugin_execution, embedded=True
-)
-settings_manage_tabs.addTab(settings_manage_plugins_page, 'الإضافات والمتجر')
 
 settings_manage_runtime_page = QWidget()
 settings_manage_runtime_layout = QVBoxLayout(settings_manage_runtime_page)
