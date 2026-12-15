@@ -1,10 +1,11 @@
 """Small, local, secret-scrubbing error log for LOKY."""
 from __future__ import annotations
 
-import re
 import threading
 from datetime import datetime
 from pathlib import Path
+
+from modules.foundation.secrets import scrub_text
 
 
 class ErrorLog:
@@ -15,12 +16,12 @@ class ErrorLog:
 
     @staticmethod
     def _clean(value: object) -> str:
-        text = str(value or "")
-        text = re.sub(r"(?i)(api[_ -]?key|access[_ -]?token|authorization|secret)\s*[:=]\s*[^\s,;]+",
-                      r"\1=[HIDDEN]", text)
-        text = re.sub(r"\bsk-[A-Za-z0-9_-]{12,}\b", "[HIDDEN_OPENAI_KEY]", text)
-        text = re.sub(r"\bAIza[0-9A-Za-z_-]{20,}\b", "[HIDDEN_GOOGLE_KEY]", text)
-        return text[:1200].replace("\x00", "")
+        # Keep one canonical source of secret patterns across the application.
+        return scrub_text(
+            str(value or ""),
+            replacement="[HIDDEN]",
+            max_chars=1200,
+        ).replace("\x00", "")
 
     def record(self, component: str, error: object, *, detail: str = "") -> Path:
         message = self._clean(error)
@@ -48,7 +49,8 @@ class ErrorLog:
             return "سجل الأخطاء فارغ."
         if not lines:
             return "سجل الأخطاء فارغ."
-        return "\n".join(lines[-limit:])
+        # Older entries may predate the canonical scrubber; sanitize them on read too.
+        return "\n".join(self._clean(line) for line in lines[-limit:])
 
     def clear(self) -> bool:
         with self._lock:
