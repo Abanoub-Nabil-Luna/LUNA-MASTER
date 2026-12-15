@@ -1328,3 +1328,58 @@ class UsageAnalytics:
         except OSError:
             return []
         return sorted(counts.items(), key=lambda item: item[1], reverse=True)[:max(1, min(limit, 30))]
+
+
+
+class SelfAwarenessDashboard:
+    """لوحة الوعي الذاتي (النظام 60): قدرات + كتالوج الأنظمة + الحالة الحية.
+
+    الربط الحي صريح فقط: حالة الاتصال تأتي من loky_system_registry.register_runtime،
+    ووقت التشغيل من started_at، وآخر الأخطاء من سجل الأخطاء الموحد المنظّف للأسرار
+    (observability 24). لا تفترض اتصالًا لم يُسجَّل، ولا تعرض الأسرار من السجل.
+    """
+
+    def __init__(self, project_dir: str | Path, error_log: Any | None = None,
+                 started_at: datetime | None = None, system_registry: Any | None = None):
+        self.project_dir = Path(project_dir).resolve()
+        self.capabilities = CapabilityRegistry(project_dir)
+        self.error_log = error_log
+        self.started_at = started_at
+        if system_registry is None:
+            import loky_system_registry as system_registry
+        self.systems = system_registry
+
+    def live_systems_count(self) -> int:
+        return int(self.systems.live_runtime_count())
+
+    def uptime_text(self, now: datetime | None = None) -> str:
+        if self.started_at is None:
+            return "وقت التشغيل: غير مسجّل بعد."
+        moment = now or datetime.now().astimezone()
+        started = self.started_at
+        if (moment.tzinfo is None) != (started.tzinfo is None):
+            started = started.replace(tzinfo=None)
+            moment = moment.replace(tzinfo=None)
+        seconds = max(0, int((moment - started).total_seconds()))
+        hours, rem = divmod(seconds, 3600)
+        minutes, secs = divmod(rem, 60)
+        if hours:
+            return f"وقت التشغيل: {hours} ساعة و{minutes} دقيقة."
+        return f"وقت التشغيل: {minutes} دقيقة و{secs} ثانية."
+
+    def last_errors_text(self, limit: int = 5) -> str:
+        if self.error_log is None:
+            return "لم يُوصل سجل الأخطاء بعد (observability 24)."
+        return self.error_log.tail(limit)
+
+    def report(self, now: datetime | None = None) -> str:
+        summary = self.systems.summary()
+        return "\n".join([
+            "لوحة الوعي الذاتي — LOKY",
+            self.capabilities.summary(),
+            "كتالوج الأنظمة: {total} نظامًا | مواصفات فقط: {spec} | متحققة: {verified}".format(
+                total=summary["total"], spec=summary["specification_only"], verified=summary["verified"]),
+            f"المتصلة حيًا الآن: {self.live_systems_count()} من {summary['total']}",
+            self.uptime_text(now),
+            "آخر الأخطاء:\n" + self.last_errors_text(),
+        ])
