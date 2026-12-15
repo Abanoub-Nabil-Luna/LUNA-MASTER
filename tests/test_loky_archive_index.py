@@ -241,6 +241,44 @@ def test_archive_content_search_persists_and_cascades_with_archive_record(tmp_pa
 
 
 
+
+def test_archive_content_uses_fts5_when_available_and_literal_fallback_otherwise(tmp_path):
+    database = tmp_path / "archive-fts.sqlite3"
+    source = _write(tmp_path, "fts-report.txt", b"archive file bytes")
+    index = lai.ArchiveIndex(database)
+    index.index_file(source)
+    index.index_content(source, "the quick brown fox stores a searchable report")
+
+    assert [row["name"] for row in index.list_items(query="quick brown")] == ["fts-report.txt"]
+    if index._fts5_available:
+        match_rows = index._connection.execute(
+            "SELECT path FROM archive_content_fts WHERE archive_content_fts MATCH ?",
+            ('"quick brown"',),
+        ).fetchall()
+        assert [row["path"] for row in match_rows] == [str(source.resolve())]
+
+    # Exercise the fallback even on platforms that support FTS5.
+    index._fts5_available = False
+    assert [row["name"] for row in index.list_items(query="quick brown")] == ["fts-report.txt"]
+    index.close()
+
+    reopened = lai.ArchiveIndex(database)
+    assert [row["name"] for row in reopened.list_items(query="searchable report")] == ["fts-report.txt"]
+    if reopened._fts5_available:
+        assert reopened._connection.execute(
+            "SELECT COUNT(*) FROM archive_content_fts WHERE archive_content_fts MATCH ?",
+            ('"searchable report"',),
+        ).fetchone()[0] == 1
+    reopened.remove(source)
+    if reopened._fts5_available:
+        assert reopened._connection.execute(
+            "SELECT COUNT(*) FROM archive_content_fts"
+        ).fetchone()[0] == 0
+    assert source.read_bytes() == b"archive file bytes"
+    reopened.close()
+
+
+
 def test_source_refresh_invalidates_stale_extracted_content(tmp_path):
     source = _write(tmp_path, "changed.txt", b"version one")
     index = lai.ArchiveIndex()
