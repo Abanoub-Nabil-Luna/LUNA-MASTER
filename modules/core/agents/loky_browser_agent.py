@@ -669,6 +669,7 @@ class LUNABrowserAgent:
         "captcha", "recaptcha", "hcaptcha", "turnstile",
         "verify you are human", "are you a robot", "تحقق بشري",
         "التحقق البشري", "أنت روبوت", "إثبات أنك إنسان",
+        "كابتشا", "كلمة التحقق", "أكمل التحقق",
     )
 
     @classmethod

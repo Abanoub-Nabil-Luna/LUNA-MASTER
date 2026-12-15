@@ -131,3 +131,10 @@ def test_register_rejects_bad_source_and_unregister_unknown(tmp_path):
     with pytest.raises(Exception):
         host.register_poll_source('x', 'not-callable')
     assert host.unregister_poll_source('never-registered') is False
+
+
+def test_store_dir_accepts_plain_string_path(tmp_path):
+    host = BackgroundHost(store_dir=str(tmp_path / 'host_str'), poll_seconds=2.0)
+    summary = host.recover_interrupted_tasks()
+    assert isinstance(summary, dict)
+    assert (tmp_path / 'host_str' / 'durable').exists()

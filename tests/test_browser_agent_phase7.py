@@ -58,6 +58,10 @@ def test_human_verification_detected_from_url_and_body():
         "https://x.com/", "Please verify you are human to continue") is True
     assert LUNABrowserAgent._detect_human_verification(
         "https://x.com/", "الرجاء إكمال التحقق البشري") is True
+    assert LUNABrowserAgent._detect_human_verification(
+        "https://x.com/", "تم اكتشاف كابتشا، أكمل التحقق") is True
+    assert LUNABrowserAgent._detect_human_verification(
+        "https://x.com/", "اكتب كلمة التحقق الموضحة في الصورة") is True
 
 
 def test_normal_pages_are_not_flagged():
