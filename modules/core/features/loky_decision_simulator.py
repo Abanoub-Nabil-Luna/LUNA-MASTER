@@ -14,9 +14,9 @@ import os
 import uuid
 from datetime import date
 from pathlib import Path
+from typing import Any, Callable
 
 from modules.foundation.path_safety import has_reparse_component, path_lock
-from typing import Any, Callable
 
 FEATURE_ID = "LOKY-039"
 _MAX_DECISIONS = 500
