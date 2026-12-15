@@ -1210,6 +1210,8 @@ QPushButton#studyActionButton, QPushButton#tutorStart,
 QPushButton#tutorAnswer, QPushButton#tutorHint,
 QPushButton#tutorReveal, QPushButton#studyCenterNext,
 QPushButton#personalSystemsAction,
+QPushButton#semanticMemoryRefresh, QPushButton#semanticMemoryDelete,
+QPushButton#semanticMemoryExport,
 QPushButton#archivePickButton, QPushButton#archiveIndexButton,
 QPushButton#archiveSearchButton, QPushButton#archiveRefreshButton,
 QPushButton#archiveUpdateTagsButton, QPushButton#archiveViewContentButton,
@@ -1225,6 +1227,8 @@ QPushButton#studyActionButton:hover, QPushButton#tutorStart:hover,
 QPushButton#tutorAnswer:hover, QPushButton#tutorHint:hover,
 QPushButton#tutorReveal:hover, QPushButton#studyCenterNext:hover,
 QPushButton#personalSystemsAction:hover,
+QPushButton#semanticMemoryRefresh:hover, QPushButton#semanticMemoryDelete:hover,
+QPushButton#semanticMemoryExport:hover,
 QPushButton#archivePickButton:hover, QPushButton#archiveIndexButton:hover,
 QPushButton#archiveSearchButton:hover, QPushButton#archiveRefreshButton:hover,
 QPushButton#archiveUpdateTagsButton:hover, QPushButton#archiveViewContentButton:hover,
@@ -1244,6 +1248,17 @@ QPushButton#tutorStart, QPushButton#tutorAnswer {{
 QPushButton#studyCenterNext:hover, QPushButton#archiveIndexButton:hover,
 QPushButton#tutorStart:hover, QPushButton#tutorAnswer:hover {{
     color: {t['on_accent']}; background: {t['accent_strong']};
+}}
+
+QDialog#studyCenterDialog QTabBar::tab,
+QDialog#personalSystemsCenterDialog QTabBar::tab,
+QDialog#archiveCenterDialog QTabBar::tab {{
+    padding: 9px 15px; margin: 3px 2px;
+}}
+QLabel#semanticMemoryNote, QLabel#semanticMemoryFeedback {{
+    color: {t['text_secondary']}; background: {t['surface_alt']};
+    border: 1px solid {t['border']}; border-radius: 11px;
+    padding: 8px 11px;
 }}
 QPushButton#tutorHint, QPushButton#tutorReveal {{
     color: {t['warn']}; background: {t['warn_dim']};
