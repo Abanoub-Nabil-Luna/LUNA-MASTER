@@ -85,5 +85,6 @@ def test_load_json_does_not_rename_file_on_permission_error(tmp_path, monkeypatc
     monkeypatch.setattr(Path, "open", denied_open)
     assert load_json(target, {"default": True}) == {"default": True}
     assert target.exists()
-    assert json.loads(target.read_text(encoding="utf-8")) == {"keep": True}
+    with original_open(target, "r", encoding="utf-8") as stream:
+        assert json.load(stream) == {"keep": True}
     assert not list(tmp_path.glob("memory.json.corrupt-*"))
