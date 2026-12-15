@@ -21,12 +21,14 @@ from pathlib import Path
 from typing import Any
 
 from modules.foundation.path_safety import has_reparse_component, path_lock
+from modules.foundation.outbound_guard import find_outbound_secrets
 from urllib.parse import parse_qs, urlparse
 
 _DPAPI_MAGIC = b"VEIO-DPAPI-1:"
 _PLAIN_MAGIC = b"VEIO-PLAIN-1:"
 _DPAPI_ENTROPY = b"VEIO.MCP.OAUTH.v1"
 _MAX_STORE_BYTES = 1024 * 1024
+_MAX_TOOL_ARGUMENT_BYTES = 128 * 1024
 _DEFAULT_CALLBACK_PORT = 8765
 
 
@@ -486,18 +488,23 @@ class OAuthMCPClient:
         except Exception:
             return
 
-    def _run_audited_operation(self, operation: str, callback):
+    def _run_audited_operation(
+        self, operation: str, callback, *, audit_operation: str | None = None
+    ):
+        # Keep payload digests in authorization descriptions, but keep the
+        # usage log at tool-name granularity (never arguments or result bodies).
+        audit_name = audit_operation or operation
         try:
             self._require_approval(operation)
         except Exception as exc:
-            self._record_usage(operation, "denied", exc)
+            self._record_usage(audit_name, "denied", exc)
             raise
         try:
             result = callback()
         except Exception as exc:
-            self._record_usage(operation, "error", exc)
+            self._record_usage(audit_name, "error", exc)
             raise
-        self._record_usage(operation, "granted")
+        self._record_usage(audit_name, "granted")
         return result
 
     async def _prepare_provider(self):
@@ -645,17 +652,62 @@ class OAuthMCPClient:
         tool_name = str(name or "").strip()
         if not tool_name or len(tool_name) > 256 or any(ord(ch) < 32 for ch in tool_name):
             raise OAuthMCPError("اسم أداة MCP غير صالح.")
+        if arguments is not None and not isinstance(arguments, dict):
+            error = OAuthMCPError("معاملات أداة OAuth MCP يجب أن تكون كائن JSON.")
+            self._record_usage("tools/call:" + tool_name, "denied", error)
+            raise error
+
+        payload = arguments if arguments is not None else {}
+        findings = find_outbound_secrets(payload)
+        if findings:
+            error = OAuthMCPError(
+                "تم حظر معاملات أداة OAuth MCP لاحتوائها على بيانات اعتماد: "
+                + ", ".join(findings)
+            )
+            self._record_usage("tools/call:" + tool_name, "denied", error)
+            raise error
+        try:
+            encoded_arguments = json.dumps(
+                payload,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            ).encode("utf-8")
+        except (TypeError, ValueError, UnicodeError, RecursionError, OverflowError):
+            error = OAuthMCPError(
+                "معاملات أداة OAuth MCP يجب أن تكون JSON صالحًا محدودًا."
+            )
+            self._record_usage("tools/call:" + tool_name, "denied", error)
+            raise error from None
+        if len(encoded_arguments) > _MAX_TOOL_ARGUMENT_BYTES:
+            error = OAuthMCPError(
+                "معاملات أداة OAuth MCP تجاوزت حد 128 KiB."
+            )
+            self._record_usage("tools/call:" + tool_name, "denied", error)
+            raise error
+        canonical_arguments = json.loads(encoded_arguments.decode("utf-8"))
+        payload_digest = hashlib.sha256(encoded_arguments).hexdigest()
+        authorization_operation = (
+            f"tools/call:{tool_name}:arguments_sha256={payload_digest}"
+        )
 
         def operation():
             try:
-                return self._run_sync(lambda: self._perform("tools/call", tool_name, arguments))
+                return self._run_sync(
+                    lambda: self._perform("tools/call", tool_name, canonical_arguments)
+                )
             except OAuthMCPError:
                 raise
             except Exception as exc:
                 raise OAuthMCPError(
                     f"تعذر تنفيذ أداة MCP بعد تسجيل الدخول ({type(exc).__name__})."
                 ) from None
-        return self._run_audited_operation("tools/call:" + tool_name, operation)
+        return self._run_audited_operation(
+            authorization_operation,
+            operation,
+            audit_operation="tools/call:" + tool_name,
+        )
 
     def has_saved_session(self) -> bool:
         return self.storage.has_saved_session()
