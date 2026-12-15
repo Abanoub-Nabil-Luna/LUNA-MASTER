@@ -31,6 +31,12 @@ def _isolated_runtime_state():
     systems_registry.clear_runtime()
 
 
+@pytest.fixture
+def root(tmp_path):
+    """جذر مشروع مؤقت: اللوحة وسجل الأخطاء يكتبان تحته فقط."""
+    return tmp_path
+
+
 def _dashboard(root, **kwargs):
     return SelfAwarenessDashboard(root, system_registry=systems_registry, **kwargs)
 

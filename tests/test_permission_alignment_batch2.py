@@ -313,6 +313,7 @@ def test_execution_gate_requires_boolean_emergency_stop_and_denies_when_set():
 
 
 def test_execution_gate_rejects_malformed_permission_description_and_origin():
+    from modules.foundation.permissions import PermissionDenied
     from modules.integration.gates import ExecutionGate
 
     gate = ExecutionGate()

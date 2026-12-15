@@ -51,7 +51,7 @@ def test_memory_panel_receives_actual_retrieved_context_not_an_empty_placeholder
 
 
 def test_team_panel_refreshes_from_runtime_status_while_running():
-    assert "def _refresh_team_runtime_panel(team_id: str)" in MAIN_SOURCE
+    assert "def _refresh_team_runtime_panel(team_id: str" in MAIN_SOURCE
     assert "TEAM_RUNTIME.status(str(team_id))" in MAIN_SOURCE
     assert "QTimer.singleShot(" in MAIN_SOURCE
     assert "poll_attempt < 180" in MAIN_SOURCE

@@ -8,6 +8,8 @@
   **تسمية AI لخطر لا تصدر إذنًا**.
 - أصل المستخدم المباشر (origin='user'): يتبع السياسة الموثقة — المستويات المنخفضة
   مسموحة افتراضيًا، والمستويات التي تحتاج موافقة تبقى تحتاج موافقة مركزية.
+- أصل المستخدم عن بُعد (origin='remote_user'): أوامر الجهاز المقترن عبر PcRemote —
+  قرارها من موافقة البوابة المركزية نفسها؛ التسمية توثيق لأصل الأمر لا إذنًا بذاته.
 - إيقاف الطوارئ يمنع كل شيء فورًا.
 """
 from __future__ import annotations
@@ -46,7 +48,7 @@ class ExecutionGate:
                 return False
             if not isinstance(description, str):
                 return False
-            if type(origin) is not str or origin not in ("agent", "user"):
+            if type(origin) is not str or origin not in ("agent", "user", "remote_user"):
                 return False
             with self._state_lock:
                 if self._emergency_stopped:

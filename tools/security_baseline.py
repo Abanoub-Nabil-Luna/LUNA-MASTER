@@ -24,7 +24,7 @@ _SECRET_PATTERNS = {
     "slack_token": r"\bxox[abpr]-[A-Za-z0-9-]{16,}\b",
     "private_key_block": r"-----BEGIN (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----",
     "bearer_literal": r"\bBearer\s+[A-Za-z0-9._-]{24,}\b",
-    "assigned_secret": r"(?i)\b(?:api[_-]?key|secret|passwd|password)\b\s*[:=]\s*['\"][^'\"]{16,}['\"]",
+    "assigned_secret": r"(?i)\b(?:api[_-]?key|secret|passwd|password)\b\s*[:=]\s*['\"][^'\"\n]{16,}['\"]",
 }
 
 # ملفات خط الأساس والمستندات التي تحمل أنماطًا توضيحية معروفة، والمصادر المستوردة.

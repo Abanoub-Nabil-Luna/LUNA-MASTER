@@ -8,7 +8,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "modules" / "core"))
-sys.path.insert(0, str(ROOT / "modules" / "core" / "features"))
 sys.path.insert(0, str(ROOT / "modules" / "ui"))
 
 from veio_project_workspace import ProjectWorkspaceStore  # noqa: E402

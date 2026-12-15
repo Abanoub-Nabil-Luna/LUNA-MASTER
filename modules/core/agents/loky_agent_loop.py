@@ -23,7 +23,7 @@ import re
 import secrets
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Callable
 
@@ -340,8 +340,27 @@ class ToolAgent:
         self.llm, self.confirm, self.progress, self.should_stop = llm, confirm, progress, should_stop
         self.grant_permission = grant_permission
         # Keep legacy duplicate-name behavior (last definition wins) while routing
-        # every tool through a shared schema and scope registry.
-        legacy_tools = {t.name: t for t in tools}
+        # every tool through a shared schema and scope registry. Names beyond the
+        # registry's 128-char bound are registered under a deterministic capped
+        # alias; the original name stays on the legacy tool and in the dispatch map.
+        legacy_tools: dict[str, Tool] = {}
+        self._registry_name_by_original: dict[str, str] = {}
+        self._original_name_by_registry: dict[str, str] = {}
+        for tool in tools:
+            original = str(tool.name)
+            key = original
+            if not key or len(key) > 128 or any(ord(c) < 32 for c in key):
+                digest = hashlib.sha256(original.encode("utf-8")).hexdigest()[:10]
+                key = (re.sub(r"[\x00-\x1f\s]", "_", original)[:117].strip("_") or "veio_tool") + "_" + digest
+                suffix = 1
+                while key in legacy_tools:
+                    key = f"{key}_{suffix}"
+                    suffix += 1
+                # السجل يشتق الاسم من الكائن — نسخة معاد تسميتها تحت الاسم المقصوص.
+                tool = replace(tool, name=key)
+            legacy_tools[key] = tool
+            self._registry_name_by_original[original] = key
+            self._original_name_by_registry[key] = original
         self.tool_registry = ToolRegistry.from_legacy(legacy_tools.values())
         self.tool_scope = ToolRegistry.ROOT
         self.tools = self.tool_registry.as_legacy_map(self.tool_scope)
@@ -372,7 +391,7 @@ class ToolAgent:
         used: set[str] = set()
         result: list[dict[str, Any]] = []
         for definition in self.tool_registry.get_all(self.tool_scope):
-            original = str(definition.name)
+            original = str(self._original_name_by_registry.get(definition.name) or definition.name)
             alias = re.sub(r"[^A-Za-z0-9_-]", "_", original).strip("_") or "veio_tool"
             alias = alias[:64]
             if alias in used:
@@ -535,6 +554,8 @@ class ToolAgent:
                           f"المدخلات: {shown}\n\nتسمح؟")
         return (True, "") if ok else (False, "the user denied this action")
     def _call_tool(self, name: str, args: Any) -> tuple[str, bool]:
+        # أسماء أطول من حد السجل تُستدعى بالاسم الأصلي من الخريطة.
+        name = self._registry_name_by_original.get(name, name)
         tool = self.tools.get(name)
         if tool is None:
             return f"ERROR: unknown tool '{name}'. Available: {', '.join(self.tools)}", False

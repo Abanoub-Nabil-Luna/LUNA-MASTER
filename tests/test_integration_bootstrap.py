@@ -324,7 +324,7 @@ class TestSecurityScenarios:
 
     def test_gate_exception_fail_closed(self):
         """أي استثناء أثناء التحقق = رفض (لا صمت أمني)."""
-        class ExplodingManager:
+        class ExplodingManager(PermissionManager):
             def is_allowed(self, permission, description=None):
                 raise RuntimeError('storage failure')
 

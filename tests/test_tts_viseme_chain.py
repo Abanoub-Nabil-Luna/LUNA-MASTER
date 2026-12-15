@@ -16,10 +16,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "modules" / "core"))
-sys.path.insert(0, str(ROOT / "modules" / "core" / "ui_support"))
 
 import loky_speech as speech  # noqa: E402
-import lipsync_chain_verification as chain  # noqa: E402
+from ui_support import lipsync_chain_verification as chain  # noqa: E402
 from luna_avatar_behavior import (  # noqa: E402
     LunaAvatarBehaviorEngine,
     build_approximate_viseme_timeline,

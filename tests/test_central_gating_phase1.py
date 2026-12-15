@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import logging
+import time
 import os
 
 import pytest
@@ -120,10 +121,12 @@ class TestD01InputActionsCentralGating:
         assert 'DENIED by central permissions' in out and driver.calls == []
 
     def test_input_denied_when_approval_expired(self, monkeypatch):
-        from datetime import datetime, timedelta, timezone
+        import time as _time
         gate = _configured_gate()
-        approval = gate.permissions.approvals.grant('computer_input', 'x', scope='session')
-        approval.expires_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        # grant() يرجع نسخة معزولة (تحصين ضد التلاعب) — الانتهاء الحقيقي عبر TTL.
+        gate.permissions.approvals.grant(
+            'computer_input', 'x', scope='session', ttl_seconds=0.05)
+        _time.sleep(0.1)
         agent, driver = _agent_with_driver(monkeypatch)
         out = agent._execute({'action': 'key', 'keys': 'ctrl+s'})
         assert 'DENIED by central permissions' in out and driver.calls == []
@@ -385,8 +388,8 @@ class TestD04AndFailClosed:
 
     def test_broken_permission_manager_fails_closed(self):
         """خلل داخل مدير الصلاحيات = رفض، لا تنفيذ حساس بلا حماية."""
-        class _Broken:
-            def is_allowed(self, permission):
+        class _Broken(PermissionManager):
+            def is_allowed(self, permission, description=None):
                 raise RuntimeError('boom')
 
         gate = ExecutionGate(_Broken())

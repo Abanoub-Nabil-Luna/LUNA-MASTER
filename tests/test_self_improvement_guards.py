@@ -13,7 +13,18 @@ def _stub_gui_deps():
     except ImportError:
         qt = types.ModuleType("PySide6")
         core = types.ModuleType("PySide6.QtCore")
-        core.QThread = type("QThread", (), {"__init__": lambda self, *a, **k: None})
+
+        class QThread:
+            def __init__(self, *a, **k):
+                self._interrupted = False
+
+            def isInterruptionRequested(self):
+                return self._interrupted
+
+            def requestInterruption(self):
+                self._interrupted = True
+
+        core.QThread = QThread
         core.Signal = lambda *a, **k: None
         qt.QtCore = core
         sys.modules.update({"PySide6": qt, "PySide6.QtCore": core})

@@ -57,7 +57,11 @@ def test_ai_worker_streams_visible_deltas_to_non_persistent_preview():
 
 
 def test_projects_selector_is_bound_to_the_active_conversation():
-    assert 'activeProjectCombo' in SOURCE
+    # ويدجت القائمة تعيش في projects_page (دفعة استخراج الواجهة) باسم كائن موثق،
+    # وmain.py يربطها عبر project_combo.
+    PROJECTS_PAGE = Path(__file__).resolve().parents[1] / 'modules' / 'ui' / 'projects_page.py'
+    assert 'activeProjectCombo' in PROJECTS_PAGE.read_text(encoding='utf-8')
+    assert '_projects_panel.project_combo' in SOURCE
     assert '_select_active_project' in SOURCE
     assert '_refresh_projects_sidebar()' in SOURCE
     assert 'session.get("project_id", "")' in SOURCE
@@ -74,7 +78,8 @@ def test_project_prompt_context_waits_until_chat_history_is_loaded():
 def test_deleting_and_forking_project_chats_keep_project_index_consistent():
     assert 'PROJECT_WORKSPACES.remove_conversation(project_id' in SOURCE
     assert 'PROJECT_WORKSPACES.add_conversation(_source_project_id' in SOURCE
-    assert '_fork["project_id"] = ""' in SOURCE
+    # تفريغ project_id للفرع انتقل إلى chat_runtime (المالك الفعلي للحالة).
+    assert "fork['project_id'] = ''" in MODULE.read_text(encoding='utf-8')
     assert 'project_chat_unlink_error' in SOURCE
 def test_deleting_a_chat_handles_an_already_removed_project_safely():
     assert "project_still_exists = False" in SOURCE

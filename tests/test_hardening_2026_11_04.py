@@ -70,8 +70,12 @@ def test_corrupt_json_is_preserved_not_overwritten(tmp_path):
     source = (Path(__file__).resolve().parents[1] / "modules" / "services" / "json_store.py").read_text(encoding="utf-8")
     assert ".corrupt-" in source and "except FileNotFoundError" in source
     start = source.index("def load_json")
-    end = source.index("JSON_SAVE_LOCK", start)
-    ns = {"json": json, "Path": Path, "datetime": __import__("datetime").datetime}
+    end = source.index("\ndef save_json", start)
+    import threading
+    import time as _time
+    ns = {"json": json, "Path": Path, "datetime": __import__("datetime").datetime,
+          "JSON_SAVE_LOCK": threading.RLock(), "time": _time,
+          "_reject_linked_path": lambda p: None}
     exec(source[start:end], ns)
     bad = tmp_path / "memory.json"
     bad.write_text("{broken", encoding="utf-8")

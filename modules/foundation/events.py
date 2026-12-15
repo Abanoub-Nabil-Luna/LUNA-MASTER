@@ -63,6 +63,12 @@ _FIELD_TYPE_RULES: dict = {
     'task.progress': {'progress': (int, float)},
 }
 
+# حقول اختيارية موثقة لكل حدث: مسموح ذكرها أو إسقاطها، وكل ما عداها (مع
+# EVENT_SCHEMAS) يظل مرفوضًا في الوضع الصارم.
+_EVENT_OPTIONAL_FIELDS: dict = {
+    'task.failed': {'details'},
+}
+
 # سياسة صارمة: أي حقل غير معروف في الحمولة يُرفض — الأحداث وثائق لا حقيبة قمامة.
 _STRICT_UNKNOWN_FIELDS = True
 _MAX_SUBSCRIBER_ERRORS = 200
@@ -76,6 +82,18 @@ def _safe_subscriber_error(value: object) -> str:
         return scrub_text(str(value), max_chars=_MAX_SUBSCRIBER_ERROR_CHARS)
     except Exception:
         return "[REDACTION_UNAVAILABLE]"
+
+
+def _redacted_exception(exc: Exception) -> Exception:
+    """نسخة من الاستثناء رسالتها منظفة من الأسرار — نفس النوع إن أمكن."""
+    try:
+        safe_message = scrub_text(str(exc), max_chars=_MAX_SUBSCRIBER_ERROR_CHARS)
+        return type(exc)(safe_message)
+    except Exception:
+        try:
+            return RuntimeError(_safe_subscriber_error(exc))
+        except Exception:
+            return RuntimeError("[REDACTION_UNAVAILABLE]")
 
 
 class EventError(ValueError):
@@ -105,11 +123,12 @@ class EventBus:
     @staticmethod
     def _validate_payload(name: str, payload: dict) -> None:
         """تحقق كامل: الحقول الإلزامية + أنواعها + رفض الحقول غير المعروفة."""
-        required = EVENT_SCHEMAS[name]
+        required = EVENT_SCHEMAS[name] - _EVENT_OPTIONAL_FIELDS.get(name, set())
         missing = required - set(payload)
         if missing:
             raise EventError(f'{name}: missing required fields: {sorted(missing)}')
-        unknown = set(payload) - required
+        allowed = EVENT_SCHEMAS[name] | _EVENT_OPTIONAL_FIELDS.get(name, set())
+        unknown = set(payload) - allowed
         if _STRICT_UNKNOWN_FIELDS and unknown:
             raise EventError(f'{name}: unknown fields rejected: {sorted(unknown)}')
         # قواعد الأنواع لكل حدث: {اسم الحدث: {اسم الحقل: الأنواع المقبولة}}
@@ -200,7 +219,17 @@ class EventBus:
                     del self.subscriber_errors[:-_MAX_SUBSCRIBER_ERRORS]
                 if self._on_subscriber_error is not None:
                     try:
-                        self._on_subscriber_error(event.name, delivered, exc)
+                        # نسخة معزولة: تعديل المشترك لا يُلوّث ما يراه خطاف الخطأ،
+                        # ورسالة الاستثناء تُنظَّف من الأسرار قبل التسليم.
+                        isolated = Event(
+                            name=event.name,
+                            payload=copy.deepcopy(event.payload),
+                            source=event.source,
+                            timestamp=event.timestamp,
+                            cancelled=event.cancelled,
+                        )
+                        self._on_subscriber_error(
+                            event.name, isolated, _redacted_exception(exc))
                     except Exception:
                         pass
         return Event(

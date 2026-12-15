@@ -106,12 +106,21 @@ def validate_config(schema: dict, config: dict | None) -> tuple[dict, list[str]]
             errors.append(f"{key}: schema required must be bool")
             continue
 
+        # مخطط غير صالح يُرفض حتى بلا قيمة حاضرة — لا صمت على نوع غير معروف.
+        type_name = rule.get("type", "str")
+        if type_name not in _TYPES:
+            errors.append(f"{key}: unknown schema type {type_name!r}")
+            continue
+
         present = key in config and config[key] is not None
         if not present:
             if required:
                 errors.append(f"{key}: required")
                 continue
             if "default" not in rule:
+                continue
+            if rule["default"] is None:
+                clean[key] = None
                 continue
             value, value_errors = _validate_value(key, rule["default"], rule)
             if value_errors:
@@ -166,6 +175,7 @@ def load_validated_config(path: str | Path, schema: dict) -> tuple[dict, list[st
         parsed = json.loads(raw)
         if not isinstance(parsed, dict):
             empty, errors = validate_config(schema, {})
+            errors.append("config: expected dict")
             errors.append("file error: JSON root must be an object")
             return empty, errors
     except (OSError, UnicodeError, ValueError, TypeError) as exc:

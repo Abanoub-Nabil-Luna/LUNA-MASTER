@@ -72,6 +72,8 @@ FEATURES_MODULES = (
     'veio_artifact_workspace', 'loky_decision_simulator',
     'veio_avatar_bridge', 'veio_control_lock', 'veio_conversation_intelligence',
     'veio_model_capabilities', 'veio_project_activation', 'veio_team_planner',
+    'loky_creative_intelligence', 'loky_finance_vault', 'loky_life_os',
+    'loky_personal_coach', 'loky_time_intelligence',
 )
 
 # NOTE: the physical package is core_foundation/ (not foundation/) on purpose:
@@ -100,7 +102,7 @@ FOUNDATION_MODULES = (
 )
 
 INTEGRATIONS_MODULES = (
-    'loky_extensions', 'loky_file_relations', 'loky_link',
+    'app_credentials', 'loky_extensions', 'loky_file_relations', 'loky_link',
     'loky_office_com', 'loky_office_package', 'loky_plugin_runtime',
     'loky_plugin_signatures', 'luna_data_analysis', 'luna_docling',
     'luna_duckdb_analysis', 'luna_file_search', 'luna_google_calendar',
@@ -305,9 +307,15 @@ def test_domain_shims_reexport_impl_with_identity():
                 impl = __import__(f'{domain}.{name}', fromlist=['x'])
             except ImportError as error:
                 missing = getattr(error, 'name', '') or ''
+                message = str(error)
                 if missing.split('.')[0] in ENV_UNAVAILABLE_DEPS or any(
-                        dep in str(error) for dep in ENV_UNAVAILABLE_DEPS):
+                        dep in message for dep in ENV_UNAVAILABLE_DEPS):
                     env_skipped.append(f'{domain}/{name}: {missing or "ImportError"}')
+                    continue
+                if 'cannot open shared object file' in message:
+                    # مكتبة نظام رسومية ناقصة (libglib/libGL) — نفس التخطي البيئي
+                    # المتّبع لوحدات PySide6 في هذه البيئة؛ الفحص الكامل على Windows.
+                    env_skipped.append(f'{domain}/{name}: {message.strip()[:60]}')
                     continue
                 raise
             public = [n for n in dir(impl) if not n.startswith('_')]
@@ -316,7 +324,9 @@ def test_domain_shims_reexport_impl_with_identity():
                 assert getattr(flat, attr) is getattr(impl, attr), \
                     f'{domain}.{name}.{attr} identity differs between flat shim and impl'
     assert all(
-        s.split(': ')[-1].split('.')[0] in ENV_UNAVAILABLE_DEPS for s in env_skipped
+        s.split(': ')[-1].split('.')[0] in ENV_UNAVAILABLE_DEPS
+        or 'cannot open shared object file' in s
+        for s in env_skipped
     ), env_skipped
 
 

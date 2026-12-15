@@ -28,14 +28,6 @@ def test_group_four_local_tools_and_feature_gates(tmp_path):
 
 
 def test_command_center_tools_route_through_unified_registry_and_gate(tmp_path):
-    import sys
-    sys.path.insert(0, str(tmp_path.parent.parent if False else tmp_path))
-    from pathlib import Path as _P
-    repo_root = _P(__file__).resolve().parents[1]
-    for p in (str(repo_root / 'modules' / 'core' / 'core_foundation'),
-              str(repo_root / 'modules' / 'core' / 'features')):
-        if p not in __import__('sys').path:
-            __import__('sys').path.insert(0, p)
     from veio_tool_registry import ToolRegistry, ToolDefinition
     from loky_group4 import GroupFourServices
 
