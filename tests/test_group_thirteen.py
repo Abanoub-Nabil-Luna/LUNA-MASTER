@@ -126,6 +126,21 @@ def test_archive_extracted_text_is_searchable_through_group_service(tmp_path):
     service.close()
 
 
+
+
+def test_group_service_exposes_indexed_content_preview_through_feature_gate(tmp_path):
+    service = make_service(tmp_path)
+    source = tmp_path / "documents" / "preview.txt"
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text("original local file", encoding="utf-8")
+    service.archive_file(source)
+    service.index_archive_content(source, "النص المحلي الذي وافق المستخدم على فهرسته")
+
+    assert service.get_archive_content(source) == "النص المحلي الذي وافق المستخدم على فهرسته"
+    service.set_group_enabled(False)
+    with pytest.raises(RuntimeError):
+        service.get_archive_content(source)
+
 def test_archive_search_tag_update_and_record_removal_keep_source_file(tmp_path):
     service = make_service(tmp_path)
     source = tmp_path / 'documents' / 'budget-report.txt'
