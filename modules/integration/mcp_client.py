@@ -86,12 +86,13 @@ class McpUsageLog:
         limit = max(1, min(1000, int(limit)))
         server = (str(server).strip() if server else '') or None
         tool = (str(tool).strip() if tool else '') or None
-        try:
-            if has_reparse_component(self.path):
+        with self._lock:
+            try:
+                if has_reparse_component(self.path):
+                    return []
+                lines = self.path.read_text(encoding='utf-8', errors='replace').splitlines()
+            except OSError:
                 return []
-            lines = self.path.read_text(encoding='utf-8', errors='replace').splitlines()
-        except OSError:
-            return []
         rows: list[dict] = []
         for line in reversed(lines):
             if len(rows) >= limit:
