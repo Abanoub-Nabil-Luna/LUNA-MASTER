@@ -14,10 +14,17 @@
 | الملف | عدد | القارئ الفعلي بالكود | دوره |
 |---|---:|---|---|
 | `LOKY_ARCHITECTURE_MANIFEST_AR.json` | 160 ميزة | `modules/core/lok_feature_catalog.py` + تحقق حزمة CI | الرؤية المعمارية (11 نظامًا + 15 مجموعة) |
-| `CAPABILITY_STATUS_AR.json` | 77 قدرة | `tools/build_feature_matrix.py` | حالات التنفيذ (65 ready / 7 partial / 5 needs_setup) |
+| `CAPABILITY_STATUS_AR.json` | 77 قدرة | `tools/build_feature_matrix.py` | حالات التنفيذ (75 ready / 2 needs_setup) |
 | `LOKY_V5_CAPABILITIES_100.json` | 100 قدرة | `modules/core/loky_v5_capabilities.py` | كتالوج تشغيلي يقرأه محرك V5 وقت التشغيل |
 | `LOKY_SYSTEMS_60_CATALOG_AR.json` | 60 نظامًا | `tools/sync_systems_states.py` | السجل الوصفي للأنظمة |
-| `LOKY_SYSTEMS_60_AUDIT_AR.json` | 60 نظامًا | `tools/sync_systems_states.py` | التدقيق بالأدلة (code_files/test_files) |
+| `LOKY_SYSTEMS_60_AUDIT_AR.json` | 60 نظامًا | `tools/sync_systems_states.py` | التدقيق بالأدلة (code_files/test_files) — الحالية: 30 مدموجًا / 23 جزئيًا / 3 تحتاج اختبار جهاز / 3 مواصفة فقط / 1 يحتاج إعدادًا، و7 موصولة تشغيليًا |
+
+## 2.ب كتالوجات مكتملة لاحقًا بقرار موثق وبقارئ فعلي
+
+| الملف | القارئ الفعلي بالكود | دوره |
+|---|---|---|
+| `LOKY_SECURITY_BASELINE.json` | `tools/security_baseline.py` + `tests/test_security_baseline.py` | خط أساس أمني معروف (83 إشارة)؛ الفحص يفشل فقط على إشارة جديدة غير معروفة |
+| `MODEL_PRICES_AR.json` | `modules/core/providers/lok_model_router.py` | أسعار مرجعية لتقدير تكلفة نداءات المزود؛ قالب أسعار أولي يُحدَّث بأسعار مؤكدة من مصادر رسمية |
 
 ## 3. مراجع تاريخية (بلا قراء كود — تُقرأ ولا تُحدَّث)
 
