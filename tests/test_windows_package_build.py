@@ -51,6 +51,10 @@ def test_local_build_uses_the_shared_dynamic_package_verifier():
     assert 'Get-ChildItem -LiteralPath $SourceSkillsRoot -Directory' in verifier
     assert 'Test-Path -LiteralPath (Join-Path $_.FullName "SKILL.md")' in verifier
     assert '$SourceSkillFolders.Count' in verifier
+    assert 'Get-ChildItem -LiteralPath $folder.FullName -Recurse -File -Force' in verifier
+    assert 'Bundled skill file content mismatch:' in verifier
+    assert 'Third-party license notice content mismatch:' in verifier
+    assert 'Get-FileHash -LiteralPath $sourceFile.FullName -Algorithm SHA256' in verifier
     assert 'skills/safe-project-audit/SKILL.md' not in script
 
 
