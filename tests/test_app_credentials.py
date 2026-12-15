@@ -2,13 +2,12 @@
 """Tests for the DPAPI-backed app credential store (with injected test protector)."""
 from __future__ import annotations
 
-import json
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-import sys
 sys.path.insert(0, str(ROOT / "modules" / "core" / "integrations"))
 
 from app_credentials import AppCredentialError, AppCredentialStore  # noqa: E402
@@ -26,19 +25,19 @@ def _store(tmp_path, env=None):
 def test_store_encrypts_and_restores_secrets_without_exposing_values(tmp_path):
     env = {}
     store = _store(tmp_path, env)
-    store.set_secret("OPENAI_API_KEY", "sk-very-secret-value")
+    store.set_secret("OPENAI_API_KEY", "unit-test-openai-key-value")
     store.set_secret("VEIO_LINEAR_CLIENT_SECRET", "linear-secret")
 
-    assert env["OPENAI_API_KEY"] == "sk-very-secret-value"
+    assert env["OPENAI_API_KEY"] == "unit-test-openai-key-value"
     assert store.list_names() == ("OPENAI_API_KEY", "VEIO_LINEAR_CLIENT_SECRET")
     assert store.has_secret("OPENAI_API_KEY") is True
-    assert b"sk-very-secret-value" not in store.path.read_bytes()
+    assert b"unit-test-openai-key-value" not in store.path.read_bytes()
     assert b"linear-secret" not in store.path.read_bytes()
 
     restored = {}
     assert store.load_into(restored) == ("OPENAI_API_KEY", "VEIO_LINEAR_CLIENT_SECRET")
     assert restored == {
-        "OPENAI_API_KEY": "sk-very-secret-value",
+        "OPENAI_API_KEY": "unit-test-openai-key-value",
         "VEIO_LINEAR_CLIENT_SECRET": "linear-secret",
     }
 
@@ -106,8 +105,8 @@ def test_store_refuses_symlinked_credential_file(tmp_path):
 
 def test_store_does_not_write_plaintext_on_non_windows_without_test_protector(tmp_path, monkeypatch):
     import app_credentials
-    monkeypatch.setattr(app_credentials.os, "name", "posix")
     store = AppCredentialStore(tmp_path / "no-fallback", env={})
+    monkeypatch.setattr(app_credentials.os, "name", "posix")
     with pytest.raises(AppCredentialError, match="DPAPI"):
         store.set_secret("OPENAI_API_KEY", "secret")
     assert not store.path.exists()
