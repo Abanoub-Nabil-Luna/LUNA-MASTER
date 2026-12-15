@@ -54,13 +54,28 @@ class GroupThirteenServices:
         self.data = {}
         self._load_defaults()
         self._save()
-        self._archive = ArchiveIndex(self.data_dir / 'archive_index.sqlite3')
+        self.archive_database_path = self.data_dir / 'archive_index.sqlite3'
+        self._archive = ArchiveIndex(self.archive_database_path)
+        self.archive_migration_error = ''
+        legacy_archive_path = self.root / 'lok_data' / 'archive' / 'archive.sqlite3'
+        if legacy_archive_path.is_file():
+            try:
+                migration = self._archive.merge_from_database(legacy_archive_path)
+                if migration.get('status') not in ('merged', 'already_imported'):
+                    self.archive_migration_error = str(migration.get('status', 'unknown'))
+            except Exception as error:
+                self.archive_migration_error = type(error).__name__
         self._rights = SourceRightsManager()
         self._ledger = EvidenceLedger()
         self._autonomy = GradualAutonomy()
         self._reasoner = ExperienceReasoner()
         self._benchmark = CapabilityBenchmark()
         self._closed = False
+
+    @property
+    def archive_index(self) -> ArchiveIndex:
+        """Return the canonical shared archive index (service methods remain preferred)."""
+        return self._archive
 
     def close(self) -> None:
         """Release the SQLite archive connection exactly once."""
