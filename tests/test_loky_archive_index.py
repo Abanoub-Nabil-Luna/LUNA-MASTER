@@ -273,6 +273,8 @@ def test_archive_content_search_persists_and_cascades_with_archive_record(tmp_pa
     reopened = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
     assert len(reopened.list_items(query="جدار خلوي")) == 1
     assert reopened.stats()["content_indexed_files"] == 1
+    assert reopened.stats()["indexed_text_chars"] == len("الخلية النباتية تحتوي على جدار خلوي وبلاستيدات خضراء")
+    assert reopened.stats()["content_protection_available"] is True
     assert reopened.remove(source) is True
     assert reopened.get_indexed_content(source) is None
     assert reopened.list_items(query="بلاستيدات") == []
