@@ -253,6 +253,25 @@ APP_CATALOG: tuple[dict[str, Any], ...] = (
         "source": "https://docs.slack.dev/ai/slack-mcp-server/",
         "status": "needs_registration",
     },
+
+    {
+        "id": "notion",
+        "name": "Notion",
+        "letter": "N",
+        "category": "productivity",
+        "description": "اربط صفحات Notion وقواعد البيانات التي تختار مشاركتها مع VEIO.",
+        "kind": "oauth",
+        "mcp_name": "notion",
+        "endpoint": "https://mcp.notion.com/mcp",
+        "oauth_scope": "",
+        "client_id_env": "",
+        "client_secret_env": "",
+        "oauth_method": "none",
+        "access": "يمكن للخادم قراءة أو إنشاء أو تعديل محتوى Notion وفق الصفحات وقواعد البيانات التي تختار مشاركتها. عمليات الكتابة تظل خاضعة لموافقات VEIO.",
+        "requirements": "يدعم Notion OAuth 2.1 مع Dynamic Client Registration؛ سجّل الدخول ثم اختر المحتوى الذي تسمح بمشاركته.",
+        "source": "https://github.com/makenotion/notion-cookbook/blob/main/docs/mcp-client-integration.md",
+        "status": "ready",
+    },
     {
         "id": "github",
         "name": "GitHub",
@@ -327,9 +346,9 @@ MODEL_CATALOG: tuple[dict[str, Any], ...] = (
         "name": "Claude",
         "letter": "C",
         "provider": "anthropic",
-        "model": "claude-3-5-haiku-latest",
+        "model": "claude-opus-5-5",
         "key_env": "ANTHROPIC_API_KEY",
-        "description": "نماذج Anthropic عبر موصل Claude Messages الموجود في VEIO.",
+        "description": "Claude Opus 5.5 عبر موصل Messages الموجود في VEIO. يمكن تغيير الموديل لاحقًا إلى Sonnet 5.5 أو Haiku 5.5 بتعديل إعداد المزود.",
         "status": "ready",
         "source": "https://docs.anthropic.com/",
     },
@@ -840,8 +859,11 @@ def open_apps_center(
                 callback.setTextInteractionFlags(Qt.TextSelectableByMouse)
                 callback.setWordWrap(True)
                 layout.addWidget(callback)
-                if item["id"] == "google_gmail":
-                    shared = QLabel("تُستخدم بيانات Google OAuth نفسها لبقية بطاقات Gmail وDrive وCalendar وDocs وSheets وTasks.")
+                if item.get("client_id_env") == GOOGLE_CLIENT_ID_ENV:
+                    shared = QLabel(
+                        "تُستخدم بيانات Google OAuth نفسها لخدمات Gmail وDrive وCalendar وDocs وSheets وTasks وSlides وChat وPeople. "
+                        "تستخدم VEIO نقاط /mcp/v1self المحدودة حيث تتوفر؛ بعض الأدوات التي تحتاج موافقة إضافية لن تظهر لأن عميل MCP الحالي لا يعرض form elicitation."
+                    )
                     shared.setObjectName("appsHint")
                     shared.setWordWrap(True)
                     layout.addWidget(shared)
