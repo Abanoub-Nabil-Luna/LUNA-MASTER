@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 _TYPES = {
@@ -21,7 +22,11 @@ _TYPES = {
 
 def validate_config(schema: dict, config: dict | None) -> tuple:
     """يرجع (clean_config, errors) — لا يرفع استثناءات لأخطاء المستخدم."""
-    config = dict(config or {})
+    if config is None:
+        config = {}
+    elif not isinstance(config, dict):
+        return {}, [f'config: expected object, got {type(config).__name__}']
+
     clean: dict = {}
     errors: list = []
     for key, rule in (schema or {}).items():
@@ -34,8 +39,8 @@ def validate_config(schema: dict, config: dict | None) -> tuple:
                 clean[key] = rule['default']
             continue
         value = config[key]
-        if rule.get('type') == 'int' and isinstance(value, bool):
-            errors.append(f'{key}: expected int, got bool')
+        if rule.get('type') in ('int', 'float') and isinstance(value, bool):
+            errors.append(f'{key}: expected {rule.get("type")}, got bool')
             continue
         if not isinstance(value, expected):
             errors.append(f'{key}: expected {rule.get("type", "str")}, got {type(value).__name__}')
@@ -45,6 +50,9 @@ def validate_config(schema: dict, config: dict | None) -> tuple:
         choices = rule.get('choices')
         if choices and value not in choices:
             errors.append(f'{key}: {value!r} not in choices {list(choices)}')
+            continue
+        if isinstance(value, float) and not math.isfinite(value):
+            errors.append(f'{key}: expected a finite number')
             continue
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             if 'min' in rule and value < rule['min']:
@@ -71,5 +79,11 @@ def load_validated_config(path: str | Path, schema: dict) -> tuple:
         except (OSError, ValueError) as exc:
             empty, errors = validate_config(schema, {})
             errors.append(f'file error: {exc}')
+            return empty, errors
+        if not isinstance(config, dict):
+            empty, errors = validate_config(schema, {})
+            errors.append(
+                f'file error: expected JSON object, got {type(config).__name__}'
+            )
             return empty, errors
     return validate_config(schema, config)
