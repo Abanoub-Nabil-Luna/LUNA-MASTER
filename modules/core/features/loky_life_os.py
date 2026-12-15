@@ -10,12 +10,17 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import uuid
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
 FEATURE_ID = "LOKY-031"
+_MAX_GOALS = 500
+_MAX_ROUTINES = 500
+_MAX_CHECK_DAYS = 5000
+_MAX_STORE_BYTES = 2 * 1024 * 1024
 
 
 class LifeOSError(ValueError):
@@ -30,7 +35,9 @@ def _safe_text(value: str, limit: int = 200) -> str:
     text = " ".join(str(value or "").split())
     if not text:
         raise LifeOSError("النص مطلوب ولا يمكن أن يكون فارغًا")
-    return text[:limit]
+    if len(text) > limit:
+        raise LifeOSError(f"النص لا يتجاوز {limit} حرفًا")
+    return text
 
 
 def _parse_day(value: str | None) -> str | None:
@@ -55,6 +62,7 @@ class LifeOS:
         self._dir = Path(project_dir)
         self._dir.mkdir(parents=True, exist_ok=True)
         self._path = self._dir / "life_os.json"
+        self._lock = threading.RLock()
         self._memory = memory
         self._clock = clock or _today
         self._goals: list[dict[str, Any]] = []
@@ -63,29 +71,106 @@ class LifeOS:
         self._load()
 
     def _load(self) -> None:
+        if self._path.is_symlink():
+            raise LifeOSError("ملف حياة OS لا يجوز أن يكون رابطًا رمزيًا.")
         if not self._path.exists():
             return
+        if self._path.stat().st_size > _MAX_STORE_BYTES:
+            raise LifeOSError("ملف حياة OS تجاوز الحد الآمن.")
         try:
             loaded = json.loads(self._path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return  # ملف تالف: بداية نظيفة بصدق بدل الانهيار
+        except (OSError, UnicodeError, ValueError) as exc:
+            raise LifeOSError("ملف حياة OS تالف؛ لم يتم استبداله تلقائيًا.") from exc
         if not isinstance(loaded, dict):
-            return
-        self._goals = [g for g in loaded.get("goals", []) if isinstance(g, dict)]
-        self._routines = [r for r in loaded.get("routines", []) if isinstance(r, dict)]
-        checks = loaded.get("checks", {})
-        if isinstance(checks, dict):
-            self._checks = {
-                k: [rid for rid in v if isinstance(rid, str)]
-                for k, v in checks.items()
-                if isinstance(k, str) and isinstance(v, list)
-            }
+            raise LifeOSError("بنية ملف حياة OS غير صالحة.")
+        raw_goals = loaded.get("goals", [])
+        raw_routines = loaded.get("routines", [])
+        raw_checks = loaded.get("checks", {})
+        if (
+            not isinstance(raw_goals, list) or len(raw_goals) > _MAX_GOALS
+            or not isinstance(raw_routines, list) or len(raw_routines) > _MAX_ROUTINES
+            or not isinstance(raw_checks, dict) or len(raw_checks) > _MAX_CHECK_DAYS
+        ):
+            raise LifeOSError("بنية أو حجم بيانات حياة OS غير صالح.")
+        goals = []
+        goal_ids = set()
+        for goal in raw_goals:
+            if not isinstance(goal, dict):
+                raise LifeOSError("يحتوي سجل الأهداف على عنصر غير صالح.")
+            try:
+                item_id = str(goal["id"])
+                title = _safe_text(goal["title"])
+                priority = goal["priority"]
+                status = goal["status"]
+                created = _parse_day(goal["created_on"])
+                target = _parse_day(goal.get("target_date"))
+                done_on = _parse_day(goal.get("done_on"))
+                if not item_id or item_id in goal_ids or priority not in ("low", "normal", "high"):
+                    raise ValueError("invalid goal fields")
+                if status not in ("active", "done") or (status == "done") != (done_on is not None):
+                    raise ValueError("invalid goal state")
+                goal_ids.add(item_id)
+                goals.append({
+                    "id": item_id, "title": title, "target_date": target,
+                    "priority": priority, "status": status,
+                    "created_on": created, "done_on": done_on,
+                })
+            except Exception as exc:
+                raise LifeOSError("يحتوي ملف حياة OS على هدف غير صالح.") from exc
+        routines = []
+        routine_ids = set()
+        for routine in raw_routines:
+            if not isinstance(routine, dict):
+                raise LifeOSError("يحتوي سجل الروتين على عنصر غير صالح.")
+            try:
+                item_id = str(routine["id"])
+                title = _safe_text(routine["title"])
+                created = _parse_day(routine["created_on"])
+                if not item_id or item_id in routine_ids:
+                    raise ValueError("invalid routine id")
+                routine_ids.add(item_id)
+                routines.append({"id": item_id, "title": title, "created_on": created})
+            except Exception as exc:
+                raise LifeOSError("يحتوي ملف حياة OS على روتين غير صالح.") from exc
+        checks: dict[str, list[str]] = {}
+        for day, ids in raw_checks.items():
+            clean_day = _parse_day(day)
+            if not isinstance(ids, list) or len(ids) > _MAX_ROUTINES:
+                raise LifeOSError("سجل تنفيذ الروتين اليومي غير صالح.")
+            clean_ids = []
+            for routine_id in ids:
+                if not isinstance(routine_id, str) or routine_id not in routine_ids:
+                    raise LifeOSError("سجل تنفيذ الروتين يشير إلى روتين غير معروف.")
+                if routine_id not in clean_ids:
+                    clean_ids.append(routine_id)
+            checks[clean_day] = clean_ids
+        self._goals, self._routines, self._checks = goals, routines, checks
 
     def _save(self) -> None:
         payload = {"goals": self._goals, "routines": self._routines, "checks": self._checks}
-        tmp = self._path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        os.replace(tmp, self._path)
+        if (
+            len(self._goals) > _MAX_GOALS or len(self._routines) > _MAX_ROUTINES
+            or len(self._checks) > _MAX_CHECK_DAYS
+        ):
+            raise LifeOSError("تم بلوغ حد بيانات حياة OS.")
+        self._dir.mkdir(parents=True, exist_ok=True)
+        if self._dir.is_symlink() or self._path.is_symlink():
+            raise LifeOSError("مسار حياة OS لا يقبل الروابط الرمزية.")
+        encoded = json.dumps(payload, ensure_ascii=False, indent=2)
+        if len(encoded.encode("utf-8")) > _MAX_STORE_BYTES:
+            raise LifeOSError("ملف حياة OS تجاوز حد الحجم الآمن.")
+        tmp = self._dir / f".life-os-{uuid.uuid4().hex}.tmp"
+        try:
+            with tmp.open("x", encoding="utf-8") as stream:
+                stream.write(encoded)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(tmp, self._path)
+        finally:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def add_goal(
         self,
@@ -106,16 +191,21 @@ class LifeOS:
             "created_on": self._today_iso(),
             "done_on": None,
         }
-        self._goals.append(goal)
-        self._save()
+        with self._lock:
+            if len(self._goals) >= _MAX_GOALS:
+                raise LifeOSError("تم بلوغ الحد الأقصى للأهداف.")
+            self._goals.append(goal)
+            self._save()
         return dict(goal)
 
     def complete_goal(self, goal_id: str) -> dict[str, Any]:
         goal = self._find_goal(goal_id)
-        goal["status"] = "done"
-        goal["done_on"] = self._today_iso()
-        self._save()
-        return dict(goal)
+        with self._lock:
+            goal = self._find_goal(goal_id)
+            goal["status"] = "done"
+            goal["done_on"] = self._today_iso()
+            self._save()
+            return dict(goal)
 
     def list_goals(self, *, include_done: bool = False) -> list[dict[str, Any]]:
         goals = [dict(g) for g in self._goals if include_done or g["status"] == "active"]
@@ -135,21 +225,29 @@ class LifeOS:
             "title": _safe_text(title),
             "created_on": self._today_iso(),
         }
-        self._routines.append(routine)
-        self._save()
+        with self._lock:
+            if len(self._routines) >= _MAX_ROUTINES:
+                raise LifeOSError("تم بلوغ الحد الأقصى للروتين.")
+            self._routines.append(routine)
+            self._save()
         return dict(routine)
 
     def list_routines(self) -> list[dict[str, Any]]:
         return [dict(r) for r in self._routines]
 
     def check_routine(self, routine_id: str, *, day: str | None = None) -> dict[str, Any]:
-        routine = self._find_routine(routine_id)
-        day_iso = _parse_day(day) or self._today_iso()
-        done = self._checks.setdefault(day_iso, [])
-        if routine_id not in done:
-            done.append(routine_id)
-            self._save()
-        return {"routine": dict(routine), "day": day_iso, "done": True}
+        with self._lock:
+            routine = self._find_routine(routine_id)
+            day_iso = _parse_day(day) or self._today_iso()
+            if day_iso > self._today_iso():
+                raise LifeOSError("لا يمكن تسجيل إنجاز روتين في تاريخ مستقبلي.")
+            done = self._checks.setdefault(day_iso, [])
+            if routine_id not in done:
+                if len(done) >= _MAX_ROUTINES:
+                    raise LifeOSError("تم بلوغ حد تسجيلات الروتين لهذا اليوم.")
+                done.append(routine_id)
+                self._save()
+            return {"routine": dict(routine), "day": day_iso, "done": True}
 
     def routine_streak(self, routine_id: str) -> int:
         """أيام متتالية منتهية باليوم (أو بالأمس إن لم يُعلَّم اليوم بعد)."""
