@@ -57,6 +57,28 @@ def test_smart_archive_index_tag_and_duplicates(tmp_path):
         raise AssertionError('المفروض يرفض ملفًا غير موجود')
 
 
+
+
+def test_smart_archive_persists_across_service_restarts(tmp_path):
+    first_service = make_service(tmp_path)
+    source = tmp_path / 'docs' / 'durable-report.txt'
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text('محتوى التقرير الذي يجب أن يبقى بعد إعادة التشغيل', encoding='utf-8')
+
+    first = first_service.archive_file(source, tags=['تقارير', 'مهم'])
+    assert first['status'] == 'ok'
+    first_service.close()
+
+    reopened_service = make_service(tmp_path)
+    try:
+        archived = reopened_service.find_archived('مهم')
+        assert len(archived) == 1
+        assert archived[0]['name'] == 'durable-report.txt'
+        assert archived[0]['sha256'] == first['sha256']
+        assert reopened_service.archive_stats()['files'] == 1
+    finally:
+        reopened_service.close()
+
 def test_source_rights_register_check_and_audit(tmp_path):
     service = make_service(tmp_path)
     service.register_source('wiki', 'ويكي المرجع', url='https://example.test',
