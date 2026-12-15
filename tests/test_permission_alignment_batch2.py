@@ -130,3 +130,23 @@ def test_approval_audit_redacts_secrets_in_descriptions_and_reasons():
     assert "sk-1234567890abcdef" not in repr(audit)
     assert "ghp_1234567890abcdef" not in repr(audit)
     assert "[REDACTED]" in repr(audit)
+
+
+def test_approval_manager_supports_short_exact_ttl_seconds():
+    import time
+    from modules.foundation.permissions import ApprovalManager
+
+    manager = ApprovalManager()
+    manager.grant("network", "short lease", scope="once", ttl_seconds=0.02)
+    time.sleep(0.04)
+    assert not manager.has_valid_approval("network")
+
+
+def test_approval_manager_rejects_ambiguous_or_invalid_ttls():
+    from modules.foundation.permissions import ApprovalManager
+
+    manager = ApprovalManager()
+    with pytest.raises(ValueError):
+        manager.grant("network", "bad", ttl_minutes=1, ttl_seconds=1)
+    with pytest.raises(ValueError):
+        manager.grant("network", "bad", ttl_seconds=0)
