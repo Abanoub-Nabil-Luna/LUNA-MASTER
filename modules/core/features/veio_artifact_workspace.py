@@ -360,5 +360,71 @@ class ArtifactWorkspaceStore:
             self._write_manifest(artifact_id, manifest)
             return dict(manifest)
 
+    def compare_versions(self, artifact_id: str, version_a: int, version_b: int) -> dict:
+        """مقارنة إصدارين — ملخص سطور مضاف/محذوف، بلا ادعاء تشابه زائف."""
+        import difflib
+
+        content_a = self.get_artifact(artifact_id, version=int(version_a), include_content=True)["content"]
+        content_b = self.get_artifact(artifact_id, version=int(version_b), include_content=True)["content"]
+        lines_a = str(content_a or "").splitlines()
+        lines_b = str(content_b or "").splitlines()
+        diff = list(difflib.unified_diff(lines_a, lines_b, lineterm="", n=0))
+        added = sum(1 for line in diff if line.startswith("+") and not line.startswith("+++"))
+        removed = sum(1 for line in diff if line.startswith("-") and not line.startswith("---"))
+        return {
+            "version_a": int(version_a), "version_b": int(version_b),
+            "identical": content_a == content_b,
+            "added_lines": added, "removed_lines": removed,
+            "changed": added > 0 or removed > 0,
+        }
+
+    def export_artifact(self, artifact_id: str, target: str | Path, *,
+                        version: int | None = None, overwrite: bool = False) -> dict:
+        """تصدير إلى ملف حقيقي — لا كتابة فوق ملف موجود إلا بعلم صريح."""
+        manifest = self.get_artifact(artifact_id, version=version, include_content=True)
+        target_path = Path(str(target or "")).expanduser()
+        if not str(target_path).strip():
+            raise ArtifactWorkspaceError("مسار التصدير مطلوب.")
+        if target_path.exists() and not overwrite:
+            raise ArtifactWorkspaceError(f"الملف موجود بالفعل: {target_path}. أعد المحاولة بعلم overwrite=true إن أردت الاستبدال.")
+        content = str(manifest.get("content") or "")
+        try:
+            if target_path.parent and not target_path.parent.exists():
+                target_path.parent.mkdir(parents=True, exist_ok=True)
+            self._atomic_write(target_path, content.encode("utf-8"))
+        except OSError as exc:
+            raise ArtifactWorkspaceError(f"تعذر التصدير: {type(exc).__name__}") from exc
+        return {
+            "artifact_id": artifact_id, "version": manifest["selected_version"],
+            "path": str(target_path), "bytes": len(content.encode("utf-8")),
+        }
+
+
+_SANITIZE_TAG_RE = re.compile(r"<\s*(script|iframe|object|embed|link|meta)\b[^>]*>.*?<\s*/\s*\1\s*>",
+                              re.IGNORECASE | re.DOTALL)
+_SANITIZE_OPEN_TAG_RE = re.compile(r"<\s*(script|iframe|object|embed|link|meta)\b[^>]*/?\s*>",
+                                   re.IGNORECASE)
+_SANITIZE_EVENT_ATTR_RE = re.compile(r"\son[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", re.IGNORECASE)
+_SANITIZE_JS_URL_RE = re.compile(r"(href|src)\s*=\s*(\"|')?\s*javascript:[^\"'>\s]*", re.IGNORECASE)
+
+
+def sanitize_preview(content: str, kind: str) -> str:
+    """تعقيم HTML/SVG للمعاينة الآمنة — نص خام لأنواع أخرى.
+
+    يشيل السكربتات والإطارات وأحداث on* وروابط javascript: — المحتوى غير الموثوق
+    لا ينفذ أبدًا، والمعاينة عرض فقط.
+    """
+    text = str(content or "")
+    if kind not in {"html", "svg"}:
+        import html as _html
+
+        return f"<pre>{_html.escape(text[:40000])}</pre>"
+    text = text[:200000]
+    text = _SANITIZE_TAG_RE.sub("", text)
+    text = _SANITIZE_OPEN_TAG_RE.sub("", text)
+    text = _SANITIZE_EVENT_ATTR_RE.sub("", text)
+    text = _SANITIZE_JS_URL_RE.sub("", text)
+    return text
+
 
 __all__ = ["ArtifactWorkspaceError", "ArtifactWorkspaceStore", "ARTIFACT_TYPES"]

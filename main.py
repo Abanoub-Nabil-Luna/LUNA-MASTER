@@ -2014,6 +2014,163 @@ def _open_projects_dialog():
 projects_button.clicked.connect(_open_projects_dialog)
 _refresh_projects_button_text()
 
+# مساحة المخرجات (المرحلة 9): عرض/تحرير/إصدارات/تصدير فوق مخزن Artifacts الموجود.
+artifacts_button = QPushButton('🗂️  المخرجات (Artifacts)'); artifacts_button.setObjectName('sideAction')
+artifacts_button.setCursor(Qt.PointingHandCursor)
+side_layout.addWidget(artifacts_button)
+
+
+def _open_artifacts_dialog():
+    if ARTIFACTS is None:
+        QMessageBox.warning(window, 'المخرجات', 'مخزن المخرجات غير متاح على هذا الجهاز — راجع سجل الإقلاع.')
+        return
+    try:
+        from modules.core.features.veio_artifact_workspace import sanitize_preview
+    except Exception as import_error:
+        QMessageBox.warning(window, 'المخرجات', f'تعذر تحميل وحدة المخرجات: {type(import_error).__name__}')
+        return
+
+    dialog = QDialog(window)
+    dialog.setWindowTitle('المخرجات — VEIO')
+    dialog.setModal(True)
+    dialog.resize(720, 560)
+    layout = QVBoxLayout(dialog)
+
+    list_widget = QListWidget(dialog)
+    list_widget.setMaximumHeight(150)
+    layout.addWidget(list_widget)
+
+    viewer = QTextBrowser(dialog)
+    layout.addWidget(viewer, 1)
+
+    edit_box = QTextEdit(dialog)
+    edit_box.setMaximumHeight(130)
+    edit_box.setPlaceholderText('اكتب التعديل هنا ثم احفظه كإصدار جديد…')
+    edit_box.setLayoutDirection(Qt.RightToLeft)
+    layout.addWidget(edit_box)
+
+    row = QHBoxLayout()
+    save_button = QPushButton('💾 حفظ كإصدار جديد')
+    restore_button = QPushButton('↩ استعادة إصدار')
+    export_button = QPushButton('📤 تصدير لملف')
+    archive_button = QPushButton('🗃️ أرشفة')
+    for btn in (save_button, restore_button, export_button, archive_button):
+        btn.setCursor(Qt.PointingHandCursor)
+        row.addWidget(btn)
+    layout.addLayout(row)
+    status_label = QLabel(''); status_label.setObjectName('hint'); status_label.setWordWrap(True)
+    layout.addWidget(status_label)
+
+    state = {'selected': '', 'version': 0}
+
+    def _reload():
+        list_widget.clear()
+        try:
+            rows = ARTIFACTS.list_artifacts(include_archived=True)
+        except Exception as exc:
+            status_label.setText(f'تعذر قراءة المخرجات: {type(exc).__name__}')
+            return
+        for row_data in rows:
+            item = QListWidgetItem(
+                f"• {row_data.get('title', row_data.get('id', ''))} — "
+                f"{row_data.get('kind', '')} — إصدار {row_data.get('current_version', 0)}"
+                + (' [مؤرشف]' if row_data.get('archived') else ''))
+            item.setData(Qt.UserRole, row_data.get('id', ''))
+            list_widget.addItem(item)
+        state['selected'] = ''
+        viewer.clear(); edit_box.clear()
+
+    def _show_selected():
+        item = list_widget.currentItem()
+        pid = str(item.data(Qt.UserRole) or '') if item else ''
+        if not pid:
+            return
+        try:
+            data = ARTIFACTS.get_artifact(pid, include_content=True)
+        except Exception as exc:
+            status_label.setText(f'تعذر الفتح: {type(exc).__name__}')
+            return
+        state['selected'] = pid
+        state['version'] = int(data.get('selected_version', 0))
+        kind = str(data.get('kind', 'text'))
+        content = str(data.get('content') or '')
+        if kind in {'html', 'svg'}:
+            viewer.setHtml(sanitize_preview(content, kind))
+        else:
+            viewer.setPlainText(content[:40000])
+        edit_box.setPlainText('')
+
+    def _save_new_version():
+        if not state['selected']:
+            status_label.setText('اختر مخرجًا من القائمة أولًا.')
+            return
+        new_content = edit_box.toPlainText()
+        if not new_content.strip():
+            status_label.setText('لا يوجد تعديل للحفظ.')
+            return
+        try:
+            updated = ARTIFACTS.update_artifact(
+                state['selected'], new_content, expected_version=state['version'], note='تعديل من الواجهة')
+            status_label.setText(f"حُفظ إصدار {updated['current_version']} — التاريخ كله محفوظ.")
+            state['version'] = int(updated['current_version'])
+            edit_box.clear()
+            _show_selected()
+        except Exception as exc:
+            status_label.setText(f'تعذر الحفظ: {exc}')
+
+    def _restore_version():
+        if not state['selected']:
+            status_label.setText('اختر مخرجًا من القائمة أولًا.')
+            return
+        text, ok = QInputDialog.getInt(dialog, 'استعادة إصدار', 'رقم الإصدار:', 1, 1, 100000)
+        if not ok:
+            return
+        try:
+            updated = ARTIFACTS.restore_version(
+                state['selected'], int(text), expected_version=state['version'],
+                note='استعادة من الواجهة')
+            status_label.setText(f"أُعيد الإصدار {text} كإصدار جديد رقم {updated['current_version']} — التاريخ لم يُمحَ.")
+            state['version'] = int(updated['current_version'])
+            _show_selected()
+        except Exception as exc:
+            status_label.setText(f'تعذر الاستعادة: {exc}')
+
+    def _export():
+        if not state['selected']:
+            status_label.setText('اختر مخرجًا من القائمة أولًا.')
+            return
+        target, _filter = QFileDialog.getSaveFileName(dialog, 'تصدير المخرجات', '', 'كل الملفات (*.*)')
+        if not target:
+            return
+        try:
+            result = ARTIFACTS.export_artifact(state['selected'], target, overwrite=True)
+            status_label.setText(f"صُدّر إلى: {result['path']} ({result['bytes']} بايت، إصدار {result['version']}).")
+        except Exception as exc:
+            status_label.setText(f'تعذر التصدير: {exc}')
+
+    def _archive():
+        if not state['selected']:
+            status_label.setText('اختر مخرجًا من القائمة أولًا.')
+            return
+        try:
+            ARTIFACTS.archive_artifact(state['selected'], archived=True)
+            status_label.setText('أُرشِف المخرج — تاريخه محفوظ.')
+            _reload()
+        except Exception as exc:
+            status_label.setText(f'تعذر الأرشفة: {type(exc).__name__}')
+
+    save_button.clicked.connect(_save_new_version)
+    restore_button.clicked.connect(_restore_version)
+    export_button.clicked.connect(_export)
+    archive_button.clicked.connect(_archive)
+    list_widget.currentItemChanged.connect(lambda _cur, _prev: _show_selected())
+    _reload()
+    dialog.exec()
+
+
+artifacts_button.clicked.connect(_open_artifacts_dialog)
+
+
 # ---- منطقة المحادثة: عمود واحد في المنتصف بعرض أقصى ثابت ----
 main_chat = QWidget(); main_layout = QHBoxLayout(main_chat)
 main_layout.setContentsMargins(0, 0, 0, 0); main_layout.setSpacing(0)
