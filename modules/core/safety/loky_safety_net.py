@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 import threading
@@ -99,29 +100,116 @@ def read_error_log(log_dir: str | Path, lines: int = 40) -> str:
     return "آخر الأخطاء المسجّلة:\n" + recent
 
 
+def _tree_has_reparse_points(path: Path) -> bool:
+    """Detect links/junctions in a backup tree without following them."""
+    if has_reparse_component(path):
+        return True
+    try:
+        for current, directories, files in os.walk(path, followlinks=False):
+            parent = Path(current)
+            for name in (*directories, *files):
+                if has_reparse_component(parent / name):
+                    return True
+    except OSError:
+        return True
+    return False
+
+
 def _dir_size(path: Path) -> int:
-    return sum(p.stat().st_size for p in path.rglob("*") if p.is_file())
+    if _tree_has_reparse_points(path):
+        raise OSError("Refusing to size a backup source containing redirected paths.")
+    total = 0
+    for current, _directories, files in os.walk(path, followlinks=False):
+        parent = Path(current)
+        for name in files:
+            item = parent / name
+            if has_reparse_component(item):
+                raise OSError("Refusing to size a backup source containing redirected paths.")
+            total += item.stat().st_size
+    return total
 
 
 def daily_backup(base_dir: str | Path, keep_days: int = 10) -> Path | None:
-    """Copy chat history, settings and study data once per day into backups/YYYYMMDD. Keeps the last N."""
+    """Copy a bounded set of local data without following symlinks or junctions."""
+    if isinstance(keep_days, bool) or not isinstance(keep_days, int) or keep_days < 1:
+        raise ValueError("keep_days must be a positive integer.")
+
     base = Path(base_dir)
     root = base / "backups"
     target = root / f"{datetime.now():%Y%m%d}"
-    if target.exists():
-        return None  # already done today
-    items = [base / n for n in BACKUP_FILES if (base / n).is_file()]
-    dirs = [base / d for d in BACKUP_DIRS if (base / d).is_dir()]
-    if not items and not dirs:
+
+    if _tree_has_reparse_points(base):
         return None
-    if sum(f.stat().st_size for f in items) + sum(_dir_size(d) for d in dirs) > MAX_BACKUP_BYTES:
-        return None  # too big: skip instead of filling the disk
-    target.mkdir(parents=True)
-    for f in items:
-        shutil.copy2(f, target / f.name)
-    for d in dirs:
-        shutil.copytree(d, target / d.name, dirs_exist_ok=True)
-    old = sorted(p for p in root.iterdir() if p.is_dir() and p.name.isdigit())
-    for stale in old[:-keep_days]:
-        shutil.rmtree(stale, ignore_errors=True)
+    if has_reparse_component(root) or has_reparse_component(target):
+        return None
+    if target.exists():
+        return None
+
+    items = []
+    for name in BACKUP_FILES:
+        source = base / name
+        if has_reparse_component(source):
+            return None
+        if source.is_file():
+            items.append(source)
+
+    directories = []
+    for name in BACKUP_DIRS:
+        source = base / name
+        if has_reparse_component(source):
+            return None
+        if source.is_dir():
+            directories.append(source)
+
+    if not items and not directories:
+        return None
+
+    try:
+        total_bytes = sum(item.stat().st_size for item in items)
+        total_bytes += sum(_dir_size(directory) for directory in directories)
+    except OSError:
+        return None
+    if total_bytes > MAX_BACKUP_BYTES:
+        return None
+
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        if has_reparse_component(root) or has_reparse_component(target):
+            return None
+        target.mkdir(parents=False, exist_ok=False)
+
+        for source in items:
+            if has_reparse_component(source):
+                raise OSError("Backup source changed to a redirected path.")
+            shutil.copy2(source, target / source.name, follow_symlinks=False)
+
+        for source in directories:
+            if _tree_has_reparse_points(source):
+                raise OSError("Backup directory contains a redirected path.")
+            shutil.copytree(source, target / source.name, symlinks=True)
+
+        # A link introduced during copying is preserved, never traversed, and
+        # causes the partial backup to be discarded.
+        if _tree_has_reparse_points(target):
+            raise OSError("Backup target contains a redirected path.")
+
+    except OSError:
+        if target.exists() and not has_reparse_component(target):
+            shutil.rmtree(target, ignore_errors=True)
+        return None
+
+    # Retention only deletes real directories below the verified backup root.
+    try:
+        old = []
+        for candidate in root.iterdir():
+            if has_reparse_component(candidate):
+                continue
+            if candidate.is_dir() and candidate.name.isdigit():
+                old.append(candidate)
+        old.sort()
+        for stale in old[:-keep_days]:
+            if not has_reparse_component(stale):
+                shutil.rmtree(stale, ignore_errors=True)
+    except OSError:
+        pass
     return target
