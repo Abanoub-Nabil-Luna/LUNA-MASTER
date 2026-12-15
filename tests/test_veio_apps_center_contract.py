@@ -79,9 +79,31 @@ def test_google_workspace_uses_static_oauth_client_and_non_elicitation_readonly_
 
 
 def test_slack_is_not_falsely_treated_as_dynamic_client_registration():
-    item = _block(APPS, '"id": "slack"', '"id": "github"')
+    item = _block(APPS, '"id": "slack"', '"id": "notion"')
     assert '"kind": "oauth_registered"' in item
     assert "لا يقبل Dynamic Client Registration" in item
+
+
+def test_notion_uses_the_official_streamable_http_oauth_endpoint():
+    item = _block(APPS, '"id": "notion"', '"id": "github"')
+    assert '"kind": "oauth"' in item
+    assert '"endpoint": "https://mcp.notion.com/mcp"' in item
+    assert '"oauth_method": "none"' in item
+    assert "Dynamic Client Registration" in item
+
+
+def test_google_shared_client_and_elicitation_limit_are_explained_in_the_sign_in_page():
+    assert "GOOGLE_CLIENT_ID_ENV" in APPS
+    assert "Gmail وDrive وCalendar وDocs وSheets وTasks وSlides وChat وPeople" in APPS
+    assert "form elicitation" in APPS
+    assert "/mcp/v1self" in APPS
+
+
+def test_custom_api_key_mcp_connection_is_separately_consent_gated():
+    block = _block(APPS, "def test_custom_mcp_connection(", "def disconnect_app(")
+    assert "QMessageBox.question(" in block
+    assert "authorize_network(\"network\", permission_description)" in block
+    assert "integration_hub.test(name)" in block
 
 
 def test_model_keys_are_saved_via_credential_store_not_integrations_json():
@@ -106,6 +128,7 @@ def test_gpt_63_astra_is_an_explicit_model_card_not_a_fake_responses_harness():
     assert '"name": "GPT-6.3 Astra"' in APPS
     assert '"model": "gpt-6.3-astra"' in APPS
     assert '"model": "claude-opus-5-5"' in APPS
+    assert '"name": "Notion"' in APPS
     assert '"name": "NVIDIA NIM"' in APPS
     assert '"name": "Mistral"' in APPS
     assert '"name": "Qwen"' in APPS
