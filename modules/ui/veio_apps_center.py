@@ -264,7 +264,7 @@ MODEL_CATALOG: tuple[dict[str, Any], ...] = (
         "provider": "openai",
         "model": "gpt-6.3-astra",
         "key_env": "OPENAI_API_KEY",
-        "description": "نموذج Astra المتقدم مع دعم API واستخدام الأدوات عبر واجهة المحادثة.",
+        "description": "يعمل GPT-6.3 Astra عبر محول Chat Completions الحالي في VEIO. خصائص Responses المتقدمة مثل فهم الفيديو والاستدلال المستمر والأدوات المستضافة لم تُربط بعد.",
         "status": "ready",
         "source": "https://platform.openai.com/docs/models/gpt-6.3-astra",
     },
@@ -336,6 +336,17 @@ def _add_oauth_server(manager, item: dict[str, Any]) -> None:
     existing = {str(row.get("name", "")): row for row in manager.list_mcp_servers()}
     name = str(item["mcp_name"])
     if name in existing:
+        row = existing[name]
+        if (
+            str(row.get("url", "")) != str(item["endpoint"])
+            or row.get("oauth_enabled") is not True
+            or str(row.get("oauth_client_id_env", "") or "") != str(item.get("client_id_env", "") or "")
+            or str(row.get("oauth_client_secret_env", "") or "") != str(item.get("client_secret_env", "") or "")
+        ):
+            raise RuntimeError(
+                f"يوجد إعداد سابق باسم {name} لكنه لا يطابق موصل VEIO الرسمي. "
+                "أزل الإعداد السابق أو غيّر اسمه قبل الربط؛ لم نغيّر أي إعداد موجود."
+            )
         return
     manager.add_mcp_server(
         name=name,
@@ -385,6 +396,7 @@ def open_apps_center(
     on_model_selected: Callable[[str, str], None] | None = None,
     plugin_runtime=None,
     authorize_plugin_execution=None,
+    authorize_network: Callable[[str, str], bool] | None = None,
     embedded: bool = True,
 ) -> QWidget:
     """Render the unified app/model/skills experience; no network call on page open."""
@@ -635,6 +647,29 @@ def open_apps_center(
         if item.get("kind") in {"oauth_static", "oauth_registered"}:
             if not save_static_client_credentials(item, dialog):
                 return
+        permission_description = f"MCP server {item['mcp_name']}: tools/list"
+        answer = QMessageBox.question(
+            dialog,
+            "السماح باتصال التطبيق",
+            "قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق "
+            "لاكتشاف الأدوات وبدء OAuth 2.1.\n\n"
+            f"التطبيق: {item['name']}\n"
+            f"الخادم: {item['endpoint']}\n"
+            f"الصلاحيات المعلنة: {item['access']}\n\n"
+            "بعد تسجيل الدخول، ستظل كل أداة تحتاج موافقة VEIO المركزية عند استخدامها. "
+            "هل تسمح ببدء الاتصال؟",
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        if not callable(authorize_network) or not authorize_network("network", permission_description):
+            QMessageBox.warning(
+                dialog,
+                "الاتصال مرفوض",
+                "لم تُمنح موافقة VEIO المركزية. لم يتم بدء الاتصال أو فتح تسجيل الدخول.",
+            )
+            return
         try:
             _add_oauth_server(manager, item)
         except Exception as exc:
