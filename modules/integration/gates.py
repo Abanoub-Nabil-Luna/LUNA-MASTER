@@ -75,7 +75,7 @@ class ExecutionGate:
             return
         try:
             # إخفاء الأسرار قبل التدقيق — بعمق دفاعي حتى لو وصل سر في وصف الفعل.
-            safe_permission = redact(str(permission), max_chars=80)
+            safe_permission = redact(str(permission))[:80]
             self._audit(safe_permission, redact(str(description))[:300])
         except Exception:
             pass  # فشل التدقيق لا يغيّر قرار الرفض
