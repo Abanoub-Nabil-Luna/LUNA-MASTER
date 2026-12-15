@@ -59,7 +59,7 @@ class MessageBubble(QFrame):
         action_row.setContentsMargins(0, 0, 0, 0)
         action_row.setSpacing(3)
         self._buttons = []
-        if not self._user and index is not None:
+        if sender == "LOKY" and index is not None:
             self._add_action(action_row, "نسخ", "⧉", "copy")
             self._add_action(action_row, "استماع", "◖))", "speak")
             if can_regen:
