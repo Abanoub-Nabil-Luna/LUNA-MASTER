@@ -30,6 +30,9 @@ class FakePsutil:
     def pids(self):
         return list(range(12))
 
+    def Process(self):
+        return SimpleNamespace(memory_info=lambda: SimpleNamespace(rss=2_097_152))
+
     def sensors_temperatures(self):
         return {"cpu_thermal": [SimpleNamespace(current=48.5, label="Package")]}
 
@@ -75,10 +78,21 @@ def test_system_health_is_read_only_bounded_and_reports_optional_temperature(tmp
     assert result["memory"]["percent"] == 50.0
     assert result["system_drive"]["free_bytes"] == 25_000
     assert result["process_count"] == 12
+    assert result["process_memory_rss_bytes"] == 2_097_152
     assert result["temperature"]["available"] is True
     assert result["temperature"]["readings"][0]["current_c"] == 48.5
     assert "ip_addresses" not in result
     assert "mac_addresses" not in result
+
+
+def test_process_rss_is_optional_when_platform_does_not_expose_process(tmp_path):
+    class NoProcessPsutil(FakePsutil):
+        Process = None
+
+    diagnostics = LunaSystemDiagnostics(tmp_path, psutil_module=NoProcessPsutil())
+    result = diagnostics.system_health()
+    assert result["available"] is True
+    assert result["process_memory_rss_bytes"] == 0
 
 
 def test_network_interfaces_omit_ip_and_mac_addresses(tmp_path):
