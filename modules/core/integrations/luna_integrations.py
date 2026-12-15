@@ -31,8 +31,6 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import quote, urlparse
 
-from modules.integration.mcp_client import McpUsageLog
-
 MAX_OUTPUT_CHARS = 6000
 MCP_PROTOCOL_VERSION = '2025-03-26'
 REPO_RE = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')
@@ -961,6 +959,9 @@ class IntegrationHub:
         self.env = os.environ if env is None else env
         self.session = session
         self._network_authorizer = network_authorizer
+        # Load the audit writer lazily: importing this module must not initialize
+        # the wider integration package or any Qt-facing bootstrap code.
+        from modules.integration.mcp_client import McpUsageLog
         self._mcp_usage_log = McpUsageLog(path=self.env.get("LUNA_MCP_USAGE_LOG") or None)
         self.custom_path = Path(custom_path).expanduser() if custom_path is not None else None
         self._google_calendar = None

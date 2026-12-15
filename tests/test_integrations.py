@@ -209,7 +209,32 @@ def test_integration_hub_wires_usage_log_into_mcp_clients(tmp_path):
     assert client.server_name == "audit-test"
     assert client.usage_log is hub._mcp_usage_log
     assert hub.mcp_usage_report(limit=5) == []
-    assert client.audit_policy if hasattr(client, "audit_policy") else True
+
+
+def test_oauth_mcp_client_logs_runtime_operations_without_arguments(tmp_path):
+    import luna_oauth
+
+    log = li.McpUsageLog(tmp_path / "oauth_usage.jsonl")
+    client = luna_oauth.OAuthMCPClient.__new__(luna_oauth.OAuthMCPClient)
+    client.server_name = "oauth-server"
+    client.usage_log = log
+    client.authorize = lambda _operation: None
+    client._run_sync = lambda _factory: [{"name": "oauth-tool"}]
+    assert client.list_tools() == [{"name": "oauth-tool"}]
+    client._run_sync = lambda _factory: "OAuth result"
+    assert client.call_tool("oauth-tool", {"secret": "never-log-me"}) == "OAuth result"
+    rows = log.read(server="oauth-server")
+    assert [row["tool"] for row in rows] == ["tools/call:oauth-tool", "tools/list"]
+    assert all(row["decision"] == "granted" for row in rows)
+    raw = (tmp_path / "oauth_usage.jsonl").read_text(encoding="utf-8")
+    assert "never-log-me" not in raw
+    client.authorize = lambda _operation: (_ for _ in ()).throw(PermissionError("denied"))
+    with pytest.raises(PermissionError):
+        client.call_tool("blocked", {"secret": "denied-secret"})
+    denied = log.read(server="oauth-server")
+    assert denied[0]["tool"] == "tools/call:blocked"
+    assert denied[0]["decision"] == "denied"
+    assert "denied-secret" not in (tmp_path / "oauth_usage.jsonl").read_text(encoding="utf-8")
 
 
 def test_mcp_client_rejects_unimplemented_negotiated_protocol_version():
