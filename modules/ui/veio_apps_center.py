@@ -348,9 +348,43 @@ MODEL_CATALOG: tuple[dict[str, Any], ...] = (
         "provider": "anthropic",
         "model": "claude-opus-5-5",
         "key_env": "ANTHROPIC_API_KEY",
-        "description": "Claude Opus 5.5 عبر موصل Messages الموجود في VEIO. يمكن تغيير الموديل لاحقًا إلى Sonnet 5.5 أو Haiku 5.5 بتعديل إعداد المزود.",
+        "description": "Claude Opus 5.5 عبر موصل Messages الموجود في VEIO. يمكن تغيير الموديل إلى Sonnet 5.5 أو Haiku 5.5 من إعدادات Anthropic.",
         "status": "ready",
         "source": "https://docs.anthropic.com/",
+    },
+
+    {
+        "id": "nvidia",
+        "name": "NVIDIA NIM",
+        "letter": "N",
+        "provider": "nvidia",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b",
+        "key_env": "NVIDIA_API_KEY",
+        "description": "موصل NVIDIA NIM الموجود في VEIO عبر OpenAI-compatible Chat Completions.",
+        "status": "ready",
+        "source": "https://build.nvidia.com/",
+    },
+    {
+        "id": "mistral",
+        "name": "Mistral",
+        "letter": "M",
+        "provider": "mistral",
+        "model": "mistral-small-latest",
+        "key_env": "MISTRAL_API_KEY",
+        "description": "Mistral Small عبر موصل OpenAI-compatible الموجود في VEIO.",
+        "status": "ready",
+        "source": "https://console.mistral.ai/",
+    },
+    {
+        "id": "qwen",
+        "name": "Qwen",
+        "letter": "Q",
+        "provider": "qwen",
+        "model": "qwen4-max",
+        "key_env": "DASHSCOPE_API_KEY",
+        "description": "Qwen4 Max عبر DashScope باستخدام موصل OpenAI-compatible.",
+        "status": "ready",
+        "source": "https://dashscope.console.aliyun.com/",
     },
     {
         "id": "gemini",
@@ -443,7 +477,9 @@ def _card_status(item: dict[str, Any], manager, integration_hub, credential_stor
         except Exception:
             row = None
         if row and row.get("oauth_session_saved"):
-            return "متصل", True
+            return "جلسة دخول محفوظة — غير مختبرة الآن", True
+        if row and not row.get("configured", True):
+            return "يحتاج إعداد بيانات OAuth", False
         if row:
             return "مضاف — لم يسجل الدخول", False
         return "غير متصل", False
@@ -902,9 +938,9 @@ def open_apps_center(
             progress.setWordWrap(True)
             layout.addWidget(progress)
             actions = QHBoxLayout()
-            connect_button = QPushButton("تسجيل الدخول")
+            connect_button = QPushButton("إعادة الاختبار / تسجيل الدخول" if connected else "تسجيل الدخول")
             connect_button.setObjectName("oauthContinue")
-            connect_button.setEnabled(not connected)
+            connect_button.setEnabled(True)
             connect_button.clicked.connect(lambda: start_oauth_connection(item, dialog))
             actions.addWidget(connect_button)
             if connected:
