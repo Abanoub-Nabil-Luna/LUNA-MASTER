@@ -121,6 +121,14 @@ jobs:
           modules/core/loky_memory_plus.py
           modules/core/luna_holographic_control_room.py
           modules/foundation/outbound_guard.py
+          modules/foundation/contracts.py
+          modules/foundation/db_migrations.py
+          modules/foundation/secrets.py
+          modules/core/safety/luna_gate.py
+          modules/core/safety/veio_approval_inbox.py
+          modules/integration/gates.py
+          modules/integration/mcp_client.py
+          modules/integration/veio_connectors.py
           modules/core/veio_tool_registry.py
           modules/core/veio_session_event_store.py
           modules/core/veio_background_jobs.py
@@ -159,6 +167,11 @@ jobs:
           tests/test_luna_avatar_rocketbox_asset.py
           tests/test_luna_vrm_renderer.py
           tests/test_outbound_guard.py
+          tests/test_central_gating_phase1.py
+          tests/test_foundation_hardening.py
+          tests/test_foundation_security_infra.py
+          tests/test_mcp_client.py
+          tests/test_veio_connectors_approval.py
           tests/test_agent_skills.py
           modules/core/agents/luna_team_runtime.py
           tests/test_luna_team_runtime.py
