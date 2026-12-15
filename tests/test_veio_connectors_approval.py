@@ -257,12 +257,14 @@ def test_submit_result_cannot_mutate_internal_approval_request():
 
 
 def test_approved_request_expires_and_revokes_unused_central_grant():
+    from datetime import datetime, timedelta, timezone
+
     _, inbox = _inbox()
     req = inbox.submit(action='إرسال رسالة', permission='network', ttl_minutes=1)
     inbox.resolve(req.id, approved=True)
     stored = inbox._requests[req.id]
     approval_id = stored.approval_id
-    stored.expires_at = (_now_utc() - timedelta(seconds=1)).isoformat()
+    stored.expires_at = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
     with pytest.raises(PermissionDenied, match='expired'):
         inbox.authorize(req.id)
     assert inbox.get(req.id)['status'] == 'expired'
