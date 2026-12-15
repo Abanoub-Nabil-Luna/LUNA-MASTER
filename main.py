@@ -2665,7 +2665,7 @@ def render_active_session():
         chat.append_message(
             render_message_html(sender, item.get('message', ''), None, can_regen=False),
             sender=sender, index=i, can_regen=(i == last and bool(item.get('ai'))),
-            timestamp=str(item.get('timestamp', '') or ''),
+            timestamp=str(item.get('timestamp') or item.get('ts') or ''),
         )
     scroll_chat_to_end()
     _refresh_projects_sidebar()
