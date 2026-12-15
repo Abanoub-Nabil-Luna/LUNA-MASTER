@@ -249,7 +249,7 @@ class ArchiveIndex:
                         self._event(
                             "legacy_archive_content_encrypted",
                             None,
-                            {"records": len(legacy_rows), "protection": "windows_dpapi_current_user"},
+                            {"records": len(legacy_rows), "protection": "local_protector"},
                             _iso(),
                         )
 
@@ -494,7 +494,6 @@ class ArchiveIndex:
 
         key = str(resolved)
         digest = hashlib.sha256(clean.encode("utf-8")).hexdigest()
-        normalized = clean.casefold()
         now = _iso()
         if not resolved.is_file():
             return {"status": "error_file_not_found", "path": key}
