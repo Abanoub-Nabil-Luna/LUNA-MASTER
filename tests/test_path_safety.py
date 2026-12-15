@@ -4,7 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from modules.foundation.path_safety import has_reparse_component, is_reparse_point, path_lock
+from modules.foundation.path_safety import (
+    ensure_safe_sqlite_path, has_reparse_component, is_reparse_point, path_lock,
+)
 
 
 def test_path_lock_is_shared_for_the_same_path(tmp_path):
@@ -60,3 +62,22 @@ def test_path_guard_detects_windows_reparse_attribute(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "lstat", fake_lstat)
     assert is_reparse_point(target)
     assert has_reparse_component(target)
+
+
+
+def test_sqlite_store_guard_rejects_database_and_sidecar_redirects(tmp_path):
+    database = tmp_path / "tasks.sqlite3"
+    sidecar = Path(f"{database}-wal")
+    outside = tmp_path / "outside.bin"
+    outside.write_bytes(b"private")
+    try:
+        sidecar.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are not available in this test environment.")
+    with pytest.raises(OSError, match="redirected SQLite storage path"):
+        ensure_safe_sqlite_path(database)
+
+
+def test_sqlite_store_guard_accepts_normal_missing_database_path(tmp_path):
+    database = tmp_path / "nested" / "tasks.sqlite3"
+    assert ensure_safe_sqlite_path(database) == database

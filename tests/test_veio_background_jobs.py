@@ -1,9 +1,10 @@
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
-from veio_background_jobs import AgentJobError, AgentJobRegistry
+from veio_background_jobs import AgentJobError, AgentJobRegistry, JobStore
 
 
 def _wait_until_done(registry, owner, job_id, timeout=2_000):
@@ -424,3 +425,22 @@ def test_main_registers_session_owned_reminder_management_tools():
     assert "target_session_id=job_owner" in agent_tools_src
     assert "proactive.list_reminders(include_done=True)" in agent_tools_src
     assert "always_confirm=True" in agent_tools_src
+
+
+
+def test_job_store_disables_persistence_for_redirected_database_paths(tmp_path):
+    outside = tmp_path / "outside.sqlite3"
+    outside.write_bytes(b"must not be opened")
+    linked_database = tmp_path / "linked.sqlite3"
+    try:
+        linked_database.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are not available in this test environment.")
+    store = JobStore(linked_database)
+    assert store.available is False
+
+    normal_database = tmp_path / "safe.sqlite3"
+    Path(f"{normal_database}-wal").symlink_to(outside)
+    sidecar_store = JobStore(normal_database)
+    assert sidecar_store.available is False
+    assert outside.read_bytes() == b"must not be opened"
