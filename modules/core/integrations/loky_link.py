@@ -115,7 +115,15 @@ except ImportError:  # direct-module import used by the application bootstrap
     from veio_link_transport import build_server_tls_context, client_allowed_for_transport, resolve_link_transport
 
 from lok_brand import brandify  # noqa: E402
-from loky_pc_remote import PcRemote, mac_addresses  # noqa: E402
+from loky_pc_remote import (PcRemote, mac_addresses, INPUT_ACTIONS, FILE_ACTIONS,
+                            DANGEROUS_ACTIONS, CONFIRM_ACTIONS)  # noqa: E402
+
+_PC_LOCK_ACTIONS = (INPUT_ACTIONS | FILE_ACTIONS | DANGEROUS_ACTIONS | CONFIRM_ACTIONS | {
+    'lock', 'volume_up', 'volume_down', 'mute', 'play_pause', 'next', 'prev',
+    'open_app', 'open_url', 'cancel_power', 'clip_set',
+    'macro_run', 'macro_save', 'macro_delete',
+})
+_PC_LOCK_TIMEOUT_SECONDS = 30.0
 
 
 class LinkManager:
@@ -129,6 +137,7 @@ class LinkManager:
         tls_certfile: str | None = None,
         tls_keyfile: str | None = None,
         allow_insecure_lan: bool | None = None,
+        control_lock=None,
     ):
         self.dir = Path(base_dir) / "lok_data"
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -156,6 +165,7 @@ class LinkManager:
         self._fails, self._locked_until = 0, 0.0
         self.settings = {"enabled": False, "pc_control": False}
         self._pc = None
+        self._control_lock = control_lock
         self.settings.update(self._read(self.settings_file, {}) or {})
         if self.port == DEFAULT_PORT and self.settings.get("port"):
             self.port = int(self.settings["port"])
@@ -468,9 +478,28 @@ class LinkManager:
                 self._pc = PcRemote()
             fn = self._pc.run
         data = body.get("data")
-        if data is not None:
-            return fn(str(body.get("action", "")), str(body.get("arg", "")), str(body.get("confirm_token", "")), data=data)
-        return fn(str(body.get("action", "")), str(body.get("arg", "")), str(body.get("confirm_token", "")))
+        action = str(body.get("action", ""))
+        arg = str(body.get("arg", ""))
+        confirm_token = str(body.get("confirm_token", ""))
+
+        def execute():
+            if data is not None:
+                return fn(action, arg, confirm_token, data=data)
+            return fn(action, arg, confirm_token)
+
+        # The same owner-wide ControlLock used by visual agents and session replay
+        # serializes phone-originated actions that change desktop state. Each HTTP
+        # request has its own owner so concurrent phone requests cannot re-enter.
+        if self._control_lock is not None and action in _PC_LOCK_ACTIONS:
+            owner = "pc-remote-" + secrets.token_hex(8)
+            try:
+                with self._control_lock.session(
+                    owner, timeout=_PC_LOCK_TIMEOUT_SECONDS
+                ):
+                    return execute()
+            except TimeoutError:
+                return {"ok": False, "message": "فيه مهمة تحكم تانية شغالة على الكمبيوتر؛ جرّب بعد انتهائها."}
+        return execute()
 
     # ---------- أوامر الشات على الكمبيوتر ----------
     def qr_png(self, payload: str, path) -> str | None:
