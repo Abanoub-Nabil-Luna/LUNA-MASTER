@@ -196,6 +196,24 @@ def test_retention_policy_persists_across_restarts(tmp_path):
     assert disabled.get_item(first_file)["expires_at"] is None
     disabled.close()
 
+
+def test_corrupt_persisted_retention_policy_fails_closed(tmp_path):
+    database = tmp_path / "archive.sqlite3"
+    first = lai.ArchiveIndex(database, retention_days=7)
+    first.close()
+
+    connection = sqlite3.connect(database)
+    connection.execute(
+        "UPDATE archive_settings SET value = ? WHERE key = 'retention_days'",
+        ('{"unexpected": true}',),
+    )
+    connection.commit()
+    connection.close()
+
+    with pytest.raises(ValueError, match="Stored archive retention policy is invalid"):
+        lai.ArchiveIndex(database)
+
+
 def test_manual_remove_only_removes_the_index_record(tmp_path):
     source = _write(tmp_path, "manual.txt", b"source")
     index = lai.ArchiveIndex()
