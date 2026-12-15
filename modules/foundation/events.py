@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import copy
+import math
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -142,6 +143,8 @@ class EventBus:
         """يرجع دالة إلغاء اشتراك — لا حاجة لحفظ مقابض داخلية."""
         if name != '*' and name not in EVENT_SCHEMAS:
             raise EventError(f'cannot subscribe to unknown event: {name!r}')
+        if not callable(callback):
+            raise EventError("event subscriber must be callable")
         with self._lock:
             self._subscribers.setdefault(name, []).append(callback)
 
