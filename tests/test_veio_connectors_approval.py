@@ -196,6 +196,22 @@ def _inbox():
     return bus, ApprovalInbox(bus, PermissionManager())
 
 
+def test_unknown_approval_request_ids_are_redacted_from_errors():
+    _, inbox = _inbox()
+    secret = "ghp_" + "S" * 28
+
+    with pytest.raises(ApprovalInboxError) as resolved:
+        inbox.resolve(secret, approved=True)
+    with pytest.raises(ApprovalInboxError) as cancelled:
+        inbox.cancel(secret)
+    with pytest.raises(PermissionDenied) as authorized:
+        inbox.authorize(secret)
+
+    for error in (resolved.value, cancelled.value, authorized.value):
+        assert secret not in str(error)
+        assert "[redacted token]" in str(error).lower()
+
+
 def test_approval_request_lifecycle():
     bus, inbox = _inbox()
     events = []
