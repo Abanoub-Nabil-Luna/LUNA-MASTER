@@ -862,9 +862,18 @@ def open_apps_center(
         )
         if answer != QMessageBox.Yes:
             return
-        if not callable(authorize_network) or not authorize_network("network", permission_description):
-            QMessageBox.warning(dialog, "الاتصال مرفوض", "لم تُمنح موافقة VEIO المركزية؛ لم يبدأ الاتصال.")
+        if not callable(authorize_network):
+            QMessageBox.warning(dialog, "الاتصال مرفوض", "بوابة موافقات VEIO المركزية غير متاحة.")
             return
+        for operation in ("initialize", "tools/list"):
+            exact_description = f"MCP server {name}: {operation}"
+            if not authorize_network("network", exact_description):
+                QMessageBox.warning(
+                    dialog,
+                    "الاتصال مرفوض",
+                    f"لم تُمنح موافقة VEIO المركزية للعملية {operation}؛ لم يبدأ الاتصال.",
+                )
+                return
         state.setText("جارٍ اكتشاف الأدوات…")
         run_worker(
             str(item["name"]),
