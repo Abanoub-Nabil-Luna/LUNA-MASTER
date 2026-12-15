@@ -85,6 +85,8 @@ class WindowsDpapiProtector:
         try:
             return ctypes.string_at(output_blob.pbData, output_blob.cbData)
         finally:
+            if input_blob.cbData:
+                ctypes.memset(input_blob.pbData, 0, input_blob.cbData)
             self._free_local(output_blob.pbData)
             del input_buffer
 
