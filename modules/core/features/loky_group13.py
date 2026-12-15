@@ -54,7 +54,17 @@ class GroupThirteenServices:
         self.data = {}
         self._load_defaults()
         self._save()
-        self._archive = ArchiveIndex(self.data_dir / 'archive_index.sqlite3')
+        self.archive_database_path = self.data_dir / 'archive_index.sqlite3'
+        self._archive = ArchiveIndex(self.archive_database_path)
+        self.archive_migration_error = ''
+        legacy_archive_path = self.root / 'lok_data' / 'archive' / 'archive.sqlite3'
+        if legacy_archive_path.is_file():
+            try:
+                self._archive.merge_from_database(legacy_archive_path)
+            except Exception as error:
+                # Keep both databases intact and expose the migration problem to
+                # the owner instead of silently discarding the old archive.
+                self.archive_migration_error = type(error).__name__
         self._rights = SourceRightsManager()
         self._ledger = EvidenceLedger()
         self._autonomy = GradualAutonomy()
@@ -64,6 +74,11 @@ class GroupThirteenServices:
     def close(self) -> None:
         """Release the SQLite archive connection when the service is shut down."""
         self._archive.close()
+
+    @property
+    def archive_index(self) -> ArchiveIndex:
+        """The single persistent archive index shared by every VEIO entry point."""
+        return self._archive
 
     # ---------------------------------------------------------------- gates
     def _load_defaults(self) -> None:
