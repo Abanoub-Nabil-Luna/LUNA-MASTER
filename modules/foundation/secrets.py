@@ -48,6 +48,72 @@ QUERY_SECRET_PATTERN = re.compile(
     rf'(?i)([?&](?:{_SENSITIVE_LOG_KEYS})=)[^&#\s\"\x27<>]+'
 )
 
+_SENSITIVE_LOG_KEY_PATTERN = re.compile(rf'(?i)^(?:{_SENSITIVE_LOG_KEYS})
+# أشكال بنيوية (كتل مفاتيح خاصة، مخططات Basic/Bearer، بيانات مستخدم في URL).
+PRIVATE_KEY_BLOCK_PATTERN = re.compile(
+    r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----',
+    re.DOTALL,
+)
+SCHEME_CREDENTIAL_PATTERN = re.compile(
+    r'(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+'
+)
+URL_USERINFO_PATTERN = re.compile(r'(?i)\b(https?://)[^\s/@:]+:[^\s/@]+@')
+
+# التوكينات العارية تُنظَّف بعد المعالجات البنيوية (الترتيب المثبت في
+# safety_net: البنية أولًا كي لا تنقسم بيانات الاعتماد بالمسافات).
+_BARE_TOKEN_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
+    pattern for name, pattern in TOKEN_PATTERNS
+    if name not in ('private_key', 'bearer_token')
+)
+
+
+def detect(text: str) -> tuple[str, ...]:
+    """أسماء أنماط الأسرار الموجودة في النص — بلا قيم مطلقًا."""
+    found = tuple(name for name, pattern in TOKEN_PATTERNS
+                  if pattern.search(text or ''))
+    return found
+
+
+def scrub_text(text: str, *, replacement: str | None = None,
+               max_chars: int | None = None) -> str:
+    """تنظيف نص من الأسرار بالخط الأنابيب الكامل.
+
+    - replacement=None: الأقنعة القانونية لكل فئة ('[redacted ...]') —
+      مطابقة لسلوك `sanitize_log_text` التاريخي.
+    - replacement='[REDACTED]': قناع موحد لكل الفئات.
+    - max_chars: اقتصاص بعد التنظيف بعلامة الحد المعروفة.
+    """
+    mask = DEFAULT_REPLACEMENT if replacement is None else replacement
+    private_mask = '[redacted private key]' if replacement is None else mask
+    token_mask = '[redacted token]' if replacement is None else mask
+    value = str(text or '')
+    value = PRIVATE_KEY_BLOCK_PATTERN.sub(private_mask, value)
+    # مخططات Bearer/Basic قبل تخصيص key=value كي لا ينقسم المخطط عن بياناته.
+    value = SCHEME_CREDENTIAL_PATTERN.sub(
+        lambda match: f'{match.group(1)} {mask}', value)
+    value = SECRET_ASSIGNMENT_PATTERN.sub(
+        lambda match: f'{match.group(1)}{match.group(2)}{mask}', value)
+    value = JSON_SECRET_VALUE_PATTERN.sub(
+        lambda match: match.group(1) + f'\"{mask}\"', value)
+    value = QUERY_SECRET_PATTERN.sub(r'\1' + mask, value)
+    value = URL_USERINFO_PATTERN.sub(r'\1' + f'{mask}@', value)
+    for pattern in _BARE_TOKEN_PATTERNS:
+        value = pattern.sub(token_mask, value)
+    if max_chars is not None:
+        limit = max(0, int(max_chars))
+        marker = '\n[log entry truncated]'
+        if len(value) > limit:
+            if limit <= len(marker):
+                return marker[:limit]
+            value = value[:limit - len(marker)] + marker
+    return value
+)
+
+
+def is_sensitive_log_key(value: object) -> bool:
+    """Return whether a mapping key names a credential-bearing field."""
+    return isinstance(value, str) and bool(_SENSITIVE_LOG_KEY_PATTERN.fullmatch(value.strip()))
+
 # أشكال بنيوية (كتل مفاتيح خاصة، مخططات Basic/Bearer، بيانات مستخدم في URL).
 PRIVATE_KEY_BLOCK_PATTERN = re.compile(
     r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----',
