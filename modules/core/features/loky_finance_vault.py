@@ -148,10 +148,14 @@ class FinanceVault:
                 if kind not in ("income", "expense"):
                     raise FinanceError("نوع الحركة المحفوظ غير صالح.")
                 note = str(item.get("note", "") or "")
-                if len(note) > 200:
-                    raise FinanceError("ملاحظة الحركة المحفوظة أطول من الحد.")
+                item_id = item.get("id")
+                if (
+                    len(note) > 200 or not isinstance(item_id, str)
+                    or not item_id.startswith("T-") or len(item_id) > 40
+                ):
+                    raise FinanceError("معرّف أو ملاحظة الحركة المحفوظة غير صالحة.")
                 clean_transactions.append({
-                    "id": str(item["id"]), "amount": amount, "kind": kind,
+                    "id": item_id, "amount": amount, "kind": kind,
                     "category": category, "note": note, "day": day,
                 })
             except Exception as exc:
