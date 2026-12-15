@@ -13,6 +13,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
+from personal_systems_ui_helpers import parse_numeric_json_object, spreadsheet_safe_text
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
@@ -31,33 +33,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-
-
-def _json_object(raw: str, label: str) -> dict[str, float]:
-    """Parse a user-authored JSON object of finite numeric values."""
-    try:
-        value = json.loads(raw)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"{label}: أدخل JSON صحيحًا.") from exc
-    if not isinstance(value, dict) or not value:
-        raise ValueError(f"{label}: المطلوب كائن غير فارغ.")
-    cleaned: dict[str, float] = {}
-    for key, number in value.items():
-        if not isinstance(key, str) or not key.strip():
-            raise ValueError(f"{label}: أسماء الحقول يجب أن تكون نصوصًا.")
-        if isinstance(number, bool) or not isinstance(number, (int, float)):
-            raise ValueError(f"{label}: كل القيم يجب أن تكون أرقامًا.")
-        cleaned[key.strip()] = float(number)
-    return cleaned
-
-
-def _csv_safe_text(value: Any) -> str:
-    """Neutralize spreadsheet formula prefixes in exported user-controlled text."""
-    text = str(value if value is not None else "")
-    probe = text.lstrip(" \t\r\n")
-    if probe.startswith(("=", "+", "-", "@")):
-        return "'" + text
-    return text
 
 
 def _result_text(value: Any) -> str:
@@ -378,7 +353,7 @@ class PersonalSystemsCenter(QDialog):
     def _create_decision(self) -> None:
         if not self._service_state(self.scenario_lab, "محاكي القرارات"):
             return
-        criteria = _json_object(self.decision_criteria.text(), "أوزان المعايير")
+        criteria = parse_numeric_json_object(self.decision_criteria.text(), "أوزان المعايير")
         result = self.scenario_lab.create_decision(self.decision_title.text(), criteria)
         self.decision_title.clear()
         self._refresh_decisions()
@@ -390,7 +365,7 @@ class PersonalSystemsCenter(QDialog):
         decision_id = self.decision_combo.currentData()
         if not decision_id:
             raise ValueError("أنشئ قرارًا واختره أولًا.")
-        scores = _json_object(self.scenario_scores.text(), "درجات السيناريو")
+        scores = parse_numeric_json_object(self.scenario_scores.text(), "درجات السيناريو")
         result = self.scenario_lab.add_scenario(
             str(decision_id), self.scenario_name.text(),
             scores=scores, notes=self.scenario_notes.text(),
@@ -558,10 +533,10 @@ class PersonalSystemsCenter(QDialog):
             writer.writeheader()
             for item in rows:
                 row = {key: item.get(key, "") for key in fields}
-                row["kind"] = _csv_safe_text(row["kind"])
-                row["category"] = _csv_safe_text(row["category"])
-                row["note"] = _csv_safe_text(row["note"])
-                row["id"] = _csv_safe_text(row["id"])
+                row["kind"] = spreadsheet_safe_text(row["kind"])
+                row["category"] = spreadsheet_safe_text(row["category"])
+                row["note"] = spreadsheet_safe_text(row["note"])
+                row["id"] = spreadsheet_safe_text(row["id"])
                 writer.writerow(row)
         self.finance_output.setPlainText(f"تم تصدير {len(rows)} حركة إلى: {target}")
 
