@@ -84,6 +84,15 @@ def test_system_theme_name_falls_back_without_qt():
     assert UI.system_theme_name(None) in ('dark', 'light')
 
 
+
+def test_motion_helpers_respect_reduced_motion(monkeypatch):
+    from luna_design.motion import attach_depth, fade_in, slide_fade_in
+    monkeypatch.setenv('VEIO_REDUCE_MOTION', '1')
+    widget = object()
+    assert attach_depth(widget) is False
+    assert fade_in(widget) is None
+    assert slide_fade_in(widget) is None
+
 def test_mix_hex_and_readable_text():
     assert mix_hex('#000000', '#ffffff', 0.5) == '#808080'
     assert mix_hex('#000000', '#ffffff', 0.0) == '#000000'
