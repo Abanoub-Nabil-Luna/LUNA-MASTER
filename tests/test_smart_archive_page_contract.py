@@ -71,6 +71,14 @@ def test_archive_panel_exposes_explicit_content_indexing_opt_in():
     assert "archiveLegacyBackupNotice" in source
     assert "archiveMigrationErrorNotice" in source
 
+def test_archive_panel_exposes_protected_content_preview_action():
+    source = UI_PATH.read_text(encoding="utf-8")
+    assert "service.get_archive_content(path)" in source
+    assert "view_content_button" in source
+    assert "record.get(\"content_indexed\")" in source
+    assert "مشفّر" in source or "DPAPI" in source
+
+
 def test_archive_panel_preserves_symlink_validation_and_metadata_only_cleanup():
     source = UI_PATH.read_text(encoding="utf-8")
     tree = ast.parse(source)
