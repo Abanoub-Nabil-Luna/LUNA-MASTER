@@ -91,6 +91,10 @@ def test_qt_chat_and_projects_widgets_construct_when_pyside6_is_available(tmp_pa
     assert transcript.count_messages() == 1
     assert bubble.actions.isHidden()
     assert len(bubble._buttons) == 3
+    transcript.show()
+    bubble.setFocus()
+    app.processEvents()
+    assert not bubble.actions.isHidden()
     transcript.clear()
     assert transcript.count_messages() == 0
 
