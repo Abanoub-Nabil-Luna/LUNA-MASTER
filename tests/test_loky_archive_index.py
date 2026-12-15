@@ -514,7 +514,7 @@ def test_merge_from_database_never_imports_content_for_a_newer_target_revision(t
     legacy.index_content(source_file, "legacy content that must not be used")
     legacy.close()
 
-    destination = lai.ArchiveIndex()
+    destination = lai.ArchiveIndex(content_protector=_TEST_PROTECTOR)
     destination.index_file(source_file)
     source_file.write_bytes(b"newer source bytes")
     destination.index_file(source_file)
