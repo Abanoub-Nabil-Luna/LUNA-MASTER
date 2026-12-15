@@ -52,6 +52,14 @@ def test_artifacts_preview_is_inert_and_versions_are_restorable():
     assert "لا يُنفَّذ" in main
 
 
+def test_artifacts_support_in_place_editing_with_stale_version_guard():
+    main = _main()
+    assert "artifact_edit_button.clicked.connect(edit_artifact_from_page)" in main
+    assert "ARTIFACTS.update_artifact(" in main
+    assert "expected_version=current_version" in main
+    assert "تعارض إصدارات" in main
+
+
 def test_projects_page_handles_unavailable_store_without_crash_contract():
     main = _main()
     assert "if PROJECT_WORKSPACES is None:" in main

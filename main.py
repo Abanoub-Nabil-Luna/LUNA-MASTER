@@ -952,12 +952,29 @@ def save_memory(fact):
     fact = fact.strip()
     if not fact:
         return 'اكتب المعلومة التي تريد حفظها.'
+    # الذاكرة واحدة: نفس المعلومة تعبر أيضًا المخزن الدلالي الموحد (MEMORY_PLUS)
+    # الذي يرفض الأسرار ويدير التعارضات والتصحيحات، مع إسناد محادثة المصدر.
+    plus_note = ''
+    if MEMORY_PLUS is not None and PARTIAL_FEATURES.state.get('privacy_mode') != 'private':
+        try:
+            _origin = ''
+            try:
+                _origin = str(active_session().get('id', '') or '')
+            except Exception:
+                _origin = ''
+            _result = MEMORY_PLUS.add(fact, source='user', origin=_origin)
+            if _result.get('action') == 'rejected':
+                return f'لم أحفظ المعلومة: {_result.get("reason", "مرفوضة")}'
+            if _result.get('action') == 'replaced':
+                plus_note = ' (حُدّثت معلومة أقدم كانت محفوظة بنفس الخانة، والقديمة محفوظة في السجل)'
+        except Exception as _plus_error:
+            LOK.audit('memory_plus_save_error', {'error': type(_plus_error).__name__})
     if fact not in MEMORY['facts']:
         MEMORY['facts'].append(fact)
         save_json(MEMORY_PATH, MEMORY)
         refresh_system_prompt()
-        return 'تم حفظ المعلومة في الذاكرة الدائمة.'
-    return 'المعلومة موجودة بالفعل في ذاكرتي.'
+        return 'تم حفظ المعلومة في الذاكرة الدائمة.' + plus_note
+    return 'المعلومة موجودة بالفعل في ذاكرتي.' + plus_note
 
 
 def delete_memory(keyword):
@@ -6820,11 +6837,12 @@ artifacts_layout.addWidget(artifacts_list)
 artifact_actions = QHBoxLayout()
 artifact_new_button = _workspace_button('＋ Artifact جديد')
 artifact_preview_button = _workspace_button('معاينة آمنة')
+artifact_edit_button = _workspace_button('تعديل المحتوى')
 artifact_export_button = _workspace_button('تصدير إلى ملف')
 artifact_restore_button = _workspace_button('استعادة إصدار')
 artifact_refresh_button = _workspace_button('تحديث')
-for _b in (artifact_new_button, artifact_preview_button, artifact_export_button,
-           artifact_restore_button, artifact_refresh_button):
+for _b in (artifact_new_button, artifact_preview_button, artifact_edit_button,
+           artifact_export_button, artifact_restore_button, artifact_refresh_button):
     artifact_actions.addWidget(_b)
 artifacts_layout.addLayout(artifact_actions)
 artifacts_feedback = QLabel(''); artifacts_feedback.setObjectName('workspaceCardHint')
@@ -7063,6 +7081,33 @@ def export_artifact_from_page():
     artifacts_feedback.setText(f'تم التصدير إلى: {path}')
 
 
+def edit_artifact_from_page():
+    manifest = _selected_artifact()
+    if manifest is None or ARTIFACTS is None: return
+    try:
+        row = ARTIFACTS.get_artifact(manifest['id'])
+    except Exception as exc:
+        artifacts_feedback.setText(f'تعذر القراءة: {exc}'); return
+    current_version = int(row.get('selected_version', row.get('current_version', 1)))
+    if int(row.get('current_version', 1)) != current_version:
+        artifacts_feedback.setText('المُحدد إصدار قديم — اختر الإصدار الحالي قبل التعديل.'); return
+    content, ok = QInputDialog.getMultiLineText(window, f"تعديل: {row.get('title', '')}",
+        f"المحتوى (الإصدار الحالي {current_version} — يُضاف كإصدار جديد بلا محو التاريخ):",
+        str(row.get('content', '')))
+    if not ok or content == str(row.get('content', '')): return
+    try:
+        updated = ARTIFACTS.update_artifact(manifest['id'], content,
+                                            expected_version=current_version,
+                                            note='تحرير يدوي من الواجهة')
+    except Exception as exc:
+        artifacts_feedback.setText(f'تعذر التعديل (تعارض إصدارات؟ حدّث القائمة وأعد المحاولة): {exc}')
+        return
+    LOK.audit('artifact_edited', {'id': str(row.get('id', ''))[:80],
+                                  'version': updated.get('current_version', 0)})
+    refresh_artifacts_list()
+    artifacts_feedback.setText(f"تم الحفظ كإصدار جديد: {updated.get('current_version', 1)}")
+
+
 def restore_artifact_version_from_page():
     manifest = _selected_artifact()
     if manifest is None or ARTIFACTS is None: return
@@ -7098,6 +7143,7 @@ refresh_projects_page()
 
 artifact_new_button.clicked.connect(create_artifact_from_page)
 artifact_preview_button.clicked.connect(preview_artifact_from_page)
+artifact_edit_button.clicked.connect(edit_artifact_from_page)
 artifact_export_button.clicked.connect(export_artifact_from_page)
 artifact_restore_button.clicked.connect(restore_artifact_version_from_page)
 artifact_refresh_button.clicked.connect(refresh_artifacts_list)

@@ -20,7 +20,7 @@
 - `loky_memory_factory` — مستورد من خارج core: 2
 - `loky_memory_graphiti` — مستورد من خارج core: 4
 - `loky_memory_mem0` — مستورد من خارج core: 3
-- `loky_memory_plus` — مستورد من خارج core: 9
+- `loky_memory_plus` — مستورد من خارج core: 10
 - `loky_vector_memory` — مستورد من خارج core: 1
 - `luna_retention` — مستورد من خارج core: 2
 
@@ -203,7 +203,7 @@
 - `lok_brand` — مستورد من خارج core: 2
 - `loky_persona` — مستورد من خارج core: 5
 - `loky_social_engine` — مستورد من خارج core: 5
-- `luna_avatar_behavior` — مستورد من خارج core: 8
+- `luna_avatar_behavior` — مستورد من خارج core: 9
 - `luna_avatar_companion` — مستورد من خارج core: 2
 - `luna_avatar_director` — مستورد من خارج core: 2
 - `luna_avatar_gaze` — مستورد من خارج core: 2
