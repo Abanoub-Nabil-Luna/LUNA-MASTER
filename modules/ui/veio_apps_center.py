@@ -896,6 +896,7 @@ def open_apps_center(
             f"الخادم: {name}\n"
             f"العنوان: {item.get('endpoint', '')}\n"
             f"الصلاحيات: {item.get('access', '')}\n\n"
+            "سيُجري VEIO عملية اكتشاف أدوات واحدة؛ إذا كانت هذه أول مرة فسيتضمن الطلب تهيئة MCP تلقائيًا. "
             "لن تُنفّذ أي أداة من أدوات الخادم الآن. هل تسمح باختبار الاتصال؟",
             QMessageBox.Yes | QMessageBox.Cancel,
             QMessageBox.Cancel,
@@ -905,15 +906,17 @@ def open_apps_center(
         if not callable(authorize_network):
             QMessageBox.warning(dialog, "الاتصال مرفوض", "بوابة موافقات VEIO المركزية غير متاحة.")
             return
-        for operation in ("initialize", "tools/list"):
-            exact_description = f"MCP server {name}: {operation}"
-            if not authorize_network("network", exact_description):
-                QMessageBox.warning(
-                    dialog,
-                    "الاتصال مرفوض",
-                    f"لم تُمنح موافقة VEIO المركزية للعملية {operation}؛ لم يبدأ الاتصال.",
-                )
-                return
+        # list_tools owns one audited approval. Its first call performs the
+        # MCP initialize handshake internally, so requesting a second
+        # "initialize" grant here would leave an unused one-shot approval.
+        exact_description = f"MCP server {name}: tools/list"
+        if not authorize_network("network", exact_description):
+            QMessageBox.warning(
+                dialog,
+                "الاتصال مرفوض",
+                "لم تُمنح موافقة VEIO المركزية لاكتشاف الأدوات؛ لم يبدأ الاتصال.",
+            )
+            return
         state.setText("جارٍ اكتشاف الأدوات…")
         run_worker(
             str(item["name"]),

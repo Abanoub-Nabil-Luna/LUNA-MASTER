@@ -123,8 +123,10 @@ def test_google_shared_client_and_elicitation_limit_are_explained_in_the_sign_in
 def test_custom_api_key_mcp_connection_is_separately_consent_gated():
     block = _block(APPS, "def test_custom_mcp_connection(", "def remove_app_configuration(")
     assert "QMessageBox.question(" in block
-    assert 'for operation in ("initialize", "tools/list")' in block
+    assert 'exact_description = f"MCP server {name}: tools/list"' in block
     assert 'authorize_network("network", exact_description)' in block
+    assert 'for operation in ("initialize", "tools/list")' not in block
+    assert "initialize handshake internally" in block
     assert "integration_hub.test(name)" in block
 
 
