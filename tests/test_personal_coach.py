@@ -200,3 +200,17 @@ def test_concurrent_practice_writes_keep_every_session(tmp_path):
     report = coach.weekly_report()
     assert report["skills"][0]["sessions"] == len(minutes)
     assert report["skills"][0]["minutes"] == sum(minutes)
+
+
+
+def test_rejects_symlinked_storage_directory(tmp_path):
+    import pytest
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link = tmp_path / "coach-link"
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("directory symlinks are unavailable on this platform")
+    with pytest.raises(CoachError, match="رابطًا رمزيًا"):
+        SkillCoach(link, LifeOS(tmp_path / "life"))
