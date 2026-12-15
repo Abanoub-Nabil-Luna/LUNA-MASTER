@@ -91,11 +91,17 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
         and service.archive_content_indexing_available()
     )
     index_content_checkbox.setEnabled(callable(document_reader) and content_protection_available)
+    protection_error = (
+        str(service.archive_content_indexing_error())
+        if callable(getattr(service, "archive_content_indexing_error", None))
+        else ""
+    )
     index_content_checkbox.setToolTip(
         "سيتم تشفير النص المستخرج عبر حماية Windows DPAPI المرتبطة بحساب Windows الحالي "
         "قبل حفظه في قاعدة SQLite المحلية. لا يمكن فتح النص من حساب Windows آخر."
         if content_protection_available
         else "فهرسة المحتوى معطلة: لا تتوفر حماية محلية مدعومة لتشفير النص قبل حفظه."
+        + (f" سبب التوقف: {protection_error}" if protection_error else "")
     )
     layout.addWidget(index_content_checkbox)
 
