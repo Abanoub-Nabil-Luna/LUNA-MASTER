@@ -70,7 +70,7 @@ def _validate_value(key: str, value: Any, rule: dict) -> tuple[Any, list[str]]:
             if (
                 isinstance(bound, bool)
                 or not isinstance(bound, (int, float))
-                or not math.isfinite(float(bound))
+                or (isinstance(bound, float) and not math.isfinite(bound))
             ):
                 return None, [f"{key}: schema {bound_name} must be a finite number"]
             if comparator(value, bound):
