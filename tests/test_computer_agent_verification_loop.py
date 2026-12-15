@@ -18,6 +18,7 @@ for p in (str(ROOT), str(CORE)):
         sys.path.insert(0, p)
 
 from loky_computer_agent import ComputerAgent  # noqa: E402
+from computer_control_facade import ControlLock  # noqa: E402
 import luna_gate  # noqa: E402
 from modules.foundation.permissions import PermissionManager  # noqa: E402
 from modules.integration import ExecutionGate  # noqa: E402
@@ -96,7 +97,7 @@ DONE = ('{"thought":"تم","action":"done","risk":"low","summary":"انتهى",'
         '"evidence":"ظهرت رسالة النجاح"}')
 
 
-def _agent(driver, script, tmp_path):
+def _agent(driver, script, tmp_path, *, control_lock=None, control_lock_timeout=30.0):
     return ComputerAgent(
         driver=driver,
         vision=_vision_script(script),
@@ -104,8 +105,53 @@ def _agent(driver, script, tmp_path):
         log_dir=tmp_path,
         max_steps=12,
         max_seconds=60,
+        control_lock=control_lock,
+        control_lock_timeout=control_lock_timeout,
     )
 
+
+
+def test_mutating_computer_action_holds_and_releases_shared_control_lock(tmp_path):
+    lock = ControlLock()
+    observed = {}
+
+    class LockAwareDriver(FakeDriver):
+        def click(self, x, y, button="left", clicks=1):
+            observed["owner"] = lock.info()["owner"]
+            super().click(x, y, button=button, clicks=clicks)
+
+    driver = LockAwareDriver(fail_clicks=0)
+    agent = _agent(driver, [CLICK, DONE], tmp_path, control_lock=lock)
+    result = agent.run("افتح الإعدادات")
+
+    assert result.startswith("✅")
+    assert observed["owner"] == agent.control_owner
+    assert lock.info()["owner"] is None
+
+
+def test_computer_action_fails_closed_when_shared_control_lock_is_busy(tmp_path):
+    lock = ControlLock()
+    lock.acquire("other-control-task", timeout=1.0, ttl=5.0)
+    driver = FakeDriver(fail_clicks=0)
+    agent = _agent(driver, [CLICK], tmp_path, control_lock=lock, control_lock_timeout=0.01)
+
+    result = agent._execute({"action": "click", "x": 500, "y": 300})
+
+    assert result.startswith("refused: another computer-control task")
+    assert driver.clicks == 0
+    assert lock.info()["owner"] == "other-control-task"
+    lock.release("other-control-task")
+
+
+def test_non_mutating_wait_does_not_hold_shared_control_lock(tmp_path, monkeypatch):
+    lock = ControlLock()
+    agent = _agent(FakeDriver(fail_clicks=0), [DONE], tmp_path, control_lock=lock)
+    monkeypatch.setattr("loky_computer_agent.time.sleep", lambda _seconds: None)
+
+    result = agent._execute({"action": "wait", "seconds": 1})
+
+    assert result == "waited"
+    assert lock.info()["owner"] is None
 
 def test_repeated_identical_failure_escalates_then_stops(tmp_path):
     driver = FakeDriver(fail_clicks=99)
