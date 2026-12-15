@@ -133,10 +133,12 @@ def test_personal_services_are_bound_and_exposed_with_write_gates():
     assert "always_confirm=True, permission='privacy_read'" in AGENT_TOOLS_SRC
 
 
-def test_finance_vault_is_initialized_locked_and_user_data_is_gitignored():
+def test_finance_vault_is_initialized_locked_in_per_user_data_root():
     assert "FINANCE_VAULT = FinanceVault(_PERSONAL_DATA_DIR)" in MAIN_SRC
     assert "grant_consent" not in MAIN_SRC
-    assert "lok_data/" in (ROOT / ".gitignore").read_text(encoding="utf-8")
+    assert "LOCALAPPDATA" in MAIN_SRC and "VEIO' / 'personal" in MAIN_SRC
+    assert "VEIO_DATA_HOME" in MAIN_SRC
+    assert "FINANCE_VAULT" in MAIN_SRC
 
 
 def test_creative_time_services_are_initialized_from_gitignored_local_stores():
