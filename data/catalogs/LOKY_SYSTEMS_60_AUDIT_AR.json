@@ -1052,14 +1052,21 @@
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/core/features/loky_creative_intelligence.py"
+          "modules/core/features/loky_creative_intelligence.py",
+          "modules/services/agent_tools.py",
+          "main.py"
         ],
         "test_files": [
-          "tests/test_creative_intelligence.py"
+          "tests/test_creative_intelligence.py",
+          "tests/test_agent_tools_extraction.py"
         ]
       },
-      "next_step_ar": "ربط IdeaLab في مسار تشغيل/واجهة واختباره على Windows، مع قرار تمرير مولّد النموذج المحقون.",
-      "notes_ar": "تنفيذ محلي بلا شبكة: ست استراتيجيات تنويع حتمية + مولّد نموذج يُحقن من المستدعي؛ لم يُوصل بالتشغيل بعد."
+      "next_step_ar": "ToolAgent يوفّر توليدًا محليًا بست استراتيجيات مع سجل أفكار وقرارات؛ المتبقي دمج مولّد LLM محقون اختياريًا وواجهة مرئية وقبول Windows.",
+      "notes_ar": "IdeaLab محلي ومحدود الحجم مع فشل مغلق للسجلات التالفة، وتحقق من استراتيجيات/مصادر الأفكار. تم توصيله بأدوات المحادثة؛ المخرجات الافتراضية قوالب محلية ولا تدّعي استدعاء نموذج.",
+      "missing_components_ar": [
+        "واجهة مرئية لمختبر الأفكار ومراجعة/اختيار الأفكار.",
+        "مولّد نموذج محقون مع قياس استدعاء/فشل فعلي، ثم قبول Windows."
+      ]
     },
     {
       "id": "business_intelligence",
@@ -1133,14 +1140,22 @@
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/core/features/loky_time_intelligence.py"
+          "modules/core/features/loky_time_intelligence.py",
+          "modules/services/agent_tools.py",
+          "main.py",
+          "modules/core/loky.py"
         ],
         "test_files": [
-          "tests/test_time_intelligence.py"
+          "tests/test_time_intelligence.py",
+          "tests/test_agent_tools_extraction.py"
         ]
       },
-      "next_step_ar": "ربط خطة اليوم وسجل الجلسات في مسار تشغيل/واجهة واختبارهما على Windows فوق السلسلة الدراسية الموجودة.",
-      "notes_ar": "بناء على مكوّنات موجودة (loky_streak ومهام بمواعيد) بلا نظام مكرر: خطة كتل تركيز وسجل محلي واقتراح صريح القواعد."
+      "next_step_ar": "ToolAgent يخطط اليوم من المهام الحالية في LOK ويسجل جلسات التركيز في سجل محلي؛ المتبقي واجهة وقت مرئية وقبول Windows.",
+      "notes_ar": "خطة كتل تركيز تأخذ مهام المستخدم الفعلية من LOK دون تعديل المهام، وتستبعد التواريخ المستقبلية من خطة اليوم، وسجل تركيز أسبوعي محلي محدود مع حفظ ذري ورفض المستقبل/السجلات التالفة. متصل بأدوات المحادثة.",
+      "missing_components_ar": [
+        "واجهة مرئية لخطة اليوم وسجل جلسات التركيز والتقارير.",
+        "قبول Windows والتحقق من timezone وسلوك تغيّر التوقيت الصيفي في تقارير الأسبوع."
+      ]
     },
     {
       "id": "decision_simulator",
