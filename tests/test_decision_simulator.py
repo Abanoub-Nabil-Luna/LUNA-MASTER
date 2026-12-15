@@ -209,3 +209,15 @@ def test_concurrent_scenario_writes_keep_every_scenario(tmp_path):
     assert lab.list_decisions()[0]["scenarios"] == len(names)
     ranking = lab.evaluate(decision["id"])["ranking"]
     assert {item["name"] for item in ranking} == set(names)
+
+
+def test_rejects_symlinked_storage_directory(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link = tmp_path / "decision-link"
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("directory symlinks are unavailable on this platform")
+    with pytest.raises(SimulatorError, match="رابطًا رمزيًا"):
+        ScenarioLab(link)
