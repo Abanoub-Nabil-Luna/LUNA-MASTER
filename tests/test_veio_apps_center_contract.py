@@ -29,6 +29,7 @@ def test_unified_apps_page_is_wired_before_chat_can_use_saved_model_credentials(
     apps_page = MAIN.index("settings_manage_apps_page = open_apps_center(")
     assert store_init < store_load < integration_init < model_router_init < apps_page
     assert "authorize_network=_grant_agent_permission" in MAIN
+    assert "_INTEGRATIONS_PATH = _MODULES_ROOT / 'core' / 'integrations'" in MAIN
     assert "settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')" in MAIN
 
 
@@ -113,6 +114,8 @@ def test_custom_api_key_mcp_connection_is_separately_consent_gated():
     block = _block(APPS, "def test_custom_mcp_connection(", "def disconnect_app(")
     assert "QMessageBox.question(" in block
     assert "authorize_network(\"network\", permission_description)" in block
+    assert 'exact_description = f"MCP server {name}: {operation}"' in block
+    assert 'for operation in ("initialize", "tools/list")' in block
     assert "integration_hub.test(name)" in block
 
 
