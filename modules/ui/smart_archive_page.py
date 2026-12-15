@@ -62,6 +62,17 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
     intro.setWordWrap(True)
     layout.addWidget(intro)
 
+    migration_error = str(getattr(service, "archive_migration_error", "") or "").strip()
+    if migration_error:
+        migration_warning = QLabel(
+            "تحذير: تعذر دمج قاعدة الأرشيف القديمة بالكامل ("
+            + migration_error
+            + "). تم الاحتفاظ بملف القاعدة القديمة دون حذف. لا تعتمد على ظهور كل السجلات القديمة حتى مراجعة الترحيل."
+        )
+        migration_warning.setObjectName("archiveMigrationWarning")
+        migration_warning.setWordWrap(True)
+        layout.addWidget(migration_warning)
+
     stats_label = QLabel("جاري قراءة إحصاءات الأرشيف…")
     stats_label.setObjectName("archiveStatsLabel")
     layout.addWidget(stats_label)
