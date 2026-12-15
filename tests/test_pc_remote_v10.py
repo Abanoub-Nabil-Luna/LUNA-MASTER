@@ -171,7 +171,7 @@ def test_put_file_sanitizes_and_blocks_executables(env):
 def test_put_file_rejects_malformed_base64_without_writing(env):
     pc, api, home, *_ = env
     inbox = home / "Downloads" / "LUNA"
-    for index, content in enumerate(("YWJj$", "YWJj\\n", "not base64")):
+    for index, content in enumerate(("YWJj$", "YWJj\n", "not base64", ["not", "text"])):
         with pytest.raises(ValueError):
             pc.run(
                 "put_file",
