@@ -115,15 +115,14 @@ except ImportError:  # direct-module import used by the application bootstrap
     from veio_link_transport import build_server_tls_context, client_allowed_for_transport, resolve_link_transport
 
 from lok_brand import brandify  # noqa: E402
-from loky_pc_remote import (PcRemote, mac_addresses, INPUT_ACTIONS, FILE_ACTIONS,
-                            DANGEROUS_ACTIONS, CONFIRM_ACTIONS)  # noqa: E402
+from loky_pc_remote import (PcRemote, mac_addresses, INPUT_ACTIONS,
+                            DANGEROUS_ACTIONS)  # noqa: E402
 
-_PC_LOCK_ACTIONS = (INPUT_ACTIONS | FILE_ACTIONS | DANGEROUS_ACTIONS | CONFIRM_ACTIONS | {
+_PC_LOCK_ACTIONS = (INPUT_ACTIONS | DANGEROUS_ACTIONS | {
     'lock', 'volume_up', 'volume_down', 'mute', 'play_pause', 'next', 'prev',
-    'open_app', 'open_url', 'cancel_power', 'clip_set',
+    'open_app', 'open_url', 'cancel_power', 'put_file', 'kill_process', 'clip_set',
     'macro_run', 'macro_save', 'macro_delete',
 })
-_PC_LOCK_TIMEOUT_SECONDS = 30.0
 
 
 class LinkManager:
@@ -138,6 +137,7 @@ class LinkManager:
         tls_keyfile: str | None = None,
         allow_insecure_lan: bool | None = None,
         control_lock=None,
+        control_lock_timeout: float = 30.0,
     ):
         self.dir = Path(base_dir) / "lok_data"
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -166,6 +166,7 @@ class LinkManager:
         self.settings = {"enabled": False, "pc_control": False}
         self._pc = None
         self._control_lock = control_lock
+        self._control_lock_timeout = max(0.1, float(control_lock_timeout))
         self.settings.update(self._read(self.settings_file, {}) or {})
         if self.port == DEFAULT_PORT and self.settings.get("port"):
             self.port = int(self.settings["port"])
@@ -494,7 +495,7 @@ class LinkManager:
             owner = "pc-remote-" + secrets.token_hex(8)
             try:
                 with self._control_lock.session(
-                    owner, timeout=_PC_LOCK_TIMEOUT_SECONDS
+                    owner, timeout=self._control_lock_timeout
                 ):
                     return execute()
             except TimeoutError:
