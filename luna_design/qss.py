@@ -830,6 +830,155 @@ QPushButton#projectsChip:checked {{
     color: {t['accent']}; background: {t['accent_dim']};
     border-color: {t['accent']}; font-weight: 700;
 }}
+ 
+# VEIO Night — secondary workspaces and human interaction details -----------
+QWidget#appWorkspace, QWidget#chatPage, QWidget#pageCanvas,
+QWidget#featureGroupOneContent, QWidget#settingsSections,
+QWidget#settingsManagementSections {{
+    background: transparent;
+    border: none;
+}}
+QLabel#pageTitle {{
+    color: {t['text']}; font-size: 28px;
+    font-weight: 800; background: transparent;
+}}
+QLabel#workspaceSubtitle {{
+    color: {t['muted']}; font-size: {fs['body']}px;
+    background: transparent;
+}}
+QFrame#sidebar {{
+    background: qlineargradient(x1:0, y1:0, x2:0.8, y2:1,
+        stop:0 {t['bg_elevated']}, stop:1 {t['surface']});
+    border: 1px solid {t['border']};
+    border-radius: 18px;
+}}
+QPushButton#newChat {{
+    color: {t['on_accent']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 {t['accent']}, stop:1 {t['accent_strong']});
+    border: 1px solid {t['accent']};
+    border-radius: 13px;
+    padding: 10px 13px;
+    font-weight: 800;
+}}
+QPushButton#newChat:hover {{
+    border-color: {t['warn']};
+    background: {t['accent_strong']};
+}}
+QLineEdit#chatSearch {{
+    color: {t['text']}; background: {t['surface_alt']};
+    border: 1px solid {t['border']}; border-radius: 13px;
+    padding: 10px 12px;
+}}
+QLineEdit#chatSearch:focus {{
+    background: {t['surface']}; border-color: {t['accent']};
+}}
+QListWidget#chatList {{
+    background: transparent; border: none;
+    outline: none; padding: 3px;
+}}
+QListWidget#chatList::item {{
+    color: {t['text_secondary']};
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    padding: 9px 10px;
+    margin: 2px 0;
+}}
+QListWidget#chatList::item:hover {{
+    color: {t['text']}; background: {t['hover']};
+    border-color: {t['border']};
+}}
+QListWidget#chatList::item:selected {{
+    color: {t['text']}; background: {t['selected']};
+    border-color: {t['accent']};
+}}
+QLabel#sideNote {{
+    color: {t['muted']}; background: transparent;
+    font-size: {fs['caption']}px;
+}}
+QPushButton#chatFollowButton {{
+    color: {t['accent']}; background: {t['accent_dim']};
+    border: 1px solid {t['border_strong']};
+    border-radius: {r['pill']}px;
+    padding: 7px 13px; font-weight: 700;
+}}
+QPushButton#chatFollowButton:hover {{
+    color: {t['text']}; border-color: {t['accent']};
+    background: {t['selected']};
+}}
+QLabel#streamPreviewLabel {{
+    color: {t['warn']}; font-size: {fs['caption']}px;
+    font-weight: 700; background: transparent;
+}}
+QTextBrowser#streamPreview {{
+    color: {t['text_secondary']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface']}, stop:1 {t['bg_elevated']});
+    border: 1px solid {t['border_strong']};
+    border-radius: 14px; padding: 10px;
+}}
+QLabel#attachLabel {{
+    color: {t['accent']}; background: {t['accent_dim']};
+    border: 1px solid {t['border']};
+    border-radius: {r['pill']}px;
+    padding: 5px 11px; font-size: {fs['caption']}px;
+}}
+
+# VEIO Night — refined tabs used by Settings and embedded managers ----------
+QTabWidget#settingsSections::pane,
+QTabWidget#settingsManagementSections::pane,
+QTabWidget::pane {{
+    background: {t['surface']};
+    border: 1px solid {t['border']};
+    border-radius: 15px;
+    top: -1px;
+}}
+QTabBar::tab {{
+    color: {t['muted']};
+    background: {t['surface_alt']};
+    border: 1px solid {t['border']};
+    border-bottom: none;
+    border-top-left-radius: 11px;
+    border-top-right-radius: 11px;
+    padding: 9px 15px;
+    margin-right: 4px;
+    min-height: 18px;
+}}
+QTabBar::tab:hover {{
+    color: {t['text']}; background: {t['hover']};
+    border-color: {t['border_strong']};
+}}
+QTabBar::tab:selected {{
+    color: {t['accent']}; background: {t['surface']};
+    border-color: {t['accent']}; font-weight: 800;
+}}
+QTabBar::tab:!selected {{
+    margin-top: 3px;
+}}
+QTabWidget#settingsSections QTabBar::tab,
+QTabWidget#settingsManagementSections QTabBar::tab {{
+    padding: 10px 17px;
+}}
+QGroupBox {{
+    border: 1px solid {t['border']};
+    border-radius: 15px;
+    margin-top: 18px;
+    padding: 10px 12px 12px 12px;
+}}
+QGroupBox::title {{
+    color: {t['text_secondary']};
+    subcontrol-origin: margin;
+    {side}: 16px;
+    padding: 0 7px;
+}}
+QCheckBox, QRadioButton {{
+    color: {t['text_secondary']};
+    spacing: 9px;
+    padding: 3px 1px;
+}}
+QCheckBox:hover, QRadioButton:hover {{ color: {t['text']}; }}
+
 
 
 
