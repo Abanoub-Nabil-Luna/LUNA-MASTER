@@ -101,10 +101,9 @@ def test_mobile_pc_action_fails_closed_when_shared_control_lock_is_busy(tmp_path
 
     manager = L.LinkManager(
         tmp_path, {"pc": pc_handler}, port=0, host="127.0.0.1",
-        control_lock=lock,
+        control_lock=lock, control_lock_timeout=0.01,
     )
     manager.set_pc_control(True)
-    manager._control_lock_timeout = 0.01
     device = {"id": "phone", "scopes": ["pc:control"]}
 
     result = manager.pc_action({"action": "lock"}, device)
