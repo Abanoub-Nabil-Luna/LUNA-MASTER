@@ -49,6 +49,8 @@ class SkillCoach:
         self._life = life_os
         self._clock = clock or date.today
         self._dir = Path(project_dir)
+        if self._dir.is_symlink():
+            raise CoachError("مسار المدرّب لا يجوز أن يكون رابطًا رمزيًا.")
         self._dir.mkdir(parents=True, exist_ok=True)
         self._path = self._dir / "skill_coach.json"
         self._lock = threading.RLock()
@@ -57,6 +59,8 @@ class SkillCoach:
         self._load()
 
     def _load(self) -> None:
+        if self._dir.is_symlink():
+            raise CoachError("مسار المدرّب لا يجوز أن يكون رابطًا رمزيًا.")
         if self._path.is_symlink():
             raise CoachError("ملف المدرّب لا يجوز أن يكون رابطًا رمزيًا.")
         if not self._path.exists():
