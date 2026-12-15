@@ -248,13 +248,30 @@ class ScenarioLab:
 
     # ——— تقييم صادق
     def evaluate(self, decision_id: str) -> dict[str, Any]:
-        decision = self._find(decision_id)
-        if not decision["scenarios"]:
-            raise SimulatorError("لا سيناريوهات بعد — أضف سيناريو أولًا")
+        with self._lock:
+            decision = self._find(decision_id)
+            if not decision["scenarios"]:
+                raise SimulatorError("لا سيناريوهات بعد — أضف سيناريو أولًا")
+            snapshot = {
+                "id": decision["id"],
+                "title": decision["title"],
+                "criteria": dict(decision["criteria"]),
+                "scenarios": [
+                    {
+                        "id": scenario["id"],
+                        "name": scenario["name"],
+                        "scores": dict(scenario["scores"]),
+                        "notes": scenario["notes"],
+                    }
+                    for scenario in decision["scenarios"]
+                ],
+            }
+
         ranked = []
-        for scenario in decision["scenarios"]:
+        for scenario in snapshot["scenarios"]:
             weighted = sum(
-                scenario["scores"][c] * w for c, w in decision["criteria"].items()
+                scenario["scores"][criterion] * weight
+                for criterion, weight in snapshot["criteria"].items()
             )
             risk_result = self._risk_fn(scenario["name"] + " " + scenario["notes"])
             risk_available = isinstance(risk_result, (list, tuple))
@@ -272,12 +289,12 @@ class ScenarioLab:
             })
         ranked.sort(key=lambda item: (-item["weighted_score"], item["name"]))
         return {
-            "decision_id": decision["id"],
-            "title": decision["title"],
-            "criteria": dict(decision["criteria"]),
+            "decision_id": snapshot["id"],
+            "title": snapshot["title"],
+            "criteria": snapshot["criteria"],
             "ranking": ranked,
             "leader": ranked[0]["name"],
-            "method_ar": "متوسط موزون بدرجات المالك (0-10) لكل معيار — لا أرقام مُختلقة ولا حسم نيابة عن المستخدم",
+            "method_ar": "متوسط موزون بدرجات المالك (0-10) لكل معيار — لا أرقام مُختلَقة ولا حسم نيابة عن المستخدم",
         }
 
     def report_text(self, decision_id: str) -> str:
@@ -294,10 +311,11 @@ class ScenarioLab:
         return "\n".join(lines)
 
     def list_decisions(self) -> list[dict[str, Any]]:
-        return [
-            {"id": d["id"], "title": d["title"], "scenarios": len(d["scenarios"])}
-            for d in self._decisions
-        ]
+        with self._lock:
+            return [
+                {"id": d["id"], "title": d["title"], "scenarios": len(d["scenarios"])}
+                for d in self._decisions
+            ]
 
     def _find(self, decision_id: str) -> dict[str, Any]:
         for decision in self._decisions:
