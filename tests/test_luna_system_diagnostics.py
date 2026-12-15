@@ -85,6 +85,16 @@ def test_system_health_is_read_only_bounded_and_reports_optional_temperature(tmp
     assert "mac_addresses" not in result
 
 
+def test_process_rss_is_optional_when_platform_does_not_expose_process(tmp_path):
+    class NoProcessPsutil(FakePsutil):
+        Process = None
+
+    diagnostics = LunaSystemDiagnostics(tmp_path, psutil_module=NoProcessPsutil())
+    result = diagnostics.system_health()
+    assert result["available"] is True
+    assert result["process_memory_rss_bytes"] == 0
+
+
 def test_network_interfaces_omit_ip_and_mac_addresses(tmp_path):
     diagnostics = LunaSystemDiagnostics(tmp_path, psutil_module=FakePsutil())
     result = diagnostics.network_interfaces()
