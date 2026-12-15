@@ -578,16 +578,16 @@ QPushButton:disabled { color: #708391; background: #172431; }
 """
 
 
-def _is_veio_night_theme() -> bool:
+def _is_classic_theme() -> bool:
     try:
         from luna_design import theme_name
-        return theme_name() == "veio_night"
+        return theme_name() == "mono_dark"
     except Exception:
         return False
 
 
 def _extensions_stylesheet(widget_name: str) -> str:
-    if _is_veio_night_theme():
+    if not _is_classic_theme():
         return ""
     return _CLASSIC_SKILL_CREATOR_QSS if widget_name == "veioSkillCreatorDialog" else _CLASSIC_EXTENSIONS_QSS
 
