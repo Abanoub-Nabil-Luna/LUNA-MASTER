@@ -67,3 +67,10 @@ def test_group_thirteen_has_one_canonical_database_and_legacy_merge():
     assert "legacy_archive_path = self.root / 'lok_data' / 'archive' / 'archive.sqlite3'" in source
     assert "self._archive.merge_from_database(legacy_archive_path)" in source
     assert "self.archive_index" in source
+
+def test_archive_center_exposes_filename_and_tag_filters():
+    archive_ui = (ROOT / "modules" / "ui" / "archive_center.py").read_text(encoding="utf-8")
+    assert 'self.tag_filter = QLineEdit(self)' in archive_ui
+    assert 'self.tag_filter.textChanged.connect(self.refresh)' in archive_ui
+    assert 'self.tag_filter.text().strip() or None' in archive_ui
+    assert 'self.controller.list_items(' in archive_ui
