@@ -51,6 +51,11 @@ for _module_group in ('core', 'study', 'learning', 'ui'):
     _module_path = _MODULES_ROOT / _module_group
     if str(_module_path) not in sys.path:
         sys.path.insert(0, str(_module_path))
+# Integration adapters (including the DPAPI app credential store) live one
+# level below core; expose them for source execution as well as PyInstaller.
+_INTEGRATIONS_PATH = _MODULES_ROOT / 'core' / 'integrations'
+if str(_INTEGRATIONS_PATH) not in sys.path:
+    sys.path.insert(0, str(_INTEGRATIONS_PATH))
 from datetime import datetime, timedelta
 from veio_session_event_store import SessionEventStore, SessionEventStoreError
 from urllib.parse import quote, unquote
