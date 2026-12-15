@@ -16,6 +16,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import math
 import mimetypes
 import os
 import re
@@ -375,7 +376,7 @@ class VisionAttachmentWorker(QThread):
             duration = float(probe.stdout.strip())
         except (TypeError, ValueError) as exc:
             raise ValueError("تعذر تحديد مدة الفيديو.") from exc
-        if duration <= 0:
+        if not math.isfinite(duration) or duration <= 0:
             raise ValueError("مدة الفيديو غير صالحة.")
 
         images = []
@@ -416,6 +417,11 @@ class VisionAttachmentWorker(QThread):
     def build_messages(self, path):
         images = self.prepare_media(path)
         prompt = self.question + f"\n\nالملف المرئي المرفق: {Path(path).name}"
+        if Path(path).suffix.lower() in self.VIDEO_EXTENSIONS:
+            prompt += (
+                "\nملاحظة مهمة: هذا فيديو، والتحليل هنا يعتمد على لقطات ثابتة تقريبية "
+                "من أجزاء الفيديو فقط؛ لا يشمل الصوت ولا كل الإطارات."
+            )
         messages = []
         if self.system_prompt:
             messages.append({"role": "system", "content": str(self.system_prompt)[:6000]})

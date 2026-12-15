@@ -157,6 +157,20 @@ def test_vision_worker_builds_router_image_payload(tmp_path):
     assert base64.b64decode(image["data"]) == image_path.read_bytes()
 
 
+def test_vision_worker_discloses_video_frame_sampling(tmp_path, monkeypatch):
+    video_path = tmp_path / "clip.mp4"
+    video_path.write_bytes(b"video placeholder")
+    monkeypatch.setattr(
+        background.VisionAttachmentWorker,
+        "_prepare_video",
+        classmethod(lambda cls, source: [{"mime": "image/jpeg", "data": "ZmFrZQ=="}]),
+    )
+    worker = background.VisionAttachmentWorker([str(video_path)], "لخص الفيديو")
+    messages = worker.build_messages(video_path)
+    assert "لقطات ثابتة تقريبية" in messages[-1]["content"]
+    assert "لا يشمل الصوت ولا كل الإطارات" in messages[-1]["content"]
+
+
 def test_vision_worker_rejects_unsupported_and_oversized_media(tmp_path):
     import pytest
 
