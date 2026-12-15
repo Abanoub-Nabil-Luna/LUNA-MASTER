@@ -328,7 +328,8 @@ class McpClient:
                 continue
             if 'error' in message:
                 err = message.get('error') or {}
-                raise McpError(f"خطأ MCP من الخادم: {scrub_text(str(err.get('message', err)), replacement='[REDACTED]', max_chars=200)}")
+                err_text = err.get('message', err) if isinstance(err, dict) else err
+                raise McpError(f"خطأ MCP من الخادم: {scrub_text(str(err_text), replacement='[REDACTED]', max_chars=200)}")
             result = message.get('result')
             if not isinstance(result, dict):
                 return {}
