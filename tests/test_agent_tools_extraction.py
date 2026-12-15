@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """عقد استخراج أدوات الوكيل (المرحلة 3، دفعة 5).
 
-يغطي: النقل الحرفي (AST)، عقد الربط الصارم (25 اسمًا)، انتقال حالتي الكسل
+يغطي: النقل الحرفي (AST)، عقد الربط الصارم (29 اسمًا)، انتقال حالتي الكسل
 مع الوحدة، بقاء مواضع التثبيت في main، وبقاء الأدوات تعمل عبر الربط المتأخر.
 بيئة Linux بلا PySide6 تكفي — الوحدة المستخرجة نقية بلا Qt.
 """
@@ -27,6 +27,7 @@ REQUIRED_NAMES = (
     'Tool', 'VOICE_SERVICES', 'WEB', '_luna_gate', '_search_user_files',
     'active_session', 'central_permission_description', 'ev_avatar',
     'math_tool_spec', 'proactive', 'save_memory',
+    'LIFE_OS', 'PERSONAL_COACH', 'SCENARIO_LAB', 'FINANCE_VAULT',
 )
 LAZY_STATE = ('_LUNA_BROWSER_SESSIONS', '_LUNA_COURSE_PROGRESS')
 
@@ -111,3 +112,25 @@ def test_browser_sessions_close_when_chat_is_deleted_and_app_exits():
 
 def test_agent_browser_tools_use_the_current_chat_owner():
     assert "browser = _get_luna_browser_agent(job_owner)" in AGENT_TOOLS_SRC
+
+
+def test_personal_services_are_bound_and_exposed_with_write_gates():
+    for name in ("LIFE_OS", "PERSONAL_COACH", "SCENARIO_LAB", "FINANCE_VAULT"):
+        assert f"{name}={name}" in MAIN_SRC
+        assert f"{name}," in AGENT_TOOLS_SRC
+    for tool_name in (
+        "life_os_add_goal", "life_os_check_routine",
+        "personal_coach_log_practice", "personal_coach_weekly_report",
+        "decision_simulator_create", "decision_simulator_add_scenario",
+        "finance_vault_grant_consent", "finance_vault_add_transaction",
+        "finance_vault_monthly_report",
+    ):
+        assert f"Tool('{tool_name}'" in AGENT_TOOLS_SRC
+    assert "always_confirm=True, permission='fs_write'" in AGENT_TOOLS_SRC
+    assert "always_confirm=True, permission='privacy_read'" in AGENT_TOOLS_SRC
+
+
+def test_finance_vault_is_initialized_locked_and_user_data_is_gitignored():
+    assert "FINANCE_VAULT = FinanceVault(_PERSONAL_DATA_DIR)" in MAIN_SRC
+    assert "grant_consent" not in MAIN_SRC
+    assert "lok_data/" in (ROOT / ".gitignore").read_text(encoding="utf-8")
