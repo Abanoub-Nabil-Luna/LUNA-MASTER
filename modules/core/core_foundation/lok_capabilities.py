@@ -1163,7 +1163,10 @@ class FormatConverter:
                 pass
         executable = shutil.which("soffice") or shutil.which("libreoffice")
         if not executable:
-            return False, "تحويل الصيغ يحتاج تثبيت LibreOffice وإضافة soffice إلى PATH."
+            return False, ("تحويل الصيغ يحتاج تثبيت LibreOffice وإضافة soffice إلى PATH. "
+                           "على Windows: شغّل «winget install --id TheDocumentFoundation.LibreOffice» "
+                           "أو حمّله من https://www.libreoffice.org/download/ ثم أعد فتح البرنامج "
+                           "وتحقق بالأمر «soffice --version» قبل إعادة المحاولة.")
         try:
             with tempfile.TemporaryDirectory(prefix="loky_convert_", dir=str(path.parent)) as temp_dir:
                 result = subprocess.run(

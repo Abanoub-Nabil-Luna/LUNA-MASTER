@@ -168,3 +168,33 @@ def test_sanitize_strips_base_form_and_data_html_urls():
     clean = sanitize_preview(dirty, 'html')
     assert '<base' not in clean and '<form' not in clean
     assert 'data:text/html' not in clean and 'evil' not in clean.lower()
+
+
+def test_export_refuses_system_paths_disk_root_and_store_root(tmp_path, monkeypatch):
+    from pathlib import Path as _Path
+    import pytest as _pytest
+    from modules.core.features.veio_artifact_workspace import (
+        ArtifactWorkspaceError, ArtifactWorkspaceStore, _ensure_safe_export_target,
+    )
+
+    store = ArtifactWorkspaceStore(tmp_path / 'store')
+    art = store.create_artifact('مستند', kind='text', content='نص')
+
+    def refused(path):
+        with _pytest.raises(ArtifactWorkspaceError):
+            store.export_artifact(art['id'], path)
+
+    refused('/etc/evil')
+    refused('/usr/bin/evil')
+    refused('/var/lib/evil')
+    refused('C:\\Windows\\System32\\evil.txt')
+    refused('C:\\Windows\\evil.txt')
+    refused('C:\\Program Files\\evil.txt')
+    refused(str(tmp_path.drive + '\\'))
+    refused('/')
+    refused(str(tmp_path / 'store'))
+
+    out = tmp_path / 'exports'
+    out.mkdir(exist_ok=True)
+    result = store.export_artifact(art['id'], out / 'out.txt')
+    assert _Path(result['path']).exists()

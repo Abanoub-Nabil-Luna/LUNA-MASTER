@@ -47,6 +47,35 @@ class GroupFourServices:
     def command_center_status(self):
         self._require('unified_command_center')
         return {'project':self.root.name,'groups':self.data.get('groups',{}),'group4_features':self.rows(),'timestamp':datetime.now(timezone.utc).isoformat(),'note':'لوحة حالة محلية؛ لا تنفذ أوامر تلقائيًا.'}
+
+    def dispatch_command_center_tool(self, name, args, *, tool_registry, gate, scope='group4'):
+        """توصيل أوامر مركز القيادة بالسجل الموحد للأدوات وبوابة الموافقات.
+
+        المسار إلزامي واحد: البحث في ToolRegistry الموحد (لا استدعاء مباشر
+        خارج السجل)، التحقق من المخطط، ثم بوابة الموافقات قبل التنفيذ —
+        أدوات الكتابة/التكلفة/المخاطر العالية لا تنفذ أبدًا بلا موافقة.
+        """
+        self._require('unified_command_center')
+        try:
+            tool_registry.create_scope(scope)
+        except Exception:
+            pass
+        definition = tool_registry.get(str(name), scope)
+        if definition is None:
+            raise ValueError(f'أمر غير مسجل في السجل الموحد: {name}')
+        safe_args = tool_registry.validate(str(name), args, scope)
+        requires_approval = definition.risk not in ('read',) or bool(definition.permission)
+        approval = None
+        if requires_approval:
+            if gate is None:
+                raise RuntimeError('هذا الأمر يحتاج بوابة موافقات ولا يمكن تنفيذه بدونها.')
+            approval = gate.require(
+                str(name),
+                f"أمر مركز القيادة: {definition.name} ({definition.description}) مخاطرة={definition.risk}",
+            )
+        result = tool_registry.execute_prevalidated(str(name), safe_args, scope)
+        return {'tool': str(name), 'scope': scope, 'risk': definition.risk,
+                'approval': approval, 'result': result}
     def context_snapshot(self, topic=''):
         self._require('connected_context_awareness'); q=str(topic).strip().casefold(); files=[]
         for name in ('lok_config.json','memory.json','chat_history.json','knowledge.json','reminders.json','group_features.json'):

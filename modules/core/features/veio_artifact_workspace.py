@@ -380,11 +380,13 @@ class ArtifactWorkspaceStore:
 
     def export_artifact(self, artifact_id: str, target: str | Path, *,
                         version: int | None = None, overwrite: bool = False) -> dict:
-        """تصدير إلى ملف حقيقي — لا كتابة فوق ملف موجود إلا بعلم صريح."""
+        """تصدير إلى ملف حقيقي — لا كتابة فوق ملف موجود إلا بعلم صريح، ولا كتابة
+        في مسارات النظام أو داخل مخزن المخرجات نفسه (حدود المسارات)."""
         manifest = self.get_artifact(artifact_id, version=version, include_content=True)
         target_path = Path(str(target or "")).expanduser()
         if not str(target_path).strip():
             raise ArtifactWorkspaceError("مسار التصدير مطلوب.")
+        _ensure_safe_export_target(target_path, store_root=self.root)
         if target_path.exists() and not overwrite:
             raise ArtifactWorkspaceError(f"الملف موجود بالفعل: {target_path}. أعد المحاولة بعلم overwrite=true إن أردت الاستبدال.")
         content = str(manifest.get("content") or "")
@@ -402,6 +404,38 @@ class ArtifactWorkspaceStore:
 
 _SANITIZE_TAG_RE = re.compile(r"<\s*(script|iframe|object|embed|link|meta|base|form)\b[^>]*>.*?<\s*/\s*\1\s*>",
                               re.IGNORECASE | re.DOTALL)
+
+# حدود المسارات (المرحلة 5): التصدير لا يلمس مسارات النظام ولا مخزن المخرجات.
+_UNSAFE_EXPORT_PARTS = frozenset({
+    "windows", "system32", "syswow64", "program files", "program files (x86)",
+    "programdata", "appdata", "etc", "usr", "bin", "sbin", "var", "boot",
+    "proc", "sys", "dev", "lib", "root",
+})
+
+
+def _ensure_safe_export_target(target: Path, *, store_root: Path | None = None) -> None:
+    """يرفض مسارات النظام وجذر القرص والمخزن نفسه — حتى عبر روابط رمزية أو .."""
+    try:
+        resolved = target.expanduser().resolve()
+    except (OSError, ValueError, RuntimeError):
+        raise ArtifactWorkspaceError("مسار التصدير غير صالح.") from None
+    anchor = str(resolved.anchor or "")
+    if not anchor or str(resolved) in (anchor, anchor.rstrip("\\/")):
+        raise ArtifactWorkspaceError("لا يمكن التصدير إلى جذر القرص؛ اختر مجلدًا محددًا.")
+    parts = {str(part).lower() for part in resolved.parts}
+    parts.update(part.lower() for part in re.split(r"[\\/]+", str(resolved)))
+    if parts & _UNSAFE_EXPORT_PARTS:
+        raise ArtifactWorkspaceError(
+            "مسار التصدير داخل مجلد نظام محمي، وتم رفضه. اختر مجلدًا من مجلدات المستخدم (مثل سطح المكتب أو المستندات).")
+    if store_root is not None:
+        try:
+            store_resolved = Path(store_root).resolve()
+            resolved.relative_to(store_resolved)
+        except ValueError:
+            pass
+        else:
+            raise ArtifactWorkspaceError(
+                "لا يمكن التصدير داخل مخزن المخرجات نفسه حماية لسجلاته من الاختلاس.")
 _SANITIZE_OPEN_TAG_RE = re.compile(r"<\s*(script|iframe|object|embed|link|meta|base|form)\b[^>]*/?\s*>",
                                    re.IGNORECASE)
 _SANITIZE_EVENT_ATTR_RE = re.compile(r"\son[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", re.IGNORECASE)

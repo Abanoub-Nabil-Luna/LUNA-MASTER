@@ -7,13 +7,16 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
+import time
 from pathlib import Path
 
 FEATURE_ID = "LOKY-047"
 FEATURE_NAME = "الأرشيف الذكي"
 
 CHUNK = 1 << 20
+MAX_VERSION_HISTORY = 20
 
 
 def hash_file(path, chunk_size: int = CHUNK) -> str:
@@ -29,25 +32,113 @@ def hash_file(path, chunk_size: int = CHUNK) -> str:
 
 
 class ArchiveIndex:
-    """فهرس قراءة فقط للملفات — الحذف والنقل خارج نطاق هذه الوحدة عمدًا."""
+    """فهرس قراءة فقط للملفات — الحذف والنقل خارج نطاق هذه الوحدة عمدًا.
 
-    def __init__(self):
+    إدارة الأرشيف هنا تعني: دفتر دائم (Ledger) قابل للحفظ، وسوم قابلة
+    للإدارة (إعادة تسمية/حذف/إحصاء)، سجل إصدارات لكل ملف، وسياسة احتفاظ
+    إبلاغية ترشّح المرشحين للمراجعة — بدون أي حذف فعلي (القرار للمستخدم).
+    """
+
+    def __init__(self, ledger_path=None):
         self._records: dict = {}
+        self.ledger_path = Path(ledger_path) if ledger_path is not None else None
 
-    def index_file(self, path, *, sha256=None, tags=None) -> dict:
+    def load(self) -> dict:
+        if self.ledger_path is None:
+            return {"status": "no_ledger_path"}
+        if not self.ledger_path.is_file():
+            return {"status": "empty", "records": 0}
+        try:
+            data = json.loads(self.ledger_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            return {"status": "error_ledger_unreadable", "error": type(exc).__name__}
+        records = data.get("records") if isinstance(data, dict) else None
+        if not isinstance(records, dict):
+            return {"status": "error_ledger_schema"}
+        self._records = {str(k): v for k, v in records.items() if isinstance(v, dict)}
+        return {"status": "ok", "records": len(self._records)}
+
+    def save(self) -> dict:
+        if self.ledger_path is None:
+            return {"status": "no_ledger_path"}
+        try:
+            self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.ledger_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"records": self._records}, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, self.ledger_path)
+        except OSError as exc:
+            return {"status": "error_ledger_write", "error": type(exc).__name__}
+        return {"status": "ok", "records": len(self._records)}
+
+    def index_file(self, path, *, sha256=None, tags=None, note: str | None = None) -> dict:
         p = Path(path)
         if not p.is_file():
             return {"status": "error_file_not_found", "path": str(path)}
         key = str(p.resolve())
         digest = sha256 or hash_file(p)
+        now = time.time()
+        prev = self._records.get(key)
+        history = list(prev.get("history", [])) if prev else []
+        if prev and prev.get("sha256") and prev["sha256"] != digest:
+            history.append({"sha256": prev["sha256"], "size": prev.get("size"), "superseded_at": now})
+            history = history[-MAX_VERSION_HISTORY:]
         self._records[key] = {
             "path": key,
             "name": p.name,
             "size": int(os.path.getsize(p)),
             "sha256": digest,
-            "tags": sorted({str(t) for t in (tags or [])}),
+            "tags": sorted({str(t) for t in (tags or (prev.get("tags", []) if prev else []))}),
+            "indexed_at": now,
+            "reindexed": bool(prev),
+            "history": history,
+            "note": str(note) if note else (prev.get("note") if prev else None),
         }
-        return {"status": "ok", "path": key, "sha256": digest}
+        return {"status": "ok", "path": key, "sha256": digest,
+                "versions_count": len(history) + 1}
+
+    def rename_tag(self, old, new) -> dict:
+        old, new = str(old), str(new)
+        if not old or not new:
+            return {"status": "error_empty_tag"}
+        touched = 0
+        for rec in self._records.values():
+            if old in rec["tags"]:
+                rec["tags"] = sorted({new if t == old else t for t in rec["tags"]})
+                touched += 1
+        return {"status": "ok", "renamed_from": old, "renamed_to": new, "records": touched}
+
+    def remove_tag(self, tag) -> dict:
+        tag = str(tag)
+        touched = 0
+        for rec in self._records.values():
+            if tag in rec["tags"]:
+                rec["tags"] = [t for t in rec["tags"] if t != tag]
+                touched += 1
+        return {"status": "ok", "removed": tag, "records": touched}
+
+    def list_tags(self) -> list:
+        counts: dict = {}
+        for rec in self._records.values():
+            for tag in rec["tags"]:
+                counts[tag] = counts.get(tag, 0) + 1
+        return sorted(({"tag": t, "count": c} for t, c in counts.items()),
+                      key=lambda e: (-e["count"], e["tag"]))
+
+    def retention_candidates(self, *, older_than_days: float, tags=None) -> list:
+        """ترشيح إبلاغي فقط — لا حذف هنا أبدًا."""
+        if older_than_days <= 0:
+            return []
+        cutoff = time.time() - float(older_than_days) * 86400.0
+        wanted = {str(t) for t in (tags or [])}
+        out = []
+        for rec in self._records.values():
+            if rec.get("indexed_at", 0) >= cutoff:
+                continue
+            if wanted and not (wanted & set(rec["tags"])):
+                continue
+            out.append({"path": rec["path"], "name": rec["name"], "size": rec["size"],
+                        "last_indexed": rec["indexed_at"], "tags": list(rec["tags"])})
+        return sorted(out, key=lambda r: r["last_indexed"])
 
     def find_by_tag(self, tag) -> list:
         tag = str(tag)

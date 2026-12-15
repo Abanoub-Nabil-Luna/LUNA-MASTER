@@ -223,7 +223,8 @@ class AIWorker(QThread):
                         if web_sources:
                             answer += '\n\n🌐 مصادر من الإنترنت:\n' + '\n'.join(web_sources[:4])
                         LOK.audit('thinking_used', {'complexity': _cls.complexity, 'kind': _cls.kind,
-                                                    'calls': _result.calls, 'confidence': _result.confidence})
+                                                    'calls': _result.calls, 'confidence': _result.confidence,
+                                                    'grounding_issues': _result.grounding_issues_count})
                     except Exception as _thinking_error:
                         LOK.audit('thinking_fallback', {'error': str(_thinking_error)[:200]})
                         answer = None

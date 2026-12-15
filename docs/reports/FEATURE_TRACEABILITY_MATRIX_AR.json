@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-15T00:54:41.969671+00:00",
+  "generated_at_utc": "2026-12-15T01:17:16.925238+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -6998,6 +6998,7 @@
           "tests/test_central_gating_phase1.py",
           "tests/test_core_domains.py",
           "tests/test_foundation_contracts.py",
+          "tests/test_group_four.py",
           "tests/test_hardening_2026_11_04.py",
           "tests/test_installed_app_launcher.py",
           "tests/test_loky_mode_router.py",
@@ -7008,6 +7009,7 @@
           "tests/test_veio_control_lock.py"
         ],
         "test_matched_needle": [
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",

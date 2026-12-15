@@ -664,3 +664,66 @@ def test_all_new_provider_keys_are_redacted_from_errors(monkeypatch):
     for secret in secrets.values():
         assert secret not in safe
     assert safe.count("[REDACTED]") == len(secrets)
+
+
+@pytest.mark.parametrize("code", ["401", "403"])
+def test_auth_failure_skips_provider_aliases_and_reaches_next_provider(monkeypatch, code):
+    """401/403 رفض اعتماد: لا يُعاد تجربة alias آخر لنفس المزود، بل ينتقل للمزود المهيأ التالي."""
+    monkeypatch.setenv("GROQ_API_KEY", "groq-secret")
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    monkeypatch.setenv("LOKY_PROVIDER", "groq")
+    router = ModelRouter.from_env()
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls.append((provider, model))
+        if provider == "groq":
+            raise ModelRouterError(f"HTTP {code}: authentication_rejected")
+        return "تم الرد من Gemini"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    result = router.complete_with_info([{"role": "user", "content": "اختبار"}],
+                                       purpose="reasoning")
+    assert result["text"] == "تم الرد من Gemini"
+    assert result["provider"] == "gemini"
+    assert result["fallback_used"] is True
+    assert calls == [("groq", calls[0][1]), ("gemini", calls[1][1])]
+    assert [p for p, _ in calls].count("groq") == 1, "auth failure must skip provider aliases"
+    assert "secret" not in repr(result)
+
+
+def test_500_tries_next_model_alias_of_same_provider(monkeypatch):
+    """500 خطأ خادم وليس رفض اعتماد: alias التالي لنفس المزود يُجرّب قبل الانتقال لمزود آخر."""
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
+    monkeypatch.setenv("LOKY_GEMINI_FALLBACK_MODELS", "gemini-backup-model")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    monkeypatch.setenv("LOKY_PROVIDER", "gemini")
+    router = ModelRouter.from_env()
+    tried_models = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        tried_models.append(model)
+        if model == router.model:
+            raise ModelRouterError("HTTP 500: internal_error")
+        return "رد من alias الاحتياطي"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    result = router.complete_with_info([{"role": "user", "content": "اختبار"}],
+                                       purpose="reasoning")
+    assert result["text"] == "رد من alias الاحتياطي"
+    assert result["provider"] == "gemini"
+    assert result["model_fallback_used"] is True
+    assert len(tried_models) == 2 and tried_models[0] == router.model
+
+
+def test_http_error_classification_is_precise():
+    assert ModelRouter._is_provider_auth_error("HTTP 401: bad key") is True
+    assert ModelRouter._is_provider_auth_error("HTTP 403: forbidden") is True
+    assert ModelRouter._is_provider_auth_error("HTTP 429: rate limited") is False
+    assert ModelRouter._is_provider_auth_error("HTTP 500: server error") is False
+    assert ModelRouter._is_provider_auth_error("HTTP 503: unavailable") is False
+    assert ModelRouter._is_overload("HTTP 429: rate limited") is True
+    assert ModelRouter._is_overload("HTTP 503: unavailable") is True
+    assert ModelRouter._is_overload("HTTP 500: server error") is False
+    assert ModelRouter._is_overload("HTTP 401: bad key") is False

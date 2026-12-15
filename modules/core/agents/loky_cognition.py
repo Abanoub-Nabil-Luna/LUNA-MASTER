@@ -46,6 +46,7 @@ class ThinkResult:
     issues: list[str] = field(default_factory=list)
     risks: list[str] = field(default_factory=list)
     calls: int = 0
+    grounding_issues_count: int = 0  # عدد ملاحظات التأسيس على المصادر — يُوثق في سجل التدقيق
 
 
 def classify(request: str) -> Classification:
@@ -209,13 +210,16 @@ class ThinkingEngine:
 
     def _finish(self, answer: str, conf: int, stages: list[str], issues: list[str], risks: list[str],
                 sources: list[str] | None, critic: bool = True) -> ThinkResult:
+        grounding_count = 0
         if sources:
             g = grounding_issues(answer, sources)
             if g:
                 issues += g
+                grounding_count = len(g)
                 conf = max(10, conf - 8 * len(g))
                 stages.append('فحص التأسيس على المصادر')
-        return ThinkResult(answer.strip(), max(0, min(100, int(conf))), stages, issues, list(dict.fromkeys(risks)), self.calls)
+        return ThinkResult(answer.strip(), max(0, min(100, int(conf))), stages, issues,
+                           list(dict.fromkeys(risks)), self.calls, grounding_count)
 
 
 def _clamp(value, default: int) -> int:

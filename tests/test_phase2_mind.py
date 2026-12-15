@@ -219,3 +219,22 @@ def test_main_wires_thinking_and_hybrid_retrieval():
     assert "thinking_fallback" in WORKERS_SRC  # أي فشل في التفكير يعود للمسار العادي
     assert "FOUNDATION.memory.hybrid" in source
     assert "embedder_from_env" in source
+
+
+def test_grounding_issues_are_counted_and_reported():
+    """فحص التأسيس: الأرقام غير الموجودة في المصادر تُحسب وتُوثق في النتيجة."""
+    sources = ["التقرير الرسمي يقول إن المبيعات بلغت 25000 وحدة في 2024"]
+    engine = ThinkingEngine(lambda messages, task="reasoning": "المبيعات بلغت 99000 وحدة",
+                                           samples=1)
+    result = engine.think("كم المبيعات؟", sources=sources)
+    assert result.grounding_issues_count >= 1, "ungrounded number must be counted"
+    assert any("مش موجود في المصادر" in issue for issue in result.issues)
+    assert result.confidence < 100
+
+
+def test_grounded_answer_has_zero_grounding_issues():
+    sources = ["المبيعات بلغت 25000 وحدة في 2024"]
+    engine = ThinkingEngine(lambda messages, task="reasoning": "المبيعات 25000 وحدة",
+                                           samples=1)
+    result = engine.think("كم المبيعات؟", sources=sources)
+    assert result.grounding_issues_count == 0

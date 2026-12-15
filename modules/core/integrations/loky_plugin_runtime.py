@@ -36,6 +36,54 @@ MAX_PLUGIN_STATE_BYTES = 128 * 1024
 MAX_ENABLED_PLUGINS = 1000
 PLUGIN_STATE_FILENAME = ".veio-plugin-state.json"
 
+_UNSAFE_MARKETPLACE_URL_SCHEMES = frozenset({"http", "ftp", "file", "data", "javascript"})
+
+
+def vet_marketplace_entry(entry: Any) -> dict[str, Any]:
+    """الفحص المسبق لإدخال من متجر/اكتشاف قبل أي تنزيل أو تثبيت.
+
+    يتطلب: origin https، معرف مطابق للعقد، نسخة دلالية، بصمة مصدر SHA-256،
+    وتعلن صلاحيات فارغة (runtime v1 بلا صلاحيات). يفشل مغلقًا (fail-closed)
+    مع أسباب مفصّلة — الفحص لا ينزّل شيئًا ولا يثبّت شيئًا.
+    """
+    reasons: list[str] = []
+    if not isinstance(entry, dict):
+        return {"verdict": "refused", "reasons": ["entry must be a JSON object"], "plugin_id": None}
+    plugin_id = entry.get("id")
+    if not isinstance(plugin_id, str) or not PLUGIN_ID_RE.fullmatch(plugin_id):
+        reasons.append("id is invalid for the VEIO plugin contract")
+    if not VERSION_RE.fullmatch(str(entry.get("version") or "")):
+        reasons.append("version must use semantic version syntax")
+    origin = entry.get("origin_url")
+    if not isinstance(origin, str) or not origin.startswith("https://"):
+        reasons.append("origin_url must be an https URL")
+    else:
+        scheme = origin.split("://", 1)[0]
+        if scheme.lower() in _UNSAFE_MARKETPLACE_URL_SCHEMES:
+            reasons.append("origin_url scheme is unsafe")
+    digest = entry.get("source_sha256")
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        reasons.append("source_sha256 must be a lowercase 64-hex digest")
+    capabilities = entry.get("capabilities")
+    if capabilities != []:
+        reasons.append("declared capabilities must be empty in runtime v1")
+    verdict = "refused" if reasons else "eligible_for_preview"
+    return {"verdict": verdict, "plugin_id": plugin_id, "reasons": reasons}
+
+
+def vet_marketplace_catalog(entries: Any) -> dict[str, Any]:
+    """فحص قائمة إدخالات — يفصل المقبول للمعاينة عن المرفوض بأسبابه."""
+    if not isinstance(entries, list) or len(entries) > 500:
+        return {"verdict": "refused", "eligible": [], "refused": [{"index": 0, "reasons": ["catalog must be a list of at most 500 entries"]}]}
+    eligible, refused = [], []
+    for index, entry in enumerate(entries):
+        result = vet_marketplace_entry(entry)
+        if result["verdict"] == "eligible_for_preview":
+            eligible.append(result)
+        else:
+            refused.append({"index": index, "plugin_id": result.get("plugin_id"), "reasons": result["reasons"]})
+    return {"verdict": "reviewed", "eligible": eligible, "refused": refused}
+
 
 class PluginRuntimeError(RuntimeError):
     """Base error for safe plugin-runtime failures."""
@@ -391,13 +439,28 @@ class WasmPluginRuntime:
         return info
 
     def install_plugin_directory(
-        self, source_folder: str | Path, *, expected_source_sha256: str | None = None
+        self, source_folder: str | Path, *, expected_source_sha256: str | None = None,
+        marketplace_entry: Any = None,
     ) -> dict[str, Any]:
-        """Copy a reviewed two-file plugin package into VEIO user storage atomically."""
+        """Copy a reviewed two-file plugin package into VEIO user storage atomically.
+
+        عند تمرير marketplace_entry من مصدر خارجي، يُفحص إلزاميًا قبل أي
+        تثبيت — ويُرفض إن لم يطابق المعرف والبصمة.
+        """
+        if marketplace_entry is not None:
+            verdict = vet_marketplace_entry(marketplace_entry)
+            if verdict["verdict"] != "eligible_for_preview":
+                raise PluginValidationError(
+                    "Marketplace entry failed pre-download vetting: "
+                    + "; ".join(verdict["reasons"]))
+            if expected_source_sha256 is not None and expected_source_sha256 != marketplace_entry.get("source_sha256"):
+                raise PluginValidationError("Marketplace digest does not match the reviewed package.")
         source_runtime, plugin_id = self._source_folder_runtime(source_folder)
         manifest, source, source_digest = source_runtime._plugin_files(plugin_id)
         if expected_source_sha256 is not None and source_digest != expected_source_sha256:
             raise PluginValidationError("Plugin source changed after preview; inspect it again.")
+        if marketplace_entry is not None and source_digest != marketplace_entry.get("source_sha256"):
+            raise PluginValidationError("Marketplace digest does not match the actual plugin package.")
         if self.plugins_root.is_symlink():
             raise PluginValidationError("Plugin storage root must not be a symlink.")
         self.plugins_root.mkdir(parents=True, exist_ok=True)

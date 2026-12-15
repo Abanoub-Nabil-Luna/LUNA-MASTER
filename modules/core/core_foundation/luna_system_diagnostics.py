@@ -29,6 +29,57 @@ class LunaSystemDiagnostics:
         self._psutil = psutil_module
         self._socket = socket_module or socket
 
+    # ------------------------------------------------------- سجل المراقبة الموحد
+    # (المرحلة 24): زمن الإقلاع + أزمنة الصفحات + قراءة موارد واحدة، بلا بيانات
+    # محادثة ولا أسرار — أسماء صفحات وأرقام فقط، وحلقات محكومة للذاكرة.
+    _MAX_PAGE_EVENTS = 60
+
+    def record_boot_started(self) -> None:
+        self._boot_started = time.monotonic()
+
+    def record_boot_completed(self) -> float:
+        started = getattr(self, "_boot_started", None)
+        if started is None:
+            return -1.0
+        self.boot_seconds = round(time.monotonic() - started, 2)
+        return self.boot_seconds
+
+    def record_page_loaded(self, page_name: str, seconds: float) -> None:
+        try:
+            elapsed = max(0.0, float(seconds))
+        except (TypeError, ValueError):
+            return
+        name = str(page_name or "").strip()[:40]
+        if not name:
+            return
+        events = getattr(self, "page_events", None)
+        if events is None:
+            events = self.page_events = []
+        events.append({"page": name, "seconds": round(elapsed, 3),
+                       "at": time.strftime("%H:%M:%S")})
+        del events[:-self._MAX_PAGE_EVENTS]
+
+    def resource_snapshot(self) -> dict[str, Any]:
+        """قراءة موارد واحدة من نفس قارئ الصحة الموجود — بلا مسح ولا جمع عمليات."""
+        try:
+            health = self.system_health()
+        except Exception:
+            return {"available": False}
+        return {"available": True, "health": health}
+
+    def observability_snapshot(self) -> dict[str, Any]:
+        """سجل موحد واحد: إقلاع + صفحات + موارد — هذا ما تعرضه لوحة حالة VEIO."""
+        pages = list(getattr(self, "page_events", []) or [])
+        slowest = max(pages, key=lambda e: e["seconds"]) if pages else None
+        return {
+            "boot_seconds": getattr(self, "boot_seconds", None),
+            "page_events": pages[-10:],
+            "page_events_total": len(pages),
+            "slowest_page": slowest,
+            "resources": self.resource_snapshot(),
+        }
+
+
     def _psutil_module(self):
         if self._psutil is not None:
             return self._psutil
