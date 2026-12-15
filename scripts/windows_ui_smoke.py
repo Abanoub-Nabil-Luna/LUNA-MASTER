@@ -172,11 +172,10 @@ def run_projects_smoke(page: ProjectsWorkspacePage, store: ProjectWorkspaceStore
         return_value=QMessageBox.StandardButton.Yes,
     ):
         page.delete_button.click()
-    try:
-        store.get_project(project_id)
-        deleted = False
-    except Exception:
-        deleted = True
+    remaining_ids = {
+        row["id"] for row in store.list_projects(include_archived=True)
+    }
+    deleted = project_id not in remaining_ids
     result["checks"]["delete_project_through_ui"] = (
         deleted and page.stack.currentIndex() == 0 and page.empty.isVisible()
     )
@@ -456,9 +455,22 @@ def main() -> int:
     try:
         names = icon_names()
         icons = [line_icon(name, "#48D8F2", 20) for name in names]
+
+        def has_visible_pixels(icon) -> bool:
+            if icon is None:
+                return False
+            pixmap = icon.pixmap(40, 40)
+            if pixmap.isNull():
+                return False
+            image = pixmap.toImage()
+            return any(
+                image.pixelColor(x, y).alpha() > 0
+                for y in range(image.height())
+                for x in range(image.width())
+            )
+
         report["checks"]["line_icons_render"] = bool(names) and all(
-            icon is not None and not icon.pixmap(40, 40).isNull()
-            for icon in icons
+            has_visible_pixels(icon) for icon in icons
         )
         if not report["checks"]["line_icons_render"]:
             raise AssertionError("A line icon failed to produce a QIcon.")
