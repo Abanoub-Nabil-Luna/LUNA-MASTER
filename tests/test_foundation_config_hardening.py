@@ -131,3 +131,13 @@ def test_optional_none_default_is_preserved():
     )
     assert clean == {"optional": None}
     assert errors == []
+
+
+def test_load_validated_config_rejects_null_root(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text("null", encoding="utf-8")
+    clean, errors = load_validated_config(
+        path, {"enabled": {"type": "bool", "default": False}}
+    )
+    assert clean == {"enabled": False}
+    assert any("JSON root must be an object" in item for item in errors)
