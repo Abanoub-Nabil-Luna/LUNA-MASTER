@@ -1142,8 +1142,7 @@
         "code_files": [
           "modules/core/features/loky_time_intelligence.py",
           "modules/services/agent_tools.py",
-          "main.py",
-          "modules/core/loky.py"
+          "main.py"
         ],
         "test_files": [
           "tests/test_time_intelligence.py",
