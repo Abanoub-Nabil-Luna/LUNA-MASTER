@@ -119,6 +119,7 @@ from luna_design import glass as _glass
 from luna_design.message_meta import stamp as _message_stamp
 from modules.ui.chat_transcript import ChatTranscript
 from modules.ui.projects_workspace_page import ProjectsWorkspacePage
+from modules.ui.reveal import ReplyReveal
 from modules.ui import line_icons as _veio_line_icons
 
 def _repolish(widget):
@@ -2514,6 +2515,13 @@ def render_message_html(sender, message, index=None, can_regen=False):
     return UI.render_message_html(sender, message, index, can_regen)
 
 
+_reply_reveal = ReplyReveal(
+    chat,
+    lambda partial, _final: render_message_html("LOKY", partial, None, can_regen=False),
+    on_tick=lambda _final: update_chat_follow_button(),
+)
+
+
 def update_empty_state():
     """صفحة الترحيب والاقتراحات عند عدم وجود رسائل، وإلا تظهر المحادثة."""
     has_messages = bool(active_session().get('messages'))
@@ -2542,15 +2550,31 @@ def _restore_chat_scroll(value):
 
 
 def add_chat_message(sender, message, color='#eeeeee', save=True, ai=False):
+    # Complete any visible answer before adding another message; the full text
+    # is persisted below immediately, whether or not reveal is enabled.
+    try:
+        _reply_reveal.finish()
+    except Exception:
+        pass
     session = active_session() if save else None
     index = len(session['messages']) if session is not None else None
     previous_scroll = chat.verticalScrollBar().value()
     is_user_message = sender in UI.USER_SENDERS
     timestamp = _message_stamp() if save else ''
-    chat.append_message(
-        render_message_html(sender, message, None, can_regen=False),
-        sender=str(sender), index=index, can_regen=bool(ai), timestamp=timestamp,
-    )
+    revealing = False
+    if ai and str(sender) == 'LOKY' and save and not is_user_message:
+        try:
+            revealing = _reply_reveal.start(
+                str(message), sender=str(sender), index=index,
+                can_regen=bool(ai), timestamp=timestamp,
+            )
+        except Exception:
+            revealing = False
+    if not revealing:
+        chat.append_message(
+            render_message_html(sender, message, None, can_regen=False),
+            sender=str(sender), index=index, can_regen=bool(ai), timestamp=timestamp,
+        )
     # أظهر رسالة المستخدم فور إرسالها، لكن اترك رد المساعد ينمو أسفلها دون سحب الشاشة.
     if is_user_message:
         QTimer.singleShot(0, scroll_chat_to_end)
@@ -2629,6 +2653,10 @@ def refresh_chat_list(*_args):
 
 
 def render_active_session():
+    try:
+        _reply_reveal.cancel()
+    except Exception:
+        pass
     chat.clear()
     messages = active_session().get('messages', [])
     last = len(messages) - 1
