@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from modules.core.providers.provider_registry import PROVIDER_REGISTRY
+from modules.foundation.secrets import scrub_text
 
 # بذرة الكتالوج: النماذج الافتراضية لكل مزود. الحقول المجهولة تبقى None
 # بصدق حتى يتحقق منها probe_model أو يحدّثها المالك من مرجع رسمي.
@@ -74,7 +75,7 @@ class ModelVerificationStore:
             os.replace(temporary, self.path)
         except OSError:
             try:
-                os.remove(temporary)
+                Path(temporary).unlink(missing_ok=True)
             except OSError:
                 pass
             raise
@@ -128,10 +129,11 @@ def _http_get_json(url: str, headers: dict, timeout: float = 10.0) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
-def _strip_key(value: Any) -> str:
-    text = str(value or "")
-    for marker in ("key=", "Bearer ", "x-goog-api-key"):
-        text = text.replace(marker, "[redacted]")
+def _strip_key(value: Any, secrets: list[str] | None = None) -> str:
+    text = scrub_text(str(value or ""))
+    for secret in secrets or []:
+        if secret:
+            text = text.replace(secret, "[redacted]")
     return text[:300]
 
 
@@ -196,7 +198,7 @@ def probe_model(
             provider_id, model_id,
             verified=False,
             method=f"probe:{protocol}",
-            evidence=f"{type(error).__name__}: {_strip_key(error)}",
+            evidence=f"{type(error).__name__}: {_strip_key(error, [api_key] if api_key else None)}",
             checks={},
         )
 

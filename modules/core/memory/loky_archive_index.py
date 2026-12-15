@@ -1083,7 +1083,11 @@ class ArchiveIndex:
         wal_path = Path(str(source) + "-wal")
         try:
             wal_stat = wal_path.stat()
-            wal_identity = f"{wal_stat.st_size}|{wal_stat.st_mtime_ns}"
+            # يُعدّ ملف WAL فارغ (صفر بايت) أثرًا عابرًا لفتح المصدر للقراءة،
+            # لا تغييرًا حقيقيًا في المحتوى — وإلا تتعذر مطابقة علامة الاستيراد.
+            wal_identity = (
+                f"{wal_stat.st_size}|{wal_stat.st_mtime_ns}" if wal_stat.st_size else "no-wal"
+            )
         except OSError:
             wal_identity = "no-wal"
         source_identity = (

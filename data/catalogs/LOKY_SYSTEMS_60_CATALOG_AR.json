@@ -55,7 +55,7 @@
       "category": "أساسي",
       "description": "قراءة الملفات وتنظيمها واستخراج البيانات ومعالجتها.",
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false
     },
     {
@@ -539,7 +539,7 @@
       "category": "أنظمة جديدة",
       "description": "أرشفة المشاريع والوثائق مع فهرسة واسترجاع.",
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false
     },
     {

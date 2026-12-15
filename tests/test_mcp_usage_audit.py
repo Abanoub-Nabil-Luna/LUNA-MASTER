@@ -145,7 +145,7 @@ def test_server_error_is_logged_as_error(tmp_path):
 
     log = McpUsageLog(tmp_path / 'mcp_usage.jsonl')
     client, _transport = make_client(
-        [(1, {'serverInfo': {}}), (2, {}), (3, {}), (4, {'error': {'message': 'boom'}})],
+        [(1, {'serverInfo': {}}), (2, {'error': {'message': 'boom'}}), (3, {}), (4, {})],
         usage_log=log)
     luna_gate.configure(AllowGate())
     try:

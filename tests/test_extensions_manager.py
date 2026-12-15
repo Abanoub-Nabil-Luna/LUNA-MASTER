@@ -273,7 +273,7 @@ def test_claude_plugin_preview_converts_skills_commands_and_agents_without_grant
     converted_skill = next(item for item in preview.skills if item.source_kind == "claude_skill")
     skill_files = dict(converted_skill.files)
     manifest = skill_files["SKILL.md"].decode("utf-8")
-    assert "allowed-tools: Read Bash" in manifest
+    assert "allowed-tools: Read Glob Bash" in manifest
     assert "\nversion:" not in manifest.split("---", 2)[1]
     assert "references/guide.md" in skill_files
     assert "license.md" in skill_files

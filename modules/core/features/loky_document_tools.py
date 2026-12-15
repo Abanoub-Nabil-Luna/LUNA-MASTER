@@ -52,9 +52,14 @@ def parse_markdown_table(content: str) -> list[list[str]]:
             if cells and all(re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) for cell in cells):
                 continue
             rows.append(cells)
-        if len(rows) >= 2 and len(rows[0]) >= 2:
-            width = max(len(row) for row in rows)
-            return [row + [""] * (width - len(row)) for row in rows]
+        if len(rows) >= 2 and any(len(row) >= 2 for row in rows):
+            width = len(rows[0])
+            return [
+                row[: width - 1] + [" | ".join(row[width - 1 :])]
+                if len(row) > width
+                else row + [""] * (width - len(row))
+                for row in rows
+            ]
     return []
 
 
