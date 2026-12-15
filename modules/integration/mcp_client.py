@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 from modules.foundation.secrets import scrub_text
+from modules.foundation.outbound_guard import find_outbound_secrets
 from modules.foundation.path_safety import has_reparse_component, path_lock
 
 import luna_gate
@@ -274,6 +275,19 @@ class McpClient:
         if not tool:
             raise ValueError('اسم الأداة مطلوب.')
         permission = self.permission_for_tool(tool)
+        # Reject credentials before the approval prompt and before tools/call.
+        findings = find_outbound_secrets(arguments if arguments is not None else {})
+        if findings:
+            error = McpError(
+                'outbound MCP arguments blocked by credential guard: '
+                + ', '.join(findings)
+            )
+            self._record(tool, permission, 'denied', error)
+            raise error
+        if arguments is not None and not isinstance(arguments, dict):
+            error = McpError('MCP tool arguments must be a JSON object.')
+            self._record(tool, permission, 'denied', error)
+            raise error
         # الوصف يحمل اسم الأداة حرفيًا حتى تكون الموافقة مربوطة بالأداة لا عامة.
         try:
             luna_gate.require(permission, f'mcp tool {self.server_name}.{tool}', origin='agent')
