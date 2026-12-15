@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from typing import Any, Callable
 
-from PySide6.QtCore import QObject, QThread, Qt, QUrl, Signal, Slot
+from PySide6.QtCore import QThread, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
@@ -775,6 +775,17 @@ def open_apps_center(
             has_saved_secret = bool(existing_secret)
         if not client_id:
             client_id = existing_id
+        existing = existing_server(item)
+        if existing and existing.get("oauth_session_saved"):
+            proposed_secret = client_secret or existing_secret
+            if client_id != existing_id or proposed_secret != existing_secret:
+                QMessageBox.warning(
+                    dialog,
+                    "إزالة الجلسة القديمة أولًا",
+                    "هذا التطبيق لديه جلسة OAuth محفوظة. لا يمكن تغيير Client ID/Secret أثناء بقاء الجلسة. "
+                    "استخدم «إزالة إعداد التطبيق من VEIO»، ثم أعد إدخال بيانات التطبيق وتسجيل الدخول.",
+                )
+                return False
         requires_secret = str(item.get("oauth_method", "none")) != "none"
         if not client_id or (requires_secret and not client_secret and not has_saved_secret):
             needed = "Client ID وClient Secret" if requires_secret else "Client ID"
@@ -878,7 +889,6 @@ def open_apps_center(
             QMessageBox.warning(dialog, "التكامل غير متاح", "تعذر تهيئة IntegrationHub لهذا الخادم.")
             return
         name = str(item["mcp_name"])
-        permission_description = f"MCP server {name}: tools/list"
         answer = QMessageBox.question(
             dialog,
             "السماح باختبار الاتصال",
@@ -1025,7 +1035,10 @@ def open_apps_center(
                     layout.addWidget(shared)
             scope_input = QLineEdit(str(item.get("oauth_scope", "") or ""))
             scope_input.setObjectName("oauthScopes")
-            scope_input.setPlaceholderText("OAuth scopes — اتركها فارغة إذا كان المزود يديرها تلقائيًا")
+            scope_input.setPlaceholderText("نطاقات OAuth — يديرها مزود الخدمة للتطبيقات المدمجة")
+            if not str(item.get("id", "")).startswith("custom:"):
+                scope_input.setReadOnly(True)
+                scope_input.setToolTip("نطاقات موصل VEIO المدمج ثابتة لمنع توسيع الصلاحيات دون قصد.")
             form.addRow("OAuth scopes:", scope_input)
             progress = QLabel("")
             progress.setObjectName("oauthProgress")
