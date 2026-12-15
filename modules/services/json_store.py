@@ -1,12 +1,8 @@
 # -*- coding: utf-8 -*-
-"""التخزين الذري لملفات JSON — منتقاة حرفيًا من main.py (المرحلة 4، دفعة D3).
+"""التخزين الذري لملفات JSON مع رفض المسارات المُعاد توجيهها.
 
-load_json وsave_json وJSON_SAVE_LOCK كما كانت في main حرفيًا: قراءة متسامحة
-تحفظ نسخة من الملف التالف قبل الرجوع للافتراضي، وحفظ ذري بملف مؤقت فريد مع
-إعادة محاولة على PermissionError (Windows يقفل الملفات أحيانًا).
-
-وحدة نقية بلا ربط (bind): لا تعتمد إلا على المكتبة القياسية، فتُستورد مباشرة
-ويمكن استدعاؤها على مستوى الوحدة في main كما كان (MEMORY وPROFILE قبل أي ربط).
+القراءة تحفظ نسخة من JSON التالف فقط؛ أخطاء الصلاحيات/الإدخال لا تُعامل كتلف
+ولا تؤدي إلى إعادة تسمية الملف الأصلي. الكتابة ذرية وتُسلسل مع القراءة.
 """
 from __future__ import annotations
 
@@ -18,34 +14,53 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-
-def load_json(path, default):
-    """قراءة JSON؛ لو الملف تالف نحفظ نسخة منه قبل الرجوع للقيمة الافتراضية
-    حتى لا يُكتب فوقه ملف فارغ ونفقد الذاكرة أو سجل المحادثات."""
-    try:
-        with open(path, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    except FileNotFoundError:
-        return default
-    except Exception:
-        try:
-            source = Path(path)
-            if source.exists():
-                stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
-                source.replace(source.with_name(f'{source.name}.corrupt-{stamp}'))
-        except OSError:
-            pass
-        return default
-
+from modules.foundation.path_safety import has_reparse_component
 
 JSON_SAVE_LOCK = threading.RLock()
 
+
+def _reject_linked_path(path: Path) -> None:
+    if has_reparse_component(path):
+        raise OSError(f"Refusing redirected JSON storage path: {path}")
+
+
+def load_json(path, default):
+    """قراءة JSON؛ لا تتبع الروابط ولا تنقل ملفات تعذر فتحها لأسباب صلاحيات."""
+    source = Path(path)
+    with JSON_SAVE_LOCK:
+        try:
+            _reject_linked_path(source)
+            with source.open('r', encoding='utf-8') as stream:
+                return json.load(stream)
+        except FileNotFoundError:
+            return default
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            # احتفظ بنسخة فقط عندما يكون المحتوى نفسه تالفًا بالفعل.
+            try:
+                _reject_linked_path(source)
+                if source.exists():
+                    stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
+                    backup = source.with_name(
+                        f'{source.name}.corrupt-{stamp}-{time.time_ns()}'
+                    )
+                    source.replace(backup)
+            except OSError:
+                pass
+            return default
+        except OSError:
+            return default
+        except Exception:
+            return default
+
+
 def save_json(path, data):
-    """حفظ JSON ذريًا بملف مؤقت فريد لتجنب تعارض عمليات الحفظ."""
+    """حفظ ذري بملف مؤقت فريد، مع رفض أي مكوّن رابط أو نقطة إعادة توجيه."""
     target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
     temp_path = None
     with JSON_SAVE_LOCK:
+        _reject_linked_path(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _reject_linked_path(target)
         try:
             fd, temp_name = tempfile.mkstemp(
                 prefix=f'.{target.stem}_', suffix=target.suffix + '.tmp',
@@ -59,6 +74,7 @@ def save_json(path, data):
             last_error = None
             for attempt in range(4):
                 try:
+                    _reject_linked_path(target)
                     os.replace(str(temp_path), str(target))
                     temp_path = None
                     return
