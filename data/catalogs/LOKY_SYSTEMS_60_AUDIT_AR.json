@@ -758,7 +758,8 @@
           "modules/core/lok_model_router.py",
           "modules/core/luna_system_diagnostics.py",
           "main.py",
-          "modules/core/core_foundation/lok_capabilities.py"
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/luna_system_diagnostics.py"
         ],
         "test_files": [
           "tests/test_error_log.py",
@@ -768,11 +769,11 @@
           "tests/test_self_awareness_dashboard.py"
         ]
       },
-      "next_step_ar": "PR #331 يضيف لوحة محادثة تعرض لقطة CPU وRAM واستهلاك ذاكرة VEIO بعد نجاح القياس؛ المتبقي تسجيل دائم لمؤشرات الإقلاع والصفحات والموارد، ثم قبول Windows فعلي.",
-      "notes_ar": "سجل أخطاء مركزي وتنظيف أسرار موحد، وقياسات محاولات النموذج، وفحوص محلية للمعالج والذاكرة والقرص والشبكة. PR #331 يضيف لقطة موارد حية (CPU/RAM/RSS) إلى لوحة الوعي الذاتي؛ التخزين التاريخي ومقاييس زمن الصفحات ولوحة أداء مستمرة لم تكتمل.",
+      "next_step_ar": "PR #331 يربط لوحة المحادثة بخدمة LunaSystemDiagnostics القائمة ويعرض CPU وRAM وRSS عند نجاح القياس؛ المتبقي سجل تاريخي لمؤشرات الإقلاع والصفحات والموارد، ثم قبول Windows فعلي.",
+      "notes_ar": "سجل أخطاء مركزي وتنظيف أسرار موحد، وقياسات محاولات النموذج، وخدمة قراءة فقط للمعالج والذاكرة والقرص والشبكة والحرارة عند توفرها. PR #331 يربط الخدمة بلوحة الوعي الذاتي ويضيف RSS اختياريًا للعملية؛ التخزين التاريخي ومقاييس زمن الصفحات ولوحة أداء مستمرة لم تكتمل.",
       "missing_components_ar": [
         "تسجيل دائم ومقاييس زمن الإقلاع وزمن الصفحات واستعمال الموارد، مع سياسة خصوصية واحتفاظ واضحة.",
-        "قبول Windows فعلي لقراءات CPU/RAM/RSS واستقرارها وأثرها على الأداء."
+        "قبول Windows فعلي لقراءات CPU/RAM/RSS والحرارة واستقرارها وأثرها على الأداء."
       ],
       "veio_service_links": [
         {
