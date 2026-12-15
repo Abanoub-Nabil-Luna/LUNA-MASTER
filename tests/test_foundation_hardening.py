@@ -434,3 +434,24 @@ def test_task_runner_sanitizes_sensitive_diagnostic_text():
     assert secret not in repr(task.errors)
     assert secret not in repr(task.execution_log)
     assert "[redacted]" in repr(task.errors).lower()
+
+
+def test_registry_redacts_factory_and_stop_errors_before_exposing_them():
+    secret = "ghp_" + "B" * 24
+    registry = ServiceRegistry()
+    registry.register(
+        _manifest(id="secret.factory"),
+        factory=lambda: (_ for _ in ()).throw(RuntimeError(f"api_key={secret}")),
+    )
+    report = registry.initialize_all()
+    assert secret not in repr(report)
+    assert secret not in str(registry.error("secret.factory"))
+
+    class BadStop:
+        def close(self):
+            raise RuntimeError(f"shutdown token={secret}")
+
+    registry.register(_manifest(id="secret.stop"), factory=BadStop)
+    registry.get("secret.stop")
+    registry.stop_all()
+    assert secret not in repr(registry.last_stop_errors)
