@@ -312,3 +312,35 @@ def test_subscriber_error_hook_receives_redacted_exception_and_isolated_event():
     bus.publish("task.created", {"task_id": "original"})
     assert received[0][0] == "original"
     assert secret not in received[0][1]
+
+
+def test_event_payload_secret_fields_are_redacted_before_delivery():
+    from modules.foundation.events import EventBus
+
+    secret = "ghp_" + "C" * 24
+    seen = []
+    bus = EventBus()
+    bus.subscribe("task.failed", lambda event: seen.append(event.payload))
+    returned = bus.publish(
+        "task.failed",
+        {
+            "task_id": "t1",
+            "error": f"request failed {secret}",
+            "details": {"api_key": secret},
+        },
+    )
+    assert secret not in repr(returned.payload)
+    assert secret not in repr(seen)
+    assert secret not in repr(bus.history())
+    assert "[redacted]" in repr(returned.payload).lower()
+
+
+def test_event_bus_rejects_oversized_payload_before_delivery():
+    from modules.foundation.events import EventBus, EventError, _MAX_EVENT_PAYLOAD_BYTES
+
+    bus = EventBus()
+    with pytest.raises(EventError, match="size limit"):
+        bus.publish(
+            "task.failed",
+            {"task_id": "t1", "error": "x" * (_MAX_EVENT_PAYLOAD_BYTES + 1)},
+        )
