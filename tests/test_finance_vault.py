@@ -1,0 +1,132 @@
+# -*- coding: utf-8 -*-
+"""اختبارات الخزنة المالية (النظام 20): عزل خصوصية محلي من اليوم الأول."""
+from __future__ import annotations
+
+import sys
+from datetime import date
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parents[1]
+for candidate in (str(BASE), str(BASE / "modules")):
+    if candidate not in sys.path:
+        sys.path.insert(0, candidate)
+
+from features.loky_finance_vault import FEATURE_ID, FinanceError, FinancePrivacyError, FinanceVault  # noqa: E402
+
+
+def _clock():
+    return date(2026, 12, 15)
+
+
+def _make(tmp_path, *, consent=True):
+    vault = FinanceVault(tmp_path, clock=_clock)
+    if consent:
+        vault.grant_consent()
+    return vault
+
+
+def test_feature_id_matches_system_20():
+    assert FEATURE_ID == "LOKY-020"
+
+
+def test_no_consent_blocks_everything_and_writes_nothing(tmp_path):
+    vault = _make(tmp_path, consent=False)
+    try:
+        vault.add_transaction(100, kind="expense", category="طعام")
+        raise AssertionError("يجب رفض الكتابة قبل الموافقة")
+    except FinancePrivacyError:
+        pass
+    try:
+        vault.list_transactions()
+        raise AssertionError("يجب رفض القراءة قبل الموافقة")
+    except FinancePrivacyError:
+        pass
+    assert not (tmp_path / "finance_private" / "finance_vault.json").exists()
+
+
+def test_data_lives_in_isolated_private_folder(tmp_path):
+    vault = _make(tmp_path)
+    vault.add_transaction(50, kind="expense", category="طعام")
+    private = tmp_path / "finance_private" / "finance_vault.json"
+    assert private.exists()
+    assert not (tmp_path / "finance_vault.json").exists()
+
+
+def test_add_transaction_validations(tmp_path):
+    vault = _make(tmp_path)
+    for amount in (0, -5, "خمسين", True):
+        try:
+            vault.add_transaction(amount, kind="expense", category="طعام")
+            raise AssertionError(f"يجب رفض مبلغ {amount!r}")
+        except FinanceError:
+            pass
+    try:
+        vault.add_transaction(10, kind="transfer", category="طعام")
+        raise AssertionError("يجب رفض نوع غير معروف")
+    except FinanceError:
+        pass
+
+
+def test_monthly_report_aggregates_correctly(tmp_path):
+    vault = _make(tmp_path)
+    vault.add_transaction(3000, kind="income", category="راتب")
+    vault.add_transaction(120.5, kind="expense", category="طعام")
+    vault.add_transaction(79.5, kind="expense", category="طعام")
+    vault.add_transaction(200, kind="expense", category="نقل")
+    report = vault.monthly_report("2026-12")
+    assert report["income"] == 3000
+    assert report["expense"] == 400
+    assert report["net"] == 2600
+    assert report["by_category"] == {"نقل": 200, "طعام": 200}
+    assert report["transactions"] == 4
+
+
+def test_monthly_report_honest_on_empty_month(tmp_path):
+    vault = _make(tmp_path)
+    vault.add_transaction(100, kind="income", category="راتب")
+    report = vault.monthly_report("2026-11")
+    assert report["transactions"] == 0 and report["income"] == 0
+    assert "لا حركات مالية هذا الشهر" in vault.report_text("2026-11")
+
+
+def test_month_format_validation(tmp_path):
+    vault = _make(tmp_path)
+    for bad in ("2026-12-01", "ديسمبر", "202612"):
+        try:
+            vault.monthly_report(bad)
+            raise AssertionError(f"يجب رفض صيغة شهر {bad!r}")
+        except FinanceError:
+            pass
+
+
+def test_budget_overshoot_is_flagged(tmp_path):
+    vault = _make(tmp_path)
+    vault.set_budget("طعام", 150)
+    vault.add_transaction(120, kind="expense", category="طعام")
+    ok = vault.monthly_report("2026-12")["budgets"][0]
+    assert ok["over"] is False
+    vault.add_transaction(60, kind="expense", category="طعام")
+    over = vault.monthly_report("2026-12")["budgets"][0]
+    assert over["spent"] == 180 and over["over"] is True
+    assert "تجاوز الميزانية!" in vault.report_text("2026-12")
+
+
+def test_month_filter_in_listing(tmp_path):
+    vault = _make(tmp_path)
+    vault.add_transaction(100, kind="income", category="راتب")  # 2026-12
+    rows = vault.list_transactions(month="2026-12")
+    assert len(rows) == 1
+    assert vault.list_transactions(month="2026-01") == []
+
+
+def test_persistence_and_consent_revoke(tmp_path):
+    vault = _make(tmp_path)
+    vault.add_transaction(75, kind="expense", category="كتب")
+    reopened = _make(tmp_path)
+    assert reopened.list_transactions()[0]["category"] == "كتب"
+    reopened.revoke_consent()
+    try:
+        reopened.add_transaction(1, kind="expense", category="طعام")
+        raise AssertionError("يجب رفض الكتابة بعد سحب الموافقة")
+    except FinancePrivacyError:
+        pass

@@ -219,7 +219,7 @@
       "name_ar": "الإدارة المالية",
       "category": "توسعة سابقة",
       "description": "تنظيم الميزانيات والمصروفات والتقارير المالية.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },

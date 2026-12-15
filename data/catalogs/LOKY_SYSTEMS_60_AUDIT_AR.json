@@ -647,17 +647,21 @@
       "notes_ar": "لا تنفيذ."
     },
     {
-      "id": "finance_management",
+            "id": "finance_management",
       "number": 20,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_finance_vault.py"
+        ],
+        "test_files": [
+          "tests/test_finance_vault.py"
+        ]
       },
-      "next_step_ar": "قرار مالك قبل أي تنفيذ — بيانات مالية حساسة تتطلب خصوصية معزولة محليًا.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "الأساس موجود (خزنة محلية معزولة بموافقة صريحة) — تبقى واجهة مستخدم وقبول تشغيلي على Windows.",
+      "notes_ar": "عزل خصوصية من اليوم الأول: بلا شبكة، موافقة صريحة غير مخزنة، مجلد بيانات خاص منفصل."
     },
     {
       "id": "communication_manager",
