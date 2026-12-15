@@ -127,6 +127,8 @@ jobs:
           modules/services/workspace_agent_tools.py
           modules/core/agents/agent_task_lifecycle.py
           modules/core/core_foundation/veio_background_jobs.py
+          modules/core/features/veio_durable_runner.py
+          modules/host/veio_background_host.py
           modules/foundation/contracts.py
           modules/foundation/db_migrations.py
           modules/foundation/secrets.py
@@ -145,6 +147,7 @@ jobs:
           tests/test_veio_tool_registry.py
           tests/test_veio_session_event_store.py
           tests/test_veio_background_jobs.py
+          tests/test_veio_durable_host.py
           tests/test_workspace_agent_tools.py
           tests/test_agent_task_lifecycle_persistence.py
           tests/test_tool_agent_permission_gate.py
