@@ -30,7 +30,8 @@ def test_unified_apps_page_is_wired_before_chat_can_use_saved_model_credentials(
     apps_page = MAIN.index("settings_manage_apps_page = open_apps_center(")
     assert store_init < store_load < integration_init < model_router_init < apps_page
     assert "authorize_network=_grant_agent_permission" in MAIN
-    assert "_INTEGRATIONS_PATH = _MODULES_ROOT / 'core' / 'integrations'" in MAIN
+    assert "from app_credentials import AppCredentialStore" in MAIN
+    assert "APP_CREDENTIAL_STORE.load_into(os.environ)" in MAIN
     assert "settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')" in MAIN
 
 
