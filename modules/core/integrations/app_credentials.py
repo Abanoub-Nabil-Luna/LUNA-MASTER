@@ -68,7 +68,11 @@ class AppCredentialStore:
         if os.name != "nt":
             raise AppCredentialError("تخزين مفاتيح التطبيقات يتطلب Windows DPAPI؛ لم يتم حفظ أي سر كنص صريح.")
         try:
-            from luna_oauth import _dpapi_encrypt
+            try:
+                from .luna_oauth import _dpapi_encrypt
+            except ImportError:
+                # Legacy flat-module import used by older tests/extensions.
+                from luna_oauth import _dpapi_encrypt
             return _dpapi_encrypt(payload)
         except Exception as exc:
             raise AppCredentialError(f"تعذر تشفير بيانات التطبيق ({type(exc).__name__}).") from None
@@ -79,7 +83,11 @@ class AppCredentialStore:
         if os.name != "nt":
             raise AppCredentialError("هذا المخزن مشفر بـWindows DPAPI ولا يمكن فتحه على هذا النظام.")
         try:
-            from luna_oauth import _dpapi_decrypt
+            try:
+                from .luna_oauth import _dpapi_decrypt
+            except ImportError:
+                # Legacy flat-module import used by older tests/extensions.
+                from luna_oauth import _dpapi_decrypt
             return _dpapi_decrypt(payload)
         except Exception as exc:
             raise AppCredentialError(f"تعذر فك تشفير بيانات التطبيق ({type(exc).__name__}).") from None
