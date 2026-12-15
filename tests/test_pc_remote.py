@@ -6,6 +6,7 @@ import urllib.request
 import pytest
 
 import loky_link as L
+from agents.computer_control_facade import ControlLock  # noqa: E402
 from loky_pc_remote import ALL_ACTIONS, DANGEROUS_ACTIONS, PcRemote
 
 
@@ -63,6 +64,56 @@ def make():
     api = FakeApi()
     return PcRemote(api, clock=lambda: t[0]), api, t
 
+
+
+def test_mobile_pc_mutating_action_uses_shared_control_lock(tmp_path):
+    lock = ControlLock()
+    observed = {}
+
+    def pc_handler(action, arg="", confirm_token="", data=None):
+        observed["action"] = action
+        observed["owner"] = lock.info()["owner"]
+        return {"ok": True}
+
+    manager = L.LinkManager(
+        tmp_path, {"pc": pc_handler}, port=0, host="127.0.0.1",
+        control_lock=lock,
+    )
+    manager.set_pc_control(True)
+    device = {"id": "phone", "scopes": ["pc:control"]}
+
+    result = manager.pc_action({"action": "lock"}, device)
+
+    assert result["ok"] is True
+    assert observed["action"] == "lock"
+    assert observed["owner"].startswith("pc-remote-")
+    assert lock.info()["owner"] is None
+
+
+def test_mobile_pc_action_fails_closed_when_shared_control_lock_is_busy(tmp_path):
+    lock = ControlLock()
+    lock.acquire("visual-agent", timeout=1.0, ttl=5.0)
+    calls = []
+
+    def pc_handler(action, arg="", confirm_token="", data=None):
+        calls.append(action)
+        return {"ok": True}
+
+    manager = L.LinkManager(
+        tmp_path, {"pc": pc_handler}, port=0, host="127.0.0.1",
+        control_lock=lock,
+    )
+    manager.set_pc_control(True)
+    manager._control_lock_timeout = 0.01
+    device = {"id": "phone", "scopes": ["pc:control"]}
+
+    result = manager.pc_action({"action": "lock"}, device)
+
+    assert result["ok"] is False
+    assert "مهمة تحكم تانية" in result["message"]
+    assert calls == []
+    assert lock.info()["owner"] == "visual-agent"
+    lock.release("visual-agent")
 
 def test_safe_actions_run_immediately():
     pc, api, _ = make()
