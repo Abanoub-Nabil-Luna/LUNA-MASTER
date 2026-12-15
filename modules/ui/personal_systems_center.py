@@ -67,8 +67,8 @@ class PersonalSystemsCenter(QDialog):
         self._finance_unlocked = False
         self.setWindowTitle("VEIO — الأنظمة الشخصية")
         self.setLayoutDirection(Qt.RightToLeft)
-        self.resize(980, 760)
-        self.setMinimumSize(760, 560)
+        self.resize(940, 680)
+        self.setMinimumSize(760, 520)
 
         root = QVBoxLayout(self)
         intro = QLabel(
