@@ -1383,7 +1383,7 @@ class IntegrationHub:
             if digest_marker in suffix:
                 tool_name, digest = suffix.rsplit(digest_marker, 1)
                 valid_call = (
-                    1 <= len(tool_name) <= 255
+                    1 <= len(tool_name) <= 254
                     and not any(ord(ch) < 32 for ch in tool_name)
                     and bool(re.fullmatch(r"[0-9a-f]{64}", digest))
                 )
