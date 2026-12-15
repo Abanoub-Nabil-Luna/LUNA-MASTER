@@ -405,9 +405,15 @@ class ComputerAgent:
                  launch_app: Callable[[str], tuple[bool, str]] | None = None,
                  log_dir: str | Path | None = None,
                  max_steps: int | None = None, max_seconds: int | None = None,
-                 sandbox_runner: Any = None) -> None:
+                 sandbox_runner: Any = None, control_lock: Any = None,
+                 control_lock_timeout: float = 30.0) -> None:
         self.driver, self.vision, self.confirm = driver, vision, confirm
         self.progress, self.should_stop, self.launch_app = progress, should_stop, launch_app
+        # The visual agent shares the same input lock as session replay and other
+        # unified-control paths. None preserves the legacy isolated/test behavior.
+        self.control_lock = control_lock
+        self.control_owner = f"computer-agent-{id(self):x}"
+        self.control_lock_timeout = max(0.1, float(control_lock_timeout))
         # وضع الساندبوكس الإلزامي: كل shell يذهب للضيف المعزول ولا يُنفَّذ على المضيف إطلاقًا.
         self.sandbox_runner = sandbox_runner
         self.max_steps = max_steps or int(os.getenv("LOKY_AGENT_MAX_STEPS", "30"))
@@ -506,6 +512,28 @@ class ComputerAgent:
         return None
 
     def _execute(self, act: dict) -> str:
+        """Serialize every state-changing computer action with the shared lock.
+
+        The user confirmation is completed by the caller before this method runs.
+        Permission checks remain inside _execute_unlocked immediately before the
+        side effect, after the lock has been acquired.
+        """
+        name = str((act or {}).get("action", ""))
+        lock_actions = {
+            "click", "double_click", "right_click", "move", "type", "key",
+            "scroll", "drag", "open_app", "open_url", "shell",
+        }
+        if self.control_lock is None or name not in lock_actions:
+            return self._execute_unlocked(act)
+        try:
+            with self.control_lock.session(
+                self.control_owner, timeout=self.control_lock_timeout
+            ):
+                return self._execute_unlocked(act)
+        except TimeoutError:
+            return "refused: another computer-control task currently owns the shared input lock"
+
+    def _execute_unlocked(self, act: dict) -> str:
         name = act["action"]
         d = self.driver
         if name in ("click", "double_click", "right_click", "move"):
