@@ -53,6 +53,8 @@ class ScenarioLab:
 
     def __init__(self, project_dir: str | Path, *, risk_fn: Callable[[str], list[str]] | None = None):
         self._dir = Path(project_dir)
+        if self._dir.is_symlink():
+            raise SimulatorError("مسار محاكي القرار لا يجوز أن يكون رابطًا رمزيًا.")
         self._path = self._dir / "decision_simulator.json"
         self._risk_fn = risk_fn or _default_risk_fn
         self._decisions: list[dict[str, Any]] = []
@@ -60,6 +62,8 @@ class ScenarioLab:
         self._load()
 
     def _load(self) -> None:
+        if self._dir.is_symlink():
+            raise SimulatorError("مسار محاكي القرار لا يجوز أن يكون رابطًا رمزيًا.")
         if self._path.is_symlink():
             raise SimulatorError("ملف محاكي القرار لا يجوز أن يكون رابطًا رمزيًا.")
         if not self._path.exists():
