@@ -926,6 +926,23 @@ QFrame#proCard, QFrame#suggestionCard, QFrame#quickCard, QFrame#overviewPanel {{
     border-radius: 0px;
 }}
 QFrame#composer {{ border: 2px solid {t['border_strong']}; }}
+QFrame#dashboardCanvas, QFrame#projectCard, QFrame#projectPanel,
+QFrame#assistantMessageBubble, QFrame#userMessageBubble {{
+    background: {t['surface']};
+    border: 2px solid {t['border_strong']};
+    border-radius: 0px;
+}}
+QFrame#projectCard:hover {{
+    background: {t['hover']};
+    border-color: {t['accent']};
+}}
+QPushButton#heroListen {{
+    color: {t['bg']}; background: {t['text']};
+    border: 2px solid {t['border_strong']}; border-radius: 0px;
+}}
+QPushButton#heroListen:hover {{
+    color: {t['on_accent']}; background: {t['accent']};
+}}
 QToolButton#railButton {{
     background-color: {t['bg']};
     border: 1px solid {t['border']};
