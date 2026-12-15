@@ -187,3 +187,16 @@ def test_failed_coach_save_removes_the_new_life_os_routine(tmp_path):
         pass
     assert coach.list_skills()[0]["routine_id"] is None
     assert life.list_routines() == []
+
+
+
+def test_concurrent_practice_writes_keep_every_session(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    _, coach = _make(tmp_path)
+    skill = coach.add_skill("تدريب متزامن")
+    minutes = list(range(1, 25))
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda value: coach.log_practice(skill["id"], value), minutes))
+    report = coach.weekly_report()
+    assert report["skills"][0]["sessions"] == len(minutes)
+    assert report["skills"][0]["minutes"] == sum(minutes)
