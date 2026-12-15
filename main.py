@@ -135,6 +135,7 @@ from lok_capabilities import (
     FormatConverter, ProcessMonitor, FileSafetyInspector, UsageAnalytics,
     safe_calculate, FEATURES, STATE_LABELS, SelfAwarenessDashboard
 )
+from luna_system_diagnostics import LunaSystemDiagnostics
 from lok_partial_features import PartialFeatureSuite, is_image_attachment
 import lok_ui_kit as UI
 from command_palette import CommandPalette
@@ -395,6 +396,7 @@ from veio_background_jobs import AgentJobRegistry, AgentJobError, JobResult
 # ============================================================
 BASE_DIR = Path(__file__).resolve().parent
 APP_STARTED_AT = datetime.now().astimezone()
+SYSTEM_DIAGNOSTICS = LunaSystemDiagnostics(BASE_DIR)
 from loky_safety_net import install_excepthook, daily_backup, read_error_log
 install_excepthook(BASE_DIR / 'logs')  # أي خطأ غير متوقع يتسجل في logs/loky_errors.log
 try:
@@ -4004,14 +4006,16 @@ PREDICTIVE_CORE = PredictiveCore(
     state_path=BASE_DIR / 'lok_data' / 'predictive_core.json',
 )
 def _self_awareness_resource_snapshot():
-    """Read process/device metrics only; never collect document or conversation data."""
-    process = psutil.Process()
+    """Reuse the shared read-only diagnostics service; never collect file/chat content."""
+    health = SYSTEM_DIAGNOSTICS.system_health()
+    if not health.get('available'):
+        raise RuntimeError(str(health.get('reason') or 'system_metrics_unavailable'))
     metrics = {
-        'cpu_percent': psutil.cpu_percent(interval=None),
-        'memory_percent': psutil.virtual_memory().percent,
-        'process_rss_bytes': process.memory_info().rss,
+        'cpu_percent': health['cpu_percent'],
+        'memory_percent': health['memory']['percent'],
+        'process_rss_bytes': health.get('process_memory_rss_bytes', 0),
     }
-    # Do not mark observability live until a real resource read succeeds.
+    # Do not mark observability live until the shared diagnostics read succeeds.
     register_loky_runtime('observability', connected=True, since=APP_STARTED_AT.isoformat())
     return metrics
 
