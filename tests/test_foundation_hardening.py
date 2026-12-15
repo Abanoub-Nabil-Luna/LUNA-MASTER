@@ -379,3 +379,54 @@ def test_write_failure_counted_not_silent(tmp_path):
     before = logger.write_failures
     logger.info('hello')
     assert logger.write_failures == before + 1
+
+
+def test_manifest_validation_never_raises_for_malformed_public_fields():
+    from modules.foundation.contracts import ModuleManifest
+
+    malformed = ModuleManifest(
+        id=None,
+        name=123,
+        version=object(),
+        interface_role=[],
+        implementation_status={},
+        dependencies=None,
+        python_dependencies={"package"},
+        config_schema=[],
+        permissions={"shell": True},
+        events_emitted=[{"unhashable": "event"}],
+        events_subscribed=None,
+        entry_point=object(),
+        description=42,
+        known_limitations=None,
+        test_evidence=[],
+    )
+    errors = validate_manifest(malformed)
+    assert errors
+    assert all(isinstance(item, str) for item in errors)
+
+
+def test_manifest_validation_rejects_non_manifest_objects():
+    assert validate_manifest({"id": "mod.fake"}) == [
+        "manifest must be a ModuleManifest"
+    ]
+    with pytest.raises(ManifestError, match="manifest must be a ModuleManifest"):
+        from modules.foundation.contracts import require_valid_manifest
+        require_valid_manifest(object())
+
+
+@pytest.mark.parametrize("value", [None, 1, True, [], {}])
+def test_semver_validator_rejects_non_string_values(value):
+    assert not is_valid_version(value)
+
+
+def test_manifest_accepts_a_valid_manifest_with_sequence_fields():
+    manifest = _manifest(
+        dependencies=["other.mod"],
+        python_dependencies=["httpx"],
+        permissions=["fs_read"],
+        events_emitted=["task.created"],
+        events_subscribed=[],
+        config_schema={"enabled": {"type": "bool", "default": True}},
+    )
+    assert validate_manifest(manifest) == []
