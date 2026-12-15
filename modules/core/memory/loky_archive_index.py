@@ -22,6 +22,7 @@ CHUNK = 1 << 20
 _MAX_TAGS = 64
 _MAX_TAG_CHARS = 128
 _MAX_RETENTION_DAYS = 36500
+_UNSET = object()
 
 
 def _utc_now(value: datetime | None = None) -> datetime:
@@ -85,9 +86,8 @@ class ArchiveIndex:
     A purge removes only metadata rows. Original files are never unlinked.
     """
 
-    def __init__(self, database_path=None, *, allowed_roots=(), retention_days=None):
-        self._validate_retention(retention_days)
-        self.retention_days = retention_days
+    def __init__(self, database_path=None, *, allowed_roots=(), retention_days=_UNSET):
+        self.retention_days = None
         self._lock = threading.RLock()
         self._allowed_roots = tuple(
             Path(root).expanduser().resolve(strict=False) for root in (allowed_roots or ())
@@ -109,6 +109,15 @@ class ArchiveIndex:
         if self._database_path != ":memory:":
             self._connection.execute("PRAGMA journal_mode = WAL")
         self._create_schema()
+        saved_policy = self._connection.execute(
+            "SELECT value FROM archive_settings WHERE key = 'retention_days'"
+        ).fetchone()
+        if retention_days is _UNSET:
+            if saved_policy is not None:
+                self.retention_days = json.loads(saved_policy["value"])
+        else:
+            self._validate_retention(retention_days)
+            self.set_retention_policy(retention_days)
 
     @staticmethod
     def _validate_retention(days):
@@ -134,6 +143,10 @@ class ArchiveIndex:
                 ON archive_items(sha256);
             CREATE INDEX IF NOT EXISTS idx_archive_items_expires
                 ON archive_items(expires_at);
+            CREATE TABLE IF NOT EXISTS archive_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS archive_events (
                 seq INTEGER PRIMARY KEY AUTOINCREMENT,
                 event_type TEXT NOT NULL,
@@ -355,6 +368,13 @@ class ArchiveIndex:
                     (expiry, row["path"]),
                 )
             self.retention_days = days
+            self._connection.execute(
+                """
+                INSERT INTO archive_settings(key, value) VALUES ('retention_days', ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """,
+                (json.dumps(days),),
+            )
             self._event(
                 "retention_policy_changed", None,
                 {"retention_days": days, "updated_items": len(rows)}, now,
