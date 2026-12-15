@@ -1177,6 +1177,7 @@ class ArchiveIndex:
         events_imported = 0
         content_imported = 0
         content_protection_blocked = False
+        memory_content_updates: list[tuple[str, str]] = []
         content_marker_key = marker_key + ":content"
         with self._lock, self._connection:
             marker = self._connection.execute(
@@ -1401,7 +1402,7 @@ class ArchiveIndex:
                             "SELECT changes()"
                         ).fetchone()[0]:
                             content_imported += 1
-                            self._cache_memory_content(path, clean, clean.casefold())
+                            memory_content_updates.append((path, clean))
 
                 if not content_protection_blocked:
                     self._connection.execute(
@@ -1420,6 +1421,11 @@ class ArchiveIndex:
                             ),
                         ),
                     )
+
+        for imported_path, imported_text in memory_content_updates:
+            self._cache_memory_content(
+                imported_path, imported_text, imported_text.casefold()
+            )
 
         if content_protection_blocked:
             return {
