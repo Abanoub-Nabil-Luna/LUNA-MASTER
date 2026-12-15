@@ -12,6 +12,7 @@ filesystem syscalls.
 """
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 import stat
@@ -64,13 +65,25 @@ class SharedPathLock:
         self._thread_lock = threading.RLock()
         self._local = threading.local()
         digest = hashlib.sha256(key.encode("utf-8", errors="strict")).hexdigest()
-        self._lock_dir = Path(tempfile.gettempdir()) / "veio-path-locks"
+        user_suffix = str(getattr(os, "getuid", lambda: os.environ.get("USERNAME", "default"))())
+        self._lock_dir = Path(tempfile.gettempdir()) / f"veio-path-locks-{user_suffix}"
         self._lock_file = self._lock_dir / f"{digest}.lck"
 
     def _open_lock_file(self) -> int:
         self._lock_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         if has_reparse_component(self._lock_dir):
             raise OSError("Refusing redirected VEIO lock directory.")
+        directory_info = self._lock_dir.stat()
+        if not stat.S_ISDIR(directory_info.st_mode):
+            raise OSError("VEIO path lock container is not a directory.")
+        if hasattr(os, "getuid"):
+            if directory_info.st_uid != os.getuid():
+                raise OSError("VEIO path lock directory is not owned by this user.")
+            if stat.S_IMODE(directory_info.st_mode) & 0o077:
+                os.chmod(self._lock_dir, 0o700)
+                directory_info = self._lock_dir.stat()
+                if stat.S_IMODE(directory_info.st_mode) & 0o077:
+                    raise OSError("VEIO path lock directory permissions are too broad.")
         if has_reparse_component(self._lock_file):
             raise OSError("Refusing redirected VEIO lock file.")
 
@@ -109,6 +122,12 @@ class SharedPathLock:
                     msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
                     return
                 except OSError as exc:
+                    retryable = (
+                        exc.errno in {errno.EACCES, errno.EAGAIN, errno.EDEADLK}
+                        or getattr(exc, "winerror", None) in {33, 36}
+                    )
+                    if not retryable:
+                        raise
                     if time.monotonic() >= deadline:
                         raise TimeoutError("Timed out waiting for VEIO path lock.") from exc
                     time.sleep(_LOCK_RETRY_SECONDS)
