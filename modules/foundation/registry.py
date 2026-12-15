@@ -7,6 +7,7 @@ ModuleManifest + مصنع (factory). التهيئة تتم بترتيب اعتم
 """
 from __future__ import annotations
 
+import copy
 import threading
 from typing import Callable
 
@@ -40,14 +41,22 @@ class ServiceRegistry:
 
     # --- التسجيل ----------------------------------------------------------
     def register(self, manifest: ModuleManifest, factory: Callable[[], object] | None = None) -> None:
-        require_valid_manifest(manifest)
+        # Validate and retain our own snapshot. The caller must not be able to
+        # mutate the live dependency graph or permission contract after registration.
+        if not isinstance(manifest, ModuleManifest):
+            raise RegistryError("manifest must be a ModuleManifest")
+        try:
+            safe_manifest = copy.deepcopy(manifest)
+        except Exception as exc:
+            raise RegistryError("manifest could not be copied safely") from exc
+        require_valid_manifest(safe_manifest)
         with self._lock:
-            if manifest.id in self._manifests:
-                raise RegistryError(f'duplicate module id: {manifest.id}')
-            self._manifests[manifest.id] = manifest
-            self._factories[manifest.id] = factory
-            self._health[manifest.id] = UNKNOWN
-            self._errors[manifest.id] = None
+            if safe_manifest.id in self._manifests:
+                raise RegistryError(f'duplicate module id: {safe_manifest.id}')
+            self._manifests[safe_manifest.id] = safe_manifest
+            self._factories[safe_manifest.id] = factory
+            self._health[safe_manifest.id] = UNKNOWN
+            self._errors[safe_manifest.id] = None
 
     def unregister(self, module_id: str) -> None:
         with self._lock:
@@ -62,7 +71,7 @@ class ServiceRegistry:
         with self._lock:
             if module_id not in self._manifests:
                 raise RegistryError(module_id)
-            return self._manifests[module_id]
+            return copy.deepcopy(self._manifests[module_id])
 
     def ids(self) -> list:
         with self._lock:
