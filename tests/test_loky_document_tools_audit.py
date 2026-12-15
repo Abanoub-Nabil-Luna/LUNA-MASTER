@@ -87,6 +87,32 @@ def test_export_xlsx_writes_formula_like_chat_text_as_literal(tmp_path):
         workbook.close()
 
 
+def test_chat_office_export_xlsx_keeps_formula_like_text_literal(tmp_path):
+    pytest.importorskip("openpyxl")
+    from openpyxl import load_workbook
+    from modules.core.features.loky_extras import export_office
+
+    formula_like_text = '=HYPERLINK("https://example.invalid","open")'
+    markdown = (
+        "# تقرير المحادثة\n"
+        "| النوع | المحتوى |\n"
+        "| --- | --- |\n"
+        f"| نص | {formula_like_text} |\n"
+        "| عدد | 42 |"
+    )
+    target = export_office(tmp_path, "xlsx", "تقرير المحادثة", markdown)
+    workbook = load_workbook(target, data_only=False)
+    try:
+        sheet = workbook.active
+        assert sheet["B2"].value == formula_like_text
+        assert sheet["B2"].data_type == "s"
+        # Plain numeric columns remain numeric; only strings are forced to text.
+        assert sheet["B3"].value == 42
+        assert sheet["B3"].data_type == "n"
+    finally:
+        workbook.close()
+
+
 def test_export_xlsx_falls_back_to_default_sheet_name(tmp_path):
     pytest.importorskip("openpyxl")
     target = export_xlsx(tmp_path, "", "نص حر بلا جدول")
