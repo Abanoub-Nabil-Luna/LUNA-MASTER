@@ -1137,3 +1137,50 @@ def test_manager_skill_authoring_evals_package_and_never_overwrites_package(tmp_
 
     with pytest.raises(ExtensionError, match="موجود بالفعل"):
         manager.package_skill_draft("meeting-summary", output)
+
+
+
+def test_builtin_skill_categories_are_read_from_skill_metadata(tmp_path):
+    builtin_root = tmp_path / "builtin-skills"
+    user_root = tmp_path / "user-skills"
+    expected = {
+        "wellness-helper": "wellness",
+        "finance-helper": "finance",
+        "inbox-helper": "communication",
+        "trip-helper": "travel",
+        "shopping-helper": "shopping",
+        "life-admin-helper": "productivity",
+    }
+    for name, category in expected.items():
+        folder = builtin_root / name
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "SKILL.md").write_text(
+            "---\n"
+            f"name: {name}\n"
+            "description: A generic helper used to test skill categories.\n"
+            "metadata:\n"
+            f"  category: {category}\n"
+            "---\n\n"
+            "Instructions.\n",
+            encoding="utf-8",
+        )
+
+    registry = SkillRegistry(builtin_roots=[builtin_root], user_roots=[user_root])
+    manager = ExtensionManager(
+        skills_root=user_root,
+        skill_registry=registry,
+        integrations_path=tmp_path / "integrations.json",
+        integration_hub=_FakeHub(),
+        env={},
+        http_session=_FakeSession(_skill_zip()),
+    )
+    rows = {item["name"]: item for item in manager.list_installed_skills()}
+
+    assert {name: rows[name]["category"] for name in expected} == expected
+    assert all(rows[name]["managed_by_veio"] is False for name in expected)
+
+
+def test_skill_category_fallback_covers_wellness_finance_and_communication():
+    assert ExtensionManager._category_for_skill("sleep-helper", "Sleep routine guidance") == "wellness"
+    assert ExtensionManager._category_for_skill("budget-helper", "Personal finance and savings") == "finance"
+    assert ExtensionManager._category_for_skill("inbox-helper", "Email triage and messaging") == "communication"
