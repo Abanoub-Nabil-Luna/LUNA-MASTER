@@ -15,6 +15,7 @@ from modules.core.veio_durable_runner import (DurableRunner,
 import modules.core.features.veio_durable_runner as durable_runner_module
 from modules.host.veio_background_host import (BackgroundHost,
                                                BackgroundHostError)
+import modules.host.veio_background_host as background_host_module
 
 
 def _runner(tmp_path, attempts=3, base=0.01, sleep=lambda s: None):
@@ -726,3 +727,27 @@ def test_ui_control_does_not_deadlock_active_task(tmp_path, action, expected_sta
     assert not worker.is_alive()
     assert executed == ["خطوة بطيئة"]
     assert task.state == expected_state
+
+
+def test_background_host_refuses_reparse_store_directory(tmp_path, monkeypatch):
+    store = tmp_path / "redirected-host"
+    original = background_host_module.has_reparse_component
+    monkeypatch.setattr(
+        background_host_module, "has_reparse_component",
+        lambda candidate: Path(candidate) == store or original(candidate),
+    )
+    with pytest.raises(BackgroundHostError, match="redirected"):
+        BackgroundHost(store_dir=store)
+
+
+def test_recovery_refuses_reparse_durable_directory_before_enumeration(tmp_path, monkeypatch):
+    host = BackgroundHost(store_dir=tmp_path / "host")
+    durable_dir = host.durable._store_dir
+    original = background_host_module.has_reparse_component
+    monkeypatch.setattr(
+        background_host_module, "has_reparse_component",
+        lambda candidate: Path(candidate) == durable_dir or original(candidate),
+    )
+    summary = host.recover_interrupted_tasks()
+    assert summary["unreadable"] == 1
+    assert summary["resumed"] == []

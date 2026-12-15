@@ -6,6 +6,7 @@ import json
 
 import pytest
 
+import modules.core.features.veio_task_board as task_board_module
 from modules.foundation.events import EventBus, EventError
 from modules.core.veio_task_board import (MAX_DECISIONS, MAX_TASKS,
                                           TaskBoard, TaskBoardError, bucket_of)
@@ -182,3 +183,40 @@ def test_close_stops_mirroring():
     bus.publish('durable.task_updated', {'task_id': 'b', 'state': 'running'})
     snap = board.snapshot()
     assert {row['task_id'] for row in snap['tasks']} == {'a'}
+
+
+def test_task_board_refuses_reparse_store_path(tmp_path, monkeypatch):
+    store = tmp_path / "board.json"
+    original = task_board_module.has_reparse_component
+    monkeypatch.setattr(
+        task_board_module, "has_reparse_component",
+        lambda candidate: Path(candidate) == store or original(candidate),
+    )
+    with pytest.raises(TaskBoardError, match="redirected"):
+        TaskBoard(EventBus(), store_path=store)
+
+
+def test_task_board_refuses_oversized_snapshot_during_read(tmp_path, monkeypatch):
+    import io
+
+    store = tmp_path / "board.json"
+    store.write_text("{}", encoding="utf-8")
+    original = Path.open
+
+    def oversized_open(path, mode="r", *args, **kwargs):
+        if Path(path) == store and mode == "rb":
+            return io.BytesIO(b" " * (task_board_module.MAX_TASK_BOARD_FILE_BYTES + 1))
+        return original(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", oversized_open)
+    with pytest.raises(TaskBoardError, match="2 MiB"):
+        TaskBoard(EventBus(), store_path=store)
+
+
+def test_task_board_save_is_atomic_and_leaves_no_temporary_files(tmp_path):
+    store = tmp_path / "nested" / "board.json"
+    bus = EventBus()
+    board = TaskBoard(bus, store_path=store)
+    bus.publish("durable.task_updated", {"task_id": "safe", "state": "running"})
+    assert json.loads(store.read_text(encoding="utf-8"))["tasks"][0]["task_id"] == "safe"
+    assert list(store.parent.glob(".board.json.*.tmp")) == []

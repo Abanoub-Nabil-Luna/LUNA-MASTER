@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import tempfile
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,9 +24,11 @@ from typing import Any
 
 from modules.foundation.events import EventBus
 from modules.foundation.secrets import scrub_text
+from modules.foundation.path_safety import has_reparse_component, path_lock
 
 MAX_PAYLOAD_CHARS = 8000
 MAX_SEEN_KEYS = 5000
+MAX_SEEN_STORE_BYTES = 2 * 1024 * 1024
 
 
 class IntakeError(ValueError):
@@ -93,28 +97,112 @@ class EventIntake:
         self.accepted: list[dict] = []
         self.rejected_duplicates = 0
 
-    def _load_seen(self) -> dict:
+    def _read_seen_locked(self) -> dict[str, str]:
+        """Read the latest dedupe index while the caller holds path_lock()."""
+        if self.store_path is None:
+            return {}
+        if has_reparse_component(self.store_path):
+            raise IntakeError("event intake store path contains a redirected component")
+        if not self.store_path.exists():
+            return {}
+        if not self.store_path.is_file():
+            raise IntakeError("event intake store path is not a regular file")
+        if self.store_path.stat().st_size > MAX_SEEN_STORE_BYTES:
+            raise IntakeError("event intake dedupe store exceeds the 2 MiB limit")
+        try:
+            with self.store_path.open("rb") as stream:
+                raw = stream.read(MAX_SEEN_STORE_BYTES + 1)
+            if len(raw) > MAX_SEEN_STORE_BYTES:
+                raise IntakeError("event intake dedupe store exceeds the 2 MiB limit")
+            if has_reparse_component(self.store_path):
+                raise IntakeError("event intake store path changed while reading")
+            data = json.loads(raw.decode("utf-8"))
+        except IntakeError:
+            raise
+        except (OSError, UnicodeError, ValueError, TypeError, RecursionError):
+            raise IntakeError("event intake dedupe store is unreadable") from None
+        if type(data) is not dict:
+            raise IntakeError("event intake dedupe store has an invalid shape")
+        cleaned: dict[str, str] = {}
+        for key, timestamp in list(data.items())[-self._max_seen:]:
+            if type(key) is not str or not 1 <= len(key) <= 300:
+                raise IntakeError("event intake dedupe store contains an invalid key")
+            if type(timestamp) is not str or len(timestamp) > 80:
+                raise IntakeError("event intake dedupe store contains an invalid timestamp")
+            cleaned[key] = timestamp
+        return cleaned
+
+    def _load_seen(self) -> dict[str, str]:
         if self.store_path is None:
             return {}
         try:
-            if not self.store_path.is_file():
-                return {}
-            data = json.loads(self.store_path.read_text(encoding='utf-8'))
-            if isinstance(data, dict):
-                return {str(k)[:300]: str(v)[:80] for k, v in list(data.items())[-self._max_seen:]}
-        except (OSError, ValueError, TypeError):
-            return {}
-        return {}
+            with path_lock(self.store_path):
+                return self._read_seen_locked()
+        except IntakeError:
+            raise
+        except OSError:
+            raise IntakeError("event intake dedupe store could not be opened safely") from None
+
+    def _persist_seen_locked(self, seen: dict[str, str]) -> None:
+        """Atomically persist a validated bounded index; caller holds path_lock()."""
+        if self.store_path is None:
+            return
+        temporary = None
+        try:
+            if has_reparse_component(self.store_path):
+                raise IntakeError("event intake store path contains a redirected component")
+            self.store_path.parent.mkdir(parents=True, exist_ok=True)
+            if has_reparse_component(self.store_path) or has_reparse_component(self.store_path.parent):
+                raise IntakeError("event intake store parent contains a redirected component")
+            encoded = json.dumps(
+                seen, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+            ).encode("utf-8")
+            if len(encoded) > MAX_SEEN_STORE_BYTES:
+                raise IntakeError("event intake dedupe store exceeds the 2 MiB limit")
+            fd, temporary_name = tempfile.mkstemp(
+                prefix=f".{self.store_path.name}.", suffix=".tmp",
+                dir=str(self.store_path.parent)
+            )
+            temporary = Path(temporary_name)
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(encoded)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if has_reparse_component(temporary) or has_reparse_component(self.store_path):
+                raise IntakeError("event intake store destination changed while saving")
+            os.replace(temporary, self.store_path)
+            temporary = None
+            if os.name == "posix":
+                try:
+                    directory_fd = os.open(
+                        self.store_path.parent,
+                        os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                    )
+                    try:
+                        os.fsync(directory_fd)
+                    finally:
+                        os.close(directory_fd)
+                except OSError:
+                    pass
+        except IntakeError:
+            raise
+        except OSError:
+            raise IntakeError("event intake dedupe checkpoint could not be saved") from None
+        finally:
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def _persist_seen(self) -> None:
         if self.store_path is None:
             return
         try:
-            self.store_path.parent.mkdir(parents=True, exist_ok=True)
-            self.store_path.write_text(
-                json.dumps(self._seen, ensure_ascii=False), encoding='utf-8')
+            with self._lock, path_lock(self.store_path):
+                self._persist_seen_locked(self._seen)
         except OSError:
-            pass  # التخزين المؤجل أفضل من فقد حدث — الرصد عبر rejected_duplicates
+            raise IntakeError("event intake dedupe checkpoint could not be saved") from None
 
     def submit(self, *, source: str, kind: str, payload: Any,
                external_id: str = '', occurred_at: str | None = None) -> dict | None:
@@ -126,17 +214,35 @@ class EventIntake:
             source=source, kind=kind, payload=payload,
             external_id=external_id, occurred_at=occurred_at)
         with self._lock:
-            if event['event_key'] in self._seen:
-                self.rejected_duplicates += 1
-                return None
-            self._seen[event['event_key']] = event['received_at']
-            if len(self._seen) > self._max_seen:
-                # إسقاط الأقدم إدراجًا — dict محافظ على ترتيب الإدراج
-                for key in list(self._seen)[:len(self._seen) - self._max_seen]:
-                    del self._seen[key]
+            if self.store_path is None:
+                latest = self._seen
+                if event['event_key'] in latest:
+                    self.rejected_duplicates += 1
+                    return None
+                updated = dict(latest)
+                updated[event['event_key']] = event['received_at']
+                if len(updated) > self._max_seen:
+                    for key in list(updated)[:len(updated) - self._max_seen]:
+                        del updated[key]
+            else:
+                # Reload the index under the same OS-backed lock used for
+                # replacement; separate VEIO processes cannot accept the same
+                # source event from stale in-memory caches.
+                with path_lock(self.store_path):
+                    latest = self._read_seen_locked()
+                    if event['event_key'] in latest:
+                        self._seen = latest
+                        self.rejected_duplicates += 1
+                        return None
+                    updated = dict(latest)
+                    updated[event['event_key']] = event['received_at']
+                    if len(updated) > self._max_seen:
+                        for key in list(updated)[:len(updated) - self._max_seen]:
+                            del updated[key]
+                    self._persist_seen_locked(updated)
+            self._seen = updated
             self.accepted.append(event)
             del self.accepted[:-200]
-            self._persist_seen()
         self._bus.publish('integration.event_received',
                           {'source': event['source'], 'kind': event['kind'],
                            'event_key': event['event_key']},

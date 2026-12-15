@@ -26,6 +26,7 @@ from modules.foundation.permissions import PermissionManager
 from modules.core.veio_approval_inbox import ApprovalInbox
 from modules.core.veio_durable_runner import DurableRunner
 from modules.foundation.secrets import scrub_text
+from modules.foundation.path_safety import has_reparse_component, path_lock
 from modules.core.veio_proactive_v2 import ProactiveJudge, build_daily_brief
 from modules.integration.veio_event_intake import EventIntake
 
@@ -47,7 +48,18 @@ class BackgroundHost:
         poll = float(poll_seconds)
         if not 1.0 <= poll <= MAX_POLL_SECONDS:
             raise BackgroundHostError('poll_seconds must be within [1, 3600]')
-        store_dir = Path(store_dir)
+        store_dir = Path(store_dir).expanduser()
+        try:
+            with path_lock(store_dir):
+                if has_reparse_component(store_dir):
+                    raise BackgroundHostError("background host store directory contains a redirected path")
+                store_dir.mkdir(parents=True, exist_ok=True)
+                if has_reparse_component(store_dir) or not store_dir.is_dir():
+                    raise BackgroundHostError("background host store directory is not a safe directory")
+        except BackgroundHostError:
+            raise
+        except OSError:
+            raise BackgroundHostError("background host store directory could not be created safely") from None
         # الناقل محقون عند التشغيل داخل التطبيق (ناقل APP_FOUNDATION المركزي
         # الواحد) — ويُنشأ خاصًا فقط في وضع الخدمة المستقلة بلا تطبيق.
         self._bus = bus if bus is not None else EventBus()
@@ -116,9 +128,20 @@ class BackgroundHost:
         durable_dir = self.durable._store_dir
         summary: dict = {'resumed': [], 'skipped': 0, 'unreadable': 0,
                          'failed_to_resume': []}
-        if not durable_dir.is_dir():
+        try:
+            with path_lock(durable_dir):
+                if has_reparse_component(durable_dir):
+                    raise BackgroundHostError("durable recovery directory contains a redirected path")
+                if not durable_dir.is_dir():
+                    return summary
+                paths = sorted(durable_dir.glob("*.json"))
+                if has_reparse_component(durable_dir):
+                    raise BackgroundHostError("durable recovery directory changed while scanning")
+        except (OSError, BackgroundHostError):
+            summary["unreadable"] = 1
+            self._log("durable_recovery_directory_unsafe", {"unreadable": 1})
             return summary
-        for path in sorted(durable_dir.glob("*.json")):
+        for path in paths:
             task_id = path.stem
             try:
                 saved = self.durable._read_task_from_disk(task_id)
