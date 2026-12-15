@@ -414,6 +414,7 @@ class ComputerAgent:
         self.control_lock = control_lock
         self.control_owner = f"computer-agent-{id(self):x}"
         self.control_lock_timeout = max(0.1, float(control_lock_timeout))
+        self._control_session_active = False
         # وضع الساندبوكس الإلزامي: كل shell يذهب للضيف المعزول ولا يُنفَّذ على المضيف إطلاقًا.
         self.sandbox_runner = sandbox_runner
         self.max_steps = max_steps or int(os.getenv("LOKY_AGENT_MAX_STEPS", "30"))
@@ -523,7 +524,8 @@ class ComputerAgent:
             "click", "double_click", "right_click", "move", "type", "key",
             "scroll", "drag", "open_app", "open_url", "shell",
         }
-        if self.control_lock is None or name not in lock_actions:
+        if (self.control_lock is None or self._control_session_active
+                or name not in lock_actions):
             return self._execute_unlocked(act)
         try:
             with self.control_lock.session(
@@ -657,6 +659,34 @@ class ComputerAgent:
 
     # ---- main loop
     def run(self, task: str) -> str:
+        """Own the shared desktop for one complete observe/decide/act session.
+
+        Locking each click alone is insufficient: a phone command could change
+        the screen after the screenshot but before the vision decision arrives.
+        Hold a bounded lease for the full agent loop; _execute then reuses that
+        lease instead of releasing/reacquiring it around individual actions.
+        """
+        if self.control_lock is None:
+            return self._run_sequence(task)
+        ttl = max(30.0, min(float(self.max_seconds) + 60.0, 3600.0))
+        try:
+            with self.control_lock.session(
+                self.control_owner,
+                timeout=self.control_lock_timeout,
+                ttl=ttl,
+            ):
+                self._control_session_active = True
+                try:
+                    return self._run_sequence(task)
+                finally:
+                    self._control_session_active = False
+        except TimeoutError:
+            return self._finish(
+                "لم تبدأ المهمة لأن جهاز الكمبيوتر مشغول بمهمة تحكم أخرى.",
+                0,
+            )
+
+    def _run_sequence(self, task: str) -> str:
         task = str(task or "").strip()
         if not task:
             return "اكتب المهمة المطلوبة على الجهاز."
