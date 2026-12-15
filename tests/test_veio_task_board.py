@@ -272,10 +272,13 @@ def test_stale_task_board_does_not_resurrect_resolved_approval(tmp_path):
     bus_b.publish('approval.resolved', {
         'request_id': 'approval-one', 'decision': 'approved'
     })
-    # An unrelated update from the stale instance must not rewrite its old
-    # full in-memory approval list over the resolved state.
+    # An unrelated update and a delayed duplicate request from the stale
+    # instance must not rewrite its old pending approval over the tombstone.
     bus_a.publish('durable.task_updated', {
         'task_id': 'after-resolution', 'state': 'running'
+    })
+    bus_a.publish('approval.requested', {
+        'request_id': 'approval-one', 'action': 'stale replay'
     })
 
     restored = TaskBoard(EventBus(), store_path=store)
@@ -304,4 +307,24 @@ def test_task_board_persistence_failure_is_visible_to_event_bus(tmp_path, monkey
     )
     assert bus.subscriber_errors
     assert not store.exists()
+
+def test_failed_task_board_delta_is_retried_with_the_next_successful_save(tmp_path, monkeypatch):
+    store = tmp_path / 'retry-board.json'
+    bus = EventBus()
+    board = TaskBoard(bus, store_path=store)
+    original = task_board_module.has_reparse_component
+
+    monkeypatch.setattr(
+        task_board_module, 'has_reparse_component',
+        lambda candidate: Path(candidate) == store or original(candidate),
+    )
+    bus.publish('durable.task_updated', {'task_id': 'queued-delta', 'state': 'running'})
+    assert board.snapshot()['persistence_error']
+
+    monkeypatch.setattr(task_board_module, 'has_reparse_component', original)
+    bus.publish('durable.task_updated', {'task_id': 'new-delta', 'state': 'pending'})
+
+    saved = json.loads(store.read_text(encoding='utf-8'))
+    assert {row['task_id'] for row in saved['tasks']} == {'queued-delta', 'new-delta'}
+    assert board.snapshot()['persistence_error'] == ''
 
