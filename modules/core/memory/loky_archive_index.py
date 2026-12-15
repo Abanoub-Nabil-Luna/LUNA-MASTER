@@ -661,7 +661,15 @@ class ArchiveIndex:
         if destination is not None and source == destination:
             return {"status": "same_database", "items_imported": 0, "events_imported": 0}
 
-        source_identity = f"{source}|{source_stat.st_size}|{source_stat.st_mtime_ns}"
+        wal_path = Path(str(source) + "-wal")
+        try:
+            wal_stat = wal_path.stat()
+            wal_identity = f"{wal_stat.st_size}|{wal_stat.st_mtime_ns}"
+        except OSError:
+            wal_identity = "no-wal"
+        source_identity = (
+            f"{source}|{source_stat.st_size}|{source_stat.st_mtime_ns}|{wal_identity}"
+        )
         marker_key = "legacy_import:" + hashlib.sha256(source_identity.encode("utf-8")).hexdigest()
         source_uri = source.as_uri() + "?mode=ro"
         source_db = sqlite3.connect(source_uri, uri=True, timeout=10)
