@@ -13,8 +13,22 @@ from loky_group13 import FEATURES, GroupThirteenServices  # noqa: E402
 _CREATED_SERVICES = []
 
 
+class FakeContentProtector:
+    def protect(self, data: bytes) -> bytes:
+        return b"test-protected:" + bytes(data)[::-1]
+
+    def unprotect(self, data: bytes) -> bytes:
+        prefix = b"test-protected:"
+        if not data.startswith(prefix):
+            raise ValueError("invalid test ciphertext")
+        return data[len(prefix):][::-1]
+
+
+_TEST_PROTECTOR = FakeContentProtector()
+
+
 def make_service(tmp_path):
-    service = GroupThirteenServices(tmp_path)
+    service = GroupThirteenServices(tmp_path, content_protector=_TEST_PROTECTOR)
     _CREATED_SERVICES.append(service)
     return service
 
@@ -281,7 +295,7 @@ def test_group_thirteen_migrates_the_previous_files_page_archive_database(tmp_pa
     source.parent.mkdir(parents=True)
     source.write_text("previous VEIO archive", encoding="utf-8")
 
-    legacy = ArchiveIndex(legacy_path, retention_days=12)
+    legacy = ArchiveIndex(legacy_path, retention_days=12, content_protector=_TEST_PROTECTOR)
     legacy.index_file(source, tags=["from-files-page", "important"])
     legacy.index_content(source, "نص قديم يجب أن يظل قابلًا للبحث")
     legacy.close()
