@@ -677,5 +677,5 @@ def test_cancel_reason_is_redacted_before_task_checkpoint(tmp_path):
     assert runner.cancel(task.id, f"cancelled after api_key={secret}")
     saved = runner._task_path(task.id).read_text(encoding="utf-8")
     assert secret not in saved
-    assert "[redacted token]" in saved.lower()
+    assert "[redacted]" in saved.lower()
 
