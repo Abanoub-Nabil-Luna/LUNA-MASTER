@@ -265,18 +265,17 @@ def test_task_path_stays_inside_store(tmp_path):
         runner._task_path('../escape')
 
 
-def test_persist_failure_blocks_step_and_is_visible(tmp_path):
-    import os
+def test_persist_failure_blocks_step_and_is_visible(tmp_path, monkeypatch):
     runner = _runner(tmp_path)
     task = runner.create_task('هدف', [{'name': 'أ'}, {'name': 'ب'}])
     executed: list[str] = []
-    store = tmp_path / 'durable'
-    os.chmod(store, 0o500)
-    try:
-        with pytest.raises(DurableRunnerError, match='checkpoint'):
-            runner.run_task(task.id, lambda s: (executed.append(s.name), 'ok')[1])
-    finally:
-        os.chmod(store, 0o700)
+
+    def fail_tempfile(*_args, **_kwargs):
+        raise PermissionError("simulated storage failure")
+
+    monkeypatch.setattr(durable_runner_module.tempfile, "mkstemp", fail_tempfile)
+    with pytest.raises(DurableRunnerError, match='checkpoint'):
+        runner.run_task(task.id, lambda s: (executed.append(s.name), 'ok')[1])
     assert executed == [], 'a failed checkpoint must block step execution'
     assert any('checkpoint write failed' in line for line in task.log)
 
@@ -692,3 +691,38 @@ def test_checkpoint_rejects_credentials_added_after_task_creation(tmp_path):
     saved = json.loads(runner._task_path(task.id).read_text(encoding="utf-8"))
     assert saved["steps"][0]["payload"] is None
 
+
+
+@pytest.mark.parametrize("action,expected_state", [
+    ("pause", "pending"),
+    ("cancel", "cancelled"),
+])
+def test_ui_control_does_not_deadlock_active_task(tmp_path, action, expected_state):
+    runner = _runner(tmp_path)
+    task = runner.create_task("تحكم من الواجهة", [
+        {"name": "خطوة بطيئة", "idempotency_key": "ui-control-slow-step"},
+        {"name": "خطوة لا يجب تنفيذها"},
+    ])
+    entered = threading.Event()
+    release = threading.Event()
+    executed = []
+
+    def executor(step):
+        executed.append(step.name)
+        entered.set()
+        release.wait(3)
+        return "done"
+
+    worker = threading.Thread(target=runner.run_task, args=(task.id, executor))
+    worker.start()
+    try:
+        assert entered.wait(2)
+        result = runner.pause(task.id) if action == "pause" else runner.cancel(task.id, "user control")
+        assert result is True
+    finally:
+        release.set()
+        worker.join(3)
+
+    assert not worker.is_alive()
+    assert executed == ["خطوة بطيئة"]
+    assert task.state == expected_state

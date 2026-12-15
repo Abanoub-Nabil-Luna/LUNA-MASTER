@@ -424,6 +424,16 @@ class DurableRunner:
                 + ", ".join(reconciliation))
         return task
 
+    @staticmethod
+    def _refresh_task(target: DurableTask, saved: DurableTask) -> None:
+        """Refresh a caller-held task object from the latest validated durable record."""
+        for name in (
+            "goal", "state", "steps", "current_step", "created_at", "updated_at",
+            "dead_letter", "cancel_requested", "pause_requested",
+            "reconciliation_required", "log",
+        ):
+            setattr(target, name, getattr(saved, name))
+
     def resume_task(self, task_id: str) -> DurableTask:
         """يستأنف سجلًا محفوظًا مع التحقق من هويته وحدوده — ولا يعيد تنفيذ أي خطوة."""
         tid = _valid_task_id(task_id)
@@ -467,17 +477,7 @@ class DurableRunner:
                     if tid in self._running_tasks:
                         raise DurableRunnerError("task is already executing in this runner")
                     latest = self._read_task_from_disk(tid)
-                    task.goal = latest.goal
-                    task.state = latest.state
-                    task.steps = latest.steps
-                    task.current_step = latest.current_step
-                    task.created_at = latest.created_at
-                    task.updated_at = latest.updated_at
-                    task.dead_letter = latest.dead_letter
-                    task.cancel_requested = latest.cancel_requested
-                    task.pause_requested = latest.pause_requested
-                    task.reconciliation_required = latest.reconciliation_required
-                    task.log = latest.log
+                    self._refresh_task(task, latest)
                     if task.state == ORCH_COMPLETED:
                         return task
                     if task.dead_letter:
@@ -679,33 +679,65 @@ class DurableRunner:
 
     # --- التحكم ------------------------------------------------------------------
     def pause(self, task_id: str) -> bool:
+        tid = _valid_task_id(task_id)
         with self._lock:
-            task = self._tasks.get(str(task_id))
+            task = self._tasks.get(tid)
             if task is None or task.state not in (ORCH_PENDING, ORCH_RUNNING):
                 return False
-            task.pause_requested = True
-            # The active run writes this flag at its next checkpoint; do not
-            # block the UI thread waiting for the run's cross-process lock.
-            if str(task_id) not in self._running_tasks:
-                self._persist(task)
-            return True
+            if tid in self._running_tasks:
+                task.pause_requested = True
+                return True
+
+        # If another process is running this task, wait for its run lock and
+        # refresh before changing state; never overwrite a newer checkpoint.
+        try:
+            with path_lock(self._task_path(tid)):
+                with self._lock:
+                    task = self._tasks.get(tid)
+                    if task is None:
+                        return False
+                    self._refresh_task(task, self._read_task_from_disk(tid))
+                    if task.state not in (ORCH_PENDING, ORCH_RUNNING):
+                        return False
+                    task.pause_requested = True
+                    self._persist(task)
+                    return True
+        except TimeoutError:
+            return False
 
     def cancel(self, task_id: str, reason: str = '') -> bool:
+        tid = _valid_task_id(task_id)
+        safe_reason = scrub_text(str(reason)[:120], max_chars=120)
         with self._lock:
-            task = self._tasks.get(str(task_id))
+            task = self._tasks.get(tid)
             if task is None or task.state in (ORCH_COMPLETED, ORCH_CANCELLED):
                 return False
-            task.cancel_requested = True
-            task.log.append(
-                f'cancel requested: {scrub_text(str(reason)[:120], max_chars=120)}')
-            if task.state == ORCH_PENDING:
-                task.state = ORCH_CANCELLED
-            # The active run persists cancellation on its own thread at its
-            # next checkpoint; avoid blocking a UI thread behind the run lock.
-            if str(task_id) not in self._running_tasks:
-                self._persist(task)
-            self._emit(task)
-            return True
+            if tid in self._running_tasks:
+                task.cancel_requested = True
+                task.log.append(f"cancel requested: {safe_reason}")
+                self._emit(task)
+                return True
+
+        # Serialize cancellation with another process and refresh first. This
+        # prevents a stale local task object from replacing a newer result.
+        try:
+            with path_lock(self._task_path(tid)):
+                with self._lock:
+                    task = self._tasks.get(tid)
+                    if task is None:
+                        return False
+                    self._refresh_task(task, self._read_task_from_disk(tid))
+                    if task.state in (ORCH_COMPLETED, ORCH_CANCELLED):
+                        return False
+                    task.cancel_requested = True
+                    task.log.append(f"cancel requested: {safe_reason}")
+                    if task.state == ORCH_PENDING:
+                        task.state = ORCH_CANCELLED
+                    self._persist(task)
+                    self._emit(task)
+                    return True
+        except TimeoutError:
+            return False
 
     def get(self, task_id: str) -> dict | None:
         with self._lock:
