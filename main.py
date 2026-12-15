@@ -6136,6 +6136,8 @@ def send_message():
                         _memory_panel,
                         COMPOSER_CHIP_STATE.build_memory_payload(
                             _memory_rows, enabled=bool(_chip_memory_on)))
+                    if _memory_requested:
+                        _memory_panel.show()
         except Exception as memory_error:
             LOK.audit('foundation_memory_search_error', {'error': str(memory_error)[:250]})
     if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
