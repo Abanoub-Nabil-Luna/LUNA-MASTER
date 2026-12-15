@@ -491,10 +491,10 @@ QLineEdit#secretInput { color:#edf6fb; background:#101e2c; border:1px solid #355
 """
 
 
-def _is_veio_night_theme() -> bool:
+def _is_classic_theme() -> bool:
     try:
         from luna_design import theme_name
-        return theme_name() == "veio_night"
+        return theme_name() == "mono_dark"
     except Exception:
         return False
 
@@ -505,7 +505,7 @@ def refresh_apps_center_theme(root) -> None:
         pages = list(root.findChildren(QWidget, "veioAppsCenter"))
         if getattr(root, "objectName", lambda: "")() == "veioAppsCenter":
             pages.insert(0, root)
-        sheet = "" if _is_veio_night_theme() else _CLASSIC_APPS_QSS
+        sheet = _CLASSIC_APPS_QSS if _is_classic_theme() else ""
         for page in pages:
             page.setStyleSheet(sheet)
     except Exception:
@@ -587,7 +587,7 @@ def open_apps_center(
     page = QWidget(parent)
     page.setObjectName("veioAppsCenter")
     page.setLayoutDirection(Qt.RightToLeft)
-    page.setStyleSheet("" if _is_veio_night_theme() else _CLASSIC_APPS_QSS)
+    page.setStyleSheet(_CLASSIC_APPS_QSS if _is_classic_theme() else "")
     root = QVBoxLayout(page)
     root.setContentsMargins(12, 12, 12, 12)
     root.setSpacing(10)
