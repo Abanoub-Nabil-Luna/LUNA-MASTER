@@ -63,6 +63,13 @@ jobs:
             tests/test_document_reader_page_markers.py \
             tests/test_luna_team_runtime.py \
             tests/test_luna_agent_teams.py \
+            tests/test_unification_decisions.py \
+            tests/test_life_os.py \
+            tests/test_personal_coach.py \
+            tests/test_decision_simulator.py \
+            tests/test_finance_vault.py \
+            tests/test_creative_intelligence.py \
+            tests/test_time_intelligence.py \
             --cov=modules --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=0
 
