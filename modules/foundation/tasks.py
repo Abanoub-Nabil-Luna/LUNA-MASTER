@@ -207,14 +207,14 @@ class TaskRunner:
             self._transition_locked(RUNNING)
 
     def report_progress(self, progress: float, note: str = "") -> None:
-        if (
-            isinstance(progress, bool)
-            or not isinstance(progress, (int, float))
-            or not math.isfinite(float(progress))
-            or not 0.0 <= float(progress) <= 1.0
-        ):
+        if isinstance(progress, bool) or not isinstance(progress, (int, float)):
             raise ValueError("progress must be a finite number within [0, 1]")
-        value = float(progress)
+        try:
+            value = float(progress)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("progress must be a finite number within [0, 1]") from exc
+        if not math.isfinite(value) or not 0.0 <= value <= 1.0:
+            raise ValueError("progress must be a finite number within [0, 1]")
         safe_note = _safe_task_text(note, limit=500) if note else ""
         with self._lock:
             self._task.progress = value
