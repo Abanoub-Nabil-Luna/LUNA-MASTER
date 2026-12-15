@@ -314,6 +314,7 @@ def test_persistent_archive_refuses_plaintext_when_no_protector_is_available(tmp
     index = lai.ArchiveIndex(database, content_protector=False)
     index.index_file(source)
     assert index.content_protection_error == "protector_unavailable"
+    assert index.has_unprotected_persistent_content is False
     result = index.index_content(source, "must not be stored in plaintext")
     assert result["status"] == "error_content_protection_unavailable"
     assert index.get_indexed_content(source) is None
@@ -362,6 +363,7 @@ def test_opening_legacy_plaintext_content_encrypts_and_compacts_the_database(tmp
 
     reopened = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
     assert reopened.get_indexed_content(source) == secret
+    assert reopened.has_unprotected_persistent_content is False
     assert any(event["event_type"] == "legacy_archive_content_encrypted"
                for event in reopened.events(1000))
     reopened.close()
@@ -530,6 +532,7 @@ def test_archive_plaintext_migration_never_returns_rows_after_protection_failure
 
     reopened = lai.ArchiveIndex(database, content_protector=BrokenAfterProbeProtector())
     assert reopened.content_protection_available is False
+    assert reopened.has_unprotected_persistent_content is True
     assert reopened.get_indexed_content(source) is None
     assert reopened.list_items(query="MUST_STAY_HIDDEN") == []
     reopened.close()
