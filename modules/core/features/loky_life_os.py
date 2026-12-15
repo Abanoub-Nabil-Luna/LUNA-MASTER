@@ -15,7 +15,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from modules.foundation.path_safety import has_reparse_component
+from modules.foundation.path_safety import has_reparse_component, path_lock
 from typing import Any, Callable
 
 FEATURE_ID = "LOKY-031"
@@ -68,7 +68,7 @@ class LifeOS:
         self._dir.mkdir(parents=True, exist_ok=True)
         if has_reparse_component(self._path):
             raise LifeOSError("مسار حياة OS يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
-        self._lock = threading.RLock()
+        self._lock = path_lock(self._path)
         self._memory = memory
         self._clock = clock or _today
         self._goals: list[dict[str, Any]] = []
@@ -202,6 +202,7 @@ class LifeOS:
             "done_on": None,
         }
         with self._lock:
+            self._load()
             if len(self._goals) >= _MAX_GOALS:
                 raise LifeOSError("تم بلوغ الحد الأقصى للأهداف.")
             self._goals.append(goal)
@@ -229,6 +230,7 @@ class LifeOS:
 
     def list_goals(self, *, include_done: bool = False) -> list[dict[str, Any]]:
         with self._lock:
+            self._load()
             goals = [dict(g) for g in self._goals if include_done or g["status"] == "active"]
             rank = {"high": 0, "normal": 1, "low": 2}
             goals.sort(key=lambda g: (rank.get(g["priority"], 1), g["created_on"]))
@@ -236,6 +238,7 @@ class LifeOS:
 
     def _find_goal(self, goal_id: str) -> dict[str, Any]:
         with self._lock:
+            self._load()
             for goal in self._goals:
                 if goal["id"] == goal_id:
                     return goal
@@ -248,6 +251,7 @@ class LifeOS:
             "created_on": self._today_iso(),
         }
         with self._lock:
+            self._load()
             if len(self._routines) >= _MAX_ROUTINES:
                 raise LifeOSError("تم بلوغ الحد الأقصى للروتين.")
             self._routines.append(routine)
@@ -260,11 +264,13 @@ class LifeOS:
 
     def list_routines(self) -> list[dict[str, Any]]:
         with self._lock:
+            self._load()
             return [dict(r) for r in self._routines]
 
     def _discard_routine_after_failed_link(self, routine_id: str) -> None:
         """Compensate a newly-created routine when its owning coach link cannot be saved."""
         with self._lock:
+            self._load()
             for index, routine in enumerate(self._routines):
                 if routine["id"] != routine_id:
                     continue
@@ -313,6 +319,7 @@ class LifeOS:
 
     def routine_streak(self, routine_id: str) -> int:
         with self._lock:
+            self._load()
             """أيام متتالية منتهية باليوم (أو بالأمس إن لم يُعلَّم اليوم بعد)."""
             self._find_routine(routine_id)
             today = self._clock()
@@ -328,6 +335,7 @@ class LifeOS:
 
     def _find_routine(self, routine_id: str) -> dict[str, Any]:
         with self._lock:
+            self._load()
             for routine in self._routines:
                 if routine["id"] == routine_id:
                     return routine
@@ -338,6 +346,7 @@ class LifeOS:
 
     def day_brief(self) -> str:
         with self._lock:
+            self._load()
             today = self._clock()
             today_iso = today.isoformat()
             lines = [f"حياة OS — ملخص {today_iso}"]
