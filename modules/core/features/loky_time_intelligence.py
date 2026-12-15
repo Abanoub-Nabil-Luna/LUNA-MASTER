@@ -143,6 +143,8 @@ class TimeLedger:
         self._lock = threading.RLock()
 
     def _load(self) -> list[dict]:
+        if self.path.parent.is_symlink():
+            raise ValueError("مسار سجل التركيز لا يجوز أن يكون رابطًا رمزيًا.")
         if self.path.is_symlink():
             raise ValueError("ملف سجل التركيز لا يجوز أن يكون رابطًا رمزيًا.")
         if not self.path.exists():
