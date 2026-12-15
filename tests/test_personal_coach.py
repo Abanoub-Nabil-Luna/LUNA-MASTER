@@ -148,3 +148,26 @@ def test_coach_rejects_long_names_and_notes_without_truncating(tmp_path):
     except CoachError:
         pass
     assert coach.weekly_report()["skills"][0]["sessions"] == 0
+
+
+def test_failed_persistence_rolls_back_skill_and_practice_mutations(tmp_path):
+    _, coach = _make(tmp_path)
+    skill = coach.add_skill("مهارة قائمة")
+
+    def fail_save():
+        raise OSError("simulated disk failure")
+
+    coach._save = fail_save
+    try:
+        coach.add_skill("مهارة لا تحفظ")
+        raise AssertionError("يجب أن يفشل الحفظ")
+    except OSError:
+        pass
+    try:
+        coach.log_practice(skill["id"], 30)
+        raise AssertionError("يجب أن يفشل الحفظ")
+    except OSError:
+        pass
+
+    assert [item["name"] for item in coach.list_skills()] == ["مهارة قائمة"]
+    assert coach.weekly_report()["skills"][0]["sessions"] == 0
