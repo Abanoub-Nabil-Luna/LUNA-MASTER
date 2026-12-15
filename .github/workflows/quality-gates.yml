@@ -56,6 +56,9 @@ jobs:
             tests/test_outbound_guard.py \
             tests/test_mcp_client.py \
             tests/test_veio_connectors_approval.py \
+            tests/test_foundation_path_lock.py \
+            tests/test_path_safety.py \
+            tests/test_json_store.py \
             tests/test_loky_archive_index.py \
             tests/test_group_thirteen.py \
             tests/test_archive_center.py \
