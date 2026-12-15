@@ -225,3 +225,17 @@ def test_rejects_symlinked_storage_parent(tmp_path):
         pytest.skip("directory symlinks are unavailable on this platform")
     with pytest.raises(ValueError, match="رابطًا رمزيًا"):
         TimeLedger(link / "time.json").weekly_report()
+
+
+
+def test_two_time_ledger_instances_preserve_each_others_sessions(tmp_path):
+    path = tmp_path / "shared-time-ledger.json"
+    first = TimeLedger(path)
+    second = TimeLedger(path)
+
+    first.add_session(20, "جلسة النسخة الأولى")
+    second.add_session(35, "جلسة النسخة الثانية")
+
+    report = first.weekly_report()
+    assert report["sessions"] == 2
+    assert report["total_minutes"] == 55
