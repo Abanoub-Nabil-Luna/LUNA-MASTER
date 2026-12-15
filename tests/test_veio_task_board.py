@@ -221,3 +221,24 @@ def test_task_board_save_is_atomic_and_leaves_no_temporary_files(tmp_path):
     bus.publish("durable.task_updated", {"task_id": "safe", "state": "running"})
     assert json.loads(store.read_text(encoding="utf-8"))["tasks"][0]["task_id"] == "safe"
     assert list(store.parent.glob(".board.json.*.tmp")) == []
+
+
+def test_snapshot_returns_defensive_copies_of_nested_state():
+    bus = EventBus()
+    board = TaskBoard(bus)
+    bus.publish("durable.task_updated", {"task_id": "copy-safe", "state": "running"})
+    bus.publish("approval.requested", {"request_id": "copy-approval", "action": "original action"})
+    bus.publish("proactive.decision", {"event_key": "copy-decision", "decision": "notify"})
+    bus.publish("proactive.brief_ready", {"brief_id": "original-brief"})
+
+    snapshot = board.snapshot()
+    snapshot["tasks"][0]["history"][0]["state"] = "tampered"
+    snapshot["pending_approvals"][0]["action"] = "tampered"
+    snapshot["decisions"][0]["decision"] = "tampered"
+    snapshot["last_brief"]["brief_id"] = "tampered"
+
+    fresh = board.snapshot()
+    assert fresh["tasks"][0]["history"][0]["state"] == "running"
+    assert fresh["pending_approvals"][0]["action"] == "original action"
+    assert fresh["decisions"][0]["decision"] == "notify"
+    assert fresh["last_brief"]["brief_id"] == "original-brief"

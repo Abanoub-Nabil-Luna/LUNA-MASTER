@@ -237,10 +237,17 @@ class TaskBoard:
                 bucket = bucket_of(task['state'])
                 counts[bucket] = counts.get(bucket, 0) + 1
             return {
-                'tasks': [dict(task) for task in tasks[:MAX_TASKS]],
-                'pending_approvals': sorted(
-                    self._approvals.values(), key=lambda a: a['requested_at']),
-                'decisions': list(reversed(self._decisions[-MAX_DECISIONS:])),
+                'tasks': [
+                    {**task, 'history': [dict(item) for item in task.get('history', [])]}
+                    for task in tasks[:MAX_TASKS]
+                ],
+                'pending_approvals': [
+                    dict(row) for row in sorted(
+                        self._approvals.values(), key=lambda a: a['requested_at'])
+                ],
+                'decisions': [
+                    dict(row) for row in reversed(self._decisions[-MAX_DECISIONS:])
+                ],
                 'last_brief': dict(self.last_brief),
                 'counts': counts,
             }

@@ -301,3 +301,13 @@ def test_intake_does_not_publish_when_dedupe_checkpoint_fails(tmp_path, monkeypa
     assert intake.seen_count() == 0
     assert not store.exists()
     assert list(tmp_path.glob(".seen.json.*.tmp")) == []
+
+
+def test_seen_queries_refresh_from_a_shared_persistent_index(tmp_path):
+    store = tmp_path / "seen.json"
+    first = EventIntake(EventBus(), store_path=store)
+    second = EventIntake(EventBus(), store_path=store)
+    accepted = first.submit(**_event(external_id="query-refresh"))
+    assert accepted is not None
+    assert second.seen_count() == 1
+    assert second.is_duplicate(accepted["event_key"]) is True

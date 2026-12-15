@@ -249,10 +249,23 @@ class EventIntake:
                           source='event_intake')
         return event
 
+    def _refresh_seen_locked(self) -> None:
+        if self.store_path is None:
+            return
+        try:
+            with path_lock(self.store_path):
+                self._seen = self._read_seen_locked()
+        except IntakeError:
+            raise
+        except OSError:
+            raise IntakeError("event intake dedupe store could not be refreshed safely") from None
+
     def seen_count(self) -> int:
         with self._lock:
+            self._refresh_seen_locked()
             return len(self._seen)
 
     def is_duplicate(self, event_key: str) -> bool:
         with self._lock:
+            self._refresh_seen_locked()
             return str(event_key) in self._seen
