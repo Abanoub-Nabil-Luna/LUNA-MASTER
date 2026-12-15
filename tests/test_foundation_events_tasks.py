@@ -290,3 +290,25 @@ def test_event_bus_rejects_non_callable_subscriber():
     bus = EventBus()
     with pytest.raises(EventError, match="callable"):
         bus.subscribe("task.created", "not a callback")
+
+
+def test_subscriber_error_hook_receives_redacted_exception_and_isolated_event():
+    from modules.foundation.events import EventBus
+
+    received = []
+    secret = "AIza" + "Q" * 32
+
+    def bad(event):
+        event.payload["task_id"] = "MUTATED"
+        raise RuntimeError(f"provider failed api_key={secret}")
+
+    bus = EventBus(
+        on_subscriber_error=lambda name, event, exc: received.append(
+            (event.payload["task_id"], str(exc))
+        )
+    )
+    bus.subscribe("task.created", bad)
+    bus.subscribe("task.created", lambda event: None)
+    bus.publish("task.created", {"task_id": "original"})
+    assert received[0][0] == "original"
+    assert secret not in received[0][1]
