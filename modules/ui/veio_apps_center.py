@@ -472,6 +472,8 @@ def _add_oauth_server(manager, item: dict[str, Any]) -> None:
             or row.get("oauth_enabled") is not True
             or str(row.get("oauth_client_id_env", "") or "") != str(item.get("client_id_env", "") or "")
             or str(row.get("oauth_client_secret_env", "") or "") != str(item.get("client_secret_env", "") or "")
+            or str(row.get("oauth_scope", "") or "") != str(item.get("oauth_scope", "") or "")
+            or str(row.get("oauth_auth_method", "none") or "none") != str(item.get("oauth_method", "none") or "none")
         ):
             raise RuntimeError(
                 f"يوجد إعداد سابق باسم {name} لكنه لا يطابق موصل VEIO الرسمي. "
