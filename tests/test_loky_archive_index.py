@@ -510,6 +510,24 @@ def test_protected_content_search_uses_ephemeral_fts_and_never_persists_plaintex
 
 
 
+
+def test_memory_search_index_obeys_ram_budget_and_falls_back_to_decryption(tmp_path, monkeypatch):
+    monkeypatch.setattr(lai, "MAX_MEMORY_SEARCH_CHARS", 8)
+    database = tmp_path / "budgeted-search.sqlite3"
+    source = _write(tmp_path, "budgeted.txt", b"source")
+    index = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
+    index.index_file(source)
+    secret = "a searchable phrase larger than the memory FTS budget"
+    assert index.index_content(source, secret)["status"] == "ok"
+    assert index._memory_search_disabled_due_to_size is True
+    assert index._memory_search_connection is None
+    assert [row["name"] for row in index.list_items(query="searchable phrase")] == [
+        "budgeted.txt"
+    ]
+    index.close()
+
+
+
 def test_source_refresh_invalidates_stale_extracted_content(tmp_path):
     source = _write(tmp_path, "changed.txt", b"version one")
     index = lai.ArchiveIndex()
