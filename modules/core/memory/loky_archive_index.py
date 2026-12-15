@@ -466,8 +466,6 @@ class ArchiveIndex:
                 if text_value is not None and search_value is not None:
                     self._memory_content_chars[path] = len(text_value)
 
-            if not self._memory_content_chars:
-                return
             try:
                 memory = sqlite3.connect(":memory:", check_same_thread=False)
                 memory.execute(
@@ -503,24 +501,32 @@ class ArchiveIndex:
         self._memory_content_paths.add(key)
         self._memory_content_chars[key] = len(text_value)
         if self._memory_search_connection is not None:
-            with self._memory_search_connection:
-                self._memory_search_connection.execute(
-                    "DELETE FROM archive_content_fts WHERE path = ?", (key,)
-                )
-                self._memory_search_connection.execute(
-                    "INSERT INTO archive_content_fts(path, content_search) VALUES (?, ?)",
-                    (key, search_value),
-                )
+            try:
+                with self._memory_search_connection:
+                    self._memory_search_connection.execute(
+                        "DELETE FROM archive_content_fts WHERE path = ?", (key,)
+                    )
+                    self._memory_search_connection.execute(
+                        "INSERT INTO archive_content_fts(path, content_search) VALUES (?, ?)",
+                        (key, search_value),
+                    )
+            except sqlite3.Error:
+                self._memory_search_connection.close()
+                self._memory_search_connection = None
 
     def _drop_memory_content(self, path: str) -> None:
         key = str(path)
         self._memory_content_paths.discard(key)
         self._memory_content_chars.pop(key, None)
         if self._memory_search_connection is not None:
-            with self._memory_search_connection:
-                self._memory_search_connection.execute(
-                    "DELETE FROM archive_content_fts WHERE path = ?", (key,)
-                )
+            try:
+                with self._memory_search_connection:
+                    self._memory_search_connection.execute(
+                        "DELETE FROM archive_content_fts WHERE path = ?", (key,)
+                    )
+            except sqlite3.Error:
+                self._memory_search_connection.close()
+                self._memory_search_connection = None
 
     def _search_memory_content(self, needle: str) -> set[str]:
         if not needle:
