@@ -119,6 +119,62 @@ def test_call_tool_blocks_outbound_credentials_before_gate_or_network():
         client.close()
 
 
+def test_call_tool_approval_binds_canonical_arguments_without_disclosing_them():
+    import luna_gate
+
+    class RecordingGate:
+        def __init__(self):
+            self.calls = []
+
+        def require(self, permission, description="", origin="agent"):
+            self.calls.append((permission, description, origin))
+
+    client, transport = make_client([(1, {"serverInfo": {"name": "fake"}})])
+    gate = RecordingGate()
+    luna_gate.configure(gate)
+    try:
+        client.start()
+        gate.calls.clear()
+        client.call_tool("search", {"query": "private phrase", "page": 1})
+        client.call_tool("search", {"page": 1, "query": "private phrase"})
+
+        descriptions = [call[1] for call in gate.calls]
+        assert len(descriptions) == 2
+        assert descriptions[0] == descriptions[1]
+        assert "arguments_sha256=" in descriptions[0]
+        assert "private phrase" not in descriptions[0]
+        assert not any("private phrase" in str(message) for message in transport.sent)
+    finally:
+        luna_gate.configure(None)
+        client.close()
+
+
+def test_call_tool_rejects_oversized_payload_before_gate_or_network():
+    import luna_gate
+
+    class RecordingGate:
+        def __init__(self):
+            self.calls = []
+
+        def require(self, permission, description="", origin="agent"):
+            self.calls.append((permission, description, origin))
+
+    client, transport = make_client([(1, {"serverInfo": {"name": "fake"}})])
+    gate = RecordingGate()
+    luna_gate.configure(gate)
+    try:
+        client.start()
+        gate.calls.clear()
+        with pytest.raises(McpError, match="128 KiB"):
+            client.call_tool("search", {"a": "x" * 70_000, "b": "y" * 70_000})
+
+        assert gate.calls == []
+        assert not any(message.get("method") == "tools/call" for message in transport.sent)
+    finally:
+        luna_gate.configure(None)
+        client.close()
+
+
 def test_command_validation():
     from modules.integration.mcp_client import StdioMcpTransport
 
