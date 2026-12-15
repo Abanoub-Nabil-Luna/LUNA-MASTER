@@ -732,10 +732,6 @@ class DurableRunner:
             pass
 
 
-_TASK_STATES = {ORCH_PENDING, ORCH_RUNNING, ORCH_COMPLETED, ORCH_FAILED, ORCH_CANCELLED}
-_STEP_STATES = _TASK_STATES
-
-
 def _validate_json_payload(value: Any, *, label: str, max_bytes: int) -> None:
     """Accept bounded JSON values only; reject cycles, custom objects and NaN."""
     # Track containers on the current traversal path. Reusing a shared object
