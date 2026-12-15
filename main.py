@@ -2151,8 +2151,10 @@ def select_chat_provider(provider, model=None):
             f"تم اختيار {provider_selector.text()} — "
             f"{'إعداد الاتصال مضبوط' if _luna_model_is_ready('chat') else 'أضف مفتاح API أو اضبط الخدمة المحلية'}"
         )
+        return True
     except Exception as exc:
         QMessageBox.warning(window, 'تغيير النموذج', f'تعذر تغيير النموذج: {exc}')
+        return False
 
 
 provider_menu.clear()
