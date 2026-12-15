@@ -137,9 +137,24 @@ class ChatTranscript(QWidget):
         self.messages = QVBoxLayout(self.body)
         self.messages.setContentsMargins(8, 8, 8, 16)
         self.messages.setSpacing(10)
+        self._rows = []
         self.messages.addStretch(1)
         self.scroll.setWidget(self.body)
         root.addWidget(self.scroll)
+
+    def _bubble_width(self):
+        return max(280, int(self.scroll.viewport().width() * 0.90))
+
+    def _resize_bubbles(self):
+        maximum = self._bubble_width()
+        for row in self._rows:
+            bubble = row.findChild(MessageBubble)
+            if bubble is not None:
+                bubble.setMaximumWidth(maximum)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        QTimer.singleShot(0, self._resize_bubbles)
 
     def setOpenLinks(self, enabled):
         del enabled
@@ -154,20 +169,33 @@ class ChatTranscript(QWidget):
         self.append_message(html)
 
     def append_message(self, html, *, sender="LOKY", index=None, can_regen=False, timestamp=""):
-        tail = self.messages.takeAt(self.messages.count() - 1) if self.messages.count() else None
+        if self.messages.count():
+            self.messages.takeAt(self.messages.count() - 1)
+        row = QWidget(self.body)
+        row.setObjectName("chatMessageRow")
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(0, 0, 0, 0)
+        row_layout.setSpacing(0)
         bubble = MessageBubble(
             html, sender=sender, index=index, can_regen=can_regen,
-            timestamp=timestamp, parent=self.body,
+            timestamp=timestamp, parent=row,
         )
+        bubble.setMaximumWidth(self._bubble_width())
         bubble.link_clicked.connect(self.anchorClicked.emit)
-        align = Qt.AlignRight if sender in {"أنت", "أنت (صوت)"} else Qt.AlignLeft
-        self.messages.addWidget(bubble, 0, align)
+        is_user = sender in {"أنت", "أنت (صوت)"}
+        if is_user:
+            row_layout.addStretch(1)
+            row_layout.addWidget(bubble)
+        else:
+            row_layout.addWidget(bubble)
+            row_layout.addStretch(1)
+        self.messages.addWidget(row)
+        self._rows.append(row)
         self.messages.addStretch(1)
-        if tail is not None and tail.widget() is not None:
-            tail.widget().deleteLater()
         return bubble
 
     def clear(self):
+        self._rows.clear()
         while self.messages.count():
             item = self.messages.takeAt(0)
             widget = item.widget()
@@ -176,4 +204,4 @@ class ChatTranscript(QWidget):
         self.messages.addStretch(1)
 
     def count_messages(self):
-        return sum(1 for i in range(self.messages.count()) if self.messages.itemAt(i).widget() is not None)
+        return len(self._rows)
