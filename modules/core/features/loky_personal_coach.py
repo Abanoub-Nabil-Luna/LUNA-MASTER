@@ -165,7 +165,11 @@ class SkillCoach:
             if len(self._skills) >= _MAX_SKILLS:
                 raise CoachError("تم بلوغ الحد الأقصى للمهارات.")
             self._skills.append(skill)
-            self._save()
+            try:
+                self._save()
+            except Exception:
+                self._skills.pop()
+                raise
         return dict(skill)
 
     def list_skills(self) -> list[dict[str, Any]]:
@@ -192,21 +196,42 @@ class SkillCoach:
             if len(self._sessions) >= _MAX_SESSIONS:
                 raise CoachError("تم بلوغ الحد الأقصى لجلسات التدريب.")
             self._sessions.append(session)
-            self._save()
+            try:
+                self._save()
+            except Exception:
+                self._sessions.pop()
+                raise
         return dict(session)
 
     def attach_routine(self, skill_id: str) -> dict[str, Any]:
-        """يربط المهارة بروتين يومي في حياة OS — بدون ازدواج."""
-        skill = self._find(skill_id)
-        if skill.get("routine_id"):
-            existing = {item["id"] for item in self._life.list_routines()}
-            if skill["routine_id"] in existing:
-                return {"skill": dict(skill), "routine_id": skill["routine_id"], "created": False}
-            skill["routine_id"] = None
-        routine = self._life.add_routine(f"تدريب: {skill['name']}")
-        skill["routine_id"] = routine["id"]
-        self._save()
-        return {"skill": dict(skill), "routine_id": routine["id"], "created": True}
+        """يربط المهارة بروتين يومي مع تعويض الإنشاء إذا فشل حفظ الرابط."""
+        with self._lock:
+            skill = self._find(skill_id)
+            previous_routine_id = skill.get("routine_id")
+            if previous_routine_id:
+                existing = {item["id"] for item in self._life.list_routines()}
+                if previous_routine_id in existing:
+                    return {
+                        "skill": dict(skill),
+                        "routine_id": previous_routine_id,
+                        "created": False,
+                    }
+
+            routine = self._life.add_routine(f"تدريب: {skill['name']}")
+            skill["routine_id"] = routine["id"]
+            try:
+                self._save()
+            except Exception:
+                skill["routine_id"] = previous_routine_id
+                try:
+                    self._life._discard_routine_after_failed_link(routine["id"])
+                except Exception as cleanup_error:
+                    raise CoachError(
+                        "فشل حفظ ربط المهارة، وتعذر حفظ التراجع عن الروتين المنشأ؛ "
+                        "يلزم فحص سجل حياة OS."
+                    ) from cleanup_error
+                raise
+            return {"skill": dict(skill), "routine_id": routine["id"], "created": True}
 
     def weekly_report(self) -> dict[str, Any]:
         today = self._clock()
