@@ -46,7 +46,7 @@ class GroupThirteenServices:
 
     GROUP_KEY = 'group13'
 
-    def __init__(self, root: str | Path):
+    def __init__(self, root: str | Path, *, content_protector=None):
         self.root = Path(root).resolve()
         self.path = self.root / 'group_features.json'
         self.data_dir = self.root / 'lok_data' / 'group13'
@@ -55,9 +55,14 @@ class GroupThirteenServices:
         self._load_defaults()
         self._save()
         self.archive_database_path = self.data_dir / 'archive_index.sqlite3'
-        self._archive = ArchiveIndex(self.archive_database_path)
+        self._archive = ArchiveIndex(
+            self.archive_database_path, content_protector=content_protector
+        )
         self.archive_migration_error = ''
-        legacy_archive_path = self.root / 'lok_data' / 'archive' / 'archive.sqlite3'
+        self.archive_legacy_backup_path = (
+            self.root / 'lok_data' / 'archive' / 'archive.sqlite3'
+        )
+        legacy_archive_path = self.archive_legacy_backup_path
         if legacy_archive_path.is_file():
             try:
                 migration = self._archive.merge_from_database(legacy_archive_path)
@@ -71,6 +76,10 @@ class GroupThirteenServices:
         self._reasoner = ExperienceReasoner()
         self._benchmark = CapabilityBenchmark()
         self._closed = False
+
+    def archive_legacy_backup_retained(self) -> bool:
+        """Whether the previous archive DB is still present as a rollback copy."""
+        return self.archive_legacy_backup_path.is_file()
 
     @property
     def archive_index(self) -> ArchiveIndex:
@@ -156,10 +165,27 @@ class GroupThirteenServices:
         entry = self._archive.index_file(target, tags=[str(t) for t in (tags or [])])
         return dict(entry)
 
+    def archive_content_indexing_available(self) -> bool:
+        """Whether persisted extracted text can be protected on this device."""
+        return bool(self._archive.content_protection_available)
+
+    def archive_content_indexing_error(self) -> str:
+        """Return a non-sensitive local protection diagnostic for the archive UI."""
+        return str(self._archive.content_protection_error or "")
+
+    def archive_has_unprotected_legacy_content(self) -> bool:
+        """Whether the canonical archive still has plaintext rows or pending compaction."""
+        return bool(self._archive.has_unprotected_persistent_content)
+
     def index_archive_content(self, path: str | Path, content: str) -> dict[str, Any]:
         """Store extracted document text only after the user opts into content indexing."""
         self._require('smart_archive')
         return dict(self._archive.index_content(path, content))
+
+    def get_archive_content(self, path: str | Path) -> str | None:
+        """Read an indexed document's content through the archive permission gate."""
+        self._require('smart_archive')
+        return self._archive.get_indexed_content(path)
 
     def find_archived(self, tag: str) -> list[dict[str, Any]]:
         self._require('smart_archive')

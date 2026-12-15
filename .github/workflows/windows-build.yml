@@ -171,11 +171,13 @@ jobs:
           tests/test_tool_agent_permission_gate.py
           tests/test_local_knowledge_properties.py
           modules/core/memory/loky_archive_index.py
+          modules/core/core_foundation/lok_capabilities.py
           modules/core/features/loky_group13.py
           tests/test_loky_archive_index.py
           tests/test_group_thirteen.py
           modules/ui/smart_archive_page.py
           tests/test_smart_archive_page_contract.py
+          tests/test_document_reader_page_markers.py
           modules/ui/archive_center.py
           tests/test_archive_center.py
           tests/test_proactive_wiring.py

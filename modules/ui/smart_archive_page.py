@@ -56,11 +56,51 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
 
     intro = QLabel(
         "الأرشيف يحفظ بيانات الفهرسة والوسوم والبصمة محليًا. "
-        "فهرسة النص اختيارية ومنفصلة؛ عند تفعيلها يُحفظ النص المستخرج محليًا في SQLite "
-        "بلا تشفير. لا تستخدمها للمستندات الحساسة. لا يتم رفع الملفات أو حذفها."
+        "فهرسة النص اختيارية وبموافقة منفصلة؛ على Windows يُشفّر النص المستخرج "
+        "بحماية DPAPI المرتبطة بحساب Windows الحالي قبل حفظه في SQLite. "
+        "لا يمكن نقل النص المحمي تلقائيًا إلى حساب Windows آخر. الملفات الأصلية لا تُرفع ولا تُحذف."
     )
     intro.setWordWrap(True)
     layout.addWidget(intro)
+
+    legacy_backup_retained = bool(
+        callable(getattr(service, "archive_legacy_backup_retained", None))
+        and service.archive_legacy_backup_retained()
+    )
+    if legacy_backup_retained:
+        legacy_notice = QLabel(
+            "تنبيه: نسخة قاعدة الأرشيف القديمة ما زالت محفوظة كما هي للرجوع. "
+            "قد تحتوي نصوصًا تاريخية غير مشفّرة؛ لا تحذفها إلا بعد التأكد من سلامة "
+            "الأرشيف الجديد ووجود نسخة احتياطية مناسبة."
+        )
+        legacy_notice.setObjectName("archiveLegacyBackupNotice")
+        legacy_notice.setWordWrap(True)
+        layout.addWidget(legacy_notice)
+
+    unprotected_legacy_content = bool(
+        callable(getattr(service, "archive_has_unprotected_legacy_content", None))
+        and service.archive_has_unprotected_legacy_content()
+    )
+    if unprotected_legacy_content:
+        unprotected_notice = QLabel(
+            "تحذير خصوصية: قاعدة الأرشيف الحالية تحتوي محتوى مفهرسًا قديمًا غير مشفّر "
+            "أو أن ضغط الترحيل لم يكتمل. لم يتم عرض هذا النص أو فهرسة نص جديد. "
+            "افتح الأرشيف على Windows بحساب المستخدم الأصلي ودع حماية DPAPI تكتمل؛ "
+            "لا تنسخ قاعدة البيانات أو تشاركها قبل ذلك."
+        )
+        unprotected_notice.setObjectName("archiveUnprotectedLegacyContentNotice")
+        unprotected_notice.setWordWrap(True)
+        layout.addWidget(unprotected_notice)
+
+    migration_error = str(getattr(service, "archive_migration_error", "") or "")
+    if migration_error:
+        migration_notice = QLabel(
+            "تعذر إكمال ترحيل قاعدة الأرشيف القديمة تلقائيًا. النسخة القديمة ما زالت محفوظة. "
+            f"حالة الترحيل: {migration_error[:120]}. لا تحذف النسخة القديمة."
+        )
+        migration_notice.setObjectName("archiveMigrationErrorNotice")
+        migration_notice.setWordWrap(True)
+        layout.addWidget(migration_notice)
 
     stats_label = QLabel("جاري قراءة إحصاءات الأرشيف…")
     stats_label.setObjectName("archiveStatsLabel")
@@ -86,10 +126,22 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
     layout.addWidget(new_tags)
     index_content_checkbox = QCheckBox("استخراج النص وحفظه محليًا للبحث داخل محتوى المستند")
     index_content_checkbox.setChecked(False)
-    index_content_checkbox.setEnabled(callable(document_reader))
+    content_protection_available = bool(
+        callable(getattr(service, "archive_content_indexing_available", None))
+        and service.archive_content_indexing_available()
+    )
+    index_content_checkbox.setEnabled(callable(document_reader) and content_protection_available)
+    protection_error = (
+        str(service.archive_content_indexing_error())
+        if callable(getattr(service, "archive_content_indexing_error", None))
+        else ""
+    )
     index_content_checkbox.setToolTip(
-        "سيتم تخزين النص المستخرج من الملف في قاعدة الأرشيف المحلية غير المشفرة. "
-        "اترك الخيار مغلقًا للملفات الحساسة أو الخاصة."
+        "سيتم تشفير النص المستخرج عبر حماية Windows DPAPI المرتبطة بحساب Windows الحالي "
+        "قبل حفظه في قاعدة SQLite المحلية. لا يمكن فتح النص من حساب Windows آخر."
+        if content_protection_available
+        else "فهرسة المحتوى معطلة: لا تتوفر حماية محلية مدعومة لتشفير النص قبل حفظه."
+        + (f" سبب التوقف: {protection_error}" if protection_error else "")
     )
     layout.addWidget(index_content_checkbox)
 
@@ -115,11 +167,14 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
     selected_tags.setPlaceholderText("وسوم العنصر المحدد")
     action_row = QHBoxLayout()
     update_tags_button = QPushButton("حفظ الوسوم")
+    view_content_button = QPushButton("عرض النص المستخرج")
     remove_button = QPushButton("إزالة سجل الفهرس")
     update_tags_button.setEnabled(False)
+    view_content_button.setEnabled(False)
     remove_button.setEnabled(False)
     action_row.addWidget(selected_tags, 1)
     action_row.addWidget(update_tags_button)
+    action_row.addWidget(view_content_button)
     action_row.addWidget(remove_button)
     layout.addLayout(action_row)
 
@@ -172,6 +227,9 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
         details.setPlainText(json.dumps(record, ensure_ascii=False, indent=2))
         update_tags_button.setEnabled(bool(selected_path["value"]))
         remove_button.setEnabled(bool(selected_path["value"]))
+        view_content_button.setEnabled(
+            bool(selected_path["value"]) and bool(record.get("content_indexed"))
+        )
 
     def refresh_items(select_path: str | None = None) -> None:
         archive_list.clear()
@@ -210,6 +268,7 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
             selected_path["value"] = ""
             selected_tags.clear()
             update_tags_button.setEnabled(False)
+            view_content_button.setEnabled(False)
             remove_button.setEnabled(False)
         elif not select_path:
             archive_list.setCurrentRow(0)
@@ -275,6 +334,25 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
             show_message("الأرشيف الذكي", content_message)
         except Exception as exc:
             show_message("تعذر فهرسة الملف", f"{type(exc).__name__}: {exc}", error=True)
+
+    def view_indexed_content() -> None:
+        path = selected_path["value"]
+        if not path:
+            return
+        try:
+            extracted = service.get_archive_content(path)
+            if extracted is None:
+                show_message("النص المستخرج", "لا يوجد نص محفوظ أو أن حماية هذا الحساب غير متاحة.", error=True)
+                return
+            details.setPlainText(
+                extracted[:6000]
+                + (
+                    "\n\n[تم اقتطاع المعاينة؛ النص الكامل يظل محفوظًا محليًا ومشفّرًا.]"
+                    if len(extracted) > 6000 else ""
+                )
+            )
+        except Exception as exc:
+            show_message("النص المستخرج", f"{type(exc).__name__}: {exc}", error=True)
 
     def update_selected_tags() -> None:
         path = selected_path["value"]
@@ -389,6 +467,7 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
         )
     )
     update_tags_button.clicked.connect(update_selected_tags)
+    view_content_button.clicked.connect(view_indexed_content)
     remove_button.clicked.connect(remove_selected_record)
     save_retention_button.clicked.connect(save_retention_policy)
     preview_expired_button.clicked.connect(preview_expired)

@@ -159,7 +159,7 @@
       "id": "files_data",
       "number": 5,
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false,
       "evidence": {
         "code_files": [
@@ -168,7 +168,10 @@
           "modules/core/luna_docling.py",
           "modules/core/memory/loky_archive_index.py",
           "modules/ui/smart_archive_page.py",
-          "modules/core/features/loky_group13.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/foundation/local_protection.py",
+          "main.py"
         ],
         "test_files": [
           "tests/test_document_tools_exports.py",
@@ -178,15 +181,17 @@
           "tests/test_luna_docling.py",
           "tests/test_loky_archive_index.py",
           "tests/test_smart_archive_page_contract.py",
-          "tests/test_group_thirteen.py"
+          "tests/test_group_thirteen.py",
+          "tests/test_document_reader_page_markers.py"
         ]
       },
-      "next_step_ar": "ربط DocumentReader بفهرس الأرشيف بحيث يستطيع المستخدم أرشفة مستند بمحتواه وعلامات الصفحات/الشرائح، وتطبيق حدود المسارات على عمليات الاستيراد/التصدير، ثم قبول Windows.",
-      "notes_ar": "ArchiveIndex الدائم موصول بمسار المجموعة الثالثة عشرة وبواجهة أرشيف محلية للتصفح والبحث بالاسم/المسار والوسوم وإدارة الاحتفاظ بسجلات الفهرس. DocumentReader ما زال مسار قراءة مستقلًا؛ لا يتم فهرسة النص المستخرج تلقائيًا داخل الأرشيف، ولا تزال حدود المسارات تحتاج تعميمًا على كل عمليات الاستيراد والتصدير.",
+      "next_step_ar": "قبول Windows لكل خلفيات DocumentReader وصيغ PDF/DOCX/PPTX/XLSX والصور، واختبار OCR وDPAPI وذاكرة البحث، وتعميم مراجعة حدود المسارات على جميع عمليات الاستيراد والتصدير.",
+      "notes_ar": "DocumentReader موصول من main.py إلى Archive UI؛ يظل استخراج النص محليًا ولا يُحفظ إلا عند تفعيل اختيار منفصل. النص الدائم يُحمى على Windows عبر DPAPI CurrentUser قبل SQLite، والبحث الجزئي داخل العملية عبر FTS5 trigram مؤقت بسقف RAM وفallback حرفي. PDF الخفيف يحفظ أرقام الصفحات، وPPTX/XLSX يحتفظان بعلامات الشرائح/الأوراق حيث يوفرها القارئ. التطبيق لا يرفع الملف أو محتواه في مسار الأرشيف.",
       "missing_components_ar": [
-        "ربط DocumentReader بمسار الأرشفة وفهرسة المحتوى النصي مع علامات الصفحات والشرائح.",
-        "تطبيق فحص حدود المسارات على جميع عمليات استيراد وتصدير الملفات الخارجية داخل التطبيق.",
-        "اختبار Windows فعلي لمسارات الملفات والمحتوى وقواعد SQLite."
+        "قبول Windows فعلي لكل صيغ المستندات وخلفيات MarkItDown/Docling وOCR.",
+        "التحقق من علامات الصفحات والشرائح مع جميع الخلفيات؛ مرجع PDF الحالي خاص بقارئ pypdf الخفيف.",
+        "تعميم فحص حدود المسارات على كل عمليات استيراد وتصدير الملفات الخارجية.",
+        "اختبارات الأداء والخصوصية على قاعدة مستخدم فعلية، مع حماية النصوص القديمة ونسخ الرجوع."
       ],
       "veio_service_links": [
         {
@@ -1225,7 +1230,7 @@
       "id": "digital_archive",
       "number": 49,
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false,
       "evidence": {
         "code_files": [
@@ -1235,7 +1240,9 @@
           "modules/core/features/loky_group13.py",
           "modules/ui/smart_archive_page.py",
           "tests/test_smart_archive_page_contract.py",
-          "main.py"
+          "main.py",
+          "modules/foundation/local_protection.py",
+          "modules/core/core_foundation/lok_capabilities.py"
         ],
         "test_files": [
           "tests/test_backup_manager.py",
@@ -1243,27 +1250,34 @@
           "tests/test_document_tools_exports.py",
           "tests/test_loky_archive_index.py",
           "tests/test_group_thirteen.py",
-          "tests/test_smart_archive_page_contract.py"
+          "tests/test_smart_archive_page_contract.py",
+          "tests/test_document_reader_page_markers.py"
         ]
       },
-      "next_step_ar": "تشغيل اختبارات الترحيل وفهرسة المحتوى وواجهة الأرشيف في CI، ثم اختبار Windows فعليًا للترحيل والتزامن والروابط الرمزية وإعادة التشغيل والاحتفاظ. أضف حماية/تشفير للنصوص المفهرسة قبل استخدامها مع بيانات حساسة.",
-      "notes_ar": "سجل SQLite دائم موصول بواجهة Group 13/Archive Center، مع وسوم وتكرار واحتفاظ وتنظيف metadata فقط، وبحث نصي اختياري بموافقة المستخدم عبر DocumentReader وحد 120,000 حرف. يوجد ترحيل آمن للقاعدة القديمة وحفظ للنص فقط إذا تطابقت بصمة المصدر. البحث الدلالي غير موجود، ونصوص المحتوى المحلية غير مشفرة، وقبول Windows وCI لم ينجحا بعد.",
+      "next_step_ar": "مراجعة ودمج PR #312 بعد اجتياز CI، واختبار DPAPI على Windows بالحساب الأصلي وحساب مختلف، وترحيل قاعدة plaintext/WAL، وقياس ذاكرة FTS fallback، ثم اختبار PDF/DOCX/PPTX/XLSX وOCR وواجهة Qt على الجهاز.",
+      "notes_ar": "موصول فعليًا بمسار main.py عبر GroupThirteenServices ولوحة Smart Archive. البيانات الوصفية والوسوم والبصمات وسجل الأحداث وسياسة الاحتفاظ في SQLite الدائمة. فهرسة النص اختيارية بموافقة صريحة ومحدودة بـ120,000 حرف لكل ملف؛ على Windows تُحمى النصوص ونسخة البحث عبر DPAPI CurrentUser قبل الكتابة إلى SQLite، وعند غياب الحماية يُغلق مسار المحتوى ولا يوجد fallback إلى plaintext. فهرس FTS5 trigram للبحث الجزئي مؤقت في ذاكرة العملية فقط بسقف 10 ملايين حرف، ثم يعود إلى البحث الحرفي المفكوك محليًا؛ لا يوجد جدول FTS أو نسخة بحث مكشوفة على القرص. DocumentReader موصول من main.py، وPDF يضيف [صفحة N] في القراءة الخفيفة. حالة النظام تظل partial إلى أن ينجح CI واختبار Windows الفعلي.",
       "missing_components_ar": [
-        "تشغيل pytest/Ruff وWindows build بعد عودة GitHub Runner وإثبات نجاحها.",
-        "اختبار Windows فعلي لترحيل القاعدة القديمة، وتزامن المداخل، والروابط الرمزية، والاحتفاظ وإعادة التشغيل.",
-        "تشفير النصوص المستخرجة في قاعدة SQLite أو إبقاء فهرسة النص معطلة للملفات الحساسة؛ التخزين الحالي محلي بلا تشفير.",
-        "البحث الدلالي/المتجهي ومراجع الصفحات والشرائح ما زالت غير موجودة."
+        "تشغيل pytest/Ruff وWindows build على Runner حقيقي؛ التشغيلات الأخيرة تفشل قبل أول خطوة ولا تعطي Logs.",
+        "قبول Windows فعلي لمسار DPAPI CurrentUser، واستعادة النص بنفس حساب Windows، وفشله المغلق مع حساب آخر أو غياب المزود.",
+        "اختبار ترحيل قاعدة plaintext وWAL/VACUUM على قاعدة مستخدم فعلية، ومراجعة قاعدة الرجوع القديمة لأنها قد تظل تحتوي نصًا مكشوفًا.",
+        "اختبار PDF/DOCX/PPTX/XLSX والصور مع OCR وبدونه، وضمان إحالات الصفحات/الشرائح لكل backend؛ علامة الصفحة الحالية مثبتة لقارئ PDF الخفيف فقط.",
+        "قياس أداء قاعدة كبيرة وحد الذاكرة 10 ملايين حرف وfallback الحرفي؛ لا يوجد بحث دلالي/متجهي بعد."
       ],
       "veio_service_links": [
         {
           "service": "فهرس الأرشيف",
-          "module": "modules/core/loky_archive_index.py",
-          "role": "الأساس للوسوم والتصنيف والاحتفاظ"
+          "module": "modules/core/memory/loky_archive_index.py",
+          "role": "قاعدة metadata والنص المشفر وفهرس بحث RAM"
         },
         {
-          "service": "أدوات المستندات",
-          "module": "modules/core/loky_document_tools.py",
-          "role": "استخراج المحتوى للفهرسة"
+          "service": "حماية النص المحلي",
+          "module": "modules/foundation/local_protection.py",
+          "role": "Windows DPAPI CurrentUser قبل التخزين الدائم"
+        },
+        {
+          "service": "قارئ المستندات",
+          "module": "modules/core/core_foundation/lok_capabilities.py",
+          "role": "استخراج محلي اختياري بموافقة المستخدم"
         }
       ]
     },

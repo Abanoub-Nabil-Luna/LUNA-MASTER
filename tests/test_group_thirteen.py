@@ -13,8 +13,22 @@ from loky_group13 import FEATURES, GroupThirteenServices  # noqa: E402
 _CREATED_SERVICES = []
 
 
+class FakeContentProtector:
+    def protect(self, data: bytes) -> bytes:
+        return b"test-protected:" + bytes(data)[::-1]
+
+    def unprotect(self, data: bytes) -> bytes:
+        prefix = b"test-protected:"
+        if not data.startswith(prefix):
+            raise ValueError("invalid test ciphertext")
+        return data[len(prefix):][::-1]
+
+
+_TEST_PROTECTOR = FakeContentProtector()
+
+
 def make_service(tmp_path):
-    service = GroupThirteenServices(tmp_path)
+    service = GroupThirteenServices(tmp_path, content_protector=_TEST_PROTECTOR)
     _CREATED_SERVICES.append(service)
     return service
 
@@ -89,6 +103,20 @@ def test_smart_archive_index_tag_and_duplicates(tmp_path):
 
 
 
+
+def test_group_thirteen_disables_content_indexing_without_a_protector(tmp_path):
+    service = GroupThirteenServices(tmp_path, content_protector=False)
+    source = tmp_path / "documents" / "private.txt"
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text("private source", encoding="utf-8")
+    service.archive_file(source)
+    assert service.archive_content_indexing_available() is False
+    result = service.index_archive_content(source, "must remain unpersisted")
+    assert result["status"] == "error_content_protection_unavailable"
+    assert service.list_archived(query="must remain unpersisted") == []
+    service.close()
+
+
 def test_smart_archive_persists_across_service_restarts(tmp_path):
     first_service = make_service(tmp_path)
     source = tmp_path / 'docs' / 'durable-report.txt'
@@ -108,6 +136,21 @@ def test_smart_archive_persists_across_service_restarts(tmp_path):
         assert reopened_service.archive_stats()['files'] == 1
     finally:
         reopened_service.close()
+
+
+def test_group_service_exposes_indexed_content_preview_through_smart_archive_gate(tmp_path):
+    service = make_service(tmp_path)
+    source = tmp_path / "documents" / "private-preview.txt"
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text("source bytes", encoding="utf-8")
+    service.archive_file(source)
+    service.index_archive_content(source, "نص مستخرج اختار المستخدم حفظه محليًا")
+
+    assert service.get_archive_content(source) == "نص مستخرج اختار المستخدم حفظه محليًا"
+    service.set_group_enabled(False)
+    with pytest.raises(RuntimeError):
+        service.get_archive_content(source)
+
 
 
 def test_archive_extracted_text_is_searchable_through_group_service(tmp_path):
@@ -281,7 +324,7 @@ def test_group_thirteen_migrates_the_previous_files_page_archive_database(tmp_pa
     source.parent.mkdir(parents=True)
     source.write_text("previous VEIO archive", encoding="utf-8")
 
-    legacy = ArchiveIndex(legacy_path, retention_days=12)
+    legacy = ArchiveIndex(legacy_path, retention_days=12, content_protector=_TEST_PROTECTOR)
     legacy.index_file(source, tags=["from-files-page", "important"])
     legacy.index_content(source, "نص قديم يجب أن يظل قابلًا للبحث")
     legacy.close()
@@ -296,6 +339,7 @@ def test_group_thirteen_migrates_the_previous_files_page_archive_database(tmp_pa
     assert service.archive_retention_days() == 12
     assert len(service.list_archived(query="نص قديم")) == 1
     assert legacy_path.is_file()
+    assert service.archive_legacy_backup_retained() is True
 
     # The source is opened read-only and remains a usable rollback copy.
     connection = sqlite3.connect(legacy_path.as_uri() + "?mode=ro", uri=True)

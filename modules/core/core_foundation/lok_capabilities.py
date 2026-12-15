@@ -314,7 +314,12 @@ class DocumentReader:
     def _read_pdf(path: Path) -> str:
         from pypdf import PdfReader
         reader = PdfReader(str(path), strict=False)
-        return "\n\n".join(page.extract_text() or "" for page in reader.pages)
+        chunks = []
+        for page_number, page in enumerate(reader.pages, 1):
+            page_text = str(page.extract_text() or "").strip()
+            if page_text:
+                chunks.append(f"[صفحة {page_number}]\n{page_text}")
+        return "\n\n".join(chunks)
 
     @staticmethod
     def _configure_tesseract(pytesseract) -> None:
