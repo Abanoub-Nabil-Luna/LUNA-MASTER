@@ -333,6 +333,6 @@ class ScenarioLab:
         with self._lock:
             self._load()
             for decision in self._decisions:
-            if decision["id"] == decision_id:
+                if decision["id"] == decision_id:
                     return decision
             raise SimulatorError(f"لا يوجد قرار بالمعرّف {decision_id}")
