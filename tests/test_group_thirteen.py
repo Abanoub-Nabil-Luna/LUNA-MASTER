@@ -6,6 +6,7 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / 'modules' / 'core'))
 
 from loky_group13 import FEATURES, GroupThirteenServices  # noqa: E402
+from loky_archive_index import ArchiveIndex  # noqa: E402
 
 
 def make_service(tmp_path):
@@ -127,6 +128,52 @@ def test_archive_retention_preview_and_purge_never_delete_source_file(tmp_path):
     assert service.list_archived() == []
     assert source.read_text(encoding='utf-8') == 'original bytes must remain'
     service.close()
+
+
+def test_group_thirteen_migrates_legacy_archive_center_into_the_shared_store(tmp_path):
+    legacy_path = tmp_path / 'lok_data' / 'archive' / 'archive.sqlite3'
+    legacy_path.parent.mkdir(parents=True, exist_ok=True)
+    source = tmp_path / 'documents' / 'legacy-center.txt'
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text('archive center data', encoding='utf-8')
+
+    legacy = ArchiveIndex(legacy_path, retention_days=12)
+    legacy.index_file(source, tags=['from-files-page', 'keep'])
+    legacy.close()
+
+    service = make_service(tmp_path)
+    try:
+        assert service.archive_migration_error == ''
+        assert service.archive_database_path == (
+            tmp_path / 'lok_data' / 'group13' / 'archive_index.sqlite3'
+        )
+        assert service.archive_index is service._archive
+
+        rows = service.list_archived(tag='from-files-page')
+        assert len(rows) == 1
+        assert rows[0]['name'] == 'legacy-center.txt'
+        assert service.archive_retention_days() == 12
+        assert legacy_path.is_file()
+
+        shared = ArchiveIndex(service.archive_database_path)
+        try:
+            assert len(shared.list_items(tag='keep')) == 1
+        finally:
+            shared.close()
+
+        event_count = len(service.archive_index.events(limit=1000))
+        service.close()
+        reopened = make_service(tmp_path)
+        try:
+            assert len(reopened.list_archived(tag='from-files-page')) == 1
+            assert len(reopened.archive_index.events(limit=1000)) == event_count
+        finally:
+            reopened.close()
+    finally:
+        try:
+            service.close()
+        except Exception:
+            pass
 
 def test_source_rights_register_check_and_audit(tmp_path):
     service = make_service(tmp_path)
