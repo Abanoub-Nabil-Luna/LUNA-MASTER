@@ -231,6 +231,17 @@ class SkillRegistry:
             for item in sorted(self._skills.values(), key=lambda x: x.name.casefold())
         ]
 
+    def get_skill_metadata(self, name: str, *, refresh: bool = True) -> dict[str, Any]:
+        """Return validated, non-executable frontmatter metadata for an installed skill."""
+        if refresh:
+            self.refresh()
+        record = self._get(name)
+        return {
+            "license": record.license,
+            "compatibility": record.compatibility,
+            "metadata": dict(record.metadata),
+        }
+
     def diagnostics(self) -> tuple[str, ...]:
         return tuple(self._diagnostics)
 
