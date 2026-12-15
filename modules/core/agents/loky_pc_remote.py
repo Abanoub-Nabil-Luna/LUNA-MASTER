@@ -496,7 +496,14 @@ class PcRemote:
                 raise ValueError("محتوى الملف مش صالح.") from exc
             if not raw or len(raw) > MAX_FILE:
                 raise ValueError("الملف فاضي أو أكبر من الحد المسموح.")
-            target = self.inbox / name
+            # The upload inbox is a write destination, so it must obey the same
+            # caller-approved roots as paths that are read from the device.
+            inbox = self._safe_path(str(self.inbox), must_exist=False)
+            inbox.mkdir(parents=True, exist_ok=True)
+            inbox = self._safe_path(str(inbox), must_exist=True)
+            if not inbox.is_dir():
+                raise ValueError("مجلد استقبال الملفات ليس مجلدًا صالحًا.")
+            target = inbox / name
             i = 1
             while target.exists():
                 target = self.inbox / f"{Path(name).stem}_{i}{Path(name).suffix}"

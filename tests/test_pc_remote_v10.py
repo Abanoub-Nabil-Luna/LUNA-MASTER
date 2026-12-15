@@ -193,6 +193,34 @@ def test_put_file_rejects_oversized_encoded_content_before_decoding(env):
     assert not inbox.exists()
 
 
+def test_put_file_rejects_inbox_outside_approved_roots(env):
+    pc, api, home, tmp_path, *_ = env
+    outside_inbox = tmp_path / "outside-inbox"
+    raw = base64.b64encode(b"no escape").decode("ascii")
+    pc.inbox = outside_inbox
+    with pytest.raises(ValueError, match="برّه الأماكن المسموح"):
+        pc.run("put_file", data={"filename": "escape.txt", "content": raw})
+    assert not outside_inbox.exists()
+
+
+def test_put_file_rejects_inbox_symlink_outside_approved_roots(env):
+    pc, api, home, tmp_path, *_ = env
+    outside_inbox = tmp_path / "outside-symlink-target"
+    outside_inbox.mkdir()
+    link_parent = home / "Downloads"
+    link_parent.mkdir()
+    inbox_link = link_parent / "LUNA"
+    try:
+        inbox_link.symlink_to(outside_inbox, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are unavailable in this test environment.")
+    raw = base64.b64encode(b"no escape").decode("ascii")
+    pc.inbox = inbox_link
+    with pytest.raises(ValueError, match="برّه الأماكن المسموح"):
+        pc.run("put_file", data={"filename": "escape.txt", "content": raw})
+    assert list(outside_inbox.iterdir()) == []
+
+
 def test_input_actions(env):
     pc, api, *_ = env
     pc.run("mouse_move", "10,-20"); assert api.calls[-1] == ("move", 10, -20)
