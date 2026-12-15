@@ -143,10 +143,8 @@ class TimeLedger:
         self._lock = threading.RLock()
 
     def _load(self) -> list[dict]:
-        if self.path.parent.is_symlink():
-            raise ValueError("مسار سجل التركيز لا يجوز أن يكون رابطًا رمزيًا.")
-        if self.path.is_symlink():
-            raise ValueError("ملف سجل التركيز لا يجوز أن يكون رابطًا رمزيًا.")
+        if has_reparse_component(self.path):
+            raise ValueError("مسار سجل التركيز يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         if not self.path.exists():
             return []
         if self.path.stat().st_size > _MAX_STORE_BYTES:
@@ -178,9 +176,11 @@ class TimeLedger:
     def _save(self, sessions: list[dict]) -> None:
         if len(sessions) > _MAX_SESSIONS:
             raise ValueError("تم بلوغ حد جلسات التركيز.")
+        if has_reparse_component(self.path):
+            raise ValueError("مسار سجل التركيز يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        if self.path.parent.is_symlink() or self.path.is_symlink():
-            raise ValueError("مسار سجل التركيز لا يقبل الروابط الرمزية.")
+        if has_reparse_component(self.path):
+            raise ValueError("مسار سجل التركيز يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         encoded = json.dumps({"sessions": sessions}, ensure_ascii=False, indent=2)
         if len(encoded.encode("utf-8")) > _MAX_STORE_BYTES:
             raise ValueError("سجل التركيز تجاوز حد الحجم.")
@@ -190,6 +190,8 @@ class TimeLedger:
                 stream.write(encoded)
                 stream.flush()
                 os.fsync(stream.fileno())
+            if has_reparse_component(self.path):
+                raise ValueError("مسار سجل التركيز يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
             os.replace(tmp, self.path)
         finally:
             try:
