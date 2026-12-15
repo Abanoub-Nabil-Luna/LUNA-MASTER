@@ -131,11 +131,13 @@ def validate_manifest(manifest: ModuleManifest) -> list:
         errors.append('unknown implementation_status')
 
     dependencies = _string_sequence(manifest.dependencies, 'dependencies', errors)
-    if valid_id:
-        for dependency in dependencies:
-            if not set(dependency) <= _ID_CHARS or dependency == module_id:
-                errors.append('dependencies contain an invalid or self-referential module id')
-                break
+    for dependency in dependencies:
+        if not set(dependency) <= _ID_CHARS:
+            errors.append('dependencies contain an invalid module id')
+            break
+        if valid_id and dependency == module_id:
+            errors.append('dependencies contain a self-reference')
+            break
 
     python_dependencies = _string_sequence(
         manifest.python_dependencies, 'python_dependencies', errors
