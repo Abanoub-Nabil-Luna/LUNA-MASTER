@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -27,7 +28,7 @@ def test_retired_gemini_model_in_old_env_is_migrated(monkeypatch, retired_model)
     monkeypatch.setenv("LOKY_GEMINI_MODEL", retired_model)
     router = ModelRouter.from_env()
     assert router.model == "gemini-3.8-flash"
-    assert __import__("os").environ["LOKY_GEMINI_MODEL"] == "gemini-3.8-flash"
+    assert os.environ["LOKY_GEMINI_MODEL"] == "gemini-3.8-flash"
 
 
 def test_explicit_groq_keeps_gemini_fallback(monkeypatch):
