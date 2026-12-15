@@ -577,7 +577,16 @@ except Exception as _personal_tools_import_error:
     _time_day_plan = _time_suggest = None
     LOK.audit('personal_tools_import_failed', {'error': type(_personal_tools_import_error).__name__})
 
-_PERSONAL_DATA_DIR = BASE_DIR / 'lok_data'
+# Keep personal records outside the source checkout. Windows uses the per-user
+# LocalAppData profile; portable platforms follow the XDG data directory.
+if os.environ.get('VEIO_DATA_HOME'):
+    _PERSONAL_DATA_DIR = Path(os.environ['VEIO_DATA_HOME']).expanduser() / 'personal'
+elif os.name == 'nt':
+    _PERSONAL_DATA_DIR = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / 'AppData' / 'Local')) / 'VEIO' / 'personal'
+elif os.environ.get('XDG_DATA_HOME'):
+    _PERSONAL_DATA_DIR = Path(os.environ['XDG_DATA_HOME']).expanduser() / 'veio' / 'personal'
+else:
+    _PERSONAL_DATA_DIR = Path.home() / '.local' / 'share' / 'veio' / 'personal'
 try:
     LIFE_OS = LifeOS(_PERSONAL_DATA_DIR / 'life_os', memory=DAILY_MEMORY) if LifeOS else None
 except Exception as _life_os_init_error:
