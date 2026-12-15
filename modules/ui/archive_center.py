@@ -92,6 +92,18 @@ class ArchiveCenterDialog(QDialog):
             "يحفظ الأرشيف محليًا على هذا الجهاز بيانات وصفية وبصمة الملف والوسوم فقط. "
             "لا يحفظ محتوى الملفات ولا يحذفها أو ينقلها أو يرفعها."
         ))
+        migration_error = str(
+            getattr(self.controller.service, "archive_migration_error", "") or ""
+        ).strip()
+        if migration_error:
+            warning = QLabel(
+                "تحذير: تعذر دمج قاعدة الأرشيف القديمة بالكامل ("
+                + migration_error
+                + "). تم الاحتفاظ بملف القاعدة القديمة دون حذف؛ راجع مسؤول النظام قبل الاعتماد على اكتمال الأرشيف."
+            )
+            warning.setObjectName("archiveMigrationWarning")
+            warning.setWordWrap(True)
+            layout.addWidget(warning)
 
         self.search = QLineEdit(self)
         self.search.setPlaceholderText("ابحث باسم الملف أو مساره...")
