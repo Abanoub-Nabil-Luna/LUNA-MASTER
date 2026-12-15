@@ -80,11 +80,6 @@ def test_google_workspace_uses_static_oauth_client_and_non_elicitation_readonly_
         assert "GOOGLE_CLIENT_SECRET_ENV" in item
 
 
-def test_google_calendar_mcp_name_does_not_shadow_the_existing_calendar_adapter():
-    item = _block(APPS, '"id": "google_calendar"', '"id": "google_docs"')
-    assert '"mcp_name": "google_calendar_mcp"' in item
-
-
 def test_linear_uses_the_official_readonly_endpoint():
     item = _block(APPS, '"id": "linear"', '"id": "atlassian"')
     assert '"endpoint": "https://mcp.linear.app/mcp/readonly"' in item
@@ -94,6 +89,12 @@ def test_linear_uses_the_official_readonly_endpoint():
 def test_google_calendar_mcp_name_does_not_shadow_the_existing_calendar_adapter():
     item = _block(APPS, '"id": "google_calendar"', '"id": "google_docs"')
     assert '"mcp_name": "google_calendar_mcp"' in item
+
+
+def test_custom_mcp_connectors_are_restored_from_integrations_manager_on_page_open():
+    assert "catalog_server_names = {" in APPS
+    assert "for saved_server in manager.list_mcp_servers():" in APPS
+    assert "register_custom_app(saved_server)" in APPS
 
 
 def test_oauth_scopes_are_editable_and_existing_configs_are_not_silently_reused():
