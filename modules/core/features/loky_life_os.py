@@ -183,7 +183,7 @@ class LifeOS:
         if priority not in ("low", "normal", "high"):
             raise LifeOSError("الأولوية يجب أن تكون low أو normal أو high")
         goal = {
-            "id": "G-" + uuid.uuid4().hex[:6],
+            "id": "G-" + uuid.uuid4().hex[:12],
             "title": clean,
             "target_date": _parse_day(target_date),
             "priority": priority,
@@ -199,7 +199,6 @@ class LifeOS:
         return dict(goal)
 
     def complete_goal(self, goal_id: str) -> dict[str, Any]:
-        goal = self._find_goal(goal_id)
         with self._lock:
             goal = self._find_goal(goal_id)
             goal["status"] = "done"
@@ -221,7 +220,7 @@ class LifeOS:
 
     def add_routine(self, title: str) -> dict[str, Any]:
         routine = {
-            "id": "R-" + uuid.uuid4().hex[:6],
+            "id": "R-" + uuid.uuid4().hex[:12],
             "title": _safe_text(title),
             "created_on": self._today_iso(),
         }
@@ -305,6 +304,6 @@ class LifeOS:
                 context = ""
             if context:
                 lines.append("سياق الذاكرة اليومية:")
-                lines.append(str(context))
+                lines.append(str(context)[:5000])
 
         return "\n".join(lines)
