@@ -135,9 +135,34 @@ def test_persistence_across_instances(tmp_path):
     assert reopened.list_routines()[0]["title"] == "روتين محفوظ"
 
 
-def test_corrupted_file_starts_clean_without_crash(tmp_path):
-    (tmp_path / "life_os.json").write_text("ليس json صالح", encoding="utf-8")
+def test_corrupted_file_fails_closed_without_overwriting(tmp_path):
+    path = tmp_path / "life_os.json"
+    original = "ليس json صالح"
+    path.write_text(original, encoding="utf-8")
+    try:
+        _make(tmp_path)
+        raise AssertionError("يجب رفض ملف حياة OS التالف")
+    except LifeOSError:
+        pass
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_future_routine_checks_are_rejected(tmp_path):
     life = _make(tmp_path)
+    routine = life.add_routine("قراءة")
+    try:
+        life.check_routine(routine["id"], day="2026-12-16")
+        raise AssertionError("لا يجوز تسجيل إنجاز مستقبلي")
+    except LifeOSError:
+        pass
+    assert life.routine_streak(routine["id"]) == 0
+
+
+def test_life_os_rejects_overlong_text_instead_of_silent_truncation(tmp_path):
+    life = _make(tmp_path)
+    try:
+        life.add_goal("م" * 201)
+        raise AssertionError("يجب رفض العنوان الطويل")
+    except LifeOSError:
+        pass
     assert life.list_goals() == []
-    life.add_goal("هدف بعد التلف")
-    assert len(life.list_goals()) == 1
