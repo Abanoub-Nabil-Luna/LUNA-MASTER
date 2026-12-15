@@ -1051,17 +1051,21 @@
       "notes_ar": "لا تنفيذ."
     },
     {
-      "id": "digital_security_center",
+            "id": "digital_security_center",
       "number": 35,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_safety_net.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "توحيد مع security_governance (6) عبر المصفوفة الموحدة قبل أي تنفيذ — لا تكرار وظائف.",
-      "notes_ar": "تداخل مباشر مع النظام 6؛ أي تنفيذ مستقل سيكرر الوظائف."
+      "next_step_ar": "قرار توحيد موثق (2026-12-15): لا تنفيذ مستقل — تغطية وظائف هذا النظام تُسلَّم عبر security_governance (6).",
+      "notes_ar": "مُوحَّد مع النظام 6 (security_governance)؛ الحالة deprecated تعني إيقافًا موثقًا مع بديل متوافق — أي تكرار مستقبلي يحتاج قرار مالك جديد."
     },
     {
       "id": "smart_home",
@@ -1077,17 +1081,21 @@
       "notes_ar": "لا تنفيذ؛ التنفيذ الوهمي ممنوع بدون أجهزة فعلية."
     },
     {
-      "id": "knowledge_universe",
+            "id": "knowledge_universe",
       "number": 37,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_memory_plus.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "التوحيد مع digital_second_brain (22) والبحث الدلالي — لا نظام معرفة منفصل.",
-      "notes_ar": "تداخل مع الذاكرة وRAG الموجودين جزئيًا."
+      "next_step_ar": "قرار توحيد موثق (2026-12-15): لا تنفيذ مستقل — تغطية وظائف هذا النظام تُسلَّم عبر digital_second_brain (22).",
+      "notes_ar": "مُوحَّد مع النظام 22 (digital_second_brain)؛ الحالة deprecated تعني إيقافًا موثقًا مع بديل متوافق — أي تكرار مستقبلي يحتاج قرار مالك جديد."
     },
     {
       "id": "time_intelligence",
@@ -1116,17 +1124,21 @@
       "notes_ar": "لا تنفيذ مستقل."
     },
     {
-      "id": "digital_communication_hub",
+            "id": "digital_communication_hub",
       "number": 40,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_notify.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "التوحيد مع communication_manager (21) — الإشعارات فقط موجودة هناك.",
-      "notes_ar": "تداخل مع النظام 21."
+      "next_step_ar": "قرار توحيد موثق (2026-12-15): لا تنفيذ مستقل — تغطية وظائف هذا النظام تُسلَّم عبر communication_manager (21).",
+      "notes_ar": "مُوحَّد مع النظام 21 (communication_manager)؛ الحالة deprecated تعني إيقافًا موثقًا مع بديل متوافق — أي تكرار مستقبلي يحتاج قرار مالك جديد."
     },
     {
       "id": "language_intelligence",
@@ -1168,7 +1180,7 @@
       "notes_ar": "لا تنفيذ."
     },
     {
-      "id": "personal_coach",
+            "id": "personal_coach",
       "number": 44,
       "implementation_state": "specification_only",
       "runtime_connected": false,
@@ -1177,8 +1189,8 @@
         "code_files": [],
         "test_files": []
       },
-      "next_step_ar": "loky_friend رفيق محادثة وليس مدرّبًا؛ التدريب على مهارات يحتاج تنفيذًا فوق Life OS (31).",
-      "notes_ar": "لا تنفيذ مستقل."
+      "next_step_ar": "قرار موثق (2026-12-15): التدريب على المهارات يُبنى فوق life_os (31) — وحياة OS نفسها تُبنى فوق الذاكرة اليومية (22)؛ لا تنفيذ قبل تثبيتها.",
+      "notes_ar": "loky_friend رفيق محادثة لا مدرّب؛ الانتظار معتمد على سلسلة البناء 22 ← 31 ← 44."
     },
     {
       "id": "digital_identity",
@@ -1220,17 +1232,21 @@
       "notes_ar": "لا تنفيذ."
     },
     {
-      "id": "knowledge_teaching",
+            "id": "knowledge_teaching",
       "number": 48,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/study/loky_study_suite.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "توحيد مع study_center (8) — دوال تعليمية موجودة هناك؛ لا تكرار.",
-      "notes_ar": "تداخل مع النظام 8."
+      "next_step_ar": "قرار توحيد موثق (2026-12-15): لا تنفيذ مستقل — تغطية وظائف هذا النظام تُسلَّم عبر study_center (8).",
+      "notes_ar": "مُوحَّد مع النظام 8 (study_center)؛ الحالة deprecated تعني إيقافًا موثقًا مع بديل متوافق — أي تكرار مستقبلي يحتاج قرار مالك جديد."
     },
     {
       "id": "digital_archive",
@@ -1374,30 +1390,38 @@
       "notes_ar": "لا تنفيذ."
     },
     {
-      "id": "knowledge_fusion",
+            "id": "knowledge_fusion",
       "number": 55,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_memory_plus.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "التوحيد مع digital_second_brain (22) — دمج التكرارات جزئي هناك.",
-      "notes_ar": "تداخل مع النظام 22."
+      "next_step_ar": "قرار توحيد موثق (2026-12-15): لا تنفيذ مستقل — تغطية وظائف هذا النظام تُسلَّم عبر digital_second_brain (22).",
+      "notes_ar": "مُوحَّد مع النظام 22 (digital_second_brain)؛ الحالة deprecated تعني إيقافًا موثقًا مع بديل متوافق — أي تكرار مستقبلي يحتاج قرار مالك جديد."
     },
     {
-      "id": "personalization_core",
+            "id": "personalization_core",
       "number": 56,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/learning/self_improvement.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "التوحيد مع evolution_personalization (10) — لا تكرار وظائف التخصيص.",
-      "notes_ar": "تداخل مع النظام 10."
+      "next_step_ar": "قرار توحيد موثق (2026-12-15): لا تنفيذ مستقل — تغطية وظائف هذا النظام تُسلَّم عبر evolution_personalization (10).",
+      "notes_ar": "مُوحَّد مع النظام 10 (evolution_personalization)؛ الحالة deprecated تعني إيقافًا موثقًا مع بديل متوافق — أي تكرار مستقبلي يحتاج قرار مالك جديد."
     },
     {
       "id": "crisis_manager",
@@ -1413,17 +1437,21 @@
       "notes_ar": "لا تنفيذ مستقل."
     },
     {
-      "id": "collaboration_engine",
+            "id": "collaboration_engine",
       "number": 58,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_agents.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "التعاون متعدد الوكلاء داخل agent_orchestrator (3) — لا نظام تعاون مستقل.",
-      "notes_ar": "تداخل مع النظام 3."
+      "next_step_ar": "قرار توحيد موثق (2026-12-15): لا تنفيذ مستقل — تغطية وظائف هذا النظام تُسلَّم عبر agent_orchestrator (3).",
+      "notes_ar": "مُوحَّد مع النظام 3 (agent_orchestrator)؛ الحالة deprecated تعني إيقافًا موثقًا مع بديل متوافق — أي تكرار مستقبلي يحتاج قرار مالك جديد."
     },
     {
       "id": "innovation_engine",
