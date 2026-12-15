@@ -374,9 +374,9 @@ class ToolAgent:
         for definition in self.tool_registry.get_all(self.tool_scope):
             original = str(definition.name)
             alias = re.sub(r"[^A-Za-z0-9_-]", "_", original).strip("_") or "veio_tool"
-            alias = alias[:112]
+            alias = alias[:64]
             if alias in used:
-                alias = alias[:100] + "_" + hashlib.sha256(original.encode("utf-8")).hexdigest()[:10]
+                alias = alias[:53] + "_" + hashlib.sha256(original.encode("utf-8")).hexdigest()[:10]
             if alias in used:
                 continue
             used.add(alias)

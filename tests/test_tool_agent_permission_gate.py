@@ -536,6 +536,21 @@ def test_tool_agent_exposes_scoped_native_schemas_and_maps_aliases_back():
     assert result.text == "تم العثور على النتيجة."
 
 
+def test_tool_agent_native_function_names_stay_within_provider_limit():
+    agent = _make_agent(confirm=lambda _prompt: False, level="read")
+    long_name = "custom." + ("very_long_function_name_" * 8)
+    agent = ToolAgent(
+        llm=lambda _messages, **_kwargs: '{"final":"ok"}',
+        tools=[Tool(long_name, "Long name.", {"value": "value"}, lambda _args: "unused")],
+        confirm=lambda _prompt: False,
+        level="read",
+    )
+    schema = agent._native_tool_schemas()[0]["function"]
+    assert len(schema["name"]) <= 64
+    assert schema["name"].replace("_", "").isalnum()
+    assert agent._native_tool_name_map[schema["name"]] == long_name
+
+
 def test_tool_agent_executes_native_tool_batches_through_existing_gates():
     calls = []
     requests = []
