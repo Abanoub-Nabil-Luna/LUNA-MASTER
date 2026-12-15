@@ -408,3 +408,27 @@ def test_current_version_initialization_does_not_leave_implicit_transaction_open
     assert conn.in_transaction is False
     assert current_version(conn) == 0
     assert conn.in_transaction is False
+
+
+def test_migration_engine_rejects_versions_outside_sqlite_integer_range():
+    conn = sqlite3.connect(":memory:")
+    migration = Migration((1 << 63), "too large", lambda db: None)
+    with pytest.raises(MigrationError, match="positive integer"):
+        apply_migrations(conn, [migration])
+    assert conn.execute(
+        "SELECT name FROM sqlite_master WHERE name='schema_version'"
+    ).fetchone() is None
+
+
+def test_failed_migration_error_redacts_sensitive_name_and_exception():
+    conn = sqlite3.connect(":memory:")
+    secret = "ghp_" + "K" * 24
+    migration = Migration(
+        1,
+        f"api_key={secret}",
+        lambda db: (_ for _ in ()).throw(RuntimeError(f"token={secret}")),
+    )
+    with pytest.raises(MigrationError) as caught:
+        apply_migrations(conn, [migration])
+    assert secret not in str(caught.value)
+    assert "[redacted]" in str(caught.value).lower()
