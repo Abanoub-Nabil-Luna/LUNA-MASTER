@@ -1410,6 +1410,23 @@ def apply_luna_theme(mode=None, accent=None):
     PARTIAL_FEATURES._save()
     UI.set_theme(_resolve_theme_name(), _active_accent_name())
     app.setStyleSheet(UI.WINDOW_QSS)
+    try:
+        _veio_line_icons.clear_cache()
+        _rail_icon_map = {
+            home_nav_button: 'home', chat_nav_button: 'chat', projects_nav_button: 'projects',
+            agent_nav_button: 'team', memory_nav_button: 'memory', study_nav_button: 'sparkle',
+            voice_nav_button: 'speaker', files_nav_button: 'file', vision_nav_button: 'globe',
+            settings_nav_button: 'settings',
+        }
+        for _rail_button, _icon_name in _rail_icon_map.items():
+            _veio_line_icons.apply_icon(_rail_button, _icon_name, UI.palette()['accent'], 18)
+        if '_apply_dashboard_rail_glass' in globals():
+            _apply_dashboard_rail_glass(
+                bool(PARTIAL_FEATURES.state.get('rail_glass_enabled', True)),
+                int(PARTIAL_FEATURES.state.get('rail_glass_alpha', 138)),
+            )
+    except Exception:
+        pass
     if GLASS_MODE:
         _glass_dark = UI.theme_name() not in ('light', 'frost')
         window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], _glass_dark))
@@ -1832,7 +1849,8 @@ def _apply_dashboard_rail_glass(enabled=True, alpha=138):
             return ""
         palette = UI.palette()
         mode = _glass.apply_widget_blur(
-            dashboard_rail, GLASS_DARK, palette["bg"], alpha=max(70, min(220, int(alpha)))
+            dashboard_rail, UI.theme_name() not in ('light', 'frost'),
+            palette["bg"], alpha=max(70, min(220, int(alpha)))
         )
         if not mode:
             dashboard_rail.setStyleSheet("")
