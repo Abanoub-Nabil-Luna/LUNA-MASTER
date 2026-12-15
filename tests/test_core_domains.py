@@ -15,7 +15,7 @@ CORE = ROOT / 'modules' / 'core'
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(CORE))
 
-from tools.core_domain_map import classify  # noqa: E402
+from tools.core_domain_map import classify, _physical_moved_counts  # noqa: E402
 
 MEMORY_MODULES = (
     'loky_archive_index', 'loky_context', 'loky_correction_learning',
@@ -370,6 +370,12 @@ def test_domain_impl_files_were_moved_verbatim():
                     f'{domain}/{name} uses __file__ — path depth changed after move, needs documented adaptation'
             assert 'طبقة توافق' not in impl, f'{domain}/{name} impl must not be a shim'
 
+
+def test_physical_move_counts_ignore_native_domain_modules():
+    counts = _physical_moved_counts()
+    # Only original flat modules with compatibility shims count as migrated.
+    assert counts['agents'] == len(AGENTS_MODULES)
+    assert counts['providers'] == len(PROVIDERS_MODULES)
 
 def test_domain_map_doc_is_fresh():
     out = subprocess.run([sys.executable, str(ROOT / 'tools' / 'core_domain_map.py'),
