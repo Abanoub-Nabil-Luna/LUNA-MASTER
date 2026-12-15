@@ -148,7 +148,12 @@ def test_store_has_bounded_idea_count(tmp_path):
     path.write_text(
         __import__("json").dumps({
             "next_id": 1,
-            "ideas": [{"id": i + 1, "text": "x"} for i in range(MAX_STORED_IDEAS)]
+            "ideas": [
+                {"id": i + 1, "topic": "موضوع", "strategy": "inversion",
+                 "text": "فكرة", "status": "raw", "source": "local",
+                 "created_at": "2026-12-15T00:00:00+00:00"}
+                for i in range(MAX_STORED_IDEAS)
+            ]
         }),
         encoding="utf-8",
     )
@@ -169,3 +174,21 @@ def test_duplicate_strategies_are_rejected(tmp_path):
     lab = IdeaLab(tmp_path / "ideas.json")
     with pytest.raises(ValueError, match="مرة واحدة"):
         lab.generate("موضوع", strategies=["inversion", "inversion"])
+
+
+def test_invalid_idea_record_fails_closed_without_dropping_records(tmp_path):
+    import json
+    path = tmp_path / "ideas.json"
+    original = {
+        "next_id": 2,
+        "ideas": [{
+            "id": 1, "topic": "موضوع", "strategy": "invalid",
+            "text": "فكرة", "status": "raw", "source": "local",
+            "created_at": "2026-12-15T00:00:00+00:00",
+        }],
+    }
+    path.write_text(json.dumps(original, ensure_ascii=False), encoding="utf-8")
+    lab = IdeaLab(path)
+    with pytest.raises(ValueError, match="غير صالح"):
+        lab.list_ideas()
+    assert json.loads(path.read_text(encoding="utf-8")) == original
