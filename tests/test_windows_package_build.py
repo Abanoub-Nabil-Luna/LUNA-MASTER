@@ -7,6 +7,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_personal_systems_center_is_included_in_the_windows_bundle():
+    spec = (ROOT / "VEIO.spec").read_text(encoding="utf-8")
+    assert '"personal_systems_center"' in spec
+    assert '"personal_systems_ui_helpers"' in spec
+    assert 'PROJECT_ROOT / "modules" / "ui"' in spec
+    assert 'PROJECT_ROOT / "modules" / "core"' in spec
+
+
 def test_local_build_compiles_both_avatar_runtimes_before_pyinstaller():
     script = (ROOT / "build_veio.bat").read_text(encoding="utf-8")
     viewer = script.index("call tools\\build_luna_vrm_viewer.bat")
