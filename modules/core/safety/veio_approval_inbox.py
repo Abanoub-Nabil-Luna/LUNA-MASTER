@@ -106,6 +106,8 @@ class ApprovalInbox:
     def submit(self, *, action: str, permission: str, target: str = '',
                data_summary: str = '', source: str = '',
                ttl_minutes: int | None = None) -> ApprovalRequest:
+        if not isinstance(action, str):
+            raise ApprovalInboxError('action description must be a string')
         action_text = _safe_text(action, limit=500).strip()
         if not action_text:
             raise ApprovalInboxError('action description is required — no vague approvals')
@@ -251,7 +253,9 @@ class ApprovalInbox:
                 raise PermissionDenied(f'approval request {req.id} expired')
             if req.status != 'approved':
                 raise PermissionDenied(f'approval request {req.id} is {req.status}, not approved')
-            check_action = req.action if action is None else str(action)
+            if action is not None and not isinstance(action, str):
+                raise PermissionDenied('approved action must be a string')
+            check_action = req.action if action is None else action
             if check_action != req.action:
                 raise PermissionDenied(
                     f'inputs differ from the approved action — re-approval required')
