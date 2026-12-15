@@ -193,3 +193,19 @@ def test_failed_persistence_rolls_back_decision_and_scenario_mutations(tmp_path)
 
     assert [item["title"] for item in lab.list_decisions()] == ["قرار قائم"]
     assert lab.list_decisions()[0]["scenarios"] == 0
+
+
+
+def test_concurrent_scenario_writes_keep_every_scenario(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    lab = _make(tmp_path)
+    decision = lab.create_decision("قرار متزامن", {"فائدة": 1})
+    names = [f"بديل {index}" for index in range(24)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(
+            lambda name: lab.add_scenario(decision["id"], name, scores={"فائدة": 7}),
+            names,
+        ))
+    assert lab.list_decisions()[0]["scenarios"] == len(names)
+    ranking = lab.evaluate(decision["id"])["ranking"]
+    assert {item["name"] for item in ranking} == set(names)
