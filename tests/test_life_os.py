@@ -202,3 +202,17 @@ def test_failed_persistence_rolls_back_all_life_os_mutations(tmp_path):
     assert life.list_goals()[0]["status"] == "active"
     assert [item["title"] for item in life.list_routines()] == ["روتين قائم"]
     assert life._checks == {}
+
+
+
+def test_concurrent_goal_writes_keep_every_record(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    life = _make(tmp_path)
+    titles = [f"هدف {index}" for index in range(24)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(life.add_goal, titles))
+    rows = life.list_goals(include_done=True)
+    assert len(rows) == len(titles)
+    assert {item["title"] for item in rows} == set(titles)
+    reopened = _make(tmp_path)
+    assert len(reopened.list_goals(include_done=True)) == len(titles)
