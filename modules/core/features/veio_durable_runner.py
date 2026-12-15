@@ -35,6 +35,7 @@ from typing import Any, Callable
 from modules.foundation.events import EventBus
 from modules.foundation.path_safety import has_reparse_component, path_lock
 from modules.foundation.secrets import scrub_text
+from modules.foundation.outbound_guard import find_outbound_secrets
 
 # مفردات الحالة مشتقة من العقد المركزي — لا تعريف مواز.
 from modules.foundation.tasks import (ORCH_CANCELLED, ORCH_COMPLETED,
@@ -272,6 +273,11 @@ class DurableRunner:
             raise DurableRunnerError("goal is required")
         if len(goal_text) > 500:
             raise DurableRunnerError("goal exceeds the 500-character limit")
+        findings = find_outbound_secrets({"goal": goal_text})
+        if findings:
+            raise DurableRunnerError(
+                "task goal contains credential-like data; store credentials in the VEIO vault and use a reference"
+            )
         if type(steps) is not list or not steps:
             raise DurableRunnerError("at least one step is required")
         if len(steps) > MAX_STEPS_CAP:
@@ -296,6 +302,15 @@ class DurableRunner:
             if type(key) is not str or len(key) > 200:
                 raise DurableRunnerError("step idempotency key must be a string of at most 200 characters")
             key = " ".join(key.split())
+            findings = find_outbound_secrets({
+                "step_name": name.strip(),
+                "payload": payload,
+                "idempotency_key": key,
+            })
+            if findings:
+                raise DurableRunnerError(
+                    "step contains credential-like data; store credentials in the VEIO vault and use a reference"
+                )
             if key and key in seen_keys:
                 raise DurableRunnerError("non-empty step idempotency keys must be unique")
             if key:
@@ -335,6 +350,11 @@ class DurableRunner:
             raise DurableRunnerError("saved task contains invalid JSON") from None
         if type(raw) is not dict or raw.get("id") != tid:
             raise DurableRunnerError("saved task identity does not match its filename")
+        findings = find_outbound_secrets(raw)
+        if findings:
+            raise DurableRunnerError(
+                "saved task contains credential-like data; refusing to load persisted credentials"
+            )
 
         goal = raw.get("goal")
         state = raw.get("state")
@@ -718,29 +738,37 @@ _STEP_STATES = _TASK_STATES
 
 def _validate_json_payload(value: Any, *, label: str, max_bytes: int) -> None:
     """Accept bounded JSON values only; reject cycles, custom objects and NaN."""
-    stack = [(value, 0)]
-    visited = set()
+    # Track containers on the current traversal path. Reusing a shared object
+    # in sibling branches is valid JSON serialization; only an active ancestor
+    # reference is a cycle.
+    stack = [(value, 0, False)]
+    active: set[int] = set()
     nodes = 0
     while stack:
-        item, depth = stack.pop()
+        item, depth, exiting = stack.pop()
+        if exiting:
+            active.discard(id(item))
+            continue
         nodes += 1
         if nodes > MAX_JSON_NODES or depth > MAX_JSON_DEPTH:
             raise DurableRunnerError(f"{label} exceeds structural limits")
         if type(item) is dict:
             identity = id(item)
-            if identity in visited:
+            if identity in active:
                 raise DurableRunnerError(f"{label} contains a circular reference")
-            visited.add(identity)
+            active.add(identity)
+            stack.append((item, depth, True))
             for key, child in item.items():
                 if type(key) is not str or len(key) > 2_000:
                     raise DurableRunnerError(f"{label} contains an invalid object key")
-                stack.append((child, depth + 1))
+                stack.append((child, depth + 1, False))
         elif type(item) is list:
             identity = id(item)
-            if identity in visited:
+            if identity in active:
                 raise DurableRunnerError(f"{label} contains a circular reference")
-            visited.add(identity)
-            stack.extend((child, depth + 1) for child in item)
+            active.add(identity)
+            stack.append((item, depth, True))
+            stack.extend((child, depth + 1, False) for child in item)
         elif item is None or type(item) in (str, bool, int):
             continue
         elif type(item) is float:
