@@ -38,6 +38,7 @@ CONFIRM_ACTIONS = {"kill_process", "get_file"}
 SAFE_ACTIONS = SAFE_ACTIONS | MONITOR_ACTIONS | FILE_ACTIONS | INPUT_ACTIONS | CLIP_ACTIONS | MACRO_ACTIONS
 ALL_ACTIONS = SAFE_ACTIONS | DANGEROUS_ACTIONS | CONFIRM_ACTIONS
 MAX_FILE = 8 * 1024 * 1024
+MAX_FILE_BASE64_CHARS = 4 * ((MAX_FILE + 2) // 3)
 MAX_TYPE = 300
 MAX_LIST = 200
 MAX_MACROS = 30
@@ -483,21 +484,36 @@ class PcRemote:
             name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", os.path.basename(str(data.get("filename", "")))).strip(". ")[:120]
             if not name or Path(name).suffix.lower() in BLOCKED_EXT | {".exe", ".bat", ".cmd", ".ps1", ".vbs", ".msi", ".scr", ".lnk", ".js", ".jar", ".dll", ".reg"}:
                 raise ValueError("اسم الملف مش صالح أو نوعه مش مسموح (تنفيذي).")
+            encoded_content = data.get("content")
+            if not isinstance(encoded_content, str) or not encoded_content:
+                raise ValueError("محتوى الملف مش صالح.")
+            # Reject oversized encoded bodies before allocating the decoded buffer.
+            if len(encoded_content) > MAX_FILE_BASE64_CHARS:
+                raise ValueError("الملف أكبر من الحد المسموح قبل فك الترميز.")
             try:
-                raw = base64.b64decode(str(data.get("content", "")), validate=False)
+                raw = base64.b64decode(encoded_content, validate=True)
             except ValueError as exc:
                 raise ValueError("محتوى الملف مش صالح.") from exc
             if not raw or len(raw) > MAX_FILE:
                 raise ValueError("الملف فاضي أو أكبر من الحد المسموح.")
-            target = self.inbox / name
+            # The upload inbox is a write destination, so it must obey the same
+            # caller-approved roots as paths that are read from the device.
+            inbox = self._safe_path(str(self.inbox), must_exist=False)
+            inbox.mkdir(parents=True, exist_ok=True)
+            inbox = self._safe_path(str(inbox), must_exist=True)
+            if not inbox.is_dir():
+                raise ValueError("مجلد استقبال الملفات ليس مجلدًا صالحًا.")
+            target = inbox / name
             i = 1
             while target.exists():
-                target = self.inbox / f"{Path(name).stem}_{i}{Path(name).suffix}"
+                # Keep using the canonical, already-validated directory. Do not
+                # re-resolve the caller-configured path for collision suffixes.
+                target = inbox / f"{Path(name).stem}_{i}{Path(name).suffix}"
                 i += 1
             # كتابة ملف من الجهاز البعيد = أصل-وكيل — بوابة fs_write مباشرة قبل التنفيذ الفعلي.
             self._central('fs_write', f'put_file: {target.name}')
             api.write_file(str(target), raw)
-            return {"ok": True, "message": f"حفظت «{target.name}» في {self.inbox}."}
+            return {"ok": True, "message": f"حفظت «{target.name}» في {inbox}."}
         if action == "mouse_move":
             try:
                 dx, dy = (int(x) for x in re.split(r"[,\s]+", arg.strip())[:2])
