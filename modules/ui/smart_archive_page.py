@@ -56,11 +56,36 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
 
     intro = QLabel(
         "الأرشيف يحفظ بيانات الفهرسة والوسوم والبصمة محليًا. "
-        "فهرسة النص اختيارية ومنفصلة؛ عند تفعيلها يُحفظ النص المستخرج محليًا في SQLite "
-        "بلا تشفير. لا تستخدمها للمستندات الحساسة. لا يتم رفع الملفات أو حذفها."
+        "فهرسة النص اختيارية وبموافقة منفصلة؛ على Windows يُشفّر النص المستخرج "
+        "بحماية DPAPI المرتبطة بحساب Windows الحالي قبل حفظه في SQLite. "
+        "لا يمكن نقل النص المحمي تلقائيًا إلى حساب Windows آخر. الملفات الأصلية لا تُرفع ولا تُحذف."
     )
     intro.setWordWrap(True)
     layout.addWidget(intro)
+
+    legacy_backup_retained = bool(
+        callable(getattr(service, "archive_legacy_backup_retained", None))
+        and service.archive_legacy_backup_retained()
+    )
+    if legacy_backup_retained:
+        legacy_notice = QLabel(
+            "تنبيه: نسخة قاعدة الأرشيف القديمة ما زالت محفوظة كما هي للرجوع. "
+            "قد تحتوي نصوصًا تاريخية غير مشفّرة؛ لا تحذفها إلا بعد التأكد من سلامة "
+            "الأرشيف الجديد ووجود نسخة احتياطية مناسبة."
+        )
+        legacy_notice.setObjectName("archiveLegacyBackupNotice")
+        legacy_notice.setWordWrap(True)
+        layout.addWidget(legacy_notice)
+
+    migration_error = str(getattr(service, "archive_migration_error", "") or "")
+    if migration_error:
+        migration_notice = QLabel(
+            "تعذر إكمال ترحيل قاعدة الأرشيف القديمة تلقائيًا. النسخة القديمة ما زالت محفوظة. "
+            f"حالة الترحيل: {migration_error[:120]}. لا تحذف النسخة القديمة."
+        )
+        migration_notice.setObjectName("archiveMigrationErrorNotice")
+        migration_notice.setWordWrap(True)
+        layout.addWidget(migration_notice)
 
     stats_label = QLabel("جاري قراءة إحصاءات الأرشيف…")
     stats_label.setObjectName("archiveStatsLabel")
