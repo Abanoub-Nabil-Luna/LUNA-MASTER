@@ -197,7 +197,8 @@ class ArchiveIndex:
             row = self._connection.execute(
                 """
                 SELECT 1 FROM archive_content
-                WHERE substr(content_text, 1, ?) != ?
+                WHERE content_protection_version != 1
+                   OR substr(content_text, 1, ?) != ?
                    OR substr(content_search, 1, ?) != ?
                 LIMIT 1
                 """,
@@ -225,27 +226,44 @@ class ArchiveIndex:
         encoded = base64.b64encode(bytes(protected)).decode("ascii")
         return _CONTENT_PROTECTED_PREFIX + encoded
 
-    def _decode_content(self, value, *, allow_legacy: bool = False) -> str | None:
+    def _decode_content(
+        self,
+        value,
+        protection_version: int = 0,
+        *,
+        allow_legacy: bool = False,
+    ) -> str | None:
+        """Decode one row using its schema-level protection version.
+
+        Version 0 is legacy plaintext and is never exposed from a persistent DB
+        except during an explicit migration/import. Version 1 is protected data.
+        Unknown versions fail closed.
+        """
         if not isinstance(value, str):
             return None
-        if value.startswith(_CONTENT_PROTECTED_PREFIX):
-            if self._database_path != ":memory:" and not self._content_protection_ready:
-                return None
-            if self._content_protector is None:
-                return None
-            try:
-                payload = base64.b64decode(
-                    value[len(_CONTENT_PROTECTED_PREFIX):].encode("ascii"),
-                    validate=True,
-                )
-                plaintext = self._content_protector.unprotect(payload)
-                return plaintext.decode("utf-8")
-            except (ValueError, TypeError, UnicodeDecodeError, OSError, RuntimeError):
-                return None
-        if self._database_path == ":memory:" or allow_legacy:
-            return value
-        # Persistent plaintext rows are never returned directly to the UI/search.
-        return None
+        try:
+            version = int(protection_version)
+        except (TypeError, ValueError):
+            return None
+        if version == 0:
+            if self._database_path == ":memory:" or allow_legacy:
+                return value
+            return None
+        if version != 1 or not value.startswith(_CONTENT_PROTECTED_PREFIX):
+            return None
+        if self._database_path != ":memory:" and not self._content_protection_ready:
+            return None
+        if self._content_protector is None:
+            return None
+        try:
+            payload = base64.b64decode(
+                value[len(_CONTENT_PROTECTED_PREFIX):].encode("ascii"),
+                validate=True,
+            )
+            plaintext = self._content_protector.unprotect(payload)
+            return plaintext.decode("utf-8")
+        except (ValueError, TypeError, UnicodeDecodeError, OSError, RuntimeError):
+            return None
 
     def _migrate_legacy_content(self) -> None:
         """Encrypt legacy plaintext content and compact SQLite before enabling search.
@@ -260,7 +278,10 @@ class ArchiveIndex:
         try:
             with self._lock:
                 rows = self._connection.execute(
-                    "SELECT path, content_text, content_search FROM archive_content"
+                    """
+                    SELECT path, content_text, content_search, content_protection_version
+                    FROM archive_content
+                    """
                 ).fetchall()
                 pending = self._connection.execute(
                     "SELECT 1 FROM archive_settings WHERE key = ?",
@@ -268,9 +289,14 @@ class ArchiveIndex:
                 ).fetchone()
                 legacy_rows = [
                     row for row in rows
-                    if not str(row["content_text"]).startswith(_CONTENT_PROTECTED_PREFIX)
-                    or not str(row["content_search"]).startswith(_CONTENT_PROTECTED_PREFIX)
+                    if int(row["content_protection_version"] or 0) == 0
                 ]
+                unknown_rows = [
+                    row for row in rows
+                    if int(row["content_protection_version"] or 0) not in (0, 1)
+                ]
+                if unknown_rows:
+                    raise RuntimeError("Archive content uses an unsupported protection version.")
                 if not legacy_rows and pending is None:
                     return
 
@@ -296,7 +322,8 @@ class ArchiveIndex:
                         self._connection.execute(
                             """
                             UPDATE archive_content
-                            SET content_text = ?, content_search = ?
+                            SET content_text = ?, content_search = ?,
+                                content_protection_version = 1
                             WHERE path = ?
                             """,
                             (protected_text, protected_search, str(row["path"])),
@@ -356,6 +383,7 @@ class ArchiveIndex:
                 content_search TEXT NOT NULL,
                 content_sha256 TEXT NOT NULL,
                 extracted_at TEXT NOT NULL,
+                content_protection_version INTEGER NOT NULL DEFAULT 0,
                 FOREIGN KEY(path) REFERENCES archive_items(path) ON DELETE CASCADE
             );
             CREATE INDEX IF NOT EXISTS idx_archive_content_hash
@@ -385,6 +413,20 @@ class ArchiveIndex:
             END;
             """
         )
+
+        # Additive migration for SQLite databases created before row-level
+        # protection metadata existed. Existing rows are explicitly legacy v0.
+        content_columns = {
+            row[1] for row in self._connection.execute(
+                "PRAGMA table_info(archive_content)"
+            ).fetchall()
+        }
+        if "content_protection_version" not in content_columns:
+            self._connection.execute(
+                "ALTER TABLE archive_content ADD COLUMN "
+                "content_protection_version INTEGER NOT NULL DEFAULT 0"
+            )
+            self._connection.commit()
 
     def _path_for_index(self, path):
         try:
@@ -576,15 +618,20 @@ class ArchiveIndex:
             self._connection.execute(
                 """
                 INSERT INTO archive_content
-                    (path, content_text, content_search, content_sha256, extracted_at)
-                VALUES (?, ?, ?, ?, ?)
+                    (path, content_text, content_search, content_sha256, extracted_at,
+                     content_protection_version)
+                VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT(path) DO UPDATE SET
                     content_text=excluded.content_text,
                     content_search=excluded.content_search,
                     content_sha256=excluded.content_sha256,
-                    extracted_at=excluded.extracted_at
+                    extracted_at=excluded.extracted_at,
+                    content_protection_version=excluded.content_protection_version
                 """,
-                (key, stored_text, stored_search, digest, now),
+                (
+                    key, stored_text, stored_search, digest, now,
+                    0 if self._database_path == ":memory:" else 1,
+                ),
             )
             self._event(
                 "content_indexed" if previous is None else "content_refreshed",
@@ -605,10 +652,12 @@ class ArchiveIndex:
             return None
         with self._lock:
             row = self._connection.execute(
-                "SELECT content_text FROM archive_content WHERE path = ?",
+                "SELECT content_text, content_protection_version FROM archive_content WHERE path = ?",
                 (str(resolved),),
             ).fetchone()
-        return self._decode_content(row["content_text"]) if row else None
+        return self._decode_content(
+            row["content_text"], row["content_protection_version"]
+        ) if row else None
 
     def get_item(self, path) -> dict | None:
         resolved = self._path_for_record(path)
@@ -627,14 +676,19 @@ class ArchiveIndex:
                 "SELECT * FROM archive_items ORDER BY path COLLATE NOCASE"
             ).fetchall()
             content_rows = self._connection.execute(
-                "SELECT path, content_text, content_search FROM archive_content"
+                "SELECT path, content_text, content_search, content_protection_version FROM archive_content"
             ).fetchall()
             content_meta = {}
             content_matches = set()
             for content_row in content_rows:
                 path = str(content_row["path"])
-                text_value = self._decode_content(content_row["content_text"])
-                search_value = self._decode_content(content_row["content_search"])
+                protection_version = content_row["content_protection_version"]
+                text_value = self._decode_content(
+                    content_row["content_text"], protection_version
+                )
+                search_value = self._decode_content(
+                    content_row["content_search"], protection_version
+                )
                 if text_value is None or search_value is None:
                     continue
                 content_meta[path] = len(text_value)
@@ -837,12 +891,14 @@ class ArchiveIndex:
             ).fetchone()
         with self._lock:
             content_rows = self._connection.execute(
-                "SELECT content_text FROM archive_content"
+                "SELECT content_text, content_protection_version FROM archive_content"
             ).fetchall()
         readable_lengths = [
             len(value)
             for content_row in content_rows
-            if (value := self._decode_content(content_row["content_text"])) is not None
+            if (value := self._decode_content(
+                content_row["content_text"], content_row["content_protection_version"]
+            )) is not None
         ]
         return {
             "files": int(row["files"]),
@@ -955,9 +1011,15 @@ class ArchiveIndex:
                     row[1] for row in source_db.execute("PRAGMA table_info(archive_content)")
                 }
                 if {"path", "content_text", "content_sha256", "extracted_at"}.issubset(content_columns):
+                    protection_column = (
+                        "content_protection_version"
+                        if "content_protection_version" in content_columns
+                        else "0 AS content_protection_version"
+                    )
                     source_content = source_db.execute(
-                        """
-                        SELECT path, content_text, content_sha256, extracted_at
+                        f"""
+                        SELECT path, content_text, content_sha256, extracted_at,
+                               {protection_column}
                         FROM archive_content ORDER BY path
                         """
                     ).fetchall()
@@ -1071,7 +1133,14 @@ class ArchiveIndex:
                 text_value = content_row["content_text"]
                 if not isinstance(text_value, str):
                     continue
-                clean = self._decode_content(text_value, allow_legacy=True)
+                source_protection_version = int(
+                    content_row["content_protection_version"] or 0
+                )
+                clean = self._decode_content(
+                    text_value,
+                    source_protection_version,
+                    allow_legacy=source_protection_version == 0,
+                )
                 if clean is None:
                     continue
                 clean = clean.strip()
@@ -1096,12 +1165,16 @@ class ArchiveIndex:
                 self._connection.execute(
                     """
                     INSERT INTO archive_content
-                        (path, content_text, content_search, content_sha256, extracted_at)
-                    VALUES (?, ?, ?, ?, ?)
+                        (path, content_text, content_search, content_sha256, extracted_at,
+                         content_protection_version)
+                    VALUES (?, ?, ?, ?, ?, ?)
                     ON CONFLICT(path) DO NOTHING
                     """,
-                    (path, stored_text, stored_search, content_digest,
-                     str(content_row["extracted_at"] or _iso())),
+                    (
+                        path, stored_text, stored_search, content_digest,
+                        str(content_row["extracted_at"] or _iso()),
+                        0 if self._database_path == ":memory:" else 1,
+                    ),
                 )
                 if self._connection.execute(
                     "SELECT changes()"
