@@ -651,10 +651,13 @@ class ExtensionManager:
         categories = (
             ("travel", ("travel", "trip", "vacation", "itinerary", "flight", "hotel", "visa")),
             ("shopping", ("shopping", "product", "compare products", "price comparison", "seller", "warranty")),
+            ("wellness", ("health", "wellness", "fitness", "nutrition", "sleep", "mental", "medical", "medication", "meal", "grocery", "exercise")),
+            ("finance", ("finance", "budget", "money", "subscription", "debt", "savings", "spending", "cashflow")),
+            ("communication", ("communication", "email", "inbox", "mail", "messaging", "newsletter", "correspondence")),
             ("development", ("code", "coding", "program", "developer", "debug", "git", "test", "api", "software")),
             ("design", ("design", "figma", "ui", "ux", "css", "layout", "icon", "avatar", "visual")),
             ("research", ("research", "analyze", "analysis", "data", "paper", "academic", "science", "web search")),
-            ("productivity", ("office", "document", "pdf", "docx", "spreadsheet", "calendar", "email", "task", "plan")),
+            ("productivity", ("office", "document", "pdf", "docx", "spreadsheet", "calendar", "task", "plan", "life-admin", "appointment", "renewal", "bills")),
             ("media", ("image", "video", "audio", "music", "voice", "podcast", "animation", "photo")),
         )
         for category, words in categories:
@@ -2283,6 +2286,16 @@ class ExtensionManager:
             row["favorite"] = item["name"] in favorites
             row["rating"] = state["ratings"].get(item["name"])
             metadata = {}
+            try:
+                skill_metadata = self.skill_registry.get_skill_metadata(
+                    item["name"], refresh=False
+                )
+                metadata = skill_metadata.get("metadata", {})
+                if not isinstance(metadata, dict):
+                    metadata = {}
+            except (OSError, ValueError, SkillRegistryError, AttributeError):
+                metadata = {}
+
             if row["managed_by_veio"]:
                 skill_dir = self.skills_root / item["name"]
                 origin = skill_dir / ".veio-extension.json"
@@ -2301,14 +2314,6 @@ class ExtensionManager:
                     row["revision"] = ""
                     row["source_kind"] = "unknown"
                     row["can_update"] = False
-                try:
-                    record = SkillRegistry._parse_manifest(
-                        skill_dir / "SKILL.md", item["name"], "user",
-                        max_manifest_bytes=64 * 1024, max_body_chars=50_000,
-                    )
-                    metadata = dict(record.metadata)
-                except (OSError, ValueError, SkillRegistryError):
-                    metadata = {}
             row["category"] = self._category_for_skill(
                 item["name"], item.get("description", ""), metadata.get("category", "")
             )
