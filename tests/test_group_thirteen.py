@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / 'modules' / 'core'))
@@ -8,8 +10,36 @@ sys.path.insert(0, str(REPO / 'modules' / 'core'))
 from loky_group13 import FEATURES, GroupThirteenServices  # noqa: E402
 
 
+_CREATED_SERVICES = []
+
+
 def make_service(tmp_path):
-    return GroupThirteenServices(tmp_path)
+    service = GroupThirteenServices(tmp_path)
+    _CREATED_SERVICES.append(service)
+    return service
+
+
+@pytest.fixture(autouse=True)
+def _close_group_services_after_each_test():
+    _CREATED_SERVICES.clear()
+    yield
+    for service in reversed(_CREATED_SERVICES):
+        service.close()
+    _CREATED_SERVICES.clear()
+
+
+def test_service_close_is_idempotent_and_context_managed(tmp_path):
+    service = make_service(tmp_path)
+    with service as active:
+        assert active is service
+    service.close()
+    with pytest.raises(RuntimeError, match="already closed"):
+        service.__enter__()
+
+
+def test_main_closes_group_thirteen_sqlite_connection_on_shutdown():
+    main_source = (REPO / "main.py").read_text(encoding="utf-8")
+    assert "app.aboutToQuit.connect(GROUP_THIRTEEN.close)" in main_source
 
 
 def test_gates_and_rows(tmp_path):
