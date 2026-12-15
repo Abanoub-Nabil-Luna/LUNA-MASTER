@@ -506,12 +506,14 @@ class PcRemote:
             target = inbox / name
             i = 1
             while target.exists():
-                target = self.inbox / f"{Path(name).stem}_{i}{Path(name).suffix}"
+                # Keep using the canonical, already-validated directory. Do not
+                # re-resolve the caller-configured path for collision suffixes.
+                target = inbox / f"{Path(name).stem}_{i}{Path(name).suffix}"
                 i += 1
             # كتابة ملف من الجهاز البعيد = أصل-وكيل — بوابة fs_write مباشرة قبل التنفيذ الفعلي.
             self._central('fs_write', f'put_file: {target.name}')
             api.write_file(str(target), raw)
-            return {"ok": True, "message": f"حفظت «{target.name}» في {self.inbox}."}
+            return {"ok": True, "message": f"حفظت «{target.name}» في {inbox}."}
         if action == "mouse_move":
             try:
                 dx, dy = (int(x) for x in re.split(r"[,\s]+", arg.strip())[:2])
