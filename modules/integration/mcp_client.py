@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import queue
@@ -21,6 +22,7 @@ import time
 from pathlib import Path
 
 from modules.foundation.secrets import scrub_text
+from modules.foundation.outbound_guard import find_outbound_secrets
 from modules.foundation.path_safety import has_reparse_component, path_lock
 
 import luna_gate
@@ -30,6 +32,7 @@ CLIENT_INFO = {'name': 'veio-mcp-client', 'version': '0.1.0'}
 DEFAULT_TOOL_PERMISSION = 'app_control'
 MAX_USAGE_LOG_BYTES = 2 * 1024 * 1024
 MAX_ERROR_CHARS = 200
+MAX_TOOL_ARGUMENT_BYTES = 128_000
 
 
 class McpError(RuntimeError):
@@ -268,20 +271,75 @@ class McpClient:
         return [t for t in (tools or []) if isinstance(t, dict)]
 
     def call_tool(self, tool: str, arguments: dict | None = None) -> dict:
-        """استدعاء أداة واحدة — صلاحية الأداة نفسها وموافقة مركزية لكل استدعاء."""
+        """استدعاء مباشر: يفرض موافقة البوابة المركزية لكل أداة."""
+        return self._call_tool(tool, arguments, require_gate=True)
+
+    def _call_tool_after_hub_authorization(
+        self, tool: str, arguments: dict | None = None
+    ) -> dict:
+        """مسار داخلي لمركز VEIO بعد نجاح بوابته بالفعل.
+
+        يمنع استهلاك موافقة one-shot مرتين عند تغليف هذا العميل داخل
+        McpConnectorProvider؛ يظل فحص الوسائط والتطبيع والسجل كما هي.
+        لا تستدعِه إلا من VeioIntegrationHub بعد authorize ناجح.
+        """
+        return self._call_tool(tool, arguments, require_gate=False)
+
+    def _call_tool(
+        self, tool: str, arguments: dict | None = None, *, require_gate: bool
+    ) -> dict:
+        """المسار المشترك لاستدعاء أداة MCP مع تحقق payload موحد."""
         self._ensure_initialized()
         tool = str(tool or '').strip()
         if not tool:
             raise ValueError('اسم الأداة مطلوب.')
         permission = self.permission_for_tool(tool)
-        # الوصف يحمل اسم الأداة حرفيًا حتى تكون الموافقة مربوطة بالأداة لا عامة.
+        # Reject credentials before the approval prompt and before tools/call.
+        findings = find_outbound_secrets(arguments if arguments is not None else {})
+        if findings:
+            error = McpError(
+                'outbound MCP arguments blocked by credential guard: '
+                + ', '.join(findings)
+            )
+            self._record(tool, permission, 'denied', error)
+            raise error
+        if arguments is not None and not isinstance(arguments, dict):
+            error = McpError('MCP tool arguments must be a JSON object.')
+            self._record(tool, permission, 'denied', error)
+            raise error
+        # Canonicalize arguments once, then bind approval to the exact payload digest.
+        # The digest avoids exposing personal data in approval prompts and audit records.
         try:
-            luna_gate.require(permission, f'mcp tool {self.server_name}.{tool}', origin='agent')
-        except Exception as exc:
-            self._record(tool, permission, 'denied', exc)
-            raise
+            encoded_arguments = json.dumps(
+                arguments if arguments is not None else {},
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(',', ':'),
+                allow_nan=False,
+            ).encode('utf-8')
+        except (TypeError, ValueError, UnicodeError):
+            error = McpError('MCP tool arguments must be finite, serializable JSON.')
+            self._record(tool, permission, 'denied', error)
+            raise error from None
+        if len(encoded_arguments) > MAX_TOOL_ARGUMENT_BYTES:
+            error = McpError('MCP tool arguments exceed the 128 KiB safety limit.')
+            self._record(tool, permission, 'denied', error)
+            raise error
+        canonical_arguments = json.loads(encoded_arguments.decode('utf-8'))
+        payload_digest = hashlib.sha256(encoded_arguments).hexdigest()
+        action_description = (
+            f'mcp tool {self.server_name}.{tool} arguments_sha256={payload_digest}'
+        )
+        if require_gate:
+            try:
+                luna_gate.require(permission, action_description, origin='agent')
+            except Exception as exc:
+                self._record(tool, permission, 'denied', exc)
+                raise
         try:
-            result = self._request('tools/call', {'name': tool, 'arguments': dict(arguments or {})})
+            result = self._request(
+                'tools/call', {'name': tool, 'arguments': canonical_arguments}
+            )
         except Exception as exc:
             self._record(tool, permission, 'error', exc)
             raise

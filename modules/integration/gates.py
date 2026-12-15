@@ -48,7 +48,7 @@ class ExecutionGate:
                 return False
             if not isinstance(description, str):
                 return False
-            if origin not in ("agent", "user", "remote_user"):
+            if type(origin) is not str or origin not in ("agent", "user", "remote_user"):
                 return False
             with self._state_lock:
                 if self._emergency_stopped:

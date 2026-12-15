@@ -103,6 +103,7 @@ jobs:
           modules/core/loky_plugin_runtime.py
           modules/core/loky_plugin_signatures.py
           modules/ui/veio_extensions_center.py
+          modules/ui/veio_apps_center.py
           modules/core/luna_docling.py
           modules/core/luna_system_diagnostics.py
           modules/core/luna_windows_sandbox.py
@@ -121,8 +122,29 @@ jobs:
           modules/core/loky_memory_plus.py
           modules/core/luna_holographic_control_room.py
           modules/foundation/outbound_guard.py
+          modules/foundation/path_safety.py
+          modules/services/json_store.py
+          modules/services/workspace_agent_tools.py
+          modules/core/agents/agent_task_lifecycle.py
+          modules/core/core_foundation/veio_background_jobs.py
+          modules/core/features/veio_durable_runner.py
+          modules/host/veio_background_host.py
+          modules/core/features/veio_proactive_v2.py
+          modules/core/features/veio_task_board.py
+          modules/integration/veio_event_intake.py
+          modules/integration/veio_poll_sources.py
+          modules/ui/taskboard_bridge.py
+          modules/foundation/contracts.py
+          modules/foundation/db_migrations.py
+          modules/foundation/secrets.py
+          modules/core/safety/luna_gate.py
+          modules/core/safety/veio_approval_inbox.py
+          modules/integration/gates.py
+          modules/integration/mcp_client.py
+          modules/integration/veio_connectors.py
           modules/core/veio_tool_registry.py
           modules/core/veio_session_event_store.py
+          modules/core/core_foundation/veio_session_event_store.py
           modules/core/veio_background_jobs.py
           modules/core/agent_task_lifecycle.py
           modules/learning/proactive_engine.py
@@ -130,7 +152,10 @@ jobs:
           modules/core/loky_agent_loop.py
           tests/test_veio_tool_registry.py
           tests/test_veio_session_event_store.py
+          tests/test_session_event_store_journal.py
           tests/test_veio_background_jobs.py
+          tests/test_veio_durable_host.py
+          tests/test_workspace_agent_tools.py
           tests/test_agent_task_lifecycle_persistence.py
           tests/test_tool_agent_permission_gate.py
           tests/test_luna_docling.py
@@ -159,11 +184,24 @@ jobs:
           tests/test_luna_avatar_rocketbox_asset.py
           tests/test_luna_vrm_renderer.py
           tests/test_outbound_guard.py
+          tests/test_central_gating_phase1.py
+          tests/test_foundation_hardening.py
+          tests/test_foundation_security_infra.py
+          tests/test_mcp_client.py
+          tests/test_veio_connectors_approval.py
+          tests/test_foundation_path_lock.py
+          tests/test_path_safety.py
+          tests/test_json_store.py
+          tests/test_agent_task_lifecycle.py
+          tests/test_loky_foundation.py
+          tests/test_veio_background_jobs.py
           tests/test_agent_skills.py
           modules/core/agents/luna_team_runtime.py
           tests/test_luna_team_runtime.py
           tests/test_luna_agent_teams.py
           tests/test_luna_oauth.py
+          tests/test_model_router_astra.py
+          tests/test_veio_apps_center_contract.py
           tests/test_integrations.py
           tests/test_extensions_manager.py
           tests/test_plugin_runtime.py
@@ -190,6 +228,7 @@ jobs:
           modules/avatar3d/tools/blender/inspect-metaperson-fbx.py
           tests/test_metaperson_fbx_intake.py
           modules/avatar3d/tools/blender/prepare-metaperson-workcopy.py
+          scripts/windows_ui_smoke.py
           tests/test_metaperson_workcopy.py
 
       - name: Bandit Python security report (non-blocking)
@@ -217,6 +256,23 @@ jobs:
         run: |
           python -m pytest -q --junitxml=pytest-results.xml 2>&1 | Tee-Object -FilePath pytest-output.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Native Qt UI smoke — Projects, Chat and Windows glass
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "windows"
+          python scripts/windows_ui_smoke.py --output artifacts/windows-ui-smoke
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload native Windows UI screenshots and report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: VEIO-Windows-UI-Smoke
+          path: artifacts/windows-ui-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload security diagnostics (non-blocking)
         if: always()

@@ -1387,11 +1387,25 @@ class IntegrationHub:
         """Consume the exact one-use network grant issued by ToolAgent or the UI."""
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", str(server or "")):
             raise IntegrationError("اسم خادم MCP غير صالح.")
-        if operation not in ("initialize", "tools/list") and not (
-            operation.startswith("tools/call:")
-            and 1 <= len(operation[len("tools/call:"):]) <= 256
-            and not any(ord(ch) < 32 for ch in operation)
-        ):
+        valid = operation in ("initialize", "tools/list")
+        if operation.startswith("tools/call:"):
+            suffix = operation[len("tools/call:"):]
+            digest_marker = ":arguments_sha256="
+            if digest_marker in suffix:
+                tool_name, digest = suffix.rsplit(digest_marker, 1)
+                valid_call = (
+                    1 <= len(tool_name) <= 254
+                    and not any(ord(ch) < 32 for ch in tool_name)
+                    and bool(re.fullmatch(r"[0-9a-f]{64}", digest))
+                )
+            else:
+                # Backward compatibility for the non-OAuth MCP client.
+                valid_call = (
+                    1 <= len(suffix) <= 256
+                    and not any(ord(ch) < 32 for ch in suffix)
+                )
+            valid = valid or valid_call
+        if not valid:
             raise IntegrationError("عملية MCP غير مدعومة.")
         detail = f"MCP server {server}: {operation}"
         try:

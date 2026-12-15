@@ -57,3 +57,6 @@ modules/avatar3d/assets/LUNA.glb
 # candidate and its report stay local-only until redistribution rights resolve.
 modules/avatar3d/assets/LUNA_ARIA_CANDIDATE.glb
 modules/avatar3d/assets/LUNA_ARIA_CANDIDATE_REPORT.json
+
+# Local visual smoke-test screenshots and reports
+artifacts/windows-ui-smoke/

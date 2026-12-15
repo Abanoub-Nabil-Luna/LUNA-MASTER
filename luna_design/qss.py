@@ -305,7 +305,7 @@ QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
 QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 
 # Chat ------------------------------------------------------------------------
-QTextBrowser#chatView, QTextBrowser#monitor {{ background: transparent; border: none; }}
+QWidget#chatView, QTextBrowser#chatView, QTextBrowser#monitor {{ background: transparent; border: none; }}
 QLabel#hint {{ color: {t['muted']}; font-size: {fs['caption']}px; }}
 QLabel#typing {{ color: {t['muted']}; font-size: {fs['body-sm']}px; }}
 QLabel#welcomeTitle {{ color: {t['text']}; font-family: {FONT_FAMILY}; font-size: {fs['display']}px; font-weight: 700; letter-spacing: -0.3px; }}
@@ -476,6 +476,114 @@ QPushButton#askSendButton {{
     font-weight: 700; font-size: 15px;
 }}
 QPushButton#askSendButton:hover {{ background-color: {t['accent_strong']}; }}
+
+
+
+# Rounded chat transcript -------------------------------------------------
+QFrame#userMessageBubble {{
+    background-color: {t['surface_alt']};
+    border: 1px solid {t['border']};
+    border-radius: {r['lg']}px;
+}}
+QFrame#assistantMessageBubble {{
+    background-color: {t['surface']};
+    border: 1px solid {t['border']};
+    border-radius: {r['lg']}px;
+}}
+QTextBrowser#messageBody {{ background: transparent; border: none; color: {t['text']}; }}
+QLabel#messageTimestamp {{ color: {t['muted']}; font-size: {fs['caption']}px; background: transparent; }}
+QWidget#messageActionToolbar {{ background: transparent; border: none; }}
+QToolButton#messageActionButton {{
+    background-color: {t['surface_alt']};
+    color: {t['text_secondary']};
+    border: 1px solid {t['border']};
+    border-radius: {r['sm']}px;
+    min-width: 28px;
+    min-height: 26px;
+    padding: 2px 6px;
+}}
+QToolButton#messageActionButton:hover {{
+    color: {t['accent_strong']};
+    border-color: {t['accent']};
+    background-color: {t['selected']};
+}}
+
+# Projects workspace -----------------------------------------------------
+QWidget#projectsPage, QWidget#projectsGrid, QWidget#projectDetailBody {{
+    background: transparent;
+}}
+QLabel#projectsTitle {{ color: {t['text']}; font-size: {fs['title']}px; font-weight: 700; background: transparent; }}
+QLabel#projectsSubtitle, QLabel#projectUpdated, QLabel#projectFacts {{
+    color: {t['muted']}; font-size: {fs['caption']}px; background: transparent;
+}}
+QLineEdit#projectsSearch, QLineEdit#projectDialogName,
+QFrame#projectPanel QLineEdit, QFrame#projectPanel QPlainTextEdit,
+QFrame#projectPanel QListWidget, QFrame#projectPanel QComboBox,
+QDialog#projectDialog QLineEdit, QDialog#projectDialog QPlainTextEdit {{
+    background-color: {t['surface_alt']};
+    color: {t['text']};
+    border: 1px solid {t['border']};
+    border-radius: {r['md']}px;
+    padding: 8px 11px;
+    selection-background-color: {t['selected']};
+}}
+QLineEdit#projectsSearch:focus, QFrame#projectPanel QLineEdit:focus,
+QFrame#projectPanel QPlainTextEdit:focus, QDialog#projectDialog QLineEdit:focus {{
+    border-color: {t['accent']};
+}}
+QFrame#projectCard, QFrame#projectPanel {{
+    background-color: {t['surface']};
+    border: 1px solid {t['border']};
+    border-radius: {r['lg']}px;
+}}
+QFrame#projectCard:hover {{
+    background-color: {t['bg_elevated']};
+    border-color: {t['accent']};
+}}
+QLabel#projectBadge {{
+    color: {t['accent_strong']};
+    background-color: {t['selected']};
+    border: 1px solid {t['border']};
+    border-radius: {r['md']}px;
+    font-size: {fs['title']}px;
+    font-weight: 700;
+}}
+QLabel#projectTitle {{ color: {t['text']}; font-weight: 700; background: transparent; }}
+QLabel#projectDescription {{ color: {t['text_secondary']}; background: transparent; }}
+QLabel#projectTags {{ color: {t['accent_strong']}; font-size: {fs['caption']}px; background: transparent; }}
+QLabel#projectStatus {{
+    color: {t['text_secondary']}; background: {t['surface_alt']};
+    border: 1px solid {t['border']}; border-radius: {r['pill']}px;
+    padding: 3px 8px; font-size: {fs['caption']}px;
+}}
+QLabel#projectStatus[status="active"] {{ color: {t['success']}; }}
+QLabel#projectStatus[status="paused"] {{ color: {t['warn']}; }}
+QLabel#projectStatus[status="archived"] {{ color: {t['muted']}; }}
+QLabel#projectPanelTitle {{ color: {t['text']}; font-weight: 700; background: transparent; }}
+QLabel#projectsEmpty, QLabel#projectError {{ color: {t['muted']}; background: transparent; padding: 18px; }}
+QPushButton#projectsNew {{
+    color: {t['on_accent']}; background-color: {t['accent']};
+    border: 1px solid {t['accent']}; border-radius: {r['md']}px;
+    padding: 8px 13px; font-weight: 700;
+}}
+QPushButton#projectsNew:hover {{ background-color: {t['accent_strong']}; border-color: {t['accent_strong']}; }}
+QPushButton#projectsBack, QPushButton#projectsChip {{
+    color: {t['text_secondary']}; background-color: {t['surface_alt']};
+    border: 1px solid {t['border']}; border-radius: {r['md']}px; padding: 7px 11px;
+}}
+QPushButton#projectsBack:hover, QPushButton#projectsChip:hover {{
+    color: {t['text']}; border-color: {t['accent']}; background-color: {t['hover']};
+}}
+QPushButton#projectsChip:checked {{
+    color: {t['accent_strong']}; border-color: {t['accent']}; background-color: {t['selected']};
+}}
+QPushButton#projectsDanger {{
+    color: {t['danger']}; background-color: {t['danger_dim']};
+    border: 1px solid {t['danger']}; border-radius: {r['md']}px; padding: 7px 11px;
+}}
+QPushButton#projectsDanger:hover {{ background-color: {t['danger']}; color: {t['on_accent']}; }}
+QDialog#projectDialog {{ background-color: {t['bg_elevated']}; color: {t['text']}; }}
+QDialog#projectDialog QLabel {{ color: {t['text_secondary']}; }}
 """.strip() + "\n"
 
 

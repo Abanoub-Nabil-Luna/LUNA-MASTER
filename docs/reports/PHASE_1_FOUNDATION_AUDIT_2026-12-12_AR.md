@@ -7,7 +7,7 @@
 
 - المستودع: VEIO (تطبيق سطح مكتب PySide6 بشخصية LUNA). 253 ملف اختبار، 156 وحدة في `modules/core`، 11 مسار وحدات (core/foundation/study/learning/ui/vision/voice/integration/company/avatar3d).
 - `main.py` لا يزال 11,729 سطرًا. حارس البنية (`tests/test_architecture_guards.py`، PR #92) يمنع تراكم أجيال جديدة، لكن تقسيم الملف نفسه يبقى دينًا تقنيًا مؤجلًا (انظر §9).
-- الاعتماديات: `requirements.txt` أساس ثابت؛ `requirements-optional.txt` يحتوي `vosk>=1.9` وهي غير قابلة للتثبيت في بيئة Linux الحالية (لا تؤثر على التشغيل الأساسي).
+- الاعتماديات: `requirements.txt` هو الأساس؛ `requirements-optional.txt` يثبت `vosk>=0.3.45`. فهرس PyPI يعرض 0.3.45 كأحدث إصدار منشور بتاريخ 14 ديسمبر 2022؛ ملاحظة `vosk>=1.9` في هذا التقرير الأصلي غير صحيحة، والتحديث التفصيلي أدناه.
 - الكتالوجات: هرم مصدر واحد موثق في `data/catalogs/README.md` ويفرضه `tests/test_catalogs_single_source.py` (يمر).
 
 ## 2. تعارضات الدمج من مشاريع سابقة (DeepSeek وغيرها) — مُصلحة
@@ -74,7 +74,7 @@
 1. **CI معطّل بالفوترة** — أول أولوية: حل الفوترة ثم إعادة تشغيل `windows-build.yml` كاملًا وتثبيت نتائج هذه المرحلة على Windows.
 2. **`LUNA.glb` لا يمر تحقق التحضير في هذه البيئة** («Facial morph targets do not share a valid position layout») — يحتاج إعادة فحص على Windows؛ اختبار عقد النموذج معلق على النتيجة.
 3. **`main.py` (11.7k سطر):** الحارس يمنع الزيادة، لكن التفكيك الفعلي (مثلاً: مسار الوسائط والدراسة، مسار الصوت، مسار التحكم) لم يُنفذ — دين معماري معلن.
-4. **`vosk>=1.9` في الاختياريات** غير قابلة للتثبيت حاليًا — مراجعة رقم الإصدار أو مصدر الحزمة.
+4. **تكامل CAP-background_voice غير مكتمل:** `modules/voice/luna_background_voice.py` محرك معالجة يعتمد على `stream_factory` ودرجات/نصوص محقونة؛ لا ينشئ Vosk Recognizer أو stream بنفسه، ولا يستدعيه `main.py`. التطبيق يستخدم مستمعًا منفصلًا `WakeWordWorker` قائمًا على faster-whisper افتراضيًا أو openWakeWord بنموذج محلي. يلزم محول حقيقي وربط واختبار جهاز قبل إعلان هذا المسار جاهزًا.
 5. **قدرات بلا تنفيذ مستقل** (registry-only): `multi_perspective_reasoning`, `personal_learning_paths`, `user_preferences`, `answer_review`, `project_analysis`, `image_video_analysis`, `suspicious_process_detection`, `sandbox_tests`, `offline_tasks` — دليلها الحالي عقد السجل وسلوك البوابات؛ تنفيذها الوظيفي الفعلي يحتاج قرار مالك.
 6. **الاختبارات المتخطاة 31**: معظمها مشروط بمنصة/حزمة اختيارية — قائمة مراجعة عند تشغيل Windows.
 
@@ -86,3 +86,12 @@
 | مصفوفة دقيقة (237 سجلًا، صفر بلا دليل اختبار) | منجزة |
 | نتائج اختبار قابلة للإثبات (Python + Ruff + JS) | منجزة على Linux |
 | إثبات Windows (بناء، حزمة، SHA256، اختبار جهاز) | محجوب بفوترة GitHub — بانتظار المالك |
+
+
+## تحديث تدقيقي — 2026-12-16
+
+- **تصحيح اعتماد Vosk:** ملف `requirements-optional.txt` يثبت `vosk>=0.3.45`، وتاريخ إصدار PyPI الرسمي يعرض `0.3.45` بتاريخ 14 ديسمبر 2022 باعتباره أحدث إصدار منشور وقت هذا التحديث. عبارة `vosk>=1.9` في النسخة الأصلية من هذا التقرير كانت خطأً ويجب عدم استخدامها لرفع الحد أو تغيير مصدر الحزمة. <https://pypi.org/project/vosk/>
+- **تقليل التنزيلات غير اللازمة:** `sounddevice` موجود في `requirements.txt` الأساسي؛ لا ينبغي توجيه المستخدم إلى تثبيت ملف `requirements-optional.txt` بالكامل لتجربة الصوت، لأنه يحتوي حزمًا اختيارية أخرى لا تخص هذا المسار.
+- **حالة الخلفية الصوتية:** `main.py` لا يستدعي `modules/voice/luna_background_voice.py`. هذه الوحدة تستقبل `stream_factory` ودرجات/نصوصًا محقونة، وتتحقق من توفر loaders فقط؛ لا تنشئ recognizer أو stream. المسار الفعلي المستخدم حاليًا هو `WakeWordWorker` في `modules/core/core_voice/lok_wake_word.py`، مع `faster-whisper` افتراضيًا أو `openwakeword` عند توفير نموذج LUNA محلي.
+- **بوابة الإكمال:** لا تُصنَّف `CAP-background_voice` كتفعيل فعلي قبل توفير محول stream/model، ربطه بالتطبيق، وإجراء اختبار ميكروفون/Windows حقيقي. اختبارات الوحدة الحالية تغطي آلة الحالات ومعالجة الإطارات باستخدام loaders وstreams وهمية فقط.
+- بقية بوابات Windows/CI والبناء و`LUNA.glb` تظل غير مثبتة حتى توفر runner قابل للتشغيل وسجلات/artifacts قابلة للمراجعة.

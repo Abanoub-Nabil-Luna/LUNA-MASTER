@@ -338,6 +338,111 @@ def test_computer_power_is_critical_and_never_default_allowed():
         pm.is_allowed('computer_unknown', 'x')
 
 
+
+@pytest.mark.parametrize(
+    "migration",
+    [
+        Migration(True, "boolean version", lambda conn: None),
+        Migration(0, "zero version", lambda conn: None),
+        Migration(-1, "negative version", lambda conn: None),
+        Migration(1, "", lambda conn: None),
+        Migration(1, "non callable", None),
+    ],
+)
+def test_migration_engine_rejects_malformed_migration_contracts(migration):
+    conn = sqlite3.connect(":memory:")
+    with pytest.raises(MigrationError):
+        apply_migrations(conn, [migration])
+    assert conn.execute(
+        "SELECT name FROM sqlite_master WHERE name='schema_version'"
+    ).fetchone() is None
+
+
+def test_migration_engine_rejects_non_migration_items_and_unbounded_lists():
+    with pytest.raises(MigrationError, match="Migration instance"):
+        apply_migrations(sqlite3.connect(":memory:"), [object()])
+    with pytest.raises(MigrationError, match="limit"):
+        apply_migrations(
+            sqlite3.connect(":memory:"),
+            [Migration(index + 1, "noop", lambda conn: None) for index in range(1001)],
+        )
+
+
+def test_migration_engine_rejects_existing_caller_transaction_without_touching_it():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE caller_work (id INTEGER)")
+    conn.execute("INSERT INTO caller_work (id) VALUES (1)")
+    assert conn.in_transaction
+    previous_isolation = conn.isolation_level
+    with pytest.raises(MigrationError, match="active transaction"):
+        apply_migrations(conn, [])
+    assert conn.in_transaction
+    assert conn.isolation_level == previous_isolation
+    conn.rollback()
+
+
+def test_migration_engine_restores_original_connection_isolation_level():
+    conn = sqlite3.connect(":memory:")
+    conn.isolation_level = "IMMEDIATE"
+    migration = Migration(1, "create sample", lambda db: db.execute("CREATE TABLE sample (id INTEGER)"))
+    assert apply_migrations(conn, [migration]) == 1
+    assert conn.isolation_level == "IMMEDIATE"
+    assert conn.in_transaction is False
+
+
+def test_migration_engine_rejects_corrupt_non_contiguous_schema_history():
+    conn = sqlite3.connect(":memory:")
+    conn.execute(
+        "CREATE TABLE schema_version (version INTEGER NOT NULL, applied_at TEXT NOT NULL DEFAULT (datetime('now')))"
+    )
+    conn.execute("INSERT INTO schema_version (version) VALUES (0)")
+    conn.execute("INSERT INTO schema_version (version) VALUES (2)")
+    conn.commit()
+    with pytest.raises(MigrationError, match="contiguous"):
+        current_version(conn)
+
+
+
+def test_current_version_initialization_does_not_leave_implicit_transaction_open():
+    conn = sqlite3.connect(":memory:")
+    assert conn.in_transaction is False
+    assert current_version(conn) == 0
+    assert conn.in_transaction is False
+
+
+def test_migration_engine_rejects_versions_outside_sqlite_integer_range():
+    conn = sqlite3.connect(":memory:")
+    migration = Migration((1 << 63), "too large", lambda db: None)
+    with pytest.raises(MigrationError, match="positive integer"):
+        apply_migrations(conn, [migration])
+    assert conn.execute(
+        "SELECT name FROM sqlite_master WHERE name='schema_version'"
+    ).fetchone() is None
+
+
+def test_failed_migration_error_redacts_sensitive_name_and_exception():
+    conn = sqlite3.connect(":memory:")
+    secret = "ghp_" + "K" * 24
+    migration = Migration(
+        1,
+        f"api_key={secret}",
+        lambda db: (_ for _ in ()).throw(RuntimeError(f"token={secret}")),
+    )
+    with pytest.raises(MigrationError) as caught:
+        apply_migrations(conn, [migration])
+    assert secret not in str(caught.value)
+    assert "[redacted]" in str(caught.value).lower()
+    assert caught.value.__suppress_context__ is True
+
+
+def test_migration_engine_rejects_incompatible_version_table_schema():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE schema_version (version TEXT NOT NULL, applied_at TEXT NOT NULL)")
+    conn.commit()
+    with pytest.raises(MigrationError, match="incompatible schema"):
+        current_version(conn)
+
+
 def test_structured_loggers_share_path_lock_and_write_complete_jsonl_records(tmp_path):
     import json
     import threading

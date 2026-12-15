@@ -90,6 +90,91 @@ def test_call_tool_requires_central_gate():
     client.close()
 
 
+def test_call_tool_blocks_outbound_credentials_before_gate_or_network():
+    import luna_gate
+
+    class RecordingGate:
+        def __init__(self):
+            self.calls = []
+
+        def require(self, permission, description="", origin="agent"):
+            self.calls.append((permission, description, origin))
+
+    client, transport = make_client([(1, {"serverInfo": {"name": "fake"}})])
+    gate = RecordingGate()
+    luna_gate.configure(gate)
+    try:
+        client.start()
+        gate.calls.clear()
+        secret = "ghp_" + "R" * 28
+
+        with pytest.raises(McpError, match="credential guard") as caught:
+            client.call_tool("search", {"query": {"token": secret}})
+
+        assert secret not in str(caught.value)
+        assert gate.calls == []
+        assert not any(message.get("method") == "tools/call" for message in transport.sent)
+    finally:
+        luna_gate.configure(None)
+        client.close()
+
+
+def test_call_tool_approval_binds_canonical_arguments_without_disclosing_them():
+    import luna_gate
+
+    class RecordingGate:
+        def __init__(self):
+            self.calls = []
+
+        def require(self, permission, description="", origin="agent"):
+            self.calls.append((permission, description, origin))
+
+    client, transport = make_client([(1, {"serverInfo": {"name": "fake"}})])
+    gate = RecordingGate()
+    luna_gate.configure(gate)
+    try:
+        client.start()
+        gate.calls.clear()
+        client.call_tool("search", {"query": "private phrase", "page": 1})
+        client.call_tool("search", {"page": 1, "query": "private phrase"})
+
+        descriptions = [call[1] for call in gate.calls]
+        assert len(descriptions) == 2
+        assert descriptions[0] == descriptions[1]
+        assert "arguments_sha256=" in descriptions[0]
+        assert "private phrase" not in descriptions[0]
+        assert any(message.get("method") == "tools/call" for message in transport.sent)
+    finally:
+        luna_gate.configure(None)
+        client.close()
+
+
+def test_call_tool_rejects_oversized_payload_before_gate_or_network():
+    import luna_gate
+
+    class RecordingGate:
+        def __init__(self):
+            self.calls = []
+
+        def require(self, permission, description="", origin="agent"):
+            self.calls.append((permission, description, origin))
+
+    client, transport = make_client([(1, {"serverInfo": {"name": "fake"}})])
+    gate = RecordingGate()
+    luna_gate.configure(gate)
+    try:
+        client.start()
+        gate.calls.clear()
+        with pytest.raises(McpError, match="128 KiB"):
+            client.call_tool("search", {"a": "x" * 70_000, "b": "y" * 70_000})
+
+        assert gate.calls == []
+        assert not any(message.get("method") == "tools/call" for message in transport.sent)
+    finally:
+        luna_gate.configure(None)
+        client.close()
+
+
 def test_command_validation():
     from modules.integration.mcp_client import StdioMcpTransport
 
@@ -159,3 +244,55 @@ def test_mcp_usage_log_rejects_symlinked_parent_directory(tmp_path):
     linked_log.record("local", "search", "network", "error", "should not be written")
     assert not (outside / "mcp.jsonl").exists()
     assert linked_log.read() == []
+
+def test_mcp_provider_uses_one_central_approval_for_hub_call():
+    """A hub-wrapped McpClient consumes one one-shot central approval only."""
+    import luna_gate
+
+    from modules.foundation.permissions import PermissionManager
+    from modules.integration.gates import ExecutionGate
+    from modules.integration.veio_connectors import McpConnectorProvider, VeioIntegrationHub
+
+    permissions = PermissionManager()
+    gate = ExecutionGate(permissions)
+    luna_gate.configure(gate)
+    client = None
+    try:
+        permissions.approvals.grant(
+            "app_control", "mcp start: test-server",
+            scope="once", ttl_minutes=2, bind_description=True,
+        )
+        client, transport = make_client([
+            (1, {"serverInfo": {"name": "fake"}}),
+            (2, {"tools": [{"name": "search"}]}),
+            (3, {"content": [{"type": "text", "text": "ok"}]}),
+        ])
+        client.start()
+
+        hub = VeioIntegrationHub(
+            authorize=lambda permission, description: luna_gate.require(
+                permission, description, origin="agent"
+            )
+        )
+        hub.register_provider(
+            McpConnectorProvider(client, provider_id="test-server")
+        )
+
+        action = hub.actions.get("test-server", "search")
+        description = action.describe({"query": "veio"})
+        permissions.approvals.grant(
+            "network", description,
+            scope="once", ttl_minutes=2, bind_description=True,
+        )
+
+        output = hub.call_action("test-server", "search", {"query": "veio"})
+        assert "ok" in output
+        assert any(
+            message.get("method") == "tools/call" for message in transport.sent
+        )
+        assert not permissions.approvals.has_valid_approval("network")
+    finally:
+        luna_gate.configure(None)
+        if client is not None:
+            client.close()
+

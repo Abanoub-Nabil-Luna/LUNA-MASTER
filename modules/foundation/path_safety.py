@@ -214,4 +214,21 @@ def path_lock(path: str | Path) -> SharedPathLock:
         return lock
 
 
-__all__ = ["has_reparse_component", "is_reparse_point", "path_lock", "SharedPathLock"]
+def ensure_safe_sqlite_path(path: str | Path) -> Path:
+    """Reject redirected SQLite database files and their journal sidecars."""
+    target = Path(path).expanduser()
+    for candidate in (
+        target,
+        Path(f"{target}-wal"),
+        Path(f"{target}-shm"),
+        Path(f"{target}-journal"),
+    ):
+        if has_reparse_component(candidate):
+            raise OSError("Refusing redirected SQLite storage path.")
+    return target
+
+
+__all__ = [
+    "has_reparse_component", "is_reparse_point", "path_lock", "SharedPathLock",
+    "ensure_safe_sqlite_path",
+]

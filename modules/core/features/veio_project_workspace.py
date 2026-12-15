@@ -16,8 +16,11 @@ import json
 import os
 import re
 import shutil
+import stat
 import tempfile
 import threading
+
+from modules.foundation.path_safety import has_reparse_component, path_lock
 
 from modules.core.core_foundation.loky_foundation import managed_remove_file, managed_remove_tree
 import time
@@ -105,23 +108,28 @@ class ProjectWorkspaceStore:
 
     def __init__(self, root: str | Path):
         raw_root = Path(root).expanduser()
-        if raw_root.exists() and raw_root.is_symlink():
-            raise ProjectWorkspaceError("workspace root cannot be a symlink")
-        raw_root.mkdir(parents=True, exist_ok=True)
-        self.root = raw_root.resolve()
-        self.projects_root = self.root / "projects"
-        if self.projects_root.exists() and self.projects_root.is_symlink():
-            raise ProjectWorkspaceError("projects directory cannot be a symlink")
-        self.projects_root.mkdir(parents=True, exist_ok=True)
-        if self.projects_root.resolve().parent != self.root:
-            raise ProjectWorkspaceError("projects directory escapes workspace root")
+        with path_lock(raw_root):
+            if has_reparse_component(raw_root):
+                raise ProjectWorkspaceError("workspace root contains a redirected path")
+            raw_root.mkdir(parents=True, exist_ok=True)
+            if has_reparse_component(raw_root):
+                raise ProjectWorkspaceError("workspace root changed to a redirected path")
+            self.root = raw_root.resolve()
+            self.projects_root = self.root / "projects"
+            if has_reparse_component(self.projects_root):
+                raise ProjectWorkspaceError("projects directory contains a redirected path")
+            self.projects_root.mkdir(parents=True, exist_ok=True)
+            if has_reparse_component(self.projects_root):
+                raise ProjectWorkspaceError("projects directory changed to a redirected path")
+            if self.projects_root.resolve().parent != self.root:
+                raise ProjectWorkspaceError("projects directory escapes workspace root")
         self._lock = threading.RLock()
 
     def _project_dir(self, project_id: str, *, must_exist: bool = True) -> Path:
         project_id = _safe_project_id(project_id)
         path = self.projects_root / project_id
-        if path.is_symlink():
-            raise ProjectWorkspaceError("project directory cannot be a symlink")
+        if has_reparse_component(path):
+            raise ProjectWorkspaceError("project directory contains a redirected path")
         if must_exist and not path.is_dir():
             raise ProjectWorkspaceError(f"project not found: {project_id}")
         if path.exists() and path.resolve().parent != self.projects_root.resolve():
@@ -131,17 +139,24 @@ class ProjectWorkspaceStore:
     def _metadata_path(self, project_id: str, *, must_exist: bool = True) -> Path:
         directory = self._project_dir(project_id, must_exist=must_exist)
         path = directory / "project.json"
-        if path.is_symlink():
-            raise ProjectWorkspaceError("project metadata cannot be a symlink")
+        if has_reparse_component(path):
+            raise ProjectWorkspaceError("project metadata contains a redirected path")
         return path
 
     def _read(self, project_id: str) -> dict:
         path = self._metadata_path(project_id)
         try:
-            size = path.stat().st_size
-            if size > MAX_METADATA_BYTES:
+            if has_reparse_component(path):
+                raise ProjectWorkspaceError("project metadata path was redirected")
+            if path.stat().st_size > MAX_METADATA_BYTES:
                 raise ProjectWorkspaceError("project metadata exceeds size limit")
-            data = json.loads(path.read_text(encoding="utf-8"))
+            with path.open("rb") as stream:
+                raw = stream.read(MAX_METADATA_BYTES + 1)
+            if len(raw) > MAX_METADATA_BYTES:
+                raise ProjectWorkspaceError("project metadata exceeds size limit")
+            data = json.loads(raw.decode("utf-8"))
+            if has_reparse_component(path):
+                raise ProjectWorkspaceError("project metadata path changed while reading")
         except ProjectWorkspaceError:
             raise
         except (OSError, ValueError, TypeError) as exc:
@@ -159,6 +174,8 @@ class ProjectWorkspaceStore:
         encoded = json.dumps(data, ensure_ascii=False, indent=2)
         if len(encoded.encode("utf-8")) > MAX_METADATA_BYTES:
             raise ProjectWorkspaceError("project metadata exceeds size limit")
+        if has_reparse_component(path) or has_reparse_component(path.parent):
+            raise ProjectWorkspaceError("project metadata destination contains a redirected path")
         fd, temporary = tempfile.mkstemp(
             prefix=".project-", suffix=".tmp", dir=str(path.parent)
         )
@@ -167,7 +184,12 @@ class ProjectWorkspaceStore:
                 stream.write(encoded)
                 stream.flush()
                 os.fsync(stream.fileno())
+            if has_reparse_component(path) or has_reparse_component(path.parent):
+                raise ProjectWorkspaceError("project metadata destination changed while saving")
             os.replace(temporary, path)
+        except ProjectWorkspaceError:
+            managed_remove_file(temporary)
+            raise
         except OSError as exc:
             managed_remove_file(temporary)
             raise ProjectWorkspaceError(
@@ -193,7 +215,7 @@ class ProjectWorkspaceStore:
         pid = _safe_project_id(project_id or f"project-{uuid.uuid4().hex[:12]}")
         tag_values = self._normalize_labels(tags, MAX_TAGS, "tags")
         skill_values = self._normalize_labels(skill_ids, MAX_SKILLS, "skill_ids")
-        with self._lock:
+        with self._lock, path_lock(self.projects_root):
             if len(self.list_projects(include_archived=True)) >= MAX_PROJECTS:
                 raise ProjectWorkspaceError(f"maximum project count is {MAX_PROJECTS}")
             directory = self._project_dir(pid, must_exist=False)
@@ -242,9 +264,11 @@ class ProjectWorkspaceStore:
     def list_projects(self, *, include_archived: bool = False) -> list[dict]:
         """Return metadata only; project files are never read."""
         rows: list[dict] = []
-        with self._lock:
+        with self._lock, path_lock(self.projects_root):
+            if has_reparse_component(self.projects_root):
+                raise ProjectWorkspaceError("projects directory contains a redirected path")
             for path in sorted(self.projects_root.iterdir(), key=lambda p: p.name.casefold()):
-                if path.is_symlink() or not path.is_dir():
+                if has_reparse_component(path) or not path.is_dir():
                     continue
                 try:
                     row = self._read(path.name)
@@ -256,7 +280,7 @@ class ProjectWorkspaceStore:
         return rows
 
     def get_project(self, project_id: str, *, mark_opened: bool = False) -> dict:
-        with self._lock:
+        with self._lock, path_lock(self.projects_root):
             data = self._read(project_id)
             if mark_opened:
                 data["last_opened_at"] = _now_iso()
@@ -269,7 +293,7 @@ class ProjectWorkspaceStore:
         unknown = set(changes) - allowed
         if unknown:
             raise ProjectWorkspaceError(f"unsupported project fields: {sorted(unknown)}")
-        with self._lock:
+        with self._lock, path_lock(self.projects_root):
             data = self._read(project_id)
             if "name" in changes:
                 data["name"] = _bounded_text(
@@ -302,7 +326,7 @@ class ProjectWorkspaceStore:
         cid = _bounded_text(conversation_id, 120, "conversation_id", required=True)
         if any(ord(ch) < 32 for ch in cid):
             raise ProjectWorkspaceError("invalid conversation id")
-        with self._lock:
+        with self._lock, path_lock(self.projects_root):
             data = self._read(project_id)
             ids = list(data.get("conversation_ids", []))
             if cid not in ids:
@@ -319,7 +343,7 @@ class ProjectWorkspaceStore:
         cid = _bounded_text(conversation_id, 120, "conversation_id", required=True)
         if any(ord(ch) < 32 for ch in cid):
             raise ProjectWorkspaceError("invalid conversation id")
-        with self._lock:
+        with self._lock, path_lock(self.projects_root):
             data = self._read(project_id)
             ids = list(data.get("conversation_ids", []))
             if cid in ids:
@@ -331,7 +355,7 @@ class ProjectWorkspaceStore:
     def add_link(self, project_id: str, url: str, *, label: str = "") -> dict:
         safe_url = _safe_link(url)
         safe_label = _bounded_text(label, 160, "link label")
-        with self._lock:
+        with self._lock, path_lock(self.projects_root):
             data = self._read(project_id)
             links = list(data.get("links", []))
             if not any(row.get("url") == safe_url for row in links):
@@ -345,13 +369,16 @@ class ProjectWorkspaceStore:
 
     def attachment_directory(self, project_id: str) -> Path:
         """Return this project's attachment directory after validating containment."""
-        directory = self._project_dir(project_id) / "attachments"
-        if directory.is_symlink():
-            raise ProjectWorkspaceError("attachment directory cannot be a symlink")
-        directory.mkdir(exist_ok=True)
-        if directory.resolve().parent != self._project_dir(project_id).resolve():
-            raise ProjectWorkspaceError("attachment directory escapes project")
-        return directory
+        with self._lock, path_lock(self.projects_root):
+            directory = self._project_dir(project_id) / "attachments"
+            if has_reparse_component(directory):
+                raise ProjectWorkspaceError("attachment directory contains a redirected path")
+            directory.mkdir(exist_ok=True)
+            if has_reparse_component(directory):
+                raise ProjectWorkspaceError("attachment directory changed to a redirected path")
+            if directory.resolve().parent != self._project_dir(project_id).resolve():
+                raise ProjectWorkspaceError("attachment directory escapes project")
+            return directory
 
     def add_attachment(
         self,
@@ -366,8 +393,8 @@ class ProjectWorkspaceStore:
         This method does not upload, parse, execute, or send the file to a provider.
         """
         source = Path(source_path).expanduser()
-        if source.is_symlink() or not source.is_file():
-            raise ProjectWorkspaceError("selected attachment must be a regular non-symlink file")
+        if has_reparse_component(source) or not source.is_file():
+            raise ProjectWorkspaceError("selected attachment must be a regular file without redirected path components")
         try:
             size = source.stat().st_size
         except OSError:
@@ -375,7 +402,7 @@ class ProjectWorkspaceStore:
         if size < 0 or size > MAX_ATTACHMENT_BYTES:
             raise ProjectWorkspaceError("selected attachment exceeds the 50 MiB limit")
         safe_name = _safe_filename(filename or source.name)
-        with self._lock:
+        with self._lock, path_lock(self.projects_root):
             data = self._read(project_id)
             rows = list(data.get("attachments", []))
             existing = next((row for row in rows if row.get("filename") == safe_name), None)
@@ -385,15 +412,37 @@ class ProjectWorkspaceStore:
                 raise ProjectWorkspaceError("too many project attachments")
             directory = self.attachment_directory(project_id)
             destination = directory / safe_name
-            if destination.exists() and destination.is_symlink():
-                raise ProjectWorkspaceError("attachment destination cannot be a symlink")
+            if has_reparse_component(destination):
+                raise ProjectWorkspaceError("attachment destination contains a redirected path")
             temporary = directory / f".{uuid.uuid4().hex}.tmp"
             try:
+                if has_reparse_component(source) or has_reparse_component(temporary.parent):
+                    raise ProjectWorkspaceError("attachment source or destination path was redirected")
                 with source.open("rb") as src, temporary.open("xb") as dst:
-                    shutil.copyfileobj(src, dst, length=1024 * 1024)
+                    source_info = os.fstat(src.fileno())
+                    if not stat.S_ISREG(source_info.st_mode) or source_info.st_size > MAX_ATTACHMENT_BYTES:
+                        raise ProjectWorkspaceError("selected attachment is not a bounded regular file")
+                    copied = 0
+                    while True:
+                        chunk = src.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        copied += len(chunk)
+                        if copied > MAX_ATTACHMENT_BYTES:
+                            raise ProjectWorkspaceError("selected attachment exceeds the 50 MiB limit")
+                        dst.write(chunk)
+                    if os.fstat(src.fileno()).st_size != copied:
+                        raise ProjectWorkspaceError("selected attachment changed while being copied")
                     dst.flush()
                     os.fsync(dst.fileno())
+                if has_reparse_component(source):
+                    raise ProjectWorkspaceError("attachment source changed to a redirected path")
+                if has_reparse_component(destination) or has_reparse_component(temporary):
+                    raise ProjectWorkspaceError("attachment destination changed to a redirected path")
                 os.replace(temporary, destination)
+            except ProjectWorkspaceError:
+                temporary.unlink(missing_ok=True)
+                raise
             except OSError as exc:
                 temporary.unlink(missing_ok=True)
                 raise ProjectWorkspaceError(
@@ -402,7 +451,7 @@ class ProjectWorkspaceStore:
             record = {
                 "filename": safe_name,
                 "relative_path": f"attachments/{safe_name}",
-                "size_bytes": size,
+                "size_bytes": copied,
                 "added_at": _now_iso(),
             }
             if existing:
@@ -416,15 +465,15 @@ class ProjectWorkspaceStore:
 
     def remove_attachment(self, project_id: str, filename: str) -> dict:
         safe_name = _safe_filename(filename)
-        with self._lock:
+        with self._lock, path_lock(self.projects_root):
             data = self._read(project_id)
             rows = list(data.get("attachments", []))
             if not any(row.get("filename") == safe_name for row in rows):
                 raise ProjectWorkspaceError("attachment not found")
             directory = self.attachment_directory(project_id)
             path = directory / safe_name
-            if path.is_symlink():
-                raise ProjectWorkspaceError("attachment cannot be a symlink")
+            if has_reparse_component(path):
+                raise ProjectWorkspaceError("attachment contains a redirected path")
             if path.exists():
                 path.unlink()
             data["attachments"] = [row for row in rows if row.get("filename") != safe_name]
@@ -441,12 +490,12 @@ class ProjectWorkspaceStore:
             'fs_write',
             'حذف مشروع نهائيًا مع كل مرفقاته ومخرجاته من جذر التخزين المُدار',
             origin='user')
-        with self._lock:
+        with self._lock, path_lock(self.projects_root):
             directory = self._project_dir(project_id)
             # Refuse unexpected symlinks inside the project tree rather than traversing them.
             for path in directory.rglob("*"):
-                if path.is_symlink():
-                    raise ProjectWorkspaceError("project contains a symlink; deletion refused")
+                if has_reparse_component(path):
+                    raise ProjectWorkspaceError("project contains a redirected path; deletion refused")
             shutil.rmtree(directory)
             return True
 

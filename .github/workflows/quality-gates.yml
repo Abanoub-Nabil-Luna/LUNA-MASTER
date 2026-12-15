@@ -54,10 +54,31 @@ jobs:
             tests/test_foundation_events_tasks.py \
             tests/test_foundation_security_infra.py \
             tests/test_outbound_guard.py \
+            tests/test_mcp_client.py \
+            tests/test_luna_oauth.py \
+            tests/test_app_credentials.py \
+            tests/test_veio_apps_center_contract.py \
+            tests/test_veio_connectors_approval.py \
+            tests/test_foundation_path_lock.py \
+            tests/test_path_safety.py \
+            tests/test_json_store.py \
+            tests/test_agent_task_lifecycle.py \
+            tests/test_veio_background_jobs.py \
+            tests/test_veio_session_event_store.py \
+            tests/test_session_event_store_journal.py \
+            tests/test_loky_foundation.py \
+            tests/test_veio_project_workspace.py \
+            tests/test_veio_artifact_workspace.py \
+            tests/test_veio_durable_host.py \
+            tests/test_workspace_agent_tools.py \
             tests/test_loky_archive_index.py \
             tests/test_group_thirteen.py \
             tests/test_archive_center.py \
             tests/test_proactive_wiring.py \
+            tests/test_veio_proactive_core.py \
+            tests/test_veio_poll_sources.py \
+            tests/test_veio_task_board.py \
+            tests/test_proactive_e2e.py \
             tests/test_builtin_skill_catalog.py \
             tests/test_smart_archive_page_contract.py \
             tests/test_document_reader_page_markers.py \
@@ -73,6 +94,8 @@ jobs:
             tests/test_personal_systems_ui_helpers.py \
             tests/test_personal_systems_center_contract.py \
             tests/test_model_router.py \
+            tests/test_model_router_astra.py \
+            tests/test_veio_glass_ui_models.py \
             --cov=modules --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=0
 

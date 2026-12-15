@@ -15,7 +15,11 @@ from typing import Any
 
 # أنماط التوكينات المعروفة مصدرها المركزي (foundation.secrets — المرحلة 2):
 # نفس الأسماء المتعاقد عليها، مع عتبات أدق (sk-/gsk_ ≥16).
-from modules.foundation.secrets import TOKEN_PATTERNS
+from modules.foundation.secrets import (
+    SECRET_ASSIGNMENT_PATTERN,
+    TOKEN_PATTERNS,
+    is_sensitive_log_key,
+)
 
 
 _MAX_NODES = 10_000
@@ -23,22 +27,10 @@ _MAX_DEPTH = 24
 _MAX_TEXT_CHARS = 128_000
 
 _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = TOKEN_PATTERNS
-_ASSIGNMENT = re.compile(
-    r"\b(api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|"
-    r"client[_-]?secret|password|passwd|secret|private[_-]?key)\b"
-    r"\s*[:=]\s*[\"']?([^\s\"']{16,})",
-    re.IGNORECASE,
-)
 _PLACEHOLDER = re.compile(
     r"^(?:YOUR_[A-Z0-9_]+|\$[A-Z_][A-Z0-9_]*|\[REDACTED[^]]*\]|DO_NOT_PERSIST)$",
     re.IGNORECASE,
 )
-_SENSITIVE_FIELD_NAME = re.compile(
-    r"^(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|"
-    r"token|client[_-]?secret|password|passwd|secret|private[_-]?key)$",
-    re.IGNORECASE,
-)
-
 
 def _strings(payload: Any):
     """Yield bounded (field path, string) pairs without serializing secrets."""
@@ -66,8 +58,23 @@ def _strings(payload: Any):
                 if index >= _MAX_NODES:
                     yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
                     return
-                safe_key = str(key).replace(".", "_")[:80]
+                try:
+                    raw_key = str(key)
+                except Exception:
+                    yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
+                    return
+                if len(raw_key) > _MAX_TEXT_CHARS:
+                    yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
+                    return
+                safe_key = raw_key.replace(".", "_")[:80]
                 stack.append((f"{path}.{safe_key}", item, depth + 1))
+                # Keys themselves can contain provider or platform credentials.
+                stack.append((f"{path}.__key__", raw_key, depth + 1))
+        elif isinstance(value, (bytes, bytearray)):
+            if len(value) > _MAX_TEXT_CHARS:
+                yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
+                return
+            yield path, bytes(value).decode("utf-8", errors="replace")
         elif isinstance(value, (list, tuple)):
             identity = id(value)
             if identity in visited:
@@ -78,6 +85,11 @@ def _strings(payload: Any):
                     yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
                     return
                 stack.append((f"{path}[{index}]", item, depth + 1))
+        elif value is not None and not isinstance(value, (bool, int, float)):
+            # Unsupported object types may hide credentials in attributes or custom
+            # serializers. Do not silently approve them for an outbound boundary.
+            yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
+            return
 
 
 def find_outbound_secrets(payload: Any) -> tuple[str, ...]:
@@ -92,17 +104,16 @@ def find_outbound_secrets(payload: Any) -> tuple[str, ...]:
             found.add("scan_limit_exceeded")
             break
         field_name = field_path.rsplit(".", 1)[-1].split("[", 1)[0]
-        if (
-            _SENSITIVE_FIELD_NAME.fullmatch(field_name)
-            and value.strip()
-            and not _PLACEHOLDER.fullmatch(value.strip())
-        ):
+        if is_sensitive_log_key(field_name) and value.strip() and not _PLACEHOLDER.fullmatch(value.strip()):
             found.add("credential_field")
         for label, pattern in _PATTERNS:
             if pattern.search(value):
                 found.add(label)
-        for match in _ASSIGNMENT.finditer(value):
-            assignment_value = match.group(2).strip().rstrip(",;")
+        for match in SECRET_ASSIGNMENT_PATTERN.finditer(value):
+            assignment_value = next(
+                (part for part in match.groups()[2:] if part is not None),
+                "",
+            ).strip()
             if assignment_value and not _PLACEHOLDER.fullmatch(assignment_value):
                 found.add("credential_assignment")
     return tuple(sorted(found))

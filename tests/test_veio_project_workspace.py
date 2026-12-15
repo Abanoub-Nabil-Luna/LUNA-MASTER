@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+import modules.core.features.veio_project_workspace as project_workspace_module
+
 from modules.core.features.veio_project_workspace import (
     ProjectWorkspaceError,
     ProjectWorkspaceStore,
@@ -207,3 +209,46 @@ def test_duplicate_project_id_is_rejected(tmp_path):
     store.create_project("First", project_id="same-id")
     with pytest.raises(ProjectWorkspaceError):
         store.create_project("Second", project_id="same-id")
+
+
+def test_reparse_workspace_root_is_rejected(tmp_path, monkeypatch):
+    root = tmp_path / "redirected-workspace"
+    monkeypatch.setattr(
+        project_workspace_module,
+        "has_reparse_component",
+        lambda candidate: Path(candidate) == root,
+    )
+    with pytest.raises(ProjectWorkspaceError, match="redirected"):
+        ProjectWorkspaceStore(root)
+
+
+def test_reparse_project_directory_is_rejected(tmp_path, monkeypatch):
+    store = make_store(tmp_path)
+    project = store.create_project("Redirected project")
+    project_dir = store.projects_root / project["id"]
+    monkeypatch.setattr(
+        project_workspace_module,
+        "has_reparse_component",
+        lambda candidate: Path(candidate) == project_dir,
+    )
+    with pytest.raises(ProjectWorkspaceError, match="redirected"):
+        store.get_project(project["id"])
+
+
+def test_project_metadata_read_is_bounded_after_stat_check(tmp_path, monkeypatch):
+    import io
+    import modules.core.features.veio_project_workspace as project_module
+
+    store = make_store(tmp_path)
+    project = store.create_project("Bounded metadata")
+    metadata = store.projects_root / project["id"] / "project.json"
+    original_open = Path.open
+
+    def oversized_open(path, mode="r", *args, **kwargs):
+        if Path(path) == metadata and mode == "rb":
+            return io.BytesIO(b" " * (project_module.MAX_METADATA_BYTES + 1))
+        return original_open(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", oversized_open)
+    with pytest.raises(ProjectWorkspaceError, match="size limit"):
+        store.get_project(project["id"])

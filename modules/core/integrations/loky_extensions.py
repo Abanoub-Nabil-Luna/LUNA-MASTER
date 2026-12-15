@@ -2581,6 +2581,8 @@ class ExtensionManager:
                 "oauth_session_saved": bool(oauth_status.get("session_saved")),
                 "oauth_client_id_env": str(item.get("oauth_client_id_env", "") or ""),
                 "oauth_client_secret_env": str(item.get("oauth_client_secret_env", "") or ""),
+                "oauth_scope": str(item.get("oauth_scope", "") or ""),
+                "oauth_auth_method": str(item.get("oauth_auth_method", "none") or "none"),
             })
         return rows
 

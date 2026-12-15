@@ -48,6 +48,16 @@ QUERY_SECRET_PATTERN = re.compile(
     rf'(?i)([?&](?:{_SENSITIVE_LOG_KEYS})=)[^&#\s\"\x27<>]+'
 )
 
+
+_SENSITIVE_LOG_KEY_PATTERN = re.compile(rf'(?i)^(?:{_SENSITIVE_LOG_KEYS})$')
+
+
+def is_sensitive_log_key(value: object) -> bool:
+    """Return whether a mapping key names a credential-bearing field."""
+    return isinstance(value, str) and bool(
+        _SENSITIVE_LOG_KEY_PATTERN.fullmatch(value.strip())
+    )
+
 # أشكال بنيوية (كتل مفاتيح خاصة، مخططات Basic/Bearer، بيانات مستخدم في URL).
 PRIVATE_KEY_BLOCK_PATTERN = re.compile(
     r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----',

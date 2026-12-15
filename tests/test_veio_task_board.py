@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
+import modules.core.features.veio_task_board as task_board_module
 from modules.foundation.events import EventBus, EventError
 from modules.core.veio_task_board import (MAX_DECISIONS, MAX_TASKS,
                                           TaskBoard, TaskBoardError, bucket_of)
@@ -182,3 +184,147 @@ def test_close_stops_mirroring():
     bus.publish('durable.task_updated', {'task_id': 'b', 'state': 'running'})
     snap = board.snapshot()
     assert {row['task_id'] for row in snap['tasks']} == {'a'}
+
+
+def test_task_board_refuses_reparse_store_path(tmp_path, monkeypatch):
+    store = tmp_path / "board.json"
+    original = task_board_module.has_reparse_component
+    monkeypatch.setattr(
+        task_board_module, "has_reparse_component",
+        lambda candidate: Path(candidate) == store or original(candidate),
+    )
+    with pytest.raises(TaskBoardError, match="redirected"):
+        TaskBoard(EventBus(), store_path=store)
+
+
+def test_task_board_refuses_oversized_snapshot_during_read(tmp_path, monkeypatch):
+    import io
+
+    store = tmp_path / "board.json"
+    store.write_text("{}", encoding="utf-8")
+    original = Path.open
+
+    def oversized_open(path, mode="r", *args, **kwargs):
+        if Path(path) == store and mode == "rb":
+            return io.BytesIO(b" " * (task_board_module.MAX_TASK_BOARD_FILE_BYTES + 1))
+        return original(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", oversized_open)
+    with pytest.raises(TaskBoardError, match="2 MiB"):
+        TaskBoard(EventBus(), store_path=store)
+
+
+def test_task_board_save_is_atomic_and_leaves_no_temporary_files(tmp_path):
+    store = tmp_path / "nested" / "board.json"
+    bus = EventBus()
+    board = TaskBoard(bus, store_path=store)
+    bus.publish("durable.task_updated", {"task_id": "safe", "state": "running"})
+    assert json.loads(store.read_text(encoding="utf-8"))["tasks"][0]["task_id"] == "safe"
+    assert list(store.parent.glob(".board.json.*.tmp")) == []
+
+
+def test_snapshot_returns_defensive_copies_of_nested_state():
+    bus = EventBus()
+    board = TaskBoard(bus)
+    bus.publish("durable.task_updated", {"task_id": "copy-safe", "state": "running"})
+    bus.publish("approval.requested", {"request_id": "copy-approval", "action": "original action"})
+    bus.publish("proactive.decision", {"event_key": "copy-decision", "decision": "notify"})
+    bus.publish("proactive.brief_ready", {"brief_id": "original-brief"})
+
+    snapshot = board.snapshot()
+    snapshot["tasks"][0]["history"][0]["state"] = "tampered"
+    snapshot["pending_approvals"][0]["action"] = "tampered"
+    snapshot["decisions"][0]["decision"] = "tampered"
+    snapshot["last_brief"]["brief_id"] = "tampered"
+
+    fresh = board.snapshot()
+    assert fresh["tasks"][0]["history"][0]["state"] == "running"
+    assert fresh["pending_approvals"][0]["action"] == "original action"
+    assert fresh["decisions"][0]["decision"] == "notify"
+    assert fresh["last_brief"]["brief_id"] == "original-brief"
+
+def test_persistence_merges_updates_from_two_stale_task_board_instances(tmp_path):
+    store = tmp_path / "shared-board.json"
+    bus_a, bus_b = EventBus(), EventBus()
+    board_a = TaskBoard(bus_a, store_path=store)
+    board_b = TaskBoard(bus_b, store_path=store)
+
+    # Both instances loaded the same empty snapshot before either update.
+    bus_a.publish('durable.task_updated', {'task_id': 'task-a', 'state': 'running'})
+    bus_b.publish('durable.task_updated', {'task_id': 'task-b', 'state': 'pending'})
+
+    saved = json.loads(store.read_text(encoding='utf-8'))
+    assert {row['task_id'] for row in saved['tasks']} == {'task-a', 'task-b'}
+    assert {row['task_id'] for row in board_b.snapshot()['tasks']} == {'task-a', 'task-b'}
+
+
+def test_stale_task_board_does_not_resurrect_resolved_approval(tmp_path):
+    store = tmp_path / "shared-approvals.json"
+    bus_a, bus_b = EventBus(), EventBus()
+    board_a = TaskBoard(bus_a, store_path=store)
+    board_b = TaskBoard(bus_b, store_path=store)
+
+    bus_a.publish('approval.requested', {
+        'request_id': 'approval-one', 'action': 'approve safe action'
+    })
+    assert board_b.snapshot()['pending_approvals'] == []
+
+    bus_b.publish('approval.resolved', {
+        'request_id': 'approval-one', 'decision': 'approved'
+    })
+    # An unrelated update and a delayed duplicate request from the stale
+    # instance must not rewrite its old pending approval over the tombstone.
+    bus_a.publish('durable.task_updated', {
+        'task_id': 'after-resolution', 'state': 'running'
+    })
+    bus_a.publish('approval.requested', {
+        'request_id': 'approval-one', 'action': 'stale replay'
+    })
+
+    restored = TaskBoard(EventBus(), store_path=store)
+    assert restored.snapshot()['pending_approvals'] == []
+    saved = json.loads(store.read_text(encoding='utf-8'))
+    assert 'approval-one' in saved['resolved_approvals']
+
+
+def test_task_board_persistence_failure_is_visible_to_event_bus(tmp_path, monkeypatch):
+    store = tmp_path / 'board.json'
+    bus = EventBus()
+    board = TaskBoard(bus, store_path=store)
+    original = task_board_module.has_reparse_component
+
+    def redirected_after_init(candidate):
+        if Path(candidate) == store:
+            return True
+        return original(candidate)
+
+    monkeypatch.setattr(task_board_module, 'has_reparse_component', redirected_after_init)
+    event = bus.publish('durable.task_updated', {'task_id': 'unsafe', 'state': 'running'})
+
+    assert event.payload['task_id'] == 'unsafe'
+    assert board.snapshot()['persistence_error'] == (
+        'task board storage path contains a redirected component'
+    )
+    assert bus.subscriber_errors
+    assert not store.exists()
+
+def test_failed_task_board_delta_is_retried_with_the_next_successful_save(tmp_path, monkeypatch):
+    store = tmp_path / 'retry-board.json'
+    bus = EventBus()
+    board = TaskBoard(bus, store_path=store)
+    original = task_board_module.has_reparse_component
+
+    monkeypatch.setattr(
+        task_board_module, 'has_reparse_component',
+        lambda candidate: Path(candidate) == store or original(candidate),
+    )
+    bus.publish('durable.task_updated', {'task_id': 'queued-delta', 'state': 'running'})
+    assert board.snapshot()['persistence_error']
+
+    monkeypatch.setattr(task_board_module, 'has_reparse_component', original)
+    bus.publish('durable.task_updated', {'task_id': 'new-delta', 'state': 'pending'})
+
+    saved = json.loads(store.read_text(encoding='utf-8'))
+    assert {row['task_id'] for row in saved['tasks']} == {'queued-delta', 'new-delta'}
+    assert board.snapshot()['persistence_error'] == ''
+

@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+import modules.core.features.veio_artifact_workspace as artifact_workspace_module
+
 from modules.core.features.veio_artifact_workspace import (
     ArtifactWorkspaceError,
     ArtifactWorkspaceStore,
@@ -172,3 +174,67 @@ def test_include_content_false_returns_metadata_only(tmp_path):
     result = store.get_artifact(artifact["id"], include_content=False)
     assert result["content"] is None
     assert result["current_version"] == 1
+
+
+def test_reparse_artifact_root_is_rejected(tmp_path, monkeypatch):
+    root = tmp_path / "redirected-artifacts"
+    monkeypatch.setattr(
+        artifact_workspace_module,
+        "has_reparse_component",
+        lambda candidate: Path(candidate) == root,
+    )
+    with pytest.raises(ArtifactWorkspaceError, match="redirected"):
+        ArtifactWorkspaceStore(root)
+
+
+def test_reparse_artifact_directory_is_rejected(tmp_path, monkeypatch):
+    store = make_store(tmp_path)
+    artifact = store.create_artifact("Protected", "text", "safe")
+    artifact_dir = store.artifacts_root / artifact["id"]
+    monkeypatch.setattr(
+        artifact_workspace_module,
+        "has_reparse_component",
+        lambda candidate: Path(candidate) == artifact_dir,
+    )
+    with pytest.raises(ArtifactWorkspaceError, match="redirected"):
+        store.get_artifact(artifact["id"])
+
+
+def test_artifact_manifest_read_is_bounded_after_stat_check(tmp_path, monkeypatch):
+    import io
+    import modules.core.features.veio_artifact_workspace as artifact_module
+
+    store = make_store(tmp_path)
+    artifact = store.create_artifact("Bounded manifest", "text", "content")
+    manifest = store.artifacts_root / artifact["id"] / "manifest.json"
+    original_open = Path.open
+
+    def oversized_open(path, mode="r", *args, **kwargs):
+        if Path(path) == manifest and mode == "rb":
+            return io.BytesIO(b" " * (artifact_module.MAX_MANIFEST_BYTES + 1))
+        return original_open(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", oversized_open)
+    with pytest.raises(ArtifactWorkspaceError, match="size limit"):
+        store.get_artifact(artifact["id"])
+
+
+def test_artifact_version_read_is_bounded_during_read(tmp_path, monkeypatch):
+    import io
+    import modules.core.features.veio_artifact_workspace as artifact_module
+
+    store = make_store(tmp_path)
+    artifact = store.create_artifact("Bounded version", "text", "content")
+    version_path = (
+        store.artifacts_root / artifact["id"] / "versions" / "v000001.txt"
+    )
+    original_open = Path.open
+
+    def oversized_open(path, mode="r", *args, **kwargs):
+        if Path(path) == version_path and mode == "rb":
+            return io.BytesIO(b"x" * (artifact_module.MAX_CONTENT_BYTES + 1))
+        return original_open(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", oversized_open)
+    with pytest.raises(ArtifactWorkspaceError, match="size limit"):
+        store.get_artifact(artifact["id"])
