@@ -11,10 +11,14 @@
 from __future__ import annotations
 
 import copy
+import json
+import math
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable
+
+from .secrets import scrub_text
 
 # --- مخططات الأحداث القياسية (اسم → الحقول الإلزامية) ------------------------
 EVENT_SCHEMAS: dict = {
@@ -61,6 +65,17 @@ _FIELD_TYPE_RULES: dict = {
 
 # سياسة صارمة: أي حقل غير معروف في الحمولة يُرفض — الأحداث وثائق لا حقيبة قمامة.
 _STRICT_UNKNOWN_FIELDS = True
+_MAX_SUBSCRIBER_ERRORS = 200
+_MAX_SUBSCRIBER_ERROR_CHARS = 1_000
+_MAX_EVENT_PAYLOAD_BYTES = 128 * 1024
+_MAX_EVENT_SOURCE_CHARS = 120
+
+
+def _safe_subscriber_error(value: object) -> str:
+    try:
+        return scrub_text(str(value), max_chars=_MAX_SUBSCRIBER_ERROR_CHARS)
+    except Exception:
+        return "[REDACTION_UNAVAILABLE]"
 
 
 class EventError(ValueError):
@@ -101,47 +116,108 @@ class EventBus:
         type_rules = _FIELD_TYPE_RULES.get(name)
         if type_rules:
             for field_name, expected in type_rules.items():
-                if field_name in payload and not isinstance(payload[field_name], expected):
-                    got = type(payload[field_name]).__name__
+                value = payload.get(field_name)
+                if field_name in payload and (
+                    isinstance(value, bool) or not isinstance(value, expected)
+                ):
+                    got = type(value).__name__
                     raise EventError(
                         f'{name}: field {field_name!r} must be a number, got {got}')
+        if name == "task.progress":
+            try:
+                progress = float(payload["progress"])
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise EventError("task.progress: progress must be finite and within [0, 1]") from exc
+            if not math.isfinite(progress) or not 0.0 <= progress <= 1.0:
+                raise EventError("task.progress: progress must be finite and within [0, 1]")
 
     # --- النشر --------------------------------------------------------------
     def publish(self, name: str, payload: dict | None = None, source: str = '') -> Event:
-        if name not in EVENT_SCHEMAS:
+        if not isinstance(name, str) or name not in EVENT_SCHEMAS:
             raise EventError(f'unknown event name: {name!r} — add it to EVENT_SCHEMAS first')
-        payload = dict(payload or {})
-        self._validate_payload(name, payload)
-        event = Event(name=name, payload=payload, source=source)
+        if payload is None:
+            payload = {}
+        if not isinstance(payload, dict):
+            raise EventError("event payload must be a dict")
+        if not isinstance(source, str):
+            raise EventError("event source must be a string")
+        try:
+            payload_copy = copy.deepcopy(payload)
+            encoded_payload = json.dumps(
+                payload_copy,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                default=str,
+            )
+            if len(encoded_payload.encode("utf-8")) > _MAX_EVENT_PAYLOAD_BYTES:
+                raise EventError("event payload exceeds the size limit")
+            # Scrub structured JSON so sensitive field names (api_key/token/password)
+            # are masked as well as bare credential strings before subscribers/history.
+            safe_payload_text = scrub_text(encoded_payload)
+            payload_copy = json.loads(safe_payload_text)
+            safe_source = scrub_text(source, max_chars=_MAX_EVENT_SOURCE_CHARS)
+        except EventError:
+            raise
+        except Exception as exc:
+            raise EventError("event payload could not be copied or sanitized safely") from exc
+        self._validate_payload(name, payload_copy)
+        event = Event(name=name, payload=payload_copy, source=safe_source)
         with self._lock:
-            # نسخة معزولة في التاريخ — تعديل مشترك للحمولة لا يفسد التتبع.
-            self._history.append(Event(name=event.name, payload=copy.deepcopy(event.payload),
-                                       source=event.source, timestamp=event.timestamp,
-                                       cancelled=event.cancelled))
-            del self._history[:-200]  # احتفاظ محدود
-            subscribers = [cb for pattern, cbs in self._subscribers.items()
-                           if pattern == name or pattern == '*' for cb in cbs]
-        # الاستدعاء خارج القفل — المشترك لا يحتجز الناشر
-        for cb in subscribers:
+            self._history.append(Event(
+                name=event.name,
+                payload=copy.deepcopy(event.payload),
+                source=event.source,
+                timestamp=event.timestamp,
+                cancelled=event.cancelled,
+            ))
+            del self._history[:-200]
+            subscribers = [
+                callback
+                for pattern, callbacks in self._subscribers.items()
+                if pattern == name or pattern == "*"
+                for callback in callbacks
+            ]
+
+        # Each subscriber gets its own payload copy. A buggy/hostile subscriber
+        # cannot modify data seen by other subscribers or the publisher.
+        for callback in subscribers:
+            delivered = Event(
+                name=event.name,
+                payload=copy.deepcopy(event.payload),
+                source=event.source,
+                timestamp=event.timestamp,
+                cancelled=event.cancelled,
+            )
             try:
-                cb(event)
+                callback(delivered)
             except Exception as exc:
-                # عزل المشتركين: فشل أحدهم لا يمنع البقية ولا يسقط الناشر — لكنه مراقَب.
+                callback_name = _safe_subscriber_error(
+                    getattr(callback, "__name__", type(callback).__name__)
+                )
+                safe_error = _safe_subscriber_error(exc)
                 with self._lock:
-                    self.subscriber_errors.append(
-                        (event.name, getattr(cb, '__name__', repr(cb)), repr(exc)))
+                    self.subscriber_errors.append((event.name, callback_name, safe_error))
+                    del self.subscriber_errors[:-_MAX_SUBSCRIBER_ERRORS]
                 if self._on_subscriber_error is not None:
                     try:
-                        self._on_subscriber_error(event.name, event, exc)
+                        self._on_subscriber_error(event.name, delivered, exc)
                     except Exception:
                         pass
-        return event
+        return Event(
+            name=event.name,
+            payload=copy.deepcopy(event.payload),
+            source=event.source,
+            timestamp=event.timestamp,
+            cancelled=event.cancelled,
+        )
 
     # --- الاشتراك ------------------------------------------------------------
     def subscribe(self, name: str, callback: Callable[[Event], None]) -> Callable[[], None]:
         """يرجع دالة إلغاء اشتراك — لا حاجة لحفظ مقابض داخلية."""
         if name != '*' and name not in EVENT_SCHEMAS:
             raise EventError(f'cannot subscribe to unknown event: {name!r}')
+        if not callable(callback):
+            raise EventError("event subscriber must be callable")
         with self._lock:
             self._subscribers.setdefault(name, []).append(callback)
 
@@ -155,7 +231,7 @@ class EventBus:
 
     def history(self) -> tuple:
         with self._lock:
-            return tuple(self._history)
+            return tuple(copy.deepcopy(self._history))
 
     def clear_history(self) -> None:
         with self._lock:
