@@ -187,7 +187,6 @@ def test_package_import_uses_namespaced_luna_oauth_for_dpapi(monkeypatch):
     import types
     import sys
 
-    monkeypatch.setattr(os, "name", "nt")
     fake_oauth = types.ModuleType("integrations.luna_oauth")
     calls = []
     fake_oauth._dpapi_encrypt = lambda payload: calls.append(("encrypt", payload)) or b"protected"
@@ -201,6 +200,7 @@ def test_package_import_uses_namespaced_luna_oauth_for_dpapi(monkeypatch):
         sys.path[:] = [core_path] + [item for item in sys.path if item != core_path]
         module = importlib.import_module("integrations.app_credentials")
         store = module.AppCredentialStore(ROOT / "unused", env={})
+        monkeypatch.setattr(os, "name", "nt")
         assert store._protect(b"secret") == b"protected"
         assert store._unprotect(b"ciphertext") == b"plain"
         assert calls == [("encrypt", b"secret"), ("decrypt", b"ciphertext")]
