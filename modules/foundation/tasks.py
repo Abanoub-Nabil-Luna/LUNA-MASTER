@@ -16,6 +16,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from .events import Event
 from .secrets import scrub_text
 
 CREATED = 'CREATED'
