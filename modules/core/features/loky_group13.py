@@ -54,12 +54,16 @@ class GroupThirteenServices:
         self.data = {}
         self._load_defaults()
         self._save()
-        self._archive = ArchiveIndex()
+        self._archive = ArchiveIndex(self.data_dir / 'archive_index.sqlite3')
         self._rights = SourceRightsManager()
         self._ledger = EvidenceLedger()
         self._autonomy = GradualAutonomy()
         self._reasoner = ExperienceReasoner()
         self._benchmark = CapabilityBenchmark()
+
+    def close(self) -> None:
+        """Release the SQLite archive connection when the service is shut down."""
+        self._archive.close()
 
     # ---------------------------------------------------------------- gates
     def _load_defaults(self) -> None:
