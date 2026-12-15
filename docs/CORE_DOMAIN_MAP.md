@@ -111,7 +111,7 @@
 - `loky_notification_center` — مستورد من خارج core: 2
 - `loky_notify` — مستورد من خارج core: 4
 - `loky_release_manager` — مستورد من خارج core: 2
-- `loky_system_registry` — مستورد من خارج core: 5
+- `loky_system_registry` — مستورد من خارج core: 6
 - `loky_v5_capabilities` — مستورد من خارج core: 3
 - `luna_capability_runtime` — مستورد من خارج core: 7
 - `luna_system_diagnostics` — مستورد من خارج core: 3
@@ -124,7 +124,7 @@
 - `loky_auto_documentation` — مستورد من خارج core: 1
 - `loky_briefing` — مستورد من خارج core: 2
 - `loky_capability_benchmark` — مستورد من خارج core: 3
-- `loky_decision_simulator` — مستورد من خارج core: 2
+- `loky_decision_simulator` — مستورد من خارج core: 1
 - `loky_deep_research` — مستورد من خارج core: 4
 - `loky_document_diff` — مستورد من خارج core: 2
 - `loky_document_tools` — مستورد من خارج core: 2

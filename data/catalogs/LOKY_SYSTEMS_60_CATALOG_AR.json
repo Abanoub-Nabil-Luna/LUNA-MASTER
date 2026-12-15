@@ -219,7 +219,7 @@
       "name_ar": "الإدارة المالية",
       "category": "توسعة سابقة",
       "description": "تنظيم الميزانيات والمصروفات والتقارير المالية.",
-      "implementation_state": "deprecated",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -340,7 +340,7 @@
       "name_ar": "نظام إدارة الحياة",
       "category": "أنظمة جديدة",
       "description": "تنظيم الأهداف والروتين والمهام الشخصية.",
-      "implementation_state": "deprecated",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -483,7 +483,7 @@
       "name_ar": "المدرب الشخصي",
       "category": "أنظمة جديدة",
       "description": "متابعة الأهداف والتدريب على المهارات.",
-      "implementation_state": "deprecated",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },

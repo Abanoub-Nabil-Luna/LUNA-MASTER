@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-15T12:21:20.904890+00:00",
+  "generated_at_utc": "2026-12-15T12:56:11.530954+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -709,17 +709,21 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
+          "modules/core/features/loky_finance_vault.py",
           "modules/core/features/loky_group2.py",
           "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
+          "LOKY-020",
           "مدير المشاريع المستقل",
           "مدير المشاريع المستقل"
         ],
         "test_files": [
+          "tests/test_finance_vault.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "test_matched_needle": [
+          "LOKY-020",
           "LOKY-020"
         ],
         "capability_label": null
@@ -1134,16 +1138,20 @@
       "evidence": {
         "code_files": [
           "modules/core/features/loky_group3.py",
+          "modules/core/features/loky_life_os.py",
           "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "تحسين أداء الكمبيوتر",
+          "LOKY-031",
           "تحسين أداء الكمبيوتر"
         ],
         "test_files": [
+          "tests/test_life_os.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "test_matched_needle": [
+          "LOKY-031",
           "LOKY-031"
         ],
         "capability_label": null
@@ -1439,9 +1447,13 @@
           "استمرارية المهام واستعادتها بعد التعطل"
         ],
         "test_files": [
+          "tests/test_batch7_systems.py",
+          "tests/test_decision_simulator.py",
           "tests/test_loky_evidence_groups_1_5.py"
         ],
         "test_matched_needle": [
+          "LOKY-039",
+          "LOKY-039",
           "LOKY-039"
         ],
         "capability_label": null
@@ -1610,18 +1622,22 @@
           "main.py",
           "modules/core/features/loky_group12.py",
           "modules/core/features/loky_group5.py",
+          "modules/core/features/loky_personal_coach.py",
           "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
           "التنبؤ بالمشكلات والمخاطر",
           "LOKY-044",
           "التنبؤ بالمشكلات والمخاطر",
+          "LOKY-044",
           "التنبؤ بالمشكلات والمخاطر"
         ],
         "test_files": [
-          "tests/test_loky_evidence_groups_1_5.py"
+          "tests/test_loky_evidence_groups_1_5.py",
+          "tests/test_personal_coach.py"
         ],
         "test_matched_needle": [
+          "LOKY-044",
           "LOKY-044"
         ],
         "capability_label": null
@@ -6292,13 +6308,11 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/features/loky_extra_hub.py",
           "modules/core/features/loky_group2.py",
           "modules/core/features/loky_unified.py",
           "modules/ui/feature_centers.py"
         ],
         "code_matched_needle": [
-          "decision_simulation",
           "decision_simulation",
           "decision_simulation",
           "decision_simulation",

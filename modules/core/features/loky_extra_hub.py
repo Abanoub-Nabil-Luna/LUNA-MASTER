@@ -24,7 +24,6 @@ from typing import Any
 from loky_confidence_meter import ConfidenceMeter, Evidence
 from loky_correction_learning import CorrectionLearner
 from loky_decision_journal import DecisionJournal
-from loky_decision_simulator import DecisionSimulator, DecisionSimulatorError
 from loky_dialogue_context import DialogueSituation, SituationalDialogueManager
 from loky_experiment_branches import ExperimentBranchManager
 from loky_file_relations import FileRelationsMemory
@@ -85,7 +84,6 @@ class ExtraHubServices:
         self._confidence = ConfidenceMeter()
         self._corrections = CorrectionLearner()
         self._journal = DecisionJournal()
-        self._simulator = DecisionSimulator()
         self._dialogue = SituationalDialogueManager()
         self._branches = ExperimentBranchManager()
         self._files = FileRelationsMemory()
@@ -252,28 +250,14 @@ class ExtraHubServices:
         return self._journal.stats()
 
     # ------------------------------------------- 3-ب محاكي القرارات (039+023)
-    def add_decision_scenario(self, name: str, outcomes: list[dict[str, Any]],
-                              cost: float = 0.0, notes: str = '') -> dict[str, Any]:
-        """تفويض مباشر لمحاكي القرارات الواحد — بلا محاكاة ثانية في الـHub."""
+    # لا يوجد مسار ثانٍ للمحاكي داخل الـHub: النظام الواحد (39) يُخدَم عبر
+    # features.loky_decision_simulator.ScenarioLab — المهارة المرتبطة في
+    # main.py وأدوات decision_simulator_* في agent_tools. صف الميزة 13 هنا
+    # للعرض فقط، وبأي استدعاء محلي مكرر سينكسر التوحيد الموثق.
+    def decision_simulator_path(self) -> str:
+        """المسار الوحيد الموثق لمحاكي القرارات (النظام 39)."""
         self._require('decision_simulator')
-        try:
-            return self._simulator.add_scenario(name, outcomes, cost=cost, notes=notes)
-        except DecisionSimulatorError as exc:
-            raise ValueError(str(exc)) from None
-
-    def run_decision_simulation(self) -> dict[str, Any]:
-        self._require('decision_simulator')
-        try:
-            return self._simulator.simulate()
-        except DecisionSimulatorError as exc:
-            raise ValueError(str(exc)) from None
-
-    def clear_decision_scenarios(self) -> dict[str, Any]:
-        self._require('decision_simulator')
-        names = self._simulator.list_scenarios()
-        for name in names:
-            self._simulator.remove_scenario(name)
-        return {'status': 'ok', 'cleared': len(names)}
+        return 'features.loky_decision_simulator.ScenarioLab'
 
     # ------------------------------------------------- 4 dialogue context
     def dialogue_plan(self, mode: str = 'focused', interruptible: bool = True,

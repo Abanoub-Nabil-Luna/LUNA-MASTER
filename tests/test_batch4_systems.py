@@ -16,7 +16,8 @@ sys.path.insert(0, str(REPO / "modules" / "core"))
 
 from loky_deep_research import DeepResearchEngine  # noqa: E402
 from loky_extra_hub import ExtraHubServices  # noqa: E402
-from loky_decision_simulator import DecisionSimulator, DecisionSimulatorError  # noqa: E402
+import loky_decision_simulator  # noqa: E402
+from features.loky_decision_simulator import SimulatorError as _ScenarioSimulatorError  # noqa: E402
 from loky_computer_agent import LocalVision, analyze_image_bytes  # noqa: E402
 
 
@@ -106,43 +107,10 @@ def _scenario(name, values, cost=0.0, notes=""):
             "cost": cost, "notes": notes}
 
 
-def test_simulator_ranks_by_expected_value_and_reports_risk():
-    sim = DecisionSimulator()
-    sim.add_scenario(**_scenario("آمن", [90, 110]))
-    sim.add_scenario(**_scenario("مخاطرة", [0, 300], cost=0.0))
-    res = sim.simulate()
-    assert res["ranking"][0] == "مخاطرة"  # EV 150 > 100
-    by_name = {s["name"]: s for s in res["scenarios"]}
-    assert by_name["آمن"]["std_dev"] < by_name["مخاطرة"]["std_dev"]
-    assert by_name["مخاطرة"]["best_case"]["value"] == 300
-    assert by_name["مخاطرة"]["worst_case"]["value"] == 0
-    assert "التقديرات" in res["recommendation_note"]
-
-
-def test_simulator_risk_of_loss_and_risk_flags():
-    sim = DecisionSimulator()
-    sim.add_scenario(**_scenario("هش", [-50, 250], cost=0.0, notes="استثمار أسهم"))
-    sim.add_scenario(**_scenario("ثابت", [95, 105], cost=0.0))
-    res = sim.simulate()
-    by_name = {s["name"]: s for s in res["scenarios"]}
-    assert by_name["هش"]["risk_of_loss"] == pytest.approx(0.5)
-    assert by_name["ثابت"]["risk_of_loss"] == 0.0
-    assert any("مالي" in flag for flag in by_name["هش"]["risk_flags"])
-
-
-def test_simulator_validation_is_strict_and_honest():
-    sim = DecisionSimulator()
-    with pytest.raises(DecisionSimulatorError):
-        sim.add_scenario("بدون نتائج", [])
-    with pytest.raises(DecisionSimulatorError):
-        sim.add_scenario("احتمالات خاطئة", [{"value": 1, "probability": 0.4},
-                                            {"value": 2, "probability": 0.4}])
-    with pytest.raises(DecisionSimulatorError):
-        sim.add_scenario("احتمال خارج النطاق", [{"value": 1, "probability": 1.5},
-                                                {"value": 2, "probability": -0.5}])
-    sim.add_scenario("واحد", [{"value": 1, "probability": 1.0}])
-    with pytest.raises(DecisionSimulatorError):
-        sim.simulate()
+def test_flat_simulator_import_is_the_single_scenario_lab_module():
+    import features.loky_decision_simulator as impl
+    assert loky_decision_simulator is impl
+    assert _ScenarioSimulatorError is impl.SimulatorError
 
 
 # ------------------------------------------------------ تحليل صور محلي بلا مفتاح

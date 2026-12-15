@@ -149,19 +149,16 @@ def test_data_analysis_tool_specs_include_new_statistics(tmp_path, monkeypatch):
         specs['analyze_local_distribution']['fn']({'path': str(csv_path)})
 
 
-# ---------------------------------- محاكي القرارات عبر الـHub (decision_simulator)
-def test_hub_decision_simulator_end_to_end(tmp_path):
+# --------------------- محاكي القرارات (39): مسار واحد موحّد بلا تكرار في الـHub
+def test_hub_decision_simulator_single_unified_path(tmp_path):
     hub = ExtraHubServices(tmp_path)
     assert any(row['key'] == 'decision_simulator' for row in hub.rows())
-    hub.add_decision_scenario('آمن', [{'value': 100, 'probability': 1.0}])
-    hub.add_decision_scenario('مخاطرة', [{'value': 0, 'probability': 0.5},
-                                         {'value': 260, 'probability': 0.5}])
-    res = hub.run_decision_simulation()
-    assert res['ranking'][0] == 'مخاطرة'
-    assert res['recommended'] == 'مخاطرة'
-    assert 'التقديرات' in res['recommendation_note']
-    with pytest.raises(ValueError):
-        hub.add_decision_scenario('سيء', [{'value': 1, 'probability': 0.5}])
-    assert hub.clear_decision_scenarios() == {'status': 'ok', 'cleared': 2}
-    with pytest.raises(ValueError):
-        hub.run_decision_simulation()
+    assert hub.decision_simulator_path() == 'features.loky_decision_simulator.ScenarioLab'
+    for legacy in ('add_decision_scenario', 'run_decision_simulation', 'clear_decision_scenarios'):
+        assert not hasattr(hub, legacy), f'مسار مكرر للنظام 39: {legacy}'
+    from features.loky_decision_simulator import FEATURE_ID, ScenarioLab
+    assert FEATURE_ID == 'LOKY-039'
+    lab = ScenarioLab(tmp_path / 'lab')
+    decision = lab.create_decision('قرار', {'كلفة': 1.0, 'فائدة': 1.0})
+    lab.add_scenario(decision['id'], 'أ', scores={'كلفة': 5, 'فائدة': 7})
+    assert lab.list_decisions()[0]['id'] == decision['id']

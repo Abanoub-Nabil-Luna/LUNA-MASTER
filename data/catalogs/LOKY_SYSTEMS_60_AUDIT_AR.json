@@ -680,19 +680,15 @@
     {
       "id": "finance_management",
       "number": 20,
-      "implementation_state": "deprecated",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/core/luna_data_analysis.py",
-          "modules/core/luna_forecasting.py",
-          "modules/core/luna_capability_runtime.py"
+          "modules/core/features/loky_finance_vault.py"
         ],
         "test_files": [
-          "tests/test_luna_data_analysis.py",
-          "tests/test_prediction_accuracy.py",
-          "tests/test_capability_runtime.py"
+          "tests/test_finance_vault.py"
         ]
       },
       "next_step_ar": "النطاق مدمج في علوم البيانات (#16) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
@@ -1027,18 +1023,15 @@
     {
       "id": "life_os",
       "number": 31,
-      "implementation_state": "deprecated",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/core/features/veio_project_workspace.py",
-          "modules/core/veio_task_board.py",
-          "modules/core/features/veio_task_board.py"
+          "modules/core/features/loky_life_os.py"
         ],
         "test_files": [
-          "tests/test_veio_project_activation.py",
-          "tests/test_veio_task_board.py"
+          "tests/test_life_os.py"
         ]
       },
       "next_step_ar": "النطاق مدمج في الوحدات الموجودة المشار إليها — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
@@ -1343,19 +1336,15 @@
     {
       "id": "personal_coach",
       "number": 44,
-      "implementation_state": "deprecated",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/learning/self_improvement.py",
-          "modules/learning/autonomous_learning.py",
-          "modules/learning/proactive_engine.py",
-          "modules/core/loky_persona.py"
+          "modules/core/features/loky_personal_coach.py"
         ],
         "test_files": [
-          "tests/test_self_improvement_guards.py",
-          "tests/test_persona_eval.py"
+          "tests/test_personal_coach.py"
         ]
       },
       "next_step_ar": "النطاق مدمج في التطور والتخصيص (#10) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",

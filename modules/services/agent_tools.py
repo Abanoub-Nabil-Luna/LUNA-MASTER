@@ -35,7 +35,9 @@ REQUIRED = ('AGENT_JOBS', 'ARTIFACTS', 'AgentJobError', 'BASE_DIR', 'CAPABILITIE
             'SKILL_REGISTRY', 'STUDY_SUITE', 'Tool', 'VOICE_SERVICES', 'WEB',
             '_luna_gate', '_search_user_files', 'active_session',
             'central_permission_description', 'ev_avatar',
-            'math_tool_spec', 'proactive', 'save_memory')
+            'math_tool_spec', 'proactive', 'save_memory',
+            'LIFE_OS', 'PERSONAL_COACH', 'SCENARIO_LAB', 'FINANCE_VAULT',
+            'IDEA_LAB', 'TIME_LEDGER', 'TIME_DAY_PLAN', 'TIME_SUGGEST')
 _bound: dict = {}
 
 # أسماء الموديل المربوطة (تُقرأ داخل أجسام الدوال وقت التنفيذ فقط)
@@ -64,6 +66,14 @@ ev_avatar = None
 math_tool_spec = None
 proactive = None
 save_memory = None
+LIFE_OS = None
+PERSONAL_COACH = None
+SCENARIO_LAB = None
+FINANCE_VAULT = None
+IDEA_LAB = None
+TIME_LEDGER = None
+TIME_DAY_PLAN = None
+TIME_SUGGEST = None
 
 # Lazy per-session browser registry; progress storage remains shared course metadata.
 _LUNA_BROWSER_SESSIONS = None
@@ -273,6 +283,175 @@ def _build_agent_tools(privacy_local):
     """أدوات الوكيل. في وضع الخصوصية لا توجد أدوات تتصل بالإنترنت."""
     tools = [math_tool_spec(),
              Tool('now', 'Current local date and time.', {}, lambda a: datetime.now().strftime('%A %Y-%m-%d %H:%M'))]
+
+    def _json(value):
+        return json.dumps(value, ensure_ascii=False, indent=2, default=str)
+
+    def _domain_call(label, function, *args, **kwargs):
+        try:
+            return _json({"ok": True, "result": function(*args, **kwargs)})
+        except Exception as exc:
+            return _json({"ok": False, "error": type(exc).__name__, "message": str(exc)[:500], "domain": label})
+
+    # Personal local tools are omitted when any required store failed initialization.
+    if all(service is not None for service in (LIFE_OS, PERSONAL_COACH, SCENARIO_LAB, FINANCE_VAULT)):
+        tools.extend([
+            Tool('life_os_day_brief', 'Read today\'s Life OS goals, routines, and permitted daily-memory context. No changes are made.',
+                 {}, lambda a: LIFE_OS.day_brief(), risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('life_os_list_goals', 'List active Life OS goals; include_done=true also returns completed goals.',
+                 {'include_done': 'optional boolean'}, lambda a: _json(LIFE_OS.list_goals(include_done=bool(a.get('include_done', False)))),
+                 risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('life_os_add_goal', 'Add a local personal goal. This writes to the private Life OS data store.',
+                 {'title': 'goal title', 'target_date': 'optional YYYY-MM-DD', 'priority': 'low, normal, or high'},
+                 lambda a: _domain_call('life_os', LIFE_OS.add_goal, str(a.get('title', '')),
+                                        target_date=a.get('target_date'), priority=str(a.get('priority', 'normal'))),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('life_os_complete_goal', 'Mark one known Life OS goal as completed.',
+                 {'goal_id': 'exact goal id from life_os_list_goals'},
+                 lambda a: _domain_call('life_os', LIFE_OS.complete_goal, str(a.get('goal_id', ''))),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('life_os_add_routine', 'Add a local recurring routine to Life OS.',
+                 {'title': 'routine title'},
+                 lambda a: _domain_call('life_os', LIFE_OS.add_routine, str(a.get('title', ''))),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('life_os_check_routine', 'Record completion of one known routine for today or a past YYYY-MM-DD date. Future dates are refused.',
+                 {'routine_id': 'exact routine id', 'day': 'optional YYYY-MM-DD, defaults to today'},
+                 lambda a: _domain_call('life_os', LIFE_OS.check_routine, str(a.get('routine_id', '')), day=a.get('day')),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('personal_coach_list_skills', 'List the user\'s saved practice skills.',
+                 {}, lambda a: _json(PERSONAL_COACH.list_skills()), risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('personal_coach_add_skill', 'Add a personal learning/practice skill with a weekly session target from 1 to 7.',
+                 {'name': 'skill name', 'weekly_target': 'optional integer 1-7, defaults to 3'},
+                 lambda a: _domain_call('personal_coach', PERSONAL_COACH.add_skill,
+                                        str(a.get('name', '')), weekly_target=a.get('weekly_target', 3)),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('personal_coach_log_practice', 'Record a real completed practice session for a known skill. Do not invent duration or notes.',
+                 {'skill_id': 'exact skill id', 'minutes': 'completed minutes, integer 1-600', 'note': 'optional user-provided note'},
+                 lambda a: _domain_call('personal_coach', PERSONAL_COACH.log_practice,
+                                        str(a.get('skill_id', '')), a.get('minutes'), note=str(a.get('note', ''))),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('personal_coach_attach_routine', 'Attach a saved skill to the shared Life OS routines list without creating duplicates.',
+                 {'skill_id': 'exact skill id'},
+                 lambda a: _domain_call('personal_coach', PERSONAL_COACH.attach_routine, str(a.get('skill_id', ''))),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('personal_coach_weekly_report', 'Read the local personal-coach weekly practice report.',
+                 {}, lambda a: PERSONAL_COACH.report_text(), risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('decision_simulator_list', 'List saved decision comparisons without changing them.',
+                 {}, lambda a: _json(SCENARIO_LAB.list_decisions()), risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('decision_simulator_create', 'Create a decision comparison. criteria is a JSON object of user-chosen criterion weights.',
+                 {'title': 'decision title', 'criteria': 'object: criterion name -> positive weight'},
+                 lambda a: _domain_call('decision_simulator', SCENARIO_LAB.create_decision,
+                                        str(a.get('title', '')), a.get('criteria')),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('decision_simulator_add_scenario', 'Add one alternative and a user-provided 0-10 score for every criterion.',
+                 {'decision_id': 'exact saved decision id', 'name': 'alternative name',
+                  'scores': 'object: criterion name -> score 0-10', 'notes': 'optional note'},
+                 lambda a: _domain_call('decision_simulator', SCENARIO_LAB.add_scenario,
+                                        str(a.get('decision_id', '')), str(a.get('name', '')),
+                                        scores=a.get('scores'), notes=str(a.get('notes', ''))),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('decision_simulator_evaluate', 'Compare saved scenarios using the owner\'s weights and scores. Risk assessment availability is reported separately.',
+                 {'decision_id': 'exact saved decision id'},
+                 lambda a: _domain_call('decision_simulator', SCENARIO_LAB.evaluate, str(a.get('decision_id', ''))),
+                 risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('finance_vault_grant_consent', 'Unlock the local encrypted finance vault for this application session only. Requires Windows DPAPI; no plaintext fallback.',
+                 {}, lambda a: _domain_call('finance_vault', FINANCE_VAULT.grant_consent),
+                 risk='write', always_confirm=True, permission='privacy_read'),
+            Tool('finance_vault_revoke_consent', 'Lock the finance vault now and clear its in-memory financial values.',
+                 {}, lambda a: _domain_call('finance_vault', FINANCE_VAULT.revoke_consent),
+                 risk='write', always_confirm=True, permission='privacy_read'),
+            Tool('finance_vault_add_transaction', 'Add an income or expense to the encrypted local finance vault. Session consent must already be active.',
+                 {'amount': 'positive amount', 'kind': 'income or expense', 'category': 'category', 'note': 'optional note'},
+                 lambda a: _domain_call('finance_vault', FINANCE_VAULT.add_transaction,
+                                        a.get('amount'), kind=str(a.get('kind', '')),
+                                        category=str(a.get('category', '')), note=str(a.get('note', ''))),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('finance_vault_set_budget', 'Set a positive monthly spending limit for one category in the encrypted vault.',
+                 {'category': 'category', 'monthly_limit': 'positive amount'},
+                 lambda a: _domain_call('finance_vault', FINANCE_VAULT.set_budget,
+                                        str(a.get('category', '')), a.get('monthly_limit')),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('finance_vault_monthly_report', 'Read one month from the encrypted finance vault. Session consent must already be active.',
+                 {'month': 'YYYY-MM'}, lambda a: _domain_call('finance_vault', FINANCE_VAULT.report_text, str(a.get('month', ''))),
+                 risk='read', always_confirm=True, permission='privacy_read'),
+        ])
+    # Creative ideation and time planning build on the existing local modules.
+    if IDEA_LAB is not None:
+        tools.extend([
+            Tool('idea_lab_generate', 'Generate a bounded set of local idea prompts using six explicit creativity strategies. This does not claim that a model was called.',
+                 {'topic': 'topic or problem, up to 200 characters',
+                  'strategies': 'optional list of strategy names: inversion, combination, scaling, transfer, elimination, perspective',
+                  'per_strategy': 'optional integer 1-10, defaults to 2'},
+                 lambda a: _domain_call('idea_lab', IDEA_LAB.generate, str(a.get('topic', '')),
+                                        strategies=a.get('strategies'), per_strategy=a.get('per_strategy', 2)),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('idea_lab_list', 'List saved idea records, optionally filtered by topic, strategy, or status.',
+                 {'topic': 'optional exact topic', 'strategy': 'optional strategy key', 'status': 'raw, selected, or rejected'},
+                 lambda a: _json(IDEA_LAB.list_ideas(topic=a.get('topic'), strategy=a.get('strategy'), status=a.get('status'))),
+                 risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('idea_lab_record', 'Save one user-approved idea into the local idea notebook.',
+                 {'topic': 'topic', 'strategy': 'strategy key', 'text': 'idea text'},
+                 lambda a: _domain_call('idea_lab', IDEA_LAB.record, str(a.get('topic', '')),
+                                        str(a.get('strategy', '')), str(a.get('text', ''))),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('idea_lab_decide', 'Mark one saved idea raw, selected, or rejected.',
+                 {'idea_id': 'exact numeric idea id', 'decision': 'raw, selected, or rejected'},
+                 lambda a: _domain_call('idea_lab', IDEA_LAB.decide, a.get('idea_id'), str(a.get('decision', ''))),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('idea_lab_stats', 'Read counts of saved ideas and their strategy/source distribution.',
+                 {}, lambda a: _json(IDEA_LAB.stats()), risk='read', always_confirm=True, permission='privacy_read'),
+        ])
+
+    if TIME_LEDGER is not None and TIME_DAY_PLAN is not None and TIME_SUGGEST is not None:
+        def _time_today_tasks():
+            rows = []
+            try:
+                source_tasks = LOK.load_tasks()
+            except Exception:
+                source_tasks = []
+            for item in source_tasks if isinstance(source_tasks, list) else []:
+                if not isinstance(item, dict):
+                    continue
+                rows.append({
+                    "content": str(item.get("title") or item.get("content") or "").strip(),
+                    "due": item.get("due") or item.get("due_at") or item.get("deadline"),
+                    "done": bool(item.get("done", False)),
+                })
+            return rows
+
+        def _time_plan(args):
+            return _json(TIME_DAY_PLAN(
+                datetime.now().astimezone(),
+                _time_today_tasks(),
+                focus_minutes=args.get("focus_minutes", 50),
+                max_blocks=args.get("max_blocks", 4),
+            ))
+
+        def _time_suggestion(args):
+            report = TIME_LEDGER.weekly_report(now=datetime.now().astimezone())
+            return _json(TIME_SUGGEST(
+                now=datetime.now().astimezone(),
+                weekly_minutes=report["total_minutes"],
+            ))
+
+        tools.extend([
+            Tool('time_plan_today', 'Build a transparent focus-block plan from VEIO\'s existing unfinished task list. Does not mark tasks done or change their due dates.',
+                 {'focus_minutes': 'optional integer 20-120, defaults to 50',
+                  'max_blocks': 'optional integer 1-8, defaults to 4'},
+                 _time_plan, risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('time_log_focus', 'Record a real completed focus session in the local time ledger. Never invent elapsed time.',
+                 {'minutes': 'completed whole minutes 1-1440', 'label': 'optional session label'},
+                 lambda a: _domain_call('time_ledger', TIME_LEDGER.add_session,
+                                        a.get('minutes'), str(a.get('label', 'تركيز')),
+                                        when=datetime.now().astimezone()),
+                 risk='write', always_confirm=True, permission='fs_write'),
+            Tool('time_weekly_report', 'Read the local focus-session totals for the last seven days.',
+                 {}, lambda a: TIME_LEDGER.report_text(now=datetime.now().astimezone()),
+                 risk='read', always_confirm=True, permission='privacy_read'),
+            Tool('time_focus_suggestion', 'Suggest a focus-block length from the recorded weekly focus minutes; no sessions are invented.',
+                 {}, _time_suggestion, risk='read', always_confirm=True, permission='privacy_read'),
+        ])
+
     # Project/Artifact workspaces are persisted locally and exposed only through
     # operation-bound FS/Privacy approvals. Missing stores disable these tools.
     tools.extend(build_workspace_tools(

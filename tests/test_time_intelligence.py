@@ -55,9 +55,10 @@ def test_day_plan_orders_overdue_today_unscheduled_upcoming():
     ]
     plan = day_plan(NOW, tasks)
     assert [block["content"] for block in plan["focus_blocks"]] == [
-        "مهمة متأخرة", "مهمة النهاردة", "بلا موعد", "الأسبوع القادم",
+        "مهمة متأخرة", "مهمة النهاردة", "بلا موعد",
     ]
-    assert plan["unplanned"] == []
+    assert [item["content"] for item in plan["unplanned"]] == ["الأسبوع القادم"]
+    assert plan["unplanned"][0]["reason"] == "future_due_date"
     assert plan["focus_blocks"][0]["bucket"] == "overdue"
     assert "(متأخر عن موعده)" in plan["text"]
 
@@ -90,9 +91,11 @@ def test_ledger_add_session_validates_and_persists(tmp_path):
     reloaded = TimeLedger(path)
     assert reloaded.weekly_report(now=NOW)["sessions"] == 2
 
-    for bad in (0, -5, 2000, "نص"):
+    for bad in (0, -5, 2000, "نص", True, 25.5):
         with pytest.raises(ValueError):
             ledger.add_session(bad, "جلسة", when=NOW)
+    with pytest.raises(ValueError, match="المستقبل"):
+        ledger.add_session(25, "جلسة مستقبلية", when=NOW + timedelta(days=1))
 
 
 def test_ledger_weekly_report_is_windowed_and_honest(tmp_path):
@@ -113,13 +116,14 @@ def test_ledger_weekly_report_is_windowed_and_honest(tmp_path):
     assert "90 دقيقة" in ledger.report_text(now=NOW)
 
 
-def test_ledger_corrupt_file_starts_clean(tmp_path):
+def test_ledger_corrupt_file_fails_closed_without_overwriting(tmp_path):
     path = tmp_path / "time.json"
-    path.write_text("بيانات تالفة", encoding="utf-8")
+    original = "بيانات تالفة"
+    path.write_text(original, encoding="utf-8")
     ledger = TimeLedger(path)
-    assert ledger.weekly_report(now=NOW)["sessions"] == 0
-    ledger.add_session(20, "بداية", when=NOW)
-    assert TimeLedger(path).weekly_report(now=NOW)["total_minutes"] == 20
+    with pytest.raises(ValueError, match="تالف"):
+        ledger.weekly_report(now=NOW)
+    assert path.read_text(encoding="utf-8") == original
 
 
 def test_streak_lines_come_only_from_injected_summary():
@@ -151,3 +155,61 @@ def test_suggest_combines_ledger_report_and_streak(tmp_path):
     suggestion = suggest(now=NOW, weekly_minutes=report["total_minutes"], streak_summary={"current": 3, "studied_today": False})
     assert suggestion["minutes"] == 25  # 75 دقيقة < 100
     assert "3 يوم" in suggestion["text"] and "لتحمي" in suggestion["text"]
+
+
+def test_ledger_rejects_fractional_boolean_and_future_session_values(tmp_path):
+    ledger = TimeLedger(tmp_path / "time.json")
+    for bad in (1.5, True, "25"):
+        with pytest.raises(ValueError):
+            ledger.add_session(bad, "جلسة", when=NOW)
+    with pytest.raises(ValueError):
+        ledger.add_session(25, "جلسة", when=NOW + timedelta(days=1))
+
+
+def test_weekly_report_excludes_future_sessions_from_persisted_store(tmp_path):
+    import json
+    path = tmp_path / "time.json"
+    path.write_text(json.dumps({
+        "sessions": [
+            {"when": NOW.isoformat(), "minutes": 25, "label": "حالي"},
+            {"when": (NOW + timedelta(days=1)).isoformat(), "minutes": 90, "label": "مستقبل"},
+        ]
+    }), encoding="utf-8")
+    report = TimeLedger(path).weekly_report(now=NOW)
+    assert report["sessions"] == 1
+    assert report["total_minutes"] == 25
+
+
+def test_ledger_corrupt_store_is_not_silently_overwritten(tmp_path):
+    path = tmp_path / "time.json"
+    path.write_text("broken JSON", encoding="utf-8")
+    ledger = TimeLedger(path)
+    with pytest.raises(ValueError):
+        ledger.add_session(25, "جلسة", when=NOW)
+    assert path.read_text(encoding="utf-8") == "broken JSON"
+
+
+def test_day_plan_rejects_bool_and_fractional_configuration():
+    with pytest.raises(ValueError):
+        day_plan(NOW, [], focus_minutes=True)
+    with pytest.raises(ValueError):
+        day_plan(NOW, [], max_blocks=2.5)
+
+
+def test_suggest_rejects_non_finite_or_negative_minutes():
+    for bad in (-1, float("nan"), float("inf"), True, "60"):
+        with pytest.raises(ValueError):
+            suggest(weekly_minutes=bad)
+
+
+def test_ledger_limit_refuses_new_record_without_dropping_old_sessions(tmp_path, monkeypatch):
+    import features.loky_time_intelligence as time_module
+    path = tmp_path / "time.json"
+    ledger = TimeLedger(path)
+    ledger.add_session(25, "جلسة قديمة", when=NOW - timedelta(days=1))
+    monkeypatch.setattr(time_module, "_MAX_SESSIONS", 1)
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="لا تُحذف"):
+        ledger.add_session(30, "جلسة جديدة", when=NOW)
+    assert path.read_bytes() == before
+    assert TimeLedger(path).weekly_report(now=NOW)["sessions"] == 1
