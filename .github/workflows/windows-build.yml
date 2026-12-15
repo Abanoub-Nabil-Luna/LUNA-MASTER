@@ -159,6 +159,7 @@ jobs:
           tests/test_luna_avatar_rocketbox_asset.py
           tests/test_luna_vrm_renderer.py
           tests/test_outbound_guard.py
+          tests/test_builtin_skill_catalog.py
           tests/test_agent_skills.py
           tests/test_luna_oauth.py
           tests/test_integrations.py
