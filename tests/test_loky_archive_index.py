@@ -241,6 +241,86 @@ def test_archive_content_search_persists_and_cascades_with_archive_record(tmp_pa
 
 
 
+
+def test_archive_content_uses_fts5_or_safe_literal_fallback_and_rebuilds(tmp_path):
+    database = tmp_path / "archive-search.sqlite3"
+    source = _write(tmp_path, "searchable.txt", b"archive source bytes")
+    first = lai.ArchiveIndex(database)
+    first.index_file(source)
+    first.index_content(source, "The quick brown fox studies local archives.")
+    rows = first.list_items(query="quick brown")
+    assert [row["name"] for row in rows] == ["searchable.txt"]
+
+    if first._fts5_available:
+        match = first._connection.execute(
+            "SELECT path FROM archive_content_fts WHERE archive_content_fts MATCH ?",
+            ('"quick brown"',),
+        ).fetchall()
+        assert [row["path"] for row in match] == [str(source.resolve())]
+    first.close()
+
+    reopened = lai.ArchiveIndex(database)
+    assert [row["name"] for row in reopened.list_items(query="local archives")] == ["searchable.txt"]
+    # Exercise the fallback explicitly, even on a build where FTS5 is available.
+    reopened._fts5_available = False
+    assert [row["name"] for row in reopened.list_items(query="quick brown")] == ["searchable.txt"]
+    assert reopened.remove(source) is True
+    if reopened._fts5_available:
+        assert reopened._connection.execute(
+            "SELECT COUNT(*) FROM archive_content_fts"
+        ).fetchone()[0] == 0
+    assert source.read_bytes() == b"archive source bytes"
+    reopened.close()
+
+
+def test_archive_content_indexed_by_user_is_migrated_only_for_matching_file_revision(tmp_path):
+    legacy_db = tmp_path / "legacy" / "archive.sqlite3"
+    canonical_db = tmp_path / "canonical" / "archive.sqlite3"
+    source = _write(tmp_path, "migrate-content.txt", b"same file revision")
+
+    legacy = lai.ArchiveIndex(legacy_db, retention_days=9)
+    legacy.index_file(source, tags=["old", "content"])
+    legacy.index_content(source, "document text that user opted to save")
+    legacy.close()
+
+    canonical = lai.ArchiveIndex(canonical_db)
+    result = canonical.merge_from_database(legacy_db)
+    assert result["status"] == "merged"
+    assert result["content_imported"] == 1
+    assert canonical.get_indexed_content(source) == "document text that user opted to save"
+    assert canonical.retention_days == 9
+    assert [row["name"] for row in canonical.list_items(query="opted to save")] == ["migrate-content.txt"]
+    assert legacy_db.is_file()
+
+    event_count = len(canonical.events(limit=1000))
+    again = canonical.merge_from_database(legacy_db)
+    assert again["status"] == "already_imported"
+    assert len(canonical.events(limit=1000)) == event_count
+    canonical.close()
+
+
+def test_legacy_content_is_not_migrated_when_destination_has_a_newer_file_revision(tmp_path):
+    legacy_db = tmp_path / "legacy.sqlite3"
+    canonical_db = tmp_path / "canonical.sqlite3"
+    source = _write(tmp_path, "changed-before-migration.txt", b"old bytes")
+
+    legacy = lai.ArchiveIndex(legacy_db)
+    legacy.index_file(source)
+    legacy.index_content(source, "text extracted from the old file revision")
+    legacy.close()
+
+    source.write_bytes(b"new bytes after the archive was created")
+    canonical = lai.ArchiveIndex(canonical_db)
+    canonical.index_file(source)
+    result = canonical.merge_from_database(legacy_db)
+
+    assert result["status"] == "merged"
+    assert result["content_imported"] == 0
+    assert canonical.get_indexed_content(source) is None
+    assert canonical.get_item(source)["sha256"] == lai.hash_file(source)
+    canonical.close()
+
+
 def test_source_refresh_invalidates_stale_extracted_content(tmp_path):
     source = _write(tmp_path, "changed.txt", b"version one")
     index = lai.ArchiveIndex()
