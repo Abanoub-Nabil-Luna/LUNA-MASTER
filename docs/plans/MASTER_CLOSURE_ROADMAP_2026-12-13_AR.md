@@ -224,8 +224,8 @@
 | Windows validation/build | `49666793837` | failure؛ `steps=null` | لا يمكن إثبات نجاح أو فشل pytest من السجل |
 | Windows x64 package | ضمن Run السابق | skipped | لم يُبنَ المثبّت في هذا التشغيل |
 | PR #368: UI keyboard focus | Runs `49666950325`, `49666950209`, `49666950300` | jobs failure؛ `steps=null`; الحزمة skipped | لا يوجد دليل أن اختبار التركيز نُفذ أو فشل |
-| PR #370: Proactive Core / TaskBoard CI | — | التعديل يضيف الاختبارات إلى Workflow؛ لا نتيجة تنفيذ موثقة في هذه اللقطة | لا يثبت نجاح الاختبارات |
-| PR #371: Apps Center single MCP grant | — | Draft؛ لم تُتحقق نتائج تشغيل بعد | ينتظر CI قابلًا للفحص |
+| PR #370: Proactive Core / TaskBoard CI | Runs `49667597791`, `49667597919`, `49667597964` | كل الوظائف failure مع `steps=null`؛ Windows package skipped | لا يوجد دليل أن الاختبارات المضافة نُفذت |
+| PR #371: Apps Center single MCP grant | Runs `49668352485`, `49668352520`, `49668352549` | كل الوظائف failure مع `steps=null`؛ Windows package skipped | لا يوجد دليل على تنفيذ اختبارات الإصلاح |
 
 **النتيجة:** CI غير صالح للحكم على الكود في هذه اللقطة؛ Jobs توقفت قبل عرض Steps. لا تُسجّل الاختبارات ناجحة أو فاشلة برمجيًا دون سجلات تنفيذ فعلية. يلزم استعادة Runner ذي مخرجات قابلة للفحص، ثم تشغيل Lint/Architecture/Secrets/pytest وبناء Windows على commit واحد.
 
