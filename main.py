@@ -1936,21 +1936,26 @@ try:
     def _on_memory_chip_toggled(checked: bool) -> None:
         if _memory_panel is None or COMPOSER_CHIP_STATE is None:
             return
-        try:
-            update_memory_panel(
-                _memory_panel,
-                COMPOSER_CHIP_STATE.build_memory_payload([], enabled=bool(checked)))
-        except Exception:
-            pass
         if checked:
+            try:
+                _memory_body = getattr(_memory_panel, 'memory_body', None)
+                if _memory_body is not None:
+                    _memory_body.setText(
+                        'الذاكرة مفعّلة لهذه الرسالة. ستظهر التفاصيل بعد الإرسال إذا كانت موافقة الذاكرة التلقائية مفعّلة.')
+            except Exception:
+                pass
             _memory_panel.show()
         else:
+            update_memory_panel(
+                _memory_panel,
+                COMPOSER_CHIP_STATE.build_memory_payload([], enabled=False))
             _memory_panel.hide()
 
     def _on_team_chip_toggled(checked: bool) -> None:
         if _team_panel is None:
             return
         if checked:
+            _team_panel.show()
             try:
                 _latest = (TEAM_RUNTIME.list_teams(limit=1) or [None])[0] if TEAM_RUNTIME is not None else None
                 if _latest:
@@ -1959,7 +1964,6 @@ try:
                     update_team_panel(_team_panel, {})
             except Exception:
                 update_team_panel(_team_panel, {})
-            _team_panel.show()
         else:
             _team_panel.hide()
 
@@ -1983,16 +1987,16 @@ def _refresh_team_runtime_panel(team_id: str) -> None:
     if _team_panel is None or TEAM_RUNTIME is None or not str(team_id or '').strip():
         return
     try:
+        if not _team_panel.isVisible():
+            return
         _status = TEAM_RUNTIME.status(str(team_id))
         update_team_panel(_team_panel, _status)
         if MULTI_PROVIDER_TEAM is not None:
             update_team_providers(_team_panel, MULTI_PROVIDER_TEAM.availability())
-        if _team_panel.isVisible() and _status.get('status') in {'draft', 'running', 'awaiting_review'}:
-            QTimer.singleShot(
-                900,
-                lambda _id=str(team_id): _refresh_team_runtime_panel(_id)
-                if _team_panel is not None and _team_panel.isVisible() else None,
-            )
+        # Poll only while the board reports active execution/review. A stale draft
+        # or completed team must not leave a repeating timer behind.
+        if _status.get('status') in {'running', 'awaiting_review'}:
+            QTimer.singleShot(900, lambda _id=str(team_id): _refresh_team_runtime_panel(_id))
     except Exception:
         # فشل تحديث العرض لا يوقف تشغيل الفريق أو المحادثة.
         pass
@@ -6095,17 +6099,32 @@ def send_message():
                                        or COMPOSER_CHIP_STATE.for_message().get('memory', True))
             except Exception:
                 pass
-            if PARTIAL_FEATURES.state.get('memory_auto_consent', False):
-                memory_context = HUB.context_for(message, limit=3)
-                if MEMORY_PLUS is not None and _chip_memory_on:
-                    _plus_context = MEMORY_PLUS.context_block(message, limit=3)
-                    if _plus_context:
-                        memory_context = (memory_context + '\n' + _plus_context).strip() if memory_context else _plus_context
+            _memory_auto_consent = bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False))
+            if _memory_auto_consent:
+                if _chip_memory_on:
+                    # Both the legacy HUB context and Memory+ must obey the same one-message toggle.
+                    memory_context = HUB.context_for(message, limit=3)
+                    if MEMORY_PLUS is not None:
+                        _plus_context = MEMORY_PLUS.context_block(message, limit=3)
+                        if _plus_context:
+                            memory_context = (memory_context + '\n' + _plus_context).strip() if memory_context else _plus_context
                 if MEMORY_PLUS is not None:
-                    # تعطيل رقاقة Memory يمنع الاسترجاع لهذه الرسالة فقط — لا حذف ولا إيقاف تعلّم.
+                    # تعطيل الرقاقة يمنع الاسترجاع فقط؛ يظل التعلم مسموحًا وفق موافقة الذاكرة العامة.
                     MEMORY_PLUS.observe(message, source='chat')
             if memory_context:
                 full_message += '\n\n' + memory_context
+            if _memory_panel is not None and COMPOSER_CHIP_STATE is not None:
+                if not _memory_auto_consent:
+                    _memory_body = getattr(_memory_panel, 'memory_body', None)
+                    if _memory_body is not None:
+                        _memory_body.setText('لم تُسترجع الذاكرة: موافقة الذاكرة التلقائية غير مفعّلة.')
+                else:
+                    _memory_rows = ([{'text': memory_context, 'source_session': 'الذاكرة العامة'}]
+                                    if _chip_memory_on and memory_context else [])
+                    update_memory_panel(
+                        _memory_panel,
+                        COMPOSER_CHIP_STATE.build_memory_payload(
+                            _memory_rows, enabled=bool(_chip_memory_on)))
         except Exception as memory_error:
             LOK.audit('foundation_memory_search_error', {'error': str(memory_error)[:250]})
     if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
