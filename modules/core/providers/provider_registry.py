@@ -64,7 +64,7 @@ _PROVIDER_DEFINITIONS = {
     ),
     "anthropic": ProviderDefinition(
         "anthropic", "🟣 Anthropic", "anthropic-messages",
-        "claude-3-5-haiku-latest", "https://api.anthropic.com/v1",
+        "claude-opus-5-5", "https://api.anthropic.com/v1",
         "ANTHROPIC_API_KEY", "LOKY_ANTHROPIC_MODEL", "LOKY_ANTHROPIC_BASE_URL",
     ),
     "ollama": ProviderDefinition(
