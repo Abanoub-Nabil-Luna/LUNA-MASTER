@@ -359,6 +359,32 @@ class TestPcRemoteFailClosedMatrix:
         result = remote.run('status')
         assert result['ok'] is True
 
+    def test_remote_pc_state_changes_require_central_app_control(self, tmp_path):
+        remote = self._remote(tmp_path)
+        for action in ('lock', 'volume_up', 'mute', 'play_pause', 'next', 'prev'):
+            result = remote.run(action)
+            assert result['ok'] is False, action
+            assert 'DENIED by central permissions' in result['message'], action
+        assert remote.api.calls == []
+
+    def test_remote_pc_state_changes_work_with_central_app_control(self, tmp_path):
+        remote = self._remote(tmp_path)
+        gate = self._gate()
+        gate.permissions.approvals.grant('app_control', 'owner approved remote controls', scope='session')
+        for action in ('lock', 'volume_up', 'mute', 'play_pause', 'next', 'prev'):
+            result = remote.run(action)
+            assert result['ok'] is True, action
+        assert ('lock',) in remote.api.calls
+        assert ('key', 'volume_up', 5) in remote.api.calls
+        assert ('key', 'mute', 1) in remote.api.calls
+        assert ('key', 'play_pause', 1) in remote.api.calls
+
+    def test_cancel_power_remains_available_without_central_approval(self, tmp_path):
+        remote = self._remote(tmp_path)
+        result = remote.run('cancel_power')
+        assert result['ok'] is True
+        assert ('cancel',) in remote.api.calls
+
 
 # ---------------------------------------------------------------------------
 # Qt event bridge lifecycle
