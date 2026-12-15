@@ -295,8 +295,18 @@ class ArchiveIndex:
                     row for row in rows
                     if int(row["content_protection_version"] or 0) not in (0, 1)
                 ]
+                corrupt_protected_rows = [
+                    row for row in rows
+                    if int(row["content_protection_version"] or 0) == 1
+                    and (
+                        not str(row["content_text"]).startswith(_CONTENT_PROTECTED_PREFIX)
+                        or not str(row["content_search"]).startswith(_CONTENT_PROTECTED_PREFIX)
+                    )
+                ]
                 if unknown_rows:
                     raise RuntimeError("Archive content uses an unsupported protection version.")
+                if corrupt_protected_rows:
+                    raise RuntimeError("Protected archive content has an invalid envelope.")
                 if not legacy_rows and pending is None:
                     return
 
@@ -311,14 +321,10 @@ class ArchiveIndex:
                     for row in legacy_rows:
                         text_value = str(row["content_text"])
                         search_value = str(row["content_search"])
-                        protected_text = (
-                            text_value if text_value.startswith(_CONTENT_PROTECTED_PREFIX)
-                            else self._encode_content(text_value)
-                        )
-                        protected_search = (
-                            search_value if search_value.startswith(_CONTENT_PROTECTED_PREFIX)
-                            else self._encode_content(search_value)
-                        )
+                        # Version 0 is legacy plaintext even if the document's
+                        # literal text happens to begin with our envelope prefix.
+                        protected_text = self._encode_content(text_value)
+                        protected_search = self._encode_content(search_value)
                         self._connection.execute(
                             """
                             UPDATE archive_content
