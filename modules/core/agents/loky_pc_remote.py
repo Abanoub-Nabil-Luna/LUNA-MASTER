@@ -470,6 +470,13 @@ class PcRemote:
                 return {"ok": False, "needs_confirm": True, "token": self._issue(action, arg), "ttl": CONFIRM_TTL, "message": f"تأكيد: أنزّل الملف «{p.name}» ({max(1, size // 1024)} كيلو) على الموبايل؟"}
             self._central('privacy_read', f'get_file: {p.name}')
             raw = api.read_file(str(p))
+            # Re-check the bytes returned by the adapter, not only the earlier
+            # stat() result: the file may grow between the size check and read,
+            # and injected/custom adapters must obey the same transfer limit.
+            if not isinstance(raw, (bytes, bytearray)):
+                return {"ok": False, "message": "تعذر قراءة الملف بصيغة آمنة."}
+            if len(raw) > MAX_FILE:
+                return {"ok": False, "message": f"حجم الملف تغيّر وأصبح أكبر من حد التنزيل ({MAX_FILE // 1048576} ميجا)."}
             return {"ok": True, "message": f"نزّلت «{p.name}».", "file": base64.b64encode(raw).decode("ascii"), "filename": p.name,
                     "mime": mimetypes.guess_type(p.name)[0] or "application/octet-stream"}
         if action == "put_file":

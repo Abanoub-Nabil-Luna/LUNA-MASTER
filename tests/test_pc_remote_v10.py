@@ -3,7 +3,7 @@ import base64
 
 import pytest
 
-from loky_pc_remote import PcRemote, KEY_COMBOS
+from loky_pc_remote import PcRemote, KEY_COMBOS, MAX_FILE
 
 
 class Api:
@@ -117,6 +117,32 @@ def test_get_file_confirm_then_download(env):
     done = pc.run("get_file", f, confirm_token=first["token"])
     assert done["ok"] and base64.b64decode(done["file"]) == b"hello" and done["filename"] == "a.txt"
     assert pc.run("get_file", f, confirm_token=first["token"]).get("needs_confirm")  # التوكن مرة واحدة
+
+def test_get_file_rechecks_adapter_payload_size_after_stat(env):
+    pc, api, home, *_ = env
+    source = home / "Docs" / "a.txt"
+    first = pc.run("get_file", str(source))
+    assert first["needs_confirm"] is True
+
+    # Simulate a file that grew after the earlier stat() size check, or an
+    # adapter that violates the read limit. No oversized bytes may be returned.
+    api.read_file = lambda _path: b"x" * (MAX_FILE + 1)
+    result = pc.run("get_file", str(source), confirm_token=first["token"])
+
+    assert result["ok"] is False
+    assert "أكبر من حد التنزيل" in result["message"]
+    assert "file" not in result
+
+
+def test_get_file_rejects_non_binary_adapter_payload(env):
+    pc, api, home, *_ = env
+    source = home / "Docs" / "a.txt"
+    first = pc.run("get_file", str(source))
+    api.read_file = lambda _path: "not bytes"
+    result = pc.run("get_file", str(source), confirm_token=first["token"])
+
+    assert result["ok"] is False
+    assert "file" not in result
 
 
 def test_search_files_skips_blocked(env):
