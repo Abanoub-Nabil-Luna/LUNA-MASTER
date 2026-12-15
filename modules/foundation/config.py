@@ -164,6 +164,10 @@ def load_validated_config(path: str | Path, schema: dict) -> tuple[dict, list[st
                 errors.append("file error: config path changed during read")
                 return empty, errors
         parsed = json.loads(raw)
+        if not isinstance(parsed, dict):
+            empty, errors = validate_config(schema, {})
+            errors.append("file error: JSON root must be an object")
+            return empty, errors
     except (OSError, UnicodeError, ValueError, TypeError) as exc:
         empty, errors = validate_config(schema, {})
         errors.append(f"file error: {type(exc).__name__}")
