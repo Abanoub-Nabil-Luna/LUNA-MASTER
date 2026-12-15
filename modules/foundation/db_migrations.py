@@ -75,13 +75,17 @@ def _ensure_version_table(conn: sqlite3.Connection) -> None:
         " applied_at TEXT NOT NULL DEFAULT (datetime('now'))"
         ")"
     )
-    columns = {
-        row[1] for row in conn.execute("PRAGMA table_info(schema_version)").fetchall()
-    }
-    if not {"version", "applied_at"} <= columns:
+    column_rows = conn.execute("PRAGMA table_info(schema_version)").fetchall()
+    column_types = {row[1]: str(row[2]).upper() for row in column_rows}
+    if (
+        column_types.get("version") != "INTEGER"
+        or column_types.get("applied_at") != "TEXT"
+    ):
         raise MigrationError("schema_version table has an incompatible schema")
 
     rows = conn.execute("SELECT version FROM schema_version").fetchall()
+    if len(rows) > _MAX_MIGRATIONS + 1:
+        raise MigrationError("schema_version history exceeds the supported limit")
     versions = []
     for row in rows:
         value = row[0]
