@@ -109,6 +109,23 @@ def test_smart_archive_persists_across_service_restarts(tmp_path):
     finally:
         reopened_service.close()
 
+
+def test_archive_extracted_text_is_searchable_through_group_service(tmp_path):
+    service = make_service(tmp_path)
+    source = tmp_path / "documents" / "biology.txt"
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text("lesson source", encoding="utf-8")
+    service.archive_file(source, tags=["biology"])
+    result = service.index_archive_content(
+        source, "الخلية تحتوي على نواة وميتوكندريا"
+    )
+    assert result["status"] == "ok"
+    matches = service.list_archived(query="ميتوكندريا")
+    assert len(matches) == 1
+    assert matches[0]["content_indexed"] is True
+    service.close()
+
+
 def test_archive_search_tag_update_and_record_removal_keep_source_file(tmp_path):
     service = make_service(tmp_path)
     source = tmp_path / 'documents' / 'budget-report.txt'
