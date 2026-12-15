@@ -144,7 +144,12 @@ def test_store_serializes_updates_across_instances_and_threads(tmp_path):
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(write_one, range(24)))
 
-    restored = _store(tmp_path)
+    restored = AppCredentialStore(
+        root,
+        env={},
+        protector=lambda value: b"TEST-PROTECTED:" + value[::-1],
+        unprotector=lambda value: value[len(b"TEST-PROTECTED:"):][::-1],
+    )
     values = {}
     restored.load_into(values)
     assert len(values) == 24
