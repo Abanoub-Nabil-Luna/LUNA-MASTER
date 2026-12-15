@@ -528,6 +528,7 @@ EXTRA_HUB = ExtraHubServices(BASE_DIR)
 GROUP_ELEVEN = GroupElevenServices(BASE_DIR)
 GROUP_TWELVE = GroupTwelveServices(BASE_DIR)
 GROUP_THIRTEEN = GroupThirteenServices(BASE_DIR)
+atexit.register(GROUP_THIRTEEN.close)
 # خط الأساس 226 عنصرًا محفوظ؛ سجل المتطلبات الموسّع يضم 160 عنصر كتالوج + 78 قدرة ضمن الأنظمة الـ11.
 ARCHITECTURE = UnifiedArchitecture.from_project(BASE_DIR, FEATURES)
 HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWLEDGE, safety=LOK,
@@ -3013,8 +3014,18 @@ def open_group_thirteen_center(embedded=False):
         b=QPushButton(label); b.clicked.connect(lambda checked=False,o=out,f=fn: run(o,f)); return b
     lay,out=page(47,'الأرشيف الذكي','smart_archive')
     out.hide()
-    from smart_archive_page import build_smart_archive_panel
-    lay.addWidget(build_smart_archive_panel(dialog, GROUP_THIRTEEN))
+    archive_info = QLabel(
+        'الأرشيف المحلي الموحد: قاعدة واحدة مشتركة مع صفحة الملفات. '
+        'يُحفظ اسم الملف ومساره وحجمه وبصمة SHA-256 والوسوم فقط؛ '
+        'لا يُرفع الملف ولا يُنقل ولا يُحذف عند إزالة سجل الأرشيف.'
+    )
+    archive_info.setWordWrap(True)
+    lay.addWidget(archive_info)
+    archive_open_button = QPushButton('فتح مركز الأرشيف الذكي')
+    archive_open_button.clicked.connect(
+        lambda checked=False, parent=dialog: open_archive_center(parent=parent)
+    )
+    lay.addWidget(archive_open_button)
     lay,out=page(57,'إدارة الحقوق والمصادر','source_rights'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.register_source('ويكي-مرجع','ويكي المرجع',url='https://example.test',license='MIT',allowed_uses=['quote','embed']),GROUP_THIRTEEN.register_source('خاص-1','ملاحظات شخصية',allowed_uses=['quote']),GROUP_THIRTEEN.check_source_use('ويكي-مرجع','quote'),GROUP_THIRTEEN.check_source_use('خاص-1','embed'),GROUP_THIRTEEN.source_rights_audit())[-1],'سجّل مصدرًا مرخّصًا وآخر خاصًا ثم اختبر الاستخدام المسموح وراجع تقرير الحقوق'))
     lay,out=page(76,'إثبات إنجاز المهام بالأدلة','task_evidence'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.register_proof_task('مهمة-عرض','عرض توضيحي للإثبات',['تحضير','تنفيذ']),GROUP_THIRTEEN.attach_proof_evidence('مهمة-عرض','تحضير','تم تجهيز الملفات','محتوى الدليل الأول'),GROUP_THIRTEEN.attach_proof_evidence('مهمة-عرض','تنفيذ','تم التنفيذ والتحقق','محتوى الدليل الثاني'),GROUP_THIRTEEN.declare_task_complete('مهمة-عرض'),GROUP_THIRTEEN.proof_report('مهمة-عرض'))[-1],'سجّل مهمة بمعايير إنجاز وأرفق أدلة ببصمة SHA-256 ثم أعلن الإنجاز وشاهد التقرير'))
     lay,out=page(92,'الاستقلالية التدريجية','gradual_autonomy'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.authorize_action('read'),GROUP_THIRTEEN.record_action_result('read',True),GROUP_THIRTEEN.record_action_result('read',True),GROUP_THIRTEEN.record_action_result('read',True),GROUP_THIRTEEN.autonomy_state())[-1],'اجرأ فعلًا منخفض الخطورة وسجّل نتائجه الناجحة وشاهد كيف ترتفع درجة الاستقلالية تدريجيًا'))
@@ -6853,27 +6864,9 @@ files_actions.addWidget(files_archive_button); files_actions.addWidget(files_arc
 files_card_layout.addLayout(files_actions)
 files_feedback = QLabel(''); files_feedback.setObjectName('workspaceCardHint'); files_card_layout.addWidget(files_feedback)
 
-_ARCHIVE_INDEX = None
-
-def _close_archive_index():
-    global _ARCHIVE_INDEX
-    if _ARCHIVE_INDEX is not None:
-        try:
-            _ARCHIVE_INDEX.close()
-        except Exception:
-            pass
-        _ARCHIVE_INDEX = None
-
-
 def _get_archive_index():
-    """Open the local archive ledger lazily; it stores metadata only, never file bytes."""
-    global _ARCHIVE_INDEX
-    if _ARCHIVE_INDEX is None:
-        from loky_archive_index import ArchiveIndex
-        database = BASE_DIR / 'lok_data' / 'archive' / 'archive.sqlite3'
-        _ARCHIVE_INDEX = ArchiveIndex(database)
-        app.aboutToQuit.connect(_close_archive_index)
-    return _ARCHIVE_INDEX
+    """Return Group 13's single persistent archive index for every VEIO entry point."""
+    return GROUP_THIRTEEN.archive_index
 
 
 def archive_selected_file():
@@ -6899,12 +6892,21 @@ def archive_selected_file():
         files_feedback.setText('تعذرت الأرشفة: ' + type(error).__name__)
 
 
-def open_archive_center():
+def open_archive_center(parent=None):
+    parent = parent or window
     try:
+        migration_error = getattr(GROUP_THIRTEEN, 'archive_migration_error', '')
+        if migration_error:
+            QMessageBox.warning(
+                parent,
+                'ترحيل الأرشيف القديم',
+                'تعذر دمج قاعدة أرشيف قديمة بالكامل (' + str(migration_error) + '). '
+                'تم الاحتفاظ بقواعد البيانات الأصلية دون حذفها. راجع سجل التشغيل قبل المتابعة.',
+            )
         from modules.ui.archive_center import show_archive_center
-        show_archive_center(_get_archive_index(), parent=window)
+        show_archive_center(_get_archive_index(), parent=parent)
     except Exception as error:
-        QMessageBox.warning(window, 'الأرشيف الذكي', 'تعذر فتح الأرشيف: ' + type(error).__name__)
+        QMessageBox.warning(parent, 'الأرشيف الذكي', 'تعذر فتح الأرشيف: ' + type(error).__name__)
 
 def refresh_files_page():
     files_list.clear()
