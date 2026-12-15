@@ -380,3 +380,97 @@ def test_extensions_center_exposes_python_plugins_only_through_eryx_and_central_
     assert "def _confirm_plugin_execution(request, parent=None):" in main
     assert "'plugin_execute'" in main
     assert "_EXECUTION_GATE.require('plugin_execute', description, origin='user')" in main
+
+
+def test_marketplace_vetting_fails_closed(tmp_path):
+    from loky_plugin_runtime import vet_marketplace_catalog, vet_marketplace_entry
+
+    good = {
+        "id": "com.example.echo", "version": "1.0.0",
+        "origin_url": "https://marketplace.example/plugins/echo",
+        "source_sha256": "a" * 64, "capabilities": [],
+    }
+    assert vet_marketplace_entry(good)["verdict"] == "eligible_for_preview"
+
+    bad_cases = [
+        None,
+        {},
+        {**good, "id": "bad id!"},
+        {**good, "version": "not-semver"},
+        {**good, "origin_url": "http://insecure.example/x"},
+        {**good, "origin_url": "file:///etc/passwd"},
+        {**good, "source_sha256": "short"},
+        {**good, "source_sha256": "A" * 64},
+        {**good, "capabilities": ["network"]},
+    ]
+    for bad in bad_cases:
+        assert vet_marketplace_entry(bad)["verdict"] == "refused", bad
+
+    catalog = vet_marketplace_catalog([good, bad_cases[2]])
+    assert catalog["verdict"] == "reviewed"
+    assert len(catalog["eligible"]) == 1 and len(catalog["refused"]) == 1
+    assert vet_marketplace_catalog("nope")["verdict"] == "refused"
+
+
+def test_marketplace_install_requires_vetting_and_digest_match(tmp_path):
+    source_root = tmp_path / "source"
+    source_folder = _plugin(source_root)
+    runtime = WasmPluginRuntime(tmp_path / "installed", sandbox_module=_fake_engine())
+    preview = runtime.preview_plugin_directory(source_folder)
+    entry = {
+        "id": "com.example.echo", "version": "1.0.0",
+        "origin_url": "https://marketplace.example/plugins/echo",
+        "source_sha256": preview["source_sha256"], "capabilities": [],
+    }
+    bad_entry = {**entry, "source_sha256": "b" * 64}
+    with pytest.raises(PluginValidationError, match="does not match the actual plugin package"):
+        runtime.install_plugin_directory(source_folder, marketplace_entry=bad_entry)
+    insecure_entry = {**entry, "origin_url": "http://marketplace.example/plugins/echo"}
+    with pytest.raises(PluginValidationError, match="vetting"):
+        runtime.install_plugin_directory(source_folder, marketplace_entry=insecure_entry)
+    with pytest.raises(PluginValidationError, match="digest does not match"):
+        runtime.install_plugin_directory(
+            source_folder, expected_source_sha256="c" * 64, marketplace_entry=entry)
+    installed = runtime.install_plugin_directory(
+        source_folder, expected_source_sha256=preview["source_sha256"],
+        marketplace_entry=entry)
+    assert installed["source_sha256"] == preview["source_sha256"]
+
+
+def test_local_discovery_finds_valid_and_reports_invalid_folders(tmp_path):
+    source_root = tmp_path / "market"
+    good = _plugin(source_root)
+    another = _plugin(source_root, plugin_id="com.example.second")
+    bad = source_root / "bad id folder"
+    bad.mkdir()
+    empty = source_root / "com.example.hollow"
+    empty.mkdir()
+
+    runtime = WasmPluginRuntime(tmp_path / "installed", sandbox_module=_fake_engine())
+    out = runtime.discover_local_plugins([good, another, bad, empty])
+
+    ids = sorted(item["id"] for item in out["discovered"])
+    assert ids == ["com.example.echo", "com.example.second"]
+    first = out["discovered"][0]
+    assert first["status"] == "discovered_ready_for_preview"
+    assert len(first["source_sha256"]) == 64
+    reasons = " | ".join(item["reason"] for item in out["skipped"])
+    assert "must match a valid plugin ID" in reasons
+    assert len(out["skipped"]) == 2
+
+
+def test_local_discovery_rejects_bad_input_and_dedupes(tmp_path):
+    source_root = tmp_path / "market"
+    good = _plugin(source_root)
+    other_root = tmp_path / "market2"
+    copy = _plugin(other_root)  # نفس معرف الحزمة في جذر بحث مختلف
+
+    runtime = WasmPluginRuntime(tmp_path / "installed", sandbox_module=_fake_engine())
+    with pytest.raises(PluginValidationError, match="must be a list"):
+        runtime.discover_local_plugins("not-a-list")
+    with pytest.raises(PluginValidationError, match="must be a list"):
+        runtime.discover_local_plugins([str(good)] * 201)
+
+    out = runtime.discover_local_plugins([good, copy])
+    assert len(out["discovered"]) == 1  # نفس المعرف مرتين = واحد + تخطي
+    assert any("duplicate" in item["reason"] for item in out["skipped"])

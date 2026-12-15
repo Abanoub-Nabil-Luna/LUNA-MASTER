@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-15T02:16:57.684821+00:00",
+  "generated_at_utc": "2026-12-15T11:46:10.051164+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -1423,9 +1423,11 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
+          "modules/core/features/loky_decision_simulator.py",
           "modules/core/features/loky_group4.py"
         ],
         "code_matched_needle": [
+          "LOKY-039",
           "استمرارية المهام واستعادتها بعد التعطل"
         ],
         "test_files": [
@@ -6282,6 +6284,7 @@
         "code_files": [
           "modules/core/core_foundation/lok_assistant_profiles.py",
           "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/features/loky_extra_hub.py",
           "modules/core/features/loky_group2.py",
           "modules/core/features/loky_unified.py",
           "modules/ui/feature_centers.py"
@@ -6291,12 +6294,15 @@
           "decision_simulation",
           "decision_simulation",
           "decision_simulation",
+          "decision_simulation",
           "decision_simulation"
         ],
         "test_files": [
+          "tests/test_batch7_systems.py",
           "tests/test_group_two.py"
         ],
         "test_matched_needle": [
+          "decision_simulation",
           "decision_simulation"
         ],
         "capability_label": "مقارنة سيناريوهات ونتائج محتملة"
@@ -6607,17 +6613,21 @@
       "status": "implemented_needs_device_test",
       "evidence": {
         "code_files": [
+          "modules/core/agents/loky_cognition.py",
           "modules/core/core_foundation/lok_capabilities.py",
           "modules/core/features/loky_unified.py"
         ],
         "code_matched_needle": [
+          "التخطيط متعدد الخطوات",
           "multi_step_planning",
           "multi_step_planning"
         ],
         "test_files": [
-          "tests/test_mvp_device_validation.py"
+          "tests/test_mvp_device_validation.py",
+          "tests/test_phase2_mind.py"
         ],
         "test_matched_needle": [
+          "multi_step_planning",
           "multi_step_planning"
         ],
         "capability_label": "التخطيط متعدد الخطوات"
@@ -6975,14 +6985,18 @@
           "modules/core/core_foundation/loky_system_registry.py",
           "modules/core/features/loky_hub.py",
           "modules/core/features/loky_unified.py",
+          "modules/core/features/veio_control_lock.py",
           "modules/core/providers/lok_web.py",
           "modules/foundation/contracts.py",
           "modules/learning/self_improvement.py",
+          "modules/services/agent_tools.py",
           "modules/ui/page_actions.py"
         ],
         "code_matched_needle": [
           "computer_control",
           "فتح البرامج والمواقع والمجلدات",
+          "computer_control",
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
@@ -7002,6 +7016,8 @@
           "tests/test_computer_control_facade.py",
           "tests/test_core_domains.py",
           "tests/test_foundation_contracts.py",
+          "tests/test_foundation_security_infra.py",
+          "tests/test_group_four.py",
           "tests/test_hardening_2026_11_04.py",
           "tests/test_installed_app_launcher.py",
           "tests/test_loky_mode_router.py",
@@ -7009,9 +7025,13 @@
           "tests/test_pc_remote.py",
           "tests/test_phase5_automations.py",
           "tests/test_self_improvement_guards.py",
-          "tests/test_unified_architecture.py"
+          "tests/test_unified_architecture.py",
+          "tests/test_veio_control_lock.py"
         ],
         "test_matched_needle": [
+          "computer_control",
+          "computer_control",
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
@@ -7312,6 +7332,7 @@
           "tests/test_adoption_integration_wiring.py",
           "tests/test_capabilities.py",
           "tests/test_capability_runtime.py",
+          "tests/test_document_reader_phase12.py",
           "tests/test_handwriting_workspace.py",
           "tests/test_loky_evidence_capability_runtime.py",
           "tests/test_loky_evidence_groups_6_8.py",
@@ -7321,9 +7342,12 @@
           "tests/test_media_study_tools.py",
           "tests/test_office_package_inspector.py",
           "tests/test_partial_features.py",
+          "tests/test_self_awareness_dashboard.py",
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "ocr",
+          "ocr",
           "ocr",
           "ocr",
           "ocr",
@@ -7718,9 +7742,11 @@
           "tests/test_core_domains.py",
           "tests/test_partial_features.py",
           "tests/test_veio_background_jobs.py",
-          "tests/test_veio_background_jobs_persistence.py"
+          "tests/test_veio_background_jobs_persistence.py",
+          "tests/test_veio_job_priority.py"
         ],
         "test_matched_needle": [
+          "background_jobs",
           "background_jobs",
           "background_jobs",
           "background_jobs",

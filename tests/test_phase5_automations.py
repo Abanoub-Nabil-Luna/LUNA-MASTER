@@ -154,3 +154,47 @@ def test_main_automation_run_gates_match_replay_gates():
     assert "_confirm_dialog" in run_block
     assert "LOK.audit('automation_run'" in run_block
     assert "ControlReplayWorker(automation['actions'], control_lock=_CONTROL_LOCK)" in run_block
+
+
+def test_planner_build_and_preview_from_json_spec():
+    import loky_automation_planner as planner_mod
+    actions = {'open_app': lambda params: 'opened', 'wait': lambda params: 'waited'}
+    p = planner_mod.AutomationPlanner(actions)
+    out = p.build_and_preview({
+        'plan_id': 'wf-1', 'name': 'فتح ثم انتظار', 'trigger': 'manual',
+        'steps': [
+            {'step_id': 's1', 'action': 'open_app', 'params': {'name': 'notepad'},
+             'next_step': 's2'},
+            {'step_id': 's2', 'action': 'wait', 'params': {'seconds': '2'}},
+        ]})
+    assert out['ok'] is True and out['errors'] == []
+    assert [s['step'] for s in out['preview']] == ['s1', 's2']
+    assert out['preview'][0]['params'] == {'name': 'notepad'}
+    assert p.list_plans() == []  # المعاينة لا تحفظ الخطة — الحفظ قرار صريح
+
+
+def test_planner_build_rejects_invalid_specs_with_all_errors():
+    import loky_automation_planner as planner_mod
+    actions = {'open_app': lambda params: 'opened'}
+    p = planner_mod.AutomationPlanner(actions)
+    bad = p.build_and_preview({'plan_id': '', 'name': '', 'steps': []})
+    assert bad['ok'] is False and len(bad['errors']) >= 2
+
+    loop = p.build_and_preview({
+        'plan_id': 'wf-loop', 'name': 'حلقة', 'steps': [
+            {'step_id': 'a', 'action': 'open_app', 'next_step': 'b'},
+            {'step_id': 'b', 'action': 'open_app', 'next_step': 'a'},
+        ]})
+    assert loop['ok'] is False and any('حلقة' in e for e in loop['errors'])
+
+    unknown = p.build_and_preview({
+        'plan_id': 'wf-u', 'name': 'فعل غير مسجل', 'steps': [
+            {'step_id': 'a', 'action': 'format_disk'}]})
+    assert unknown['ok'] is False and any('غير مسموح' in e for e in unknown['errors'])
+
+    event = p.build_and_preview({
+        'plan_id': 'wf-e', 'name': 'حدث بلا اسم', 'trigger': 'event',
+        'steps': [{'step_id': 'a', 'action': 'open_app'}]})
+    assert event['ok'] is False and any('اسم الحدث' in e for e in event['errors'])
+
+    assert p.build_and_preview('not-a-dict')['ok'] is False

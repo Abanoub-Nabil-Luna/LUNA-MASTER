@@ -69,6 +69,75 @@ save_memory = None
 _LUNA_BROWSER_SESSIONS = None
 _LUNA_COURSE_PROGRESS = None
 
+# واجهة التحكم الموحدة (المرحلة 6): قفل مشترك + قدرات صادقة لكل محرك.
+_COMPUTER_CONTROL_FACADE = None
+
+
+def _get_computer_control_facade():
+    global _COMPUTER_CONTROL_FACADE
+    if _COMPUTER_CONTROL_FACADE is not None:
+        return _COMPUTER_CONTROL_FACADE
+    from modules.core.features.veio_control_lock import ComputerControlFacade, CONTROL_LOCK
+    facade = ComputerControlFacade(lock=CONTROL_LOCK)
+
+    def _uia_handler(action, kwargs):
+        from loky_windows_native import WindowsNativeControl
+        title = str(kwargs.get('window_title', '')).strip()[:180]
+        control = WindowsNativeControl(title)
+        steps = kwargs.get('steps')
+        if action == 'activate_window':
+            return control.activate_window()
+        if action == 'focus_element':
+            return control.focus_element(list(steps or []))
+        if action == 'set_window_state':
+            return control.set_window_state(str(kwargs.get('action', '')).strip().lower())
+        if action == 'invoke':
+            return control.invoke(list(steps or []))
+        if action == 'set_text':
+            return control.set_text(list(steps or []), str(kwargs.get('text', '')))
+        if action == 'send_keys':
+            return control.send_keys(str(kwargs.get('keys', '')).strip())
+        raise ValueError(f'إجراء UIA غير معروف: {action}')
+
+    def _uia_available():
+        try:
+            from loky_windows_native import is_available
+            ok, reason = is_available()
+            return bool(ok), str(reason)
+        except Exception as exc:
+            return False, type(exc).__name__
+
+    def _visual_available():
+        if os.name != 'nt':
+            return False, 'التحكم المرئي يعمل على Windows فقط'
+        try:
+            import pyautogui  # noqa: F401
+            return True, ''
+        except Exception as exc:
+            return False, type(exc).__name__
+
+    facade.register('uia', _uia_handler, _uia_available)
+    facade.register('visual', None, _visual_available)
+    facade.register('browser', None, lambda: (True, 'يُستهلك عبر المتصفح الحالي مباشرة'))
+    _COMPUTER_CONTROL_FACADE = facade
+    return facade
+
+
+def _announce_avatar_activity(activity):
+    """إعلان نشاط موحد للأفاتار (المرحلة 5) — فشل العرض لا يمس مسار الأداة أبدًا."""
+    try:
+        if ev_avatar is None:
+            return False
+        from modules.core.features.veio_avatar_bridge import AvatarRuntimeBridge
+        bridge = getattr(_announce_avatar_activity, '_bridge', None)
+        if bridge is None or bridge._avatar is not ev_avatar:
+            bridge = AvatarRuntimeBridge(ev_avatar)
+            _announce_avatar_activity._bridge = bridge
+        return bool(bridge.announce(activity))
+    except Exception:
+        return False
+
+
 
 def bind(**services) -> None:
     """يربط خدمات أدوات الوكيل بالأسماء الأصلية — يرفض الناقص والزائد (fail-closed)."""
@@ -465,12 +534,14 @@ def _build_agent_tools(privacy_local):
 
     if not privacy_local:
         def web_search(args):
+            _announce_avatar_activity('searching')
             data = WEB.search(str(args.get('query', '')), limit=6)
             rows = [f"{i}. {r['title']}\n   {r['url']}\n   {str(r.get('snippet', ''))[:250]}"
                     for i, r in enumerate(data['results'], 1)]
             return '\n'.join(rows) or 'No results.' + (' Errors: ' + str(data['errors']) if data['errors'] else '')
 
         def read_page(args):
+            _announce_avatar_activity('reading_file')
             info = WEB.fetch_page(str(args.get('url', '')), max_chars=6000)
             return f"TITLE: {info.get('title', '')}\nURL: {info.get('url', '')}\n{info.get('text', '')[:5000]}"
         tools.append(Tool('web_search', 'Search the web for current or uncertain information.',
@@ -1080,6 +1151,7 @@ def _build_agent_tools(privacy_local):
 
             def screen_click(args):
                 _require_screen_local()
+                _announce_avatar_activity('controlling_computer')
                 title = str(args.get('window_title', '')).strip()[:180]
                 steps = args.get('steps')
                 if not title or not isinstance(steps, list):
@@ -1093,6 +1165,7 @@ def _build_agent_tools(privacy_local):
                 value = str(args.get('text', ''))
                 if not title or not isinstance(steps, list):
                     return 'ERROR: يلزم window_title وsteps صالحان.'
+                _announce_avatar_activity('controlling_computer')
                 return _WindowsNativeControl(title).set_text(steps, value)
 
             def screen_activate_window(args):
@@ -1100,6 +1173,7 @@ def _build_agent_tools(privacy_local):
                 title = str(args.get('window_title', '')).strip()[:180]
                 if not title:
                     return 'ERROR: يلزم window_title من قائمة النوافذ.'
+                _announce_avatar_activity('controlling_computer')
                 return _WindowsNativeControl(title).activate_window()
 
             def screen_focus_control(args):
@@ -1108,6 +1182,7 @@ def _build_agent_tools(privacy_local):
                 steps = args.get('steps')
                 if not title or not isinstance(steps, list):
                     return 'ERROR: يلزم window_title وsteps صالحان.'
+                _announce_avatar_activity('controlling_computer')
                 return _WindowsNativeControl(title).focus_element(steps)
 
             def screen_window_action(args):
@@ -1116,6 +1191,7 @@ def _build_agent_tools(privacy_local):
                 action = str(args.get('action', '')).strip().lower()
                 if not title or action not in {'minimize', 'maximize', 'restore'}:
                     return 'ERROR: حدد window_title وإجراء minimize أو maximize أو restore.'
+                _announce_avatar_activity('controlling_computer')
                 return _WindowsNativeControl(title).set_window_state(action)
 
             def screen_send_keys(args):
@@ -1124,6 +1200,7 @@ def _build_agent_tools(privacy_local):
                 keys = str(args.get('keys', '')).strip()
                 if not title or not keys:
                     return 'ERROR: يلزم window_title وkeys صالحان (بصيغة pywinauto مثل ^s أو {ENTER}، حتى 80 حرفًا).'
+                _announce_avatar_activity('controlling_computer')
                 return _WindowsNativeControl(title).send_keys(keys)
 
             tools.extend([
@@ -1138,6 +1215,35 @@ def _build_agent_tools(privacy_local):
                 Tool('screen_window_action', 'Minimize, maximize, or restore one uniquely matched window; closing is not supported. Requires agent confirmation and app_control.', {'window_title': 'unique window title', 'action': 'minimize, maximize, or restore'}, screen_window_action, risk='write', always_confirm=True),
                 Tool('screen_send_keys', 'Send one bounded keyboard shortcut or key sequence to one uniquely matched window (pywinauto type_keys syntax, maximum 80 characters, e.g. ^s, {ENTER}, {TAB}). Alt+F4 and closing windows are refused by design. The window is focused first; dispatch alone does not verify the resulting application state, so re-inspect the window before claiming success. Requires agent confirmation and the central app_control gate.', {'window_title': 'unique window title', 'keys': 'bounded key sequence, maximum 80 characters'}, screen_send_keys, risk='write', always_confirm=True),
             ])
+
+    # حالة التحكم الموحدة (المرحلة 6) — قراءة فقط: المحركات المسجلة والقفل المشترك.
+    def computer_control_status(args):
+        facade = _get_computer_control_facade()
+        caps = facade.capabilities()
+        lock_stats = facade.lock.stats()
+        engines = []
+        for engine, info in sorted(caps.items()):
+            if info['available']:
+                state = 'متاح'
+            elif info['registered']:
+                state = 'مسجل بلا معالج هنا'
+            else:
+                state = 'غير متاح'
+            reason = f" — {info['reason']}" if info.get('reason') and not info['available'] else ''
+            engines.append(f"{engine}: {state}{reason}")
+        holder = lock_stats.get('holder')
+        return json.dumps({
+            'engines': engines,
+            'lock': {
+                'locked': lock_stats['locked'],
+                'holder': (holder or {}).get('owner'),
+                'recent': [h.get('note', '') for h in lock_stats.get('history', [])[-4:]],
+            },
+        }, ensure_ascii=False)
+
+    tools.extend([
+        Tool('computer_control_status', 'Read-only status of the unified Computer Control runtime: which control engines (UIA, visual, browser) are registered and available, and the current state of the shared input lock. Makes no changes and takes no control actions.', {}, computer_control_status, risk='read'),
+    ])
 
     # أتمتة Office المحلية (UFO COM patterns → VEIO-native adapter).
     # لا تبدأ Word/Excel/PowerPoint ولا تفتح ملفات؛ تتصل بجلسة موجودة فقط.
@@ -1316,6 +1422,7 @@ def _build_agent_tools(privacy_local):
         def browser_task(args):
             _require_agent_tool_permission(
                 'app_control', 'browser_task', _BROWSER_TASK_DESCRIPTION)
+            _announce_avatar_activity('reading_file')
             out = run_browser_task(str(args.get('task', '')),
                                    max_steps=args.get('max_steps', 12))
             if out.get('ok'):

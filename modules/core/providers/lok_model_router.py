@@ -14,6 +14,7 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any, Iterable
 
 from providers.provider_registry import (
@@ -69,6 +70,7 @@ class ModelRouter:
         self.last_used_provider = self.provider
         self.last_used_model = self.model
         self.last_fallback_used = False
+        self.last_usage: dict[str, Any] | None = None   # توكنات آخر نداء كما أعلنها المزود نفسه
         self._tls = threading.local()      # purpose/timeout لكل خيط (الكمبيوتر والموبايل بيستخدموا نفس الراوتر)
         self._thinking_variant: dict[str, Any] = {}   # أنهي إعداد thinking بيقبله كل موديل Gemini
         self.timings: list[dict[str, Any]] = []        # آخر الطلبات: مين رد وبعد قد إيه (للتشخيص)
@@ -578,6 +580,89 @@ class ModelRouter:
         self.timings.append({"time": time.strftime("%H:%M:%S"), "purpose": purpose, "ok": ok,
                              "total": round(total, 2), "attempts": attempts})
         del self.timings[:-30]
+
+    def last_call_summary(self) -> dict[str, Any]:
+        """ملخص آخر نداء جاهز للواجهة: المزود والنموذج الفعليين وزمن كل محاولة.
+
+        بلا أسرار — أسماء المزودات والنماذج والأزمنة فقط، ورسائل الخطأ
+        مقصوصة كما في التوقيتات المحفوظة.
+        """
+        last = self.timings[-1] if self.timings else None
+        return {
+            "provider": self.last_used_provider,
+            "model": self.last_used_model,
+            "fallback_used": self.last_fallback_used,
+            "ok": bool(last and last.get("ok")),
+            "total_seconds": float(last.get("total", 0.0)) if last else None,
+            "usage": dict(self.last_usage) if self.last_usage else None,
+            "attempts": [
+                {"provider": a.get("provider"), "model": a.get("model"),
+                 "seconds": a.get("seconds"), "error": a.get("error") or ""}
+                for a in (last.get("attempts") or [])
+            ] if last else [],
+        }
+
+    _PRICE_FILE_DEFAULT = Path(__file__).resolve().parents[3] / "data" / "catalogs" / "MODEL_PRICES_AR.json"
+    _COST_NOTE = ("أسعار مرجعية بالدولار لكل مليون توكن من ملف الأسعار؛ تقديرية وقابلة للتغير "
+                  "— أي مزود أو نموذج بلا سعر مسجَّل لا يُدَّعى له حساب تكلفة.")
+
+    @classmethod
+    def _load_price_table(cls) -> dict[str, Any]:
+        path_value = os.getenv("LOKY_MODEL_PRICES", "").strip()
+        path = Path(path_value) if path_value else cls._PRICE_FILE_DEFAULT
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        prices = loaded.get("prices") if isinstance(loaded, dict) else None
+        return prices if isinstance(prices, dict) else {}
+
+    def _record_usage(self, provider: str, model: str, data: Any) -> None:
+        """تسجيل توكنات آخر نداء كما أعلنها المزود — بلا تخمين ولا حساب تقريبي."""
+        usage: dict[str, int] = {}
+        if isinstance(data, dict):
+            raw = data.get("usage")
+            if isinstance(raw, dict):
+                if isinstance(raw.get("prompt_tokens"), int) and isinstance(raw.get("completion_tokens"), int):
+                    usage = {"input_tokens": raw["prompt_tokens"], "output_tokens": raw["completion_tokens"]}
+                elif isinstance(raw.get("input_tokens"), int) and isinstance(raw.get("output_tokens"), int):
+                    usage = {"input_tokens": raw["input_tokens"], "output_tokens": raw["output_tokens"]}
+            if not usage and (isinstance(data.get("prompt_eval_count"), int)
+                              or isinstance(data.get("eval_count"), int)):
+                usage = {"input_tokens": int(data.get("prompt_eval_count") or 0),
+                         "output_tokens": int(data.get("eval_count") or 0)}
+            meta = data.get("usageMetadata")
+            if not usage and isinstance(meta, dict) and isinstance(meta.get("promptTokenCount"), int):
+                usage = {"input_tokens": meta["promptTokenCount"],
+                         "output_tokens": int(meta.get("candidatesTokenCount") or 0)}
+        self.last_usage = {"provider": provider, "model": model, **usage} if usage else None
+
+    def estimate_last_cost(self) -> dict[str, Any]:
+        """تقدير تكلفة آخر نداء — فقط حين يتوفر استخدام مُعلن وسعر مرجعي مسجَّل.
+
+        بلا أسعار أو بلا استخدام: حالة صادقة تمنع الادعاء — لا رقم تكلفة مخترع.
+        """
+        usage = self.last_usage
+        if not usage or ("input_tokens" not in usage and "output_tokens" not in usage):
+            return {"status": "no_usage", "note": "المزود لم يعلن استخدام توكنات في آخر نداء — لا تقدير تكلفة."}
+        if usage["provider"] == "ollama":
+            return {"status": "ok", "cost_usd": 0.0, "approximate": False,
+                    "note": "نموذج محلي: لا تكلفة API.", "usage": dict(usage)}
+        prices = self._load_price_table()
+        provider_prices = prices.get(usage["provider"])
+        entry = None
+        if isinstance(provider_prices, dict):
+            entry = provider_prices.get(usage["model"]) or provider_prices.get("*")
+        if not isinstance(entry, dict) or not isinstance(entry.get("input"), (int, float)) \
+                or not isinstance(entry.get("output"), (int, float)):
+            return {"status": "no_price",
+                    "note": "لا سعر مرجعي مسجَّل لهذا المزود/النموذج في ملف الأسعار — لا تقدير تكلفة. "
+                            + self._COST_NOTE,
+                    "usage": dict(usage)}
+        cost = (usage.get("input_tokens", 0) / 1e6 * float(entry["input"])
+                + usage.get("output_tokens", 0) / 1e6 * float(entry["output"]))
+        return {"status": "ok", "cost_usd": round(cost, 6), "approximate": True,
+                "note": self._COST_NOTE, "usage": dict(usage)}
 
     def timing_report(self) -> str:
         """تقرير مفهوم بسرعة آخر الردود (أمر: «سرعة الرد»)."""
@@ -1149,6 +1234,7 @@ class ModelRouter:
                     retry_payload = dict(payload)
                     retry_payload["messages"] = patched
                     data = self._post_json(url, retry_payload, {"Authorization": "Bearer " + key})
+            self._record_usage(provider, model, data)
             choices = data.get("choices")
             if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
                 raise ModelRouterError(f"{provider} لم يُرجع أي اختيار صالح. تحقق من استجابة API وسجل الاستخدام.")
@@ -1187,6 +1273,7 @@ class ModelRouter:
                 "model": model, "messages": messages, "stream": False,
                 "options": {"temperature": temperature, "num_predict": max_tokens},
             }, {})
+            self._record_usage(provider, model, data)
             return str(data.get("message", {}).get("content") or "")
 
         if provider == "anthropic":
@@ -1200,6 +1287,7 @@ class ModelRouter:
                 payload["system"] = "\n\n".join(system_parts)
             data = self._post_json(endpoint.rstrip("/") + "/messages", payload, {
                 "x-api-key": key, "anthropic-version": "2023-06-01"})
+            self._record_usage(provider, model, data)
             return "".join(str(x.get("text", "")) for x in data.get("content", []) if x.get("type") == "text")
 
         if provider == "gemini":
@@ -1223,6 +1311,7 @@ class ModelRouter:
             if callable(on_delta) and self.supports_capability(provider, "streaming"):
                 return self._stream_gemini(url, payload, model, key, on_delta, on_reset=on_reset)
             data = self._gemini_call(url, payload, model, key)
+            self._record_usage(provider, model, data)
             candidates = data.get("candidates", [])
             parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
             return "".join(str(x.get("text", "")) for x in parts if isinstance(x, dict) and not x.get("thought"))

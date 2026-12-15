@@ -663,7 +663,11 @@ class PartialFeatureSuite:
         elif ext in {'.mp4', '.mkv', '.mov', '.avi', '.webm'}:
             ffmpeg = shutil.which('ffmpeg'); ffprobe = shutil.which('ffprobe')
             if not ffmpeg or not ffprobe:
-                return 'تحليل الفيديو يحتاج FFmpeg وFFprobe مضافين إلى PATH. ثبّتهما ثم أعد المحاولة.'
+                missing = [n for n, exe in (('FFmpeg', ffmpeg), ('FFprobe', ffprobe)) if not exe]
+                return ('تحليل الفيديو يحتاج ' + ' و'.join(missing) + ' وإضافته إلى PATH. '
+                        'على Windows: شغّل «winget install --id Gyan.FFmpeg» ثم أعد فتح البرنامج، '
+                        'أو حمّله من https://www.gyan.dev/ffmpeg/builds/ وأضف مجلد bin إلى PATH، '
+                        'ثم تحقق بالأمر «ffmpeg -version» قبل إعادة المحاولة.')
             try:
                 probe = subprocess.run([ffprobe, '-v', 'error', '-show_entries', 'format=duration',
                                         '-of', 'default=noprint_wrappers=1:nokey=1', str(source)],

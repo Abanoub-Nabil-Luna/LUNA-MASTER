@@ -98,7 +98,7 @@ class TestD01InputActionsCentralGating:
             assert driver.calls == [], f"side effect despite denial: {act}"
 
     def test_input_allowed_with_session_approval(self, monkeypatch):
-        _configured_gate(approval='app_control')
+        _configured_gate(approval='computer_input')
         for act in self.INPUT_ACTIONS:
             agent, driver = _agent_with_driver(monkeypatch)
             out = agent._execute(dict(act))
@@ -106,14 +106,14 @@ class TestD01InputActionsCentralGating:
             assert driver.calls, f"allowed action must execute: {act}"
 
     def test_input_denied_when_approval_revoked(self, monkeypatch):
-        gate = _configured_gate(approval='app_control')
-        gate.permissions.revoke_permission('app_control', 'revoked mid-session')
+        gate = _configured_gate(approval='computer_input')
+        gate.permissions.revoke_permission('computer_input', 'revoked mid-session')
         agent, driver = _agent_with_driver(monkeypatch)
         out = agent._execute({'action': 'click', 'x': 500, 'y': 500})
         assert 'DENIED by central permissions' in out and driver.calls == []
 
     def test_input_denied_on_emergency_stop(self, monkeypatch):
-        gate = _configured_gate(approval='app_control')
+        gate = _configured_gate(approval='computer_input')
         gate.set_emergency_stop(True)
         agent, driver = _agent_with_driver(monkeypatch)
         out = agent._execute({'action': 'type', 'text': 'hello'})
@@ -122,7 +122,7 @@ class TestD01InputActionsCentralGating:
     def test_input_denied_when_approval_expired(self, monkeypatch):
         from datetime import datetime, timedelta, timezone
         gate = _configured_gate()
-        approval = gate.permissions.approvals.grant('app_control', 'x', scope='session')
+        approval = gate.permissions.approvals.grant('computer_input', 'x', scope='session')
         approval.expires_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
         agent, driver = _agent_with_driver(monkeypatch)
         out = agent._execute({'action': 'key', 'keys': 'ctrl+s'})
@@ -131,7 +131,7 @@ class TestD01InputActionsCentralGating:
     def test_once_approval_is_consumed_by_first_action(self, monkeypatch):
         """موافقة «مرة-واحدة» تُستهلك بفعل واحد — الفعل الثاني مرفوض."""
         gate = _configured_gate()
-        gate.permissions.approvals.grant('app_control', 'once', scope='once')
+        gate.permissions.approvals.grant('computer_input', 'once', scope='once')
         agent, driver = _agent_with_driver(monkeypatch)
         first = agent._execute({'action': 'click', 'x': 500, 'y': 500})
         second = agent._execute({'action': 'click', 'x': 600, 'y': 600})
@@ -142,7 +142,7 @@ class TestD01InputActionsCentralGating:
     def test_denial_of_bad_input_does_not_burn_approval(self, monkeypatch):
         """رفض مُدخل غير صالح يحدث قبل البوابة — لا يستهلك موافقة."""
         gate = _configured_gate()
-        gate.permissions.approvals.grant('app_control', 'once', scope='once')
+        gate.permissions.approvals.grant('computer_input', 'once', scope='once')
         agent, driver = _agent_with_driver(monkeypatch)
         assert agent._execute({'action': 'type', 'text': ''}).startswith('refused')
         assert agent._execute({'action': 'key', 'keys': ''}).startswith('refused')

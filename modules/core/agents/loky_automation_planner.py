@@ -127,6 +127,76 @@ class AutomationPlanner:
     def list_plans(self) -> List[str]:
         return sorted(self._plans)
 
+    def build_and_preview(self, spec: Dict) -> Dict[str, object]:
+        """منشئ سير عمل: مواصفة JSON → خطة → تحقق → معاينة قبل التنفيذ.
+
+        المواصفة: {plan_id, name, trigger, event_name?, steps:
+        [{step_id, action, params?, next_step?}]}. الإخراج إما preview
+        (تسلسل الخطوات التي ستُنفذ) أو errors صريحة — لا يبني ولا ينفذ
+        شيئًا عند فشل التحقق.
+        """
+        if not isinstance(spec, dict):
+            return {"ok": False, "errors": ["المواصفة يجب أن تكون كائن JSON."], "preview": []}
+        plan_id = str(spec.get("plan_id") or "").strip()
+        name = str(spec.get("name") or "").strip()
+        errors: List[str] = []
+        if not plan_id or len(plan_id) > 100:
+            errors.append("plan_id مطلوب (حتى 100 حرف).")
+        if not name or len(name) > 150:
+            errors.append("name مطلوب (حتى 150 حرف).")
+        raw_steps = spec.get("steps")
+        if not isinstance(raw_steps, list) or not raw_steps:
+            errors.append("steps مطلوبة كقائمة غير فارغة.")
+            raw_steps = []
+        steps: List[AutomationStep] = []
+        for index, raw in enumerate(raw_steps, 1):
+            if not isinstance(raw, dict):
+                errors.append(f"الخطوة {index} يجب أن تكون كائنًا.")
+                continue
+            params = raw.get("params") or {}
+            if not isinstance(params, dict) or not all(
+                    isinstance(k, str) and isinstance(v, str) for k, v in params.items()):
+                errors.append(f"معاملات الخطوة {raw.get('step_id', index)} يجب أن تكون نصية.")
+                params = {}
+            steps.append(AutomationStep(
+                step_id=str(raw.get("step_id") or f"step_{index}"),
+                action=str(raw.get("action") or ""),
+                params=dict(params),
+                next_step=(str(raw["next_step"]) if raw.get("next_step") is not None else None),
+            ))
+        trigger = str(spec.get("trigger") or TRIGGER_MANUAL)
+        event_name = spec.get("event_name")
+        if errors:
+            return {"ok": False, "errors": errors, "preview": []}
+        plan = AutomationPlan(
+            plan_id=plan_id, name=name, trigger=trigger,
+            event_name=(str(event_name) if event_name is not None else None),
+            steps=steps,
+        )
+        errors = self.validate(plan)
+        if trigger not in TRIGGERS:
+            errors.append(f"مشغّل غير معروف: {trigger}")
+        if trigger == TRIGGER_EVENT and not plan.event_name:
+            errors.append("مشغّل حدث يتطلب اسم الحدث")
+        if errors:
+            return {"ok": False, "errors": errors, "preview": []}
+        return {"ok": True, "errors": [], "plan_id": plan.plan_id,
+                "name": plan.name, "trigger": plan.trigger,
+                "preview": self.dry_run_on(plan)}
+
+    def dry_run_on(self, plan: AutomationPlan) -> List[Dict[str, object]]:
+        """معاينة خطة غير محفوظة بعد — نفس منطق dry_run لكن على الكائن مباشرة."""
+        seq: List[Dict[str, object]] = []
+        cur: Optional[str] = plan.steps[0].step_id if plan.steps else None
+        by_id = {s.step_id: s for s in plan.steps}
+        guard = 0
+        while cur is not None and guard <= len(plan.steps):
+            s = by_id[cur]
+            seq.append({"step": cur, "action": s.action, "params": dict(s.params)})
+            cur = s.next_step
+            guard += 1
+        return seq
+
     def _get(self, plan_id: str) -> AutomationPlan:
         if plan_id not in self._plans:
             raise KeyError(f"خطة غير موجودة: {plan_id}")

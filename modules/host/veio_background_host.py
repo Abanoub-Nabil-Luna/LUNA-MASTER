@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from pathlib import Path
 from typing import Callable
 
 from modules.foundation.events import EventBus
@@ -45,6 +46,7 @@ class BackgroundHost:
         poll = float(poll_seconds)
         if not 1.0 <= poll <= MAX_POLL_SECONDS:
             raise BackgroundHostError('poll_seconds must be within [1, 3600]')
+        store_dir = Path(store_dir)
         # الناقل محقون عند التشغيل داخل التطبيق (ناقل APP_FOUNDATION المركزي
         # الواحد) — ويُنشأ خاصًا فقط في وضع الخدمة المستقلة بلا تطبيق.
         self._bus = bus if bus is not None else EventBus()

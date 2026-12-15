@@ -428,6 +428,25 @@ class ArchiveIndex:
             BEGIN
                 SELECT RAISE(ABORT, 'archive event ledger is append-only');
             END;
+            CREATE TABLE IF NOT EXISTS archive_retention_decisions (
+                seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                path TEXT NOT NULL,
+                decision TEXT NOT NULL,
+                note TEXT,
+                decided_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_retention_decisions_path
+                ON archive_retention_decisions(path);
+            CREATE TRIGGER IF NOT EXISTS retention_decisions_no_update
+            BEFORE UPDATE ON archive_retention_decisions
+            BEGIN
+                SELECT RAISE(ABORT, 'retention decisions are append-only');
+            END;
+            CREATE TRIGGER IF NOT EXISTS retention_decisions_no_delete
+            BEFORE DELETE ON archive_retention_decisions
+            BEGIN
+                SELECT RAISE(ABORT, 'retention decisions are append-only');
+            END;
             """
         )
 
@@ -895,6 +914,88 @@ class ArchiveIndex:
             )
             self._event("item_tags_updated", key, {"tags": clean_tags}, now)
         return True
+
+    RETENTION_DECISIONS = ("keep", "archive", "delete_approved", "dismiss")
+
+    def retention_candidates(self, *, older_than_days: float, tags=None) -> list[dict]:
+        """ترشيح إبلاغي فقط — لا حذف هنا أبدًا (مراجعة بشرية قبل أي قرار)."""
+        if older_than_days <= 0:
+            return []
+        cutoff = _iso(datetime.now(timezone.utc) - timedelta(days=float(older_than_days)))
+        wanted = {str(t) for t in (tags or [])}
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT * FROM archive_items WHERE indexed_at <= ? "
+                "ORDER BY indexed_at, path COLLATE NOCASE",
+                (cutoff,),
+            ).fetchall()
+        out = []
+        for row in rows:
+            item = self._record(row)
+            if wanted and not (wanted & set(item["tags"])):
+                continue
+            out.append(item)
+        return out
+
+    def record_retention_decision(self, path, decision, *, note: str | None = None) -> dict:
+        """توثيق قرار مراجعة لمرشح احتفاظ — قرار لا تنفيذ.
+
+        «delete_approved» تسجيل موافقة المستخدم فقط؛ الحذف الفعلي يبقى في مساره
+        الخاص ببوابة الصلاحيات المركزية ولا يجري هنا إطلاقًا. كل قرار يُحفظ في
+        سجل ملحق-فقط بتاريخه، والقرارات القديمة تبقى ظاهرة بلا مسح.
+        """
+        decision = str(decision or "").strip()
+        if decision not in self.RETENTION_DECISIONS:
+            return {"status": "error_invalid_decision",
+                    "allowed": list(self.RETENTION_DECISIONS)}
+        resolved = self._path_for_record(path)
+        if resolved is None:
+            return {"status": "error_not_indexed", "path": str(path)}
+        key = str(resolved)
+        now = _iso()
+        with self._lock, self._connection:
+            row = self._connection.execute(
+                "SELECT 1 FROM archive_items WHERE path = ?", (key,)
+            ).fetchone()
+            if row is None:
+                return {"status": "error_not_indexed", "path": key}
+            clean_note = str(note)[:300] if note else None
+            self._connection.execute(
+                """
+                INSERT INTO archive_retention_decisions(path, decision, note, decided_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (key, decision, clean_note, now),
+            )
+            self._event(
+                "retention_decision_recorded", key,
+                {"decision": decision, "note": clean_note}, now,
+            )
+        return {"status": "ok", "path": key, "decision": decision, "persisted": True}
+
+    def pending_retention_candidates(self, *, older_than_days: float, tags=None) -> list[dict]:
+        """المرشحون الذين لم يصدر بشأنهم قرار مراجعة بعد — للواجهة والمراجعة."""
+        with self._lock:
+            decided = {
+                row["path"] for row in self._connection.execute(
+                    "SELECT DISTINCT path FROM archive_retention_decisions"
+                ).fetchall()
+            }
+        return [c for c in self.retention_candidates(older_than_days=older_than_days, tags=tags)
+                if c["path"] not in decided]
+
+    def retention_history(self, path) -> list[dict]:
+        resolved = self._path_for_record(path)
+        if resolved is None:
+            return []
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT decision, note, decided_at FROM archive_retention_decisions "
+                "WHERE path = ? ORDER BY seq",
+                (str(resolved),),
+            ).fetchall()
+        return [{"decision": r["decision"], "note": r["note"],
+                 "decided_at": r["decided_at"]} for r in rows]
 
     def set_retention_policy(self, days: int | None) -> int:
         self._validate_retention(days)

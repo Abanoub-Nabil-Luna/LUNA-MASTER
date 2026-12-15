@@ -13,10 +13,10 @@ def make_hub(tmp_path):
     return ExtraHubServices(tmp_path)
 
 
-def test_features_registry_has_twelve_unique_keys():
-    assert len(FEATURES) == 12
+def test_features_registry_has_unique_keys():
+    assert len(FEATURES) == 13
     keys = [key for _, _, key in FEATURES]
-    assert len(set(keys)) == 12
+    assert len(set(keys)) == 13
 
 
 def test_gate_persists_across_instances(tmp_path):

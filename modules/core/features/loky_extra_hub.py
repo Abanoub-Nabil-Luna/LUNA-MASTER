@@ -24,6 +24,7 @@ from typing import Any
 from loky_confidence_meter import ConfidenceMeter, Evidence
 from loky_correction_learning import CorrectionLearner
 from loky_decision_journal import DecisionJournal
+from loky_decision_simulator import DecisionSimulator, DecisionSimulatorError
 from loky_dialogue_context import DialogueSituation, SituationalDialogueManager
 from loky_experiment_branches import ExperimentBranchManager
 from loky_file_relations import FileRelationsMemory
@@ -47,6 +48,7 @@ FEATURES = [
     (10, 'مدير الإصدارات وبوابة الجاهزية', 'release_manager'),
     (11, 'تقييم مهارات لونا', 'skills_assessment'),
     (12, 'الإدراك الزمني لتوقّيت الخطوات', 'temporal_perception'),
+    (13, 'محاكي القرارات والمقارنة العددية', 'decision_simulator'),
 ]
 
 _SKILL_SEED = [
@@ -83,6 +85,7 @@ class ExtraHubServices:
         self._confidence = ConfidenceMeter()
         self._corrections = CorrectionLearner()
         self._journal = DecisionJournal()
+        self._simulator = DecisionSimulator()
         self._dialogue = SituationalDialogueManager()
         self._branches = ExperimentBranchManager()
         self._files = FileRelationsMemory()
@@ -102,6 +105,15 @@ class ExtraHubServices:
             except ValueError:
                 pass
         self._temporal = TemporalPerception(now_fn=time.time)
+        self._semantic_memory = None
+
+    def bind_semantic_memory(self, memory) -> None:
+        """Attach the single persistent SemanticMemory instance owned by main.py.
+
+        الربط بالذاكرة العامة المشروعة: تصحيح مقبول يُكتب فيها مباشرة —
+        بلا ذاكرة تصحيحات ثانية وبلا نسخة موازية.
+        """
+        self._semantic_memory = memory
 
     # ---------------------------------------------------------------- gates
     def _load_defaults(self) -> None:
@@ -186,7 +198,17 @@ class ExtraHubServices:
     # ----------------------------------------------- 2 correction learning
     def teach_correction(self, original: str, corrected: str) -> dict[str, Any]:
         self._require('correction_learning')
-        return self._corrections.add_correction(original, corrected)
+        result = self._corrections.add_correction(original, corrected)
+        if result.get('status') == 'ok' and self._semantic_memory is not None:
+            try:
+                memory_result = self._semantic_memory.learn_from_correction(original, corrected)
+                result['memory_write'] = {
+                    'status': 'ok',
+                    'item_id': str(memory_result.get('item', {}).get('id', '')),
+                }
+            except Exception as exc:
+                result['memory_write'] = {'status': 'error', 'error': type(exc).__name__}
+        return result
 
     def assist_turn(self, text: str, mode: str = 'focused', interruptible: bool = True,
                     unread: int = 0, active_task: str | None = None,
@@ -209,7 +231,9 @@ class ExtraHubServices:
 
     def correction_stats(self) -> dict[str, Any]:
         self._require('correction_learning')
-        return self._corrections.stats()
+        stats = dict(self._corrections.stats())
+        stats['memory_bound'] = self._semantic_memory is not None
+        return stats
 
     # -------------------------------------------------- 3 decision journal
     def record_decision(self, title: str, context: str = '', causes: list[str] | None = None,
@@ -226,6 +250,30 @@ class ExtraHubServices:
     def decision_report(self) -> dict[str, Any]:
         self._require('decision_journal')
         return self._journal.stats()
+
+    # ------------------------------------------- 3-ب محاكي القرارات (039+023)
+    def add_decision_scenario(self, name: str, outcomes: list[dict[str, Any]],
+                              cost: float = 0.0, notes: str = '') -> dict[str, Any]:
+        """تفويض مباشر لمحاكي القرارات الواحد — بلا محاكاة ثانية في الـHub."""
+        self._require('decision_simulator')
+        try:
+            return self._simulator.add_scenario(name, outcomes, cost=cost, notes=notes)
+        except DecisionSimulatorError as exc:
+            raise ValueError(str(exc)) from None
+
+    def run_decision_simulation(self) -> dict[str, Any]:
+        self._require('decision_simulator')
+        try:
+            return self._simulator.simulate()
+        except DecisionSimulatorError as exc:
+            raise ValueError(str(exc)) from None
+
+    def clear_decision_scenarios(self) -> dict[str, Any]:
+        self._require('decision_simulator')
+        names = self._simulator.list_scenarios()
+        for name in names:
+            self._simulator.remove_scenario(name)
+        return {'status': 'ok', 'cleared': len(names)}
 
     # ------------------------------------------------- 4 dialogue context
     def dialogue_plan(self, mode: str = 'focused', interruptible: bool = True,

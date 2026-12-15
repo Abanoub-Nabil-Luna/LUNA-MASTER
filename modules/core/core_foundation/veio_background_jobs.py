@@ -23,6 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from threading import Condition, Event, RLock
 from typing import Any, Callable
+import heapq
+import itertools
 import json
 import re
 import sqlite3
@@ -39,6 +41,8 @@ _STREAMS = {"stdout", "stderr", "log"}
 _MAX_CHECKPOINT_BYTES = 4 * 1024
 _MAX_PARAMS_BYTES = 4 * 1024
 _MAX_IDEMPOTENCY_CHARS = 128
+_PRIORITY_MIN = 0
+_PRIORITY_MAX = 9
 
 
 class AgentJobError(RuntimeError):
@@ -100,6 +104,8 @@ class _JobRecord:
     checkpoint: dict[str, Any] = field(default_factory=dict)
     params: dict[str, Any] = field(default_factory=dict)
     resume_count: int = 0
+    priority: int = 0
+    runner: Callable[[JobHandle, Event], Any] | None = None
 
 
 class JobStore:
@@ -343,6 +349,9 @@ class AgentJobRegistry:
         )
         self._jobs: dict[str, _JobRecord] = {}
         self._order: deque[str] = deque()
+        self._pending: list[tuple[int, int, str]] = []
+        self._pending_seq = itertools.count()
+        self._inflight = 0
         self._listeners: list[Callable[[dict[str, Any]], None]] = []
         self._closed = False
         self._draining = False
@@ -452,6 +461,7 @@ class AgentJobRegistry:
         idempotency_key: str = "",
         wake_on_complete: bool = False,
         params: dict[str, Any] | None = None,
+        priority: int = 0,
     ) -> str:
         """Register and start one producer after owner, capacity and service preflight."""
         kind = str(kind or "").strip().lower()
@@ -506,19 +516,16 @@ class AgentJobRegistry:
                 resumable=resumable, idempotency_key=idempotency_key,
                 wake_on_complete=bool(wake_on_complete), params=params,
             )
+            try:
+                record.priority = max(_PRIORITY_MIN, min(_PRIORITY_MAX, int(priority)))
+            except (TypeError, ValueError):
+                pass
+            record.runner = runner
             self._jobs[job_id] = record
             self._order.append(job_id)
             self._persist(record, detail="Job registered.")
-            try:
-                record.future = self._executor.submit(self._run, job_id, runner)
-            except Exception:
-                self._jobs.pop(job_id, None)
-                try:
-                    self._order.remove(job_id)
-                except ValueError:
-                    pass
-                raise AgentJobError("The background worker could not be started.",
-                                    "JOB_START_FAILED") from None
+            heapq.heappush(self._pending, (-record.priority, next(self._pending_seq), job_id))
+            self._dispatch_locked()
             self._condition.notify_all()
             return job_id
 
@@ -584,7 +591,26 @@ class AgentJobRegistry:
         if settled_notice is not None:
             self._emit_notice(settled_notice)
 
+    def _dispatch_locked(self) -> None:
+        """Submit pending jobs to the executor in priority order while workers
+        are free: higher priority first, equal priorities keep FIFO order.
+        Pending (never-submitted) jobs keep a None future, so kill()/close()
+        can cancel them before any thread touches the work."""
+        while self._pending and self._inflight < self.max_workers and not self._closed:
+            _, _, job_id = heapq.heappop(self._pending)
+            record = self._jobs.get(job_id)
+            if record is None or record.settled_event.is_set() or record.runner is None:
+                continue
+            try:
+                record.future = self._executor.submit(
+                    self._run, job_id, record.runner)
+            except Exception:
+                self._settle_locked(record, "failed", "The background worker could not be started.")
+                continue
+            self._inflight += 1
+
     def _settle_locked(self, record: _JobRecord, status: str, detail: str) -> None:
+        was_inflight = record.future is not None
         if record.status in TERMINAL_STATES:
             return
         if status not in TERMINAL_STATES:
@@ -595,8 +621,12 @@ class AgentJobRegistry:
         record.finished_at = _now()
         record.updated_at = record.finished_at
         record.settled_event.set()
+        record.future = None
+        if was_inflight:
+            self._inflight = max(0, self._inflight - 1)
         self._persist(record)
         self._condition.notify_all()
+        self._dispatch_locked()
 
     def _checkpoint(self, job_id: str, data: dict[str, Any]) -> None:
         """Producer-declared resumable progress; replaces the previous checkpoint."""
@@ -777,16 +807,9 @@ class AgentJobRegistry:
             if job_id not in self._order:
                 self._order.append(job_id)
             self._persist(record, detail="Resumed after VEIO restart.")
-            try:
-                record.future = self._executor.submit(self._run, job_id, runner)
-            except Exception:
-                self._jobs.pop(job_id, None)
-                try:
-                    self._order.remove(job_id)
-                except ValueError:
-                    pass
-                raise AgentJobError("The background worker could not be started.",
-                                    "JOB_START_FAILED") from None
+            record.runner = runner
+            heapq.heappush(self._pending, (-record.priority, next(self._pending_seq), job_id))
+            self._dispatch_locked()
             self._condition.notify_all()
             return {"resumed": job_id, "resume_count": record.resume_count,
                     "checkpoint": dict(record.checkpoint)}
@@ -933,6 +956,36 @@ class AgentJobRegistry:
                 "dropped_bytes": dropped,
             }
 
+    def kill_owner(self, owner: str, reason: str = "User requested cancellation.") -> dict[str, Any]:
+        """Cooperative batch cancellation: request every active job of one owner to stop.
+
+        Same contract as kill(): running work settles only after it actually
+        stops; queued work is removed before start. Each job's outcome is
+        reported individually — partial failure of one kill never blocks the rest.
+        """
+        owner = self._validate_owner(owner)
+        reason = " ".join(str(reason or "").split())[:160] or "User requested cancellation."
+        with self._condition:
+            targets = [
+                item.job_id for item in self._jobs.values()
+                if item.owner == owner and item.status in ACTIVE_STATES
+            ]
+        results = [
+            {"job_id": job_id, **self.kill(owner, job_id, reason)}
+            for job_id in targets
+        ]
+        return {
+            "owner": owner,
+            "requested": len(results),
+            "cancelled_before_start": sum(
+                1 for r in results if r.get("outcome") == "cancelled-before-start"),
+            "cancellation_requested": sum(
+                1 for r in results if r.get("outcome") == "cancellation-requested"),
+            "already_finished": sum(
+                1 for r in results if r.get("outcome") == "already-finished"),
+            "results": results,
+        }
+
     def kill(self, owner: str, job_id: str, reason: str = "User requested cancellation.") -> dict[str, Any]:
         """Request cooperative cancellation; running work settles only after it actually stops."""
         owner = self._validate_owner(owner)
@@ -948,7 +1001,16 @@ class AgentJobRegistry:
             record.detail = reason
             record.updated_at = _now()
             future = record.future
-            if future is not None and future.cancel():
+            if future is None:
+                # Queued, never submitted: remove it from the pending priority
+                # heap so no worker ever dequeues it.
+                self._pending = [
+                    entry for entry in self._pending if entry[2] != job_id]
+                heapq.heapify(self._pending)
+                self._settle_locked(record, "killed", reason)
+                settled_notice = self._settled_notice(record)
+                outcome = "cancelled-before-start"
+            elif future.cancel():
                 self._settle_locked(record, "killed", reason)
                 settled_notice = self._settled_notice(record)
                 outcome = "cancelled-before-start"
@@ -995,6 +1057,9 @@ class AgentJobRegistry:
             return {
                 "jobs": len(self._jobs),
                 "active": sum(1 for item in self._jobs.values() if item.status in ACTIVE_STATES),
+                "queued": sum(1 for item in self._jobs.values() if item.status == "queued"),
+                "priority_queue_depth": self._executor._work_queue.qsize()
+                if hasattr(self._executor, "_work_queue") else 0,
                 "closed": self._closed,
                 "persistence": self._store is not None and self._store.available,
                 "limits": {
@@ -1028,8 +1093,18 @@ class AgentJobRegistry:
                     # it (and resume it when the producer declared that safe).
                     interrupted_rows.append(record)
             self._persist_interrupted_locked(interrupted_rows)
+            pending_killed = []
+            for entry in self._pending:
+                record = self._jobs.get(entry[2])
+                if record is None or record.settled_event.is_set():
+                    continue
+                record.cancel_event.set()
+                self._settle_locked(record, "killed",
+                                    "Cancelled during VEIO shutdown before start.")
+                pending_killed.append(self._settled_notice(record))
+            self._pending.clear()
             self._condition.notify_all()
-        for notice in settled_notices:
+        for notice in settled_notices + pending_killed:
             self._emit_notice(notice)
         self._executor.shutdown(wait=bool(wait), cancel_futures=True)
 
