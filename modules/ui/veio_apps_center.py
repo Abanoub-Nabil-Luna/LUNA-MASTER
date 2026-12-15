@@ -737,10 +737,17 @@ def open_apps_center(
         client_id = dialog.findChild(QLineEdit, "oauthClientId").text().strip()
         client_secret = dialog.findChild(QLineEdit, "oauthClientSecret").text().strip()
         existing_id = os.environ.get(item["client_id_env"], "").strip()
+        existing_secret = (
+            os.environ.get(item["client_secret_env"], "").strip()
+            if item.get("client_secret_env") else ""
+        )
         try:
-            has_saved_secret = credential_store.has_secret(item["client_secret_env"])
+            has_saved_secret = bool(existing_secret) or (
+                bool(item.get("client_secret_env"))
+                and credential_store.has_secret(item["client_secret_env"])
+            )
         except Exception:
-            has_saved_secret = False
+            has_saved_secret = bool(existing_secret)
         if not client_id:
             client_id = existing_id
         requires_secret = str(item.get("oauth_method", "none")) != "none"
@@ -991,6 +998,8 @@ def open_apps_center(
         value = key_input.text().strip()
         try:
             credential_store.set_secret(item["key_env"], value)
+            if item.get("mcp_name") and manager is not None:
+                manager._reload_integration_hub()
         except Exception as exc:
             QMessageBox.warning(dialog, "تعذر حفظ المفتاح", str(exc))
             return
@@ -1010,6 +1019,8 @@ def open_apps_center(
             return
         try:
             credential_store.delete_secret(item["key_env"])
+            if item.get("mcp_name") and manager is not None:
+                manager._reload_integration_hub()
             state.setText("تم حذف المفتاح من هذا الجهاز.")
             refresh_status()
         except Exception as exc:
