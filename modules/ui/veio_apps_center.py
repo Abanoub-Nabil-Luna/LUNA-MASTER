@@ -501,10 +501,10 @@ def _card_status(item: dict[str, Any], manager, integration_hub, credential_stor
             row = next((x for x in manager.list_mcp_servers() if x.get("name") == name), None)
         except Exception:
             row = None
-        if row and row.get("oauth_session_saved"):
-            return "جلسة دخول محفوظة — غير مختبرة الآن", True
         if row and not row.get("configured", True):
             return "يحتاج إعداد بيانات OAuth", False
+        if row and row.get("oauth_session_saved"):
+            return "جلسة دخول محفوظة — غير مختبرة الآن", True
         if row:
             return "مضاف — لم يسجل الدخول", False
         return "غير متصل", False
@@ -1325,6 +1325,23 @@ def open_apps_center(
         status_chips[item["id"]] = chip
         card = make_card(item, chip, lambda item=item: app_action(item))
         app_cards.append((card, item))
+
+    # Restore custom MCP cards from integrations.json on every VEIO launch.
+    # Built-in marketplace entries take precedence and are never shadowed.
+    catalog_server_names = {
+        str(item.get("mcp_name", "") or "").lower()
+        for item in APP_CATALOG
+        if item.get("mcp_name")
+    }
+    if manager is not None:
+        try:
+            for saved_server in manager.list_mcp_servers():
+                saved_name = str(saved_server.get("name", "") or "").lower()
+                if saved_name and saved_name not in catalog_server_names:
+                    register_custom_app(saved_server)
+        except Exception:
+            # A malformed optional integrations file must not break Settings.
+            pass
 
     def refresh_status() -> None:
         for card, item in app_cards:
