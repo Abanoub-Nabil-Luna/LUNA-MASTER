@@ -196,3 +196,17 @@ def test_run_loop_stream_failure_is_reported():
         yield
     out = bgv.run_background_loop(broken_stream, lambda: object(), lambda: None, lambda e: None)
     assert out["state"] == "error_stream_failed"
+
+
+def test_setup_guide_does_not_install_the_entire_optional_bundle():
+    guide = " ".join(bgv.SETUP_GUIDE)
+    assert "requirements-optional.txt" not in guide
+    assert "sounddevice موجود في requirements.txt" in guide
+    assert "stream/model adapter" in guide
+    assert "openwakeword vosk" in guide
+
+
+def test_background_voice_module_is_explicit_about_injected_adapters():
+    module_doc = bgv.__doc__ or ""
+    assert "وليس مستمع ميكروفون مكتملًا" in module_doc
+    assert "لا تنشئان نموذجًا أو Vosk" in module_doc
