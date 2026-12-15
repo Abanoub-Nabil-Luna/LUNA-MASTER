@@ -9,8 +9,11 @@ override system policy or invoke tools without their own approvals.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Callable
+
+from modules.foundation.path_safety import has_reparse_component, path_lock
 
 
 _READ_PERMISSION = "privacy_read"
@@ -194,8 +197,10 @@ def build_workspace_tools(
         description = "Copy one user-selected local file into a project attachment folder."
         _authorize(_WRITE_PERMISSION, "add_project_attachment", description)
         source = Path(str(args.get("file_path", "") or "")).expanduser()
-        if source.is_symlink() or not source.is_file():
-            raise ValueError("Select an existing regular file; symlinks are not accepted.")
+        if has_reparse_component(source) or not source.is_file():
+            raise ValueError(
+                "Select an existing regular file without symbolic links or Windows reparse points."
+            )
         selected = Path(source.absolute())
         if any(part.casefold() in {
             ".git", ".hg", ".svn", ".venv", "venv", "node_modules",
@@ -219,19 +224,22 @@ def build_workspace_tools(
         )
         if matched_root is None:
             raise PermissionError("The selected file is outside VEIO's approved user folders.")
-        current = selected
-        while current != matched_root:
-            if current.is_symlink():
-                raise PermissionError("Symbolic links are not accepted for project imports.")
-            current = current.parent
+        # Check the original path before resolving it: resolve() would erase
+        # the evidence that a parent component was a junction/reparse point.
+        if has_reparse_component(source) or has_reparse_component(selected):
+            raise PermissionError(
+                "Symbolic links and Windows reparse points are not accepted for project imports."
+            )
         resolved = source.resolve(strict=True)
         if resolved != matched_root and matched_root not in resolved.parents:
             raise PermissionError("The selected file resolves outside its approved user folder.")
+        if has_reparse_component(source):
+            raise PermissionError("The selected attachment path changed during validation.")
         if resolved.name.casefold() in _BLOCKED_ATTACHMENT_NAMES:
             raise PermissionError("This file is protected and cannot be imported as a project attachment.")
         project = project_store.add_attachment(
             _project_id(args),
-            resolved,
+            source,
             filename=(str(args.get("filename", "") or "").strip() or None),
             replace=_as_bool(args.get("replace"), "replace"),
         )
@@ -261,19 +269,30 @@ def build_workspace_tools(
             or "/" in filename
             or "\\" in filename
             or any(ord(char) < 32 for char in filename)
+            or any(char in '<>:"|?*' for char in filename)
             or filename.casefold() in _BLOCKED_ATTACHMENT_NAMES
         ):
             raise PermissionError("Protected or invalid attachment name.")
         if Path(filename).suffix.casefold() not in _TEXT_SUFFIXES:
             return "This attachment type is not a plain-text file. Attach it to the current chat for document parsing."
         path = project_store.attachment_directory(project_id) / filename
-        if path.is_symlink() or not path.is_file():
-            raise PermissionError("Attachment is missing or unsafe.")
-        if path.stat().st_size > 200_000:
+        # Keep the full check/read operation under the same cross-process lock
+        # used by the project store, and enforce the size limit while reading.
+        with path_lock(project_store.projects_root):
+            if has_reparse_component(path) or not path.is_file():
+                raise PermissionError("Attachment is missing or unsafe.")
+            try:
+                with path.open("rb") as stream:
+                    raw = stream.read(200_001)
+            except OSError:
+                raise ValueError("Attachment could not be read safely.") from None
+            if has_reparse_component(path):
+                raise PermissionError("Attachment path changed while reading.")
+        if len(raw) > 200_000:
             raise ValueError("Plain-text attachment exceeds the 200 KB read limit.")
         try:
-            content = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeError):
+            content = raw.decode("utf-8")
+        except UnicodeError:
             raise ValueError("Attachment could not be decoded as UTF-8 text.") from None
         if "\x00" in content:
             raise ValueError("Binary content is not accepted by the text attachment reader.")
@@ -284,15 +303,24 @@ def build_workspace_tools(
         if not rows:
             return ""
         filename = str(rows[-1].get("filename", "") or "")
-        if not filename or Path(filename).name != filename:
+        if not re.fullmatch(r"v[0-9]{6}\.[a-z]+", filename):
             return ""
-        path = (
-            artifact_store.artifacts_root
-            / str(manifest.get("id", ""))
-            / "versions"
-            / filename
-        )
-        return agent_link(str(path), "فتح الناتج") if path.is_file() else ""
+        artifact_id = str(manifest.get("id", "") or "")
+        if not re.fullmatch(r"artifact-[a-f0-9]{12}", artifact_id):
+            return ""
+        versions_dir = artifact_store.artifacts_root / artifact_id / "versions"
+        path = versions_dir / filename
+        with path_lock(artifact_store.artifacts_root):
+            if has_reparse_component(versions_dir) or has_reparse_component(path):
+                return ""
+            if not path.is_file():
+                return ""
+            try:
+                if path.resolve().parent != versions_dir.resolve():
+                    return ""
+            except (OSError, RuntimeError, ValueError):
+                return ""
+            return agent_link(str(path), "فتح الناتج")
 
     def list_workspace_artifacts(args: dict) -> str:
         description = "List saved VEIO artifacts, optionally within a project."

@@ -124,6 +124,7 @@ jobs:
           modules/foundation/outbound_guard.py
           modules/foundation/path_safety.py
           modules/services/json_store.py
+          modules/services/workspace_agent_tools.py
           modules/core/agents/agent_task_lifecycle.py
           modules/core/core_foundation/veio_background_jobs.py
           modules/foundation/contracts.py
@@ -144,6 +145,7 @@ jobs:
           tests/test_veio_tool_registry.py
           tests/test_veio_session_event_store.py
           tests/test_veio_background_jobs.py
+          tests/test_workspace_agent_tools.py
           tests/test_agent_task_lifecycle_persistence.py
           tests/test_tool_agent_permission_gate.py
           tests/test_luna_docling.py
