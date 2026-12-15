@@ -354,6 +354,18 @@ class TestD04AndFailClosed:
         with pytest.raises(PermissionDenied):
             luna_gate.require('app_control', 'x', origin='agent')
 
+    @pytest.mark.parametrize('origin', ['remote', 'background', 'system', '', None])
+    def test_non_user_origins_fail_closed_without_gate(self, origin):
+        luna_gate.configure(None)
+        with pytest.raises(PermissionDenied):
+            luna_gate.require('network', 'sensitive operation', origin=origin)
+        assert luna_gate.allow('network', 'sensitive operation', origin=origin) is False
+
+    def test_explicit_user_origin_keeps_documented_transition_without_gate(self):
+        luna_gate.configure(None)
+        assert luna_gate.allow('app_control', 'user initiated action', origin='user') is True
+        luna_gate.require('app_control', 'user initiated action', origin='user')
+
     def test_broken_permission_manager_fails_closed(self):
         """خلل داخل مدير الصلاحيات = رفض، لا تنفيذ حساس بلا حماية."""
         class _Broken:
