@@ -122,6 +122,14 @@ UI_SUPPORT_MODULES = (
     'luna_personality_engine', 'luna_vrm_renderer',
 )
 
+# وحدات أصلية أُضيفت مباشرة إلى مجالاتها بعد نقل الوحدات القديمة.
+# لا تحتاج shims مسطّحة لأنها لم تكن أسماء وحدات قديمة خارج المجلد.
+AGENTS_DOMAIN_MODULES = AGENTS_MODULES + (
+    'computer_control_facade', 'luna_multi_provider_team', 'luna_team_runtime',
+)
+PROVIDERS_DOMAIN_MODULES = PROVIDERS_MODULES + ('model_capabilities',)
+UI_SUPPORT_DOMAIN_MODULES = UI_SUPPORT_MODULES + ('lipsync_chain_verification',)
+
 # NOTE: the physical packages are core_vision/ and core_voice/ (not vision/,
 # voice/) on purpose: modules/vision/ and modules/voice/ are real pre-existing
 # packages, and a same-named subpackage would shadow them once modules/core is
@@ -170,9 +178,10 @@ def test_memory_domain_matches_physical_layout():
 def test_agents_domain_matches_physical_layout():
     physical = sorted(p.stem for p in (CORE / 'agents').glob('*.py')
                       if p.name != '__init__.py')
-    assert physical == sorted(AGENTS_MODULES)
-    for name in AGENTS_MODULES:
+    assert physical == sorted(AGENTS_DOMAIN_MODULES)
+    for name in AGENTS_DOMAIN_MODULES:
         assert classify(name) == 'agents', f'{name} classified outside agents'
+    for name in AGENTS_MODULES:
         shim = CORE / f'{name}.py'
         assert shim.exists(), f'compat shim missing for {name}'
 
@@ -180,9 +189,10 @@ def test_agents_domain_matches_physical_layout():
 def test_providers_domain_matches_physical_layout():
     physical = sorted(p.stem for p in (CORE / 'providers').glob('*.py')
                       if p.name != '__init__.py')
-    assert physical == sorted(PROVIDERS_MODULES)
-    for name in PROVIDERS_MODULES:
+    assert physical == sorted(PROVIDERS_DOMAIN_MODULES)
+    for name in PROVIDERS_DOMAIN_MODULES:
         assert classify(name) == 'providers', f'{name} classified outside providers'
+    for name in PROVIDERS_MODULES:
         shim = CORE / f'{name}.py'
         assert shim.exists(), f'compat shim missing for {name}'
 
@@ -240,9 +250,10 @@ def test_safety_domain_matches_physical_layout():
 def test_ui_support_domain_matches_physical_layout():
     physical = sorted(p.stem for p in (CORE / 'ui_support').glob('*.py')
                       if p.name != '__init__.py')
-    assert physical == sorted(UI_SUPPORT_MODULES)
-    for name in UI_SUPPORT_MODULES:
+    assert physical == sorted(UI_SUPPORT_DOMAIN_MODULES)
+    for name in UI_SUPPORT_DOMAIN_MODULES:
         assert classify(name) == 'ui_support', f'{name} classified outside ui_support'
+    for name in UI_SUPPORT_MODULES:
         shim = CORE / f'{name}.py'
         assert shim.exists(), f'compat shim missing for {name}'
 
