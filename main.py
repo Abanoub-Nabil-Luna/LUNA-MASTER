@@ -2442,12 +2442,36 @@ def delete_chat_session(item):
     if session is None:
         return
     title = session.get('title') or 'محادثة بدون عنوان'
+    project_id = str(session.get("project_id", "") or "").strip()
+    project_note = (
+        "\nسيتم أيضًا إزالة هذا الارتباط من فهرس المشروع."
+        if project_id and PROJECT_WORKSPACES is not None else ""
+    )
     answer = QMessageBox.question(
-        window, 'حذف المحادثة', f'هل تريد حذف «{title}» نهائيًا؟ لا يمكن التراجع عن هذا الحذف.',
+        window, 'حذف المحادثة',
+        f'هل تريد حذف «{title}» نهائيًا؟ لا يمكن التراجع عن هذا الحذف.' + project_note,
         QMessageBox.Yes | QMessageBox.No, QMessageBox.No
     )
     if answer != QMessageBox.Yes:
         return
+    if project_id and PROJECT_WORKSPACES is not None:
+        description = f"إزالة المحادثة المحذوفة من فهرس المشروع {project_id}"
+        if not _grant_agent_permission("fs_write", description):
+            QMessageBox.warning(window, "الصلاحيات", "تعذر الحصول على موافقة تحديث فهرس المشروع؛ لم تُحذف المحادثة.")
+            return
+        try:
+            _luna_gate.require("fs_write", description, origin="user")
+            PROJECT_WORKSPACES.remove_conversation(project_id, str(session.get("id", "")))
+        except Exception as project_error:
+            # A project may already have been removed; the chat deletion can
+            # continue, but record the stale index failure for repair.
+            LOK.audit("project_chat_unlink_error", {
+                "project_id": project_id[:80],
+                "error_type": type(project_error).__name__,
+            })
+            if PROJECT_WORKSPACES.get_project(project_id):
+                QMessageBox.warning(window, "تعذر تحديث المشروع", "لم تُحذف المحادثة لأن فهرس المشروع لم يتحدث.")
+                return
     chat_data()['sessions'] = [s for s in chat_data()['sessions'] if s.get('id') != session.get('id')]
     _close_luna_browser_agent(str(session.get('id', '') or ''))
     ATTACH_MEMORY.drop_session(session.get('id', ''))
@@ -5767,10 +5791,2471 @@ def send_message():
         predictive_reply = (f'رفعت {len(created_keys)} تذكيرًا استباقيًا.' if created_keys
                             else 'مفيش مؤشرات جديدة تستحق تذكير الآن (أو اترفع تذكيرها خلال آخر 24 ساعة).')
         add_chat_message('LOKY', predictive_reply, '#00d9ff'); finish_attached_files(); return
-    if re.match(r'^(?:افرع|فرّع)\s+(?:المحادثة|الجلسة)$', predictive_text):
+    if re.match(r'^(?:افرع|فرّع)\s+(?:المحادثة|الجلسة)
+    _att_img = next((x['path'] for x in attachments_ref() if Path(str(x.get('path', ''))).suffix.lower() in
+                     ('.png', '.jpg', '.jpeg', '.webp', '.bmp')), None)
+    if re.match(r'^(?:جرب|جرّب|اختبر)\s+(?:ال)?اشعار(?:ات)?$', NOTIFY._norm(message)):
+        _can = NOTIFY.should_notify('reply', PARTIAL_FEATURES.state)
+        try:
+            if _can and 'proactive' in globals():
+                _t, _b = NOTIFY.render('reply', 'ليو — إشعار تجريبي', 'لو شايف الإشعار ده يبقى الإشعارات شغالة ✅', PARTIAL_FEATURES.state)
+                proactive.send_notification(_t, _b)
+        except Exception as _ne:
+            LOK.audit('desktop_notification_error', {'error': type(_ne).__name__})
+        add_chat_message('LOKY', 'بعتلك إشعار تجريبي على سطح المكتب.' if _can else 'الإشعارات متوقفة حاليًا (أو إحنا في ساعات الهدوء). فعّلها بـ«فعّل الإشعارات» أو «وقف ساعات الهدوء».', '#00d9ff')
+        finish_attached_files(); return
+    _link_reply = LINK.handle_command(message)
+    if _link_reply is not None:  # أكواد الربط سرّ قصير العمر: بتتعرض بس ومش بتتسجل في تاريخ المحادثة ولا بتتبعت للنموذج
+        add_chat_message('LOKY', _link_reply[0], '#00d9ff', save=False); finish_attached_files(); return
+    if re.match(r'^(?:سرع[ةه]\s+(?:ال)?رد|ليه\s+(?:ال)?رد\s+بطيء|قياس\s+(?:ال)?سرع[ةه])$', NOTIFY._norm(message)):
+        add_chat_message('LOKY', MODEL_ROUTER.timing_report(), '#00d9ff'); finish_attached_files(); return
+    _social_cmds = []
+    if AVATARS is not None:
+        _social_cmds.append(lambda: AVATARS.handle_command(message, _att_img))
+    _social_cmds.append(lambda: (lambda _r: None if _r is None else (_r, True))(SOCIAL.command(message)))
+    _social_cmds.append(lambda: NOTIFY.handle_command(message, PARTIAL_FEATURES.state))
+    for _cmd in _social_cmds:
+        try:
+            _cmd_answer = _cmd()
+        except Exception as _cmd_error:
+            LOK.audit('social_command_error', {'error': type(_cmd_error).__name__})
+            _cmd_answer = None
+        if _cmd_answer is not None:
+            _cmd_reply, _cmd_changed = _cmd_answer
+            if _cmd_changed:
+                PARTIAL_FEATURES._save()
+                if AVATARS is not None:
+                    UI.set_avatars(AVATARS.path('user'), AVATARS.path('luna'), AVATARS.enabled)
+                    try: render_active_session()  # الصور الجديدة تظهر على كل الرسائل فورًا
+                    except Exception: pass
+            add_chat_message('LOKY', _cmd_reply, '#00d9ff'); finish_attached_files(); return
+    if PARTIAL_FEATURES.state.get('privacy_mode') != 'private':
+        try:
+            SOCIAL.observe(message)
+        except Exception as _observe_error:
+            LOK.audit('social_observe_error', {'error': type(_observe_error).__name__})
+    memory = handle_memory_command(message)
+    if memory is not None:
+        add_chat_message('LOKY', memory, '#00d9ff'); speak_text(memory); finish_attached_files(); return
+    utility_timer_answer = handle_utility_timer_command(message)
+    if utility_timer_answer is not None:
+        add_chat_message('LOKY', utility_timer_answer, '#00d9ff'); speak_text(utility_timer_answer); finish_attached_files(); return
+    if handle_media_study_command(message):
+        return
+    web_command = WEB.parse_command(message)
+    if web_command is not None:
+        start_web_command(web_command, message); return
+    privacy_before_command = PARTIAL_FEATURES.state.get('privacy_mode', 'normal')
+    extended_answer = handle_extended_feature_command(message)
+    if extended_answer is not None:
+        privacy_after_command = PARTIAL_FEATURES.state.get('privacy_mode', 'normal')
+        # Enforce private-mode controls and restore the user's previous voice preference on exit.
+        if privacy_after_command == 'private':
+            stop_wake_word_listener()
+            stop_continuous_voice()
+            if privacy_before_command != 'private':
+                PARTIAL_FEATURES.state['voice_reply_before_private'] = voice_reply_checkbox.isChecked()
+                PARTIAL_FEATURES._save()
+            voice_reply_checkbox.setChecked(False)
+            try:
+                stop_audio()
+                if 'stop_autonomous_learning' in globals():
+                    stop_autonomous_learning()
+            except Exception:
+                pass
+        elif privacy_before_command == 'private':
+            if PARTIAL_FEATURES.state.get('wake_word_enabled', False):
+                QTimer.singleShot(400, start_wake_word_listener)
+            restore_voice = bool(PARTIAL_FEATURES.state.pop('voice_reply_before_private', True))
+            PARTIAL_FEATURES._save()
+            voice_reply_checkbox.setChecked(restore_voice)
+        sync_dashboard_privacy()
+        add_chat_message('LOKY', extended_answer, '#00d9ff'); speak_text(extended_answer); finish_attached_files(); return
+    # Image attachments must be sent as image payloads to the vision model;
+    # OCR text extraction alone is not visual understanding.
+    image_items = [item for item in attachments_ref() if is_visual_attachment(item.get('path', ''))]
+    if image_items:
+        if LOK.emergency_stopped:
+            answer = 'إيقاف الطوارئ مفعّل؛ لم أرسل الصور لأي خدمة خارجية.'
+            add_chat_message('LOKY', answer, '#ffcc66'); finish_attached_files(); return
+        if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+            answer = 'وضع الخصوصية الخاص يمنع رفع الصور إلى الخدمة السحابية. غيّر الوضع إلى «الخصوصية عادي» إذا كنت تريد تحليلها.'
+            add_chat_message('LOKY', answer, '#ffcc66'); finish_attached_files(); return
+        question = message or 'دي حاجة بعتهالك صاحبك من غير ما يقول حاجة. قوله إيه اللي فيها، واقرأ أي كلام ظاهر، وركّز على اللي غالبًا يهمه.'
+        _sid = active_session().get('id', '')
+        for item in image_items:  # سجّل الصورة فورًا (الملخص بيتحدّث لما التحليل يخلص)
+            ATTACH_MEMORY.add(_sid, item['name'], item.get('kind', 'image'), 'اتبعتت وبتتحلل دلوقتي', item['path'])
+        non_image_text = [item.get('content', '')[:8000] for item in attachments_ref() if item not in image_items]
+        if non_image_text:
+            question += '\n\nمحتوى الملفات النصية المرفقة ذات الصلة:\n' + '\n'.join(non_image_text)
+        _replace_mirrored_user_turn(visible_message)
+        set_busy(True)
+        _vision_system = vision_system_prompt(recent_dialog_digest(conversation_ref()[:-1]), _current_attachments_block()) + '\n\n' + mode_decision.guidance
+        worker = VisionAttachmentWorker(
+            [item['path'] for item in image_items], question, system_prompt=_vision_system
+        )
+        worker._image_names = [item['name'] for item in image_items]
+        worker.result_ready.connect(lambda answer, w=worker: on_vision_reply(answer, getattr(w, '_image_names', [])))
+        worker.finished.connect(lambda: (set_busy(False), finish_attached_files()))
+        worker.start()
+        return
+    if message.strip() in ('افحص كل قدرات لوكي', 'فحص قدرات لوكي من الشات', 'اختبر قدرات لوكي', 'اعمل تدقيق شامل للقدرات'):
+        try:
+            answer = run_chat_capability_audit(BASE_DIR, CAPABILITIES, MODEL_ROUTER, ARCHITECTURE, HUB)
+        except Exception as error:
+            answer = f'تعذر إكمال فحص القدرات: {type(error).__name__}: {error}'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('اعرض كتالوج ميزات LOKY', 'اعرض كتالوج لوكي', 'اعرض قائمة الميزات'):
+        answer = FOUNDATION.catalog_report()
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    catalog_group = re.match(r'^اعرض مجموعة ميزات لوكي رقم\s+(\d+)$', message.strip())
+    if catalog_group:
+        try:
+            answer = FOUNDATION.catalog_report(int(catalog_group.group(1)))
+        except Exception as error:
+            answer = str(error)
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('حالة الأنظمة الأساسية', 'اعرض الأنظمة الأساسية', 'حالة نواة لوكي'):
+        answer = FOUNDATION.status_report()
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('اعرض الأنظمة المعمارية', 'معمارية لوكي', 'اعرض معمارية لوكي'):
+        add_chat_message('LOKY', ARCHITECTURE.report(), '#00d9ff'); finish_attached_files(); return
+    architecture_system = re.match(r'^اعرض عناصر نظام\s+(.+)$', message.strip())
+    if architecture_system:
+        add_chat_message('LOKY', ARCHITECTURE.report(architecture_system.group(1)), '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('فحص تكامل الأنظمة', 'تقرير الدمج'):
+        add_chat_message('LOKY', HUB.integrity_report(), '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('اعرض الأدوات المسجلة', 'حالة المجالات'):
+        add_chat_message('LOKY', HUB.status_report(), '#00d9ff'); finish_attached_files(); return
+    route_request = re.match(r'^وجّه الطلب\s*[:：]?\s*(.+)$', message.strip())
+    if route_request:
+        try:
+            answer = HUB.route_report(route_request.group(1))
+        except Exception as error:
+            answer = f'تعذر تحليل الطلب: {error}'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    deep_search = re.match(r'^ابحث شامل عن\s+(.+)$', message.strip())
+    if deep_search:
+        if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+            answer = 'وضع الخصوصية الخاص يمنع البحث في الذاكرة والمعرفة المحلية.'
+        else:
+            answer = HUB.search_report(deep_search.group(1))
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    foundation_save = re.match(r'^(?:احفظ في ذاكرة لوكي|احفظ في معرفة لوكي)\s*[:：]?\s*(.+)$', message.strip(), re.I)
+    if foundation_save:
+        if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+            answer = 'وضع الخصوصية الخاص يمنع إضافة عناصر جديدة إلى الذاكرة الموحدة.'
+        else:
+            try:
+                item = FOUNDATION.memory.add(foundation_save.group(1), source='user', project_id='personal')
+                LOK.audit('foundation_memory_added', {'item_id': item['id']})
+                answer = 'تم حفظ المعلومة في ذاكرة LOKY الموحدة محليًا.'
+            except Exception as error:
+                answer = f'تعذر حفظ المعلومة: {error}'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    foundation_search = re.match(r'^(?:ابحث في ذاكرة لوكي عن|ابحث في معرفة لوكي عن)\s+(.+)$', message.strip(), re.I)
+    if foundation_search:
+        if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+            answer = 'وضع الخصوصية الخاص يمنع استرجاع عناصر الذاكرة الموحدة.'
+        else:
+            hits = FOUNDATION.memory.search(foundation_search.group(1), limit=8)
+            answer = '\n\n'.join(f"• {hit['text']}\nالمشروع: {hit.get('project_id')} | التاريخ: {hit.get('created_at')}" for hit in hits) if hits else 'لم أجد معلومات مطابقة في الذاكرة الموحدة.'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('اعرض المهارات', 'اعرض ميزات لوكي', 'حالة المهارات'):
+        rows = CAPABILITIES.rows()
+        report = CAPABILITIES.summary() + '\n' + '\n'.join(
+            f"• {row['group']} — {row['label']}: {row['status']} ({'مفعّلة' if row['enabled'] else 'متوقفة'})"
+            for row in rows
+        )
+        add_chat_message('LOKY', report, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('اعمل نسخة احتياطية', 'أنشئ نسخة احتياطية', 'اعمل باك اب'):
+        try:
+            backup_path = BACKUPS.create_backup('manual')
+            answer = f'تم إنشاء نسخة احتياطية: {backup_path.name}'
+            LOK.audit('backup_created', {'file': backup_path.name})
+        except Exception as error:
+            answer = f'تعذر إنشاء النسخة الاحتياطية: {error}'
+        add_chat_message('LOKY', answer, '#00d9ff'); speak_text(answer); finish_attached_files(); return
+    vscode_match = re.match(r'^(?:افتح|شغل)\s+(?:المشروع\s+في\s+)?VS\s*Code\s+(.+)$', message.strip(), re.I)
+    if vscode_match:
+        ok, answer = VSCodeTools.open_workspace(vscode_match.group(1).strip().strip('"')) if (CAPABILITIES.enabled('vscode_integration') and not LOK.emergency_stopped) else (False, 'أوقف الطوارئ وفعّل تكامل VS Code من مركز المهارات أولًا.')
+        LOK.audit('vscode_open', {'path': vscode_match.group(1), 'ok': ok})
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    code_match = re.match(r'^(?:افحص|حلل)\s+(?:ملف\s+)?بايثون\s+(.+)$', message.strip(), re.I)
+    if code_match:
+        try:
+            issues = VSCodeTools.check_python(code_match.group(1).strip().strip('"'))
+            answer = 'لم يتم العثور على أخطاء نحوية.' if not issues else '\n'.join(issues)
+        except Exception as error:
+            answer = f'تعذر فحص الملف: {error}'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('شغل أو وقف الموسيقى', 'تشغيل او ايقاف الموسيقى', 'إيقاف الموسيقى', 'وقف الموسيقى'):
+        ok, answer = MediaController.send_key('play_pause') if (CAPABILITIES.enabled('media_control') and not LOK.emergency_stopped) else (False, 'أوقف الطوارئ وفعّل التحكم بالوسائط من مركز المهارات أولًا.')
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('الأغنية التالية', 'التالي'):
+        ok, answer = MediaController.send_key('next') if (CAPABILITIES.enabled('media_control') and not LOK.emergency_stopped) else (False, 'أوقف الطوارئ وفعّل التحكم بالوسائط من مركز المهارات أولًا.')
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('الأغنية السابقة', 'السابق'):
+        ok, answer = MediaController.send_key('previous') if (CAPABILITIES.enabled('media_control') and not LOK.emergency_stopped) else (False, 'أوقف الطوارئ وفعّل التحكم بالوسائط من مركز المهارات أولًا.')
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    convert_match = re.match(r'^(?:حوّل|حول)\s+(.+?)\s+(?:إلى|الى)\s+([a-zA-Z0-9]+)$', message.strip(), re.I)
+    if convert_match:
+        source_path, target_format = convert_match.group(1).strip().strip('"'), convert_match.group(2).lower()
+        if LOK.emergency_stopped or not CAPABILITIES.enabled('format_conversion'):
+            ok, answer = False, 'أوقف الطوارئ وفعّل تحويل الصيغ من مركز المهارات أولًا.'
+        else:
+            ok, answer = FormatConverter.convert(source_path, target_format)
+        LOK.audit('file_conversion', {'source': source_path, 'target_format': target_format, 'ok': ok})
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    diff_match = re.match(r'^(?:قارن|قارن بين)\s+(.+?)\s+(?:و|مع)\s+(.+)$', message.strip(), re.I)
+    if diff_match:
+        from loky_document_diff import compare_documents, format_diff_report, DocumentDiffError
+        old_path = diff_match.group(1).strip().strip('"')
+        new_path = diff_match.group(2).strip().strip('"')
+        if LOK.emergency_stopped:
+            answer = 'أوقف الطوارئ أولًا قبل أي عملية ملفات.'
+        else:
+            try:
+                report = compare_documents(old_path, new_path, ocr_enabled=CAPABILITIES.enabled('ocr'))
+                answer = format_diff_report(report)
+                LOK.audit('document_diff', {
+                    'same': bool(report.get('same')),
+                    'added': int(report.get('added', 0)),
+                    'removed': int(report.get('removed', 0)),
+                })
+            except DocumentDiffError as error:
+                answer = str(error)
+            except Exception as error:
+                answer = f'تعذر مقارنة الإصدارين: {type(error).__name__}: {error}'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('اقرأ الشاشة', 'اقرا الشاشة', 'حلل الشاشة'):
+        if LOK.emergency_stopped or not CAPABILITIES.enabled('screen_understanding') or not CAPABILITIES.enabled('ocr'):
+            answer = 'فعّل مهارة فهم الشاشة وOCR من مركز المهارات أولًا، وثبّت متطلباتهما الاختيارية.'
+        else:
+            try:
+                screen_text = ScreenReader.capture_text()
+                answer = screen_text if screen_text.strip() else 'لم يتم العثور على نص واضح في الشاشة.'
+                LOK.audit('screen_ocr', {'characters': len(screen_text)})
+            except ImportError as error:
+                answer = f"قراءة الشاشة تحتاج تثبيت {getattr(error, 'name', 'المكتبات الاختيارية')}."
+            except Exception as error:
+                answer = f'تعذر تحليل الشاشة: {error}'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('سجل جلسات التحكم', 'جلسات التحكم'):
+        sessions = list_control_sessions(BASE_DIR / 'agent_logs')
+        if sessions:
+            def _session_row(item):
+                state = ' • اكتملت ✅' if item['ok'] else ' • لم تكتمل ⚠️' if item['ok'] is False else ''
+                return f"• {item['name']} — {item['steps']} خطوة{state}"
+            answer = ('جلسات التحكم المسجّلة (الأحدث أولًا):\n' + '\n'.join(_session_row(s) for s in sessions)
+                      + '\n\nللمراجعة: «راجع آخر جلسة تحكم» • لإعادة الخطوات الآمنة: «أعد تشغيل آخر جلسة».')
+        else:
+            answer = 'مفيش جلسات تحكم مسجّلة لسه. شغّل وكيل الجهاز بصريًا («نفّذ على الجهاز: <المهمة>») وهيتبنى السجل تلقائيًا.'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('راجع آخر جلسة تحكم', 'راجع جلسة التحكم'):
+        sessions = list_control_sessions(BASE_DIR / 'agent_logs')
+        answer = summarize_control_session(sessions[0]['path']) if sessions else 'مفيش جلسات تحكم مسجّلة لسه.'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    replay_match = re.match(r'^(?:أعد تشغيل|اعيد تشغيل|أعيد تشغيل)\s+(?:آخر\s+)?(?:ال)?جلسة(?:\s+الآمنة)?(?:\s+التحكم)?$', message.strip())
+    if replay_match:
+        _launch_session_replay(); finish_attached_files(); return
+    if message.strip() in ('شخّص آخر فشل تحكم', 'شخص آخر فشل تحكم', 'شخّص فشل الجلسة'):
+        _launch_failure_diagnosis(); finish_attached_files(); return
+    if message.strip() in ('وضع المراقب الهادئ', 'وضع المراقب', 'حالة جلسة التحكم', 'المراقب الهادئ'):
+        _launch_observer_status(); finish_attached_files(); return
+    if message.strip() in ('قائمة الأتمتة', 'قائمة الأتمتات', 'الأتمتات'):
+        saved = list_control_automations(BASE_DIR / 'automations')
+        if saved:
+            answer = ('الأتمتات المحفوظة:\n' + '\n'.join(
+                f"• {a['name']} — {a['count']} خطوة آمنة" for a in saved)
+                + '\n\nللتشغيل: «شغّل أتمتة <الاسم>» • للحذف: «احذف أتمتة <الاسم>».')
+        else:
+            answer = 'مفيش أتمتات محفوظة لسه. بعد ما تشغّل وكيل الجهاز، اكتب: «احفظ آخر جلسة كأتمتة <الاسم>».'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    automation_save_match = re.match(r'^(?:احفظ|حفظ|أنشئ|انشئ)\s+آخر\s+جلسة\s+كأتمتة\s+(.+)$', message.strip())
+    if automation_save_match:
+        _launch_automation_save(automation_save_match.group(1)); finish_attached_files(); return
+    automation_run_match = re.match(r'^(?:شغّل|شغل|تشغيل)\s+(?:ال)?أتمتة\s+(.+)$', message.strip())
+    if automation_run_match:
+        _launch_automation_run(automation_run_match.group(1)); finish_attached_files(); return
+    automation_delete_match = re.match(r'^(?:احذف|حذف|امسح)\s+(?:ال)?أتمتة\s+(.+)$', message.strip())
+    if automation_delete_match:
+        _launch_automation_delete(automation_delete_match.group(1)); finish_attached_files(); return
+    if message.strip() in ('اعرض العمليات', 'أعلى العمليات استهلاكًا', 'راقب العمليات'):
+        rows = ProcessMonitor.top_processes()
+        answer = '\n'.join(f"{row['name']} (PID {row['pid']}) — CPU {row['cpu']}% / RAM {row['memory']}%" for row in rows) if rows else 'تعذر قراءة العمليات أو مكتبة psutil غير متاحة.'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('افحص العمليات المشبوهة', 'اعرض مؤشرات الخطر'):
+        rows = ProcessMonitor.suspicious_indicators() if CAPABILITIES.enabled('suspicious_process_detection') else []
+        answer = '\n'.join(f"{row['name']} (PID {row['pid']}): {' '.join(row['reasons'])}" for row in rows) if rows else ('فعّل فحص مؤشرات العمليات من مركز المهارات أولًا.' if not CAPABILITIES.enabled('suspicious_process_detection') else 'لم تظهر مؤشرات ضمن القواعد البسيطة الحالية.')
+        answer += '\nهذه مؤشرات إرشادية وليست كشفًا مؤكدًا للبرمجيات الخبيثة.'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    calc_match = re.match(r'^(?:احسب|كام يساوي|كم يساوي)\s+(.+)$', message.strip(), re.I)
+    if calc_match:
+        try: answer = str(safe_calculate(calc_match.group(1)))
+        except Exception as error: answer = f'تعذر الحساب: {error}'
+        add_chat_message('LOKY', answer, '#00d9ff'); speak_text(answer); finish_attached_files(); return
+    safety_match = re.match(r'^(?:افحص أمان|افحص امان|افحص سلامة)\s+(?:الملف\s+)?(.+)$', message.strip(), re.I)
+    if safety_match:
+        try:
+            if not CAPABILITIES.enabled('file_safety_scan'):
+                raise PermissionError('فعّل فحص الملفات من مركز المهارات أولًا.')
+            report = FileSafetyInspector.inspect(safety_match.group(1).strip().strip('"'))
+            flags = '\n'.join('• ' + item for item in report['flags']) or 'لا توجد مؤشرات بنيوية واضحة.'
+            answer = f"الملف: {report['name']}\nالحجم: {report['size']} بايت\nSHA-256: {report['sha256']}\nالنتيجة الأولية: {report['verdict']}\n{flags}\nتنبيه: هذا فحص بنيوي أولي وليس مضاد فيروسات ولا يثبت أن الملف آمن."
+        except Exception as error: answer = f'تعذر فحص الملف: {error}'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    if message.strip() in ('احصائيات استخدامي', 'إحصائيات استخدامي', 'إحصائيات لوكي'):
+        rows = USAGE.summary() if CAPABILITIES.enabled('usage_analytics') else []
+        answer = '\n'.join(f'{event}: {count}' for event, count in rows) if rows else 'لا يوجد سجل استخدام كافٍ حتى الآن.'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    kb_match = re.match(r'^فهرس\s+مجلد\s+(.+)$', message.strip(), re.I)
+    if kb_match:
+        try:
+            if not CAPABILITIES.enabled('local_knowledge_base'):
+                raise PermissionError('فعّل قاعدة المعرفة المحلية من مركز المهارات أولًا.')
+            result = KNOWLEDGE.index_folder(kb_match.group(1).strip().strip('"'))
+            answer = f"تم فهرسة {result['files']} ملفًا محليًا."
+        except Exception as error:
+            answer = f'تعذر فهرسة المجلد: {error}'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    kb_search = re.match(r'^(?:ابحث في قاعدة المعرفة عن|ابحث معرفيًا عن)\s+(.+)$', message.strip(), re.I)
+    if kb_search:
+        results = KNOWLEDGE.search(kb_search.group(1)) if CAPABILITIES.enabled('local_knowledge_base') else []
+        answer = '\n\n'.join(f"{item['path']}\n{item['excerpt']}" for item in results) if results else 'لا توجد نتائج. افهرس مجلدًا أولًا باستخدام: فهرس مجلد ثم مسار المجلد.'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    # أوامر المهام والبحث المحلي تعمل دون اتصال بالإنترنت.
+    task_match = re.match(r"^(?:سجل مهمة|أضف مهمة|ضيف مهمة)\s+(.+)$", message.strip())
+    if task_match:
+        try:
+            task = LOK.add_task(task_match.group(1))
+            answer = f"تم تسجيل المهمة: {task['title']}"
+        except Exception as error:
+            answer = f"تعذر تسجيل المهمة: {error}"
+        add_chat_message('LOKY', answer, '#00d9ff'); speak_text(answer); return
+    if message.strip() in ('اعرض المهام', 'قائمة المهام', 'مهامي'):
+        tasks = LOK.load_tasks()
+        pending = [task for task in tasks if isinstance(task, dict) and not task.get('done')]
+        answer = '\n'.join(f"{index}. {task.get('title', 'مهمة')}" for index, task in enumerate(pending, 1)) if pending else 'لا توجد مهام معلقة.'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    done_match = re.match(r'^(?:خلصت|أنجزت|تمت)\s+المهمة\s+(?:رقم\s*)?(\d+)$', message.strip())
+    if done_match:
+        pending = [task for task in LOK.load_tasks() if isinstance(task, dict) and not task.get('done')]
+        index = int(done_match.group(1)) - 1
+        if 0 <= index < len(pending):
+            ok = LOK.set_task_done(pending[index].get('id'), True)
+            answer = 'تم تحديث حالة المهمة.' if ok else 'تعذر تحديث المهمة.'
+        else: answer = 'رقم المهمة غير موجود.'
+        add_chat_message('LOKY', answer, '#00d9ff'); finish_attached_files(); return
+    search_match = re.match(
+        r"^(?:ابحث عن ملف|ابحثي عن ملف|دور على ملف|دوري على ملف|ابحث في الملفات|ابحثي في الملفات|ابحث في ملفاتي|ابحثي في ملفاتي|دور في الملفات|دوري في الملفات|دور في ملفاتي|دوري في ملفاتي)\s+(.+)$",
+        message.strip(),
+    )
+    if search_match:
+        query = re.sub(r'^(?:عن|داخل|باسم)\s+', '', search_match.group(1).strip(), flags=re.I)
+        if not _grant_agent_permission('privacy_read', 'LUNA local file search: ' + query[:120]):
+            add_chat_message('نظام الخصوصية', 'لم يتم البحث في الملفات لأن إذن القراءة لم يُمنح.', '#ffcc66')
+            finish_attached_files()
+            return
+        matches = _search_user_files(query, _luna_file_search_roots(), limit=20)
+        if matches:
+            answer = "\n".join(
+                f"• {item['name']} — {item['match_type']}\n  {item['path']}"
+                + (f"\n  مقتطف: {item['snippet']}" if item.get('snippet') else "")
+                for item in matches
+            )
+        else:
+            answer = "لم أجد تطابقًا في أسماء الملفات أو محتواها داخل مجلدات VEIO وDesktop وDownloads وDocuments وPictures وVideos."
+        LOK.audit('local_file_search', {'query': query[:160], 'matches': len(matches)})
+        add_chat_message('LUNA', answer, '#00d9ff'); speak_text(answer); finish_attached_files(); return
+    # لا نرسل أوامر الملفات إلى منفذ أوامر الكمبيوتر.
+    if not attachments_ref():
+        looks_like_computer_action = bool(re.match(r"^(?:افتح|فتح|شغل|شغّل|open|launch|run)\s+", message.strip(), re.I))
+        looks_like_app_listing = re.sub(r'[\u064B-\u065F\u0670]', '', message.strip().lower()).replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه') in {
+            'اعرض التطبيقات المثبته', 'اعرض التطبيقات', 'قائمة التطبيقات',
+            'اعرض البرامج المثبته', 'اعرض البرامج', 'قائمة البرامج',
+            'list installed apps', 'show installed apps', 'list apps',
+            'حدث قائمة التطبيقات', 'حدّث قائمة التطبيقات', 'حدّث البرامج', 'refresh app list'
+        }
+        if looks_like_computer_action and not PARTIAL_FEATURES.state.setdefault('permission_gates', {}).get('launch_apps', False):
+            add_chat_message('نظام الصلاحيات', 'تشغيل البرامج ممنوع افتراضيًا. اسمح به باستخدام: الصلاحية تشغيل برامج سماح.', '#ffcc66')
+            finish_attached_files()
+            return
+        if looks_like_app_listing and LOK.emergency_stopped:
+            add_chat_message('نظام الأمان', LOK.action_allowed('computer_control')[1], '#ff7777')
+            finish_attached_files()
+            return
+        if looks_like_app_listing:
+            try: result = execute_command(message)
+            except Exception as e: result = 'حدث خطأ أثناء فهرسة التطبيقات: ' + str(e)
+            if result is not None:
+                LOK.audit('app_catalog', {'result': str(result)[:500]})
+                add_chat_message('LOKY', str(result), '#00d9ff'); speak_text(str(result)); return
+        allowed, reason = LOK.action_allowed('computer_control')
+        if not allowed and looks_like_computer_action:
+            add_chat_message('نظام الأمان', reason, '#ff7777')
+            finish_attached_files()
+            return
+        if allowed and (looks_like_computer_action or looks_like_app_listing):
+            try: result = execute_command(message)
+            except Exception as e: result = 'حدث خطأ أثناء تنفيذ الأمر: ' + str(e)
+            if result is not None:
+                LOK.audit('computer_command', {'command': message[:300], 'result': str(result)[:500]})
+                add_chat_message('LOKY', str(result), '#00d9ff'); speak_text(str(result)); return
+    # Automatic capability orchestration: explicit task requests are delegated to ToolAgent.
+    # Ordinary chat remains on the normal conversation path.
+    if not _team_requested and (should_route_to_agent(message, has_attachments=bool(attachments_ref())) or mode_decision.requires_agent):
+        if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+            add_chat_message('LOKY', 'وضع الخصوصية الخاص يمنع تشغيل الوكيل السحابي. أقدر أنفّذ الأوامر المحلية المتاحة فقط.', '#ffcc66')
+            finish_attached_files()
+            return
+        if PARTIAL_FEATURES.state.get('agent_council', True):
+            try:
+                _complexity = classify_request(message).complexity
+            except Exception:
+                _complexity = None
+            if _complexity == 'complex' and COUNCIL_HINT_RE.search(message) and _launch_council(full_message):
+                finish_attached_files()
+                return
+        _launch_tool_agent(full_message, mode_decision=mode_decision)
+        finish_attached_files()
+        return
+
+    # رقاقة Team استُهلكت مرة واحدة عند بداية الإرسال، والآن نقرر تشغيلها
+    # بعد الأوامر المحلية الصريحة وقبل مسار المحادثة العادية.
+    if _team_requested and message.strip():
+        if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+            # وضع الخصوصية يمنع تشغيل الفريق السحابي؛ أكمل نفس الرسالة في المسار العادي.
+            add_chat_message('LOKY', 'وضع الخصوصية يمنع إرسال هذه الرسالة إلى فريق الوكلاء؛ لم يتم تشغيل الفريق. تظل الأوامر المحلية المتاحة فقط.', '#ffcc66')
+        elif TEAM_RUNTIME is None:
+            # لا نعلن fallback ثم نسقط الرسالة: نتركها تكمل في مسار المحادثة أدناه.
+            add_chat_message('LOKY', 'فريق الوكلاء غير مهيأ في الجلسة دي؛ هكمل رسالتك في المسار العادي.', '#ffcc66')
+        else:
+            try:
+                _team_summary = TEAM_RUNTIME.create_from_goal(message)
+                TEAM_RUNTIME.run_background(_team_summary['id'])
+                if _team_panel is not None:
+                    _team_panel.show()
+                _refresh_team_runtime_panel(_team_summary['id'])
+            except Exception as _team_launch_error:
+                LOK.audit('team_chip_launch_failed', {'error': type(_team_launch_error).__name__})
+                add_chat_message('LOKY', 'تعذر تشغيل الفريق (' + type(_team_launch_error).__name__
+                                 + ')؛ هكمل رسالتك في المسار العادي.', '#ffcc66')
+            else:
+                _task_count = len(_team_summary.get('task_ids') or [])
+                add_chat_message('LOKY', '👥 شغّلت فريق وكلاء للمهمة (معرّف ' + str(_team_summary.get('id', ''))
+                                 + ') بعدد ' + str(_task_count) + ' مهام — الحالة في لوحة الفريق، '
+                                 + 'والنتيجة تتسجل في الذاكرة العامة عند الاكتمال.', '#00d9ff')
+                finish_attached_files()
+                return
+    if PARTIAL_FEATURES.state.get('privacy_mode') != 'private' and message.strip():
+        try:
+            memory_context = ''
+            # Memory preference was consumed at send_message entry; this value
+            # belongs only to the message currently being dispatched.
+            _chip_memory_on = bool(_memory_requested)
+            _memory_auto_consent = bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False))
+            if _memory_auto_consent:
+                if _chip_memory_on:
+                    # Both the legacy HUB context and Memory+ must obey the same one-message toggle.
+                    memory_context = HUB.context_for(message, limit=3)
+                    if MEMORY_PLUS is not None:
+                        _plus_context = MEMORY_PLUS.context_block(message, limit=3)
+                        if _plus_context:
+                            memory_context = (memory_context + '\n' + _plus_context).strip() if memory_context else _plus_context
+                if MEMORY_PLUS is not None:
+                    # تعطيل الرقاقة يمنع الاسترجاع فقط؛ يظل التعلم مسموحًا وفق موافقة الذاكرة العامة.
+                    MEMORY_PLUS.observe(message, source='chat')
+            if memory_context:
+                full_message += '\n\n' + memory_context
+            if _memory_panel is not None and COMPOSER_CHIP_STATE is not None:
+                if not _memory_auto_consent:
+                    _memory_body = getattr(_memory_panel, 'memory_body', None)
+                    if _memory_body is not None:
+                        _memory_body.setText('لم تُسترجع الذاكرة: موافقة الذاكرة التلقائية غير مفعّلة.')
+                else:
+                    _memory_rows = ([{'text': memory_context, 'source_session': 'الذاكرة العامة'}]
+                                    if _chip_memory_on and memory_context else [])
+                    update_memory_panel(
+                        _memory_panel,
+                        COMPOSER_CHIP_STATE.build_memory_payload(
+                            _memory_rows, enabled=bool(_chip_memory_on)))
+                    if _memory_requested:
+                        _memory_panel.show()
+        except Exception as memory_error:
+            LOK.audit('foundation_memory_search_error', {'error': str(memory_error)[:250]})
+    if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+        add_chat_message('LOKY', 'وضع الخصوصية الخاص مفعّل: لم أرسل رسالتك أو محتوى المرفقات إلى خدمة الذكاء الاصطناعي السحابية. الأوامر المحلية تظل متاحة. للعودة للمحادثة السحابية غيّر الوضع إلى: الخصوصية عادي.', '#ffcc66')
+        finish_attached_files()
+        return
+    if CAPABILITIES.enabled('proactive_context'):
+        contextual_hint = PARTIAL_FEATURES.proactive_hint(message + '\n' + LOK.active_window_context())
+        if contextual_hint:
+            full_message += '\n\n[ملاحظة سياقية اختيارية من LOKY: ' + contextual_hint + ']'
+    if not MODEL_ROUTER.is_ready('chat'):
+        add_chat_message('LOKY', f'المهام المحلية اشتغلت، لكن المزود النشط ({MODEL_ROUTER.provider}) يحتاج مفتاحًا في {MODEL_ROUTER.api_key_env}.', '#ff7777')
+        finish_attached_files()
+        return
+    refresh_system_prompt()
+    _replace_mirrored_user_turn(full_message)
+    recent = build_model_context(conversation_ref(), message)
+    try:  # توجيه الشخصية الاجتماعية لهذه الرسالة فقط (ما بيتخزنش في تاريخ المحادثة)
+        _social_hint = SOCIAL.message_guidance(message)
+        if _social_hint and recent:
+            recent[-1] = {**recent[-1], 'content': str(recent[-1].get('content', '')) + '\n\n' + _social_hint}
+    except Exception as _social_error:
+        LOK.audit('social_guidance_error', {'error': type(_social_error).__name__})
+    set_busy(True)
+    web_fn = None
+    if (message.strip() and not LOK.emergency_stopped and WEB.settings.get('auto_web', True)
+            and PARTIAL_FEATURES.state.setdefault('permission_gates', {}).get('web_access', True)):
+        WEB.log_enabled = True  # الوضع الخاص لا يصل هنا أصلًا
+        web_fn = lambda text=message: WEB.auto_context(text)
+    # ربط الرد بالجلسة التي بدأ فيها الطلب (عامل واحد في كل مرة مضمون بالتصميم القائم).
+    try:
+        _ORIGIN_CHAT_REQUEST['sid'] = str(active_session().get('id', '') or '')
+    except Exception:
+        _ORIGIN_CHAT_REQUEST['sid'] = ''
+    _ORIGIN_CHAT_REQUEST['msg_id'] = uuid.uuid4().hex[:12]
+    # بدء turn النموذج في دفتر الأحداث — عزل كامل: record_chat_event لا يرفع أبدًا.
+    if _ORIGIN_CHAT_REQUEST['sid']:
+        record_chat_event('turn_started', _ORIGIN_CHAT_REQUEST['sid'],
+                          turn_id=_ORIGIN_CHAT_REQUEST['msg_id'])
+    worker = AIWorker(
+        recent, full_message, MEMORY['facts'].copy(), web_fn,
+        mode_guidance=mode_decision.guidance,
+        mode_label=mode_decision.label_ar,
+    )
+    worker.answer_ready.connect(on_ai_reply)
+    worker.error_ready.connect(on_ai_error)
+    worker.finished.connect(lambda: (set_busy(False), finish_attached_files()))
+    worker.start()
+
+
+STUDY_MENU_ANCHOR = None
+
+
+study_tools_button.clicked.connect(show_study_tools_menu)
+send_button.clicked.connect(send_message)
+message_input.send_requested.connect(send_message)
+
+# ============================================================
+# الميكروفون
+# ============================================================
+# عمال الصوت (voice/continuous/wake) ملكهم modules/services/voice_runtime.py منذ دفعة D1.
+
+
+# اربط الإشارة بعد تعريف الدالة؛ الاتصال قبل تعريفها كان يسبب NameError عند بدء التطبيق.
+wake_word_action.toggled.connect(toggle_wake_word)
+
+# Keep both dashboard wake controls mirrored to the real wake-word QAction.
+def sync_home_wake_state(enabled):
+    enabled = bool(enabled)
+    for button in (home_wake_button, hero_orb_button):
+        previous = button.blockSignals(True)
+        button.setChecked(enabled)
+        button.blockSignals(previous)
+    home_wake_button.setText('إيقاف الاستماع' if enabled else 'بدء الاستماع')
+    wake_status_label.setText('LUNA تستمع الآن إلى كلمة التنشيط' if enabled else 'LISTEN FOR  “LUNA”  ·  جاهزة للاستماع')
+    show_state_banner('confirm' if enabled else 'empty',
+                      'LUNA تستمع لكلمة التنشيط «LUNA»' if enabled
+                      else 'توقف الاستماع النشط', timeout_ms=3000)
+
+
+home_wake_button.toggled.connect(dashboard_wake_toggled)
+hero_orb_button.toggled.connect(dashboard_wake_toggled)
+wake_word_action.toggled.connect(sync_home_wake_state)
+sync_home_wake_state(PARTIAL_FEATURES.state.get('wake_word_enabled', False))
+
+# Incognito uses the same privacy commands already understood by LUNA.
+def sync_dashboard_privacy():
+    private = PARTIAL_FEATURES.state.get('privacy_mode') == 'private'
+    previous = incognito_toggle.blockSignals(True)
+    incognito_toggle.setChecked(private)
+    incognito_toggle.blockSignals(previous)
+    privacy_state_badge.setText('PRIVATE' if private else 'OFF')
+    privacy_state_badge.setProperty('active', bool(private))
+    privacy_state_badge.style().unpolish(privacy_state_badge); privacy_state_badge.style().polish(privacy_state_badge)
+    privacy_card_desc.setText(
+        'الوضع الخاص مفعّل: لا تُرسل المحادثات والملفات إلى الخدمات السحابية.'
+        if private else
+        'يمنع إرسال المحادثات والملفات إلى الخدمات السحابية عند تشغيله.'
+    )
+
+
+sync_dashboard_privacy()
+incognito_toggle.toggled.connect(dashboard_privacy_toggled)
+def sync_dashboard_context_badge(*_args):
+    enabled = CAPABILITIES.enabled('proactive_context')
+    context_state_badge.setText('ON' if enabled else 'OFF')
+    context_state_badge.setProperty('active', bool(enabled))
+    context_state_badge.style().unpolish(context_state_badge); context_state_badge.style().polish(context_state_badge)
+
+
+context_toggle.toggled.connect(toggle_dashboard_context)
+sync_dashboard_context_badge()
+
+# Navigation state is shared across the desktop shell. Additional work pages are
+# registered later, once their existing service callbacks have all been defined.
+def sync_dashboard_navigation(index=None):
+    current = pages.currentWidget()
+    selected = {
+        home_nav_button: current is dashboard_page,
+        chat_nav_button: current is chat_page,
+        learning_nav_button: current is improvement_page,
+    }
+    for button_name, page_name in (
+        ('voice_nav_button', 'voice_page'), ('memory_nav_button', 'memory_page'),
+        ('vision_nav_button', 'vision_page'), ('agent_nav_button', 'agent_page'),
+        ('study_nav_button', 'study_page'), ('files_nav_button', 'files_page'),
+        ('settings_nav_button', 'settings_page'),
+    ):
+        button = globals().get(button_name)
+        target = globals().get(page_name)
+        if button is not None:
+            selected[button] = current is target if target is not None else False
+    for button, active in selected.items():
+        previous = button.blockSignals(True)
+        button.setChecked(active)
+        button.blockSignals(previous)
+    for button_name, page_name in (
+        ('nav_chat_button', 'chat_page'), ('nav_agent_button', 'agent_page'),
+        ('nav_memory_button', 'memory_page'), ('nav_study_button', 'study_page'),
+        ('nav_voice_button', 'voice_page'), ('nav_files_button', 'files_page'),
+        ('nav_settings_button', 'settings_page'),
+    ):
+        button = globals().get(button_name)
+        target = globals().get(page_name)
+        if button is not None:
+            previous = button.blockSignals(True)
+            button.setChecked(target is not None and current is target)
+            button.blockSignals(previous)
+    monitor.setVisible(current is not dashboard_page)
+
+pages.currentChanged.connect(sync_dashboard_navigation)
+sync_dashboard_navigation()
+
+home_nav_button.clicked.connect(lambda: pages.setCurrentWidget(dashboard_page))
+chat_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+study_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+features_nav_button.clicked.connect(lambda: open_settings_section('manage'))
+learning_nav_button.clicked.connect(lambda: open_settings_section('improve'))
+memory_nav_button.clicked.connect(lambda: pages.setCurrentWidget(memory_page) if 'memory_page' in globals() else None)
+settings_nav_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else (dashboard_menu_button.click() if pages.currentWidget() is dashboard_page else hamburger_button.click()))
+open_suggestions_button.clicked.connect(lambda: open_settings_section('improve'))
+# Stitch: header navigation targets the same real pages as the rail — nothing removed.
+nav_chat_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+nav_agent_button.clicked.connect(lambda: pages.setCurrentWidget(agent_page) if 'agent_page' in globals() else None)
+nav_memory_button.clicked.connect(lambda: pages.setCurrentWidget(memory_page) if 'memory_page' in globals() else None)
+nav_study_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+nav_voice_button.clicked.connect(lambda: open_settings_section('audio'))
+nav_files_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+nav_settings_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else None)
+nav_more_menu = QMenu(window)
+nav_more_menu.setLayoutDirection(Qt.RightToLeft)
+nav_more_menu.setStyleSheet(UI.MENU_QSS)
+nav_more_menu.addAction('الرئيسية', lambda: pages.setCurrentWidget(dashboard_page))
+nav_more_menu.addAction('مركز التطوير الذاتي', lambda: brain_button.click())
+nav_more_button.setMenu(nav_more_menu)
+
+
+mic_button.clicked.connect(start_voice)
+continuous_button.clicked.connect(toggle_continuous_voice)
+continuous_voice_action.toggled.connect(lambda checked: toggle_continuous_voice() if checked != continuous_voice_active() else None)
+
+# ============================================================
+# مراقبة الجهاز
+# ============================================================
+def get_temperature():
+    try:
+        result = subprocess.check_output(
+            ['wmic', '/namespace:\\\\root\\wmi', 'PATH', 'MSAcpi_ThermalZoneTemperature', 'get', 'CurrentTemperature'],
+            creationflags=subprocess.CREATE_NO_WINDOW, text=True, stderr=subprocess.DEVNULL
+        )
+        values = [int(x) for x in result.split() if x.isdigit()]
+        temps = [(x / 10) - 273.15 for x in values]
+        return ' / '.join(f'{t:.1f}°C' for t in temps) if temps else '--'
+    except Exception:
+        return '--'
+
+
+def update_monitor():
+    status = LOK.system_status()
+    cpu.setText(f"CPU: {status['cpu'] if status['cpu'] is not None else '--'}%")
+    ram.setText(f"RAM: {status['ram'] if status['ram'] is not None else '--'}%")
+    try:
+        d = psutil.disk_usage('C:\\')
+        disk.setText(f'C: {d.free / (1024**3):.1f} GB')
+    except Exception:
+        disk.setText('Disk: --')
+    temperature.setText(f'TEMP: {get_temperature()}')
+    active_app_label.setText('APP: ' + LOK.active_window_context()[:32])
+
+timer = QTimer(); timer.timeout.connect(update_monitor); timer.start(3000); update_monitor()
+
+# Optional Downloads monitoring: enabled only from the Skills Center.
+# The timer performs static metadata/hash inspection and never opens or executes files.
+
+
+download_monitor_timer = QTimer()
+download_monitor_timer.timeout.connect(update_download_monitor)
+download_monitor_timer.start(30_000)
+
+# ============================================================
+# إغلاق آمن وتشغيل
+# ============================================================
+def shutdown_learning():
+    global learning_engine
+    if learning_engine is not None and learning_engine.isRunning():
+        try:
+            learning_engine.stop()
+            learning_engine.wait(10000)
+        except Exception:
+            pass
+
+
+def shutdown_workers():
+    try:
+        stop_wake_word_listener()
+        stop_continuous_voice()
+    except Exception:
+        pass
+    try:
+        PARTIAL_FEATURES.shutdown_background_jobs(timeout=2.0)
+    except Exception:
+        pass
+    try:
+        cancel_voice_worker(wait_ms=3000)
+    except Exception:
+        pass
+    for engine in list(improvement_workers):
+        try:
+            if engine.isRunning():
+                engine.stop(); engine.wait(10000)
+        except Exception:
+            pass
+
+app.aboutToQuit.connect(shutdown_learning)
+app.aboutToQuit.connect(shutdown_workers)
+app.aboutToQuit.connect(cleanup_audio_files)
+app.aboutToQuit.connect(persist_chats)
+app.aboutToQuit.connect(lambda: LOK.audit('application_shutdown', {'status': 'clean'}))
+_INTEGRATION_SHUTDOWN_DONE = {'done': False}
+
+def _shutdown_integration_layer():
+    """Shut down the integration layer exactly once; legacy cleanup stays untouched."""
+    if _INTEGRATION_SHUTDOWN_DONE['done']:
+        return
+    _INTEGRATION_SHUTDOWN_DONE['done'] = True
+    try:
+        if _FOUNDATION_BRIDGE is not None:
+            _FOUNDATION_BRIDGE.shutdown()  # unsubscribes the EventBus wildcard
+    except Exception as exc:
+        try:
+            LOK.audit('integration_shutdown_error', {'stage': 'bridge', 'error': type(exc).__name__})
+        except Exception:
+            pass
+    try:
+        if APP_FOUNDATION is not None:
+            _stop_errors = APP_FOUNDATION.shutdown()
+            if _stop_errors:
+                LOK.audit('integration_shutdown_errors', {'count': len(_stop_errors)})
+    except Exception as exc:
+        try:
+            LOK.audit('integration_shutdown_error', {'stage': 'app_foundation', 'error': type(exc).__name__})
+        except Exception:
+            pass
+    try:
+        INTEGRATIONS.close()
+    except Exception as exc:
+        try:
+            LOK.audit('integration_shutdown_error', {'stage': 'integrations', 'error': type(exc).__name__})
+        except Exception:
+            pass
+    try:
+        _luna_gate.configure(None)  # after shutdown: fail-closed
+    except Exception:
+        pass
+
+app.aboutToQuit.connect(_shutdown_integration_layer)
+
+_MOBILE_PROMPT = {'at': 0.0, 'text': ''}
+
+
+def _mobile_chat(text, history, mode='chat', images=None, profile=''):
+    """رد شات الموبايل (بيتنفذ في خيط الخادم، مش خيط الواجهة).
+    mode='study': مدرّس الثانوية العامة (تفكير كامل بدون سقف الـ5 ثواني). images: صور base64 لفهمها وحل اللي فيها."""
+    if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+        raise RuntimeError('وضع الخصوصية الخاص مفعّل على الكمبيوتر، فرد الموبايل متوقف.')
+    if not MODEL_ROUTER.is_ready('chat'):
+        raise RuntimeError(f'المزود النشط ({MODEL_ROUTER.provider}) محتاج مفتاح {MODEL_ROUTER.api_key_env}.')
+    text = normalize_input(text)
+    study = (mode == 'study') or any(str(i.get('mime', '')).startswith('image/') for i in (images or []))
+    if not study and re.match(r'^(?:سرع[ةه]\s+(?:ال)?رد|ليه\s+(?:ال)?رد\s+بطيء)$', NOTIFY._norm(text)):
+        return MODEL_ROUTER.timing_report()
+    if study:
+        from loky_study_prompt import build_study_system
+        try:
+            curriculum_line = STUDY_SUITE.curriculum_prompt_line()
+        except Exception:
+            curriculum_line = ''
+        system = build_study_system(_mobile_system_prompt(), profile, list(MEMORY['facts']),
+                                    curriculum=curriculum_line)
+    else:
+        system = _mobile_system_prompt() + '\nأنت دلوقتي بتتكلم مع المستخدم من تطبيق الموبايل: خلي الردود مختصرة ومناسبة لشاشة صغيرة.'
+        if profile:
+            system += '\nملف المستخدم (كتبه بنفسه من الموبايل):\n' + str(profile)[:1500]
+    thread = [{'role': 'system', 'content': system}]
+    thread += [{'role': m['role'], 'content': m['content']} for m in history if m.get('role') in ('user', 'assistant')]
+    thread.append({'role': 'user', 'content': text})
+    context = build_model_context(thread, text)
+    if not study:
+        try:
+            hint = SOCIAL.message_guidance(text)
+            if hint:
+                context[-1] = {**context[-1], 'content': context[-1]['content'] + '\n\n' + hint}
+        except Exception:
+            pass
+    if images:
+        context[-1] = {**context[-1], 'images': list(images)}
+    completion = MODEL_ROUTER.complete_with_info(
+        context, temperature=0.3 if study else 0.7, max_tokens=4000 if study else 1200,
+        purpose='study' if study else 'chat')
+    return completion['text'] or 'لم يصل رد.'
+
+
+def _link_study_sync_export():
+    """حمولة مزامنة الدراسة لجهاز مربوط بصلاحية study:sync — بيانات الشخص لنفسه فقط."""
+    return study_sync.build_sync_payload(STUDY_SUITE)
+
+
+def _link_study_sync_import(payload):
+    """دمج حمولة مزامنة قادمة من جهاز مربوط — رفض SyncError يصل كخطأ 400 واضح."""
+    try:
+        return study_sync.import_sync_payload(STUDY_SUITE, payload)
+    except study_sync.SyncError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+LINK = LinkManager(BASE_DIR, {'chat': _mobile_chat, 'facts': lambda: list(MEMORY['facts']),
+                              'add_fact': lambda f: (_MOBILE_PROMPT.update(text=''), save_memory(f))[1],
+                              'delete_fact': lambda k: (_MOBILE_PROMPT.update(text=''), delete_memory(k))[1],
+                              'study_sync_export': _link_study_sync_export,
+                              'study_sync_import': _link_study_sync_import},
+                    control_lock=_CONTROL_LOCK)
+
+
+def social_tick(first_open=False):
+    """كل دقيقة: إشعارات مستحقة (ترحيب/ملخص يومي) + مبادرة LOKY بالكلام (بإذن المستخدم وخارج ساعات الهدوء)."""
+    try:
+        state = PARTIAL_FEATURES.state
+        now = datetime.now()
+        changed = False
+        for _cat, _title, _body in NOTIFY.due_events(state, now, first_open):
+            changed = True
+            if NOTIFY.should_notify(_cat, state, now) and 'proactive' in globals():
+                _t, _b = NOTIFY.render(_cat, _title, _body, state)
+                proactive.send_notification(_t, _b)
+        if state.get('privacy_mode') != 'private':
+            if not FOCUS.is_active(state, now):
+                _quiet = NOTIFY.settings(state).get('quiet', {})
+                _qs = (_quiet.get('start'), _quiet.get('end')) if _quiet.get('enabled') else ('00:00', '00:00')
+                for _kind, _text in SOCIAL.due_messages(now, quiet=_qs):
+                    add_chat_message('LOKY', _text, '#00d9ff')
+                    if not window.isActiveWindow() and NOTIFY.should_notify('checkin', state, now):
+                        _t, _b = NOTIFY.render('checkin', 'LOKY', _text, state)
+                        proactive.send_notification(_t, _b)
+        if changed:
+            PARTIAL_FEATURES._save()
+    except Exception as _tick_error:
+        try: LOK.audit('social_tick_error', {'error': type(_tick_error).__name__})
+        except Exception: pass
+
+
+SOCIAL_TICK = QTimer(window)
+SOCIAL_TICK.setInterval(60000)
+SOCIAL_TICK.timeout.connect(social_tick)
+SOCIAL_TICK.start()
+QTimer.singleShot(4000, lambda: social_tick(first_open=True))
+LINK.autostart()
+app.aboutToQuit.connect(GROUP_THIRTEEN.close)
+app.aboutToQuit.connect(lambda: LINK.stop(remember=False))
+app.aboutToQuit.connect(lambda: PARTIAL_FEATURES._save())
+
+# ============================================================
+# Workspace pages — real views connected to existing services.
+# ============================================================
+def _make_workspace_page(title_text, subtitle_text, max_width=768):
+    parts = _plain_build_page(title_text, subtitle_text, max_width=max_width)
+    return parts.page, parts.body
+
+
+def _workspace_card(parent_layout, title_text, hint_text=''):
+    return _plain_build_card(parent_layout, title_text, hint_text)
+
+
+def _workspace_button(text, tooltip=''):
+    button = QPushButton(text); button.setCursor(Qt.PointingHandCursor)
+    if tooltip: button.setToolTip(tooltip)
+    return button
+
+
+def _state_badge(text, tone='neutral', tooltip=''):
+    # Stitch: semantic pill badge — Sage (success), Ochre (warn), Crimson (danger).
+    badge = QLabel(text); badge.setObjectName('stateBadge'); badge.setProperty('tone', tone)
+    badge.setAlignment(Qt.AlignCenter)
+    if tooltip: badge.setToolTip(tooltip)
+    return badge
+
+
+# 1) Voice — the page reuses the existing wake-word, continuous-listening and TTS services.
+voice_page, voice_page_layout = _make_workspace_page(
+    'الصوت', 'التحكم في كلمة التنشيط والميكروفون والردود الصوتية من مكان واحد.',
+    max_width=672
+)
+voice_card, voice_card_layout = _workspace_card(
+    voice_page_layout, 'الاستماع والتحدث', 'كل المفاتيح التالية مرتبطة بمحركات الصوت الحالية، ولا تنشئ مستمع ميكروفون إضافيًا.'
+)
+voice_wake_toggle = QCheckBox('تشغيل كلمة التنشيط «LUNA»')
+voice_wake_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
+voice_continuous_toggle = QCheckBox('تشغيل الاستماع المستمر')
+voice_continuous_toggle.setChecked(continuous_voice_active())
+voice_reply_toggle = QCheckBox('الرد بالصوت')
+voice_reply_toggle.setChecked(voice_reply_checkbox.isChecked())
+voice_card_layout.addWidget(voice_wake_toggle)
+voice_card_layout.addWidget(voice_continuous_toggle)
+voice_card_layout.addWidget(voice_reply_toggle)
+voice_choice_row = QHBoxLayout(); voice_choice_row.addWidget(QLabel('الصوت المستخدم — VoiceTuT المصري'))
+voice_page_selector = QComboBox()
+for _speaker_id, _speaker_label in VOICE_OPTIONS:
+    voice_page_selector.addItem(_speaker_label, _speaker_id)
+voice_page_selector.setCurrentIndex(max(0, voice_selector.currentIndex()))
+voice_choice_row.addWidget(voice_page_selector, 1); voice_card_layout.addLayout(voice_choice_row)
+voice_actions_row = QHBoxLayout()
+voice_stop_button = _workspace_button('إيقاف الصوت الحالي')
+voice_stop_all_button = _workspace_button('إيقاف الاستماع المستمر')
+voice_actions_row.addWidget(voice_stop_button); voice_actions_row.addWidget(voice_stop_all_button)
+voice_card_layout.addLayout(voice_actions_row)
+voice_page_status = QLabel(''); voice_page_status.setObjectName('workspaceCardHint')
+voice_card_layout.addWidget(voice_page_status)
+
+def _sync_voice_page_status():
+    wake = bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False))
+    continuous = continuous_voice_active()
+    pack_status = voicetut_checkpoint_status()
+    status_text = (
+        'الحالة: ' + ('كلمة التنشيط تعمل' if wake else 'كلمة التنشيط متوقفة') +
+        '  ·  ' + ('الاستماع المستمر نشط' if continuous else 'الاستماع المستمر متوقف') +
+        '  ·  ' + ('الرد الصوتي مفعّل' if voice_reply_checkbox.isChecked() else 'الرد الصوتي مكتوب فقط') +
+        '  ·  ' + ('VoiceTuT جاهز محليًا' if pack_status['ready'] else 'VoiceTuT غير مثبت؛ الرد النصي يعمل')
+    )
+    voice_page_status.setText(status_text)
+    if 'settings_audio_status' in globals():
+        settings_audio_status.setText(status_text)
+
+
+def _voice_page_continuous_changed(enabled):
+    running = continuous_voice_active()
+    if bool(enabled) != running:
+        continuous_voice_action.setChecked(bool(enabled))
+    QTimer.singleShot(250, _sync_voice_page_status)
+
+voice_wake_toggle.toggled.connect(_voice_page_wake_changed)
+voice_continuous_toggle.toggled.connect(_voice_page_continuous_changed)
+voice_reply_toggle.toggled.connect(voice_reply_checkbox.setChecked)
+voice_reply_checkbox.toggled.connect(lambda value: (voice_reply_toggle.blockSignals(True), voice_reply_toggle.setChecked(value), voice_reply_toggle.blockSignals(False), _sync_voice_page_status()))
+voice_page_selector.currentIndexChanged.connect(voice_selector.setCurrentIndex)
+voice_selector.currentIndexChanged.connect(lambda index: (voice_page_selector.blockSignals(True), voice_page_selector.setCurrentIndex(index), voice_page_selector.blockSignals(False)))
+voice_stop_button.clicked.connect(stop_audio)
+voice_stop_all_button.clicked.connect(lambda: stop_continuous_voice(show_message=True))
+voice_state_timer = QTimer(window); voice_state_timer.setInterval(700); voice_state_timer.timeout.connect(_sync_voice_page_status); voice_state_timer.start()
+_sync_voice_page_status()
+
+
+# 2) Memory — live view of the same persistent facts store used by the assistant.
+memory_page, memory_page_layout = _make_workspace_page(
+    'الذاكرة', 'راجع المعلومات التي تحفظها LUNA، وابحث فيها أو أضف معلومة أو احذفها.',
+)
+memory_card, memory_card_layout = _workspace_card(memory_page_layout, 'الذكريات المحفوظة', 'الحذف والتعديل ينعكسان على ذاكرة LUNA المستخدمة في المحادثات التالية.')
+memory_search = QLineEdit(); memory_search.setPlaceholderText('ابحث داخل الذاكرة...'); memory_search.setClearButtonEnabled(True)
+memory_list = QListWidget(); memory_list.setMinimumHeight(300)
+memory_card_layout.addWidget(memory_search); memory_card_layout.addWidget(memory_list, 1)
+memory_actions = QHBoxLayout()
+memory_add_button = _workspace_button('＋ إضافة معلومة')
+memory_delete_button = _workspace_button('حذف المحدد')
+memory_refresh_button = _workspace_button('تحديث')
+memory_actions.addWidget(memory_add_button); memory_actions.addWidget(memory_delete_button); memory_actions.addWidget(memory_refresh_button)
+memory_card_layout.addLayout(memory_actions)
+memory_page_feedback = QLabel(''); memory_page_feedback.setObjectName('workspaceCardHint'); memory_card_layout.addWidget(memory_page_feedback)
+
+def refresh_memory_page(*_args):
+    query = memory_search.text().strip().casefold()
+    memory_list.clear()
+    for fact in MEMORY.get('facts', []):
+        if query and query not in str(fact).casefold():
+            continue
+        item = QListWidgetItem(str(fact)); item.setData(Qt.UserRole, str(fact))
+        memory_list.addItem(item)
+    memory_page_feedback.setText(f'عدد الذكريات المعروضة: {memory_list.count()} / الإجمالي: {len(MEMORY.get("facts", []))}')
+
+
+def delete_memory_from_page():
+    item = memory_list.currentItem()
+    if item is None:
+        memory_page_feedback.setText('حدد معلومة من القائمة أولًا.'); return
+    fact = item.data(Qt.UserRole)
+    answer = QMessageBox.question(window, 'تأكيد حذف الذاكرة', 'هل تريد حذف المعلومة المحددة من ذاكرة LUNA؟', QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+    if answer != QMessageBox.Yes: return
+    facts = MEMORY.get('facts', [])
+    try:
+        facts.remove(fact)
+    except ValueError:
+        memory_page_feedback.setText('المعلومة لم تعد موجودة في الذاكرة.'); refresh_memory_page(); return
+    save_json(MEMORY_PATH, MEMORY); refresh_system_prompt()
+    memory_page_feedback.setText('تم حذف المعلومة من الذاكرة الدائمة.')
+    refresh_memory_page()
+
+memory_search.textChanged.connect(refresh_memory_page)
+memory_add_button.clicked.connect(add_memory_from_page)
+memory_delete_button.clicked.connect(delete_memory_from_page)
+memory_refresh_button.clicked.connect(refresh_memory_page)
+refresh_memory_page()
+
+# Semantic memory — the same local backend used by conversational retrieval.
+semantic_memory_card, semantic_memory_layout = _workspace_card(
+    memory_page_layout,
+    'الذاكرة الدلالية المستمرة',
+    'دي الذكريات التي يستخدمها الاسترجاع التلقائي عند موافقتك. راجعها واحذف سجلًا محددًا أو صدّر نسخة محلية.',
+)
+semantic_memory_note = QLabel('')
+semantic_memory_note.setObjectName('workspaceCardHint')
+semantic_memory_note.setWordWrap(True)
+semantic_memory_layout.addWidget(semantic_memory_note)
+semantic_memory_search = QLineEdit()
+semantic_memory_search.setPlaceholderText('ابحث داخل الذاكرة الدلالية...')
+semantic_memory_search.setClearButtonEnabled(True)
+semantic_memory_list = QListWidget()
+semantic_memory_list.setMinimumHeight(220)
+semantic_memory_layout.addWidget(semantic_memory_search)
+semantic_memory_layout.addWidget(semantic_memory_list, 1)
+semantic_memory_actions = QHBoxLayout()
+semantic_memory_refresh_button = _workspace_button('تحديث')
+semantic_memory_delete_button = _workspace_button('حذف الذكرى المحددة')
+semantic_memory_export_button = _workspace_button('تصدير JSON')
+semantic_memory_actions.addWidget(semantic_memory_refresh_button)
+semantic_memory_actions.addWidget(semantic_memory_delete_button)
+semantic_memory_actions.addWidget(semantic_memory_export_button)
+semantic_memory_layout.addLayout(semantic_memory_actions)
+semantic_memory_feedback = QLabel('')
+semantic_memory_feedback.setObjectName('workspaceCardHint')
+semantic_memory_layout.addWidget(semantic_memory_feedback)
+
+
+def delete_semantic_memory_from_page():
+    item = semantic_memory_list.currentItem()
+    delete_fn = getattr(MEMORY_PLUS, 'delete_item', None) if MEMORY_PLUS is not None else None
+    if item is None:
+        semantic_memory_feedback.setText('حدد ذكرى دلالية أولًا.')
+        return
+    if not callable(delete_fn):
+        semantic_memory_feedback.setText('المحرك الحالي لا يدعم الحذف الدقيق؛ لم يتم حذف أي شيء.')
+        return
+    memory_id = str(item.data(Qt.UserRole) or '').strip()
+    if not memory_id:
+        semantic_memory_feedback.setText('السجل لا يحتوي على معرّف ثابت؛ لم يتم حذفه.')
+        return
+    answer = QMessageBox.question(
+        window, 'تأكيد حذف الذكرى الدلالية',
+        'هل تريد حذف هذه الذكرى المحددة نهائيًا من الذاكرة المحلية؟',
+        QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+    )
+    if answer != QMessageBox.Yes:
+        return
+    try:
+        removed = bool(delete_fn(memory_id))
+        semantic_memory_feedback.setText('تم حذف الذكرى المحددة.' if removed else 'الذكرى غير موجودة أو حُذفت بالفعل.')
+        refresh_semantic_memory_page()
+    except Exception as error:
+        semantic_memory_feedback.setText(f'تعذر حذف الذكرى: {type(error).__name__}')
+
+
+def export_semantic_memory_from_page():
+    export_fn = getattr(MEMORY_PLUS, 'export_items', None) if MEMORY_PLUS is not None else None
+    if not callable(export_fn):
+        semantic_memory_feedback.setText('التصدير الشامل متاح للمخزن المحلي فقط.')
+        return
+    path, _selected = QFileDialog.getSaveFileName(
+        window, 'تصدير الذاكرة الدلالية', 'veio-semantic-memory.json', 'JSON (*.json)'
+    )
+    if not path:
+        return
+    try:
+        payload = {
+            'format': 'veio-semantic-memory-export-v1',
+            'exported_at': datetime.now().isoformat(timespec='seconds'),
+            'items': export_fn(limit=1000),
+        }
+        Path(path).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
+        semantic_memory_feedback.setText(f"تم تصدير {len(payload['items'])} ذكرى إلى الملف الذي اخترته.")
+    except Exception as error:
+        semantic_memory_feedback.setText(f'تعذر تصدير الذاكرة: {type(error).__name__}')
+
+
+semantic_memory_search.textChanged.connect(refresh_semantic_memory_page)
+semantic_memory_refresh_button.clicked.connect(refresh_semantic_memory_page)
+semantic_memory_delete_button.clicked.connect(delete_semantic_memory_from_page)
+semantic_memory_export_button.clicked.connect(export_semantic_memory_from_page)
+refresh_semantic_memory_page()
+
+
+# 3) Vision — sends the selected image through the existing image-aware chat pipeline.
+vision_page, vision_page_layout = _make_workspace_page(
+    'الرؤية', 'ارفع صورة واطلب من LUNA فهمها أو شرحها أو استخراج المعلومات منها.',
+)
+vision_card, vision_card_layout = _workspace_card(
+    vision_page_layout, 'تحليل الصور', 'لن يتم إرسال الصورة قبل اختيارها وإرسال الطلب. يظل وضع الخصوصية الحالي هو المتحكم في الرفع السحابي.'
+)
+vision_description = QLabel('تدعم LUNA تحليل الصور المرفقة عبر مسار الرؤية الموجود في المحادثة. اختر صورة ثم اكتب سؤالك أو استخدم الطلب الافتراضي.')
+vision_description.setObjectName('workspaceCardHint'); vision_description.setWordWrap(True)
+vision_card_layout.addWidget(vision_description)
+vision_pick_button = _workspace_button('اختيار صورة وتحليلها')
+vision_open_chat_button = _workspace_button('فتح المحادثة')
+vision_actions = QHBoxLayout(); vision_actions.addWidget(vision_pick_button); vision_actions.addWidget(vision_open_chat_button); vision_card_layout.addLayout(vision_actions)
+vision_status = QLabel(''); vision_status.setObjectName('workspaceCardHint'); vision_card_layout.addWidget(vision_status)
+
+def start_vision_from_page():
+    if worker is not None and worker.isRunning():
+        vision_status.setText('هناك طلب آخر قيد التنفيذ. انتظر انتهاءه أولًا.'); return
+    paths, _ = QFileDialog.getOpenFileNames(window, 'اختيار صورة لتحليلها', '', 'الصور (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif)')
+    paths = [path for path in paths if Path(path).suffix.lower() in {'.png','.jpg','.jpeg','.bmp','.tif','.tiff','.webp','.gif'}]
+    if not paths: return
+    added = attach_paths(paths)
+    if not added:
+        vision_status.setText('لم تتم إضافة صورة جديدة.'); return
+    message_input.setPlainText('حلل الصورة المرفقة بالتفصيل، واشرح العناصر والنصوص الظاهرة فيها.')
+    pages.setCurrentWidget(chat_page)
+    vision_status.setText('تم تجهيز الصورة في المحادثة؛ جارٍ إرسال طلب التحليل.')
+    QTimer.singleShot(120, send_message)
+
+vision_pick_button.clicked.connect(start_vision_from_page)
+vision_open_chat_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+
+
+# 4) Agent — connects task submission to VEIO's existing guarded agents.
+agent_page, agent_page_layout = _make_workspace_page(
+    'الوكيل', 'حوّل هدفك إلى مهمة ينفذها وكيل VEIO، مع موافقات الأدوات والصلاحيات الحالية.',
+)
+agent_card, agent_card_layout = _workspace_card(
+    agent_page_layout, 'مهمة جديدة', 'وكيل الأدوات يعمل ضمن الأدوات المسموح بها. التحكم البصري الكامل يظل خاضعًا لمفتاح Gemini والإذن الصريح ووضع الخصوصية.'
+)
+agent_task_input = QTextEdit(); agent_task_input.setPlaceholderText('اكتب ما تريد من LUNA تنفيذه...'); agent_task_input.setMinimumHeight(115)
+agent_card_layout.addWidget(agent_task_input)
+
+agent_monitor_row = QHBoxLayout()
+agent_monitor_row.addWidget(QLabel('الشاشة التي ستراها LUNA'))
+agent_monitor_combo = QComboBox()
+agent_monitor_combo.setMinimumWidth(240)
+agent_monitor_refresh = _workspace_button('تحديث الشاشات')
+agent_monitor_row.addWidget(agent_monitor_combo, 1)
+agent_monitor_row.addWidget(agent_monitor_refresh)
+agent_card_layout.addLayout(agent_monitor_row)
+agent_monitor_hint = QLabel('اختيار الشاشة لا يلتقط صورًا. ستظهر موافقة منفصلة قبل مشاركة صور كل مهمة مع Gemini.')
+agent_monitor_hint.setWordWrap(True)
+agent_monitor_hint.setObjectName('workspaceCardHint')
+agent_card_layout.addWidget(agent_monitor_hint)
+
+
+def refresh_agent_monitors():
+    saved = PARTIAL_FEATURES.state.get('computer_agent_monitor_index', 1)
+    try:
+        rows = list_computer_monitors()
+    except Exception:
+        rows = []
+    agent_monitor_combo.blockSignals(True)
+    agent_monitor_combo.clear()
+    for row in rows:
+        agent_monitor_combo.addItem(str(row['label']), int(row['index']))
+    if rows:
+        available = {int(row['index']) for row in rows}
+        try:
+            selected = int(saved)
+        except (TypeError, ValueError, OverflowError):
+            selected = 1
+        if selected not in available:
+            selected = next((int(row['index']) for row in rows if row.get('is_primary')), 1)
+        agent_monitor_combo.setCurrentIndex(max(0, agent_monitor_combo.findData(selected)))
+    else:
+        agent_monitor_combo.addItem('لا توجد شاشة متاحة', -1)
+    agent_monitor_combo.blockSignals(False)
+
+
+agent_monitor_combo.currentIndexChanged.connect(save_agent_monitor)
+agent_monitor_refresh.clicked.connect(refresh_agent_monitors)
+refresh_agent_monitors()
+
+agent_actions = QHBoxLayout()
+agent_tools_button = _workspace_button('تنفيذ بأدوات LUNA')
+agent_visual_button = _workspace_button('تحكم بصري بالكمبيوتر')
+agent_cancel_button = _workspace_button('إلغاء المهمة الحالية')
+agent_cancel_button.setEnabled(False)
+agent_actions.addWidget(agent_tools_button); agent_actions.addWidget(agent_visual_button)
+agent_actions.addWidget(agent_cancel_button)
+agent_card_layout.addLayout(agent_actions)
+agent_cancel_button.clicked.connect(cancel_active_agent_tasks)
+agent_feedback = QLabel(''); agent_feedback.setObjectName('workspaceCardHint'); agent_card_layout.addWidget(agent_feedback)
+agent_state_badge = _state_badge('READY', 'success', 'حالة مُزوّد الذكاء الحالي')
+agent_badge_row = QHBoxLayout(); agent_badge_row.addStretch(1); agent_badge_row.addWidget(agent_state_badge)
+agent_card_layout.addLayout(agent_badge_row)
+
+def sync_agent_state_badge(*_args):
+    ready = MODEL_ROUTER.is_ready('chat')
+    agent_cancel_button.setEnabled(AGENT_TASK_LIFECYCLE.panel_status().get('active_count', 0) > 0)
+    agent_state_badge.setText('READY' if ready else 'SETUP NEEDED')
+    agent_state_badge.setProperty('tone', 'success' if ready else 'warn')
+    _repolish(agent_state_badge)
+
+pages.currentChanged.connect(sync_agent_state_badge)
+sync_agent_state_badge()
+
+def launch_agent_from_page(visual=False):
+    task = agent_task_input.toPlainText().strip()
+    if not task:
+        agent_feedback.setText('اكتب وصف المهمة أولًا.'); return
+    agent_feedback.setText('تم إرسال المهمة إلى محرك الوكيل؛ ستظهر خطوات التنفيذ والنتيجة في المحادثة.')
+    pages.setCurrentWidget(chat_page)
+    if visual:
+        _launch_computer_agent(task)
+    else:
+        _launch_tool_agent(task)
+
+agent_tools_button.clicked.connect(lambda: launch_agent_from_page(False))
+agent_visual_button.clicked.connect(lambda: launch_agent_from_page(True))
+pages.addWidget(agent_page)
+
+
+# 5) Study — a dedicated page over the existing StudySuite / MediaStudy and chat router.
+study_page, study_page_layout = _make_workspace_page(
+    'الدراسة', 'اسأل LUNA عن درس أو ملف أو امتحان، أو افتح أدوات الدراسة الحالية.',
+)
+study_card, study_card_layout = _workspace_card(study_page_layout, 'مساعد الدراسة', 'تُنفّذ الأسئلة داخل محادثة LUNA نفسها وتستفيد من سياقها وملفاتها ومزود النموذج الحالي.')
+study_query = QTextEdit(); study_query.setPlaceholderText('اكتب سؤالك الدراسي أو اسم الدرس أو نوع التدريب...'); study_query.setMinimumHeight(105)
+study_card_layout.addWidget(study_query)
+study_actions = QHBoxLayout()
+study_ask_button = _workspace_button('اسأل LUNA')
+study_tools_page_button = _workspace_button('أدوات الدراسة المتقدمة')
+study_file_button = _workspace_button('إرفاق منهج أو ملف')
+study_actions.addWidget(study_ask_button); study_actions.addWidget(study_tools_page_button); study_actions.addWidget(study_file_button)
+study_card_layout.addLayout(study_actions)
+study_feedback = QLabel(''); study_feedback.setObjectName('workspaceCardHint'); study_card_layout.addWidget(study_feedback)
+
+
+study_ask_button.clicked.connect(submit_study_query)
+study_tools_page_button.clicked.connect(open_study_tools_from_page)
+study_file_button.clicked.connect(attach_study_source)
+
+
+# 6) Files — manage pending attachments and pass them to the existing document/image pipeline.
+files_page, files_page_layout = _make_workspace_page(
+    'الملفات', 'أضف المستندات والصور إلى محادثة LUNA، ثم اطلب تلخيصها أو تحليلها.',
+)
+files_card, files_card_layout = _workspace_card(files_page_layout, 'المرفقات الحالية', 'المرفقات لا تُحلل إلا بعد إرسال طلب من المستخدم.')
+files_search = QLineEdit(); files_search.setPlaceholderText('بحث في المرفقات الحالية...'); files_search.setClearButtonEnabled(True)
+files_card_layout.addWidget(files_search)
+files_list = QListWidget(); files_list.setMinimumHeight(280); files_card_layout.addWidget(files_list)
+files_actions = QHBoxLayout()
+files_add_button = _workspace_button('＋ إضافة ملفات')
+files_remove_button = _workspace_button('إزالة المحدد')
+files_send_button = _workspace_button('تحليل المرفقات في الشات')
+files_archive_button = _workspace_button('أرشفة المحدد')
+files_archive_open_button = _workspace_button('فتح الأرشيف الذكي')
+files_actions.addWidget(files_add_button); files_actions.addWidget(files_remove_button); files_actions.addWidget(files_send_button)
+files_actions.addWidget(files_archive_button); files_actions.addWidget(files_archive_open_button)
+files_card_layout.addLayout(files_actions)
+files_feedback = QLabel(''); files_feedback.setObjectName('workspaceCardHint'); files_card_layout.addWidget(files_feedback)
+
+def archive_selected_file():
+    item = files_list.currentItem()
+    if item is None:
+        files_feedback.setText('حدد مرفقًا أولًا لأرشفته.')
+        return
+    path = str(item.data(Qt.UserRole) or '')
+    answer = QMessageBox.question(
+        window, 'أرشفة ملف محليًا',
+        'سيُحفظ اسم الملف ومساره وحجمه وبصمة SHA-256 والوسوم في قاعدة الأرشيف المحلية المشتركة. '
+        'لن يُنسخ الملف أو يُنقل أو يُرفع إلى الإنترنت. هل تريد المتابعة؟',
+        QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+    if answer != QMessageBox.Yes:
+        return
+    try:
+        result = GROUP_THIRTEEN.archive_file(path, tags=['مرفقات'])
+        if result.get('status') == 'ok':
+            files_feedback.setText('تمت أرشفة بيانات الملف محليًا؛ الملف الأصلي لم يتغير.')
+        else:
+            files_feedback.setText('تعذرت الأرشفة: ' + str(result.get('status', 'خطأ غير معروف')))
+    except Exception as error:
+        files_feedback.setText('تعذرت الأرشفة: ' + str(error)[:200])
+
+
+def open_archive_center():
+    try:
+        migration_error = getattr(GROUP_THIRTEEN, 'archive_migration_error', '')
+        if migration_error:
+            QMessageBox.warning(
+                window,
+                'ترحيل الأرشيف القديم',
+                'تعذر دمج قاعدة أرشيف قديمة بالكامل (' + str(migration_error) + '). '
+                'تم الاحتفاظ بقاعدة المصدر دون تعديل. راجع سجل التشغيل قبل حذف أي نسخة قديمة.',
+            )
+        from modules.ui.archive_center import show_archive_center
+        show_archive_center(GROUP_THIRTEEN, parent=window)
+    except Exception as error:
+        QMessageBox.warning(window, 'الأرشيف الذكي', 'تعذر فتح الأرشيف: ' + str(error)[:200])
+
+def refresh_files_page():
+    files_list.clear()
+    query = files_search.text().strip().casefold()
+    for item in attachments_ref():
+        name = str(item.get('name', 'ملف'))
+        if query and query not in name.casefold():
+            continue
+        row = QListWidgetItem(f"{name}  ·  {item.get('kind','file')}")
+        row.setData(Qt.UserRole, item.get('path'))
+        files_list.addItem(row)
+    files_feedback.setText(f'عدد المرفقات الجاهزة: {len(attachments_ref())}')
+
+
+def remove_file_from_page():
+    item = files_list.currentItem()
+    if item is None:
+        files_feedback.setText('حدد مرفقًا أولًا.'); return
+    path = item.data(Qt.UserRole)
+    attachments_ref()[:] = [entry for entry in attachments_ref() if entry.get('path') != path]
+    attachment_label.setText('📎 المرفقات: ' + '، '.join(x['name'] for x in attachments_ref()))
+    attachment_label.setVisible(bool(attachments_ref()))
+    refresh_files_page()
+
+def submit_files_to_chat():
+    if not attachments_ref():
+        files_feedback.setText('أضف ملفًا واحدًا على الأقل.'); return
+    message_input.setPlainText('حلل الملفات المرفقة، ولخص محتواها وأجب عن أهم الأسئلة المتعلقة بها.')
+    pages.setCurrentWidget(chat_page)
+    send_message()
+
+files_search.textChanged.connect(refresh_files_page)
+files_add_button.clicked.connect(add_files_from_page)
+files_remove_button.clicked.connect(remove_file_from_page)
+files_send_button.clicked.connect(submit_files_to_chat)
+files_archive_button.clicked.connect(archive_selected_file)
+files_archive_open_button.clicked.connect(open_archive_center)
+pages.currentChanged.connect(lambda _index: refresh_files_page() if 'files_list' in globals() else None)
+refresh_files_page()
+
+
+# 7) Settings — one page for the settings already implemented in VEIO.
+settings_page, settings_page_layout = _make_workspace_page(
+    'الإعدادات', 'إدارة المظهر والصوت والخصوصية والصلاحيات من واجهة موحدة.',
+    max_width=672
+)
+settings_appearance_card, settings_appearance_layout = _workspace_card(settings_page_layout, 'المظهر', 'الوضع ولون التمييز يُحفظان تلقائياً.')
+settings_theme_row = QHBoxLayout(); settings_theme_row.addWidget(QLabel('الوضع'))
+settings_theme_combo = QComboBox()
+for _theme_key in tuple(UI.THEME_LABELS):
+    settings_theme_combo.addItem(UI.THEME_LABELS[_theme_key], _theme_key)
+settings_theme_combo.setCurrentIndex(max(0, settings_theme_combo.findData(_active_theme_mode())))
+settings_theme_row.addWidget(settings_theme_combo, 1); settings_appearance_layout.addLayout(settings_theme_row)
+settings_accent_row = QHBoxLayout(); settings_accent_row.addWidget(QLabel('لون التمييز'))
+settings_accent_combo = QComboBox()
+for _accent_key, _accent_label in UI.ACCENT_LABELS.items():
+    settings_accent_combo.addItem(_accent_label, _accent_key)
+settings_accent_combo.setCurrentIndex(max(0, settings_accent_combo.findData(_active_accent_name())))
+settings_accent_row.addWidget(settings_accent_combo, 1); settings_appearance_layout.addLayout(settings_accent_row)
+settings_font_row = QHBoxLayout(); settings_font_row.addWidget(QLabel('حجم الخط'))
+settings_font_combo = QComboBox()
+for _font_label in ('صغير', 'عادي', 'كبير', 'أكبر'):
+    settings_font_combo.addItem(_font_label)
+settings_font_combo.setCurrentIndex(FONT_SCALE_STEPS.index(_active_font_scale()))
+settings_font_row.addWidget(settings_font_combo, 1); settings_appearance_layout.addLayout(settings_font_row)
+
+
+settings_ai_card, settings_ai_layout = _workspace_card(settings_page_layout, 'مزود الذكاء الاصطناعي', 'اختر المزوّد؛ تُحفظ المفاتيح محليًا في .env ولا تُعرض داخل الواجهة.')
+settings_provider_row = QHBoxLayout(); settings_provider_row.addWidget(QLabel('المزود'))
+settings_provider_combo = QComboBox()
+for _provider, _label in MODEL_ROUTER.PROVIDER_LABELS.items():
+    settings_provider_combo.addItem(_label, _provider)
+settings_provider_combo.setCurrentIndex(max(0, settings_provider_combo.findData(MODEL_ROUTER.provider)))
+settings_provider_row.addWidget(settings_provider_combo, 1); settings_ai_layout.addLayout(settings_provider_row)
+settings_provider_status = QLabel(''); settings_provider_status.setObjectName('workspaceCardHint'); settings_ai_layout.addWidget(settings_provider_status)
+
+def sync_settings_provider_status():
+    readiness = 'إعداد الاتصال مضبوط' if MODEL_ROUTER.is_ready('chat') else f'يحتاج {MODEL_ROUTER.api_key_env or "تشغيل Ollama محليًا"}'
+    settings_provider_status.setText(f'المزود: {MODEL_ROUTER.PROVIDER_LABELS.get(MODEL_ROUTER.provider, MODEL_ROUTER.provider)}  ·  النموذج: {MODEL}  ·  {readiness}')
+
+
+settings_provider_combo.currentIndexChanged.connect(settings_provider_changed)
+sync_settings_provider_status()
+settings_privacy_card, settings_privacy_layout = _workspace_card(settings_page_layout, 'الخصوصية')
+settings_privacy_row = QHBoxLayout(); settings_privacy_row.addWidget(QLabel('مستوى الخصوصية'))
+settings_privacy_combo = QComboBox()
+settings_privacy_combo.addItem('عادي', 'normal'); settings_privacy_combo.addItem('متوازن', 'balanced'); settings_privacy_combo.addItem('خاص', 'private')
+settings_privacy_combo.setCurrentIndex(max(0, settings_privacy_combo.findData(PARTIAL_FEATURES.state.get('privacy_mode', 'normal'))))
+settings_privacy_row.addWidget(settings_privacy_combo, 1); settings_privacy_layout.addLayout(settings_privacy_row)
+settings_privacy_note = QLabel('الوضع الخاص يوقف إرسال المحادثات والمرفقات إلى الخدمات السحابية، ويوقف الاستماع والرد الصوتي والتعلم السحابي.')
+settings_privacy_note.setObjectName('workspaceCardHint'); settings_privacy_note.setWordWrap(True); settings_privacy_layout.addWidget(settings_privacy_note)
+settings_audio_card, settings_audio_layout = _workspace_card(settings_page_layout, 'الصوت')
+settings_wake_toggle = QCheckBox('كلمة التنشيط «LUNA»'); settings_wake_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False)))
+settings_continuous_toggle = QCheckBox('الاستماع المستمر')
+settings_continuous_toggle.setChecked(continuous_voice_active())
+settings_voice_reply_toggle = QCheckBox('الرد بالصوت'); settings_voice_reply_toggle.setChecked(voice_reply_checkbox.isChecked())
+settings_audio_layout.addWidget(settings_wake_toggle)
+settings_audio_layout.addWidget(settings_continuous_toggle)
+settings_audio_layout.addWidget(settings_voice_reply_toggle)
+settings_voice_row = QHBoxLayout(); settings_voice_row.addWidget(QLabel('صوت LUNA — VoiceTuT المصري'))
+settings_voice_selector = QComboBox()
+for _speaker_id, _speaker_label in VOICE_OPTIONS:
+    settings_voice_selector.addItem(_speaker_label, _speaker_id)
+settings_voice_selector.setCurrentIndex(max(0, voice_selector.currentIndex()))
+settings_voice_row.addWidget(settings_voice_selector, 1)
+settings_audio_layout.addLayout(settings_voice_row)
+
+settings_voice_speed_row = QHBoxLayout()
+settings_voice_speed_row.addWidget(QLabel('سرعة الكلام'))
+settings_voice_speed_combo = QComboBox()
+for _speed_label, _speed_value in (
+    ('أبطأ بكثير · -20%', '-20%'),
+    ('أبطأ · -10%', '-10%'),
+    ('هادئ · -5%', '-5%'),
+    ('طبيعي · 0%', '+0%'),
+    ('أسرع · +10%', '+10%'),
+    ('أسرع بكثير · +20%', '+20%'),
+):
+    settings_voice_speed_combo.addItem(_speed_label, _speed_value)
+_settings_voice_speed_index = settings_voice_speed_combo.findData(get_voice_rate())
+settings_voice_speed_combo.setCurrentIndex(max(0, _settings_voice_speed_index))
+settings_voice_speed_row.addWidget(settings_voice_speed_combo, 1)
+settings_audio_layout.addLayout(settings_voice_speed_row)
+
+settings_voice_volume_row = QHBoxLayout()
+settings_voice_volume_row.addWidget(QLabel('مستوى صوت LUNA'))
+settings_voice_volume_value = QLabel(f'{VOICE_VOLUME}%')
+settings_voice_volume_slider = QSlider(Qt.Horizontal)
+settings_voice_volume_slider.setRange(0, 100)
+settings_voice_volume_slider.setValue(VOICE_VOLUME)
+settings_voice_volume_slider.setAccessibleName('مستوى صوت LUNA')
+settings_voice_volume_row.addWidget(settings_voice_volume_slider, 1)
+settings_voice_volume_row.addWidget(settings_voice_volume_value)
+settings_audio_layout.addLayout(settings_voice_volume_row)
+settings_voice_preview_button = _workspace_button('▶ تجربة صوت LUNA')
+settings_audio_layout.addWidget(settings_voice_preview_button)
+
+settings_audio_actions = QHBoxLayout()
+settings_audio_stop_button = _workspace_button('إيقاف الرد الصوتي الحالي')
+settings_audio_stop_all_button = _workspace_button('إيقاف الاستماع المستمر')
+settings_audio_actions.addWidget(settings_audio_stop_button)
+settings_audio_actions.addWidget(settings_audio_stop_all_button)
+settings_audio_layout.addLayout(settings_audio_actions)
+settings_audio_status = QLabel(''); settings_audio_status.setObjectName('workspaceCardHint')
+settings_audio_status.setWordWrap(True); settings_audio_layout.addWidget(settings_audio_status)
+voice_pack_status_label = QLabel(voicetut_checkpoint_status()['reason'])
+voice_pack_status_label.setObjectName('workspaceCardHint')
+voice_pack_status_label.setWordWrap(True)
+settings_audio_layout.addWidget(voice_pack_status_label)
+settings_voice_pack_note = QLabel('VoiceTuT هو محرك اللهجة المصرية محليًا. الأوزان المنشورة حوالي 2.47GB، ولا يتم تنزيلها تلقائيًا. اختر مجلد checkpoint موجودًا يحتوي model.safetensors وreference_speakers/references.json. على الأجهزة محدودة الذاكرة قد يكون توليد الصوت بطيئًا أو غير متاح.')
+settings_voice_pack_note.setObjectName('workspaceCardHint')
+settings_voice_pack_note.setWordWrap(True)
+settings_audio_layout.addWidget(settings_voice_pack_note)
+settings_voicetut_model_button = _workspace_button('اختيار مجلد نموذج VoiceTuT المحلي')
+settings_audio_layout.addWidget(settings_voicetut_model_button)
+settings_arabic_align_toggle = QCheckBox('تحسين مزامنة حروف العربية مع حركة الفم')
+settings_arabic_align_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False)))
+settings_audio_layout.addWidget(settings_arabic_align_toggle)
+settings_arabic_align_note = QLabel('خيار متقدم وثقيل نسبيًا: يحاذي صوت VoiceTuT المحلي مع النص باستخدام WhisperX ونموذج العربية الموجود في الكاش فقط، دون تنزيل تلقائي. يلزم توفر ملفات Punkt محليًا. المسار الاختياري: LOKY_WHISPERX_ALIGN_MODEL_DIR.')
+settings_arabic_align_note.setObjectName('workspaceCardHint'); settings_arabic_align_note.setWordWrap(True)
+settings_audio_layout.addWidget(settings_arabic_align_note)
+
+settings_persona_card, settings_persona_layout = _workspace_card(
+    settings_page_layout, 'شخصية LUNA',
+    'غيّر أسلوب LUNA تدريجيًا. هذه القيم تخص صياغة الردود ولا تتجاوز الأمان أو قواعد الصدق.'
+)
+_persona_values = persona_values(PARTIAL_FEATURES.state)
+_persona_sliders = {}
+_persona_value_labels = {}
+for _persona_key in ('humor', 'bluntness', 'detail', 'formality'):
+    _persona_row = QHBoxLayout()
+    _persona_label = QLabel(PERSONA_LABELS[_persona_key])
+    _persona_label.setMinimumWidth(84)
+    _persona_slider = QSlider(Qt.Horizontal)
+    _persona_slider.setRange(0, 100)
+    _persona_slider.setValue(_persona_values[_persona_key])
+    _persona_slider.setAccessibleName(PERSONA_LABELS[_persona_key])
+    _persona_value_label = QLabel(f"{_persona_values[_persona_key]}%")
+    _persona_value_label.setMinimumWidth(42)
+    _persona_row.addWidget(_persona_label)
+    _persona_row.addWidget(_persona_slider, 1)
+    _persona_row.addWidget(_persona_value_label)
+    settings_persona_layout.addLayout(_persona_row)
+    _persona_sliders[_persona_key] = _persona_slider
+    _persona_value_labels[_persona_key] = _persona_value_label
+settings_persona_reset_button = _workspace_button('إرجاع الشخصية للوضع الافتراضي')
+settings_persona_status = QLabel(''); settings_persona_status.setObjectName('workspaceCardHint')
+settings_persona_layout.addWidget(settings_persona_reset_button)
+settings_persona_layout.addWidget(settings_persona_status)
+
+settings_props_card, settings_props_layout = _workspace_card(settings_page_layout, 'الأشياء الافتراضية')
+settings_virtual_props_toggle = QCheckBox('السماح لـ LUNA بإمساك الهاتف والتابلت والكوب والقلم ومؤشر الليزر وكارت العرض')
+settings_virtual_props_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('virtual_props_enabled', False)))
+settings_props_layout.addWidget(settings_virtual_props_toggle)
+settings_props_note = QLabel('ستة مجسمات Procedural محلية خفيفة في عارض TalkingHead فقط: هاتف، تابلت، كوب، قلم، مؤشر ليزر وكارت عرض. يلزم تفعيل الميزة، وكل إمساك أو نقل لليد يحتاج موافقة مستقلة. القبضة والـIK يحتاجان معايرة بصرية على موديل LUNA النهائي.')
+settings_props_note.setObjectName('workspaceCardHint'); settings_props_note.setWordWrap(True)
+settings_props_layout.addWidget(settings_props_note)
+
+settings_avatar_performance_card, settings_avatar_performance_layout = _workspace_card(settings_page_layout, 'أداء الأفاتار')
+settings_avatar_performance_row = QHBoxLayout()
+settings_avatar_performance_row.addWidget(QLabel('وضع الأداء'))
+settings_avatar_performance_combo = QComboBox()
+settings_avatar_performance_combo.addItem('تلقائي حسب الجهاز', 'auto')
+settings_avatar_performance_combo.addItem('اقتصادي', 'low')
+settings_avatar_performance_combo.addItem('متوازن', 'balanced')
+settings_avatar_performance_combo.addItem('أعلى جودة', 'high')
+_avatar_saved_mode = str(PARTIAL_FEATURES.state.get('avatar_performance_mode', 'auto')).strip().lower()
+_avatar_saved_index = settings_avatar_performance_combo.findData(
+    _avatar_saved_mode if _avatar_saved_mode in {'auto', 'low', 'balanced', 'high'} else 'auto'
+)
+settings_avatar_performance_combo.setCurrentIndex(max(0, _avatar_saved_index))
+settings_avatar_performance_row.addWidget(settings_avatar_performance_combo, 1)
+settings_avatar_performance_layout.addLayout(settings_avatar_performance_row)
+settings_avatar_performance_note = QLabel('يوازن الوضع التلقائي معدل تحديث الأفاتار وتحديث السلوك حسب ذاكرة الجهاز. يمكن تغيير الوضع يدويًا دون تنزيل نماذج أو مكتبات إضافية.')
+settings_avatar_performance_note.setObjectName('workspaceCardHint'); settings_avatar_performance_note.setWordWrap(True)
+settings_avatar_performance_layout.addWidget(settings_avatar_performance_note)
+
+settings_room_card, settings_room_layout = _workspace_card(settings_page_layout, 'غرفة التحكم الهولوجرافية')
+settings_room_button = _workspace_button('فتح غرفة التحكم الهولوجرافية')
+settings_room_description = QLabel('مركز متابعة مباشر لحالة الذكاء الاصطناعي والأفاتار والصوت والوكيل والذاكرة والخصوصية، مع اختصارات تشغيلية متصلة بالتطبيق.')
+settings_room_description.setObjectName('workspaceCardHint'); settings_room_description.setWordWrap(True)
+settings_room_layout.addWidget(settings_room_description); settings_room_layout.addWidget(settings_room_button)
+
+settings_actions_card, settings_actions_layout = _workspace_card(settings_page_layout, 'الأمان والصلاحيات')
+settings_features_button = _workspace_button('إدارة المهارات والصلاحيات')
+settings_emergency_button = _workspace_button('تفعيل / إلغاء إيقاف الطوارئ')
+settings_actions_layout.addWidget(settings_features_button); settings_actions_layout.addWidget(settings_emergency_button)
+settings_screen_local_toggle = QCheckBox('السماح بقراءة عناصر الشاشة محليًا عبر Windows UIA')
+settings_screen_local_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False)))
+settings_actions_layout.addWidget(settings_screen_local_toggle)
+settings_screen_local_note = QLabel('تُقرأ عناصر الواجهة محليًا دون التقاط صور. لكن النص المستخرج قد يدخل في طلب النموذج لدى مزوّد الذكاء الاصطناعي المختار عند تنفيذ المهمة. يلزم تفعيل مهارة «فهم الشاشة» أيضًا. أفعال النقر والكتابة تحتاج تأكيدًا وبوابة app_control.')
+settings_screen_local_note.setObjectName('workspaceCardHint'); settings_screen_local_note.setWordWrap(True)
+settings_actions_layout.addWidget(settings_screen_local_note)
+settings_feedback = QLabel(''); settings_feedback.setObjectName('workspaceCardHint'); settings_actions_layout.addWidget(settings_feedback)
+
+settings_memory_card, settings_memory_layout = _workspace_card(settings_page_layout, 'الذاكرة المستمرة')
+settings_memory_auto_toggle = QCheckBox('السماح بحفظ واسترجاع سياق المحادثات تلقائيًا')
+settings_memory_auto_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False)))
+settings_memory_layout.addWidget(settings_memory_auto_toggle)
+settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعيلها تُحفظ رسائلك في الذاكرة الدلالية المُهيأة داخل VEIO ويُسترجع السياق تلقائيًا. إيقافها يوقف الحفظ والاسترجاع الآليين ولا يحذف الذكريات السابقة. الحفظ الصريح بقول «احفظ في ذاكرة...» يظل منفصلًا.')
+settings_memory_note.setObjectName('workspaceCardHint'); settings_memory_note.setWordWrap(True)
+settings_memory_layout.addWidget(settings_memory_note)
+
+# All secondary management areas are grouped inside Settings.
+# Move the existing settings cards without rebuilding their underlying controls or state.
+settings_general_tab = QWidget()
+settings_general_layout = QVBoxLayout(settings_general_tab)
+settings_general_layout.setContentsMargins(4, 4, 4, 4)
+settings_general_layout.setSpacing(10)
+settings_audio_tab = QWidget()
+settings_audio_tab_layout = QVBoxLayout(settings_audio_tab)
+settings_audio_tab_layout.setContentsMargins(4, 4, 4, 4)
+settings_audio_tab_layout.setSpacing(10)
+while settings_page_layout.count():
+    _settings_item = settings_page_layout.takeAt(0)
+    _settings_widget = _settings_item.widget()
+    if _settings_widget is None:
+        continue
+    _settings_widget.setParent(None)
+    if _settings_widget is settings_audio_card:
+        settings_audio_tab_layout.addWidget(_settings_widget)
+    else:
+        settings_general_layout.addWidget(_settings_widget)
+settings_general_layout.addStretch(1)
+settings_audio_tab_layout.addStretch(1)
+
+settings_tabs = QTabWidget()
+settings_tabs.setObjectName('settingsSections')
+settings_page_layout.addWidget(settings_tabs)
+settings_tabs.addTab(settings_general_tab, 'عام')
+settings_tabs.addTab(settings_audio_tab, 'الصوت')
+
+# Improve is the existing live suggestions page, embedded as a Settings section.
+pages.removeWidget(improvement_page)
+settings_tabs.addTab(improvement_page, 'التطوير الذاتي')
+
+settings_management_tab = QWidget()
+settings_management_layout = QVBoxLayout(settings_management_tab)
+settings_management_layout.setContentsMargins(4, 4, 4, 4)
+settings_management_layout.setSpacing(10)
+settings_management_intro = QLabel('إدارة VEIO في مكان واحد: ميزات التطبيق، التكاملات، الإضافات، وغرفة التحكم ورفيقة سطح المكتب LUNA.')
+settings_management_intro.setObjectName('workspaceCardHint')
+settings_management_intro.setWordWrap(True)
+settings_management_layout.addWidget(settings_management_intro)
+
+# Embed the existing functional managers as nested Settings tabs instead of
+# opening duplicate management dialogs from outside the Settings page.
+settings_manage_tabs = QTabWidget()
+settings_manage_tabs.setObjectName('settingsManagementSections')
+settings_management_layout.addWidget(settings_manage_tabs, 1)
+
+settings_manage_features_page = open_features_center(embedded=True)
+settings_manage_tabs.addTab(settings_manage_features_page, 'المهارات والميزات')
+
+settings_manage_integrations_page = open_integrations_center(embedded=True)
+settings_manage_tabs.addTab(settings_manage_integrations_page, 'التكاملات وMCP')
+
+settings_manage_plugins_page = open_extensions_dialog(
+    window, EXTENSION_MANAGER, WASM_PLUGIN_RUNTIME, _confirm_plugin_execution, embedded=True
+)
+settings_manage_tabs.addTab(settings_manage_plugins_page, 'الإضافات والمتجر')
+
+settings_manage_runtime_page = QWidget()
+settings_manage_runtime_layout = QVBoxLayout(settings_manage_runtime_page)
+settings_manage_runtime_layout.setContentsMargins(8, 8, 8, 8)
+settings_manage_runtime_layout.setSpacing(10)
+settings_manage_runtime_card, settings_manage_runtime_card_layout = _workspace_card(
+    settings_manage_runtime_layout, 'غرفة التحكم الهولوجرافية',
+    'تظل نافذة مستقلة لمراقبة حالة VEIO؛ يمكنك فتحها من هنا دون تحويلها إلى صفحة رئيسية.'
+)
+settings_manage_runtime_button = _workspace_button('فتح غرفة التحكم الهولوجرافية')
+settings_manage_runtime_card_layout.addWidget(settings_manage_runtime_button)
+settings_manage_luna_card, settings_manage_luna_card_layout = _workspace_card(
+    settings_manage_runtime_layout, 'الأفاتار العائم LUNA',
+    'تظل LUNA رفيقة سطح المكتب العائمة؛ هذا القسم يدير الوصول إليها ولا يحولها إلى صفحة داخل التنقل.'
+)
+settings_manage_luna_button = _workspace_button('إظهار LUNA العائمة')
+settings_manage_luna_card_layout.addWidget(settings_manage_luna_button)
+settings_manage_runtime_layout.addStretch(1)
+settings_manage_tabs.addTab(settings_manage_runtime_page, 'غرفة التحكم وLUNA')
+settings_tabs.addTab(settings_management_tab, 'إدارة VEIO')
+
+
+# Windows and VEIO focus settings reuse the existing consent controls and services.
+settings_actions_layout.removeWidget(settings_screen_local_toggle)
+settings_actions_layout.removeWidget(settings_screen_local_note)
+
+
+settings_windows_page = build_windows_settings_tab(
+    window, settings_screen_local_toggle, settings_screen_local_note,
+    _windows_ui_status_for_settings, _list_windows_for_settings,
+    lambda: open_settings_section('features'),
+)
+settings_tabs.addTab(settings_windows_page, 'Windows')
+
+settings_focus_page = build_focus_settings_tab(
+    window, FOCUS, PARTIAL_FEATURES.state,
+    lambda minutes, allow_reminders: start_focus_session(minutes, allow_reminders),
+    stop_focus_session, open_windows_focus_assist,
+)
+settings_tabs.addTab(settings_focus_page, 'التركيز')
+
+def open_settings_section(section='general'):
+    pages.setCurrentWidget(settings_page)
+    normalized_section = str(section or 'general').strip().lower()
+    target = {
+        'general': 0, 'audio': 1, 'improve': 2,
+        'manage': 3, 'features': 3, 'integrations': 3, 'plugins': 3,
+        'windows': 4, 'focus': 5,
+    }.get(normalized_section, 0)
+    settings_tabs.setCurrentIndex(target)
+    if normalized_section == 'features':
+        settings_manage_tabs.setCurrentIndex(0)
+    elif normalized_section == 'integrations':
+        settings_manage_tabs.setCurrentIndex(1)
+    elif normalized_section == 'plugins':
+        settings_manage_tabs.setCurrentIndex(2)
+    if target == 2:
+        refresh_suggestions()
+    window.show()
+    window.raise_()
+    window.activateWindow()
+
+def open_settings_feature_group(group_index=0):
+    open_settings_section('features')
+    feature_tabs = settings_manage_features_page.findChild(QTabWidget, 'featuresCenterSections')
+    if feature_tabs is not None:
+        feature_tabs.setCurrentIndex(max(1, min(4, int(group_index) + 1)))
+
+settings_manage_luna_button.clicked.connect(lambda: companion_controller.show_floating(hide_main=False))
+settings_audio_stop_button.clicked.connect(stop_audio)
+settings_audio_stop_all_button.clicked.connect(lambda: stop_continuous_voice(show_message=True))
+settings_continuous_toggle.toggled.connect(_voice_page_continuous_changed)
+settings_voice_selector.currentIndexChanged.connect(voice_selector.setCurrentIndex)
+
+
+def settings_voice_speed_changed(_index=None):
+    set_voice_rate(str(settings_voice_speed_combo.currentData() or '-5%'))
+    settings_audio_status.setText('تم حفظ سرعة كلام LUNA للردود القادمة.')
+
+def _save_voice_volume():
+    PARTIAL_FEATURES.state['voice_volume'] = int(VOICE_VOLUME)
+    PARTIAL_FEATURES._save()
+
+voice_volume_save_timer = QTimer(window)
+voice_volume_save_timer.setSingleShot(True)
+voice_volume_save_timer.setInterval(350)
+voice_volume_save_timer.timeout.connect(_save_voice_volume)
+
+def settings_voice_volume_changed(value):
+    global VOICE_VOLUME
+    VOICE_VOLUME = max(0, min(100, int(value)))
+    audio_output.setVolume(VOICE_VOLUME / 100.0)
+    settings_voice_volume_value.setText(f'{VOICE_VOLUME}%')
+    PARTIAL_FEATURES.state['voice_volume'] = VOICE_VOLUME
+    voice_volume_save_timer.start()
+
+
+persona_save_timer = QTimer(window)
+persona_save_timer.setSingleShot(True)
+persona_save_timer.setInterval(350)
+
+
+persona_save_timer.timeout.connect(_save_persona_calibration)
+
+def settings_persona_value_changed(key, value):
+    values = dict(persona_values(PARTIAL_FEATURES.state))
+    values[key] = max(0, min(100, int(value)))
+    PARTIAL_FEATURES.state['persona'] = values
+    _persona_value_labels[key].setText(f'{values[key]}%')
+    settings_persona_status.setText('تغيير الشخصية جاهز للحفظ...')
+    persona_save_timer.start()
+
+for _persona_key, _persona_slider in _persona_sliders.items():
+    _persona_slider.valueChanged.connect(
+        lambda value, key=_persona_key: settings_persona_value_changed(key, value)
+    )
+
+
+settings_persona_reset_button.clicked.connect(reset_luna_personality)
+settings_voice_preview_button.clicked.connect(preview_luna_voice)
+settings_voicetut_model_button.clicked.connect(choose_voicetut_model_folder)
+settings_voice_speed_combo.currentIndexChanged.connect(settings_voice_speed_changed)
+settings_voice_volume_slider.valueChanged.connect(settings_voice_volume_changed)
+settings_voice_selector.currentIndexChanged.connect(settings_voice_choice_changed)
+voice_selector.currentIndexChanged.connect(settings_voice_choice_changed)
+
+_control_room_dialog = None
+
+def _control_room_worker_running(worker):
+    try:
+        return bool(worker is not None and worker.isRunning())
+    except Exception:
+        return False
+
+def _control_room_snapshot():
+    try:
+        router_status = MODEL_ROUTER.status()
+    except Exception:
+        router_status = {}
+    provider_name = str(router_status.get('provider') or getattr(MODEL_ROUTER, 'provider', '') or 'غير محدد').upper()
+    provider_model = str(router_status.get('model') or MODEL or 'غير محدد')
+    try:
+        provider_ready = bool(_luna_model_is_ready('chat'))
+    except Exception:
+        provider_ready = False
+    renderer = str(getattr(ev_avatar, 'renderer_mode', getattr(ev_avatar, '_active_renderer', 'غير معروف')))
+    avatar_state = str(getattr(ev_avatar, 'state', 'غير معروف')).upper()
+    motion_enabled = bool(getattr(ev_avatar, 'motion_enabled', False))
+    wake_enabled = bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False))
+    continuous_running = _control_room_worker_running(continuous_voice_worker_ref())
+    voice_reply_enabled = bool(voice_reply_checkbox.isChecked())
+    agent_running = _control_room_worker_running(tool_agent_worker)
+    computer_agent_running = _control_room_worker_running(computer_agent_worker)
+    council_running = _control_room_worker_running(council_worker)
+    agent_panel_status = AGENT_TASK_LIFECYCLE.panel_status()
+    if agent_panel_status.get('active_count', 0) == 0:
+        if (computer_agent_running or agent_running) and agent_panel_status.get('value') == 'جاهز':
+            agent_panel_status = {
+                'value': 'ينفّذ مهمة',
+                'detail': 'أحد وكلاء VEIO يعمل الآن.',
+                'tone': 'online',
+                'active_count': 1,
+            }
+        elif council_running:
+            agent_panel_status = {
+                'value': 'مراجعة جارية',
+                'detail': 'مجلس المراجعة الاستشاري يعمل؛ لا ينفذ أدوات.',
+                'tone': 'neutral',
+                'active_count': 0,
+            }
+    memory_ready = MEMORY_PLUS is not None
+    privacy_mode = str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal')).lower()
+    emergency = bool(getattr(LOK, 'emergency_stopped', False))
+    try:
+        cpu_percent = float(psutil.cpu_percent(interval=None))
+        memory = psutil.virtual_memory()
+        memory_percent = float(memory.percent)
+        memory_used_mb = int(memory.used / (1024 * 1024))
+        memory_total_mb = int(memory.total / (1024 * 1024))
+        device_tone = 'warning' if cpu_percent >= 85 or memory_percent >= 88 else 'online'
+        device_value = f"CPU {cpu_percent:.0f}% · RAM {memory_percent:.0f}%"
+        device_detail = f"الذاكرة المستخدمة: {memory_used_mb:,} / {memory_total_mb:,} MB"
+    except Exception as device_error:
+        device_tone = 'warning'
+        device_value = 'غير متاح'
+        device_detail = f"تعذر قراءة موارد الجهاز: {type(device_error).__name__}"
+    return {
+        'ai': {
+            'value': provider_name[:32],
+            'detail': f"النموذج: {provider_model} · " + ('المزوّد جاهز لهذا الوضع' if provider_ready else 'يحتاج مفتاح اتصال أو مسارًا محليًا'),
+            'tone': 'online' if provider_ready else 'warning',
+        },
+        'avatar': {
+            'value': avatar_state,
+            'detail': f"العارض: {renderer} · الحركة: " + ('مفعّلة' if motion_enabled else 'متوقفة'),
+            'tone': 'online' if renderer in {'talkinghead', 'vrm'} else 'warning',
+        },
+        'voice': {
+            'value': 'استماع نشط' if continuous_running else ('الرد الصوتي مفعّل' if voice_reply_enabled else ('التنشيط مفعّل' if wake_enabled else 'غير نشط')),
+            'detail': f"الاستماع المستمر: {'يعمل' if continuous_running else 'متوقف'} · كلمة التنشيط: {'مفعّلة' if wake_enabled else 'متوقفة'} · الرد: {'صوتي' if voice_reply_enabled else 'نصي'}",
+            'tone': 'online' if continuous_running or voice_reply_enabled or wake_enabled else 'neutral',
+        },
+        'agent': agent_panel_status,
+        'memory': {
+            'value': 'متاح' if memory_ready else 'غير متاح',
+            'detail': 'محرك الذاكرة الدلالية ' + ('محمّل داخل التطبيق.' if memory_ready else 'غير محمّل.'),
+            'tone': 'online' if memory_ready else 'warning',
+        },
+        'security': {
+            'value': 'إيقاف طوارئ' if emergency else ('وضع خاص' if privacy_mode == 'private' else 'الحماية نشطة'),
+            'detail': f"الخصوصية: {privacy_mode} · إيقاف الطوارئ: {'مفعّل' if emergency else 'غير مفعّل'}",
+            'tone': 'danger' if emergency else ('warning' if privacy_mode == 'private' else 'online'),
+        },
+        'device': {
+            'value': device_value,
+            'detail': device_detail,
+            'tone': device_tone,
+        },
+    }
+
+def _control_room_open_page(page):
+    pages.setCurrentWidget(page)
+    window.show()
+    window.raise_()
+    window.activateWindow()
+    return 'تم فتح القسم المحدد.'
+
+def _control_room_layout_path():
+    user_root = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / '.local' / 'share'))
+    return user_root / 'VEIO' / 'control_room_layout.json'
+
+def open_control_room():
+    global _control_room_dialog
+    if _control_room_dialog is None:
+        actions = {
+            'chat': lambda: _control_room_open_page(chat_page),
+            'vision': lambda: _control_room_open_page(chat_page),
+            'agent': lambda: _control_room_open_page(agent_page),
+            'settings': lambda: _control_room_open_page(settings_page),
+            'companion': lambda: companion_controller.show_floating(hide_main=False),
+            'skills': lambda: open_settings_section('features'),
+            'emergency': toggle_emergency_stop,
+            'cancel_agent': cancel_active_agent_tasks,
+        }
+        _control_room_dialog = HolographicControlRoom(
+            _control_room_snapshot, actions, window, layout_path=_control_room_layout_path()
+        )
+        _control_room_dialog.destroyed.connect(lambda _obj=None: globals().__setitem__('_control_room_dialog', None))
+    _control_room_dialog.refresh()
+    _control_room_dialog.show()
+    _control_room_dialog.raise_()
+    _control_room_dialog.activateWindow()
+    return _control_room_dialog
+
+settings_manage_runtime_button.clicked.connect(open_control_room)
+
+
+settings_theme_combo.currentIndexChanged.connect(settings_theme_changed)
+settings_accent_combo.currentIndexChanged.connect(settings_accent_changed)
+settings_font_combo.currentIndexChanged.connect(settings_font_changed)
+settings_privacy_combo.currentIndexChanged.connect(settings_privacy_changed)
+settings_wake_toggle.toggled.connect(settings_wake_changed)
+settings_voice_reply_toggle.toggled.connect(settings_voice_reply_changed)
+settings_arabic_align_toggle.toggled.connect(settings_arabic_align_changed)
+settings_virtual_props_toggle.toggled.connect(settings_virtual_props_changed)
+settings_avatar_performance_combo.currentIndexChanged.connect(settings_avatar_performance_changed)
+settings_room_button.clicked.connect(open_control_room)
+settings_screen_local_toggle.toggled.connect(settings_screen_local_changed)
+settings_memory_auto_toggle.toggled.connect(settings_memory_auto_changed)
+voice_reply_checkbox.toggled.connect(lambda value: (settings_voice_reply_toggle.blockSignals(True), settings_voice_reply_toggle.setChecked(value), settings_voice_reply_toggle.blockSignals(False)))
+voice_selector.currentIndexChanged.connect(lambda index: (settings_voice_selector.blockSignals(True), settings_voice_selector.setCurrentIndex(index), settings_voice_selector.blockSignals(False)))
+settings_features_button.clicked.connect(lambda: open_settings_section('features'))
+settings_emergency_button.clicked.connect(toggle_emergency_stop)
+pages.addWidget(settings_page)
+
+# Capabilities are accessed through LUNA; only the chat and agent remain in the main navigation.
+# Their legacy widgets and services stay registered in memory for compatibility, but are not destinations.
+for _legacy_nav_button in (
+    nav_study_button, nav_voice_button, nav_files_button,
+    voice_nav_button, vision_nav_button, study_nav_button, files_nav_button,
+    features_nav_button, learning_nav_button,
+):
+    try:
+        _legacy_nav_button.hide()
+    except Exception:
+        pass
+
+# Register first-class navigation for pages that had no destination in the legacy rail.
+voice_nav_button.clicked.connect(lambda: open_settings_section('audio'))
+vision_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+agent_nav_button.clicked.connect(lambda: pages.setCurrentWidget(agent_page))
+files_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+# Study, Memory, and Settings keep their single legacy-safe connections above.
+
+# Keep all duplicated page-level controls synchronized with the canonical actions.
+def _sync_workspace_controls():
+    wake = bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False))
+    running = continuous_voice_active()
+    for control in (voice_wake_toggle, settings_wake_toggle):
+        control.blockSignals(True); control.setChecked(wake); control.blockSignals(False)
+    for control in (voice_continuous_toggle, settings_continuous_toggle):
+        control.blockSignals(True); control.setChecked(running); control.blockSignals(False)
+    settings_voice_selector.blockSignals(True); settings_voice_selector.setCurrentIndex(max(0, voice_selector.currentIndex())); settings_voice_selector.blockSignals(False)
+    _saved_speed_index = settings_voice_speed_combo.findData(get_voice_rate())
+    if _saved_speed_index >= 0:
+        settings_voice_speed_combo.blockSignals(True)
+        settings_voice_speed_combo.setCurrentIndex(_saved_speed_index)
+        settings_voice_speed_combo.blockSignals(False)
+    _current_volume = max(0, min(100, int(VOICE_VOLUME)))
+    if settings_voice_volume_slider.value() != _current_volume:
+        settings_voice_volume_slider.blockSignals(True)
+        settings_voice_volume_slider.setValue(_current_volume)
+        settings_voice_volume_slider.blockSignals(False)
+    settings_voice_volume_value.setText(f'{_current_volume}%')
+    _sync_voice_page_status()
+    sync_settings_provider_status()
+    active_privacy = PARTIAL_FEATURES.state.get('privacy_mode', 'normal')
+    settings_privacy_combo.blockSignals(True)
+    settings_privacy_combo.setCurrentIndex(max(0, settings_privacy_combo.findData(active_privacy)))
+    settings_privacy_combo.blockSignals(False)
+    voice_reply_value = voice_reply_checkbox.isChecked()
+    settings_voice_reply_toggle.blockSignals(True); settings_voice_reply_toggle.setChecked(voice_reply_value); settings_voice_reply_toggle.blockSignals(False)
+    screen_local_value = bool(PARTIAL_FEATURES.state.get('screen_local_view_enabled', False))
+    settings_screen_local_toggle.blockSignals(True); settings_screen_local_toggle.setChecked(screen_local_value); settings_screen_local_toggle.blockSignals(False)
+    arabic_align_value = bool(PARTIAL_FEATURES.state.get('arabic_tts_alignment_enabled', False))
+    settings_arabic_align_toggle.blockSignals(True); settings_arabic_align_toggle.setChecked(arabic_align_value); settings_arabic_align_toggle.blockSignals(False)
+    virtual_props_value = bool(PARTIAL_FEATURES.state.get('virtual_props_enabled', False))
+    settings_virtual_props_toggle.blockSignals(True); settings_virtual_props_toggle.setChecked(virtual_props_value); settings_virtual_props_toggle.blockSignals(False)
+    memory_auto_value = bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False))
+    settings_memory_auto_toggle.blockSignals(True); settings_memory_auto_toggle.setChecked(memory_auto_value); settings_memory_auto_toggle.blockSignals(False)
+
+QShortcut(QKeySequence('Ctrl+Shift+H'), window).activated.connect(open_control_room)
+workspace_sync_timer = QTimer(window); workspace_sync_timer.setInterval(900)
+workspace_sync_timer.timeout.connect(_sync_workspace_controls); workspace_sync_timer.start()
+_sync_workspace_controls()
+
+
+def _build_palette_commands():
+    """أوامر لوحة Ctrl+K — كل مدخل يربط وظيفة موجودة فعليًا في التطبيق."""
+    commands = [
+        dict(section='التنقل', label='الرئيسية', hint='لوحة البدء',
+             run=lambda: pages.setCurrentWidget(dashboard_page)),
+        dict(section='التنقل', label='المحادثة', hint='Ctrl+L للكتابة',
+             run=lambda: pages.setCurrentWidget(chat_page)),
+        dict(section='الإعدادات', label='مركز التطوير الذاتي',
+             run=lambda: open_settings_section('improve')),
+        dict(section='الإعدادات', label='إعدادات الصوت', run=lambda: open_settings_section('audio')),
+        dict(section='التنقل', label='الذاكرة', run=lambda: pages.setCurrentWidget(memory_page)),
+                dict(section='التنقل', label='الوكيل والمهام', run=lambda: pages.setCurrentWidget(agent_page)),
+                        dict(section='التنقل', label='الإعدادات', hint='Ctrl+,', run=lambda: pages.setCurrentWidget(settings_page)),
+        dict(section='النظام', label='غرفة التحكم الهولوجرافية', hint='Ctrl+Shift+H', run=open_control_room),
+        dict(section='أوامر', label='محادثة جديدة', hint='Ctrl+N', run=new_chat),
+        dict(section='أوامر', label='البحث في المحادثات', hint='Ctrl+F',
+             run=lambda: (pages.setCurrentWidget(chat_page), chat_search.setFocus(), chat_search.selectAll())),
+        dict(section='أوامر', label='التركيز على صندوق الكتابة', hint='Ctrl+L',
+             run=lambda: (pages.setCurrentWidget(chat_page), message_input.setFocus())),
+        dict(section='أوامر', label='إظهار / إخفاء سجل المحادثات',
+             run=lambda: sidebar.setVisible(not sidebar.isVisible())),
+        dict(section='أوامر', label='إظهار LUNA العائمة فوق سطح المكتب',
+             run=lambda: companion_controller.show_floating(hide_main=False)),
+        dict(section='أوامر', label='إظهار / إخفاء هامش المصادر', run=_toggle_sources_panel),
+        dict(section='أوامر', label='تكبير الخط', hint='Ctrl+=', run=lambda: bump_font_scale(+1)),
+        dict(section='أوامر', label='تصغير الخط', hint='Ctrl+-', run=lambda: bump_font_scale(-1)),
+        dict(section='أوامر', label='إعادة حجم الخط الافتراضي', hint='Ctrl+0', run=lambda: bump_font_scale(0)),
+        dict(section='المظهر', label='الثيم الداكن', run=lambda: apply_luna_theme(mode='dark')),
+        dict(section='المظهر', label='الثيم الفاتح', run=lambda: apply_luna_theme(mode='light')),
+        dict(section='المظهر', label='حسب النظام', run=lambda: apply_luna_theme(mode='system')),
+        dict(section='المظهر', label='تبديل الاتجاه RTL/EN', run=lambda: apply_layout_direction()),
+    ]
+    for _accent_key, _accent_label in UI.ACCENT_LABELS.items():
+        commands.append(dict(section='المظهر', label='لون التمييز: ' + _accent_label,
+                             keywords='accent ' + _accent_key,
+                             run=lambda k=_accent_key: apply_luna_theme(accent=k)))
+    return commands
+
+
+command_palette = None
+
+def _open_command_palette():
+    global command_palette
+    if command_palette is None:
+        command_palette = CommandPalette(window, _build_palette_commands(), UI.command_palette_qss)
+    else:
+        command_palette.update_commands(_build_palette_commands())
+    command_palette.show_palette()
+
+
+def _install_shortcuts():
+    """اختصارات لوحة المفاتيح: تنقّل سريع وبحث وتكبير خط وإيقاف — كلها فوق النافذة فقط."""
+    def _shortcut(key, callback):
+        sc = QShortcut(QKeySequence(key), window)
+        sc.setContext(Qt.WindowShortcut)
+        sc.activated.connect(callback)
+        return sc
+
+    _shortcut('Ctrl+K', _open_command_palette)
+    _shortcut('Ctrl+N', lambda: (pages.setCurrentWidget(chat_page), new_chat()))
+    _shortcut('Ctrl+F', lambda: (pages.setCurrentWidget(chat_page), chat_search.setFocus(), chat_search.selectAll()))
+    _shortcut('Ctrl+L', lambda: (pages.setCurrentWidget(chat_page), message_input.setFocus()))
+    _shortcut('Ctrl+,', lambda: pages.setCurrentWidget(settings_page))
+    _shortcut('Ctrl+=', lambda: bump_font_scale(+1))
+    _shortcut('Ctrl+-', lambda: bump_font_scale(-1))
+    _shortcut('Ctrl+0', lambda: bump_font_scale(0))
+    _shortcut('Ctrl+Shift+L', lambda: companion_controller.show_floating(hide_main=False))
+
+    def _escape_pressed():
+        try:
+            stop_audio()
+        except Exception:
+            pass
+        try:
+            if message_input.hasFocus():
+                message_input.clearFocus()
+        except Exception:
+            pass
+
+    _shortcut('Esc', _escape_pressed)
+
+
+_install_shortcuts()
+
+refresh_suggestions()
+
+
+# LUNA desktop companion: the exact same avatar widget moves out of the welcome
+# page when the main workspace is closed; no duplicate WebEngine/model is created.
+companion_controller = LunaAvatarCompanionController(
+    app=app,
+    main_window=window,
+    avatar=ev_avatar,
+    home_layout=empty_layout,
+    icon=_VEIO_ICON,
+    home_layout_index=1,
+    always_on_top=bool(PARTIAL_FEATURES.state.get('avatar_always_on_top', True)),
+)
+
+
+companion_controller.alwaysOnTopChanged.connect(_save_avatar_companion_topmost)
+# إسقاط ملف على LUNA يضيفه إلى مرفقات المحادثة نفسها؛ لا يتم الإرسال تلقائيًا.
+companion_controller.filesDropped.connect(attach_paths)
+desktop_companion_action.triggered.connect(
+    lambda checked=False: companion_controller.show_floating(hide_main=False)
+)
+app.aboutToQuit.connect(companion_controller.shutdown)
+app.aboutToQuit.connect(_close_all_luna_browser_agents)
+
+# افتح VEIO مكبّرة حتى تشغل مساحة العمل أكبر مساحة ممكنة وتظهر الرسائل بوضوح.
+window.showMaximized()
+if PARTIAL_FEATURES.state.get('wake_word_enabled', False):
+    QTimer.singleShot(1200, start_wake_word_listener)
+LOK.audit('application_start', {'version': 'integrated-foundation-2026.11'})
+# Genuine startup-health marker for the Windows smoke test: written only after
+# the window is shown, the system prompt is built and the event loop is about
+# to run - not merely "the process is alive".
+LOK.audit('application_startup_complete', {
+    'status': 'ready',
+    'app_foundation': APP_FOUNDATION is not None,
+    'execution_gate': _EXECUTION_GATE is not None,
+})
+# التعلم المستقل يبدأ عند ضغط المستخدم على زر التشغيل فقط.
+# ربط عمال الخلفية المستخرجة (المرحلة الثالثة): بعد اكتمال كل تهيئة الإقلاع.
+_bind_agent_tools_services(AGENT_JOBS=AGENT_JOBS,
+                           ARTIFACTS=ARTIFACTS,
+                           AgentJobError=AgentJobError,
+                           BASE_DIR=BASE_DIR,
+                           CAPABILITIES=CAPABILITIES,
+                           CourseProgressStore=CourseProgressStore,
+                           INTEGRATIONS=INTEGRATIONS,
+                           JobResult=JobResult, LOK=LOK,
+                           MEDIA_STUDY=MEDIA_STUDY,
+                           PARTIAL_FEATURES=PARTIAL_FEATURES,
+                           PROJECT_WORKSPACES=PROJECT_WORKSPACES,
+                           SKILL_REGISTRY=SKILL_REGISTRY,
+                           STUDY_SUITE=STUDY_SUITE, Tool=Tool,
+                           VOICE_SERVICES=VOICE_SERVICES, WEB=WEB,
+                           _luna_gate=_luna_gate,
+                           _search_user_files=_search_user_files,
+                           active_session=active_session,
+                           central_permission_description=central_permission_description,
+                           ev_avatar=ev_avatar,
+                           math_tool_spec=math_tool_spec,
+                           proactive=proactive, save_memory=save_memory)
+_bind_cmd_services(BASE_DIR=BASE_DIR, DAILY_MEMORY=DAILY_MEMORY,
+                   DailyMemoryError=DailyMemoryError, LOK=LOK,
+                   MEDIA_STUDY=MEDIA_STUDY, MODEL_ROUTER=MODEL_ROUTER,
+                   PARTIAL_FEATURES=PARTIAL_FEATURES,
+                   active_session=active_session,
+                   delete_memory=delete_memory,
+                   get_memory_text=get_memory_text, proactive=proactive,
+                   read_error_log=read_error_log,
+                   refresh_system_prompt=refresh_system_prompt,
+                   save_memory=save_memory)
+_bind_study_menu_services(STUDY_SUITE=STUDY_SUITE,
+                   message_input=message_input,
+                   send_message=send_message,
+                   start_focus_session=start_focus_session,
+                   stop_focus_session=stop_focus_session,
+                   study_tools_button=study_tools_button,
+                   study_tools_page_button=study_tools_page_button,
+                   window=window)
+_bind_study_center_services(STUDY_SUITE=STUDY_SUITE,
+                   message_input=message_input,
+                   send_message=send_message,
+                   study_center_button=study_tools_button,
+                   window=window)
+_bind_feature_centers_services(BASE_DIR=BASE_DIR,
+                   CAPABILITIES=CAPABILITIES,
+                   EXTRA_HUB=EXTRA_HUB,
+                   GROUP_EIGHT=GROUP_EIGHT,
+                   GROUP_ELEVEN=GROUP_ELEVEN,
+                   GROUP_FIVE=GROUP_FIVE,
+                   GROUP_FOUR=GROUP_FOUR,
+                   GROUP_NINE=GROUP_NINE,
+                   GROUP_SEVEN=GROUP_SEVEN,
+                   GROUP_SIX=GROUP_SIX,
+                   GROUP_TEN=GROUP_TEN,
+                   GROUP_THIRTEEN=GROUP_THIRTEEN,
+                   GROUP_THREE=GROUP_THREE,
+                   GROUP_TWELVE=GROUP_TWELVE,
+                   GROUP_TWO=GROUP_TWO,
+                   LOK=LOK,
+                   open_extra_center=open_extra_center,
+                   open_group_eleven_center=open_group_eleven_center,
+                   open_group_five_center=open_group_five_center,
+                   open_group_four_center=open_group_four_center,
+                   open_group_nine_center=open_group_nine_center,
+                   open_group_one_center=open_group_one_center,
+                   open_group_ten_center=open_group_ten_center,
+                   open_group_thirteen_center=open_group_thirteen_center,
+                   open_group_twelve_center=open_group_twelve_center,
+                   open_settings_section=open_settings_section,
+                   run_action=run_action,
+                   set_capability=set_capability,
+                   settings_manage_features_page=settings_manage_features_page,
+                   voice_reply_checkbox=voice_reply_checkbox,
+                   voice_selector=voice_selector,
+                   window=window)
+_bind_integrations_center_services(APP_FOUNDATION=APP_FOUNDATION,
+                   INTEGRATIONS=INTEGRATIONS,
+                   LOK=LOK,
+                   _EXECUTION_GATE=_EXECUTION_GATE,
+                   _grant_agent_permission=_grant_agent_permission,
+                   _integration_bridge=_integration_bridge,
+                   _luna_allow_cloud=_luna_allow_cloud,
+                   _plain_build_card=_plain_build_card,
+                   _plain_label=_plain_label,
+                   _repolish=_repolish,
+                   open_settings_section=open_settings_section,
+                   settings_manage_integrations_page=settings_manage_integrations_page,
+                   window=window)
+_bind_semantic_memory_page_services(MEMORY_PLUS=MEMORY_PLUS,
+                   semantic_memory_delete_button=semantic_memory_delete_button,
+                   semantic_memory_export_button=semantic_memory_export_button,
+                   semantic_memory_feedback=semantic_memory_feedback,
+                   semantic_memory_list=semantic_memory_list,
+                   semantic_memory_note=semantic_memory_note,
+                   semantic_memory_search=semantic_memory_search)
+_bind_settings_slots_services(CAPABILITIES=CAPABILITIES,
+                   FONT_SCALE_STEPS=FONT_SCALE_STEPS,
+                   LOK=LOK,
+                   PARTIAL_FEATURES=PARTIAL_FEATURES,
+                   _persona_sliders=_persona_sliders,
+                   _sync_voice_page_status=_sync_voice_page_status,
+                   _theme_mode_actions=_theme_mode_actions,
+                   agent_monitor_combo=agent_monitor_combo,
+                   apply_font_scale=apply_font_scale,
+                   apply_luna_theme=apply_luna_theme,
+                   ev_avatar=ev_avatar,
+                   message_input=message_input,
+                   persona_save_timer=persona_save_timer,
+                   privacy_normal_action=privacy_normal_action,
+                   privacy_private_action=privacy_private_action,
+                   refresh_system_prompt=refresh_system_prompt,
+                   select_chat_provider=select_chat_provider,
+                   send_message=send_message,
+                   settings_accent_combo=settings_accent_combo,
+                   settings_audio_status=settings_audio_status,
+                   settings_avatar_performance_combo=settings_avatar_performance_combo,
+                   settings_feedback=settings_feedback,
+                   settings_persona_status=settings_persona_status,
+                   settings_privacy_combo=settings_privacy_combo,
+                   settings_provider_combo=settings_provider_combo,
+                   settings_theme_combo=settings_theme_combo,
+                   speak_text=speak_text,
+                   stop_audio=stop_audio,
+                   sync_dashboard_privacy=sync_dashboard_privacy,
+                   sync_settings_provider_status=sync_settings_provider_status,
+                   voice_pack_status_label=voice_pack_status_label,
+                   voice_reply_checkbox=voice_reply_checkbox,
+                   voice_selector=voice_selector,
+                   wake_word_action=wake_word_action,
+                   window=window)
+_bind_improvement_actions_services(add_chat_message=add_chat_message,
+                   cleanup_improvement_worker=cleanup_improvement_worker,
+                   create_improvement_engine=create_improvement_engine,
+                   improvement_workers=improvement_workers,
+                   on_improvement_error=on_improvement_error,
+                   refresh_suggestions=refresh_suggestions,
+                   scan_button=scan_button,
+                   set_improvement_buttons_enabled=set_improvement_buttons_enabled,
+                   suggestions_container=suggestions_container,
+                   update_improvement_status=update_improvement_status)
+_bind_page_actions_services(BASE_DIR=BASE_DIR,
+                   CAPABILITIES=CAPABILITIES,
+                   LOK=LOK,
+                   PARTIAL_FEATURES=PARTIAL_FEATURES,
+                   active_session=active_session,
+                   add_chat_message=add_chat_message,
+                   ask_field=ask_field,
+                   attach_paths=attach_paths,
+                   chat_hint=chat_hint,
+                   chat_page=chat_page,
+                   chat_search=chat_search,
+                   files_feedback=files_feedback,
+                   memory_page_feedback=memory_page_feedback,
+                   message_input=message_input,
+                   pages=pages,
+                   refresh_files_page=refresh_files_page,
+                   refresh_memory_page=refresh_memory_page,
+                   regenerate_last_reply=regenerate_last_reply,
+                   save_memory=save_memory,
+                   search_field=search_field,
+                   send_message=send_message,
+                   show_state_banner=show_state_banner,
+                   speak_text=speak_text,
+                   stop_audio=stop_audio,
+                   study_feedback=study_feedback,
+                   study_query=study_query,
+                   sync_dashboard_context_badge=sync_dashboard_context_badge,
+                   tts_workers=tts_workers,
+                   typing_label=typing_label,
+                   typing_state=typing_state,
+                   window=window)
+_bind_voice_runtime_services(WakeWordWorker=WakeWordWorker,
+                   _remove_temp_audio=_remove_temp_audio,
+                   CAPABILITIES=CAPABILITIES,
+                   LOK=LOK,
+                   PARTIAL_FEATURES=PARTIAL_FEATURES,
+                   _repolish=_repolish,
+                   add_chat_message=add_chat_message,
+                   continuous_button=continuous_button,
+                   continuous_voice_action=continuous_voice_action,
+                   ev_avatar=ev_avatar,
+                   ev_state=ev_state,
+                   message_input=message_input,
+                   mic_button=mic_button,
+                   player=player,
+                   send_message=send_message,
+                   settings_audio_status=settings_audio_status,
+                   sync_home_wake_state=sync_home_wake_state,
+                   tts_workers=tts_workers,
+                   voice_reply_checkbox=voice_reply_checkbox,
+                   voice_selector=voice_selector,
+                   wake_word_action=wake_word_action)
+set_voice_rate(str(PARTIAL_FEATURES.state.get('voice_rate', '-5%') or '-5%'))
+_bind_windows_status_services(CAPABILITIES=CAPABILITIES,
+                   LOK=LOK,
+                   PARTIAL_FEATURES=PARTIAL_FEATURES)
+_bind_llm_wrappers_services(_MOBILE_PROMPT=_MOBILE_PROMPT,
+                   _luna_model_complete=_luna_model_complete,
+                   build_system_prompt=build_system_prompt)
+_bind_ui_bridges(CHAT_DATA=chat_data(), LOK=LOK, chat=chat, proactive=proactive,
+                 window=window, persist_chats=persist_chats,
+                 AGENT_JOBS=AGENT_JOBS,
+                 render_message_html=render_message_html,
+                 scroll_chat_to_end=scroll_chat_to_end,
+                 refresh_chat_list=refresh_chat_list,
+                 refresh_sources_panel=refresh_sources_panel,
+                 _deliver_reminder_to_session=_deliver_reminder_to_session,
+                 add_chat_message=add_chat_message)
+_bind_ui_services(data_root=Path(__file__).resolve().parent, window=window)
+_bind_worker_services(
+    ACCURACY=ACCURACY,
+    AGENT_ORCHESTRATOR=AGENT_ORCHESTRATOR,
+    AgentError=AgentError,
+    AudioStudioError=AudioStudioError,
+    BASE_DIR=BASE_DIR,
+    ComputerAgent=ComputerAgent,
+    ControlSessionReplayer=ControlSessionReplayer,
+    DEFAULT_VOICE=DEFAULT_VOICE,
+    GeminiVision=GeminiVision,
+    LOK=LOK,
+    LINK=LINK,
+    MEDIA_STUDY=MEDIA_STUDY,
+    MODEL_ROUTER=MODEL_ROUTER,
+    MediaStudyError=MediaStudyError,
+    MediaStudyTools=MediaStudyTools,
+    PARTIAL_FEATURES=PARTIAL_FEATURES,
+    PODCAST_SYSTEM_PROMPT=PODCAST_SYSTEM_PROMPT,
+    PREDICTION=PREDICTION,
+    PyAutoGuiDriver=PyAutoGuiDriver,
+    STUDY_SUITE=STUDY_SUITE,
+    SelfImprovementEngine=SelfImprovementEngine,
+    StudySuite=StudySuite,
+    THINKING=THINKING,
+    THINKING_ENABLED=THINKING_ENABLED,
+    ToolAgent=ToolAgent,
+    WEB=WEB,
+    _agent_route=_agent_route,
+    _cc_launch_app=_cc_launch_app,
+    _grant_agent_permission=_grant_agent_permission,
+    _luna_model_complete=_luna_model_complete,
+    _luna_model_complete_with_info=_luna_model_complete_with_info,
+    _luna_model_is_ready=_luna_model_is_ready,
+    build_podcast_script=build_podcast_script,
+    capture_control_screen=capture_control_screen,
+    change_speed=change_speed,
+    change_volume=change_volume,
+    classify_request=classify_request,
+    clean_facts=clean_facts,
+    concat_wav=concat_wav,
+    describe_audio_result=describe_audio_result,
+    describe_podcast=describe_podcast,
+    diagnose_control_failure=diagnose_control_failure,
+    format_eval_report=format_eval_report,
+    format_thinking=format_thinking,
+    is_prediction_request=is_prediction_request,
+    normalize_volume=normalize_volume,
+    persona_speech_speed=persona_speech_speed,
+    record_utterance=record_utterance,
+    run_eval=run_eval,
+    save_eval_history=save_eval_history,
+    save_srt=save_srt,
+    script_text=script_text,
+    sd=sd,
+    speaker_id_from_name=speaker_id_from_name,
+    synthesize_podcast=synthesize_podcast,
+    trim_audio=trim_audio,
+    voicetut_checkpoint_status=voicetut_checkpoint_status,
+    warm_up_asr=warm_up_asr,
+    whisper_transcribe=whisper_transcribe,
+)
+# Proactive Core background host — opt-in and disabled by default.
+# The host shares the app's central EventBus/PermissionManager when APP_FOUNDATION
+# is available; the five poll sources register in needs_setup until the owner binds
+# accounts (no network before setup and explicit approval). TaskBoard mirrors the
+# same bus into a Qt-safe bridge panel.
+_background_host = None
+_task_board = None
+_source_registry = None
+_taskboard_bridge = None
+_taskboard_panel = None
+if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
+    try:
+        from modules.host.veio_background_host import BackgroundHost
+        from modules.integration.veio_poll_sources import default_sources, register_into_host
+        from modules.core.veio_task_board import TaskBoard
+        _central_bus = APP_FOUNDATION.bus if APP_FOUNDATION is not None else None
+        _central_permissions = APP_FOUNDATION.permissions if APP_FOUNDATION is not None else None
+        _background_host = BackgroundHost(
+            store_dir=Path('lok_data') / 'background_host',
+            bus=_central_bus,
+            permissions=_central_permissions,
+            logger=lambda name, data: LOK.audit(f'bg_host_{name}', data))
+        _source_registry = default_sources()
+        register_into_host(_source_registry, _background_host)
+        _task_board = TaskBoard(
+            _background_host.bus,
+            store_path=Path('lok_data') / 'background_host' / 'task_board.json')
+        from modules.ui.taskboard_bridge import (TaskBoardBridge, build_taskboard_panel,
+                                                 update_taskboard_panel)
+        _taskboard_bridge = TaskBoardBridge(
+            task_board=_task_board, source_registry=_source_registry,
+            background_host=_background_host, LOK=LOK)
+        _taskboard_bridge.start()
+        _taskboard_panel = build_taskboard_panel()
+        chat_layout.addWidget(_taskboard_panel)
+
+        def _shutdown_background_host():
+            stopped = True
+            if _background_host is not None:
+                stopped = _background_host.stop(timeout=3.0)
+            if not stopped:
+                LOK.audit('background_host_stop_timeout', {'timeout_seconds': 3.0})
+                # لا نغلق لوحة الأحداث بينما خيط المضيف قد يظل ناشرًا.
+                return
+            if _taskboard_bridge is not None:
+                _taskboard_bridge.stop()
+            if _task_board is not None:
+                _task_board.close()
+
+        def _on_taskboard_snapshot(snapshot):
+            update_taskboard_panel(_taskboard_panel, snapshot)
+
+        _taskboard_bridge.snapshotReady.connect(_on_taskboard_snapshot)
+        _background_host.start()
+        _taskboard_panel.show()
+        app.aboutToQuit.connect(_shutdown_background_host)
+        LOK.audit('background_host_started', {
+            'poll_sources': _background_host.poll_sources(),
+            'shared_bus': _central_bus is not None,
+            'central_permissions': _central_permissions is not None,
+            'task_board': True})
+    except Exception as _bg_exc:
+        LOK.audit('background_host_start_failed', {'error': repr(_bg_exc)[:200]})
+        # Roll back partially created resources if initialization fails after
+        # the host, bridge timer, or TaskBoard has already been constructed.
+        if _background_host is not None:
+            try:
+                _background_host.stop(timeout=3.0)
+            except Exception as _cleanup_exc:
+                LOK.audit('background_host_cleanup_error', {'stage': 'host', 'error': type(_cleanup_exc).__name__})
+        if _taskboard_bridge is not None:
+            try:
+                _taskboard_bridge.stop()
+            except Exception as _cleanup_exc:
+                LOK.audit('background_host_cleanup_error', {'stage': 'bridge', 'error': type(_cleanup_exc).__name__})
+        if _task_board is not None:
+            try:
+                _task_board.close()
+            except Exception as _cleanup_exc:
+                LOK.audit('background_host_cleanup_error', {'stage': 'task_board', 'error': type(_cleanup_exc).__name__})
+        if _taskboard_panel is not None:
+            try:
+                _taskboard_panel.hide()
+            except Exception:
+                pass
+        _background_host = None
+        _task_board = None
+        _source_registry = None
+        _taskboard_bridge = None
+        _taskboard_panel = None
+
+sys.exit(app.exec())
+, predictive_text):
+        _source_project_id = str(active_session().get("project_id", "") or "").strip()
         _fork = fork_active_session()
+        _project_fork_linked = False
+        if _source_project_id and PROJECT_WORKSPACES is not None:
+            _description = f"ربط فرع المحادثة بالمشروع {_source_project_id}"
+            if _authorize_project_metadata_write(_description):
+                try:
+                    PROJECT_WORKSPACES.add_conversation(_source_project_id, str(_fork["id"]))
+                    _project_fork_linked = True
+                except Exception as _project_fork_error:
+                    LOK.audit("project_fork_link_error", {
+                        "error_type": type(_project_fork_error).__name__,
+                    })
+            if not _project_fork_linked:
+                _fork["project_id"] = ""
         persist_chats(); render_active_session()
-        add_chat_message('LOKY', f"تم فرع المحادثة: «{_fork['title']}» — أنت الآن داخل الفرع بنفس الرسائل.", '#00d9ff')
+        _suffix = " وربطته بالمشروع نفسه." if _project_fork_linked else (
+            " (دون ربط بالمشروع)." if _source_project_id else "."
+        )
+        add_chat_message('LOKY', f"تم فرع المحادثة: «{_fork['title']}» — أنت الآن داخل الفرع بنفس الرسائل{_suffix}", '#00d9ff')
         finish_attached_files(); return
     _att_img = next((x['path'] for x in attachments_ref() if Path(str(x.get('path', ''))).suffix.lower() in
                      ('.png', '.jpg', '.jpeg', '.webp', '.bmp')), None)

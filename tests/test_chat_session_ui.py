@@ -59,3 +59,11 @@ def test_project_metadata_writes_require_operation_bound_central_approval():
 
 def test_project_prompt_context_waits_until_chat_history_is_loaded():
     assert 'if not chat_data().get("sessions"):' in SOURCE
+
+def test_deleting_and_forking_project_chats_keep_project_index_consistent():
+    assert 'PROJECT_WORKSPACES.remove_conversation(project_id' in SOURCE
+    assert 'PROJECT_WORKSPACES.add_conversation(_source_project_id' in SOURCE
+    assert '_fork["project_id"] = ""' in SOURCE
+    assert 'project_chat_unlink_error' in SOURCE
+
+
