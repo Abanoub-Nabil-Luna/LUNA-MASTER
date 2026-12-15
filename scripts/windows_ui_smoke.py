@@ -26,7 +26,8 @@ if str(REPO_ROOT) not in sys.path:
 from PySide6.QtCore import QPoint, Qt, qVersion
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
-    QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+    QApplication, QDialog, QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton,
+    QVBoxLayout, QWidget,
 )
 
 from luna_design import glass
@@ -68,14 +69,26 @@ def run_projects_smoke(page: ProjectsWorkspacePage, store: ProjectWorkspaceStore
                        fixture_file: Path, screenshots: list, window: QWidget,
                        screen, output: Path) -> dict:
     result = {"status": "failed", "checks": {}}
-    project = store.create_project(
-        "VEIO Windows UI Smoke",
-        description="Temporary visual regression fixture. Safe to delete.",
-        tags=["windows", "ui", "smoke"],
+    # Exercise the actual New Project button and dialog path, not only the store API.
+    with patch("modules.ui.projects_workspace_page._NewProjectDialog") as dialog_type:
+        dialog = dialog_type.return_value
+        dialog.exec.return_value = QDialog.DialogCode.Accepted
+        dialog.values.return_value = {
+            "name": "VEIO Windows UI Smoke",
+            "description": "Temporary visual regression fixture. Safe to delete.",
+            "tags": ["windows", "ui", "smoke"],
+        }
+        page.new_button.click()
+
+    project_id = page._current_id
+    project = store.get_project(project_id)
+    result["checks"]["create_project_through_ui"] = (
+        bool(project_id)
+        and project["name"] == "VEIO Windows UI Smoke"
+        and project["tags"] == ["windows", "ui", "smoke"]
+        and page.stack.currentIndex() == 1
     )
-    project_id = project["id"]
-    page.refresh()
-    page.open_project(project_id)
+    assert result["checks"]["create_project_through_ui"], "New Project UI did not create/open the fixture."
     result["checks"]["open_project_detail"] = (
         page.stack.currentIndex() == 1 and page.f_name.text() == "VEIO Windows UI Smoke"
     )
@@ -151,6 +164,26 @@ def run_projects_smoke(page: ProjectsWorkspacePage, store: ProjectWorkspaceStore
     list_path = save_window(window, screen, output, "01-projects-list.png")
     if list_path:
         screenshots.append(list_path)
+
+    # Destructive cleanup is confined to the isolated temporary workspace.
+    page.open_project(project_id)
+    with patch(
+        "modules.ui.projects_workspace_page.QMessageBox.question",
+        return_value=QMessageBox.StandardButton.Yes,
+    ):
+        page.delete_button.click()
+    try:
+        store.get_project(project_id)
+        deleted = False
+    except Exception:
+        deleted = True
+    result["checks"]["delete_project_through_ui"] = (
+        deleted and page.stack.currentIndex() == 0 and page.empty.isVisible()
+    )
+    assert result["checks"]["delete_project_through_ui"], "Delete Project UI did not remove the fixture."
+    deleted_path = save_window(window, screen, output, "07-projects-after-delete.png")
+    if deleted_path:
+        screenshots.append(deleted_path)
 
     result["status"] = "passed"
     result["project_id"] = project_id
@@ -422,8 +455,10 @@ def main() -> int:
 
     try:
         names = icon_names()
+        icons = [line_icon(name, "#48D8F2", 20) for name in names]
         report["checks"]["line_icons_render"] = bool(names) and all(
-            line_icon(name, "#48D8F2", 20) is not None for name in names
+            icon is not None and not icon.pixmap(40, 40).isNull()
+            for icon in icons
         )
         if not report["checks"]["line_icons_render"]:
             raise AssertionError("A line icon failed to produce a QIcon.")
