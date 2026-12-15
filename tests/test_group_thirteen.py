@@ -298,7 +298,7 @@ def test_group_thirteen_migrates_the_previous_files_page_archive_database(tmp_pa
     assert legacy_path.is_file()
 
     # The source is opened read-only and remains a usable rollback copy.
-    connection = sqlite3.connect(f"file:{legacy_path.as_posix()}?mode=ro", uri=True)
+    connection = sqlite3.connect(legacy_path.as_uri() + "?mode=ro", uri=True)
     try:
         assert connection.execute("SELECT COUNT(*) FROM archive_items").fetchone()[0] == 1
     finally:
