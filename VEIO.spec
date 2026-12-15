@@ -184,6 +184,8 @@ a = Analysis(
     binaries=[*forecast_binaries, *google_binaries, *markitdown_binaries, *optional_runtime_binaries],
     datas=datas,
     hiddenimports=[
+        "personal_systems_center",
+        "personal_systems_ui_helpers",
         *local_adapter_hiddenimports,
         *forecast_hiddenimports,
         *google_hiddenimports,
