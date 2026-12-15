@@ -78,7 +78,9 @@ COMPUTER_CONTROL_CATEGORIES = {
 
 def computer_permission_for(action: str) -> str:
     """يربط فعل الكمبيوتر بفئته الدقيقة — غير معروف يبقى app_control العام."""
-    normalized = str(action or '').strip().casefold()
+    if not isinstance(action, str):
+        return APP_CONTROL
+    normalized = action.strip().casefold()
     for permission, actions in COMPUTER_CONTROL_CATEGORIES.items():
         if normalized in actions:
             return permission
