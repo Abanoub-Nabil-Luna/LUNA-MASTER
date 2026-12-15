@@ -33,6 +33,10 @@ def test_openai_adapter_sends_astra_to_chat_completions(monkeypatch):
     assert result == "Astra ready"
     assert captured["url"] == "https://api.openai.com/v1/chat/completions"
     assert captured["payload"]["model"] == "gpt-6.3-astra"
+    assert captured["payload"]["max_completion_tokens"] == 64
+    assert captured["payload"]["reasoning_effort"] == "medium"
+    assert "temperature" not in captured["payload"]
+    assert "top_p" not in captured["payload"]
     assert captured["headers"]["Authorization"] == "Bearer astra-test-secret"
 
 
