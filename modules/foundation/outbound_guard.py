@@ -59,13 +59,17 @@ def _strings(payload: Any):
                     yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
                     return
                 try:
-                    safe_key = str(key).replace(".", "_")[:80]
+                    raw_key = str(key)
                 except Exception:
                     yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
                     return
+                if len(raw_key) > _MAX_TEXT_CHARS:
+                    yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
+                    return
+                safe_key = raw_key.replace(".", "_")[:80]
                 stack.append((f"{path}.{safe_key}", item, depth + 1))
                 # Keys themselves can contain provider or platform credentials.
-                stack.append((f"{path}.__key__", safe_key, depth + 1))
+                stack.append((f"{path}.__key__", raw_key, depth + 1))
         elif isinstance(value, (bytes, bytearray)):
             if len(value) > _MAX_TEXT_CHARS:
                 yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
@@ -81,6 +85,11 @@ def _strings(payload: Any):
                     yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
                     return
                 stack.append((f"{path}[{index}]", item, depth + 1))
+        elif value is not None and not isinstance(value, (bool, int, float)):
+            # Unsupported object types may hide credentials in attributes or custom
+            # serializers. Do not silently approve them for an outbound boundary.
+            yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
+            return
 
 
 def find_outbound_secrets(payload: Any) -> tuple[str, ...]:
