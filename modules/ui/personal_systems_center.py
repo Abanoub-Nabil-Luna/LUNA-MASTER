@@ -593,11 +593,8 @@ class PersonalSystemsCenter(QDialog):
         self._refresh_ideas()
         self.ideas_output.setPlainText(
             f"تم حفظ {result['count']} فكرة. استدعاءات النموذج: {result['model_calls']}."
-            f" أخطاء النموذج: {result['model_errors']}.
-
-"
-            + "
-".join(
+            f" أخطاء النموذج: {result['model_errors']}.\n\n"
+            + "\n".join(
                 f"• [{item['strategy']}] {item['text']}" for item in result["ideas"]
             )
         )
