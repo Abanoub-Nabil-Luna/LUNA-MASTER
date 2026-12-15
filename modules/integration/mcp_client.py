@@ -20,6 +20,8 @@ import threading
 import time
 from pathlib import Path
 
+from modules.foundation.secrets import scrub_text
+
 import luna_gate
 
 PROTOCOL_VERSION = '2024-11-05'
@@ -52,11 +54,13 @@ class McpUsageLog:
             'tool': str(tool or '')[:120],
             'permission': str(permission or '')[:60],
             'decision': 'granted' if decision == 'granted' else 'denied' if decision == 'denied' else 'error',
-            'error': str(error or '')[:MAX_ERROR_CHARS],
+            'error': scrub_text(str(error or ''), replacement='[REDACTED]', max_chars=MAX_ERROR_CHARS),
         }
         line = json.dumps(entry, ensure_ascii=False) + '\n'
         with self._lock:
             try:
+                if self.path.parent.is_symlink() or self.path.is_symlink():
+                    return
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 if self.path.exists() and self.path.stat().st_size > self.max_bytes:
                     rotated = self.path.with_name(self.path.stem + '.1' + self.path.suffix)
@@ -80,6 +84,8 @@ class McpUsageLog:
         server = (str(server).strip() if server else '') or None
         tool = (str(tool).strip() if tool else '') or None
         try:
+            if self.path.parent.is_symlink() or self.path.is_symlink():
+                return []
             lines = self.path.read_text(encoding='utf-8', errors='replace').splitlines()
         except OSError:
             return []
