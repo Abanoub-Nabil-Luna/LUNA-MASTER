@@ -315,13 +315,7 @@ class ModelRouter:
             and self.supports_capability(plan[0][0], "streaming")
             and not (plan[0][0] == "groq" and plan[0][1].startswith("openai/gpt-oss"))
         )
-        if stream_enabled:
-            plan = [
-                candidate for candidate in plan
-                if self.supports_capability(candidate[0], "streaming")
-                and not (candidate[0] == "groq" and candidate[1].startswith("openai/gpt-oss"))
-            ]
-        else:
+        if not stream_enabled:
             on_delta = None
             on_reset = None
 
@@ -331,6 +325,11 @@ class ModelRouter:
                               errors, attempts, started, budget)
         auth_failed_providers: set[str] = set()
         for position, (provider, model, endpoint, key) in enumerate(plan):
+            candidate_stream_enabled = bool(
+                stream_enabled
+                and self.supports_capability(provider, "streaming")
+                and not (provider == "groq" and model.startswith("openai/gpt-oss"))
+            )
             attempt_parts: list[str] = []
 
             def emit_delta(piece: str) -> None:
@@ -358,14 +357,14 @@ class ModelRouter:
                         provider, model, endpoint, key, messages, temperature, max_tokens,
                         tools=tools, tool_choice=tool_choice,
                         enable_native_tools=(purpose == "agent"),
-                        on_delta=emit_delta if stream_enabled else None,
-                        on_reset=reset_partial if stream_enabled else None,
+                        on_delta=emit_delta if candidate_stream_enabled else None,
+                        on_reset=reset_partial if candidate_stream_enabled else None,
                     )
                 except Exception as first_exc:
                     # ازدحام لحظي (503): إعادة محاولة واحدة قصيرة على نفس الموديل (429 ننتقل للبديل فورًا)
                     if self._is_transient_overload(str(first_exc)) and self.OVERLOAD_RETRY_DELAY > 0:
                         time.sleep(self.OVERLOAD_RETRY_DELAY)
-                        if stream_enabled:
+                        if candidate_stream_enabled:
                             reset_partial()
                         result = self._request_with_options(
                             provider, model, endpoint, key, messages, temperature, max_tokens,
@@ -394,7 +393,7 @@ class ModelRouter:
                     "seconds": round(time.monotonic() - started, 2),
                 }
             except Exception as exc:
-                if stream_enabled:
+                if candidate_stream_enabled:
                     reset_partial()
                 reason = self._safe_error(exc)
                 attempts.append({"provider": provider, "model": model,

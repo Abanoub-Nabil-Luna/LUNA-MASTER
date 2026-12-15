@@ -1168,3 +1168,37 @@ def test_deepseek_image_input_rejects_non_user_attachment_roles():
             ]}
         ])
 
+def test_streamed_completion_resets_before_non_streaming_fallback(monkeypatch):
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-stream-secret")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "anthropic-fallback-secret")
+    router = ModelRouter("deepseek", fallbacks=["anthropic"])
+    calls = []
+    visible = []
+    resets = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens,
+                     on_delta=None, on_reset=None):
+        calls.append((provider, callable(on_delta)))
+        if provider == "deepseek":
+            assert callable(on_delta)
+            on_delta("جزء غير مكتمل")
+            raise ModelRouterError("stream disconnected")
+        assert provider == "anthropic"
+        assert on_delta is None
+        return "إجابة احتياطية كاملة"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    result = router.complete_with_info(
+        [{"role": "user", "content": "اختبار"}],
+        purpose="chat",
+        on_delta=visible.append,
+        on_reset=lambda: (resets.append(True), visible.clear()),
+    )
+    assert calls == [("deepseek", True), ("anthropic", False)]
+    assert resets == [True]
+    assert visible == []
+    assert result["provider"] == "anthropic"
+    assert result["text"] == "إجابة احتياطية كاملة"
+
+
