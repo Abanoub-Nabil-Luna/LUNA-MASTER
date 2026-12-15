@@ -97,3 +97,30 @@ def test_structured_logger_redacts_private_key_blocks():
     )
     assert 'secret-material' not in cleaned
     assert '[REDACTED]' in cleaned
+
+
+def test_structured_logger_rejects_symlinked_file_and_parent(tmp_path):
+    import pytest
+    from foundation.logging_setup import StructuredLogger
+
+    outside = tmp_path / "outside.log"
+    outside.write_text("keep", encoding="utf-8")
+    linked_file = tmp_path / "linked.log"
+    try:
+        linked_file.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are not available in this test environment.")
+
+    with pytest.raises(OSError, match="redirected"):
+        StructuredLogger("test", path=str(linked_file))
+    assert outside.read_text(encoding="utf-8") == "keep"
+
+    real_parent = tmp_path / "real-logs"
+    real_parent.mkdir()
+    linked_parent = tmp_path / "linked-parent"
+    try:
+        linked_parent.symlink_to(real_parent, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are not available in this test environment.")
+    with pytest.raises(OSError, match="redirected"):
+        StructuredLogger("test-parent", path=str(linked_parent / "app.log"))

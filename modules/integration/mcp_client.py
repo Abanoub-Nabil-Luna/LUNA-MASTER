@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 from modules.foundation.secrets import scrub_text
+from modules.foundation.path_safety import has_reparse_component, path_lock
 
 import luna_gate
 
@@ -44,7 +45,7 @@ class McpUsageLog:
         )
         self.path = Path(raw).expanduser()
         self.max_bytes = max(64 * 1024, int(max_bytes))
-        self._lock = threading.RLock()
+        self._lock = path_lock(self.path)
 
     def record(self, server: str, tool: str, permission: str, decision: str, error: str = '') -> None:
         """يضيف سطرًا واحدًا: وقت، خادم، أداة، صلاحية، قرار، ووصف خطأ مقتطع."""
@@ -59,9 +60,11 @@ class McpUsageLog:
         line = json.dumps(entry, ensure_ascii=False) + '\n'
         with self._lock:
             try:
-                if self.path.parent.is_symlink() or self.path.is_symlink():
+                if has_reparse_component(self.path):
                     return
                 self.path.parent.mkdir(parents=True, exist_ok=True)
+                if has_reparse_component(self.path):
+                    return
                 if self.path.exists() and self.path.stat().st_size > self.max_bytes:
                     rotated = self.path.with_name(self.path.stem + '.1' + self.path.suffix)
                     try:
@@ -83,12 +86,13 @@ class McpUsageLog:
         limit = max(1, min(1000, int(limit)))
         server = (str(server).strip() if server else '') or None
         tool = (str(tool).strip() if tool else '') or None
-        try:
-            if self.path.parent.is_symlink() or self.path.is_symlink():
+        with self._lock:
+            try:
+                if has_reparse_component(self.path):
+                    return []
+                lines = self.path.read_text(encoding='utf-8', errors='replace').splitlines()
+            except OSError:
                 return []
-            lines = self.path.read_text(encoding='utf-8', errors='replace').splitlines()
-        except OSError:
-            return []
         rows: list[dict] = []
         for line in reversed(lines):
             if len(rows) >= limit:

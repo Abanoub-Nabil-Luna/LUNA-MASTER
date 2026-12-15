@@ -14,6 +14,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, MutableMapping
 
+from modules.foundation.path_safety import has_reparse_component, path_lock
+
 _MAGIC = b"VEIO-APP-CREDENTIALS-1:"
 _MAX_STORE_BYTES = 512 * 1024
 _ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
@@ -49,6 +51,7 @@ class AppCredentialStore:
         self.env = os.environ if env is None else env
         self.root = Path(root).expanduser() if root is not None else default_credential_root(self.env)
         self.path = self.root / "apps.bin"
+        self._lock = path_lock(self.path)
         self._protector = protector
         self._unprotector = unprotector
 
@@ -81,9 +84,16 @@ class AppCredentialStore:
         except Exception as exc:
             raise AppCredentialError(f"تعذر فك تشفير بيانات التطبيق ({type(exc).__name__}).") from None
 
+    def _assert_path_safe(self) -> None:
+        if has_reparse_component(self.path):
+            raise AppCredentialError("مسار بيانات التطبيقات يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه؛ تم رفض الوصول.")
+
     def _read(self) -> dict[str, str]:
-        if self.root.is_symlink() or self.path.is_symlink():
-            raise AppCredentialError("مجلد أو ملف بيانات التطبيقات رابط رمزي؛ تم رفض الوصول.")
+        with self._lock:
+            return self._read_unlocked()
+
+    def _read_unlocked(self) -> dict[str, str]:
+        self._assert_path_safe()
         if not self.path.exists():
             return {}
         try:
@@ -109,11 +119,13 @@ class AppCredentialStore:
         return values
 
     def _write(self, values: dict[str, str]) -> None:
-        if self.root.is_symlink() or self.path.is_symlink():
-            raise AppCredentialError("مجلد أو ملف بيانات التطبيقات رابط رمزي؛ تم رفض التعديل.")
+        with self._lock:
+            self._write_unlocked(values)
+
+    def _write_unlocked(self, values: dict[str, str]) -> None:
+        self._assert_path_safe()
         self.root.mkdir(parents=True, exist_ok=True)
-        if self.root.is_symlink():
-            raise AppCredentialError("مجلد بيانات التطبيقات رابط رمزي؛ تم رفض التعديل.")
+        self._assert_path_safe()
         payload = json.dumps(
             {"version": 1, "secrets": values},
             ensure_ascii=False,
@@ -138,6 +150,7 @@ class AppCredentialStore:
                 stream.write(protected)
                 stream.flush()
                 os.fsync(stream.fileno())
+            self._assert_path_safe()
             os.replace(temporary, self.path)
             try:
                 os.chmod(self.path, 0o600)
@@ -161,39 +174,44 @@ class AppCredentialStore:
             raise AppCredentialError("قيمة المفتاح مطلوبة.")
         if len(secret) > 16384 or any(ord(ch) < 32 for ch in secret):
             raise AppCredentialError("قيمة المفتاح طويلة أو تحتوي محارف غير مسموحة.")
-        values = self._read()
-        values[key] = secret
-        self._write(values)
-        target = self.env if env is None else env
-        target[key] = secret
+        with self._lock:
+            values = self._read()
+            values[key] = secret
+            self._write(values)
+            target = self.env if env is None else env
+            target[key] = secret
 
     def get_secret(self, name: str) -> str | None:
         key = self._validate_name(name)
-        return self._read().get(key)
+        with self._lock:
+            return self._read().get(key)
 
     def delete_secret(self, name: str, *, env: MutableMapping[str, str] | None = None) -> bool:
         key = self._validate_name(name)
-        values = self._read()
-        existed = key in values
-        values.pop(key, None)
-        if values:
-            self._write(values)
-        elif self.path.exists():
-            try:
-                self.path.unlink()
-            except OSError:
-                raise AppCredentialError("تعذر حذف بيانات الاتصال من الجهاز.") from None
-        target = self.env if env is None else env
-        target.pop(key, None)
-        return existed
+        with self._lock:
+            values = self._read()
+            existed = key in values
+            values.pop(key, None)
+            if values:
+                self._write(values)
+            elif self.path.exists():
+                self._assert_path_safe()
+                try:
+                    self.path.unlink()
+                except OSError:
+                    raise AppCredentialError("تعذر حذف بيانات الاتصال من الجهاز.") from None
+            target = self.env if env is None else env
+            target.pop(key, None)
+            return existed
 
     def load_into(self, target: MutableMapping[str, str] | None = None) -> tuple[str, ...]:
         """Restore only named environment variables; return names, never secret values."""
-        values = self._read()
-        destination = self.env if target is None else target
-        for name, value in values.items():
-            destination[name] = value
-        return tuple(sorted(values))
+        with self._lock:
+            values = self._read()
+            destination = self.env if target is None else target
+            for name, value in values.items():
+                destination[name] = value
+            return tuple(sorted(values))
 
     def has_secret(self, name: str) -> bool:
         return bool(self.get_secret(name))

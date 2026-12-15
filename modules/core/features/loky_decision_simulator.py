@@ -15,6 +15,8 @@ import threading
 import uuid
 from datetime import date
 from pathlib import Path
+
+from modules.foundation.path_safety import has_reparse_component
 from typing import Any, Callable
 
 FEATURE_ID = "LOKY-039"
@@ -53,19 +55,17 @@ class ScenarioLab:
 
     def __init__(self, project_dir: str | Path, *, risk_fn: Callable[[str], list[str]] | None = None):
         self._dir = Path(project_dir)
-        if self._dir.is_symlink():
-            raise SimulatorError("مسار محاكي القرار لا يجوز أن يكون رابطًا رمزيًا.")
         self._path = self._dir / "decision_simulator.json"
+        if has_reparse_component(self._path):
+            raise SimulatorError("مسار محاكي القرار يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         self._risk_fn = risk_fn or _default_risk_fn
         self._decisions: list[dict[str, Any]] = []
         self._lock = threading.RLock()
         self._load()
 
     def _load(self) -> None:
-        if self._dir.is_symlink():
-            raise SimulatorError("مسار محاكي القرار لا يجوز أن يكون رابطًا رمزيًا.")
-        if self._path.is_symlink():
-            raise SimulatorError("ملف محاكي القرار لا يجوز أن يكون رابطًا رمزيًا.")
+        if has_reparse_component(self._path):
+            raise SimulatorError("مسار محاكي القرار يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         if not self._path.exists():
             return
         if self._path.stat().st_size > _MAX_STORE_BYTES:
@@ -148,9 +148,11 @@ class ScenarioLab:
         if len(self._decisions) > _MAX_DECISIONS:
             raise SimulatorError("تم بلوغ الحد الأقصى للقرارات.")
         payload = {"decisions": self._decisions}
+        if has_reparse_component(self._path):
+            raise SimulatorError("مسار محاكي القرار يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         self._dir.mkdir(parents=True, exist_ok=True)
-        if self._dir.is_symlink() or self._path.is_symlink():
-            raise SimulatorError("مسار محاكي القرار لا يقبل الروابط الرمزية.")
+        if has_reparse_component(self._path):
+            raise SimulatorError("مسار محاكي القرار يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         encoded = json.dumps(payload, ensure_ascii=False, indent=2)
         if len(encoded.encode("utf-8")) > _MAX_STORE_BYTES:
             raise SimulatorError("ملف محاكي القرار تجاوز حد الحجم.")
@@ -160,6 +162,8 @@ class ScenarioLab:
                 stream.write(encoded)
                 stream.flush()
                 os.fsync(stream.fileno())
+            if has_reparse_component(self._path):
+                raise SimulatorError("مسار محاكي القرار يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
             os.replace(tmp, self._path)
         finally:
             try:

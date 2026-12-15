@@ -142,3 +142,20 @@ def test_mcp_server_error_does_not_leak_credentials(error_shape):
         client._request('tools/list', {})
     assert secret not in str(caught.value)
     assert '[REDACTED]' in str(caught.value)
+
+
+def test_mcp_usage_log_rejects_symlinked_parent_directory(tmp_path):
+    from modules.integration.mcp_client import McpUsageLog
+
+    outside = tmp_path / "outside-logs"
+    outside.mkdir()
+    linked_parent = tmp_path / "linked-logs"
+    try:
+        linked_parent.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are not available in this test environment.")
+
+    linked_log = McpUsageLog(linked_parent / "mcp.jsonl")
+    linked_log.record("local", "search", "network", "error", "should not be written")
+    assert not (outside / "mcp.jsonl").exists()
+    assert linked_log.read() == []

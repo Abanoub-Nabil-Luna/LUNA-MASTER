@@ -19,6 +19,8 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
+
+from modules.foundation.path_safety import has_reparse_component, path_lock
 from urllib.parse import parse_qs, urlparse
 
 _DPAPI_MAGIC = b"VEIO-DPAPI-1:"
@@ -60,15 +62,18 @@ def _dpapi_encrypt(payload: bytes) -> bytes:
         len(_DPAPI_ENTROPY), ctypes.cast(entropy_buffer, ctypes.POINTER(ctypes.c_ubyte))
     )
     destination = DataBlob()
-    if not crypt32.CryptProtectData(
-        ctypes.byref(source), "VEIO MCP OAuth credentials", ctypes.byref(entropy),
-        None, None, 0x1, ctypes.byref(destination),
-    ):
-        raise OAuthMCPError("تعذر تشفير بيانات OAuth باستخدام Windows DPAPI.")
     try:
+        if not crypt32.CryptProtectData(
+            ctypes.byref(source), "VEIO MCP OAuth credentials", ctypes.byref(entropy),
+            None, None, 0x1, ctypes.byref(destination),
+        ):
+            raise OAuthMCPError("تعذر تشفير بيانات OAuth باستخدام Windows DPAPI.")
         return ctypes.string_at(destination.pbData, destination.cbData)
     finally:
-        kernel32.LocalFree(destination.pbData)
+        if source.cbData:
+            ctypes.memset(source.pbData, 0, source.cbData)
+        if destination.pbData:
+            kernel32.LocalFree(ctypes.cast(destination.pbData, ctypes.c_void_p))
 
 
 def _dpapi_decrypt(payload: bytes) -> bytes:
@@ -101,17 +106,22 @@ def _dpapi_decrypt(payload: bytes) -> bytes:
     )
     destination = DataBlob()
     description = wintypes.LPWSTR()
-    if not crypt32.CryptUnprotectData(
-        ctypes.byref(source), ctypes.byref(description), ctypes.byref(entropy),
-        None, None, 0x1, ctypes.byref(destination),
-    ):
-        raise OAuthMCPError("تعذر فك تشفير بيانات OAuth لحساب Windows الحالي.")
     try:
+        if not crypt32.CryptUnprotectData(
+            ctypes.byref(source), ctypes.byref(description), ctypes.byref(entropy),
+            None, None, 0x1, ctypes.byref(destination),
+        ):
+            raise OAuthMCPError("تعذر فك تشفير بيانات OAuth لحساب Windows الحالي.")
         return ctypes.string_at(destination.pbData, destination.cbData)
     finally:
-        kernel32.LocalFree(destination.pbData)
+        if destination.pbData and destination.cbData:
+            ctypes.memset(destination.pbData, 0, destination.cbData)
+        if source.cbData:
+            ctypes.memset(source.pbData, 0, source.cbData)
+        if destination.pbData:
+            kernel32.LocalFree(ctypes.cast(destination.pbData, ctypes.c_void_p))
         if description:
-            kernel32.LocalFree(description)
+            kernel32.LocalFree(ctypes.cast(description, ctypes.c_void_p))
 
 
 def default_oauth_root(env=None) -> Path:
@@ -153,6 +163,7 @@ class MCPTokenStorage:
         ).hexdigest()[:16]
         self.path = (Path(root).expanduser() if root is not None else default_oauth_root(env))
         self.path = self.path / f"{self.server_name}-{digest}.bin"
+        self._lock = path_lock(self.path)
         self._protector = protector or _dpapi_encrypt
         self._unprotector = unprotector or _dpapi_decrypt
 
@@ -170,9 +181,16 @@ class MCPTokenStorage:
             return payload[len(_PLAIN_MAGIC):]
         raise OAuthMCPError("صيغة مخزن OAuth غير معروفة؛ لم يتم تحميل أي رمز.")
 
+    def _assert_path_safe(self) -> None:
+        if has_reparse_component(self.path):
+            raise OAuthMCPError("مسار مخزن OAuth يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
+
     def _read_document(self) -> dict[str, Any]:
-        if self.path.is_symlink():
-            raise OAuthMCPError("مخزن OAuth لا يمكن أن يكون رابطًا رمزيًا.")
+        with self._lock:
+            return self._read_document_unlocked()
+
+    def _read_document_unlocked(self) -> dict[str, Any]:
+        self._assert_path_safe()
         if not self.path.exists():
             return {"version": 1, "tokens": None, "client_info": None}
         try:
@@ -191,9 +209,13 @@ class MCPTokenStorage:
         return data
 
     def _write_document(self, data: dict[str, Any]) -> None:
+        with self._lock:
+            self._write_document_unlocked(data)
+
+    def _write_document_unlocked(self, data: dict[str, Any]) -> None:
+        self._assert_path_safe()
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        if self.path.parent.is_symlink() or self.path.is_symlink():
-            raise OAuthMCPError("مسار مخزن OAuth يحتوي رابطًا رمزيًا.")
+        self._assert_path_safe()
         document = {
             "version": 1,
             "server_name": self.server_name,
@@ -219,6 +241,7 @@ class MCPTokenStorage:
                 stream.write(encoded)
                 stream.flush()
                 os.fsync(stream.fileno())
+            self._assert_path_safe()
             os.replace(temporary, self.path)
             try:
                 os.chmod(self.path, 0o600)
@@ -242,9 +265,10 @@ class MCPTokenStorage:
             return None
 
     async def set_tokens(self, tokens) -> None:
-        data = self._read_document()
-        data["tokens"] = tokens.model_dump(mode="json", exclude_none=True)
-        self._write_document(data)
+        with self._lock:
+            data = self._read_document()
+            data["tokens"] = tokens.model_dump(mode="json", exclude_none=True)
+            self._write_document(data)
 
     async def get_client_info(self):
         from mcp.shared.auth import OAuthClientInformationFull
@@ -258,22 +282,24 @@ class MCPTokenStorage:
             return None
 
     async def set_client_info(self, client_info) -> None:
-        data = self._read_document()
-        data["client_info"] = client_info.model_dump(mode="json", exclude_none=True)
-        self._write_document(data)
+        with self._lock:
+            data = self._read_document()
+            data["client_info"] = client_info.model_dump(mode="json", exclude_none=True)
+            self._write_document(data)
 
     async def clear_tokens(self) -> None:
-        data = self._read_document()
-        data["tokens"] = None
-        self._write_document(data)
+        with self._lock:
+            data = self._read_document()
+            data["tokens"] = None
+            self._write_document(data)
 
     async def clear(self) -> None:
-        if self.path.is_symlink():
-            raise OAuthMCPError("مخزن OAuth لا يمكن أن يكون رابطًا رمزيًا.")
-        try:
-            self.path.unlink(missing_ok=True)
-        except OSError:
-            raise OAuthMCPError("تعذر إزالة جلسة OAuth من جهازك.") from None
+        with self._lock:
+            self._assert_path_safe()
+            try:
+                self.path.unlink(missing_ok=True)
+            except OSError:
+                raise OAuthMCPError("تعذر إزالة جلسة OAuth من جهازك.") from None
 
     def has_saved_session(self) -> bool:
         try:

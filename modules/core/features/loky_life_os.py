@@ -14,6 +14,8 @@ import threading
 import uuid
 from datetime import date, datetime, timedelta
 from pathlib import Path
+
+from modules.foundation.path_safety import has_reparse_component
 from typing import Any, Callable
 
 FEATURE_ID = "LOKY-031"
@@ -60,10 +62,12 @@ class LifeOS:
         clock: Callable[[], date] | None = None,
     ):
         self._dir = Path(project_dir)
-        if self._dir.is_symlink():
-            raise LifeOSError("مسار حياة OS لا يجوز أن يكون رابطًا رمزيًا.")
-        self._dir.mkdir(parents=True, exist_ok=True)
         self._path = self._dir / "life_os.json"
+        if has_reparse_component(self._path):
+            raise LifeOSError("مسار حياة OS يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
+        self._dir.mkdir(parents=True, exist_ok=True)
+        if has_reparse_component(self._path):
+            raise LifeOSError("مسار حياة OS يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         self._lock = threading.RLock()
         self._memory = memory
         self._clock = clock or _today
@@ -73,10 +77,8 @@ class LifeOS:
         self._load()
 
     def _load(self) -> None:
-        if self._dir.is_symlink():
-            raise LifeOSError("مسار حياة OS لا يجوز أن يكون رابطًا رمزيًا.")
-        if self._path.is_symlink():
-            raise LifeOSError("ملف حياة OS لا يجوز أن يكون رابطًا رمزيًا.")
+        if has_reparse_component(self._path):
+            raise LifeOSError("مسار حياة OS يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         if not self._path.exists():
             return
         if self._path.stat().st_size > _MAX_STORE_BYTES:
@@ -157,9 +159,11 @@ class LifeOS:
             or len(self._checks) > _MAX_CHECK_DAYS
         ):
             raise LifeOSError("تم بلوغ حد بيانات حياة OS.")
+        if has_reparse_component(self._path):
+            raise LifeOSError("مسار حياة OS يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         self._dir.mkdir(parents=True, exist_ok=True)
-        if self._dir.is_symlink() or self._path.is_symlink():
-            raise LifeOSError("مسار حياة OS لا يقبل الروابط الرمزية.")
+        if has_reparse_component(self._path):
+            raise LifeOSError("مسار حياة OS يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         encoded = json.dumps(payload, ensure_ascii=False, indent=2)
         if len(encoded.encode("utf-8")) > _MAX_STORE_BYTES:
             raise LifeOSError("ملف حياة OS تجاوز حد الحجم الآمن.")
@@ -169,6 +173,8 @@ class LifeOS:
                 stream.write(encoded)
                 stream.flush()
                 os.fsync(stream.fileno())
+            if has_reparse_component(self._path):
+                raise LifeOSError("مسار حياة OS يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
             os.replace(tmp, self._path)
         finally:
             try:

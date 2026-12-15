@@ -14,7 +14,9 @@ import logging
 import re
 import sys
 import threading
+from pathlib import Path
 
+from .path_safety import has_reparse_component
 from .secrets import scrub_text
 from datetime import datetime, timezone
 
@@ -45,7 +47,13 @@ class StructuredLogger:
         self._level = level
         self._file = None
         if path:
-            self._file = io.open(path, 'a', encoding='utf-8')
+            target = Path(path).expanduser()
+            if has_reparse_component(target):
+                raise OSError("Refusing redirected structured-log path.")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if has_reparse_component(target):
+                raise OSError("Refusing redirected structured-log path.")
+            self._file = io.open(target, 'a', encoding='utf-8')
         # فشل الكتابة ليس صامتًا: عدّاد مراقَب + تحذير مرة واحدة على stderr.
         # سجل تدقيق فاشل يجب ألا يُقرأ كمُدقَّق.
         self.write_failures = 0
