@@ -428,7 +428,7 @@
       "name_ar": "محاكي القرارات",
       "category": "أنظمة جديدة",
       "description": "مقارنة سيناريوهات القرارات ونتائجها المحتملة.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },

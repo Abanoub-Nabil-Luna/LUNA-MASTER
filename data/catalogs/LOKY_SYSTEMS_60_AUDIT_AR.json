@@ -1115,17 +1115,21 @@
       "notes_ar": "لا تنفيذ مستقل."
     },
     {
-      "id": "decision_simulator",
+            "id": "decision_simulator",
       "number": 39,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_decision_simulator.py"
+        ],
+        "test_files": [
+          "tests/test_decision_simulator.py"
+        ]
       },
-      "next_step_ar": "تقييم المخاطر موجود في cognition (2)؛ المحاكاة المقارنة للسيناريوهات تحتاج تنفيذًا جديدًا فوقه.",
-      "notes_ar": "لا تنفيذ مستقل."
+      "next_step_ar": "الأساس موجود (مقارنة سيناريوهات موزونة + مخاطر من cognition 2) — تبقى الواجهة والقبول التشغيلي على Windows.",
+      "notes_ar": "بناء صغير قابل للاختبار بقرار موثق (2026-12-15)؛ لا يخترع أرقامًا ولا يحسم نيابة عن المالك."
     },
     {
             "id": "digital_communication_hub",
