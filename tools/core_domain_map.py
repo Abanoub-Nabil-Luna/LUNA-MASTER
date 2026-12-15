@@ -68,6 +68,13 @@ OVERRIDES = {
     'veio_project_workspace': 'features',   # تخزين مشاريع الوكيل المُدارة
     'veio_artifact_workspace': 'features',  # مخرجات الوكيل المصدَّرة داخل المشروع
     'provider_registry': 'providers',       # كتالوج قدرات المزودين المشترك
+    # وحدات أصلية أضيفت داخل الحزم بعد نقل الوحدات القديمة؛ تصنيفها
+    # صريح لأن الاسم وحده قد يطابق مجالًا آخر (provider/runtime/capabilities).
+    'computer_control_facade': 'agents',
+    'luna_multi_provider_team': 'agents',
+    'luna_team_runtime': 'agents',
+    'model_capabilities': 'providers',
+    'lipsync_chain_verification': 'ui_support',
 }
 
 

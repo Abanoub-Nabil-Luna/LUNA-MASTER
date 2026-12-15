@@ -5,6 +5,7 @@
 مع الخريطة، سلامة طبقة التوافق (الاستيراد المسطّح = وحدة التنفيذ نفسها
 بلا ازدواج حالة)، وعدم رجوع وحدات التنفيذ إلى مسارات قديمة.
 """
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -122,6 +123,14 @@ UI_SUPPORT_MODULES = (
     'luna_personality_engine', 'luna_vrm_renderer',
 )
 
+# وحدات أصلية أُضيفت مباشرة إلى مجالاتها بعد نقل الوحدات القديمة.
+# لا تحتاج shims مسطّحة لأنها لم تكن أسماء وحدات قديمة خارج المجلد.
+AGENTS_DOMAIN_MODULES = AGENTS_MODULES + (
+    'computer_control_facade', 'luna_multi_provider_team', 'luna_team_runtime',
+)
+PROVIDERS_DOMAIN_MODULES = PROVIDERS_MODULES + ('model_capabilities',)
+UI_SUPPORT_DOMAIN_MODULES = UI_SUPPORT_MODULES + ('lipsync_chain_verification',)
+
 # NOTE: the physical packages are core_vision/ and core_voice/ (not vision/,
 # voice/) on purpose: modules/vision/ and modules/voice/ are real pre-existing
 # packages, and a same-named subpackage would shadow them once modules/core is
@@ -157,6 +166,21 @@ def test_every_core_module_is_classified():
         assert classify(name) != 'unclassified', f'{name} needs a domain rule or override'
 
 
+def test_main_uses_resolvable_package_imports_for_native_agent_modules():
+    main_source = (ROOT / 'main.py').read_text(encoding='utf-8')
+    native_modules = (
+        'agents.luna_team_runtime',
+        'agents.luna_multi_provider_team',
+        'agents.computer_control_facade',
+    )
+    for module_name in native_modules:
+        spec = importlib.util.find_spec(module_name)
+        assert spec is not None and spec.origin, f'{module_name} is not importable from modules/core'
+        expected = CORE / 'agents' / (module_name.rsplit('.', 1)[1] + '.py')
+        assert Path(spec.origin).resolve() == expected.resolve()
+        assert f'from {module_name} import' in main_source, f'main.py must use {module_name}'
+
+
 def test_memory_domain_matches_physical_layout():
     physical = sorted(p.stem for p in (CORE / 'memory').glob('*.py')
                       if p.name != '__init__.py')
@@ -170,9 +194,10 @@ def test_memory_domain_matches_physical_layout():
 def test_agents_domain_matches_physical_layout():
     physical = sorted(p.stem for p in (CORE / 'agents').glob('*.py')
                       if p.name != '__init__.py')
-    assert physical == sorted(AGENTS_MODULES)
-    for name in AGENTS_MODULES:
+    assert physical == sorted(AGENTS_DOMAIN_MODULES)
+    for name in AGENTS_DOMAIN_MODULES:
         assert classify(name) == 'agents', f'{name} classified outside agents'
+    for name in AGENTS_MODULES:
         shim = CORE / f'{name}.py'
         assert shim.exists(), f'compat shim missing for {name}'
 
@@ -180,9 +205,10 @@ def test_agents_domain_matches_physical_layout():
 def test_providers_domain_matches_physical_layout():
     physical = sorted(p.stem for p in (CORE / 'providers').glob('*.py')
                       if p.name != '__init__.py')
-    assert physical == sorted(PROVIDERS_MODULES)
-    for name in PROVIDERS_MODULES:
+    assert physical == sorted(PROVIDERS_DOMAIN_MODULES)
+    for name in PROVIDERS_DOMAIN_MODULES:
         assert classify(name) == 'providers', f'{name} classified outside providers'
+    for name in PROVIDERS_MODULES:
         shim = CORE / f'{name}.py'
         assert shim.exists(), f'compat shim missing for {name}'
 
@@ -240,9 +266,10 @@ def test_safety_domain_matches_physical_layout():
 def test_ui_support_domain_matches_physical_layout():
     physical = sorted(p.stem for p in (CORE / 'ui_support').glob('*.py')
                       if p.name != '__init__.py')
-    assert physical == sorted(UI_SUPPORT_MODULES)
-    for name in UI_SUPPORT_MODULES:
+    assert physical == sorted(UI_SUPPORT_DOMAIN_MODULES)
+    for name in UI_SUPPORT_DOMAIN_MODULES:
         assert classify(name) == 'ui_support', f'{name} classified outside ui_support'
+    for name in UI_SUPPORT_MODULES:
         shim = CORE / f'{name}.py'
         assert shim.exists(), f'compat shim missing for {name}'
 
