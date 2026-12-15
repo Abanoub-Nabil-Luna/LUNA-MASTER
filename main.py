@@ -2009,6 +2009,8 @@ def _on_team_runtime_event(event: dict) -> None:
         event_type = str((event or {}).get('type', ''))
         _team_id = str((event or {}).get('team_id', '') or '')
         if _team_id and event_type in {'team_started', 'team_finished', 'team_failed', 'team_error'}:
+            if event_type == 'team_started' and _team_panel is not None:
+                _team_panel.show()
             _refresh_team_runtime_panel(_team_id)
         if event_type == 'team_started':
             try:
@@ -5496,7 +5498,13 @@ def send_message():
             _team_requested = COMPOSER_CHIP_STATE.consume_team_request()
         _team_button = getattr(composer_chips_bar, 'team_chip', None)
         if _team_button is not None and _team_button.isChecked():
-            _team_button.setChecked(False)
+            # Reset the one-shot toggle without treating it as a user request to
+            # close the status panel; a successfully launched team will reopen it.
+            _was_blocked = _team_button.blockSignals(True)
+            try:
+                _team_button.setChecked(False)
+            finally:
+                _team_button.blockSignals(_was_blocked)
     except Exception:
         try:
             if COMPOSER_CHIP_STATE is not None:
@@ -6078,6 +6086,8 @@ def send_message():
             try:
                 _team_summary = TEAM_RUNTIME.create_from_goal(message)
                 TEAM_RUNTIME.run_background(_team_summary['id'])
+                if _team_panel is not None:
+                    _team_panel.show()
                 _refresh_team_runtime_panel(_team_summary['id'])
             except Exception as _team_launch_error:
                 LOK.audit('team_chip_launch_failed', {'error': type(_team_launch_error).__name__})
