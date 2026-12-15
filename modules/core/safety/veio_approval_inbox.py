@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
 from modules.foundation.events import EventBus
-from modules.foundation.permissions import PermissionDenied, PermissionManager
+from modules.foundation.permissions import PERMISSION_LEVELS, PermissionDenied, PermissionManager
 
 STATUSES = ('pending', 'approved', 'denied', 'expired', 'cancelled')
 DEFAULT_TTL_MINUTES = 60
@@ -87,13 +87,16 @@ class ApprovalInbox:
         action_text = str(action or '').strip()[:500]
         if not action_text:
             raise ApprovalInboxError('action description is required — no vague approvals')
-        if not 1 <= int(ttl_minutes or self._ttl) <= 24 * 60:
-            raise ApprovalInboxError('ttl_minutes must be within [1, 1440]')
+        ttl = self._ttl if ttl_minutes is None else ttl_minutes
+        if isinstance(ttl, bool) or not isinstance(ttl, int) or not 1 <= ttl <= 24 * 60:
+            raise ApprovalInboxError('ttl_minutes must be an integer within [1, 1440]')
+        permission_text = str(permission or '').strip()
+        if permission_text not in PERMISSION_LEVELS:
+            raise ApprovalInboxError(f'unknown permission: {permission_text!r}')
         req = ApprovalRequest(
-            action=action_text, permission=str(permission), target=str(target)[:300],
+            action=action_text, permission=permission_text, target=str(target)[:300],
             data_summary=str(data_summary)[:1000], source=str(source)[:200],
-            expires_at=(_now_utc() + timedelta(minutes=int(ttl_minutes or self._ttl))
-                        ).isoformat())
+            expires_at=(_now_utc() + timedelta(minutes=ttl)).isoformat())
         with self._lock:
             self._expire_stale()
             self._requests[req.id] = req
