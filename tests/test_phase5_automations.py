@@ -153,4 +153,4 @@ def test_main_automation_run_gates_match_replay_gates():
     assert "import pyautogui" in run_block
     assert "_confirm_dialog" in run_block
     assert "LOK.audit('automation_run'" in run_block
-    assert "ControlReplayWorker(automation['actions'])" in run_block
+    assert "ControlReplayWorker(automation['actions'], control_lock=_CONTROL_LOCK)" in run_block

@@ -1912,7 +1912,7 @@ class ExtensionManager:
             "installed_count": len(names),
             "mcp_server_count": len(preview.mcp_servers),
             "hooks_listed": len(preview.hook_events),
-            "message": "تم استيراد المهارات الإرشادية فقط. الأوامر والوكلاء وخوادم MCP والـHooks لم تُشغّل.",
+            "message": "تم استيراد المهارات الإرشادية فقط. الأوامر والوكلاء وخوادم MCP والـHooks لم يتم تشغيلها.",
         }
 
     def preview_skill_from_github(self, source_url: str, branch: str | None = None) -> SkillInstallPreview:

@@ -148,7 +148,9 @@ class MultiProviderTeam:
             return {"status": "unavailable", "note": "لا يوجد مزود جاهز لأي دور — راجع مفاتيح الإعداد.",
                     "drafts": [], "conflicts": [], "synthesis": "", "synthesis_error": "",
                     "synthesis_provider": "", "providers_used": []}
-        drafts = self._collect_drafts(task_text, ready_pairs, context, temperature, max_tokens, allow_cloud)
+        # كل الأدوار تُشغَّل حتى لو كان مزودها غير جاهز: فشل دور يُسجَّل كخطأ
+        # في مسودته ولا يُسقط بقية الجولة.
+        drafts = self._collect_drafts(task_text, selected, context, temperature, max_tokens, allow_cloud)
         ok_drafts = {d["role"]: d["text"] for d in drafts if d["status"] == "ok"}
         conflicts = numeric_conflicts(ok_drafts) if len(ok_drafts) >= 2 else []
         synthesis, synthesis_error, synthesis_provider = "", "", ""

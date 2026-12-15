@@ -4,6 +4,8 @@ from pathlib import Path
 import os
 import sys
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "modules" / "core"))
 
@@ -341,7 +343,7 @@ def test_daily_life_skills_expose_safe_references_without_executing_scripts():
     assert "evidence hierarchy" in registry.read_resource(
         "ai-health-coach", "references/coaching-and-safety.md"
     ).lower()
-    assert "What information, if any, may be stored" in registry.read_resource(
+    assert "What information, if any, may be saved" in registry.read_resource(
         "ai-health-coach", "references/onboarding.md"
     )
     with pytest.raises(SkillRegistryError):

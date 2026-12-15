@@ -114,6 +114,9 @@ def _font_pairs(project_dir: str | Path | None = None) -> list[tuple[Path, Path 
         fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
         pairs += [(fonts / "arial.ttf", fonts / "arialbd.ttf"), (fonts / "tahoma.ttf", fonts / "tahomabd.ttf"),
                   (fonts / "segoeui.ttf", fonts / "segoeuib.ttf"), (fonts / "calibri.ttf", fonts / "calibrib.ttf")]
+    bundled = Path(__file__).resolve().parents[2] / "assets" / "fonts"
+    if (bundled / "IBMPlexSansArabic-Regular.ttf").is_file():
+        pairs.append((bundled / "IBMPlexSansArabic-Regular.ttf", bundled / "IBMPlexSansArabic-Bold.ttf"))
     linux = Path("/usr/share/fonts/truetype")
     pairs += [(linux / "dejavu" / "DejaVuSans.ttf", linux / "dejavu" / "DejaVuSans-Bold.ttf"),
               (linux / "freefont" / "FreeSans.ttf", linux / "freefont" / "FreeSansBold.ttf")]

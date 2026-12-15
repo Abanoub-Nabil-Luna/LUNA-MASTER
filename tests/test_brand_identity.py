@@ -25,11 +25,14 @@ def test_product_brand_and_assistant_persona_are_separate():
 def test_release_bundle_uses_veio_names_only():
     spec = (BASE / "VEIO.spec").read_text(encoding="utf-8")
     workflow = (BASE / ".github" / "workflows" / "windows-build.yml").read_text(encoding="utf-8")
+    verifier = (BASE / "packaging" / "windows" / "verify_veio_package.ps1").read_text(encoding="utf-8")
     assert 'name="VEIO"' in spec
     assert 'VEIO_icon.ico' in spec
     assert 'packaging" / "windows" / "Start_VEIO.bat' in spec
     assert "VEIO.spec" in workflow
-    assert "dist/VEIO/VEIO.exe" in workflow
+    assert "dist/VEIO" in workflow
+    assert "verify_veio_package.ps1" in workflow
+    assert "VEIO.exe" in verifier
     assert "VEIO-Windows-x64.zip" in workflow
 
 

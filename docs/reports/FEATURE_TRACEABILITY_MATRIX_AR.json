@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-14T19:25:38.543056+00:00",
+  "generated_at_utc": "2026-12-15T02:16:57.684821+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -1718,8 +1718,8 @@
           "modules/core/features/loky_group13.py",
           "modules/core/features/loky_group5.py",
           "modules/core/memory/loky_archive_index.py",
-          "modules/ui/feature_centers.py",
           "modules/ui/archive_center.py",
+          "modules/ui/feature_centers.py",
           "modules/ui/smart_archive_page.py"
         ],
         "code_matched_needle": [
@@ -1727,13 +1727,13 @@
           "LOKY-047",
           "الأرشيف الذكي",
           "LOKY-047",
+          "الأرشيف الذكي",
+          "الأرشيف الذكي",
           "الأرشيف الذكي"
         ],
         "test_files": [
           "tests/test_loky_archive_index.py",
-          "tests/test_loky_evidence_groups_1_5.py",
-          "tests/test_group_thirteen.py",
-          "tests/test_archive_center.py"
+          "tests/test_loky_evidence_groups_1_5.py"
         ],
         "test_matched_needle": [
           "LOKY-047",
@@ -1743,7 +1743,7 @@
       },
       "verified_complete": false,
       "gaps": [],
-      "notes_ar": "سجل SQLite دائم داخل GroupThirteenServices، موحّد بين صفحة الملفات ومركز الأرشيف، مع ترحيل آمن قابل للتكرار لقاعدة lok_data/archive/archive.sqlite3 القديمة إلى lok_data/group13/archive_index.sqlite3 دون تعديل المصدر. يدعم وسومًا وبصمات وتكرارًا وأحداثًا واحتفاظًا، وبحث نص محليًا اختياريًا بموافقة منفصلة وبحد 120,000 حرف؛ النص غير مشفر ويُرفض استيراده عند اختلاف بصمة الملف. يبقى الاختبار الفعلي على Windows وCI مطلوبًا، ولذلك لا يُعد verified."
+      "notes_ar": ""
     },
     {
       "id": "LOKY-048",
@@ -6967,6 +6967,7 @@
         "code_files": [
           "main.py",
           "modules/core/agents/computer_control.py",
+          "modules/core/agents/computer_control_facade.py",
           "modules/core/agents/loky_pc_remote.py",
           "modules/core/computer_control.py",
           "modules/core/core_foundation/lok_capabilities.py",
@@ -6992,21 +6993,28 @@
           "computer_control",
           "computer_control",
           "computer_control",
+          "computer_control",
           "computer_control"
         ],
         "test_files": [
           "tests/test_central_gating_phase1.py",
+          "tests/test_computer_agent_verification_loop.py",
+          "tests/test_computer_control_facade.py",
           "tests/test_core_domains.py",
           "tests/test_foundation_contracts.py",
           "tests/test_hardening_2026_11_04.py",
           "tests/test_installed_app_launcher.py",
           "tests/test_loky_mode_router.py",
           "tests/test_mvp_device_validation.py",
+          "tests/test_pc_remote.py",
           "tests/test_phase5_automations.py",
           "tests/test_self_improvement_guards.py",
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "computer_control",
+          "computer_control",
+          "computer_control",
           "computer_control",
           "computer_control",
           "computer_control",
