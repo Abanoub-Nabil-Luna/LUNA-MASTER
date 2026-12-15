@@ -21,10 +21,17 @@ def test_local_build_compiles_both_avatar_runtimes_before_pyinstaller():
     assert "assets\\luna_avatar\\viewer.bundle.js" in script
 
 
-def test_local_build_verifies_the_same_release_essentials_as_ci():
+def test_local_build_uses_the_shared_dynamic_package_verifier():
     script = (ROOT / "build_veio.bat").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github" / "workflows" / "windows-build.yml").read_text(encoding="utf-8")
+    verifier_path = ROOT / "packaging" / "windows" / "verify_veio_package.ps1"
+    verifier = verifier_path.read_text(encoding="utf-8")
+
+    assert "verify_veio_package.ps1" in script
+    assert "verify_veio_package.ps1" in workflow
     for required in (
         "VEIO.exe",
+        "data/catalogs/LOKY_ARCHITECTURE_MANIFEST_AR.json",
         "modules/avatar3d/dist/index.html",
         "modules/avatar3d/vendor/motion-engine/src/facs.json",
         "assets/luna_avatar/viewer.bundle.js",
@@ -36,21 +43,22 @@ def test_local_build_verifies_the_same_release_essentials_as_ci():
         "VERSION_INFO_AR.txt",
         "measure_performance.ps1",
         "THIRD_PARTY_LICENSES/duckdb-MIT.txt",
-        "skills/safe-project-audit/SKILL.md",
-        "skills/evidence-first-research/SKILL.md",
-        "skills/pdf/SKILL.md",
-        "skills/docx/SKILL.md",
-        "skills/pptx/SKILL.md",
-        "skills/xlsx/SKILL.md",
-        "skills/markitdown/SKILL.md",
     ):
-        assert required in script
+        assert required in verifier
+
+    # The verifier follows SkillRegistry's direct-child SKILL.md layout rather
+    # than keeping a manually maintained list of skill names.
+    assert 'Get-ChildItem -LiteralPath $SourceSkillsRoot -Directory' in verifier
+    assert 'Test-Path -LiteralPath (Join-Path $_.FullName "SKILL.md")' in verifier
+    assert '$SourceSkillFolders.Count' in verifier
+    assert 'skills/safe-project-audit/SKILL.md' not in script
 
 
 def test_local_build_creates_ci_compatible_zip_verifies_extraction_and_hashes():
     script = (ROOT / "build_veio.bat").read_text(encoding="utf-8")
     assert "root_dir='dist', base_dir='VEIO'" in script
     assert "Expand-Archive -LiteralPath $zip" in script
+    assert "verify_veio_package.ps1" in script
     assert "VEIO-Windows-x64.zip.sha256" in script
     assert "Get-FileHash -LiteralPath $zip -Algorithm SHA256" in script
 
@@ -96,19 +104,26 @@ def test_performance_measurement_script_is_bundled_and_documented():
 
 
 
-def test_pyinstaller_bundles_every_third_party_license_notice():
+def test_shared_package_verifier_checks_all_license_notices_and_versions():
+    verifier = (ROOT / "packaging" / "windows" / "verify_veio_package.ps1").read_text(
+        encoding="utf-8"
+    )
     spec = (ROOT / "VEIO.spec").read_text(encoding="utf-8")
-    assert "LICENSES_DIR = PROJECT_ROOT / \"THIRD_PARTY_LICENSES\"" in spec
+    build = (ROOT / "build_veio.bat").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github" / "workflows" / "windows-build.yml").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'LICENSES_DIR = PROJECT_ROOT / "THIRD_PARTY_LICENSES"' in spec
     assert "license_datas = [" in spec
     assert 'for path in LICENSES_DIR.glob("*")' in spec
     assert "*license_datas" in spec
-    build = (ROOT / "build_veio.bat").read_text(encoding="utf-8")
-    assert "Get-ChildItem -LiteralPath 'THIRD_PARTY_LICENSES' -File" in build
-    assert "Missing packaged license notice:" in build
-    assert "README_FIRST_AR.txt" in build
-    assert "check_device_requirements.ps1" in build
-    assert "VERSION_INFO_AR.txt" in build
-    assert "VEIO/THIRD_PARTY_LICENSES/" in build
+
+    assert 'Get-ChildItem -LiteralPath $SourceLicensesRoot -File -Force' in verifier
+    assert "Required third-party license notice is missing:" in verifier
+    assert "$SourceVersion" in verifier and "$PackageVersion" in verifier
+    assert "verify_veio_package.ps1" in build
+    assert "verify_veio_package.ps1" in workflow
     for license_file in (ROOT / "THIRD_PARTY_LICENSES").glob("*"):
         if license_file.is_file():
             assert license_file.name in spec or "license_datas" in spec
