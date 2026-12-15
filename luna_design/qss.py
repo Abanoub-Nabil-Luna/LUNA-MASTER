@@ -557,7 +557,7 @@ QLabel#projectStatus {
     padding: 3px 8px; font-size: {fs['caption']}px;
 }
 QLabel#projectStatus[status="active"] { color: {t['success']}; }
-QLabel#projectStatus[status="paused"] { color: {t['warning']}; }
+QLabel#projectStatus[status="paused"] { color: {t['warn']}; }
 QLabel#projectStatus[status="archived"] { color: {t['muted']}; }
 QLabel#projectPanelTitle { color: {t['text']}; font-weight: 700; background: transparent; }
 QLabel#projectsEmpty, QLabel#projectError { color: {t['muted']}; background: transparent; padding: 18px; }
