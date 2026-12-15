@@ -12,6 +12,9 @@
 from __future__ import annotations
 
 import copy
+import hashlib
+import hmac
+import math
 import threading
 import uuid
 from dataclasses import dataclass
@@ -19,6 +22,11 @@ from datetime import datetime, timedelta, timezone
 
 from .contracts import PERMISSION_LEVELS
 from .logging_setup import redact
+
+_MAX_APPROVAL_RECORDS = 5_000
+_MAX_AUDIT_RECORDS = 2_000
+_MAX_APPROVAL_DESCRIPTION_CHARS = 2_000
+_MAX_APPROVAL_TTL_SECONDS = 30 * 24 * 60 * 60
 
 NONE = 'none'
 FS_READ = 'fs_read'
@@ -93,123 +101,214 @@ class Approval:
     revoked: bool = False
     revoked_reason: str = ''
     uses_remaining: int | None = None  # للموافقات المرة-واحدة
-    bind_description: bool = False     # مربوطة بوصف الفعل حرفيًا (بصمة مدخلات) — لا تطابق إلا المطابقة التامة
+    bind_description: bool = False     # مربوطة ببصمة وصف الفعل — لا تطابق إلا المطابقة التامة
+    description_digest: str = ''       # SHA-256 للفعل الخام؛ لا نخزن التوكنات داخل السجل
 
     def is_valid(self, now: datetime | None = None) -> bool:
         if self.revoked:
             return False
-        if self.uses_remaining is not None and self.uses_remaining <= 0:
-            return False
+        if self.uses_remaining is not None:
+            if isinstance(self.uses_remaining, bool) or not isinstance(self.uses_remaining, int):
+                return False
+            if self.uses_remaining <= 0:
+                return False
         if self.expires_at is not None:
-            now = now or datetime.now(timezone.utc)
+            if now is None:
+                now = datetime.now(timezone.utc)
+            if not isinstance(now, datetime):
+                return False
+            if now.tzinfo is None:
+                now = now.replace(tzinfo=timezone.utc)
+            else:
+                now = now.astimezone(timezone.utc)
             try:
                 exp = datetime.fromisoformat(self.expires_at)
             except (ValueError, TypeError):
-                # Unparseable expiry: fail closed - never authorize.
                 return False
             if exp.tzinfo is None:
                 exp = exp.replace(tzinfo=timezone.utc)
+            else:
+                exp = exp.astimezone(timezone.utc)
             if exp <= now:
                 return False
         return True
 
 
 class ApprovalManager:
-    """يمنح/يبطل/يسجل الموافقات — سجل تدقيق للقراءة فقط من الخارج."""
+    """يمنح/يبطل/يسجل الموافقات — سجل تدقيق محدود للقراءة فقط من الخارج."""
 
     def __init__(self):
         self._lock = threading.RLock()
-        self._approvals: dict = {}
-        self._audit: list = []
+        self._approvals: dict[str, Approval] = {}
+        self._audit: list[tuple] = []
+
+    @staticmethod
+    def _validate_permission(permission: object) -> str:
+        if not isinstance(permission, str) or permission not in PERMISSION_LEVELS:
+            raise ValueError("unknown permission")
+        return permission
+
+    @staticmethod
+    def _safe_reason(reason: object) -> str:
+        if not isinstance(reason, str):
+            raise ValueError("approval reason must be a string")
+        return redact(reason, max_chars=300)
+
+    def _append_audit_locked(self, entry: tuple) -> None:
+        self._audit.append(entry)
+        if len(self._audit) > _MAX_AUDIT_RECORDS:
+            del self._audit[:-_MAX_AUDIT_RECORDS]
+
+    def _prune_locked(self, now: datetime | None = None) -> int:
+        current = now or datetime.now(timezone.utc)
+        expired = [
+            approval_id
+            for approval_id, approval in self._approvals.items()
+            if not approval.is_valid(current)
+        ]
+        for approval_id in expired:
+            self._approvals.pop(approval_id, None)
+        return len(expired)
 
     def grant(self, permission: str, description: str, scope: str = 'session',
-              ttl_minutes: int | None = None, bind_description: bool = False,
-              ttl_seconds: float | None = None) -> Approval:
-        if permission not in PERMISSION_LEVELS:
-            raise ValueError(f'unknown permission: {permission!r}')
-        if scope not in ('session', 'once'):
-            raise ValueError(f'unknown scope: {scope!r}')
-        if ttl_minutes is not None and ttl_seconds is not None:
-            raise ValueError('specify ttl_minutes or ttl_seconds, not both')
-        if ttl_minutes is not None:
-            if isinstance(ttl_minutes, bool) or not isinstance(ttl_minutes, (int, float)) or ttl_minutes <= 0:
-                raise ValueError(f'ttl_minutes must be a positive number, got {ttl_minutes!r}')
-        if ttl_seconds is not None:
-            if isinstance(ttl_seconds, bool) or not isinstance(ttl_seconds, (int, float)) or ttl_seconds <= 0:
-                raise ValueError(f'ttl_seconds must be a positive number, got {ttl_seconds!r}')
+              ttl_minutes: int | float | None = None, bind_description: bool = False,
+              ttl_seconds: int | float | None = None) -> Approval:
+        permission_text = self._validate_permission(permission)
+        if not isinstance(scope, str) or scope not in ('session', 'once'):
+            raise ValueError("unknown approval scope")
+        if not isinstance(description, str):
+            raise ValueError("approval description must be a string")
+        if len(description) > _MAX_APPROVAL_DESCRIPTION_CHARS:
+            raise ValueError("approval description exceeds the size limit")
         if not isinstance(bind_description, bool):
-            raise ValueError('bind_description must be a boolean')
+            raise ValueError("bind_description must be a boolean")
+        if ttl_minutes is not None and ttl_seconds is not None:
+            raise ValueError("specify ttl_minutes or ttl_seconds, not both")
+
+        ttl_value = None
+        if ttl_minutes is not None:
+            if isinstance(ttl_minutes, bool) or not isinstance(ttl_minutes, (int, float)):
+                raise ValueError("ttl_minutes must be a finite positive number")
+            if ttl_minutes <= 0 or ttl_minutes > (_MAX_APPROVAL_TTL_SECONDS / 60):
+                raise ValueError("ttl_minutes exceeds the supported range")
+            try:
+                ttl_value = float(ttl_minutes) * 60.0
+            except (OverflowError, ValueError):
+                raise ValueError("ttl_minutes must be a finite positive number") from None
+        elif ttl_seconds is not None:
+            if isinstance(ttl_seconds, bool) or not isinstance(ttl_seconds, (int, float)):
+                raise ValueError("ttl_seconds must be a finite positive number")
+            if ttl_seconds <= 0 or ttl_seconds > _MAX_APPROVAL_TTL_SECONDS:
+                raise ValueError("ttl_seconds exceeds the supported range")
+            try:
+                ttl_value = float(ttl_seconds)
+            except (OverflowError, ValueError):
+                raise ValueError("ttl_seconds must be a finite positive number") from None
+
+        if ttl_value is not None and not math.isfinite(ttl_value):
+            raise ValueError("approval TTL must be finite")
+
         now = datetime.now(timezone.utc)
+        expires_at = (now + timedelta(seconds=ttl_value)).isoformat() if ttl_value is not None else None
+        digest = (
+            hashlib.sha256(description.encode("utf-8")).hexdigest()
+            if bind_description else ""
+        )
         approval = Approval(
             id=f'appr-{uuid.uuid4().hex[:10]}',
-            permission=permission,
-            description=description,
+            permission=permission_text,
+            description=redact(description, max_chars=_MAX_APPROVAL_DESCRIPTION_CHARS),
             scope=scope,
             granted_at=now.isoformat(),
-            expires_at=(
-                now + (timedelta(minutes=ttl_minutes) if ttl_minutes is not None
-                       else timedelta(seconds=ttl_seconds))
-            ).isoformat() if ttl_minutes is not None or ttl_seconds is not None else None,
+            expires_at=expires_at,
             uses_remaining=1 if scope == 'once' else None,
             bind_description=bind_description,
+            description_digest=digest,
         )
         with self._lock:
+            self._prune_locked(now)
+            if len(self._approvals) >= _MAX_APPROVAL_RECORDS:
+                raise RuntimeError("approval capacity reached; revoke active approvals first")
             self._approvals[approval.id] = approval
-            self._audit.append((now.isoformat(), 'granted', permission, redact(str(description))[:300]))
+            self._append_audit_locked((
+                now.isoformat(),
+                'granted',
+                permission_text,
+                approval.description,
+            ))
         return copy.deepcopy(approval)
 
     def revoke(self, approval_id: str, reason: str = '') -> bool:
+        if not isinstance(approval_id, str):
+            return False
+        safe_reason = self._safe_reason(reason)
         with self._lock:
             approval = self._approvals.get(approval_id)
             if approval is None or approval.revoked:
                 return False
             approval.revoked = True
-            approval.revoked_reason = reason
-            self._audit.append((datetime.now(timezone.utc).isoformat(),
-                                'revoked', approval.permission, redact(str(reason))[:300]))
+            approval.revoked_reason = safe_reason
+            self._append_audit_locked((
+                datetime.now(timezone.utc).isoformat(),
+                'revoked',
+                approval.permission,
+                safe_reason,
+            ))
             return True
 
     def revoke_all(self, reason: str = 'user requested') -> int:
+        safe_reason = self._safe_reason(reason)
         with self._lock:
             count = 0
             for approval in self._approvals.values():
                 if not approval.revoked:
                     approval.revoked = True
-                    approval.revoked_reason = reason
+                    approval.revoked_reason = safe_reason
                     count += 1
             if count:
-                self._audit.append((datetime.now(timezone.utc).isoformat(),
-                                    'revoked_all', '*', redact(str(reason))[:300]))
+                self._append_audit_locked((
+                    datetime.now(timezone.utc).isoformat(),
+                    'revoked_all',
+                    '*',
+                    safe_reason,
+                ))
+            self._prune_locked()
             return count
 
     def has_valid_approval(self, permission: str) -> bool:
+        if not isinstance(permission, str) or permission not in PERMISSION_LEVELS:
+            return False
         with self._lock:
-            return any(a.permission == permission and a.is_valid()
-                       for a in self._approvals.values())
+            self._prune_locked()
+            return any(
+                approval.permission == permission and approval.is_valid()
+                for approval in self._approvals.values()
+            )
 
     def consume(self, permission: str, description: str | None = None) -> bool:
-        """يستهلك موافقة once إن وُجدت صالحة — يرجع True إن بقي حق التنفيذ.
-
-        مع description: الموافقات المربوطة بوصفها (bind_description) تطابق الوصف
-        المطلوب حرفيًا فقط — أي تعديل للمدخلات بعد الموافقة يغيّر البصمة فيُرفض
-        الفعل (fail-closed، ولا تسريب إلى موافقات غير مربوطة في نفس الصلاحية).
-        """
+        """يستهلك موافقة مرة واحدة أو يتحقق من جلسة؛ الأفعال المربوطة تُقارن ببصمة SHA-256."""
+        if not isinstance(permission, str) or permission not in PERMISSION_LEVELS:
+            return False
+        if description is not None and not isinstance(description, str):
+            return False
         with self._lock:
-            candidates = [a for a in self._approvals.values()
-                          if a.permission == permission and a.is_valid()]
-            bound = [a for a in candidates if a.bind_description]
+            self._prune_locked()
+            candidates = [
+                approval for approval in self._approvals.values()
+                if approval.permission == permission and approval.is_valid()
+            ]
+            bound = [approval for approval in candidates if approval.bind_description]
             if bound:
                 if description is None:
-                    # A bound grant must never authorize an operation whose
-                    # identity was omitted by the caller.
-                    candidates = [a for a in candidates if not a.bind_description]
+                    candidates = [approval for approval in candidates if not approval.bind_description]
                 else:
+                    digest = hashlib.sha256(description.encode("utf-8")).hexdigest()
                     for approval in bound:
-                        if approval.description == description:
+                        if hmac.compare_digest(approval.description_digest, digest):
                             if approval.uses_remaining is not None:
                                 approval.uses_remaining -= 1
                             return True
-                    return False  # مربوطة حية لكن بلا مطابقة تامة — رفض بلا تسريب
+                    return False
             for approval in candidates:
                 if approval.uses_remaining is not None:
                     approval.uses_remaining -= 1
@@ -217,44 +316,59 @@ class ApprovalManager:
             return False
 
     def session_permissions(self) -> tuple:
-        """الصلاحيات التي لديها موافقة جلسة حية (غير منتهية وغير مُبطلة) الآن."""
         with self._lock:
-            return tuple(sorted({a.permission for a in self._approvals.values()
-                                 if a.scope == 'session' and a.is_valid()}))
+            self._prune_locked()
+            return tuple(sorted({
+                approval.permission
+                for approval in self._approvals.values()
+                if approval.scope == 'session' and approval.is_valid()
+            }))
 
     def revoke_permission(self, permission: str, reason: str = '') -> int:
-        """يبطل كل موافقات صلاحية محددة — يعود بعدد ما أُبطل فعلًا."""
+        permission_text = self._validate_permission(permission)
+        safe_reason = self._safe_reason(reason)
         with self._lock:
             count = 0
             for approval in self._approvals.values():
-                if approval.permission == permission and not approval.revoked:
+                if approval.permission == permission_text and not approval.revoked:
                     approval.revoked = True
-                    approval.revoked_reason = reason
+                    approval.revoked_reason = safe_reason
                     count += 1
             if count:
-                self._audit.append((datetime.now(timezone.utc).isoformat(),
-                                    'revoked', permission, redact(str(reason))[:300]))
+                self._append_audit_locked((
+                    datetime.now(timezone.utc).isoformat(),
+                    'revoked',
+                    permission_text,
+                    safe_reason,
+                ))
+            self._prune_locked()
             return count
 
     def audit_log(self) -> tuple:
         with self._lock:
-            return tuple(self._audit)
+            return tuple(copy.deepcopy(self._audit))
 
 
 class PermissionManager:
     """نقطة القرار الوحيدة: هل يُسمح بفعل بهذه الصلاحية الآن؟"""
 
     def __init__(self, approvals: ApprovalManager | None = None):
-        self.approvals = approvals or ApprovalManager()
+        if approvals is not None and not isinstance(approvals, ApprovalManager):
+            raise TypeError("approvals must be an ApprovalManager")
+        self.approvals = approvals if approvals is not None else ApprovalManager()
         # ملاحظة معمارية: الحالة الوحيدة للجلسة = سجل الموافقات الحي في ApprovalManager.
         # لا توجد مجموعة متوازية يمكن أن تنحرف عن سجل الحقيقة.
 
     def risk_of(self, permission: str) -> str:
+        if not isinstance(permission, str):
+            return 'unknown'
         return RISK_LEVELS.get(permission, 'unknown')
 
     def is_allowed(self, permission: str, description: str | None = None) -> bool:
-        if permission not in PERMISSION_LEVELS:
-            raise ValueError(f'unknown permission: {permission!r}')
+        if not isinstance(permission, str) or permission not in PERMISSION_LEVELS:
+            raise ValueError("unknown permission")
+        if description is not None and not isinstance(description, str):
+            raise ValueError("permission description must be a string")
         if permission not in APPROVAL_REQUIRED:
             return True  # مستويات منخفضة المخاطر مسموحة افتراضيًا (قرار موثق)
         # مصدر الحقيقة الوحيد: موافقة حية في السجل — إبطالها يمنع فورًا.
@@ -289,8 +403,8 @@ class PermissionManager:
         user "deny" decision is recorded centrally here (no second permission
         store that could disagree).
         """
-        if permission not in PERMISSION_LEVELS:
-            raise ValueError(f'unknown permission: {permission!r}')
+        if not isinstance(permission, str) or permission not in PERMISSION_LEVELS:
+            raise ValueError("unknown permission")
         return self.approvals.revoke_permission(permission, reason)
 
     def reset_session(self) -> None:
