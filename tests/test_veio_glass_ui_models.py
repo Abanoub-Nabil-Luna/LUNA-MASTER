@@ -95,3 +95,27 @@ def test_qt_chat_and_projects_widgets_construct_when_pyside6_is_available(tmp_pa
     page.close()
     transcript.close()
     app.processEvents()
+
+
+def test_frost_qss_uses_existing_theme_roles_without_missing_tokens():
+    from luna_design.qss import _frost_home_qss
+    from luna_design.themes import build_theme
+    from luna_design.tokens import FONT_SIZES, RADIUS
+
+    css = _frost_home_qss(build_theme("frost_dark"), RADIUS, FONT_SIZES, "right")
+    assert "assistantMessageBubble" in css
+    assert "projectCard" in css
+    assert "#projectStatus[status=\\"paused\\"]" in css
+
+
+def test_reveal_respects_reduced_motion_and_explicit_disable(monkeypatch):
+    from modules.ui.reveal import reveal_enabled
+
+    monkeypatch.setenv("VEIO_REVEAL", "1")
+    monkeypatch.setenv("VEIO_REDUCE_MOTION", "0")
+    assert reveal_enabled() is True
+    monkeypatch.setenv("VEIO_REDUCE_MOTION", "1")
+    assert reveal_enabled() is False
+    monkeypatch.setenv("VEIO_REDUCE_MOTION", "0")
+    monkeypatch.setenv("VEIO_REVEAL", "0")
+    assert reveal_enabled() is False
