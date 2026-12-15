@@ -125,7 +125,7 @@ def test_mcp_usage_log_redacts_credentials_and_rejects_symlink_target(tmp_path):
 
 
 
-@pytest.mark.parametrize('error_shape', ['top_level', 'top_level_string', 'nested'])
+@pytest.mark.parametrize('error_shape', ['top_level', 'top_level_string', 'nested', 'nested_string'])
 def test_mcp_server_error_does_not_leak_credentials(error_shape):
     client, transport = make_client([])
     secret = "AIza" + "A" * 32
@@ -133,6 +133,8 @@ def test_mcp_server_error_does_not_leak_credentials(error_shape):
         response = {'jsonrpc': '2.0', 'id': 1, 'error': {'message': f'failed {secret}'}}
     elif error_shape == 'top_level_string':
         response = {'jsonrpc': '2.0', 'id': 1, 'error': f'failed {secret}'}
+    elif error_shape == 'nested_string':
+        response = {'jsonrpc': '2.0', 'id': 1, 'result': {'error': f'failed {secret}'}}
     else:
         response = {'jsonrpc': '2.0', 'id': 1, 'result': {'error': {'message': f'failed {secret}'}}}
     transport.recv = lambda timeout: response
