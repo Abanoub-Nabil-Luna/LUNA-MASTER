@@ -838,7 +838,7 @@ def test_mcp_authorization_accepts_only_well_formed_payload_digests(monkeypatch)
         "tools/call:search:arguments_sha256=not-a-digest",
         "tools/call::arguments_sha256=" + digest,
         "tools/call:search:arguments_sha256=" + "a" * 63,
-        "tools/call:" + "x" * 256 + ":arguments_sha256=" + "a" * 64,
+        "tools/call:" + "x" * 255 + ":arguments_sha256=" + "a" * 64,
     ):
         with pytest.raises(li.IntegrationError, match="غير مدعومة"):
             li.IntegrationHub._authorize_mcp_operation("oauth_server", malformed)
