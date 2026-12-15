@@ -1189,7 +1189,9 @@ def open_apps_center(
             credential_store.set_secret(item["key_env"], key_input.text())
             if not callable(on_model_selected):
                 raise RuntimeError("لا توجد وصلة لتغيير النموذج داخل التطبيق.")
-            on_model_selected(item["provider"], item["model"])
+            selected = on_model_selected(item["provider"], item["model"])
+            if selected is False:
+                raise RuntimeError("لم ينجح تغيير مزود المحادثة؛ لم يتم تأكيد اختيار النموذج.")
         except Exception as exc:
             QMessageBox.warning(dialog, "تعذر إعداد النموذج", str(exc))
             return
