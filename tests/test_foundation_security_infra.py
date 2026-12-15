@@ -374,6 +374,7 @@ def test_structured_logger_bounds_messages_fields_and_field_count():
     from modules.foundation.logging_setup import (
         _MAX_LOG_FIELD_CHARS,
         _MAX_LOG_FIELDS,
+        _MAX_LOG_MESSAGE_CHARS,
         StructuredLogger,
     )
 
@@ -384,7 +385,7 @@ def test_structured_logger_bounds_messages_fields_and_field_count():
         for index in range(_MAX_LOG_FIELDS + 6)
     })
     record = json.loads(stream.getvalue())
-    assert len(record["message"]) <= _MAX_LOG_FIELD_CHARS
+    assert len(record["message"]) <= _MAX_LOG_MESSAGE_CHARS
     assert len(record["fields"]) == _MAX_LOG_FIELDS
     assert record["fields_truncated"] == 6
     assert all(len(value) <= _MAX_LOG_FIELD_CHARS for value in record["fields"].values())
