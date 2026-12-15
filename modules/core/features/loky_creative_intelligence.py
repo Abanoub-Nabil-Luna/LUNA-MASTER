@@ -12,7 +12,6 @@
 from __future__ import annotations
 
 import json
-import math
 import os
 import threading
 import uuid
@@ -97,15 +96,31 @@ class IdeaLab:
             raise ValueError("عدد الأفكار المحفوظة تجاوز الحد الآمن.")
         valid = []
         highest_id = 0
+        seen_ids = set()
         for item in ideas:
             try:
                 item_id = int(item.get("id"))
-            except (TypeError, ValueError):
-                continue
-            if item_id < 1 or not isinstance(item.get("text"), str):
-                continue
+                topic = item.get("topic")
+                strategy = item.get("strategy")
+                text_value = item.get("text")
+                status = item.get("status")
+                source = item.get("source")
+                created_at = item.get("created_at")
+                if (
+                    item_id < 1 or item_id in seen_ids
+                    or not isinstance(topic, str) or not topic.strip() or len(topic) > MAX_TOPIC_CHARS
+                    or strategy not in STRATEGIES
+                    or not isinstance(text_value, str) or not text_value.strip() or len(text_value) > MAX_IDEA_CHARS
+                    or status not in {"raw", "selected", "rejected"}
+                    or source not in _VALID_SOURCES
+                    or not isinstance(created_at, str) or not created_at
+                ):
+                    raise ValueError("invalid idea record")
+            except Exception as exc:
+                raise ValueError("سجل الأفكار يحتوي على عنصر غير صالح؛ لم يتم إسقاطه أو استبداله.") from exc
             cleaned = dict(item)
             cleaned["id"] = item_id
+            seen_ids.add(item_id)
             highest_id = max(highest_id, item_id)
             valid.append(cleaned)
         try:
@@ -156,6 +171,8 @@ class IdeaLab:
         if not 1 <= per <= MAX_PER_STRATEGY:
             raise ValueError(f"per_strategy يجب أن يكون بين 1 و{MAX_PER_STRATEGY}.")
         wanted = list(STRATEGIES) if strategies is None else list(strategies)
+        if any(not isinstance(item, str) for item in wanted):
+            raise ValueError("أسماء الاستراتيجيات يجب أن تكون نصوصًا.")
         if len(wanted) > len(STRATEGIES) or len(set(wanted)) != len(wanted):
             raise ValueError("اختر كل استراتيجية مرة واحدة كحد أقصى.")
         unknown = [s for s in wanted if s not in STRATEGIES]
@@ -180,6 +197,8 @@ class IdeaLab:
                             for value in raw
                             if isinstance(value, str) and value.strip()
                         ]
+                        if not ideas:
+                            model_errors += 1
                     else:
                         model_errors += 1
                 except Exception:
@@ -223,14 +242,14 @@ class IdeaLab:
             raise ValueError("موضوع الفكرة لا يكون فارغًا.")
         if len(clean_topic) > MAX_TOPIC_CHARS:
             raise ValueError(f"الموضوع لا يتجاوز {MAX_TOPIC_CHARS} حرفًا.")
-        if strategy not in STRATEGIES:
+        if not isinstance(strategy, str) or strategy not in STRATEGIES:
             raise ValueError(f"استراتيجية غير معروفة: {strategy}")
         clean_text = str(text or "").strip()
         if not clean_text:
             raise ValueError("نص الفكرة لا يكون فارغًا.")
         if len(clean_text) > MAX_IDEA_CHARS:
             raise ValueError(f"نص الفكرة لا يتجاوز {MAX_IDEA_CHARS} حرفًا.")
-        if source not in _VALID_SOURCES:
+        if not isinstance(source, str) or source not in _VALID_SOURCES:
             raise ValueError(f"المصدر يكون أحد: {', '.join(sorted(_VALID_SOURCES))}")
         with self._lock:
             data = self._load()
@@ -251,7 +270,7 @@ class IdeaLab:
             return record_item
 
     def list_ideas(self, *, topic=None, strategy=None, status=None) -> list[dict]:
-        if strategy is not None and strategy not in STRATEGIES:
+        if strategy is not None and (not isinstance(strategy, str) or strategy not in STRATEGIES):
             raise ValueError(f"استراتيجية غير معروفة: {strategy}")
         if status is not None and status not in {"raw", "selected", "rejected"}:
             raise ValueError("الحالة تكون: raw أو selected أو rejected.")
@@ -271,6 +290,8 @@ class IdeaLab:
     def decide(self, idea_id, decision) -> dict | None:
         if decision not in {"raw", "selected", "rejected"}:
             raise ValueError("القرار يكون: raw أو selected أو rejected.")
+        if isinstance(idea_id, bool) or not isinstance(idea_id, (int, str)):
+            raise ValueError("معرّف الفكرة غير صالح.")
         try:
             wanted_id = int(idea_id)
         except (TypeError, ValueError) as exc:
