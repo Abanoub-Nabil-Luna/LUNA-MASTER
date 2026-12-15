@@ -7953,14 +7953,17 @@ if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
         chat_layout.addWidget(_taskboard_panel)
 
         def _shutdown_background_host():
-            try:
-                if _taskboard_bridge is not None:
-                    _taskboard_bridge.stop()
-                if _task_board is not None:
-                    _task_board.close()
-            finally:
-                if _background_host is not None:
-                    _background_host.stop(timeout=3.0)
+            stopped = True
+            if _background_host is not None:
+                stopped = _background_host.stop(timeout=3.0)
+            if not stopped:
+                LOK.audit('background_host_stop_timeout', {'timeout_seconds': 3.0})
+                # لا نغلق لوحة الأحداث بينما خيط المضيف قد يظل ناشرًا.
+                return
+            if _taskboard_bridge is not None:
+                _taskboard_bridge.stop()
+            if _task_board is not None:
+                _task_board.close()
 
         def _on_taskboard_snapshot(snapshot):
             update_taskboard_panel(_taskboard_panel, snapshot)
@@ -7976,6 +7979,32 @@ if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
             'task_board': True})
     except Exception as _bg_exc:
         LOK.audit('background_host_start_failed', {'error': repr(_bg_exc)[:200]})
+        # Roll back partially created resources if initialization fails after
+        # the host, bridge timer, or TaskBoard has already been constructed.
+        if _background_host is not None:
+            try:
+                _background_host.stop(timeout=3.0)
+            except Exception as _cleanup_exc:
+                LOK.audit('background_host_cleanup_error', {'stage': 'host', 'error': type(_cleanup_exc).__name__})
+        if _taskboard_bridge is not None:
+            try:
+                _taskboard_bridge.stop()
+            except Exception as _cleanup_exc:
+                LOK.audit('background_host_cleanup_error', {'stage': 'bridge', 'error': type(_cleanup_exc).__name__})
+        if _task_board is not None:
+            try:
+                _task_board.close()
+            except Exception as _cleanup_exc:
+                LOK.audit('background_host_cleanup_error', {'stage': 'task_board', 'error': type(_cleanup_exc).__name__})
+        if _taskboard_panel is not None:
+            try:
+                _taskboard_panel.hide()
+            except Exception:
+                pass
         _background_host = None
+        _task_board = None
+        _source_registry = None
+        _taskboard_bridge = None
+        _taskboard_panel = None
 
 sys.exit(app.exec())
