@@ -4003,11 +4003,22 @@ PREDICTIVE_CORE = PredictiveCore(
     error_log=RUNTIME_ERROR_LOG,
     state_path=BASE_DIR / 'lok_data' / 'predictive_core.json',
 )
+def _self_awareness_resource_snapshot():
+    """Read process/device metrics only; never collect document or conversation data."""
+    process = psutil.Process()
+    return {
+        'cpu_percent': psutil.cpu_percent(interval=None),
+        'memory_percent': psutil.virtual_memory().percent,
+        'process_rss_bytes': process.memory_info().rss,
+    }
+
+
 SELF_AWARENESS_DASHBOARD = SelfAwarenessDashboard(
     BASE_DIR,
     error_log=RUNTIME_ERROR_LOG,
     started_at=APP_STARTED_AT,
     capability_registry=CAPABILITIES,
+    resource_provider=_self_awareness_resource_snapshot,
 )
 try:
     # بعد إعادة التشغيل: أي حالة نشطة محفوظة تُعلَّم interrupted — لا إعادة تنفيذ تلقائية،
