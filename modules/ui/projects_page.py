@@ -11,9 +11,13 @@
 """
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QLabel, QListWidget, QVBoxLayout
 from typing import Any
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QComboBox, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
+    QPushButton, QVBoxLayout,
+)
 
 STATE_LABELS = {"active": "نشط", "paused": "متوقف", "archived": "مؤرشف"}
 
@@ -96,7 +100,7 @@ class ProjectsPageController:
 
 
 def build_projects_panel(parent=None) -> QFrame:
-    """لوحة Projects للقائمة الجانبية — عرض فقط، الأوامر تربطها main."""
+    """Compact Projects panel with an explicit per-chat project selector."""
     panel = QFrame(parent)
     panel.setObjectName("projectsPanel")
     layout = QVBoxLayout(panel)
@@ -104,40 +108,71 @@ def build_projects_panel(parent=None) -> QFrame:
     layout.setSpacing(8)
     title = QLabel("PROJECTS")
     title.setObjectName("eyebrow")
+    project_row = QHBoxLayout()
+    project_combo = QComboBox(panel)
+    project_combo.setObjectName("activeProjectCombo")
+    project_combo.addItem("محادثة عامة", "")
+    create_button = QPushButton("＋ مشروع", panel)
+    create_button.setObjectName("createProjectButton")
+    project_row.addWidget(project_combo, 1)
+    project_row.addWidget(create_button)
     projects_list = QListWidget(panel)
     projects_list.setObjectName("projectsList")
     projects_list.setAlternatingRowColors(True)
-    note = QLabel("الذاكرة عامة ومشتركة — المشروع يضيف تعليماته وسياقه فقط")
+    note = QLabel("اختيار المشروع يضيف تعليماته لهذه المحادثة فقط؛ الذاكرة العامة لا تتغير.")
     note.setObjectName("sideNote")
     note.setWordWrap(True)
     layout.addWidget(title)
+    layout.addLayout(project_row)
     layout.addWidget(projects_list, 1)
     layout.addWidget(note)
     panel.projects_list = projects_list  # type: ignore[attr-defined]
+    panel.project_combo = project_combo  # type: ignore[attr-defined]
+    panel.create_project_button = create_button  # type: ignore[attr-defined]
     return panel
 
 
-def refresh_projects_panel(panel: QFrame, controller: ProjectsPageController,
-                           include_archived: bool = False) -> None:
-    """تحديث قائمة المشاريع من المخزن — فشل القراءة يُعرض بصدق ولا يسقط اللوحة."""
+def refresh_projects_panel(
+    panel: QFrame,
+    controller: ProjectsPageController,
+    include_archived: bool = False,
+    selected_project_id: str = "",
+) -> None:
+    """Refresh metadata and restore the active chat's project selection."""
     if panel is None or controller is None:
         return
     projects_list = panel.findChild(QListWidget, "projectsList")
-    if projects_list is None:
+    project_combo = panel.findChild(QComboBox, "activeProjectCombo")
+    if projects_list is None or project_combo is None:
         return
     projects_list.clear()
+    project_combo.blockSignals(True)
+    project_combo.clear()
+    project_combo.addItem("محادثة عامة", "")
     try:
         rows = controller.list(include_archived=include_archived)
     except Exception as error:
         projects_list.addItem("تعذر قراءة المشاريع: " + type(error).__name__)
+        project_combo.blockSignals(False)
         return
+    for row in rows:
+        if row.get("status") != "archived":
+            project_combo.addItem(str(row.get("name", "مشروع بلا اسم")), str(row.get("id", "")))
+    selected_index = project_combo.findData(str(selected_project_id or ""))
+    project_combo.setCurrentIndex(selected_index if selected_index >= 0 else 0)
+    project_combo.blockSignals(False)
+
     if not rows:
         projects_list.addItem("لا مشاريع بعد — أنشئ مشروعك الأول.")
         return
     for row in rows:
         state = STATE_LABELS.get(str(row.get("status", "")), str(row.get("status", "")))
-        projects_list.addItem(str(row.get("name", "?")) + "  (" + state + ")  ·  محادثات: "
-                              + str(len(row.get("conversation_ids") or [])))
+        item = QListWidgetItem(
+            str(row.get("name", "?")) + "  (" + state + ")  ·  محادثات: "
+            + str(len(row.get("conversation_ids") or []))
+        )
+        item.setData(Qt.UserRole, str(row.get("id", "")))
+        projects_list.addItem(item)
 
 
 __all__ = ["ProjectsPageController", "ProjectsPageError", "build_projects_panel",

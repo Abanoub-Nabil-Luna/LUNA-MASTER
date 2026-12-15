@@ -44,3 +44,28 @@ def test_group_two_is_integrated_with_legacy_group_switches():
     assert 'تشغيل ميزات المجموعة الأولى (القديمة)' in text
     assert 'تشغيل ميزات المجموعة الثانية' in text
     assert 'GROUP_TWO.set_group_enabled' in text
+
+def test_projects_selector_is_bound_to_the_active_conversation():
+    assert 'activeProjectCombo' in SOURCE
+    assert '_select_active_project' in SOURCE
+    assert '_refresh_projects_sidebar()' in SOURCE
+    assert 'session.get("project_id", "")' in SOURCE
+    assert '_active_project_system_context()' in SOURCE
+
+
+def test_project_metadata_writes_require_operation_bound_central_approval():
+    assert '_grant_agent_permission("fs_write", description)' in SOURCE
+    assert '_luna_gate.require("fs_write", description, origin="user")' in SOURCE
+
+def test_project_prompt_context_waits_until_chat_history_is_loaded():
+    assert 'if not chat_data().get("sessions"):' in SOURCE
+
+def test_deleting_and_forking_project_chats_keep_project_index_consistent():
+    assert 'PROJECT_WORKSPACES.remove_conversation(project_id' in SOURCE
+    assert 'PROJECT_WORKSPACES.add_conversation(_source_project_id' in SOURCE
+    assert '_fork["project_id"] = ""' in SOURCE
+    assert 'project_chat_unlink_error' in SOURCE
+def test_deleting_a_chat_handles_an_already_removed_project_safely():
+    assert "project_still_exists = False" in SOURCE
+    assert "if project_still_exists:" in SOURCE
+

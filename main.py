@@ -927,6 +927,24 @@ def _set_avatar_verified_task_state(task_state, lifecycle_id, *, source='agent_r
         return False
 
 
+def _active_project_system_context():
+    """Return only the current chat's bounded project context; never infer a project."""
+    if PROJECT_WORKSPACES is None:
+        return ""
+    # build_system_prompt() runs once before chat_runtime loads the persisted sessions.
+    if not chat_data().get("sessions"):
+        return ""
+    try:
+        from modules.services.project_session_context import build_project_system_context
+        return build_project_system_context(PROJECT_WORKSPACES, active_session())
+    except Exception as error:
+        try:
+            LOK.audit("project_context_unavailable", {"error_type": type(error).__name__})
+        except Exception:
+            pass
+        return ""
+
+
 def build_system_prompt():
     return f'''{FRIEND_PERSONA}
 
@@ -935,6 +953,7 @@ def build_system_prompt():
 اللي تعرفه عنه من الذاكرة:
 {get_memory_text()}
 {DAILY_MEMORY.prompt_context() if PARTIAL_FEATURES.state.get('privacy_mode') != 'private' else ''}
+{_active_project_system_context()}
 {('النافذة النشطة حاليًا: ' + LOK.active_window_context()) if CAPABILITIES.enabled('proactive_context') else ''}
 {_current_attachments_block()}
 حالة المهارات: {CAPABILITIES.summary()}
@@ -1743,21 +1762,125 @@ chat_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); chat_list.setText
 side_layout.addWidget(chat_list, 1)
 side_note = QLabel('المحادثات محفوظة على جهازك'); side_note.setObjectName('sideNote')
 side_layout.addWidget(side_note)
-# لوحة Projects (الدفعة 2): نفس المخزن الوحيد PROJECT_WORKSPACES — عرض فقط,
-# والذاكرة القابلة للاسترجاع تبقى عامة ومشتركة (memory_namespace للعرض فقط).
+# Projects: one active project per conversation; project data remains local.
 _projects_controller = None
 _projects_panel = None
+
+
+def _refresh_projects_sidebar():
+    if _projects_panel is None or _projects_controller is None:
+        return
+    try:
+        selected = str(active_session().get("project_id", "") or "")
+        refresh_projects_panel(
+            _projects_panel, _projects_controller, selected_project_id=selected
+        )
+    except Exception as error:
+        LOK.audit("projects_sidebar_refresh_error", {"error_type": type(error).__name__})
+
+
+def _authorize_project_metadata_write(description: str) -> bool:
+    """Require a live, operation-bound fs_write approval for project metadata writes."""
+    if QMessageBox.question(
+        window,
+        "تأكيد تعديل المشروع",
+        description + "\n\nسيتم حفظ التغيير محليًا داخل بيانات VEIO.",
+        QMessageBox.Yes | QMessageBox.No,
+        QMessageBox.No,
+    ) != QMessageBox.Yes:
+        return False
+    if not _grant_agent_permission("fs_write", description):
+        QMessageBox.warning(window, "الصلاحيات", "تعذر طلب موافقة الكتابة المركزية.")
+        return False
+    try:
+        _luna_gate.require("fs_write", description, origin="user")
+        return True
+    except Exception as error:
+        QMessageBox.warning(window, "تم رفض التغيير", str(error))
+        return False
+
+
+def _select_active_project(project_id: str) -> None:
+    if _projects_controller is None or PROJECT_WORKSPACES is None:
+        return
+    if worker is not None and worker.isRunning():
+        QMessageBox.information(window, "المشروعات", "انتظر انتهاء الرد الحالي قبل تغيير المشروع.")
+        _refresh_projects_sidebar()
+        return
+    session = active_session()
+    new_id = str(project_id or "").strip()
+    old_id = str(session.get("project_id", "") or "")
+    if new_id == old_id:
+        return
+    action = new_id or "محادثة عامة"
+    description = f"ربط المحادثة الحالية بالمشروع {action}"
+    if not _authorize_project_metadata_write(description):
+        _refresh_projects_sidebar()
+        return
+    try:
+        from modules.services.project_session_context import assign_project_to_session
+        assign_project_to_session(PROJECT_WORKSPACES, session, new_id)
+        persist_chats()
+        refresh_system_prompt()
+        _refresh_projects_sidebar()
+    except Exception as error:
+        QMessageBox.warning(window, "تعذر تغيير المشروع", str(error))
+        _refresh_projects_sidebar()
+
+
+def _create_project_from_sidebar():
+    if _projects_controller is None or PROJECT_WORKSPACES is None:
+        return
+    name, accepted = QInputDialog.getText(
+        window, "مشروع جديد", "اسم المشروع:", QLineEdit.Normal, ""
+    )
+    if not accepted or not name.strip():
+        return
+    instructions, accepted = QInputDialog.getMultiLineText(
+        window, "تعليمات المشروع", "تعليمات اختيارية تُستخدم كسياق لهذه المحادثة فقط:", ""
+    )
+    if not accepted:
+        return
+    description = f"إنشاء مشروع محلي باسم {name.strip()} وربطه بالمحادثة الحالية"
+    if not _authorize_project_metadata_write(description):
+        return
+    try:
+        project = _projects_controller.create(name.strip(), instructions=instructions)
+        from modules.services.project_session_context import assign_project_to_session
+        assign_project_to_session(PROJECT_WORKSPACES, active_session(), project["id"])
+        persist_chats()
+        refresh_system_prompt()
+        _refresh_projects_sidebar()
+    except Exception as error:
+        QMessageBox.warning(window, "تعذر إنشاء المشروع", str(error))
+        _refresh_projects_sidebar()
+
+
 try:
     if PROJECT_WORKSPACES is not None:
         from projects_page import ProjectsPageController, build_projects_panel, refresh_projects_panel
         _projects_controller = ProjectsPageController(PROJECT_WORKSPACES)
         _projects_panel = build_projects_panel(sidebar)
-        _projects_panel.setMaximumHeight(190)
+        _projects_panel.setMaximumHeight(220)
         side_layout.addWidget(_projects_panel)
-        refresh_projects_panel(_projects_panel, _projects_controller)
-except Exception:
+        _projects_panel.project_combo.currentIndexChanged.connect(
+            lambda index: _select_active_project(
+                _projects_panel.project_combo.itemData(index) if index >= 0 else ""
+            )
+        )
+        _projects_panel.create_project_button.clicked.connect(_create_project_from_sidebar)
+        refresh_projects_panel(
+            _projects_panel,
+            _projects_controller,
+            selected_project_id=str(active_session().get("project_id", "") or ""),
+        )
+except Exception as _projects_ui_error:
     _projects_controller = None
     _projects_panel = None
+    try:
+        LOK.audit("projects_ui_unavailable", {"error_type": type(_projects_ui_error).__name__})
+    except Exception:
+        pass
 
 # ---- منطقة المحادثة: عمود واحد في المنتصف بعرض أقصى ثابت ----
 main_chat = QWidget(); main_layout = QHBoxLayout(main_chat)
@@ -2279,6 +2402,7 @@ def render_active_session():
         chat.append(render_message_html(item.get('sender', 'LOKY'), item.get('message', ''), i,
                                         can_regen=(i == last and bool(item.get('ai')))))
     scroll_chat_to_end()
+    _refresh_projects_sidebar()
     rebuild_conversation(); refresh_chat_list(); update_empty_state()
     refresh_sources_panel(reset_hidden=True)
 
@@ -2309,7 +2433,7 @@ def load_chat_session(item):
 
 def delete_chat_session(item):
     if worker is not None and worker.isRunning():
-        QMessageBox.information(window, 'المحادثات', 'انتظر انتهاء الرد الحالي قبل حذف محادثة.')
+        QMessageBox.information(window, 'المحادثات', 'انتظر انتهاء رد المحادثة الحالي قبل الحذف.')
         return
     sid = item.data(Qt.UserRole) if item is not None else None
     if not sid:
@@ -2318,12 +2442,39 @@ def delete_chat_session(item):
     if session is None:
         return
     title = session.get('title') or 'محادثة بدون عنوان'
+    project_id = str(session.get("project_id", "") or "").strip()
+    project_note = (
+        "\nسيتم أيضًا إزالة هذا الارتباط من فهرس المشروع."
+        if project_id and PROJECT_WORKSPACES is not None else ""
+    )
     answer = QMessageBox.question(
-        window, 'حذف المحادثة', f'هل تريد حذف «{title}» نهائيًا؟ لا يمكن التراجع عن هذا الحذف.',
+        window, 'حذف المحادثة',
+        f'هل تريد حذف «{title}» نهائيًا؟ لا يمكن التراجع عن هذا الحذف.' + project_note,
         QMessageBox.Yes | QMessageBox.No, QMessageBox.No
     )
     if answer != QMessageBox.Yes:
         return
+    if project_id and PROJECT_WORKSPACES is not None:
+        description = f"إزالة المحادثة المحذوفة من فهرس المشروع {project_id}"
+        if not _grant_agent_permission("fs_write", description):
+            QMessageBox.warning(window, "الصلاحيات", "تعذر الحصول على موافقة تحديث فهرس المشروع؛ لم تُحذف المحادثة.")
+            return
+        try:
+            _luna_gate.require("fs_write", description, origin="user")
+            PROJECT_WORKSPACES.remove_conversation(project_id, str(session.get("id", "")))
+        except Exception as project_error:
+            LOK.audit("project_chat_unlink_error", {
+                "project_id": project_id[:80],
+                "error_type": type(project_error).__name__,
+            })
+            try:
+                PROJECT_WORKSPACES.get_project(project_id)
+                project_still_exists = True
+            except Exception:
+                project_still_exists = False
+            if project_still_exists:
+                QMessageBox.warning(window, "تعذر تحديث المشروع", "لم تُحذف المحادثة لأن فهرس المشروع لم يتحدث.")
+                return
     chat_data()['sessions'] = [s for s in chat_data()['sessions'] if s.get('id') != session.get('id')]
     _close_luna_browser_agent(str(session.get('id', '') or ''))
     ATTACH_MEMORY.drop_session(session.get('id', ''))
@@ -5644,9 +5795,32 @@ def send_message():
                             else 'مفيش مؤشرات جديدة تستحق تذكير الآن (أو اترفع تذكيرها خلال آخر 24 ساعة).')
         add_chat_message('LOKY', predictive_reply, '#00d9ff'); finish_attached_files(); return
     if re.match(r'^(?:افرع|فرّع)\s+(?:المحادثة|الجلسة)$', predictive_text):
+        _source_project_id = str(active_session().get("project_id", "") or "").strip()
+        _project_fork_approved = False
+        if _source_project_id and PROJECT_WORKSPACES is not None:
+            _description = f"ربط فرع المحادثة بالمشروع {_source_project_id}"
+            _project_fork_approved = _authorize_project_metadata_write(_description)
+
         _fork = fork_active_session()
+        _project_fork_linked = False
+        if _source_project_id and PROJECT_WORKSPACES is not None and _project_fork_approved:
+            try:
+                PROJECT_WORKSPACES.add_conversation(_source_project_id, str(_fork["id"]))
+                _fork["project_id"] = _source_project_id
+                _project_fork_linked = True
+            except Exception as _project_fork_error:
+                LOK.audit("project_fork_link_error", {
+                    "error_type": type(_project_fork_error).__name__,
+                })
         persist_chats(); render_active_session()
-        add_chat_message('LOKY', f"تم فرع المحادثة: «{_fork['title']}» — أنت الآن داخل الفرع بنفس الرسائل.", '#00d9ff')
+        _suffix = " وربطته بالمشروع نفسه." if _project_fork_linked else (
+            " (دون ربط بالمشروع)." if _source_project_id else "."
+        )
+        add_chat_message(
+            'LOKY',
+            f"تم فرع المحادثة: «{_fork['title']}» — أنت الآن داخل الفرع بنفس الرسائل{_suffix}",
+            '#00d9ff',
+        )
         finish_attached_files(); return
     _att_img = next((x['path'] for x in attachments_ref() if Path(str(x.get('path', ''))).suffix.lower() in
                      ('.png', '.jpg', '.jpeg', '.webp', '.bmp')), None)
