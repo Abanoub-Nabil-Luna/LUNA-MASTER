@@ -24,6 +24,7 @@ import os
 import tempfile
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from modules.foundation.events import EventBus
@@ -34,6 +35,7 @@ MAX_TASK_HISTORY = 30
 MAX_APPROVALS = 200
 MAX_DECISIONS = 200
 MAX_TASK_BOARD_FILE_BYTES = 2 * 1024 * 1024
+MAX_RESOLVED_APPROVAL_TOMBSTONES = 1000
 
 # تسميات عرض مشتقة من مفردات foundation.tasks (orchestrator + task runner)
 # — لا قاموس حالة مواز: مجرد تجميع للعرض.
@@ -58,7 +60,7 @@ def bucket_of(state: str) -> str:
 
 
 def _now_iso() -> str:
-    return time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime())
+    return datetime.now(timezone.utc).isoformat(timespec='microseconds')
 
 
 class TaskBoardError(ValueError):
@@ -79,6 +81,9 @@ class TaskBoard:
         self._approvals: dict[str, dict] = {}
         self._decisions: list[dict] = []
         self.last_brief: dict = {}
+        self._resolved_approvals: dict[str, str] = {}
+        self._pending_changes: list[dict] = []
+        self._persistence_errors: list[str] = []
         self._load()
         self._unsubs = [
             self._bus.subscribe('durable.task_updated', self._on_task_state),
@@ -105,29 +110,30 @@ class TaskBoard:
         task_id = str(event.payload.get('task_id', ''))[:120]
         state = str(event.payload.get('state', ''))[:40]
         if task_id and state:
-            self._upsert(task_id, state)
-            self._save()
+            row = self._upsert(task_id, state)
+            self._save({'kind': 'task_upsert', 'row': row})
 
     def _on_task_created(self, event) -> None:
         task_id = str(event.payload.get('task_id', ''))[:120]
         if task_id:
-            self._upsert(task_id, 'CREATED')
-            self._save()
+            row = self._upsert(task_id, 'CREATED')
+            self._save({'kind': 'task_upsert', 'row': row})
 
     def _on_task_terminal(self, event) -> None:
         state = {'task.completed': 'COMPLETED',
                  'task.cancelled': 'CANCELLED'}.get(event.name, 'FAILED')
         task_id = str(event.payload.get('task_id', ''))[:120]
         if task_id:
-            self._upsert(task_id, state)
-            self._save()
+            row = self._upsert(task_id, state)
+            self._save({'kind': 'task_upsert', 'row': row})
 
     def _on_task_failed(self, event) -> None:
         task_id = str(event.payload.get('task_id', ''))[:120]
         if task_id:
-            self._upsert(task_id, 'FAILED',
-                         error=str(event.payload.get('error', ''))[:300])
-            self._save()
+            row = self._upsert(
+                task_id, 'FAILED', error=str(event.payload.get('error', ''))[:300]
+            )
+            self._save({'kind': 'task_upsert', 'row': row})
 
     def _on_task_progress(self, event) -> None:
         task_id = str(event.payload.get('task_id', ''))[:120]
@@ -137,48 +143,67 @@ class TaskBoard:
             if task is not None and isinstance(progress, (int, float)):
                 task['progress'] = max(0.0, min(1.0, float(progress)))
                 task['updated_at'] = _now_iso()
-                self._save()
+                self._save({
+                    'kind': 'task_upsert',
+                    'row': self._copy_task(task),
+                })
 
     def _on_needs_approval(self, event) -> None:
         task_id = str(event.payload.get('task_id', ''))[:120]
         if task_id:
-            self._upsert(task_id, 'WAITING_FOR_APPROVAL',
-                         error=str(event.payload.get('action', ''))[:300])
-            self._save()
+            row = self._upsert(
+                task_id, 'WAITING_FOR_APPROVAL',
+                error=str(event.payload.get('action', ''))[:300]
+            )
+            self._save({'kind': 'task_upsert', 'row': row})
 
     def _on_approval_requested(self, event) -> None:
         request_id = str(event.payload.get('request_id', ''))[:120]
         action = str(event.payload.get('action', ''))[:300]
         if not request_id:
             return
+        row = {
+            'request_id': request_id,
+            'action': action,
+            'requested_at': _now_iso(),
+            'status': 'pending',
+        }
         with self._lock:
-            self._approvals[request_id] = {
-                'request_id': request_id, 'action': action,
-                'requested_at': _now_iso(), 'status': 'pending'}
+            self._approvals[request_id] = row
             self._evict_approvals()
-            self._save()
+            self._save({'kind': 'approval_upsert', 'row': dict(row)})
 
     def _on_approval_resolved(self, event) -> None:
         request_id = str(event.payload.get('request_id', ''))[:120]
+        if not request_id:
+            return
         with self._lock:
             self._approvals.pop(request_id, None)
-            self._save()
+            self._save({
+                'kind': 'approval_remove',
+                'request_id': request_id,
+                'at': _now_iso(),
+            })
 
     def _on_decision(self, event) -> None:
+        row = {
+            'event_key': str(event.payload.get('event_key', ''))[:200],
+            'decision': str(event.payload.get('decision', ''))[:20],
+            'at': _now_iso(),
+        }
         with self._lock:
-            self._decisions.append({
-                'event_key': str(event.payload.get('event_key', ''))[:200],
-                'decision': str(event.payload.get('decision', ''))[:20],
-                'at': _now_iso()})
+            self._decisions.append(row)
             del self._decisions[:-MAX_DECISIONS]
-            self._save()
+            self._save({'kind': 'decision_append', 'row': dict(row)})
 
     def _on_brief(self, event) -> None:
+        row = {
+            'brief_id': str(event.payload.get('brief_id', ''))[:120],
+            'at': _now_iso(),
+        }
         with self._lock:
-            self.last_brief = {
-                'brief_id': str(event.payload.get('brief_id', ''))[:120],
-                'at': _now_iso()}
-            self._save()
+            self.last_brief = row
+            self._save({'kind': 'brief_update', 'row': dict(row)})
 
     # --- الحالة الداخلية -------------------------------------------------------------
     def _upsert(self, task_id: str, state: str, *, error: str = '') -> None:
@@ -198,6 +223,14 @@ class TaskBoard:
             if error:
                 task['error'] = error
             self._evict_tasks()
+            return self._copy_task(task)
+
+    @staticmethod
+    def _copy_task(task: dict) -> dict:
+        return {
+            **task,
+            'history': [dict(item) for item in task.get('history', [])],
+        }
 
     def _evict_tasks(self) -> None:
         # استدعاء داخل القفل: إسقاط المنهي أقدم أولًا ثم الأقدم إدراجًا.
@@ -249,97 +282,26 @@ class TaskBoard:
                     dict(row) for row in reversed(self._decisions[-MAX_DECISIONS:])
                 ],
                 'last_brief': dict(self.last_brief),
+                'persistence_error': self._persistence_errors[-1] if self._persistence_errors else '',
                 'counts': counts,
             }
 
     # --- الاستمرارية ---------------------------------------------------------------
 
-    def _save(self) -> None:
-        if self.store_path is None:
-            return
-        temporary = None
-        try:
-            # Lock order is always board lock -> shared path lock. Event handlers
-            # may call _save while already holding the re-entrant board lock.
-            with self._lock, path_lock(self.store_path):
-                if has_reparse_component(self.store_path):
-                    raise TaskBoardError("task board storage path contains a redirected component")
-                self.store_path.parent.mkdir(parents=True, exist_ok=True)
-                if has_reparse_component(self.store_path) or has_reparse_component(self.store_path.parent):
-                    raise TaskBoardError("task board storage parent contains a redirected component")
-                payload = {
-                    'tasks': list(self._tasks.values()),
-                    'approvals': list(self._approvals.values()),
-                    'decisions': list(self._decisions),
-                    'last_brief': self.last_brief,
-                }
-                encoded = json.dumps(
-                    payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")
-                ).encode("utf-8")
-                if len(encoded) > MAX_TASK_BOARD_FILE_BYTES:
-                    raise TaskBoardError("task board snapshot exceeds the 2 MiB limit")
-                fd, temporary_name = tempfile.mkstemp(
-                    prefix=f".{self.store_path.name}.", suffix=".tmp",
-                    dir=str(self.store_path.parent)
-                )
-                temporary = Path(temporary_name)
-                with os.fdopen(fd, "wb") as stream:
-                    stream.write(encoded)
-                    stream.flush()
-                    os.fsync(stream.fileno())
-                if has_reparse_component(temporary) or has_reparse_component(self.store_path):
-                    raise TaskBoardError("task board destination changed while saving")
-                os.replace(temporary, self.store_path)
-                temporary = None
-                if os.name == "posix":
-                    try:
-                        directory_fd = os.open(
-                            self.store_path.parent,
-                            os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
-                        )
-                        try:
-                            os.fsync(directory_fd)
-                        finally:
-                            os.close(directory_fd)
-                    except OSError:
-                        pass
-        except (OSError, TypeError, ValueError, OverflowError):
-            # A failed mirror write must never stop event processing. Atomic
-            # replacement preserves the last complete snapshot on disk.
-            pass
-        finally:
-            if temporary is not None:
-                try:
-                    temporary.unlink(missing_ok=True)
-                except OSError:
-                    pass
+    @staticmethod
+    def _empty_store() -> dict:
+        return {
+            'tasks': [],
+            'approvals': [],
+            'decisions': [],
+            'last_brief': {},
+            'resolved_approvals': {},
+        }
 
-    def _load(self) -> None:
-        if self.store_path is None:
-            return
-        try:
-            with path_lock(self.store_path):
-                if has_reparse_component(self.store_path):
-                    raise TaskBoardError("task board storage path contains a redirected component")
-                if not self.store_path.exists():
-                    return
-                if not self.store_path.is_file():
-                    raise TaskBoardError("task board storage path is not a regular file")
-                if self.store_path.stat().st_size > MAX_TASK_BOARD_FILE_BYTES:
-                    raise TaskBoardError("task board snapshot exceeds the 2 MiB limit")
-                with self.store_path.open("rb") as stream:
-                    raw = stream.read(MAX_TASK_BOARD_FILE_BYTES + 1)
-                if len(raw) > MAX_TASK_BOARD_FILE_BYTES:
-                    raise TaskBoardError("task board snapshot exceeds the 2 MiB limit")
-                if has_reparse_component(self.store_path):
-                    raise TaskBoardError("task board storage path changed while reading")
-            data = json.loads(raw.decode("utf-8"))
-        except TaskBoardError:
-            raise
-        except (OSError, UnicodeError, ValueError, TypeError, RecursionError):
-            return
+    @staticmethod
+    def _normalize_store_data(data: dict) -> dict:
         if type(data) is not dict:
-            return
+            return TaskBoard._empty_store()
 
         loaded_tasks: dict[str, dict] = {}
         tasks = data.get('tasks')
@@ -351,10 +313,7 @@ class TaskBoard:
                 if type(task_id) is not str or not task_id.strip():
                     continue
                 progress = row.get('progress', 0.0)
-                try:
-                    progress_value = float(progress) if type(progress) in (int, float) else 0.0
-                except (OverflowError, ValueError):
-                    progress_value = 0.0
+                progress_value = float(progress) if type(progress) in (int, float) else 0.0
                 if not math.isfinite(progress_value):
                     progress_value = 0.0
                 history = row.get('history')
@@ -413,9 +372,245 @@ class TaskBoard:
             if type(brief_id) is str and type(at) is str:
                 loaded_brief = {'brief_id': brief_id[:120], 'at': at[:80]}
 
-        with self._lock:
-            self._tasks = loaded_tasks
-            self._approvals = loaded_approvals
-            self._decisions = loaded_decisions
-            self.last_brief = loaded_brief
+        resolved = {}
+        raw_resolved = data.get('resolved_approvals')
+        if type(raw_resolved) is dict:
+            for request_id, at in list(raw_resolved.items())[-MAX_RESOLVED_APPROVAL_TOMBSTONES:]:
+                if type(request_id) is str and request_id.strip() and type(at) is str:
+                    resolved[request_id.strip()[:120]] = at[:80]
 
+        # A resolved approval tombstone wins over a stale pending row.
+        for request_id in resolved:
+            loaded_approvals.pop(request_id, None)
+
+        return {
+            'tasks': list(loaded_tasks.values()),
+            'approvals': list(loaded_approvals.values()),
+            'decisions': loaded_decisions,
+            'last_brief': loaded_brief,
+            'resolved_approvals': resolved,
+        }
+
+    def _read_store_locked(self) -> dict:
+        """Read and normalize the latest snapshot; caller holds the path lock."""
+        if self.store_path is None:
+            return self._empty_store()
+        if has_reparse_component(self.store_path):
+            raise TaskBoardError("task board storage path contains a redirected component")
+        if not self.store_path.exists():
+            return self._empty_store()
+        if not self.store_path.is_file():
+            raise TaskBoardError("task board storage path is not a regular file")
+        if self.store_path.stat().st_size > MAX_TASK_BOARD_FILE_BYTES:
+            raise TaskBoardError("task board snapshot exceeds the 2 MiB limit")
+        with self.store_path.open("rb") as stream:
+            raw = stream.read(MAX_TASK_BOARD_FILE_BYTES + 1)
+        if len(raw) > MAX_TASK_BOARD_FILE_BYTES:
+            raise TaskBoardError("task board snapshot exceeds the 2 MiB limit")
+        if has_reparse_component(self.store_path):
+            raise TaskBoardError("task board storage path changed while reading")
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (UnicodeError, ValueError, TypeError, RecursionError):
+            # Preserve the established recovery behavior for corrupt JSON:
+            # start with an empty mirror, then write only the next valid delta.
+            return self._empty_store()
+        return self._normalize_store_data(data)
+
+    def _apply_store(self, payload: dict) -> None:
+        self._tasks = {
+            row['task_id']: self._copy_task(row) for row in payload['tasks']
+        }
+        self._approvals = {
+            row['request_id']: dict(row) for row in payload['approvals']
+        }
+        self._decisions = [dict(row) for row in payload['decisions']]
+        self.last_brief = dict(payload['last_brief'])
+        self._resolved_approvals = dict(payload['resolved_approvals'])
+
+    def _record_persistence_error(self, message: str) -> None:
+        # Messages are fixed categories; paths, exception strings and payloads
+        # are intentionally excluded from the observable status.
+        safe = message[:120]
+        self._persistence_errors.append(safe)
+        del self._persistence_errors[:-20]
+
+    def _queue_change(self, change: dict) -> None:
+        kind = change.get('kind')
+        if kind in ('task_upsert', 'approval_upsert'):
+            row = change.get('row') or {}
+            key_field = 'task_id' if kind == 'task_upsert' else 'request_id'
+            key = row.get(key_field)
+            self._pending_changes = [
+                item for item in self._pending_changes
+                if not (
+                    item.get('kind') == kind
+                    and (item.get('row') or {}).get(key_field) == key
+                )
+            ]
+        elif kind == 'approval_remove':
+            key = change.get('request_id')
+            self._pending_changes = [
+                item for item in self._pending_changes
+                if not (
+                    item.get('kind') == 'approval_upsert'
+                    and (item.get('row') or {}).get('request_id') == key
+                )
+            ]
+        elif kind == 'decision_append':
+            key = (change.get('row') or {}).get('event_key')
+            self._pending_changes = [
+                item for item in self._pending_changes
+                if not (
+                    item.get('kind') == kind
+                    and (item.get('row') or {}).get('event_key') == key
+                )
+            ]
+        elif kind == 'brief_update':
+            self._pending_changes = [
+                item for item in self._pending_changes if item.get('kind') != kind
+            ]
+        self._pending_changes.append(change)
+
+    def _save(self, change: dict | None = None) -> None:
+        if self.store_path is None:
+            return
+        temporary = None
+        try:
+            with self._lock:
+                if change is not None:
+                    self._queue_change(change)
+                if not self._pending_changes:
+                    return
+                with path_lock(self.store_path):
+                    if has_reparse_component(self.store_path):
+                        raise TaskBoardError("task board storage path contains a redirected component")
+                    self.store_path.parent.mkdir(parents=True, exist_ok=True)
+                    if has_reparse_component(self.store_path) or has_reparse_component(self.store_path.parent):
+                        raise TaskBoardError("task board storage parent contains a redirected component")
+
+                    latest = self._read_store_locked()
+                    tasks = {row['task_id']: row for row in latest['tasks']}
+                    approvals = {row['request_id']: row for row in latest['approvals']}
+                    decisions = list(latest['decisions'])
+                    resolved = dict(latest['resolved_approvals'])
+                    brief = dict(latest['last_brief'])
+
+                    for item in self._pending_changes:
+                        kind = item.get('kind')
+                        if kind == 'task_upsert':
+                            row = item['row']
+                            key = row['task_id']
+                            previous = tasks.get(key)
+                            if previous is None or row.get('updated_at', '') >= previous.get('updated_at', ''):
+                                tasks[key] = self._copy_task(row)
+                        elif kind == 'approval_upsert':
+                            row = item['row']
+                            key = row['request_id']
+                            if key not in resolved:
+                                approvals[key] = dict(row)
+                        elif kind == 'approval_remove':
+                            key = item['request_id']
+                            approvals.pop(key, None)
+                            resolved[key] = item.get('at', _now_iso())
+                        elif kind == 'decision_append':
+                            row = item['row']
+                            decisions = [
+                                old for old in decisions
+                                if not (
+                                    old.get('event_key') == row.get('event_key')
+                                    and old.get('decision') == row.get('decision')
+                                )
+                            ]
+                            decisions.append(dict(row))
+                        elif kind == 'brief_update':
+                            row = item['row']
+                            if row.get('at', '') >= brief.get('at', ''):
+                                brief = dict(row)
+
+                    if len(tasks) > MAX_TASKS:
+                        ordered = sorted(tasks.values(), key=lambda row: row.get('updated_at', ''))
+                        for row in ordered:
+                            if len(tasks) <= MAX_TASKS:
+                                break
+                            if row.get('state') in TERMINAL_STATES:
+                                tasks.pop(row['task_id'], None)
+                        for row in sorted(tasks.values(), key=lambda row: row.get('updated_at', '')):
+                            if len(tasks) <= MAX_TASKS:
+                                break
+                            tasks.pop(row['task_id'], None)
+                    if len(approvals) > MAX_APPROVALS:
+                        ordered = sorted(approvals.values(), key=lambda row: row.get('requested_at', ''))
+                        for row in ordered[:len(approvals) - MAX_APPROVALS]:
+                            approvals.pop(row['request_id'], None)
+                    decisions = decisions[-MAX_DECISIONS:]
+                    if len(resolved) > MAX_RESOLVED_APPROVAL_TOMBSTONES:
+                        ordered_resolved = sorted(resolved.items(), key=lambda pair: pair[1])
+                        resolved = dict(ordered_resolved[-MAX_RESOLVED_APPROVAL_TOMBSTONES:])
+
+                    payload = {
+                        'tasks': list(tasks.values()),
+                        'approvals': list(approvals.values()),
+                        'decisions': decisions,
+                        'last_brief': brief,
+                        'resolved_approvals': resolved,
+                    }
+                    encoded = json.dumps(
+                        payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+                    ).encode("utf-8")
+                    if len(encoded) > MAX_TASK_BOARD_FILE_BYTES:
+                        raise TaskBoardError("task board snapshot exceeds the 2 MiB limit")
+                    fd, temporary_name = tempfile.mkstemp(
+                        prefix=f".{self.store_path.name}.", suffix=".tmp",
+                        dir=str(self.store_path.parent)
+                    )
+                    temporary = Path(temporary_name)
+                    with os.fdopen(fd, "wb") as stream:
+                        stream.write(encoded)
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    if has_reparse_component(temporary) or has_reparse_component(self.store_path):
+                        raise TaskBoardError("task board destination changed while saving")
+                    os.replace(temporary, self.store_path)
+                    temporary = None
+                    if os.name == "posix":
+                        try:
+                            directory_fd = os.open(
+                                self.store_path.parent,
+                                os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                            )
+                            try:
+                                os.fsync(directory_fd)
+                            finally:
+                                os.close(directory_fd)
+                        except OSError:
+                            pass
+
+                    self._apply_store(payload)
+                    self._pending_changes.clear()
+                    self._persistence_errors.clear()
+        except TaskBoardError as exc:
+            self._record_persistence_error(str(exc))
+            raise
+        except (OSError, TypeError, ValueError, OverflowError, RecursionError):
+            self._record_persistence_error("task board storage or serialization failed")
+            raise TaskBoardError("task board persistence failed") from None
+        finally:
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+    def _load(self) -> None:
+        if self.store_path is None:
+            return
+        try:
+            with path_lock(self.store_path):
+                payload = self._read_store_locked()
+        except TaskBoardError:
+            raise
+        except (OSError, TypeError, ValueError, RecursionError):
+            return
+        with self._lock:
+            self._apply_store(payload)
