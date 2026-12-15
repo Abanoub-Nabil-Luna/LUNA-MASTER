@@ -139,12 +139,17 @@ class PersonalSystemsCenter(QDialog):
         layout.addWidget(output, 1)
         return output
 
-    @staticmethod
-    def _button(label: str, callback: Callable[[], None]) -> QPushButton:
+    def _button(self, label: str, callback: Callable[[], None]) -> QPushButton:
         button = QPushButton(label)
         button.setCursor(Qt.PointingHandCursor)
-        button.clicked.connect(lambda _checked=False: callback())
+        button.clicked.connect(lambda _checked=False: self._dispatch(callback, label))
         return button
+
+    def _dispatch(self, callback: Callable[[], None], title: str) -> None:
+        try:
+            callback()
+        except Exception as exc:
+            QMessageBox.warning(self, title, str(exc))
 
     @staticmethod
     def _form(layout: QVBoxLayout) -> QFormLayout:
@@ -260,13 +265,16 @@ class PersonalSystemsCenter(QDialog):
         if self.life_os is None:
             self.goal_output.setPlainText("خدمة حياة OS غير متاحة.")
             return
-        self.goal_combo.clear()
-        for goal in self.life_os.list_goals():
-            self._combo_add(self.goal_combo, goal["title"], goal["id"])
-        self.routine_combo.clear()
-        for routine in self.life_os.list_routines():
-            self._combo_add(self.routine_combo, routine["title"], routine["id"])
-        self.goal_output.setPlainText(self.life_os.day_brief())
+        try:
+            self.goal_combo.clear()
+            for goal in self.life_os.list_goals():
+                self._combo_add(self.goal_combo, goal["title"], goal["id"])
+            self.routine_combo.clear()
+            for routine in self.life_os.list_routines():
+                self._combo_add(self.routine_combo, routine["title"], routine["id"])
+            self.goal_output.setPlainText(self.life_os.day_brief())
+        except Exception as exc:
+            self.goal_output.setPlainText(f"تعذر قراءة بيانات حياة OS: {exc}")
 
     # Personal coach — generic skills, including exercise and study skills
     def _build_coach_tab(self) -> None:
@@ -334,10 +342,13 @@ class PersonalSystemsCenter(QDialog):
         if self.personal_coach is None:
             self.coach_output.setPlainText("خدمة المدرب الشخصي غير متاحة.")
             return
-        self.skill_combo.clear()
-        for skill in self.personal_coach.list_skills():
-            self._combo_add(self.skill_combo, skill["name"], skill["id"])
-        self.coach_output.setPlainText(self.personal_coach.report_text())
+        try:
+            self.skill_combo.clear()
+            for skill in self.personal_coach.list_skills():
+                self._combo_add(self.skill_combo, skill["name"], skill["id"])
+            self.coach_output.setPlainText(self.personal_coach.report_text())
+        except Exception as exc:
+            self.coach_output.setPlainText(f"تعذر قراءة سجل التدريب: {exc}")
 
     # Decision simulator
     def _build_decisions_tab(self) -> None:
@@ -400,15 +411,19 @@ class PersonalSystemsCenter(QDialog):
         if self.scenario_lab is None:
             self.decision_output.setPlainText("محاكي القرارات غير متاح.")
             return
-        self.decision_combo.clear()
-        for decision in self.scenario_lab.list_decisions():
-            label = f"{decision['title']} ({decision['scenarios']} سيناريو)"
-            self._combo_add(self.decision_combo, label, decision["id"])
-        self.decision_output.setPlainText("الأوزان والدرجات يحددها المستخدم؛ المحاكي لا يتخذ القرار نيابة عنه.")
+        try:
+            self.decision_combo.clear()
+            for decision in self.scenario_lab.list_decisions():
+                label = f"{decision['title']} ({decision['scenarios']} سيناريو)"
+                self._combo_add(self.decision_combo, label, decision["id"])
+            self.decision_output.setPlainText("الأوزان والدرجات يحددها المستخدم؛ المحاكي لا يتخذ القرار نيابة عنه.")
+        except Exception as exc:
+            self.decision_output.setPlainText(f"تعذر قراءة القرارات المحفوظة: {exc}")
 
     # Finance vault — locked by default, consent is session-only
     def _build_finance_tab(self) -> None:
         page, layout = self._tab("الخزنة المالية")
+        self.finance_page = page
         warning = QLabel(
             "الخزنة مقفولة افتراضيًا. فتحها يطلب موافقتك لهذه الجلسة، "
             "ويعتمد على Windows DPAPI للمستخدم الحالي. لا يوجد تخزين نصي احتياطي."
@@ -460,7 +475,7 @@ class PersonalSystemsCenter(QDialog):
             self.finance_note, self.finance_month, self.finance_budget,
         ):
             widget.setEnabled(enabled)
-        for button in self.tabs.widget(self.tabs.indexOf(self.finance_kind.parentWidget())).findChildren(QPushButton):
+        for button in self.finance_page.findChildren(QPushButton):
             if button not in (self.finance_unlock_button, self.finance_lock_button):
                 button.setEnabled(enabled)
         self.finance_unlock_button.setEnabled(not enabled)
@@ -601,16 +616,19 @@ class PersonalSystemsCenter(QDialog):
         if self.idea_lab is None:
             self.ideas_output.setPlainText("مختبر الأفكار غير متاح.")
             return
-        self.idea_combo.clear()
-        ideas = self.idea_lab.list_ideas(status="raw")
-        for item in ideas:
-            label = f"#{item['id']} — {item['topic']}: {item['text'][:70]}"
-            self._combo_add(self.idea_combo, label, str(item["id"]))
-        stats = self.idea_lab.stats()
-        self.ideas_output.setPlainText(
-            f"إجمالي الأفكار: {stats['total']} | المختارة: {stats['selected']} | "
-            f"المولدة عبر نموذج: {stats['ideas_from_model']}"
-        )
+        try:
+            self.idea_combo.clear()
+            ideas = self.idea_lab.list_ideas(status="raw")
+            for item in ideas:
+                label = f"#{item['id']} — {item['topic']}: {item['text'][:70]}"
+                self._combo_add(self.idea_combo, label, str(item["id"]))
+            stats = self.idea_lab.stats()
+            self.ideas_output.setPlainText(
+                f"إجمالي الأفكار: {stats['total']} | المختارة: {stats['selected']} | "
+                f"المولدة عبر نموذج: {stats['ideas_from_model']}"
+            )
+        except Exception as exc:
+            self.ideas_output.setPlainText(f"تعذر قراءة سجل الأفكار: {exc}")
 
     # Time intelligence — local focus sessions and plans from active Life OS goals
     def _build_time_tab(self) -> None:
@@ -645,7 +663,10 @@ class PersonalSystemsCenter(QDialog):
         if self.time_ledger is None:
             self.time_output.setPlainText("سجل جلسات التركيز غير متاح.")
             return
-        self.time_output.setPlainText(self.time_ledger.report_text())
+        try:
+            self.time_output.setPlainText(self.time_ledger.report_text())
+        except Exception as exc:
+            self.time_output.setPlainText(f"تعذر قراءة سجل الوقت: {exc}")
 
     def _plan_day(self) -> None:
         if self.day_plan is None or self.life_os is None:
