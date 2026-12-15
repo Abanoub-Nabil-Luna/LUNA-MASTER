@@ -214,20 +214,24 @@ def _reports_lines(reports: dict) -> list[str]:
 def _tutor_page(tutor: dict, route) -> QWidget:
     """صفحة المعلّم الذكي: مسألة → جلسة تفاعلية خطوة بخطوة داخل محادثة LOKY."""
     holder = QWidget()
+    holder.setObjectName("studyTutorPage")
     page_layout = QVBoxLayout(holder)
     status = QTextEdit()
+    status.setObjectName("studySectionOutput")
     status.setReadOnly(True)
     status.setPlainText(_section_text("#المعلّم الذكي", _tutor_lines(tutor)))
     page_layout.addWidget(status)
 
     question_label = QLabel("مسألة جديدة (المعلّم يشرح خطوة واحدة في كل مرة):")
     question_input = QLineEdit()
+    question_input.setObjectName("studyQuestionInput")
     question_input.setPlaceholderText("مثل: جسم كتلته 3 كجم يتسارع 4 م/ث². ما القوة؟")
     page_layout.addWidget(question_label)
     page_layout.addWidget(question_input)
 
     answer_label = QLabel("إجابتك في الخطوة الحالية:")
     answer_input = QLineEdit()
+    answer_input.setObjectName("studyAnswerInput")
     answer_input.setPlaceholderText("اكتب ناتجك أو إجابتك هنا")
     page_layout.addWidget(answer_label)
     page_layout.addWidget(answer_input)
@@ -276,6 +280,7 @@ def show_study_center():
 
     snapshot = StudyCenter(STUDY_SUITE).snapshot()
     dialog = QDialog(window)
+    dialog.setObjectName("studyCenterDialog")
     dialog.setWindowTitle("مركز الدراسة — VEIO")
     dialog.setMinimumSize(620, 480)
     layout = QVBoxLayout(dialog)
@@ -288,6 +293,7 @@ def show_study_center():
         send_message()
 
     tabs = QTabWidget(dialog)
+    tabs.setObjectName("studyCenterTabs")
     sections = [
         ("اليوم", _today_lines(snapshot["today"], snapshot.get("proactive")),
          [("توصيات دراستي", "توصيات دراستي"), ("راجع البطاقات المستحقة", "راجع بطاقاتي"),
@@ -311,13 +317,16 @@ def show_study_center():
     ]
     for title, lines, actions in sections:
         page = _section_text(f"#{title}", lines)
+        holder.setObjectName("studySectionPage")
         view = QTextEdit()
+        view.setObjectName("studySectionOutput")
         view.setReadOnly(True)
         view.setPlainText(page)
         row = QHBoxLayout()
         row.addStretch(1)
         for label, command in actions:
             button = QPushButton(label)
+            button.setObjectName("studyActionButton")
             button.clicked.connect(lambda checked=False, value=command: route(value))
             row.addWidget(button)
         page_layout = QVBoxLayout()
@@ -338,6 +347,7 @@ def show_study_center():
     if next_action and next_action.get("command"):
         footer = QHBoxLayout()
         reason = QLabel(f"الخطوة التالية: {next_action.get('reason', '')}")
+        reason.setObjectName("studyNextReason")
         reason.setWordWrap(True)
         go = QPushButton(next_action["command"])
         go.setObjectName("studyCenterNext")
@@ -346,6 +356,7 @@ def show_study_center():
         footer.addWidget(go)
         layout.addLayout(footer)
     close_btn = QPushButton("إغلاق")
+    close_btn.setObjectName("studyCloseButton")
     close_btn.clicked.connect(dialog.reject)
     layout.addWidget(close_btn, 0, Qt.AlignRight)
     dialog.exec()
