@@ -285,23 +285,104 @@ class AIWorker(QThread):
 
 
 class VisionAttachmentWorker(QThread):
-    """Analyze attached image files through the configured vision model off the UI thread."""
+    """Analyze attached visuals using the selected provider's declared capabilities."""
+
     result_ready = Signal(str)
+    VIDEO_EXTENSIONS = {".mp4", ".mkv", ".mov", ".avi", ".webm"}
+    DIRECT_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+    MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
     def __init__(self, image_paths, question, api_key, system_prompt=None):
         super().__init__()
         self.image_paths = list(image_paths)
-        self.question = question
+        self.question = str(question or "")
         self.api_key = api_key
-        self.system_prompt = system_prompt  # شخصية الصاحب + سياق المحادثة
+        self.system_prompt = system_prompt  # شخصية LUNA + سياق المحادثة
+
+    @classmethod
+    def _read_image_payload(cls, path):
+        """Return a bounded Gemini-compatible inline image payload."""
+        import base64
+        import io
+        import mimetypes
+
+        source = Path(path)
+        if not source.is_file():
+            raise FileNotFoundError("ملف الصورة غير موجود.")
+        size = source.stat().st_size
+        if size <= 0:
+            raise ValueError("ملف الصورة فارغ.")
+
+        suffix = source.suffix.lower()
+        if suffix in cls.DIRECT_IMAGE_EXTENSIONS and size <= cls.MAX_IMAGE_BYTES:
+            payload = source.read_bytes()
+            mime = mimetypes.guess_type(source.name)[0] or "image/jpeg"
+        else:
+            try:
+                from PIL import Image, ImageOps
+            except ImportError as exc:
+                raise RuntimeError("تحويل الصورة يحتاج Pillow.") from exc
+            with Image.open(source) as opened:
+                if opened.width <= 0 or opened.height <= 0 or opened.width * opened.height > 40_000_000:
+                    raise ValueError("أبعاد الصورة تتجاوز حد المعالجة الآمن.")
+                image = ImageOps.exif_transpose(opened).convert("RGB")
+                resampling = getattr(getattr(Image, "Resampling", Image), "LANCZOS", 1)
+                image.thumbnail((2048, 2048), resampling)
+                output = io.BytesIO()
+                image.save(output, format="JPEG", quality=84, optimize=True)
+                payload = output.getvalue()
+                mime = "image/jpeg"
+
+        if len(payload) > cls.MAX_IMAGE_BYTES:
+            raise ValueError("حجم الصورة بعد التجهيز يتجاوز 20 ميجابايت.")
+        return {"data": base64.b64encode(payload).decode("ascii"), "mime": mime}
+
+    def _analyze_image(self, path):
+        """Use ModelRouter so provider selection, fallback, privacy and redaction stay centralized."""
+        image = self._read_image_payload(path)
+        messages = []
+        if self.system_prompt:
+            messages.append({"role": "system", "content": str(self.system_prompt)[:6000]})
+        messages.append({
+            "role": "user",
+            "content": self.question[:2000],
+            "images": [image],
+        })
+        completion = _luna_model_complete_with_info(
+            messages,
+            temperature=0.4,
+            max_tokens=1200,
+            purpose="chat",
+        )
+        answer = str(completion.get("text") or "").strip()
+        if not answer:
+            raise RuntimeError("مزود الرؤية لم يُرجع إجابة نصية.")
+        if completion.get("fallback_used"):
+            primary = str(completion.get("primary_provider") or "المزود الأساسي")
+            actual = str(completion.get("provider") or "مزود احتياطي")
+            answer = f"↪️ تعذّر تحليل الصورة عبر {primary}؛ استخدمت {actual}.\n\n{answer}"
+        return answer
 
     def run(self):
         results = []
         for path in self.image_paths:
             if self.isInterruptionRequested():
                 return
-            answer = PARTIAL_FEATURES.analyze_media(path, self.question, self.api_key, system=self.system_prompt)
-            results.append(f"**{Path(path).name}**\n{answer}")
+            source = Path(path)
+            if source.suffix.lower() in self.VIDEO_EXTENSIONS:
+                if not self.api_key:
+                    answer = "تحليل الفيديو يحتاج GROQ_API_KEY لاستخراج الإطارات وتحليلها."
+                else:
+                    answer = PARTIAL_FEATURES.analyze_media(
+                        path, self.question, self.api_key, system=self.system_prompt
+                    )
+            else:
+                try:
+                    answer = self._analyze_image(path)
+                except Exception as error:
+                    # ModelRouter errors are already credential-redacted; never print key values here.
+                    answer = f"تعذر تحليل الصورة عبر مزود الرؤية المُهيأ: {type(error).__name__}: {str(error)[:240]}"
+            results.append(f"**{source.name}**\n{answer}")
         self.result_ready.emit('\n\n'.join(results) if results else 'لم أجد صورة صالحة للتحليل.')
 
 

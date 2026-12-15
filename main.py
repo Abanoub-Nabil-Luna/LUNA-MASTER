@@ -5681,9 +5681,6 @@ def send_message():
         if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
             answer = 'وضع الخصوصية الخاص يمنع رفع الصور إلى الخدمة السحابية. غيّر الوضع إلى «الخصوصية عادي» إذا كنت تريد تحليلها.'
             add_chat_message('LOKY', answer, '#ffcc66'); finish_attached_files(); return
-        if not API_KEY:
-            answer = 'تحليل الصور يحتاج مفتاح GROQ_API_KEY في ملف .env. لم أرسل الصور.'
-            add_chat_message('LOKY', answer, '#ff7777'); finish_attached_files(); return
         question = message or 'دي حاجة بعتهالك صاحبك من غير ما يقول حاجة. قوله إيه اللي فيها، واقرأ أي كلام ظاهر، وركّز على اللي غالبًا يهمه.'
         _sid = active_session().get('id', '')
         for item in image_items:  # سجّل الصورة فورًا (الملخص بيتحدّث لما التحليل يخلص)

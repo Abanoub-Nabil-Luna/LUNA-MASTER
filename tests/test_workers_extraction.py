@@ -137,6 +137,58 @@ def test_workers_instantiate_after_bind():
     assert hasattr(single, 'result_ready')
 
 
+def test_vision_attachment_worker_routes_still_images_through_model_router(monkeypatch, tmp_path):
+    import base64
+
+    image = tmp_path / "sample.jpg"
+    image.write_bytes(b"fake-jpeg-image")
+    captured = {}
+
+    def fake_complete(messages, **kwargs):
+        captured["messages"] = messages
+        captured["kwargs"] = kwargs
+        return {
+            "text": "تظهر صورة تجريبية.",
+            "provider": "gemini",
+            "primary_provider": "gemini",
+            "fallback_used": False,
+        }
+
+    monkeypatch.setattr(background, "_luna_model_complete_with_info", fake_complete, raising=False)
+    worker = background.VisionAttachmentWorker([str(image)], "صف الصورة", api_key=None)
+    answer = worker._analyze_image(str(image))
+
+    assert answer == "تظهر صورة تجريبية."
+    assert captured["messages"][-1]["content"] == "صف الصورة"
+    assert base64.b64decode(captured["messages"][-1]["images"][0]["data"]) == b"fake-jpeg-image"
+    assert captured["messages"][-1]["images"][0]["mime"] == "image/jpeg"
+    assert captured["kwargs"]["purpose"] == "chat"
+
+
+def test_vision_attachment_worker_uses_system_prompt_and_reports_provider_fallback(monkeypatch, tmp_path):
+    image = tmp_path / "sample.webp"
+    image.write_bytes(b"fake-webp-image")
+    captured = {}
+
+    def fake_complete(messages, **kwargs):
+        captured["messages"] = messages
+        return {
+            "text": "تحليل عبر مزود احتياطي.",
+            "provider": "gemini",
+            "primary_provider": "deepseek",
+            "fallback_used": True,
+        }
+
+    monkeypatch.setattr(background, "_luna_model_complete_with_info", fake_complete, raising=False)
+    worker = background.VisionAttachmentWorker(
+        [str(image)], "ما التفاصيل؟", api_key=None, system_prompt="سياق LUNA"
+    )
+    answer = worker._analyze_image(str(image))
+
+    assert captured["messages"][0] == {"role": "system", "content": "سياق LUNA"}
+    assert answer.startswith("↪️ تعذّر تحليل الصورة عبر deepseek؛ استخدمت gemini.")
+
+
 def test_main_no_longer_defines_workers_and_no_circular_import():
     main_src = (BASE / 'main.py').read_text(encoding='utf-8')
     for name in WORKER_CLASSES:
