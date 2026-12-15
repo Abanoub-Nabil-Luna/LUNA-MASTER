@@ -103,3 +103,30 @@ def test_app_control_session_approval_from_ui_gate_satisfies_gate():
     gate.permissions.approvals.grant(
         'app_control', 'user decision via UI gate', scope='session')
     gate.require('app_control', 'UIA send_keys: Notepad', origin='agent')
+
+
+
+def test_grant_result_cannot_mutate_internal_authorization_record():
+    from modules.foundation.permissions import ApprovalManager
+
+    manager = ApprovalManager()
+    exposed = manager.grant("fs_write", "write report", scope="session")
+    exposed.revoked = True
+    exposed.permission = "none"
+    exposed.description = "changed by caller"
+
+    assert manager.has_valid_approval("fs_write")
+    assert not manager.has_valid_approval("none")
+    assert manager.audit_log()[-1][2:] == ("fs_write", "write report")
+
+
+def test_approval_audit_redacts_secrets_in_descriptions_and_reasons():
+    from modules.foundation.permissions import ApprovalManager
+
+    manager = ApprovalManager()
+    manager.grant("fs_write", "api_key=sk-1234567890abcdef")
+    manager.revoke_all("token=ghp_1234567890abcdef")
+    audit = manager.audit_log()
+    assert "sk-1234567890abcdef" not in repr(audit)
+    assert "ghp_1234567890abcdef" not in repr(audit)
+    assert "[REDACTED]" in repr(audit)
