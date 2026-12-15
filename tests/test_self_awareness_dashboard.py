@@ -101,6 +101,42 @@ def test_uptime_tolerates_mixed_timezone_awareness(root):
     assert _dashboard(root, started_at=started).uptime_text(NOW.replace(tzinfo=None)) == "وقت التشغيل: 30 دقيقة و0 ثانية."
 
 
+# ---------------- موارد الجهاز: قراءة فقط ----------------
+
+def test_resource_text_reports_live_metrics(root):
+    dashboard = _dashboard(
+        root,
+        resource_provider=lambda: {
+            "cpu_percent": 27.5,
+            "memory_percent": 63.2,
+            "process_rss_bytes": 5 * 1024 * 1024,
+        },
+    )
+    report = dashboard.report(now=NOW)
+    assert "المعالج 27.5%" in report
+    assert "الذاكرة 63.2%" in report
+    assert "استهلاك VEIO 5.0 MiB" in report
+
+
+def test_resource_text_without_provider_is_explicit(root):
+    assert _dashboard(root).resource_text() == "قياس موارد الجهاز: غير موصول."
+
+
+def test_resource_text_handles_unavailable_or_invalid_metrics(root):
+    unavailable = _dashboard(root, resource_provider=lambda: (_ for _ in ()).throw(OSError("device unavailable")))
+    assert "تعذر قياس موارد الجهاز: OSError" == unavailable.resource_text()
+
+    invalid = _dashboard(
+        root,
+        resource_provider=lambda: {
+            "cpu_percent": float("nan"),
+            "memory_percent": 10.0,
+            "process_rss_bytes": 1,
+        },
+    )
+    assert "تعذر قياس موارد الجهاز: ValueError" == invalid.resource_text()
+
+
 # ---------------- آخر الأخطاء ----------------
 
 def test_report_without_error_log_binding(root):
