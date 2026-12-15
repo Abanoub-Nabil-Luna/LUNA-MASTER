@@ -79,6 +79,55 @@ def test_smart_archive_persists_across_service_restarts(tmp_path):
     finally:
         reopened_service.close()
 
+def test_archive_search_tag_update_and_record_removal_keep_source_file(tmp_path):
+    service = make_service(tmp_path)
+    source = tmp_path / 'documents' / 'budget-report.txt'
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text('local archive report', encoding='utf-8')
+    service.archive_file(source, tags=['work', 'draft'])
+
+    found = service.list_archived(query='budget-report', tag='work')
+    assert len(found) == 1
+    assert found[0]['name'] == 'budget-report.txt'
+
+    assert service.update_archive_tags(source, ['finance', 'final']) is True
+    assert service.list_archived(tag='work') == []
+    assert service.list_archived(tag='finance')[0]['name'] == 'budget-report.txt'
+
+    assert service.remove_archive_record(source) is True
+    assert service.list_archived() == []
+    assert source.read_text(encoding='utf-8') == 'local archive report'
+    service.close()
+
+
+def test_archive_retention_preview_and_purge_never_delete_source_file(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    service = make_service(tmp_path)
+    source = tmp_path / 'documents' / 'old-report.txt'
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text('original bytes must remain', encoding='utf-8')
+
+    assert service.set_archive_retention(1) == 0
+    service.archive_file(source, tags=['expired'])
+    future = datetime.now(timezone.utc) + timedelta(days=2)
+
+    preview = service.preview_expired_archive(now=future)
+    assert preview['status'] == 'preview'
+    assert preview['count'] == 1
+    assert preview['source_files_deleted'] == 0
+    dry_run = service.purge_expired_archive(now=future)
+    assert dry_run['status'] == 'preview'
+    assert service.list_archived(tag='expired')
+
+    purged = service.purge_expired_archive(dry_run=False, now=future)
+    assert purged['status'] == 'purged'
+    assert purged['count'] == 1
+    assert purged['source_files_deleted'] == 0
+    assert service.list_archived() == []
+    assert source.read_text(encoding='utf-8') == 'original bytes must remain'
+    service.close()
+
 def test_source_rights_register_check_and_audit(tmp_path):
     service = make_service(tmp_path)
     service.register_source('wiki', 'ويكي المرجع', url='https://example.test',
