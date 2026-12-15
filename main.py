@@ -595,6 +595,11 @@ except Exception as _time_ledger_init_error:
     TIME_LEDGER = None
     LOK.audit('time_ledger_init_failed', {'error': type(_time_ledger_init_error).__name__})
 
+# تخطيط اليوم واقتراحاته دالتان وحدة لا خدمة مُنشأة — تُعرَض باسمي الخدمة
+# لربط أدوات الوكيل المركزي كما بقية الخدمات الشخصية.
+TIME_DAY_PLAN=_time_day_plan
+TIME_SUGGEST=_time_suggest
+
 # Publish live registrations only for services that initialized successfully.
 # The finance vault remains absent from the live count while it is deliberately locked.
 for _system_id, _service in (
@@ -1940,11 +1945,7 @@ try:
             )
         )
         _projects_panel.create_project_button.clicked.connect(_create_project_from_sidebar)
-        refresh_projects_panel(
-            _projects_panel,
-            _projects_controller,
-            selected_project_id=str(active_session().get("project_id", "") or ""),
-        )
+        _refresh_projects_sidebar()
 except Exception as _projects_ui_error:
     _projects_controller = None
     _projects_panel = None
@@ -6430,7 +6431,7 @@ def send_message():
             # belongs only to the message currently being dispatched.
             _chip_memory_on = bool(_memory_requested)
             _memory_auto_consent = bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False))
-            if _memory_auto_consent:
+            if PARTIAL_FEATURES.state.get('memory_auto_consent', False):
                 if _chip_memory_on:
                     # Both the legacy HUB context and Memory+ must obey the same one-message toggle.
                     memory_context = HUB.context_for(message, limit=3)
@@ -6655,6 +6656,7 @@ nav_more_menu.setLayoutDirection(Qt.RightToLeft)
 nav_more_menu.setStyleSheet(UI.MENU_QSS)
 nav_more_menu.addAction('الرئيسية', lambda: pages.setCurrentWidget(dashboard_page))
 nav_more_menu.addAction('مركز التطوير الذاتي', lambda: brain_button.click())
+nav_more_menu.addAction('الأنظمة الشخصية', _open_personal_systems_workspace)
 nav_more_button.setMenu(nav_more_menu)
 
 
@@ -8104,7 +8106,7 @@ _bind_agent_tools_services(AGENT_JOBS=AGENT_JOBS,
                            LIFE_OS=LIFE_OS, PERSONAL_COACH=PERSONAL_COACH,
                            SCENARIO_LAB=SCENARIO_LAB, FINANCE_VAULT=FINANCE_VAULT,
                            IDEA_LAB=IDEA_LAB, TIME_LEDGER=TIME_LEDGER,
-                           TIME_DAY_PLAN=_time_day_plan, TIME_SUGGEST=_time_suggest)
+                           TIME_DAY_PLAN=TIME_DAY_PLAN, TIME_SUGGEST=TIME_SUGGEST)
 _bind_cmd_services(BASE_DIR=BASE_DIR, DAILY_MEMORY=DAILY_MEMORY,
                    DailyMemoryError=DailyMemoryError, LOK=LOK,
                    MEDIA_STUDY=MEDIA_STUDY, MODEL_ROUTER=MODEL_ROUTER,

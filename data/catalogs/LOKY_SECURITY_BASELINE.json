@@ -10,13 +10,13 @@
   {
    "file": "tests/test_batch4_systems.py",
    "pattern": "openai_like_key",
-   "line": 93,
+   "line": 94,
    "context": "rection('المفتاح هو"
   },
   {
    "file": "tests/test_batch4_systems.py",
    "pattern": "openai_like_key",
-   "line": 93,
+   "line": 94,
    "context": "t', 'المفتاح الجديد"
   },
   {
@@ -58,8 +58,14 @@
   {
    "file": "tests/test_foundation_secrets.py",
    "pattern": "private_key_block",
-   "line": 43,
+   "line": 44,
    "context": "assert scrub_text('"
+  },
+  {
+   "file": "tests/test_foundation_secrets.py",
+   "pattern": "private_key_block",
+   "line": 96,
+   "context": "ct(\n        'before"
   },
   {
    "file": "tests/test_integration_bootstrap.py",
@@ -192,6 +198,12 @@
    "pattern": "assigned_secret",
    "line": 20,
    "context": "ecret_values():"
+  },
+  {
+   "file": "tests/test_permission_alignment_batch2.py",
+   "pattern": "assigned_secret",
+   "line": 159,
+   "context": "ExecutionGate"
   },
   {
    "file": "tests/test_safety_and_pdf_layout.py",

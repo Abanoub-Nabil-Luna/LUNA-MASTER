@@ -10,7 +10,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 import sys
-sys.path.insert(0, str(ROOT / "modules" / "core" / "integrations"))
+sys.path.insert(0, str(ROOT / "modules" / "core"))
 
 from app_credentials import AppCredentialError, AppCredentialStore  # noqa: E402
 

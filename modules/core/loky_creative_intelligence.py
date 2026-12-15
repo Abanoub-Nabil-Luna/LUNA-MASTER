@@ -1,0 +1,12 @@
+# -*- coding: utf-8 -*-
+"""طبقة توافق (مجال features): التنفيذ الحقيقي في features/loky_creative_intelligence.py.
+
+توجيه وحدة بلا نسخ: الاسم المسطّح `loky_creative_intelligence` يُسجَّل في sys.modules ليكون
+هو كائن وحدة التنفيذ نفسه — فتبقى الهوية والحالة و`__doc__`
+و`monkeypatch.setattr` تعمل كما لو كان الملف في مكانه الأصلي، بلا أي ازدواج.
+"""
+import importlib
+import sys
+
+_impl = importlib.import_module('features.loky_creative_intelligence')
+sys.modules[__name__] = _impl

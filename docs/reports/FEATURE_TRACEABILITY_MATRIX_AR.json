@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-15T12:56:11.530954+00:00",
+  "generated_at_utc": "2026-12-15T22:19:15.417215+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -7857,9 +7857,11 @@
           "tests/test_foundation_security_infra.py",
           "tests/test_hardening_2026_11_04.py",
           "tests/test_luna_retention.py",
-          "tests/test_mvp_device_validation.py"
+          "tests/test_mvp_device_validation.py",
+          "tests/test_permission_alignment_batch2.py"
         ],
         "test_matched_needle": [
+          "audit_log",
           "audit_log",
           "audit_log",
           "audit_log",
@@ -7925,6 +7927,7 @@
           "tests/test_continuous_voice_source.py",
           "tests/test_integration_bootstrap.py",
           "tests/test_luna_avatar_interaction_tools.py",
+          "tests/test_permission_alignment_batch2.py",
           "tests/test_phase5_automations.py",
           "tests/test_phase5_control.py",
           "tests/test_post_merge_repair.py",
@@ -7936,6 +7939,7 @@
           "tests/test_windows_focus_settings.py"
         ],
         "test_matched_needle": [
+          "emergency_stop",
           "emergency_stop",
           "emergency_stop",
           "emergency_stop",

@@ -34,7 +34,9 @@ TASK_STATES = (CREATED, PLANNING, READY, RUNNING, WAITING_FOR_APPROVAL,
 
 # الانتقالات القانونية — أي شيء آخر يُرفض (خطأ برمجي وليس صمتًا).
 TASK_TRANSITIONS: dict = {
-    CREATED: {PLANNING, READY, CANCELLED},
+    # مهمة لم تبدأ بعد: لا إلغاء منها — الإلغاء يتطلب دخول دورة الحياة أولًا
+    # (عقد التحصين: بلا تعديل بيانات الإلغاء لمهمة لم تُشغَّل).
+    CREATED: {PLANNING, READY},
     PLANNING: {READY, FAILED, CANCELLED},
     READY: {RUNNING, CANCELLED},
     RUNNING: {WAITING_FOR_APPROVAL, VERIFYING, FAILED, CANCELLED},

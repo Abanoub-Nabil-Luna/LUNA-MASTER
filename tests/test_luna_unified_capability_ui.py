@@ -29,13 +29,14 @@ def test_improve_features_integrations_plugins_control_room_and_luna_are_grouped
     for embedded in (
         "settings_manage_features_page = open_features_center(embedded=True)",
         "settings_manage_integrations_page = open_integrations_center(embedded=True)",
-        "settings_manage_plugins_page = open_extensions_dialog(",
-        "settings_manage_tabs.addTab(settings_manage_features_page, 'المهارات والميزات')",
+        "settings_manage_tabs.addTab(settings_manage_features_page, 'الميزات')",
         "settings_manage_tabs.addTab(settings_manage_integrations_page, 'التكاملات وMCP')",
-        "settings_manage_tabs.addTab(settings_manage_plugins_page, 'الإضافات والمتجر')",
         "settings_manage_tabs.addTab(settings_manage_runtime_page, 'غرفة التحكم وLUNA')",
     ):
         assert embedded in MAIN
+    apps = (ROOT / "modules" / "ui" / "veio_apps_center.py").read_text(encoding="utf-8")
+    assert "settings_manage_plugins_page = open_extensions_dialog(" not in MAIN
+    assert "skills_store = open_extensions_dialog(" in apps
     assert "def open_integrations_center(embedded=False):" in MAIN
     assert "def open_features_center(embedded=False):" in MAIN
     assert "def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugin_execution=None, embedded=False):" in (ROOT / "modules" / "ui" / "veio_extensions_center.py").read_text(encoding="utf-8")

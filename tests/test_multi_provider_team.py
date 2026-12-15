@@ -8,9 +8,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "modules" / "core"))
-sys.path.insert(0, str(ROOT / "modules" / "core" / "agents"))
 
-from luna_multi_provider_team import (  # noqa: E402
+from agents.luna_multi_provider_team import (  # noqa: E402
     DEFAULT_ROLES,
     MultiProviderTeam,
     MultiProviderTeamError,

@@ -36,7 +36,7 @@ Do not assume a goal of weight loss. Accept unknown or skipped details and label
 ## Progression
 
 - Prefer repeatable progress over frequent testing of maximum lifts.
-- Use a clear progression rule, such as adding repetitions within a chosen range before making a small load increase.
+- Use a clear progression rule, such as adding repetitions within a chosen range before making a small load increase. A simple default is double-progression: advance reps through the range first, then load.
 - Increase load only when the prescribed work is completed with stable technique and the intended effort.
 - Use RIR (repetitions in reserve) or RPE as subjective guides; explain that they are estimates, especially for new lifters.
 - Do not require every set to reach failure. Do not prescribe maximal attempts as routine training.

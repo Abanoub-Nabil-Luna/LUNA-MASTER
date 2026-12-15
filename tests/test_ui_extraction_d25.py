@@ -116,6 +116,19 @@ def _install_dynamic_qt_stub():
             return _slot
         if attr == 'Qt':
             return types.SimpleNamespace()
+        if attr == 'QThread':
+            # خيط وهمي كافٍ لعمال الخلفية: بلا هذه التواقيع تنكسر اختبارات
+            # لاحقة تعيد استخدام الوحدات المستوردة تحت هذا البديل.
+            class _QThread:
+                def __init__(self, *a, **k):
+                    self._interrupted = False
+
+                def isInterruptionRequested(self):
+                    return self._interrupted
+
+                def requestInterruption(self):
+                    self._interrupted = True
+            return _QThread
         return type(attr, (), {'__init__': lambda self, *a, **k: None})
 
     pyside = types.ModuleType('PySide6')

@@ -19,10 +19,24 @@ def test_lock_is_exclusive_and_reports_holder():
     lock = ControlLock(default_timeout=0.05)
     held = lock.acquire('visual_agent')
     assert held['owner'] == 'visual_agent'
-    with pytest.raises(ControlLockBusy) as exc_info:
-        lock.acquire('uia_agent')
-    assert exc_info.value.holder.get('owner') == 'visual_agent'
-    assert 'visual_agent' in str(exc_info.value)
+    # نفس الـthread يعيد الدخول (عقد nested sessions)؛ الحصرية عبر الـthreads.
+    errors = []
+
+    def competing():
+        try:
+            lock.acquire('uia_agent')
+        except ControlLockBusy as exc:
+            assert exc.holder.get('owner') == 'visual_agent'
+            assert 'visual_agent' in str(exc)
+            errors.append('busy')
+        else:
+            errors.append('acquired')
+
+    thread = threading.Thread(target=competing)
+    thread.start()
+    thread.join(timeout=2)
+    assert not thread.is_alive()
+    assert errors == ['busy']
     assert lock.release('visual_agent') is True
     assert lock.stats()['locked'] is False
 
@@ -45,8 +59,16 @@ def test_hold_context_releases_even_on_exception():
 
 def test_stale_takeover_prevents_stuck_ui():
     lock = ControlLock(default_timeout=0.2, max_hold_seconds=1.0)
-    lock.acquire('broken_agent')
-    time.sleep(1.1)
+
+    def hold_forever():
+        lock.acquire('broken_agent', timeout=0.5)
+        # يحاكي وكيلًا تعطل دون تحرير القفل — يبقى حاملًا حتى الاستيلاء اليتيم.
+        import threading as _t
+        _t.Event().wait()
+
+    thread = threading.Thread(target=hold_forever, daemon=True)
+    thread.start()
+    time.sleep(0.2)
     held = lock.acquire('visual_agent', timeout=1.0)
     assert held['owner'] == 'visual_agent'
     notes = [row.get('note', '') for row in lock.stats()['history']]
@@ -143,7 +165,16 @@ def test_facade_busy_reports_holder_and_does_not_retry_forever():
     facade = ComputerControlFacade(lock=lock)
     facade.register('uia', lambda action, kwargs: 'done')
     lock.acquire('visual_agent')
-    outcome = facade.execute('invoke', owner='uia_agent', acquire_timeout=0.1)
+    outcomes = []
+
+    def execute_remote():
+        outcomes.append(facade.execute('invoke', owner='uia_agent', acquire_timeout=0.1))
+
+    thread = threading.Thread(target=execute_remote)
+    thread.start()
+    thread.join(timeout=2)
+    assert not thread.is_alive()
+    outcome = outcomes[0]
     assert outcome['status'] == 'busy'
     assert outcome['holder']['owner'] == 'visual_agent'
     lock.release('visual_agent')

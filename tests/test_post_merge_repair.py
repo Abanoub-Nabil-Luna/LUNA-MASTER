@@ -19,6 +19,7 @@ What these tests prove:
 No real system operations are performed - all PcRemote APIs are fakes.
 """
 import json
+import time
 import sys
 from pathlib import Path
 
@@ -496,25 +497,24 @@ class TestComputerAgentCentralGating:
         """Agent-specific expiry case (previously covered only in shared
         permission-manager tests): an expired central approval never
         authorizes an agent-originated launch."""
-        from datetime import datetime, timedelta, timezone
         from modules.foundation.permissions import PermissionManager
         gate = ExecutionGate(PermissionManager())
         luna_gate.configure(gate)
-        approval = gate.permissions.approvals.grant(
-            "app_control", "agent app launch", scope="session", ttl_minutes=5)
-        approval.expires_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        # grant() يرجع نسخة معزولة (تحصين ضد التلاعب) — الانتهاء الحقيقي عبر TTL.
+        gate.permissions.approvals.grant(
+            "app_control", "agent app launch", scope="session", ttl_seconds=0.05)
+        time.sleep(0.1)
         agent, launches, _ = self._agent(monkeypatch)
         out = agent._execute({"action": "open_app", "name": "notepad"})
         assert "DENIED by central permissions" in out and launches == []
 
     def test_open_url_denied_when_approval_expired(self, monkeypatch):
-        from datetime import datetime, timedelta, timezone
         from modules.foundation.permissions import PermissionManager
         gate = ExecutionGate(PermissionManager())
         luna_gate.configure(gate)
-        approval = gate.permissions.approvals.grant(
-            "browser", "agent browser nav", scope="session", ttl_minutes=5)
-        approval.expires_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        gate.permissions.approvals.grant(
+            "browser", "agent browser nav", scope="session", ttl_seconds=0.05)
+        time.sleep(0.1)
         agent, _, urls = self._agent(monkeypatch)
         out = agent._execute({"action": "open_url", "url": "https://example.com"})
         assert "DENIED by central permissions" in out and urls == []
@@ -657,26 +657,24 @@ class TestSessionReplayerCentralGating:
     # --- expired approval -----------------------------------------------------
 
     def test_open_app_denied_when_approval_expired(self, monkeypatch):
-        from datetime import datetime, timedelta, timezone
         from modules.foundation.permissions import PermissionManager
         gate = ExecutionGate(PermissionManager())
         luna_gate.configure(gate)
-        approval = gate.permissions.approvals.grant(
-            "app_control", "replay app launch", scope="session", ttl_minutes=5)
-        approval.expires_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        gate.permissions.approvals.grant(
+            "app_control", "replay app launch", scope="session", ttl_seconds=0.05)
+        time.sleep(0.1)
         replayer, launches, _ = self._replayer(
             monkeypatch, [{"action": "open_app", "name": "notepad"}])
         out = replayer.run()
         assert "⛔" in out and "DENIED" not in out.splitlines()[0] and launches == []
 
     def test_open_url_denied_when_approval_expired(self, monkeypatch):
-        from datetime import datetime, timedelta, timezone
         from modules.foundation.permissions import PermissionManager
         gate = ExecutionGate(PermissionManager())
         luna_gate.configure(gate)
-        approval = gate.permissions.approvals.grant(
-            "browser", "replay browser nav", scope="session", ttl_minutes=5)
-        approval.expires_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        gate.permissions.approvals.grant(
+            "browser", "replay browser nav", scope="session", ttl_seconds=0.05)
+        time.sleep(0.1)
         replayer, _, urls = self._replayer(
             monkeypatch, [{"action": "open_url", "url": "https://example.com"}])
         out = replayer.run()

@@ -4,6 +4,7 @@
 Windows uses the current user's DPAPI. No plaintext fallback is allowed. The
 store only persists environment-variable names and secret values in one
 authenticated DPAPI blob; callers receive names/status, never secret listings.
+لا يتم حفظ أي سر كنص صريح في أي ملف أو سجل: القيم تُشفَّر عبر DPAPI فقط.
 """
 from __future__ import annotations
 
@@ -94,7 +95,7 @@ class AppCredentialStore:
 
     def _assert_path_safe(self) -> None:
         if has_reparse_component(self.path):
-            raise AppCredentialError("مسار بيانات التطبيقات يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه؛ تم رفض الوصول.")
+            raise AppCredentialError("مسار بيانات التطبيقات يحتوي رابط رمزي أو نقطة إعادة توجيه؛ تم رفض الوصول.")
 
     def _read(self) -> dict[str, str]:
         with self._lock:

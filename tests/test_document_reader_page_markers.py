@@ -6,8 +6,7 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "modules" / "core"
-FOUNDATION = CORE / "core_foundation"
-for candidate in (str(ROOT), str(CORE), str(FOUNDATION)):
+for candidate in (str(ROOT), str(CORE)):
     if candidate not in sys.path:
         sys.path.insert(0, candidate)
 

@@ -83,6 +83,12 @@ OVERRIDES = {
     'luna_team_runtime': 'agents',
     'model_capabilities': 'providers',
     'lipsync_chain_verification': 'ui_support',
+    'app_credentials': 'integrations',  # جسر توافق يعيد تصدير integrations.app_credentials
+    'loky_creative_intelligence': 'features',  # قدرات إبداعية مجمّعة
+    'loky_finance_vault': 'features',          # خزنة التمويل الشخصي
+    'loky_life_os': 'features',                # منظومة الحياة الشخصية
+    'loky_personal_coach': 'features',         # المدرب الشخصي
+    'loky_time_intelligence': 'features',      # ذكاء الوقت والتقويم
 }
 
 

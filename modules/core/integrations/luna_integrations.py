@@ -33,6 +33,17 @@ from urllib.parse import quote, urlparse
 
 MAX_OUTPUT_CHARS = 6000
 MCP_PROTOCOL_VERSION = '2025-03-26'
+
+
+def __getattr__(name: str):
+    """PEP 562: كشف McpUsageLog كرمز وحدة مع بقاء استيراده كسولًا — استيراد
+    هذه الوحدة لا يهيّئ حزمة التكامل الأوسع ولا أي bootstrap يواجه Qt."""
+    if name == 'McpUsageLog':
+        from modules.integration.mcp_client import McpUsageLog as _McpUsageLog
+        globals()['McpUsageLog'] = _McpUsageLog
+        return _McpUsageLog
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 REPO_RE = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')
 GITHUB_API = 'https://api.github.com'
 
