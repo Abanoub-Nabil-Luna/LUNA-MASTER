@@ -227,3 +227,53 @@ def test_cancel_from_running():
     runner.cancel('طلب المستخدم')
     assert task.state == CANCELLED
     assert task.cancellation_requested is True
+
+
+def test_event_payload_isolated_between_subscribers_and_return_value():
+    bus = EventBus()
+    seen = []
+
+    def mutate(event):
+        event.payload["task_id"] = "MUTATED"
+
+    bus.subscribe("task.created", mutate)
+    bus.subscribe("task.created", lambda event: seen.append(event.payload["task_id"]))
+    returned = bus.publish("task.created", {"task_id": "original"})
+
+    assert seen == ["original"]
+    assert returned.payload["task_id"] == "original"
+    assert bus.history()[0].payload["task_id"] == "original"
+
+
+def test_event_history_returns_defensive_payload_copies():
+    bus = EventBus()
+    bus.publish("task.created", {"task_id": "original"})
+    snapshot = bus.history()
+    snapshot[0].payload["task_id"] = "mutated"
+    assert bus.history()[0].payload["task_id"] == "original"
+
+
+def test_event_bus_rejects_boolean_progress_and_non_dict_payloads():
+    bus = EventBus()
+    with pytest.raises(EventError):
+        bus.publish("task.progress", {"task_id": "t1", "progress": True})
+    with pytest.raises(EventError, match="payload must be a dict"):
+        bus.publish("task.created", ["t1"])
+    with pytest.raises(EventError, match="source must be a string"):
+        bus.publish("task.created", {"task_id": "t1"}, source=123)
+
+
+def test_subscriber_error_history_is_redacted_and_bounded():
+    bus = EventBus()
+    secret = "AIza" + "A" * 32
+
+    def failing(_event):
+        raise RuntimeError(f"provider error api_key={secret}")
+
+    bus.subscribe("task.created", failing)
+    for index in range(260):
+        bus.publish("task.created", {"task_id": str(index)})
+
+    assert len(bus.subscriber_errors) == 200
+    assert secret not in repr(bus.subscriber_errors)
+    assert "[redacted]" in repr(bus.subscriber_errors).lower()
