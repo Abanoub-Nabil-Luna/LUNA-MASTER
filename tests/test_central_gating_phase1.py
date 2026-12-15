@@ -366,6 +366,17 @@ class TestD04AndFailClosed:
         assert luna_gate.allow('app_control', 'user initiated action', origin='user') is True
         luna_gate.require('app_control', 'user initiated action', origin='user')
 
+    def test_origin_object_cannot_impersonate_direct_user(self):
+        class PretendsToBeUser:
+            def __eq__(self, other):
+                return other == 'user'
+
+        luna_gate.configure(None)
+        fake_origin = PretendsToBeUser()
+        with pytest.raises(PermissionDenied):
+            luna_gate.require('network', 'sensitive operation', origin=fake_origin)
+        assert luna_gate.allow('network', 'sensitive operation', origin=fake_origin) is False
+
     def test_broken_permission_manager_fails_closed(self):
         """خلل داخل مدير الصلاحيات = رفض، لا تنفيذ حساس بلا حماية."""
         class _Broken:

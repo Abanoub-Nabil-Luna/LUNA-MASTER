@@ -49,7 +49,7 @@ def require(permission: str, description: str = '', origin: str = 'agent') -> No
     if _gate is None:
         # Only an explicit, direct user action retains the documented legacy
         # transition. Remote, background, agent, and unknown origins fail closed.
-        if origin == 'user':
+        if type(origin) is str and origin == 'user':
             _warn_user_pass_once(permission)
             return
         raise PermissionDenied(
@@ -60,7 +60,7 @@ def require(permission: str, description: str = '', origin: str = 'agent') -> No
 def allow(permission: str, description: str = '', origin: str = 'agent') -> bool:
     """فحص بلا رفع — True فقط عند السماح."""
     if _gate is None:
-        return origin == 'user'
+        return type(origin) is str and origin == 'user'
     return _gate.check(permission, description, origin)
 
 
@@ -74,7 +74,7 @@ def require_configured(permission: str, description: str = '', origin: str = 'ag
       تجاوزه** (رمز مُبطل/منتهٍ = مرفوض حتى مع رمز محلي صالح).
     """
     if _gate is None:
-        if origin == 'user':
+        if type(origin) is str and origin == 'user':
             _warn_user_pass_once(permission)
             return  # أصل-مستخدم مباشر: قرار الواجهة المحلي كافٍ — سلوك قائم موثق
         raise PermissionDenied(
