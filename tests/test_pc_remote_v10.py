@@ -168,6 +168,31 @@ def test_put_file_sanitizes_and_blocks_executables(env):
         pc.run("put_file", data={"filename": "empty.txt", "content": ""})
 
 
+def test_put_file_rejects_malformed_base64_without_writing(env):
+    pc, api, home, *_ = env
+    inbox = home / "Downloads" / "LUNA"
+    for index, content in enumerate(("YWJj$", "YWJj\\n", "not base64")):
+        with pytest.raises(ValueError):
+            pc.run(
+                "put_file",
+                data={"filename": f"malformed_{index}.txt", "content": content},
+            )
+    assert not inbox.exists()
+
+
+def test_put_file_rejects_oversized_encoded_content_before_decoding(env):
+    pc, api, home, *_ = env
+    inbox = home / "Downloads" / "LUNA"
+    encoded_limit = 4 * ((MAX_FILE + 2) // 3)
+    oversized = "A" * (encoded_limit + 1)
+    with pytest.raises(ValueError, match="أكبر من الحد"):
+        pc.run(
+            "put_file",
+            data={"filename": "oversized.bin", "content": oversized},
+        )
+    assert not inbox.exists()
+
+
 def test_input_actions(env):
     pc, api, *_ = env
     pc.run("mouse_move", "10,-20"); assert api.calls[-1] == ("move", 10, -20)

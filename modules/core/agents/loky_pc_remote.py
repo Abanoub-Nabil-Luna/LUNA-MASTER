@@ -38,6 +38,7 @@ CONFIRM_ACTIONS = {"kill_process", "get_file"}
 SAFE_ACTIONS = SAFE_ACTIONS | MONITOR_ACTIONS | FILE_ACTIONS | INPUT_ACTIONS | CLIP_ACTIONS | MACRO_ACTIONS
 ALL_ACTIONS = SAFE_ACTIONS | DANGEROUS_ACTIONS | CONFIRM_ACTIONS
 MAX_FILE = 8 * 1024 * 1024
+MAX_FILE_BASE64_CHARS = 4 * ((MAX_FILE + 2) // 3)
 MAX_TYPE = 300
 MAX_LIST = 200
 MAX_MACROS = 30
@@ -483,8 +484,14 @@ class PcRemote:
             name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", os.path.basename(str(data.get("filename", "")))).strip(". ")[:120]
             if not name or Path(name).suffix.lower() in BLOCKED_EXT | {".exe", ".bat", ".cmd", ".ps1", ".vbs", ".msi", ".scr", ".lnk", ".js", ".jar", ".dll", ".reg"}:
                 raise ValueError("اسم الملف مش صالح أو نوعه مش مسموح (تنفيذي).")
+            encoded_content = data.get("content")
+            if not isinstance(encoded_content, str) or not encoded_content:
+                raise ValueError("محتوى الملف مش صالح.")
+            # Reject oversized encoded bodies before allocating the decoded buffer.
+            if len(encoded_content) > MAX_FILE_BASE64_CHARS:
+                raise ValueError("الملف أكبر من الحد المسموح قبل فك الترميز.")
             try:
-                raw = base64.b64decode(str(data.get("content", "")), validate=False)
+                raw = base64.b64decode(encoded_content, validate=True)
             except ValueError as exc:
                 raise ValueError("محتوى الملف مش صالح.") from exc
             if not raw or len(raw) > MAX_FILE:
