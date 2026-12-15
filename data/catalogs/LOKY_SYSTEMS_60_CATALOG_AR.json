@@ -340,7 +340,7 @@
       "name_ar": "نظام إدارة الحياة",
       "category": "أنظمة جديدة",
       "description": "تنظيم الأهداف والروتين والمهام الشخصية.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -483,7 +483,7 @@
       "name_ar": "المدرب الشخصي",
       "category": "أنظمة جديدة",
       "description": "متابعة الأهداف والتدريب على المهارات.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },

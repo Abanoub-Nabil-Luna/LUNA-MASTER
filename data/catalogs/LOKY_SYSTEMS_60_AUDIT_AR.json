@@ -978,17 +978,21 @@
       ]
     },
     {
-      "id": "life_os",
+            "id": "life_os",
       "number": 31,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_life_os.py"
+        ],
+        "test_files": [
+          "tests/test_life_os.py"
+        ]
       },
-      "next_step_ar": "أهداف وروتين يومي فوق الذاكرة اليومية (22) — يُنفذ بعد تثبيت واجهتها.",
-      "notes_ar": "مواصفة فقط."
+      "next_step_ar": "الأساس موجود (أهداف + روتين + ملخص يومي فوق الذاكرة 22) — تبقى واجهة مستخدم وقبول تشغيلي على Windows.",
+      "notes_ar": "بناء صغير قابل للاختبار بقرار موثق (2026-12-15)؛ بلا خدمات سحابية وبلا ذاكرة مستقلة."
     },
     {
       "id": "social_intelligence",
@@ -1180,17 +1184,21 @@
       "notes_ar": "لا تنفيذ."
     },
     {
-            "id": "personal_coach",
+                  "id": "personal_coach",
       "number": 44,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_personal_coach.py"
+        ],
+        "test_files": [
+          "tests/test_personal_coach.py"
+        ]
       },
-      "next_step_ar": "قرار موثق (2026-12-15): التدريب على المهارات يُبنى فوق life_os (31) — وحياة OS نفسها تُبنى فوق الذاكرة اليومية (22)؛ لا تنفيذ قبل تثبيتها.",
-      "notes_ar": "loky_friend رفيق محادثة لا مدرّب؛ الانتظار معتمد على سلسلة البناء 22 ← 31 ← 44."
+      "next_step_ar": "السلسلة 22 ← 31 ← 44 مكتملة الأساس: مهارات وخطة أسبوعية فوق life_os — تبقى الواجهة والقبول التشغيلي على Windows.",
+      "notes_ar": "loky_friend رفيق محادثة لا مدرّب؛ التدريب عبر SkillCoach فوق life_os بروتينات يومية مشتركة."
     },
     {
       "id": "digital_identity",
