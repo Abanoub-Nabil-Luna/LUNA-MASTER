@@ -5459,6 +5459,22 @@ def send_message():
     message = normalize_input(message_input.toPlainText().strip())   # اسم LUNA الجديد يُحوّل داخليًا للأوامر القديمة دون تغيير المحركات
     if not message and not attachments_ref(): return
     if worker is not None and worker.isRunning(): return
+    # Consume the one-message Team choice before any local-command, focus, or
+    # automatic-agent early return. Otherwise a command could leave the chip
+    # armed and unexpectedly turn the next message into a team request.
+    _team_requested = False
+    try:
+        if COMPOSER_CHIP_STATE is not None:
+            _team_requested = COMPOSER_CHIP_STATE.consume_team_request()
+        _team_button = getattr(composer_chips_bar, 'team_chip', None)
+        if _team_button is not None and _team_button.isChecked():
+            _team_button.setChecked(False)
+    except Exception:
+        try:
+            if COMPOSER_CHIP_STATE is not None:
+                COMPOSER_CHIP_STATE.after_send()
+        except Exception:
+            pass
     # Local, low-confidence emotion cues drive subtle LUNA facial reactions only.
     # This is presentation state; it never changes permissions or model decisions.
     try:
@@ -6004,7 +6020,7 @@ def send_message():
                 add_chat_message('LOKY', str(result), '#00d9ff'); speak_text(str(result)); return
     # Automatic capability orchestration: explicit task requests are delegated to ToolAgent.
     # Ordinary chat remains on the normal conversation path.
-    if should_route_to_agent(message, has_attachments=bool(attachments_ref())) or mode_decision.requires_agent:
+    if not _team_requested and (should_route_to_agent(message, has_attachments=bool(attachments_ref())) or mode_decision.requires_agent):
         if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
             add_chat_message('LOKY', 'وضع الخصوصية الخاص يمنع تشغيل الوكيل السحابي. أقدر أنفّذ الأوامر المحلية المتاحة فقط.', '#ffcc66')
             finish_attached_files()
@@ -6021,28 +6037,9 @@ def send_message():
         finish_attached_files()
         return
 
-    # رقاقة Team: تستهلك مرة واحدة فقط. يجب تصفير الحالة والزر المرئي معًا
-    # قبل فحص الخصوصية أو تشغيل الفريق حتى لا يتسرّب الاختيار إلى الرسالة التالية.
-    _team_requested = False
-    try:
-        _team_requested = bool(COMPOSER_CHIP_STATE is not None and COMPOSER_CHIP_STATE.team_enabled)
-    except Exception:
-        pass
+    # رقاقة Team استُهلكت مرة واحدة عند بداية الإرسال، والآن نقرر تشغيلها
+    # بعد الأوامر المحلية الصريحة وقبل مسار المحادثة العادية.
     if _team_requested and message.strip():
-        try:
-            if COMPOSER_CHIP_STATE is not None:
-                _team_requested = COMPOSER_CHIP_STATE.consume_team_request()
-            _team_button = getattr(composer_chips_bar, 'team_chip', None)
-            if _team_button is not None and _team_button.isChecked():
-                _team_button.setChecked(False)
-        except Exception:
-            # لا نترك اختيار Team عالقًا إذا تعذر تحديث عنصر الواجهة.
-            try:
-                if COMPOSER_CHIP_STATE is not None:
-                    COMPOSER_CHIP_STATE.after_send()
-            except Exception:
-                pass
-
         if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
             # وضع الخصوصية يمنع تشغيل الفريق السحابي؛ أكمل نفس الرسالة في المسار العادي.
             add_chat_message('LOKY', 'وضع الخصوصية يمنع تشغيل فريق الوكلاء لهذه الرسالة؛ هكملها في المحادثة الخاصة العادية.', '#ffcc66')
