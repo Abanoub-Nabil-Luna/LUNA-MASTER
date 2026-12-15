@@ -259,6 +259,8 @@ def test_bundled_luna_skills_follow_the_portable_frontmatter_contract():
         "sleep-intelligence", "mental-wellness",
         "life-admin", "personal-finance", "subscription-audit", "smart-inbox-triage",
         "travel-planner", "meal-planner-grocery", "shopping-research",
+        "gym-strength-programming", "exercise-technique-coach",
+        "workout-progress-review",
     }
 
 
@@ -751,3 +753,57 @@ def test_everyday_life_finance_and_inbox_skills_are_bundled_with_safe_boundaries
         registry.read_resource("smart-inbox-triage", "scripts/inbox.py")
     with pytest.raises(SkillRegistryError):
         registry.read_resource("personal-finance", "scripts/bank_sync.py")
+
+
+def test_gym_skills_are_discoverable_safe_and_have_reference_guides():
+    registry = SkillRegistry(builtin_roots=[ROOT / "skills"])
+    names = {item["name"] for item in registry.list_skills()}
+    gym = {
+        "gym-strength-programming",
+        "exercise-technique-coach",
+        "workout-progress-review",
+    }
+    assert gym <= names
+
+    for name in gym:
+        item = registry._get(name)
+        assert item is not None
+        assert dict(item.metadata)["category"] == "wellness"
+        assert item.license == ""
+
+    strength = registry.read_skill("gym-strength-programming")
+    technique = registry.read_skill("exercise-technique-coach")
+    progress = registry.read_skill("workout-progress-review")
+
+    assert "double-progression" in strength
+    assert "Do not diagnose pain" in strength
+    assert "A single still image cannot show" in technique
+    assert "Never claim that a movement is medically safe" in technique
+    assert "Preserve the user's original numbers and units" in progress
+    assert "Ask before creating or updating a persistent workout log" in progress
+
+    programming = registry.read_resource(
+        "gym-strength-programming", "references/programming-basics.md"
+    )
+    form = registry.read_resource(
+        "exercise-technique-coach", "references/form-review-checklist.md"
+    )
+    substitutions = registry.read_resource(
+        "exercise-technique-coach", "references/exercise-substitution-guide.md"
+    )
+    metrics = registry.read_resource(
+        "workout-progress-review", "references/log-fields-and-metrics.md"
+    )
+
+    assert "A full-body plan can work" in programming
+    assert "not a medical or safety certification" in form
+    assert "not perfectly equivalent" in substitutions
+    assert "kg-repetitions" in metrics
+
+    for name, resource in (
+        ("gym-strength-programming", "references/../../SKILL.md"),
+        ("exercise-technique-coach", "scripts/run.py"),
+        ("workout-progress-review", "/etc/passwd"),
+    ):
+        with pytest.raises(SkillRegistryError):
+            registry.read_resource(name, resource)
