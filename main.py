@@ -5681,9 +5681,6 @@ def send_message():
         if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
             answer = 'وضع الخصوصية الخاص يمنع رفع الصور إلى الخدمة السحابية. غيّر الوضع إلى «الخصوصية عادي» إذا كنت تريد تحليلها.'
             add_chat_message('LOKY', answer, '#ffcc66'); finish_attached_files(); return
-        if not API_KEY:
-            answer = 'تحليل الصور يحتاج مفتاح GROQ_API_KEY في ملف .env. لم أرسل الصور.'
-            add_chat_message('LOKY', answer, '#ff7777'); finish_attached_files(); return
         question = message or 'دي حاجة بعتهالك صاحبك من غير ما يقول حاجة. قوله إيه اللي فيها، واقرأ أي كلام ظاهر، وركّز على اللي غالبًا يهمه.'
         _sid = active_session().get('id', '')
         for item in image_items:  # سجّل الصورة فورًا (الملخص بيتحدّث لما التحليل يخلص)
@@ -5694,7 +5691,9 @@ def send_message():
         _replace_mirrored_user_turn(visible_message)
         set_busy(True)
         _vision_system = vision_system_prompt(recent_dialog_digest(conversation_ref()[:-1]), _current_attachments_block()) + '\n\n' + mode_decision.guidance
-        worker = VisionAttachmentWorker([item['path'] for item in image_items], question, API_KEY, _vision_system)
+        worker = VisionAttachmentWorker(
+            [item['path'] for item in image_items], question, system_prompt=_vision_system
+        )
         worker._image_names = [item['name'] for item in image_items]
         worker.result_ready.connect(lambda answer, w=worker: on_vision_reply(answer, getattr(w, '_image_names', [])))
         worker.finished.connect(lambda: (set_busy(False), finish_attached_files()))

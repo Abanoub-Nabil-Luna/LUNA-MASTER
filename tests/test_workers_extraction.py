@@ -131,10 +131,45 @@ def test_workers_instantiate_after_bind():
     background.bind(**{name: _Dummy() for name in background.REQUIRED})
     web = background.WebCommandWorker('ابحث عن شيء')
     assert web.command == 'بحث' or isinstance(web.command, str)
-    vision = background.VisionAttachmentWorker(['a.png'], 'ما هذا؟', 'key')
+    vision = background.VisionAttachmentWorker(['a.png'], 'ما هذا؟')
     assert vision.image_paths == ['a.png']
     single = background.SingleSuggestionWorker
     assert hasattr(single, 'result_ready')
+
+
+def test_vision_worker_builds_router_image_payload(tmp_path):
+    import base64
+
+    image_path = tmp_path / "tiny.png"
+    image_path.write_bytes(base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pWQAAAAASUVORK5CYII="
+    ))
+    worker = background.VisionAttachmentWorker(
+        [str(image_path)], "صف الصورة", system_prompt="نظام الرؤية"
+    )
+    messages = worker.build_messages(image_path)
+    assert messages[0] == {"role": "system", "content": "نظام الرؤية"}
+    assert messages[1]["role"] == "user"
+    assert "tiny.png" in messages[1]["content"]
+    assert len(messages[1]["images"]) == 1
+    image = messages[1]["images"][0]
+    assert image["mime"] == "image/png"
+    assert base64.b64decode(image["data"]) == image_path.read_bytes()
+
+
+def test_vision_worker_rejects_unsupported_and_oversized_media(tmp_path):
+    import pytest
+
+    unsupported = tmp_path / "document.pdf"
+    unsupported.write_bytes(b"not an image")
+    with pytest.raises(ValueError, match="صيغة الرؤية غير مدعومة"):
+        background.VisionAttachmentWorker([], "سؤال").prepare_media(unsupported)
+
+    oversized = tmp_path / "large.png"
+    with oversized.open("wb") as handle:
+        handle.truncate(background.VisionAttachmentWorker.MAX_SOURCE_BYTES + 1)
+    with pytest.raises(ValueError, match="100 ميجابايت"):
+        background.VisionAttachmentWorker([], "سؤال").prepare_media(oversized)
 
 
 def test_main_no_longer_defines_workers_and_no_circular_import():

@@ -13,9 +13,13 @@
 """
 from __future__ import annotations
 
+import base64
 import json
+import mimetypes
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -285,24 +289,157 @@ class AIWorker(QThread):
 
 
 class VisionAttachmentWorker(QThread):
-    """Analyze attached image files through the configured vision model off the UI thread."""
-    result_ready = Signal(str)
+    """Analyze image/video attachments through the capability-aware ModelRouter."""
 
-    def __init__(self, image_paths, question, api_key, system_prompt=None):
+    result_ready = Signal(str)
+    MAX_SOURCE_BYTES = 100 * 1024 * 1024
+    MAX_IMAGE_BYTES = 4 * 1024 * 1024
+    MAX_VIDEO_FRAMES = 3
+    SUPPORTED_IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp"}
+    IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".gif"}
+    VIDEO_EXTENSIONS = {".mp4", ".mkv", ".mov", ".avi", ".webm"}
+
+    def __init__(self, image_paths, question, system_prompt=None):
         super().__init__()
         self.image_paths = list(image_paths)
-        self.question = question
-        self.api_key = api_key
+        self.question = str(question or "")
         self.system_prompt = system_prompt  # شخصية الصاحب + سياق المحادثة
+
+    @classmethod
+    def _encode_image(cls, path):
+        """Return one Gemini-compatible inline image, resizing/compressing when needed."""
+        source = Path(path).expanduser()
+        if not source.is_file():
+            raise FileNotFoundError(f"الملف المرئي غير موجود: {source.name}")
+        size = source.stat().st_size
+        if size <= 0:
+            raise ValueError(f"الملف المرئي فارغ: {source.name}")
+        if size > cls.MAX_SOURCE_BYTES:
+            raise ValueError(f"حجم {source.name} يتجاوز الحد المحلي 100 ميجابايت.")
+
+        mime = mimetypes.guess_type(source.name)[0] or ""
+        if mime in cls.SUPPORTED_IMAGE_MIMES and size <= cls.MAX_IMAGE_BYTES:
+            raw = source.read_bytes()
+            return {"mime": mime, "data": base64.b64encode(raw).decode("ascii")}
+
+        try:
+            from PIL import Image
+        except ImportError as exc:
+            raise RuntimeError(
+                f"الصورة {source.name} تحتاج Pillow للتحويل أو الضغط قبل إرسالها."
+            ) from exc
+
+        resampling = getattr(getattr(Image, "Resampling", Image), "LANCZOS", 1)
+        last_size = 0
+        try:
+            with Image.open(source) as opened:
+                opened.seek(0)  # GIF: use the first frame, never expand an animation.
+                converted = opened.convert("RGB")
+                for dimension, quality in ((1800, 82), (1500, 76), (1200, 68), (1000, 60)):
+                    candidate = converted.copy()
+                    candidate.thumbnail((dimension, dimension), resampling)
+                    buffer = __import__("io").BytesIO()
+                    candidate.save(buffer, format="JPEG", quality=quality, optimize=True)
+                    raw = buffer.getvalue()
+                    last_size = len(raw)
+                    if raw and last_size <= cls.MAX_IMAGE_BYTES:
+                        return {
+                            "mime": "image/jpeg",
+                            "data": base64.b64encode(raw).decode("ascii"),
+                        }
+        except Exception as exc:
+            raise ValueError(f"تعذر تجهيز الصورة {source.name}: {type(exc).__name__}.") from exc
+        raise ValueError(
+            f"تعذر ضغط {source.name} إلى حد الصورة الآمن ({cls.MAX_IMAGE_BYTES // 1048576} ميجابايت؛ "
+            f"الحجم بعد الضغط {last_size // 1048576} ميجابايت)."
+        )
+
+    @classmethod
+    def _prepare_video(cls, source):
+        """Extract up to three representative still frames without uploading the video itself."""
+        ffmpeg = shutil.which("ffmpeg")
+        ffprobe = shutil.which("ffprobe")
+        if not ffmpeg or not ffprobe:
+            raise RuntimeError("تحليل الفيديو يحتاج FFmpeg وFFprobe مضافين إلى PATH.")
+        probe = subprocess.run(
+            [
+                ffprobe, "-v", "error", "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1", str(source),
+            ],
+            capture_output=True, text=True, timeout=20, shell=False,
+        )
+        if probe.returncode != 0:
+            raise ValueError("تعذر قراءة مدة الفيديو.")
+        try:
+            duration = float(probe.stdout.strip())
+        except (TypeError, ValueError) as exc:
+            raise ValueError("تعذر تحديد مدة الفيديو.") from exc
+        if duration <= 0:
+            raise ValueError("مدة الفيديو غير صالحة.")
+
+        images = []
+        with tempfile.TemporaryDirectory(prefix="veio_vision_frames_") as temp_dir:
+            frame_dir = Path(temp_dir)
+            for index, fraction in enumerate((0.1, 0.5, 0.9), 1):
+                frame = frame_dir / f"frame_{index}.jpg"
+                stamp = max(0.0, min(duration - 0.05, duration * fraction))
+                result = subprocess.run(
+                    [
+                        ffmpeg, "-hide_banner", "-loglevel", "error", "-ss", str(stamp),
+                        "-i", str(source), "-frames:v", "1", "-vf", "scale=1600:-2",
+                        "-q:v", "5", str(frame),
+                    ],
+                    capture_output=True, timeout=30, shell=False,
+                )
+                if result.returncode == 0 and frame.is_file() and frame.stat().st_size:
+                    images.append(cls._encode_image(frame))
+        if not images:
+            raise ValueError("لم أتمكن من استخراج إطارات صالحة من الفيديو.")
+        return images
+
+    @classmethod
+    def prepare_media(cls, path):
+        """Prepare image bytes or sampled video frames for the current vision adapter."""
+        source = Path(path).expanduser()
+        suffix = source.suffix.lower()
+        if suffix in cls.IMAGE_EXTENSIONS:
+            return [cls._encode_image(source)]
+        if suffix in cls.VIDEO_EXTENSIONS:
+            if not source.is_file():
+                raise FileNotFoundError(f"الملف المرئي غير موجود: {source.name}")
+            if source.stat().st_size > cls.MAX_SOURCE_BYTES:
+                raise ValueError("حجم الفيديو يتجاوز الحد المحلي 100 ميجابايت.")
+            return cls._prepare_video(source)
+        raise ValueError("صيغة الرؤية غير مدعومة. المدعوم: JPG/PNG/WEBP/BMP/TIFF/GIF وMP4/MKV/MOV/AVI/WEBM.")
+
+    def build_messages(self, path):
+        images = self.prepare_media(path)
+        prompt = self.question + f"\n\nالملف المرئي المرفق: {Path(path).name}"
+        messages = []
+        if self.system_prompt:
+            messages.append({"role": "system", "content": str(self.system_prompt)[:6000]})
+        messages.append({"role": "user", "content": prompt, "images": images})
+        return messages
 
     def run(self):
         results = []
         for path in self.image_paths:
             if self.isInterruptionRequested():
                 return
-            answer = PARTIAL_FEATURES.analyze_media(path, self.question, self.api_key, system=self.system_prompt)
+            try:
+                # This wrapper reapplies the live privacy-mode decision at request time.
+                # ModelRouter filters image requests to adapters that really implement vision.
+                completion = _luna_model_complete_with_info(
+                    self.build_messages(path),
+                    temperature=0.2,
+                    max_tokens=1200,
+                    purpose="chat",
+                )
+                answer = str(completion.get("text") or "").strip() or "لم يرجع نموذج الرؤية وصفًا."
+            except Exception as exc:
+                answer = f"تعذر تحليل {Path(path).name}: {type(exc).__name__}: {str(exc)[:240]}"
             results.append(f"**{Path(path).name}**\n{answer}")
-        self.result_ready.emit('\n\n'.join(results) if results else 'لم أجد صورة صالحة للتحليل.')
+        self.result_ready.emit("\n\n".join(results) if results else "لم أجد ملفًا مرئيًا صالحًا للتحليل.")
 
 
 class WebCommandWorker(QThread):
