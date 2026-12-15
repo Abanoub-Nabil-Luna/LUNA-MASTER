@@ -313,6 +313,7 @@ def test_persistent_archive_refuses_plaintext_when_no_protector_is_available(tmp
     source = _write(tmp_path, "private.txt", b"private source")
     index = lai.ArchiveIndex(database, content_protector=False)
     index.index_file(source)
+    assert index.content_protection_error == "protector_unavailable"
     result = index.index_content(source, "must not be stored in plaintext")
     assert result["status"] == "error_content_protection_unavailable"
     assert index.get_indexed_content(source) is None
@@ -514,14 +515,20 @@ def test_archive_plaintext_migration_never_returns_rows_after_protection_failure
         )
     initial.close()
 
-    class BrokenProtector:
+    class BrokenAfterProbeProtector:
+        def __init__(self):
+            self.protect_calls = 0
+
         def protect(self, value: bytes) -> bytes:
-            raise OSError("protection unavailable")
+            self.protect_calls += 1
+            if self.protect_calls == 1:
+                return _TEST_PROTECTOR.protect(value)
+            raise OSError("protection unavailable during migration")
 
         def unprotect(self, value: bytes) -> bytes:
-            raise OSError("protection unavailable")
+            return _TEST_PROTECTOR.unprotect(value)
 
-    reopened = lai.ArchiveIndex(database, content_protector=BrokenProtector())
+    reopened = lai.ArchiveIndex(database, content_protector=BrokenAfterProbeProtector())
     assert reopened.content_protection_available is False
     assert reopened.get_indexed_content(source) is None
     assert reopened.list_items(query="MUST_STAY_HIDDEN") == []
