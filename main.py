@@ -1423,6 +1423,14 @@ def apply_luna_theme(mode=None, accent=None):
     PARTIAL_FEATURES._save()
     UI.set_theme(_resolve_theme_name(), _active_accent_name())
     app.setStyleSheet(UI.WINDOW_QSS)
+    # Pages with preserved legacy widget-level stylesheets must be refreshed too.
+    try:
+        from modules.ui.veio_apps_center import refresh_apps_center_theme
+        from modules.ui.veio_extensions_center import refresh_extensions_center_theme
+        refresh_apps_center_theme(window)
+        refresh_extensions_center_theme(window)
+    except Exception:
+        pass
     try:
         _veio_line_icons.clear_cache()
         _rail_icon_map = {

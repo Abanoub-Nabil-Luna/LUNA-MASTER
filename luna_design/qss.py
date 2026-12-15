@@ -978,6 +978,171 @@ QCheckBox, QRadioButton {{
     padding: 3px 1px;
 }}
 QCheckBox:hover, QRadioButton:hover {{ color: {t['text']}; }}
+ 
+# VEIO Night — connected apps, models, skills and plugin marketplace ----------
+QWidget#veioAppsCenter, QWidget#veioExtensionsCenter,
+QDialog#veioExtensionsCenter {{
+    color: {t['text']};
+    background: transparent;
+}}
+QLabel#appsTitle {{
+    color: {t['text']}; font-size: 25px; font-weight: 800;
+    background: transparent;
+}}
+QLabel#appsHint {{
+    color: {t['muted']}; font-size: {fs['body-sm']}px;
+    background: transparent;
+}}
+QFrame#appTile {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface']}, stop:1 {t['bg_elevated']});
+    border: 1px solid {t['border']}; border-radius: 18px;
+}}
+QFrame#appTile:hover {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface_alt']}, stop:1 {t['selected']});
+    border-color: {t['accent']};
+}}
+QLabel#appGlyph {{
+    color: {t['accent']}; background: {t['accent_dim']};
+    border: 1px solid {t['border_strong']}; border-radius: 14px;
+    font-size: 20px; font-weight: 800;
+}}
+QLabel#appName {{
+    color: {t['text']}; font-size: {fs['body-lg']}px; font-weight: 800;
+    background: transparent;
+}}
+QLabel#appMeta {{
+    color: {t['muted']}; font-size: {fs['caption']}px;
+    background: transparent;
+}}
+QLabel#appMeta[connected="true"] {{
+    color: {t['success']}; font-weight: 700;
+}}
+QLabel#appDescription {{
+    color: {t['text_secondary']}; font-size: {fs['body-sm']}px;
+    background: transparent;
+}}
+QPushButton#appPlus {{
+    color: {t['on_accent']}; background: {t['accent']};
+    border: 1px solid {t['accent']}; border-radius: 17px;
+    font-size: 20px; font-weight: 800;
+    min-width: 36px; max-width: 36px;
+    min-height: 36px; max-height: 36px;
+}}
+QPushButton#appPlus:hover {{
+    background: {t['accent_strong']}; border-color: {t['warn']};
+}}
+QPushButton#appSecondary, QPushButton#extensionSecondaryAction {{
+    color: {t['text_secondary']}; background: {t['surface_alt']};
+    border: 1px solid {t['border']}; border-radius: 11px;
+    padding: 8px 13px;
+}}
+QPushButton#appSecondary:hover, QPushButton#extensionSecondaryAction:hover {{
+    color: {t['text']}; background: {t['hover']};
+    border-color: {t['accent']};
+}}
+QPushButton#appSecondary:disabled, QPushButton#extensionSecondaryAction:disabled {{
+    color: {t['muted']}; background: {t['surface']};
+    border-color: {t['border']};
+}}
+QLineEdit#appSearch, QComboBox#appFilter,
+QLineEdit#extensionStoreSearch, QComboBox#extensionStoreCategory,
+QLineEdit#oauthClientId, QLineEdit#oauthClientSecret,
+QLineEdit#oauthScopes, QLineEdit#secretInput {{
+    color: {t['text']}; background: {t['surface_alt']};
+    border: 1px solid {t['border']}; border-radius: 13px;
+    padding: 9px 12px; selection-background-color: {t['selected']};
+}}
+QLineEdit#appSearch:focus, QComboBox#appFilter:focus,
+QLineEdit#extensionStoreSearch:focus, QComboBox#extensionStoreCategory:focus,
+QLineEdit#oauthClientId:focus, QLineEdit#oauthClientSecret:focus,
+QLineEdit#oauthScopes:focus, QLineEdit#secretInput:focus {{
+    background: {t['surface']}; border-color: {t['accent']};
+}}
+QLabel#oauthProgress {{
+    color: {t['warn']}; background: {t['warn_dim']};
+    border: 1px solid {t['border']}; border-radius: 10px;
+    padding: 8px 10px;
+}}
+QPushButton#oauthContinue, QPushButton#extensionPrimaryAction {{
+    color: {t['on_accent']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 {t['accent']}, stop:1 {t['accent_strong']});
+    border: 1px solid {t['accent']}; border-radius: 12px;
+    padding: 9px 15px; font-weight: 800;
+}}
+QPushButton#oauthContinue:hover, QPushButton#extensionPrimaryAction:hover {{
+    background: {t['accent_strong']}; border-color: {t['warn']};
+}}
+QPushButton#oauthContinue:disabled, QPushButton#extensionPrimaryAction:disabled {{
+    color: {t['muted']}; background: {t['surface_alt']};
+    border-color: {t['border']};
+}}
+QFrame#extensionStoreCard {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface']}, stop:1 {t['bg_elevated']});
+    border: 1px solid {t['border']}; border-radius: 18px;
+}}
+QFrame#extensionStoreCard:hover {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface_alt']}, stop:1 {t['selected']});
+    border-color: {t['accent']};
+}}
+QLabel#extensionStoreIcon {{
+    color: {t['accent']}; background: {t['accent_dim']};
+    border: 1px solid {t['border_strong']}; border-radius: 13px;
+    font-size: 23px; font-weight: 800;
+}}
+QLabel#extensionStoreName {{
+    color: {t['text']}; font-size: {fs['body-lg']}px;
+    font-weight: 800; background: transparent;
+}}
+QLabel#extensionStoreMeta {{
+    color: {t['warn']}; font-size: {fs['caption']}px;
+    font-weight: 700; background: transparent;
+}}
+QLabel#extensionStoreDescription {{
+    color: {t['text_secondary']}; font-size: {fs['body-sm']}px;
+    background: transparent;
+}}
+QLabel#extensionSectionHeading {{
+    color: {t['text']}; font-size: {fs['title']}px;
+    font-weight: 800; background: transparent;
+}}
+QLabel#extensionCount {{
+    color: {t['accent']}; font-size: 24px; font-weight: 800;
+    background: {t['accent_dim']}; border: 1px solid {t['border']};
+    border-radius: 13px; padding: 5px 12px;
+}}
+QLabel#extensionTrustNote {{
+    color: {t['text_secondary']}; background: {t['surface_alt']};
+    border: 1px solid {t['border']}; border-radius: 12px;
+    padding: 10px;
+}}
+QWidget#veioExtensionsUnavailable {{
+    background: {t['surface']}; border: 1px solid {t['border']};
+    border-radius: 16px;
+}}
+QDialog#veioSkillCreatorDialog {{
+    color: {t['text']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['bg_elevated']}, stop:1 {t['surface']});
+}}
+QDialog#veioSkillCreatorDialog QLabel {{
+    color: {t['text_secondary']}; background: transparent;
+}}
+QDialog#veioSkillCreatorDialog QLineEdit,
+QDialog#veioSkillCreatorDialog QTextEdit {{
+    color: {t['text']}; background: {t['surface_alt']};
+    border: 1px solid {t['border']}; border-radius: 11px;
+    padding: 9px;
+}}
+QDialog#veioSkillCreatorDialog QLineEdit:focus,
+QDialog#veioSkillCreatorDialog QTextEdit:focus {{
+    border-color: {t['accent']}; background: {t['surface']};
+}}
+
 
 
 """.strip() + "\n"

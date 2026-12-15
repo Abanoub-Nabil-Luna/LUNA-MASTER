@@ -53,6 +53,14 @@ def test_veio_night_is_the_default_brand_theme():
     assert 'QWidget#chatPage' in night_qss
     assert 'QTabWidget#settingsSections::pane' in night_qss
     assert 'QTextBrowser#streamPreview' in night_qss
+    for selector in (
+        'QFrame#appTile',
+        'QFrame#extensionStoreCard',
+        'QPushButton#extensionPrimaryAction',
+        'QDialog#veioSkillCreatorDialog',
+    ):
+        assert selector in night_qss
+        assert selector not in classic_qss
 
 def test_light_theme_is_designed_not_inverted():
     dark, light = D.build_theme('dark'), D.build_theme('light')

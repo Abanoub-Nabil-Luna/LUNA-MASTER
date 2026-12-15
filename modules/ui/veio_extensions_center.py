@@ -395,6 +395,216 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
     dialog.exec()
 
 
+
+_CLASSIC_EXTENSIONS_QSS = """
+QDialog#veioExtensionsCenter, QWidget#veioExtensionsCenter {
+    background: #0b1420;
+    color: #e8f3fb;
+}
+QLabel#pageTitle {
+    color: #f4f8fc;
+    font-size: 23px;
+    font-weight: 700;
+}
+QLabel#workspaceCardHint {
+    color: #a6b8c8;
+    font-size: 12px;
+}
+QTabWidget::pane {
+    border: 1px solid #26394a;
+    border-radius: 14px;
+    background: rgba(14, 25, 38, 238);
+    top: -1px;
+}
+QTabBar::tab {
+    color: #9eafbf;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    padding: 9px 16px;
+    margin: 4px 3px;
+}
+QTabBar::tab:selected {
+    color: #f5fbff;
+    background: #1b3447;
+    border-color: #2c7181;
+}
+QFrame#extensionStoreCard {
+    background: rgba(19, 34, 49, 246);
+    border: 1px solid #263f53;
+    border-radius: 16px;
+}
+QFrame#extensionStoreCard:hover {
+    background: rgba(23, 43, 59, 250);
+    border-color: #3b94a5;
+}
+QLabel#extensionStoreIcon {
+    background: #1b3548;
+    border: 1px solid #31576b;
+    border-radius: 12px;
+    color: #77d9e4;
+    font-size: 23px;
+    font-weight: 700;
+}
+QLabel#extensionStoreName {
+    color: #eff7fc;
+    font-size: 15px;
+    font-weight: 700;
+}
+QLabel#extensionStoreMeta {
+    color: #82cbd4;
+    font-size: 11px;
+}
+QLabel#extensionStoreDescription {
+    color: #b4c3ce;
+    font-size: 12px;
+}
+QLineEdit#extensionStoreSearch, QComboBox#extensionStoreCategory {
+    color: #eaf3f9;
+    background: #101f2e;
+    border: 1px solid #30475a;
+    border-radius: 18px;
+    padding: 9px 13px;
+    min-height: 22px;
+}
+QLineEdit#extensionStoreSearch:focus, QComboBox#extensionStoreCategory:focus {
+    border-color: #53b9c6;
+}
+QComboBox QAbstractItemView {
+    color: #eaf3f9;
+    background: #101f2e;
+    border: 1px solid #30475a;
+    selection-background-color: #234b60;
+    selection-color: #ffffff;
+    padding: 5px;
+}
+QMenu {
+    color: #eaf3f9;
+    background: #101f2e;
+    border: 1px solid #30475a;
+    border-radius: 10px;
+    padding: 5px;
+}
+QMenu::item {
+    padding: 8px 22px;
+    border-radius: 6px;
+}
+QMenu::item:selected {
+    color: #ffffff;
+    background: #234b60;
+}
+QPushButton#extensionPrimaryAction {
+    color: #07161d;
+    background: #6bd0d8;
+    border: 1px solid #83dce2;
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-weight: 700;
+}
+QPushButton#extensionPrimaryAction:hover { background: #91e0e5; }
+QPushButton#extensionPrimaryAction:disabled {
+    color: #72848e;
+    background: #253743;
+    border-color: #344955;
+}
+QPushButton#extensionSecondaryAction {
+    color: #d7e6ee;
+    background: #172a3a;
+    border: 1px solid #30485a;
+    border-radius: 10px;
+    padding: 8px 12px;
+}
+QPushButton#extensionSecondaryAction:hover {
+    background: #203b4e;
+    border-color: #477487;
+}
+QGroupBox {
+    color: #e6f1f8;
+    border: 1px solid #263d50;
+    border-radius: 13px;
+    margin-top: 12px;
+    padding: 12px 10px 10px 10px;
+    font-weight: 600;
+}
+QGroupBox::title { subcontrol-origin: margin; right: 14px; padding: 0 5px; }
+QListWidget, QTextEdit {
+    color: #dce9f1;
+    background: #0e1b29;
+    border: 1px solid #273d50;
+    border-radius: 10px;
+    padding: 7px;
+}
+QScrollArea { background: transparent; border: none; }
+QScrollBar:vertical { background: #0d1b29; width: 9px; margin: 3px; }
+QScrollBar::handle:vertical { background: #36566a; border-radius: 4px; min-height: 24px; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+QPushButton {
+    color: #e0edf4;
+    background: #192b3b;
+    border: 1px solid #30485a;
+    border-radius: 9px;
+    padding: 7px 12px;
+}
+QPushButton:hover { background: #234155; border-color: #477487; }
+QPushButton:disabled { color: #6c7d89; background: #17232d; border-color: #26323c; }
+QLabel#extensionSectionHeading {
+    color: #eef7fb; font-size: 17px; font-weight: 700; padding: 4px 2px;
+}
+QLabel#extensionCount { color: #79d5df; font-size: 22px; font-weight: 700; }
+QLabel#extensionTrustNote {
+    color: #a8bac7; background: #142637; border: 1px solid #2a4559;
+    border-radius: 9px; padding: 10px;
+}
+
+"""
+
+_CLASSIC_SKILL_CREATOR_QSS = """
+QDialog#veioSkillCreatorDialog {
+    background: #0d1824; color: #e8f3fb;
+}
+QLabel { color: #c4d4e0; }
+QLineEdit, QTextEdit {
+    color: #edf6fb; background: #101f2e;
+    border: 1px solid #30495d; border-radius: 9px;
+    padding: 7px;
+}
+QLineEdit:focus, QTextEdit:focus { border-color: #53b9c6; }
+QPushButton {
+    color: #edfaff; background: #1a3b50;
+    border: 1px solid #35677a; border-radius: 9px;
+    padding: 8px 13px; min-height: 22px;
+}
+QPushButton:disabled { color: #708391; background: #172431; }
+"""
+
+
+def _is_classic_theme() -> bool:
+    try:
+        from luna_design import theme_name
+        return theme_name() == "mono_dark"
+    except Exception:
+        return False
+
+
+def _extensions_stylesheet(widget_name: str) -> str:
+    if not _is_classic_theme():
+        return ""
+    return _CLASSIC_SKILL_CREATOR_QSS if widget_name == "veioSkillCreatorDialog" else _CLASSIC_EXTENSIONS_QSS
+
+
+def refresh_extensions_center_theme(root) -> None:
+    """Refresh open extension/skill dialogs after the application theme changes."""
+    try:
+        widgets = list(root.findChildren(QWidget))
+        if getattr(root, "objectName", lambda: "")() in {"veioExtensionsCenter", "veioSkillCreatorDialog"}:
+            widgets.insert(0, root)
+        for widget in widgets:
+            name = widget.objectName()
+            if name in {"veioExtensionsCenter", "veioSkillCreatorDialog"}:
+                widget.setStyleSheet(_extensions_stylesheet(name))
+    except Exception:
+        pass
+
 def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugin_execution=None, embedded=False):
     """Open or embed the manager; opening it never executes a skill or plugin."""
     if manager is None:
@@ -416,158 +626,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     else:
         dialog.setMinimumSize(820, 620)
     dialog.setLayoutDirection(Qt.RightToLeft)
-    dialog.setStyleSheet("""
-        QDialog#veioExtensionsCenter, QWidget#veioExtensionsCenter {
-            background: #0b1420;
-            color: #e8f3fb;
-        }
-        QLabel#pageTitle {
-            color: #f4f8fc;
-            font-size: 23px;
-            font-weight: 700;
-        }
-        QLabel#workspaceCardHint {
-            color: #a6b8c8;
-            font-size: 12px;
-        }
-        QTabWidget::pane {
-            border: 1px solid #26394a;
-            border-radius: 14px;
-            background: rgba(14, 25, 38, 238);
-            top: -1px;
-        }
-        QTabBar::tab {
-            color: #9eafbf;
-            background: transparent;
-            border: 1px solid transparent;
-            border-radius: 11px;
-            padding: 9px 16px;
-            margin: 4px 3px;
-        }
-        QTabBar::tab:selected {
-            color: #f5fbff;
-            background: #1b3447;
-            border-color: #2c7181;
-        }
-        QFrame#extensionStoreCard {
-            background: rgba(19, 34, 49, 246);
-            border: 1px solid #263f53;
-            border-radius: 16px;
-        }
-        QFrame#extensionStoreCard:hover {
-            background: rgba(23, 43, 59, 250);
-            border-color: #3b94a5;
-        }
-        QLabel#extensionStoreIcon {
-            background: #1b3548;
-            border: 1px solid #31576b;
-            border-radius: 12px;
-            color: #77d9e4;
-            font-size: 23px;
-            font-weight: 700;
-        }
-        QLabel#extensionStoreName {
-            color: #eff7fc;
-            font-size: 15px;
-            font-weight: 700;
-        }
-        QLabel#extensionStoreMeta {
-            color: #82cbd4;
-            font-size: 11px;
-        }
-        QLabel#extensionStoreDescription {
-            color: #b4c3ce;
-            font-size: 12px;
-        }
-        QLineEdit#extensionStoreSearch, QComboBox#extensionStoreCategory {
-            color: #eaf3f9;
-            background: #101f2e;
-            border: 1px solid #30475a;
-            border-radius: 18px;
-            padding: 9px 13px;
-            min-height: 22px;
-        }
-        QLineEdit#extensionStoreSearch:focus, QComboBox#extensionStoreCategory:focus {
-            border-color: #53b9c6;
-        }
-        QComboBox QAbstractItemView {
-            color: #eaf3f9;
-            background: #101f2e;
-            border: 1px solid #30475a;
-            selection-background-color: #234b60;
-            selection-color: #ffffff;
-            padding: 5px;
-        }
-        QMenu {
-            color: #eaf3f9;
-            background: #101f2e;
-            border: 1px solid #30475a;
-            border-radius: 10px;
-            padding: 5px;
-        }
-        QMenu::item {
-            padding: 8px 22px;
-            border-radius: 6px;
-        }
-        QMenu::item:selected {
-            color: #ffffff;
-            background: #234b60;
-        }
-        QPushButton#extensionPrimaryAction {
-            color: #07161d;
-            background: #6bd0d8;
-            border: 1px solid #83dce2;
-            border-radius: 10px;
-            padding: 8px 13px;
-            font-weight: 700;
-        }
-        QPushButton#extensionPrimaryAction:hover { background: #91e0e5; }
-        QPushButton#extensionPrimaryAction:disabled {
-            color: #72848e;
-            background: #253743;
-            border-color: #344955;
-        }
-        QPushButton#extensionSecondaryAction {
-            color: #d7e6ee;
-            background: #172a3a;
-            border: 1px solid #30485a;
-            border-radius: 10px;
-            padding: 8px 12px;
-        }
-        QPushButton#extensionSecondaryAction:hover {
-            background: #203b4e;
-            border-color: #477487;
-        }
-        QGroupBox {
-            color: #e6f1f8;
-            border: 1px solid #263d50;
-            border-radius: 13px;
-            margin-top: 12px;
-            padding: 12px 10px 10px 10px;
-            font-weight: 600;
-        }
-        QGroupBox::title { subcontrol-origin: margin; right: 14px; padding: 0 5px; }
-        QListWidget, QTextEdit {
-            color: #dce9f1;
-            background: #0e1b29;
-            border: 1px solid #273d50;
-            border-radius: 10px;
-            padding: 7px;
-        }
-        QScrollArea { background: transparent; border: none; }
-        QScrollBar:vertical { background: #0d1b29; width: 9px; margin: 3px; }
-        QScrollBar::handle:vertical { background: #36566a; border-radius: 4px; min-height: 24px; }
-        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
-        QPushButton {
-            color: #e0edf4;
-            background: #192b3b;
-            border: 1px solid #30485a;
-            border-radius: 9px;
-            padding: 7px 12px;
-        }
-        QPushButton:hover { background: #234155; border-color: #477487; }
-        QPushButton:disabled { color: #6c7d89; background: #17232d; border-color: #26323c; }
-    """)
+    dialog.setStyleSheet(_extensions_stylesheet("veioExtensionsCenter"))
     outer = QVBoxLayout(dialog)
     outer.setContentsMargins(18, 16, 18, 14)
     outer.setSpacing(9)
@@ -640,7 +699,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     store_content_layout.setContentsMargins(2, 2, 2, 12)
     store_content_layout.setSpacing(12)
     store_section_heading = QLabel("مصادر جاهزة للاستكشاف")
-    store_section_heading.setStyleSheet("color:#eef7fb;font-size:17px;font-weight:700;padding:4px 2px;")
+    store_section_heading.setObjectName("extensionSectionHeading")
     store_content_layout.addWidget(store_section_heading)
     store_grid_host = QWidget()
     store_grid = QGridLayout(store_grid_host)
@@ -666,7 +725,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
     installed_layout = QVBoxLayout(installed_page)
     installed_layout.setContentsMargins(14, 12, 14, 12)
     installed_heading = QLabel("الإضافات المثبتة على جهازك")
-    installed_heading.setStyleSheet("color:#eef7fb;font-size:17px;font-weight:700;")
+    installed_heading.setObjectName("extensionSectionHeading")
     installed_layout.addWidget(installed_heading)
     installed_hint = QLabel("من هنا تراجع ما أضفته إلى VEIO وتنتقل إلى صفحة إدارة كل نوع.")
     installed_hint.setObjectName("workspaceCardHint")
@@ -680,7 +739,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         group = QGroupBox(title)
         group_layout = QVBoxLayout(group)
         count_label = QLabel("0")
-        count_label.setStyleSheet("color:#79d5df;font-size:22px;font-weight:700;")
+        count_label.setObjectName("extensionCount")
         group_layout.addWidget(count_label)
         summary_label = QLabel(summary)
         summary_label.setObjectName("workspaceCardHint")
@@ -1163,24 +1222,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         editor.setLayoutDirection(Qt.RightToLeft)
         editor.resize(760, 780)
         editor.setMinimumSize(620, 620)
-        editor.setStyleSheet("""
-            QDialog#veioSkillCreatorDialog {
-                background: #0d1824; color: #e8f3fb;
-            }
-            QLabel { color: #c4d4e0; }
-            QLineEdit, QTextEdit {
-                color: #edf6fb; background: #101f2e;
-                border: 1px solid #30495d; border-radius: 9px;
-                padding: 7px;
-            }
-            QLineEdit:focus, QTextEdit:focus { border-color: #53b9c6; }
-            QPushButton {
-                color: #edfaff; background: #1a3b50;
-                border: 1px solid #35677a; border-radius: 9px;
-                padding: 8px 13px; min-height: 22px;
-            }
-            QPushButton:disabled { color: #708391; background: #172431; }
-        """)
+        editor.setStyleSheet(_extensions_stylesheet("veioSkillCreatorDialog"))
         layout = QVBoxLayout(editor)
         intro = QLabel(
             "اكتب تعليمات المهارة، ثم أنشئ مسودة غير مفعّلة. "
@@ -2418,7 +2460,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         details_title.setObjectName("pageTitle")
         details_layout.addWidget(details_title)
         category_label = QLabel(item["category_label"])
-        category_label.setStyleSheet("color:#76ced8;font-size:11px;font-weight:700;")
+        category_label.setObjectName("extensionStoreMeta")
         details_layout.addWidget(category_label)
         description = QLabel(item["description"])
         description.setWordWrap(True)
@@ -2434,7 +2476,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         details_layout.addWidget(license_label)
         trust_label = QLabel(item.get("trust_note", "راجع المصدر والصلاحيات قبل الإضافة."))
         trust_label.setWordWrap(True)
-        trust_label.setStyleSheet("color:#a8bac7;background:#142637;border:1px solid #2a4559;border-radius:9px;padding:10px;")
+        trust_label.setObjectName("extensionTrustNote")
         details_layout.addWidget(trust_label)
         actions = QHBoxLayout()
         primary = QPushButton(item["action_label"])

@@ -460,6 +460,58 @@ class _OperationWorker(QThread):
             self.finished.emit(self.operation_name, False, type(exc).__name__)
 
 
+_CLASSIC_APPS_QSS = """
+QWidget#veioAppsCenter { background:#0b1420; color:#e8f3fb; }
+QLabel#appsTitle { color:#f4f8fc; font-size:22px; font-weight:700; }
+QLabel#appsHint { color:#9eb2c4; font-size:12px; }
+QFrame#appTile { background:#132131; border:1px solid #294054; border-radius:16px; }
+QFrame#appTile:hover { border-color:#3b91a5; background:#172b3d; }
+QLabel#appGlyph { color:#79d9e2; background:#1b3448; border:1px solid #31566a;
+                 border-radius:14px; font-size:20px; font-weight:700; }
+QLabel#appName { color:#edf6fb; font-size:14px; font-weight:700; }
+QLabel#appMeta { color:#8ea7ba; font-size:11px; }
+QLabel#appMeta[connected="true"] { color:#65d5b2; }
+QLabel#appDescription { color:#b7c6d2; font-size:12px; }
+QPushButton#appPlus { color:#06161d; background:#73d4dc; border:0; border-radius:16px;
+                     font-size:19px; font-weight:700; min-width:34px; max-width:34px;
+                     min-height:34px; max-height:34px; }
+QPushButton#appPlus:hover { background:#a0e6ea; }
+QPushButton#appSecondary { color:#dceaf2; background:#1a3042; border:1px solid #365267;
+                          border-radius:9px; padding:6px 11px; }
+QPushButton#appSecondary:disabled { color:#758896; }
+QLineEdit#appSearch, QComboBox#appFilter { color:#e8f3fb; background:#101e2c;
+    border:1px solid #30495d; border-radius:18px; padding:8px 12px; }
+QTabWidget::pane { background:#0e1a27; border:1px solid #263b4e; border-radius:12px; }
+QTabBar::tab { color:#aabccb; padding:8px 13px; margin:3px; border-radius:9px; }
+QTabBar::tab:selected { color:#fff; background:#1d3b50; border:1px solid #37657a; }
+QScrollArea { background:transparent; border:0; }
+QDialog { background:#0b1420; color:#e8f3fb; }
+QLineEdit#secretInput { color:#edf6fb; background:#101e2c; border:1px solid #355267;
+                       border-radius:9px; padding:8px; }
+"""
+
+
+def _is_classic_theme() -> bool:
+    try:
+        from luna_design import theme_name
+        return theme_name() == "mono_dark"
+    except Exception:
+        return False
+
+
+def refresh_apps_center_theme(root) -> None:
+    """Reapply the correct stylesheet to open app-centre pages after a theme switch."""
+    try:
+        pages = list(root.findChildren(QWidget, "veioAppsCenter"))
+        if getattr(root, "objectName", lambda: "")() == "veioAppsCenter":
+            pages.insert(0, root)
+        sheet = _CLASSIC_APPS_QSS if _is_classic_theme() else ""
+        for page in pages:
+            page.setStyleSheet(sheet)
+    except Exception:
+        pass
+
+
 def _add_oauth_server(manager, item: dict[str, Any]) -> None:
     existing = {str(row.get("name", "")): row for row in manager.list_mcp_servers()}
     name = str(item["mcp_name"])
@@ -535,34 +587,7 @@ def open_apps_center(
     page = QWidget(parent)
     page.setObjectName("veioAppsCenter")
     page.setLayoutDirection(Qt.RightToLeft)
-    page.setStyleSheet("""
-        QWidget#veioAppsCenter { background:#0b1420; color:#e8f3fb; }
-        QLabel#appsTitle { color:#f4f8fc; font-size:22px; font-weight:700; }
-        QLabel#appsHint { color:#9eb2c4; font-size:12px; }
-        QFrame#appTile { background:#132131; border:1px solid #294054; border-radius:16px; }
-        QFrame#appTile:hover { border-color:#3b91a5; background:#172b3d; }
-        QLabel#appGlyph { color:#79d9e2; background:#1b3448; border:1px solid #31566a;
-                         border-radius:14px; font-size:20px; font-weight:700; }
-        QLabel#appName { color:#edf6fb; font-size:14px; font-weight:700; }
-        QLabel#appMeta { color:#8ea7ba; font-size:11px; }
-        QLabel#appDescription { color:#b7c6d2; font-size:12px; }
-        QPushButton#appPlus { color:#06161d; background:#73d4dc; border:0; border-radius:16px;
-                             font-size:19px; font-weight:700; min-width:34px; max-width:34px;
-                             min-height:34px; max-height:34px; }
-        QPushButton#appPlus:hover { background:#a0e6ea; }
-        QPushButton#appSecondary { color:#dceaf2; background:#1a3042; border:1px solid #365267;
-                                  border-radius:9px; padding:6px 11px; }
-        QPushButton#appSecondary:disabled { color:#758896; }
-        QLineEdit#appSearch, QComboBox#appFilter { color:#e8f3fb; background:#101e2c;
-            border:1px solid #30495d; border-radius:18px; padding:8px 12px; }
-        QTabWidget::pane { background:#0e1a27; border:1px solid #263b4e; border-radius:12px; }
-        QTabBar::tab { color:#aabccb; padding:8px 13px; margin:3px; border-radius:9px; }
-        QTabBar::tab:selected { color:#fff; background:#1d3b50; border:1px solid #37657a; }
-        QScrollArea { background:transparent; border:0; }
-        QDialog { background:#0b1420; color:#e8f3fb; }
-        QLineEdit#secretInput { color:#edf6fb; background:#101e2c; border:1px solid #355267;
-                               border-radius:9px; padding:8px; }
-    """)
+    page.setStyleSheet(_CLASSIC_APPS_QSS if _is_classic_theme() else "")
     root = QVBoxLayout(page)
     root.setContentsMargins(12, 12, 12, 12)
     root.setSpacing(10)
@@ -709,7 +734,9 @@ def open_apps_center(
 
     def set_status(chip: QLabel, text: str, connected: bool = False) -> None:
         chip.setText(("● " if connected else "○ ") + text)
-        chip.setStyleSheet("color:#65d5b2;font-size:11px;" if connected else "color:#9eb2c4;font-size:11px;")
+        chip.setProperty("connected", bool(connected))
+        chip.style().unpolish(chip)
+        chip.style().polish(chip)
 
     def show_source(url: str) -> None:
         if url:
