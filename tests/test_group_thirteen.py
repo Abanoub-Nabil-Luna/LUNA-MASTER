@@ -138,6 +138,21 @@ def test_smart_archive_persists_across_service_restarts(tmp_path):
         reopened_service.close()
 
 
+def test_group_service_exposes_indexed_content_preview_through_smart_archive_gate(tmp_path):
+    service = make_service(tmp_path)
+    source = tmp_path / "documents" / "private-preview.txt"
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text("source bytes", encoding="utf-8")
+    service.archive_file(source)
+    service.index_archive_content(source, "نص مستخرج اختار المستخدم حفظه محليًا")
+
+    assert service.get_archive_content(source) == "نص مستخرج اختار المستخدم حفظه محليًا"
+    service.set_group_enabled(False)
+    with pytest.raises(RuntimeError):
+        service.get_archive_content(source)
+
+
+
 def test_archive_extracted_text_is_searchable_through_group_service(tmp_path):
     service = make_service(tmp_path)
     source = tmp_path / "documents" / "biology.txt"
