@@ -75,6 +75,52 @@ def _append_bounded(items: list, value: object, *, limit: int) -> None:
         del items[:-limit]
 
 
+def _safe_task_value(value: object) -> object:
+    """Copy bounded task evidence while scrubbing every nested string value."""
+    nodes = [0]
+    active: set[int] = set()
+
+    def visit(item: object, depth: int = 0) -> object:
+        nodes[0] += 1
+        if nodes[0] > 1_000:
+            return "[TRUNCATED]"
+        if depth > 8:
+            return "[MAX_DEPTH]"
+        if isinstance(item, str):
+            return _safe_task_text(item)
+        if item is None or isinstance(item, (bool, int)):
+            return item
+        if isinstance(item, float):
+            return item if math.isfinite(item) else "[NON_FINITE_NUMBER]"
+        if isinstance(item, dict):
+            identity = id(item)
+            if identity in active:
+                return "[CYCLE]"
+            active.add(identity)
+            result = {}
+            for index, (key, nested) in enumerate(item.items()):
+                if index >= 200:
+                    result["[TRUNCATED]"] = True
+                    break
+                safe_key = _safe_task_text(key, limit=120)
+                result[safe_key] = visit(nested, depth + 1)
+            active.remove(identity)
+            return result
+        if isinstance(item, (list, tuple)):
+            identity = id(item)
+            if identity in active:
+                return ["[CYCLE]"]
+            active.add(identity)
+            result = [visit(nested, depth + 1) for nested in item[:200]]
+            if len(item) > 200:
+                result.append("[TRUNCATED]")
+            active.remove(identity)
+            return result
+        return _safe_task_text(item)
+
+    return visit(value)
+
+
 @dataclass
 class Task:
     """حالة المهمة — البيانات الموحدة التي يتفق عليها كل وكيل مستقبلي."""
@@ -189,7 +235,7 @@ class TaskRunner:
         if plan is not None and not isinstance(plan, list):
             raise TypeError("plan must be a list")
         try:
-            safe_plan = copy.deepcopy(plan) if plan is not None else None
+            safe_plan = _safe_task_value(copy.deepcopy(plan)) if plan is not None else None
         except Exception as exc:
             raise TypeError("plan could not be copied safely") from exc
         with self._lock:
@@ -274,7 +320,7 @@ class TaskRunner:
         if not isinstance(verification, dict):
             raise TypeError("verification must be a dict with explicit evidence")
         try:
-            safe_verification = copy.deepcopy(verification)
+            safe_verification = _safe_task_value(copy.deepcopy(verification))
         except Exception as exc:
             raise TypeError("verification could not be copied safely") from exc
         passed = safe_verification.get("passed")
