@@ -192,4 +192,4 @@ def test_failed_persistence_rolls_back_decision_and_scenario_mutations(tmp_path)
         pass
 
     assert [item["title"] for item in lab.list_decisions()] == ["قرار قائم"]
-    assert lab.evaluate(decision["id"]) if False else lab._find(decision["id"])["scenarios"] == []
+    assert lab.list_decisions()[0]["scenarios"] == 0
