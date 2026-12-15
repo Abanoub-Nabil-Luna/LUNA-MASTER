@@ -184,6 +184,36 @@ class ArchiveIndex:
         """Non-sensitive reason why durable content indexing is unavailable."""
         return self._content_protection_error
 
+
+    @property
+    def has_unprotected_persistent_content(self) -> bool:
+        """Detect legacy plaintext rows or an unfinished SQLite compaction marker.
+
+        This only reads metadata/prefixes; it never returns legacy plaintext.
+        """
+        if self._database_path == ":memory:":
+            return False
+        with self._lock:
+            row = self._connection.execute(
+                """
+                SELECT 1 FROM archive_content
+                WHERE substr(content_text, 1, ?) != ?
+                   OR substr(content_search, 1, ?) != ?
+                LIMIT 1
+                """,
+                (
+                    len(_CONTENT_PROTECTED_PREFIX), _CONTENT_PROTECTED_PREFIX,
+                    len(_CONTENT_PROTECTED_PREFIX), _CONTENT_PROTECTED_PREFIX,
+                ),
+            ).fetchone()
+            if row is not None:
+                return True
+            pending = self._connection.execute(
+                "SELECT 1 FROM archive_settings WHERE key = ?",
+                (_CONTENT_MIGRATION_KEY,),
+            ).fetchone()
+            return pending is not None
+
     def _encode_content(self, value: str) -> str:
         if self._database_path == ":memory:":
             return value
