@@ -171,6 +171,8 @@ jobs:
           modules/core/features/loky_group13.py
           tests/test_loky_archive_index.py
           modules/ui/smart_archive_page.py
+          modules/core/core_foundation/lok_capabilities.py
+          tests/test_document_reader_page_markers.py
           tests/test_smart_archive_page_contract.py
           tests/test_group_thirteen.py
           modules/ui/archive_center.py
