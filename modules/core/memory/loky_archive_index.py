@@ -110,6 +110,7 @@ class ArchiveIndex:
         if self._database_path != ":memory:":
             self._connection.execute("PRAGMA journal_mode = WAL")
         self._create_schema()
+        self._fts5_available = self._initialize_content_search()
         saved_policy = self._connection.execute(
             "SELECT value FROM archive_settings WHERE key = 'retention_days'"
         ).fetchone()
@@ -185,6 +186,50 @@ class ArchiveIndex:
             END;
             """
         )
+
+    def _initialize_content_search(self) -> bool:
+        """Create a local FTS5 index when SQLite supports it; keep safe fallback search."""
+        try:
+            with self._lock, self._connection:
+                self._connection.execute(
+                    """
+                    CREATE VIRTUAL TABLE IF NOT EXISTS archive_content_fts
+                    USING fts5(path UNINDEXED, content_search, tokenize='unicode61')
+                    """
+                )
+                self._connection.executescript(
+                    """
+                    CREATE TRIGGER IF NOT EXISTS archive_content_fts_insert
+                    AFTER INSERT ON archive_content BEGIN
+                        INSERT INTO archive_content_fts(path, content_search)
+                        VALUES (new.path, new.content_search);
+                    END;
+                    CREATE TRIGGER IF NOT EXISTS archive_content_fts_delete
+                    AFTER DELETE ON archive_content BEGIN
+                        DELETE FROM archive_content_fts WHERE path = old.path;
+                    END;
+                    CREATE TRIGGER IF NOT EXISTS archive_content_fts_update
+                    AFTER UPDATE ON archive_content BEGIN
+                        DELETE FROM archive_content_fts WHERE path = old.path;
+                        INSERT INTO archive_content_fts(path, content_search)
+                        VALUES (new.path, new.content_search);
+                    END;
+                    """
+                )
+                # Rebuild from the canonical content table. This also upgrades
+                # databases created before the FTS5 table was introduced.
+                self._connection.execute("DELETE FROM archive_content_fts")
+                self._connection.execute(
+                    """
+                    INSERT INTO archive_content_fts(path, content_search)
+                    SELECT path, content_search FROM archive_content
+                    """
+                )
+            return True
+        except sqlite3.OperationalError:
+            # Some SQLite builds omit FTS5. The archive remains functional with
+            # the bounded, parameterized substring-search fallback below.
+            return False
 
     def _path_for_index(self, path):
         try:
@@ -424,13 +469,34 @@ class ArchiveIndex:
             }
             content_matches = set()
             if needle:
-                content_matches = {
-                    str(row["path"])
-                    for row in self._connection.execute(
-                        "SELECT path FROM archive_content WHERE instr(content_search, ?) > 0",
-                        (needle,),
-                    ).fetchall()
-                }
+                if self._fts5_available:
+                    phrase = '"' + needle.replace('"', '""') + '"'
+                    try:
+                        content_matches = {
+                            str(row["path"])
+                            for row in self._connection.execute(
+                                "SELECT path FROM archive_content_fts WHERE archive_content_fts MATCH ?",
+                                (phrase,),
+                            ).fetchall()
+                        }
+                    except sqlite3.OperationalError:
+                        # User input can contain FTS operators or malformed
+                        # quoting. Fall back to literal substring matching.
+                        content_matches = {
+                            str(row["path"])
+                            for row in self._connection.execute(
+                                "SELECT path FROM archive_content WHERE instr(content_search, ?) > 0",
+                                (needle,),
+                            ).fetchall()
+                        }
+                else:
+                    content_matches = {
+                        str(row["path"])
+                        for row in self._connection.execute(
+                            "SELECT path FROM archive_content WHERE instr(content_search, ?) > 0",
+                            (needle,),
+                        ).fetchall()
+                    }
         now_text = _iso(now)
         wanted_tag = str(tag).strip() if tag is not None else None
         result = []
