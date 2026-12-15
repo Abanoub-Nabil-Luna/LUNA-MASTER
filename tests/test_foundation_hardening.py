@@ -379,3 +379,56 @@ def test_write_failure_counted_not_silent(tmp_path):
     before = logger.write_failures
     logger.info('hello')
     assert logger.write_failures == before + 1
+
+
+
+# --- config: invalid JSON root, booleans and non-finite numbers ----------------
+
+def test_validate_config_rejects_non_object_root():
+    from modules.foundation.config import validate_config
+
+    schema = {"limit": {"type": "int", "default": 5}}
+    clean, errors = validate_config(schema, ["not", "an", "object"])
+    assert clean == {}
+    assert errors and "expected object" in errors[0]
+
+
+def test_validate_config_rejects_boolean_as_float():
+    from modules.foundation.config import validate_config
+
+    clean, errors = validate_config({"ratio": {"type": "float"}}, {"ratio": True})
+    assert "ratio" not in clean
+    assert any("expected float, got bool" in error for error in errors)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_validate_config_rejects_non_finite_numbers(value):
+    from modules.foundation.config import validate_config
+
+    clean, errors = validate_config({"ratio": {"type": "float"}}, {"ratio": value})
+    assert "ratio" not in clean
+    assert any("finite number" in error for error in errors)
+
+
+@pytest.mark.parametrize("raw", ["[]", '"text"', "12", "null"])
+def test_load_validated_config_rejects_non_object_json_root(tmp_path, raw):
+    from modules.foundation.config import load_validated_config
+
+    path = tmp_path / "config.json"
+    path.write_text(raw, encoding="utf-8")
+    clean, errors = load_validated_config(
+        path, {"limit": {"type": "int", "default": 5}}
+    )
+    assert clean == {"limit": 5}
+    assert any("expected JSON object" in error for error in errors)
+
+
+@pytest.mark.parametrize("raw", ["NaN", "Infinity", "-Infinity"])
+def test_load_validated_config_rejects_non_finite_json_numbers(tmp_path, raw):
+    from modules.foundation.config import load_validated_config
+
+    path = tmp_path / "config.json"
+    path.write_text('{"ratio": ' + raw + '}', encoding="utf-8")
+    clean, errors = load_validated_config(path, {"ratio": {"type": "float", "default": 0.5}})
+    assert clean == {"ratio": 0.5}
+    assert any("finite number" in error for error in errors)
