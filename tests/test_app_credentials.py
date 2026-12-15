@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -111,3 +112,41 @@ def test_store_does_not_write_plaintext_on_non_windows_without_test_protector(tm
     with pytest.raises(AppCredentialError, match="DPAPI"):
         store.set_secret("OPENAI_API_KEY", "secret")
     assert not store.path.exists()
+
+
+
+def test_store_rejects_symlinked_parent_directory(tmp_path):
+    real_parent = tmp_path / "real-parent"
+    real_parent.mkdir()
+    linked_parent = tmp_path / "linked-parent"
+    try:
+        linked_parent.symlink_to(real_parent, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are not available in this test environment.")
+
+    store = _store(linked_parent / "credentials")
+    with pytest.raises(AppCredentialError, match="رابط"):
+        store.load_into({})
+
+
+def test_store_serializes_updates_across_instances_and_threads(tmp_path):
+    root = tmp_path / "shared-credentials"
+
+    def write_one(index):
+        store = AppCredentialStore(
+            root,
+            env={},
+            protector=lambda value: b"TEST-PROTECTED:" + value[::-1],
+            unprotector=lambda value: value[len(b"TEST-PROTECTED:"):][::-1],
+        )
+        store.set_secret(f"VEIO_TEST_KEY_{index}", f"secret-{index}")
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(write_one, range(24)))
+
+    restored = _store(tmp_path)
+    values = {}
+    restored.load_into(values)
+    assert len(values) == 24
+    for index in range(24):
+        assert values[f"VEIO_TEST_KEY_{index}"] == f"secret-{index}"
