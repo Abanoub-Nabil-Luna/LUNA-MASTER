@@ -1025,17 +1025,21 @@
       ]
     },
     {
-      "id": "creative_intelligence",
+            "id": "creative_intelligence",
       "number": 33,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_creative_intelligence.py"
+        ],
+        "test_files": [
+          "tests/test_creative_intelligence.py"
+        ]
       },
-      "next_step_ar": "قرار نطاق: توليد أفكار نصي عبر النموذج مع تنويع استراتيجيات — تنفيذ صغير قابل للاختبار.",
-      "notes_ar": "لا تنفيذ مستقل."
+      "next_step_ar": "ربط IdeaLab في مسار تشغيل/واجهة واختباره على Windows، مع قرار تمرير مولّد النموذج المحقون.",
+      "notes_ar": "تنفيذ محلي بلا شبكة: ست استراتيجيات تنويع حتمية + مولّد نموذج يُحقن من المستدعي؛ لم يُوصل بالتشغيل بعد."
     },
     {
       "id": "business_intelligence",
@@ -1090,17 +1094,21 @@
       "notes_ar": "تداخل مع الذاكرة وRAG الموجودين جزئيًا."
     },
     {
-      "id": "time_intelligence",
+            "id": "time_intelligence",
       "number": 38,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_time_intelligence.py"
+        ],
+        "test_files": [
+          "tests/test_time_intelligence.py"
+        ]
       },
-      "next_step_ar": "بناء على مكونات زمنية موجودة (جلسات تركيز وسلسلة دراسية) دون نظام مستقل مكرر.",
-      "notes_ar": "لا تنفيذ مستقل."
+      "next_step_ar": "ربط خطة اليوم وسجل الجلسات في مسار تشغيل/واجهة واختبارهما على Windows فوق السلسلة الدراسية الموجودة.",
+      "notes_ar": "بناء على مكوّنات موجودة (loky_streak ومهام بمواعيد) بلا نظام مكرر: خطة كتل تركيز وسجل محلي واقتراح صريح القواعد."
     },
     {
       "id": "decision_simulator",
