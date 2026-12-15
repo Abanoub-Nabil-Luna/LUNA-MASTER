@@ -328,12 +328,12 @@ class McpClient:
                 continue
             if 'error' in message:
                 err = message.get('error') or {}
-                raise McpError(f"خطأ MCP من الخادم: {str(err.get('message', err))[:200]}")
+                raise McpError(f"خطأ MCP من الخادم: {scrub_text(str(err.get('message', err)), replacement='[REDACTED]', max_chars=200)}")
             result = message.get('result')
             if not isinstance(result, dict):
                 return {}
             # بعض بوابات النقل تلفّ خطأ الخادم داخل result بدل المستوى الأعلى.
             nested_error = result.get('error')
             if isinstance(nested_error, dict):
-                raise McpError(f"خطأ MCP من الخادم: {str(nested_error.get('message', nested_error))[:200]}")
+                raise McpError(f"خطأ MCP من الخادم: {scrub_text(str(nested_error.get('message', nested_error)), replacement='[REDACTED]', max_chars=200)}")
             return result
