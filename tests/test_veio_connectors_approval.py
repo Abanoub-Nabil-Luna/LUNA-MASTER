@@ -294,3 +294,17 @@ def test_approval_inbox_central_grant_expires_with_request():
     request_expiry = datetime.fromisoformat(stored.expires_at)
     central_expiry = datetime.fromisoformat(approval.expires_at)
     assert abs((request_expiry - central_expiry).total_seconds()) < 0.1
+
+
+@pytest.mark.parametrize('ttl', [0, -1, True, 1.5, '5'])
+def test_approval_inbox_rejects_invalid_ttl_values(ttl):
+    _, inbox = _inbox()
+    with pytest.raises(ApprovalInboxError):
+        inbox.submit(action='عملية', permission='network', ttl_minutes=ttl)
+
+
+def test_approval_inbox_rejects_unknown_permission_before_creating_request():
+    _, inbox = _inbox()
+    with pytest.raises(ApprovalInboxError, match='unknown permission'):
+        inbox.submit(action='عملية', permission='root_override')
+    assert inbox.list() == []
