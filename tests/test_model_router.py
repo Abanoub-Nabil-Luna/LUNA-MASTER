@@ -23,7 +23,7 @@ def test_default_is_gemini_registry_model_with_local_first_fallback(monkeypatch)
 
 
 @pytest.mark.parametrize("retired_model", ["gemini-2.0-flash", "gemini-2.5-flash"])
-def test_retired_gemini_model_in_old_env_is_migrated(monkeypatch, retired_model):
+def test_legacy_gemini_model_in_old_env_is_migrated(monkeypatch, retired_model):
     monkeypatch.delenv("LOKY_PROVIDER", raising=False)
     monkeypatch.setenv("LOKY_GEMINI_MODEL", retired_model)
     router = ModelRouter.from_env()
