@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'modules'))
 
+from foundation.logging_setup import redact  # noqa: E402
 from foundation.secrets import (  # noqa: E402
     TOKEN_PATTERNS,
     detect,
