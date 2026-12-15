@@ -79,3 +79,20 @@ def test_bridge_session_error_reported():
 
     out = lmc.McpBridge(mcp_module=object()).list_tools(session=Broken())
     assert out["status"] == "error_bridge_failed" and out["tools"] == []
+
+
+
+def test_secret_detection_uses_canonical_patterns_for_google_aws_slack_and_bearer():
+    samples = [
+        "AIza" + "A" * 32,
+        "AKIA" + "B" * 16,
+        "xoxb-" + "c" * 24,
+        "Bearer " + "d" * 28,
+    ]
+    for secret in samples:
+        result = lmc.validate_server_config({
+            "name": "local", "transport": "stdio", "command": ["python"],
+            "env": {"TOKEN": secret},
+        })
+        assert result["status"] == "rejected"
+        assert result["reason"] == "secret_pattern_blocked"
