@@ -218,16 +218,18 @@ class LifeOS:
             return dict(goal)
 
     def list_goals(self, *, include_done: bool = False) -> list[dict[str, Any]]:
-        goals = [dict(g) for g in self._goals if include_done or g["status"] == "active"]
-        rank = {"high": 0, "normal": 1, "low": 2}
-        goals.sort(key=lambda g: (rank.get(g["priority"], 1), g["created_on"]))
-        return goals
+        with self._lock:
+            goals = [dict(g) for g in self._goals if include_done or g["status"] == "active"]
+            rank = {"high": 0, "normal": 1, "low": 2}
+            goals.sort(key=lambda g: (rank.get(g["priority"], 1), g["created_on"]))
+            return goals
 
     def _find_goal(self, goal_id: str) -> dict[str, Any]:
-        for goal in self._goals:
-            if goal["id"] == goal_id:
-                return goal
-        raise LifeOSError(f"لا يوجد هدف بالمعرّف {goal_id}")
+        with self._lock:
+            for goal in self._goals:
+                if goal["id"] == goal_id:
+                    return goal
+            raise LifeOSError(f"لا يوجد هدف بالمعرّف {goal_id}")
 
     def add_routine(self, title: str) -> dict[str, Any]:
         routine = {
@@ -300,61 +302,64 @@ class LifeOS:
             return {"routine": dict(routine), "day": day_iso, "done": True}
 
     def routine_streak(self, routine_id: str) -> int:
-        """أيام متتالية منتهية باليوم (أو بالأمس إن لم يُعلَّم اليوم بعد)."""
-        self._find_routine(routine_id)
-        today = self._clock()
-        cursor = today if self._is_checked(routine_id, today) else today - timedelta(days=1)
-        streak = 0
-        while self._is_checked(routine_id, cursor):
-            streak += 1
-            cursor -= timedelta(days=1)
-        return streak
+        with self._lock:
+            """أيام متتالية منتهية باليوم (أو بالأمس إن لم يُعلَّم اليوم بعد)."""
+            self._find_routine(routine_id)
+            today = self._clock()
+            cursor = today if self._is_checked(routine_id, today) else today - timedelta(days=1)
+            streak = 0
+            while self._is_checked(routine_id, cursor):
+                streak += 1
+                cursor -= timedelta(days=1)
+            return streak
 
     def _is_checked(self, routine_id: str, day: date) -> bool:
         return routine_id in self._checks.get(day.isoformat(), [])
 
     def _find_routine(self, routine_id: str) -> dict[str, Any]:
-        for routine in self._routines:
-            if routine["id"] == routine_id:
-                return routine
-        raise LifeOSError(f"لا يوجد روتين بالمعرّف {routine_id}")
+        with self._lock:
+            for routine in self._routines:
+                if routine["id"] == routine_id:
+                    return routine
+            raise LifeOSError(f"لا يوجد روتين بالمعرّف {routine_id}")
 
     def _today_iso(self) -> str:
         return self._clock().isoformat()
 
     def day_brief(self) -> str:
-        today = self._clock()
-        today_iso = today.isoformat()
-        lines = [f"حياة OS — ملخص {today_iso}"]
+        with self._lock:
+            today = self._clock()
+            today_iso = today.isoformat()
+            lines = [f"حياة OS — ملخص {today_iso}"]
 
-        active = self.list_goals()
-        if not active:
-            lines.append("أهداف: لا أهداف نشطة بعد.")
-        else:
-            lines.append(f"أهداف نشطة: {len(active)}")
-            for goal in active[:5]:
-                overdue = goal["target_date"] and goal["target_date"] < today_iso
-                suffix = f" (متأخر، كان مستهدف {goal['target_date']})" if overdue else ""
-                lines.append(f"- [{goal['priority']}] {goal['title']}{suffix}")
+            active = self.list_goals()
+            if not active:
+                lines.append("أهداف: لا أهداف نشطة بعد.")
+            else:
+                lines.append(f"أهداف نشطة: {len(active)}")
+                for goal in active[:5]:
+                    overdue = goal["target_date"] and goal["target_date"] < today_iso
+                    suffix = f" (متأخر، كان مستهدف {goal['target_date']})" if overdue else ""
+                    lines.append(f"- [{goal['priority']}] {goal['title']}{suffix}")
 
-        if not self._routines:
-            lines.append("روتين: لا روتين يومي بعد.")
-        else:
-            done_now = [r for r in self._routines if self._is_checked(r["id"], today)]
-            pending = [r for r in self._routines if not self._is_checked(r["id"], today)]
-            lines.append(f"روتين اليوم: تم {len(done_now)} من {len(self._routines)}")
-            for routine in done_now:
-                lines.append(f"- تم: {routine['title']}")
-            for routine in pending:
-                lines.append(f"- بانتظار: {routine['title']}")
+            if not self._routines:
+                lines.append("روتين: لا روتين يومي بعد.")
+            else:
+                done_now = [r for r in self._routines if self._is_checked(r["id"], today)]
+                pending = [r for r in self._routines if not self._is_checked(r["id"], today)]
+                lines.append(f"روتين اليوم: تم {len(done_now)} من {len(self._routines)}")
+                for routine in done_now:
+                    lines.append(f"- تم: {routine['title']}")
+                for routine in pending:
+                    lines.append(f"- بانتظار: {routine['title']}")
 
-        if self._memory is not None and hasattr(self._memory, "prompt_context"):
-            try:
-                context = self._memory.prompt_context()
-            except Exception:
-                context = ""
-            if context:
-                lines.append("سياق الذاكرة اليومية:")
-                lines.append(str(context)[:5000])
+            if self._memory is not None and hasattr(self._memory, "prompt_context"):
+                try:
+                    context = self._memory.prompt_context()
+                except Exception:
+                    context = ""
+                if context:
+                    lines.append("سياق الذاكرة اليومية:")
+                    lines.append(str(context)[:5000])
 
-        return "\n".join(lines)
+            return "\n".join(lines)
