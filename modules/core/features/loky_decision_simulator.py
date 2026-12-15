@@ -9,12 +9,18 @@
 from __future__ import annotations
 
 import json
+import math
 import os
+import threading
 import uuid
+from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
 FEATURE_ID = "LOKY-039"
+_MAX_DECISIONS = 500
+_MAX_SCENARIOS_PER_DECISION = 100
+_MAX_STORE_BYTES = 2 * 1024 * 1024
 
 
 class SimulatorError(ValueError):
@@ -25,19 +31,21 @@ def _safe_text(value: str, limit: int = 160) -> str:
     text = " ".join(str(value or "").split())
     if not text:
         raise SimulatorError("النص مطلوب ولا يمكن أن يكون فارغًا")
-    return text[:limit]
+    if len(text) > limit:
+        raise SimulatorError(f"النص لا يتجاوز {limit} حرفًا")
+    return text
 
 
-def _default_risk_fn(text: str) -> list[str]:
-    """تقييم المخاطر من طبقة الإدراك (2)؛ عند غيابه: لا مخاطر معلنة بصدق."""
+def _default_risk_fn(text: str) -> list[str] | None:
+    """مخاطر من الإدراك (2)؛ None تعني أن الفحص غير متاح، لا أن المخاطر صفر."""
     try:
         from loky_cognition import predict_risks  # noqa: PLC0415
+        result = predict_risks(text)
     except Exception:
-        return []
-    try:
-        return list(predict_risks(text))
-    except Exception:
-        return []
+        return None
+    if not isinstance(result, (list, tuple)):
+        return None
+    return [str(item)[:240] for item in result if isinstance(item, str) and item.strip()][:20]
 
 
 class ScenarioLab:
@@ -45,27 +53,113 @@ class ScenarioLab:
 
     def __init__(self, project_dir: str | Path, *, risk_fn: Callable[[str], list[str]] | None = None):
         self._dir = Path(project_dir)
-        self._dir.mkdir(parents=True, exist_ok=True)
         self._path = self._dir / "decision_simulator.json"
         self._risk_fn = risk_fn or _default_risk_fn
         self._decisions: list[dict[str, Any]] = []
+        self._lock = threading.RLock()
         self._load()
 
     def _load(self) -> None:
+        if self._path.is_symlink():
+            raise SimulatorError("ملف محاكي القرار لا يجوز أن يكون رابطًا رمزيًا.")
         if not self._path.exists():
             return
+        if self._path.stat().st_size > _MAX_STORE_BYTES:
+            raise SimulatorError("ملف محاكي القرار تجاوز الحد الآمن.")
         try:
             loaded = json.loads(self._path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return
-        if isinstance(loaded, dict):
-            self._decisions = [d for d in loaded.get("decisions", []) if isinstance(d, dict)]
+        except (OSError, UnicodeError, ValueError) as exc:
+            raise SimulatorError("ملف محاكي القرار تالف؛ لم يتم استبداله تلقائيًا.") from exc
+        if not isinstance(loaded, dict) or not isinstance(loaded.get("decisions"), list):
+            raise SimulatorError("بنية ملف محاكي القرار غير صالحة.")
+        if len(loaded["decisions"]) > _MAX_DECISIONS:
+            raise SimulatorError("عدد القرارات تجاوز الحد الآمن.")
+        decisions = []
+        decision_ids = set()
+        for decision in loaded["decisions"]:
+            if not isinstance(decision, dict):
+                raise SimulatorError("يحتوي سجل القرارات على عنصر غير صالح.")
+            try:
+                item_id = str(decision["id"])
+                title = _safe_text(decision["title"])
+                criteria = decision["criteria"]
+                scenarios = decision["scenarios"]
+                if not item_id or item_id in decision_ids or not isinstance(criteria, dict) or not criteria:
+                    raise ValueError("invalid decision fields")
+                if not isinstance(scenarios, list) or len(scenarios) > _MAX_SCENARIOS_PER_DECISION:
+                    raise ValueError("invalid scenarios")
+                weights = {}
+                for name, weight in criteria.items():
+                    clean_name = _safe_text(name, 60)
+                    value = float(weight)
+                    if not math.isfinite(value) or value <= 0 or clean_name in weights:
+                        raise ValueError("invalid criterion weight")
+                    weights[clean_name] = value
+                total = sum(weights.values())
+                if not math.isfinite(total) or total <= 0:
+                    raise ValueError("invalid criterion total")
+                normalized = {key: value / total for key, value in weights.items()}
+                valid_scenarios = []
+                scenario_ids = set()
+                for scenario in scenarios:
+                    if not isinstance(scenario, dict):
+                        raise ValueError("invalid scenario")
+                    scenario_id = str(scenario["id"])
+                    scenario_name = _safe_text(scenario["name"])
+                    scores = scenario["scores"]
+                    if scenario_id in scenario_ids or not isinstance(scores, dict):
+                        raise ValueError("invalid scenario id/scores")
+                    clean_scores = {}
+                    for key, score in scores.items():
+                        if key not in normalized:
+                            raise ValueError("unknown criterion")
+                        number = float(score)
+                        if not math.isfinite(number) or not 0 <= number <= 10:
+                            raise ValueError("invalid score")
+                        clean_scores[key] = number
+                    if set(clean_scores) != set(normalized):
+                        raise ValueError("missing criterion score")
+                    scenario_ids.add(scenario_id)
+                    notes = str(scenario.get("notes", "") or "")
+                    if len(notes) > 300:
+                        raise ValueError("notes too long")
+                    valid_scenarios.append({
+                        "id": scenario_id, "name": scenario_name,
+                        "scores": clean_scores, "notes": notes,
+                    })
+                created = str(decision.get("created_on") or date.today().isoformat())
+                date.fromisoformat(created)
+                decisions.append({
+                    "id": item_id, "title": title, "criteria": normalized,
+                    "scenarios": valid_scenarios, "created_on": created,
+                })
+                decision_ids.add(item_id)
+            except Exception as exc:
+                raise SimulatorError("يحتوي ملف محاكي القرار على سجل غير صالح.") from exc
+        self._decisions = decisions
 
     def _save(self) -> None:
+        if len(self._decisions) > _MAX_DECISIONS:
+            raise SimulatorError("تم بلوغ الحد الأقصى للقرارات.")
         payload = {"decisions": self._decisions}
-        tmp = self._path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        os.replace(tmp, self._path)
+        self._dir.mkdir(parents=True, exist_ok=True)
+        if self._dir.is_symlink() or self._path.is_symlink():
+            raise SimulatorError("مسار محاكي القرار لا يقبل الروابط الرمزية.")
+        encoded = json.dumps(payload, ensure_ascii=False, indent=2)
+        if len(encoded.encode("utf-8")) > _MAX_STORE_BYTES:
+            raise SimulatorError("ملف محاكي القرار تجاوز حد الحجم.")
+        tmp = self._dir / f".decision-simulator-{uuid.uuid4().hex}.tmp"
+        try:
+            with tmp.open("x", encoding="utf-8") as stream:
+                stream.write(encoded)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(tmp, self._path)
+        finally:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     # ——— قرارات
     def create_decision(self, title: str, criteria: dict[str, float]) -> dict[str, Any]:
@@ -75,19 +169,29 @@ class ScenarioLab:
         weights: dict[str, float] = {}
         for name, weight in criteria.items():
             key = _safe_text(str(name), 60)
-            if not isinstance(weight, (int, float)) or isinstance(weight, bool) or weight <= 0:
-                raise SimulatorError(f"وزن المعيار {key} يجب أن يكون رقمًا موجبًا")
+            if key in weights:
+                raise SimulatorError(f"اسم معيار مكرر بعد التنظيف: {key}")
+            if (
+                not isinstance(weight, (int, float)) or isinstance(weight, bool)
+                or not math.isfinite(float(weight)) or not 0 < float(weight) <= 1_000_000_000
+            ):
+                raise SimulatorError(f"وزن المعيار {key} يجب أن يكون رقمًا موجبًا محدودًا")
             weights[key] = float(weight)
         total = sum(weights.values())
+        if not math.isfinite(total) or total <= 0:
+            raise SimulatorError("مجموع أوزان المعايير غير صالح")
         decision = {
             "id": "D-" + uuid.uuid4().hex[:6],
             "title": clean,
             "criteria": {k: round(v / total, 6) for k, v in weights.items()},
             "scenarios": [],
-            "created_on": "",
+            "created_on": date.today().isoformat(),
         }
-        self._decisions.append(decision)
-        self._save()
+        with self._lock:
+            if len(self._decisions) >= _MAX_DECISIONS:
+                raise SimulatorError("تم بلوغ الحد الأقصى للقرارات.")
+            self._decisions.append(decision)
+            self._save()
         return dict(decision)
 
     def add_scenario(
@@ -106,7 +210,10 @@ class ScenarioLab:
         for criterion, score in scores.items():
             if criterion not in decision["criteria"]:
                 raise SimulatorError(f"معيار غير معروف في هذا القرار: {criterion}")
-            if not isinstance(score, (int, float)) or isinstance(score, bool) or not 0 <= score <= 10:
+            if (
+                not isinstance(score, (int, float)) or isinstance(score, bool)
+                or not math.isfinite(float(score)) or not 0 <= score <= 10
+            ):
                 raise SimulatorError(f"درجة المعيار {criterion} يجب أن تكون بين 0 و 10")
             graded[criterion] = float(score)
         missing = set(decision["criteria"]) - set(graded)
@@ -118,8 +225,12 @@ class ScenarioLab:
             "scores": graded,
             "notes": _safe_text(notes, 300) if notes else "",
         }
-        decision["scenarios"].append(scenario)
-        self._save()
+        with self._lock:
+            decision = self._find(decision_id)
+            if len(decision["scenarios"]) >= _MAX_SCENARIOS_PER_DECISION:
+                raise SimulatorError("تم بلوغ الحد الأقصى لسيناريوهات القرار.")
+            decision["scenarios"].append(scenario)
+            self._save()
         return dict(scenario)
 
     # ——— تقييم صادق
@@ -132,12 +243,18 @@ class ScenarioLab:
             weighted = sum(
                 scenario["scores"][c] * w for c, w in decision["criteria"].items()
             )
-            risks = self._risk_fn(scenario["name"] + " " + scenario["notes"])
+            risk_result = self._risk_fn(scenario["name"] + " " + scenario["notes"])
+            risk_available = isinstance(risk_result, (list, tuple))
+            risks = [
+                str(item)[:240] for item in risk_result
+                if isinstance(item, str) and item.strip()
+            ][:20] if risk_available else []
             ranked.append({
                 "id": scenario["id"],
                 "name": scenario["name"],
                 "weighted_score": round(weighted, 4),
                 "risks": risks,
+                "risk_assessment_available": risk_available,
                 "notes": scenario["notes"],
             })
         ranked.sort(key=lambda item: (-item["weighted_score"], item["name"]))
