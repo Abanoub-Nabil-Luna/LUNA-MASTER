@@ -240,6 +240,34 @@ def test_archive_content_search_persists_and_cascades_with_archive_record(tmp_pa
     reopened.close()
 
 
+
+def test_source_refresh_invalidates_stale_extracted_content(tmp_path):
+    source = _write(tmp_path, "changed.txt", b"version one")
+    index = lai.ArchiveIndex()
+    index.index_file(source)
+    index.index_content(source, "old searchable phrase")
+    assert index.get_indexed_content(source) == "old searchable phrase"
+
+    source.write_bytes(b"version two with new contents")
+    index.index_file(source)
+
+    assert index.get_indexed_content(source) is None
+    assert index.list_items(query="old searchable phrase") == []
+    assert any(event["event_type"] == "content_invalidated" for event in index.events())
+    index.close()
+
+
+def test_content_index_rejects_source_changed_after_metadata_archive(tmp_path):
+    source = _write(tmp_path, "outdated.txt", b"version one")
+    index = lai.ArchiveIndex()
+    index.index_file(source)
+    source.write_bytes(b"version two")
+    result = index.index_content(source, "text extracted from old version")
+    assert result["status"] == "error_source_changed_since_archive"
+    assert index.get_indexed_content(source) is None
+    index.close()
+
+
 def test_archive_content_rejects_missing_empty_and_oversized_text(tmp_path):
     index = lai.ArchiveIndex()
     source = _write(tmp_path, "plain.txt", b"plain")
