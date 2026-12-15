@@ -1936,30 +1936,34 @@ try:
     def _on_memory_chip_toggled(checked: bool) -> None:
         if _memory_panel is None or COMPOSER_CHIP_STATE is None:
             return
-        try:
-            update_memory_panel(
-                _memory_panel,
-                COMPOSER_CHIP_STATE.build_memory_payload([], enabled=bool(checked)))
-        except Exception:
-            pass
         if checked:
+            try:
+                _memory_body = getattr(_memory_panel, 'memory_body', None)
+                if _memory_body is not None:
+                    _memory_body.setText(
+                        'الذاكرة مفعّلة لهذه الرسالة. ستظهر التفاصيل بعد الإرسال إذا كانت موافقة الذاكرة التلقائية مفعّلة.')
+            except Exception:
+                pass
             _memory_panel.show()
         else:
+            update_memory_panel(
+                _memory_panel,
+                COMPOSER_CHIP_STATE.build_memory_payload([], enabled=False))
             _memory_panel.hide()
 
     def _on_team_chip_toggled(checked: bool) -> None:
         if _team_panel is None:
             return
         if checked:
+            _team_panel.show()
             try:
                 _latest = (TEAM_RUNTIME.list_teams(limit=1) or [None])[0] if TEAM_RUNTIME is not None else None
-                _status = TEAM_RUNTIME.status(_latest.get('id')) if (TEAM_RUNTIME is not None and _latest) else {}
-                update_team_panel(_team_panel, _status)
-                if MULTI_PROVIDER_TEAM is not None:
-                    update_team_providers(_team_panel, MULTI_PROVIDER_TEAM.availability())
+                if _latest:
+                    _refresh_team_runtime_panel(_latest.get('id'))
+                else:
+                    update_team_panel(_team_panel, {})
             except Exception:
-                pass
-            _team_panel.show()
+                update_team_panel(_team_panel, {})
         else:
             _team_panel.hide()
 
@@ -1977,11 +1981,41 @@ except Exception:
     _memory_panel = None
     _team_panel = None
 
+# تحديث لوحة الفريق من خيط الواجهة فقط. أثناء التشغيل تُحدّث الحالات دوريًا
+# لأن AgentTeamBoard يحدّث حالات المهام داخل خيط العامل ولا يصدر إشارة Qt لكل مهمة.
+def _refresh_team_runtime_panel(team_id: str, poll_attempt: int = 0) -> None:
+    if _team_panel is None or TEAM_RUNTIME is None or not str(team_id or '').strip():
+        return
+    try:
+        if not _team_panel.isVisible():
+            return
+        _status = TEAM_RUNTIME.status(str(team_id))
+        update_team_panel(_team_panel, _status)
+        if MULTI_PROVIDER_TEAM is not None:
+            update_team_providers(_team_panel, MULTI_PROVIDER_TEAM.availability())
+        # Poll active/draft states with a hard cap. A failed or abandoned draft
+        # cannot create an endless chain of UI timers.
+        if _status.get('status') in {'draft', 'running', 'awaiting_review'} and poll_attempt < 180:
+            QTimer.singleShot(
+                900,
+                lambda _id=str(team_id), _attempt=poll_attempt + 1:
+                    _refresh_team_runtime_panel(_id, _attempt),
+            )
+    except Exception:
+        # فشل تحديث العرض لا يوقف تشغيل الفريق أو المحادثة.
+        pass
+
+
 # جسر أحداث الفريق: من خيط الخلفية إلى خيط الواجهة عبر إشارة Qt —
 # لا تحديث Widgets مباشر من خيط الخلفية (نمط taskboard_bridge).
 def _on_team_runtime_event(event: dict) -> None:
     try:
         event_type = str((event or {}).get('type', ''))
+        _team_id = str((event or {}).get('team_id', '') or '')
+        if _team_id and event_type in {'team_started', 'team_finished', 'team_failed', 'team_error'}:
+            if event_type == 'team_started' and _team_panel is not None:
+                _team_panel.show()
+            _refresh_team_runtime_panel(_team_id)
         if event_type == 'team_started':
             try:
                 ev_avatar.set_state('thinking')
@@ -5459,6 +5493,28 @@ def send_message():
     message = normalize_input(message_input.toPlainText().strip())   # اسم LUNA الجديد يُحوّل داخليًا للأوامر القديمة دون تغيير المحركات
     if not message and not attachments_ref(): return
     if worker is not None and worker.isRunning(): return
+    # Consume the one-message Team choice before any local-command, focus, or
+    # automatic-agent early return. Otherwise a command could leave the chip
+    # armed and unexpectedly turn the next message into a team request.
+    _team_requested = False
+    _memory_requested = True
+    try:
+        if COMPOSER_CHIP_STATE is not None:
+            _team_requested = COMPOSER_CHIP_STATE.consume_team_request()
+            _memory_requested = COMPOSER_CHIP_STATE.consume_memory_request()
+        _team_button = getattr(composer_chips_bar, 'team_chip', None)
+        if _team_button is not None and _team_button.isChecked():
+            _team_button.setChecked(False)
+        _memory_button = getattr(composer_chips_bar, 'memory_chip', None)
+        _memory_default = bool(getattr(COMPOSER_CHIP_STATE, 'memory_default', True))
+        if _memory_button is not None and _memory_button.isChecked() != _memory_default:
+            _memory_button.setChecked(_memory_default)
+    except Exception:
+        try:
+            if COMPOSER_CHIP_STATE is not None:
+                COMPOSER_CHIP_STATE.after_send()
+        except Exception:
+            pass
     # Local, low-confidence emotion cues drive subtle LUNA facial reactions only.
     # This is presentation state; it never changes permissions or model decisions.
     try:
@@ -6004,7 +6060,7 @@ def send_message():
                 add_chat_message('LOKY', str(result), '#00d9ff'); speak_text(str(result)); return
     # Automatic capability orchestration: explicit task requests are delegated to ToolAgent.
     # Ordinary chat remains on the normal conversation path.
-    if should_route_to_agent(message, has_attachments=bool(attachments_ref())) or mode_decision.requires_agent:
+    if not _team_requested and (should_route_to_agent(message, has_attachments=bool(attachments_ref())) or mode_decision.requires_agent):
         if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
             add_chat_message('LOKY', 'وضع الخصوصية الخاص يمنع تشغيل الوكيل السحابي. أقدر أنفّذ الأوامر المحلية المتاحة فقط.', '#ffcc66')
             finish_attached_files()
@@ -6021,54 +6077,67 @@ def send_message():
         finish_attached_files()
         return
 
-    # رقاقة Team: تشغيل فريق وكلاء لهذه المهمة فقط عبر TeamRuntime الوحيد، ثم تصفير الرقاقة.
-    _team_requested = False
-    try:
-        _team_requested = bool(COMPOSER_CHIP_STATE is not None and COMPOSER_CHIP_STATE.team_enabled)
-    except Exception:
-        pass
-    if _team_requested and message.strip() and PARTIAL_FEATURES.state.get('privacy_mode') != 'private':
-        try:
-            if COMPOSER_CHIP_STATE is not None:
-                COMPOSER_CHIP_STATE.after_send()
-        except Exception:
-            pass
-        if TEAM_RUNTIME is None:
-            add_chat_message('LOKY', 'فريق الوكلاء مش مهيأ في الجلسة دي — رسالتك هتتكمل في المسار العادي.', '#ffcc66')
+    # رقاقة Team استُهلكت مرة واحدة عند بداية الإرسال، والآن نقرر تشغيلها
+    # بعد الأوامر المحلية الصريحة وقبل مسار المحادثة العادية.
+    if _team_requested and message.strip():
+        if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+            # وضع الخصوصية يمنع تشغيل الفريق السحابي؛ أكمل نفس الرسالة في المسار العادي.
+            add_chat_message('LOKY', 'وضع الخصوصية يمنع إرسال هذه الرسالة إلى فريق الوكلاء؛ لم يتم تشغيل الفريق. تظل الأوامر المحلية المتاحة فقط.', '#ffcc66')
+        elif TEAM_RUNTIME is None:
+            # لا نعلن fallback ثم نسقط الرسالة: نتركها تكمل في مسار المحادثة أدناه.
+            add_chat_message('LOKY', 'فريق الوكلاء غير مهيأ في الجلسة دي؛ هكمل رسالتك في المسار العادي.', '#ffcc66')
         else:
             try:
                 _team_summary = TEAM_RUNTIME.create_from_goal(message)
                 TEAM_RUNTIME.run_background(_team_summary['id'])
-                _task_count = len(_team_summary.get('task_ids') or [])
-                add_chat_message('LOKY', '👥 شغّلت فريق وكلاء للمهمة (معرّف ' + str(_team_summary.get('id', ''))
-                                 + ') بعدد ' + str(_task_count) + ' مهام — الحالة في لوحة الفريق, '
-                                 + 'والنتيجة تتسجل في الذاكرة العامة عند الاكتمال.', '#00d9ff')
+                if _team_panel is not None:
+                    _team_panel.show()
+                _refresh_team_runtime_panel(_team_summary['id'])
             except Exception as _team_launch_error:
                 LOK.audit('team_chip_launch_failed', {'error': type(_team_launch_error).__name__})
                 add_chat_message('LOKY', 'تعذر تشغيل الفريق (' + type(_team_launch_error).__name__
-                                 + ') — رسالتك هتتكمل في المسار العادي.', '#ffcc66')
-        finish_attached_files()
-        return
+                                 + ')؛ هكمل رسالتك في المسار العادي.', '#ffcc66')
+            else:
+                _task_count = len(_team_summary.get('task_ids') or [])
+                add_chat_message('LOKY', '👥 شغّلت فريق وكلاء للمهمة (معرّف ' + str(_team_summary.get('id', ''))
+                                 + ') بعدد ' + str(_task_count) + ' مهام — الحالة في لوحة الفريق، '
+                                 + 'والنتيجة تتسجل في الذاكرة العامة عند الاكتمال.', '#00d9ff')
+                finish_attached_files()
+                return
     if PARTIAL_FEATURES.state.get('privacy_mode') != 'private' and message.strip():
         try:
             memory_context = ''
-            _chip_memory_on = True
-            try:
-                _chip_memory_on = bool(COMPOSER_CHIP_STATE is None
-                                       or COMPOSER_CHIP_STATE.for_message().get('memory', True))
-            except Exception:
-                pass
-            if PARTIAL_FEATURES.state.get('memory_auto_consent', False):
-                memory_context = HUB.context_for(message, limit=3)
-                if MEMORY_PLUS is not None and _chip_memory_on:
-                    _plus_context = MEMORY_PLUS.context_block(message, limit=3)
-                    if _plus_context:
-                        memory_context = (memory_context + '\n' + _plus_context).strip() if memory_context else _plus_context
+            # Memory preference was consumed at send_message entry; this value
+            # belongs only to the message currently being dispatched.
+            _chip_memory_on = bool(_memory_requested)
+            _memory_auto_consent = bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False))
+            if _memory_auto_consent:
+                if _chip_memory_on:
+                    # Both the legacy HUB context and Memory+ must obey the same one-message toggle.
+                    memory_context = HUB.context_for(message, limit=3)
+                    if MEMORY_PLUS is not None:
+                        _plus_context = MEMORY_PLUS.context_block(message, limit=3)
+                        if _plus_context:
+                            memory_context = (memory_context + '\n' + _plus_context).strip() if memory_context else _plus_context
                 if MEMORY_PLUS is not None:
-                    # تعطيل رقاقة Memory يمنع الاسترجاع لهذه الرسالة فقط — لا حذف ولا إيقاف تعلّم.
+                    # تعطيل الرقاقة يمنع الاسترجاع فقط؛ يظل التعلم مسموحًا وفق موافقة الذاكرة العامة.
                     MEMORY_PLUS.observe(message, source='chat')
             if memory_context:
                 full_message += '\n\n' + memory_context
+            if _memory_panel is not None and COMPOSER_CHIP_STATE is not None:
+                if not _memory_auto_consent:
+                    _memory_body = getattr(_memory_panel, 'memory_body', None)
+                    if _memory_body is not None:
+                        _memory_body.setText('لم تُسترجع الذاكرة: موافقة الذاكرة التلقائية غير مفعّلة.')
+                else:
+                    _memory_rows = ([{'text': memory_context, 'source_session': 'الذاكرة العامة'}]
+                                    if _chip_memory_on and memory_context else [])
+                    update_memory_panel(
+                        _memory_panel,
+                        COMPOSER_CHIP_STATE.build_memory_payload(
+                            _memory_rows, enabled=bool(_chip_memory_on)))
+                    if _memory_requested:
+                        _memory_panel.show()
         except Exception as memory_error:
             LOK.audit('foundation_memory_search_error', {'error': str(memory_error)[:250]})
     if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':

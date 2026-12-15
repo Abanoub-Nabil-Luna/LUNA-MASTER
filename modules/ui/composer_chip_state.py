@@ -17,7 +17,8 @@ class ComposerChipState:
     """حالة الرقاقتين للرسالة الحالية — بلا Qt ليمكن اختبارها headless."""
 
     def __init__(self, memory_default: bool = True) -> None:
-        self.memory_enabled = bool(memory_default)
+        self.memory_default = bool(memory_default)
+        self.memory_enabled = self.memory_default
         self.team_enabled = False
 
     def toggle_memory(self) -> bool:
@@ -31,9 +32,22 @@ class ComposerChipState:
     def for_message(self) -> dict:
         return {"memory": self.memory_enabled, "team": self.team_enabled}
 
-    def after_send(self) -> None:
-        """Team خيار الرسالة الحالية فقط — يُصفَّر بعد كل إرسال."""
+    def consume_memory_request(self) -> bool:
+        """استهلاك اختيار Memory لهذه الرسالة ثم إعادة تفضيل المستخدم الافتراضي."""
+        requested = bool(self.memory_enabled)
+        self.memory_enabled = self.memory_default
+        return requested
+
+    def consume_team_request(self) -> bool:
+        """استهلاك اختيار Team للرسالة الحالية ثم إطفاؤه — لا يتسرب للرسالة التالية."""
+        requested = bool(self.team_enabled)
         self.team_enabled = False
+        return requested
+
+    def after_send(self) -> None:
+        """إعادة رقاقتي Memory وTeam إلى تفضيل الرسالة التالية بعد الإرسال."""
+        self.consume_memory_request()
+        self.consume_team_request()
 
     def build_memory_payload(self, retrieved: Any, enabled: bool | None = None) -> dict:
         items: list = []
