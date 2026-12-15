@@ -1340,9 +1340,15 @@ class SelfAwarenessDashboard:
     """
 
     def __init__(self, project_dir: str | Path, error_log: Any | None = None,
-                 started_at: datetime | None = None, system_registry: Any | None = None):
+                 started_at: datetime | None = None, system_registry: Any | None = None,
+                 capability_registry: Any | None = None):
         self.project_dir = Path(project_dir).resolve()
-        self.capabilities = CapabilityRegistry(project_dir)
+        # Reuse the application's single capability registry when one is supplied;
+        # standalone diagnostics may still construct their own local registry.
+        self.capabilities = (
+            capability_registry if capability_registry is not None
+            else CapabilityRegistry(project_dir)
+        )
         self.error_log = error_log
         self.started_at = started_at
         if system_registry is None:
